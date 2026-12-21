@@ -65,30 +65,29 @@ export function SpaceDeleteFolderDialog({
     ? gt`"${{ name: parentFolder.name }}"`
     : gt`${{ project: projectLabel }} (Top level)`;
 
-  const itemSummary =
-    itemCount > 0
-      ? gt`${plural(
-          { count: itemCount },
-          {
-            one: part`${{ count: itemCount }} creation`,
-            other: part`${{ count: itemCount }} creations`,
-          },
-        )}`
-      : null;
-  const subfolderSummary =
-    subfolderCount > 0
-      ? gt`${plural(
-          { count: subfolderCount },
-          {
-            one: part`${{ count: subfolderCount }} subfolder`,
-            other: part`${{ count: subfolderCount }} subfolders`,
-          },
-        )}`
-      : null;
-  const contentSummary =
-    itemSummary && subfolderSummary
-      ? gt`${{ items: itemSummary }} and ${{ subfolders: subfolderSummary }}`
-      : (itemSummary ?? subfolderSummary ?? "");
+  const countSummaryParts: string[] = [];
+  if (itemCount > 0) {
+    countSummaryParts.push(
+      gt`${plural(
+        { count: itemCount },
+        {
+          one: part`${{ count: itemCount }} creation`,
+          other: part`${{ count: itemCount }} creations`,
+        },
+      )}`,
+    );
+  }
+  if (subfolderCount > 0) {
+    countSummaryParts.push(
+      gt`${plural(
+        { count: subfolderCount },
+        {
+          one: part`${{ count: subfolderCount }} subfolder`,
+          other: part`${{ count: subfolderCount }} subfolders`,
+        },
+      )}`,
+    );
+  }
 
   async function handleConfirm() {
     if (submitting) return;
@@ -135,13 +134,18 @@ export function SpaceDeleteFolderDialog({
             {isEmpty ? (
               <T>This empty folder will be removed.</T>
             ) : (
-              gt`The ${{ summary: contentSummary }} inside will not be deleted. They will move back to ${{ target: targetLabel }}.`
+              gt`Nothing inside will be deleted. Its contents will move back to ${{ target: targetLabel }}.`
             )}
           </AlertDialogDescription>
           {!isEmpty ? (
-            <p className="text-xs text-muted-foreground">
-              <T>Only this folder group is removed.</T>
-            </p>
+            <div className="space-y-1 text-xs text-muted-foreground">
+              {countSummaryParts.length > 0 ? (
+                <p className="tabular-nums">{countSummaryParts.join(" · ")}</p>
+              ) : null}
+              <p>
+                <T>Only this folder group is removed.</T>
+              </p>
+            </div>
           ) : null}
           {error ? (
             <p role="alert" className="text-xs text-destructive-foreground">

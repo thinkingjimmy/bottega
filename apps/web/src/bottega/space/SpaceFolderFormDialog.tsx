@@ -71,8 +71,9 @@ function useWritableFolderDestinations() {
   const hosts = environments
     .filter((host) => host.connection.phase === "connected" && writable.has(host.environmentId))
     .toSorted((a, b) => Number(b.environmentId === primary) - Number(a.environmentId === primary));
+  const writableConnectedEnvIds = new Set(hosts.map((host) => host.environmentId));
 
-  return hosts.flatMap(({ environmentId, label }) => {
+  const destinations = hosts.flatMap(({ environmentId, label }) => {
     const withHost = (name: string) => (environments.length > 1 ? `${name} · ${label}` : name);
     const projectOptions = projects
       .filter((project) => project.environmentId === environmentId && !project.isScratch)
@@ -94,6 +95,8 @@ function useWritableFolderDestinations() {
       },
     ];
   });
+
+  return { destinations, writableConnectedEnvIds };
 }
 
 export function SpaceFolderFormDialog({
@@ -110,7 +113,7 @@ export function SpaceFolderFormDialog({
 }) {
   const gt = useGT();
   const registry = useContext(RegistryContext);
-  const destinations = useWritableFolderDestinations();
+  const { destinations, writableConnectedEnvIds } = useWritableFolderDestinations();
   const isEdit = state.mode === "edit";
   const showProjectPicker = state.mode === "create" && state.fromHome;
 
@@ -133,14 +136,19 @@ export function SpaceFolderFormDialog({
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   const selectedDestination = showProjectPicker
-    ? (destinations.find((option) => option.value === selectedProjectKey) ?? destinations[0])
+    ? destinations.find((option) => option.value === selectedProjectKey)
     : undefined;
+  const targetEnvironmentAvailable = showProjectPicker
+    ? selectedDestination !== undefined
+    : state.mode === "edit"
+      ? writableConnectedEnvIds.has(state.folder.environmentId)
+      : state.environmentId !== undefined && writableConnectedEnvIds.has(state.environmentId);
+  const selectedHostUnavailable = showProjectPicker
+    ? selectedProjectKey !== null && selectedDestination === undefined
+    : !targetEnvironmentAvailable;
 
   const trimmedName = name.trim();
-  const canSubmit =
-    trimmedName.length > 0 &&
-    !submitting &&
-    (!showProjectPicker || selectedDestination !== undefined);
+  const canSubmit = trimmedName.length > 0 && !submitting && targetEnvironmentAvailable;
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -237,15 +245,24 @@ export function SpaceFolderFormDialog({
                 <Select
                   items={destinations}
                   value={selectedDestination?.value ?? null}
-                  onValueChange={(value) => setSelectedProjectKey(value)}
+                  onValueChange={(value, details) => {
+                    // Base UI tries to restore the initial project when the chosen host disconnects.
+                    if (!selectedDestination && details.reason === "none") {
+                      details.cancel();
+                      return;
+                    }
+                    setSelectedProjectKey(value);
+                  }}
                   disabled={destinations.length === 0 || submitting}
                 >
                   <SelectTrigger id="space-folder-project">
                     <SelectValue
                       placeholder={
-                        destinations.length > 0
-                          ? gt`Select a project`
-                          : gt`Connect to a host to create a folder.`
+                        selectedHostUnavailable
+                          ? gt`Selected host unavailable`
+                          : destinations.length > 0
+                            ? gt`Select a project`
+                            : gt`Connect to a host to create a folder.`
                       }
                     />
                   </SelectTrigger>
@@ -294,6 +311,12 @@ export function SpaceFolderFormDialog({
                 disabled={submitting}
               />
             </div>
+
+            {selectedHostUnavailable && !showProjectPicker ? (
+              <p role="status" className="text-xs text-muted-foreground">
+                <T>This host is currently unavailable.</T>
+              </p>
+            ) : null}
 
             {error ? (
               <p role="alert" className="text-xs text-destructive-foreground">

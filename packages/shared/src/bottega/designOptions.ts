@@ -83,16 +83,18 @@ export function serializeBottegaDesignOptions(
   const keepMode = options.mode !== undefined && options.mode !== DEFAULT_BOTTEGA_DESIGN_MODE;
   const keepStyle = options.style !== undefined;
   const keepArtifactId = options.artifactId !== undefined;
-  if (!keepMode && !keepStyle && !keepArtifactId) return undefined;
+  const keepDesignSystemId = options.designSystemId !== undefined;
+  if (!keepMode && !keepStyle && !keepArtifactId && !keepDesignSystemId) return undefined;
   return {
     ...(keepMode ? { mode: options.mode } : {}),
     ...(keepStyle ? { style: options.style } : {}),
     ...(keepArtifactId ? { artifactId: options.artifactId } : {}),
+    ...(keepDesignSystemId ? { designSystemId: options.designSystemId } : {}),
   };
 }
 
 /**
- * Updates the selected Design mode while preserving explicit style and target artifact ID.
+ * Updates the selected Design mode while preserving explicit style, target artifact ID, and Design System ID.
  * Returns `undefined` when all fields revert to automatic defaults.
  */
 export function updateBottegaDesignMode(
@@ -106,16 +108,25 @@ export function updateBottegaDesignMode(
       : undefined;
   const keepMode = nextMode !== DEFAULT_BOTTEGA_DESIGN_MODE;
   const artifactId = current?.artifactId;
-  if (!keepMode && keptStyle === undefined && artifactId === undefined) return undefined;
+  const designSystemId = current?.designSystemId;
+  if (
+    !keepMode &&
+    keptStyle === undefined &&
+    artifactId === undefined &&
+    designSystemId === undefined
+  ) {
+    return undefined;
+  }
   return {
     ...(keepMode ? { mode: nextMode } : {}),
     ...(keptStyle !== undefined ? { style: keptStyle } : {}),
     ...(artifactId !== undefined ? { artifactId } : {}),
+    ...(designSystemId !== undefined ? { designSystemId } : {}),
   };
 }
 
 /**
- * Updates the selected Design style while preserving mode and target artifact ID.
+ * Updates the selected Design style while preserving mode, target artifact ID, and Design System ID.
  * Ignores `"project"` when `./DESIGN.md` is unavailable, clears `"project"` back to automatic
  * default when `./DESIGN.md` exists, and preserves explicit `"none"` independently of probe state.
  */
@@ -129,10 +140,14 @@ export function updateBottegaDesignStyle(
   const keepMode = mode !== DEFAULT_BOTTEGA_DESIGN_MODE;
   const keepStyle = nextStyle !== "project";
   const artifactId = current?.artifactId;
-  if (!keepMode && !keepStyle && artifactId === undefined) return undefined;
+  const designSystemId = current?.designSystemId;
+  if (!keepMode && !keepStyle && artifactId === undefined && designSystemId === undefined) {
+    return undefined;
+  }
   return {
     ...(keepMode ? { mode } : {}),
     ...(keepStyle ? { style: nextStyle } : {}),
     ...(artifactId !== undefined ? { artifactId } : {}),
+    ...(designSystemId !== undefined ? { designSystemId } : {}),
   };
 }

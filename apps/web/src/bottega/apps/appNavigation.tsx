@@ -10,6 +10,7 @@ import { useRouter } from "@tanstack/react-router";
 import {
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
+  type AppDetail,
   type AppRef,
   type AppSummary,
   type EnvironmentId,
@@ -49,7 +50,9 @@ import { toastManager } from "../../components/ui/toast";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { cn } from "../../lib/utils";
 import { useRightPanelStore } from "../../rightPanelStore";
+import { baseTableNameKey } from "../base/baseChatStore.logic";
 import { useOpenPanelApp } from "../base/useOpenPanelApp";
+import { useDirectoryCatalog } from "../directory/AppDirectory";
 import { PanelPicker, PanelPickerMenu } from "../panel/PanelPicker";
 import { readThreadShells } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
@@ -195,7 +198,23 @@ function BaseTableMoveDialogHost({
   readonly tableName: string;
   readonly onClose: () => void;
 }) {
-  const { index } = useSpaceFolderCatalog();
+  const { index, environmentStatusById } = useSpaceFolderCatalog();
+  const { groups: directoryGroups } = useDirectoryCatalog();
+  const targetNameKey = baseTableNameKey(tableName);
+  const detailTables =
+    "baseTables" in app && Array.isArray((app as AppDetail).baseTables)
+      ? (app as AppDetail).baseTables
+      : undefined;
+  const directoryGroup = directoryGroups.find((group) => group.environmentId === environmentId);
+  const directoryTables = directoryGroup?.baseProjects.find(
+    (entry) => entry.app.projectId === app.projectId,
+  )?.tables;
+  const matchedTable =
+    detailTables?.find((entry) => baseTableNameKey(entry.name) === targetNameKey) ??
+    directoryTables?.find((entry) => baseTableNameKey(entry.name) === targetNameKey);
+  const tableId = matchedTable?.tableId?.trim() || undefined;
+  const folderStatus = environmentStatusById.get(environmentId) ?? "pending";
+  const catalogStatus = !tableId && directoryGroup?.pending ? "pending" : folderStatus;
   return (
     <SpaceMoveToFolderDialog
       target={{
@@ -203,10 +222,12 @@ function BaseTableMoveDialogHost({
         environmentId,
         projectId: app.projectId,
         projectName: app.projectName,
+        ...(tableId ? { tableId } : {}),
         tableName,
         title: tableName,
       }}
       folderIndex={index}
+      catalogStatus={catalogStatus}
       onClose={onClose}
     />
   );

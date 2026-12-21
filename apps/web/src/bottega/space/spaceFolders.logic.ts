@@ -94,14 +94,15 @@ function spaceFolderMembershipKey(
 function spaceFolderItemKey(
   item:
     | Pick<Extract<SpaceItem, { kind: "artifact" }>, "kind" | "artifactId">
-    | Pick<Extract<SpaceItem, { kind: "base" }>, "kind" | "projectId" | "tableName">,
+    | Pick<Extract<SpaceItem, { kind: "base" }>, "kind" | "projectId" | "tableId" | "tableName">,
 ): { readonly kind: SpaceFolderItemKind; readonly itemKey: string } {
   if (item.kind === "artifact") {
     return { kind: "artifact", itemKey: item.artifactId };
   }
+  const stableTableKey = item.tableId?.trim() || item.tableName;
   return {
     kind: "base",
-    itemKey: formatBaseSpaceFolderItemKey(item.projectId, item.tableName),
+    itemKey: formatBaseSpaceFolderItemKey(item.projectId, stableTableKey),
   };
 }
 
@@ -148,7 +149,7 @@ export function getFolderForItem(
   item: Pick<SpaceItem, "environmentId" | "projectId"> &
     (
       | Pick<Extract<SpaceItem, { kind: "artifact" }>, "kind" | "artifactId">
-      | Pick<Extract<SpaceItem, { kind: "base" }>, "kind" | "projectId" | "tableName">
+      | Pick<Extract<SpaceItem, { kind: "base" }>, "kind" | "projectId" | "tableId" | "tableName">
     ),
 ): ScopedSpaceFolder | null {
   const { kind, itemKey } = spaceFolderItemKey(item);
@@ -537,6 +538,11 @@ export function filterSpaceItemsForLocation(input: {
   });
 }
 
+export type SpaceDesignSystemSelection =
+  | { readonly kind: "auto" }
+  | { readonly kind: "none" }
+  | { readonly kind: "explicit"; readonly artifactId: typeof OpenArtifactId.Type };
+
 export interface CreateItemDesignPayload {
   readonly designOptions?: BottegaDesignOptions | undefined;
   readonly designSystemId?: typeof OpenArtifactId.Type | null | undefined;
@@ -546,13 +552,15 @@ export interface CreateItemDesignPayload {
 /**
  * Resolves `designOptions`, `designSystemId`, and client-side pending design options for
  * `createOpenArtifact` across both `design` and `slides` artifacts.
+ * Untouched (`auto`) selections omit `designSystemId` so the server can apply accessible-ancestor fallback,
+ * while explicit `none` inside a folder sends `designSystemId: null` to opt out cleanly.
  */
 export function resolveCreateItemDesignPayload(input: {
   readonly type: "design" | "slides" | string;
   readonly projectId: ProjectId | null;
   readonly folderId: SpaceFolderId | null;
   readonly designOptions: BottegaDesignOptions | undefined;
-  readonly selectedDesignSystemId: typeof OpenArtifactId.Type | null;
+  readonly selection: SpaceDesignSystemSelection;
   readonly resolvedFolderDefaultDesignSystemId: typeof OpenArtifactId.Type | null;
 }): CreateItemDesignPayload {
   const {
@@ -560,34 +568,38 @@ export function resolveCreateItemDesignPayload(input: {
     projectId,
     folderId,
     designOptions,
-    selectedDesignSystemId,
+    selection,
     resolvedFolderDefaultDesignSystemId,
   } = input;
 
   if (type === "slides") {
-    if (selectedDesignSystemId !== null) {
+    if (selection.kind === "explicit") {
       return {
-        designSystemId: selectedDesignSystemId,
+        designSystemId: selection.artifactId,
+        pendingDesignOptions: { designSystemId: selection.artifactId },
       };
     }
-    if (folderId !== null && resolvedFolderDefaultDesignSystemId !== null) {
-      return {
-        designSystemId: null,
-      };
+    if (selection.kind === "none") {
+      return folderId !== null ? { designSystemId: null } : {};
     }
-    return {};
+    return resolvedFolderDefaultDesignSystemId !== null
+      ? { pendingDesignOptions: { designSystemId: resolvedFolderDefaultDesignSystemId } }
+      : {};
   }
 
   if (type !== "design") {
     return {};
   }
 
-  const optedOutOfFolderDefault =
-    folderId !== null &&
-    resolvedFolderDefaultDesignSystemId !== null &&
-    selectedDesignSystemId === null;
+  const effectiveDesignSystemId =
+    selection.kind === "explicit"
+      ? selection.artifactId
+      : selection.kind === "none"
+        ? null
+        : resolvedFolderDefaultDesignSystemId;
 
-  const clearNoneStyle = selectedDesignSystemId !== null && designOptions?.style === "none";
+  const explicitOptOut = selection.kind === "none" && folderId !== null;
+  const clearNoneStyle = effectiveDesignSystemId !== null && designOptions?.style === "none";
   const baseSource: BottegaDesignOptions = clearNoneStyle
     ? (() => {
         const { style: _cleared, ...rest } = designOptions;
@@ -595,26 +607,28 @@ export function resolveCreateItemDesignPayload(input: {
       })()
     : { ...designOptions };
 
+  const shouldForceNoneStyle =
+    baseSource.style === undefined &&
+    (explicitOptOut ||
+      (projectId === null &&
+        (selection.kind === "none" || (folderId === null && effectiveDesignSystemId === null))));
+
   const baseOptions: BottegaDesignOptions = {
     ...baseSource,
-    ...(selectedDesignSystemId === null &&
-    baseSource.style === undefined &&
-    (projectId === null || optedOutOfFolderDefault)
-      ? { style: "none" as const }
-      : {}),
+    ...(shouldForceNoneStyle ? { style: "none" as const } : {}),
   };
 
   const serialized = serializeBottegaDesignOptions(baseOptions) ?? {};
   const pendingDesignOptions: BottegaDesignOptions = {
     ...serialized,
-    ...(selectedDesignSystemId !== null ? { designSystemId: selectedDesignSystemId } : {}),
+    ...(effectiveDesignSystemId !== null ? { designSystemId: effectiveDesignSystemId } : {}),
   };
 
   return {
     designOptions: serialized,
-    ...(selectedDesignSystemId !== null
-      ? { designSystemId: selectedDesignSystemId }
-      : optedOutOfFolderDefault
+    ...(selection.kind === "explicit"
+      ? { designSystemId: selection.artifactId }
+      : explicitOptOut
         ? { designSystemId: null }
         : {}),
     pendingDesignOptions,

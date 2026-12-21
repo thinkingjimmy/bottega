@@ -1233,6 +1233,7 @@
   "0cd49b24616ab735": "Pause access from this device. You can turn it back on anytime.",
   "0cd7bc65f49511c7": "Plan saved to workspace",
   "0cded91bcc813e54": "Checking...",
+  "0ce5129bd1e357d9": "Could not load this folder.",
   "0cea10482d460bc6": "Reset automatic pull to off",
   "0cf0be5f9640aeb9": "Displays the mobile sidebar.",
   "0cf3468691ae32d3": "Clipboard API is unavailable while copying the rules.",
@@ -1663,6 +1664,7 @@
   "11e0375b8134ab22": "File path copied",
   "11ee1fb4ab2bd531": "If you just installed it, open a new terminal once, then check again.",
   "11effed73c753917": "Next Tuesday",
+  "11fa35801561fb99": "This host is currently unavailable.",
   "11fc20f20336b19a": "Reply to this response",
   "12036a935185b94f": "Connect an environment to save this setting.",
   "12133f2f0cd67b83": "typography family size composer input",
@@ -3141,6 +3143,11 @@
   "21143872c444ccc5": "Could not load artifacts",
   "211599bb644d7351": ["Link from ", ["source"], " to ", ["target"], ": ", ["summary"]],
   "2126082e0541d3f9": "Stop and delete",
+  "21278664a11cfc57": [
+    "Nothing inside will be deleted. Its contents will move back to ",
+    ["target"],
+    "."
+  ],
   "21290e935a53f652": ["Dismiss ", ["provider"], " notice"],
   "213b53c88df4d94d": "This workbook exceeds the preview limit: 250,000 rows.",
   "2143520ca11ac13e": ["Create ", ["shortLabel"]],
@@ -8263,6 +8270,7 @@
   "51e50209a91e6b17": "Create Base tables and 8 artifact types in one workspace, filtered by project and type.",
   "51ea846864fce77a": "Could not change WSL backend",
   "51eecb800cb65f50": "This connection needs the relay configuration permission to configure Bottega Connect.",
+  "51f2e00b00bc455d": "Could not load folders.",
   "51f9873a2d8e8852": "Ask your workspace admin for more usage.",
   "5200d1e06ba2b6af": "No encryption key in your Keychain. Sign in to that browser once, then retry.",
   "5201b8c26ff58c79": "keyboard shortcuts hotkeys commands bindings json",
@@ -16845,7 +16853,6 @@
   "a828c1aab4c856c6": "The phrase you say to fix a mistake, like “scratch that”.",
   "a836a4f621b15434": "Apple Speech (unavailable)",
   "a8407ad2baaf4575": "Link",
-  "a8417e95b2b17c10": [["items"], " and ", ["subfolders"]],
   "a844a27ea5562bea": "Coalescing runs the latest payload once when the window from the first delivery closes. Empty keys run normally.",
   "a84968b2e0b44ae9": "Accent",
   "a8522353343a1b62": "Forget a linked environment",
@@ -17371,13 +17378,6 @@
   "ad1f1aefc728e522": "Different actions across checkouts",
   "ad21c43bec138cbf": ["Could not move the thread to ", ["machine"]],
   "ad224a8bf35504dc": "Sends your recording directly to this model",
-  "ad22cc5160bed910": [
-    "The ",
-    ["summary"],
-    " inside will not be deleted. They will move back to ",
-    ["target"],
-    "."
-  ],
   "ad23f0f364e5ddc1": ["Failed to connect. Reconnecting... Reason: ", ["error"]],
   "ad271893f311ae30": "This archive contains more than 2,048 entries.",
   "ad2f325760285323": [
@@ -22969,6 +22969,7 @@
   "e339939e626a458a": "Delete confirmation",
   "e339f34bb2e4ad66": "Any",
   "e33b2780c2056117": ["Edited ", ["label"]],
+  "e33beb07ea214cd9": "Folder unavailable",
   "e33e526a47f7ef55": "Branch",
   "e33f424ebfb9a06f": [
     [
@@ -23301,6 +23302,7 @@
   "e72703927086da32": "Snapshot copying requires a secure browser connection.",
   "e72aa4c8d6e56a06": "Workstation",
   "e72b61666a3eb635": "Show rendered page",
+  "e72bd617cbaaa47b": "Selected host unavailable",
   "e72bf3694ce42fdd": "equals",
   "e7306bac986e531e": "Skipped",
   "e730cb207256ee42": "Your DNS or firewall may be blocking Bottega Connect. Try another network, such as a different Wi-Fi or mobile data.",

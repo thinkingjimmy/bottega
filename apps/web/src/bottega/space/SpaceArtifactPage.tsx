@@ -13,6 +13,7 @@ import {
   AuthOrchestrationReadScope,
   AuthPreviewOperateScope,
   BOTTEGA_BASE_APP_ID,
+  baseTableFromRoute,
   ThreadId,
   type DesktopPreviewSpaceToolbarDragRegion,
   type EnvironmentId,
@@ -60,10 +61,12 @@ import {
   useThreadPreviewState,
 } from "~/previewStateStore";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
-import { useQuietThreadShell } from "~/state/entities";
+import { useProjects, useQuietThreadShell } from "~/state/entities";
 import { previewEnvironment } from "~/state/preview";
 import { useEnvironmentScope } from "~/state/session";
 import { AppView } from "../apps/AppPage";
+import { baseTableNameKey } from "../base/baseChatStore.logic";
+import { useDirectoryCatalog } from "../directory/AppDirectory";
 import {
   deleteOpenArtifact,
   openArtifactChanges,
@@ -88,6 +91,7 @@ import { bottegaComposerSkillLabels } from "@t3tools/shared/composerContextRefer
 import { RenameItemDialog } from "./RenameItemDialog";
 import { SpaceMoveToFolderDialog } from "./SpaceMoveToFolderDialog";
 import { useSpaceFolderCatalog } from "./spaceFolderRpc";
+import { readSpaceReturnSearch, type SpaceRouteSearch } from "./spaceReturnLocation";
 import {
   getCachedOpenArtifactSeed,
   rememberOpenArtifactSummary,
@@ -274,7 +278,7 @@ function SpaceArtifactMoveDialogHost({
   readonly artifact: OpenArtifactSummary;
   readonly onClose: () => void;
 }) {
-  const { index } = useSpaceFolderCatalog();
+  const { index, environmentStatusById } = useSpaceFolderCatalog();
   return (
     <SpaceMoveToFolderDialog
       target={{
@@ -286,6 +290,89 @@ function SpaceArtifactMoveDialogHost({
         title: artifact.title,
       }}
       folderIndex={index}
+      catalogStatus={environmentStatusById.get(environmentId) ?? "pending"}
+      onClose={onClose}
+    />
+  );
+}
+
+function SpaceBaseTabMoreMenu({
+  tableName,
+  onMoveToFolder,
+}: {
+  readonly tableName: string;
+  readonly onMoveToFolder: () => void;
+}) {
+  const gt = useGT();
+  return (
+    <div className="[-webkit-app-region:no-drag] shrink-0">
+      <Menu>
+        <MenuTrigger
+          render={
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost-muted"
+              aria-label={gt`More options for ${{ name: tableName }}`}
+            />
+          }
+        >
+          <EllipsisIcon className="size-4" />
+        </MenuTrigger>
+        <MenuPopup surface="solid" align="end">
+          <MenuItem onClick={onMoveToFolder}>
+            <FolderInputIcon />
+            <T>Move to folder…</T>
+          </MenuItem>
+        </MenuPopup>
+      </Menu>
+    </div>
+  );
+}
+
+function SpaceBaseTabMoveDialogHost({
+  environmentId,
+  projectId,
+  tableName,
+  onClose,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly tableName: string;
+  readonly onClose: () => void;
+}) {
+  const { index, environmentStatusById } = useSpaceFolderCatalog();
+  const { groups: directoryGroups } = useDirectoryCatalog();
+  const projects = useProjects();
+  const directoryGroup = directoryGroups.find((group) => group.environmentId === environmentId);
+  const baseProject = directoryGroup?.baseProjects.find(
+    (entry) => entry.app.projectId === projectId,
+  );
+  const targetNameKey = baseTableNameKey(tableName);
+  const matchedTable = baseProject?.tables.find(
+    (entry) => baseTableNameKey(entry.name) === targetNameKey,
+  );
+  const tableId = matchedTable?.tableId?.trim() || undefined;
+  const projectName =
+    baseProject?.app.projectName ??
+    projects.find((project) => project.environmentId === environmentId && project.id === projectId)
+      ?.title ??
+    projectId;
+  const folderStatus = environmentStatusById.get(environmentId) ?? "pending";
+  const catalogStatus = !tableId && directoryGroup?.pending ? "pending" : folderStatus;
+  return (
+    <SpaceMoveToFolderDialog
+      target={{
+        kind: "base",
+        environmentId,
+        projectId,
+        projectName,
+        ...(tableId ? { tableId } : {}),
+        tableName,
+        title: tableName,
+      }}
+      folderIndex={index}
+      catalogStatus={catalogStatus}
       onClose={onClose}
     />
   );
@@ -293,6 +380,7 @@ function SpaceArtifactMoveDialogHost({
 
 function SpaceArtifactSingleHeader({
   fromSpace,
+  spaceReturnSearch,
   showBackDivider,
   title,
   type,
@@ -304,6 +392,7 @@ function SpaceArtifactSingleHeader({
   onDelete,
 }: {
   readonly fromSpace: boolean;
+  readonly spaceReturnSearch: SpaceRouteSearch;
   readonly showBackDivider: boolean;
   readonly title: string;
   readonly type: OpenArtifactTypeId;
@@ -320,6 +409,7 @@ function SpaceArtifactSingleHeader({
         <>
           <Link
             to="/apps/space"
+            search={spaceReturnSearch}
             className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
             <ChevronLeftIcon className="size-4" />
@@ -558,6 +648,8 @@ function SpaceArtifactWorkbench({
   const [resolvingChat, setResolvingChat] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [baseMoveOpen, setBaseMoveOpen] = useState(false);
+  const spaceReturnSearch = fromSpace ? readSpaceReturnSearch(primaryEnvironmentId) : {};
   const [toolbarMetrics, setToolbarMetrics] = useState<SpaceToolbarMetrics>(
     DEFAULT_SPACE_TOOLBAR_METRICS,
   );
@@ -619,6 +711,8 @@ function SpaceArtifactWorkbench({
     setActiveTabId(nextTabId);
     setChatThreadId(null);
     setAskPopoverOpen(false);
+    setMoveOpen(false);
+    setBaseMoveOpen(false);
     setPendingFeedback((previous) => {
       discardPendingFeedback(previous);
       return null;
@@ -627,6 +721,8 @@ function SpaceArtifactWorkbench({
 
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0]!;
   const activeArtifactTab = activeTab.kind === "artifact" ? activeTab : null;
+  const activeBaseTab = activeTab.kind === "base" ? activeTab : null;
+  const activeBaseTableName = activeBaseTab ? baseTableFromRoute(activeBaseTab.route) : undefined;
   const activeArtifact = activeArtifactTab?.summary ?? null;
   const activeArtifactThreadRef =
     environmentId && activeArtifactTab
@@ -768,6 +864,19 @@ function SpaceArtifactWorkbench({
     });
   }
 
+  function updateBaseTab(targetTabId: string, updater: (tab: SpaceBaseTab) => SpaceBaseTab) {
+    setTabs((current) => {
+      let changed = false;
+      const next = current.map((tab) => {
+        if (tab.kind !== "base" || tab.id !== targetTabId) return tab;
+        const updated = updater(tab);
+        if (updated !== tab) changed = true;
+        return updated;
+      });
+      return changed ? next : current;
+    });
+  }
+
   function focusChat(nextThreadId: ThreadId) {
     setChatThreadId(nextThreadId);
     setChatFocusSignal((count) => count + 1);
@@ -801,18 +910,23 @@ function SpaceArtifactWorkbench({
         pinned: resolved.artifact.pinned,
         summary: resolved.artifact,
       }));
-      if (resolved.artifact.type === "design") {
+      if (resolved.artifact.type === "design" || resolved.artifact.type === "slides") {
         if (!pending) {
           const pendingDesignOptions = consumePendingSpaceDesignOptions(
             environmentId,
             targetArtifactId,
           );
           if (pendingDesignOptions) {
+            const skillId =
+              resolved.artifact.type === "slides"
+                ? ("open-artifact-create-slides" as const)
+                : ("design-options" as const);
             seedSpaceArtifactDesignDraft({
               environmentId,
               threadId: resolved.threadId,
               designOptions: { ...pendingDesignOptions, artifactId: targetArtifactId },
-              chipLabel: translate(bottegaComposerSkillLabels["design-options"]),
+              skillId,
+              chipLabel: translate(bottegaComposerSkillLabels[skillId]),
             });
           }
         } else if (resolved.pendingFeedbackDelivered === true) {
@@ -874,6 +988,8 @@ function SpaceArtifactWorkbench({
   function selectTab(nextTabId: string) {
     setActiveTabId(nextTabId);
     setAskPopoverOpen(false);
+    setMoveOpen(false);
+    setBaseMoveOpen(false);
     setPendingFeedback((previous) => {
       discardPendingFeedback(previous);
       return null;
@@ -917,7 +1033,7 @@ function SpaceArtifactWorkbench({
           replace: true,
         });
       } else {
-        void navigate({ to: "/apps/space", replace: true });
+        void navigate({ to: "/apps/space", search: spaceReturnSearch, replace: true });
       }
     }
   }
@@ -985,7 +1101,7 @@ function SpaceArtifactWorkbench({
       if (tabs.length > 1) {
         closeTab(artifactTabKey(deletedId));
       } else {
-        await navigate({ to: "/apps/space", replace: true });
+        await navigate({ to: "/apps/space", search: spaceReturnSearch, replace: true });
       }
     } catch {
       toastManager.add({
@@ -997,7 +1113,7 @@ function SpaceArtifactWorkbench({
 
   function runSpaceToolbarAction(action: SpaceArtifactToolbarAction) {
     if (action === "space_back") {
-      void navigate({ to: "/apps/space" });
+      void navigate({ to: "/apps/space", search: spaceReturnSearch });
     } else if (action === "space_toggle_pin") {
       void handleTogglePin();
     } else if (action === "space_rename") {
@@ -1083,7 +1199,10 @@ function SpaceArtifactWorkbench({
         toggleIfActive: true,
       });
     } else if (event.reason === "comment_sent" && mergedThreadId !== null) {
-      if (environmentId && activeArtifactTab.type === "design") {
+      if (
+        environmentId &&
+        (activeArtifactTab.type === "design" || activeArtifactTab.type === "slides")
+      ) {
         consumePendingSpaceDesignOptions(environmentId, activeArtifactTab.artifactId);
       }
       focusChat(mergedThreadId);
@@ -1297,7 +1416,10 @@ function SpaceArtifactWorkbench({
   const handleDesktopCommentSentEvent = useEffectEvent((event: Event) => {
     const detail = (event as CustomEvent<{ readonly artifactId?: string }>).detail;
     if (!activeArtifactTab || detail?.artifactId !== activeArtifactTab.artifactId) return;
-    if (environmentId && activeArtifactTab.type === "design") {
+    if (
+      environmentId &&
+      (activeArtifactTab.type === "design" || activeArtifactTab.type === "slides")
+    ) {
       consumePendingSpaceDesignOptions(environmentId, activeArtifactTab.artifactId);
     }
     if (liveThreadId !== null) {
@@ -1464,6 +1586,7 @@ function SpaceArtifactWorkbench({
               {fromSpace ? (
                 <Link
                   to="/apps/space"
+                  search={spaceReturnSearch}
                   className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
                 >
                   <ChevronLeftIcon className="size-4" />
@@ -1528,11 +1651,17 @@ function SpaceArtifactWorkbench({
                   onRename={() => setRenameOpen(true)}
                   onDelete={() => void handleDelete()}
                 />
+              ) : activeBaseTab && activeBaseTableName && canMutateArtifact ? (
+                <SpaceBaseTabMoreMenu
+                  tableName={activeBaseTableName}
+                  onMoveToFolder={() => setBaseMoveOpen(true)}
+                />
               ) : null}
             </WorkspacePageHeader>
           ) : (
             <SpaceArtifactSingleHeader
               fromSpace={fromSpace}
+              spaceReturnSearch={spaceReturnSearch}
               showBackDivider={false}
               title={activeArtifact?.title ?? activeArtifactTab?.title ?? ""}
               type={activeArtifact?.type ?? activeArtifactTab?.type ?? "design"}
@@ -1560,6 +1689,7 @@ function SpaceArtifactWorkbench({
             >
               <SpaceArtifactSingleHeader
                 fromSpace={fromSpace}
+                spaceReturnSearch={spaceReturnSearch}
                 showBackDivider
                 title={activeArtifactTab.title}
                 type={activeArtifactTab.type}
@@ -1650,6 +1780,16 @@ function SpaceArtifactWorkbench({
                     environmentId={environmentId}
                     surface="panel"
                     route={tab.route}
+                    onRoute={(nextRoute) => {
+                      const nextTable = baseTableFromRoute(nextRoute);
+                      updateBaseTab(tab.id, (current) => {
+                        const nextTitle = nextTable ?? current.title;
+                        if (current.route === nextRoute && current.title === nextTitle) {
+                          return current;
+                        }
+                        return { ...current, route: nextRoute, title: nextTitle };
+                      });
+                    }}
                   />
                 </div>
               );
@@ -1684,6 +1824,15 @@ function SpaceArtifactWorkbench({
           environmentId={environmentId}
           artifact={activeArtifact}
           onClose={() => setMoveOpen(false)}
+        />
+      ) : null}
+
+      {baseMoveOpen && activeBaseTab && activeBaseTableName && environmentId ? (
+        <SpaceBaseTabMoveDialogHost
+          environmentId={environmentId}
+          projectId={activeBaseTab.projectId}
+          tableName={activeBaseTableName}
+          onClose={() => setBaseMoveOpen(false)}
         />
       ) : null}
     </SidebarInset>

@@ -88,10 +88,13 @@ const listedSpaceFolders = environmentAtomList("bottega:space-folders:catalog", 
   spaceFolderList({ environmentId, input: {} }),
 );
 
+export type SpaceFolderEnvironmentStatus = "pending" | "ready" | "failed";
+
 export interface SpaceFolderCatalogState {
   readonly index: SpaceFolderIndex;
   readonly readableEnvironmentIds: ReadonlyArray<EnvironmentId>;
   readonly writableEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly environmentStatusById: ReadonlyMap<EnvironmentId, SpaceFolderEnvironmentStatus>;
   readonly pending: boolean;
   readonly failed: boolean;
 }
@@ -111,13 +114,17 @@ export function useSpaceFolderCatalog(): SpaceFolderCatalogState {
   );
   const results = useAtomValue(listedSpaceFolders(environmentIdsKey(readableEnvironmentIds)));
 
+  const environmentStatusById = new Map<EnvironmentId, SpaceFolderEnvironmentStatus>();
   const groups = readableEnvironmentIds.map((environmentId, index) => {
     const result = results[index]!;
+    const status: SpaceFolderEnvironmentStatus =
+      result._tag === "Success" ? "ready" : result._tag === "Failure" ? "failed" : "pending";
+    environmentStatusById.set(environmentId, status);
     return {
       environmentId,
       snapshot: AsyncResult.getOrElse(result, () => EMPTY_SNAPSHOT),
-      pending: result._tag === "Initial",
-      failed: result._tag === "Failure",
+      pending: status === "pending",
+      failed: status === "failed",
     };
   });
 
@@ -125,6 +132,7 @@ export function useSpaceFolderCatalog(): SpaceFolderCatalogState {
     index: buildSpaceFolderIndex(groups),
     readableEnvironmentIds,
     writableEnvironmentIds,
+    environmentStatusById,
     pending: groups.some((group) => group.pending),
     failed: groups.length > 0 && groups.every((group) => group.failed),
   };

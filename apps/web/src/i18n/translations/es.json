@@ -1241,6 +1241,7 @@
   "0cd49b24616ab735": "Pausa el acceso desde este dispositivo. Puedes volver a activarlo cuando quieras.",
   "0cd7bc65f49511c7": "Plan guardado en el espacio de trabajo",
   "0cded91bcc813e54": "Comprobando...",
+  "0ce5129bd1e357d9": "No se pudo cargar esta carpeta.",
   "0cea10482d460bc6": "Restablecer el pull automático a desactivado",
   "0cf0be5f9640aeb9": "Muestra la barra lateral móvil.",
   "0cf3468691ae32d3": "La API del portapapeles no está disponible al copiar las reglas.",
@@ -1685,6 +1686,7 @@
   "11e0375b8134ab22": "Ruta de archivo copiada",
   "11ee1fb4ab2bd531": "Si acabas de instalarlo, abre una terminal nueva una vez y vuelve a comprobar.",
   "11effed73c753917": "El próximo martes",
+  "11fa35801561fb99": "Este host no está disponible en este momento.",
   "11fc20f20336b19a": "Responder a esta respuesta",
   "12036a935185b94f": "Conecta un entorno para guardar este ajuste.",
   "12133f2f0cd67b83": "tipografía familia tamaño cuadro mensaje compositor entrada",
@@ -3176,6 +3178,11 @@
   "21143872c444ccc5": "No se pudieron cargar los artefactos",
   "211599bb644d7351": ["Vínculo de ", ["source"], " a ", ["target"], ": ", ["summary"]],
   "2126082e0541d3f9": "Detener y eliminar",
+  "21278664a11cfc57": [
+    "No se eliminará nada de su interior. Su contenido volverá a ",
+    ["target"],
+    "."
+  ],
   "21290e935a53f652": ["Descartar aviso de ", ["provider"]],
   "213b53c88df4d94d": "Este libro supera el límite de vista previa: 250 000 filas.",
   "2143520ca11ac13e": ["Crear ", ["shortLabel"]],
@@ -8365,6 +8372,7 @@
   "51e50209a91e6b17": "Crea tablas de Base y 8 tipos de artefactos en un solo espacio, filtrados por proyecto y tipo.",
   "51ea846864fce77a": "No se pudo cambiar el backend de WSL",
   "51eecb800cb65f50": "Esta conexión necesita permiso para configurar el relé antes de configurar Bottega Connect.",
+  "51f2e00b00bc455d": "No se pudieron cargar las carpetas.",
   "51f9873a2d8e8852": "Pide más uso al administrador de tu espacio de trabajo.",
   "5200d1e06ba2b6af": "No hay clave de cifrado en tu Llavero. Inicia sesión una vez en ese navegador y vuelve a intentarlo.",
   "5201b8c26ff58c79": "atajos de teclado teclas rápidas comandos combinaciones json",
@@ -17068,7 +17076,6 @@
   "a828c1aab4c856c6": "La frase que dices para corregir un error, como «borra eso».",
   "a836a4f621b15434": "Apple Speech (no disponible)",
   "a8407ad2baaf4575": "Vincular",
-  "a8417e95b2b17c10": [["items"], " y ", ["subfolders"]],
   "a844a27ea5562bea": "La agrupación ejecuta una vez la carga más reciente cuando se cierra la ventana abierta por la primera entrega. Las claves vacías se ejecutan con normalidad.",
   "a84968b2e0b44ae9": "Acento",
   "a8522353343a1b62": "Olvidar un entorno vinculado",
@@ -17603,13 +17610,6 @@
   "ad1f1aefc728e522": "Acciones distintas entre checkouts",
   "ad21c43bec138cbf": ["No se pudo mover el hilo a ", ["machine"]],
   "ad224a8bf35504dc": "Envía tu grabación directamente a este modelo",
-  "ad22cc5160bed910": [
-    "Los ",
-    ["summary"],
-    " que contiene no se eliminarán. Se moverán de vuelta a ",
-    ["target"],
-    "."
-  ],
   "ad23f0f364e5ddc1": ["No se pudo conectar. Reconectando... Motivo: ", ["error"]],
   "ad271893f311ae30": "Este archivo comprimido contiene más de 2048 entradas.",
   "ad2f325760285323": [
@@ -23276,6 +23276,7 @@
   "e339939e626a458a": "Confirmación al eliminar",
   "e339f34bb2e4ad66": "Cualquiera",
   "e33b2780c2056117": ["Se editó ", ["label"]],
+  "e33beb07ea214cd9": "Carpeta no disponible",
   "e33e526a47f7ef55": "Rama",
   "e33f424ebfb9a06f": [
     [
@@ -23612,6 +23613,7 @@
   "e72703927086da32": "Copiar instantáneas requiere una conexión segura del navegador.",
   "e72aa4c8d6e56a06": "Estación de trabajo",
   "e72b61666a3eb635": "Mostrar la página renderizada",
+  "e72bd617cbaaa47b": "Host seleccionado no disponible",
   "e72bf3694ce42fdd": "es igual a",
   "e7306bac986e531e": "Omitida",
   "e730cb207256ee42": "Puede que tu DNS o tu firewall estén bloqueando Bottega Connect. Prueba con otra red, como otra Wi-Fi o datos móviles.",

@@ -1252,6 +1252,7 @@
   "0cd49b24616ab735": "Suspendre l’accès depuis cet appareil. Vous pourrez le réactiver à tout moment.",
   "0cd7bc65f49511c7": "Plan enregistré dans l’espace de travail",
   "0cded91bcc813e54": "Vérification...",
+  "0ce5129bd1e357d9": "Impossible de charger ce dossier.",
   "0cea10482d460bc6": "Désactiver le pull automatique",
   "0cf0be5f9640aeb9": "Affiche la barre latérale mobile.",
   "0cf3468691ae32d3": "L’API du presse-papiers n’est pas disponible pour copier les règles.",
@@ -1699,6 +1700,7 @@
   "11e0375b8134ab22": "Chemin du fichier copié",
   "11ee1fb4ab2bd531": "Si vous venez de l'installer, ouvrez un nouveau terminal une fois, puis vérifiez à nouveau.",
   "11effed73c753917": "Mardi prochain",
+  "11fa35801561fb99": "Cet hôte est actuellement indisponible.",
   "11fc20f20336b19a": "Répondre à cette réponse",
   "12036a935185b94f": "Connectez un environnement pour enregistrer ce paramètre.",
   "12133f2f0cd67b83": "typographie famille taille zone de saisie saisie",
@@ -3199,6 +3201,11 @@
   "21143872c444ccc5": "Impossible de charger les artefacts",
   "211599bb644d7351": ["Association de ", ["source"], " vers ", ["target"], " : ", ["summary"]],
   "2126082e0541d3f9": "Arrêter et supprimer",
+  "21278664a11cfc57": [
+    "Rien à l’intérieur ne sera supprimé. Son contenu sera déplacé vers ",
+    ["target"],
+    "."
+  ],
   "21290e935a53f652": ["Ignorer l’avis concernant ", ["provider"]],
   "213b53c88df4d94d": "Ce classeur dépasse la limite d’aperçu : 250 000 lignes.",
   "2143520ca11ac13e": ["Créer ", ["shortLabel"]],
@@ -8421,6 +8428,7 @@
   "51e50209a91e6b17": "Créez des tables Base et 8 types d’artefacts dans un même espace, filtrés par projet et par type.",
   "51ea846864fce77a": "Impossible de changer le backend WSL",
   "51eecb800cb65f50": "Cette connexion nécessite l’autorisation de configurer le relais pour configurer Bottega Connect.",
+  "51f2e00b00bc455d": "Impossible de charger les dossiers.",
   "51f9873a2d8e8852": "Demandez davantage d’utilisation à l’administrateur de votre espace de travail.",
   "5200d1e06ba2b6af": "Aucune clé de chiffrement dans votre Trousseau. Connectez-vous une fois à ce navigateur, puis réessayez.",
   "5201b8c26ff58c79": "raccourcis clavier touches commandes associations json",
@@ -17150,7 +17158,6 @@
   "a828c1aab4c856c6": "La phrase que vous dites pour corriger une erreur, comme « annule ça ».",
   "a836a4f621b15434": "Apple Speech (indisponible)",
   "a8407ad2baaf4575": "Associer",
-  "a8417e95b2b17c10": [["items"], " et ", ["subfolders"]],
   "a844a27ea5562bea": "Le regroupement exécute une fois la dernière charge utile quand la fenêtre ouverte par la première livraison se ferme. Les clés vides s’exécutent normalement.",
   "a84968b2e0b44ae9": "Accent",
   "a8522353343a1b62": "Oublier un environnement associé",
@@ -17682,13 +17689,6 @@
   "ad1f1aefc728e522": "Actions différentes selon les checkouts",
   "ad21c43bec138cbf": ["Impossible de déplacer le fil vers ", ["machine"]],
   "ad224a8bf35504dc": "Envoie directement votre enregistrement à ce modèle",
-  "ad22cc5160bed910": [
-    "Les ",
-    ["summary"],
-    " contenus ne seront pas supprimés. Ils seront replacés dans ",
-    ["target"],
-    "."
-  ],
   "ad23f0f364e5ddc1": ["Échec de la connexion. Reconnexion... Raison : ", ["error"]],
   "ad271893f311ae30": "Cette archive contient plus de 2 048 entrées.",
   "ad2f325760285323": [
@@ -23386,6 +23386,7 @@
   "e339939e626a458a": "Confirmation de la suppression",
   "e339f34bb2e4ad66": "Tous",
   "e33b2780c2056117": ["Fichier modifié · ", ["label"]],
+  "e33beb07ea214cd9": "Dossier indisponible",
   "e33e526a47f7ef55": "Branche",
   "e33f424ebfb9a06f": [
     [
@@ -23726,6 +23727,7 @@
   "e72703927086da32": "La copie de l’instantané nécessite une connexion sécurisée du navigateur.",
   "e72aa4c8d6e56a06": "Station de travail",
   "e72b61666a3eb635": "Afficher la page rendue",
+  "e72bd617cbaaa47b": "Hôte sélectionné indisponible",
   "e72bf3694ce42fdd": "est égal à",
   "e7306bac986e531e": "Ignorée",
   "e730cb207256ee42": "Votre DNS ou votre pare-feu bloque peut-être Bottega Connect. Essayez un autre réseau, comme un autre Wi-Fi ou les données mobiles.",

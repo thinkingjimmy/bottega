@@ -12,7 +12,6 @@ import {
   type BottegaDesignOptions,
   type BottegaDesignStyle,
   type EnvironmentId,
-  type OpenArtifactId,
   type ProjectId,
 } from "@t3tools/contracts";
 import {
@@ -75,6 +74,7 @@ import {
   resolveCreateItemDesignPayload,
   resolveFolderDefaultDesignSystem,
   type ScopedSpaceFolder,
+  type SpaceDesignSystemSelection,
   type SpaceFolderIndex,
 } from "./spaceFolders.logic";
 import {
@@ -93,6 +93,7 @@ export interface SpaceCreateLocationContext {
 
 interface SpaceCreateProps {
   readonly projectKey: string;
+  readonly disabled?: boolean | undefined;
   readonly createContext?: SpaceCreateLocationContext | null | undefined;
   readonly folderIndex?: SpaceFolderIndex | undefined;
   readonly items?: ReadonlyArray<SpaceItem> | undefined;
@@ -103,6 +104,7 @@ interface SpaceCreateProps {
 
 export function SpaceCreateMenu({
   projectKey,
+  disabled = false,
   createContext = null,
   folderIndex = EMPTY_SPACE_FOLDER_INDEX,
   items = [],
@@ -119,9 +121,11 @@ export function SpaceCreateMenu({
       <Menu>
         <MenuTrigger
           ref={trigger}
+          disabled={disabled}
           render={
             <Button
               size="md"
+              disabled={disabled}
               className="group [-webkit-app-region:no-drag] [--primary:var(--foreground)] [--primary-foreground:var(--background)]"
             />
           }
@@ -294,17 +298,24 @@ function CreateSpaceItemDialog({
   const [name, setName] = useState("");
   const [pinToSidebar, setPinToSidebar] = useState(false);
   const [designOptions, setDesignOptions] = useState<BottegaDesignOptions | undefined>(undefined);
-  const [selectedDesignSystemId, setSelectedDesignSystemId] = useState<
-    typeof OpenArtifactId.Type | null
-  >(() => resolvedFolderDs?.artifact.artifactId ?? null);
+  const [designSystemSelection, setDesignSystemSelection] = useState<SpaceDesignSystemSelection>({
+    kind: "auto",
+  });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const effectiveSelectedDesignSystemId =
-    selectedDesignSystemId !== null &&
-    compatibleDesignSystems.some((ds) => ds.artifactId === selectedDesignSystemId)
-      ? selectedDesignSystemId
-      : null;
+  const effectiveSelection: SpaceDesignSystemSelection =
+    designSystemSelection.kind === "explicit" &&
+    !compatibleDesignSystems.some((ds) => ds.artifactId === designSystemSelection.artifactId)
+      ? { kind: "auto" }
+      : designSystemSelection;
+
+  const displayedDesignSystemId =
+    effectiveSelection.kind === "explicit"
+      ? effectiveSelection.artifactId
+      : effectiveSelection.kind === "none"
+        ? null
+        : (resolvedFolderDs?.artifact.artifactId ?? null);
 
   const { hasProjectDesignFile } = useProjectDesignFile({
     environmentId: selected?.environmentId,
@@ -325,8 +336,7 @@ function CreateSpaceItemDialog({
     : null;
 
   const designSystemCaption =
-    resolvedFolderDs !== null &&
-    effectiveSelectedDesignSystemId === resolvedFolderDs.artifact.artifactId
+    resolvedFolderDs !== null && displayedDesignSystemId === resolvedFolderDs.artifact.artifactId
       ? resolvedFolderDs.source === "folder"
         ? gt`Pre-selected from "${{ folder: resolvedFolderDs.sourceFolder.name }}"`
         : gt`Inherited from "${{ folder: resolvedFolderDs.sourceFolder.name }}"`
@@ -334,8 +344,7 @@ function CreateSpaceItemDialog({
         ? gt`Pick any design system in this project or personal drafts`
         : gt`No design systems in this project yet`;
   const highlightDesignSystemCaption =
-    resolvedFolderDs !== null &&
-    effectiveSelectedDesignSystemId === resolvedFolderDs.artifact.artifactId;
+    resolvedFolderDs !== null && displayedDesignSystemId === resolvedFolderDs.artifact.artifactId;
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -354,7 +363,7 @@ function CreateSpaceItemDialog({
           projectId,
           folderId: targetFolder?.id ?? null,
           designOptions,
-          selectedDesignSystemId: effectiveSelectedDesignSystemId,
+          selection: effectiveSelection,
           resolvedFolderDefaultDesignSystemId: resolvedFolderDs?.artifact.artifactId ?? null,
         });
         const artifact = await runAppCommand(registry, createOpenArtifact, {
@@ -372,7 +381,7 @@ function CreateSpaceItemDialog({
               : {}),
           },
         });
-        if (isDesign && designPayload.pendingDesignOptions !== undefined) {
+        if ((isDesign || type === "slides") && designPayload.pendingDesignOptions !== undefined) {
           savePendingSpaceDesignOptions(environmentId, artifact.id, {
             ...designPayload.pendingDesignOptions,
             artifactId: artifact.id,
@@ -503,10 +512,11 @@ function CreateSpaceItemDialog({
                         nextDestination.environmentId,
                         nextDestination.projectId,
                       );
-                      setSelectedDesignSystemId((currentId) =>
-                        currentId && nextCompatible.some((ds) => ds.artifactId === currentId)
-                          ? currentId
-                          : null,
+                      setDesignSystemSelection((current) =>
+                        current.kind === "explicit" &&
+                        nextCompatible.some((ds) => ds.artifactId === current.artifactId)
+                          ? current
+                          : { kind: "auto" },
                       );
                     }
                     setDesignOptions((current) => {
@@ -564,13 +574,13 @@ function CreateSpaceItemDialog({
                   <button
                     type="button"
                     role="radio"
-                    aria-checked={effectiveSelectedDesignSystemId === null}
+                    aria-checked={displayedDesignSystemId === null}
                     disabled={submitting}
                     data-space-design-system="none"
-                    onClick={() => setSelectedDesignSystemId(null)}
+                    onClick={() => setDesignSystemSelection({ kind: "none" })}
                     className={cn(
                       "flex flex-col gap-0.5 rounded-lg border px-2.5 py-2 text-left transition-colors outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                      effectiveSelectedDesignSystemId === null
+                      displayedDesignSystemId === null
                         ? "border-foreground bg-muted/80"
                         : "border-border bg-muted/25 hover:bg-muted/50",
                     )}
@@ -583,7 +593,7 @@ function CreateSpaceItemDialog({
                     </span>
                   </button>
                   {compatibleDesignSystems.map((ds) => {
-                    const checked = effectiveSelectedDesignSystemId === ds.artifactId;
+                    const checked = displayedDesignSystemId === ds.artifactId;
                     const sourceLabel =
                       ds.projectId === null
                         ? gt`Personal drafts`
@@ -596,7 +606,9 @@ function CreateSpaceItemDialog({
                         aria-checked={checked}
                         disabled={submitting}
                         data-space-design-system={ds.artifactId}
-                        onClick={() => setSelectedDesignSystemId(ds.artifactId)}
+                        onClick={() =>
+                          setDesignSystemSelection({ kind: "explicit", artifactId: ds.artifactId })
+                        }
                         className={cn(
                           "flex flex-col gap-0.5 rounded-lg border px-2.5 py-2 text-left transition-colors outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                           checked

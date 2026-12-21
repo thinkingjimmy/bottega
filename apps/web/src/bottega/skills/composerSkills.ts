@@ -57,6 +57,26 @@ export function hasDesignSkillChipInPrompt(prompt: string): boolean {
   return prompt.includes(DESIGN_SKILL_REFERENCE_MARKER);
 }
 
+function isDesignOptionsSkillId(
+  skillId: BottegaSkillContextRecord["skillId"],
+): skillId is "design-options" | "open-artifact-create-slides" {
+  return skillId === "design-options" || skillId === "open-artifact-create-slides";
+}
+
+function designOptionsForSkill(
+  skillId: "design-options" | "open-artifact-create-slides",
+  serialized: BottegaDesignOptions | undefined,
+): BottegaDesignOptions | undefined {
+  if (!serialized) return undefined;
+  if (skillId === "design-options") return serialized;
+  return serializeBottegaDesignOptions({
+    ...(serialized.artifactId !== undefined ? { artifactId: serialized.artifactId } : {}),
+    ...(serialized.designSystemId !== undefined
+      ? { designSystemId: serialized.designSystemId }
+      : {}),
+  });
+}
+
 export function extractDesignOptionsFromRecords(
   records: ReadonlyArray<ComposerContextRecord> | undefined,
 ): BottegaDesignOptions | null {
@@ -64,7 +84,7 @@ export function extractDesignOptionsFromRecords(
     (record): record is BottegaSkillContextRecord =>
       record.kind === "bottega-skill" &&
       "skillId" in record &&
-      record.skillId === "design-options" &&
+      isDesignOptionsSkillId(record.skillId) &&
       record.designOptions !== undefined,
   );
   return match?.designOptions ?? null;
@@ -204,13 +224,15 @@ export function composerSkillRecords(
     const original = originals.get(reference.contextId);
     if (original !== undefined) {
       if (isBottegaSkillForProject(original, project)) {
-        if (original.skillId === "design-options" && hasExplicitDesignOptions) {
+        if (isDesignOptionsSkillId(original.skillId) && hasExplicitDesignOptions) {
           const { designOptions: _previousDesignOptions, ...rest } = original;
+          const recordDesignOptions = designOptionsForSkill(
+            original.skillId,
+            serializedDesignOptions,
+          );
           records.set(original.contextId, {
             ...rest,
-            ...(serializedDesignOptions !== undefined
-              ? { designOptions: serializedDesignOptions }
-              : {}),
+            ...(recordDesignOptions !== undefined ? { designOptions: recordDesignOptions } : {}),
           });
         } else {
           records.set(original.contextId, original);
@@ -224,8 +246,8 @@ export function composerSkillRecords(
     if (skill.appId && (!target || composerAppEditContextId(target) !== reference.contextId))
       continue;
     const recordDesignOptions =
-      skill.skillId === "design-options" && hasExplicitDesignOptions
-        ? serializedDesignOptions
+      isDesignOptionsSkillId(skill.skillId) && hasExplicitDesignOptions
+        ? designOptionsForSkill(skill.skillId, serializedDesignOptions)
         : undefined;
     records.set(reference.contextId, {
       version: 1,

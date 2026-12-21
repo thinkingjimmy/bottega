@@ -32,7 +32,12 @@ import { toastManager } from "~/components/ui/toast";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
 import { runAppCommand } from "../apps/appRpc";
-import { createSpaceFolder, moveSpaceFolderItems, updateSpaceFolder } from "./spaceFolderRpc";
+import {
+  createSpaceFolder,
+  moveSpaceFolderItems,
+  updateSpaceFolder,
+  type SpaceFolderEnvironmentStatus,
+} from "./spaceFolderRpc";
 import {
   buildFlatProjectFolderTree,
   getFolderById,
@@ -57,6 +62,7 @@ export type SpaceMoveTarget =
       readonly environmentId: EnvironmentId;
       readonly projectId: ProjectId;
       readonly projectName: string;
+      readonly tableId?: string | undefined;
       readonly tableName: string;
       readonly title: string;
     }
@@ -69,13 +75,13 @@ export type SpaceMoveTarget =
 export function SpaceMoveToFolderDialog({
   target,
   folderIndex,
+  catalogStatus,
   onClose,
-  onMoved,
 }: {
   readonly target: SpaceMoveTarget;
   readonly folderIndex: SpaceFolderIndex;
+  readonly catalogStatus: SpaceFolderEnvironmentStatus;
   readonly onClose: () => void;
-  readonly onMoved?: (destinationFolderId: SpaceFolderId | null) => void;
 }) {
   const gt = useGT();
   const registry = useContext(RegistryContext);
@@ -96,12 +102,13 @@ export function SpaceMoveToFolderDialog({
       ? gt`Personal drafts`
       : (projectRecord?.title ?? target.projectName ?? projectId);
 
+  const catalogReady = catalogStatus === "ready";
   const currentParentId: SpaceFolderId | null =
     target.kind === "folder"
       ? target.folder.parentId
       : (getFolderForItem(folderIndex, target)?.id ?? null);
 
-  const [selectedDestId, setSelectedDestId] = useState<SpaceFolderId | null>(currentParentId);
+  const [pickedDestId, setPickedDestId] = useState<SpaceFolderId | null | undefined>(undefined);
   const [filterQuery, setFilterQuery] = useState("");
   const [creatingInline, setCreatingInline] = useState(false);
   const [inlineFolderName, setInlineFolderName] = useState("");
@@ -111,6 +118,9 @@ export function SpaceMoveToFolderDialog({
   const [creatingFolderBusy, setCreatingFolderBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const selectedDestId =
+    pickedDestId !== undefined ? pickedDestId : catalogReady ? currentParentId : undefined;
 
   const mergedIndex: SpaceFolderIndex =
     createdInlineFolders.length === 0
@@ -138,7 +148,11 @@ export function SpaceMoveToFolderDialog({
     ? flatTree.filter(({ folder }) => folder.name.toLowerCase().includes(normalizedQuery))
     : flatTree;
 
+  const isUnchangedDestination = catalogReady && selectedDestId === currentParentId;
   const isMoveDisabled =
+    !catalogReady ||
+    selectedDestId === undefined ||
+    isUnchangedDestination ||
     submitting ||
     creatingFolderBusy ||
     (target.kind === "folder" &&
@@ -147,7 +161,7 @@ export function SpaceMoveToFolderDialog({
 
   async function handleCreateInlineFolder() {
     const trimmed = inlineFolderName.trim();
-    if (!trimmed || creatingFolderBusy) return;
+    if (!trimmed || creatingFolderBusy || !catalogReady) return;
     setCreatingFolderBusy(true);
     setError(null);
     try {
@@ -161,7 +175,7 @@ export function SpaceMoveToFolderDialog({
       });
       const scoped: ScopedSpaceFolder = { ...created, environmentId };
       setCreatedInlineFolders((prev) => [...prev, scoped]);
-      setSelectedDestId(created.id);
+      setPickedDestId(created.id);
       setCreatingInline(false);
       setInlineFolderName("");
       setFilterQuery("");
@@ -176,7 +190,7 @@ export function SpaceMoveToFolderDialog({
   }
 
   async function handleConfirmMove() {
-    if (isMoveDisabled) return;
+    if (isMoveDisabled || selectedDestId === undefined) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -200,7 +214,9 @@ export function SpaceMoveToFolderDialog({
             : ({
                 kind: "base",
                 projectId: target.projectId,
-                tableName: target.tableName,
+                ...(target.tableId?.trim()
+                  ? { tableId: target.tableId.trim() }
+                  : { tableName: target.tableName }),
               } as const);
         await runAppCommand(registry, moveSpaceFolderItems, {
           environmentId,
@@ -215,7 +231,6 @@ export function SpaceMoveToFolderDialog({
         type: "info",
         title: gt`Moved "${{ name: targetTitle }}" to "${{ destination: destLabel }}"`,
       });
-      onMoved?.(selectedDestId);
       onClose();
     } catch (cause) {
       setSubmitting(false);
@@ -255,7 +270,7 @@ export function SpaceMoveToFolderDialog({
               onChange={(event) => setFilterQuery(event.target.value)}
               placeholder={gt`Filter folders in this project…`}
               aria-label={gt`Filter folders in this project`}
-              disabled={submitting}
+              disabled={submitting || !catalogReady}
             />
           </InputGroup>
 
@@ -264,86 +279,112 @@ export function SpaceMoveToFolderDialog({
             aria-label={gt`Destination folder`}
             className="flex max-h-64 flex-col gap-0.5 overflow-y-auto rounded-lg border border-border bg-muted/20 p-1"
           >
-            <button
-              type="button"
-              role="option"
-              aria-selected={selectedDestId === null}
-              onClick={() => setSelectedDestId(null)}
-              disabled={submitting}
-              className={cn(
-                "flex min-h-9.5 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                selectedDestId === null
-                  ? "bg-accent font-medium text-foreground"
-                  : "text-foreground hover:bg-muted/70",
-              )}
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <SpaceProjectIcon
-                  project={projectRecord}
-                  projectId={projectId}
-                  environmentId={environmentId}
-                  fallbackTitle={projectLabel}
-                  size="sm"
-                />
-                <span className="truncate">{gt`${{ project: projectLabel }} (Top level)`}</span>
-                {currentParentId === null ? (
-                  <span className="shrink-0 text-2xs font-normal text-muted-foreground">
-                    (<T>Current</T>)
-                  </span>
-                ) : null}
-              </span>
-              {selectedDestId === null ? (
-                <CheckIcon aria-hidden className="size-4 shrink-0" />
-              ) : null}
-            </button>
-
-            {visibleTree.map(({ folder, depth }) => {
-              const disabled =
-                target.kind === "folder" &&
-                isFolderSelfOrDescendant(mergedIndex, environmentId, folder.id, target.folder.id);
-              const selected = !disabled && selectedDestId === folder.id;
-              return (
+            {!catalogReady ? (
+              catalogStatus === "failed" ? (
+                <p
+                  role="alert"
+                  className="px-3 py-6 text-center text-xs text-destructive-foreground"
+                >
+                  <T>Could not load folders.</T>
+                </p>
+              ) : (
+                <div
+                  role="status"
+                  className="flex items-center justify-center gap-2 px-3 py-6 text-xs text-muted-foreground"
+                >
+                  <Spinner size="sm" />
+                  <T>Loading folders…</T>
+                </div>
+              )
+            ) : (
+              <>
                 <button
-                  key={folder.id}
                   type="button"
                   role="option"
-                  aria-selected={selected}
-                  disabled={disabled || submitting}
-                  onClick={() => setSelectedDestId(folder.id)}
-                  style={{ paddingLeft: `${12 + (depth + 1) * 18}px` }}
+                  aria-selected={selectedDestId === null}
+                  onClick={() => setPickedDestId(null)}
+                  disabled={submitting}
                   className={cn(
-                    "flex min-h-9.5 w-full items-center justify-between gap-2 rounded-md pr-2.5 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                    disabled
-                      ? "cursor-not-allowed opacity-45"
-                      : selected
-                        ? "cursor-pointer bg-accent font-medium text-foreground"
-                        : "cursor-pointer text-foreground hover:bg-muted/70",
+                    "flex min-h-9.5 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    selectedDestId === null
+                      ? "bg-accent font-medium text-foreground"
+                      : "text-foreground hover:bg-muted/70",
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    <FolderIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="truncate">{folder.name}</span>
-                    {currentParentId === folder.id ? (
+                    <SpaceProjectIcon
+                      project={projectRecord}
+                      projectId={projectId}
+                      environmentId={environmentId}
+                      fallbackTitle={projectLabel}
+                      size="sm"
+                    />
+                    <span className="truncate">{gt`${{ project: projectLabel }} (Top level)`}</span>
+                    {currentParentId === null ? (
                       <span className="shrink-0 text-2xs font-normal text-muted-foreground">
                         (<T>Current</T>)
                       </span>
                     ) : null}
-                    {disabled ? (
-                      <span className="shrink-0 text-2xs font-normal text-muted-foreground">
-                        (<T>Can't move a folder inside itself</T>)
-                      </span>
-                    ) : null}
                   </span>
-                  {selected ? <CheckIcon aria-hidden className="size-4 shrink-0" /> : null}
+                  {selectedDestId === null ? (
+                    <CheckIcon aria-hidden className="size-4 shrink-0" />
+                  ) : null}
                 </button>
-              );
-            })}
 
-            {normalizedQuery && visibleTree.length === 0 ? (
-              <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-                <T>No matching folders.</T>
-              </p>
-            ) : null}
+                {visibleTree.map(({ folder, depth }) => {
+                  const disabled =
+                    target.kind === "folder" &&
+                    isFolderSelfOrDescendant(
+                      mergedIndex,
+                      environmentId,
+                      folder.id,
+                      target.folder.id,
+                    );
+                  const selected = !disabled && selectedDestId === folder.id;
+                  return (
+                    <button
+                      key={folder.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      disabled={disabled || submitting}
+                      onClick={() => setPickedDestId(folder.id)}
+                      style={{ paddingLeft: `${12 + (depth + 1) * 18}px` }}
+                      className={cn(
+                        "flex min-h-9.5 w-full items-center justify-between gap-2 rounded-md pr-2.5 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                        disabled
+                          ? "cursor-not-allowed opacity-45"
+                          : selected
+                            ? "cursor-pointer bg-accent font-medium text-foreground"
+                            : "cursor-pointer text-foreground hover:bg-muted/70",
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <FolderIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{folder.name}</span>
+                        {currentParentId === folder.id ? (
+                          <span className="shrink-0 text-2xs font-normal text-muted-foreground">
+                            (<T>Current</T>)
+                          </span>
+                        ) : null}
+                        {disabled ? (
+                          <span className="shrink-0 text-2xs font-normal text-muted-foreground">
+                            (<T>Can't move a folder inside itself</T>)
+                          </span>
+                        ) : null}
+                      </span>
+                      {selected ? <CheckIcon aria-hidden className="size-4 shrink-0" /> : null}
+                    </button>
+                  );
+                })}
+
+                {normalizedQuery && visibleTree.length === 0 ? (
+                  <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+                    <T>No matching folders.</T>
+                  </p>
+                ) : null}
+              </>
+            )}
           </div>
 
           {creatingInline ? (
@@ -388,7 +429,7 @@ export function SpaceMoveToFolderDialog({
             variant="ghost"
             size="sm"
             className="sm:mr-auto"
-            disabled={submitting || creatingFolderBusy}
+            disabled={!catalogReady || submitting || creatingFolderBusy}
             onClick={() => setCreatingInline((prev) => !prev)}
           >
             <PlusIcon className="size-3.5" />

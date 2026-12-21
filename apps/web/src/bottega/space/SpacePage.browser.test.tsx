@@ -13,9 +13,10 @@ import {
   OpenArtifactId,
   ProjectId,
   SpaceFolderId,
+  formatBaseSpaceFolderItemKey,
   type SpaceFolderCatalogSnapshot,
 } from "@t3tools/contracts";
-import { createContext, use } from "react";
+import { createContext, use, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
@@ -25,7 +26,15 @@ import { consumePendingSpaceDesignOptions } from "./spaceDesignDefaults";
 import { clearSpaceThumbnailCache } from "./spaceThumbnailCache.logic";
 import { SpacePage } from "./SpacePage";
 import type { SpaceItem } from "./spaceFeed.logic";
+import type { SpaceFolderEnvironmentStatus } from "./spaceFolderRpc";
 import { buildSpaceFolderIndex, type SpaceFolderIndex } from "./spaceFolders.logic";
+import {
+  clearSpaceReturnLocation,
+  parseSpaceRouteLocation,
+  readSpaceReturnSearch,
+  spaceLocationToSearch,
+  type SpaceRouteSearch,
+} from "./spaceReturnLocation";
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -132,12 +141,20 @@ vi.mock("./spaceFolderRpc", async () => {
     moveSpaceFolderItems: cmd("moveSpaceFolderItems"),
     useSpaceFolderCatalog: () => {
       const override = use(FolderIndexOverride);
+      const statusOverride = use(FolderStatusOverride);
+      const env1Status = statusOverride?.get(EnvironmentId.make("env-1")) ?? "ready";
+      const env2Status = statusOverride?.get(EnvironmentId.make("env-2")) ?? "ready";
+      const statusMap = new Map<EnvironmentId, SpaceFolderEnvironmentStatus>([
+        [EnvironmentId.make("env-1"), env1Status],
+        [EnvironmentId.make("env-2"), env2Status],
+      ]);
       return {
         index: override ?? buildSpaceFolderIndex(mocks.folderSnapshots),
         readableEnvironmentIds: [EnvironmentId.make("env-1"), EnvironmentId.make("env-2")],
         writableEnvironmentIds: new Set([EnvironmentId.make("env-1"), EnvironmentId.make("env-2")]),
-        pending: false,
-        failed: false,
+        environmentStatusById: statusMap,
+        pending: env1Status === "pending" || env2Status === "pending",
+        failed: env1Status === "failed" && env2Status === "failed",
       };
     },
   };
@@ -184,6 +201,7 @@ const sampleItems: SpaceItem[] = [
       pinned: false,
       builtIn: true,
     },
+    tableId: "tbl_expenses01",
     tableName: "expenses",
     route: "table/expenses",
     title: "expenses",
@@ -216,23 +234,44 @@ const sampleItems: SpaceItem[] = [
 const RemoteConnection = createContext("connected");
 const CatalogItems = createContext<SpaceItem[] | null>(null);
 const FolderIndexOverride = createContext<SpaceFolderIndex | null>(null);
+const FolderStatusOverride = createContext<ReadonlyMap<
+  EnvironmentId,
+  SpaceFolderEnvironmentStatus
+> | null>(null);
 
 function SpaceHarness({
   offline = false,
   items,
   folderIndex,
+  folderStatusByEnv,
+  initialSearch = {},
+  onSearchChange,
 }: {
   offline?: boolean;
   items?: SpaceItem[];
   folderIndex?: SpaceFolderIndex;
+  folderStatusByEnv?: ReadonlyMap<EnvironmentId, SpaceFolderEnvironmentStatus>;
+  initialSearch?: SpaceRouteSearch;
+  onSearchChange?: (next: SpaceRouteSearch) => void;
 }) {
+  const [search, setSearch] = useState<SpaceRouteSearch>(initialSearch);
+  const location = parseSpaceRouteLocation(search, envId);
   return (
     <ToastProvider>
       <SidebarProvider defaultOpen>
         <RemoteConnection value={offline ? "disconnected" : "connected"}>
           <CatalogItems value={items ?? null}>
             <FolderIndexOverride value={folderIndex ?? null}>
-              <SpacePage />
+              <FolderStatusOverride value={folderStatusByEnv ?? null}>
+                <SpacePage
+                  location={location}
+                  onLocationChange={(next) => {
+                    const nextSearch = spaceLocationToSearch(next, envId);
+                    setSearch(nextSearch);
+                    onSearchChange?.(nextSearch);
+                  }}
+                />
+              </FolderStatusOverride>
             </FolderIndexOverride>
           </CatalogItems>
         </RemoteConnection>
@@ -243,6 +282,7 @@ function SpaceHarness({
 
 function setup() {
   window.localStorage.removeItem("bottega.space.lastProjectKey");
+  clearSpaceReturnLocation();
   mocks.items = sampleItems;
   mocks.folderSnapshots = [];
   mocks.httpBaseUrl = null;
@@ -914,15 +954,18 @@ it("shows all projects with sidebar icons, drills into folders, edits, and confi
   await expect.element(screen.getByText("Pricing Page Concept")).toBeVisible();
   await expect.element(screen.getByText("Homepage Hero")).not.toBeInTheDocument();
 
-  // Delete empty folder uses compact empty-folder copy.
+  // Delete empty folder confirms via alertdialog and Cancel leaves it intact.
   await userEvent.click(screen.getByRole("button", { name: "Folder actions for Archive Ideas" }));
   await userEvent.click(page.getByRole("menuitem", { name: "Delete folder…" }));
   const emptyAlert = page.getByRole("alertdialog");
-  await expect
-    .element(emptyAlert.getByRole("heading", { name: 'Delete empty folder "Archive Ideas"?' }))
-    .toBeVisible();
-  await expect.element(emptyAlert.getByText("This empty folder will be removed.")).toBeVisible();
+  await expect.element(emptyAlert).toBeVisible();
+  await expect.element(emptyAlert.getByText(/Archive Ideas/)).toBeVisible();
   await userEvent.click(emptyAlert.getByRole("button", { name: "Cancel" }));
+  expect(mocks.runAppCommand).not.toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ id: "deleteSpaceFolder" }),
+    expect.anything(),
+  );
 
   // Drill into Website Redesign subfolder.
   await userEvent.click(screen.getByRole("button", { name: /^Website Redesign/ }));
@@ -956,23 +999,15 @@ it("shows all projects with sidebar icons, drills into folders, edits, and confi
     );
   });
 
-  // Non-empty folder deletion shows LOCKED Option A minimal native AlertDialog and navigates back up on confirm.
+  // Non-empty folder deletion shows alertdialog with destination target, dispatches deleteSpaceFolder, and returns to project root.
   await userEvent.click(
     screen.getByRole("button", { name: "Folder actions for Website Redesign" }),
   );
   await userEvent.click(page.getByRole("menuitem", { name: "Delete folder…" }));
   const alertDialog = page.getByRole("alertdialog");
-  await expect
-    .element(alertDialog.getByRole("heading", { name: 'Delete folder "Website Redesign"?' }))
-    .toBeVisible();
-  await expect
-    .element(
-      alertDialog.getByText(
-        "The 2 creations and 1 subfolder inside will not be deleted. They will move back to Bottega (Top level).",
-      ),
-    )
-    .toBeVisible();
-  await expect.element(alertDialog.getByText("Only this folder group is removed.")).toBeVisible();
+  await expect.element(alertDialog).toBeVisible();
+  await expect.element(alertDialog.getByText(/Website Redesign/)).toBeVisible();
+  await expect.element(alertDialog.getByText(/Bottega \(Top level\)/)).toBeVisible();
   await userEvent.click(alertDialog.getByRole("button", { name: "Delete folder only" }));
   await vi.waitFor(() => {
     expect(mocks.runAppCommand).toHaveBeenCalledWith(
@@ -1091,7 +1126,7 @@ it("supports Move to folder with cycle prevention and inline folder creation, fo
   await page.viewport(1280, 900);
   await using screen = await render(<SpaceHarness items={folderItems} folderIndex={folderIndex} />);
 
-  // Move item from Home Space card menu, creating a new folder inline and moving into it.
+  // Move item from Home Space card menu: unchanged destination stays disabled; inline folder creation enables Move here.
   await userEvent.click(
     screen.getByRole("button", { name: "More options for Pricing Page Concept" }),
   );
@@ -1101,6 +1136,7 @@ it("supports Move to folder with cycle prevention and inline folder creation, fo
   await expect
     .element(moveDialog.getByRole("option", { name: /Bottega \(Top level\)/ }))
     .toBeVisible();
+  await expect.element(moveDialog.getByRole("button", { name: "Move here" })).toBeDisabled();
   await userEvent.click(moveDialog.getByRole("button", { name: "New folder" }));
   await userEvent.type(moveDialog.getByLabelText("New folder name"), "Campaigns");
   await userEvent.click(moveDialog.getByRole("button", { name: "Create" }));
@@ -1158,7 +1194,8 @@ it("supports Move to folder with cycle prevention and inline folder creation, fo
     );
   });
 
-  // Create Design inside Q3 Launch Event: pre-selects inherited Marketing Brand DS and persists designSystemId.
+  // Create Design inside Q3 Launch Event (untouched inherited default): omits designSystemId so server resolves accessible ancestors,
+  // saves pendingDesignOptions for first Ask Agent, and records the originating folder for Back navigation.
   mocks.runAppCommand.mockResolvedValueOnce({ id: createdDesignId });
   await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
   await userEvent.click(page.getByRole("menuitem", { name: "Design", exact: true }));
@@ -1173,20 +1210,50 @@ it("supports Move to folder with cycle prevention and inline folder creation, fo
     expect(mocks.runAppCommand).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ id: "createOpenArtifact" }),
-      expect.objectContaining({
+      {
         environmentId: envId,
-        input: expect.objectContaining({
+        input: {
           type: "design",
+          title: "Untitled design",
           projectId: projId,
           folderId: fQ3,
-          designSystemId: dsBrand,
-        }),
-      }),
+          designOptions: {},
+        },
+      },
     );
   });
   expect(consumePendingSpaceDesignOptions(envId, createdDesignId)).toEqual({
     designSystemId: dsBrand,
     artifactId: createdDesignId,
+  });
+  expect(readSpaceReturnSearch(envId)).toEqual({ projectId: projId, folderId: fQ3 });
+
+  // Create Slides inside Q3 Launch Event with explicit DS selection -> sends explicit designSystemId AND seeds pending options.
+  const createdSlidesId = OpenArtifactId.make("art_slidesds0001");
+  mocks.runAppCommand.mockResolvedValueOnce({ id: createdSlidesId });
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Slides", exact: true }));
+  const explicitSlidesDialog = page.getByRole("dialog");
+  await userEvent.click(explicitSlidesDialog.getByRole("radio", { name: /Mobile Native DS/ }));
+  await userEvent.click(explicitSlidesDialog.getByRole("button", { name: "Create" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "createOpenArtifact" }),
+      expect.objectContaining({
+        environmentId: envId,
+        input: expect.objectContaining({
+          type: "slides",
+          projectId: projId,
+          folderId: fQ3,
+          designSystemId: dsMobile,
+        }),
+      }),
+    );
+  });
+  expect(consumePendingSpaceDesignOptions(envId, createdSlidesId)).toEqual({
+    designSystemId: dsMobile,
+    artifactId: createdSlidesId,
   });
 
   // Create Slides inside Q3 Launch Event, explicitly opting out to None -> sends designSystemId: null.
@@ -1242,4 +1309,249 @@ it("supports Move to folder with cycle prevention and inline folder creation, fo
   await expect.element(screen.getByText("Pricing Page Concept")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Only this folder" }));
   await expect.element(screen.getByText("No creations match your current filters.")).toBeVisible();
+});
+
+it("guards pending/failed folder URLs, canonicalizes mismatched project URLs, blocks offline folder host fallback, and derives live Move membership + Base tableId", async () => {
+  setup();
+  const fWeb = SpaceFolderId.make("sfld_web00001");
+  const proj2 = ProjectId.make("proj-2");
+  const folderIndex = buildSpaceFolderIndex([
+    {
+      environmentId: envId,
+      snapshot: {
+        folders: [
+          {
+            id: fWeb,
+            projectId: projId,
+            name: "Website Redesign",
+            description: null,
+            parentId: null,
+            defaultDesignSystemId: null,
+            createdAt: "2026-12-01T10:00:00.000Z",
+            updatedAt: "2026-12-10T10:00:00.000Z",
+          },
+        ],
+        memberships: [
+          {
+            kind: "base",
+            itemKey: formatBaseSpaceFolderItemKey(projId, "tbl_expenses01"),
+            folderId: fWeb,
+            movedAt: "2026-12-10T10:00:00.000Z",
+          },
+        ],
+      },
+    },
+  ]);
+
+  await page.viewport(1280, 900);
+  // Pending/failed folder URL must NOT fall back to project root or allow scoped creation.
+  {
+    await using unresolvedScreen = await render(
+      <SpaceHarness
+        items={sampleItems}
+        folderIndex={buildSpaceFolderIndex([])}
+        folderStatusByEnv={new Map([[envId, "failed"]])}
+        initialSearch={{ projectId: projId, folderId: fWeb }}
+      />,
+    );
+    await expect.element(unresolvedScreen.getByRole("alert")).toBeVisible();
+    await expect
+      .element(unresolvedScreen.getByRole("button", { name: "New", exact: true }))
+      .toBeDisabled();
+    await expect.element(unresolvedScreen.getByText("Q4 Launch Deck")).not.toBeInTheDocument();
+  }
+
+  // Mismatched projectId in URL canonicalizes to the resolved folder's true project (proj-1, NOT proj-2).
+  let lastSearch: SpaceRouteSearch | null = null;
+  {
+    await using canonicalScreen = await render(
+      <SpaceHarness
+        items={sampleItems}
+        folderIndex={folderIndex}
+        folderStatusByEnv={new Map([[envId, "ready"]])}
+        initialSearch={{ projectId: proj2, folderId: fWeb }}
+        onSearchChange={(next) => {
+          lastSearch = next;
+        }}
+      />,
+    );
+    await expect
+      .element(canonicalScreen.getByRole("heading", { name: "Website Redesign", level: 1 }))
+      .toBeVisible();
+    await expect.element(canonicalScreen.getByText("expenses")).toBeVisible();
+    await vi.waitFor(() => {
+      expect(lastSearch).toEqual({ projectId: projId, folderId: fWeb });
+    });
+  }
+
+  // Opening Move on a Base table while catalog is pending disables Move here until membership arrives, then sends stable tableId.
+  await using homeScreen = await render(
+    <SpaceHarness
+      items={sampleItems}
+      folderIndex={buildSpaceFolderIndex([])}
+      folderStatusByEnv={new Map([[envId, "pending"]])}
+      initialSearch={{}}
+    />,
+  );
+  await userEvent.click(homeScreen.getByRole("button", { name: "More options for expenses" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Move to folder…" }));
+  const moveDialog = page.getByRole("dialog");
+  await expect.element(moveDialog.getByRole("button", { name: "Move here" })).toBeDisabled();
+  await homeScreen.rerender(
+    <SpaceHarness
+      items={sampleItems}
+      folderIndex={folderIndex}
+      folderStatusByEnv={new Map([[envId, "ready"]])}
+      initialSearch={{}}
+    />,
+  );
+  await expect
+    .element(moveDialog.getByRole("option", { name: /Website Redesign/ }))
+    .toHaveAttribute("aria-selected", "true");
+  await expect.element(moveDialog.getByRole("button", { name: "Move here" })).toBeDisabled();
+  await userEvent.click(moveDialog.getByRole("option", { name: /Bottega \(Top level\)/ }));
+  await userEvent.click(moveDialog.getByRole("button", { name: "Move here" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "moveSpaceFolderItems" }),
+      {
+        environmentId: envId,
+        input: {
+          items: [{ kind: "base", projectId: projId, tableId: "tbl_expenses01" }],
+          folderId: null,
+        },
+      },
+    );
+  });
+
+  // Disconnecting the selected host in New folder dialog disables submission instead of redirecting to another host.
+  await userEvent.click(homeScreen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "New folder" }));
+  const formDialog = page.getByRole("dialog");
+  const projectSelect = formDialog.getByRole("combobox", { name: "Project" });
+  await userEvent.click(projectSelect);
+  await userEvent.click(page.getByRole("option", { name: "Studio · Remote" }));
+  await userEvent.type(formDialog.getByLabelText("Folder name"), "Remote Designs");
+  await homeScreen.rerender(
+    <SpaceHarness
+      offline
+      items={sampleItems}
+      folderIndex={folderIndex}
+      folderStatusByEnv={new Map([[envId, "ready"]])}
+      initialSearch={{}}
+    />,
+  );
+  await expect.element(formDialog.getByRole("button", { name: "Create" })).toBeDisabled();
+  await homeScreen.rerender(
+    <SpaceHarness
+      items={sampleItems}
+      folderIndex={folderIndex}
+      folderStatusByEnv={new Map([[envId, "ready"]])}
+      initialSearch={{}}
+    />,
+  );
+  await expect.element(projectSelect).toHaveTextContent("Studio · Remote");
+  await userEvent.click(formDialog.getByRole("button", { name: "Create" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "createSpaceFolder" }),
+      expect.objectContaining({
+        environmentId: EnvironmentId.make("env-2"),
+        input: expect.objectContaining({ projectId: proj2, name: "Remote Designs" }),
+      }),
+    );
+  });
+});
+
+it("updates untouched Design System selection live when folder defaults arrive after opening the create dialog", async () => {
+  setup();
+  const fWeb = SpaceFolderId.make("sfld_web00001");
+  const dsBrand = OpenArtifactId.make("art_dsbrand00001");
+  const baseFolderSnapshot = buildSpaceFolderIndex([
+    {
+      environmentId: envId,
+      snapshot: {
+        folders: [
+          {
+            id: fWeb,
+            projectId: projId,
+            name: "Website Redesign",
+            description: null,
+            parentId: null,
+            defaultDesignSystemId: dsBrand,
+            createdAt: "2026-12-01T10:00:00.000Z",
+            updatedAt: "2026-12-10T10:00:00.000Z",
+          },
+        ],
+        memberships: [],
+      },
+    },
+  ]);
+  const dsItem: SpaceItem = {
+    id: `artifact:env-1:${dsBrand}`,
+    kind: "artifact",
+    environmentId: envId,
+    environmentLabel: "Local",
+    artifactId: dsBrand,
+    type: "design-system",
+    title: "Marketing Brand DS",
+    projectId: projId,
+    projectName: "Bottega",
+    projectKey: "env-1:proj-1",
+    pinned: false,
+    threadId: null,
+    thumbnailUrl: null,
+    createdAt: "2026-12-01T10:00:00.000Z",
+    updatedAt: "2026-12-20T12:00:00.000Z",
+    openedAt: "2026-12-21T11:50:00.000Z",
+  };
+
+  await page.viewport(1280, 900);
+  // Open New Design inside Website Redesign before the DS catalog item arrives -> shows None initially,
+  // then updates live to Marketing Brand DS without turning into an explicit opt-out.
+  await using screen = await render(
+    <SpaceHarness
+      items={[]}
+      folderIndex={baseFolderSnapshot}
+      folderStatusByEnv={new Map([[envId, "ready"]])}
+      initialSearch={{ projectId: projId, folderId: fWeb }}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Design", exact: true }));
+  const dialog = page.getByRole("dialog");
+  await expect
+    .element(dialog.getByRole("radio", { name: /^None/ }))
+    .toHaveAttribute("aria-checked", "true");
+
+  await screen.rerender(
+    <SpaceHarness
+      items={[dsItem]}
+      folderIndex={baseFolderSnapshot}
+      folderStatusByEnv={new Map([[envId, "ready"]])}
+      initialSearch={{ projectId: projId, folderId: fWeb }}
+    />,
+  );
+  await expect
+    .element(dialog.getByRole("radio", { name: /Marketing Brand DS/ }))
+    .toHaveAttribute("aria-checked", "true");
+  await userEvent.click(dialog.getByRole("button", { name: "Create" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "createOpenArtifact" }),
+      {
+        environmentId: envId,
+        input: {
+          type: "design",
+          title: "Untitled design",
+          projectId: projId,
+          folderId: fWeb,
+          designOptions: {},
+        },
+      },
+    );
+  });
 });

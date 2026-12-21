@@ -43,6 +43,7 @@ import {
   type BaseTableAttentionState,
 } from "../base/baseChatStore.logic";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "../panel/insetPanelFrame";
+import { readSpaceReturnSearch } from "../space/spaceReturnLocation";
 import { AppFrame } from "./AppFrame";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
 import type { AppSurface } from "./appBridge";
@@ -163,6 +164,7 @@ function AppPageHeader({
   fromSpace?: boolean | undefined;
 }) {
   const gt = useGT();
+  const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const isBase = app.appId === BOTTEGA_BASE_APP_ID;
   const isPinnedBaseTable = Boolean(isBase && route && baseTableFromRoute(route) && sidebar.added);
   const errorHistory = useEnvironmentQuery(
@@ -177,8 +179,9 @@ function AppPageHeader({
     isPinnedBaseTable &&
     !forceShow &&
     (errorHistory.data?.errors.length ?? 0) === 0;
+  const spaceBackSearch = fromSpace ? readSpaceReturnSearch(primaryEnvironmentId) : {};
   const backLink = isBase
-    ? ({ to: "/apps/space", search: {} } as const)
+    ? ({ to: "/apps/space", search: spaceBackSearch } as const)
     : ({
         to: "/apps/catalog/$entry",
         params: { entry: app.appId },
@@ -205,7 +208,7 @@ function AppPageHeader({
         ) : (
           <Link
             to="/apps/space"
-            search={{}}
+            search={spaceBackSearch}
             aria-label={gt`Space`}
             className="[-webkit-app-region:no-drag] flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
           >
@@ -626,6 +629,7 @@ export function AppView({
   fromSpace?: boolean | undefined;
   cardEmbedded?: boolean;
 }) {
+  const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const { target, detail } = useAppDetail(app, environmentId);
   if (detail.error || !detail.data || !environmentId) {
     const showSpacePendingHeader =
@@ -636,7 +640,7 @@ export function AppView({
           <WorkspacePageHeader electron={isElectron} className="border-b border-border/60">
             <Link
               to="/apps/space"
-              search={{}}
+              search={readSpaceReturnSearch(primaryEnvironmentId)}
               className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft className="size-4" />

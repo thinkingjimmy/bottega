@@ -1236,6 +1236,7 @@
   "0cd49b24616ab735": "Zugriff von diesem Gerät pausieren. Du kannst ihn jederzeit wieder aktivieren.",
   "0cd7bc65f49511c7": "Plan im Arbeitsbereich gespeichert",
   "0cded91bcc813e54": "Wird geprüft...",
+  "0ce5129bd1e357d9": "Dieser Ordner konnte nicht geladen werden.",
   "0cea10482d460bc6": "Automatisches Pullen auf Aus zurücksetzen",
   "0cf0be5f9640aeb9": "Zeigt die mobile Seitenleiste an.",
   "0cf3468691ae32d3": "Die Zwischenablage-API ist beim Kopieren der Regeln nicht verfügbar.",
@@ -1681,6 +1682,7 @@
   "11e0375b8134ab22": "Dateipfad kopiert",
   "11ee1fb4ab2bd531": "Wenn du es gerade installiert hast, öffne einmal ein neues Terminal und prüfe dann erneut.",
   "11effed73c753917": "Nächsten Dienstag",
+  "11fa35801561fb99": "Dieser Host ist derzeit nicht verfügbar.",
   "11fc20f20336b19a": "Auf diese Antwort antworten",
   "12036a935185b94f": "Verbinde eine Umgebung, um diese Einstellung zu speichern.",
   "12133f2f0cd67b83": "typografie schriftart größe eingabefeld eingabe",
@@ -3176,6 +3178,11 @@
   "21143872c444ccc5": "Artefakte konnten nicht geladen werden",
   "211599bb644d7351": ["Verknüpfung von ", ["source"], " zu ", ["target"], ": ", ["summary"]],
   "2126082e0541d3f9": "Stoppen und löschen",
+  "21278664a11cfc57": [
+    "Nichts darin wird gelöscht. Der Inhalt wird zurück nach ",
+    ["target"],
+    " verschoben."
+  ],
   "21290e935a53f652": ["Hinweis zu ", ["provider"], " schließen"],
   "213b53c88df4d94d": "Diese Arbeitsmappe überschreitet das Vorschaulimit: 250.000 Zeilen.",
   "2143520ca11ac13e": [["shortLabel"], " erstellen"],
@@ -8403,6 +8410,7 @@
   "51e50209a91e6b17": "Erstelle Base-Tabellen und 8 Werktypen in einem Arbeitsbereich, filterbar nach Projekt und Typ.",
   "51ea846864fce77a": "WSL-Backend konnte nicht geändert werden",
   "51eecb800cb65f50": "Diese Verbindung benötigt die Berechtigung zur Relay-Konfiguration, um Bottega Connect einzurichten.",
+  "51f2e00b00bc455d": "Ordner konnten nicht geladen werden.",
   "51f9873a2d8e8852": "Bitte deinen Workspace-Admin um mehr Nutzung.",
   "5200d1e06ba2b6af": "Kein Verschlüsselungsschlüssel in deinem Schlüsselbund. Melde dich einmal in diesem Browser an und versuche es dann erneut.",
   "5201b8c26ff58c79": "tastenkürzel hotkeys befehle tastenzuweisungen json",
@@ -17103,7 +17111,6 @@
   "a828c1aab4c856c6": "Die Phrase, die du sagst, um einen Fehler zu korrigieren, etwa „streich das“.",
   "a836a4f621b15434": "Apple Speech (nicht verfügbar)",
   "a8407ad2baaf4575": "Verknüpfen",
-  "a8417e95b2b17c10": [["items"], " und ", ["subfolders"]],
   "a844a27ea5562bea": "Beim Zusammenfassen wird die neueste Payload einmal ausgeführt, wenn das Zeitfenster ab der ersten Zustellung endet. Leere Schlüssel werden normal ausgeführt.",
   "a84968b2e0b44ae9": "Akzent",
   "a8522353343a1b62": "Verknüpfte Umgebung entfernen",
@@ -17640,13 +17647,6 @@
   "ad1f1aefc728e522": "Unterschiedliche Aktionen in den Checkouts",
   "ad21c43bec138cbf": ["Der Thread konnte nicht nach ", ["machine"], " verschoben werden"],
   "ad224a8bf35504dc": "Sendet deine Aufnahme direkt an dieses Modell",
-  "ad22cc5160bed910": [
-    "Die darin enthaltenen ",
-    ["summary"],
-    " werden nicht gelöscht. Sie werden zurück nach ",
-    ["target"],
-    " verschoben."
-  ],
   "ad23f0f364e5ddc1": ["Verbindung fehlgeschlagen. Verbinde neu... Grund: ", ["error"]],
   "ad271893f311ae30": "Dieses Archiv enthält mehr als 2.048 Einträge.",
   "ad2f325760285323": [
@@ -23348,6 +23348,7 @@
   "e339939e626a458a": "Löschen bestätigen",
   "e339f34bb2e4ad66": "Beliebig",
   "e33b2780c2056117": [["label"], " bearbeitet"],
+  "e33beb07ea214cd9": "Ordner nicht verfügbar",
   "e33e526a47f7ef55": "Branch",
   "e33f424ebfb9a06f": [
     [
@@ -23680,6 +23681,7 @@
   "e72703927086da32": "Das Kopieren von Snapshots erfordert eine sichere Browserverbindung.",
   "e72aa4c8d6e56a06": "Workstation",
   "e72b61666a3eb635": "Gerenderte Seite anzeigen",
+  "e72bd617cbaaa47b": "Ausgewählter Host nicht verfügbar",
   "e72bf3694ce42fdd": "ist gleich",
   "e7306bac986e531e": "Übersprungen",
   "e730cb207256ee42": "Dein DNS oder deine Firewall blockiert möglicherweise Bottega Connect. Versuche ein anderes Netzwerk, etwa ein anderes WLAN oder mobile Daten.",

@@ -150,3 +150,54 @@ it("serializes explicit Design options independently of probe state and exports 
   });
   expect(saved).toBeNull();
 });
+
+it("preserves artifactId and designSystemId on outgoing Design and Slides skill records", () => {
+  const artifactId = OpenArtifactId.make("art_target000001");
+  const designSystemId = OpenArtifactId.make("art_dsbrand00001");
+
+  const designPrompt = `${formatComposerContextReference({
+    kind: "bottega-skill",
+    contextId: DESIGN_SKILL_CONTEXT_ID,
+    label: "Design",
+  })} Build the homepage`;
+  expect(
+    composerSkillRecords(designPrompt, undefined, [], {
+      mode: "ui-journey",
+      artifactId,
+      designSystemId,
+    }),
+  ).toMatchObject([
+    {
+      kind: "bottega-skill",
+      skillId: "design-options",
+      designOptions: {
+        mode: "ui-journey",
+        artifactId,
+        designSystemId,
+      },
+    },
+  ]);
+
+  const slidesPrompt = `${formatComposerContextReference({
+    kind: "bottega-skill",
+    contextId: toKindScopedComposerContextId("bottega-skill", "open-artifact-create-slides"),
+    label: "Slides",
+  })} Build the launch deck`;
+  expect(
+    composerSkillRecords(slidesPrompt, undefined, [], {
+      mode: "ui-journey",
+      style: "apple",
+      artifactId,
+      designSystemId,
+    }),
+  ).toMatchObject([
+    {
+      kind: "bottega-skill",
+      skillId: "open-artifact-create-slides",
+      designOptions: {
+        artifactId,
+        designSystemId,
+      },
+    },
+  ]);
+});

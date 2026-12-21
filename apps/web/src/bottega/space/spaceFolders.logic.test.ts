@@ -207,12 +207,13 @@ const sampleItems: ReadonlyArray<SpaceItem> = [
   },
   {
     kind: "base",
-    id: `base:${env1}:${projWeb}:launch_schedule`,
+    id: `base:${env1}:${projWeb}:tbl_launch001`,
     environmentId: env1,
     projectId: projWeb,
     projectName: "bottega-web",
     projectKey: spaceProjectFilterKey(env1, projWeb),
     app: baseApp,
+    tableId: "tbl_launch001",
     tableName: "launch_schedule",
     title: "launch_schedule",
     description: "Launch checklist",
@@ -278,7 +279,7 @@ const sampleIndex = buildSpaceFolderIndex([
         },
         {
           kind: "base",
-          itemKey: formatBaseSpaceFolderItemKey(projWeb, "launch_schedule"),
+          itemKey: formatBaseSpaceFolderItemKey(projWeb, "tbl_launch001"),
           folderId: fDeep,
           movedAt: "2026-12-10T10:00:00.000Z",
         },
@@ -305,9 +306,21 @@ const sampleIndex = buildSpaceFolderIndex([
   },
 ]);
 
-it("isolates folders and memberships by environmentId and validates project ownership", () => {
+it("isolates folders and memberships by environmentId, keys Base tables by stable tableId across renames, and validates project ownership", () => {
   expect(getFolderForItem(sampleIndex, sampleItems[4]!)?.name).toBe("Website Redesign");
-  expect(getFolderForItem(sampleIndex, sampleItems[7]!)?.name).toBe("Press Kit");
+  const baseTableItem = sampleItems[7] as Extract<SpaceItem, { kind: "base" }>;
+  expect(getFolderForItem(sampleIndex, baseTableItem)?.name).toBe("Press Kit");
+
+  // Renaming the Base table preserves folder membership and counts because membership uses tableId.
+  const renamedBaseTable: SpaceItem = {
+    ...baseTableItem,
+    tableName: "launch_timeline_renamed",
+    title: "launch_timeline_renamed",
+    route: "table/launch_timeline_renamed",
+  };
+  expect(getFolderForItem(sampleIndex, renamedBaseTable)?.name).toBe("Press Kit");
+  const itemsAfterRename = sampleItems.map((item, idx) => (idx === 7 ? renamedBaseTable : item));
+  expect(countFolderItemsRecursive(sampleIndex, itemsAfterRename, env1, fWeb)).toBe(4);
 
   // Same artifact ID on another environment does not inherit env1's membership.
   const remoteCopy: SpaceItem = {
@@ -557,51 +570,85 @@ it("filters creations accurately across Home, Project root, Subfolder, and subfo
   ).toEqual(["Pricing Page Concept"]);
 });
 
-it("builds createOpenArtifact design/slides payloads for folder defaults, explicit DS, and explicit None opt-out", () => {
-  // Slides outside a folder with no DS stays minimal.
+it("builds createOpenArtifact design/slides payloads for untouched defaults, explicit DS, and explicit None opt-out", () => {
+  // Slides outside a folder with untouched selection stays minimal.
   expect(
     resolveCreateItemDesignPayload({
       type: "slides",
       projectId: null,
       folderId: null,
       designOptions: undefined,
-      selectedDesignSystemId: null,
+      selection: { kind: "auto" },
       resolvedFolderDefaultDesignSystemId: null,
     }),
   ).toEqual({});
 
-  // Slides with explicit DS sends designSystemId.
+  // Slides inside a folder with untouched selection omits designSystemId so the server resolves accessible ancestors,
+  // while seeding pendingDesignOptions for the first Ask Agent message.
   expect(
     resolveCreateItemDesignPayload({
       type: "slides",
       projectId: projWeb,
       folderId: fWeb,
       designOptions: undefined,
-      selectedDesignSystemId: dsBrand,
+      selection: { kind: "auto" },
       resolvedFolderDefaultDesignSystemId: dsBrand,
     }),
-  ).toEqual({ designSystemId: dsBrand });
+  ).toEqual({
+    pendingDesignOptions: { designSystemId: dsBrand },
+  });
 
-  // Slides opting out of a folder default sends designSystemId: null.
+  // Slides with explicit DS sends designSystemId and seeds pendingDesignOptions.
   expect(
     resolveCreateItemDesignPayload({
       type: "slides",
       projectId: projWeb,
       folderId: fWeb,
       designOptions: undefined,
-      selectedDesignSystemId: null,
+      selection: { kind: "explicit", artifactId: dsMobile },
       resolvedFolderDefaultDesignSystemId: dsBrand,
+    }),
+  ).toEqual({
+    designSystemId: dsMobile,
+    pendingDesignOptions: { designSystemId: dsMobile },
+  });
+
+  // Slides explicitly opting out to None inside a folder sends designSystemId: null even if default wasn't loaded yet.
+  expect(
+    resolveCreateItemDesignPayload({
+      type: "slides",
+      projectId: projWeb,
+      folderId: fWeb,
+      designOptions: undefined,
+      selection: { kind: "none" },
+      resolvedFolderDefaultDesignSystemId: null,
     }),
   ).toEqual({ designSystemId: null });
 
-  // Design in Personal drafts with a Personal DS omits style:"none" so the DS applies.
+  // Design inside a folder with untouched selection omits designSystemId so server ancestor fallback runs,
+  // and still seeds pendingDesignOptions with the resolved default.
+  expect(
+    resolveCreateItemDesignPayload({
+      type: "design",
+      projectId: projWeb,
+      folderId: fWeb,
+      designOptions: undefined,
+      selection: { kind: "auto" },
+      resolvedFolderDefaultDesignSystemId: dsBrand,
+    }),
+  ).toEqual({
+    designOptions: {},
+    pendingDesignOptions: { designSystemId: dsBrand },
+  });
+
+  // Design in Personal drafts with an explicit Personal DS omits style:"none" so the DS applies.
   expect(
     resolveCreateItemDesignPayload({
       type: "design",
       projectId: null,
       folderId: fPersonal,
       designOptions: undefined,
-      selectedDesignSystemId: dsPersonal,
+      selection: { kind: "explicit", artifactId: dsPersonal },
       resolvedFolderDefaultDesignSystemId: null,
     }),
   ).toEqual({
@@ -610,14 +657,14 @@ it("builds createOpenArtifact design/slides payloads for folder defaults, explic
     pendingDesignOptions: { designSystemId: dsPersonal },
   });
 
-  // Design opting out of a folder default sends designSystemId: null and style: "none".
+  // Design explicitly opting out of a folder default sends designSystemId: null and style: "none".
   expect(
     resolveCreateItemDesignPayload({
       type: "design",
       projectId: projWeb,
       folderId: fWeb,
       designOptions: undefined,
-      selectedDesignSystemId: null,
+      selection: { kind: "none" },
       resolvedFolderDefaultDesignSystemId: dsBrand,
     }),
   ).toEqual({
@@ -626,14 +673,14 @@ it("builds createOpenArtifact design/slides payloads for folder defaults, explic
     pendingDesignOptions: { style: "none" },
   });
 
-  // Design combining a built-in preset with a Design System preserves both.
+  // Design combining a built-in preset with an explicit Design System preserves both.
   expect(
     resolveCreateItemDesignPayload({
       type: "design",
       projectId: projWeb,
       folderId: fWeb,
       designOptions: { mode: "ui-journey", style: "apple" },
-      selectedDesignSystemId: dsBrand,
+      selection: { kind: "explicit", artifactId: dsBrand },
       resolvedFolderDefaultDesignSystemId: dsBrand,
     }),
   ).toEqual({
