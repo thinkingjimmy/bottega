@@ -1373,7 +1373,7 @@ it.live(
             // Boot the remaining multi-chunk / importmap editors to confirm zero runtime errors.
             for (const [otherId, mountedSelector] of [
               [slides.id, "#root > :not(.opening)"],
-              [sheets.id, "#app > *"],
+              [sheets.id, ".sheets-stage"],
               [data.id, "#root > *"],
               [designSystem.id, "#root > *"],
             ] as const) {
