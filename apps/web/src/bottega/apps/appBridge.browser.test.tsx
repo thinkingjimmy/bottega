@@ -10,6 +10,7 @@ import { AtomRegistry } from "effect/reactivity";
 import { createPortal } from "react-dom";
 import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
+import { downloadAppAttachmentInBrowser } from "./appAttachmentDownload.logic";
 import { attachAppBridge } from "./appBridge";
 
 function loadDocument(frame: HTMLIFrameElement, id: number) {
@@ -84,6 +85,7 @@ it("rejects a sibling iframe and revokes the old channel when the App document i
   const access = {
     entryUrl: "https://host.example/app",
     fileUrlPrefix: "https://host.example/files/",
+    expiresAt: 4_102_444_800_000,
   };
   const bridge = attachAppBridge({
     frame: frame!,
@@ -180,6 +182,7 @@ it("completes the SDK handshake when the App iframe lives inside a pop-out child
   const access = {
     entryUrl: "https://host.example/app",
     fileUrlPrefix: "https://host.example/files/",
+    expiresAt: 4_102_444_800_000,
   };
   const bridge = attachAppBridge({
     frame: appFrame,
@@ -210,4 +213,141 @@ it("completes the SDK handshake when the App iframe lives inside a pop-out child
     result: { appId: app.appId, projectId: app.projectId },
   });
   expect(bridge.generation()).toBe(1);
+});
+
+it("downloads attachments through a parent Blob fetch with single 401 renewal and without navigating the App frame", async () => {
+  await using screen = await render(<iframe title="App document" sandbox="allow-scripts" />);
+  const frame = screen.container.querySelector("iframe")!;
+  const registry = AtomRegistry.make();
+  using _registry = { [Symbol.dispose]: () => registry.dispose() };
+  const app: AppDetail = {
+    projectId: ProjectId.make("media-project"),
+    projectName: "Media",
+    appId: "bottega.base",
+    name: "Base",
+    description: "Tables",
+    icon: "table-2",
+    pinned: false,
+    builtIn: true,
+    version: 0,
+    snapshotId: "v1",
+    accessExpiresAt: 4_102_444_800_000,
+    runtimeVersion: "1",
+    entryUrl: "/app",
+    fileUrlPrefix: "/files/",
+    manifest: {
+      id: "bottega.base",
+      name: "Base",
+      description: "Tables",
+      version: 1,
+      entry: "index.html",
+      tables: [],
+      sdk: "1",
+    },
+  };
+  let currentAccess = {
+    entryUrl: `${window.location.origin}/app`,
+    fileUrlPrefix: `${window.location.origin}/files/~grant1.sig/`,
+    expiresAt: 4_102_444_800_000,
+  };
+  const renewedAccess = {
+    entryUrl: `${window.location.origin}/app`,
+    fileUrlPrefix: `${window.location.origin}/files/~grant2.sig/`,
+    expiresAt: 4_102_448_400_000,
+  };
+  const fileId = `${"b".repeat(64)}.mp4`;
+  const responses: Response[] = [];
+  const fetchMock = vi.fn<typeof fetch>(async () => responses.shift()!);
+  const renewAccess = vi.fn(async () => {
+    currentAccess = renewedAccess;
+    return renewedAccess;
+  });
+  const bridge = attachAppBridge({
+    frame,
+    session: "test-session",
+    registry,
+    environmentId: EnvironmentId.make("test"),
+    app,
+    context: () => ({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      canWrite: false,
+      theme: "light",
+      surface: "page",
+    }),
+    access: () => currentAccess,
+    renewAccess,
+    onReady: () => {},
+    onTask: () => {},
+    onDownloadAttachment: ({ id, url, name }) =>
+      downloadAppAttachmentInBrowser({
+        id,
+        url,
+        name,
+        document: frame.ownerDocument,
+        fetch: fetchMock,
+      }),
+  });
+  using _bridge = { [Symbol.dispose]: () => bridge.close() };
+
+  let frameLoadsAfterInit = 0;
+  using initial = loadDocument(frame, 20);
+  const { local } = await initial.promise;
+  using _port = { [Symbol.dispose]: () => local.close() };
+  expect(await nextResponse(local)).toMatchObject({
+    id: 20,
+    result: { expiresAt: currentAccess.expiresAt },
+  });
+  frame.addEventListener("load", () => {
+    frameLoadsAfterInit += 1;
+  });
+
+  // 404 returns not_found without renewing or navigating the App iframe.
+  responses.push(new Response("Not Found", { status: 404 }));
+  const notFound = nextResponse(local);
+  local.postMessage(
+    {
+      bottega: 1,
+      type: "request",
+      id: 21,
+      method: "ui.downloadAttachment",
+      params: { id: fileId, name: "missing.mp4", mimeType: "video/mp4" },
+    },
+    [],
+  );
+  expect(await notFound).toMatchObject({ id: 21, result: { status: "not_found" } });
+  expect(renewAccess).not.toHaveBeenCalled();
+  expect(frameLoadsAfterInit).toBe(0);
+
+  // GET 401 renews once and retries with the refreshed grant URL, downloading via Blob anchor.
+  fetchMock.mockClear();
+  responses.push(
+    new Response("Unauthorized", { status: 401 }),
+    new Response(Uint8Array.of(9, 8, 7), {
+      status: 200,
+      headers: {
+        "content-type": "application/octet-stream",
+        "content-disposition": `attachment; filename="clip.mp4"; filename*=UTF-8''${encodeURIComponent("镜头01.mp4")}`,
+      },
+    }),
+  );
+  const started = nextResponse(local);
+  local.postMessage(
+    {
+      bottega: 1,
+      type: "request",
+      id: 22,
+      method: "ui.downloadAttachment",
+      params: { id: fileId, name: "镜头01.mp4", mimeType: "video/mp4" },
+    },
+    [],
+  );
+  expect(await started).toMatchObject({ id: 22, result: { status: "started" } });
+  expect(renewAccess).toHaveBeenCalledTimes(1);
+  expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
+    `${window.location.origin}/files/~grant1.sig/${fileId}?download=1&name=${encodeURIComponent("镜头01.mp4")}`,
+    `${window.location.origin}/files/~grant2.sig/${fileId}?download=1&name=${encodeURIComponent("镜头01.mp4")}`,
+  ]);
+  expect(frameLoadsAfterInit).toBe(0);
 });

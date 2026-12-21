@@ -24,6 +24,16 @@ const EXTENSION_BY_MIME_TYPE: Readonly<Record<string, string>> = {
   "image/webp": ".webp",
   "image/heic": ".heic",
   "image/heif": ".heif",
+  // bottega: Align mobile extension fallback with the server bidirectional media MIME table.
+  "image/avif": ".avif",
+  "image/bmp": ".bmp",
+  "image/svg+xml": ".svg",
+  "audio/mpeg": ".mp3",
+  "audio/wav": ".wav",
+  "audio/ogg": ".ogg",
+  "audio/flac": ".flac",
+  "audio/mp4": ".m4a",
+  "audio/aac": ".aac",
   "application/pdf": ".pdf",
 };
 

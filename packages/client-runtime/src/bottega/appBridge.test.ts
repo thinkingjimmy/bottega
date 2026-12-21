@@ -9,9 +9,14 @@ import { BOTTEGA_BASE_APP_ID, EnvironmentId, ProjectId, type AppDetail } from "@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { Atom, AtomRegistry } from "effect/reactivity";
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import { EnvironmentRegistry } from "../connection/registry.ts";
-import { createAppBridge } from "./appBridge.ts";
+import {
+  createAppBridge,
+  type AppAccess,
+  type AppAttachmentDownloadRequest,
+  type AppAttachmentDownloadStatus,
+} from "./appBridge.ts";
 import { createAppRpc } from "./appRpc.ts";
 
 it.each(["expenses", BOTTEGA_BASE_APP_ID])(
@@ -342,3 +347,251 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     });
   },
 );
+
+it("propagates accessExpiresAt and handles read-only ui.downloadAttachment with single 401 retry", async () => {
+  const projectId = ProjectId.make("media-project");
+  const environmentId = EnvironmentId.make("env-1");
+  const fileId = `${"a".repeat(64)}.mp4`;
+  const now = 1_800_000_000_000;
+  using _now = vi.spyOn(Date, "now").mockReturnValue(now);
+
+  const initialAccess: AppAccess = {
+    entryUrl: "https://host.example/api/apps/media-project/bottega.base/~grant1.sig/index.html",
+    fileUrlPrefix: "https://host.example/api/app-files/media-project/~grant1.sig/",
+    expiresAt: now + 3_600_000,
+  };
+  const renewedAccess: AppAccess = {
+    entryUrl: "https://host.example/api/apps/media-project/bottega.base/~grant2.sig/index.html",
+    fileUrlPrefix: "https://host.example/api/app-files/media-project/~grant2.sig/",
+    expiresAt: now + 7_200_000,
+  };
+  let currentAccess: AppAccess = initialAccess;
+
+  const app: AppDetail = {
+    projectId,
+    projectName: "Media",
+    appId: BOTTEGA_BASE_APP_ID,
+    name: "Base",
+    description: "Project tables",
+    icon: "table-2",
+    pinned: false,
+    builtIn: true,
+    version: 0,
+    snapshotId: "snapshot",
+    accessExpiresAt: initialAccess.expiresAt,
+    runtimeVersion: "1",
+    entryUrl: "/api/apps/media-project/bottega.base/~grant1.sig/index.html",
+    fileUrlPrefix: "/api/app-files/media-project/~grant1.sig/",
+    manifest: {
+      id: BOTTEGA_BASE_APP_ID,
+      name: "Base",
+      description: "Project tables",
+      version: 1,
+      entry: "index.html",
+      tables: [],
+      sdk: "1",
+    },
+  };
+  const runtime = Atom.runtime(
+    Layer.effect(EnvironmentRegistry, Effect.die("Unexpected live App RPC")),
+  );
+  const { bridgeRpc: rpc } = createAppRpc(runtime, Atom.make([]));
+  const registry = AtomRegistry.make();
+  using _registry = { [Symbol.dispose]: () => registry.dispose() };
+
+  const requests: AppAttachmentDownloadRequest[] = [];
+  const nextStatuses: AppAttachmentDownloadStatus[] = [];
+  const renewAccess = vi.fn(async (): Promise<AppAccess | undefined> => {
+    currentAccess = renewedAccess;
+    return renewedAccess;
+  });
+  const onDownloadAttachment = vi.fn(async (request: AppAttachmentDownloadRequest) => {
+    requests.push(request);
+    return nextStatuses.shift() ?? "started";
+  });
+
+  const bridge = createAppBridge({
+    rpc,
+    registry,
+    environmentId,
+    app,
+    context: () => ({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      theme: "light",
+      canWrite: false,
+      surface: "page",
+    }),
+    messages: {
+      invalidRequest: "Invalid request",
+      forbidden: "Forbidden",
+      unavailable: "Unavailable",
+    },
+    access: () => currentAccess,
+    renewAccess,
+    taskStatus: () => Atom.make(undefined),
+    onReady: () => {},
+    onTask: () => {},
+    onDownloadAttachment,
+  });
+  using _bridge = { [Symbol.dispose]: () => bridge.close() };
+
+  let pending: ((response: unknown) => void) | undefined;
+  const messages: unknown[] = [];
+  const receive = bridge.connect(
+    { bottega: 1, type: "request", id: 1, method: "init", params: { sdk: "1" } },
+    {
+      send: (response) => {
+        messages.push(response);
+        pending?.(response);
+      },
+      close: () => {},
+    },
+  );
+  expect(messages[0]).toMatchObject({
+    result: {
+      canWrite: false,
+      entryUrl: initialAccess.entryUrl,
+      fileUrlPrefix: initialAccess.fileUrlPrefix,
+      expiresAt: initialAccess.expiresAt,
+    },
+  });
+
+  bridge.setAccess(renewedAccess);
+  expect(messages.at(-1)).toEqual({
+    bottega: 1,
+    type: "event",
+    event: "app.access",
+    payload: renewedAccess,
+  });
+
+  let id = 1;
+  const call = (method: string, params: unknown) => {
+    const response = Promise.withResolvers<unknown>();
+    pending = response.resolve;
+    receive!({ bottega: 1, type: "request", id: ++id, method, params });
+    return response.promise;
+  };
+
+  // Rejects invalid AppFileId without touching the host handler.
+  expect(
+    await call("ui.downloadAttachment", { id: "../secret.mp4", name: "clip.mp4" }),
+  ).toMatchObject({ error: { code: "invalid_request" } });
+  expect(onDownloadAttachment).not.toHaveBeenCalled();
+
+  // Allows empty, omitted, and >255-char legacy names so the server/host can truncate or fall back to id.
+  currentAccess = initialAccess;
+  const legacyLongName = `${"a".repeat(300)}.mp4`;
+  nextStatuses.push("started", "started", "started");
+  expect(await call("ui.downloadAttachment", { id: fileId, name: "" })).toMatchObject({
+    result: { status: "started" },
+  });
+  expect(await call("ui.downloadAttachment", { id: fileId })).toMatchObject({
+    result: { status: "started" },
+  });
+  expect(await call("ui.downloadAttachment", { id: fileId, name: legacyLongName })).toMatchObject({
+    result: { status: "started" },
+  });
+  expect(requests).toEqual([
+    {
+      id: fileId,
+      name: "",
+      url: `${initialAccess.fileUrlPrefix}${fileId}?download=1`,
+    },
+    {
+      id: fileId,
+      name: "",
+      url: `${initialAccess.fileUrlPrefix}${fileId}?download=1`,
+    },
+    {
+      id: fileId,
+      name: legacyLongName,
+      url: `${initialAccess.fileUrlPrefix}${fileId}?download=1&name=${encodeURIComponent(legacyLongName)}`,
+    },
+  ]);
+  requests.length = 0;
+
+  // Read-only session constructs download URL from host fileUrlPrefix and retries once on 401.
+  currentAccess = initialAccess;
+  nextStatuses.push("unauthorized", "started");
+  expect(
+    await call("ui.downloadAttachment", {
+      id: fileId,
+      name: "镜头03.mp4",
+      mimeType: "video/mp4",
+      url: "https://evil.example/ignored",
+    }),
+  ).toMatchObject({ result: { status: "started" } });
+  expect(renewAccess).toHaveBeenCalledTimes(1);
+  expect(requests).toEqual([
+    {
+      id: fileId,
+      name: "镜头03.mp4",
+      mimeType: "video/mp4",
+      url: `${initialAccess.fileUrlPrefix}${fileId}?download=1&name=${encodeURIComponent("镜头03.mp4")}`,
+    },
+    {
+      id: fileId,
+      name: "镜头03.mp4",
+      mimeType: "video/mp4",
+      url: `${renewedAccess.fileUrlPrefix}${fileId}?download=1&name=${encodeURIComponent("镜头03.mp4")}`,
+    },
+  ]);
+
+  // Persistent 401 stops after a single retry.
+  renewAccess.mockClear();
+  requests.length = 0;
+  currentAccess = initialAccess;
+  nextStatuses.push("unauthorized", "unauthorized");
+  expect(await call("ui.downloadAttachment", { id: fileId, name: "clip.mp4" })).toMatchObject({
+    result: { status: "unauthorized" },
+  });
+  expect(renewAccess).toHaveBeenCalledTimes(1);
+  expect(requests).toHaveLength(2);
+
+  // Near-expiry access renews proactively before the first download attempt.
+  renewAccess.mockClear();
+  requests.length = 0;
+  currentAccess = { ...initialAccess, expiresAt: now + 30_000 };
+  nextStatuses.push("started");
+  expect(await call("ui.downloadAttachment", { id: fileId, name: "clip.mp4" })).toMatchObject({
+    result: { status: "started" },
+  });
+  expect(renewAccess).toHaveBeenCalledTimes(1);
+  expect(requests).toHaveLength(1);
+  expect(requests[0]?.url.startsWith(renewedAccess.fileUrlPrefix)).toBe(true);
+
+  // A failed proactive renewal while the existing grant is still unexpired does not consume the 401 retry.
+  renewAccess.mockClear();
+  requests.length = 0;
+  currentAccess = { ...initialAccess, expiresAt: now + 30_000 };
+  renewAccess.mockResolvedValueOnce(undefined);
+  nextStatuses.push("unauthorized", "started");
+  expect(await call("ui.downloadAttachment", { id: fileId, name: "clip.mp4" })).toMatchObject({
+    result: { status: "started" },
+  });
+  expect(renewAccess).toHaveBeenCalledTimes(2);
+  expect(requests).toHaveLength(2);
+  expect(requests[0]?.url.startsWith(initialAccess.fileUrlPrefix)).toBe(true);
+  expect(requests[1]?.url.startsWith(renewedAccess.fileUrlPrefix)).toBe(true);
+
+  // Non-401 terminal statuses never renew or retry (protects mobile share sheet from reopening).
+  for (const terminal of [
+    "not_found",
+    "dismissed",
+    "cancelled",
+    "unavailable",
+    "failed",
+  ] as const) {
+    renewAccess.mockClear();
+    requests.length = 0;
+    currentAccess = initialAccess;
+    nextStatuses.push(terminal);
+    expect(await call("ui.downloadAttachment", { id: fileId, name: "clip.mp4" })).toMatchObject({
+      result: { status: terminal },
+    });
+    expect(renewAccess).not.toHaveBeenCalled();
+    expect(requests).toHaveLength(1);
+  }
+});
