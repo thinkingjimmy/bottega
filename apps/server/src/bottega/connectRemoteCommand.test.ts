@@ -4,7 +4,8 @@
  * [POS]: The command-level coverage of the remote control switch. The link and the turn-off a host makes are covered in cloud/CloudLink.lifecycle.test.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-// oxlint-disable effecttsgo/node-builtin-import -- CLI integration exercises the Node HTTP boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- CLI integration exercises the Node HTTP boundary, and another process's write lands inside a request handler.
+import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -103,16 +104,28 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         readonly relay?: (request: string) => Response;
         /** What the running server answers. */
         readonly server?: (request: string) => { readonly status: number; readonly body: unknown };
+        /**
+         * Secrets another process stores on this computer while that request is answered: the
+         * running server's own writes, or a link made while the command runs.
+         */
+        readonly meanwhile?: (request: string) => Readonly<Record<string, string>> | undefined;
       },
     ) =>
       Effect.gen(function* () {
         const serverRequests: Array<string> = [];
         const relayRequests: Array<string> = [];
+        let secretsDir = "";
+        const storeMeanwhile = (request: string) => {
+          for (const [name, value] of Object.entries(options.meanwhile?.(request) ?? {})) {
+            NodeFS.writeFileSync(`${secretsDir}/${name}.bin`, value);
+          }
+        };
         const server = yield* Effect.acquireRelease(
           Effect.callback<NodeHttp.Server>((resume) => {
             const listening = NodeHttp.createServer((request, response) => {
               const line = `${request.method} ${request.url}`;
               serverRequests.push(line);
+              storeMeanwhile(line);
               const answer = options.server?.(line) ?? { status: 500, body: {} };
               response.writeHead(answer.status, { "content-type": "application/json" });
               response.end(JSON.stringify(answer.body));
@@ -128,7 +141,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
 
         const fs = yield* FileSystem.FileSystem;
         const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-remote-test-" });
-        const secretsDir = `${baseDir}/userdata/secrets`;
+        secretsDir = `${baseDir}/userdata/secrets`;
         yield* fs.makeDirectory(secretsDir, { recursive: true });
         yield* fs.writeFileString(`${baseDir}/userdata/environment-id`, ENVIRONMENT_ID);
         yield* Effect.forEach(Object.entries(options.secrets), ([name, value]) =>
@@ -162,6 +175,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
               if (!request.url.startsWith(RELAY_URL)) return fetchClient.execute(request);
               const line = `${request.method} ${request.url.slice(RELAY_URL.length)}`;
               relayRequests.push(line);
+              storeMeanwhile(line);
               return options.relay
                 ? Effect.succeed(HttpClientResponse.fromWeb(request, options.relay(line)))
                 : Effect.die(new Error(`Unexpected relay request: ${line}`));
@@ -302,6 +316,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         serverRunning: false,
         secrets: offMember,
       },
+      {
+        // `connect link` dropped a link for its revoked mark; the relay still holds the tunnel.
+        name: "a dropped local link does not hide the tunnel the relay still lists",
+        serverRunning: false,
+        secrets: { [CLI_SIGN_IN_SECRET]: cliSignIn, [CLOUD_CLI_DESIRED_LINK_SECRET]: "managed" },
+      },
     ])("remote off turns off what the relay lists with a tunnel: $name", (row) =>
       Effect.gen(function* () {
         const { serverRequests, relayRequests, printed, failure, secret } = yield* runRemote(
@@ -311,6 +331,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
             secrets: row.secrets,
             relay: relayHolding("on"),
             server: () => ({ status: 200, body: linkState(false) }),
+            // A running server rewrites its own wish when it confirms the turn-off.
+            meanwhile: (request) =>
+              request === SYNC ? { [CLOUD_CLI_DESIRED_LINK_SECRET]: "publish_only" } : undefined,
           },
         );
 
@@ -319,12 +342,49 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         assert.deepEqual(serverRequests, row.serverRunning ? [SYNC] : []);
         // The next start stays off, and the account, its credential and the sign-in are kept.
         assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), "publish_only");
-        assert.equal(secret(CLOUD_LINKED_USER_ID), "user_1");
-        assert.equal(secret(RELAY_ENVIRONMENT_CREDENTIAL_SECRET), "relay_credential");
-        assert.equal(secret(CLI_SIGN_IN_SECRET), cliSignIn);
+        for (const [name, value] of Object.entries(row.secrets)) {
+          if (name === CLOUD_CLI_DESIRED_LINK_SECRET || name === CLOUD_ENDPOINT_RUNTIME_CONFIG) {
+            continue;
+          }
+          assert.equal(secret(name), value, name);
+        }
         // With no server, the tunnel config this computer stored is gone too.
         if (!row.serverRunning) assert.isNull(secret(CLOUD_ENDPOINT_RUNTIME_CONFIG));
         assert.include(printed, "Remote control is off for this computer");
+      }),
+    );
+
+    // regression: the command wrote publish_only after the confirmation, outside any lock, and
+    // overwrote the wish of a turn-on that completed in between.
+    it.effect.each([
+      {
+        name: "after a running server confirmed the turn-off",
+        serverRunning: true,
+        during: SYNC,
+        stores: { [CLOUD_CLI_DESIRED_LINK_SECRET]: "managed" },
+        reports: null,
+      },
+      {
+        name: "after the relay answered, before the stored state is written with no server",
+        serverRunning: false,
+        during: TURN_OFF,
+        stores: { [RELAY_ENVIRONMENT_CREDENTIAL_SECRET]: "newer_credential" },
+        reports: "turned on again",
+      },
+    ])("remote off keeps the wish of a turn-on that lands $name", (row) =>
+      Effect.gen(function* () {
+        const { failure, secret } = yield* runRemote("off", {
+          serverRunning: row.serverRunning,
+          secrets: onMember,
+          relay: relayHolding("on"),
+          server: () => ({ status: 200, body: linkState(false) }),
+          meanwhile: (request) => (request === row.during ? row.stores : undefined),
+        });
+
+        if (row.reports === null) assert.isNull(failure);
+        else assert.include(failure ?? "", row.reports);
+        assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), "managed");
+        assert.equal(secret(CLOUD_ENDPOINT_RUNTIME_CONFIG), "{}");
       }),
     );
 
@@ -370,7 +430,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       {
         name: "a member the relay lists without a tunnel",
         secrets: offMember,
-        relayRequests: [LISTING],
+        relay: relayHolding("off"),
       },
       {
         name: "a publish-only link that waits for the first start",
@@ -378,18 +438,18 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
           [CLI_SIGN_IN_SECRET]: cliSignIn,
           [CLOUD_CLI_DESIRED_LINK_SECRET]: "publish_only",
         },
-        relayRequests: [],
+        relay: relayHolding("not-listed"),
       },
-    ])("remote off leaves $name as it is", ({ secrets, relayRequests: expected }) =>
+    ])("remote off leaves $name as it is", ({ secrets, relay }) =>
       Effect.gen(function* () {
         const { serverRequests, relayRequests, printed, failure, secret } = yield* runRemote(
           "off",
-          { serverRunning: true, secrets, relay: relayHolding("off") },
+          { serverRunning: true, secrets, relay },
         );
 
         assert.isNull(failure);
         assert.include(printed, "already off");
-        assert.deepEqual(relayRequests, expected);
+        assert.deepEqual(relayRequests, [LISTING]);
         assert.deepEqual(serverRequests, []);
         assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), "publish_only");
       }),
@@ -407,11 +467,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         const { serverRequests, relayRequests, failure, secret } = yield* runRemote("off", {
           serverRunning,
           secrets: { [CLI_SIGN_IN_SECRET]: cliSignIn, [CLOUD_CLI_DESIRED_LINK_SECRET]: "managed" },
+          relay: relayHolding("not-listed"),
         });
 
         assert.equal(failure === null, !serverRunning);
         if (serverRunning) assert.include(failure ?? "", "still being set up");
-        assert.deepEqual(relayRequests, []);
+        // The relay does not hold the computer, so there is only a wish to withdraw.
+        assert.deepEqual(relayRequests, [LISTING]);
         assert.deepEqual(serverRequests, []);
         // Without the wish, the next start does not link with a tunnel.
         assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), wish);

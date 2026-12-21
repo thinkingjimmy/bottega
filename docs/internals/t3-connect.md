@@ -200,7 +200,11 @@ command says that a restart finishes it. `bottega connect remote off` asks the
 relay's listing too, because a wish changed while the computer was stopped says
 nothing about the link the relay still holds. It changes the stored state only
 on evidence that the relay holds the computer as off, and reports success only
-when the running server no longer holds a tunnel
+when the running server no longer holds a tunnel. A running server owns its
+stored wish and rewrites it under its own lock, so the command writes nothing
+after the server answers; a write made later could overwrite a turn-on that
+completed in between. With no server, the command writes the off state under
+the lock that keeps a server from starting, and only for the link it turned off
 ([host logic](../../apps/server/src/bottega/remoteControl.ts)).
 
 Two gaps remain. A host without a CLI sign-in, such as one added with

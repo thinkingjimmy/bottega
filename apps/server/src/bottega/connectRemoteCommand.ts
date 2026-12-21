@@ -10,6 +10,7 @@ import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { Command } from "effect/cli";
@@ -33,6 +34,7 @@ import {
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
   CLOUD_LINK_REVOKED,
   CLOUD_LINKED_USER_ID,
+  RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
 } from "../cloud/config.ts";
 import { relayUrlConfig } from "../cloud/publicConfig.ts";
 import * as ServerConfig from "../config.ts";
@@ -206,83 +208,109 @@ const turnOff = Effect.fn("cli.connect.remote.off")(function* (flags: {
   const settingUp = fail(
     "Remote control is still being set up on this computer. Try again in a moment.",
   );
+  const readLinked = secrets.get(CLOUD_LINKED_USER_ID).pipe(Effect.map(Option.isSome));
+  const readCredential = secrets
+    .get(RELAY_ENVIRONMENT_CREDENTIAL_SECRET)
+    .pipe(Effect.map(Option.map((bytes) => new TextDecoder().decode(bytes))));
   const wish = yield* readWish;
   const wantsTunnel = wish.desired && wish.mode === "managed";
+  const linked = yield* readLinked;
+  const onHere = wantsTunnel || (yield* isRemoteControlOn(secrets));
+  // The link this command turns off. A link made later holds another credential.
+  const credential = yield* readCredential;
 
-  if (Option.isNone(yield* secrets.get(CLOUD_LINKED_USER_ID))) {
-    // Not a member yet, so the relay holds nothing to turn off. A wish without a tunnel,
-    // such as `connect link --publish-only` leaves, stays as it is.
+  // No link here and none with a tunnel at the relay: nothing is on. A wish without a
+  // tunnel, such as `connect link --publish-only` leaves, stays as it is. A "managed" wish
+  // waits for a first link: a running server is making it; with no server, the wish is
+  // withdrawn under the lock that keeps one from starting.
+  const withdrawPendingWish = Effect.gen(function* () {
     if (!wantsTunnel) return yield* alreadyOff;
-    // A "managed" wish waits for a first link. A running server is making that link; with
-    // no server, the wish is withdrawn while none can start.
     const firstLink = yield* RunningServer.changeState({
       scopes: [AuthRelayWriteScope],
       viaServer: () => Effect.succeed("in-progress" as const),
-      locally: CliState.setCliDesiredCloudLink(false).pipe(Effect.as("cancelled" as const)),
+      locally: Effect.gen(function* () {
+        if (yield* readLinked) return "in-progress" as const;
+        yield* CliState.setCliDesiredCloudLink(false);
+        return "cancelled" as const;
+      }),
     });
     return yield* firstLink === "in-progress"
       ? settingUp
       : Console.log("✓ Remote control will stay off for this computer.");
-  }
+  });
 
-  const onHere = wantsTunnel || (yield* isRemoteControlOn(secrets));
   const request = yield* readAccountRequest;
   if (request === null) {
     // Nobody can be asked, so the stored state is all there is.
+    if (!linked) return yield* withdrawPendingWish;
     if (!onHere) return yield* alreadyOff;
     return yield* fail(
       `Sign in to turn remote control off: run \`${yield* resolveHostCliHint("connect login", flags.baseDir)}\`, then run this command again. You can also turn it off from the Bottega app.`,
     );
   }
-  // The relay's listing decides, not the stored wish: a wish changed while the computer was
-  // stopped says nothing about the tunnel link the relay still holds. The stored state
-  // changes only on evidence that the relay holds this computer as off.
-  const readComputer = listAccountComputers(request).pipe(
-    Effect.map((computers) =>
-      computers.find(({ environmentId }) => environmentId === request.environmentId),
-    ),
+  // The relay's listing decides, not what this computer stores. A wish changed while it was
+  // stopped, or a link `connect link` dropped for its revoked mark, says nothing about the
+  // tunnel link the relay still holds.
+  const readHeld = listAccountComputers(request).pipe(
+    Effect.map((computers) => {
+      const listed = computers.find(({ environmentId }) => environmentId === request.environmentId);
+      if (listed === undefined) return "not-listed" as const;
+      return hasRemoteControlOn(listed) ? ("tunnel" as const) : ("no-tunnel" as const);
+    }),
   );
-  const answer = yield* Effect.gen(function* () {
-    const listed = yield* readComputer;
-    if (listed === undefined) return onHere ? ("not-held" as const) : ("already-off" as const);
-    if (!hasRemoteControlOn(listed)) return onHere ? ("off" as const) : ("already-off" as const);
-    if (yield* turnOffAccountRemoteControl(request)) return "off" as const;
-    // `false` means the relay changed nothing: a turn-on is in progress, or another device
-    // turned it off in between.
-    const again = yield* readComputer;
-    return again !== undefined && hasRemoteControlOn(again)
-      ? ("setting-up" as const)
-      : ("off" as const);
-  }).pipe(Effect.result);
-  if (Result.isFailure(answer)) return yield* notChanged(answer.failure.message);
-  if (answer.success === "already-off") return yield* alreadyOff;
-  if (answer.success === "not-held") return yield* notThisAccount;
-  if (answer.success === "setting-up") return yield* settingUp;
+  const held = yield* readHeld.pipe(Effect.result);
+  if (Result.isFailure(held)) return yield* notChanged(held.failure.message);
+  if (held.success !== "tunnel") {
+    if (!linked) return yield* withdrawPendingWish;
+    if (!onHere) return yield* alreadyOff;
+    if (held.success === "not-listed") return yield* notThisAccount;
+  } else {
+    // The stored state changes only on evidence that the relay holds this computer as off:
+    // its own answer, or the listing. `false` means the relay changed nothing: a turn-on is
+    // in progress, or another device turned it off in between.
+    const turnedOff = yield* turnOffAccountRemoteControl(request).pipe(
+      Effect.flatMap((changed) =>
+        changed ? Effect.succeed(true) : Effect.map(readHeld, (again) => again !== "tunnel"),
+      ),
+      Effect.result,
+    );
+    if (Result.isFailure(turnedOff)) return yield* notChanged(turnedOff.failure.message);
+    if (!turnedOff.success) return yield* settingUp;
+  }
 
-  // A running server reads the relay and stops its tunnel; with no server, the same local
-  // state is written here. Either way the tunnel must be gone before this reports success.
+  // The tunnel must be gone before this reports success. A running server rewrites its own
+  // wish under its lock, so nothing is written here after it answers: a later write could
+  // overwrite a turn-on. With no server, the off state is written under the lock that keeps
+  // one from starting, and only for the link that was turned off.
   const closed = yield* RunningServer.changeState({
     scopes: [AuthRelayWriteScope],
     viaServer: (client) =>
       client.connect
         .syncRemoteControl({ headers: {} })
-        .pipe(Effect.map((state) => state.managedTunnelActive === false)),
-    locally: closeRemoteControlLocally({
-      secrets,
-      stopTunnel: Effect.void,
-      revokeConnectAccess: environmentAuth.revokeConnectAccess(),
-    }).pipe(Effect.as(true)),
+        .pipe(
+          Effect.map((state) =>
+            state.managedTunnelActive === false ? ("closed" as const) : ("active" as const),
+          ),
+        ),
+    locally: Effect.gen(function* () {
+      if (!Equal.equals(yield* readCredential, credential)) return "replaced" as const;
+      yield* closeRemoteControlLocally({
+        secrets,
+        stopTunnel: Effect.void,
+        revokeConnectAccess: environmentAuth.revokeConnectAccess(),
+      });
+      return "closed" as const;
+    }),
   }).pipe(Effect.result);
-  if (Result.isFailure(closed) || !closed.success) {
+  if (Result.isSuccess(closed) && closed.success === "replaced") {
+    return yield* fail(
+      `Remote control was turned on again on this computer while this command ran. Check with \`${yield* resolveHostCliHint("connect status", flags.baseDir)}\`.`,
+    );
+  }
+  if (Result.isFailure(closed) || closed.success === "active") {
     return yield* fail(
       `Remote control is off for your Bottega account, but Bottega on this computer did not confirm it. Restart Bottega to finish: \`${yield* resolveHostCliHint("service restart", flags.baseDir)}\` for the background service, or stop the server and start it again.`,
     );
-  }
-  // A server that held no tunnel had nothing to confirm and left the wish as it was. A wish
-  // without a tunnel stays as it is.
-  const wishNow = yield* readWish;
-  if (wishNow.desired && wishNow.mode === "managed") {
-    yield* CliState.setCliDesiredCloudLink(true, "publish_only");
   }
   yield* Console.log(
     `✓ Remote control is off for this computer. It stays signed in to your Bottega account.\n\nTurn it on again with \`${yield* resolveHostCliHint("connect remote on", flags.baseDir)}\`.`,
