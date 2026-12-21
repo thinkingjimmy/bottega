@@ -7,66 +7,12 @@ import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
 import type { MessageResolver } from "../../i18n/messages";
+import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
+// bottega: Keep provider eligibility and tooltip text in one place for both layouts.
 import {
-  isProviderInstancePickerReady,
-  shouldShowInstanceBadge,
-  type ProviderInstanceEntry,
-} from "../../providerInstances";
-
-function describeUnavailableInstance(
-  entry: ProviderInstanceEntry,
-  resolve: MessageResolver,
-): string {
-  const label = entry.displayName;
-  // An unavailable instance (a driver this build lacks or the policy leaves out) says why instead.
-  if ((!entry.enabled && entry.isAvailable) || entry.status === "disabled") {
-    return resolve(msg`${{ label }}: Disabled in settings.`);
-  }
-  if (entry.status === "ready" && entry.isAvailable) {
-    return label;
-  }
-  const message = entry.snapshot.message?.trim();
-  if (message) {
-    return resolve(
-      entry.status === "error"
-        ? msg`${{ label }}: Unavailable. ${{ message }}`
-        : entry.status === "warning"
-          ? msg`${{ label }}: Limited. ${{ message }}`
-          : msg`${{ label }}: Not ready. ${{ message }}`,
-    );
-  }
-  return resolve(
-    entry.status === "error"
-      ? msg`${{ label }}: Unavailable.`
-      : entry.status === "warning"
-        ? msg`${{ label }}: Limited.`
-        : msg`${{ label }}: Not ready.`,
-  );
-}
-
-// bottega: Share availability and tooltip text with the docked provider strip.
-export function modelPickerProviderStatus(
-  entry: ProviderInstanceEntry,
-  props: {
-    disabledInstanceIds?: ReadonlySet<ProviderInstanceId> | undefined;
-    selectableUnavailableInstanceIds?: ReadonlySet<ProviderInstanceId> | undefined;
-    getDisabledInstanceTooltip?: ((entry: ProviderInstanceEntry) => string) | undefined;
-  },
-  resolve: MessageResolver,
-) {
-  const isUnavailable = !isProviderInstancePickerReady(entry);
-  const isContextDisabled = props.disabledInstanceIds?.has(entry.instanceId) ?? false;
-  const unavailableSelectionIsReachable =
-    props.selectableUnavailableInstanceIds?.has(entry.instanceId) ?? false;
-  const isDisabled = (isUnavailable && !unavailableSelectionIsReachable) || isContextDisabled;
-  const tooltip = isUnavailable
-    ? describeUnavailableInstance(entry, resolve)
-    : isContextDisabled
-      ? (props.getDisabledInstanceTooltip?.(entry) ?? entry.displayName)
-      : entry.displayName;
-
-  return { isDisabled, tooltip };
-}
+  modelPickerProviderStatus,
+  type ModelPickerProviderProps,
+} from "~/bottega/composer/modelOptions/modelPickerProviders";
 
 const PICKER_TOOLTIP_SIDE = "left" as const;
 const PICKER_TOOLTIP_SIDE_OFFSET = 8;
@@ -168,20 +114,10 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   );
 });
 
-export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
-  /** bottega: The composer's docked picker lays the providers out in a row under search. */
-  orientation?: "vertical" | "horizontal";
-  selectedInstanceId: ProviderInstanceId | "favorites";
-  onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
-  onFocusSearch: () => void;
-  instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
-  /** Resolved over the picker's full instance list, so the rail matches the rows and trigger. */
-  badgeTextByInstanceId: ReadonlyMap<ProviderInstanceId, string>;
-  showFavorites?: boolean;
-  disabledInstanceIds?: ReadonlySet<ProviderInstanceId>;
-  selectableUnavailableInstanceIds?: ReadonlySet<ProviderInstanceId>;
-  getDisabledInstanceTooltip?: (entry: ProviderInstanceEntry) => string;
-}) {
+// bottega: The sidebar and provider strip share the same selection and availability rules.
+export const ModelPickerSidebar = memo(function ModelPickerSidebar(
+  props: ModelPickerProviderProps & { orientation?: "vertical" | "horizontal" },
+) {
   const m = useMessages();
   const horizontal = props.orientation === "horizontal";
   const tooltipSide = horizontal ? "top" : PICKER_TOOLTIP_SIDE;
