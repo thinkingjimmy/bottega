@@ -20,6 +20,7 @@ import { SERVICE_LAUNCHER_PROTOCOL } from "../../cloud/serviceProtocol.ts";
 import { BUILD_MIGRATION_HEAD, databaseMigrationHead } from "../databaseMigrationHead.ts";
 import { hasPendingMigrations, migrationManifest, runMigrations } from "../Migrations.ts";
 import AppAiCalls from "./001_AppAiCalls.ts";
+import ProjectMove from "./006_ProjectMove.ts";
 import { BOTTEGA_LEDGER, bottegaMigrationManifest } from "./BottegaMigrations.ts";
 
 // The last upstream migration that existed when Bottega recorded its own one as 103.
@@ -88,6 +89,10 @@ describe("Bottega migrations", () => {
       assert.isTrue(yield* tableExists("bottega_space_folders"));
       assert.isTrue(yield* tableExists("bottega_space_folder_items"));
       assert.isFalse(yield* tableExists("bottega_space_settings"));
+      assert.isTrue(yield* tableExists("bottega_project_move_outgoing"));
+      assert.isTrue(yield* tableExists("bottega_project_move_moved_out"));
+      assert.isTrue(yield* tableExists("bottega_project_move_incoming"));
+      assert.isTrue(yield* tableExists("bottega_project_move_origin"));
       assert.isFalse(yield* hasPendingMigrations());
 
       // Verify project-scoped Space folders tables and CHECK constraint on item_kind.
@@ -115,6 +120,134 @@ describe("Bottega migrations", () => {
         `,
       );
       assert.strictEqual(invalidKind._tag, "Failure");
+    }).pipe(memory),
+  );
+
+  it.effect("006_ProjectMove enforces lease, moved-out, incoming, and origin constraints", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations();
+
+      const indexRows = yield* sql<{ readonly name: string }>`
+        SELECT name FROM sqlite_master
+        WHERE type = 'index' AND name = 'idx_bottega_project_move_moved_out_root'
+      `;
+      assert.deepStrictEqual(indexRows, [{ name: "idx_bottega_project_move_moved_out_root" }]);
+
+      // Outgoing lease defaults and single-active-move-per-project + unique move_id constraints.
+      yield* sql`
+        INSERT INTO bottega_project_move_outgoing
+          (project_id, move_id, target_environment_id, target_label, phase, saved_enabled_task_ids_json, created_at, updated_at)
+        VALUES
+          ('proj-1', 'pmv-1', 'env-b', 'Mac mini', 'fencing', '["task-1"]', '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z')
+      `;
+      const [lease] = yield* sql<{
+        readonly cancel_requested: number;
+        readonly strip_git: number;
+        readonly saved_auto_pull: number;
+        readonly total_bytes: number;
+        readonly chunk_size: number;
+        readonly uploaded_chunks: number;
+        readonly total_chunks: number;
+      }>`
+        SELECT cancel_requested, strip_git, saved_auto_pull, total_bytes, chunk_size, uploaded_chunks, total_chunks
+        FROM bottega_project_move_outgoing WHERE project_id = 'proj-1'
+      `;
+      assert.deepStrictEqual(lease, {
+        cancel_requested: 0,
+        strip_git: 0,
+        saved_auto_pull: 0,
+        total_bytes: 0,
+        chunk_size: 8388608,
+        uploaded_chunks: 0,
+        total_chunks: 0,
+      });
+      assert.strictEqual(
+        (yield* Effect.exit(
+          sql`
+              INSERT INTO bottega_project_move_outgoing
+                (project_id, move_id, target_environment_id, target_label, phase, saved_enabled_task_ids_json, created_at, updated_at)
+              VALUES
+                ('proj-1', 'pmv-2', 'env-c', 'Studio', 'fencing', '[]', '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z')
+            `,
+        ))._tag,
+        "Failure",
+      );
+      assert.strictEqual(
+        (yield* Effect.exit(
+          sql`
+              INSERT INTO bottega_project_move_outgoing
+                (project_id, move_id, target_environment_id, target_label, phase, saved_enabled_task_ids_json, created_at, updated_at)
+              VALUES
+                ('proj-2', 'pmv-1', 'env-c', 'Studio', 'fencing', '[]', '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z')
+            `,
+        ))._tag,
+        "Failure",
+      );
+
+      // Moved-out table enforces unique project_id and move_id.
+      yield* sql`
+        INSERT INTO bottega_project_move_moved_out
+          (project_id, workspace_root, move_id, target_environment_id, target_label, target_project_id, moved_at)
+        VALUES
+          ('proj-1', '/work/accounting', 'pmv-1', 'env-b', 'Mac mini', 'proj-b-1', '2026-12-21T00:01:00.000Z')
+      `;
+      assert.strictEqual(
+        (yield* Effect.exit(
+          sql`
+              INSERT INTO bottega_project_move_moved_out
+                (project_id, workspace_root, move_id, target_environment_id, target_label, target_project_id, moved_at)
+              VALUES
+                ('proj-2', '/work/other', 'pmv-1', 'env-b', 'Mac mini', 'proj-b-2', '2026-12-21T00:01:00.000Z')
+            `,
+        ))._tag,
+        "Failure",
+      );
+
+      // Incoming table enforces unique move_id.
+      yield* sql`
+        INSERT INTO bottega_project_move_incoming
+          (move_id, source_environment_id, source_label, source_project_id, source_title, state, manifest_json, total_bytes, chunk_size, total_chunks, received_chunks_json, created_at, updated_at)
+        VALUES
+          ('pmv-1', 'env-a', 'MacBook', 'proj-1', 'Accounting', 'receiving', '{}', 1024, 8388608, 1, '[]', '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z')
+      `;
+      assert.strictEqual(
+        (yield* Effect.exit(
+          sql`
+              INSERT INTO bottega_project_move_incoming
+                (move_id, source_environment_id, source_label, source_project_id, source_title, state, manifest_json, total_bytes, chunk_size, total_chunks, received_chunks_json, created_at, updated_at)
+              VALUES
+                ('pmv-1', 'env-a', 'MacBook', 'proj-1', 'Accounting', 'aborted', '{}', 1024, 8388608, 1, '[]', '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z')
+            `,
+        ))._tag,
+        "Failure",
+      );
+
+      // Origin table enforces unique project_id, move_id, and (source_environment_id, source_project_id).
+      yield* sql`
+        INSERT INTO bottega_project_move_origin
+          (project_id, move_id, source_environment_id, source_label, source_project_id, moved_at)
+        VALUES
+          ('proj-b-1', 'pmv-1', 'env-a', 'MacBook', 'proj-1', '2026-12-21T00:01:00.000Z')
+      `;
+      assert.strictEqual(
+        (yield* Effect.exit(
+          sql`
+              INSERT INTO bottega_project_move_origin
+                (project_id, move_id, source_environment_id, source_label, source_project_id, moved_at)
+              VALUES
+                ('proj-b-2', 'pmv-2', 'env-a', 'MacBook', 'proj-1', '2026-12-21T00:02:00.000Z')
+            `,
+        ))._tag,
+        "Failure",
+      );
+
+      // Re-running migration 005 is idempotent and preserves existing rows.
+      yield* ProjectMove;
+      const origins = yield* sql<{ readonly project_id: string }>`
+        SELECT project_id FROM bottega_project_move_origin
+      `;
+      assert.deepStrictEqual(origins, [{ project_id: "proj-b-1" }]);
     }).pipe(memory),
   );
 

@@ -14,6 +14,7 @@ import Migration0002 from "./002_PromptStash.ts";
 import Migration0003 from "./003_AuthSessionClientEnvironmentId.ts";
 import Migration0004 from "./004_AuthSessionPeerLink.ts";
 import Migration0005 from "./005_SpaceFolders.ts";
+import Migration0006 from "./006_ProjectMove.ts";
 import { hasLateUpstreamMigrations, runLateUpstreamMigrations } from "./lateUpstreamMigrations.ts";
 
 // Upstream numbers its migrations in `effect_sql_migrations`, and its migrator runs only the ids
@@ -27,6 +28,7 @@ const entries = [
   [3, "AuthSessionClientEnvironmentId", Migration0003],
   [4, "AuthSessionPeerLink", Migration0004],
   [5, "SpaceFolders", Migration0005],
+  [6, "ProjectMove", Migration0006],
 ] as const;
 
 export const bottegaMigrationManifest = entries.map(([id, name]) => [id, name] as const);
