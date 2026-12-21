@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, in-memory Postgres, and the in-memory billing service of the story testkit.
- * [OUTPUT]: Proves Bottega Connect billing in the relay. With billing off nothing changes, the billing service hears nothing and no billing row is written. With billing on: the plan decides the limit by the computers that are on (plan_full, plan_expired also at a link's commit, one uncached question before a refusal, the relay's own limit when the service cannot be asked); no request to the billing service is sent from inside a transaction; the cached answer, its change notice and its version; the trial's start after the response and by the cron; the plan endpoints and signed links; account deletion with its retry and its overlap with pending work.
+ * [OUTPUT]: Proves Bottega Connect billing in the relay. With billing off nothing changes, the billing service hears nothing and no billing row is written. With billing on: the plan decides the limit by the computers that are on (plan_full, plan_expired also at a link's commit, one question that starts after a refusal first showed, a reading that is no longer current under the lock is read again, the relay's own limit when the service cannot be asked); no request to the billing service is sent from inside a transaction; the cached answer, its change notice and its version; the trial's start after the response and by the cron; the plan endpoints and signed links; account deletion, told to the service by the cron a minute later, with its retry and its overlap with pending work.
  * [POS]: Story coverage for infra/relay/src/bottega/billing.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,6 +12,7 @@ import { eq } from "drizzle-orm";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as RelaySchema from "../src/bottega/schema.ts";
 import * as BillingService from "../testkit/story/BillingService.ts";
@@ -291,6 +292,15 @@ const linkWhile = Effect.fn(function* (
   return linked;
 });
 
+/**
+ * `act` runs once, after the relay received its next plan answer and before the transaction
+ * that decides with it: the moment a request waits for the account lock.
+ */
+const betweenNextReadingAndItsDecision = (state: Story.StoryState, act: Effect.Effect<void>) =>
+  service(state).betweenNextAnswerAndItsArrival(
+    Effect.sync(() => state.ctx.beforeNextTransaction(act)),
+  );
+
 const liveTunnels = (state: Story.StoryState) =>
   Array.from(state.ctx.cloudflare.tunnels.values()).filter((tunnel) => tunnel.deletedAt === null);
 
@@ -489,11 +499,18 @@ describe("Billing on: the plan decides the limit", () => {
       accountChanged(user),
       Story.status(204),
 
+      Story.do("count what was asked before the link", (state) => {
+        asked.current = service(state).requestsTo("/v1/entitlement").length;
+      }),
       tryLink(user, hostA),
       Story.response("A holds a place and is refused all the same", (res) => {
         expectPlanExpired(res);
         expect((res.body as any).expiredAt).toBe(SEVEN_DAYS_LATER);
       }),
+      // The first question was not from the cache, and still the relay asked once more.
+      Story.expect("the refusal came from a question that started after it first showed", (state) =>
+        expect(service(state).requestsTo("/v1/entitlement")).toHaveLength(asked.current + 2),
+      ),
       tryLink(user, hostB),
       Story.response("so is a new computer", expectPlanExpired),
       clientPost(user, `/v1/client/environment-links/${hostB.id}/remote-control-swap`, {
@@ -550,6 +567,113 @@ describe("Billing on: the plan decides the limit", () => {
         expect(state.ctx.cloudflare.tunnels.size).toBe(2);
         expect(liveTunnels(state)).toHaveLength(1);
       }),
+    );
+  });
+
+  it.effect("a reading that is no longer current under the lock decides nothing", () => {
+    const story = billingOn("billing-plan-stale-reading");
+    const noticed = Story.User.ref("user_bill_stale_notice");
+    const timed = Story.User.ref("user_bill_stale_time");
+    const noticedHost = Story.Host.ref("env-bill-stale-notice");
+    const timedHost = Story.Host.ref("env-bill-stale-time");
+    // The cached answer goes, with the version it had: the commit asks the service.
+    const forgetCachedAnswer = (state: Story.StoryState, user: Story.UserRef) =>
+      Effect.map(postAccountChanged(state, user), (res) => expect(res.status).toBe(204));
+    const expectNoLink = (label: string, user: Story.UserRef) => [
+      ...expectComputers(label, user, {}),
+      Story.expect("and the tunnel this attempt made is withdrawn", (state) =>
+        expect(liveTunnels(state)).toHaveLength(0),
+      ),
+    ];
+
+    return story(
+      // The commit read "Pro". The plan ends and its notice arrives before the commit locks.
+      setAccount(noticed, PRO),
+      Story.do("the plan ends between the commit's reading and its lock", (state) =>
+        Effect.map(
+          linkWhile(
+            state,
+            noticed,
+            noticedHost,
+            Effect.gen(function* () {
+              yield* forgetCachedAnswer(state, noticed);
+              betweenNextReadingAndItsDecision(
+                state,
+                Effect.gen(function* () {
+                  service(state).setAccount(noticed.userId, EXPIRED);
+                  expect((yield* postAccountChanged(state, noticed)).status).toBe(204);
+                }),
+              );
+            }),
+          ),
+          expectPlanExpired,
+        ),
+      ),
+      ...expectNoLink("the reading from before the notice turned nothing on", noticed),
+
+      // The commit read a plan that ends in 2 seconds, and waits 3 for the lock. No notice.
+      setAccount(timed, PRO),
+      Story.do("the plan ends by time while the commit waits for the lock", (state) =>
+        Effect.map(
+          linkWhile(
+            state,
+            timed,
+            timedHost,
+            Effect.gen(function* () {
+              const endsAt = yield* service(state).timeFromNow(2_000);
+              service(state).setAccount(timed.userId, {
+                ...PRO,
+                validUntil: endsAt,
+                nextChangeAt: endsAt,
+              });
+              yield* forgetCachedAnswer(state, timed);
+              betweenNextReadingAndItsDecision(
+                state,
+                Effect.gen(function* () {
+                  yield* TestClock.adjust("3 seconds");
+                  service(state).setAccount(timed.userId, { ...EXPIRED, expiredAt: endsAt });
+                }),
+              );
+            }),
+          ),
+          expectPlanExpired,
+        ),
+      ),
+      ...expectNoLink("the reading from before the plan's end turned nothing on", timed),
+    );
+  });
+
+  it.effect("a refusal is not made from a reading that the account has moved past", () => {
+    const story = billingOn("billing-plan-paid-meanwhile");
+    const noticed = Story.User.ref("user_bill_paid_notice");
+    const quiet = Story.User.ref("user_bill_paid_quiet");
+    const noticedHost = Story.Host.ref("env-bill-paid-notice");
+    const quietHost = Story.Host.ref("env-bill-paid-quiet");
+
+    return story(
+      // The relay's first question got "expired", not from the cache. The user pays, and the
+      // relay hears of the newer version before it decides.
+      setAccount(noticed, EXPIRED),
+      Story.do("the user pays between the reading and the decision", (state) =>
+        betweenNextReadingAndItsDecision(
+          state,
+          Effect.gen(function* () {
+            service(state).setAccount(noticed.userId, PRO);
+            expect((yield* postAccountChanged(state, noticed)).status).toBe(204);
+          }),
+        ),
+      ),
+      Story.User.link(noticed, noticedHost),
+
+      // The same without a notice: the question after the refusal first showed finds the plan.
+      setAccount(quiet, EXPIRED),
+      Story.do("the user pays while the first answer is on its way, and no notice comes", (state) =>
+        service(state).betweenNextAnswerAndItsArrival(
+          Effect.sync(() => service(state).setAccount(quiet.userId, PRO)),
+        ),
+      ),
+      Story.User.link(quiet, quietHost),
+      ...expectComputers("the paid account is on", quiet, { [quietHost.id]: "cloudflare_tunnel" }),
     );
   });
 
@@ -993,74 +1117,85 @@ describe("Billing on: links to the billing service", () => {
 });
 
 describe("Billing on: account deletion", () => {
-  it.effect("tells the billing service, and tells it later when it could not", () => {
-    const story = billingOn("billing-account-deletion");
-    const user = Story.User.ref("user_bill_deleted");
-    const unlucky = Story.User.ref("user_bill_deleted_unlucky");
-    const refused = Story.User.ref("user_bill_deleted_refused");
-    const told = (state: Story.StoryState) => service(state).deletedAccounts;
-    const waiting = (state: Story.StoryState) =>
-      Effect.map(deletionRows(state), (rows) => rows.map((row) => row.userId).toSorted());
+  it.effect(
+    "the cron tells the billing service a minute later, and again when it could not",
+    () => {
+      const story = billingOn("billing-account-deletion");
+      const user = Story.User.ref("user_bill_deleted");
+      const unlucky = Story.User.ref("user_bill_deleted_unlucky");
+      const refused = Story.User.ref("user_bill_deleted_refused");
+      const told = (state: Story.StoryState) => service(state).deletedAccounts;
+      const waiting = (state: Story.StoryState) =>
+        Effect.map(deletionRows(state), (rows) => rows.map((row) => row.userId).toSorted());
 
-    return story(
-      Story.User.link(user, Story.Host.ref("env-bill-deleted-a")),
-      Story.User.link(unlucky, Story.Host.ref("env-bill-deleted-b")),
-      Story.User.link(refused, Story.Host.ref("env-bill-deleted-c")),
-      drainQueue,
+      return story(
+        Story.User.link(user, Story.Host.ref("env-bill-deleted-a")),
+        Story.User.link(unlucky, Story.Host.ref("env-bill-deleted-b")),
+        Story.User.link(refused, Story.Host.ref("env-bill-deleted-c")),
+        drainQueue,
 
-      deleteUser(user),
-      Story.cron(),
-      Story.expect("the service was told and nothing of the account is left", (state) =>
-        Effect.gen(function* () {
-          expect(told(state)).toEqual([user.userId]);
-          expect(yield* accountRows(state, user)).toHaveLength(0);
-          expect(yield* waiting(state)).toEqual([]);
-        }),
-      ),
+        deleteUser(user),
+        Story.advance("59 seconds"),
+        Story.cron(),
+        ...expectComputers("the relay's own deletion finished", user, {}),
+        Story.expect("the service is not told within the minute", (state) =>
+          Effect.gen(function* () {
+            expect(told(state)).toEqual([]);
+            expect(yield* accountRows(state, user)).toHaveLength(0);
+            expect(yield* waiting(state)).toEqual([user.userId]);
+          }),
+        ),
+        Story.advance("1 second"),
+        Story.cron(),
+        Story.expect("then the cron told it, and nothing of the account is left", (state) =>
+          Effect.gen(function* () {
+            expect(told(state)).toEqual([user.userId]);
+            expect(service(state).knows(user.userId)).toBe(false);
+            expect(yield* waiting(state)).toEqual([]);
+          }),
+        ),
 
-      setDown(true),
-      deleteUser(unlucky),
-      deleteUser(refused),
-      Story.cron(),
-      ...expectComputers("the relay's own deletion finished without the service", unlucky, {}),
-      Story.expect("the accounts wait to be told", (state) =>
-        Effect.gen(function* () {
-          expect(yield* accountRows(state, unlucky)).toHaveLength(0);
-          // Every pass before a deletion settles tells the service again, so the first
-          // account waits here too.
-          expect(yield* waiting(state)).toEqual(
-            [user.userId, unlucky.userId, refused.userId].toSorted(),
-          );
-          expect(told(state)).toEqual([user.userId]);
-        }),
-      ),
+        setDown(true),
+        deleteUser(unlucky),
+        deleteUser(refused),
+        Story.advance("61 seconds"),
+        Story.cron(),
+        ...expectComputers("the relay's own deletion finished without the service", unlucky, {}),
+        Story.expect("the accounts wait to be told", (state) =>
+          Effect.gen(function* () {
+            expect(yield* accountRows(state, unlucky)).toHaveLength(0);
+            expect(yield* waiting(state)).toEqual([unlucky.userId, refused.userId].toSorted());
+            expect(told(state)).toEqual([user.userId]);
+          }),
+        ),
 
-      // The service is back and refuses one of the accounts. The others are told.
-      setDown(false),
-      Story.do("the service refuses one account", (state) =>
-        service(state).setRefused(refused.userId, true),
-      ),
-      Story.advance("31 minutes"),
-      Story.cron(),
-      Story.expect("the cron told the service about every account but the refused one", (state) =>
-        Effect.gen(function* () {
-          expect(told(state)).toContain(unlucky.userId);
-          expect(told(state)).not.toContain(refused.userId);
-          expect(yield* waiting(state)).toEqual([refused.userId]);
-        }),
-      ),
-      Story.do("the service accepts the account again", (state) =>
-        service(state).setRefused(refused.userId, false),
-      ),
-      Story.cron(),
-      Story.expect("and the last account is told", (state) =>
-        Effect.gen(function* () {
-          expect(told(state)).toContain(refused.userId);
-          expect(yield* waiting(state)).toEqual([]);
-        }),
-      ),
-    );
-  });
+        // The service is back and refuses one of the accounts. The other is told.
+        setDown(false),
+        Story.do("the service refuses one account", (state) =>
+          service(state).setRefused(refused.userId, true),
+        ),
+        Story.advance("31 minutes"),
+        Story.cron(),
+        Story.expect("the cron told the service about every account but the refused one", (state) =>
+          Effect.gen(function* () {
+            expect(told(state)).toContain(unlucky.userId);
+            expect(told(state)).not.toContain(refused.userId);
+            expect(yield* waiting(state)).toEqual([refused.userId]);
+          }),
+        ),
+        Story.do("the service accepts the account again", (state) =>
+          service(state).setRefused(refused.userId, false),
+        ),
+        Story.cron(),
+        Story.expect("and the last account is told", (state) =>
+          Effect.gen(function* () {
+            expect(told(state)).toContain(refused.userId);
+            expect(yield* waiting(state)).toEqual([]);
+          }),
+        ),
+      );
+    },
+  );
 
   it.effect("nothing is written or reported for an account once its deletion is recorded", () => {
     const story = billingOn("billing-deletion-overlap");
@@ -1095,19 +1230,30 @@ describe("Billing on: account deletion", () => {
           yield* state.ctx.drainTunnelReleaseQueue();
         }),
       ),
-      Story.expect("the report that arrived late wrote nothing", (state) =>
-        Effect.gen(function* () {
-          expect(trialStartRequests(state, during)).toHaveLength(1);
-          expect(yield* accountRows(state, during)).toHaveLength(0);
-        }),
-      ),
       Story.cron(),
-      Story.expect("the deletion reached the service after the report", (state) =>
-        Effect.gen(function* () {
-          expect(service(state).deletedAccounts).toContain(during.userId);
-          expect(service(state).trialStarts.has(during.userId)).toBe(false);
-          expect(yield* accountRows(state, during)).toHaveLength(0);
-        }),
+      Story.expect(
+        "the report made a trial at the service, wrote nothing here, and the service is not told yet",
+        (state) =>
+          Effect.gen(function* () {
+            expect(trialStartRequests(state, during)).toHaveLength(1);
+            expect(service(state).knows(during.userId)).toBe(true);
+            expect(service(state).deletedAccounts).not.toContain(during.userId);
+            expect(yield* accountRows(state, during)).toHaveLength(0);
+          }),
+      ),
+      // A minute is longer than any request: the report has ended, and the deletion is last.
+      Story.advance("61 seconds"),
+      Story.cron(),
+      Story.expect(
+        "the service keeps nothing of the account, and neither does the relay",
+        (state) =>
+          Effect.gen(function* () {
+            expect(service(state).deletedAccounts).toContain(during.userId);
+            expect(service(state).knows(during.userId)).toBe(false);
+            expect(trialStartRequests(state, during)).toHaveLength(1);
+            expect(yield* accountRows(state, during)).toHaveLength(0);
+            expect(yield* deletionRows(state)).toHaveLength(0);
+          }),
       ),
     );
   });

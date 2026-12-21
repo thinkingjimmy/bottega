@@ -268,8 +268,8 @@ const make = Effect.gen(function* () {
         ),
       );
 
-    // bottega: with billing on, the billing service is told. A service that cannot be told
-    // does not fail the pass: the account waits in billing's retry table.
+    // bottega: a billing row that a write racing the deletion's record left behind goes here.
+    // The billing service is told by the cron, from the row that the record wrote.
     yield* billing.deleteAccount({ userId }).pipe(Effect.mapError(fail("delete-rows")));
 
     if (t3Chat.available) {
@@ -293,7 +293,7 @@ const make = Effect.gen(function* () {
       .onConflictDoNothing()
       .pipe(
         // bottega: the account's billing row goes in the transaction that records the
-        // deletion, so no later billing write or report can start from it.
+        // deletion, and the account is put down for the billing service to be told later.
         billing.forgetWhenRecorded(input.userId),
         Effect.mapError(
           (cause) =>

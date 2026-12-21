@@ -367,8 +367,8 @@ const make = Effect.gen(function* () {
 
   /**
    * The plan protocol for a link's checks. A link with a tunnel is checked with the plan as
-   * it was read before `check` opens its transaction, and once more with a fresh one when
-   * the check would refuse from the cache. A link without a tunnel needs no place and no plan.
+   * it was read before `check` opens its transaction, and again with a fresh one when the
+   * check could not decide with it. A link without a tunnel needs no place and no plan.
    */
   const withPlanOf = <A, E, R>(
     admission: RemoteControlLinkAdmission,
@@ -716,7 +716,7 @@ const make = Effect.gen(function* () {
         });
         return { withdrawn, error: null, prepared: { requestId, expiresAt } };
       });
-      // The plan is read before the transaction, and again when it would refuse from the cache.
+      // The plan is read before the transaction, and again when the lock cannot decide with it.
       const decision = yield* billing.withPlan({ userId, environmentId }, (plan) =>
         db.$client.withTransaction(decide(plan)).pipe(Effect.mapError(keepUnconfirmed("prepare"))),
       );
@@ -752,8 +752,8 @@ const make = Effect.gen(function* () {
     removeLeftoverTunnel: Effect.fn("relay.bottega.remote_control_swaps.remove_leftover_tunnel")(
       function* ({ admission, target }) {
         if (target === null) return true;
-        // The teardown keeps every failure of its claim as its own, so a refusal from a
-        // cached plan comes back as a value and leaves the transaction from here.
+        // The teardown keeps every failure of its claim as its own, so a decision that was
+        // not made comes back as a value and leaves the transaction from here.
         const removal = yield* withPlanOf(
           admission,
           removeTunnelNobodyUses(
@@ -766,10 +766,10 @@ const make = Effect.gen(function* () {
             ),
           ).pipe(
             withTurnOffServices,
-            Effect.filterOrFail(
-              (outcome) =>
-                typeof outcome === "string" || !Billing.isPlanUnconfirmed(outcome.refused),
-              () => new Billing.PlanUnconfirmed(),
+            Effect.tap((outcome) =>
+              typeof outcome !== "string" && Billing.isPlanUnconfirmed(outcome.refused)
+                ? Effect.fail(outcome.refused)
+                : Effect.void,
             ),
           ),
         );

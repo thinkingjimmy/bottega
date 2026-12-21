@@ -1,6 +1,6 @@
 /**
  * [INPUT]: RelayConfiguration's billing part, the relay database (Bottega's billing, reservation and swap tables, the link table and the account deletion record), an HttpClient for the billing client, and the identity provider for the account's email.
- * [OUTPUT]: Billing: the reading of an account's plan with its cache and change notice, the protocol that reads it outside every transaction (withPlan), the place decision of a link under the account lock (placeRefusal, withCapacity) with its own count, the trial's start and its job, the signed links, the offers, a purchase's status, account deletion, and the cron's retries. Also what the link endpoints answer for the two refusals.
+ * [OUTPUT]: Billing: the reading of an account's plan with its cache and change notice, the protocol that reads it outside every transaction (withPlan), the place decision of a link under the account lock (placeRefusal, withCapacity) with its own count and its check that the reading is still current, the trial's start and its job, the signed links, the offers, a purchase's status, the record of an account's deletion, and the cron, which reports the trial starts that are left and alone tells the service of a deleted account. Also what the link endpoints answer for the two refusals.
  * [POS]: Bottega Connect billing in the relay. With billing off every method answers at once, asks nobody and writes no billing row. No request to the billing service runs inside a transaction.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -63,6 +63,13 @@ import {
 const ENTITLEMENT_CACHE_SECONDS = 60;
 // An answer older than what the relay already heard of is asked for again this often.
 const SUPERSEDED_REFETCHES = 2;
+// A decision under the lock that cannot use its reading asks for a new one this often. Then
+// the relay decides without a plan.
+const PLAN_REFRESHES = 2;
+// The billing service is told of a deleted account this long after the deletion was recorded.
+// A request takes 5 seconds at most, so a trial report that was on its way has ended by then,
+// and the service's deletion removes what that report made.
+const DELETION_DELAY_SECONDS = 60;
 const OFFERS_CACHE_MILLIS = 5 * 60 * 1_000;
 const LINK_TOKEN_TTL_SECONDS = 10 * 60;
 const EMAIL_LOOKUP_TIMEOUT = "5 seconds";
@@ -97,6 +104,7 @@ export function __resetBillingInstanceStateForTest(): void {
 }
 
 const decodeCachedEntitlement = Schema.decodeUnknownOption(Entitlement);
+const encodeEntitlementJson = Schema.encodeEffect(Schema.fromJsonString(Entitlement));
 
 /** The account's plan has ended. */
 export class PlanExpired extends Schema.TaggedError<PlanExpired>()("PlanExpired", {
@@ -125,12 +133,16 @@ export class PlanFull extends Schema.TaggedError<PlanFull>()("PlanFull", {
 export type PlanRefusal = PlanExpired | PlanFull;
 
 /**
- * Not an answer: the decision would refuse from a cached plan. It leaves the caller's
- * transaction, and `withPlan` asks the service once without the cache and decides again.
+ * Not an answer: the decision under the lock was not made. It leaves the caller's transaction,
+ * and `withPlan` asks the service without the cache and decides again. "stale": the reading
+ * is older than a version the relay heard of, or its plan has changed by time. "refusal": the
+ * plan would refuse, and no question to the service started after the refusal first showed.
  */
-export class PlanUnconfirmed extends Schema.TaggedError<PlanUnconfirmed>()("PlanUnconfirmed", {}) {
+export class PlanUnconfirmed extends Schema.TaggedError<PlanUnconfirmed>()("PlanUnconfirmed", {
+  reason: Schema.Literals(["stale", "refusal"]),
+}) {
   override get message(): string {
-    return "The plan must be read again before a refusal";
+    return `The plan must be read again before the decision (${this.reason})`;
   }
 }
 export const isPlanUnconfirmed = Schema.is(PlanUnconfirmed);
@@ -199,12 +211,13 @@ export class BillingEmailUnavailable extends Schema.TaggedError<BillingEmailUnav
 }
 
 /**
- * What the relay knows of an account's plan for one request. `confirmed` is false for an
- * answer from the cache. "unavailable": the service could not be asked, or its answers were
- * older than what the relay already heard of.
+ * What the relay knows of an account's plan for one request. `afterRefusal` is true for an
+ * answer whose question started after the plan first refused this request: only such an
+ * answer refuses. "unavailable": the service could not be asked, or its answers stayed older
+ * than what the relay already heard of.
  */
 export type PlanReading =
-  | { readonly _tag: "answer"; readonly answer: Entitlement; readonly confirmed: boolean }
+  | { readonly _tag: "answer"; readonly answer: Entitlement; readonly afterRefusal: boolean }
   | { readonly _tag: "unavailable" };
 
 const UNAVAILABLE: PlanReading = { _tag: "unavailable" };
@@ -243,17 +256,18 @@ export class Billing extends Context.Service<
     /**
      * Runs `decide` with the account's plan, read before `decide` opens its transaction.
      * When `decide` fails with PlanUnconfirmed, its transaction is over: the plan is read
-     * again without the cache and `decide` runs once more. With billing off the plan is null.
+     * again without the cache and `decide` runs again, twice at most; after that it runs
+     * without a plan. With billing off the plan is null.
      */
     readonly withPlan: <A, E, R>(
       input: { readonly userId: string; readonly environmentId?: string | undefined },
       decide: (plan: PlanReading | null) => Effect.Effect<A, E, R>,
     ) => Effect.Effect<A, Exclude<E, PlanUnconfirmed>, R>;
     /**
-     * Why the computer gets no place, or null. Needs the account lock. An ended plan refuses
-     * first, also a computer that is on. Then a computer that is on keeps its place, and any
-     * other needs one below the plan's limit. Without a plan the relay's own limit of three
-     * decides. A refusal from a cached plan fails with PlanUnconfirmed instead.
+     * Why the computer gets no place, or null. Needs the account lock. It decides only from
+     * a reading that is still current under the lock, and refuses only from one that was
+     * asked for after the refusal first showed; else it fails with PlanUnconfirmed. An ended
+     * plan refuses also a computer that is on. Without a plan the relay's own limit decides.
      */
     readonly placeRefusal: (
       question: PlaceQuestion,
@@ -327,22 +341,22 @@ export class Billing extends Context.Service<
     }) => Effect.Effect<string, BillingOff>;
     /**
      * Around the statement that records an account's deletion: the account's billing row
-     * goes in the same transaction. From then on nothing is written or reported for it.
+     * goes in the same transaction, and with billing on the account is put down for the cron
+     * to tell the billing service. From then on nothing is written or reported for it.
      */
     readonly forgetWhenRecorded: (
       userId: string,
     ) => <A, E, R>(
       record: Effect.Effect<A, E, R>,
     ) => Effect.Effect<A, E | BillingPersistenceError, R>;
-    /**
-     * A deletion pass: removes what the relay keeps for the account and, with billing on,
-     * tells the billing service. A service that cannot be told does not fail the pass: the
-     * account waits in a retry table. With billing off nothing is inserted.
-     */
+    /** A deletion pass: removes a billing row that a write racing the record left behind. */
     readonly deleteAccount: (input: {
       readonly userId: string;
     }) => Effect.Effect<void, BillingPersistenceError>;
-    /** The cron's part: trial starts and account deletions the service has not accepted yet. */
+    /**
+     * The cron's part: trial starts the service has not accepted yet, and the deletions it
+     * has not been told. A deletion is told a minute after it was recorded at the earliest.
+     */
     readonly retryPending: Effect.Effect<
       { readonly trialsReported: number; readonly deletionsTold: number },
       BillingPersistenceError
@@ -369,13 +383,33 @@ const make = Effect.gen(function* () {
     });
 
   /** The account's deletion is recorded: nothing is written or reported for it any more. */
-  const isBeingDeleted = (userId: string) =>
-    db
+  const deletionRecorded = (userId: string | typeof account.userId) =>
+    new QueryBuilder()
       .select({ userId: relayAccountDeletions.userId })
       .from(relayAccountDeletions)
-      .where(eq(relayAccountDeletions.userId, userId))
+      .where(eq(relayAccountDeletions.userId, userId));
+
+  /**
+   * The one statement that writes an account's billing row. It checks the record of the
+   * account's deletion in the statement itself, so a write that races the deletion writes
+   * nothing. `columns`, `values` and `onConflict` are column names of the table as it is
+   * in schema.ts; the row is `kept`.
+   */
+  const writeUnlessDeleted = (userId: string, columns: string, values: SQL, onConflict: string) =>
+    db.execute(
+      sql`insert into ${account} as kept (user_id, ${sql.raw(columns)})
+        select ${userId}::varchar, ${values}
+        where not exists (${deletionRecorded(userId)})
+        on conflict (user_id) do update set ${sql.raw(onConflict)}`,
+    );
+
+  const knownVersion = (userId: string) =>
+    db
+      .select({ version: account.version })
+      .from(account)
+      .where(eq(account.userId, userId))
       .limit(1)
-      .pipe(Effect.map((rows) => rows.length > 0));
+      .pipe(Effect.map((rows) => rows[0]?.version ?? null));
 
   /**
    * An entitlement request. Null while the service is known not to answer, and when this
@@ -426,33 +460,27 @@ const make = Effect.gen(function* () {
    */
   const storeAnswer = Effect.fnUntraced(
     function* (answer: Entitlement, now: DateTime.Utc) {
-      if (yield* isBeingDeleted(answer.userId)) return "untracked" as const;
       const changesAt =
         answer.nextChangeAt === null ? Option.none() : DateTime.make(answer.nextChangeAt);
       const keepUntil = DateTime.add(now, { seconds: ENTITLEMENT_CACHE_SECONDS });
-      const kept =
-        answer.status === "expired"
-          ? { entitlement: null, version: answer.version, fetchedAt: null, usableUntil: null }
-          : {
-              entitlement: answer,
-              version: answer.version,
-              fetchedAt: DateTime.formatIso(now),
-              usableUntil: DateTime.formatIso(
-                Option.isSome(changesAt) && DateTime.isLessThan(changesAt.value, keepUntil)
-                  ? changesAt.value
-                  : keepUntil,
-              ),
-            };
-      const written = yield* db
-        .insert(account)
-        .values({ userId: answer.userId, ...kept })
-        .onConflictDoUpdate({
-          target: account.userId,
-          set: kept,
-          setWhere: lte(account.version, answer.version),
-        })
-        .returning({ userId: account.userId });
-      return written.length > 0 ? ("stored" as const) : ("superseded" as const);
+      const kept = answer.status === "expired" ? null : yield* encodeEntitlementJson(answer);
+      const usableUntil =
+        Option.isSome(changesAt) && DateTime.isLessThan(changesAt.value, keepUntil)
+          ? changesAt.value
+          : keepUntil;
+      yield* writeUnlessDeleted(
+        answer.userId,
+        "entitlement, version, fetched_at, usable_until",
+        sql`${kept}::jsonb, ${answer.version}::integer,
+          ${kept === null ? null : DateTime.formatIso(now)}::varchar,
+          ${kept === null ? null : DateTime.formatIso(usableUntil)}::varchar`,
+        `entitlement = excluded.entitlement, version = excluded.version,
+          fetched_at = excluded.fetched_at, usable_until = excluded.usable_until
+          where kept.version <= excluded.version`,
+      );
+      const version = yield* knownVersion(answer.userId);
+      if (version === null) return "untracked" as const;
+      return version > answer.version ? ("superseded" as const) : ("stored" as const);
     },
     Effect.catch(() =>
       Effect.as(
@@ -468,7 +496,7 @@ const make = Effect.gen(function* () {
       const now = yield* DateTime.now;
       if (input.uncached !== true) {
         const cached = yield* readCache(input.userId, DateTime.formatIso(now));
-        if (cached !== null) return { _tag: "answer", answer: cached, confirmed: false };
+        if (cached !== null) return { _tag: "answer", answer: cached, afterRefusal: false };
       }
       for (let fetches = 0; fetches <= SUPERSEDED_REFETCHES; fetches += 1) {
         const asked = yield* askEntitlement(client, {
@@ -477,7 +505,7 @@ const make = Effect.gen(function* () {
         });
         if (asked._tag !== "answer") return UNAVAILABLE;
         if ((yield* storeAnswer(asked.answer, now)) !== "superseded") {
-          return { _tag: "answer", answer: asked.answer, confirmed: true };
+          return { _tag: "answer", answer: asked.answer, afterRefusal: false };
         }
       }
       return UNAVAILABLE;
@@ -488,16 +516,30 @@ const make = Effect.gen(function* () {
     input: { readonly userId: string; readonly environmentId?: string | undefined },
     decide: (plan: PlanReading | null) => Effect.Effect<A, E, R>,
   ) => {
-    // An uncached reading is confirmed or unavailable, and no plan is no reading: neither
-    // can be refused as unconfirmed.
+    // No plan is no reading, so a decision without one is always made.
     const impossible = (unconfirmed: PlanUnconfirmed) => Effect.die(unconfirmed);
     if (client === null) return onPlanUnconfirmed(decide(null), impossible);
-    return onPlanUnconfirmed(readPlan(input).pipe(Effect.flatMap(decide)), () =>
+    const attempt = (
+      reading: PlanReading,
+      refreshesLeft: number,
+      refusedBefore: boolean,
+    ): Effect.Effect<A, Exclude<E, PlanUnconfirmed>, R> =>
       onPlanUnconfirmed(
-        readPlan({ ...input, uncached: true }).pipe(Effect.flatMap(decide)),
-        impossible,
-      ),
-    );
+        decide(reading._tag === "answer" ? { ...reading, afterRefusal: refusedBefore } : reading),
+        (unconfirmed) =>
+          refreshesLeft === 0
+            ? onPlanUnconfirmed(decide(UNAVAILABLE), impossible)
+            : readPlan({ ...input, uncached: true }).pipe(
+                Effect.flatMap((fresh) =>
+                  attempt(
+                    fresh,
+                    refreshesLeft - 1,
+                    refusedBefore || unconfirmed.reason === "refusal",
+                  ),
+                ),
+              ),
+      );
+    return readPlan(input).pipe(Effect.flatMap((first) => attempt(first, PLAN_REFRESHES, false)));
   };
 
   /**
@@ -563,6 +605,21 @@ const make = Effect.gen(function* () {
   )(function* (question) {
     const { userId, environmentId, plan } = question;
     const answer = plan._tag === "answer" ? plan.answer : null;
+    if (answer !== null) {
+      // The reading was taken before the lock. It decides only when it is still current now:
+      // not older than a version the relay heard of since, and not past its next change.
+      const heardOf = yield* knownVersion(userId).pipe(
+        Effect.mapError(persistenceError("count-places")),
+      );
+      const changesAt =
+        answer.nextChangeAt === null ? Option.none() : DateTime.make(answer.nextChangeAt);
+      const changed =
+        Option.isSome(changesAt) &&
+        DateTime.isGreaterThanOrEqualTo(yield* DateTime.now, changesAt.value);
+      if ((heardOf ?? 0) > answer.version || changed) {
+        return yield* new PlanUnconfirmed({ reason: "stale" });
+      }
+    }
     const decide = Effect.gen(function* () {
       // Before the place a computer already holds: an ended plan turns nothing on.
       if (answer?.status === "expired") {
@@ -582,9 +639,9 @@ const make = Effect.gen(function* () {
         : new PlanFull({ userId, environmentId, limit, computersOn: places.counted });
     });
     const refusal = yield* decide;
-    // A plan refuses only on an answer the service gave for this request.
-    if (refusal !== null && plan._tag === "answer" && !plan.confirmed) {
-      return yield* new PlanUnconfirmed();
+    // A plan refuses only on an answer that was asked for after this refusal first showed.
+    if (refusal !== null && plan._tag === "answer" && !plan.afterRefusal) {
+      return yield* new PlanUnconfirmed({ reason: "refusal" });
     }
     return refusal;
   });
@@ -617,12 +674,7 @@ const make = Effect.gen(function* () {
   const unreportedTrial = and(
     isNotNull(account.firstOpenedAt),
     isNull(account.trialReportedAt),
-    notExists(
-      new QueryBuilder()
-        .select({ userId: relayAccountDeletions.userId })
-        .from(relayAccountDeletions)
-        .where(eq(relayAccountDeletions.userId, account.userId)),
-    ),
+    notExists(deletionRecorded(account.userId)),
   );
 
   const reportTrialStart: Billing["Service"]["reportTrialStart"] = Effect.fn(
@@ -654,7 +706,7 @@ const make = Effect.gen(function* () {
       yield* db
         .update(account)
         .set({ trialReportedAt: DateTime.formatIso(now) })
-        .where(and(eq(account.userId, userId), isNull(account.trialReportedAt)));
+        .where(and(eq(account.userId, userId), unreportedTrial));
       yield* storeAnswer(asked.answer, now);
       return "reported";
     },
@@ -735,18 +787,14 @@ const make = Effect.gen(function* () {
     accountChanged: Effect.fn("relay.bottega.billing.account_changed")(
       function* (input) {
         if (client === null) return;
-        if (yield* isBeingDeleted(input.userId)) return;
-        const heard = {
-          entitlement: null,
-          fetchedAt: null,
-          usableUntil: null,
-          version: sql`greatest(${account.version}, ${input.version})`,
-        };
         // Also for an account without a row: a fetch that is on its way must find the version.
-        yield* db
-          .insert(account)
-          .values({ userId: input.userId, version: input.version })
-          .onConflictDoUpdate({ target: account.userId, set: heard });
+        yield* writeUnlessDeleted(
+          input.userId,
+          "version",
+          sql`${input.version}::integer`,
+          `entitlement = null, fetched_at = null, usable_until = null,
+            version = greatest(kept.version, excluded.version)`,
+        );
       },
       Effect.mapError(persistenceError("invalidate")),
     ),
@@ -754,18 +802,22 @@ const make = Effect.gen(function* () {
     recordFirstOpened: Effect.fn("relay.bottega.billing.record_first_opened")(
       function* (userId) {
         if (client === null) return false;
-        if (yield* isBeingDeleted(userId)) return false;
+        // The caller holds the account lock, so no other link records between these reads.
+        const firstOpenedAt = db
+          .select({ firstOpenedAt: account.firstOpenedAt })
+          .from(account)
+          .where(eq(account.userId, userId))
+          .limit(1)
+          .pipe(Effect.map((rows) => rows[0]?.firstOpenedAt ?? null));
+        if ((yield* firstOpenedAt) !== null) return false;
         const now = DateTime.formatIso(yield* DateTime.now);
-        const recorded = yield* db
-          .insert(account)
-          .values({ userId, firstOpenedAt: now })
-          .onConflictDoUpdate({
-            target: account.userId,
-            set: { firstOpenedAt: now },
-            setWhere: isNull(account.firstOpenedAt),
-          })
-          .returning({ userId: account.userId });
-        return recorded.length > 0;
+        yield* writeUnlessDeleted(
+          userId,
+          "first_opened_at",
+          sql`${now}::varchar`,
+          "first_opened_at = excluded.first_opened_at where kept.first_opened_at is null",
+        );
+        return (yield* firstOpenedAt) === now;
       },
       Effect.mapError(persistenceError("first-opened")),
     ),
@@ -827,31 +879,22 @@ const make = Effect.gen(function* () {
 
     forgetWhenRecorded: (userId) => (record) => {
       const failed = persistenceError("delete-account");
+      const forget = Effect.gen(function* () {
+        yield* deleteRows(userId);
+        if (client === null) return;
+        // The service is told by the cron, never from here: see DELETION_DELAY_SECONDS.
+        yield* db
+          .insert(deletion)
+          .values({ userId, requestedAt: DateTime.formatIso(yield* DateTime.now) })
+          .onConflictDoNothing();
+      });
       return db.$client
-        .withTransaction(
-          Effect.tap(record, () => deleteRows(userId).pipe(Effect.mapError(failed), Effect.asVoid)),
-        )
+        .withTransaction(Effect.tap(record, () => Effect.mapError(forget, failed)))
         .pipe(Effect.mapError((cause) => (SqlError.isSqlError(cause) ? failed(cause) : cause)));
     },
 
     deleteAccount: Effect.fn("relay.bottega.billing.delete_account")(function* ({ userId }) {
-      const failed = persistenceError("delete-account");
-      // Also with billing off: a row written while it was on must not outlive the account.
-      yield* deleteRows(userId).pipe(Effect.mapError(failed));
-      if (client === null) return;
-      const told = yield* client.deleteAccount({ userId }).pipe(
-        Effect.as(true),
-        Effect.catch((error) => Effect.as(logRequestFailed(error), false)),
-      );
-      if (told) {
-        yield* db.delete(deletion).where(eq(deletion.userId, userId)).pipe(Effect.mapError(failed));
-        return;
-      }
-      yield* db
-        .insert(deletion)
-        .values({ userId, requestedAt: DateTime.formatIso(yield* DateTime.now) })
-        .onConflictDoNothing()
-        .pipe(Effect.mapError(failed));
+      yield* deleteRows(userId).pipe(Effect.mapError(persistenceError("delete-account")));
     }),
 
     retryPending: Effect.gen(function* () {
@@ -870,9 +913,13 @@ const make = Effect.gen(function* () {
         if (outcome === "unavailable") return { trialsReported, deletionsTold: 0 };
         if (outcome === "reported") trialsReported += 1;
       }
+      const tellableBefore = DateTime.formatIso(
+        DateTime.subtract(yield* DateTime.now, { seconds: DELETION_DELAY_SECONDS }),
+      );
       const deleted = yield* db
         .select({ userId: deletion.userId })
         .from(deletion)
+        .where(lte(deletion.requestedAt, tellableBefore))
         .orderBy(sql`${deletion.attemptedAt} asc nulls first`, deletion.requestedAt)
         .limit(CRON_BATCH_SIZE);
       let deletionsTold = 0;

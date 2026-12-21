@@ -181,6 +181,8 @@ export const makeFakeBillingService = () => {
       bumpVersion(userId);
     },
     versionOf: (userId: string) => versions.get(userId) ?? 0,
+    /** The service keeps something of the account: a plan or a trial's start. */
+    knows: (userId: string) => accounts.has(userId) || trialStarts.has(userId),
     /** The service answers 400 for this account and keeps answering for the others. */
     setRefused: (userId: string, value: boolean) => {
       if (value) refused.add(userId);
