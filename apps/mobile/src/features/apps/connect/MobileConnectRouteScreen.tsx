@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk auth/user state, mobile environments, relay discovery, removed environment IDs, and server atoms.
- * [OUTPUT]: Finalized Mobile Connect screen (Account card with the paused explanation, Option A SVG bezier tree of the computers whose remote control is on or paused, Bottom Sheet, Advanced).
+ * [OUTPUT]: Finalized Mobile Connect screen (Account card with the trial line and the paused explanation, Option A SVG bezier tree of the computers whose remote control is on or paused, Bottom Sheet, Advanced).
  * [POS]: Replaces legacy SettingsEnvironmentsRouteScreen when BOTTEGA_HIDDEN_FEATURES hides environments-page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -75,6 +75,7 @@ import { SETTINGS_NESTED_RADIUS } from "../settings/iosSettingsStyle";
 import { ListRowSeparator } from "../settings/ListRowSeparator";
 import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
 import { MobileConnectMoreSettings } from "./MobileConnectMoreSettings";
+import { MobileConnectTrialNotice } from "./MobileConnectTrialNotice";
 import { useRemoteControlPausedDetail } from "./RemoteControlPausedDetail";
 import {
   buildMobileComputerList,
@@ -584,6 +585,8 @@ function ConfiguredMobileConnectRouteScreen() {
                   </View>
                 </>
               ) : null}
+
+              <MobileConnectTrialNotice />
             </SettingsSection>
 
             {/* Stage 2 (0 computers) vs Stage 3 (Option A Bezier Tree) */}

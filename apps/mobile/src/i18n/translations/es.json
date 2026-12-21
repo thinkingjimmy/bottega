@@ -6484,6 +6484,7 @@
   "744a9a7c84032115": "Cancelar una ejecución en cola",
   "7464b878a45eda77": "Los registros de fallos al iniciar solo se guardan en las compilaciones de la tienda y de TestFlight.",
   "74676ac4a7cd9524": "Prefijo de rama",
+  "74705a91379492f2": "Tu prueba termina hoy.",
   "748868c96e771b99": "Selecciona un entorno para ver los límites.",
   "7489306a36fff015": "Conecta este entorno para gestionarlo.",
   "748a0d26f36336fd": "Crear un informe de datos",
@@ -12940,6 +12941,7 @@
     ". Si no fuiste tú, quítalos en Ajustes → Acceso en Bottega en cada ordenador."
   ],
   "dd2d80a21f7be086": ["¿Usar ", ["provider"], " para el dictado?"],
+  "dd33308df222b2dc": "Tu prueba termina en 2 días.",
   "dd38bbcbd86d51eb": "No se pudieron cargar las issues",
   "dd4665158847ac53": "Borrar búsqueda de ramas",
   "dd4c9171aa1932db": "Contexto traspasado",
@@ -14678,6 +14680,7 @@
     ]
   ],
   "f9e808763f69d497": "Leer un proyecto",
+  "fa00ea24e56f7736": "Tu prueba termina mañana.",
   "fa06965dfd9ea0d0": "Iniciar sesión con OpenRouter",
   "fa0ad46087381b40": "Días",
   "fa14a558fc13996b": "Resumen de la revisión",

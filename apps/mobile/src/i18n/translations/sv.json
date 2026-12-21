@@ -6434,6 +6434,7 @@
   "744a9a7c84032115": "Avbryt en köad körning",
   "7464b878a45eda77": "Poster om krascher vid start sparas bara i App Store- och TestFlight-versioner.",
   "74676ac4a7cd9524": "Grenprefix",
+  "74705a91379492f2": "Din provperiod slutar i dag.",
   "748868c96e771b99": "Välj en miljö för att se gränser.",
   "7489306a36fff015": "Anslut miljön för att hantera den.",
   "748a0d26f36336fd": "Skapa en datarapport",
@@ -12832,6 +12833,7 @@
     ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i Bottega på varje dator."
   ],
   "dd2d80a21f7be086": ["Använda ", ["provider"], " för diktering?"],
+  "dd33308df222b2dc": "Din provperiod slutar om 2 dagar.",
   "dd38bbcbd86d51eb": "Kunde inte läsa in ärenden",
   "dd4665158847ac53": "Rensa grensökningen",
   "dd4c9171aa1932db": "Kontext överlämnad",
@@ -14525,6 +14527,7 @@
     ]
   ],
   "f9e808763f69d497": "Läs ett projekt",
+  "fa00ea24e56f7736": "Din provperiod slutar i morgon.",
   "fa06965dfd9ea0d0": "Logga in med OpenRouter",
   "fa0ad46087381b40": "Dagar",
   "fa14a558fc13996b": "Granskningssammanfattning",

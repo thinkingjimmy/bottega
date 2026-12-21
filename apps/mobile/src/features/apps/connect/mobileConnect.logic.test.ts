@@ -474,6 +474,9 @@ describe("buildMobileComputerList", () => {
       "On that computer, open Bottega, sign in, and turn remote control on.",
       "Remote control paused",
       "Remote control is paused. Open Bottega on your computer to see why.",
+      "Your trial ends in 2 days.",
+      "Your trial ends tomorrow.",
+      "Your trial ends today.",
     ];
     for (const copy of strings) {
       expect(findForbiddenConnectTerms(copy), copy).toEqual([]);

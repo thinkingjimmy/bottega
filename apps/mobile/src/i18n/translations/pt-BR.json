@@ -6482,6 +6482,7 @@
   "744a9a7c84032115": "Cancelar uma execução na fila",
   "7464b878a45eda77": "Os registros de falhas na inicialização só são mantidos nas builds da loja e do TestFlight.",
   "74676ac4a7cd9524": "Prefixo do branch",
+  "74705a91379492f2": "Seu período de teste termina hoje.",
   "748868c96e771b99": "Selecione um ambiente para ver os limites.",
   "7489306a36fff015": "Conecte este ambiente para gerenciá-lo.",
   "748a0d26f36336fd": "Criar um relatório de dados",
@@ -12928,6 +12929,7 @@
     ". Se não foi você, remova-os em Configurações → Acesso no Bottega de cada computador."
   ],
   "dd2d80a21f7be086": ["Usar o ", ["provider"], " para ditado?"],
+  "dd33308df222b2dc": "Seu período de teste termina em 2 dias.",
   "dd38bbcbd86d51eb": "Não foi possível carregar as issues",
   "dd4665158847ac53": "Limpar pesquisa de branches",
   "dd4c9171aa1932db": "Contexto transferido",
@@ -14653,6 +14655,7 @@
     ]
   ],
   "f9e808763f69d497": "Ler um projeto",
+  "fa00ea24e56f7736": "Seu período de teste termina amanhã.",
   "fa06965dfd9ea0d0": "Entrar com o OpenRouter",
   "fa0ad46087381b40": "Dias",
   "fa14a558fc13996b": "Resumo da revisão",

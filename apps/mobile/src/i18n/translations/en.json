@@ -6412,6 +6412,7 @@
   "744a9a7c84032115": "Cancel a queued run",
   "7464b878a45eda77": "Startup crash records are only kept in store and TestFlight builds.",
   "74676ac4a7cd9524": "Branch prefix",
+  "74705a91379492f2": "Your trial ends today.",
   "748868c96e771b99": "Select an environment to see limits.",
   "7489306a36fff015": "Connect this environment to manage it.",
   "748a0d26f36336fd": "Make a data report",
@@ -12767,6 +12768,7 @@
     ". If this was not you, remove them in Settings → Access in Bottega on each computer."
   ],
   "dd2d80a21f7be086": ["Use ", ["provider"], " for dictation?"],
+  "dd33308df222b2dc": "Your trial ends in 2 days.",
   "dd38bbcbd86d51eb": "Couldn't load issues",
   "dd4665158847ac53": "Clear branch search",
   "dd4c9171aa1932db": "Context handed off",
@@ -14454,6 +14456,7 @@
     ]
   ],
   "f9e808763f69d497": "Read a project",
+  "fa00ea24e56f7736": "Your trial ends tomorrow.",
   "fa06965dfd9ea0d0": "Sign in with OpenRouter",
   "fa0ad46087381b40": "Days",
   "fa14a558fc13996b": "Review summary",

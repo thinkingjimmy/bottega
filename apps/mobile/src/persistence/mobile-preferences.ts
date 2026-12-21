@@ -164,6 +164,8 @@ export interface Preferences {
   readonly usageLimitsShowUsed?: boolean;
   readonly mathRenderingEnabled?: boolean;
   readonly connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
+  // bottega: The accounts that dismissed the Connect screen's line about the trial's end.
+  readonly dismissedConnectTrialNoticeAccounts?: ReadonlyArray<string>;
   // bottega: Keep setup active if the app exits before its first connection is ready.
   readonly firstEnvironmentPending?: boolean;
   // bottega: Use the same client preference as desktop for project folders.
@@ -292,6 +294,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     usageLimitsShowUsed?: boolean;
     mathRenderingEnabled?: boolean;
     connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
+    dismissedConnectTrialNoticeAccounts?: ReadonlyArray<string>;
     // bottega: First-environment setup survives a restart.
     firstEnvironmentPending?: boolean;
     boringSidebarEnabled?: boolean;
@@ -434,6 +437,13 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     preferences.connectOnboardingOptOutAccounts = parsed.connectOnboardingOptOutAccounts.filter(
       (account): account is string => typeof account === "string",
     );
+  }
+  // bottega: A dismissed line about the trial's end stays dismissed for its account.
+  if (Array.isArray(parsed.dismissedConnectTrialNoticeAccounts)) {
+    preferences.dismissedConnectTrialNoticeAccounts =
+      parsed.dismissedConnectTrialNoticeAccounts.filter(
+        (account): account is string => typeof account === "string",
+      );
   }
   // bottega: Restore the sidebar layout together with its collapsed folders.
   if (typeof parsed.boringSidebarEnabled === "boolean") {

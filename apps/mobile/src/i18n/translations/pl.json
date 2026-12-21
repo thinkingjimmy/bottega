@@ -6843,6 +6843,7 @@
   "744a9a7c84032115": "Anuluj uruchomienie w kolejce",
   "7464b878a45eda77": "Zapisy awarii przy uruchamianiu są przechowywane tylko w wersjach ze sklepu i TestFlight.",
   "74676ac4a7cd9524": "Prefiks gałęzi",
+  "74705a91379492f2": "Okres próbny kończy się dzisiaj.",
   "748868c96e771b99": "Wybierz środowisko, aby zobaczyć limity.",
   "7489306a36fff015": "Połącz to środowisko, aby nim zarządzać.",
   "748a0d26f36336fd": "Make a data report",
@@ -13876,6 +13877,7 @@
     ". Jeśli to nie ty, usuń je w Ustawienia → Dostęp w Bottega na każdym komputerze."
   ],
   "dd2d80a21f7be086": ["Używać ", ["provider"], " do dyktowania?"],
+  "dd33308df222b2dc": "Okres próbny kończy się za 2 dni.",
   "dd38bbcbd86d51eb": "Nie udało się wczytać zgłoszeń",
   "dd4665158847ac53": "Wyczyść wyszukiwanie gałęzi",
   "dd4c9171aa1932db": "Kontekst przekazany",
@@ -15742,6 +15744,7 @@
     ]
   ],
   "f9e808763f69d497": "Przeczytaj projekt",
+  "fa00ea24e56f7736": "Okres próbny kończy się jutro.",
   "fa06965dfd9ea0d0": "Zaloguj się przez OpenRouter",
   "fa0ad46087381b40": "Dni",
   "fa14a558fc13996b": "Podsumowanie przeglądu",

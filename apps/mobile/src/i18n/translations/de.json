@@ -6513,6 +6513,7 @@
   "744a9a7c84032115": "Eingereihte Ausführung abbrechen",
   "7464b878a45eda77": "Aufzeichnungen über Abstürze beim Start werden nur in Store- und TestFlight-Builds gespeichert.",
   "74676ac4a7cd9524": "Branch-Präfix",
+  "74705a91379492f2": "Dein Testzeitraum endet heute.",
   "748868c96e771b99": "Wähle eine Umgebung, um Limits zu sehen.",
   "7489306a36fff015": "Verbinde diese Umgebung, um sie zu verwalten.",
   "748a0d26f36336fd": "Datenbericht erstellen",
@@ -12968,6 +12969,7 @@
     " verbunden. Warst du das nicht, entferne sie in Bottega auf jedem Computer unter Einstellungen → Zugriff."
   ],
   "dd2d80a21f7be086": [["provider"], " zum Diktieren verwenden?"],
+  "dd33308df222b2dc": "Dein Testzeitraum endet in 2 Tagen.",
   "dd38bbcbd86d51eb": "Issues konnten nicht geladen werden",
   "dd4665158847ac53": "Branch-Suche leeren",
   "dd4c9171aa1932db": "Kontext übergeben",
@@ -14705,6 +14707,7 @@
     ]
   ],
   "f9e808763f69d497": "Projekt lesen",
+  "fa00ea24e56f7736": "Dein Testzeitraum endet morgen.",
   "fa06965dfd9ea0d0": "Mit OpenRouter anmelden",
   "fa0ad46087381b40": "Tage",
   "fa14a558fc13996b": "Review-Zusammenfassung",

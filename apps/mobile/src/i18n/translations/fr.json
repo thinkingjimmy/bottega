@@ -6512,6 +6512,7 @@
   "744a9a7c84032115": "Annuler une exécution en file d’attente",
   "7464b878a45eda77": "Les plantages au démarrage ne sont enregistrés que dans les builds de l’App Store et de TestFlight.",
   "74676ac4a7cd9524": "Préfixe de branche",
+  "74705a91379492f2": "Votre essai se termine aujourd’hui.",
   "748868c96e771b99": "Sélectionnez un environnement pour voir les limites.",
   "7489306a36fff015": "Connectez cet environnement pour le gérer.",
   "748a0d26f36336fd": "Créer un rapport de données",
@@ -12961,6 +12962,7 @@
     ". Si ce n’était pas vous, supprimez-les dans Paramètres → Accès de Bottega sur chaque ordinateur."
   ],
   "dd2d80a21f7be086": ["Utiliser ", ["provider"], " pour la dictée ?"],
+  "dd33308df222b2dc": "Votre essai se termine dans 2 jours.",
   "dd38bbcbd86d51eb": "Impossible de charger les tickets",
   "dd4665158847ac53": "Effacer la recherche de branches",
   "dd4c9171aa1932db": "Contexte transféré",
@@ -14704,6 +14706,7 @@
     ]
   ],
   "f9e808763f69d497": "Lire un projet",
+  "fa00ea24e56f7736": "Votre essai se termine demain.",
   "fa06965dfd9ea0d0": "Se connecter avec OpenRouter",
   "fa0ad46087381b40": "Jours",
   "fa14a558fc13996b": "Résumé de la revue",
