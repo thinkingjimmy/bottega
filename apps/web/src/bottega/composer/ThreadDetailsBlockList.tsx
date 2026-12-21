@@ -65,7 +65,8 @@ export function ThreadDetailsBlockList({
     <div
       key="linked-sections"
       data-thread-details-unit
-      className="not-has-[[data-thread-details-block]:not(:empty)]:hidden border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]:not(:empty))~&]:border-t"
+      // `:not(:empty)` instead of `>*` makes WebKit restyle the page for each added icon.
+      className="not-has-[[data-thread-details-block]>*]:hidden border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]>*)~&]:border-t"
     >
       <div data-thread-details-block>{linkedSections}</div>
     </div>
@@ -96,7 +97,8 @@ export function ThreadDetailsBlockList({
               // Keep the section mounted when its rows change order.
               data-thread-details-unit
               // Empty blocks can return later. Only visible units get dividers.
-              className="not-has-[[data-thread-details-block]:not(:empty)]:hidden border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]:not(:empty))~&]:border-t"
+              // `:not(:empty)` instead of `>*` makes WebKit restyle the page for each added icon.
+              className="not-has-[[data-thread-details-block]>*]:hidden border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]>*)~&]:border-t"
             >
               {group === null || (group === "versionControl" && unifiedCodeSection) ? (
                 rows
