@@ -3115,7 +3115,11 @@ export const make = Effect.gen(function* () {
   ) {
     const provider = yield* sourceControlProvider(cwd);
     const terms = sourceControlDefinitions.get(provider.kind).changeRequest;
-    const details = yield* gitCore.statusDetails(cwd, { includeNumstat: false });
+    // The caller pushed or refreshed the upstream just before this, so the local refs are current.
+    const details = yield* gitCore.statusDetailsRemote(cwd, {
+      refreshUpstream: false,
+      includeAheadOfDefault: false,
+    });
     yield* requireHeadBranch({ cwd, headBranch: expectedBranch }, details.branch);
     const branch = details.branch ?? fallbackBranch;
     if (!branch) {
@@ -3198,7 +3202,7 @@ export const make = Effect.gen(function* () {
       phase: "pr",
       label: `Creating ${terms.singular}...`,
     });
-    yield* provider
+    const answered = yield* provider
       .createChangeRequest({
         cwd,
         baseRefName: baseBranch,
@@ -3220,14 +3224,17 @@ export const make = Effect.gen(function* () {
       .pipe(Effect.ensuring(fileSystem.remove(bodyFile).pipe(Effect.ignore)));
 
     // The PR already exists at this point, so a failed lookup only loses its metadata.
-    const created = yield* findOpenPr(cwd, headContext, undefined, baseBranch).pipe(
-      Effect.catch((error) =>
-        Effect.logWarning("GitManager.runPrStep lookup after create failed", {
-          provider: provider.kind,
-          errorTag: error._tag,
-        }).pipe(Effect.as(null)),
-      ),
-    );
+    const created =
+      answered === undefined
+        ? yield* findOpenPr(cwd, headContext, undefined, baseBranch).pipe(
+            Effect.catch((error) =>
+              Effect.logWarning("GitManager.runPrStep lookup after create failed", {
+                provider: provider.kind,
+                errorTag: error._tag,
+              }).pipe(Effect.as(null)),
+            ),
+          )
+        : answered;
     if (!created) {
       return {
         status: "created" as const,
