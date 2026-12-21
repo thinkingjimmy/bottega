@@ -5,11 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type {
-  RelayClientEnvironmentRecord,
-  RelayOkResponse,
   RelayRemoteControlReservationId,
   RelayRemoteControlReservationResponse,
-} from "@t3tools/contracts/relay";
+} from "@t3tools/contracts";
+import type { RelayClientEnvironmentRecord, RelayOkResponse } from "@t3tools/contracts/relay";
 import * as Effect from "effect/Effect";
 import { msg } from "gt-i18n";
 

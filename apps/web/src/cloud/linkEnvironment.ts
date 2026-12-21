@@ -16,14 +16,14 @@ import {
   EnvironmentHttpInternalServerError,
   EnvironmentHttpUnauthorizedError,
   EnvironmentId,
+  // bottega: the id of the reservation a sign-in link names.
+  type RelayRemoteControlReservationId,
   WS_METHODS,
 } from "@t3tools/contracts";
 import {
   type RelayEnvironmentLinkResponse,
   type RelayManagedEndpointProviderKind,
   type RelayOkResponse,
-  // bottega: the id of the reservation a sign-in link names.
-  type RelayRemoteControlReservationId,
 } from "@t3tools/contracts/relay";
 import { EnvironmentRegistry, EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
 import { request, runStream } from "@t3tools/client-runtime/rpc";

@@ -34,11 +34,9 @@ import {
   RelayRemoteControlReservationInvalidError,
   RelayRemoteControlReservationParams,
   RelayRemoteControlReservationResponse,
-} from "./relayRemoteControlReservation.ts";
+} from "./bottega.ts";
 
 export * from "./relayHostRequests.ts";
-// bottega: the reservation's wire shapes are part of the relay contract.
-export * from "./relayRemoteControlReservation.ts";
 
 export const RelayAgentAwarenessPlatform = Schema.Literals(["ios", "android"]);
 export type RelayAgentAwarenessPlatform = typeof RelayAgentAwarenessPlatform.Type;
