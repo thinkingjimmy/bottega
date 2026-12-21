@@ -68,7 +68,7 @@ it("reconnects the App and shows the same hash route after a full document reloa
   expect(await selection.rendered).toMatchObject({ heading: "Expenses", hash: "#/expenses" });
 
   using replacement = nextRoute(container);
-  const originalFrame = frame.element();
+  const originalFrame = frame.element() as HTMLIFrameElement;
   const loaded = new Promise<void>((resolve) => {
     originalFrame.addEventListener("load", () => resolve(), { once: true });
   });

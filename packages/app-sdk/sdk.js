@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The sandboxed App document, its original asset mount, and its authenticated Web or native host channel.
- * [OUTPUT]: window.bottega with database access, attachment URLs, resource renewal, context, and native Base exports.
+ * [OUTPUT]: window.bottega with database access, attachment URLs/expiry, unified downloads, resource renewal, context, and native Base exports.
  * [POS]: Standalone browser script injected before App code.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -25,10 +25,14 @@
   let nextId = 0;
   let context;
   let fileUrlPrefix;
+  let accessExpiresAt;
 
-  function setAccess({ entryUrl, fileUrlPrefix: prefix }) {
-    const changed = fileUrlPrefix !== prefix;
+  function setAccess({ entryUrl, fileUrlPrefix: prefix, expiresAt }) {
+    const resolvedExpiry =
+      typeof expiresAt === "number" && Number.isFinite(expiresAt) ? expiresAt : undefined;
+    const changed = fileUrlPrefix !== prefix || accessExpiresAt !== resolvedExpiry;
     fileUrlPrefix = prefix;
+    accessExpiresAt = resolvedExpiry;
     if (changed) {
       for (const listener of listeners.get("fileaccesschange") ?? [])
         callListener(listener, undefined);
@@ -121,7 +125,7 @@
       const request = pending.get(data.id);
       if (!request) return;
       pending.delete(data.id);
-      clearTimeout(request.timer);
+      if (request.timer !== undefined) clearTimeout(request.timer);
       if (data.error) {
         request.reject(new BottegaError(data.error.code, data.error.message, data.error.details));
       } else {
@@ -189,13 +193,15 @@
   function send(method, params, transfer = []) {
     const id = ++nextId;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(
-        () => {
-          pending.delete(id);
-          reject(new BottegaError("host_unavailable", "The App host did not respond."));
-        },
-        method === "init" ? 12_000 : 125_000,
-      );
+      const timeoutMs =
+        method === "init" ? 12_000 : method === "ui.downloadAttachment" ? undefined : 125_000;
+      const timer =
+        timeoutMs === undefined
+          ? undefined
+          : setTimeout(() => {
+              pending.delete(id);
+              reject(new BottegaError("host_unavailable", "The App host did not respond."));
+            }, timeoutMs);
       pending.set(id, { resolve, reject, timer });
       const message = { bottega: 1, type: "request", id, method, params };
       try {
@@ -205,7 +211,7 @@
           channel.port1.postMessage(message, { transfer });
         }
       } catch (cause) {
-        clearTimeout(timer);
+        if (timer !== undefined) clearTimeout(timer);
         pending.delete(id);
         reject(errorOf(cause));
       }
@@ -215,6 +221,7 @@
   function makeUi(capabilities) {
     return Object.freeze({
       routeChanged: (route) => request("ui.routeChanged", { route }),
+      downloadAttachment: (input) => request("ui.downloadAttachment", input),
       ...(nativeTransport
         ? { shareCsv: (name, text) => request("ui.shareCsv", { name, text }) }
         : {}),
@@ -233,8 +240,8 @@
   let ui = makeUi();
 
   const ready = send("init", { sdk: version, assetMount }).then(
-    ({ entryUrl, fileUrlPrefix, capabilities, ...initial }) => {
-      setAccess({ entryUrl, fileUrlPrefix });
+    ({ entryUrl, fileUrlPrefix, expiresAt, capabilities, ...initial }) => {
+      setAccess({ entryUrl, fileUrlPrefix, expiresAt });
       ui = makeUi(capabilities);
       context = { route: "", canWrite: false, ...initial };
       setTheme(initial.theme);
@@ -346,6 +353,9 @@
     }),
     files: Object.freeze({
       url: fileUrl,
+      get accessExpiresAt() {
+        return accessExpiresAt;
+      },
       async put(file, name) {
         try {
           if (

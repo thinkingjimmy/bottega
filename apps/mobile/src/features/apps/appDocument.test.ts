@@ -19,6 +19,7 @@ const origin = "https://host.example";
 const detail = {
   entryUrl: "/api/apps/project/expenses/index.html",
   fileUrlPrefix: "/api/app-files/project/",
+  accessExpiresAt: 4_102_444_800_000,
 };
 
 function access(input: typeof detail) {
@@ -32,6 +33,7 @@ it("keeps both signed resources on the selected environment and allows only the 
   expect(entry.searchParams.get("bottega")).toBe("app-session");
   expect(entry.searchParams.get("transport")).toBe("webview");
   expect(urls.fileUrlPrefix).toBe(origin + detail.fileUrlPrefix);
+  expect(urls.expiresAt).toBe(detail.accessExpiresAt);
   for (const field of ["entryUrl", "fileUrlPrefix"] as const) {
     expect(() => access({ ...detail, [field]: "https://other.example/file" })).toThrow("origin");
   }

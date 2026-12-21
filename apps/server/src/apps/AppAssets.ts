@@ -1,6 +1,6 @@
 /**
- * [INPUT]: AppRegistry, environment authentication, runtime assets, and an HTTP request.
- * [OUTPUT]: Authorized App and attachment reads, and renewable access for runtime files and published assets.
+ * [INPUT]: AppRegistry, environment authentication, runtime assets, shared media/range helpers, and an HTTP request.
+ * [OUTPUT]: Authorized App and attachment GET/HEAD responses with media-src CSP, RFC 9110 Range, and sanitized ?download=1 delivery.
  * [POS]: Applies the sandbox and resource policy to every published App response.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -24,8 +24,11 @@ import * as Layer from "effect/Layer";
 import * as Mime from "effect/http/Mime";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+import { parseSingleByteRange } from "../bottega/byteRange.ts";
+import { mediaMimeByFilename } from "../bottega/mediaSniff.ts";
 import { ServerConfig } from "../config.ts";
 import { requestUrl } from "../requestUrl.ts";
 import { AppRegistry } from "./AppRegistry.ts";
@@ -37,10 +40,13 @@ const isAppRef = Schema.is(AppRef);
 const isFileId = Schema.is(AppFileId);
 const isProjectId = Schema.is(ProjectId);
 const isRelative = Schema.is(AppRelativePath);
-const notFound = HttpServerResponse.text("Not Found", { status: 404 });
+const notFound = HttpServerResponse.text("Not Found", {
+  status: 404,
+  headers: { "access-control-allow-origin": "*" },
+});
 const unauthorized = HttpServerResponse.text("Unauthorized", {
   status: 401,
-  headers: { "cache-control": "no-store" },
+  headers: { "access-control-allow-origin": "*", "cache-control": "no-store" },
 });
 
 // no-transform stops proxies such as a Cloudflare tunnel from adding scripts that the App policy
@@ -76,6 +82,7 @@ export function appPolicy(
     `script-src 'unsafe-inline' ${origin}/api/app-runtime/ ${origin}/api/apps/ https://esm.sh https://cdn.jsdelivr.net`,
     `style-src 'unsafe-inline' ${origin}/api/app-runtime/ ${origin}/api/apps/`,
     `img-src ${images.join(" ")}`,
+    `media-src blob: ${origin}/api/`,
     `font-src ${origin}/api/app-runtime/`,
     `connect-src ${connections.join(" ")}`,
     ...(builtIn ? ["worker-src blob:"] : []),
@@ -280,43 +287,125 @@ const runtime = (
     GRANT_URL_ROUTE_OPTIONS,
   );
 
+const UTF8_ENCODER = new TextEncoder();
+
+function sanitizeDownloadFilename(rawName: string | null, fallbackId: string): string {
+  if (rawName === null) return fallbackId;
+  const basename = rawName.toWellFormed().split(/[\\/]/).at(-1) ?? "";
+  const cleaned = basename.replace(/\p{Cc}+/gu, "").trim();
+  if (!cleaned || /^\.+$/.test(cleaned)) return fallbackId;
+  if (UTF8_ENCODER.encode(cleaned).byteLength <= 255) return cleaned;
+
+  const extMatch = /(\.[a-z0-9]{1,16})$/i.exec(cleaned);
+  const ext = extMatch && extMatch.index > 0 ? extMatch[1]! : "";
+  const stem = ext ? cleaned.slice(0, -ext.length) : cleaned;
+  let remaining = 255 - UTF8_ENCODER.encode(ext).byteLength;
+  let truncated = "";
+  for (const ch of stem) {
+    const bytes = UTF8_ENCODER.encode(ch).byteLength;
+    if (bytes > remaining) break;
+    truncated += ch;
+    remaining -= bytes;
+  }
+  const safeStem = truncated.trim();
+  if (!safeStem || /^\.+$/.test(safeStem)) return fallbackId;
+  return `${safeStem}${ext}`;
+}
+
+function attachmentDownloadDisposition(filename: string): string {
+  const asciiFallback = filename.replace(/["\\]|[^\u0020-\u007e]/g, "_");
+  const encoded = encodeURIComponent(filename).replace(
+    /['()*]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encoded}`;
+}
+
 const attachments = (
   registry: AppRegistry["Service"],
   auth: EnvironmentAuth.EnvironmentAuth["Service"],
-) =>
-  HttpRouter.add(
-    "GET",
-    `${APP_FILE_ROUTE_PREFIX}/*`,
-    Effect.gen(function* () {
-      const request = yield* HttpServerRequest.HttpServerRequest;
-      const url = requestUrl(request);
-      if (Option.isNone(url)) return notFound;
-      const [projectId, ...segments] = pathParts(url.value, APP_FILE_ROUTE_PREFIX);
-      if (!isProjectId(projectId)) return notFound;
-      const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
-      const grant = mount === undefined ? undefined : yield* registry.resolveAssetGrant(mount);
-      if (mount === undefined) {
-        if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
-      } else if (grant?.projectId !== projectId) {
-        return unauthorized;
-      }
-      const [id] = segments;
-      if (segments.length !== 1 || !isFileId(id)) return notFound;
-      const filename = yield* registry.attachment(projectId, id, grant);
-      if (!filename) return notFound;
-      const type = Option.getOrElse(Mime.getType(filename), () => "application/octet-stream");
-      const inline = /^(?:image|audio|video)\//.test(type);
-      return yield* HttpServerResponse.file(filename, {
-        headers: {
-          ...resourceHeaders,
-          "content-type": inline ? type : "application/octet-stream",
-          "content-disposition": inline ? "inline" : `attachment; filename="${id}"`,
-          "content-security-policy": "default-src 'none'; sandbox",
-        },
+) => {
+  const handler = Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const url = requestUrl(request);
+    if (Option.isNone(url)) return notFound;
+    const [projectId, ...segments] = pathParts(url.value, APP_FILE_ROUTE_PREFIX);
+    if (!isProjectId(projectId)) return notFound;
+    const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
+    const grant = mount === undefined ? undefined : yield* registry.resolveAssetGrant(mount);
+    if (mount === undefined) {
+      if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
+    } else if (grant?.projectId !== projectId) {
+      return unauthorized;
+    }
+    const [id] = segments;
+    if (segments.length !== 1 || !isFileId(id)) return notFound;
+    const filename = yield* registry.attachment(projectId, id, grant);
+    if (!filename) return notFound;
+    const stat = yield* Effect.tryPromise({
+      try: () => NodeFSP.stat(filename),
+      catch: mapAppError,
+    });
+    if (!stat.isFile()) return notFound;
+    const size = BigInt(stat.size);
+    const download = url.value.searchParams.get("download") === "1";
+    const detectedType =
+      mediaMimeByFilename(filename) ??
+      Option.getOrElse(Mime.getType(filename), () => "application/octet-stream");
+    const inline = !download && /^(?:image|audio|video)\//.test(detectedType);
+    const headers: Record<string, string> = {
+      ...resourceHeaders,
+      "access-control-expose-headers": "content-disposition",
+      "accept-ranges": "bytes",
+      "content-type": inline ? detectedType : "application/octet-stream",
+      "content-disposition": download
+        ? attachmentDownloadDisposition(
+            sanitizeDownloadFilename(url.value.searchParams.get("name"), id),
+          )
+        : inline
+          ? "inline"
+          : `attachment; filename="${id}"`,
+      "content-security-policy": "default-src 'none'; sandbox",
+    };
+
+    if (request.method === "HEAD") {
+      return HttpServerResponse.stream(Stream.empty, {
+        status: 200,
+        headers: { ...headers, "content-length": String(size) },
       });
-    }).pipe(Effect.orElseSucceed(() => notFound)),
-    GRANT_URL_ROUTE_OPTIONS,
-  );
+    }
+
+    const rangeHeader = request.headers.range;
+    if (rangeHeader && request.headers["if-range"] === undefined) {
+      const range = parseSingleByteRange(rangeHeader, size);
+      if (range?._tag === "Unsatisfiable") {
+        return HttpServerResponse.empty({
+          status: 416,
+          headers: {
+            ...resourceHeaders,
+            "accept-ranges": "bytes",
+            "content-range": `bytes */${size}`,
+            "content-security-policy": "default-src 'none'; sandbox",
+          },
+        });
+      }
+      if (range?._tag === "Range") {
+        return yield* HttpServerResponse.file(filename, {
+          status: 206,
+          offset: range.offset,
+          bytesToRead: range.bytesToRead,
+          headers: { ...headers, "content-range": range.contentRange },
+        });
+      }
+    }
+
+    return yield* HttpServerResponse.file(filename, { status: 200, headers });
+  }).pipe(Effect.orElseSucceed(() => notFound));
+
+  // Effect's HttpRouter dispatches HEAD requests to GET routes with request.method === "HEAD",
+  // preserving GRANT_URL_ROUTE_OPTIONS redaction on both methods.
+  return HttpRouter.add("GET", `${APP_FILE_ROUTE_PREFIX}/*`, handler, GRANT_URL_ROUTE_OPTIONS);
+};
 
 export const layer = Layer.unwrap(
   Effect.gen(function* () {

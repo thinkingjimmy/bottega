@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A paired environment, a published App grant, and the native theme and locale.
- * [OUTPUT]: A full-screen App document with grant renewal, an authenticated bridge, and native Base exports.
+ * [OUTPUT]: A full-screen App document with grant renewal, an authenticated bridge, unified attachment downloads, inline/fullscreen media playback, and native Base exports.
  * [POS]: Hosts Base and project Apps in the same WebView.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -36,6 +36,7 @@ import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { shareGeneratedAttachment } from "../../lib/attachmentDownload";
+import { downloadAndShareAppAttachment } from "./appAttachmentDownload";
 import { uuidv4 } from "../../lib/uuid";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { environmentThreadDetails } from "../../state/threads";
@@ -266,6 +267,15 @@ function AppDocument({
       renewAccess: renew,
       onShareCsv: (name, bytes) =>
         shareGeneratedAttachment({ bytes, attachment: { name, mimeType: "text/csv" }, signal }),
+      onDownloadAttachment: ({ id, name, mimeType, url }) =>
+        downloadAndShareAppAttachment({
+          url,
+          attachment: {
+            name: name.trim() ? name : id,
+            mimeType: mimeType ?? "application/octet-stream",
+          },
+          signal,
+        }),
       onReady: () => {
         applyBridgeEvent("bridgeReady");
       },
@@ -424,6 +434,8 @@ function AppDocument({
         setSupportMultipleWindows={false}
         javaScriptCanOpenWindowsAutomatically={false}
         allowFileAccess={false}
+        allowsInlineMediaPlayback
+        allowsFullscreenVideo
         sharedCookiesEnabled={false}
         thirdPartyCookiesEnabled={false}
         onMessage={onMessage}

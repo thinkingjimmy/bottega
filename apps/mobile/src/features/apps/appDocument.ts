@@ -17,7 +17,7 @@ export function mobileAppAccess(app: AppDetail, origin: string, session: string)
     throw new Error("Unexpected App resource origin.");
   entry.searchParams.set("bottega", session);
   entry.searchParams.set("transport", "webview");
-  return { entryUrl: entry.href, fileUrlPrefix: files.href };
+  return { entryUrl: entry.href, fileUrlPrefix: files.href, expiresAt: app.accessExpiresAt };
 }
 
 export function isAppNavigation(url: string, entry: string, shell: string) {
@@ -39,7 +39,7 @@ export function mobileAppDocument(
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style>
-</head><body><iframe id="app" title="App" sandbox="allow-scripts allow-forms${allowDownloads ? " allow-downloads" : ""}"></iframe>
+</head><body><iframe id="app" title="App" allow="fullscreen" allowfullscreen sandbox="allow-scripts allow-forms${allowDownloads ? " allow-downloads" : ""}"></iframe>
 <script>(function(){
   const frame = document.getElementById("app");
   const send = (message) => window.ReactNativeWebView.postMessage(JSON.stringify({nonce:${inlineJson(nonce)},message}));

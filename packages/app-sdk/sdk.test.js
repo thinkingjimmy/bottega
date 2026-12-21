@@ -16,6 +16,8 @@ const source = NodeFS.readFileSync(new URL("./sdk.js", import.meta.url), "utf8")
 const origin = "https://host.example";
 const entry = origin + "/api/apps/project/expenses/~original.signature/index.html";
 const filePrefix = origin + "/api/app-files/project/~original.signature/";
+const initialExpiresAt = 4_102_444_800_000;
+const nextExpiresAt = initialExpiresAt + 3_600_000;
 const nextEntry = entry.replace("original", "renewed");
 const nextPrefix = filePrefix.replace("original", "renewed");
 const fileId = "a".repeat(64) + ".bin";
@@ -40,6 +42,8 @@ function setup({ native = false, capabilities, results = {} } = {}) {
   const channel = new NodeWorkerThreads.MessageChannel();
   const host = channel.port2;
   const calls = [];
+  const timers = new Map();
+  let nextTimerId = 0;
   const location = {
     href: entry + "?bottega=session" + (native ? "&transport=webview" : "") + "#tab",
   };
@@ -50,16 +54,22 @@ function setup({ native = false, capabilities, results = {} } = {}) {
   const reply = (call) => {
     calls.push(call);
     const { id, method, params } = call;
-    const result = results[method]?.(params);
-    host.postMessage(
-      {
-        bottega: 1,
-        type: "response",
-        id,
-        ...(result?.error ? { error: result.error } : { result: result ?? {} }),
-      },
-      [],
-    );
+    const outcome = results[method]?.(params);
+    const deliver = (result) =>
+      host.postMessage(
+        {
+          bottega: 1,
+          type: "response",
+          id,
+          ...(result?.error ? { error: result.error } : { result: result ?? {} }),
+        },
+        [],
+      );
+    if (outcome && typeof outcome.then === "function") {
+      void outcome.then(deliver);
+    } else {
+      deliver(outcome);
+    }
   };
   host.on("message", (message) => {
     if (message.type === "request") reply(message);
@@ -83,6 +93,7 @@ function setup({ native = false, capabilities, results = {} } = {}) {
             result: {
               entryUrl: entry,
               fileUrlPrefix: filePrefix,
+              expiresAt: initialExpiresAt,
               theme: "dark",
               locale: "en",
               ...(capabilities ? { capabilities } : {}),
@@ -103,8 +114,14 @@ function setup({ native = false, capabilities, results = {} } = {}) {
       MessageChannel: function () {
         return channel;
       },
-      setTimeout: () => undefined,
-      clearTimeout: () => {},
+      setTimeout: (callback, delay) => {
+        const id = ++nextTimerId;
+        timers.set(id, { callback, delay });
+        return id;
+      },
+      clearTimeout: (id) => {
+        timers.delete(id);
+      },
     });
   } catch (error) {
     channel.port1.close();
@@ -116,8 +133,15 @@ function setup({ native = false, capabilities, results = {} } = {}) {
     location,
     document,
     calls,
+    timers,
     handshake,
     event,
+    fireAllTimers() {
+      for (const [id, entry] of timers) {
+        timers.delete(id);
+        entry.callback();
+      }
+    },
     async flushEvents() {
       const ready = NodeEvents.once(host, "message");
       event("app.probe");
@@ -262,6 +286,8 @@ it("delivers changes only to current subscribers and updates the context", async
 });
 
 it.each([false, true])("uploads and renews attachment access (native: %s)", async (native) => {
+  const downloadStarted = Promise.withResolvers();
+  const pendingDownload = Promise.withResolvers();
   using host = setup({
     native,
     results: {
@@ -270,12 +296,22 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
         return { id: fileId };
       },
       "assets.renew": () => {
-        host.event("app.access", { entryUrl: nextEntry, fileUrlPrefix: nextPrefix });
+        host.event("app.access", {
+          entryUrl: nextEntry,
+          fileUrlPrefix: nextPrefix,
+          expiresAt: nextExpiresAt,
+        });
+      },
+      "ui.downloadAttachment": () => {
+        downloadStarted.resolve();
+        return pendingDownload.promise;
       },
     },
   });
   const { sdk } = host;
+  expect(sdk.files.accessExpiresAt).toBeUndefined();
   await sdk.init();
+  expect(sdk.files.accessExpiresAt).toBe(initialExpiresAt);
   expect(host.handshake.targetOrigin).toBe(native ? "*" : origin);
   expect(() => sdk.files.url("../receipt")).toThrow("Invalid attachment ID");
   await expect(sdk.files.put(new Blob(), "")).rejects.toMatchObject({ code: "invalid_request" });
@@ -284,11 +320,33 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
     id: fileId,
     url: filePrefix + fileId,
   });
+  const errorsBeforeDownload = host.calls.filter(({ method }) => method === "app.error").length;
+  // ui.downloadAttachment does not arm the 125s RPC timeout so late share-sheet dismissal succeeds.
+  const downloadCall = sdk.ui.downloadAttachment({
+    id: fileId,
+    name: "镜头01.mp4",
+    mimeType: "video/mp4",
+  });
+  await downloadStarted.promise;
+  expect(host.timers.size).toBe(0);
+  host.fireAllTimers();
+  pendingDownload.resolve({ status: native ? "dismissed" : "started" });
+  expect(await downloadCall).toEqual({ status: native ? "dismissed" : "started" });
+  expect(host.calls.filter(({ method }) => method === "app.error")).toHaveLength(
+    errorsBeforeDownload,
+  );
+  expect(host.calls.at(-1)).toMatchObject({
+    method: "ui.downloadAttachment",
+    params: { id: fileId, name: "镜头01.mp4", mimeType: "video/mp4" },
+  });
   const renewals = [];
-  sdk.on("fileaccesschange", () => renewals.push(sdk.files.url(fileId)));
+  sdk.on("fileaccesschange", () =>
+    renewals.push({ url: sdk.files.url(fileId), expiresAt: sdk.files.accessExpiresAt }),
+  );
   await sdk.assets.renew();
   expect(sdk.files.url(fileId)).toBe(nextPrefix + fileId);
-  expect(renewals).toEqual([nextPrefix + fileId]);
+  expect(sdk.files.accessExpiresAt).toBe(nextExpiresAt);
+  expect(renewals).toEqual([{ url: nextPrefix + fileId, expiresAt: nextExpiresAt }]);
   expect(host.location.href).toBe(
     nextEntry + "?bottega=session" + (native ? "&transport=webview" : "") + "#tab",
   );

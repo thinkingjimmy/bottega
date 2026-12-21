@@ -922,6 +922,36 @@ export const AppFilePutInput = Schema.Struct({
 export const AppFile = Schema.Struct({ id: AppFileId, url: Schema.String });
 export type AppFile = typeof AppFile.Type;
 
+export const AppAccess = Schema.Struct({
+  entryUrl: Schema.String,
+  fileUrlPrefix: Schema.String,
+  expiresAt: Schema.Finite,
+});
+export type AppAccess = typeof AppAccess.Type;
+
+export const AppAttachmentDownloadStatus = Schema.Literals([
+  "started",
+  "dismissed",
+  "cancelled",
+  "unauthorized",
+  "not_found",
+  "unavailable",
+  "failed",
+]);
+export type AppAttachmentDownloadStatus = typeof AppAttachmentDownloadStatus.Type;
+
+export const AppAttachmentDownloadInput = Schema.Struct({
+  id: AppFileId,
+  name: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(1_024))),
+  mimeType: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(255))),
+});
+export type AppAttachmentDownloadInput = typeof AppAttachmentDownloadInput.Type;
+
+export const AppAttachmentDownloadResult = Schema.Struct({
+  status: AppAttachmentDownloadStatus,
+});
+export type AppAttachmentDownloadResult = typeof AppAttachmentDownloadResult.Type;
+
 export const BottegaErrorCode = Schema.Union([
   ProjectDbErrorCode,
   Schema.Literals([

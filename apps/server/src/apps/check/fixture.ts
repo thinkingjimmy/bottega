@@ -9,9 +9,11 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import {
+  APP_ASSET_GRANT_TTL_MS,
   APP_FILE_LIMIT,
   APP_RUNTIME_VERSION,
   AppAiCall,
+  AppAttachmentDownloadInput,
   AppFileId,
   AppRelativePath,
   AppErrorReport,
@@ -53,6 +55,7 @@ const write = Schema.decodeUnknownSync(
 );
 const migration = Schema.decodeUnknownSync(ProjectDbMigrateOptions);
 const report = Schema.decodeUnknownSync(AppErrorReport);
+const downloadAttachment = Schema.decodeUnknownSync(AppAttachmentDownloadInput);
 const aiInput = Schema.decodeUnknownSync(
   Schema.Struct({ name: AppAiCall.fields.name, input: AppAiCall.fields.input }),
 );
@@ -253,6 +256,12 @@ async function makeFixture(input: {
       case "assets.renew":
       case "ui.resize":
         return { result: {} };
+      case "ui.downloadAttachment": {
+        const { id } = downloadAttachment(params);
+        const exists =
+          uploaded.has(id) || (!empty && (await readAttachment(workspace, id)) !== undefined);
+        return { result: { status: exists ? "started" : "not_found" } };
+      }
       case "files.put": {
         if (
           !Predicate.isObject(params) ||
@@ -352,6 +361,8 @@ async function makeFixture(input: {
         canWrite: true,
         entryUrl: new URL(entry, origin).href,
         fileUrlPrefix: origin + filesPrefix,
+        // oxlint-disable-next-line effecttsgo/global-date -- Sync browser fixture context provides a wall-clock grant expiry for sdk.files.accessExpiresAt.
+        expiresAt: Date.now() + APP_ASSET_GRANT_TTL_MS,
       },
       session,
     );
