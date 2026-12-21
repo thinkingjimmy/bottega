@@ -5,7 +5,6 @@
   "type": "module",
   "exports": {
     "./bottega/contextBreakdown": "./src/bottega/contextBreakdown.ts",
-    "./bottega/imageStack": "./src/bottega/imageStack.ts",
     "./bottega/designOptions": {
       "types": "./src/bottega/designOptions.ts",
       "import": "./src/bottega/designOptions.ts"

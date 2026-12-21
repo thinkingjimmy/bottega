@@ -280,6 +280,9 @@ vi.mock("react-native-reanimated", () => {
   const transition = { delay: () => transition, duration: () => transition };
   return {
     default: { View: ({ children }: { children?: ReactNode }) => children },
+    // bottega: ThreadFeed loads the image stack's easing curves before rendering a preview.
+    Easing: { bezier: () => (value: number) => value },
+    ReduceMotion: { Never: "never" },
     FadeIn: transition,
     FadeInDown: transition,
     FadeInUp: transition,

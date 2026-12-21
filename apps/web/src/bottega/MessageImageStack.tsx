@@ -5,11 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useSyncLayout } from "@legendapp/list/react";
-import {
-  IMAGE_STACK_EASING,
-  IMAGE_STACK_LAYERS,
-  imageStackMotion,
-} from "@t3tools/shared/bottega/imageStack";
+import { MESSAGE_IMAGE_STACK as imageStack } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { use, useLayoutEffect, useRef, useState } from "react";
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
@@ -17,6 +13,8 @@ import { AttachmentImage } from "~/components/media/AttachmentImage";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import type { ChatImageAttachment } from "~/types";
+
+const depth = imageStack.layers.length;
 
 export function MessageImageStack({
   images,
@@ -39,13 +37,15 @@ export function MessageImageStack({
   const moving = phase === "opening" || phase === "closing";
   const stack = useRef<HTMLDivElement>(null);
   const count = images.length;
-  const { inset, gap, fadeOut, duration, fadeIn } = imageStackMotion(count, expanded);
+  const { gap, fadeOutMs: fadeOut, fadeInMs: fadeIn } = imageStack;
+  const inset = count === 2 ? imageStack.pairInset : imageStack.groupInset;
+  const duration = expanded ? imageStack.expandMs : imageStack.collapseMs;
   const canPreview = phase === "open";
   // Loading a cover or scrolling a row back into view must not replay the disclosure.
   const timing = moving
     ? {
         transitionDuration: `${duration}ms`,
-        transitionTimingFunction: `cubic-bezier(${IMAGE_STACK_EASING.join(",")})`,
+        transitionTimingFunction: `cubic-bezier(${imageStack.easing.join(",")})`,
       }
     : { transitionProperty: "none" };
   const row = { ...timing, gridTemplateRows: expanded ? "1fr" : "0fr" };
@@ -113,7 +113,7 @@ export function MessageImageStack({
   );
 
   const photo = (image: ChatImageAttachment, index: number) => {
-    const layer = IMAGE_STACK_LAYERS[index];
+    const layer = imageStack.layers[index];
     const behind = index > 0 && layer;
     // A closed row has zero height. Its photo is centered on the cover, with the excess cropped.
     const y = behind ? `calc(-0.5 * var(--cover-height, 0px) - ${gap / 2}px)` : "0px";
@@ -204,16 +204,16 @@ export function MessageImageStack({
         </button>
         {photo(cover, 0)}
       </div>
-      {rest.slice(0, IMAGE_STACK_LAYERS.length - 1).map((image, index) => (
+      {rest.slice(0, depth - 1).map((image, index) => (
         <div
           key={image.id}
           className="grid content-center transition-[grid-template-rows] motion-reduce:transition-none"
-          style={{ ...row, zIndex: IMAGE_STACK_LAYERS.length - 1 - index }}
+          style={{ ...row, zIndex: depth - 1 - index }}
         >
           <div className="flex min-h-0 items-center justify-end">{photo(image, index + 1)}</div>
         </div>
       ))}
-      {count > IMAGE_STACK_LAYERS.length && (
+      {count > depth && (
         <div
           className="grid overflow-clip transition-[grid-template-rows] motion-reduce:transition-none"
           style={row}
@@ -225,9 +225,7 @@ export function MessageImageStack({
               style={{ paddingTop: gap, gap }}
             >
               {(expanded || moving) &&
-                images
-                  .slice(IMAGE_STACK_LAYERS.length)
-                  .map((image, index) => photo(image, index + IMAGE_STACK_LAYERS.length))}
+                images.slice(depth).map((image, index) => photo(image, index + depth))}
             </div>
           </div>
         </div>

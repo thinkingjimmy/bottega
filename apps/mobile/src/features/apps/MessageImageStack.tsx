@@ -5,11 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { LegendListRef } from "@legendapp/list/react-native";
-import {
-  IMAGE_STACK_EASING,
-  IMAGE_STACK_LAYERS,
-  imageStackMotion,
-} from "@t3tools/shared/bottega/imageStack";
+import { MESSAGE_IMAGE_STACK as imageStack } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
 import {
   createContext,
@@ -35,9 +31,9 @@ import { useReduceMotionEnabled } from "../../lib/appState";
 import { USER_MESSAGE_BUBBLE } from "../../lib/designTokens";
 
 type Size = { width: number; height: number };
-const easing = Easing.bezier(...IMAGE_STACK_EASING);
+const easing = Easing.bezier(...imageStack.easing);
 const fade = { easing: Easing.bezier(0.25, 0.1, 0.25, 1), reduceMotion: ReduceMotion.Never };
-const depth = IMAGE_STACK_LAYERS.length;
+const depth = imageStack.layers.length;
 const maxHeight = 216;
 const ImageStackWidth = createContext<number | null>(null);
 
@@ -81,7 +77,7 @@ function StackRow({
   gap: number;
   inset: number;
 }) {
-  const layer = IMAGE_STACK_LAYERS[index];
+  const layer = imageStack.layers[index];
   const size = useSharedValue<Size>({ width: 0, height: 0 });
   const measured = useRef<Size | null>(null);
   const row = useAnimatedStyle(() => ({
@@ -158,7 +154,9 @@ export function MessageImageStack({
   const [cover, setCover] = useState<Size>({ width: 0, height: 0 });
   const [moving, setMoving] = useState(false);
   const canPreview = expanded && !moving;
-  const { inset, gap, fadeOut, duration, fadeIn } = imageStackMotion(count, expanded);
+  const { gap, fadeOutMs: fadeOut, fadeInMs: fadeIn } = imageStack;
+  const inset = count === 2 ? imageStack.pairInset : imageStack.groupInset;
+  const duration = expanded ? imageStack.expandMs : imageStack.collapseMs;
   const progress = useSharedValue(expanded ? 1 : 0);
   const previous = useRef(expanded);
   // Negative shows Expand, positive shows Collapse. Neither label moves with the photos.
