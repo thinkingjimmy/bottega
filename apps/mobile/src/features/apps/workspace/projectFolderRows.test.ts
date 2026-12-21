@@ -514,6 +514,7 @@ describe("buildProjectFolderRows", () => {
       snoozedShelfExpanded: true,
       settledShelfExpanded: true,
       toggledGroupKeys: new Set(["snoozed:grp-1", "settled:grp-1"]),
+      singleRowGroups: false,
     });
     const items = buildThreadListListItems({
       items: layout.items,
@@ -547,5 +548,155 @@ describe("buildProjectFolderRows", () => {
       "group:settled:grp-1",
       `thread:${ENV_A}:t-settled`,
     ]);
+  });
+
+  it("places single-row active groups in their project folder and cross-project groups in their primary member's folder without splitting", () => {
+    const projectB = makeProject({
+      environmentId: ENV_B,
+      id: ProjectId.make("proj-b"),
+      title: "Backend",
+    });
+    const scopeB = makeScope("repo:backend", [projectB]);
+    const singleProjectGroup = { id: "grp-single", name: "Mobile UI" };
+    const crossProjectGroup = { id: "grp-cross", name: "Checkout Launch" };
+    const pinnedGroup = { id: "grp-pinned", name: "Pinned Release" };
+    const settledGroup = { id: "grp-settled", name: "Done Sprint" };
+
+    const layout = buildThreadListItems({
+      threads: [
+        // Single-project active group with 1 active + 1 settled (must stay in proj-a, never split to Settled)
+        makeThread({
+          id: ThreadId.make("s-1"),
+          group: singleProjectGroup,
+          projectId: project.id,
+          hasPendingApprovals: true,
+          createdAt: "2026-06-01T09:00:00.000Z",
+        }),
+        makeThread({
+          id: ThreadId.make("s-2"),
+          group: singleProjectGroup,
+          projectId: project.id,
+          settledOverride: "settled",
+          settledAt: "2026-06-01T09:30:00.000Z",
+          createdAt: "2026-06-01T09:10:00.000Z",
+        }),
+        // Cross-project active group: earliest/primary member is in proj-b, newer member is in proj-a
+        makeThread({
+          id: ThreadId.make("c-origin"),
+          group: crossProjectGroup,
+          environmentId: ENV_B,
+          projectId: projectB.id,
+          createdAt: "2026-06-01T08:00:00.000Z",
+          settledOverride: "settled",
+          settledAt: "2026-06-01T08:30:00.000Z",
+        }),
+        makeThread({
+          id: ThreadId.make("c-active"),
+          group: crossProjectGroup,
+          environmentId: ENV_A,
+          projectId: project.id,
+          createdAt: "2026-06-01T09:50:00.000Z",
+        }),
+        // Pinned group with active + snoozed + settled stays only in Pinned (never enters folders or shelves)
+        makeThread({
+          id: ThreadId.make("p-1"),
+          group: pinnedGroup,
+          pinnedAt: "2026-06-01T10:00:00.000Z",
+        }),
+        makeThread({
+          id: ThreadId.make("p-2"),
+          group: pinnedGroup,
+          snoozedUntil: "2026-06-02T10:00:00.000Z",
+        }),
+        makeThread({
+          id: ThreadId.make("p-3"),
+          group: pinnedGroup,
+          settledOverride: "settled",
+        }),
+        // Fully settled group stays in Settled shelf as 1 row
+        makeThread({
+          id: ThreadId.make("d-1"),
+          group: settledGroup,
+          settledOverride: "settled",
+          settledAt: "2026-06-01T07:00:00.000Z",
+        }),
+      ],
+      environmentId: null,
+      searchQuery: "",
+      now: "2026-06-01T10:10:00.000Z",
+      sortActiveBySend: true,
+      snoozedShelfExpanded: true,
+      settledShelfExpanded: true,
+    });
+    const items = buildThreadListListItems({
+      items: layout.items,
+      pendingTasks: [],
+      snoozedCount: layout.snoozedCount,
+      snoozedShelfExpanded: true,
+      snoozedShelfHeaderIndex: layout.snoozedShelfHeaderIndex,
+      settledCount: layout.settledCount,
+      settledShelfExpanded: true,
+      settledShelfHeaderIndex: layout.settledShelfHeaderIndex,
+      groupHeadings: layout.groupHeadings,
+    });
+
+    const expanded = buildProjectFolderRows({
+      items,
+      scopes: [scope, scopeB],
+      collapsedProjectGroups: [],
+      selectedThreadKey: null,
+      selectedPendingKey: null,
+    });
+    expect(expanded.map((row) => row.key)).toEqual([
+      "group:pinned:grp-pinned",
+      "project-folder:repo:app",
+      "group:active:grp-single",
+      "project-folder:repo:backend",
+      "group:active:grp-cross",
+      "settled-shelf",
+      "group:settled:grp-settled",
+    ]);
+    expect(expanded.find((row) => row.key === "group:active:grp-single")).toMatchObject({
+      inProjectFolder: true,
+    });
+    expect(expanded.find((row) => row.key === "group:active:grp-cross")).toMatchObject({
+      inProjectFolder: true,
+    });
+
+    // Collapsing proj-a counts the hidden group row and propagates its approval dot to the folder header.
+    const collapsed = buildProjectFolderRows({
+      items,
+      scopes: [scope, scopeB],
+      collapsedProjectGroups: [scope.key],
+      selectedThreadKey: null,
+      selectedPendingKey: null,
+    });
+    expect(collapsed.find((row) => row.key === "project-folder:repo:app")).toMatchObject({
+      expanded: false,
+      hiddenCount: 1,
+      dot: "attention",
+    });
+    expect(collapsed.some((row) => row.key === "group:active:grp-single")).toBe(false);
+
+    // Selecting any member of the hidden group reveals its group row beneath the collapsed folder.
+    const collapsedWithSelectedMember = buildProjectFolderRows({
+      items,
+      scopes: [scope, scopeB],
+      collapsedProjectGroups: [scope.key],
+      selectedThreadKey: `${ENV_A}:s-2`,
+      selectedPendingKey: null,
+    });
+    expect(
+      collapsedWithSelectedMember.find((row) => row.key === "project-folder:repo:app"),
+    ).toMatchObject({
+      expanded: false,
+      hiddenCount: 0,
+      dot: null,
+    });
+    expect(
+      collapsedWithSelectedMember.find((row) => row.key === "group:active:grp-single"),
+    ).toMatchObject({
+      inProjectFolder: true,
+    });
   });
 });

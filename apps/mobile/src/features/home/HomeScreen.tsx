@@ -24,7 +24,7 @@ import {
 } from "@t3tools/client-runtime/state/shell";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadGroup } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import {
   useMemo,
@@ -100,6 +100,8 @@ import {
 import { useThreadListScrollAnchor } from "../threads/thread-list-scroll-anchor";
 import { useThreadListShelfPreferences } from "../threads/use-thread-list-shelf-preferences";
 import { ProjectFolderRow } from "../apps/workspace/ProjectFolderRow";
+// bottega: Render single-row non-splitting mobile group workspaces on Home.
+import { MobileThreadGroupRow } from "../apps/workspace/MobileThreadGroupRow";
 // bottega: Read customized thread swipe preferences for Home rows.
 import { useThreadSwipes } from "../apps/settings/useThreadSwipes";
 import { isSelectedPendingTask } from "../apps/workspace/projectFolderRows";
@@ -174,6 +176,8 @@ interface HomeScreenProps {
   readonly onDeletePendingTask: (pendingTask: PendingNewTask) => void;
   readonly onNewThreadOnBranch: (thread: EnvironmentThreadShell) => void;
   readonly onNewThreadInProject: (project: EnvironmentProject) => void;
+  // bottega: Optional group-scoped thread creation handler for single-row group menus.
+  readonly onNewThreadInGroup?: (project: EnvironmentProject, group: ThreadGroup) => void;
 }
 
 const ESTIMATED_THREAD_LIST_ROW_HEIGHT = 72;
@@ -521,7 +525,13 @@ export function HomeScreen(props: HomeScreenProps) {
   });
   // Called as `props.onSelectThread(...)`, the compiler would cache this handler on the whole
   // props object, which is new on every render of Home's parent.
-  const { onSelectThread, onNewThreadInProject } = props;
+  const { onSelectThread, onNewThreadInProject, onNewThreadInGroup } = props;
+  // bottega: Close any open swipe row and route group-scoped thread creation through the workspace handler.
+  const handleNewThreadInGroup = (project: EnvironmentProject, group: ThreadGroup) => {
+    openSwipeableRef.current?.close();
+    if (onNewThreadInGroup) onNewThreadInGroup(project, group);
+    else onNewThreadInProject(project);
+  };
   // bottega: Resolve folder '+' targets from the active draft or open thread's own checkout.
   const projectFolderHeader = useProjectFolderHeader({
     enabled: projectFoldersEnabled,
@@ -612,6 +622,46 @@ export function HomeScreen(props: HomeScreenProps) {
       );
     }
     if (item.type === "group") {
+      // bottega: Render single-row non-splitting mobile group workspaces when mobileGroup metadata is present.
+      if (item.mobileGroup) {
+        const anchorEnvironmentId = item.mobileGroup.anchorThread.environmentId;
+        return (
+          <MobileThreadGroupRow
+            groupItem={item.mobileGroup}
+            inProjectFolder={item.inProjectFolder}
+            pane={sidebarSurface ? "sidebar" : "screen"}
+            showTrailingDivider={item.showTrailingDivider}
+            snoozePresetMinute={item.snoozePresetMinute}
+            resolvedSnoozePresets={
+              item.snoozePresetMinute === undefined
+                ? undefined
+                : resolvedSnoozePresets.get(anchorEnvironmentId)
+            }
+            snoozePresets={snoozePresetsByEnvironmentId.get(anchorEnvironmentId)}
+            threadSwipes={threadSwipes}
+            projectByKey={projectByKey}
+            projectTitleByKey={projectTitleByProjectKey}
+            environmentLabelsById={environmentLabelsById}
+            rowPermissionsByEnvironmentId={rowPermissionsByEnvironmentId}
+            settlementEnvironmentIds={settlementEnvironmentIds}
+            snoozeEnvironmentIds={snoozeEnvironmentIds}
+            pinningEnvironmentIds={pinningEnvironmentIds}
+            fullSwipeWidth={fullSwipeWidth}
+            activationKey={item.key}
+            simultaneousSwipeGesture={homeScrollGesture}
+            onSwipeableClose={handleSwipeableClose}
+            onSwipeableWillOpen={handleSwipeableWillOpen}
+            onSelectThread={selectThread}
+            onNewThreadInGroup={handleNewThreadInGroup}
+            onSettleThread={handleSettleThread}
+            onUnsettleThread={handleUnsettleThread}
+            onSnoozeThread={handleSnoozeThread}
+            onUnsnoozeThread={handleUnsnoozeThread}
+            onPinThread={handlePinThread}
+            onUnpinThread={handleUnpinThread}
+          />
+        );
+      }
       return (
         <ThreadListGroupHeader
           heading={item.heading}

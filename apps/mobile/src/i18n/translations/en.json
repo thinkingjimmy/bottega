@@ -371,6 +371,7 @@
   "06cb7c90db590aa7": [["ratio"], "x the raw cost"],
   "06cd6b2977eca575": "Applies to the composer when a hardware keyboard is connected.",
   "06d3ece653f15dc6": "Docs",
+  "06d824749013e56a": "New thread in group",
   "06e095c8cf5adbd3": "Task running",
   "06e3ce911dc8cc02": "Model turned off for this project",
   "06e55e9e27679d55": "Your other review comments will be kept.",
@@ -667,6 +668,7 @@
   "0cd7bc65f49511c7": "Plan saved to workspace",
   "0ce3d31b69b4436c": "Reading existing terminal sessions.",
   "0ced932c4cb4e668": ["Choose environment, ", ["label"], ", Offline"],
+  "0cee740a6b8588fb": "Failed",
   "0cf13c0cce4c25bc": "Snoozed",
   "0cf612f686bb2491": "Relay agent activity snapshot timed out.",
   "0cf800d9fc9b0151": [
@@ -778,6 +780,7 @@
   "0f06b04571a97324": "This run is not in the list",
   "0f07629ec19e8b16": "No project is available on this machine.",
   "0f1e41a02b11074e": "Remove shared API key",
+  "0f2b6eaef80ed06f": [["count"], " limited"],
   "0f31682a17c49180": [["used"], "% used"],
   "0f383e3376d7de0b": ["Checking access on ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " on ", ["environment"]],
@@ -886,6 +889,7 @@
   "11635de46626cc0f": "Decline",
   "116f7f1241573507": "This discussion is no longer available.",
   "11758500a6495dbb": "Double tap to show the prompt.",
+  "11808094777900f8": "Reopen group",
   "1181fa7e29e65192": "Unknown reviewer",
   "1198db7616284396": "Maximize page",
   "119fe48bea301ca9": "Refresh computers",
@@ -955,6 +959,7 @@
   "132cfb95901ed257": "Could not transcribe this recording.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
   "133d7c7d7e275e56": "Edit title",
+  "1340eee45e2ca52a": "Guest request",
   "134dda79db45a126": "Copy ID",
   "136427d6d68d1038": "Enter a table name",
   "136e886dfbe5951a": "The voice recorder isn’t ready. Try again.",
@@ -3502,6 +3507,7 @@
       }
     ]
   ],
+  "3e2d95a31c07d826": ["Opens the group workspace. Swipe left for ", ["actions"], "."],
   "3e3a40cbf9002768": "Could not clone",
   "3e4009e52983e6cb": ["Copy ", ["command"]],
   "3e40d8b828e2990d": ["Make sure Bottega is running on ", ["host"], "."],
@@ -3722,6 +3728,7 @@
       }
     ]
   ],
+  "41a56c46e2dd681d": "Unpin group",
   "41b67c1c5549c994": ["Update and restart ", ["product"], " on this machine."],
   "41d68be383b90306": "Merge unavailable",
   "41eefa9664feb838": "Ask a side question",
@@ -4266,6 +4273,7 @@
   ],
   "4c6b2d924da2c94d": "No environments connected yet.",
   "4c81b8e758c01f57": "Ready to connect",
+  "4c8a1ee83d5e3939": "Could not snooze group",
   "4c90a3a03d1720a2": "This action is unavailable.",
   "4c968027a95196eb": "Guide options",
   "4ca0309557e3e88e": ["Once, ", ["date"], " at ", ["time"]],
@@ -4334,6 +4342,7 @@
     ],
     "?"
   ],
+  "4da8560a17b4d404": "Pin group",
   "4daec1de835dc173": "attachments",
   "4db44b94b0c2ae1c": "Device stream returned an invalid answer. Retrying…",
   "4dc2eff55b627972": [
@@ -4380,6 +4389,7 @@
   "4eeb60a196822842": "Non-text file",
   "4ef14ea53a1ee0ae": "monitor",
   "4f032015bc741cc7": "Reconnect to this environment and try again. The file may have been moved or deleted.",
+  "4f0cc0b101702b1c": [["count"], " need input"],
   "4f2415e4e64f745b": "Recursive",
   "4f2b9b0bbab3e11d": ["Update Bottega on ", ["environment"]],
   "4f334daae8d6f5fd": "This browser cannot receive the device's WebRTC stream.",
@@ -4612,6 +4622,7 @@
   "53662b2b0650e791": "Select more surrounding text to cite its source accurately.",
   "536afa69113b3cdc": "PRs Requesting My Review",
   "536ceae8c288e98c": "Confirm",
+  "536f22b18be19223": [["count"], " need you"],
   "537b13fd9a0e132a": "Automatically resume threads when their usage limits reset. You can cancel auto-resume in each thread.",
   "537d193b2147db20": "Maintainers can push to this branch. If your fork has workflows, this can also give access to its secrets.",
   "537ec701af9e7cd6": "Copy contents",
@@ -5536,6 +5547,7 @@
   "65be55ab7a5695a0": "Labs",
   "65cda2cdbe02ab05": "Not signed in on this server",
   "65ce18ed9e68a629": ["Answered ", ["choice"], ": ", ["reason"]],
+  "65d1463e4c4ac6d0": [["count"], " requests"],
   "65dacd78e64ee408": "This browser cannot decode this device's stream (WebCodecs unavailable).",
   "65ff4c2423e824b4": "Word break",
   "660cc8dae49b790d": "Could not send queued message",
@@ -6099,6 +6111,7 @@
   "6e7f53f8debf9323": "URL",
   "6e8122bde65de7f1": "Search commands, projects, and threads…",
   "6e83fbbb615c4c51": "Long press to remove from this device",
+  "6e8a03b314b28718": "Settle group",
   "6e8b9059989646de": "Opens the diagram full screen",
   "6e92f493282cda43": ["Couldn't remove ", ["labels"]],
   "6e9b4ff40564b4a5": "Opens the list of side chats for this conversation",
@@ -6160,6 +6173,7 @@
   "6f697fefbc14c702": "Request review",
   "6f84ddbca3a40eed": "Copy diagnostics",
   "6f8e69a7f5021c9c": "Select a pull request",
+  "6f912b1f808787d4": ["Pin ", ["name"]],
   "6f9212ed860d178f": "Done",
   "6f9afd26b0a99540": "Choose machine…",
   "6fc1033f8bf7f4ed": "Interval",
@@ -6223,6 +6237,7 @@
   "715f10c75e69c6df": "Account",
   "7160327ea6c0726c": "Open in browser",
   "716d2957c562c136": "Work history changed. Retry loading it.",
+  "71821bb414441aad": ["Wake ", ["name"]],
   "7190e762ca0ec658": [
     [
       "count",
@@ -6498,6 +6513,7 @@
   "76a4114404a71d1e": "Someone",
   "76a590ec14e574b9": "Could not open the provider docs.",
   "76b225988ff58437": "Removed when you sign out of Bottega Connect or switch accounts.",
+  "76bdfbdfd413871c": "Needs you",
   "76d0678dd81c7248": [
     [
       "count",
@@ -6780,6 +6796,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Snooze group",
   "7a61b2730cab41ba": "View all reviews in details",
   "7a656abfe379ae42": [
     [
@@ -6952,6 +6969,7 @@
   "7ce5c72d71db3d27": "Error",
   "7d03ebf2bcc1e5ed": "Needs reconnect",
   "7d0b5223ec4c79e0": "Reconnect to delete this branch.",
+  "7d26ce5bbea87c48": ["Reopen ", ["name"]],
   "7d2f836f6eff012a": "Things can break",
   "7d35634b7d263808": "This thread has no ready turn diffs and the worktree diff is empty.",
   "7d3ed21c942e923d": "Get a pairing code on a machine: Settings → Sharing & access → Add device → Let another computer control → Same Wi-Fi, then paste it here.",
@@ -7002,6 +7020,7 @@
   "7e6a42242727cb0a": ["Unsupported file type for '", ["name"], "'."],
   "7e7a4e7ffc8d6526": "Diff too large to display. Tap to load it.",
   "7e836a88206ce352": "Branch",
+  "7e994eca64e6bceb": "Done",
   "7ea577074766295f": "Open in Browser",
   "7eaa841d81fefcf1": "Stop recording the preview browser",
   "7eb1224f0e21c438": "Sign-in did not finish",
@@ -7564,6 +7583,7 @@
   "87c10abe82b4aaef": "Searched files",
   "87d593f7d18f1d57": "This is not a readable ZIP archive.",
   "87db335d17f1a59a": "Discovering sign-in methods…",
+  "87ed8d13a31a4900": "Working",
   "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
@@ -8682,6 +8702,7 @@
   ],
   "97bc0c1adce990b6": "Open VSX theme details are unavailable right now.",
   "97be0bc26acbaf9b": "Could not move thread",
+  "97bfeb0107779412": ["Settle ", ["name"]],
   "97c5edf5963a188d": "List MCP servers",
   "97dc8d17b7903d75": "Update",
   "97e8846a95676d83": [["percent"], "% downloaded · Tap to cancel"],
@@ -9188,6 +9209,7 @@
   "9d9c18268cdf1faf": "Connecting",
   "9d9ddc35066f316b": "The shared content is not supported by the composer.",
   "9dbe8b76006179c9": "Connection failed",
+  "9dc6388b019d40b1": "Opens the group workspace.",
   "9dcc6e2b130570c0": "Kind",
   "9dcd26f7ea2bd417": "Machines & projects",
   "9dd213c5175c8eca": "Select all",
@@ -9316,6 +9338,7 @@
   "a033a865a7861bfe": ["Authenticated as ", ["account"], " · ", ["detail"]],
   "a05911fc822484b4": "Sign in to Bottega Connect before linking Bottega account.",
   "a0617ef433010e57": "PR",
+  "a0667e3a9cef1c3b": "Needs input",
   "a06bdd94d9a766d7": [
     "If it keeps failing, remove ",
     ["host"],
@@ -10251,6 +10274,7 @@
   "b1be806dc7b23b2f": "Couldn't load this issue",
   "b1c9b9106ce7b55e": "Creating branch",
   "b1d87311205e4008": "View original legacy message",
+  "b1e7120d287b5e12": ["Snooze ", ["name"]],
   "b20b211e83d282ce": "queue",
   "b20c254fc4f4c948": "Running a subagent",
   "b21176a27c782f61": "Search people and teams with access to this repository.",
@@ -10425,6 +10449,7 @@
     ]
   ],
   "b49050ab2461b353": "Ask agent",
+  "b4942655db43175e": "Waiting",
   "b4bd920198f2446f": [
     [
       "count",
@@ -11004,6 +11029,7 @@
   "bf66f2a6e7907771": "Attachments",
   "bf783191a452b78a": "Outdated",
   "bf8f51da569244c6": "Sign in",
+  "bf9185e318dc0719": "Reopen",
   "bf9237df788d3b3c": "Sort by archived date",
   "bf97ec2bcc7c633a": [
     "It leaves the model picker on ",
@@ -11544,6 +11570,7 @@
   "c8e72948aaef7156": "Saved",
   "c8f1a564df775b96": "Rename",
   "c8f628c10dd40f1c": "Play",
+  "c90a8f0ee3bd9ab3": "Usage limited",
   "c90db88f9421b5ae": ["Open ", ["account"]],
   "c91c01fe3601b4bb": "Write guide",
   "c91d9833437dbf90": "The reset time has passed. Retry the thread manually.",
@@ -12066,6 +12093,7 @@
       "v": "v"
     }
   ],
+  "d25e10a4084baa00": "Needs approval",
   "d26940b4c84bc412": "Could not pair directly",
   "d27ed5407327d529": "Get thread worktree status",
   "d289eb0bd431a35a": "Reconnect to load pull requests that aren't saved on this device.",
@@ -12320,6 +12348,7 @@
   "d6e16bc660376879": ["Running · ", ["label"]],
   "d6ea3e6e3cae3dbb": "Link a machine",
   "d6f44d120a640f67": "Untitled animation",
+  "d6fc80ef6b089728": [["count"], " need approval"],
   "d6fc8b1c41dc890e": "No available models",
   "d709f5b9ca38b7d9": "Sending…",
   "d714ff16813afa89": "That Open VSX theme has an invalid checksum.",
@@ -12601,6 +12630,7 @@
   "daa8d4e15cd5e730": "Cancel worktree setup",
   "daaf231245542f3e": "Open a page in the preview browser",
   "dab15818ceaf3daa": "Tokens",
+  "dabce79473702a2b": "Wake group",
   "dabd13e188044e64": [
     [
       "count",
@@ -13109,6 +13139,7 @@
   "e1c627a9c7f04ca6": "Uses the API key saved on this environment. The model choice applies only to this device.",
   "e1ef3b488504ac6e": "The provider has more reviewers than are listed here. Search to find them.",
   "e1f59975421ffa52": "Untitled presentation",
+  "e201f553d62bbf4f": ["Unpin ", ["name"]],
   "e2037b82572fb3c6": "It moves with its conversation and its code, uncommitted changes included. This copy becomes read-only.",
   "e21086c6eecee99f": [
     [
@@ -13863,6 +13894,7 @@
   "ee8f10f9673d9aa2": "Update pending. Required tools will install automatically when next used. The host needs network access; an older install is not used as a fallback.",
   "ee97d9388a5da031": "Commit message",
   "ee9ff58cbf4e181d": "This project's Claude settings turn auto mode off.",
+  "eea200a1bede92b3": [["count"], " waiting"],
   "eeae993d86e0ba3b": "Load diff",
   "eeb8a7b783677172": "Replace",
   "eebba08e4433c901": "Add review comment",

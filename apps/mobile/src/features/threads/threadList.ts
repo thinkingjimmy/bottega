@@ -74,6 +74,14 @@ import type { MenuAction } from "@react-native-menu/menu";
 import type { ThreadListProvider } from "../../state/thread-list-environments";
 // bottega: Project headers use the same scopes as the Home project filter.
 import type { HomeProjectScope } from "../home/homeThreadList";
+// bottega: Project mobile thread groups into single non-splitting workspace rows.
+import {
+  buildMobileGroupListItem,
+  mobileThreadGroupModelsEqual,
+  projectMobileGroupedThreadList,
+  type MobileThreadGroupRowModel,
+  type MobileThreadGroupSummary,
+} from "../apps/workspace/mobileGroupList.logic";
 import type { ThreadMoveAvailability } from "./threadOrder";
 
 import { relativeTime } from "../../lib/time";
@@ -605,6 +613,8 @@ export interface ThreadListGroupHeading {
   readonly sharedWakeAt: string | null;
   /** The machines of the threads under the heading, sorted. */
   readonly environmentIds: ReadonlyArray<EnvironmentId>;
+  // bottega: Single-row non-splitting mobile group projection metadata.
+  readonly mobileGroup?: MobileThreadGroupSummary | undefined;
 }
 
 export interface ThreadListGroupHeadingPlacement {
@@ -618,6 +628,11 @@ export interface ThreadListGroupListItem {
   readonly key: string;
   readonly heading: ThreadListGroupHeading;
   readonly sharedWakeLabelText: string | undefined;
+  // bottega: Single-row mobile group workspace model, folder flag, and minute-keyed snooze state.
+  readonly mobileGroup?: MobileThreadGroupRowModel | undefined;
+  readonly inProjectFolder?: boolean | undefined;
+  readonly snoozePresetMinute?: string | undefined;
+  readonly showTrailingDivider?: boolean | undefined;
 }
 
 export function threadGroupHeadingsEqual(a: ThreadListGroupHeading, b: ThreadListGroupHeading) {
@@ -859,6 +874,11 @@ export function threadListListItemsAreEqual(
       return (
         previous.type === "group" &&
         previous.sharedWakeLabelText === item.sharedWakeLabelText &&
+        // bottega: Compare single-row mobile group fields for recycled LegendList cells.
+        previous.inProjectFolder === item.inProjectFolder &&
+        previous.snoozePresetMinute === item.snoozePresetMinute &&
+        previous.showTrailingDivider === item.showTrailingDivider &&
+        mobileThreadGroupModelsEqual(previous.mobileGroup, item.mobileGroup) &&
         threadGroupHeadingsEqual(previous.heading, item.heading)
       );
     case "pending":
@@ -1005,15 +1025,27 @@ export function buildThreadListListItems(input: {
   const workingEnd = snoozedShelfHeaderIndex ?? snoozedEnd;
   const activeEnd = workingShelfHeaderIndex ?? workingEnd;
   const shelfDisabled = input.shelfPreferencesLoading === true;
-  const toGroupItem = (heading: ThreadListGroupHeading): ThreadListGroupListItem => ({
-    type: "group",
-    key: heading.key,
-    heading,
-    sharedWakeLabelText:
-      heading.sharedWakeAt !== null && input.snoozeLabelNow !== undefined
-        ? snoozeWakeLabel(heading.sharedWakeAt, { now: input.snoozeLabelNow }, resolve)
-        : undefined,
-  });
+  const toGroupItem = (heading: ThreadListGroupHeading): ThreadListGroupListItem => {
+    // bottega: Build single-row mobile group items with condensed urgency subtitles and snooze state.
+    if (heading.mobileGroup) {
+      return buildMobileGroupListItem({
+        heading,
+        summary: heading.mobileGroup,
+        snoozeLabelNow: input.snoozeLabelNow,
+        snoozeEnvironmentIds: input.snoozeEnvironmentIds,
+        resolve,
+      });
+    }
+    return {
+      type: "group",
+      key: heading.key,
+      heading,
+      sharedWakeLabelText:
+        heading.sharedWakeAt !== null && input.snoozeLabelNow !== undefined
+          ? snoozeWakeLabel(heading.sharedWakeAt, { now: input.snoozeLabelNow }, resolve)
+          : undefined,
+    };
+  };
   const section = (start: number, end: number, sections: ReadonlyArray<ThreadListSection>) =>
     withThreadGroupHeadings(threadItems, start, end, headings, sections, toGroupItem);
   const result: ThreadListListItem[] = [
@@ -1051,10 +1083,17 @@ export function buildThreadListListItems(input: {
     result.push(...section(settledShelfHeaderIndex, threadItems.length, ["settled"]));
   }
   return result.map((entry, index) => {
-    if (entry.type !== "thread" && entry.type !== "pending") return entry;
+    const isRow =
+      entry.type === "thread" ||
+      entry.type === "pending" ||
+      // bottega: Treat single-row mobile groups like standalone rows for trailing dividers.
+      (entry.type === "group" && entry.mobileGroup !== undefined);
+    if (!isRow) return entry;
     const next = result[index + 1];
     const showTrailingDivider =
-      next?.type === "thread" || (next?.type === "pending" && !next.showPendingDivider);
+      next?.type === "thread" ||
+      (next?.type === "group" && next.mobileGroup !== undefined) ||
+      (next?.type === "pending" && !next.showPendingDivider);
     return showTrailingDivider === entry.showTrailingDivider
       ? entry
       : { ...entry, showTrailingDivider };
@@ -1093,6 +1132,8 @@ export function buildThreadListItems(input: {
   readonly unloadedSettledCount?: number;
   /** Groups toggled away from how their section starts (see threadGroupCollapseKey). */
   readonly toggledGroupKeys?: ReadonlySet<string>;
+  // bottega: Defaults to true so mobile renders every thread group as one non-splitting workspace row.
+  readonly singleRowGroups?: boolean;
 }): ThreadListLayout {
   const now = input.now;
   const pending =
@@ -1164,6 +1205,33 @@ export function buildThreadListItems(input: {
       threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
     ),
   );
+  // bottega: Project grouped threads into single non-splitting mobile rows whenever thread.group is present.
+  if (
+    searchResult === null &&
+    input.singleRowGroups !== false &&
+    listedThreads.some((thread) => thread.group != null)
+  ) {
+    return projectMobileGroupedThreadList({
+      allThreads: input.threads,
+      listedThreads,
+      now,
+      pendingOrder: pending,
+      sortActiveBySend: input.sortActiveBySend,
+      workingShelfEnabled,
+      workingShelfExpanded: input.workingShelfExpanded,
+      isWorking: input.isWorking,
+      inboxReturnAt: input.inboxReturnAt,
+      snoozedShelfExpanded: input.snoozedShelfExpanded,
+      settledShelfExpanded: input.settledShelfExpanded,
+      selectedThreadKey: input.selectedThreadKey,
+      queuedThreadKeys,
+      settledLimit: input.settledLimit,
+      isListedSettled: input.isListedSettled,
+      unloadedSettledCount: input.unloadedSettledCount,
+      resolveWokeAt: resolveThreadListWokeAt,
+      sortSettled: sortSettledThreadsReusingLast,
+    });
+  }
   for (const thread of listedThreads) {
     if (searchResultThreads !== null && !searchResultThreads.has(thread)) {
       continue;
