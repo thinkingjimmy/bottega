@@ -374,6 +374,7 @@
   "06cb7c90db590aa7": [["ratio"], "x die Rohkosten"],
   "06cd6b2977eca575": "Gilt für das Eingabefeld, wenn eine Hardware-Tastatur verbunden ist.",
   "06d3ece653f15dc6": "Doku",
+  "06d824749013e56a": "Neuer Thread in der Gruppe",
   "06e095c8cf5adbd3": "Aufgabe läuft",
   "06e3ce911dc8cc02": "Modell für dieses Projekt ausgeschaltet",
   "06e55e9e27679d55": "Deine anderen Review-Kommentare bleiben erhalten.",
@@ -675,6 +676,7 @@
   "0cd7bc65f49511c7": "Plan im Arbeitsbereich gespeichert",
   "0ce3d31b69b4436c": "Bestehende Terminal-Sitzungen werden gelesen.",
   "0ced932c4cb4e668": ["Umgebung wählen, ", ["label"], ", Offline"],
+  "0cee740a6b8588fb": "Fehlgeschlagen",
   "0cf13c0cce4c25bc": "Zurückgestellt",
   "0cf612f686bb2491": "Zeitüberschreitung beim Abruf des Agentenaktivitäts-Snapshots vom Relay.",
   "0cf800d9fc9b0151": [
@@ -795,6 +797,7 @@
   "0f06b04571a97324": "Diese Ausführung steht nicht in der Liste",
   "0f07629ec19e8b16": "Auf diesem Rechner ist kein Projekt verfügbar.",
   "0f1e41a02b11074e": "Geteilten API-Schlüssel entfernen",
+  "0f2b6eaef80ed06f": [["count"], " limitiert"],
   "0f31682a17c49180": [["used"], " % verbraucht"],
   "0f383e3376d7de0b": ["Zugriff auf ", ["target"], " wird geprüft…"],
   "0f3a7823d6ec8641": [["provider"], " auf ", ["environment"]],
@@ -904,6 +907,7 @@
   "11635de46626cc0f": "Ablehnen",
   "116f7f1241573507": "Diese Diskussion ist nicht mehr verfügbar.",
   "11758500a6495dbb": "Doppeltippen, um den Prompt anzuzeigen.",
+  "11808094777900f8": "Gruppe wieder öffnen",
   "1181fa7e29e65192": "Unbekannter Reviewer",
   "1198db7616284396": "Seite maximieren",
   "119fe48bea301ca9": "Refresh computers",
@@ -972,6 +976,7 @@
   "132cfb95901ed257": "Diese Aufnahme konnte nicht transkribiert werden.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
   "133d7c7d7e275e56": "Titel bearbeiten",
+  "1340eee45e2ca52a": "Gastanfrage",
   "134dda79db45a126": "ID kopieren",
   "136427d6d68d1038": "Tabellennamen eingeben",
   "136e886dfbe5951a": "Die Sprachaufnahme ist nicht bereit. Versuch es erneut.",
@@ -3568,6 +3573,11 @@
       }
     ]
   ],
+  "3e2d95a31c07d826": [
+    "Öffnet den Gruppen-Arbeitsbereich. Nach links wischen für ",
+    ["actions"],
+    "."
+  ],
   "3e3a40cbf9002768": "Klonen fehlgeschlagen",
   "3e4009e52983e6cb": [["command"], " kopieren"],
   "3e40d8b828e2990d": ["Stelle sicher, dass Bottega auf ", ["host"], " läuft."],
@@ -3800,6 +3810,7 @@
       }
     ]
   ],
+  "41a56c46e2dd681d": "Gruppe loslösen",
   "41b67c1c5549c994": [["product"], " auf diesem Rechner aktualisieren und neu starten."],
   "41d68be383b90306": "Mergen nicht verfügbar",
   "41eefa9664feb838": "Eine Nebenfrage stellen",
@@ -4348,6 +4359,7 @@
   ],
   "4c6b2d924da2c94d": "Noch keine Umgebungen verbunden.",
   "4c81b8e758c01f57": "Ready to connect",
+  "4c8a1ee83d5e3939": "Gruppe konnte nicht zurückgestellt werden",
   "4c90a3a03d1720a2": "Diese Aktion ist nicht verfügbar.",
   "4c968027a95196eb": "Leitfaden-Optionen",
   "4ca0309557e3e88e": ["Einmal, ", ["date"], " um ", ["time"]],
@@ -4412,6 +4424,7 @@
       }
     ]
   ],
+  "4da8560a17b4d404": "Gruppe anheften",
   "4daec1de835dc173": "anhänge",
   "4db44b94b0c2ae1c": "Der Gerätestream hat eine ungültige Antwort zurückgegeben. Neuer Versuch…",
   "4dc2eff55b627972": [
@@ -4458,6 +4471,7 @@
   "4eeb60a196822842": "Keine Textdatei",
   "4ef14ea53a1ee0ae": "Monitor",
   "4f032015bc741cc7": "Verbinde dich erneut mit dieser Umgebung und versuch es noch einmal. Die Datei wurde möglicherweise verschoben oder gelöscht.",
+  "4f0cc0b101702b1c": [["count"], " brauchen Eingabe"],
   "4f2415e4e64f745b": "Rekursiv",
   "4f2b9b0bbab3e11d": ["Bottega auf ", ["environment"], " aktualisieren"],
   "4f334daae8d6f5fd": "Dieser Browser kann den WebRTC-Stream des Geräts nicht empfangen.",
@@ -4691,6 +4705,7 @@
   "53662b2b0650e791": "Wähle mehr umgebenden Text aus, um die Quelle des Zitats genau zu bestimmen.",
   "536afa69113b3cdc": "PRs mit Review-Anfrage an mich",
   "536ceae8c288e98c": "Bestätigung",
+  "536f22b18be19223": [["count"], " brauchen dich"],
   "537b13fd9a0e132a": "Threads automatisch fortsetzen, wenn ihre Nutzungslimits zurückgesetzt werden. Du kannst das automatische Fortsetzen in jedem Thread abbrechen.",
   "537d193b2147db20": "Maintainer können auf diesen Branch pushen. Wenn dein Fork Workflows hat, kann das auch Zugriff auf seine Geheimnisse geben.",
   "537ec701af9e7cd6": "Inhalt kopieren",
@@ -5616,6 +5631,7 @@
   "65be55ab7a5695a0": "Labs",
   "65cda2cdbe02ab05": "Auf diesem Server nicht angemeldet",
   "65ce18ed9e68a629": [["choice"], " geantwortet: ", ["reason"]],
+  "65d1463e4c4ac6d0": [["count"], " Anfragen"],
   "65dacd78e64ee408": "Dieser Browser kann den Stream dieses Geräts nicht decodieren (WebCodecs nicht verfügbar).",
   "65ff4c2423e824b4": "Wortumbruch",
   "660cc8dae49b790d": "Eingereihte Nachricht konnte nicht gesendet werden",
@@ -6194,6 +6210,7 @@
   "6e7f53f8debf9323": "URL",
   "6e8122bde65de7f1": "Befehle, Projekte und Threads durchsuchen…",
   "6e83fbbb615c4c51": "Lange drücken, um von diesem Gerät zu entfernen",
+  "6e8a03b314b28718": "Gruppe erledigen",
   "6e8b9059989646de": "Öffnet das Diagramm im Vollbild",
   "6e92f493282cda43": [["labels"], " konnte nicht entfernt werden"],
   "6e9b4ff40564b4a5": "Öffnet die Liste der Nebenchats für diese Unterhaltung",
@@ -6255,6 +6272,7 @@
   "6f697fefbc14c702": "Review anfordern",
   "6f84ddbca3a40eed": "Diagnosedaten kopieren",
   "6f8e69a7f5021c9c": "Pull Request auswählen",
+  "6f912b1f808787d4": [["name"], " anheften"],
   "6f9212ed860d178f": "Fertig",
   "6f9afd26b0a99540": "Rechner wählen…",
   "6fc1033f8bf7f4ed": "Intervall",
@@ -6322,6 +6340,7 @@
   "715f10c75e69c6df": "Konto",
   "7160327ea6c0726c": "Im Browser öffnen",
   "716d2957c562c136": "Der Arbeitsverlauf hat sich geändert. Lade ihn erneut.",
+  "71821bb414441aad": [["name"], " aufwecken"],
   "7190e762ca0ec658": [
     [
       "count",
@@ -6602,6 +6621,7 @@
   "76a4114404a71d1e": "Jemand",
   "76a590ec14e574b9": "Die Anbieter-Dokumentation konnte nicht geöffnet werden.",
   "76b225988ff58437": "Wird entfernt, wenn du dich von Bottega Connect abmeldest oder das Konto wechselst.",
+  "76bdfbdfd413871c": "Eingriff nötig",
   "76d0678dd81c7248": [
     [
       "count",
@@ -6896,6 +6916,7 @@
     ["premier"],
     "."
   ],
+  "7a5fe3b80532692e": "Gruppe zurückstellen",
   "7a61b2730cab41ba": "Alle Reviews in den Details ansehen",
   "7a656abfe379ae42": [
     [
@@ -7068,6 +7089,7 @@
   "7ce5c72d71db3d27": "Fehler",
   "7d03ebf2bcc1e5ed": "Erneutes Verbinden nötig",
   "7d0b5223ec4c79e0": "Verbinde dich erneut, um diesen Branch zu löschen.",
+  "7d26ce5bbea87c48": [["name"], " wieder öffnen"],
   "7d2f836f6eff012a": "Es kann etwas kaputtgehen",
   "7d35634b7d263808": "Dieser Thread hat keine fertigen Diffs der Runden und der Worktree-Diff ist leer.",
   "7d3ed21c942e923d": "Hol dir auf einem Rechner einen Kopplungscode: Einstellungen → Freigabe & Zugriff → Gerät hinzufügen → Anderen Computer steuern lassen → Gleiches WLAN, und füge ihn hier ein.",
@@ -7118,6 +7140,7 @@
   "7e6a42242727cb0a": ["Nicht unterstützter Dateityp für '", ["name"], "'."],
   "7e7a4e7ffc8d6526": "Diff zu groß zum Anzeigen. Tippe, um ihn zu laden.",
   "7e836a88206ce352": "Branch",
+  "7e994eca64e6bceb": "Fertig",
   "7ea577074766295f": "Im Browser öffnen",
   "7eaa841d81fefcf1": "Aufnahme des Vorschaubrowsers stoppen",
   "7eb1224f0e21c438": "Die Anmeldung wurde nicht abgeschlossen",
@@ -7681,6 +7704,7 @@
   "87c10abe82b4aaef": "Dateien durchsucht",
   "87d593f7d18f1d57": "Dies ist kein lesbares ZIP-Archiv.",
   "87db335d17f1a59a": "Anmeldemethoden werden ermittelt…",
+  "87ed8d13a31a4900": "Aktiv",
   "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
@@ -8795,6 +8819,7 @@
   ],
   "97bc0c1adce990b6": "Die Design-Details von Open VSX sind gerade nicht verfügbar.",
   "97be0bc26acbaf9b": "Thread konnte nicht verschoben werden",
+  "97bfeb0107779412": [["name"], " erledigen"],
   "97c5edf5963a188d": "MCP-Server auflisten",
   "97dc8d17b7903d75": "Aktualisieren",
   "97e8846a95676d83": [["percent"], " % heruntergeladen · Zum Abbrechen tippen"],
@@ -9297,6 +9322,7 @@
   "9d9c18268cdf1faf": "Verbindet",
   "9d9ddc35066f316b": "Die geteilten Inhalte werden vom Eingabefeld nicht unterstützt.",
   "9dbe8b76006179c9": "Verbindung fehlgeschlagen",
+  "9dc6388b019d40b1": "Öffnet den Gruppen-Arbeitsbereich.",
   "9dcc6e2b130570c0": "Art",
   "9dcd26f7ea2bd417": "Rechner & Projekte",
   "9dd213c5175c8eca": "Alles auswählen",
@@ -9425,6 +9451,7 @@
   "a033a865a7861bfe": ["Authentifiziert als ", ["account"], " · ", ["detail"]],
   "a05911fc822484b4": "Melde dich bei Bottega Connect an, bevor du Bottega account verknüpfst.",
   "a0617ef433010e57": "PR",
+  "a0667e3a9cef1c3b": "Eingabe nötig",
   "a06bdd94d9a766d7": [
     "Wenn es weiter fehlschlägt, entferne ",
     ["host"],
@@ -10398,6 +10425,7 @@
   "b1be806dc7b23b2f": "Dieses Issue konnte nicht geladen werden",
   "b1c9b9106ce7b55e": "Branch wird erstellt",
   "b1d87311205e4008": "Ursprüngliche Nachricht anzeigen",
+  "b1e7120d287b5e12": [["name"], " zurückstellen"],
   "b20b211e83d282ce": "warteschlange",
   "b20c254fc4f4c948": "Führt einen Subagenten aus",
   "b21176a27c782f61": "Suche Personen und Teams mit Zugriff auf dieses Repository.",
@@ -10569,6 +10597,7 @@
     ]
   ],
   "b49050ab2461b353": "Agenten fragen",
+  "b4942655db43175e": "Wartet",
   "b4bd920198f2446f": [
     [
       "count",
@@ -11167,6 +11196,7 @@
   "bf66f2a6e7907771": "Anhänge",
   "bf783191a452b78a": "Veraltet",
   "bf8f51da569244c6": "Anmelden",
+  "bf9185e318dc0719": "Wieder öffnen",
   "bf9237df788d3b3c": "Nach Archivierungsdatum sortieren",
   "bf97ec2bcc7c633a": [
     "Es verschwindet aus der Modellauswahl auf ",
@@ -11723,6 +11753,7 @@
   "c8e72948aaef7156": "Gesichert",
   "c8f1a564df775b96": "Umbenennen",
   "c8f628c10dd40f1c": "Abspielen",
+  "c90a8f0ee3bd9ab3": "Limit erreicht",
   "c90db88f9421b5ae": [["account"], " öffnen"],
   "c91c01fe3601b4bb": "Leitfaden schreiben",
   "c91d9833437dbf90": "Der Zeitpunkt der Zurücksetzung ist vorbei. Versuche den Thread manuell erneut.",
@@ -12251,6 +12282,7 @@
       "v": "v"
     }
   ],
+  "d25e10a4084baa00": "Genehmigung nötig",
   "d26940b4c84bc412": "Direkte Kopplung fehlgeschlagen",
   "d27ed5407327d529": "Worktree-Status des Threads abrufen",
   "d289eb0bd431a35a": "Verbinde dich erneut, um Pull Requests zu laden, die nicht auf diesem Gerät gespeichert sind.",
@@ -12504,6 +12536,7 @@
   "d6e16bc660376879": ["Läuft · ", ["label"]],
   "d6ea3e6e3cae3dbb": "Rechner verknüpfen",
   "d6f44d120a640f67": "Animation ohne Titel",
+  "d6fc80ef6b089728": [["count"], " brauchen Genehmigung"],
   "d6fc8b1c41dc890e": "Keine verfügbaren Modelle",
   "d709f5b9ca38b7d9": "Wird gesendet…",
   "d714ff16813afa89": "Dieses Open-VSX-Design hat eine ungültige Prüfsumme.",
@@ -12801,6 +12834,7 @@
   "daa8d4e15cd5e730": "Worktree-Einrichtung abbrechen",
   "daaf231245542f3e": "Seite im Vorschaubrowser öffnen",
   "dab15818ceaf3daa": "Tokens",
+  "dabce79473702a2b": "Gruppe aufwecken",
   "dabd13e188044e64": [
     [
       "count",
@@ -13319,6 +13353,7 @@
   "e1c627a9c7f04ca6": "Verwendet den in dieser Umgebung gespeicherten API-Schlüssel. Die Modellwahl gilt nur für dieses Gerät.",
   "e1ef3b488504ac6e": "Der Anbieter hat mehr Reviewer, als hier aufgelistet sind. Suche, um sie zu finden.",
   "e1f59975421ffa52": "Präsentation ohne Titel",
+  "e201f553d62bbf4f": [["name"], " loslösen"],
   "e2037b82572fb3c6": "Er zieht mit seiner Unterhaltung und seinem Code um, einschließlich nicht committeter Änderungen. Diese Kopie wird schreibgeschützt.",
   "e21086c6eecee99f": [
     [
@@ -14101,6 +14136,7 @@
   "ee8f10f9673d9aa2": "Update ausstehend. Die erforderlichen Tools werden bei der nächsten Verwendung automatisch installiert. Der Host braucht Netzwerkzugriff; eine ältere Installation wird nicht als Ersatz verwendet.",
   "ee97d9388a5da031": "Commit-Nachricht",
   "ee9ff58cbf4e181d": "Die Claude-Einstellungen dieses Projekts schalten den Auto-Modus ab.",
+  "eea200a1bede92b3": [["count"], " warten"],
   "eeae993d86e0ba3b": "Diff laden",
   "eeb8a7b783677172": "Ersetzen",
   "eebba08e4433c901": "Review-Kommentar hinzufügen",

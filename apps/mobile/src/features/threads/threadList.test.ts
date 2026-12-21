@@ -525,6 +525,8 @@ describe("buildThreadListItems settled paging", () => {
         now: NOW,
         ...(selected ? { selectedThreadKey: `${environmentId}:${selected}` } : {}),
         toggledGroupKeys: new Set(["settled:g"]),
+        // bottega: Preserve upstream tree-group pagination test while mobile defaults to single-row groups.
+        singleRowGroups: false,
       });
       return { layout, ids: layout.items.map((item) => item.thread.id) };
     };
@@ -781,6 +783,8 @@ describe("pending mobile thread moves", () => {
       environmentId: null,
       searchQuery,
       now: NOW,
+      // bottega: Preserve upstream tree-group reorder tests while mobile defaults to single-row groups.
+      singleRowGroups: false,
     }).items.map((item) => item.thread.id);
   }
 
@@ -1184,6 +1188,8 @@ describe("Working section beta", () => {
       searchQuery: "",
       now: NOW,
       workingShelfEnabled: true,
+      // bottega: Preserve upstream tree-group stability test while mobile defaults to single-row groups.
+      singleRowGroups: false,
       ...input,
     });
   const ids = (layout: ReturnType<typeof buildThreadListItems>) =>
