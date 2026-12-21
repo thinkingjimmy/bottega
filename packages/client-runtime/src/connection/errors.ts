@@ -130,8 +130,15 @@ function relayProtectedError(error: RelayProtectedError): ConnectionAttemptError
     case "RelayRemoteControlSwapReplacedNotOnError":
     case "RelayRemoteControlSwapPendingError":
     case "RelayRemoteControlSwapInvalidError":
-    // bottega: answers about the account's plan; a connection never receives them.
+    // bottega: the relay gives no credential to connect while the account's plan has ended.
     case "RelayPlanExpiredError":
+      return new ConnectionBlockedError({
+        reason: "permission",
+        ...translatableDetail(msg("Remote control is paused.")),
+        traceId,
+        hop: "relay",
+      });
+    // bottega: answers about the account's plan; a connection never receives them.
     case "RelayPlanFullError":
     case "RelayBillingOffError":
     case "RelayPlanComputerNotFoundError":

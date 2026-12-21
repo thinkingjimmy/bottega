@@ -130,13 +130,15 @@ export function TunnelLimitAlert({
     <Alert variant="warning">
       <TriangleAlertIcon />
       <AlertTitle>
-        <T>Your Bottega Connect account is out of tunnels.</T>
+        {/* bottega: the product's own words, about computers and not about tunnels. */}
+        <T>Your account has no room for this computer.</T>
       </AlertTitle>
       <AlertDescription>
+        {/* bottega: see the title. */}
         {upgrade === "link"
-          ? gt`Switch to Tailscale or get more tunnels by linking your Bottega subscription (sorry!)`
+          ? gt`Turn remote control off on another computer, or link your Bottega account for more computers.`
           : upgrade
-            ? gt`Switch to Tailscale or get more tunnels by upgrading your Bottega subscription (sorry!)`
+            ? gt`Turn remote control off on another computer, or upgrade your Bottega account for more computers.`
             : gt`Remove an environment you no longer use to free a tunnel.`}
       </AlertDescription>
       {action ? <AlertAction>{action}</AlertAction> : null}
