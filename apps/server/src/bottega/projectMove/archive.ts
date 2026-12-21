@@ -444,10 +444,27 @@ export async function packProjectArchive(
       message: `Workspace contains case-insensitive path collisions: ${scan.caseCollisions.map((c) => c.paths.join(" <-> ")).join(", ")}`,
     });
   }
+  if (scan.hasGit && !options.git.included && !options.git.strippedForGitlessTarget) {
+    throw new ProjectMoveError({
+      code: "invalid_request",
+      message: "Workspace contains .git but git is neither included nor explicitly stripped.",
+    });
+  }
 
   const dirModes = new Map<ProjectMoveRelativePath, number>();
   for (const dir of scan.directories) {
-    if (isGitPath(dir)) continue;
+    if (isGitPath(dir)) {
+      if (
+        (dir !== ".git" && !dir.startsWith(".git/")) ||
+        (!options.git.included && !options.git.strippedForGitlessTarget)
+      ) {
+        throw new ProjectMoveError({
+          code: "invalid_request",
+          message: `Unaccounted reserved Git path cannot be excluded: ${dir}`,
+        });
+      }
+      continue;
+    }
     const st = await NodeFSP.lstat(NodePath.join(options.workspaceRoot, dir));
     dirModes.set(dir, st.mode & 0o777);
   }
@@ -460,8 +477,25 @@ export async function packProjectArchive(
 
   const fileSources = new Map<ProjectMoveRelativePath, string>();
   for (const file of scan.files) {
-    if (isGitPath(file.path)) continue;
+    if (isGitPath(file.path)) {
+      if (
+        !file.path.startsWith(".git/") ||
+        (!options.git.included && !options.git.strippedForGitlessTarget)
+      ) {
+        throw new ProjectMoveError({
+          code: "invalid_request",
+          message: `Unaccounted reserved Git path cannot be excluded: ${file.path}`,
+        });
+      }
+      continue;
+    }
     if (file.path.toLowerCase() === ".bottega/data.db") {
+      if (file.path !== ".bottega/data.db" || !options.database.hasDatabase) {
+        throw new ProjectMoveError({
+          code: "invalid_request",
+          message: `Unaccounted reserved database path cannot be excluded: ${file.path}`,
+        });
+      }
       // Never read the live active database directly; only the external VACUUM INTO snapshot is packed.
       continue;
     }

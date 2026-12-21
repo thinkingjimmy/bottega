@@ -109,6 +109,19 @@ function compareCodeUnits(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+function isAmbiguousReservedCasePath(rel: string): boolean {
+  const lower = rel.toLowerCase();
+  if (lower === ".git" && rel !== ".git") return true;
+  if (lower === ".bottega" && rel !== ".bottega") return true;
+  if (lower === ".bottega/data.db" && rel !== ".bottega/data.db") return true;
+  if (lower === ".bottega/base-index.json" && rel !== ".bottega/base-index.json") return true;
+  if (lower === ".bottega/app-versions" && rel !== ".bottega/app-versions") return true;
+  if (/^\.bottega\/app-versions\/[^/]+\/current$/i.test(rel) && !rel.endsWith("/current")) {
+    return true;
+  }
+  return false;
+}
+
 function isInsideBottegaApps(rel: string): boolean {
   const lower = rel.toLowerCase();
   return lower === ".bottega/apps" || lower.startsWith(".bottega/apps/");
@@ -363,8 +376,15 @@ export async function scanProjectWorkspace(
       const relLower = rel.toLowerCase();
       const relDirLower = relDir.toLowerCase();
 
-      // Top-level .git handling (case-insensitive for APFS/NTFS parity).
-      if (relLower === ".git") {
+      // Reject non-canonical casing of reserved Bottega/Git roots and files (e.g. `.GIT`, `.bottega/DATA.DB`)
+      // before staging/stripping so case-sensitive filesystems never silently drop user data.
+      if (isAmbiguousReservedCasePath(rel)) {
+        unsafePaths.push(rel);
+        continue;
+      }
+
+      // Top-level canonical `.git` handling.
+      if (rel === ".git") {
         hasGit = true;
         if (st.isFile()) {
           gitIsFile = true;

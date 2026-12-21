@@ -11,6 +11,7 @@ import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { describe, expect, it } from "vite-plus/test";
 import {
   findDangerousGitConfigEntries,
@@ -163,6 +164,41 @@ describe("projectMove gitClean", () => {
       }),
     ).rejects.toThrow(/Git CLI is unavailable/i);
     expect(NodeFS.existsSync(blockedStageDir)).toBe(false);
+
+    // 3c. Non-1 exit status from `rev-parse --verify HEAD` must NOT be misread as an unborn repo.
+    if (HostProcess.Platform.defaultValue() !== "win32") {
+      const realGitPath = NodeChildProcess.spawnSync("which", ["git"], {
+        encoding: "utf8",
+      }).stdout.trim();
+      const shimDir = await makeTempDir(stack, "bottega-pm-git-shim-");
+      const shimGit = NodePath.join(shimDir, "git");
+      await NodeFSP.writeFile(
+        shimGit,
+        [
+          "#!/bin/sh",
+          'for arg in "$@"; do',
+          '  if [ "$arg" = "rev-parse" ]; then exit 2; fi',
+          "done",
+          `exec ${JSON.stringify(realGitPath)} "$@"`,
+          "",
+        ].join("\n"),
+        { mode: 0o755 },
+      );
+      const shimRepo = await createBaseRepo(stack);
+      const shimStageDir = NodePath.join(
+        await makeTempDir(stack, "bottega-pm-shim-stage-"),
+        ".git",
+      );
+      await expect(
+        stageCleanGitDirectory({
+          workspaceRoot: shimRepo,
+          stagingGitDir: shimStageDir,
+          stripGit: false,
+          env: { ...process.env, PATH: `${shimDir}:${process.env.PATH ?? ""}` },
+        }),
+      ).rejects.toThrow(/Failed to stage and clean \.git directory/i);
+      expect(NodeFS.existsSync(shimStageDir)).toBe(false);
+    }
 
     // 4. Repository depending on external object alternates.
     const altRepo = await createBaseRepo(stack);

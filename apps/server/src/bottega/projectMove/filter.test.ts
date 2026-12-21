@@ -174,6 +174,14 @@ describe("projectMove filter", () => {
         expect.objectContaining({ path: "Node_Modules", reason: "cache_directory" }),
       ]),
     );
+
+    // Non-canonical reserved paths (`.GIT`, `.bottega/DATA.DB`) must be flagged as unsafePaths
+    // rather than silently stripped or omitted on case-sensitive filesystems.
+    const ambiguousRoot = await makeWorkspace(stack);
+    await writeFile(ambiguousRoot, ".GIT/notes.txt", "do-not-drop");
+    await writeFile(ambiguousRoot, ".bottega/DATA.DB", "not-real-db");
+    const ambiguousScan = await scanProjectWorkspace(ambiguousRoot, { stripGit: true });
+    expect(ambiguousScan.unsafePaths).toEqual([".GIT", ".bottega/DATA.DB"]);
   });
 
   it("excludes exact .bottega runtime temporary and lock artifacts while preserving legitimate .tmp attachments", async () => {

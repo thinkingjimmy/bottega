@@ -1033,5 +1033,79 @@ describe("projectMove archive", () => {
       }),
     ).rejects.toThrow(/missing_published_app:ghost-app/);
     expect(NodeFS.existsSync(missingAppTarget)).toBe(false);
+
+    // 10j. Ambiguous or unaccounted reserved paths (`.bottega/DATA.DB` with hasDatabase=false,
+    // `.GIT/` or `.git/` without staging or explicit stripping) must be rejected instead of dropped.
+    const ambiguousDbSrc = await makeTempDir(stack, "bottega-pm-ambig-db-");
+    await writeFile(ambiguousDbSrc, ".bottega/DATA.DB", "user-data-file");
+    await expect(
+      packProjectArchive({
+        workspaceRoot: ambiguousDbSrc,
+        outputTarPath: NodePath.join(work, "ambig-db.tar"),
+        moveId: ProjectMoveId.make("pmv_ambig_db_01"),
+        sourceEnvironmentId: EnvironmentId.make("env-a"),
+        sourceLabel: "MacBook",
+        sourceProjectId: ProjectId.make("proj-a"),
+        project: { title: "AmbigDb", hasCustomTitle: false, projectIcon: null, pinnedAt: null },
+        database: { hasDatabase: false, pinnedTables: [] },
+        git: {
+          included: false,
+          strippedForGitlessTarget: false,
+          strippedCheckpointRefs: 0,
+          stagedGitDir: null,
+        },
+        openArtifacts: [],
+        settingsWhitelist: {},
+        deferredConfirmation: { disabledScripts: [], hadAutoPull: false },
+      }),
+    ).rejects.toThrow(/unsafe paths.*\.bottega\/DATA\.DB/i);
+
+    const ambiguousGitSrc = await makeTempDir(stack, "bottega-pm-ambig-git-");
+    await writeFile(ambiguousGitSrc, ".GIT/notes.txt", "important-notes");
+    await expect(
+      packProjectArchive({
+        workspaceRoot: ambiguousGitSrc,
+        outputTarPath: NodePath.join(work, "ambig-git.tar"),
+        moveId: ProjectMoveId.make("pmv_ambig_git_01"),
+        sourceEnvironmentId: EnvironmentId.make("env-a"),
+        sourceLabel: "MacBook",
+        sourceProjectId: ProjectId.make("proj-a"),
+        project: { title: "AmbigGit", hasCustomTitle: false, projectIcon: null, pinnedAt: null },
+        database: { hasDatabase: false, pinnedTables: [] },
+        git: {
+          included: false,
+          strippedForGitlessTarget: false,
+          strippedCheckpointRefs: 0,
+          stagedGitDir: null,
+        },
+        openArtifacts: [],
+        settingsWhitelist: {},
+        deferredConfirmation: { disabledScripts: [], hadAutoPull: false },
+      }),
+    ).rejects.toThrow(/unsafe paths.*\.GIT/i);
+
+    const unaccountedGitSrc = await makeTempDir(stack, "bottega-pm-unaccounted-git-");
+    await writeFile(unaccountedGitSrc, ".git/HEAD", "ref: refs/heads/main\n");
+    await expect(
+      packProjectArchive({
+        workspaceRoot: unaccountedGitSrc,
+        outputTarPath: NodePath.join(work, "unaccounted-git.tar"),
+        moveId: ProjectMoveId.make("pmv_unaccounted_git_01"),
+        sourceEnvironmentId: EnvironmentId.make("env-a"),
+        sourceLabel: "MacBook",
+        sourceProjectId: ProjectId.make("proj-a"),
+        project: { title: "UnaccGit", hasCustomTitle: false, projectIcon: null, pinnedAt: null },
+        database: { hasDatabase: false, pinnedTables: [] },
+        git: {
+          included: false,
+          strippedForGitlessTarget: false,
+          strippedCheckpointRefs: 0,
+          stagedGitDir: null,
+        },
+        openArtifacts: [],
+        settingsWhitelist: {},
+        deferredConfirmation: { disabledScripts: [], hadAutoPull: false },
+      }),
+    ).rejects.toThrow(/neither included nor explicitly stripped/i);
   });
 });

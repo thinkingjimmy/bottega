@@ -1037,23 +1037,33 @@ export async function preflightProjectGit(
         // Non-fatal if index is absent on unborn repo; fsck validates below.
       }
 
+      let hasHead = false;
       try {
         await runGitCommand(
           ["--git-dir", gitPath, "rev-parse", "--verify", "--quiet", "HEAD"],
           gitCliOptions,
         );
-        const treeRes = await runGitCommand(
-          ["--git-dir", gitPath, "ls-tree", "-r", "HEAD"],
-          gitCliOptions,
-        );
-        for (const line of treeRes.stdout.split(/\r?\n/)) {
-          const match = /^160000 commit [0-9a-f]{40,64}\t(.+)$/.exec(line);
-          if (match?.[1]) {
-            submodulePaths.add(match[1]);
-          }
+        hasHead = true;
+      } catch (cause) {
+        if (exitStatusOf(cause) !== 1) {
+          corruptPaths.push(".git");
         }
-      } catch {
-        // Unborn HEAD has no commits yet.
+      }
+      if (hasHead && corruptPaths.length === 0) {
+        try {
+          const treeRes = await runGitCommand(
+            ["--git-dir", gitPath, "ls-tree", "-r", "HEAD"],
+            gitCliOptions,
+          );
+          for (const line of treeRes.stdout.split(/\r?\n/)) {
+            const match = /^160000 commit [0-9a-f]{40,64}\t(.+)$/.exec(line);
+            if (match?.[1]) {
+              submodulePaths.add(match[1]);
+            }
+          }
+        } catch {
+          corruptPaths.push(".git");
+        }
       }
     }
 
@@ -1378,7 +1388,10 @@ export async function stageCleanGitDirectory(
         gitCliOptions,
       );
       hasHeadCommit = true;
-    } catch {
+    } catch (cause) {
+      if (exitStatusOf(cause) !== 1) {
+        throw cause;
+      }
       hasHeadCommit = false;
     }
 
