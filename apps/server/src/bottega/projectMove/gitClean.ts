@@ -174,6 +174,14 @@ function errorCodeOf(cause: unknown): string | undefined {
   return undefined;
 }
 
+function exitStatusOf(cause: unknown): number | undefined {
+  if (typeof cause === "object" && cause !== null && "code" in cause) {
+    const code = (cause as { readonly code?: unknown }).code;
+    if (typeof code === "number") return code;
+  }
+  return undefined;
+}
+
 async function lstatIfPresent(
   target: string,
 ): Promise<
@@ -235,7 +243,7 @@ function parseSectionHeader(line: string): ParsedSectionHeader | null {
   let subsection: string | undefined;
   const quoteStart = inside.indexOf('"');
   if (quoteStart !== -1) {
-    section = inside.slice(0, quoteStart).trim().toLowerCase();
+    const rawSectionPart = inside.slice(0, quoteStart).trim();
     const rawSub = inside.slice(quoteStart + 1);
     let unescaped = "";
     let subEscaped = false;
@@ -252,7 +260,15 @@ function parseSectionHeader(line: string): ParsedSectionHeader | null {
         unescaped += ch;
       }
     }
-    subsection = unescaped;
+    const dotIndex = rawSectionPart.indexOf(".");
+    if (dotIndex !== -1) {
+      section = rawSectionPart.slice(0, dotIndex).trim().toLowerCase();
+      const dottedPrefix = rawSectionPart.slice(dotIndex + 1).trim();
+      subsection = dottedPrefix.length > 0 ? `${dottedPrefix}.${unescaped}` : unescaped;
+    } else {
+      section = rawSectionPart.toLowerCase();
+      subsection = unescaped;
+    }
   } else {
     const dotIndex = inside.indexOf(".");
     if (dotIndex !== -1) {
@@ -827,10 +843,12 @@ export async function preflightProjectGit(
       try {
         const parsedConfig = parseGitConfigEntries(await NodeFSP.readFile(configPath, "utf8"));
         for (const section of parsedConfig.sections) {
-          if (section.section === "submodule") {
-            submodulePaths.add(
-              section.subsection ? `.git/config:${section.subsection}` : ".git/config",
-            );
+          if (
+            section.section === "submodule" &&
+            section.subsection !== undefined &&
+            section.subsection.length > 0
+          ) {
+            submodulePaths.add(`.git/config:${section.subsection}`);
           }
         }
         for (const entry of parsedConfig.entries) {
@@ -963,7 +981,16 @@ export async function preflightProjectGit(
     ...(options?.env !== undefined ? { env: options.env } : {}),
     ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
   };
-  if (corruptPaths.length === 0 && (await probeGitAvailable(gitCliOptions))) {
+  const gitAvailable = await probeGitAvailable(gitCliOptions);
+  if (!gitAvailable) {
+    blockers.push({
+      code: "git_corrupt_repository",
+      message:
+        "Git CLI is unavailable on the source computer; .git/ cannot be verified or cleaned for transfer.",
+      paths: [".git"],
+    });
+  }
+  if (corruptPaths.length === 0 && gitAvailable) {
     try {
       const bareRes = await runGitCommand(
         ["--git-dir", gitPath, "rev-parse", "--is-bare-repository"],
@@ -1041,7 +1068,7 @@ export async function preflightProjectGit(
             configPath,
             "--null",
             "--get-regexp",
-            "^remote\\..*\\.(?:push)?url$",
+            "^remote\\..*\\.(push)?url$",
           ],
           gitCliOptions,
         );
@@ -1056,8 +1083,11 @@ export async function preflightProjectGit(
             localRemoteNames.add(nameMatch?.[1] ?? fullKey);
           }
         }
-      } catch {
-        // Exit code 1 simply means no remote URLs are configured.
+      } catch (cause) {
+        // Exit code 1 means no remote URLs are configured; any other failure indicates a config/pattern error.
+        if (exitStatusOf(cause) !== 1) {
+          corruptPaths.push(".git/config");
+        }
       }
     }
 
@@ -1194,6 +1224,18 @@ export async function stageCleanGitDirectory(
     });
   }
 
+  const gitCliOptions = {
+    ...(options.env !== undefined ? { env: options.env } : {}),
+    ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+  };
+  if (!(await probeGitAvailable(gitCliOptions))) {
+    throw new ProjectMoveError({
+      code: "preflight_blocked",
+      message:
+        "Git CLI is unavailable on the source computer; cannot safely prune checkpoints or rebuild .git/index.",
+    });
+  }
+
   const resolvedStagingGitDir = NodePath.resolve(options.stagingGitDir);
   let createdStagingDir = false;
   await NodeFSP.mkdir(NodePath.dirname(resolvedStagingGitDir), { recursive: true, mode: 0o700 });
@@ -1314,70 +1356,61 @@ export async function stageCleanGitDirectory(
     await removeEmptyDirIfPresent(NodePath.join(resolvedStagingGitDir, "refs/t3/orchestration-v2"));
     await removeEmptyDirIfPresent(NodePath.join(resolvedStagingGitDir, "refs/t3"));
 
-    const gitCliOptions = {
-      ...(options.env !== undefined ? { env: options.env } : {}),
-      ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
-    };
+    await runGitCommand(
+      [
+        "--git-dir",
+        resolvedStagingGitDir,
+        "-c",
+        "gc.autoDetach=false",
+        "-c",
+        "core.logAllRefUpdates=false",
+        "gc",
+        "--prune=now",
+      ],
+      gitCliOptions,
+    );
 
-    let gcRan = false;
-    if (await probeGitAvailable(gitCliOptions)) {
+    // Rebuild a clean HEAD-matching index for repositories with commits (never touches workspaceRoot).
+    let hasHeadCommit = false;
+    try {
+      await runGitCommand(
+        ["--git-dir", resolvedStagingGitDir, "rev-parse", "--verify", "--quiet", "HEAD"],
+        gitCliOptions,
+      );
+      hasHeadCommit = true;
+    } catch {
+      hasHeadCommit = false;
+    }
+
+    if (hasHeadCommit) {
       await runGitCommand(
         [
           "--git-dir",
           resolvedStagingGitDir,
-          "-c",
-          "gc.autoDetach=false",
+          "--work-tree",
+          options.workspaceRoot,
           "-c",
           "core.logAllRefUpdates=false",
-          "gc",
-          "--prune=now",
+          "reset",
+          "--mixed",
+          "--quiet",
+          "HEAD",
         ],
         gitCliOptions,
       );
-      gcRan = true;
-
-      // Rebuild a clean HEAD-matching index for repositories with commits (never touches workspaceRoot).
-      let hasHeadCommit = false;
-      try {
-        await runGitCommand(
-          ["--git-dir", resolvedStagingGitDir, "rev-parse", "--verify", "--quiet", "HEAD"],
-          gitCliOptions,
-        );
-        hasHeadCommit = true;
-      } catch {
-        hasHeadCommit = false;
-      }
-
-      if (hasHeadCommit) {
-        await runGitCommand(
-          [
-            "--git-dir",
-            resolvedStagingGitDir,
-            "--work-tree",
-            options.workspaceRoot,
-            "-c",
-            "core.logAllRefUpdates=false",
-            "reset",
-            "--mixed",
-            "--quiet",
-            "HEAD",
-          ],
-          gitCliOptions,
-        );
-      }
-
-      await Promise.all([
-        NodeFSP.rm(NodePath.join(resolvedStagingGitDir, "hooks"), {
-          recursive: true,
-          force: true,
-        }),
-        NodeFSP.rm(NodePath.join(resolvedStagingGitDir, "logs"), {
-          recursive: true,
-          force: true,
-        }),
-        NodeFSP.rm(NodePath.join(resolvedStagingGitDir, "ORIG_HEAD"), { force: true }),
-      ]);
     }
+
+    await Promise.all([
+      NodeFSP.rm(NodePath.join(resolvedStagingGitDir, "hooks"), {
+        recursive: true,
+        force: true,
+      }),
+      NodeFSP.rm(NodePath.join(resolvedStagingGitDir, "logs"), {
+        recursive: true,
+        force: true,
+      }),
+      NodeFSP.rm(NodePath.join(resolvedStagingGitDir, "ORIG_HEAD"), { force: true }),
+    ]);
 
     return {
       included: true,
@@ -1385,7 +1418,7 @@ export async function stageCleanGitDirectory(
       strippedCheckpointRefs: strippedRefNames.size,
       stagedGitDir: resolvedStagingGitDir,
       removedConfigKeys,
-      gcRan,
+      gcRan: true,
     };
   } catch (cause) {
     if (createdStagingDir) {

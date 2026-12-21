@@ -32,7 +32,7 @@ const CACHE_DIRECTORY_NAMES: ReadonlySet<string> = new Set([
   ".parcel-cache",
 ]);
 
-const ENV_FILE_PATTERN = /^\.env(?:\..+)?$/;
+const ENV_FILE_PATTERN = /^\.env(?:\..+)?$/i;
 const LOCAL_AGENT_EXACT_PATHS: ReadonlySet<string> = new Set([
   ".claude/settings.local.json",
   ".codex/config.local.toml",
@@ -61,10 +61,11 @@ const DEFAULT_LARGEST_ENTRIES_LIMIT = 10;
 
 /**
  * Returns true when a normalized workspace-relative path is a repository-shared agent config file
- * that must be declared in `manifest.deferredConfirmation.sharedAgentConfigPaths`.
+ * (matched case-insensitively for APFS/NTFS parity) that must be declared in
+ * `manifest.deferredConfirmation.sharedAgentConfigPaths`.
  */
 export function isSharedAgentConfigPath(rel: string): boolean {
-  return SHARED_AGENT_CONFIG_PATHS.has(rel);
+  return SHARED_AGENT_CONFIG_PATHS.has(rel.toLowerCase());
 }
 
 export interface ProjectMoveScannedFile {
@@ -109,33 +110,35 @@ function compareCodeUnits(left: string, right: string): number {
 }
 
 function isInsideBottegaApps(rel: string): boolean {
-  return rel === ".bottega/apps" || rel.startsWith(".bottega/apps/");
+  const lower = rel.toLowerCase();
+  return lower === ".bottega/apps" || lower.startsWith(".bottega/apps/");
 }
 
 function isInsideBottegaAppWorkingDir(rel: string): boolean {
-  return /^\.bottega\/apps\/[^/]+\/.+/.test(rel);
+  return /^\.bottega\/apps\/[^/]+\/.+/i.test(rel);
 }
 
 function stripBottegaAppPrefix(rel: string): string {
-  const match = /^\.bottega\/apps\/[^/]+\/(.+)$/.exec(rel);
+  const match = /^\.bottega\/apps\/[^/]+\/(.+)$/i.exec(rel);
   return match?.[1] ?? rel;
 }
 
 function isBottegaRuntimeTemp(rel: string, base: string, isDir: boolean): boolean {
-  if (!rel.startsWith(".bottega/")) return false;
-  if (BOTTEGA_SQLITE_SIDECAR_PATTERN.test(rel)) return true;
-  if (BOTTEGA_UPLOAD_TEMP_PATTERN.test(rel)) return true;
-  if (BOTTEGA_APP_STAGE_TEMP_PATTERN.test(rel)) return true;
-  if (BOTTEGA_APP_CURRENT_TEMP_PATTERN.test(rel)) return true;
-  if (BOTTEGA_APP_RESTORE_TEMP_PATTERN.test(rel)) return true;
-  if (BOTTEGA_BACKUP_TEMP_PATTERN.test(rel)) return true;
+  const lower = rel.toLowerCase();
+  if (!lower.startsWith(".bottega/")) return false;
+  if (BOTTEGA_SQLITE_SIDECAR_PATTERN.test(lower)) return true;
+  if (BOTTEGA_UPLOAD_TEMP_PATTERN.test(lower)) return true;
+  if (BOTTEGA_APP_STAGE_TEMP_PATTERN.test(lower)) return true;
+  if (BOTTEGA_APP_CURRENT_TEMP_PATTERN.test(lower)) return true;
+  if (BOTTEGA_APP_RESTORE_TEMP_PATTERN.test(lower)) return true;
+  if (BOTTEGA_BACKUP_TEMP_PATTERN.test(lower)) return true;
   // proper-lockfile creates `<target>.lock` directories beside locked Bottega paths.
   // Never match user files inside `.bottega/files/` or `.bottega/artifacts/`.
   if (
     isDir &&
-    base.endsWith(".lock") &&
-    !rel.startsWith(".bottega/files/") &&
-    !rel.startsWith(".bottega/artifacts/")
+    base.toLowerCase().endsWith(".lock") &&
+    !lower.startsWith(".bottega/files/") &&
+    !lower.startsWith(".bottega/artifacts/")
   ) {
     return true;
   }
@@ -143,11 +146,12 @@ function isBottegaRuntimeTemp(rel: string, base: string, isDir: boolean): boolea
 }
 
 function isLocalAgentConfigFile(rel: string, base: string): boolean {
-  const scoped = stripBottegaAppPrefix(rel);
-  if (LOCAL_AGENT_EXACT_PATHS.has(scoped)) {
+  const lower = rel.toLowerCase();
+  const scopedLower = stripBottegaAppPrefix(rel).toLowerCase();
+  if (LOCAL_AGENT_EXACT_PATHS.has(scopedLower)) {
     return true;
   }
-  if (rel.startsWith(".bottega/files/") || rel.startsWith(".bottega/artifacts/")) {
+  if (lower.startsWith(".bottega/files/") || lower.startsWith(".bottega/artifacts/")) {
     return false;
   }
   return LOCAL_JSON_OVERRIDE_PATTERN.test(base);
@@ -213,9 +217,10 @@ function classifySkippedEntry(
   base: string,
   isDir: boolean,
 ): ProjectMoveSkippedReason | "git_checkpoint" | null {
-  const inGit = rel === ".git" || rel.startsWith(".git/");
+  const lower = rel.toLowerCase();
+  const inGit = lower === ".git" || lower.startsWith(".git/");
   if (inGit) {
-    if (rel === ".git/hooks" || rel.startsWith(".git/hooks/")) {
+    if (lower === ".git/hooks" || lower.startsWith(".git/hooks/")) {
       return "git_hooks";
     }
     if (isForbiddenGitCheckpointPath(rel)) {
@@ -224,14 +229,14 @@ function classifySkippedEntry(
     return null;
   }
 
-  const inBottega = rel === ".bottega" || rel.startsWith(".bottega/");
+  const inBottega = lower === ".bottega" || lower.startsWith(".bottega/");
   if (inBottega && isBottegaRuntimeTemp(rel, base, isDir)) {
     return "runtime_temp";
   }
 
   if (
     isDir &&
-    CACHE_DIRECTORY_NAMES.has(base) &&
+    CACHE_DIRECTORY_NAMES.has(base.toLowerCase()) &&
     (!inBottega || isInsideBottegaAppWorkingDir(rel))
   ) {
     return "cache_directory";
@@ -254,9 +259,9 @@ function largestEntryBucketFor(rel: string): {
   readonly kind: "file" | "directory";
 } {
   const segments = rel.split("/");
-  if (segments[0] === ".bottega" && segments.length >= 2) {
+  if (segments[0]!.toLowerCase() === ".bottega" && segments.length >= 2) {
     return {
-      path: `.bottega/${segments[1]!}`,
+      path: `${segments[0]!}/${segments[1]!}`,
       kind: segments.length === 2 ? "file" : "directory",
     };
   }
@@ -355,8 +360,11 @@ export async function scanProjectWorkspace(
       const rawMode = Number(st.mode) & 0o7777;
       const cleanMode = rawMode & 0o777;
 
-      // Top-level .git handling.
-      if (rel === ".git") {
+      const relLower = rel.toLowerCase();
+      const relDirLower = relDir.toLowerCase();
+
+      // Top-level .git handling (case-insensitive for APFS/NTFS parity).
+      if (relLower === ".git") {
         hasGit = true;
         if (st.isFile()) {
           gitIsFile = true;
@@ -380,9 +388,9 @@ export async function scanProjectWorkspace(
       // Nested `.bottega/` directory inside any subdirectory (outside `.git/`).
       if (
         relDir !== "" &&
-        relDir !== ".git" &&
-        !relDir.startsWith(".git/") &&
-        name === ".bottega" &&
+        relDirLower !== ".git" &&
+        !relDirLower.startsWith(".git/") &&
+        name.toLowerCase() === ".bottega" &&
         st.isDirectory()
       ) {
         nestedBottegaProjectPaths.push(rel);
@@ -403,7 +411,7 @@ export async function scanProjectWorkspace(
 
       // Hardlinks (nlink > 1) are skipped everywhere EXCEPT `.git/objects/` where Git clones share
       // immutable object files and packing copies them as independent regular files.
-      if (isFile && st.nlink > 1n && !rel.startsWith(".git/objects/")) {
+      if (isFile && st.nlink > 1n && !relLower.startsWith(".git/objects/")) {
         skippedItems.push(makeSkippedItem(rel, "hardlink", sizeBytes));
         continue;
       }
@@ -415,7 +423,10 @@ export async function scanProjectWorkspace(
         }
         // Track SQLite WAL and rollback journal metadata in the workspace fingerprint so external
         // SQLite writes after VACUUM INTO are still detected before commit.
-        if (isFile && (rel === ".bottega/data.db-wal" || rel === ".bottega/data.db-journal")) {
+        if (
+          isFile &&
+          (relLower === ".bottega/data.db-wal" || relLower === ".bottega/data.db-journal")
+        ) {
           fingerprintRecords.push({
             path: rel,
             kind: "db_sidecar",
@@ -458,7 +469,7 @@ export async function scanProjectWorkspace(
       });
       estimatedBytes += sizeBytes;
 
-      if (SHARED_AGENT_CONFIG_PATHS.has(validatedPath)) {
+      if (isSharedAgentConfigPath(validatedPath)) {
         sharedAgentConfigPaths.push(validatedPath);
       }
 

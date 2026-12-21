@@ -32,6 +32,39 @@ const READ_ONLY_NOFOLLOW_FLAGS =
 const MAX_ARTIFACT_RECORD_BYTES = 1024 * 1024;
 const MAX_ID_COLLISION_ATTEMPTS = 32;
 
+const artifactRootLockChains = new Map<string, Promise<void>>();
+
+async function withSortedArtifactRootLocks<T>(
+  keys: readonly string[],
+  fn: () => Promise<T>,
+): Promise<T> {
+  const uniqueSorted = [...new Set(keys)].sort(compareCodeUnits);
+  const releases: Array<() => void> = [];
+  for (const key of uniqueSorted) {
+    const previous = artifactRootLockChains.get(key) ?? Promise.resolve();
+    let releaseCurrent!: () => void;
+    const current = new Promise<void>((resolve) => {
+      releaseCurrent = resolve;
+    });
+    const tail = previous.then(() => current);
+    artifactRootLockChains.set(key, tail);
+    await previous;
+    releases.push(() => {
+      releaseCurrent();
+      if (artifactRootLockChains.get(key) === tail) {
+        artifactRootLockChains.delete(key);
+      }
+    });
+  }
+  try {
+    return await fn();
+  } finally {
+    for (let i = releases.length - 1; i >= 0; i -= 1) {
+      releases[i]!();
+    }
+  }
+}
+
 export interface ScanProjectOpenArtifactsOptions {
   /** Open Artifact daemon home directory on the source host (e.g. `<baseDir>/open-artifact`). */
   readonly openArtifactHome: string;
@@ -415,6 +448,7 @@ export async function registerMovedOpenArtifacts(
   const finalArtifactsBase = normalizePath(
     NodePath.join(resolvedFinalDir, ".bottega", "artifacts"),
   );
+  const realOpenArtifactHome = normalizePath(await realOrResolved(options.openArtifactHome));
   const realFinalDir = normalizePath(await realOrResolved(resolvedFinalDir));
   const realFinalArtifactsBase = normalizePath(
     await realOrResolved(NodePath.join(realFinalDir, ".bottega", "artifacts")),
@@ -424,209 +458,226 @@ export async function registerMovedOpenArtifacts(
 
   await NodeFSP.mkdir(storeArtifactsDir, { recursive: true, mode: 0o700 });
 
-  // Index existing registrations targeting this finalDir so replaying registration after a crash
-  // (`dir_moved` recovery) reuses existing IDs (including remapped IDs) instead of duplicating them.
-  const existingByRealRoot = new Map<string, string>();
-  const existingNames = (await NodeFSP.readdir(storeArtifactsDir)).sort(compareCodeUnits);
-  for (const name of existingNames) {
-    if (!name.endsWith(".json")) continue;
-    const existing = await readRegularJsonFileNoFollow(NodePath.join(storeArtifactsDir, name));
-    if (!existing) continue;
-    const existingId = readOptionalString(existing.id);
-    const existingRoot = readOptionalString(existing.root);
-    if (
-      !existingId ||
-      !existingRoot ||
-      !isOpenArtifactId(existingId) ||
-      name !== `${existingId}.json`
-    ) {
-      continue;
-    }
-    const realExistingRoot = normalizePath(await realOrResolved(existingRoot));
-    if (isStrictlyInside(realExistingRoot, realFinalArtifactsBase)) {
-      if (!existingByRealRoot.has(realExistingRoot)) {
-        existingByRealRoot.set(realExistingRoot, existingId);
-      }
-    }
-  }
-
-  const generateId = options.generateId ?? generateOpenArtifactId;
-  const reservedIds = new Set<string>();
-  const registeredIds: string[] = [];
-  const idRemap = new Map<string, string>();
-  const writtenRecordPaths: string[] = [];
-  const markerBackups: Array<{
-    readonly markerPath: string;
-    readonly previousContent: string | null;
-  }> = [];
-
-  const syncArtifactMarkerId = async (
-    artifactDir: string,
-    record: SanitizedOpenArtifactRecord,
-    finalId: string,
-  ): Promise<void> => {
-    const markerPath = NodePath.join(artifactDir, ".artifact.json");
-    let previousContent: string | null = null;
-    let markerObject: Record<string, unknown> = {
-      type: record.type,
-      id: finalId,
-      release: record.typeRelease ?? null,
-    };
-
-    try {
-      const markerStat = await NodeFSP.lstat(markerPath);
-      if (!markerStat.isFile()) {
-        throw new ProjectMoveError({
-          code: "invalid_archive",
-          message: `.artifact.json is not a regular file in ${record.relativeRoot}.`,
-        });
-      }
-      previousContent = await NodeFSP.readFile(markerPath, "utf8");
-      const parsed: unknown = JSON.parse(previousContent);
-      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        throw new ProjectMoveError({
-          code: "invalid_archive",
-          message: `.artifact.json is corrupt in ${record.relativeRoot}.`,
-        });
-      }
-      const existingObj = parsed as Record<string, unknown>;
-      if (existingObj.id === finalId) {
-        return;
-      }
-      markerObject = {
-        ...existingObj,
-        id: finalId,
-      };
-    } catch (cause) {
-      if (isProjectMoveError(cause)) throw cause;
-      if (errorCodeOf(cause) !== "ENOENT") {
-        throw new ProjectMoveError({
-          code: "invalid_archive",
-          message: `Failed to read .artifact.json in ${record.relativeRoot}.`,
-        });
-      }
-    }
-
-    markerBackups.push({ markerPath, previousContent });
-    await atomicWriteFile(markerPath, `${JSON.stringify(markerObject, null, 2)}\n`, 0o600);
-  };
-
-  try {
-    for (const rawRecord of options.records) {
+  const prepared = await Promise.all(
+    options.records.map(async (rawRecord) => {
       const record = decodeSanitizedRecord(rawRecord);
       const artifactDir = normalizePath(
         NodePath.resolve(resolvedFinalDir, ...record.relativeRoot.split("/")),
       );
-      if (!isStrictlyInside(artifactDir, finalArtifactsBase)) {
-        throw new ProjectMoveError({
-          code: "invalid_manifest",
-          message: `Open Artifact relativeRoot escapes .bottega/artifacts/: ${record.relativeRoot}`,
-        });
-      }
-
-      const dirStat = await NodeFSP.lstat(artifactDir).catch(() => null);
-      if (!dirStat || !dirStat.isDirectory()) {
-        throw new ProjectMoveError({
-          code: "invalid_archive",
-          message: `Open Artifact folder is missing on target: ${record.relativeRoot}`,
-        });
-      }
-
       const realArtifactDir = normalizePath(await realOrResolved(artifactDir));
-      const existingId = existingByRealRoot.get(realArtifactDir);
-      if (existingId !== undefined) {
-        reservedIds.add(existingId);
-        if (existingId !== record.id) {
-          idRemap.set(record.id, existingId);
-          await syncArtifactMarkerId(artifactDir, record, existingId);
-        }
-        registeredIds.push(existingId);
-        continue;
-      }
+      return { record, artifactDir, realArtifactDir };
+    }),
+  );
 
-      let finalId: string | null = null;
-      for (let attempt = 0; attempt <= MAX_ID_COLLISION_ATTEMPTS; attempt += 1) {
-        const candidate: string = attempt === 0 ? record.id : generateId();
-        if (!isOpenArtifactId(candidate) || reservedIds.has(candidate)) {
+  // Serialize concurrent registrations targeting the same resolved artifact root(s) in sorted
+  // order (deadlock-free) while keeping distinct projects' artifact roots fully concurrent.
+  const lockKeys = prepared.map((item) => `${realOpenArtifactHome}\0${item.realArtifactDir}`);
+
+  return withSortedArtifactRootLocks(lockKeys, async () => {
+    const readExistingForFinalDir = async (): Promise<Map<string, string>> => {
+      const map = new Map<string, string>();
+      const existingNames = (await NodeFSP.readdir(storeArtifactsDir)).sort(compareCodeUnits);
+      for (const name of existingNames) {
+        if (!name.endsWith(".json")) continue;
+        const existing = await readRegularJsonFileNoFollow(NodePath.join(storeArtifactsDir, name));
+        if (!existing) continue;
+        const existingId = readOptionalString(existing.id);
+        const existingRoot = readOptionalString(existing.root);
+        if (
+          !existingId ||
+          !existingRoot ||
+          !isOpenArtifactId(existingId) ||
+          name !== `${existingId}.json`
+        ) {
           continue;
         }
-        if (await pathExistsLstat(NodePath.join(storeTrashDir, `${candidate}.json`))) {
-          continue;
-        }
-
-        const targetRecordPath = NodePath.join(storeArtifactsDir, `${candidate}.json`);
-        const targetRecord = {
-          id: candidate,
-          root: artifactDir,
-          project: resolvedFinalDir,
-          type: record.type,
-          typeSource: record.typeSource ?? null,
-          typeRelease: record.typeRelease ?? null,
-          owner: null,
-          createdBy: null,
-          title: record.title || "Untitled",
-          createdAt: record.createdAt,
-          updatedAt: record.updatedAt,
-          pinnedAt: record.pinnedAt,
-          openedAt: null,
-          agentSeenAt: record.agentSeenAt ?? record.updatedAt,
-          lastUserEditAt: record.lastUserEditAt ?? null,
-        };
-
-        const claimed = await atomicWriteExclusiveFile(
-          targetRecordPath,
-          `${JSON.stringify(targetRecord, null, 2)}\n`,
-          0o600,
-        );
-        if (claimed) {
-          writtenRecordPaths.push(targetRecordPath);
-          reservedIds.add(candidate);
-          existingByRealRoot.set(realArtifactDir, candidate);
-          finalId = candidate;
-          break;
+        const realExistingRoot = normalizePath(await realOrResolved(existingRoot));
+        if (isStrictlyInside(realExistingRoot, realFinalArtifactsBase)) {
+          if (!map.has(realExistingRoot)) {
+            map.set(realExistingRoot, existingId);
+          }
         }
       }
-
-      if (finalId === null) {
-        throw new ProjectMoveError({
-          code: "internal_error",
-          message: `Could not allocate a unique Open Artifact ID after colliding on ${record.id}.`,
-        });
-      }
-
-      if (finalId !== record.id) {
-        idRemap.set(record.id, finalId);
-        await syncArtifactMarkerId(artifactDir, record, finalId);
-      }
-
-      registeredIds.push(finalId);
-    }
-
-    return {
-      registeredIds,
-      idRemap,
+      return map;
     };
-  } catch (cause) {
-    // Roll back only registration records and `.artifact.json` edits owned by this batch.
-    for (const recordPath of writtenRecordPaths) {
-      await NodeFSP.rm(recordPath, { force: true }).catch(() => undefined);
-    }
-    for (let i = markerBackups.length - 1; i >= 0; i -= 1) {
-      const backup = markerBackups[i]!;
-      if (backup.previousContent === null) {
-        await NodeFSP.rm(backup.markerPath, { force: true }).catch(() => undefined);
-      } else {
-        await atomicWriteFile(backup.markerPath, backup.previousContent, 0o600).catch(
-          () => undefined,
-        );
+
+    // Re-read existing registrations INSIDE the per-root lock so concurrent calls for the same
+    // artifact root observe the first call's committed registration and reuse its ID.
+    const existingByRealRoot = await readExistingForFinalDir();
+
+    const generateId = options.generateId ?? generateOpenArtifactId;
+    const reservedIds = new Set<string>();
+    const registeredIds: string[] = [];
+    const idRemap = new Map<string, string>();
+    const writtenRecordPaths: string[] = [];
+    const markerBackups: Array<{
+      readonly markerPath: string;
+      readonly previousContent: string | null;
+    }> = [];
+
+    const syncArtifactMarkerId = async (
+      artifactDir: string,
+      record: SanitizedOpenArtifactRecord,
+      finalId: string,
+    ): Promise<void> => {
+      const markerPath = NodePath.join(artifactDir, ".artifact.json");
+      let previousContent: string | null = null;
+      let markerObject: Record<string, unknown> = {
+        type: record.type,
+        id: finalId,
+        release: record.typeRelease ?? null,
+      };
+
+      try {
+        const markerStat = await NodeFSP.lstat(markerPath);
+        if (!markerStat.isFile()) {
+          throw new ProjectMoveError({
+            code: "invalid_archive",
+            message: `.artifact.json is not a regular file in ${record.relativeRoot}.`,
+          });
+        }
+        previousContent = await NodeFSP.readFile(markerPath, "utf8");
+        const parsed: unknown = JSON.parse(previousContent);
+        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+          throw new ProjectMoveError({
+            code: "invalid_archive",
+            message: `.artifact.json is corrupt in ${record.relativeRoot}.`,
+          });
+        }
+        const existingObj = parsed as Record<string, unknown>;
+        if (existingObj.id === finalId) {
+          return;
+        }
+        markerObject = {
+          ...existingObj,
+          id: finalId,
+        };
+      } catch (cause) {
+        if (isProjectMoveError(cause)) throw cause;
+        if (errorCodeOf(cause) !== "ENOENT") {
+          throw new ProjectMoveError({
+            code: "invalid_archive",
+            message: `Failed to read .artifact.json in ${record.relativeRoot}.`,
+          });
+        }
       }
+
+      markerBackups.push({ markerPath, previousContent });
+      await atomicWriteFile(markerPath, `${JSON.stringify(markerObject, null, 2)}\n`, 0o600);
+    };
+
+    try {
+      for (const { record, artifactDir, realArtifactDir } of prepared) {
+        if (!isStrictlyInside(artifactDir, finalArtifactsBase)) {
+          throw new ProjectMoveError({
+            code: "invalid_manifest",
+            message: `Open Artifact relativeRoot escapes .bottega/artifacts/: ${record.relativeRoot}`,
+          });
+        }
+
+        const dirStat = await NodeFSP.lstat(artifactDir).catch(() => null);
+        if (!dirStat || !dirStat.isDirectory()) {
+          throw new ProjectMoveError({
+            code: "invalid_archive",
+            message: `Open Artifact folder is missing on target: ${record.relativeRoot}`,
+          });
+        }
+
+        const existingId = existingByRealRoot.get(realArtifactDir);
+        if (existingId !== undefined) {
+          reservedIds.add(existingId);
+          if (existingId !== record.id) {
+            idRemap.set(record.id, existingId);
+            await syncArtifactMarkerId(artifactDir, record, existingId);
+          }
+          registeredIds.push(existingId);
+          continue;
+        }
+
+        let finalId: string | null = null;
+        for (let attempt = 0; attempt <= MAX_ID_COLLISION_ATTEMPTS; attempt += 1) {
+          const candidate: string = attempt === 0 ? record.id : generateId();
+          if (!isOpenArtifactId(candidate) || reservedIds.has(candidate)) {
+            continue;
+          }
+          if (await pathExistsLstat(NodePath.join(storeTrashDir, `${candidate}.json`))) {
+            continue;
+          }
+
+          const targetRecordPath = NodePath.join(storeArtifactsDir, `${candidate}.json`);
+          const targetRecord = {
+            id: candidate,
+            root: artifactDir,
+            project: resolvedFinalDir,
+            type: record.type,
+            typeSource: record.typeSource ?? null,
+            typeRelease: record.typeRelease ?? null,
+            owner: null,
+            createdBy: null,
+            title: record.title || "Untitled",
+            createdAt: record.createdAt,
+            updatedAt: record.updatedAt,
+            pinnedAt: record.pinnedAt,
+            openedAt: null,
+            agentSeenAt: record.agentSeenAt ?? record.updatedAt,
+            lastUserEditAt: record.lastUserEditAt ?? null,
+          };
+
+          const claimed = await atomicWriteExclusiveFile(
+            targetRecordPath,
+            `${JSON.stringify(targetRecord, null, 2)}\n`,
+            0o600,
+          );
+          if (claimed) {
+            writtenRecordPaths.push(targetRecordPath);
+            reservedIds.add(candidate);
+            existingByRealRoot.set(realArtifactDir, candidate);
+            finalId = candidate;
+            break;
+          }
+        }
+
+        if (finalId === null) {
+          throw new ProjectMoveError({
+            code: "internal_error",
+            message: `Could not allocate a unique Open Artifact ID after colliding on ${record.id}.`,
+          });
+        }
+
+        if (finalId !== record.id) {
+          idRemap.set(record.id, finalId);
+          await syncArtifactMarkerId(artifactDir, record, finalId);
+        }
+
+        registeredIds.push(finalId);
+      }
+
+      return {
+        registeredIds,
+        idRemap,
+      };
+    } catch (cause) {
+      // Roll back only registration records and `.artifact.json` edits owned by this batch.
+      for (const recordPath of writtenRecordPaths) {
+        await NodeFSP.rm(recordPath, { force: true }).catch(() => undefined);
+      }
+      for (let i = markerBackups.length - 1; i >= 0; i -= 1) {
+        const backup = markerBackups[i]!;
+        if (backup.previousContent === null) {
+          await NodeFSP.rm(backup.markerPath, { force: true }).catch(() => undefined);
+        } else {
+          await atomicWriteFile(backup.markerPath, backup.previousContent, 0o600).catch(
+            () => undefined,
+          );
+        }
+      }
+      if (isProjectMoveError(cause)) {
+        throw cause;
+      }
+      throw new ProjectMoveError({
+        code: "internal_error",
+        message: `Failed to register moved Open Artifacts: ${cause instanceof Error ? cause.message : String(cause)}`,
+      });
     }
-    if (isProjectMoveError(cause)) {
-      throw cause;
-    }
-    throw new ProjectMoveError({
-      code: "internal_error",
-      message: `Failed to register moved Open Artifacts: ${cause instanceof Error ? cause.message : String(cause)}`,
-    });
-  }
+  });
 }

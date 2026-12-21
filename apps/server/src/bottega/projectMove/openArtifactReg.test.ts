@@ -373,6 +373,33 @@ describe("projectMove openArtifactReg", () => {
     expect(savedA.title).toBe("Race A");
     expect(savedB.title).toBe("Race B");
 
+    // Concurrent registrations targeting the IDENTICAL artifact root must serialize and reuse one ID (no duplicates).
+    const sameRootId = "art_800000001abcdef0123456";
+    const sameRootFinalDir = NodePath.join(base, "projects", "concurrent-same-root");
+    await writeJson(
+      NodePath.join(sameRootFinalDir, ".bottega", "artifacts", "doc-same", ".artifact.json"),
+      { type: "docs", id: sameRootId, release: "0.32.1" },
+    );
+    const filesBeforeSameRoot = new Set(await NodeFSP.readdir(NodePath.join(homeB, "artifacts")));
+    const [same1, same2] = await Promise.all([
+      registerMovedOpenArtifacts({
+        openArtifactHome: homeB,
+        finalDir: sameRootFinalDir,
+        records: [makeRecord(sameRootId, "docs", ".bottega/artifacts/doc-same", "Same Root")],
+      }),
+      registerMovedOpenArtifacts({
+        openArtifactHome: homeB,
+        finalDir: sameRootFinalDir,
+        records: [makeRecord(sameRootId, "docs", ".bottega/artifacts/doc-same", "Same Root")],
+      }),
+    ]);
+    expect(same1.registeredIds).toEqual([sameRootId]);
+    expect(same2.registeredIds).toEqual([sameRootId]);
+    const addedForSameRoot = (await NodeFSP.readdir(NodePath.join(homeB, "artifacts"))).filter(
+      (name) => !filesBeforeSameRoot.has(name),
+    );
+    expect(addedForSameRoot).toEqual([`${sameRootId}.json`]);
+
     // Mid-batch failure rollback: record #1 collides & updates .artifact.json, record #2 has missing folder!
     const rollbackDir = NodePath.join(finalDir, ".bottega", "artifacts", "rollback-doc");
     const originalMarker = {

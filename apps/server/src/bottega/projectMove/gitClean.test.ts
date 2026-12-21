@@ -60,11 +60,12 @@ describe("projectMove gitClean", () => {
   it("blocks bare repos, submodules, local-path remotes, alternates, external worktrees, .git pointer files, incomplete merges, and corrupt repositories", async () => {
     await using stack = new AsyncDisposableStack();
 
-    // Unborn repository (0 commits) and repo with portable remotes are valid.
+    // Unborn repository (0 commits), portable remotes, and general `[submodule]` preferences are valid.
     const unborn = await makeTempDir(stack, "bottega-pm-git-unborn-");
     runGit(unborn, ["init", "--initial-branch=main"]);
     runGit(unborn, ["remote", "add", "origin", "https://example.com/org/accounting.git"]);
     runGit(unborn, ["remote", "add", "mirror", "git@github.com:org/accounting.git"]);
+    runGit(unborn, ["config", "submodule.recurse", "true"]);
     expect(await preflightProjectGit(unborn)).toEqual({ hasGit: true, blockers: [] });
 
     // 1. Bare repository (direct bare layout without `.git` subdir).
@@ -102,7 +103,7 @@ describe("projectMove gitClean", () => {
       ]),
     );
 
-    // 3. Repositories with local-path remotes (absolute path and file:// URL).
+    // 3. Repositories with local-path remotes (absolute path, file:// URL, and dotted+quoted section syntax).
     const localRemoteRepo = await createBaseRepo(stack);
     runGit(localRemoteRepo, ["remote", "add", "local-abs", bareRepo]);
     const localAbsPreflight = await preflightProjectGit(localRemoteRepo);
@@ -121,6 +122,47 @@ describe("projectMove gitClean", () => {
         message: expect.stringMatching(/local filesystem paths.*local-abs/i),
       }),
     ]);
+    const dottedRemoteRepo = await createBaseRepo(stack);
+    await NodeFSP.appendFile(
+      NodePath.join(dottedRemoteRepo, ".git", "config"),
+      '\n[remote.office "backup"]\n\turl = ../backup\n',
+      "utf8",
+    );
+    const dottedPreflight = await preflightProjectGit(dottedRemoteRepo);
+    expect(dottedPreflight.blockers).toEqual([
+      expect.objectContaining({
+        code: "git_corrupt_repository",
+        message: expect.stringMatching(/local filesystem paths.*office\.backup/i),
+      }),
+    ]);
+
+    // 3b. Source host without Git CLI blocks Git-inclusive preflight and staging (stripGit: true still allowed).
+    const emptyBinDir = await makeTempDir(stack, "bottega-pm-empty-path-");
+    const noGitEnv = { PATH: emptyBinDir };
+    const noGitPreflight = await preflightProjectGit(unborn, { env: noGitEnv });
+    expect(noGitPreflight.blockers).toEqual([
+      expect.objectContaining({
+        code: "git_corrupt_repository",
+        message: expect.stringMatching(/Git CLI is unavailable/i),
+      }),
+    ]);
+    expect(await preflightProjectGit(unborn, { env: noGitEnv, stripGit: true })).toEqual({
+      hasGit: true,
+      blockers: [],
+    });
+    const blockedStageDir = NodePath.join(
+      await makeTempDir(stack, "bottega-pm-nogit-stage-"),
+      ".git",
+    );
+    await expect(
+      stageCleanGitDirectory({
+        workspaceRoot: unborn,
+        stagingGitDir: blockedStageDir,
+        stripGit: false,
+        env: noGitEnv,
+      }),
+    ).rejects.toThrow(/Git CLI is unavailable/i);
+    expect(NodeFS.existsSync(blockedStageDir)).toBe(false);
 
     // 4. Repository depending on external object alternates.
     const altRepo = await createBaseRepo(stack);

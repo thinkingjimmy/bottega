@@ -883,7 +883,29 @@ describe("projectMove archive", () => {
     ).rejects.toThrow(/unexpected_git_entry:\.git\/HEAD/);
     expect(NodeFS.existsSync(unexpectedGitTarget)).toBe(false);
 
-    // 10g. Packed shared agent config (.mcp.json) omitted from deferredConfirmation.sharedAgentConfigPaths.
+    // Mixed-case `.GIT/HEAD` must also be rejected when git.included is false (APFS/NTFS parity).
+    const upperGitTarget = NodePath.join(work, "unexpected-upper-git");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([
+              {
+                name: "./.GIT/HEAD",
+                typeflag: "0",
+                content: Buffer.from("ref: refs/heads/main\n"),
+              },
+            ]),
+          ]),
+        },
+        targetDir: upperGitTarget,
+        manifest: safeManifest,
+      }),
+    ).rejects.toThrow(/unexpected_git_entry:\.GIT\/HEAD/);
+    expect(NodeFS.existsSync(upperGitTarget)).toBe(false);
+
+    // 10g. Packed shared agent config (.mcp.json and mixed-case .MCP.json) omitted from sharedAgentConfigPaths.
     const mcpBody = Buffer.from('{"mcpServers":{}}\n');
     const omittedSharedTarget = NodePath.join(work, "omitted-shared-config");
     await expect(
@@ -901,6 +923,23 @@ describe("projectMove archive", () => {
       }),
     ).rejects.toThrow(/shared_agent_config_mismatch/);
     expect(NodeFS.existsSync(omittedSharedTarget)).toBe(false);
+
+    const omittedUpperMcpTarget = NodePath.join(work, "omitted-upper-mcp");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([{ name: "./.MCP.json", typeflag: "0", content: mcpBody }]),
+          ]),
+        },
+        targetDir: omittedUpperMcpTarget,
+        manifest: makeMinimalManifest([{ path: ".MCP.json", content: mcpBody }], {
+          sharedAgentConfigPaths: [],
+        }),
+      }),
+    ).rejects.toThrow(/shared_agent_config_mismatch/);
+    expect(NodeFS.existsSync(omittedUpperMcpTarget)).toBe(false);
 
     // 10h. Corrupt SQLite snapshot whose SHA-256 MATCHES the manifest must be rejected by PRAGMA integrity_check.
     const corruptDbBytes = Buffer.from("NOT A VALID SQLITE DATABASE FILE AT ALL");

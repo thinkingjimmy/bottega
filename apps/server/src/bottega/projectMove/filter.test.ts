@@ -160,6 +160,20 @@ describe("projectMove filter", () => {
     expect(
       scan.largestEntries.some((e) => e.path === ".bottega/apps" && e.kind === "directory"),
     ).toBe(true);
+    // Case-insensitive reserved path classification preserves original filenames.
+    const mixedCaseRoot = await makeWorkspace(stack);
+    await writeFile(mixedCaseRoot, ".MCP.json", JSON.stringify({ mcpServers: {} }));
+    await writeFile(mixedCaseRoot, ".ENV.local", "SECRET=1\n");
+    await writeFile(mixedCaseRoot, "Node_Modules/pkg.js", "x");
+    const mixedScan = await scanProjectWorkspace(mixedCaseRoot);
+    expect(mixedScan.sharedAgentConfigPaths).toEqual([".MCP.json"]);
+    expect(mixedScan.files.map((f) => f.path)).toEqual([".MCP.json"]);
+    expect(mixedScan.skippedItems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: ".ENV.local", reason: "env_file" }),
+        expect.objectContaining({ path: "Node_Modules", reason: "cache_directory" }),
+      ]),
+    );
   });
 
   it("excludes exact .bottega runtime temporary and lock artifacts while preserving legitimate .tmp attachments", async () => {

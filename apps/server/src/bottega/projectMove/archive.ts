@@ -53,7 +53,7 @@ const TAR_EOF_BYTES = 1_024;
 const MAX_APP_POINTER_BYTES = 64;
 const MAX_GIT_INSPECT_FILE_BYTES = 2 * 1024 * 1024;
 const APP_ID_PATTERN = /^[a-z][a-z0-9-]{1,39}$/;
-const APP_CURRENT_PATH_PATTERN = /^\.bottega\/app-versions\/([^/]+)\/current$/;
+const APP_CURRENT_PATH_PATTERN = /^\.bottega\/app-versions\/([^/]+)\/current$/i;
 
 const READ_ONLY_NOFOLLOW_FLAGS =
   NodeFS.constants.O_RDONLY |
@@ -144,7 +144,8 @@ function compareCodeUnits(left: string, right: string): number {
 }
 
 function isGitPath(rel: string): boolean {
-  return rel === ".git" || rel.startsWith(".git/");
+  const lower = rel.toLowerCase();
+  return lower === ".git" || lower.startsWith(".git/");
 }
 
 function errorCodeOf(cause: unknown): string | undefined {
@@ -460,7 +461,7 @@ export async function packProjectArchive(
   const fileSources = new Map<ProjectMoveRelativePath, string>();
   for (const file of scan.files) {
     if (isGitPath(file.path)) continue;
-    if (file.path === ".bottega/data.db") {
+    if (file.path.toLowerCase() === ".bottega/data.db") {
       // Never read the live active database directly; only the external VACUUM INTO snapshot is packed.
       continue;
     }
@@ -732,20 +733,26 @@ export async function packProjectArchive(
       const versionRel = `.bottega/app-versions/${appId}/${currentLabel}/version.json`;
       const manifestRel = `.bottega/app-versions/${appId}/${currentLabel}/app.json`;
       const entryRel = `.bottega/app-versions/${appId}/${currentLabel}/${entryPath}`;
+      const versionFileMeta = packedMetaByPath.get(versionRel);
       const manifestFileMeta = packedMetaByPath.get(manifestRel);
       const entryFileMeta = packedMetaByPath.get(entryRel);
-      if (!packedMetaByPath.has(versionRel) || !manifestFileMeta || !entryFileMeta) {
+      if (!versionFileMeta || !manifestFileMeta || !entryFileMeta) {
         throw new ProjectMoveError({
           code: "invalid_archive",
           message: `Published App "${appId}" is missing packed bundle files for version ${currentLabel}.`,
         });
       }
 
-      const [diskManifestSha, diskEntrySha] = await Promise.all([
+      const [diskVersionSha, diskManifestSha, diskEntrySha] = await Promise.all([
+        sha256FileNoFollow(NodePath.join(current.directory, "version.json")),
         sha256FileNoFollow(NodePath.join(current.directory, "app.json")),
         sha256FileNoFollow(NodePath.join(current.directory, ...entryPath.split("/"))),
       ]);
-      if (diskManifestSha !== manifestFileMeta.sha256 || diskEntrySha !== entryFileMeta.sha256) {
+      if (
+        diskVersionSha !== versionFileMeta.sha256 ||
+        diskManifestSha !== manifestFileMeta.sha256 ||
+        diskEntrySha !== entryFileMeta.sha256
+      ) {
         throw new ProjectMoveError({
           code: "workspace_modified",
           message: `Published App "${appId}" bundle changed while packing.`,
@@ -981,6 +988,14 @@ async function verifyUnpackedDatabase(
   >,
 ): Promise<void> {
   if (!manifest.database.hasDatabase) {
+    for (const rel of unpackedFiles.keys()) {
+      if (rel.toLowerCase() === ".bottega/data.db") {
+        throw new ProjectMoveError({
+          code: "invalid_archive",
+          message: `unexpected_database_file:${rel}`,
+        });
+      }
+    }
     const preflight = await preflightProjectDbReadOnly(resolvedTargetDir);
     if (preflight.status !== "blank_never_used_base") {
       throw new ProjectMoveError({
@@ -1025,8 +1040,11 @@ async function verifyUnpackedDatabase(
     db?.close();
   }
 
-  if (unpackedFiles.has(".bottega/base-index.json")) {
-    const indexPath = NodePath.join(resolvedTargetDir, ".bottega", "base-index.json");
+  const baseIndexRel = [...unpackedFiles.keys()].find(
+    (rel) => rel.toLowerCase() === ".bottega/base-index.json",
+  );
+  if (baseIndexRel !== undefined) {
+    const indexPath = NodePath.join(resolvedTargetDir, ...baseIndexRel.split("/"));
     let handle: NodeFSP.FileHandle | undefined;
     try {
       handle = await NodeFSP.open(indexPath, READ_ONLY_NOFOLLOW_FLAGS);
