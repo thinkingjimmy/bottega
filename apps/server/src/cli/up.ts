@@ -11,6 +11,8 @@ import * as CliError from "effect/cli/CliError";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+// bottega: `bottega connect buy` prints a link to the checkout of a plan.
+import { connectBuyCommand } from "../bottega/connectPlanCommand.ts";
 // bottega: Remote control is one switch, with its own commands and one rule for "on".
 import { connectRemoteCommand } from "../bottega/connectRemoteCommand.ts";
 import { remoteControlSetting } from "../bottega/remoteControl.ts";
@@ -567,8 +569,14 @@ export const connectCommand = Command.make("connect", {
       { quietLogs: true },
     ),
   ),
-  // bottega: `connect remote on|off` is the command-line switch for remote control.
-  Command.withSubcommands([...connectSubcommands, connectRequestCommand, connectRemoteCommand]),
+  // bottega: `connect remote on|off` is the command-line switch for remote control, and
+  // `connect buy` prints a link to the checkout of a plan.
+  Command.withSubcommands([
+    ...connectSubcommands,
+    connectRequestCommand,
+    connectRemoteCommand,
+    connectBuyCommand,
+  ]),
 );
 
 /** `t3 status --json`, for scripts and agents. */

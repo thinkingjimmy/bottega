@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The relay URL, the account sign-in the command line stores, and an HTTP client.
- * [OUTPUT]: The account's computers as the relay lists them, which of them have remote control on, whether this computer's link is off, and the turn-off request for one computer.
+ * [INPUT]: The relay URL, the account sign-in the command line stores, this computer's identity, and an HTTP client.
+ * [OUTPUT]: What a request with the account sign-in needs (readAccountRequest), the account's computers as the relay lists them, which of them have remote control on, whether this computer's link is off, and the turn-off request for one computer.
  * [POS]: The relay requests about remote control that a host and its command line make with the account sign-in; the host's own credential cannot read the account's other computers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,15 +11,34 @@ import {
   RelayOkResponse,
 } from "@t3tools/contracts/relay";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
+import * as CliTokenManager from "../cloud/CliTokenManager.ts";
+import { relayUrlConfig } from "../cloud/publicConfig.ts";
 import { filterRelayResponse, relayRequestError } from "../cloud/relayResponse.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 
 interface AccountRequest {
   readonly relayUrl: string;
   /** The access token of the account sign-in. */
   readonly accessToken: string;
 }
+
+/** The account sign-in and what the relay needs to find this computer. `null` when not signed in. */
+export const readAccountRequest = Effect.gen(function* () {
+  const tokens = yield* CliTokenManager.CloudCliTokenManager;
+  const token = yield* tokens.getExisting.pipe(
+    Effect.catchTags({ CloudCliCredentialRefreshError: () => Effect.succeedNone }),
+  );
+  if (Option.isNone(token)) return null;
+  const environment = yield* ServerEnvironment.ServerEnvironmentIdentity;
+  return {
+    relayUrl: yield* relayUrlConfig,
+    accessToken: token.value.accessToken,
+    environmentId: yield* environment.getEnvironmentId,
+  };
+});
 
 const RELAY_REQUEST_TIMEOUT = "10 seconds";
 

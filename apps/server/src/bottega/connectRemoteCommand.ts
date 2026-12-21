@@ -29,16 +29,13 @@ import {
 import { resolveHostCliHint } from "../cli/invocation.ts";
 import * as RunningServer from "../cli/runningServer.ts";
 import * as CliState from "../cloud/CliState.ts";
-import * as CliTokenManager from "../cloud/CliTokenManager.ts";
 import {
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
   CLOUD_LINK_REVOKED,
   CLOUD_LINKED_USER_ID,
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
 } from "../cloud/config.ts";
-import { relayUrlConfig } from "../cloud/publicConfig.ts";
 import * as ServerConfig from "../config.ts";
-import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { readLiveServerRuntimeState } from "../serverRuntimeState.ts";
 import {
   closeRemoteControlLocally,
@@ -48,6 +45,7 @@ import {
 import {
   hasRemoteControlOn,
   listAccountComputers,
+  readAccountRequest,
   turnOffAccountRemoteControl,
 } from "./remoteControlAccount.ts";
 
@@ -73,21 +71,6 @@ const readSetting = Effect.gen(function* () {
     managedTunnel: Option.isSome(yield* secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG)),
     revoked: Option.isSome(yield* secrets.get(CLOUD_LINK_REVOKED)),
   });
-});
-
-/** The account sign-in and what the relay needs to find this computer. `null` when not signed in. */
-const readAccountRequest = Effect.gen(function* () {
-  const tokens = yield* CliTokenManager.CloudCliTokenManager;
-  const token = yield* tokens.getExisting.pipe(
-    Effect.catchTags({ CloudCliCredentialRefreshError: () => Effect.succeedNone }),
-  );
-  if (Option.isNone(token)) return null;
-  const environment = yield* ServerEnvironment.ServerEnvironmentIdentity;
-  return {
-    relayUrl: yield* relayUrlConfig,
-    accessToken: token.value.accessToken,
-    environmentId: yield* environment.getEnvironmentId,
-  };
 });
 
 const notChanged = (reason: string) => fail(`Remote control was not changed. ${reason}`);
@@ -178,6 +161,11 @@ const turnOn = Effect.fn("cli.connect.remote.on")(function* (flags: {
   if (answer.success.status === "connector_not_started") {
     return yield* fail(
       "Remote control is on for your Bottega account, but the connection helper did not start on this computer. Restart Bottega to finish.",
+    );
+  }
+  if (answer.success.status === "paused") {
+    return yield* fail(
+      `Remote control is still paused. The plan of your Bottega account has ended, or it has no place for this computer. Buy a plan with \`${yield* resolveHostCliHint("connect buy", flags.baseDir)}\`; remote control then turns on again by itself.`,
     );
   }
   if (answer.success.status === "tunnel_limit") {
