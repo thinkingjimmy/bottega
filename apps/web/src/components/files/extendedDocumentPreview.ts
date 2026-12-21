@@ -1,5 +1,13 @@
 import { pipe } from "effect/Function";
 import { IMAGE_DIMENSIONS_HEADER_BYTES } from "@t3tools/shared/imageDimensions";
+import {
+  RTF_CHARACTERS,
+  RTF_LIST_BULLETS,
+  RTF_TAB,
+  rtfCodePageDecoder,
+  rtfFontDecoder,
+  type RtfDecoder,
+} from "@t3tools/shared/rtf";
 import { rtfDropDownChoices } from "@t3tools/shared/rtfFormField";
 import {
   notebookOutputGroups,
@@ -844,75 +852,8 @@ export function openNotebook(bytes: ArrayBuffer): OfficeWorkerResult {
   return { type: "notebook", language, cells };
 }
 
-// Characters RTF writes as control symbols (`\~`) and control words (`\emspace`).
-const RTF_CHARACTERS = new Map([
-  ["~", "\u00a0"],
-  ["_", "\u2011"],
-  ["-", "\u00ad"],
-  ["tab", "\t"],
-  ["endash", "–"],
-  // oxlint-disable-next-line t3code/no-em-dash-copy -- Preserve the RTF document's punctuation.
-  ["emdash", "—"],
-  ["bullet", "•"],
-  ["lquote", "‘"],
-  ["rquote", "’"],
-  ["ldblquote", "“"],
-  ["rdblquote", "”"],
-  ["enspace", "\u2002"],
-  ["emspace", "\u2003"],
-  ["qmspace", "\u2005"],
-  ["zwbo", "\u200b"],
-  ["zwnbo", "\u2060"],
-  ["zwnj", "\u200c"],
-  ["zwj", "\u200d"],
-  ["ltrmark", "\u200e"],
-  ["rtlmark", "\u200f"],
-]);
-
-// LibreOffice writes Word's Symbol and Wingdings list bullets as private-use characters, which no
-// system font draws. It does not always name the font in the marker, so the marker decides.
-const RTF_LIST_BULLETS = new Map([
-  [0xf0b7, "\u2022"],
-  [0xf0a7, "\u25aa"],
-]);
-
 const RTF_UNDERLINE_WORD =
   /^(?:ul|uld|uldash|uldashd|uldashdd|uldb|ulhair|ulhwave|ulldash|ulth|ulthd|ulthdash|ulthdashd|ulthdashdd|ulthldash|ululdbwave|ulw|ulwave)$/;
-
-const RTF_MAC_CYRILLIC = "x-mac-cyrillic";
-
-// Code page decoders set ignoreBOM: each decode reads a text fragment that can begin with a
-// literal U+FEFF.
-const rtfCodePageLabel = (codePage: number) =>
-  (
-    {
-      0: "windows-1252",
-      866: "ibm866",
-      65001: "utf-8",
-      932: "shift_jis",
-      936: "gbk",
-      949: "euc-kr",
-      950: "big5",
-      874: "windows-874",
-      10000: "macintosh",
-      10007: RTF_MAC_CYRILLIC,
-      20866: "koi8-r",
-      21866: "koi8-u",
-      28591: "iso-8859-1",
-      28592: "iso-8859-2",
-      28593: "iso-8859-3",
-      28594: "iso-8859-4",
-      28595: "iso-8859-5",
-      28596: "iso-8859-6",
-      28597: "iso-8859-7",
-      28598: "iso-8859-8",
-      28599: "iso-8859-9",
-      28603: "iso-8859-13",
-      28605: "iso-8859-15",
-      54936: "gb18030",
-    } as Record<number, string>
-  )[codePage] ?? `windows-${codePage}`;
-
 export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
   // Keep byte offsets intact for binary destinations and multibyte code pages.
   const input = new Uint8Array(bytes);
@@ -937,12 +878,12 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
     fontTable: false,
     fontFile: false,
     listText: false,
-    decoder: new TextDecoder("windows-1252"),
+    decoder: new TextDecoder("windows-1252") as RtfDecoder,
   };
   // A font's \cpg, else its \fcharset, encodes the bytes written in that font. A \cpg inside
   // \fontfile encodes the font's file name instead.
-  const fontCharsets = new Map<number, TextDecoder>();
-  const fontCodePages = new Map<number, TextDecoder>();
+  const fontCharsets = new Map<number, RtfDecoder>();
+  const fontCodePages = new Map<number, RtfDecoder>();
   // Word writes its Symbol and Wingdings list bullets as bytes in a symbol font (\fcharset2).
   const symbolFonts = new Set<number>();
   let defaultFont = 0;
@@ -987,13 +928,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
   const decodeBytes = () => {
     if (!encodedLength) return;
     const decoder = fontCodePages.get(state.font) ?? fontCharsets.get(state.font) ?? state.decoder;
-    const text = decoder.decode(encoded.subarray(0, encodedLength));
-    // Microsoft CP10007 and the browser's Mac Cyrillic decoder differ at three byte values.
-    run += escape(
-      decoder.encoding === RTF_MAC_CYRILLIC
-        ? text.replaceAll("Ґ", "¢").replaceAll("ґ", "∂").replaceAll("€", "¤")
-        : text,
-    );
+    run += escape(decoder.decode(encoded.subarray(0, encodedLength)));
     encodedLength = 0;
   };
   const flush = () => {
@@ -1105,7 +1040,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
       }
       const match = /^([a-z]+)(-?\d+)? ?/i.exec(source.slice(i));
       if (!match) {
-        const character = RTF_CHARACTERS.get(next!);
+        const character = next === "-" ? "\u00ad" : RTF_CHARACTERS.get(next!);
         if (character) emit(character);
         // A backslash before a line break is \par; TextEdit ends paragraphs this way.
         else if (next === "\n" || next === "\r") {
@@ -1143,28 +1078,8 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
           symbolFonts.delete(arg);
         }
       } else if (word === "fcharset" && state.fontTable) {
-        const label = (
-          {
-            0: "windows-1252",
-            77: "macintosh",
-            89: RTF_MAC_CYRILLIC,
-            128: "shift_jis",
-            129: "euc-kr",
-            134: "gbk",
-            136: "big5",
-            161: "windows-1253",
-            162: "windows-1254",
-            163: "windows-1258",
-            177: "windows-1255",
-            178: "windows-1256",
-            186: "windows-1257",
-            204: "windows-1251",
-            222: "windows-874",
-            238: "windows-1250",
-            255: "ibm866",
-          } as Record<number, string>
-        )[arg];
-        if (label) fontCharsets.set(state.font, new TextDecoder(label, { ignoreBOM: true }));
+        const fontDecoder = rtfFontDecoder(arg);
+        if (fontDecoder) fontCharsets.set(state.font, fontDecoder);
         else if (arg === 1) fontCharsets.delete(state.font);
         else if (arg === 2) symbolFonts.add(state.font);
       } else if (word === "fontfile") state.fontFile = true;
@@ -1176,14 +1091,8 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
           i = body;
         }
       } else if (word === "cpg" && state.fontTable && !state.fontFile) {
-        try {
-          fontCodePages.set(
-            state.font,
-            new TextDecoder(rtfCodePageLabel(arg), { ignoreBOM: true }),
-          );
-        } catch {
-          // An unknown font code page leaves the font on its \fcharset.
-        }
+        const fontDecoder = rtfCodePageDecoder(arg);
+        if (fontDecoder) fontCodePages.set(state.font, fontDecoder);
       } else if (word === "fldinst") {
         state.skip = true;
         // LibreOffice saves a placeholder as a MACROBUTTON field with no result; Word and LibreOffice show its text.
@@ -1226,12 +1135,12 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
       )
         state.skip = true;
       else if (word === "mac") state.decoder = new TextDecoder("macintosh");
+      else if (word === "pc") state.decoder = rtfCodePageDecoder(437)!;
+      else if (word === "pca") state.decoder = rtfCodePageDecoder(850)!;
       else if (word === "ansicpg") {
-        try {
-          state.decoder = new TextDecoder(rtfCodePageLabel(arg), { ignoreBOM: true });
-        } catch {
-          throw new PreviewError({ code: "rtf-code-page" });
-        }
+        const documentDecoder = rtfCodePageDecoder(arg);
+        if (!documentDecoder) throw new PreviewError({ code: "rtf-code-page" });
+        state.decoder = documentDecoder;
       } else if (word === "b") state.bold = arg !== 0;
       else if (word === "i") state.italic = arg !== 0;
       else if (RTF_UNDERLINE_WORD.test(word!)) state.underline = arg !== 0;
@@ -1313,7 +1222,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
         if (html && !html.endsWith("<br>")) html += "<br>";
         endParagraph();
       } else {
-        const character = RTF_CHARACTERS.get(word!);
+        const character = RTF_TAB.test(word!) ? "\t" : RTF_CHARACTERS.get(word!);
         if (character) emit(character);
       }
     } else if (char !== "\r" && char !== "\n" && char) emitByte(char.charCodeAt(0));
