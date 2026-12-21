@@ -5542,6 +5542,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 data-chat-composer-footer="true"
                 className={cn(
                   "flex min-w-0 flex-nowrap items-center overflow-visible px-2 pb-2",
+                  // bottega: Match the round send button on both icon and text controls.
+                  "[--control-radius:9999px]",
                   pendingUserInputs.length > 0 && "pt-2",
                   showMobilePendingAnswerActions &&
                     keys.length === 0 &&
@@ -5647,6 +5649,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     inert={restingControlsVisible ? undefined : true}
                     className={cn(
                       "relative flex w-max min-w-0 max-w-full items-center gap-1 text-muted-foreground/70 [&_button]:text-xs!",
+                      // bottega: Keep the footer controls round when the composer collapses.
+                      "[--control-radius:9999px]",
                       !restingControlsVisible && "invisible",
                     )}
                   >
