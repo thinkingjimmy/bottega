@@ -50,10 +50,12 @@ const InLimitTable = createContext(false);
 
 export function useLimitBarLayout(pool: LimitPoolWindow) {
   const compact = use(InLimitTable);
+  // A full-width reset notice occupies every track. Cap the grid at one track per account.
+  const share = `(100% + var(--spacing)) / ${pool.members.length} - var(--spacing)`;
   return {
     columns: compact ? pool.members : pool.columns,
     gridTemplateColumns: compact
-      ? "repeat(auto-fit, minmax(2rem, 1fr))"
+      ? `repeat(auto-fill, minmax(max(2rem, ${share}), 1fr))`
       : `repeat(${pool.columns.length}, minmax(0, 1fr))`,
   };
 }
@@ -87,7 +89,7 @@ export function useCompactLimitMeter({
           ref={segmentRef}
           type="button"
           aria-label={segmentLabel}
-          className="relative h-5 min-w-0 cursor-pointer rounded-sm outline-none after:absolute after:inset-x-0 after:-inset-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          className="relative order-first h-5 min-w-0 cursor-pointer rounded-sm outline-none after:absolute after:inset-x-0 after:-inset-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         />
       }
     >
