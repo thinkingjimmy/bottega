@@ -116,13 +116,14 @@ export function useSpaceCatalog() {
         const openedKey = `${group.environmentId}:${app.projectId}:${table.name}`;
         items.push({
           kind: "base",
-          id: `base:${group.environmentId}:${app.projectId}:${table.name}`,
+          id: `base:${group.environmentId}:${app.projectId}:${table.tableId ?? table.name}`,
           environmentId: group.environmentId,
           environmentLabel,
           projectId: app.projectId,
           projectName: app.projectName,
           projectKey: spaceProjectFilterKey(group.environmentId, app.projectId),
           app,
+          ...(table.tableId ? { tableId: table.tableId } : {}),
           tableName: table.name,
           title: table.name,
           description: table.description,

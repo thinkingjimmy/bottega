@@ -102,16 +102,17 @@ it("serializes explicit Design options independently of probe state and exports 
       ?.designOptions,
   ).toEqual({ mode: "ui-journey", style: "stripe" });
 
-  // Restoration keeps artifactId only for the same environment+thread, strips it elsewhere, and clears stale options on default chip restore.
+  // Restoration keeps artifactId only for the same environment+thread, keeps designSystemId only for the same environment, strips both across environments, and clears stale options on default chip restore.
   const envA = EnvironmentId.make("env-a");
   const envB = EnvironmentId.make("env-b");
   const threadA = ThreadId.make("thread-a");
   const threadB = ThreadId.make("thread-b");
+  const designSystemId = OpenArtifactId.make("art_dsrestore0001");
   let saved: unknown = "unset";
   applyRestoredDesignOptions({
     target: { environmentId: envA, threadId: threadA },
     incomingHasDesignChip: true,
-    incomingOptions: { style: "apple", artifactId },
+    incomingOptions: { style: "apple", artifactId, designSystemId },
     currentPrompt: "",
     currentOptions: { style: "stripe" },
     sourceEnvironmentId: envA,
@@ -120,12 +121,26 @@ it("serializes explicit Design options independently of probe state and exports 
       saved = next;
     },
   });
-  expect(saved).toEqual({ style: "apple", artifactId });
+  expect(saved).toEqual({ style: "apple", artifactId, designSystemId });
+
+  applyRestoredDesignOptions({
+    target: { environmentId: envA, threadId: threadB },
+    incomingHasDesignChip: true,
+    incomingOptions: { style: "apple", artifactId, designSystemId },
+    currentPrompt: "",
+    currentOptions: null,
+    sourceEnvironmentId: envA,
+    sourceThreadId: threadA,
+    setDesignOptions: (_t, next) => {
+      saved = next;
+    },
+  });
+  expect(saved).toEqual({ style: "apple", designSystemId });
 
   applyRestoredDesignOptions({
     target: { environmentId: envB, threadId: threadB },
     incomingHasDesignChip: true,
-    incomingOptions: { style: "apple", artifactId },
+    incomingOptions: { style: "apple", artifactId, designSystemId },
     currentPrompt: "",
     currentOptions: null,
     sourceEnvironmentId: envA,
@@ -149,4 +164,50 @@ it("serializes explicit Design options independently of probe state and exports 
     },
   });
   expect(saved).toBeNull();
+});
+
+it("preserves artifactId and designSystemId on outgoing Design and Slides skill records", () => {
+  const artifactId = OpenArtifactId.make("art_target000001");
+  const designSystemId = OpenArtifactId.make("art_dsbrand00001");
+
+  const designPrompt = `${formatComposerContextReference({
+    kind: "bottega-skill",
+    contextId: DESIGN_SKILL_CONTEXT_ID,
+    label: "Design",
+  })} Build the homepage`;
+  expect(
+    composerSkillRecords(designPrompt, undefined, [], {
+      mode: "ui-journey",
+      artifactId,
+      designSystemId,
+    }),
+  ).toMatchObject([
+    {
+      kind: "bottega-skill",
+      skillId: "design-options",
+      designOptions: {
+        mode: "ui-journey",
+        artifactId,
+        designSystemId,
+      },
+    },
+  ]);
+
+  const slidesPrompt = `${formatComposerContextReference({
+    kind: "bottega-skill",
+    contextId: toKindScopedComposerContextId("bottega-skill", "open-artifact-create-slides"),
+    label: "Slides",
+  })} Build the launch deck`;
+  const slidesRecords = composerSkillRecords(slidesPrompt, undefined, [], {
+    mode: "ui-journey",
+    style: "apple",
+    artifactId,
+    designSystemId,
+  });
+  expect(slidesRecords).toHaveLength(1);
+  expect(slidesRecords[0]?.skillId).toBe("open-artifact-create-slides");
+  expect(slidesRecords[0]?.designOptions).toEqual({
+    artifactId,
+    designSystemId,
+  });
 });

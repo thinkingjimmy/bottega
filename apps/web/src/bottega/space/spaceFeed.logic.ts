@@ -28,6 +28,7 @@ export type SpaceItem =
       readonly projectName: string;
       readonly projectKey: string;
       readonly app: AppSummary;
+      readonly tableId?: string | undefined;
       readonly tableName: string;
       readonly title: string;
       readonly description: string;
