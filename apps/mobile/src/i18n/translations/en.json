@@ -3141,6 +3141,7 @@
   "38d3b175ee996092": "Account usage from Cursor",
   "38d68ba0b865e92e": ["Segment ", ["index"], ", ", ["account"], ", ", ["used"], "% used"],
   "38d7dab5d4d934bd": "Pair directly",
+  "38d9cae7340b9982": "Offline for a while. Start Bottega on that computer to connect to it again.",
   "38e12614234123c2": "It may have already started. Your edit is still in the composer.",
   "38eeb45ad3f80152": [
     [
@@ -4612,6 +4613,7 @@
     ["owner"],
     " or remove it from the draft."
   ],
+  "532361ec1c2d026c": "Remote control is paused.",
   "532d9646ee667aa4": "Enter an address or a pairing link.",
   "5333882d6c788a59": "Theme files need a colors object.",
   "5339ba60011cc1f8": "Issue description",
@@ -10737,7 +10739,6 @@
   "ba7bbbdfc8f0f5ed": "Closed",
   "ba7d611583efec3f": ["Theme CSS must be text of ", ["max"], " characters or fewer."],
   "ba8451a3828bc177": "Draft attachment",
-  "ba89a58d81ff14d9": "Offline for a while, so its Bottega Connect tunnel was removed. Start Bottega on that computer and update it to the latest version to reconnect.",
   "ba8ca8505f83237b": [
     "Notification access was granted, but this device could not be registered with ",
     ["product"],

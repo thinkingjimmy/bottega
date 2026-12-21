@@ -1,6 +1,6 @@
 /**
  * [INPUT]: RelayConfiguration's billing part, the relay database (Bottega's billing, reservation and swap tables, the pending plan notices, the plan pass's cursor, the link table and the account deletion record), an HttpClient for the billing client, and the identity provider for the account's email.
- * [OUTPUT]: Billing: the reading of an account's plan with its cache and change notice, the protocol that reads it outside every transaction (withPlan), the fresh reading of many accounts at once (plansOf) and of one for the cron (freshPlan), the check that a reading is still current (readingIsCurrent), the place decision of a link under the account lock (placeRefusal, withCapacity) with its own count and its check that the reading is still current, the trial's start and its job, with a plan notice for the account's computers that are on when the service accepts the start, the signed links, the offers, a purchase's status, the record of an account's deletion, and the cron, which reports the trial starts that are left and alone tells the service of a deleted account. Also what the link endpoints answer for the two refusals.
+ * [OUTPUT]: Billing: the reading of an account's plan with its cache and change notice, the protocol that reads it outside every transaction (withPlan), the fresh reading of many accounts at once (plansOf) and of one for the cron (freshPlan), the check that a reading is still current (readingIsCurrent), the place decision of a link under the account lock (placeRefusal, withCapacity) with its own count and its check that the reading is still current, the trial's start and its job, with a plan notice for the account's computers that are on when the service accepts the start, the signed links (a purchase link also records the computer it was started on), the offers, a purchase's status, the record of an account's deletion, and the cron, which reports the trial starts that are left and alone tells the service of a deleted account. Also what the link endpoints answer for the two refusals.
  * [POS]: Bottega Connect billing in the relay. With billing off every method answers at once, asks nobody and writes no billing row. No request to the billing service runs inside a transaction.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -62,6 +62,7 @@ import {
 } from "./client.ts";
 import * as PlanNotices from "./planNotices.ts";
 import * as PlanPassCursor from "./planPassCursor.ts";
+import * as PurchaseStarts from "./purchaseStarts.ts";
 
 // An answer is used this long at most, and never past the moment it changes by time alone.
 const ENTITLEMENT_CACHE_SECONDS = 60;
@@ -358,6 +359,7 @@ export class Billing extends Context.Service<
     /**
      * A link the account's browser opens at the billing service's checkout, valid for 10
      * minutes. It carries the account's email. The computers it names must be the account's.
+     * The computer the purchase is started on is remembered, see PurchaseStarts.
      */
     readonly createPurchaseLink: (input: {
       readonly userId: string;
@@ -838,6 +840,8 @@ const make = Effect.gen(function* () {
         // A plan notice names the account too, and so can the plan pass's cursor.
         PlanNotices.forget(db, userId),
         PlanPassCursor.forget(db, userId),
+        // The computers a purchase was started on name the account too.
+        PurchaseStarts.forget(db, userId),
       ],
       { discard: true },
     );
@@ -1023,7 +1027,7 @@ const make = Effect.gen(function* () {
           return yield* new PlanComputerNotFound({ userId, environmentId: missing });
         }
       }
-      return yield* signedLink(settings, "/buy", {
+      const url = yield* signedLink(settings, "/buy", {
         purpose: "buy",
         userId,
         email: yield* lookupEmail(userId),
@@ -1033,6 +1037,14 @@ const make = Effect.gen(function* () {
         ...(input.keepEnvironmentId === undefined ? {} : { keep: input.keepEnvironmentId }),
         ...(input.seenVersion === undefined ? {} : { seenVersion: input.seenVersion }),
       });
+      if (input.environmentId !== undefined) {
+        // The link is what the user asked for: a start that is not kept only makes that
+        // computer ask again at the usual interval.
+        yield* PurchaseStarts.remember(db, { userId, environmentId: input.environmentId }).pipe(
+          Effect.catch(() => Effect.logWarning("Could not record where a purchase was started")),
+        );
+      }
+      return url;
     }),
 
     createOrdersLink: Effect.fn("relay.bottega.billing.create_orders_link")(function* (input) {
@@ -1083,6 +1095,10 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(Billing, make);
+
+/** `Billing.plansOf`, for a caller that has the service in its context. */
+export const plansOf = (userIds: ReadonlyArray<string>) =>
+  Billing.use((billing) => billing.plansOf(userIds));
 
 /** What the link endpoints answer for the two refusals of a plan. */
 export const linkErrorCases = {

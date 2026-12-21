@@ -3158,6 +3158,7 @@
   "38d3b175ee996092": "Kontots användning från Cursor",
   "38d68ba0b865e92e": ["Segment ", ["index"], ", ", ["account"], ", ", ["used"], " % använt"],
   "38d7dab5d4d934bd": "Parkoppla direkt",
+  "38d9cae7340b9982": "Offline sedan en tid. Starta Bottega på den datorn för att ansluta till den igen.",
   "38e12614234123c2": "Det kan redan ha startat. Din redigering finns kvar i inmatningsfältet.",
   "38eeb45ad3f80152": [
     [
@@ -4625,6 +4626,7 @@
     ["owner"],
     " eller ta bort den från utkastet."
   ],
+  "532361ec1c2d026c": "Fjärrstyrningen är pausad.",
   "532d9646ee667aa4": "Ange en adress eller en parkopplingslänk.",
   "5333882d6c788a59": "Temafiler behöver ett colors-objekt.",
   "5339ba60011cc1f8": "Ärendets beskrivning",
@@ -10793,7 +10795,6 @@
   "ba7bbbdfc8f0f5ed": "Stängd",
   "ba7d611583efec3f": ["Tema-CSS måste vara text på högst ", ["max"], " tecken."],
   "ba8451a3828bc177": "Utkastbilaga",
-  "ba89a58d81ff14d9": "Har varit offline ett tag, så dess Bottega Connect-tunnel togs bort. Starta Bottega på den datorn och uppdatera till den senaste versionen för att återansluta.",
   "ba8ca8505f83237b": [
     "Åtkomst till aviseringar beviljades, men enheten kunde inte registreras hos ",
     ["product"],

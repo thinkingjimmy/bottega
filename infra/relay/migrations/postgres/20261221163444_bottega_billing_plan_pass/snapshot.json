@@ -2,8 +2,8 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "f4d94e80-9ab9-4065-b035-18228aac8af2",
-  "prevIds": ["f1414845-1232-4912-a969-7f7b3205d054"],
+  "id": "482f7678-5484-48f2-a962-973c98dfe62f",
+  "prevIds": ["6144b640-af99-4311-9a6c-e47b03237b91"],
   "footprints": [
     {
       "statementType": "create_table",
@@ -19,14 +19,17 @@
       "reads": ["n|sch|public"]
     },
     {
-      "statementType": "add_column",
-      "statementTarget": ["column", "public", "relay_bottega_billing_pending_notices", "told_at"],
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "relay_bottega_billing_pending_notices"],
       "writes": [
-        "s|col|public.relay_bottega_billing_pending_notices.told_at",
-        "n|col|public.relay_bottega_billing_pending_notices.told_at",
-        "e|col|public.relay_bottega_billing_pending_notices.told_at"
+        "s|tbl|public.relay_bottega_billing_pending_notices",
+        "n|tbl|public.relay_bottega_billing_pending_notices",
+        "e|tbl|public.relay_bottega_billing_pending_notices",
+        "n|rel|public.relay_bottega_billing_pending_notices",
+        "n|type|public.relay_bottega_billing_pending_notices",
+        "n|rel|public.relay_bottega_billing_pending_notices_pkey"
       ],
-      "reads": ["n|tbl|public.relay_bottega_billing_pending_notices", "n|sch|public"]
+      "reads": ["n|sch|public"]
     }
   ],
   "deltas": [
@@ -35,6 +38,15 @@
       "row": {
         "schema": "public",
         "name": "relay_bottega_billing_pass_cursor",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "relay_bottega_billing_pending_notices",
         "isRlsEnabled": false,
         "entityType": "tables"
       }
@@ -76,6 +88,54 @@
       "row": {
         "schema": "public",
         "table": "relay_bottega_billing_pending_notices",
+        "name": "user_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_pending_notices",
+        "name": "environment_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_pending_notices",
+        "name": "since",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_pending_notices",
         "name": "told_at",
         "type": "varchar(64)",
         "typeSchema": null,
@@ -85,6 +145,17 @@
         "generated": null,
         "identity": null,
         "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_pending_notices",
+        "name": "relay_bottega_billing_pending_notices_pkey",
+        "columns": ["user_id", "environment_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
       }
     },
     {

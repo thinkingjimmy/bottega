@@ -444,12 +444,89 @@ With billing on, these rules hold, and each is enforced in one place.
   service refuses for one account goes behind the other pending work of its
   pass. A request that gets no answer ends its pass only: reports that keep
   failing never keep a deletion from the service.
+- **An ended plan refuses each request that would use a computer.** A device
+  gets no credential to connect (`plan_expired`), also after the computer's
+  tunnel is gone. A sign-in gets no reservation, so the account turns nothing
+  on by itself. The account's phones get no agent activity; the relay still
+  stores it. A plan the relay cannot read refuses none of these.
+- **Each of these refusals follows the place decision's protocol.** The plan is
+  read before any transaction. It decides only while the reading is still
+  current (`readingIsCurrent`), and an end refuses only when a question that
+  started after the end first showed confirmed it; else the plan is read
+  again, twice at most, and then nothing is refused. The reservation checks
+  the reading inside its locked decision. So a plan that ends, or a payment
+  that arrives, while the plan is looked up decides the request. A
+  reservation that closes anyway, because another computer is on or holds
+  one, asks nobody.
+- **The push check is where a push is sent.** The APNs and the FCM delivery
+  ask it for each job, so a job that was queued before the end and the replay
+  of a registration send nothing; the publish asks it too, to queue nothing.
+  Only the job that ends a Live Activity passes, so a stale card leaves the
+  phone.
+  For this check alone a Worker instance remembers a confirmed end for 60
+  seconds: a computer of an older version publishes each step, and each
+  would ask the billing service. The memory is of one version of the plan.
+  Each check reads the version the billing row heard of, and a newer one
+  there, from a payment's notice, drops the memory: the next push asks the
+  service and goes out.
+- **The listing marks, it does not refuse.** Each computer that is on reads
+  `remoteControlPaused` from one reading of the plan. An ended plan is never
+  cached, so each listing of an ended account with a computer on asks the
+  service.
+- **Off, then ended, then full, the same for both recovery requests.** A
+  computer that asks for its tunnel reads `remote_control_off` first: a
+  computer that was turned off does not wait for a plan. Then the place
+  decision runs, the one of a link: `plan_expired`, then `plan_full`. The
+  registration runs it before it asks Cloudflare, with the pending swap of
+  its computer, so the new computer of a swap registers before it confirms.
+  A known limit: until that swap is confirmed, the same computer's recovery
+  answers `plan_full`, because a recovery names no swap.
+  The recovery runs it before provisioning and once more after it, because
+  the plan can end while the tunnel is made; a refusal then releases the
+  tunnel this attempt made, pinned to that tunnel, and keeps one that is
+  connected. A computer that is on holds its place under a smaller plan:
+  which computers that plan keeps is the cron's decision.
+- **The relay says when a refused computer asks again.** A refusal of a
+  recovery carries `retryAt`: 5 minutes while the plan ended less than 7
+  days ago, 1 hour up to 30 days, 1 day after that, and 5 minutes for a full
+  plan. The relay decides, so a change needs no release of the app. A
+  refusal of a link or of a credential carries none: a person asked.
+- **A purchase makes its computer ask fast.** A purchase link that names the
+  computer it was started on records that computer and the time. For 30
+  minutes a refusal to that computer says 10 seconds; each computer has its
+  own half hour. The cron's prune removes a start that is older, and all go
+  with the account's deletion, in the same statements as its billing row.
+- **A computer is told when to read its plan again, by one rule.** The link's
+  answer, both answers of the recovery and the computer's plan carry
+  `planNextCheckAt`, also for a computer whose remote control is off: the
+  end of the trial or of the paid plan. With billing off it is the planned
+  start of billing plus a delay of up to 10 minutes that the relay derives
+  from the computer's id, so the computers do not all ask at once and one
+  computer reads the same time in every answer. An account's first link
+  carries none: its trial starts after the response.
 
-A tunnel recovery that the plan refuses still answers the generic error of the
-tunnel limit.
+Known limits of these requests, each covered elsewhere:
+
+- A plan that ends in the seconds while the computer makes a credential is
+  not caught by that request: the computer's own pause and the cron, within
+  five minutes, end what the credential opened.
+- A plan that ends in the seconds after a recovery's second check, while its
+  record is written, is not caught by that request either: the same two
+  cover it.
+- A swap that expires while the registration waits for the account lock
+  still counts for that registration, which answers `ready`; the next
+  recovery answers `plan_full`.
+- A tunnel whose release failed after a refused recovery stays until the
+  cron's sweep of an ended account's tunnels removes it; no computer was
+  given its token.
+
+What the relay does by itself when a plan ends or shrinks is the next section.
 
 See the [relay module](../../infra/relay/src/bottega/billing/Billing.ts) and its
-[stories](../../infra/relay/stories/Billing.story.ts).
+[stories](../../infra/relay/stories/Billing.story.ts), and for the requests of
+an ended plan [planRequests.ts](../../infra/relay/src/bottega/billing/planRequests.ts),
+[planRecovery.ts](../../infra/relay/src/bottega/billing/planRecovery.ts)
+and [their stories](../../infra/relay/stories/BillingRequests.story.ts).
 
 ## The relay acts when a plan ends or shrinks
 

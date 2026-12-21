@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The exported tunnel recovery functions of the relay HTTP API, with stubbed link, allocation and provider services.
+ * [INPUT]: The exported tunnel recovery functions of the relay HTTP API, with stubbed link, allocation and provider services and billing off.
  * [OUTPUT]: The turn-off race coverage a story cannot interleave: the recovery claim fails after the first link read, and the re-read answers remote_control_off.
  * [POS]: Unit coverage beside the RemoteControl story for infra/relay/src/http/Api.ts.
  * [PROTOCOL]: Update this header when making changes.
@@ -7,9 +7,12 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
+import * as Billing from "../bottega/billing/Billing.ts";
+import * as RelayDb from "../db.ts";
 import * as EnvironmentLinks from "../environments/EnvironmentLinks.ts";
 import * as ManagedEndpointAllocations from "../environments/ManagedEndpointAllocations.ts";
 import * as ManagedEndpointProvider from "../environments/ManagedEndpointProvider.ts";
+import * as ManagedTunnelLimits from "../environments/ManagedTunnelLimits.ts";
 import { recoverEnvironmentTunnelRecord, registerEnvironmentTunnelRecovery } from "./Api.ts";
 
 const ORIGIN = {
@@ -66,6 +69,10 @@ const provideRace = <A, E, R>(effect: Effect.Effect<A, E, R>) => {
       allocations as never,
     ),
     Effect.provideService(ManagedEndpointProvider.ManagedEndpointProvider, provider as never),
+    // Billing is off: neither recovery asks for the plan, and what the question needs is not used.
+    Effect.provideService(Billing.Billing, { enabled: false } as never),
+    Effect.provideService(ManagedTunnelLimits.ManagedTunnelLimits, {} as never),
+    Effect.provideService(RelayDb.RelayDb, {} as never),
   );
 };
 

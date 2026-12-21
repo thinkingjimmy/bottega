@@ -36,6 +36,8 @@ import * as Billing from "./bottega/billing/Billing.ts";
 // bottega: what the relay does by itself when a plan ends or shrinks.
 import * as BillingCron from "./bottega/billing/cron.ts";
 import * as PlanApi from "./bottega/billing/planApi.ts";
+// bottega: the computers a purchase was started on are kept for half an hour.
+import * as PurchaseStarts from "./bottega/billing/purchaseStarts.ts";
 // bottega: only the first computer of an account turns remote control on at sign-in.
 import * as RemoteControlReservations from "./bottega/remoteControlReservations.ts";
 // bottega: on a full account, a computer takes the place of another one.
@@ -220,6 +222,8 @@ export const runRelayCronPrune = Effect.partition(
     // bottega: the tunnels of expired accounts, the computers a smaller plan has no place
     // for, and the computers that wait for a plan notice.
     BillingCron.runPlanPass,
+    // bottega: purchase starts whose half hour is over.
+    PurchaseStarts.pruneExpired,
   ],
   (cleanup) => Unify.unify(cleanup),
   { concurrency: "unbounded" },
