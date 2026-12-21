@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The relay database, the account lock of ManagedTunnelLimits, the environment links, what an unconfirmed swap means for a link, and secure random ids.
+ * [INPUT]: The relay database, the account lock of ManagedTunnelLimits, the environment links, what an unconfirmed swap means for a link, the account's plan from Billing, and secure random ids.
  * [OUTPUT]: RemoteControlReservations: reserve, release, the check a sign-in link passes before provisioning and again when it commits, the prune of expired rows, and what the client endpoints answer.
  * [POS]: Bottega Connect remote control: only the first computer of an account turns remote control on at sign-in, also when two sign in at once.
  * [PROTOCOL]: Update this header when making changes.
@@ -21,6 +21,8 @@ import * as Schema from "effect/Schema";
 import * as RelayDb from "../db.ts";
 import { accountLock } from "../environments/ManagedTunnelLimits.ts";
 import { relayEnvironmentLinks } from "../persistence/schema.ts";
+import { Billing } from "./billing/Billing.ts";
+import { planEnded } from "./billing/planRequests.ts";
 import { awaitsSwapConfirmation } from "./remoteControlSwapPlaces.ts";
 import { relayBottegaRemoteControlReservations } from "./schema.ts";
 
@@ -74,7 +76,8 @@ export class RemoteControlReservations extends Context.Service<
     /**
      * "open" only when no other computer of the account has remote control on and none holds a
      * reservation. A still-valid reservation of the same computer is returned again. An account
-     * never has more than one reservation.
+     * never has more than one reservation. With billing on, an account whose plan has ended
+     * gets "closed": it turns nothing on by itself.
      */
     readonly reserve: (input: {
       readonly userId: string;
@@ -117,6 +120,7 @@ export class RemoteControlReservations extends Context.Service<
 const make = Effect.gen(function* () {
   const db = yield* RelayDb.RelayDb;
   const random = yield* SecureRandom.SecureRandom;
+  const billing = yield* Billing;
 
   const persistenceError =
     (operation: RemoteControlReservationPersistenceError["operation"]) => (cause: unknown) =>
@@ -211,6 +215,9 @@ const make = Effect.gen(function* () {
         });
         return { decision: "open", requestId, expiresAt } as const;
       });
+      // The plan is read before the lock, as everywhere. The link that uses a reservation
+      // asks the plan again at its commit, so a plan that ends after this turns nothing on.
+      if ((yield* planEnded(billing, input)) !== null) return { decision: "closed" } as const;
       return yield* db.$client
         .withTransaction(decide)
         .pipe(Effect.mapError(persistenceError("reserve")));

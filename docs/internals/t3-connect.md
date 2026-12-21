@@ -444,14 +444,44 @@ With billing on, these rules hold, and each is enforced in one place.
   service refuses for one account goes behind the other pending work of its
   pass. A request that gets no answer ends its pass only: reports that keep
   failing never keep a deletion from the service.
+- **An ended plan refuses each request that would use a computer.** A device
+  gets no credential to connect (`plan_expired`), also after the computer's
+  tunnel is gone. A sign-in gets no reservation, so the account turns nothing
+  on by itself. The account's phones get no agent activity; the relay still
+  stores it. The account's listing marks each computer that is on with
+  `remoteControlPaused`. Each of these reads the plan before any transaction
+  and refuses nothing when the relay has no plan. An ended plan is never
+  cached, so each of these requests of an ended account asks the service.
+- **Off, then ended, then full.** A computer that asks for its tunnel reads
+  `remote_control_off` first: a computer that was turned off does not wait
+  for a plan. Then `plan_expired`, before anything is asked of Cloudflare,
+  then `plan_full`. Both recovery endpoints answer the two refusals typed.
+- **The relay says when a refused computer asks again.** A refusal of a
+  recovery carries `retryAt`: 5 minutes while the plan ended less than 7
+  days ago, 1 hour up to 30 days, 1 day after that, and 5 minutes for a full
+  plan. The three intervals are relay configuration
+  ([setup](../operations/connect-setup.md#billing)), so a change needs no
+  release of the app. A refusal of a link carries none: a person asked.
+- **A purchase makes its computer ask fast.** A purchase link that names the
+  computer it was started on records that computer and the time, one row for
+  an account. For 30 minutes a refusal to that computer says 10 seconds. The
+  row goes with the account's deletion, in the same statements as its
+  billing row.
+- **A computer is told when to read its plan again.** The link's answer, both
+  answers of the recovery and the computer's plan carry `planNextCheckAt`:
+  the end of the trial or of the paid plan. With billing off it is the
+  planned start of billing plus a delay of up to 10 minutes that the relay
+  derives from the computer's id, so the computers do not all ask at once
+  and one computer reads the same time in every answer. An account's first
+  link carries none: its trial starts after the response.
 
 Pausing computers when a plan ends, and telling them, are not built yet: an
-expired account's computers stay as they are until they ask for a tunnel. A
-tunnel recovery that the plan refuses still answers the generic error of the
-tunnel limit.
+expired account's computers stay as they are until they ask for a tunnel.
 
 See the [relay module](../../infra/relay/src/bottega/billing/Billing.ts) and its
-[stories](../../infra/relay/stories/Billing.story.ts).
+[stories](../../infra/relay/stories/Billing.story.ts), and for the requests of
+an ended plan [planRequests.ts](../../infra/relay/src/bottega/billing/planRequests.ts)
+and [its stories](../../infra/relay/stories/BillingRequests.story.ts).
 
 ## A paid T3 Chat plan raises the tunnel cap
 

@@ -42,6 +42,9 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 
+// bottega: an account whose plan has ended gets no credential to connect.
+import type { PlanExpired } from "../bottega/billing/Billing.ts";
+import * as PlanRequests from "../bottega/billing/planRequests.ts";
 // bottega: remote control off notifies the computer through a signed check-state request.
 import { makeNotifyStateChanged } from "../bottega/remoteControl.ts";
 import { diagnoseEndpointFailure } from "./endpointFailure.ts";
@@ -145,7 +148,11 @@ export class EnvironmentConnector extends Context.Service<
       readonly environmentId: string;
       readonly clientProofKeyThumbprint: string;
       readonly deviceId?: string;
-    }) => Effect.Effect<RelayEnvironmentConnectResponse, EnvironmentConnectorError>;
+    }) => Effect.Effect<
+      RelayEnvironmentConnectResponse,
+      // bottega: with billing on, the account's plan has ended.
+      EnvironmentConnectorError | PlanExpired
+    >;
     readonly status: (input: {
       readonly userId: string;
       readonly environmentId: string;
@@ -389,6 +396,8 @@ const make = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
   const signature = yield* Signature.Signature;
   const mint = yield* CloudMintSigner.CloudMintSigner;
+  // bottega: see connect.
+  const refuseWhenPlanEnded = yield* PlanRequests.connectGate;
   const relayIssuer = normalizeRelayIssuer(settings.relayIssuer);
   const makeEnvironmentClient = (httpBaseUrl: string) =>
     makeEnvironmentHttpApiClient(httpBaseUrl).pipe(
@@ -609,6 +618,9 @@ const make = Effect.gen(function* () {
           reason: "environment_link_not_found",
         });
       }
+      // bottega: with billing on, an account whose plan has ended gets no credential. Before
+      // the allocation is looked at: the answer is the same after the tunnel is gone.
+      yield* refuseWhenPlanEnded(input, link);
       const endpoint = yield* resolveManagedEndpoint({
         operation: "connect",
         link,

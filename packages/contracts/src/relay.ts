@@ -53,6 +53,7 @@ import {
   RelayPlanExpiredError,
   RelayPlanFullError,
   RelayPlanLinkResponse,
+  RelayPlanNextCheckAt,
   RelayPlanOrdersLinkRequest,
   RelayPlanPurchaseLinkRequest,
   RelayPlanPurchaseParams,
@@ -247,6 +248,8 @@ export type RelayManagedEndpointRecoveryRegistrationRequest =
 
 export const RelayManagedEndpointRecoveryRegistrationResponse = Schema.Struct({
   status: Schema.Literals(["ready", "recovery_required"]),
+  // bottega: when the computer reads its plan again.
+  planNextCheckAt: RelayPlanNextCheckAt,
 });
 export type RelayManagedEndpointRecoveryRegistrationResponse =
   typeof RelayManagedEndpointRecoveryRegistrationResponse.Type;
@@ -254,6 +257,8 @@ export type RelayManagedEndpointRecoveryRegistrationResponse =
 export const RelayManagedEndpointRecoveryResponse = Schema.Struct({
   endpoint: RelayManagedEndpoint,
   endpointRuntime: RelayManagedEndpointRuntimeConfig,
+  // bottega: when the computer reads its plan again.
+  planNextCheckAt: RelayPlanNextCheckAt,
 });
 export type RelayManagedEndpointRecoveryResponse = typeof RelayManagedEndpointRecoveryResponse.Type;
 
@@ -404,6 +409,8 @@ export const RelayEnvironmentLinkResponse = Schema.Struct({
   relayIssuer: TrimmedNonEmptyString,
   environmentCredential: TrimmedNonEmptyString,
   cloudMintPublicKey: TrimmedNonEmptyString,
+  // bottega: when the computer reads its plan again.
+  planNextCheckAt: RelayPlanNextCheckAt,
 });
 export type RelayEnvironmentLinkResponse = typeof RelayEnvironmentLinkResponse.Type;
 
@@ -765,6 +772,14 @@ const RelayEnvironmentLinkErrors = [
   RelayInternalError,
 ] as const;
 
+// bottega: why a computer gets no tunnel back, in the order the relay checks: its remote
+// control is off, the account's plan has ended, the plan's computers are all in use.
+const RelayTunnelRecoveryRefusals = [
+  RelayRemoteControlOffError,
+  RelayPlanExpiredError,
+  RelayPlanFullError,
+] as const;
+
 const RelayHostRequestErrors = [
   RelayAuthInvalidError,
   RelayHostRequestInvalidError,
@@ -858,6 +873,10 @@ export const RelayClientEnvironmentRecord = Schema.Struct({
   label: TrimmedNonEmptyString,
   endpoint: RelayManagedEndpoint,
   linkedAt: TrimmedNonEmptyString,
+  // bottega: true when remote control is on for the computer and the account's plan has
+  // ended, so nothing connects to it. Absent when billing is off, when no computer of the
+  // account is on, and when the relay cannot read the account's plan.
+  remoteControlPaused: Schema.optionalKey(Schema.Boolean),
 });
 export type RelayClientEnvironmentRecord = typeof RelayClientEnvironmentRecord.Type;
 
@@ -1459,7 +1478,8 @@ export const RelayConnectEnvironmentEndpoint = HttpApiEndpoint.post(
     }),
     payload: RelayEnvironmentConnectRequest,
     success: RelayEnvironmentConnectResponse,
-    error: RelayEnvironmentConnectErrors,
+    // bottega: an account whose plan has ended gets no credential to connect.
+    error: [...RelayEnvironmentConnectErrors, RelayPlanExpiredError],
   },
 ).annotate(OpenApi.Summary, "Connect to an environment");
 
@@ -1503,8 +1523,9 @@ const RelayServerGroup = HttpApiGroup.make("server")
         }),
         payload: RelayManagedEndpointRecoveryRegistrationRequest,
         success: RelayManagedEndpointRecoveryRegistrationResponse,
-        // bottega: a computer whose remote control is off gets a 409, not a generic 401.
-        error: [...RelayAuthAndInternalErrors, RelayRemoteControlOffError],
+        // bottega: a computer whose remote control is off gets a 409, not a generic 401, and
+        // one that the account's plan refuses is told so, with the time to ask again.
+        error: [...RelayAuthAndInternalErrors, ...RelayTunnelRecoveryRefusals],
       },
     ).annotate(OpenApi.Summary, "Register managed tunnel recovery without provisioning"),
     HttpApiEndpoint.post("recoverManagedEndpoint", "/v1/environments/:environmentId/tunnel", {
@@ -1513,8 +1534,8 @@ const RelayServerGroup = HttpApiGroup.make("server")
       }),
       payload: RelayManagedEndpointRecoveryRequest,
       success: RelayManagedEndpointRecoveryResponse,
-      // bottega: a computer whose remote control is off gets a 409, not a generic 401.
-      error: [...RelayAuthAndInternalErrors, RelayRemoteControlOffError],
+      // bottega: see registerManagedEndpointRecovery.
+      error: [...RelayAuthAndInternalErrors, ...RelayTunnelRecoveryRefusals],
     }).annotate(OpenApi.Summary, "Recover an environment's managed tunnel"),
     HttpApiEndpoint.post(
       "publishAgentActivity",

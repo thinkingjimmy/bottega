@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, in-memory Postgres, and the in-memory billing service of the story testkit.
- * [OUTPUT]: Proves Bottega Connect billing in the relay. With billing off nothing changes, the billing service hears nothing and no billing row is written. With billing on: the plan decides the limit by the computers that are on (plan_full, plan_expired also at a link's commit, one question that starts after a refusal first showed, a reading that is no longer current under the lock is read again, the relay's own limit when the service cannot be asked); no request to the billing service is sent from inside a transaction; the cached answer, its change notice and its version; the trial's start after the response and by the cron; the plan endpoints and signed links; account deletion, told to the service by the cron a minute later, with its retry and its overlap with pending work; the cron's two passes, which do not wait for each other.
+ * [OUTPUT]: Proves Bottega Connect billing in the relay. With billing off nothing changes, the billing service hears nothing and no billing row is written, also not from the requests an ended plan would refuse; a planned start reaches each computer as a time of its own. With billing on: the plan decides the limit by the computers that are on (plan_full, plan_expired also at a link's commit, one question that starts after a refusal first showed, a reading that is no longer current under the lock is read again, the relay's own limit when the service cannot be asked); no request to the billing service is sent from inside a transaction; the cached answer, its change notice and its version; the trial's start after the response and by the cron; the plan endpoints and signed links; account deletion, told to the service by the cron a minute later, with its retry and its overlap with pending work; the cron's two passes, which do not wait for each other.
  * [POS]: Story coverage for infra/relay/src/bottega/billing.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,6 +14,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
 
+import * as Billing from "../src/bottega/billing/Billing.ts";
 import * as RelaySchema from "../src/bottega/schema.ts";
 import * as BillingService from "../testkit/story/BillingService.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
@@ -314,11 +315,31 @@ describe("Billing off", () => {
     });
     const user = Story.User.ref("user_bill_off");
     const billedBefore = Story.User.ref("user_bill_off_before");
+    const signingIn = Story.User.ref("user_bill_off_signing_in");
     const hostA = Story.Host.ref("env-bill-off-a");
     const hostB = Story.Host.ref("env-bill-off-b");
+    const hostC = Story.Host.ref("env-bill-off-c");
+    const phone = Story.Device.android("android-bill-off");
+    const plannedStart = Date.parse("2027-01-15T00:00:00.000Z");
+    const nextCheck = { a: "", b: "" };
+    const nextCheckOf = (res: Story.StoryResponse) =>
+      (res.body as { readonly planNextCheckAt?: string | null }).planNextCheckAt;
+    /** The planned start plus a delay of at most ten minutes. */
+    const expectOwnTimeAfterStart = (res: Story.StoryResponse) => {
+      expect(res.status).toBe(200);
+      const delay = Date.parse(nextCheckOf(res) ?? "") - plannedStart;
+      expect(delay).toBeGreaterThanOrEqual(0);
+      expect(delay).toBeLessThanOrEqual(10 * 60 * 1_000);
+    };
 
     return story(
+      Story.User.registerDevice(user, phone),
+      Story.ok(),
       Story.User.link(user, hostA),
+      Story.response("the link tells A to read its plan soon after the planned start", (res) => {
+        expectOwnTimeAfterStart(res);
+        nextCheck.a = nextCheckOf(res)!;
+      }),
       getPlan(user),
       Story.ok({ billing: "off" }),
       Story.do("anybody reads the list prices", (state) =>
@@ -327,6 +348,44 @@ describe("Billing off", () => {
       Story.ok({ billing: "off", offers: [] }),
       hostGetPlan(hostA),
       Story.ok({ billing: "off", nextCheckAt: "2027-01-15T00:00:00.000Z" }),
+      Story.response("A's plan names the same time as its link did", (res) =>
+        expect(nextCheckOf(res)).toBe(nextCheck.a),
+      ),
+      Story.Host.registerRecovery(hostA),
+      Story.response("so does the recovery that provisions nothing", (res) => {
+        expect(res.status).toBe(200);
+        expect(nextCheckOf(res)).toBe(nextCheck.a);
+      }),
+      Story.Host.recoverTunnel(hostA),
+      Story.response("and the recovery that provisions", (res) => {
+        expect(res.status).toBe(200);
+        expect(nextCheckOf(res)).toBe(nextCheck.a);
+      }),
+
+      // What an ended plan refuses with billing on runs as before, and asks nobody.
+      Story.User.connect(user, hostA),
+      Story.response("a device gets its credential to connect", (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as any).credential).toEqual(expect.any(String));
+      }),
+      Story.User.listEnvironments(user),
+      Story.response("the listing says nothing of a pause", (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as any).environments).toHaveLength(1);
+        expect((res.body as any).environments[0]).not.toHaveProperty("remoteControlPaused");
+      }),
+      clientPost(signingIn, `/v1/client/environment-links/${hostC.id}/remote-control-reservation`),
+      Story.ok({ decision: "open" }),
+      Story.Host.publishActivity(hostA, "thread-bill-off", { phase: "waiting_for_approval" }),
+      Story.response("agent activity goes to the account's phone", (res, state) => {
+        expect(res.status).toBe(200);
+        expect(state.ctx.queues.fcmJobs.length).toBeGreaterThan(0);
+      }),
+      Story.expect("the plans of many accounts are unavailable", (state) =>
+        Effect.map(state.ctx.run(Billing.plansOf([user.userId, billedBefore.userId])), (plans) =>
+          expect(plans).toBe("unavailable"),
+        ),
+      ),
       clientPost(user, "/v1/client/plan/purchase-link", { offer: "pro", locale: "en" }),
       Story.response("a purchase needs billing", expectBillingOff),
       clientPost(user, "/v1/client/plan/orders-link", { locale: "en" }),
@@ -340,6 +399,11 @@ describe("Billing off", () => {
       // An account that the relay billed before the switch went off: it has a cached answer
       // and a trial start that was never reported.
       Story.User.link(billedBefore, hostB),
+      Story.response("B is told a time of its own", (res) => {
+        expectOwnTimeAfterStart(res);
+        nextCheck.b = nextCheckOf(res)!;
+        expect(nextCheck.b).not.toBe(nextCheck.a);
+      }),
       Story.do("the account has billing rows from a time billing was on", (state) =>
         Effect.promise(() =>
           state.ctx.db.insert(RelaySchema.relayBottegaBillingAccounts).values({
@@ -368,6 +432,11 @@ describe("Billing off", () => {
             expect(yield* accountRows(state, user)).toHaveLength(0);
             expect(yield* accountRows(state, billedBefore)).toHaveLength(0);
             expect(yield* deletionRows(state)).toHaveLength(0);
+            expect(
+              yield* Effect.promise(() =>
+                state.ctx.db.select().from(RelaySchema.relayBottegaBillingPurchaseStarts),
+              ),
+            ).toHaveLength(0);
           }),
       ),
     );

@@ -22,6 +22,8 @@ import * as EnvironmentLinks from "../environments/EnvironmentLinks.ts";
 import * as LiveActivities from "./LiveActivities.ts";
 import * as ApnsDeliveries from "./ApnsDeliveries.ts";
 import * as FcmDeliveries from "./FcmDeliveries.ts";
+// bottega: an account whose plan has ended gets no push.
+import * as PlanRequests from "../bottega/billing/planRequests.ts";
 
 export type AgentActivityPublishError =
   | FcmDeliveries.FcmDeliveryError
@@ -75,6 +77,8 @@ const make = Effect.gen(function* () {
   const liveActivities = yield* LiveActivities.LiveActivities;
   const apnsDeliveries = yield* ApnsDeliveries.ApnsDeliveries;
   const fcmDeliveries = yield* FcmDeliveries.FcmDeliveries;
+  // bottega: see publish.
+  const withoutEndedPlans = yield* PlanRequests.pushGate;
 
   const publishForDeliveryUser = Effect.fnUntraced(function* (input: {
     readonly deliveryUser: EnvironmentLinks.AgentAwarenessDeliveryUserRecord;
@@ -225,7 +229,8 @@ const make = Effect.gen(function* () {
       });
       const now = yield* DateTime.now;
       const deliveriesByUser = yield* Effect.forEach(
-        deliveryTargets,
+        // bottega: with billing on, the phones of an account whose plan has ended get nothing.
+        yield* withoutEndedPlans(deliveryTargets),
         ({ deliveryUser, targets }) =>
           publishForDeliveryUser({
             deliveryUser,

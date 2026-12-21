@@ -16,6 +16,7 @@ import {
 } from "@t3tools/contracts";
 import { RelayApi, RelayInternalError } from "@t3tools/contracts/relay";
 import { and, desc, eq, isNull } from "drizzle-orm";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Mac from "effect/crypto/Mac";
 import * as Effect from "effect/Effect";
@@ -31,6 +32,7 @@ import * as RelayDb from "../../db.ts";
 import { relayEnvironmentLinks } from "../../persistence/schema.ts";
 import { awaitsSwapConfirmation } from "../remoteControlSwapPlaces.ts";
 import { Billing } from "./Billing.ts";
+import { nextCheckBeforeBilling, nextCheckOfPlan } from "./planRequests.ts";
 
 /** One address may ask for the list prices this often. */
 export const OFFERS_RATE_LIMIT = { limit: 30, periodSeconds: 60 } as const;
@@ -129,7 +131,17 @@ export const planForEnvironment = Effect.fnUntraced(function* (computer: {
   readonly environmentPublicKey: string;
 }): Effect.fn.Return<RelayEnvironmentPlanResponse, RelayInternalError, Billing | RelayDb.RelayDb> {
   const billing = yield* Billing;
-  if (!billing.enabled) return { billing: "off", nextCheckAt: billing.startsAt };
+  if (!billing.enabled) {
+    return {
+      billing: "off",
+      nextCheckAt: billing.startsAt,
+      planNextCheckAt: nextCheckBeforeBilling({
+        startsAt: billing.startsAt,
+        environmentId: computer.environmentId,
+        nowMillis: yield* Clock.currentTimeMillis,
+      }),
+    };
+  }
   const db = yield* RelayDb.RelayDb;
   const links = yield* db
     .select({
@@ -156,7 +168,14 @@ export const planForEnvironment = Effect.fnUntraced(function* (computer: {
   // No answer changes nothing for the computer: it keeps its state and asks again.
   if (lookup._tag !== "answer") return yield* internalError("upstream_unavailable");
   const { status, expiredAt, nextChangeAt } = lookup.answer;
-  return { billing: "on", remoteControl: "on", status, expiredAt, nextCheckAt: nextChangeAt };
+  return {
+    billing: "on",
+    remoteControl: "on",
+    status,
+    expiredAt,
+    nextCheckAt: nextChangeAt,
+    planNextCheckAt: nextCheckOfPlan(lookup.answer),
+  };
 });
 
 const AccountChangedNotice = Schema.fromJsonString(

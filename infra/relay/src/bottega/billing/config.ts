@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The Worker's configuration: RELAY_BILLING_MODE, BILLING_URL, BILLING_API_SECRET, BILLING_LINK_SECRET and RELAY_BILLING_STARTS_AT.
- * [OUTPUT]: BillingConfiguration, the part of RelayConfiguration that billing reads, and the Config that loads it.
+ * [INPUT]: The Worker's configuration: RELAY_BILLING_MODE, BILLING_URL, BILLING_API_SECRET, BILLING_LINK_SECRET, RELAY_BILLING_STARTS_AT and the three RELAY_BILLING_RETRY_* intervals.
+ * [OUTPUT]: BillingConfiguration, the part of RelayConfiguration that billing reads, the Config that loads it, and the default intervals at which a computer that its plan refused asks again.
  * [POS]: Bottega Connect billing: the one switch. Billing is on only for the exact mode `enabled` with the service's address and both secrets set; every other value reads "off" and never fails a deployment.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,11 +19,32 @@ export interface BillingServiceSettings {
   readonly linkSecret: Redacted.Redacted<string>;
 }
 
+/**
+ * How long a computer whose tunnel recovery the plan refused waits before it asks again, by
+ * how long ago the plan ended. The relay decides, so a change needs no new release of the app.
+ */
+export interface BillingRetryIntervals {
+  /** The plan ended less than 7 days ago, and for a plan whose computers are all in use. */
+  readonly firstWeekSeconds: number;
+  /** The plan ended 7 to 30 days ago. */
+  readonly firstMonthSeconds: number;
+  /** The plan ended more than 30 days ago. */
+  readonly laterSeconds: number;
+}
+
+export const DEFAULT_BILLING_RETRY: BillingRetryIntervals = {
+  firstWeekSeconds: 5 * 60,
+  firstMonthSeconds: 60 * 60,
+  laterSeconds: 24 * 60 * 60,
+};
+
 export interface BillingConfiguration {
   /** Null while billing is off. */
   readonly service: BillingServiceSettings | null;
   /** When billing is planned to start. A computer that reads "off" asks again at this time. */
   readonly startsAt: string | null;
+  /** Absent means DEFAULT_BILLING_RETRY. */
+  readonly retry?: BillingRetryIntervals;
 }
 
 /** A deployment passes an unset variable as an empty string. */
@@ -61,6 +82,28 @@ export const billingConfiguration = Effect.gen(function* () {
   if (Option.isSome(startsAtText) && Option.isNone(startsAt)) {
     yield* Effect.logWarning("RELAY_BILLING_STARTS_AT is not an ISO 8601 time; it is ignored");
   }
+  const retrySeconds = Effect.fnUntraced(function* (name: string, fallback: number) {
+    const configured = yield* text(name);
+    if (Option.isNone(configured)) return fallback;
+    const seconds = Number(configured.value);
+    if (Number.isInteger(seconds) && seconds > 0) return seconds;
+    yield* Effect.logWarning(`${name} is not a whole number of seconds above 0; it is ignored`);
+    return fallback;
+  });
+  const retry: BillingRetryIntervals = {
+    firstWeekSeconds: yield* retrySeconds(
+      "RELAY_BILLING_RETRY_FIRST_WEEK_SECONDS",
+      DEFAULT_BILLING_RETRY.firstWeekSeconds,
+    ),
+    firstMonthSeconds: yield* retrySeconds(
+      "RELAY_BILLING_RETRY_FIRST_MONTH_SECONDS",
+      DEFAULT_BILLING_RETRY.firstMonthSeconds,
+    ),
+    laterSeconds: yield* retrySeconds(
+      "RELAY_BILLING_RETRY_LATER_SECONDS",
+      DEFAULT_BILLING_RETRY.laterSeconds,
+    ),
+  };
   const service =
     Option.contains(mode, "enabled") &&
     Option.isSome(baseUrl) &&
@@ -71,5 +114,6 @@ export const billingConfiguration = Effect.gen(function* () {
   return {
     service,
     startsAt: Option.getOrNull(Option.map(startsAt, DateTime.formatIso)),
+    retry,
   } satisfies BillingConfiguration;
 });

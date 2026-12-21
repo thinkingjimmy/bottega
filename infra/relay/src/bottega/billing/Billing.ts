@@ -1,6 +1,6 @@
 /**
  * [INPUT]: RelayConfiguration's billing part, the relay database (Bottega's billing, reservation and swap tables, the link table and the account deletion record), an HttpClient for the billing client, and the identity provider for the account's email.
- * [OUTPUT]: Billing: the reading of an account's plan with its cache and change notice, the protocol that reads it outside every transaction (withPlan), the place decision of a link under the account lock (placeRefusal, withCapacity) with its own count and its check that the reading is still current, the trial's start and its job, the signed links, the offers, a purchase's status, the record of an account's deletion, and the cron, which reports the trial starts that are left and alone tells the service of a deleted account. Also what the link endpoints answer for the two refusals.
+ * [OUTPUT]: Billing: the reading of an account's plan with its cache and change notice, the protocol that reads it outside every transaction (withPlan), the fresh reading of many accounts at once (plansOf), the place decision of a link under the account lock (placeRefusal, withCapacity) with its own count and its check that the reading is still current, the trial's start and its job, the signed links (a purchase link also records the computer it was started on), the offers, a purchase's status, the record of an account's deletion, and the cron, which reports the trial starts that are left and alone tells the service of a deleted account. Also what the link endpoints answer for the two refusals.
  * [POS]: Bottega Connect billing in the relay. With billing off every method answers at once, asks nobody and writes no billing row. No request to the billing service runs inside a transaction.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -50,14 +50,17 @@ import {
 } from "../schema.ts";
 import type { BillingServiceSettings } from "./config.ts";
 import {
+  type BatchEntitlement,
   type BillingClient,
   BillingRequestFailed,
   billingUrl,
   Entitlement,
+  ENTITLEMENT_BATCH_SIZE,
   type LinkToken,
   makeBillingClient,
   signLinkToken,
 } from "./client.ts";
+import * as PurchaseStarts from "./purchaseStarts.ts";
 
 // An answer is used this long at most, and never past the moment it changes by time alone.
 const ENTITLEMENT_CACHE_SECONDS = 60;
@@ -255,6 +258,14 @@ export class Billing extends Context.Service<
       readonly uncached?: boolean | undefined;
     }) => Effect.Effect<PlanReading>;
     /**
+     * What the billing service says now about each of these accounts, asked in batches and
+     * neither read from the cache nor kept in it. "unavailable" when one batch got no
+     * answer, and with billing off, where nobody is asked. Never call it inside a transaction.
+     */
+    readonly plansOf: (
+      userIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<BatchEntitlement> | "unavailable">;
+    /**
      * Runs `decide` with the account's plan, read before `decide` opens its transaction.
      * When `decide` fails with PlanUnconfirmed, its transaction is over: the plan is read
      * again without the cache and `decide` runs again, twice at most; after that it runs
@@ -323,6 +334,7 @@ export class Billing extends Context.Service<
     /**
      * A link the account's browser opens at the billing service's checkout, valid for 10
      * minutes. It carries the account's email. The computers it names must be the account's.
+     * The computer the purchase is started on is remembered, see PurchaseStarts.
      */
     readonly createPurchaseLink: (input: {
       readonly userId: string;
@@ -511,6 +523,30 @@ const make = Effect.gen(function* () {
         }
       }
       return UNAVAILABLE;
+    },
+  );
+
+  const plansOf: Billing["Service"]["plansOf"] = Effect.fn("relay.bottega.billing.plans_of")(
+    function* (userIds) {
+      if (client === null) return "unavailable";
+      const answers: Array<BatchEntitlement> = [];
+      for (let start = 0; start < userIds.length; start += ENTITLEMENT_BATCH_SIZE) {
+        if ((yield* Clock.currentTimeMillis) < instance.unreachableUntilMillis) {
+          return "unavailable";
+        }
+        const batch = yield* client
+          .entitlements(userIds.slice(start, start + ENTITLEMENT_BATCH_SIZE))
+          .pipe(Effect.tapError(logRequestFailed), Effect.result);
+        if (batch._tag === "Failure") {
+          if (batch.failure.kind === "unavailable") {
+            instance.unreachableUntilMillis =
+              (yield* Clock.currentTimeMillis) + UNREACHABLE_MEMO_MILLIS;
+          }
+          return "unavailable";
+        }
+        answers.push(...batch.success);
+      }
+      return answers;
     },
   );
 
@@ -743,7 +779,12 @@ const make = Effect.gen(function* () {
     return `${billingUrl(service, page)}?token=${encodeURIComponent(token)}`;
   });
 
-  const deleteRows = (userId: string) => db.delete(account).where(eq(account.userId, userId));
+  const deleteRows = (userId: string) =>
+    Effect.andThen(
+      db.delete(account).where(eq(account.userId, userId)),
+      // The computer a purchase was started on names the account too.
+      PurchaseStarts.forget(db, userId),
+    );
 
   /**
    * One pass of the cron, with a budget and a failure of its own: the other pass runs
@@ -811,6 +852,7 @@ const make = Effect.gen(function* () {
     enabled: client !== null,
     startsAt: config.billing?.startsAt ?? null,
     readPlan,
+    plansOf,
     withPlan,
     placeRefusal,
     computersOn,
@@ -923,7 +965,7 @@ const make = Effect.gen(function* () {
           return yield* new PlanComputerNotFound({ userId, environmentId: missing });
         }
       }
-      return yield* signedLink(settings, "/buy", {
+      const url = yield* signedLink(settings, "/buy", {
         purpose: "buy",
         userId,
         email: yield* lookupEmail(userId),
@@ -933,6 +975,18 @@ const make = Effect.gen(function* () {
         ...(input.keepEnvironmentId === undefined ? {} : { keep: input.keepEnvironmentId }),
         ...(input.seenVersion === undefined ? {} : { seenVersion: input.seenVersion }),
       });
+      if (input.environmentId !== undefined) {
+        // The link is what the user asked for: a start that is not kept only makes that
+        // computer ask again at the usual interval.
+        yield* PurchaseStarts.remember(db, {
+          userId,
+          environmentId: input.environmentId,
+          startedAt: DateTime.formatIso(yield* DateTime.now),
+        }).pipe(
+          Effect.catch(() => Effect.logWarning("Could not record where a purchase was started")),
+        );
+      }
+      return url;
     }),
 
     createOrdersLink: Effect.fn("relay.bottega.billing.create_orders_link")(function* (input) {
@@ -983,6 +1037,10 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(Billing, make);
+
+/** `Billing.plansOf`, for a caller that has the service in its context. */
+export const plansOf = (userIds: ReadonlyArray<string>) =>
+  Billing.use((billing) => billing.plansOf(userIds));
 
 /** What the link endpoints answer for the two refusals of a plan. */
 export const linkErrorCases = {

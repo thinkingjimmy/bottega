@@ -90,6 +90,8 @@ import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
 // bottega: the refusals of a link by the account's plan, and the plan endpoints.
 import * as Billing from "../bottega/billing/Billing.ts";
 import * as PlanApi from "../bottega/billing/planApi.ts";
+// bottega: what an ended plan means for a recovery, a listing and a link's answer.
+import * as PlanRequests from "../bottega/billing/planRequests.ts";
 // bottega: remote control off is a first-class answer and a client endpoint.
 import * as RemoteControl from "../bottega/remoteControl.ts";
 // bottega: the sign-in reservation of remote control and its two client endpoints.
@@ -664,6 +666,8 @@ export const registerEnvironmentTunnelRecovery = Effect.fn(
   ) {
     return yield* new HttpApiError.Unauthorized({});
   }
+  // bottega: with billing on, a plan that has ended refuses here, before Cloudflare is asked.
+  yield* PlanRequests.refuseRecoveryWhenEnded(input);
   const status = yield* managedEndpointProvider.reconcileOrigin({
     userId: input.userId,
     environmentId: input.environmentId,
@@ -1107,6 +1111,12 @@ export const layerHostEnrollmentApi = HttpApiBuilder.group(
               ...result,
               relayIssuer: config.relayIssuer,
               cloudMintPublicKey: config.cloudMintPublicKey,
+              // bottega: when the computer reads its plan again.
+              planNextCheckAt: yield* PlanRequests.planNextCheckAt({
+                userId: result.cloudUserId,
+                environmentId: result.environmentId,
+                remoteControlOn: result.endpointRuntime !== null,
+              }),
             };
           },
           Effect.tapError(appendCloudflareRetryAfter),
@@ -1174,7 +1184,10 @@ export const layerClientApi = HttpApiBuilder.group(
         Effect.fn("relay.api.client.listEnvironments")(function* () {
           const { userId } = yield* RelayClientPrincipal;
           const environments = yield* links.listForUser({ userId });
-          return { environments };
+          // bottega: a computer that is on under a plan that has ended is listed as paused.
+          return {
+            environments: yield* PlanRequests.withRemoteControlPaused(userId, environments),
+          };
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(
@@ -1217,6 +1230,12 @@ export const layerClientApi = HttpApiBuilder.group(
               relayIssuer: config.relayIssuer,
               environmentCredential: result.environmentCredential,
               cloudMintPublicKey: config.cloudMintPublicKey,
+              // bottega: when the computer reads its plan again.
+              planNextCheckAt: yield* PlanRequests.planNextCheckAt({
+                userId,
+                environmentId: result.environmentId,
+                remoteControlOn: result.endpointRuntime !== null,
+              }),
             };
           },
           Effect.tapError(appendCloudflareRetryAfter),
@@ -1510,6 +1529,8 @@ export const layerDpopClientApi = HttpApiBuilder.group(
           },
           mapRelayCommonApiErrors("invalid_dpop"),
           mapErrorTags({
+            // bottega: with billing on, the account's plan has ended.
+            PlanExpired: Billing.linkErrorCases.PlanExpired,
             EnvironmentConnectNotAuthorized: (error, traceId) =>
               new RelayEnvironmentConnectNotAuthorizedError({
                 code: "environment_connect_not_authorized",
@@ -1775,7 +1796,8 @@ export const layerServerApi = HttpApiBuilder.group(
               environmentPublicKey: principal.environmentPublicKey,
               tunnelId: payload.tunnelId,
               origin: payload.origin,
-            });
+              // bottega: the answer says when the computer reads its plan again.
+            }).pipe(PlanRequests.withPlanNextCheckAt(payload.cloudUserId, params.environmentId));
           },
           Effect.tapError(appendCloudflareRetryAfter),
           Effect.catchTags({
@@ -1785,9 +1807,9 @@ export const layerServerApi = HttpApiBuilder.group(
             ManagedEndpointProvisioningFailed: () =>
               relayInternalErrorResponse("upstream_unavailable"),
             ManagedTunnelLimitExceeded: () => relayInternalErrorResponse("upstream_unavailable"),
-            // bottega: the refusals of a plan answer like the limit above.
-            PlanExpired: () => relayInternalErrorResponse("upstream_unavailable"),
-            PlanFull: () => relayInternalErrorResponse("upstream_unavailable"),
+            // bottega: the refusals of a plan are told to the computer, with the time to ask again.
+            PlanExpired: PlanRequests.recoveryRefusal,
+            PlanFull: PlanRequests.recoveryRefusal,
           }),
           mapRelayCommonApiErrors("not_authorized"),
         ),
@@ -1814,7 +1836,8 @@ export const layerServerApi = HttpApiBuilder.group(
               environmentId: params.environmentId,
               environmentPublicKey: principal.environmentPublicKey,
               origin: payload.origin,
-            });
+              // bottega: the answer says when the computer reads its plan again.
+            }).pipe(PlanRequests.withPlanNextCheckAt(payload.cloudUserId, params.environmentId));
           },
           Effect.tapError(appendCloudflareRetryAfter),
           Effect.catchTags({
@@ -1826,9 +1849,9 @@ export const layerServerApi = HttpApiBuilder.group(
             ManagedEndpointDeprovisioningFailed: () =>
               relayInternalErrorResponse("upstream_unavailable"),
             ManagedTunnelLimitExceeded: () => relayInternalErrorResponse("upstream_unavailable"),
-            // bottega: the refusals of a plan answer like the limit above.
-            PlanExpired: () => relayInternalErrorResponse("upstream_unavailable"),
-            PlanFull: () => relayInternalErrorResponse("upstream_unavailable"),
+            // bottega: the refusals of a plan are told to the computer, with the time to ask again.
+            PlanExpired: PlanRequests.recoveryRefusal,
+            PlanFull: PlanRequests.recoveryRefusal,
           }),
           mapRelayCommonApiErrors("not_authorized"),
         ),
