@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, in-memory Postgres, and the in-memory billing service of the story testkit.
- * [OUTPUT]: Proves Bottega Connect billing in the relay. With billing off nothing changes, the billing service hears nothing and no billing row is written. With billing on: the plan decides the limit by the computers that are on (plan_full, plan_expired also at a link's commit, one question that starts after a refusal first showed, a reading that is no longer current under the lock is read again, the relay's own limit when the service cannot be asked); no request to the billing service is sent from inside a transaction; the cached answer, its change notice and its version; the trial's start after the response and by the cron; the plan endpoints and signed links; account deletion, told to the service by the cron a minute later, with its retry and its overlap with pending work.
+ * [OUTPUT]: Proves Bottega Connect billing in the relay. With billing off nothing changes, the billing service hears nothing and no billing row is written. With billing on: the plan decides the limit by the computers that are on (plan_full, plan_expired also at a link's commit, one question that starts after a refusal first showed, a reading that is no longer current under the lock is read again, the relay's own limit when the service cannot be asked); no request to the billing service is sent from inside a transaction; the cached answer, its change notice and its version; the trial's start after the response and by the cron; the plan endpoints and signed links; account deletion, told to the service by the cron a minute later, with its retry and its overlap with pending work; the cron's two passes, which do not wait for each other.
  * [POS]: Story coverage for infra/relay/src/bottega/billing.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -1196,6 +1196,57 @@ describe("Billing on: account deletion", () => {
       );
     },
   );
+
+  it.effect("the cron's two passes do not wait for each other", () => {
+    const story = billingOn("billing-cron-passes");
+    const gone = Story.User.ref("user_bill_passes_gone");
+    const goneLater = Story.User.ref("user_bill_passes_gone_later");
+    const starting = Story.User.ref("user_bill_passes_starting");
+    const pathDown = (path: string, down: boolean) =>
+      Story.do(`${path} is ${down ? "down" : "up"}`, (state) =>
+        service(state).setPathDown(path, down),
+      );
+    const reportedAt = (state: Story.StoryState) =>
+      Effect.map(accountRows(state, starting), (rows) => rows[0]?.trialReportedAt ?? null);
+
+    return story(
+      Story.User.link(gone, Story.Host.ref("env-bill-passes-gone")),
+      Story.User.link(goneLater, Story.Host.ref("env-bill-passes-gone-later")),
+      drainQueue,
+      deleteUser(gone),
+
+      // Trial reports get no answer, run after run. The deletions are told all the same.
+      pathDown("/v1/entitlement", true),
+      Story.User.link(starting, Story.Host.ref("env-bill-passes-starting")),
+      drainQueue,
+      Story.advance("61 seconds"),
+      Story.cron(),
+      Story.advance("5 minutes"),
+      Story.cron(),
+      Story.expect("the deletion was told while the report still waits", (state) =>
+        Effect.gen(function* () {
+          expect(trialStartRequests(state, starting).length).toBeGreaterThanOrEqual(2);
+          expect(yield* reportedAt(state)).toBeNull();
+          expect(service(state).deletedAccounts).toEqual([gone.userId]);
+          expect(yield* deletionRows(state)).toHaveLength(0);
+        }),
+      ),
+
+      // The other way round: deletions get no answer, and the report goes out.
+      pathDown("/v1/entitlement", false),
+      pathDown("/v1/accounts/delete", true),
+      deleteUser(goneLater),
+      Story.advance("61 seconds"),
+      Story.cron(),
+      Story.expect("the trial was reported while the deletion still waits", (state) =>
+        Effect.gen(function* () {
+          expect(yield* reportedAt(state)).not.toBeNull();
+          expect(service(state).deletedAccounts).toEqual([gone.userId]);
+          expect((yield* deletionRows(state)).map((row) => row.userId)).toEqual([goneLater.userId]);
+        }),
+      ),
+    );
+  });
 
   it.effect("nothing is written or reported for an account once its deletion is recorded", () => {
     const story = billingOn("billing-deletion-overlap");

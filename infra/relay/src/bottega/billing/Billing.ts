@@ -77,7 +77,8 @@ const EMAIL_LOOKUP_TIMEOUT = "5 seconds";
 // and decides as without a plan: a service that hangs must not cost every request 5 seconds.
 const UNREACHABLE_MEMO_MILLIS = 10_000;
 const CRON_BATCH_SIZE = 50;
-// A service that hangs costs 5 seconds a request; the cron runs again in five minutes.
+// For each of the cron's passes. A service that hangs costs 5 seconds a request; the cron
+// runs again in five minutes.
 const CRON_BUDGET = "1 minute";
 /** The relay's own limit, for a request it has no plan for. */
 const NO_PLAN_LIMIT = 3;
@@ -354,8 +355,9 @@ export class Billing extends Context.Service<
       readonly userId: string;
     }) => Effect.Effect<void, BillingPersistenceError>;
     /**
-     * The cron's part: trial starts the service has not accepted yet, and the deletions it
-     * has not been told. A deletion is told a minute after it was recorded at the earliest.
+     * The cron's part, in two passes that do not wait for each other: trial starts the service
+     * has not accepted yet, and the deletions it has not been told. A deletion is told a
+     * minute after it was recorded at the earliest.
      */
     readonly retryPending: Effect.Effect<
       { readonly trialsReported: number; readonly deletionsTold: number },
@@ -605,9 +607,13 @@ const make = Effect.gen(function* () {
   )(function* (question) {
     const { userId, environmentId, plan } = question;
     const answer = plan._tag === "answer" ? plan.answer : null;
+    const places = yield* countPlaces(question).pipe(
+      Effect.mapError(persistenceError("count-places")),
+    );
     if (answer !== null) {
       // The reading was taken before the lock. It decides only when it is still current now:
       // not older than a version the relay heard of since, and not past its next change.
+      // This is the last read: nothing below it waits for anything.
       const heardOf = yield* knownVersion(userId).pipe(
         Effect.mapError(persistenceError("count-places")),
       );
@@ -620,25 +626,20 @@ const make = Effect.gen(function* () {
         return yield* new PlanUnconfirmed({ reason: "stale" });
       }
     }
-    const decide = Effect.gen(function* () {
-      // Before the place a computer already holds: an ended plan turns nothing on.
-      if (answer?.status === "expired") {
-        return new PlanExpired({ userId, environmentId, expiredAt: answer.expiredAt });
-      }
-      const places = yield* countPlaces(question).pipe(
-        Effect.mapError(persistenceError("count-places")),
-      );
-      const limit = answer?.limit ?? NO_PLAN_LIMIT;
-      if (places.ownOn || places.counted.length < limit) return null;
-      return answer === null
-        ? ({
-            _tag: "NoPlanLimit",
-            maxTunnels: limit,
-            activeTunnels: places.counted.length,
-          } satisfies NoPlanLimit)
-        : new PlanFull({ userId, environmentId, limit, computersOn: places.counted });
-    });
-    const refusal = yield* decide;
+    const limit = answer?.limit ?? NO_PLAN_LIMIT;
+    // Before the place a computer already holds: an ended plan turns nothing on.
+    const refusal =
+      answer?.status === "expired"
+        ? new PlanExpired({ userId, environmentId, expiredAt: answer.expiredAt })
+        : places.ownOn || places.counted.length < limit
+          ? null
+          : answer === null
+            ? ({
+                _tag: "NoPlanLimit",
+                maxTunnels: limit,
+                activeTunnels: places.counted.length,
+              } satisfies NoPlanLimit)
+            : new PlanFull({ userId, environmentId, limit, computersOn: places.counted });
     // A plan refuses only on an answer that was asked for after this refusal first showed.
     if (refusal !== null && plan._tag === "answer" && !plan.afterRefusal) {
       return yield* new PlanUnconfirmed({ reason: "refusal" });
@@ -699,7 +700,7 @@ const make = Effect.gen(function* () {
         yield* db
           .update(account)
           .set({ trialReportAttemptedAt: DateTime.formatIso(now) })
-          .where(eq(account.userId, userId));
+          .where(and(eq(account.userId, userId), unreportedTrial));
         return "rejected";
       }
       // A row that went with the account's deletion is not written again.
@@ -743,6 +744,68 @@ const make = Effect.gen(function* () {
   });
 
   const deleteRows = (userId: string) => db.delete(account).where(eq(account.userId, userId));
+
+  /**
+   * One pass of the cron, with a budget and a failure of its own: the other pass runs
+   * whatever happens here. Every step is safe to repeat, so a pass that is cut off loses nothing.
+   */
+  const cronPass = <E, R>(pass: Effect.Effect<number, E, R>) =>
+    pass.pipe(
+      Effect.mapError(persistenceError("cron")),
+      Effect.timeoutOption(CRON_BUDGET),
+      Effect.map(Option.getOrElse(() => 0)),
+    );
+
+  /**
+   * The trial starts the service has not accepted. What it refused last goes behind the rest.
+   * A failure of one account does not end the pass; a service that is unavailable does.
+   */
+  const reportPendingTrials = Effect.gen(function* () {
+    const unreported = yield* db
+      .select({ userId: account.userId })
+      .from(account)
+      .where(unreportedTrial)
+      .orderBy(sql`${account.trialReportAttemptedAt} asc nulls first`, account.firstOpenedAt)
+      .limit(CRON_BATCH_SIZE);
+    let reported = 0;
+    for (const row of unreported) {
+      const outcome = yield* reportTrialStart(row.userId);
+      if (outcome === "unavailable") break;
+      if (outcome === "reported") reported += 1;
+    }
+    return reported;
+  });
+
+  /** The deletions the service has not been told, a minute after their record at the earliest. */
+  const tellPendingDeletions = Effect.fnUntraced(function* (service: BillingClient) {
+    const tellableBefore = DateTime.formatIso(
+      DateTime.subtract(yield* DateTime.now, { seconds: DELETION_DELAY_SECONDS }),
+    );
+    const deleted = yield* db
+      .select({ userId: deletion.userId })
+      .from(deletion)
+      .where(lte(deletion.requestedAt, tellableBefore))
+      .orderBy(sql`${deletion.attemptedAt} asc nulls first`, deletion.requestedAt)
+      .limit(CRON_BATCH_SIZE);
+    let told = 0;
+    for (const row of deleted) {
+      const outcome = yield* service.deleteAccount(row).pipe(
+        Effect.as("told" as const),
+        Effect.catch((error) => Effect.as(logRequestFailed(error), error.kind)),
+      );
+      if (outcome === "unavailable") break;
+      if (outcome === "rejected") {
+        yield* db
+          .update(deletion)
+          .set({ attemptedAt: DateTime.formatIso(yield* DateTime.now) })
+          .where(eq(deletion.userId, row.userId));
+        continue;
+      }
+      yield* db.delete(deletion).where(eq(deletion.userId, row.userId));
+      told += 1;
+    }
+    return told;
+  });
 
   return Billing.of({
     enabled: client !== null,
@@ -897,56 +960,25 @@ const make = Effect.gen(function* () {
       yield* deleteRows(userId).pipe(Effect.mapError(persistenceError("delete-account")));
     }),
 
-    retryPending: Effect.gen(function* () {
-      if (client === null) return { trialsReported: 0, deletionsTold: 0 };
-      // What the service refused last goes behind the rest. A failure of one account does
-      // not end the batch; a service that is unavailable does.
-      const unreported = yield* db
-        .select({ userId: account.userId })
-        .from(account)
-        .where(unreportedTrial)
-        .orderBy(sql`${account.trialReportAttemptedAt} asc nulls first`, account.firstOpenedAt)
-        .limit(CRON_BATCH_SIZE);
-      let trialsReported = 0;
-      for (const row of unreported) {
-        const outcome = yield* reportTrialStart(row.userId);
-        if (outcome === "unavailable") return { trialsReported, deletionsTold: 0 };
-        if (outcome === "reported") trialsReported += 1;
-      }
-      const tellableBefore = DateTime.formatIso(
-        DateTime.subtract(yield* DateTime.now, { seconds: DELETION_DELAY_SECONDS }),
-      );
-      const deleted = yield* db
-        .select({ userId: deletion.userId })
-        .from(deletion)
-        .where(lte(deletion.requestedAt, tellableBefore))
-        .orderBy(sql`${deletion.attemptedAt} asc nulls first`, deletion.requestedAt)
-        .limit(CRON_BATCH_SIZE);
-      let deletionsTold = 0;
-      for (const row of deleted) {
-        const told = yield* client.deleteAccount(row).pipe(
-          Effect.as("told" as const),
-          Effect.catch((error) => Effect.as(logRequestFailed(error), error.kind)),
-        );
-        if (told === "unavailable") break;
-        if (told === "rejected") {
-          yield* db
-            .update(deletion)
-            .set({ attemptedAt: DateTime.formatIso(yield* DateTime.now) })
-            .where(eq(deletion.userId, row.userId));
-          continue;
-        }
-        yield* db.delete(deletion).where(eq(deletion.userId, row.userId));
-        deletionsTold += 1;
-      }
-      return { trialsReported, deletionsTold };
-    }).pipe(
-      Effect.mapError(persistenceError("cron")),
-      // Every step is safe to repeat, so a run that is cut off loses nothing.
-      Effect.timeoutOption(CRON_BUDGET),
-      Effect.map(Option.getOrElse(() => ({ trialsReported: 0, deletionsTold: 0 }))),
-      Effect.withSpan("relay.bottega.billing.retry_pending"),
-    ),
+    retryPending:
+      client === null
+        ? Effect.succeed({ trialsReported: 0, deletionsTold: 0 })
+        : Effect.all(
+            {
+              trialsReported: cronPass(reportPendingTrials),
+              deletionsTold: cronPass(tellPendingDeletions(client)),
+            },
+            { concurrency: 2, mode: "result" },
+          ).pipe(
+            // Both passes ran to their end before a failure of one is the cron's failure.
+            Effect.flatMap(({ trialsReported, deletionsTold }) =>
+              Effect.all({
+                trialsReported: Effect.fromResult(trialsReported),
+                deletionsTold: Effect.fromResult(deletionsTold),
+              }),
+            ),
+            Effect.withSpan("relay.bottega.billing.retry_pending"),
+          ),
   });
 });
 

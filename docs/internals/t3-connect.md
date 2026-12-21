@@ -438,9 +438,12 @@ With billing on, these rules hold, and each is enforced in one place.
   A request takes 5 seconds at most, so a report that was on its way has
   ended by then, and the service's deletion removes what that report made.
   The relay's own deletion does not wait for any of this.
-- **The cron does not stop for one account.** A report or a deletion that the
-  service refuses for one account goes behind the other pending work. Only a
-  service that is unavailable ends the batch.
+- **The cron does not stop for one account, and its two passes do not wait
+  for each other.** The trial reports are one pass and the deletions are
+  another, each with its own time budget. A report or a deletion that the
+  service refuses for one account goes behind the other pending work of its
+  pass. A request that gets no answer ends its pass only: reports that keep
+  failing never keep a deletion from the service.
 
 Pausing computers when a plan ends, and telling them, are not built yet: an
 expired account's computers stay as they are until they ask for a tunnel. A

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The requests the relay's billing client sends through the story's fake HttpClient, and the story's clock.
- * [OUTPUT]: makeFakeBillingService: an in-memory billing service that answers the relay-facing requests the relay uses as the service's contract says, records each request, and lets a story set an account's answer, take the service down, refuse one account, or act between an answer and its arrival; and the test address, secrets and relay configuration for billing on.
+ * [OUTPUT]: makeFakeBillingService: an in-memory billing service that answers the relay-facing requests the relay uses as the service's contract says, records each request, and lets a story set an account's answer, take the service or one kind of request down, refuse one account, or act between an answer and its arrival; and the test address, secrets and relay configuration for billing on.
  * [POS]: Story testkit. The one external boundary of Bottega Connect billing. Boundaries.ts routes the billing host here.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -70,6 +70,7 @@ export const makeFakeBillingService = () => {
   const purchases = new Map<string, { readonly state: string; readonly outcome?: string }>();
   const refused = new Set<string>();
   let down = false;
+  const downPaths = new Set<string>();
   let afterNextEntitlement: Effect.Effect<void> | null = null;
 
   const bumpVersion = (userId: string) => versions.set(userId, (versions.get(userId) ?? 0) + 1);
@@ -109,7 +110,7 @@ export const makeFakeBillingService = () => {
       body,
       insideTransaction: recorded.insideTransaction,
     });
-    if (down)
+    if (down || downPaths.has(path))
       return json({ error: "unavailable", message: "The story took the service down" }, 503);
     if (!authorized) return json({ error: "unauthorized", message: "Wrong secret" }, 401);
     if (typeof body?.userId === "string" && refused.has(body.userId)) {
@@ -201,6 +202,11 @@ export const makeFakeBillingService = () => {
     },
     setDown: (value: boolean) => {
       down = value;
+    },
+    /** One kind of request gets no answer, for example `"/v1/entitlement"`; the others do. */
+    setPathDown: (path: string, value: boolean) => {
+      if (value) downPaths.add(path);
+      else downPaths.delete(path);
     },
     /** An ISO time relative to the story's clock. */
     timeFromNow: (millis: number) =>
