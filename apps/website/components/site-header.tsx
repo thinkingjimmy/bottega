@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses the current locale, site copy (with optional download copy), feature links, repository URL, and the shared Bottega wordmark and icons.
+ * [INPUT]: Uses the locale, optional current path, navigation and download copy, feature links, repository URL, and shared icons.
  * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with the Bottega wordmark home link, navigation, GitHub link, and optional download control.
  * [POS]: Persistent navigation at the top of every website page, including utility routes that omit the download action.
  * [PROTOCOL]: Update this header when making changes.
@@ -27,12 +27,20 @@ export function SiteHeader({
   locale,
   catalog,
   features,
+  currentPath,
 }: {
   locale: Locale;
   catalog: Pick<SiteCatalog, "nav"> & Partial<Pick<SiteCatalog, "download">>;
   features: readonly SiteHeaderFeature[];
+  currentPath?: string;
 }) {
   const visibleFeatures = features.filter((feature) => !HIDDEN_HEADER_FEATURES.has(feature.slug));
+  const links = [
+    { path: "/pricing/", label: catalog.nav.pricing },
+    { path: "/design-notes/", label: catalog.nav.designNotes },
+    { path: "/blog/", label: catalog.nav.blog },
+    { path: "/changelog/", label: catalog.nav.changelog },
+  ];
 
   return (
     <header className="site-header">
@@ -43,13 +51,10 @@ export function SiteHeader({
         {/* 这一层是客户端的，只为了「点空白处收起」与 Esc；里面的条目仍是
             服务端渲染的，catalog 不进客户端包。 */}
         <Disclosure className="nav-menu">
-          <summary
-            className="nav-trigger"
-            aria-label={catalog.nav.features}
-            title={catalog.nav.features}
-          >
+          <summary className="nav-trigger">
             <span className="nav-trigger-label">{catalog.nav.features}</span>
-            <span className="nav-trigger-compact" aria-hidden="true">
+            <span className="nav-trigger-compact">
+              <span className="sr-only">{catalog.nav.menu}</span>
               <Stroke d={D.menu} size={18} width={1.8} />
             </span>
             <Stroke d={glyph("chevronDown")} size={14} width={1.8} />
@@ -69,23 +74,29 @@ export function SiteHeader({
               ))}
             </ul>
             <ul className="nav-menu-compact-links">
-              <li>
-                <Link href={localizedPath(locale, "/pricing/")}>
-                  <strong>{catalog.nav.pricing}</strong>
-                </Link>
-              </li>
+              {links.map(({ path, label }) => (
+                <li key={path}>
+                  <Link
+                    href={localizedPath(locale, path)}
+                    aria-current={currentPath === path ? "page" : undefined}
+                  >
+                    <strong>{label}</strong>
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         </Disclosure>
-        <Link className="nav-link" href={localizedPath(locale, "/pricing/")}>
-          {catalog.nav.pricing}
-        </Link>
-        <Link className="nav-link" href={localizedPath(locale, "/blog/")}>
-          {catalog.nav.blog}
-        </Link>
-        <Link className="nav-link" href={localizedPath(locale, "/changelog/")}>
-          {catalog.nav.changelog}
-        </Link>
+        {links.map(({ path, label }) => (
+          <Link
+            key={path}
+            className="nav-link"
+            href={localizedPath(locale, path)}
+            aria-current={currentPath === path ? "page" : undefined}
+          >
+            {label}
+          </Link>
+        ))}
       </nav>
       <div className="header-actions">
         <a

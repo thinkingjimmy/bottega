@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses the completed out/ static export, shared production origin, blog slug/pagination helpers, and known locale/logical route matrix
+ * [INPUT]: Uses the completed out/ static export, production origin, blog helpers, and localized routes including Design Notes
  * [OUTPUT]: Fails on missing pages, wrong lang/canonical/hreflang, weak metadata, invalid English prefixes, sitemap drift, or key leaks
  * [POS]: Post-build static i18n audit across all unprefixed English and prefixed localized pages
  * [PROTOCOL]: Update this header when making changes.
@@ -19,6 +19,7 @@ const blogSlugs = getBlogSlugs();
 const logicalPaths = [
   "/",
   "/pricing/",
+  "/design-notes/",
   "/blog/",
   ...getBlogExtraPageNumbers(blogSlugs.length).map(blogPageLogicalPath),
   ...blogSlugs.map((slug) => `/blog/${slug}/`),
@@ -82,6 +83,7 @@ function audit(file, locale, logicalPath) {
     (href) =>
       href === "/" ||
       href.startsWith("/pricing/") ||
+      href.startsWith("/design-notes/") ||
       href.startsWith("/blog/") ||
       href.startsWith("/changelog/") ||
       href.startsWith("/privacy-policy/") ||

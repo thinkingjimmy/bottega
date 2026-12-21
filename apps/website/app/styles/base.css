@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses site colors, type, page geometry, and the Bottega wordmark asset.
- * [OUTPUT]: Defines global typography, the centered page frame, shared full-width rules, and the sticky header with a viewport-wide backdrop.
+ * [OUTPUT]: Defines global typography, the centered page frame, shared rules, and the responsive sticky header with current-page styling.
  * [POS]: Foundation layer consumed by every route before feature- or section-specific presentation
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -185,13 +185,13 @@ h3 {
   color: var(--ink);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1060px) {
   .site-header {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 960px) {
   .site-header nav {
     justify-self: end;
   }
@@ -234,6 +234,7 @@ h3 {
 .nav-link {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   height: 32px;
   padding: 0 12px;
   border-radius: 8px;
@@ -247,6 +248,11 @@ h3 {
 .nav-link:hover {
   background: var(--ground-2);
   color: var(--ink);
+}
+
+.nav-link[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 :focus-visible {
