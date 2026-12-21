@@ -209,7 +209,7 @@ describe("MultiColumnWorkspaceShell", () => {
     // Idle single-column state: no top shelf, + Add is in header.
     expect(document.querySelector("[data-multi-column-top-shelf]")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Chat" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Side chat" }));
 
     // Top shelf appears, card header has drag handle + workspace/preview boundaries.
     await expect.element(screen.getByText("Surface: thread:side-chat-1")).toBeVisible();
@@ -496,7 +496,7 @@ describe("MultiColumnWorkspaceShell", () => {
     // 1 column -> 2 columns: main column shrinks horizontally and moves down for the top shelf,
     // while + Add does not run a transition animation.
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Chat" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Side chat" }));
 
     await vi.waitFor(() => {
       expect(shellOf().getAttribute("data-multi-column-workspace")).toBe("active");

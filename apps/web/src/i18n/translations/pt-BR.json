@@ -1524,6 +1524,7 @@
   "10365074973908d6": "Falha na entrada de voz",
   "10380e725279d57a": "Verificando o download",
   "104218af94c13aa3": [["computer"], " está offline"],
+  "10445104862b4cda": ["Trabalhando (", ["count"], ")"],
   "1045cbe6ba1ca0f2": "Não é possível abrir links.",
   "105506af8603c729": "O login da conta não está disponível aqui.",
   "105692901fd804b5": "A API da área de transferência está indisponível ao copiar o SHA do commit.",
@@ -1747,6 +1748,7 @@
   "1319c18e1326713e": "Conecte-se diretamente com uma chave de API.",
   "131a84c2305cb464": ["Ainda ativo em: ", ["computers"], "."],
   "131f2af2717d2232": "Expressão regular inválida",
+  "131f58ec6cb471d1": ["Outros tópicos (", ["count"], ")"],
   "1327f20ad8a52cb1": "Padrão do provedor",
   "132cfb95901ed257": "Não foi possível transcrever esta gravação.",
   "132e8b3bf51eaaf2": "Padrão da configuração SSH",
@@ -3829,6 +3831,7 @@
     ["action"],
     "' terminou sem um resultado final."
   ],
+  "27d2e730321e3af4": ["Reabrir ", ["title"]],
   "27e2c59b9e59f246": "Esta conexão não pode importar projetos nem histórico de threads.",
   "27e7ad8e58037a82": "O Gateway MCP está desativado, então você não pode fazer login aqui.",
   "27eaed50af3b806b": "Esta conexão não pode alterar as configurações do ambiente.",
@@ -8884,6 +8887,7 @@
   "578398896f46bdc1": "Cor do tema",
   "5785fd3d7b2b3e8d": "Custo por dia, por provedor",
   "578735bb1c0efe74": "A entrada de voz está pronta",
+  "57886ae9c159ba86": "Precisa de atenção",
   "5788fa069068d1f3": "Selecione Sign in para ele em Settings → MCP.",
   "578d93cf12c118e9": "Informe uma duração positiva.",
   "5792186af998d39a": [
@@ -9553,6 +9557,7 @@
   "5ef0f0c490befdec": ["Recusado · ", ["label"]],
   "5efa21c55ba2ac54": "Esta conexão pode criar links de acesso, mas não pode ver os clientes autorizados.",
   "5efc72c86adec3f5": "Esta conexão não pode controlar terminais.",
+  "5f014d7bc67f460f": ["Precisa de atenção (", ["count"], ")"],
   "5f029a6440de2840": "Itens vinculados indisponíveis",
   "5f1018e6ac1d0b37": "Arquivos…",
   "5f1711481437fd76": "Esta imagem tem metadados demais.",
@@ -19886,7 +19891,6 @@
     ]
   ],
   "c45431083208136c": ["Executar ", ["title"], " agora"],
-  "c45458479459e3f9": "Chat",
   "c45575c537bfaa12": ["Baixando atualização (", ["percent"], "%)"],
   "c46600b6a15c453d": "pré-visualização página escala abas porcentagem",
   "c46db0d198f29fb3": "Atalho salvo.",
@@ -20169,6 +20173,7 @@
   "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "Nenhuma issue ou solicitação de alteração correspondente",
+  "c69d08e56ab21f18": "Chat paralelo",
   "c6a62a801b7b9054": "Fazer push no branch padrão?",
   "c6ab5df45811c818": "Excluir",
   "c6acf88eaa6bb6a3": "Informe um código de pareamento.",
@@ -23879,6 +23884,7 @@
   "ea5ada135b0ccf17": "Não foi possível trocar o token de acesso DPoP do relay.",
   "ea5bf68561e439e3": "Atualizando...",
   "ea63f60d442e9f7b": "Ver diagnóstico e uso",
+  "ea64e3280d1052b1": "Outros tópicos",
   "ea6854b703167275": "O snapshot não está pronto para copiar.",
   "ea854dbad6af20c2": [
     [
@@ -25508,6 +25514,7 @@
   "fa8c2a354a92a66a": ["Esta thread continua em ", ["machine"]],
   "fa8fc2599c4baea4": [["program"], " recusado"],
   "fa9ae82cd3823ae7": "Reabrir página de login",
+  "fa9c85e51c3cf8d6": ["Tópicos concluídos (", ["count"], ")"],
   "faa445c38ffaeb3f": "Dispensar aviso de feedback",
   "faa750474945192c": [
     [
@@ -25910,6 +25917,7 @@
   "ff0d4c73e81f7e0e": "Repositório criado",
   "ff14af278ec777a8": ["Dispensar a mensagem de ", ["guestName"]],
   "ff16061e72d7207b": "Redefinir o estado padrão dos arquivos no diff para o padrão",
+  "ff1728d6a7065373": "Trabalhando",
   "ff1dd4ea3170126c": "Não foi possível verificar a disponibilidade do cliente do relay.",
   "ff20cd8ef9ef937b": "O download do arquivo ficou incompleto. Feche-o e tente novamente.",
   "ff20ebd6cbe36638": "Todas as execuções",

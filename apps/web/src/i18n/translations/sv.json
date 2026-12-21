@@ -1514,6 +1514,7 @@
   "10365074973908d6": "Röstinmatningen misslyckades",
   "10380e725279d57a": "Verifierar nedladdningen",
   "104218af94c13aa3": [["computer"], " är offline"],
+  "10445104862b4cda": ["Arbetar (", ["count"], ")"],
   "1045cbe6ba1ca0f2": "Det går inte att öppna länkar.",
   "105506af8603c729": "Kontoinloggning är inte tillgänglig här.",
   "105692901fd804b5": "Urklipps-API är inte tillgängligt när commit-SHA kopieras.",
@@ -1737,6 +1738,7 @@
   "1319c18e1326713e": "Anslut direkt med en API-nyckel.",
   "131a84c2305cb464": ["Fortfarande aktiv på: ", ["computers"], "."],
   "131f2af2717d2232": "Ogiltigt reguljärt uttryck",
+  "131f58ec6cb471d1": ["Andra trådar (", ["count"], ")"],
   "1327f20ad8a52cb1": "Leverantörens standard",
   "132cfb95901ed257": "Kunde inte transkribera den här inspelningen.",
   "132e8b3bf51eaaf2": "Standard från SSH-konfigurationen",
@@ -3809,6 +3811,7 @@
     ["action"],
     "” avslutades utan slutresultat."
   ],
+  "27d2e730321e3af4": ["Öppna ", ["title"], " igen"],
   "27e2c59b9e59f246": "Den här anslutningen kan inte importera projekt eller trådhistorik.",
   "27e7ad8e58037a82": "MCP-gatewayen är avstängd, så du kan inte logga in här.",
   "27eaed50af3b806b": "Den här anslutningen kan inte ändra miljöinställningar.",
@@ -8836,6 +8839,7 @@
   "578398896f46bdc1": "Temafärg",
   "5785fd3d7b2b3e8d": "Kostnad per dag per leverantör",
   "578735bb1c0efe74": "Röstinmatning är redo",
+  "57886ae9c159ba86": "Behöver åtgärdas",
   "5788fa069068d1f3": "Välj Sign in för den under Settings → MCP.",
   "578d93cf12c118e9": "Ange en positiv varaktighet.",
   "5792186af998d39a": [
@@ -9497,6 +9501,7 @@
   "5ef0f0c490befdec": ["Nekad · ", ["label"]],
   "5efa21c55ba2ac54": "Den här anslutningen kan skapa åtkomstlänkar men kan inte visa auktoriserade klienter.",
   "5efc72c86adec3f5": "Den här anslutningen kan inte styra terminaler.",
+  "5f014d7bc67f460f": ["Behöver åtgärdas (", ["count"], ")"],
   "5f029a6440de2840": "Länkade objekt är inte tillgängliga",
   "5f1018e6ac1d0b37": "Filer…",
   "5f1711481437fd76": "Den här bilden har för mycket metadata.",
@@ -19738,7 +19743,6 @@
     ]
   ],
   "c45431083208136c": ["Kör ", ["title"], " nu"],
-  "c45458479459e3f9": "Chatt",
   "c45575c537bfaa12": ["Laddar ned uppdatering (", ["percent"], " %)"],
   "c46600b6a15c453d": "förhandsvisning sida skala flikar procent zoom",
   "c46db0d198f29fb3": "Kortkommandot sparades.",
@@ -20015,6 +20019,7 @@
   "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "Inga matchande ärenden eller ändringsbegäranden",
+  "c69d08e56ab21f18": "Sidochatt",
   "c6a62a801b7b9054": "Pusha till standardgrenen?",
   "c6ab5df45811c818": "Ta bort",
   "c6acf88eaa6bb6a3": "Ange en parkopplingskod.",
@@ -23714,6 +23719,7 @@
   "ea5ada135b0ccf17": "Kunde inte byta ut reläets DPoP-åtkomsttoken.",
   "ea5bf68561e439e3": "Uppdaterar...",
   "ea63f60d442e9f7b": "Visa diagnostik och användning",
+  "ea64e3280d1052b1": "Andra trådar",
   "ea6854b703167275": "Ögonblicksbilden är inte redo att kopieras.",
   "ea854dbad6af20c2": [
     [
@@ -25320,6 +25326,7 @@
   "fa8c2a354a92a66a": ["Den här tråden fortsätter på ", ["machine"]],
   "fa8fc2599c4baea4": ["Avböjde ", ["program"]],
   "fa9ae82cd3823ae7": "Öppna inloggningssidan igen",
+  "fa9c85e51c3cf8d6": ["Klara trådar (", ["count"], ")"],
   "faa445c38ffaeb3f": "Stäng feedbackmeddelandet",
   "faa750474945192c": [
     [
@@ -25720,6 +25727,7 @@
   "ff0d4c73e81f7e0e": "Repot skapades",
   "ff14af278ec777a8": ["Avvisa meddelande från ", ["guestName"]],
   "ff16061e72d7207b": "Återställ standardläge för diff-filer till standard",
+  "ff1728d6a7065373": "Arbetar",
   "ff1dd4ea3170126c": "Kunde inte kontrollera om reläklienten är tillgänglig.",
   "ff20cd8ef9ef937b": "Nedladdningen av filen blev inte klar. Stäng den och försök igen.",
   "ff20ebd6cbe36638": "Alla körningar",

@@ -1528,6 +1528,7 @@
   "10365074973908d6": "Falló la entrada de voz",
   "10380e725279d57a": "Verificando la descarga",
   "104218af94c13aa3": [["computer"], " no tiene conexión"],
+  "10445104862b4cda": ["Trabajando (", ["count"], ")"],
   "1045cbe6ba1ca0f2": "No se pueden abrir enlaces.",
   "105506af8603c729": "El inicio de sesión de la cuenta no está disponible aquí.",
   "105692901fd804b5": "La API del portapapeles no está disponible al copiar el SHA del commit.",
@@ -1751,6 +1752,7 @@
   "1319c18e1326713e": "Conéctate directamente con una clave API.",
   "131a84c2305cb464": ["Sigue activo en: ", ["computers"], "."],
   "131f2af2717d2232": "Expresión regular no válida",
+  "131f58ec6cb471d1": ["Otros hilos (", ["count"], ")"],
   "1327f20ad8a52cb1": "Predeterminado del proveedor",
   "132cfb95901ed257": "No se pudo transcribir esta grabación.",
   "132e8b3bf51eaaf2": "Predeterminado de la configuración SSH",
@@ -3820,6 +3822,7 @@
     ["action"],
     "' terminó sin un resultado final."
   ],
+  "27d2e730321e3af4": ["Reabrir ", ["title"]],
   "27e2c59b9e59f246": "Esta conexión no puede importar proyectos ni historial de hilos.",
   "27e7ad8e58037a82": "La pasarela MCP está desactivada, así que no puedes iniciar sesión aquí.",
   "27eaed50af3b806b": "Esta conexión no puede cambiar los ajustes del entorno.",
@@ -8895,6 +8898,7 @@
   "578398896f46bdc1": "Color del tema",
   "5785fd3d7b2b3e8d": "Coste por día y proveedor",
   "578735bb1c0efe74": "La entrada de voz está lista",
+  "57886ae9c159ba86": "Requiere atención",
   "5788fa069068d1f3": "Selecciona Iniciar sesión para él en Ajustes → MCP.",
   "578d93cf12c118e9": "Introduce una duración positiva.",
   "5792186af998d39a": [
@@ -9562,6 +9566,7 @@
   "5ef0f0c490befdec": ["Rechazado · ", ["label"]],
   "5efa21c55ba2ac54": "Esta conexión puede crear enlaces de acceso, pero no puede ver los clientes autorizados.",
   "5efc72c86adec3f5": "Esta conexión no puede controlar terminales.",
+  "5f014d7bc67f460f": ["Requiere atención (", ["count"], ")"],
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "5f1018e6ac1d0b37": "Archivos…",
   "5f1711481437fd76": "Esta imagen tiene demasiados metadatos.",
@@ -19885,7 +19890,6 @@
     ]
   ],
   "c45431083208136c": ["Ejecutar ", ["title"], " ahora"],
-  "c45458479459e3f9": "Chat",
   "c45575c537bfaa12": ["Descargando actualización (", ["percent"], " %)"],
   "c46600b6a15c453d": "vista previa página escala pestañas porcentaje",
   "c46db0d198f29fb3": "Atajo guardado.",
@@ -20162,6 +20166,7 @@
   "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "Ninguna issue ni solicitud de cambios coincide",
+  "c69d08e56ab21f18": "Chat lateral",
   "c6a62a801b7b9054": "¿Hacer push a la rama predeterminada?",
   "c6ab5df45811c818": "Eliminar",
   "c6acf88eaa6bb6a3": "Introduce un código de emparejamiento.",
@@ -23862,6 +23867,7 @@
   "ea5ada135b0ccf17": "No se pudo intercambiar el token de acceso DPoP del relay.",
   "ea5bf68561e439e3": "Actualizando...",
   "ea63f60d442e9f7b": "Ver diagnóstico y uso",
+  "ea64e3280d1052b1": "Otros hilos",
   "ea6854b703167275": "La instantánea no está lista para copiarla.",
   "ea854dbad6af20c2": [
     [
@@ -25487,6 +25493,7 @@
   "fa8c2a354a92a66a": ["Este hilo continúa en ", ["machine"]],
   "fa8fc2599c4baea4": ["Se rechazó ", ["program"]],
   "fa9ae82cd3823ae7": "Volver a abrir página de inicio de sesión",
+  "fa9c85e51c3cf8d6": ["Hilos resueltos (", ["count"], ")"],
   "faa445c38ffaeb3f": "Descartar aviso de comentarios",
   "faa750474945192c": [
     [
@@ -25886,6 +25893,7 @@
   "ff0d4c73e81f7e0e": "Repositorio creado",
   "ff14af278ec777a8": ["Descartar el mensaje de ", ["guestName"]],
   "ff16061e72d7207b": "Restablecer el estado predeterminado de archivos del diff al valor predeterminado",
+  "ff1728d6a7065373": "Trabajando",
   "ff1dd4ea3170126c": "No se pudo comprobar la disponibilidad del cliente del relay.",
   "ff20cd8ef9ef937b": "La descarga del archivo quedó incompleta. Ciérralo y vuelve a intentarlo.",
   "ff20ebd6cbe36638": "Todas las ejecuciones",

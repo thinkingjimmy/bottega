@@ -1526,6 +1526,7 @@
   "10365074973908d6": "Spracheingabe fehlgeschlagen",
   "10380e725279d57a": "Download wird überprüft",
   "104218af94c13aa3": [["computer"], " ist offline"],
+  "10445104862b4cda": ["Arbeitet (", ["count"], ")"],
   "1045cbe6ba1ca0f2": "Links können nicht geöffnet werden.",
   "105506af8603c729": "Die Konto-Anmeldung ist hier nicht verfügbar.",
   "105692901fd804b5": "Die Zwischenablage-API ist beim Kopieren des Commit-SHA nicht verfügbar.",
@@ -1747,6 +1748,7 @@
   "1319c18e1326713e": "Direkt mit einem API-Schlüssel verbinden.",
   "131a84c2305cb464": ["Noch aktiv auf: ", ["computers"], "."],
   "131f2af2717d2232": "Ungültiger regulärer Ausdruck",
+  "131f58ec6cb471d1": ["Weitere Threads (", ["count"], ")"],
   "1327f20ad8a52cb1": "Anbieterstandard",
   "132cfb95901ed257": "Diese Aufnahme konnte nicht transkribiert werden.",
   "132e8b3bf51eaaf2": "Standard aus SSH-Konfiguration",
@@ -3834,6 +3836,7 @@
     ["action"],
     "“ endete ohne abschließendes Ergebnis."
   ],
+  "27d2e730321e3af4": [["title"], " wieder öffnen"],
   "27e2c59b9e59f246": "Diese Verbindung kann keine Projekte oder Thread-Verläufe importieren.",
   "27e7ad8e58037a82": "Das MCP-Gateway ist aus, daher kannst du dich hier nicht anmelden.",
   "27eaed50af3b806b": "Diese Verbindung kann keine Umgebungseinstellungen ändern.",
@@ -8924,6 +8927,7 @@
   "578398896f46bdc1": "Designfarbe",
   "5785fd3d7b2b3e8d": "Kosten pro Tag nach Anbieter",
   "578735bb1c0efe74": "Spracheingabe ist bereit",
+  "57886ae9c159ba86": "Erfordert Aufmerksamkeit",
   "5788fa069068d1f3": "Wähle dafür „Sign in“ unter Settings → MCP.",
   "578d93cf12c118e9": "Gib eine positive Dauer ein.",
   "5792186af998d39a": [
@@ -9593,6 +9597,7 @@
   "5ef0f0c490befdec": ["Abgelehnt · ", ["label"]],
   "5efa21c55ba2ac54": "Diese Verbindung kann Zugriffslinks erstellen, aber keine autorisierten Clients anzeigen.",
   "5efc72c86adec3f5": "Diese Verbindung kann keine Terminals steuern.",
+  "5f014d7bc67f460f": ["Erfordert Aufmerksamkeit (", ["count"], ")"],
   "5f029a6440de2840": "Verknüpfte Elemente nicht verfügbar",
   "5f1018e6ac1d0b37": "Dateien…",
   "5f1711481437fd76": "Dieses Bild hat zu viele Metadaten.",
@@ -19927,7 +19932,6 @@
     ]
   ],
   "c45431083208136c": [["title"], " jetzt ausführen"],
-  "c45458479459e3f9": "Chat",
   "c45575c537bfaa12": ["Update wird heruntergeladen (", ["percent"], " %)"],
   "c46600b6a15c453d": "vorschau seite skalierung tabs prozent",
   "c46db0d198f29fb3": "Tastenkürzel gespeichert.",
@@ -20205,6 +20209,7 @@
   "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "Keine passenden Issues oder Änderungsanfragen",
+  "c69d08e56ab21f18": "Nebenchat",
   "c6a62a801b7b9054": "In den Standard-Branch pushen?",
   "c6ab5df45811c818": "Löschen",
   "c6acf88eaa6bb6a3": "Gib einen Kopplungscode ein.",
@@ -23925,6 +23930,7 @@
   "ea5ada135b0ccf17": "Das DPoP-Zugriffstoken des Relays konnte nicht ausgetauscht werden.",
   "ea5bf68561e439e3": "Wird aktualisiert...",
   "ea63f60d442e9f7b": "Diagnose und Nutzung ansehen",
+  "ea64e3280d1052b1": "Weitere Threads",
   "ea6854b703167275": "Der Snapshot ist noch nicht bereit zum Kopieren.",
   "ea854dbad6af20c2": [
     [
@@ -25539,6 +25545,7 @@
   "fa8c2a354a92a66a": ["Dieser Thread wird auf ", ["machine"], " fortgesetzt"],
   "fa8fc2599c4baea4": [["program"], " abgelehnt"],
   "fa9ae82cd3823ae7": "Anmeldeseite erneut öffnen",
+  "fa9c85e51c3cf8d6": ["Erledigte Threads (", ["count"], ")"],
   "faa445c38ffaeb3f": "Feedback-Hinweis schließen",
   "faa750474945192c": [
     [
@@ -25941,6 +25948,7 @@
   "ff0d4c73e81f7e0e": "Repository erstellt",
   "ff14af278ec777a8": ["Nachricht von ", ["guestName"], " verwerfen"],
   "ff16061e72d7207b": "Standardzustand von Diff-Dateien auf Standard zurücksetzen",
+  "ff1728d6a7065373": "Arbeitet",
   "ff1dd4ea3170126c": "Die Verfügbarkeit des Relay-Clients konnte nicht geprüft werden.",
   "ff20cd8ef9ef937b": "Der Dateidownload war unvollständig. Schließe die Datei und versuche es erneut.",
   "ff20ebd6cbe36638": "Alle Läufe",
