@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The requests the relay's billing client sends through the story's fake HttpClient, and the story's clock.
- * [OUTPUT]: makeFakeBillingService: an in-memory billing service that answers the five relay-facing requests as the service's contract says, records each request, and lets a story set an account's answer or take the service down; and the test address, secrets and relay configuration for billing on.
+ * [OUTPUT]: makeFakeBillingService: an in-memory billing service that answers the relay-facing requests the relay uses as the service's contract says, records each request, and lets a story set an account's answer, take the service down, refuse one account, or act between an answer and its arrival; and the test address, secrets and relay configuration for billing on.
  * [POS]: Story testkit. The one external boundary of Bottega Connect billing. Boundaries.ts routes the billing host here.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -29,12 +29,11 @@ export const BILLING_ON: BillingConfiguration = {
 const TRIAL_DAYS = 7;
 const TRIAL_LIMIT = 3;
 
-export interface FakeBillingOffer {
-  readonly offer: "basic" | "pro" | "upgrade-pro";
-  readonly name: string;
-  readonly currency: string;
-  readonly amountMinor: number;
-}
+/** Made-up prices: the only ones in the repository. Real prices come from the billing service. */
+export const FAKE_OFFERS = [
+  { offer: "basic", name: "Story Basic", currency: "USD", amountMinor: 1_100 },
+  { offer: "pro", name: "Story Pro", currency: "USD", amountMinor: 2_300 },
+] as const;
 
 /** What a story sets for an account. The rest of the answer is derived. */
 export interface FakeBillingAccount {
@@ -52,6 +51,8 @@ export interface RecordedBillingRequest {
   readonly path: string;
   readonly authorized: boolean;
   readonly body: unknown;
+  /** The relay sent the request while it held a database transaction. It never may. */
+  readonly insideTransaction: boolean;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -67,11 +68,9 @@ export const makeFakeBillingService = () => {
   const trialStarts = new Map<string, string>();
   const deletedAccounts: Array<string> = [];
   const purchases = new Map<string, { readonly state: string; readonly outcome?: string }>();
-  let offers: ReadonlyArray<FakeBillingOffer> = [
-    { offer: "basic", name: "Story Basic", currency: "USD", amountMinor: 1_100 },
-    { offer: "pro", name: "Story Pro", currency: "USD", amountMinor: 2_300 },
-  ];
+  const refused = new Set<string>();
   let down = false;
+  let afterNextEntitlement: Effect.Effect<void> | null = null;
 
   const bumpVersion = (userId: string) => versions.set(userId, (versions.get(userId) ?? 0) + 1);
 
@@ -87,25 +86,35 @@ export const makeFakeBillingService = () => {
       expiredAt: account.expiredAt ?? null,
       nextChangeAt: account.nextChangeAt ?? null,
       version: versions.get(userId) ?? 0,
+      // The contract has it; the relay does not read it yet.
       candidates: [],
-      offers: account.status === "paid" && account.plan === "pro" ? [] : offers,
+      offers: account.status === "paid" && account.plan === "pro" ? [] : FAKE_OFFERS,
     };
   };
 
-  /** Answers at once: the service's clock plays no part in what the stories prove. */
-  const handle = (recorded: {
+  const answer = (recorded: {
     readonly method: string;
     readonly url: string;
     readonly headers: Record<string, string>;
     readonly bodyText: string;
+    readonly insideTransaction: boolean;
   }): Response => {
     const path = new URL(recorded.url).pathname;
     const authorized = recorded.headers.authorization === `Bearer ${TEST_BILLING_API_SECRET}`;
     const body: any = recorded.bodyText === "" ? null : JSON.parse(recorded.bodyText);
-    requests.push({ method: recorded.method, path, authorized, body });
+    requests.push({
+      method: recorded.method,
+      path,
+      authorized,
+      body,
+      insideTransaction: recorded.insideTransaction,
+    });
     if (down)
       return json({ error: "unavailable", message: "The story took the service down" }, 503);
     if (!authorized) return json({ error: "unauthorized", message: "Wrong secret" }, 401);
+    if (typeof body?.userId === "string" && refused.has(body.userId)) {
+      return json({ error: "invalid_request", message: "The story refuses this account" }, 400);
+    }
 
     if (recorded.method === "POST" && path === "/v1/entitlement") {
       const userId: string = body.userId;
@@ -128,16 +137,8 @@ export const makeFakeBillingService = () => {
       }
       return json(answerFor(userId));
     }
-    if (recorded.method === "POST" && path === "/v1/entitlements/batch") {
-      return json({
-        accounts: (body.userIds as ReadonlyArray<string>).map((userId) => {
-          const { status, limit, expiredAt, nextChangeAt, version } = answerFor(userId);
-          return { userId, status, limit, expiredAt, nextChangeAt, version };
-        }),
-      });
-    }
     if (recorded.method === "GET" && path === "/v1/offers") {
-      return json({ offers });
+      return json({ offers: FAKE_OFFERS });
     }
     if (recorded.method === "POST" && path === "/v1/purchases/status") {
       return json(purchases.get(`${body.userId}:${body.purchaseId}`) ?? { state: "unknown" });
@@ -150,6 +151,22 @@ export const makeFakeBillingService = () => {
     }
     return json({ error: "not_found", message: `${recorded.method} ${path}` }, 404);
   };
+
+  /**
+   * The answer is made first. What a story put in `afterNextEntitlement` runs then, before the
+   * relay receives the answer: this is how a story lets the account change while a question
+   * is on its way.
+   */
+  const handle = (recorded: Parameters<typeof answer>[0]): Effect.Effect<Response> =>
+    Effect.suspend(() => {
+      const response = answer(recorded);
+      const between = afterNextEntitlement;
+      if (between === null || new URL(recorded.url).pathname !== "/v1/entitlement") {
+        return Effect.succeed(response);
+      }
+      afterNextEntitlement = null;
+      return Effect.as(between, response);
+    });
 
   return {
     handle,
@@ -164,8 +181,14 @@ export const makeFakeBillingService = () => {
       bumpVersion(userId);
     },
     versionOf: (userId: string) => versions.get(userId) ?? 0,
-    setOffers: (next: ReadonlyArray<FakeBillingOffer>) => {
-      offers = next;
+    /** The service answers 400 for this account and keeps answering for the others. */
+    setRefused: (userId: string, value: boolean) => {
+      if (value) refused.add(userId);
+      else refused.delete(userId);
+    },
+    /** Runs once, after the service made its next entitlement answer and before the relay has it. */
+    betweenNextAnswerAndItsArrival: (effect: Effect.Effect<void>) => {
+      afterNextEntitlement = effect;
     },
     setPurchase: (
       userId: string,

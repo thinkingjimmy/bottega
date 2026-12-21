@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "c0822a06-8a1d-4903-821f-6dfffb0ffcde",
+  "id": "efb44f76-33b6-420b-8758-7c32ce7c94a9",
   "prevIds": ["4a582531-ae81-4917-861b-48d0648b9249"],
   "footprints": [
     {
@@ -48,6 +48,7 @@
       "reads": [
         "n|tbl|public.relay_bottega_billing_accounts",
         "n|sch|public",
+        "n|col|public.relay_bottega_billing_accounts.trial_report_attempted_at",
         "n|col|public.relay_bottega_billing_accounts.first_opened_at"
       ]
     }
@@ -96,6 +97,22 @@
         "type": "varchar(64)",
         "typeSchema": null,
         "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_account_deletions",
+        "name": "attempted_at",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
         "dimensions": 0,
         "default": null,
         "generated": null,
@@ -220,9 +237,32 @@
       "row": {
         "schema": "public",
         "table": "relay_bottega_billing_accounts",
+        "name": "trial_report_attempted_at",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_accounts",
         "name": "idx_relay_bottega_billing_accounts_trial_unreported",
         "nameExplicit": true,
         "columns": [
+          {
+            "value": "trial_report_attempted_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
           {
             "value": "first_opened_at",
             "isExpression": false,

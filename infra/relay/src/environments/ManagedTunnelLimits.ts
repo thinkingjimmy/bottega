@@ -8,7 +8,7 @@ import * as Schema from "effect/Schema";
 import * as SqlError from "effect/sql/SqlError";
 import { DEFAULT_MANAGED_TUNNEL_LIMIT, T3CHAT_PLAN_TUNNEL_LIMITS } from "@t3tools/contracts/relay";
 
-// bottega: with billing on, the account's plan decides the limit.
+// bottega: with billing on, the account's plan decides instead of this module.
 import * as Billing from "../bottega/billing/Billing.ts";
 // bottega: the two computers of an unconfirmed swap hold one place.
 import { holdsOwnPlace } from "../bottega/remoteControlSwapPlaces.ts";
@@ -187,9 +187,25 @@ const make = Effect.gen(function* () {
       E | ManagedTunnelLimitExceeded | ManagedTunnelLimitPersistenceError | Billing.PlanRefusal,
       R
     > {
-      // bottega: with billing on, the account's plan is read before the transaction, so the
-      // account lock and a database connection are not held while the billing service answers.
-      const plan = yield* billing.entitlement(input);
+      // bottega: with billing on, the account's plan decides in Bottega's module, which counts
+      // the computers that are on and asks the billing service outside any transaction. Null
+      // means billing is off: everything below runs exactly as before.
+      const byPlan = billing.withCapacity(input, reserve, {
+        lock: accountLock(input.userId),
+        exceeded: (limit) =>
+          new ManagedTunnelLimitExceeded({
+            userId: input.userId,
+            environmentId: input.environmentId,
+            ...limit,
+          }),
+        persistence: (cause) =>
+          new ManagedTunnelLimitPersistenceError({
+            operation: "transaction",
+            userId: input.userId,
+            cause,
+          }),
+      });
+      if (byPlan !== null) return yield* byPlan;
       const checkAndReserve = Effect.gen(function* () {
         // Held until commit, so the count below sees every reservation that took the lock first.
         yield* db
@@ -232,16 +248,6 @@ const make = Effect.gen(function* () {
                   }),
               ),
             );
-        // bottega: with billing on, the account's plan decides here and nothing below runs: the
-        // plan's limit replaces the default and the override, and an expired plan refuses also a
-        // computer that holds a place. With billing off this answers false and asks nobody.
-        const admittedByPlan = yield* billing.admit({
-          ...input,
-          plan,
-          countOthers: countSlots(ne),
-          countOwn: countSlots(eq),
-        });
-        if (admittedByPlan) return yield* reserve;
         const activeTunnels = yield* countSlots(ne);
         if (activeTunnels < baseMaxTunnels) return yield* reserve;
 

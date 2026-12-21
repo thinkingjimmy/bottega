@@ -51,8 +51,8 @@ export const relayBottegaRemoteControlSwaps = pgTable(
 
 // An account's billing state, written only while billing is on. `entitlement` is the billing
 // service's last answer, a row so that every Worker isolate reads the same one. `version` is the
-// higher of that answer's and the newest change notice's: an older answer never replaces a
-// newer one. `trialReportedAt` is set when the service accepted `firstOpenedAt` as the trial's start.
+// highest version the relay heard of, from an answer or a change notice; a row can hold it with
+// no answer. `trialReportedAt` is set when the service accepted `firstOpenedAt` as the trial's start.
 export const relayBottegaBillingAccounts = pgTable(
   "relay_bottega_billing_accounts",
   {
@@ -63,20 +63,24 @@ export const relayBottegaBillingAccounts = pgTable(
     usableUntil: varchar("usable_until", { length: 64 }),
     firstOpenedAt: varchar("first_opened_at", { length: 64 }),
     trialReportedAt: varchar("trial_reported_at", { length: 64 }),
+    // When the service last refused the report, so the cron tries the other accounts first.
+    trialReportAttemptedAt: varchar("trial_report_attempted_at", { length: 64 }),
   },
   (table) => [
     index("idx_relay_bottega_billing_accounts_trial_unreported")
-      .on(table.firstOpenedAt)
+      .on(table.trialReportAttemptedAt, table.firstOpenedAt)
       .where(sql`${table.firstOpenedAt} is not null and ${table.trialReportedAt} is null`),
   ],
 );
 
-// Accounts the relay deleted while the billing service could not be told. The cron tells it
-// again and removes the row when the service answered.
+// Accounts the relay deleted while the billing service could not be told, written only while
+// billing is on. The cron tells it again and removes the row when the service answered.
 export const relayBottegaBillingAccountDeletions = pgTable(
   "relay_bottega_billing_account_deletions",
   {
     userId: varchar("user_id", { length: 191 }).primaryKey(),
     requestedAt: varchar("requested_at", { length: 64 }).notNull(),
+    // When the service last refused the request, so the cron tries the other accounts first.
+    attemptedAt: varchar("attempted_at", { length: 64 }),
   },
 );

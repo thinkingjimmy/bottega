@@ -32,6 +32,11 @@ const HoldsLock = Context.Reference<boolean>("t3code-relay/testkit/PGliteRelayDb
   defaultValue: () => false,
 });
 
+// bottega: lets a fake boundary record whether the relay called it from inside a transaction.
+export const insideTransaction = Effect.gen(function* () {
+  return (yield* TxDepth) > 0;
+});
+
 const execSql = (pg: PGlite, sqlText: string) =>
   Effect.tryPromise({
     try: () => pg.exec(sqlText),

@@ -1,6 +1,7 @@
 CREATE TABLE "relay_bottega_billing_account_deletions" (
 	"user_id" varchar(191) PRIMARY KEY,
-	"requested_at" varchar(64) NOT NULL
+	"requested_at" varchar(64) NOT NULL,
+	"attempted_at" varchar(64)
 );
 --> statement-breakpoint
 CREATE TABLE "relay_bottega_billing_accounts" (
@@ -10,7 +11,8 @@ CREATE TABLE "relay_bottega_billing_accounts" (
 	"fetched_at" varchar(64),
 	"usable_until" varchar(64),
 	"first_opened_at" varchar(64),
-	"trial_reported_at" varchar(64)
+	"trial_reported_at" varchar(64),
+	"trial_report_attempted_at" varchar(64)
 );
 --> statement-breakpoint
-CREATE INDEX "idx_relay_bottega_billing_accounts_trial_unreported" ON "relay_bottega_billing_accounts" ("first_opened_at") WHERE "first_opened_at" is not null and "trial_reported_at" is null;
+CREATE INDEX "idx_relay_bottega_billing_accounts_trial_unreported" ON "relay_bottega_billing_accounts" ("trial_report_attempted_at","first_opened_at") WHERE "first_opened_at" is not null and "trial_reported_at" is null;

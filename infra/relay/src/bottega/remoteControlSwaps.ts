@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The relay database, the account lock and the capacity check of ManagedTunnelLimits, the two halves of a turn-off in remoteControl.ts, the guarded tunnel teardown and its queue, Billing for the refusals of a plan and the trial's start, and secure random ids.
+ * [INPUT]: The relay database, the account lock and the capacity check of ManagedTunnelLimits, the two halves of a turn-off in remoteControl.ts, the guarded tunnel teardown and its queue, Billing for the plan protocol, the place decision with billing on and the trial's start, and secure random ids.
  * [OUTPUT]: RemoteControlSwaps: prepare, the two checks of every link (before provisioning, and in the transaction that writes it), the teardown of a link refused at its commit, confirm, cancel, the cron's finishExpired, and what the endpoints answer.
  * [POS]: Bottega Connect "switch to this computer": on a full account a computer takes the place of another one, and the old one stays usable until the new one confirmed that its tunnel is connected. Also the one place that decides, at commit, whether a link may turn a computer on, and so the place that records an account's first turn-on for billing.
  * [PROTOCOL]: Update this header when making changes.
@@ -152,8 +152,13 @@ export interface RemoteControlLinkAdmission extends Owner {
   readonly managedTunnelsEnabled: boolean;
   readonly swapRequestId: string | null;
   readonly afterCommit: Ref.Ref<AfterCommit | null>;
-  /** Set by the commit that recorded the account's first turn-on: its time, for the billing service. */
-  readonly trialStartedAt: Ref.Ref<string | null>;
+  /**
+   * The account's plan as it was read before the transaction that is about to check the
+   * link. Null with billing off, and for a link without a tunnel, which needs no place.
+   */
+  readonly plan: Ref.Ref<Billing.PlanReading | null>;
+  /** Set by the commit that recorded the account's first turn-on: its report is due. */
+  readonly firstTurnOn: Ref.Ref<boolean>;
 }
 
 /**
@@ -227,6 +232,8 @@ export class RemoteControlSwaps extends Context.Service<
       | E
       | RemoteControlSwapInvalid
       | NoPlace
+      // Left the transaction to read the plan again; settleLink runs the commit once more.
+      | Billing.PlanUnconfirmed
       | ManagedEndpointProvider.ManagedEndpointProvisioningFailed
       | RemoteControlSwapPersistenceError,
       R
@@ -234,14 +241,14 @@ export class RemoteControlSwaps extends Context.Service<
     /**
      * Around the link's transaction, for what follows it: a refused link gives back the
      * tunnel this attempt made, and a committed link without a tunnel finishes its swap's
-     * withdrawal or releases the tunnel its computer had. The link that recorded the account's
-     * first turn-on tells the billing service; when that fails, the cron tells it.
+     * withdrawal or releases the tunnel its computer had. With billing on it reads the plan
+     * before `committed` opens its transaction, and queues the report of a first turn-on.
      */
     readonly settleLink: <A, E, R>(
       admission: RemoteControlLinkAdmission,
       provisioned: Provisioned,
       committed: Effect.Effect<A, E, R>,
-    ) => Effect.Effect<A, E, R>;
+    ) => Effect.Effect<A, Exclude<E, Billing.PlanUnconfirmed>, R>;
     /** After a link's transaction failed: a refused link gives back the tunnel this attempt made. */
     readonly withdrawRefusedLinkTunnel: (input: {
       readonly error: unknown;
@@ -321,20 +328,62 @@ const make = Effect.gen(function* () {
     );
 
   /**
-   * True when a link of `owner` that names no swap would be refused at its commit now. Needs
-   * the account lock. The computer's own allocation is no place: only a link that is on is.
+   * Why a link of `owner` would get no place at its commit now, or null. Needs the account
+   * lock. With billing off the tunnel limit decides, and the computer's own allocation is no
+   * place: only a link that is on is. With billing on the plan decides, as it was read
+   * before the caller's transaction; it asks nobody here.
    */
-  const refusedForLimit = (owner: Owner & { readonly swapRequestId?: string | undefined }) =>
-    tunnelLimits
-      .withCapacity({ ...owner, ownAllocationHoldsPlace: false }, Effect.succeed(null))
-      .pipe(
-        Effect.catchTags({
-          ManagedTunnelLimitExceeded: (exceeded): Effect.Effect<NoPlace> =>
-            Effect.succeed(exceeded),
-          PlanExpired: (expired): Effect.Effect<NoPlace> => Effect.succeed(expired),
-          PlanFull: (full): Effect.Effect<NoPlace> => Effect.succeed(full),
-        }),
-      );
+  const refusedForLimit = (
+    owner: Owner & { readonly swapRequestId?: string | undefined },
+    plan: Billing.PlanReading | null,
+  ): Effect.Effect<
+    NoPlace | null,
+    | Billing.PlanUnconfirmed
+    | Billing.BillingPersistenceError
+    | ManagedTunnelLimits.ManagedTunnelLimitPersistenceError
+  > =>
+    plan === null
+      ? tunnelLimits
+          .withCapacity({ ...owner, ownAllocationHoldsPlace: false }, Effect.succeed(null))
+          .pipe(
+            Effect.catchTags({
+              ManagedTunnelLimitExceeded: (exceeded) => Effect.succeed<NoPlace>(exceeded),
+              PlanExpired: (expired) => Effect.succeed<NoPlace>(expired),
+              PlanFull: (full) => Effect.succeed<NoPlace>(full),
+            }),
+          )
+      : billing.placeRefusal({ ...owner, plan }).pipe(
+          Effect.map((refusal) =>
+            refusal?._tag === "NoPlanLimit"
+              ? new ManagedTunnelLimits.ManagedTunnelLimitExceeded({
+                  userId: owner.userId,
+                  environmentId: owner.environmentId,
+                  maxTunnels: refusal.maxTunnels,
+                  activeTunnels: refusal.activeTunnels,
+                })
+              : refusal,
+          ),
+        );
+
+  /**
+   * The plan protocol for a link's checks. A link with a tunnel is checked with the plan as
+   * it was read before `check` opens its transaction, and once more with a fresh one when
+   * the check would refuse from the cache. A link without a tunnel needs no place and no plan.
+   */
+  const withPlanOf = <A, E, R>(
+    admission: RemoteControlLinkAdmission,
+    check: Effect.Effect<A, E, R>,
+  ): Effect.Effect<A, Exclude<E, Billing.PlanUnconfirmed>, R> =>
+    admission.managedTunnelsEnabled
+      ? billing.withPlan(admission, (plan) =>
+          Ref.set(admission.plan, plan).pipe(Effect.andThen(check)),
+        )
+      : Billing.onPlanUnconfirmed(check, (unconfirmed) => Effect.die(unconfirmed));
+
+  /** A typed failure of the plan protocol passes; every other failure is the operation's. */
+  const keepUnconfirmed =
+    (operation: RemoteControlSwapPersistenceError["operation"]) => (cause: unknown) =>
+      Billing.isPlanUnconfirmed(cause) ? cause : persistenceError(operation)(cause);
 
   /** The live links of some of the account's computers, locked until the transaction ends. */
   const lockLinks = (userId: string, environmentIds: ReadonlyArray<string>) =>
@@ -445,6 +494,7 @@ const make = Effect.gen(function* () {
     const { userId, environmentId, swapRequestId } = admission;
     const owner = { userId, environmentId };
     const nowIso = DateTime.formatIso(yield* DateTime.now);
+    const plan = yield* Ref.get(admission.plan);
     const [ownLink] = yield* lockLinks(userId, [environmentId]);
     const [pending] = yield* pendingSwapOf(owner);
     const answer = (refusal: RemoteControlSwapInvalid | NoPlace | null) => ({ pending, refusal });
@@ -464,11 +514,12 @@ const make = Effect.gen(function* () {
       ) {
         return answer(new RemoteControlSwapInvalid(owner));
       }
-      return answer(yield* refusedForLimit({ ...owner, swapRequestId }));
+      return answer(yield* refusedForLimit({ ...owner, swapRequestId }, plan));
     }
-    // On means a committed link with a tunnel that no swap still has to confirm.
-    if (ownLink?.on === true && pending === undefined) return answer(null);
-    return answer(yield* refusedForLimit(owner));
+    // On means a committed link with a tunnel that no swap still has to confirm. With billing
+    // on the plan decides this too, after it checked that the plan has not ended.
+    if (plan === null && ownLink?.on === true && pending === undefined) return answer(null);
+    return answer(yield* refusedForLimit(owner, plan));
   });
 
   /** The admission of a link that turns the computer on, under the account lock. */
@@ -519,6 +570,7 @@ const make = Effect.gen(function* () {
       ManagedTunnelLimits.ManagedTunnelLimitExceeded,
       Billing.PlanExpired,
       Billing.PlanFull,
+      Billing.PlanUnconfirmed,
       ManagedEndpointProvider.ManagedEndpointProvisioningFailed,
     ]),
   );
@@ -600,7 +652,7 @@ const make = Effect.gen(function* () {
   return RemoteControlSwaps.of({
     prepare: Effect.fn("relay.bottega.remote_control_swaps.prepare")(function* (input) {
       const { userId, environmentId, replacedEnvironmentId } = input;
-      const decide = Effect.gen(function* () {
+      const decide = Effect.fnUntraced(function* (plan: Billing.PlanReading | null) {
         yield* db.execute(ManagedTunnelLimits.accountLock(userId));
         const now = yield* DateTime.now;
         const nowIso = DateTime.formatIso(now);
@@ -645,7 +697,7 @@ const make = Effect.gen(function* () {
         // One rule for "full": the commit of an ordinary link of this computer would be refused.
         const noPlace = isOn(environmentId)
           ? null
-          : yield* refusedForLimit({ userId, environmentId });
+          : yield* refusedForLimit({ userId, environmentId }, plan);
         if (noPlace === null) {
           return refuse(new RemoteControlSwapNotFull({ userId, environmentId }));
         }
@@ -664,9 +716,10 @@ const make = Effect.gen(function* () {
         });
         return { withdrawn, error: null, prepared: { requestId, expiresAt } };
       });
-      const decision = yield* db.$client
-        .withTransaction(decide)
-        .pipe(Effect.mapError(persistenceError("prepare")));
+      // The plan is read before the transaction, and again when it would refuse from the cache.
+      const decision = yield* billing.withPlan({ userId, environmentId }, (plan) =>
+        db.$client.withTransaction(decide(plan)).pipe(Effect.mapError(keepUnconfirmed("prepare"))),
+      );
       yield* Effect.forEach(decision.withdrawn, finishWithdrawal, { discard: true });
       if (decision.error !== null) return yield* decision.error;
       return decision.prepared;
@@ -681,7 +734,8 @@ const make = Effect.gen(function* () {
         managedTunnelsEnabled: request.managedTunnelsEnabled,
         swapRequestId: named ?? null,
         afterCommit: yield* Ref.make<AfterCommit | null>(null),
-        trialStartedAt: yield* Ref.make<string | null>(null),
+        plan: yield* Ref.make<Billing.PlanReading | null>(null),
+        firstTurnOn: yield* Ref.make(false),
       } satisfies RemoteControlLinkAdmission;
       // Most links name no swap: they read nothing here.
       if (named === undefined) return admission;
@@ -698,11 +752,33 @@ const make = Effect.gen(function* () {
     removeLeftoverTunnel: Effect.fn("relay.bottega.remote_control_swaps.remove_leftover_tunnel")(
       function* ({ admission, target }) {
         if (target === null) return true;
-        const removal = yield* removeTunnelNobodyUses(
-          target,
-          refusalAtCommit(admission).pipe(Effect.map(({ refusal }) => refusal)),
-        ).pipe(withTurnOffServices);
-        if (typeof removal !== "string") return yield* removal.refused;
+        // The teardown keeps every failure of its claim as its own, so a refusal from a
+        // cached plan comes back as a value and leaves the transaction from here.
+        const removal = yield* withPlanOf(
+          admission,
+          removeTunnelNobodyUses(
+            target,
+            refusalAtCommit(admission).pipe(
+              Effect.map(({ refusal }) => refusal),
+              Effect.catchIf(Billing.isPlanUnconfirmed, (unconfirmed) =>
+                Effect.succeed(unconfirmed),
+              ),
+            ),
+          ).pipe(
+            withTurnOffServices,
+            Effect.filterOrFail(
+              (outcome) =>
+                typeof outcome === "string" || !Billing.isPlanUnconfirmed(outcome.refused),
+              () => new Billing.PlanUnconfirmed(),
+            ),
+          ),
+        );
+        if (typeof removal !== "string") {
+          // The plan protocol took the unconfirmed case out, so this is a refusal.
+          return Billing.isPlanUnconfirmed(removal.refused)
+            ? yield* Effect.die(removal.refused)
+            : yield* removal.refused;
+        }
         return removal !== "lost";
       },
     ),
@@ -725,7 +801,7 @@ const make = Effect.gen(function* () {
       yield* rememberLink(admission).pipe(Effect.mapError(persistenceError("commit-link")));
       // The account's first turn-on, written with the link: a link that rolls back wrote nothing.
       yield* billing.recordFirstOpened(admission.userId).pipe(
-        Effect.flatMap((startedAt) => Ref.set(admission.trialStartedAt, startedAt)),
+        Effect.flatMap((recorded) => Ref.set(admission.firstTurnOn, recorded)),
         Effect.mapError(persistenceError("commit-link")),
       );
       return written;
@@ -736,12 +812,20 @@ const make = Effect.gen(function* () {
       provisioned: Provisioned,
       committed: Effect.Effect<A, E, R>,
     ) {
-      const written = yield* committed.pipe(
+      // The commit decides with the plan as it is now, after provisioning.
+      const written = yield* withPlanOf(admission, committed).pipe(
         Effect.tapError((error) => withdrawRefusedLinkTunnel({ error, provisioned })),
       );
-      const trialStartedAt = yield* Ref.get(admission.trialStartedAt);
-      if (trialStartedAt !== null) {
-        yield* billing.reportTrialStart({ userId: admission.userId, startedAt: trialStartedAt });
+      if (yield* Ref.get(admission.firstTurnOn)) {
+        // The report runs after the response, on the queue. A job that cannot be queued is
+        // not lost: the cron reports every start the billing service has not accepted.
+        yield* cleanupQueue
+          .send({ kind: "billing_trial_start", userId: admission.userId })
+          .pipe(
+            Effect.catch(() =>
+              Effect.logWarning("Could not queue the report of a trial start; the cron reports it"),
+            ),
+          );
       }
       const afterCommit = yield* Ref.get(admission.afterCommit);
       if (afterCommit?._tag === "withdrawn") yield* finishWithdrawal(afterCommit.released);
@@ -765,7 +849,7 @@ const make = Effect.gen(function* () {
 
     confirm: Effect.fn("relay.bottega.remote_control_swaps.confirm")(function* (input) {
       const owner = { userId: input.userId, environmentId: input.environmentId };
-      const decide = Effect.gen(function* () {
+      const decide = Effect.fnUntraced(function* (plan: Billing.PlanReading | null) {
         yield* db.execute(ManagedTunnelLimits.accountLock(input.userId));
         const now = yield* DateTime.now;
         const nowIso = DateTime.formatIso(now);
@@ -807,7 +891,7 @@ const make = Effect.gen(function* () {
         // link can read "on" a moment after its tunnel went and another computer took the place.
         const placeTaken =
           row.expiresAt > nowIso && linkedForThisSwap && oldLink?.on === true
-            ? yield* refusedForLimit({ ...owner, swapRequestId: row.requestId })
+            ? yield* refusedForLimit({ ...owner, swapRequestId: row.requestId }, plan)
             : true;
         if (placeTaken !== null) {
           return { _tag: "withdrawn", withdrawn: yield* withdraw(row) } as const;
@@ -828,9 +912,9 @@ const make = Effect.gen(function* () {
           replaced: { owner: replacedOwner, committed: replaced },
         } as const;
       });
-      const outcome = yield* db.$client
-        .withTransaction(decide)
-        .pipe(Effect.mapError(persistenceError("confirm")));
+      const outcome = yield* billing.withPlan(owner, (plan) =>
+        db.$client.withTransaction(decide(plan)).pipe(Effect.mapError(keepUnconfirmed("confirm"))),
+      );
       if (outcome._tag === "confirmed") {
         const replaced = outcome.replaced;
         if (replaced !== null && replaced.committed !== null) {

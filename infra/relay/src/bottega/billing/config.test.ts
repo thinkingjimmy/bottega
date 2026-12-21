@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The Worker configuration values of billing, as a deployment passes them.
- * [OUTPUT]: Checks when billing is on: only with the mode enabled and the address and both secrets set; and what a wrong mode or start time does.
+ * [OUTPUT]: Checks when billing is on: only with the exact mode `enabled` and the address and both secrets set; a mode or a start time that cannot be read is unset and fails nothing.
  * [POS]: Unit tests for the billing switch (config.ts).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -45,18 +45,23 @@ describe("the billing switch", () => {
     }),
   );
 
-  it.effect("refuses a mode or a start time it cannot read, so a typo does not deploy", () =>
-    Effect.gen(function* () {
-      const wrongMode = yield* load({ ...COMPLETE, RELAY_BILLING_MODE: "on" }).pipe(Effect.flip);
-      expect(wrongMode._tag).toBe("ConfigError");
-      const wrongTime = yield* load({ RELAY_BILLING_STARTS_AT: "next month" }).pipe(Effect.flip);
-      expect(wrongTime._tag).toBe("ConfigError");
+  it.effect(
+    "reads a mode or a start time it does not know as unset, so a typo deploys with billing off",
+    () =>
+      Effect.gen(function* () {
+        for (const mode of ["on", "Enabled", "true", "enabled,"]) {
+          expect((yield* load({ ...COMPLETE, RELAY_BILLING_MODE: mode })).service).toBeNull();
+        }
+        expect(yield* load({ RELAY_BILLING_STARTS_AT: "next month" })).toEqual({
+          service: null,
+          startsAt: null,
+        });
 
-      // The start time is independent of the mode: it is what an "off" relay tells computers.
-      expect(yield* load({ RELAY_BILLING_STARTS_AT: "2027-01-15T08:00:00+08:00" })).toEqual({
-        service: null,
-        startsAt: "2027-01-15T00:00:00.000Z",
-      });
-    }),
+        // The start time is independent of the mode: it is what an "off" relay tells computers.
+        expect(yield* load({ RELAY_BILLING_STARTS_AT: "2027-01-15T08:00:00+08:00" })).toEqual({
+          service: null,
+          startsAt: "2027-01-15T00:00:00.000Z",
+        });
+      }),
   );
 });

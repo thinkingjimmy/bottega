@@ -339,7 +339,7 @@ export class RelayPlanExpiredError extends Schema.TaggedError<RelayPlanExpiredEr
   { httpApiStatus: 403 },
 ) {
   override get message(): string {
-    return "The account's plan has ended";
+    return "The relay refused to turn remote control on";
   }
 }
 

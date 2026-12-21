@@ -36,6 +36,8 @@ import * as Stream from "effect/Stream";
 import * as Tracer from "effect/Tracer";
 
 import * as AccountEmails from "../../src/accounts/AccountEmails.ts";
+// bottega: billing's Worker-instance state is reset for each story.
+import * as Billing from "../../src/bottega/billing/Billing.ts";
 // bottega: the list prices have their own rate limiter.
 import * as PlanApi from "../../src/bottega/billing/planApi.ts";
 import * as AgentActivityPublisher from "../../src/agentActivity/AgentActivityPublisher.ts";
@@ -452,7 +454,8 @@ export interface FakeIdentityUser {
   readonly verifiedEmails: ReadonlyArray<string>;
 }
 
-const makeFakeIdentityProvider = () => {
+// bottega: exported for a unit test that builds one service over the same in-memory identity.
+export const makeFakeIdentityProvider = () => {
   const users = new Map<string, IdentityProvider.IdentityUserEmails>();
   const sessionTokens = new Map<string, { readonly sub?: string; readonly aud?: unknown }>();
   const oauthTokens = new Map<string, { readonly sub: string }>();
@@ -755,7 +758,11 @@ const makeFakeExternalHttp = (
       // bottega: the billing service is an external boundary like the others.
       if (parsed.hostname === BillingService.TEST_BILLING_HOST) {
         logBoundaryCall(`billing ${request.method} ${parsed.pathname}`);
-        return HttpClientResponse.fromWeb(request, billing.handle(recorded));
+        const insideTransaction = yield* PGliteRelayDb.insideTransaction;
+        return HttpClientResponse.fromWeb(
+          request,
+          yield* billing.handle({ ...recorded, insideTransaction }),
+        );
       }
       if (parsed.hostname === "axiom.example.test") {
         logBoundaryCall(`axiom ${request.method} ${parsed.pathname}`);
@@ -881,6 +888,8 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   options: RelayContextOptions = {},
 ) {
   EnvironmentCredentials.__resetCredentialCachesForTest();
+  // bottega: what billing keeps for the life of a Worker instance.
+  Billing.__resetBillingInstanceStateForTest();
   ApnsProviderTokens.__resetApnsProviderTokenCacheForTest();
 
   const boundaryCalls: Array<string> = [];

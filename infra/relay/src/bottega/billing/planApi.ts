@@ -62,9 +62,9 @@ export const planForClient = Effect.fnUntraced(function* (
 ): Effect.fn.Return<RelayClientPlanResponse, RelayInternalError, Billing> {
   const billing = yield* Billing;
   if (!billing.enabled) return { billing: "off" };
-  const lookup = yield* billing.entitlement({ userId });
+  const lookup = yield* billing.readPlan({ userId });
   // No answer is not "off": the client keeps what it shows and asks again.
-  if (lookup === null) return yield* internalError("upstream_unavailable");
+  if (lookup._tag !== "answer") return yield* internalError("upstream_unavailable");
   const computersOn = yield* billing
     .computersOn(userId)
     .pipe(Effect.catch(() => internalError("persistence_failed")));
@@ -104,10 +104,7 @@ export const purchaseLinkForClient = (userId: string, request: RelayPlanPurchase
 export const ordersLinkForClient = (userId: string, request: RelayPlanOrdersLinkRequest) =>
   Billing.use((billing) => billing.createOrdersLink({ userId, locale: request.locale })).pipe(
     Effect.map((url) => ({ url })),
-    Effect.catchTags({
-      BillingOff: () => billingOff,
-      BillingEmailUnavailable: () => internalError("upstream_unavailable"),
-    }),
+    Effect.catchTags({ BillingOff: () => billingOff }),
   );
 
 /** `POST /v1/client/plan/purchases/:purchaseId`. */
@@ -152,12 +149,12 @@ export const planForEnvironment = Effect.fnUntraced(function* (computer: {
     .pipe(Effect.catch(() => internalError("persistence_failed")));
   const on = links.find((row) => row.on && !row.awaitsSwapConfirmation);
   if (on === undefined) return { billing: "on", remoteControl: "off" };
-  const lookup = yield* billing.entitlement({
+  const lookup = yield* billing.readPlan({
     userId: on.userId,
     environmentId: computer.environmentId,
   });
   // No answer changes nothing for the computer: it keeps its state and asks again.
-  if (lookup === null) return yield* internalError("upstream_unavailable");
+  if (lookup._tag !== "answer") return yield* internalError("upstream_unavailable");
   const { status, expiredAt, nextChangeAt } = lookup.answer;
   return { billing: "on", remoteControl: "on", status, expiredAt, nextCheckAt: nextChangeAt };
 });
