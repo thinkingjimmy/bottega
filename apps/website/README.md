@@ -80,7 +80,10 @@ third-party scripts. The page where the checkout of a Bottega Connect plan retur
 id. That page has its own root layouts without the Google Tag, is `noindex`, sends no referrer, and is
 not in the sitemap. It reads `purchase` and `state` in the browser and opens the desktop app with
 `bottega://connect/purchase`, passing only a purchase id and a state in the forms the billing service
-sends (`lib/purchase/return-link.ts`). SoftwareApplication
+sends (`lib/purchase/return-link.ts`). It says that a payment was received only for a valid purchase id
+with no state; for anything the checkout does not send it says only to go back to Bottega. The exported
+file holds that neutral sentence, and `worker.ts` never converts the page to Markdown and answers it
+with `Referrer-Policy: no-referrer`, so the page's first requests carry no address either. SoftwareApplication
 markup describes the product; eligibility for app rich results also requires a genuine published rating
 or review under
 [Google's software app guidelines](https://developers.google.com/search/docs/appearance/structured-data/software-app).

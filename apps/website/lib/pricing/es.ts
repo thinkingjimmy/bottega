@@ -150,7 +150,7 @@ export const pricingEs: PricingCatalog = {
           {
             question: "¿Cuándo empieza la prueba gratuita?",
             answer:
-              "Empieza en el momento en que inicias sesión con tu cuenta de Bottega en un ordenador. Dura 7 días, incluye 3 ordenadores y no pide tarjeta. Iniciar sesión solo en el móvil no activa la prueba.",
+              "Empieza cuando el primer ordenador de tu cuenta activa el control remoto. Eso ocurre automáticamente la primera vez que inicias sesión con tu cuenta de Bottega en un ordenador. Dura 7 días, incluye 3 ordenadores y no pide tarjeta. Iniciar sesión solo en el móvil no activa la prueba.",
           },
           {
             question: "¿Qué ocurre cuando termina la prueba?",
@@ -195,7 +195,7 @@ export const pricingEs: PricingCatalog = {
           {
             question: "¿Puedo pedir un reembolso?",
             answer:
-              "No. Las compras no son reembolsables. Usa primero la prueba gratuita para decidir.",
+              "No. No hay reembolsos después de la compra, salvo cuando la ley lo exija. Usa primero la prueba gratuita para decidir.",
             refundLinkLabel: "Ver política de reembolso",
           },
         ],

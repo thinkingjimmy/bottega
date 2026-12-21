@@ -14,7 +14,7 @@ export const pricingZhCN: PricingCatalog = {
   hero: {
     title: "本地免费使用，跨设备连接按年付费。",
     description:
-      "在你自己的电脑上，全部 Agent、App、Base 和编辑器全部免费。只有想让手机或其他设备跨网络连回电脑时，才需要 Bottega Connect。",
+      "在你自己的电脑上，全部 Agent、App、Base 和编辑器全部免费。只有想让手机或其他设备使用你的电脑时，才需要 Bottega Connect。",
     note: "免费试用 7 天，最多 3 台电脑，不用绑卡，到期不自动扣款。",
   },
   plans: [
@@ -142,7 +142,7 @@ export const pricingZhCN: PricingCatalog = {
           {
             question: "免费试用从什么时候开始？",
             answer:
-              "从你在电脑上登录 Bottega 账号的那一刻开始。试用 7 天，包含 3 台电脑，不用绑卡。只在手机上登录不会开始试用。",
+              "从账号里第一台电脑打开远程控制时开始。你第一次在电脑上登录 Bottega 账号时，远程控制会自动打开。试用 7 天，包含 3 台电脑，不用绑卡。只在手机上登录不会开始试用。",
           },
           {
             question: "试用结束时会发生什么？",
@@ -184,7 +184,7 @@ export const pricingZhCN: PricingCatalog = {
           },
           {
             question: "可以退款吗？",
-            answer: "不可以。购买后不退款。请先用免费试用来决定。",
+            answer: "不可以。购买后不退款，法律另有强制规定的除外。请先用免费试用来决定。",
             refundLinkLabel: "查看退款政策",
           },
         ],

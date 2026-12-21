@@ -146,7 +146,7 @@ export const pricingEn: PricingCatalog = {
           {
             question: "When does the free trial start?",
             answer:
-              "It starts the moment you sign in to your Bottega account on a computer. The trial lasts 7 days, covers 3 computers, and requires no card. Signing in on mobile alone does not start the trial.",
+              "It starts when the first computer of your account turns remote control on. That happens by itself the first time you sign in to your Bottega account on a computer. The trial lasts 7 days, covers 3 computers, and requires no card. Signing in on mobile alone does not start the trial.",
           },
           {
             question: "What happens when the trial ends?",
@@ -191,7 +191,7 @@ export const pricingEn: PricingCatalog = {
           {
             question: "Can I get a refund?",
             answer:
-              "No. Purchases are non-refundable. Please use the free trial to decide before buying.",
+              "No. There are no refunds after purchase, except where the law requires one. Please use the free trial to decide before buying.",
             refundLinkLabel: "View refund policy",
           },
         ],

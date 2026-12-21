@@ -640,7 +640,7 @@ export const es = {
         items: [
           "Ningún registro de lo que haces, de las funciones que usas ni de los modelos que eliges.",
           "Ningún informe de fallos o errores.",
-          "Ningún identificador tuyo, de tu cuenta, de tu dispositivo ni de tu ordenador.",
+          "Ningún identificador de analítica: nada vincula lo que haces en la app contigo, tu cuenta, tu dispositivo o tu ordenador. Bottega Connect necesita identificadores de cuenta y de ordenador para funcionar; la sección Bottega Connect de abajo los enumera.",
         ],
       },
       {
@@ -817,7 +817,8 @@ export const es = {
         body: "Vuelve a Bottega. El control remoto se reanuda solo en unos minutos.",
       },
       recorded: {
-        title: "Tu plan ya está activo",
+        title: "Esta compra está registrada",
+        body: "Vuelve a Bottega para ver tu plan.",
       },
       "link-expired": {
         title: "Este enlace de pago ha caducado",
@@ -829,6 +830,9 @@ export const es = {
       unavailable: {
         title: "No se pudo abrir la página de pago",
         body: "Inténtalo de nuevo en un momento.",
+      },
+      unknown: {
+        title: "Vuelve a Bottega para ver tu plan",
       },
     },
     backToBottega: "Volver a Bottega",

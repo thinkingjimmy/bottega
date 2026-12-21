@@ -640,7 +640,7 @@ export const en = {
         items: [
           "No record of what you do, which features you use, or which models you choose.",
           "No crash or error reports.",
-          "No identifier of you, your account, your device, or your computer.",
+          "No analytics identifier: nothing ties what you do in the app to you, your account, your device, or your computer. Bottega Connect needs account and computer ids to work; the Bottega Connect section below lists them.",
         ],
       },
       {
@@ -815,7 +815,8 @@ export const en = {
         body: "Go back to Bottega. Remote control returns by itself within a few minutes.",
       },
       recorded: {
-        title: "Your plan is already active",
+        title: "Your purchase is recorded",
+        body: "Go back to Bottega to see your plan.",
       },
       "link-expired": {
         title: "This payment link has expired",
@@ -827,6 +828,9 @@ export const en = {
       unavailable: {
         title: "The payment page could not be opened",
         body: "Try again in a moment.",
+      },
+      unknown: {
+        title: "Go back to Bottega to see your plan",
       },
     },
     backToBottega: "Back to Bottega",

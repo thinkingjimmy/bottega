@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The query string of the "purchase done" page, as the checkout's return sends it
- * [OUTPUT]: Exports readPurchaseReturn (the purchase id and state that the page may trust) and purchaseReturnLink (the link that opens the desktop app with them)
+ * [OUTPUT]: Exports purchaseReturnKind (which message the page may show) and purchaseReturnLink (the link that opens the desktop app with the purchase id and state)
  * [POS]: The website's half of the return from Bottega Connect's checkout; the desktop app reads the same two values from the link
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,31 +10,50 @@ const APP_LINK = "bottega://connect/purchase";
 // The billing service names a purchase "q_" and 24 characters of lower-case base32.
 const PURCHASE_ID = /^q_[a-z2-7]{24}$/u;
 
-const PURCHASE_RETURN_STATES = ["recorded", "link-expired", "not-allowed", "unavailable"] as const;
-type PurchaseReturnState = (typeof PURCHASE_RETURN_STATES)[number];
+// No checkout was opened: the link was too old, not for this account's state, or the service did not answer.
+const FAILED_STATES = ["link-expired", "not-allowed", "unavailable"] as const;
+const RECORDED_STATE = "recorded";
 
-interface PurchaseReturn {
-  readonly purchase: string | null;
-  /** Null after a payment: the checkout then sends the purchase alone. */
-  readonly state: PurchaseReturnState | null;
-}
+export type PurchaseReturnKind =
+  | "paid"
+  | typeof RECORDED_STATE
+  | (typeof FAILED_STATES)[number]
+  | "unknown";
 
-/** Anyone can write the page's address, so a value in any other form is dropped. */
-export function readPurchaseReturn(search: string): PurchaseReturn {
+function read(search: string) {
   const params = new URLSearchParams(search);
   const purchase = params.get("purchase");
-  const state = PURCHASE_RETURN_STATES.find((candidate) => candidate === params.get("state"));
+  const state = params.get("state");
   return {
-    purchase: purchase !== null && PURCHASE_ID.test(purchase) ? purchase : null,
-    state: state ?? null,
+    purchase,
+    validPurchase: purchase !== null && PURCHASE_ID.test(purchase) ? purchase : null,
+    state,
+    failedState: FAILED_STATES.find((candidate) => candidate === state) ?? null,
   };
 }
 
+/**
+ * What the buyer came back with. Anyone can write the page's address, so "paid" is only a
+ * purchase id in the service's form with no state at all, and the id is checked whatever the
+ * state says. Everything else that the service does not send is "unknown": the page then says
+ * nothing about a payment.
+ */
+export function purchaseReturnKind(search: string): PurchaseReturnKind {
+  const { purchase, validPurchase, state, failedState } = read(search);
+  if (purchase !== null && validPurchase === null) return "unknown";
+  if (failedState !== null) return failedState;
+  if (validPurchase === null) return "unknown";
+  if (state === null) return "paid";
+  return state === RECORDED_STATE ? RECORDED_STATE : "unknown";
+}
+
+/** The app asks the relay about a purchase before it shows anything, so the link carries only values in the service's forms. */
 export function purchaseReturnLink(search: string): string {
-  const { purchase, state } = readPurchaseReturn(search);
+  const { validPurchase, state, failedState } = read(search);
   const query = new URLSearchParams();
-  if (purchase !== null) query.set("purchase", purchase);
-  if (state !== null) query.set("state", state);
+  if (validPurchase !== null) query.set("purchase", validPurchase);
+  const knownState = failedState ?? (state === RECORDED_STATE ? RECORDED_STATE : null);
+  if (knownState !== null) query.set("state", knownState);
   const text = query.toString();
   return text === "" ? APP_LINK : `${APP_LINK}?${text}`;
 }

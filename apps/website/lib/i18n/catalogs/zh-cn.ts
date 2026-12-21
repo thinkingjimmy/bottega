@@ -617,7 +617,7 @@ export const zhCN = {
         items: [
           "不记录你做了什么、用了哪些功能、选了哪个模型。",
           "不上报崩溃和错误。",
-          "不记录你、你的账号、设备或电脑的标识。",
+          "没有用于统计的标识：你在应用里做的事不会和你本人、你的账号、设备或电脑关联起来。Bottega Connect 需要账号编号和电脑编号才能工作，具体见下文的 Bottega Connect 一节。",
         ],
       },
       {
@@ -788,7 +788,8 @@ export const zhCN = {
         body: "回到 Bottega 就可以了。远程控制会在几分钟内自动恢复。",
       },
       recorded: {
-        title: "你的方案已经生效",
+        title: "这笔购买已经记下",
+        body: "回到 Bottega 查看你的方案。",
       },
       "link-expired": {
         title: "这个付款链接已过期",
@@ -800,6 +801,9 @@ export const zhCN = {
       unavailable: {
         title: "付款页没能打开",
         body: "请稍后再试。",
+      },
+      unknown: {
+        title: "回到 Bottega 查看你的方案",
       },
     },
     backToBottega: "回到 Bottega",

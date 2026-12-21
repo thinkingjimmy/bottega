@@ -640,7 +640,7 @@ export const fr = {
         items: [
           "Aucun enregistrement de ce que vous faites, des fonctions utilisées ou des modèles choisis.",
           "Aucun rapport de plantage ou d’erreur.",
-          "Aucun identifiant de vous, de votre compte, de votre appareil ou de votre ordinateur.",
+          "Aucun identifiant d’analyse : rien ne relie ce que vous faites dans l’app à vous, à votre compte, à votre appareil ou à votre ordinateur. Bottega Connect a besoin d’identifiants de compte et d’ordinateur pour fonctionner ; la section Bottega Connect ci-dessous les énumère.",
         ],
       },
       {
@@ -817,7 +817,8 @@ export const fr = {
         body: "Revenez dans Bottega. Le contrôle à distance reprend tout seul en quelques minutes.",
       },
       recorded: {
-        title: "Votre formule est déjà active",
+        title: "Cet achat est enregistré",
+        body: "Revenez dans Bottega pour voir votre formule.",
       },
       "link-expired": {
         title: "Ce lien de paiement a expiré",
@@ -829,6 +830,9 @@ export const fr = {
       unavailable: {
         title: "La page de paiement n’a pas pu s’ouvrir",
         body: "Réessayez dans un instant.",
+      },
+      unknown: {
+        title: "Revenez dans Bottega pour voir votre formule",
       },
     },
     backToBottega: "Revenir à Bottega",

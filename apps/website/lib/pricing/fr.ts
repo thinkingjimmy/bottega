@@ -155,7 +155,7 @@ export const pricingFr: PricingCatalog = {
           {
             question: "Quand l’essai gratuit commence-t-il ?",
             answer:
-              "Dès que vous vous connectez à votre compte Bottega sur un ordinateur. Il dure 7 jours, couvre 3 ordinateurs et ne demande aucune carte. Se connecter uniquement sur mobile ne lance pas l’essai.",
+              "Dès que le premier ordinateur de votre compte active le contrôle à distance. Cela se fait tout seul la première fois que vous vous connectez à votre compte Bottega sur un ordinateur. Il dure 7 jours, couvre 3 ordinateurs et ne demande aucune carte. Se connecter uniquement sur mobile ne lance pas l’essai.",
           },
           {
             question: "Que se passe-t-il à la fin de l’essai ?",
@@ -200,7 +200,7 @@ export const pricingFr: PricingCatalog = {
           {
             question: "Puis-je obtenir un remboursement ?",
             answer:
-              "Non. Les achats ne sont pas remboursables. Utilisez d’abord l’essai gratuit pour décider.",
+              "Non. Aucun remboursement n’est accordé après l’achat, sauf lorsque la loi l’exige. Utilisez d’abord l’essai gratuit pour décider.",
             refundLinkLabel: "Voir la politique de remboursement",
           },
         ],
