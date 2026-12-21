@@ -96,6 +96,7 @@ import {
 } from "./CliState.ts";
 import * as CliTokenManager from "./CliTokenManager.ts";
 import {
+  AGENT_ACTIVITY_PENDING_REMOVALS_SECRET,
   CLOUD_ENDPOINT_CONFIRMED_ORIGIN,
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
   CLOUD_LINK_REVOKED,
@@ -596,6 +597,7 @@ export class CloudLink extends Context.Service<
 
 const make = Effect.fn("CloudLink.make")(function* (options?: {
   readonly requestAwarenessCatchUp?: () => Effect.Effect<void>;
+  readonly forgetAwarenessLink?: Effect.Effect<void>;
 }) {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const environment = yield* ServerEnvironment.ServerEnvironment;
@@ -607,6 +609,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
   const httpClient = yield* HttpClient.HttpClient;
   const httpServer = yield* HttpServer.HttpServer;
   const requestAwarenessCatchUp = options?.requestAwarenessCatchUp ?? (() => Effect.void);
+  const forgetAwarenessLink = options?.forgetAwarenessLink ?? Effect.void;
   const random = yield* SecureRandom.SecureRandom;
   const digest = yield* Digest.Digest;
   const signature = yield* Signature.Signature;
@@ -888,7 +891,12 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
         ) {
           yield* setCliDesiredCloudLink(false).pipe(withSecrets);
         }
-        yield* dropRevokedCloudLink.pipe(withSecrets);
+        // Uninterruptible so a dropped link cannot leave its owed activity behind.
+        yield* dropRevokedCloudLink.pipe(
+          withSecrets,
+          Effect.tap((dropped) => (dropped ? forgetAwarenessLink : Effect.void)),
+          Effect.uninterruptible,
+        );
       }
       yield* validateLinkedCloudUser(payload.cloudUserId);
       const endpointRuntimeJson = payload.endpointRuntime
@@ -1766,13 +1774,15 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
               secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG),
               secrets.remove(CLOUD_ENDPOINT_CONFIRMED_ORIGIN),
               secrets.remove(PUBLISH_AGENT_ACTIVITY_SECRET),
+              secrets.remove(AGENT_ACTIVITY_PENDING_REMOVALS_SECRET),
               secrets.remove(HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET),
               secrets.remove(CLOUD_LINK_REVOKED),
               // bottega: A swap that waits for its confirmation ends with the link.
               storeRemoteControlSwap(secrets, undefined),
             ],
             { concurrency: 11 },
-          );
+            // Also when the caller gives up: once the credential may be gone, its owed activity goes.
+          ).pipe(Effect.ensuring(forgetAwarenessLink));
           yield* setCliDesiredCloudLink(false).pipe(withSecrets);
           // bottega: Unlinking ends Connect access the same way a remote control turn-off does.
           yield* environmentAuth
@@ -2230,10 +2240,14 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
 export const layer = Layer.effect(
   CloudLink,
   Effect.flatMap(AgentAwarenessRelay.AgentAwarenessRelay, (awarenessRelay) =>
-    make({ requestAwarenessCatchUp: awarenessRelay.requestCatchUp }),
+    make({
+      requestAwarenessCatchUp: awarenessRelay.requestCatchUp,
+      forgetAwarenessLink: awarenessRelay.forgetLink,
+    }),
   ),
 );
 
 export const layerWithAwarenessCatchUp = (
   requestAwarenessCatchUp: () => Effect.Effect<void> = () => Effect.void,
-) => Layer.effect(CloudLink, make({ requestAwarenessCatchUp }));
+  forgetAwarenessLink: Effect.Effect<void> = Effect.void,
+) => Layer.effect(CloudLink, make({ requestAwarenessCatchUp, forgetAwarenessLink }));
