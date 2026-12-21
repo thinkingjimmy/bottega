@@ -1137,10 +1137,11 @@ export const layerWithOptions = (
         }
       });
 
-      const makeIdleDetachEvent = Effect.fn("ProviderSessionManager.makeIdleDetachEvent")(
+      const makeDetachEvent = Effect.fn("ProviderSessionManager.makeDetachEvent")(
         function* (input: {
           readonly runtime: ProviderAdapter.ProviderAdapterSessionRuntime;
           readonly threadId: ThreadId;
+          readonly reason?: string;
         }) {
           const now = yield* DateTime.now;
           return {
@@ -1156,7 +1157,7 @@ export const layerWithOptions = (
             payload: {
               providerSessionId: input.runtime.providerSessionId,
               detachedAt: now,
-              reason: "Idle thread unloaded from the shared provider session.",
+              ...(input.reason === undefined ? {} : { reason: input.reason }),
             },
           } satisfies OrchestrationV2DomainEvent;
         },
@@ -1167,7 +1168,14 @@ export const layerWithOptions = (
           readonly runtime: ProviderAdapter.ProviderAdapterSessionRuntime;
           readonly threadId: ThreadId;
         }) {
-          yield* eventSink.write({ events: [yield* makeIdleDetachEvent(input)] });
+          yield* eventSink.write({
+            events: [
+              yield* makeDetachEvent({
+                ...input,
+                reason: "Idle thread unloaded from the shared provider session.",
+              }),
+            ],
+          });
         },
       );
 
@@ -1212,7 +1220,7 @@ export const layerWithOptions = (
           ...(viaDetached
             ? {
                 append: [
-                  yield* makeIdleDetachEvent({
+                  yield* makeDetachEvent({
                     runtime: input.entry.runtime,
                     threadId: lastDetachedThreadId,
                   }),
