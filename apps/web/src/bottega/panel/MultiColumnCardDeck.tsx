@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Mounted MultiColumnCards (visible + hidden retained Apps + maximized-hidden cards), responsive sheet state, active card ID, group-mode callbacks, preview metadata, and card lifecycle callbacks.
- * [OUTPUT]: MultiColumnCardDeck rendering resizable draggable rounded cards (with merged single-row header chrome for Base/Open Artifact, simplified group-thread headers with Hide/Settle/Remove from group, and single-card Maximize/Restore) on desktop widths and a single-panel overlay sheet on narrow widths under one stable DOM host so App iframes never reload across breakpoints.
+ * [INPUT]: Mounted MultiColumnCards (visible + hidden retained Apps + maximized-hidden cards), responsive sheet state, active and focused card IDs, group-mode callbacks, preview metadata, and card lifecycle callbacks.
+ * [OUTPUT]: MultiColumnCardDeck rendering resizable draggable rounded cards (with merged single-row header chrome for Base/Open Artifact, silent multi-column focus title/action reveal, and unified [⋯][×] card header controls for group threads and tool/artifact cards) on desktop widths and a single-panel overlay sheet on narrow widths under one stable DOM host so App iframes never reload across breakpoints.
  * [POS]: Hosts all multi-column cards and responsive narrow-screen sheet beside the main conversation when Labs Multi-column workspace layout is selected.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -58,7 +58,7 @@ import { CardTitleActionTarget, PreviewMenuTarget } from "~/bottega/panel/Previe
 import { usePreviewAvailable, useRendersServerTabNatively } from "~/browser/previewRuntime";
 import { previewRuntimeTabId } from "~/browser/previewRuntimeTabId";
 import { Button } from "~/components/ui/button";
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { observeResize } from "~/lib/observeResize";
 import { useOwnerWindow } from "~/lib/ownerWindow";
@@ -86,19 +86,9 @@ import {
 
 const DRAG_MODIFIERS = [restrictToHorizontalAxis];
 const MERGED_BASE_HEADER_INSETS: BaseHeaderInsets = { left: 36, right: 68, height: 40 };
-const MERGED_BASE_COLLAPSED_HEADER_INSETS: BaseHeaderInsets = {
-  left: 36,
-  right: 44,
-  height: 40,
-};
 const MERGED_ARTIFACT_HEADER_INSETS: MultiColumnArtifactHeaderInsets = {
   insetLeft: 30,
   insetRight: 60,
-  toolbarHeight: 40,
-};
-const MERGED_ARTIFACT_COLLAPSED_HEADER_INSETS: MultiColumnArtifactHeaderInsets = {
-  insetLeft: 30,
-  insetRight: 36,
   toolbarHeight: 40,
 };
 
@@ -175,9 +165,9 @@ function MultiColumnCardFrame(props: {
   readonly groupMode: boolean;
   readonly totalVisibleColumns: number;
   readonly compactSheet: boolean;
-  readonly collapseActions: boolean;
   readonly visualOrder: number | undefined;
   readonly active: boolean;
+  readonly focused: boolean;
   readonly layoutVersion: string;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
@@ -214,6 +204,7 @@ function MultiColumnCardFrame(props: {
     readonly height: number;
   } | null>(null);
   const [serverControlledTabId, setServerControlledTabId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const handleServerControlChange = (tabId: string, controlled: boolean) => {
     setServerControlledTabId((current) =>
       controlled ? tabId : current === tabId ? null : current,
@@ -340,9 +331,7 @@ function MultiColumnCardFrame(props: {
           right: measuredHeader.right + 4,
           height: measuredHeader.height,
         }
-      : props.collapseActions
-        ? MERGED_BASE_COLLAPSED_HEADER_INSETS
-        : MERGED_BASE_HEADER_INSETS
+      : MERGED_BASE_HEADER_INSETS
     : null;
   const mergedArtifactInsets: MultiColumnArtifactHeaderInsets = measuredHeader
     ? {
@@ -350,9 +339,7 @@ function MultiColumnCardFrame(props: {
         insetRight: Math.max(0, measuredHeader.right - 4),
         toolbarHeight: measuredHeader.height,
       }
-    : props.collapseActions
-      ? MERGED_ARTIFACT_COLLAPSED_HEADER_INSETS
-      : MERGED_ARTIFACT_HEADER_INSETS;
+    : MERGED_ARTIFACT_HEADER_INSETS;
   const artifactCardContextValue: MultiColumnArtifactCardContextValue | null =
     isArtifactMergeCandidate
       ? {
@@ -392,87 +379,28 @@ function MultiColumnCardFrame(props: {
     </button>
   );
 
-  const maximizeAction = canToggleMaximize ? (
-    <SharedTooltipTrigger
-      label={props.isMaximized ? gt`Restore` : gt`Maximize`}
-      side="bottom"
-      render={
-        <Button
-          variant="ghost-muted"
-          size="icon-xs"
-          data-multi-column-maximize-card={props.card.id}
-          aria-pressed={props.isMaximized}
-          aria-label={
-            props.isMaximized
-              ? gt`Restore ${{ title: fullTitle }}`
-              : gt`Maximize ${{ title: fullTitle }}`
-          }
-          onClick={() => props.onToggleMaximize?.(props.card.id)}
-        >
-          {props.isMaximized ? <Minimize2Icon /> : <Maximize2Icon />}
-        </Button>
-      }
-    />
+  const quietUnfocused =
+    !props.compactSheet && props.totalVisibleColumns >= 2 && !props.focused && !menuOpen;
+  const actionsRevealClass = cn(
+    "flex shrink-0 items-center gap-0.5 transition-opacity duration-150",
+    quietUnfocused
+      ? "opacity-0 group-hover/mc-card:opacity-100 focus-within:opacity-100"
+      : "opacity-100",
+  );
+
+  const maximizeMenuItem = canToggleMaximize ? (
+    <MenuItem
+      data-multi-column-maximize-card={props.card.id}
+      onClick={() => props.onToggleMaximize?.(props.card.id)}
+    >
+      {props.isMaximized ? <Minimize2Icon /> : <Maximize2Icon />}
+      <span>{props.isMaximized ? gt`Restore` : gt`Maximize`}</span>
+    </MenuItem>
   ) : null;
 
   const groupThreadActions = (
     <>
-      {isGroupThreadSettled ? (
-        <SharedTooltipTrigger
-          label={gt`Reopen`}
-          side="bottom"
-          render={
-            <Button
-              variant="ghost-muted"
-              size="icon-xs"
-              disabled={!props.canSettleGroupThread}
-              data-multi-column-reopen-card={props.card.id}
-              aria-label={gt`Reopen ${{ title: display.title }}`}
-              onClick={() => props.onReopenGroupThread?.(props.card)}
-            >
-              <Undo2Icon />
-            </Button>
-          }
-        />
-      ) : (
-        <SharedTooltipTrigger
-          label={gt`Settle`}
-          side="bottom"
-          render={
-            <Button
-              variant="ghost-muted"
-              size="icon-xs"
-              disabled={!props.canSettleGroupThread}
-              data-multi-column-settle-card={props.card.id}
-              aria-label={gt`Settle ${{ title: display.title }}`}
-              onClick={() => props.onSettleGroupThread?.(props.card)}
-            >
-              <CircleCheckIcon />
-            </Button>
-          }
-        />
-      )}
-      {maximizeAction}
-      <SharedTooltipTrigger
-        label={canDismissCard ? gt`Hide from canvas` : gt`At least one card must stay visible`}
-        side="bottom"
-        disabled={false}
-        render={
-          <Button
-            variant="ghost-muted"
-            size="icon-xs"
-            disabled={!canDismissCard}
-            data-multi-column-hide-card={props.card.id}
-            aria-label={gt`Hide ${{ title: display.title }}`}
-            onClick={() => {
-              if (canDismissCard) props.onHideGroupThread?.(props.card);
-            }}
-          >
-            <MinusIcon />
-          </Button>
-        }
-      />
-      <Menu>
+      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
         <SharedTooltipTrigger
           label={gt`More actions`}
           side="bottom"
@@ -492,6 +420,27 @@ function MultiColumnCardFrame(props: {
           <EllipsisIcon />
         </SharedTooltipTrigger>
         <MenuPopup align="end" side="bottom" sideOffset={6}>
+          {isGroupThreadSettled ? (
+            <MenuItem
+              disabled={!props.canSettleGroupThread}
+              data-multi-column-reopen-card={props.card.id}
+              onClick={() => props.onReopenGroupThread?.(props.card)}
+            >
+              <Undo2Icon />
+              <span>{gt`Reopen`}</span>
+            </MenuItem>
+          ) : (
+            <MenuItem
+              disabled={!props.canSettleGroupThread}
+              data-multi-column-settle-card={props.card.id}
+              onClick={() => props.onSettleGroupThread?.(props.card)}
+            >
+              <CircleCheckIcon />
+              <span>{gt`Settle`}</span>
+            </MenuItem>
+          )}
+          {maximizeMenuItem}
+          <MenuSeparator />
           <MenuItem
             disabled={!props.canEditGroupThread}
             onClick={() => props.onRemoveGroupThreadFromGroup?.(props.card)}
@@ -501,13 +450,31 @@ function MultiColumnCardFrame(props: {
           </MenuItem>
         </MenuPopup>
       </Menu>
+      <SharedTooltipTrigger
+        label={canDismissCard ? gt`Hide from canvas` : gt`At least one card must stay visible`}
+        side="bottom"
+        disabled={false}
+        render={
+          <Button
+            variant="ghost-muted"
+            size="icon-xs"
+            disabled={!canDismissCard}
+            data-multi-column-hide-card={props.card.id}
+            aria-label={gt`Hide ${{ title: display.title }}`}
+            onClick={() => {
+              if (canDismissCard) props.onHideGroupThread?.(props.card);
+            }}
+          >
+            <XIcon />
+          </Button>
+        }
+      />
     </>
   );
 
-  const toolCardWindowActions = props.collapseActions ? (
+  const toolCardWindowActions = (
     <>
-      {maximizeAction}
-      <Menu>
+      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
         <SharedTooltipTrigger
           label={gt`More actions`}
           side="bottom"
@@ -527,38 +494,13 @@ function MultiColumnCardFrame(props: {
           <EllipsisIcon />
         </SharedTooltipTrigger>
         <MenuPopup align="end" side="bottom" sideOffset={6}>
+          {maximizeMenuItem}
           <MenuItem disabled={!canDismissCard} onClick={() => props.onMinimize(props.card)}>
             <MinusIcon />
             <span>{gt`Minimize`}</span>
           </MenuItem>
-          <MenuItem disabled={!canDismissCard} onClick={() => props.onClose(props.card)}>
-            <XIcon />
-            <span>{gt`Close`}</span>
-          </MenuItem>
         </MenuPopup>
       </Menu>
-    </>
-  ) : (
-    <>
-      {maximizeAction}
-      <SharedTooltipTrigger
-        label={canDismissCard ? gt`Minimize` : gt`At least one card must stay visible`}
-        side="bottom"
-        disabled={false}
-        render={
-          <Button
-            variant="ghost-muted"
-            size="icon-xs"
-            disabled={!canDismissCard}
-            aria-label={gt`Minimize ${{ title: fullTitle }}`}
-            onClick={() => {
-              if (canDismissCard) props.onMinimize(props.card);
-            }}
-          >
-            <MinusIcon />
-          </Button>
-        }
-      />
       <SharedTooltipTrigger
         label={canDismissCard ? gt`Close` : gt`At least one card must stay visible`}
         side="bottom"
@@ -596,6 +538,9 @@ function MultiColumnCardFrame(props: {
       }
       data-multi-column-card-category={props.card.category}
       data-multi-column-card-active={!effectivelyHidden && props.active ? "true" : "false"}
+      data-multi-column-focused={
+        !effectivelyHidden && !props.compactSheet ? (props.focused ? "true" : "false") : undefined
+      }
       data-preview-panel-mode={
         effectivelyHidden ? undefined : props.compactSheet ? "sheet" : "inline"
       }
@@ -618,10 +563,10 @@ function MultiColumnCardFrame(props: {
             }
       }
       onPointerDownCapture={() => {
-        if (!effectivelyHidden && !props.active) props.onFocus(props.card);
+        if (!effectivelyHidden && (!props.active || !props.focused)) props.onFocus(props.card);
       }}
       onFocusCapture={() => {
-        if (!effectivelyHidden && !props.active) props.onFocus(props.card);
+        if (!effectivelyHidden && (!props.active || !props.focused)) props.onFocus(props.card);
       }}
       className={
         effectivelyHidden
@@ -629,9 +574,9 @@ function MultiColumnCardFrame(props: {
           : props.compactSheet
             ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
             : cn(
-                "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background surface-grain shadow-sm/5",
+                "group/mc-card flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background surface-grain transition-[border-color,box-shadow] duration-150",
                 MULTI_COLUMN_CARD_SUBHEADER_CLASS,
-                props.active ? "border-border" : "border-border/80",
+                props.focused ? "border-border shadow-sm/10" : "border-border/80 shadow-sm/5",
                 isDragging && "z-40 opacity-90 shadow-md",
               )
       }
@@ -651,14 +596,28 @@ function MultiColumnCardFrame(props: {
             >
               {isGroupThreadCard ? (
                 <span
-                  className="min-w-0 truncate font-medium text-foreground"
+                  className={cn(
+                    "min-w-0 truncate transition-colors duration-150",
+                    props.focused || props.totalVisibleColumns <= 1
+                      ? "font-medium text-foreground"
+                      : "font-normal text-muted-foreground",
+                  )}
                   dir={textDirection(display.title)}
                 >
                   {display.title}
                 </span>
               ) : (
                 <>
-                  <span className="shrink-0 font-medium text-foreground">{display.typeLabel}</span>
+                  <span
+                    className={cn(
+                      "shrink-0 transition-colors duration-150",
+                      props.focused || props.totalVisibleColumns <= 1
+                        ? "font-medium text-foreground"
+                        : "font-normal text-muted-foreground",
+                    )}
+                  >
+                    {display.typeLabel}
+                  </span>
                   <span aria-hidden className="shrink-0 text-muted-foreground/50">
                     /
                   </span>
@@ -677,7 +636,7 @@ function MultiColumnCardFrame(props: {
             />
           </div>
 
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className={actionsRevealClass}>
             {props.card.surface.kind === "app" ? (
               <AppPanelTabExtras>
                 <AppPanelTabProblem
@@ -815,7 +774,7 @@ function MultiColumnCardFrame(props: {
                   </span>
                 ) : null}
               </AppPanelTabExtras>
-              {cardWindowActions}
+              <div className={actionsRevealClass}>{cardWindowActions}</div>
             </div>
           </div>
         ) : null}
@@ -837,7 +796,7 @@ function MultiColumnCardFrame(props: {
                 ref={setPreviewMenuTarget}
                 className="flex shrink-0 items-center gap-0.5 empty:hidden"
               />
-              {cardWindowActions}
+              <div className={actionsRevealClass}>{cardWindowActions}</div>
             </div>
           </div>
         ) : null}
@@ -869,6 +828,7 @@ export function MultiColumnCardDeck(props: {
   readonly visibleCards: ReadonlyArray<MultiColumnCard>;
   readonly mountedCards: ReadonlyArray<MultiColumnMountedCard>;
   readonly activeCardId: string | null;
+  readonly focusedColumnId?: string | null | undefined;
   readonly shelfActive: boolean;
   readonly compactSheet: boolean;
   readonly sheetOpen: boolean;
@@ -966,7 +926,6 @@ export function MultiColumnCardDeck(props: {
 
   const visibleCardIds = props.visibleCards.map((card) => card.id);
   const totalVisibleColumns = props.totalVisibleColumns ?? 1 + props.visibleCards.length;
-  const collapseCardActions = totalVisibleColumns >= 3;
   const fallbackOrderById = new Map<string, number>(
     props.visibleCards.map((card, index) => [card.id, index + 1]),
   );
@@ -1017,9 +976,15 @@ export function MultiColumnCardDeck(props: {
             groupMode={groupMode}
             totalVisibleColumns={totalVisibleColumns}
             compactSheet={props.compactSheet}
-            collapseActions={collapseCardActions}
             visualOrder={visualOrder}
             active={!hidden && !hiddenByMaximize && card.id === props.activeCardId}
+            focused={
+              !hidden &&
+              !hiddenByMaximize &&
+              (props.focusedColumnId !== undefined
+                ? card.id === props.focusedColumnId
+                : card.id === props.activeCardId)
+            }
             layoutVersion={layoutVersion}
             previewSessions={props.previewSessions}
             desktopByTabId={props.desktopByTabId}

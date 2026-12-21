@@ -210,15 +210,21 @@ function CheckoutToolMenuItem(props: {
           <span>{props.label}</span>
           <SingletonStatusBadge status={props.singletonStatus} />
         </MenuSubTrigger>
-        <MenuSubPopup className="max-w-64">
+        <MenuSubPopup className="max-w-72">
           {props.action.targets.map((target) => (
             <MenuItem
               key={target.key}
               data-multi-column-add-checkout-target={target.key}
               onClick={() => props.onSelectTarget(target.threadRef)}
             >
-              <span className="min-w-0 truncate">{target.label}</span>
-              {target.sublabel ? <MenuItemDetail>{target.sublabel}</MenuItemDetail> : null}
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="min-w-0 truncate">{target.label}</span>
+                {target.sublabel ? (
+                  <span className="min-w-0 truncate text-2xs text-muted-foreground">
+                    {target.sublabel}
+                  </span>
+                ) : null}
+              </div>
             </MenuItem>
           ))}
         </MenuSubPopup>

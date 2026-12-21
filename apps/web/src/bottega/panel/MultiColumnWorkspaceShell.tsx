@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active thread panel state, thread group state, responsive breakpoint state, preview metadata, launcher actions, main conversation children, and fallback right panel.
- * [OUTPUT]: Unified Multi-column workspace hook (with effective-layout quota host sync, group-level stable layout engine, single-card maximize/restore, and Track 2-compatible groupContext), framing CSS constants, peer main-chat column/header components, header control, and MultiColumnWorkspaceShell hosting unified drag-and-drop resizable cards and the narrow-screen sheet under one stable tree.
+ * [OUTPUT]: Unified Multi-column workspace hook (with effective-layout quota host sync, group-level stable layout engine, silent multi-column card focus tracking, single-card maximize/restore, and Track 2-compatible groupContext), framing CSS constants, peer main-chat column/header components (preserving SquareMenuIcon details trigger + unified [⋯][×] controls), header control, and MultiColumnWorkspaceShell hosting unified drag-and-drop resizable cards and the narrow-screen sheet under one stable tree.
  * [POS]: Single Bottega workspace shell entry point called by inherited ChatView.tsx when Labs Workspace layout is set to Multi-column.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -49,10 +49,10 @@ import {
   GripVerticalIcon,
   Maximize2Icon,
   Minimize2Icon,
-  MinusIcon,
   PanelRightOpenIcon,
   Undo2Icon,
   UngroupIcon,
+  XIcon,
 } from "lucide-react";
 import {
   createContext,
@@ -80,7 +80,7 @@ import {
   useSetThreadGroups,
 } from "~/components/ThreadGroupDialog";
 import { Button } from "~/components/ui/button";
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { useOptionalSidebarVisibility } from "~/components/ui/sidebar";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
@@ -254,7 +254,7 @@ export interface MultiColumnWorkspaceShellProps {
  * reordering, hiding, or maximizing cards smoothly updates the same mounted card element without re-wrapping.
  */
 export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
-  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:[grid-column:var(--multi-column-chat-col,1)] [[data-multi-column-chat-hidden=true]>&]:hidden [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:rounded-xl [[data-multi-column-canvas=true]>&]:border [[data-multi-column-canvas=true]>&]:border-border/80 [[data-multi-column-canvas=true]>&]:bg-background [[data-multi-column-canvas=true]>&]:surface-grain [[data-multi-column-canvas=true]>&]:shadow-sm/5";
+  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:[grid-column:var(--multi-column-chat-col,1)] [[data-multi-column-chat-hidden=true]>&]:hidden [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:rounded-xl [[data-multi-column-canvas=true]>&]:border [[data-multi-column-canvas=true]>&]:border-border/80 [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:border-border [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:shadow-sm/10 [[data-multi-column-canvas=true]>&]:bg-background [[data-multi-column-canvas=true]>&]:surface-grain [[data-multi-column-canvas=true]>&]:shadow-sm/5 [[data-multi-column-canvas=true]>&]:transition-[border-color,box-shadow] [[data-multi-column-canvas=true]>&]:duration-150 [[data-multi-column-canvas=true]>&[data-multi-column-focused=false]_[data-chat-header]_h2]:text-muted-foreground [[data-multi-column-canvas=true]>&[data-multi-column-focused=false]_[data-chat-header]_h2]:font-normal [[data-multi-column-canvas=true]>&_[data-chat-header]_h2]:transition-colors [[data-multi-column-canvas=true]>&_[data-chat-header]_h2]:duration-150";
 
 /**
  * Switches ChatView's header into a compact card header while the Multi-column top shelf owns the
@@ -286,6 +286,7 @@ interface MultiColumnChatColumnContextValue {
   readonly visible: boolean;
   readonly hiddenByMaximize: boolean;
   readonly isMaximized: boolean;
+  readonly isFocused: boolean;
   readonly visualOrder: number | undefined;
   readonly gridColumn: number | undefined;
   readonly totalVisibleColumns: number;
@@ -293,6 +294,7 @@ interface MultiColumnChatColumnContextValue {
   readonly isSettled: boolean;
   readonly canSettle: boolean;
   readonly canEditGroup: boolean;
+  readonly onFocus: () => void;
   readonly onToggleMaximize: () => void;
   readonly onHide: () => void;
   readonly onSettle: () => void;
@@ -351,6 +353,13 @@ function MultiColumnSortableMainChatColumn({
         {...rest}
         ref={setNodeRef}
         hidden={effectivelyHidden}
+        data-multi-column-focused={
+          chatColumn.cardsActive && !effectivelyHidden
+            ? chatColumn.isFocused
+              ? "true"
+              : "false"
+            : undefined
+        }
         data-multi-column-chat-maximized={
           chatColumn.cardsActive && !effectivelyHidden && chatColumn.isMaximized
             ? "true"
@@ -364,8 +373,21 @@ function MultiColumnSortableMainChatColumn({
         data-multi-column-chat-off-canvas={
           chatColumn.cardsActive && !chatColumn.visible ? "true" : undefined
         }
+        onPointerDownCapture={(event) => {
+          rest.onPointerDownCapture?.(event);
+          if (chatColumn.cardsActive && !effectivelyHidden && !chatColumn.isFocused) {
+            chatColumn.onFocus();
+          }
+        }}
+        onFocusCapture={(event) => {
+          rest.onFocusCapture?.(event);
+          if (chatColumn.cardsActive && !effectivelyHidden && !chatColumn.isFocused) {
+            chatColumn.onFocus();
+          }
+        }}
         className={cn(
           className,
+          chatColumn.cardsActive && "group/mc-card",
           effectivelyHidden && "hidden",
           chatColumn.cardsActive && isDragging && "z-40 opacity-90 shadow-md",
         )}
@@ -420,12 +442,14 @@ export function MultiColumnMainChatHeaderLeading() {
 }
 
 /**
- * Renders the main Chat card's trailing header controls (thread details toggle, Settle/Reopen,
- * Maximize/Restore, Hide from canvas, and Remove from group menu) inside `<header data-chat-header>`.
+ * Renders the main Chat card's trailing header controls (original thread details toggle + unified
+ * `[⋯]` card menu + `[×]` hide button in group mode) inside `<header data-chat-header>`, using
+ * silent-focus opacity reveal when multiple columns are open.
  */
 export function MultiColumnMainChatHeaderTrailing(props: { readonly children?: ReactNode }) {
   const gt = useGT();
   const chatColumn = use(MultiColumnChatColumnContext);
+  const [menuOpen, setMenuOpen] = useState(false);
   if (!chatColumn?.cardsActive || !chatColumn.shelfActive) {
     return <>{props.children}</>;
   }
@@ -433,118 +457,108 @@ export function MultiColumnMainChatHeaderTrailing(props: { readonly children?: R
   const canHide = chatColumn.totalVisibleColumns > 1;
   const canToggleMaximize = chatColumn.isMaximized || chatColumn.totalVisibleColumns >= 2;
   const title = chatColumn.mainThreadTitle;
+  const showMoreMenu = chatColumn.groupMode || canToggleMaximize;
+  const quietUnfocused = chatColumn.totalVisibleColumns >= 2 && !chatColumn.isFocused && !menuOpen;
 
   return (
     <div
       data-multi-column-main-chat-actions=""
-      className="flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]"
+      className={cn(
+        "flex shrink-0 items-center gap-0.5 transition-opacity duration-150 [-webkit-app-region:no-drag]",
+        // Match the original SquareMenu thread details toggle to the card header's compact 24px / 14px control scale.
+        "[&_[data-thread-panel-toggle]_button]:size-6! [&_[data-thread-panel-toggle]_button]:rounded-md! [&_[data-thread-panel-toggle]_button]:p-0! [&_[data-thread-panel-toggle]_button]:text-muted-foreground [&_[data-thread-panel-toggle]_button]:hover:text-foreground [&_[data-thread-panel-toggle]_button[aria-pressed=true]]:text-foreground [&_[data-thread-panel-toggle]_svg]:size-3.5!",
+        quietUnfocused
+          ? "opacity-0 group-hover/mc-card:opacity-100 focus-within:opacity-100 has-[[aria-pressed=true]]:opacity-100"
+          : "opacity-100",
+      )}
     >
       {props.children}
-      {chatColumn.groupMode ? (
-        chatColumn.isSettled ? (
+      {showMoreMenu ? (
+        <Menu open={menuOpen} onOpenChange={setMenuOpen}>
           <SharedTooltipTrigger
-            label={gt`Reopen`}
+            label={gt`More actions`}
             side="bottom"
             render={
-              <Button
-                variant="ghost-muted"
-                size="icon-xs"
-                disabled={!chatColumn.canSettle}
-                data-multi-column-reopen-card={MULTI_COLUMN_CHAT_COLUMN_ID}
-                aria-label={gt`Reopen ${{ title }}`}
-                onClick={chatColumn.onReopen}
-              >
-                <Undo2Icon />
-              </Button>
+              <MenuTrigger
+                render={
+                  <Button
+                    variant="ghost-muted"
+                    size="icon-xs"
+                    data-multi-column-card-more={MULTI_COLUMN_CHAT_COLUMN_ID}
+                    aria-label={gt`More actions for ${{ label: title }}`}
+                  />
+                }
+              />
             }
-          />
-        ) : (
-          <SharedTooltipTrigger
-            label={gt`Settle`}
-            side="bottom"
-            render={
-              <Button
-                variant="ghost-muted"
-                size="icon-xs"
-                disabled={!chatColumn.canSettle}
-                data-multi-column-settle-card={MULTI_COLUMN_CHAT_COLUMN_ID}
-                aria-label={gt`Settle ${{ title }}`}
-                onClick={chatColumn.onSettle}
+          >
+            <EllipsisIcon />
+          </SharedTooltipTrigger>
+          <MenuPopup align="end" side="bottom" sideOffset={6}>
+            {chatColumn.groupMode ? (
+              chatColumn.isSettled ? (
+                <MenuItem
+                  disabled={!chatColumn.canSettle}
+                  data-multi-column-reopen-card={MULTI_COLUMN_CHAT_COLUMN_ID}
+                  onClick={chatColumn.onReopen}
+                >
+                  <Undo2Icon />
+                  <span>{gt`Reopen`}</span>
+                </MenuItem>
+              ) : (
+                <MenuItem
+                  disabled={!chatColumn.canSettle}
+                  data-multi-column-settle-card={MULTI_COLUMN_CHAT_COLUMN_ID}
+                  onClick={chatColumn.onSettle}
+                >
+                  <CircleCheckIcon />
+                  <span>{gt`Settle`}</span>
+                </MenuItem>
+              )
+            ) : null}
+            {canToggleMaximize ? (
+              <MenuItem
+                data-multi-column-maximize-card={MULTI_COLUMN_CHAT_COLUMN_ID}
+                onClick={chatColumn.onToggleMaximize}
               >
-                <CircleCheckIcon />
-              </Button>
-            }
-          />
-        )
+                {chatColumn.isMaximized ? <Minimize2Icon /> : <Maximize2Icon />}
+                <span>{chatColumn.isMaximized ? gt`Restore` : gt`Maximize`}</span>
+              </MenuItem>
+            ) : null}
+            {chatColumn.groupMode ? (
+              <>
+                <MenuSeparator />
+                <MenuItem
+                  disabled={!chatColumn.canEditGroup}
+                  onClick={chatColumn.onRemoveFromGroup}
+                >
+                  <UngroupIcon />
+                  <span>{gt`Remove from group`}</span>
+                </MenuItem>
+              </>
+            ) : null}
+          </MenuPopup>
+        </Menu>
       ) : null}
-      {canToggleMaximize ? (
+      {chatColumn.groupMode ? (
         <SharedTooltipTrigger
-          label={chatColumn.isMaximized ? gt`Restore` : gt`Maximize`}
+          label={canHide ? gt`Hide from canvas` : gt`At least one card must stay visible`}
           side="bottom"
+          disabled={false}
           render={
             <Button
               variant="ghost-muted"
               size="icon-xs"
-              data-multi-column-maximize-card={MULTI_COLUMN_CHAT_COLUMN_ID}
-              aria-pressed={chatColumn.isMaximized}
-              aria-label={
-                chatColumn.isMaximized ? gt`Restore ${{ title }}` : gt`Maximize ${{ title }}`
-              }
-              onClick={chatColumn.onToggleMaximize}
+              disabled={!canHide}
+              data-multi-column-hide-card={MULTI_COLUMN_CHAT_COLUMN_ID}
+              aria-label={gt`Hide ${{ title }}`}
+              onClick={() => {
+                if (canHide) chatColumn.onHide();
+              }}
             >
-              {chatColumn.isMaximized ? <Minimize2Icon /> : <Maximize2Icon />}
+              <XIcon />
             </Button>
           }
         />
-      ) : null}
-      {chatColumn.groupMode ? (
-        <>
-          <SharedTooltipTrigger
-            label={canHide ? gt`Hide from canvas` : gt`At least one card must stay visible`}
-            side="bottom"
-            disabled={false}
-            render={
-              <Button
-                variant="ghost-muted"
-                size="icon-xs"
-                disabled={!canHide}
-                data-multi-column-hide-card={MULTI_COLUMN_CHAT_COLUMN_ID}
-                aria-label={gt`Hide ${{ title }}`}
-                onClick={() => {
-                  if (canHide) chatColumn.onHide();
-                }}
-              >
-                <MinusIcon />
-              </Button>
-            }
-          />
-          <Menu>
-            <SharedTooltipTrigger
-              label={gt`More actions`}
-              side="bottom"
-              render={
-                <MenuTrigger
-                  render={
-                    <Button
-                      variant="ghost-muted"
-                      size="icon-xs"
-                      data-multi-column-card-more={MULTI_COLUMN_CHAT_COLUMN_ID}
-                      aria-label={gt`More actions for ${{ label: title }}`}
-                    />
-                  }
-                />
-              }
-            >
-              <EllipsisIcon />
-            </SharedTooltipTrigger>
-            <MenuPopup align="end" side="bottom" sideOffset={6}>
-              <MenuItem disabled={!chatColumn.canEditGroup} onClick={chatColumn.onRemoveFromGroup}>
-                <UngroupIcon />
-                <span>{gt`Remove from group`}</span>
-              </MenuItem>
-            </MenuPopup>
-          </Menu>
-        </>
       ) : null}
     </div>
   );
@@ -1652,6 +1666,8 @@ function MultiColumnWorkspaceDeckSlot(props: {
   readonly threadRef: ScopedThreadRef;
   readonly surfaces: ReadonlyArray<RightPanelSurface>;
   readonly activeSurfaceId: string | null;
+  readonly focusedColumnId: string;
+  readonly onFocusColumn: (columnId: string) => void;
   readonly deck: MultiColumnDeck;
   readonly compactSheet: boolean;
   readonly sheetOpen: boolean;
@@ -1727,6 +1743,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
       visibleCards={props.deck.visibleCards}
       mountedCards={props.deck.mountedCards}
       activeCardId={activeCardId}
+      focusedColumnId={props.focusedColumnId}
       shelfActive={props.deck.shelfActive}
       compactSheet={props.compactSheet}
       sheetOpen={props.sheetOpen}
@@ -1744,7 +1761,10 @@ function MultiColumnWorkspaceDeckSlot(props: {
       terminalLabelsById={props.terminalLabelsById}
       addMenuProps={sheetAddMenuProps}
       onCloseSheet={props.onCloseSheet}
-      onFocusCard={(card) => focusMultiColumnCard(props.threadRef, card)}
+      onFocusCard={(card) => {
+        props.onFocusColumn(card.id);
+        focusMultiColumnCard(props.threadRef, card);
+      }}
       onSelectContainerSurface={(_card, surface) => {
         useRightPanelStore.getState().activateSurface(props.threadRef, surface.id);
         if (surface.kind === "preview" && surface.resourceId) {
@@ -1802,6 +1822,7 @@ export function MultiColumnWorkspaceShell({
   const threadRef = workspace.threadRef;
   const threadKey = threadRef ? scopedThreadKey(threadRef) : null;
   const [layoutRevision, setLayoutRevision] = useState(0);
+  const [focusedColumnId, setFocusedColumnId] = useState<string>(MULTI_COLUMN_CHAT_COLUMN_ID);
   const perThreadWeightsById = useSyncExternalStore(
     subscribeMultiColumnWeights,
     () => getMultiColumnWeightsSnapshot(threadKey),
@@ -1816,6 +1837,14 @@ export function MultiColumnWorkspaceShell({
   const renderedColumnIds = workspace.renderedColumnIds;
   const orderedColumnIds = workspace.orderedColumnIds;
   const isMaximized = workspace.maximizedColumnId !== null;
+  const effectiveFocusedColumnId =
+    renderedColumnIds.length <= 1
+      ? (renderedColumnIds[0] ?? MULTI_COLUMN_CHAT_COLUMN_ID)
+      : renderedColumnIds.includes(focusedColumnId)
+        ? focusedColumnId
+        : renderedColumnIds.includes(MULTI_COLUMN_CHAT_COLUMN_ID)
+          ? MULTI_COLUMN_CHAT_COLUMN_ID
+          : (renderedColumnIds[0] ?? MULTI_COLUMN_CHAT_COLUMN_ID);
 
   // Map persisted group canonical weights into current local column IDs during group mode,
   // or fall back to per-thread weights in standard multi-column mode.
@@ -1958,6 +1987,7 @@ export function MultiColumnWorkspaceShell({
     visible: workspace.mainChatVisible,
     hiddenByMaximize: mainChatHiddenByMaximize,
     isMaximized: workspace.maximizedColumnId === MULTI_COLUMN_CHAT_COLUMN_ID,
+    isFocused: effectiveFocusedColumnId === MULTI_COLUMN_CHAT_COLUMN_ID,
     visualOrder: mainChatVisualOrder,
     gridColumn: mainChatGridColumn,
     totalVisibleColumns: orderedColumnIds.length,
@@ -1965,6 +1995,7 @@ export function MultiColumnWorkspaceShell({
     isSettled: workspace.mainThreadSettled,
     canSettle: workspace.groupContext?.canSettle ?? true,
     canEditGroup: workspace.groupContext?.canEdit ?? true,
+    onFocus: () => setFocusedColumnId(MULTI_COLUMN_CHAT_COLUMN_ID),
     onToggleMaximize: () => workspace.toggleMaximizeColumn(MULTI_COLUMN_CHAT_COLUMN_ID),
     onHide: () => workspace.hideColumn(MULTI_COLUMN_CHAT_COLUMN_ID),
     onSettle: () => {
@@ -1994,6 +2025,8 @@ export function MultiColumnWorkspaceShell({
           threadRef={threadRef}
           surfaces={workspace.surfaces}
           activeSurfaceId={activeSurfaceId}
+          focusedColumnId={effectiveFocusedColumnId}
+          onFocusColumn={setFocusedColumnId}
           deck={workspace.deck}
           compactSheet={workspace.compactSheet}
           sheetOpen={rightPanelOpen}

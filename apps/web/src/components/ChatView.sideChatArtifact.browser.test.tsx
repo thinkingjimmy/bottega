@@ -268,7 +268,7 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   expect(getComputedStyle(embeddedChatColumn!).borderTopWidth).toBe("0px");
   expect(getComputedStyle(embeddedChatColumn!).borderRadius).toBe("0px");
 
-  // With 3 columns (parent + side chat + artifact), Minimize and Close collapse into a More menu on all cards.
+  // All multi-column cards share the unified `[⋯] [×]` right-corner window controls (Minimize inside More, Close inline).
   expect(
     document.querySelector(
       `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Minimize"]`,
@@ -276,6 +276,11 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   ).toBeNull();
   expect(
     document.querySelector(`[data-multi-column-card-more="thread:${side.id}"]`),
+  ).not.toBeNull();
+  expect(
+    document.querySelector(
+      `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Close"]`,
+    ),
   ).not.toBeNull();
 
   // Without preview availability or server control (e.g. read-only/unavailable client), Open Artifact keeps its separate host header instead of overlaying unpadded content.
@@ -285,7 +290,7 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   expect(artifactCard!.querySelector("[data-multi-column-drag-handle]")).not.toBeNull();
   expect(artifactCard!.querySelector("[data-multi-column-card-title]")).not.toBeNull();
 
-  // Minimize the side-chat artifact via its More menu -> chip resolves its title and remaining card returns to inline buttons.
+  // Minimize the side-chat artifact via its More menu -> chip resolves its title and remaining card keeps unified `[⋯] [×]` controls.
   const artifactMoreBtn = document.querySelector<HTMLButtonElement>(
     `[data-multi-column-card-more="browser:${preview.tabId}"]`,
   );
@@ -300,11 +305,13 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
     expect(chip).not.toBeNull();
     expect(chip?.textContent).toContain(artifact.title);
     expect(
+      document.querySelector(`[data-multi-column-card-more="thread:${side.id}"]`),
+    ).not.toBeNull();
+    expect(
       document.querySelector(
-        `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Minimize"]`,
+        `[data-multi-column-card="thread:${side.id}"] button[aria-label^="Close"]`,
       ),
     ).not.toBeNull();
-    expect(document.querySelector(`[data-multi-column-card-more="thread:${side.id}"]`)).toBeNull();
   });
 
   // + Add keeps the same DOM element and viewport position across active multi-column and idle single-column states,

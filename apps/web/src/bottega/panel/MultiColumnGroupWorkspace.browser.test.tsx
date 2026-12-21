@@ -581,17 +581,41 @@ describe("MultiColumnGroupWorkspace", () => {
         expect(wsRef.current?.groupMode).toBe(true);
       });
 
-      // Single card -> Maximize button is absent.
+      // Single card -> More menu has no Maximize item yet.
+      await userEvent.click(
+        document.querySelector<HTMLButtonElement>('[data-multi-column-card-more="chat"]')!,
+      );
       expect(document.querySelector('[data-multi-column-maximize-card="chat"]')).toBeNull();
+      await userEvent.keyboard("{Escape}");
 
       wsRef.current!.groupContext!.onOpenGroupThread(tB);
       await vi.waitFor(() => {
         expect(document.querySelector('[data-multi-column-card="thread:max-b"]')).not.toBeNull();
       });
 
-      // Enter state into both cards so we prove DOM keep-alive during maximize.
+      // Enter state into both cards so we prove DOM keep-alive during maximize & verify silent focus switching.
       await userEvent.type(screen.getByTestId("main-chat-draft"), "Main state");
+      await vi.waitFor(() => {
+        expect(
+          document.querySelector("[data-chat-column]")?.getAttribute("data-multi-column-focused"),
+        ).toBe("true");
+        expect(
+          document
+            .querySelector('[data-multi-column-card="thread:max-b"]')
+            ?.getAttribute("data-multi-column-focused"),
+        ).toBe("false");
+      });
       await userEvent.type(screen.getByTestId("card-input-thread:max-b"), "Peer state");
+      await vi.waitFor(() => {
+        expect(
+          document.querySelector("[data-chat-column]")?.getAttribute("data-multi-column-focused"),
+        ).toBe("false");
+        expect(
+          document
+            .querySelector('[data-multi-column-card="thread:max-b"]')
+            ?.getAttribute("data-multi-column-focused"),
+        ).toBe("true");
+      });
 
       const shell = document.querySelector<HTMLElement>("[data-multi-column-workspace]")!;
       for (const anim of shell.getAnimations()) anim.finish();
@@ -600,9 +624,12 @@ describe("MultiColumnGroupWorkspace", () => {
         .querySelector<HTMLElement>("[data-chat-column]")!
         .getBoundingClientRect().width;
 
-      // Maximize main Chat -> fills full canvas width, peer B stays mounted & hidden, TopShelf remains mounted.
+      // Maximize main Chat via its More menu -> fills full canvas width, peer B stays mounted & hidden, TopShelf remains mounted.
       await userEvent.click(
-        document.querySelector<HTMLButtonElement>('[data-multi-column-maximize-card="chat"]')!,
+        document.querySelector<HTMLButtonElement>('[data-multi-column-card-more="chat"]')!,
+      );
+      await userEvent.click(
+        document.querySelector<HTMLElement>('[data-multi-column-maximize-card="chat"]')!,
       );
       await vi.waitFor(() => {
         for (const anim of shell.getAnimations()) anim.finish();
@@ -617,9 +644,12 @@ describe("MultiColumnGroupWorkspace", () => {
         expect(maxWidth).toBeGreaterThan(shellWidth - 32);
       });
 
-      // Restore main Chat -> side-by-side layout returns and peer B preserved its input state.
+      // Restore main Chat via its More menu -> side-by-side layout returns and peer B preserved its input state.
       await userEvent.click(
-        document.querySelector<HTMLButtonElement>('[data-multi-column-maximize-card="chat"]')!,
+        document.querySelector<HTMLButtonElement>('[data-multi-column-card-more="chat"]')!,
+      );
+      await userEvent.click(
+        document.querySelector<HTMLElement>('[data-multi-column-maximize-card="chat"]')!,
       );
       await vi.waitFor(() => {
         for (const anim of shell.getAnimations()) anim.finish();
@@ -852,10 +882,10 @@ describe("MultiColumnGroupWorkspace", () => {
         expect(document.querySelector('[data-multi-column-card="diff"]')).not.toBeNull();
       });
 
-      // Peer thread card header has Settle / Hide / More (Remove from group, NO Snooze) and NO separate Close/Minimize.
+      // Peer thread card header has unified `[⋯] [×]` (More: Settle/Maximize/Remove from group, NO Snooze; inline Hide `×`) and NO separate Close/Minimize.
       const peerCard = document.querySelector('[data-multi-column-card="thread:settle-b"]')!;
       expect(
-        peerCard.querySelector('[data-multi-column-settle-card="thread:settle-b"]'),
+        peerCard.querySelector('[data-multi-column-card-more="thread:settle-b"]'),
       ).not.toBeNull();
       expect(
         peerCard.querySelector('[data-multi-column-hide-card="thread:settle-b"]'),
@@ -863,12 +893,15 @@ describe("MultiColumnGroupWorkspace", () => {
       expect(peerCard.querySelector('button[aria-label^="Minimize"]')).toBeNull();
       expect(peerCard.querySelector('button[aria-label^="Close"]')).toBeNull();
 
-      // Open More menu on peer card: verify "Remove from group" exists, NO "Snooze", and dispatches thread.group.set(null).
+      // Open More menu on peer card: verify Settle & Remove from group exist, NO "Snooze", and Remove dispatches thread.group.set(null).
       await userEvent.click(
         peerCard.querySelector<HTMLButtonElement>(
           '[data-multi-column-card-more="thread:settle-b"]',
         )!,
       );
+      expect(
+        document.querySelector('[data-multi-column-settle-card="thread:settle-b"]'),
+      ).not.toBeNull();
       const removeMenuItem = page.getByRole("menuitem", { name: "Remove from group" });
       await expect.element(removeMenuItem).toBeVisible();
       expect(document.body.textContent).not.toContain("Snooze");
@@ -877,11 +910,14 @@ describe("MultiColumnGroupWorkspace", () => {
         expect(groupSetCalls).toEqual([{ threadId: tB.id, group: null }]);
       });
 
-      // Click Settle on peer B -> immediately leaves canvas, dispatches settle for B, does NOT call settleAndAdvance yet.
+      // Click Settle inside peer B's More menu -> immediately leaves canvas, dispatches settle for B, does NOT call settleAndAdvance yet.
       await userEvent.click(
         peerCard.querySelector<HTMLButtonElement>(
-          '[data-multi-column-settle-card="thread:settle-b"]',
+          '[data-multi-column-card-more="thread:settle-b"]',
         )!,
+      );
+      await userEvent.click(
+        document.querySelector<HTMLElement>('[data-multi-column-settle-card="thread:settle-b"]')!,
       );
       await vi.waitFor(() => {
         expect(document.querySelector('[data-multi-column-card="thread:settle-b"]')).toBeNull();
@@ -908,7 +944,10 @@ describe("MultiColumnGroupWorkspace", () => {
       });
 
       await userEvent.click(
-        document.querySelector<HTMLButtonElement>('[data-multi-column-settle-card="chat"]')!,
+        document.querySelector<HTMLButtonElement>('[data-multi-column-card-more="chat"]')!,
+      );
+      await userEvent.click(
+        document.querySelector<HTMLElement>('[data-multi-column-settle-card="chat"]')!,
       );
       expect(settleAdvanceSpy).toHaveBeenCalledTimes(1);
       expect(settleAdvanceSpy).toHaveBeenCalledWith(scopeThreadRef(ENV_ID, tA.id));
