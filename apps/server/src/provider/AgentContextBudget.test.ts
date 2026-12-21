@@ -52,6 +52,8 @@ import { AppCheck } from "../apps/check/AppCheck.ts";
 import { AppRegistry } from "../apps/AppRegistry.ts";
 // bottega: UI review toolkit registration needs the review builder service.
 import { UiReviewService } from "../bottega/uiReview/UiReviewService.ts";
+// bottega: Space folders toolkit registration needs SpaceFolderService.
+import { SpaceFolderService } from "../bottega/spaceFolders/SpaceFolderService.ts";
 import { ThreadLaunchService } from "../orchestration-v2/ThreadLaunchService.ts";
 import { ThreadImportService } from "../orchestration-v2/ThreadImportService.ts";
 import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
@@ -118,6 +120,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(OpenArtifact)({}),
   // bottega: UI review tool registration does not run a build.
   Layer.mock(UiReviewService)({}),
+  // bottega: Space folders tool registration does not access SQLite.
+  Layer.mock(SpaceFolderService)({}),
   Layer.mock(ProjectSetupScriptRunner)({}),
   Layer.mock(ProviderAdapterRegistryV2)({}),
   Layer.mock(ProviderRegistry)({}),

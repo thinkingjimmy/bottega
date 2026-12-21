@@ -1823,6 +1823,139 @@ it.live(
             path.join(designWsA.root, "project", "ds", "other", "tokens.css"),
           ),
         ).toBe("/* old B */\n");
+
+        // Unowned personal Space draft Design Systems under space-artifacts/ are read-only
+        // accessible across workspaces, while mutations, non-design-system drafts, and
+        // symlink escapes remain rejected by the real daemon.
+        const spaceArtifactsDir = path.join(root, "space-artifacts");
+        yield* fs.makeDirectory(spaceArtifactsDir, { recursive: true });
+        const personalDsFolder = path.join(spaceArtifactsDir, "design-system-personal");
+        const personalDsCreated = yield* daemonJson(daemon, "artifacts.create", {
+          method: "POST",
+          body: {
+            type: "design-system",
+            blank: true,
+            title: "Personal Brand Kit",
+            folder: personalDsFolder,
+          },
+        });
+        expect(personalDsCreated.status).toBe(201);
+        const personalDsId = String(personalDsCreated.body.id);
+        const personalDsUrl = `open-artifact://artifact/${personalDsId}`;
+        yield* fs.makeDirectory(path.join(personalDsFolder, "project"), { recursive: true });
+        yield* fs.writeFileString(
+          path.join(personalDsFolder, "project", "tokens.css"),
+          "/* personal brand tokens */\n",
+        );
+
+        const personalDocFolder = path.join(spaceArtifactsDir, "docs-personal");
+        const personalDocCreated = yield* daemonJson(daemon, "artifacts.create", {
+          method: "POST",
+          body: {
+            type: "docs",
+            blank: true,
+            title: "Personal Notes",
+            folder: personalDocFolder,
+          },
+        });
+        expect(personalDocCreated.status).toBe(201);
+        const personalDocUrl = `open-artifact://artifact/${String(personalDocCreated.body.id)}`;
+
+        const escapeTarget = path.join(workspaceB, "escaped-personal-ds");
+        const escapeLink = path.join(spaceArtifactsDir, "design-system-symlink");
+        yield* fs.makeDirectory(escapeTarget, { recursive: true });
+        yield* Effect.promise(() => NodeFSP.symlink(escapeTarget, escapeLink));
+        const symlinkDsCreated = yield* daemonJson(daemon, "artifacts.create", {
+          method: "POST",
+          body: {
+            type: "design-system",
+            blank: true,
+            title: "Symlinked DS",
+            folder: escapeLink,
+          },
+        });
+        expect(symlinkDsCreated.status).toBe(201);
+        const symlinkDsUrl = `open-artifact://artifact/${String(symlinkDsCreated.body.id)}`;
+
+        const personalDsRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "read", url: personalDsUrl },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { error?: unknown; url?: string };
+        expect(personalDsRead.error).toBeUndefined();
+        expect(personalDsRead.url).toBe(personalDsUrl);
+
+        const personalDsFileRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "read", url: personalDsUrl, path: "project/tokens.css" },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { error?: unknown; content?: string };
+        expect(personalDsFileRead.error).toBeUndefined();
+        expect(personalDsFileRead.content).toContain("/* personal brand tokens */");
+
+        const personalDsWrite = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              url: personalDsUrl,
+              files: { "project/tokens.css": "/* tampered */\n" },
+            },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { error?: { code?: string } };
+        expect(personalDsWrite.error).toMatchObject({ code: "not_granted" });
+
+        const personalDsDelete = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "delete", url: personalDsUrl },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { error?: { code?: string } };
+        expect(personalDsDelete.error).toMatchObject({ code: "not_granted" });
+
+        const personalDsDataRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "ArtifactData",
+            arguments: { action: "get", url: personalDsUrl, path: "tokens/main" },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { error?: { code?: string } };
+        // Bundled design-system has no document store; receiving "unsupported" confirms the call
+        // passed the managed read-only access gate instead of failing with "not_granted".
+        expect(personalDsDataRead.error).toMatchObject({ code: "unsupported" });
+
+        const personalDsDataWrite = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "ArtifactData",
+            arguments: { action: "set", url: personalDsUrl, path: "tokens/main", data: {} },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { error?: { code?: string } };
+        expect(personalDsDataWrite.error).toMatchObject({ code: "not_granted" });
+
+        const personalDocRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "read", url: personalDocUrl },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { error?: { code?: string } };
+        expect(personalDocRead.error).toMatchObject({ code: "not_granted" });
+
+        const symlinkDsRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "read", url: symlinkDsUrl },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { error?: { code?: string } };
+        expect(symlinkDsRead.error).toMatchObject({ code: "not_granted" });
       }),
     ).pipe(Effect.provide(testLayer)),
 );

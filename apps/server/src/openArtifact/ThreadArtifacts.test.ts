@@ -8,6 +8,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
 import {
+  OpenArtifactId,
   OpenArtifactUnavailableError,
   type OpenArtifactTypeId,
   type OrchestrationV2DomainEvent,
@@ -523,14 +524,17 @@ it.effect(
         threadId: owner,
       };
       const host = yield* ThreadArtifacts.make({
-        peek: (artifact, targetThreadId) =>
+        peekEntry: (artifact, targetThreadId) =>
           Effect.sync(() => {
             if (artifact !== id || !pending) return undefined;
             if (pending.threadId !== targetThreadId) {
               pending = undefined;
               return undefined;
             }
-            return { mode: pending.mode, style: pending.style };
+            return {
+              options: { mode: pending.mode, style: pending.style },
+              artifactType: "design" as const,
+            };
           }),
         consume: (artifact) =>
           Effect.sync(() => {
@@ -568,3 +572,64 @@ it.effect(
     }).pipe(Effect.provide(fixture.services));
   },
 );
+
+it.effect("strips unauthorized pending designSystemId before delivering into a thread", () => {
+  const fixture = setup();
+  const allowedDs = OpenArtifactId.make("art_allowedds0001");
+  const foreignDs = OpenArtifactId.make("art_foreignds0001");
+  return Effect.gen(function* () {
+    let pending:
+      | {
+          readonly options: {
+            readonly style?: "stripe";
+            readonly designSystemId: typeof OpenArtifactId.Type;
+          };
+          readonly artifactType: "design" | "slides";
+        }
+      | undefined = {
+      options: { style: "stripe", designSystemId: foreignDs },
+      artifactType: "design",
+    };
+    const host = yield* ThreadArtifacts.make(
+      {
+        peekEntry: () => Effect.succeed(pending),
+        consume: () =>
+          Effect.sync(() => {
+            pending = undefined;
+          }),
+      },
+      (_threadId, designSystemId) => Effect.succeed(designSystemId === allowedDs),
+    );
+    const params = { ...wake, source: { ...source, reason: "request", from: { kind: "owner" } } };
+    fixture.setRuns(null, null);
+
+    // Unauthorized foreign Design System ID is stripped before queueing.
+    expect(yield* host.deliver(params)).toEqual({ status: "queued" });
+    expect(fixture.sent[0]?.context?.records).toEqual([
+      expect.objectContaining({
+        kind: "bottega-skill",
+        skillId: "design-options",
+        designOptions: { style: "stripe", artifactId: id },
+      }),
+    ]);
+
+    // Authorized Design System ID is preserved for slides.
+    pending = {
+      options: { designSystemId: allowedDs },
+      artifactType: "slides",
+    };
+    expect(
+      yield* host.deliver({
+        ...params,
+        receipt: "99f6bc9f-f265-43f0-8049-80fd85d40002",
+      }),
+    ).toEqual({ status: "queued" });
+    expect(fixture.sent[1]?.context?.records).toEqual([
+      expect.objectContaining({
+        kind: "bottega-skill",
+        skillId: "open-artifact-create-slides",
+        designOptions: { designSystemId: allowedDs, artifactId: id },
+      }),
+    ]);
+  }).pipe(Effect.provide(fixture.services));
+});

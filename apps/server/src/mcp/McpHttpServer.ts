@@ -108,6 +108,9 @@ import * as OpenArtifactHandlers from "./toolkits/openArtifact/handlers.ts";
 // bottega: Offline UI Journey layout, build, and Browser panel preview URL tool.
 import { UiReviewToolkit } from "./toolkits/uiReview/tools.ts";
 import * as UiReviewHandlers from "./toolkits/uiReview/handlers.ts";
+// bottega: Deferred Space folder organization and default Design System tool.
+import { SpaceFoldersToolkit } from "./toolkits/spaceFolders/tools.ts";
+import * as SpaceFoldersHandlers from "./toolkits/spaceFolders/handlers.ts";
 import * as McpSessionRegistry from "./McpSessionRegistry.ts";
 import * as PreviewAutomationBroker from "./PreviewAutomationBroker.ts";
 import * as OrchestratorHandlers from "./toolkits/orchestrator/handlers.ts";
@@ -1547,6 +1550,8 @@ export const layerTools = Layer.mergeAll(
   toolkitRegistration(OpenArtifactToolkit, OpenArtifactHandlers.layer),
   // bottega: Register offline UI Journey review bundle builder.
   toolkitRegistration(UiReviewToolkit, UiReviewHandlers.layer),
+  // bottega: Register deferred Space folders and default Design System management.
+  toolkitRegistration(SpaceFoldersToolkit, SpaceFoldersHandlers.layer),
 );
 
 const enabledWhenFallbackClient = {

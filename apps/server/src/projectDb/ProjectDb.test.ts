@@ -7,16 +7,30 @@
 
 // oxlint-disable effecttsgo/node-builtin-import -- The test opens native SQLite backup files.
 import * as NodeFSP from "node:fs/promises";
+import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
+import { it as effectIt } from "@effect/vitest";
 import {
+  formatBaseSpaceFolderItemKey,
   ProjectDbUpdateAttachmentsInput,
   ProjectDbUpdateAttachmentsResult,
   ProjectDbUpdateRowInput,
 } from "@t3tools/contracts";
+import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as SqlClient from "effect/sql/SqlClient";
 import { expect, it } from "vite-plus/test";
 import { putAttachment } from "../apps/AppFiles.ts";
+import {
+  SpaceFolderService,
+  make as makeSpaceFolderService,
+} from "../bottega/spaceFolders/SpaceFolderService.ts";
+import Migration0005 from "../persistence/bottega/005_SpaceFolders.ts";
+import { make as makeProjectDb, ProjectDb } from "./ProjectDb.ts";
 import { fixture, projectId } from "./ProjectDb.process-fixture.ts";
 import { readBaseIndex } from "./tableIndex/BaseTableIndex.ts";
 
@@ -1999,3 +2013,207 @@ it("preserves whitespace in SQLite table and column identifiers across write con
   expect(attachRes.status).toBe("updated");
   expect(attachRes.attachments).toEqual([fileA]);
 });
+
+effectIt.live(
+  "reconciles Space folder Base memberships across db.migrate renames, drops, name reuse, and soft-trash Undo",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const temporary = yield* Effect.acquireRelease(
+          Effect.promise(() =>
+            NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-db-folders-")),
+          ),
+          (dir) => Effect.promise(() => NodeFSP.rm(dir, { recursive: true, force: true })),
+        );
+        const root = NodePath.join(temporary, "project");
+        yield* Effect.promise(() => NodeFSP.mkdir(root, { recursive: true }));
+
+        const spaceFoldersLayer = Layer.effect(
+          SpaceFolderService,
+          Effect.gen(function* () {
+            const sql = yield* SqlClient.SqlClient;
+            yield* sql`PRAGMA foreign_keys = ON`;
+            yield* Migration0005;
+            return yield* makeSpaceFolderService();
+          }),
+        ).pipe(Layer.provide(NodeSqliteClient.layer({ filename: ":memory:" })));
+
+        const projectDbLayer = Layer.effect(
+          ProjectDb,
+          makeProjectDb((id) =>
+            Effect.succeed(
+              id === projectId
+                ? Option.some({
+                    workspaceRoot: root,
+                    title: "Expenses",
+                    createdAt: "2026-01-01T00:00:00.000Z",
+                  })
+                : Option.none(),
+            ),
+          ),
+        ).pipe(Layer.provideMerge(spaceFoldersLayer));
+
+        yield* Effect.gen(function* () {
+          const db = yield* ProjectDb;
+          const spaceFolders = yield* SpaceFolderService;
+
+          yield* db.createTable({
+            projectId,
+            name: "expenses",
+            description: "Daily expenses",
+            sql: "CREATE TABLE expenses (id INTEGER PRIMARY KEY, amount INTEGER NOT NULL)",
+          });
+          yield* db.createTable({
+            projectId,
+            name: "v1:metrics",
+            description: "Colon-bearing metrics table",
+            sql: 'CREATE TABLE "v1:metrics" (id INTEGER PRIMARY KEY, score INTEGER NOT NULL)',
+          });
+          yield* db.createTable({
+            projectId,
+            name: "Ä",
+            description: "Uppercase umlaut table",
+            sql: 'CREATE TABLE "Ä" (id INTEGER PRIMARY KEY)',
+          });
+          yield* db.createTable({
+            projectId,
+            name: "ä",
+            description: "Lowercase umlaut table",
+            sql: 'CREATE TABLE "ä" (id INTEGER PRIMARY KEY)',
+          });
+
+          const initialTables = yield* db.tables({ projectId });
+          const expensesId = initialTables.find((t) => t.name === "expenses")?.tableId;
+          const metricsId = initialTables.find((t) => t.name === "v1:metrics")?.tableId;
+          const upperUmlautId = initialTables.find((t) => t.name === "Ä")?.tableId;
+          const lowerUmlautId = initialTables.find((t) => t.name === "ä")?.tableId;
+          expect(expensesId).toBeTruthy();
+          expect(metricsId).toBeTruthy();
+          expect(upperUmlautId).toBeTruthy();
+          expect(lowerUmlautId).toBeTruthy();
+          expect(upperUmlautId).not.toBe(lowerUmlautId);
+
+          const folder = yield* spaceFolders.createFolder({ projectId, name: "Finance" });
+
+          // Nonexistent Base table is rejected (F7).
+          expect(
+            yield* spaceFolders
+              .moveItems({
+                folderId: folder.id,
+                items: [{ kind: "base", projectId, tableName: "ghost_table" }],
+              })
+              .pipe(Effect.flip),
+          ).toMatchObject({ code: "not_found" });
+
+          // ASCII case-insensitive moves resolve to stable table_id while SQLite-distinct non-ASCII tables ("Ä" vs "ä") stay distinct (F3, F7).
+          const moved = yield* spaceFolders.moveItems({
+            folderId: folder.id,
+            items: [
+              { kind: "base", projectId, tableName: "EXPENSES" },
+              { kind: "base", projectId, tableName: "V1:METRICS" },
+              { kind: "base", projectId, tableName: "Ä" },
+              { kind: "base", projectId, tableName: "ä" },
+            ],
+          });
+          expect(moved.movedCount).toBe(4);
+          expect((yield* spaceFolders.list()).memberships.map((m) => m.itemKey).sort()).toEqual(
+            [
+              formatBaseSpaceFolderItemKey(projectId, expensesId!),
+              formatBaseSpaceFolderItemKey(projectId, metricsId!),
+              formatBaseSpaceFolderItemKey(projectId, upperUmlautId!),
+              formatBaseSpaceFolderItemKey(projectId, lowerUmlautId!),
+            ].sort(),
+          );
+
+          // Real db.migrate rename preserves table_id automatically, so ledger keeps the exact Finance membership (F4).
+          yield* db.migrate({
+            projectId,
+            name: "rename_expenses",
+            sql: "ALTER TABLE expenses RENAME TO ledger",
+            source: "agent",
+          });
+          const afterRenameTables = yield* db.tables({ projectId });
+          expect(afterRenameTables.find((t) => t.name === "ledger")?.tableId).toBe(expensesId);
+
+          // Creating a brand-new table reusing "expenses" gets a new table_id and NEVER inherits the old membership (F4).
+          yield* db.createTable({
+            projectId,
+            name: "expenses",
+            description: "Brand new expenses table",
+            sql: "CREATE TABLE expenses (id INTEGER PRIMARY KEY, amount INTEGER NOT NULL)",
+          });
+          const reusedExpensesId = (yield* db.tables({ projectId })).find(
+            (t) => t.name === "expenses",
+          )?.tableId;
+          expect(reusedExpensesId).toBeTruthy();
+          expect(reusedExpensesId).not.toBe(expensesId);
+          expect(
+            (yield* spaceFolders.list()).memberships.find(
+              (m) => m.itemKey === formatBaseSpaceFolderItemKey(projectId, reusedExpensesId!),
+            ),
+          ).toBeUndefined();
+
+          // Soft-trashing "ledger" and creating an unrelated replacement table named "ledger" gives the replacement
+          // a brand-new table_id (never inherits Finance); restoring the trashed table recovers its original table_id in Finance (F4).
+          const trashed = yield* db.trashTable({ projectId, name: "ledger" });
+          yield* db.createTable({
+            projectId,
+            name: "ledger",
+            description: "Unrelated replacement while original is trashed",
+            sql: "CREATE TABLE ledger (id INTEGER PRIMARY KEY)",
+          });
+          const replacementLedgerId = (yield* db.tables({ projectId })).find(
+            (t) => t.name === "ledger",
+          )?.tableId;
+          expect(replacementLedgerId).toBeTruthy();
+          expect(replacementLedgerId).not.toBe(expensesId);
+          expect(
+            (yield* spaceFolders.list()).memberships.find(
+              (m) => m.itemKey === formatBaseSpaceFolderItemKey(projectId, replacementLedgerId!),
+            ),
+          ).toBeUndefined();
+
+          yield* db.migrate({
+            projectId,
+            name: "drop_replacement_ledger",
+            sql: "DROP TABLE ledger",
+            source: "agent",
+          });
+          yield* db.restoreTable({ projectId, trashId: trashed.trashId });
+          const restoredLedgerId = (yield* db.tables({ projectId })).find(
+            (t) => t.name === "ledger",
+          )?.tableId;
+          expect(restoredLedgerId).toBe(expensesId);
+          expect(
+            (yield* spaceFolders.list()).memberships.find(
+              (m) => m.itemKey === formatBaseSpaceFolderItemKey(projectId, restoredLedgerId!),
+            )?.folderId,
+          ).toBe(folder.id);
+
+          // Dropping ledger permanently and recreating it gets a fresh table_id and does NOT inherit Finance (F4).
+          yield* db.migrate({
+            projectId,
+            name: "drop_ledger",
+            sql: "DROP TABLE ledger",
+            source: "agent",
+          });
+          yield* db.createTable({
+            projectId,
+            name: "ledger",
+            description: "Recreated ledger",
+            sql: "CREATE TABLE ledger (id INTEGER PRIMARY KEY)",
+          });
+          const recreatedLedgerId = (yield* db.tables({ projectId })).find(
+            (t) => t.name === "ledger",
+          )?.tableId;
+          expect(recreatedLedgerId).toBeTruthy();
+          expect(recreatedLedgerId).not.toBe(expensesId);
+          expect(
+            (yield* spaceFolders.list()).memberships.find(
+              (m) => m.itemKey === formatBaseSpaceFolderItemKey(projectId, recreatedLedgerId!),
+            ),
+          ).toBeUndefined();
+        }).pipe(Effect.provide(projectDbLayer));
+      }),
+    ),
+);

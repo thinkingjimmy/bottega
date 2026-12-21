@@ -90,6 +90,11 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.openArtifactsOpen]: AuthPreviewOperateScope,
   [WS_METHODS.openArtifactsSetToolbar]: AuthPreviewOperateScope,
   [WS_METHODS.openArtifactsResolveChat]: AuthOrchestrationOperateScope,
+  // bottega: Space folder mutations follow the host's operate grant.
+  [WS_METHODS.spaceFoldersCreate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spaceFoldersUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spaceFoldersDelete]: AuthOrchestrationOperateScope,
+  [WS_METHODS.spaceFoldersMoveItems]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsPin]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsRemove]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsPublish]: AuthOrchestrationOperateScope,
