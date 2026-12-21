@@ -20,6 +20,7 @@ import { NativeAppBar } from "./NativeAppBar.android";
 import { useControlTheme } from "./useControlTheme";
 import { useToolbarLayout } from "./useToolbarLayout";
 // bottega: Render drill-down back + overflow bar for nested workspace tabs such as Space folders.
+import type { AndroidWorkspaceDrilldownProps } from "../../features/apps/workspace/androidWorkspaceDrilldown.logic";
 import { AndroidWorkspaceDrilldownBar } from "../../features/apps/workspace/androidWorkspaceDrilldownBar.android";
 
 const SEARCH_ICON = require("../../../assets/icons/search.xml");
@@ -47,14 +48,7 @@ export interface WorkspaceAppBarProps {
     readonly onSelect: (id: string) => void;
   };
   // bottega: Allow drill-down workspace tabs (Space folders) to render back + overflow actions inside the shared bar.
-  readonly drilldown?: {
-    readonly onBack: () => void;
-    readonly menu?: {
-      readonly accessibilityLabel: string;
-      readonly actions: MenuAction[];
-      readonly onSelect: (id: string) => void;
-    };
-  };
+  readonly drilldown?: AndroidWorkspaceDrilldownProps;
 }
 
 function createWorkspaceAppBarStore() {
@@ -191,17 +185,13 @@ function WorkspaceAppBarView(
       style={{ paddingTop, paddingBottom }}
     >
       {props.drilldown ? (
-        <View
-          className="flex-row items-center gap-1"
-          style={{ height, paddingStart: ACTION_END_INSET, paddingEnd: ACTION_END_INSET }}
-        >
-          <AndroidWorkspaceDrilldownBar
-            title={props.title}
-            onBack={props.drilldown.onBack}
-            surface={props.surface ?? "header"}
-            menu={props.drilldown.menu}
-          />
-        </View>
+        // bottega: Delegate drill-down header rendering to Bottega's workspace module.
+        <AndroidWorkspaceDrilldownBar
+          title={props.title}
+          surface={props.surface ?? "header"}
+          height={height}
+          {...props.drilldown}
+        />
       ) : searching ? (
         <View
           className="flex-row items-center gap-1"

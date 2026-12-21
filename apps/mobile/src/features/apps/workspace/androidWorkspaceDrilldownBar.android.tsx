@@ -1,27 +1,25 @@
 /**
- * [INPUT]: Workspace drill-down title, back handler, optional overflow menu actions, and surface tone.
- * [OUTPUT]: Material drill-down header row with tappable back arrow, back title, and anchored overflow menu.
+ * [INPUT]: Workspace drill-down title, back handler, optional overflow menu actions, surface tone, and Material toolbar height.
+ * [OUTPUT]: Material drill-down header bar with tappable back arrow, back title, and anchored overflow menu.
  * [POS]: Rendered inside Android WorkspaceAppBar when a workspace pane (such as Space folders) drills below root.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { MenuAction } from "@react-native-menu/menu";
 import { useGT } from "gt-react-native";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { AndroidAnchoredMenu } from "../../../components/ui/AndroidAnchoredMenu.android";
 import { AppText } from "../../../components/ui/AppText";
 import { IconButton } from "../../../components/ui/IconButton";
+import type { AndroidWorkspaceDrilldownProps } from "./androidWorkspaceDrilldown.logic";
 
-export interface AndroidWorkspaceDrilldownBarProps {
+// Material TopAppBar horizontal edge inset for 48dp icon buttons.
+const ACTION_END_INSET = 4;
+
+export interface AndroidWorkspaceDrilldownBarProps extends AndroidWorkspaceDrilldownProps {
   readonly title: string;
-  readonly onBack: () => void;
   readonly surface?: "header" | "screen";
-  readonly menu?: {
-    readonly accessibilityLabel: string;
-    readonly actions: MenuAction[];
-    readonly onSelect: (id: string) => void;
-  };
+  readonly height: number;
 }
 
 export function AndroidWorkspaceDrilldownBar(props: AndroidWorkspaceDrilldownBarProps) {
@@ -32,7 +30,14 @@ export function AndroidWorkspaceDrilldownBar(props: AndroidWorkspaceDrilldownBar
     props.surface === "screen" ? "accent-foreground" : "accent-header-foreground";
 
   return (
-    <>
+    <View
+      className="flex-row items-center gap-1"
+      style={{
+        height: props.height,
+        paddingStart: ACTION_END_INSET,
+        paddingEnd: ACTION_END_INSET,
+      }}
+    >
       <IconButton
         accessibilityLabel={backLabel}
         icon="arrow.left"
@@ -65,6 +70,6 @@ export function AndroidWorkspaceDrilldownBar(props: AndroidWorkspaceDrilldownBar
           )}
         </AndroidAnchoredMenu>
       ) : null}
-    </>
+    </View>
   );
 }

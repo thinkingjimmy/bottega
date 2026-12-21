@@ -5,18 +5,21 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, SpaceFolderId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   ALL_PROJECTS_KEY,
   DEFAULT_SPACE_FILTER_STATE,
+  PERSONAL_PROJECT_KEY,
   createSpaceOpenGuard,
   spaceArtifactItemKey,
   spaceBaseItemKey,
+  spaceProjectKey,
 } from "./spaceScreen.logic";
 import { moveTargetFromSpaceItem, toSpaceFolderItemRef } from "./spaceFolders.logic";
 import {
+  resolveCreatedBaseSidebarLocation,
   resolveNextSpaceSelectionAfterTrash,
   resolveSelectedSpaceSplitItem,
   resolveSpaceBaseRouteSync,
@@ -126,6 +129,67 @@ describe("spaceSplitWorkbench.logic", () => {
     );
     expect(compatible.filterChanged).toBe(false);
     expect(compatible.clearSearch).toBe(false);
+
+    // Creating a real-project Base table while viewing Personal drafts or one of its folders
+    // navigates the split sidebar to that project's top level so the created table is visible.
+    const targetProject = {
+      key: spaceProjectKey(ENV, PROJ),
+      environmentId: ENV,
+      projectId: PROJ,
+    };
+    const expectedProjectRoot = {
+      kind: "project" as const,
+      projectKey: targetProject.key,
+      environmentId: ENV,
+      projectId: PROJ,
+    };
+    expect(
+      resolveCreatedBaseSidebarLocation({
+        location: { kind: "project", projectKey: PERSONAL_PROJECT_KEY, projectId: null },
+        targetProject,
+        filedInTargetFolder: false,
+      }),
+    ).toEqual(expectedProjectRoot);
+    expect(
+      resolveCreatedBaseSidebarLocation({
+        location: {
+          kind: "folder",
+          environmentId: ENV,
+          projectId: null,
+          projectKey: PERSONAL_PROJECT_KEY,
+          folderId: SpaceFolderId.make("sfld_personal_1"),
+        },
+        targetProject,
+        filedInTargetFolder: false,
+      }),
+    ).toEqual(expectedProjectRoot);
+    expect(
+      resolveCreatedBaseSidebarLocation({
+        location: expectedProjectRoot,
+        targetProject,
+        filedInTargetFolder: false,
+      }),
+    ).toBeNull();
+    expect(
+      resolveCreatedBaseSidebarLocation({
+        location: {
+          kind: "folder",
+          environmentId: ENV,
+          projectId: PROJ,
+          projectKey: targetProject.key,
+          folderId: SpaceFolderId.make("sfld_proj_1"),
+        },
+        targetProject,
+        filedInTargetFolder: true,
+      }),
+    ).toBeNull();
+    expect(
+      resolveCreatedBaseSidebarLocation({
+        location: { kind: "home" },
+        targetProject,
+        filedInTargetFolder: false,
+      }),
+    ).toBeNull();
   });
 
   it("syncs Base WebView table route switches to sidebar selection and preserves hidden-table overrides", () => {

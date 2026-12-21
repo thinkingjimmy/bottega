@@ -11,6 +11,7 @@ import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { useGT } from "gt-react-native";
 
 import { AppBar } from "../../../components/ui/AppBar";
+import { WorkspaceAppBar } from "../../../components/ui/WorkspaceAppBar.android";
 import { useHardwareBack } from "../../../lib/backHandler";
 import { WorkspaceConnectionTitle } from "../../home/WorkspaceConnectionTitle";
 import { SharedSlotTitle } from "../../layout/workspace/SharedSlotTitle";
@@ -22,6 +23,7 @@ import { openSettings } from "../../settings/settings-navigation";
 import { spaceDrilldownHeaderAtom } from "../space/spaceFoldersState";
 import { SpaceScreen } from "../space/SpaceScreen";
 import { AndroidHomeDockPane } from "./AndroidHomeDockPane";
+import { buildAndroidSpaceDrilldownProps } from "./androidWorkspaceDrilldown.logic";
 
 export function AndroidSpacePane(props: { readonly sidebar?: boolean } = {}) {
   const isSidebar = props.sidebar === true;
@@ -47,20 +49,9 @@ export function AndroidSpacePane(props: { readonly sidebar?: boolean } = {}) {
   return (
     <AndroidHomeDockPane selectedTab="space">
       {drilldown ? (
-        <AppBar
+        <WorkspaceAppBar
           title={drilldown.backLabel}
-          onBack={drilldown.onBack}
-          menus={
-            drilldown.folderMenuItems && drilldown.folderMenuItems.length > 0
-              ? [
-                  {
-                    title: drilldown.folderMenuTitle ?? gt`Folder actions`,
-                    icon: "ellipsis",
-                    items: drilldown.folderMenuItems,
-                  },
-                ]
-              : undefined
-          }
+          drilldown={buildAndroidSpaceDrilldownProps(drilldown, gt`Folder actions`)}
         />
       ) : (
         <AppBar

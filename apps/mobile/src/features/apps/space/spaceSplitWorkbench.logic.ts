@@ -5,10 +5,17 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { baseTableFromRoute } from "@t3tools/contracts/baseRoutes";
 
 import { ALL_PROJECTS_KEY, spaceBaseItemKey, type SpaceOpenGuard } from "./spaceScreen.logic";
-import type { SpaceBaseItem, SpaceCreationKind, SpaceFilterState, SpaceItem } from "./spaceTypes";
+import type {
+  SpaceBaseItem,
+  SpaceCreationKind,
+  SpaceFilterState,
+  SpaceItem,
+  SpaceLocation,
+} from "./spaceTypes";
 
 /**
  * Resolves which Space item should be active in the right preview workbench:
@@ -89,6 +96,35 @@ export function revealCreatedSpaceItemFilters(
       : filter,
     filterChanged,
     clearSearch: searchQuery.trim().length > 0,
+  };
+}
+
+/**
+ * Returns the destination project root location to navigate to before revealing a newly
+ * created Base table in the split sidebar when the active Space location cannot display
+ * that table (for example, creating a real-project Base table from Personal drafts or one
+ * of its subfolders, or when filing into a folder failed).
+ */
+export function resolveCreatedBaseSidebarLocation(input: {
+  readonly location: SpaceLocation;
+  readonly targetProject: {
+    readonly key: string;
+    readonly environmentId: EnvironmentId;
+    readonly projectId: ProjectId;
+  };
+  readonly filedInTargetFolder: boolean;
+}): SpaceLocation | null {
+  if (input.location.kind === "home" || input.filedInTargetFolder) {
+    return null;
+  }
+  if (input.location.kind === "project" && input.location.projectKey === input.targetProject.key) {
+    return null;
+  }
+  return {
+    kind: "project",
+    projectKey: input.targetProject.key,
+    environmentId: input.targetProject.environmentId,
+    projectId: input.targetProject.projectId,
   };
 }
 

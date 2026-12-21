@@ -130,6 +130,7 @@ import {
   spaceSplitSelectedKeyAtom,
 } from "./spaceSplitState";
 import {
+  resolveCreatedBaseSidebarLocation,
   resolveNextSpaceSelectionAfterTrash,
   resolveSelectedSpaceSplitItem,
   revealCreatedSpaceItemFilters,
@@ -1154,6 +1155,14 @@ export function SpaceScreen(
       return;
     }
     if (isSidebar) {
+      const nextSidebarLocation = resolveCreatedBaseSidebarLocation({
+        location: effectiveLocation,
+        targetProject: input.project,
+        filedInTargetFolder: targetFolder !== null,
+      });
+      if (nextSidebarLocation) {
+        navigateToLocation(nextSidebarLocation);
+      }
       revealCreatedItemInSidebar(
         {
           key: createdItemKey,

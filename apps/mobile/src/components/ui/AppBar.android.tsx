@@ -150,25 +150,6 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
   if (inWorkspace) {
     const menu = props.menus?.[0];
     const icon = typeof menu?.icon === "string" ? menu.icon : menu?.icon.android;
-    // bottega: Forward workspace drill-down back + overflow menu instead of dropping onBack or drawing a filter glyph.
-    const backAction = props.onBack;
-    if (backAction) {
-      return (
-        <WorkspaceAppBar
-          title={props.title}
-          drilldown={{
-            onBack: backAction,
-            menu: menu
-              ? {
-                  accessibilityLabel: menu.title,
-                  actions: menuActionsFromAppBarItems(menu.items),
-                  onSelect: (id) => selectMenuItem(menu.items, id),
-                }
-              : undefined,
-          }}
-        />
-      );
-    }
     return (
       <WorkspaceAppBar
         title={props.title}
