@@ -343,11 +343,8 @@ const make = Effect.gen(function* () {
       if (existing === null) {
         const key = { userId: input.userId, environmentId: verified.environmentId };
         const leftover = yield* managedEndpointProvider.prepareDeprovision(key);
-        const removed = yield* managedEndpointProvider.deprovision({
-          ...key,
-          target: leftover,
-          forceDisconnect: true,
-        });
+        // bottega: the guarded teardown: an attempt that committed meanwhile keeps its tunnel.
+        const removed = yield* swaps.removeLeftoverTunnel({ ...key, target: leftover });
         if (!removed) {
           return yield* new ManagedEndpointProvider.ManagedEndpointDeprovisioningFailed({
             ...key,
@@ -357,7 +354,13 @@ const make = Effect.gen(function* () {
         }
       }
       // An active link going publish-only releases its own tunnel/DNS; best-effort deprovision is idempotent.
-      if (existing !== null && !input.request.managedTunnelsEnabled) {
+      // bottega: not for a computer whose swap is pending: its commit withdraws the swap and
+      // releases the tunnel after it, so a request that is refused there has changed nothing.
+      if (
+        existing !== null &&
+        !input.request.managedTunnelsEnabled &&
+        !admission.releasesTunnelAtCommit
+      ) {
         yield* managedEndpointProvider
           .deprovision({
             userId: input.userId,
@@ -407,7 +410,7 @@ const make = Effect.gen(function* () {
             (writeLink) => Effect.andThen(reservations.commitLink(reservationClaim), writeLink),
             // bottega: under the same lock, every link that turns a computer on is admitted
             // again: its swap still holds, or the account still has a place for it.
-            (writeLink) => swaps.commitLink(admission, writeLink),
+            (writeLink) => swaps.commitLink(admission, provisioned, writeLink),
           ),
         )
         .pipe(
@@ -420,9 +423,9 @@ const make = Effect.gen(function* () {
                 })
               : cause,
           ),
-          // bottega: a link refused at commit gives back the tunnel this attempt made, and only
-          // as its own provisioning left it.
-          Effect.tapError((error) => swaps.withdrawRefusedLinkTunnel({ error, provisioned })),
+          // bottega: what follows the transaction: a link refused at commit gives back the tunnel
+          // this attempt made, and a link that withdrew a swap finishes the withdrawal.
+          (committed) => swaps.settleLink(admission, provisioned, committed),
         );
       return {
         environmentId: verified.environmentId,

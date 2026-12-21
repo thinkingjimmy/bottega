@@ -13,7 +13,9 @@ import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as RemoteControlSwaps from "../src/bottega/remoteControlSwaps.ts";
+import * as RemoteControlCleanupQueue from "../src/bottega/remoteControlCleanupQueue.ts";
 import * as RelaySchema from "../src/bottega/schema.ts";
+import * as RelayDb from "../src/db.ts";
 import * as ManagedEndpointProvider from "../src/environments/ManagedEndpointProvider.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
 import * as Story from "../testkit/story/Story.ts";
@@ -107,17 +109,18 @@ const expectRefused = (label: string, code: string): Story.StoryStep =>
     expect((res.body as { readonly code: string }).code).toBe(code);
   });
 
-/** One link request with a tunnel: a challenge, the host's proof for it, and the link itself. */
+/** One link request: a challenge, the host's proof for it, and the link itself. */
 const linkNow = Effect.fn(function* (
   state: Story.StoryState,
   user: Story.UserRef,
   host: Story.HostRef,
   swapId?: string,
+  managedTunnelsEnabled = true,
 ) {
   const capabilities = {
     notificationsEnabled: true,
     liveActivitiesEnabled: true,
-    managedTunnelsEnabled: true,
+    managedTunnelsEnabled,
   };
   const headers = { ...bearer(state, user), "content-type": "application/json" };
   const challenge = yield* state.http("POST", "/v1/client/environment-link-challenges", {
@@ -129,6 +132,7 @@ const linkNow = Effect.fn(function* (
     challenge: (challenge.body as { readonly challenge: string }).challenge,
     nowSeconds: yield* state.nowSeconds,
     label: host.label,
+    managedTunnelsEnabled,
   });
   const linked = yield* state.http("POST", "/v1/client/environment-links", {
     headers,
@@ -1242,6 +1246,308 @@ describe("Switch remote control to this computer", () => {
         expectOn("B is still on", user, hostB),
         expectConnectable(user, hostB, dpop),
         expectMemberWithoutTunnel("A is off", user, hostA),
+      );
+    },
+  );
+
+  it.effect(
+    "a link without a tunnel that names its swap withdraws it in one step, and after the confirmation it is refused and changes nothing",
+    () => {
+      const story = Story.make({ name: "swap-named-without-tunnel", startTime: START });
+      const user = Story.User.ref("user_swap_named");
+      const hostA = Story.Host.ref("env-swap-named-a");
+      const hostB = Story.Host.ref("env-swap-named-b");
+      const dpop = Story.Dpop.ref("swap-named-client");
+      const swap: SwapRef = { current: null };
+      const early: { current: RemoteControlSwaps.RemoteControlLinkAdmission | null } = {
+        current: null,
+      };
+      const linkWithoutTunnelNamingSwap = Story.do(
+        "B links without a tunnel and names its swap",
+        (state) => Effect.asVoid(linkNow(state, user, hostB, idOf(swap)(), false)),
+      );
+
+      return story(
+        Story.User.exists(user),
+        setLimit(user, 1),
+        turnOn(user, hostA),
+        join(user, hostB),
+
+        prepare(user, hostB, hostA),
+        remember("B prepares to replace A", swap),
+        linkNewComputer(user, hostB, swap),
+        linkWithoutTunnelNamingSwap,
+        Story.response("the link is made", (res) => {
+          expect(res.status).toBe(200);
+          expect((res.body as any).endpointRuntime).toBeNull();
+        }),
+        expectSwapRows("the swap went with that link", user, 0),
+        inspect("B's link is off, and its tunnel waits for the queue", user, hostB, (rows) => {
+          expect(rows.link.managedTunnelsEnabled).toBe(false);
+          expect(rows.allocation).not.toBeNull();
+        }),
+        Story.expect("B's teardown is queued, and nothing for A", (state) =>
+          Effect.sync(() => {
+            expect(cleanupJobsFor(state, hostB)).toHaveLength(1);
+            expect(cleanupJobsFor(state, hostA)).toHaveLength(0);
+          }),
+        ),
+        drainQueue,
+        expectMemberWithoutTunnel("B is a member without a tunnel", user, hostB),
+        expectOn("A is untouched", user, hostA),
+
+        // The same request after the swap was confirmed: B is on in A's place, and a request
+        // that still names the swap must not turn B off.
+        prepare(user, hostB, hostA),
+        remember("B prepares again", swap),
+        linkNewComputer(user, hostB, swap),
+        Story.Host.respondWith(hostB, {}),
+        // One such request passes its first check while the swap is pending. The runner cannot
+        // hold a request between its two checks, so they run here as the linker runs them.
+        Story.do("a request without a tunnel passes its first check", (state) =>
+          state.ctx.run(
+            Effect.gen(function* () {
+              const swaps = yield* RemoteControlSwaps.RemoteControlSwaps;
+              early.current = yield* swaps.checkLink({
+                userId: user.userId,
+                environmentId: hostB.id,
+                request: {
+                  managedTunnelsEnabled: false,
+                  remoteControlSwapId: idOf(swap)(),
+                } as never,
+              });
+              expect(early.current.releasesTunnelAtCommit).toBe(true);
+            }),
+          ),
+        ),
+        confirm(hostB, idOf(swap)),
+        expectOk("B confirms", true),
+        drainQueue,
+        Story.do("and is refused at its commit, after the confirmation", (state) =>
+          state.ctx.run(
+            Effect.gen(function* () {
+              const swaps = yield* RemoteControlSwaps.RemoteControlSwaps;
+              const transactions = yield* RelayDb.RelayTransactions;
+              const refused = yield* transactions
+                .withTransaction(swaps.commitLink(early.current!, null, Effect.succeed("written")))
+                .pipe(Effect.result);
+              expect(refused).toMatchObject({
+                _tag: "Failure",
+                failure: { _tag: "RemoteControlSwapInvalid" },
+              });
+            }),
+          ),
+        ),
+        expectOn("B is on, with its tunnel", user, hostB),
+        linkWithoutTunnelNamingSwap,
+        expectRefused(
+          "a request that starts after the confirmation is refused",
+          "remote_control_swap_invalid",
+        ),
+        expectOn("B is still on, with its tunnel", user, hostB),
+        expectConnectable(user, hostB, dpop),
+        expectMemberWithoutTunnel("A is off", user, hostA),
+      );
+    },
+  );
+
+  it.effect(
+    "a second link attempt of a computer without a link never tears down the tunnel of a committed link",
+    () => {
+      const story = Story.make({ name: "swap-second-attempt-unlinked", startTime: START });
+      const user = Story.User.ref("user_swap_unlinked");
+      const hostA = Story.Host.ref("env-swap-unlinked-a");
+      const hostB = Story.Host.ref("env-swap-unlinked-b");
+      const dpop = Story.Dpop.ref("swap-unlinked-client");
+      const swap: SwapRef = { current: null };
+      const liveTunnels = (state: Story.StoryState) =>
+        Array.from(state.ctx.cloudflare.tunnels.values())
+          .filter((tunnel) => tunnel.deletedAt === null)
+          .map((tunnel) => tunnel.id);
+
+      return story(
+        Story.User.exists(user),
+        setLimit(user, 1),
+        turnOn(user, hostA),
+        // B never linked with this account, so each of its links first removes what an
+        // earlier link left behind.
+        prepare(user, hostB, hostA),
+        remember("B prepares to replace A", swap),
+        Story.advance("1 second"),
+
+        Story.do("B's first link is at Cloudflare when a second one starts", (state) =>
+          Effect.gen(function* () {
+            // The first attempt has made its tunnel and has not committed its link.
+            const atCloudflare = yield* holdNextTunnelOp(state, "tunnel.getToken");
+            const first = yield* Effect.forkChild(linkNow(state, user, hostB, idOf(swap)()));
+            yield* atCloudflare.reached;
+
+            // No link is committed, so the second attempt removes the first one's tunnel as
+            // a leftover and links with its own.
+            yield* TestClock.adjust("1 second");
+            const second = yield* linkNow(state, user, hostB, idOf(swap)());
+            expect(second.status).toBe(200);
+
+            // The first attempt lost its allocation and reaches no commit.
+            yield* atCloudflare.release;
+            expect((yield* Fiber.join(first)).status).toBe(503);
+          }),
+        ),
+        Story.expect("the account has A's tunnel and the one B's link serves", (state) =>
+          Effect.sync(() =>
+            expect(liveTunnels(state).toSorted()).toEqual(
+              [state.getLinkedHost(hostA).tunnelId, state.getLinkedHost(hostB).tunnelId].toSorted(),
+            ),
+          ),
+        ),
+        Story.Host.registerRecovery(hostB),
+        Story.ok(),
+        Story.Host.respondWith(hostB, {}),
+        confirm(hostB, idOf(swap)),
+        expectOk("B confirms", true),
+        drainQueue,
+        Story.advance("1 second"),
+
+        // An attempt that read B as unlinked before that commit reaches its teardown only
+        // now. The runner cannot hold a request there, so the step is run as that attempt
+        // runs it: with the allocation it finds.
+        Story.do("a late attempt's leftover teardown finds the committed link", (state) =>
+          state.ctx.run(
+            Effect.gen(function* () {
+              const provider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
+              const swaps = yield* RemoteControlSwaps.RemoteControlSwaps;
+              const owner = { userId: user.userId, environmentId: hostB.id };
+              const leftover = yield* provider.prepareDeprovision(owner);
+              expect(leftover?.tunnelId).toBe(state.getLinkedHost(hostB).tunnelId);
+              // Nothing is in the way of that attempt, and nothing was removed for it.
+              expect(yield* swaps.removeLeftoverTunnel({ ...owner, target: leftover })).toBe(true);
+            }),
+          ),
+        ),
+        Story.expect("B's tunnel is the one tunnel left", (state) =>
+          Effect.sync(() =>
+            expect(liveTunnels(state)).toEqual([state.getLinkedHost(hostB).tunnelId]),
+          ),
+        ),
+        expectOn("B is on", user, hostB),
+        expectConnectable(user, hostB, dpop),
+      );
+    },
+  );
+
+  it.effect(
+    "a confirmation is refused when another computer took the old computer's place meanwhile",
+    () => {
+      const story = Story.make({ name: "swap-place-taken", startTime: START });
+      const user = Story.User.ref("user_swap_taken");
+      const hostA = Story.Host.ref("env-swap-taken-a");
+      const hostB = Story.Host.ref("env-swap-taken-b");
+      const hostC = Story.Host.ref("env-swap-taken-c");
+      const swap: SwapRef = { current: null };
+
+      return story(
+        Story.User.exists(user),
+        setLimit(user, 1),
+        turnOn(user, hostA),
+        join(user, hostB),
+        join(user, hostC),
+        prepare(user, hostB, hostA),
+        remember("B prepares to replace A", swap),
+        linkNewComputer(user, hostB, swap),
+
+        // A links without a tunnel. That link releases its tunnel before it writes the link,
+        // and the runner cannot hold it between the two, so the state in between is set here:
+        // A's allocation is gone and A's link still reads "on".
+        Story.do("A's tunnel is released, and its link is not rewritten yet", (state) =>
+          Effect.promise(() =>
+            state.ctx.db
+              .delete(RelaySchema.relayManagedEndpointAllocations)
+              .where(
+                and(
+                  eq(RelaySchema.relayManagedEndpointAllocations.userId, user.userId),
+                  eq(RelaySchema.relayManagedEndpointAllocations.environmentId, hostA.id),
+                ),
+              ),
+          ),
+        ),
+        // The place A gave back is free for anyone, and C takes it.
+        turnOn(user, hostC),
+        expectOn("C is on", user, hostC),
+
+        confirm(hostB, idOf(swap)),
+        expectRefused("B's confirmation is refused", "remote_control_swap_invalid"),
+        expectSwapRows("the swap is gone", user, 0),
+        drainQueue,
+        expectMemberWithoutTunnel("B is withdrawn", user, hostB),
+        expectOn("C keeps the place it took", user, hostC),
+        // The confirmation left A to its own link, which turns it off.
+        inspect("A is as its own link left it", user, hostA, (rows) => {
+          expect(rows.link.managedTunnelsEnabled).toBe(true);
+          expect(rows.allocation).toBeNull();
+        }),
+      );
+    },
+  );
+
+  it.effect(
+    "a link whose allocation a teardown claimed after its provisioning is refused at its commit",
+    () => {
+      const story = Story.make({ name: "swap-commit-allocation", startTime: START });
+      const user = Story.User.ref("user_swap_allocation");
+      const hostB = Story.Host.ref("env-swap-allocation-b");
+      const owner = { userId: user.userId, environmentId: hostB.id };
+      const origin = { localHttpHost: "127.0.0.1", localHttpPort: 3773 };
+      // The runner cannot hold a request between its provisioning and its commit, so the two
+      // halves of one link attempt run here as the linker runs them.
+      const attempt = Effect.fn(function* (teardownInBetween: boolean) {
+        const provider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
+        const swaps = yield* RemoteControlSwaps.RemoteControlSwaps;
+        const transactions = yield* RelayDb.RelayTransactions;
+        const admission = yield* swaps.checkLink({
+          ...owner,
+          request: { managedTunnelsEnabled: true } as never,
+        });
+        const provisioned = yield* provider.provision({ ...owner, origin });
+        if (teardownInBetween) {
+          // B is off, so a teardown that pinned this allocation may take it.
+          expect(
+            yield* RemoteControlCleanupQueue.removeTunnelNobodyUses(provisioned.allocation!),
+          ).toBe("removed");
+        }
+        return yield* transactions
+          .withTransaction(swaps.commitLink(admission, provisioned, Effect.succeed("written")))
+          .pipe(Effect.result);
+      });
+
+      return story(
+        Story.User.exists(user),
+        setLimit(user, 2),
+        join(user, hostB),
+        Story.advance("1 second"),
+        Story.do("the tunnel of a link attempt is claimed before the link commits", (state) =>
+          state.ctx.run(
+            Effect.gen(function* () {
+              const refused = yield* attempt(true);
+              expect(refused).toMatchObject({
+                _tag: "Failure",
+                failure: { _tag: "ManagedEndpointProvisioningFailed", reason: "claim-lost" },
+              });
+            }),
+          ),
+        ),
+        expectMemberWithoutTunnel(
+          "B did not turn on, and nothing is left of the attempt",
+          user,
+          hostB,
+        ),
+        Story.advance("1 second"),
+        Story.do("an attempt that nothing touched commits", (state) =>
+          state.ctx.run(
+            Effect.gen(function* () {
+              expect(yield* attempt(false)).toMatchObject({ _tag: "Success", success: "written" });
+            }),
+          ),
+        ),
       );
     },
   );
