@@ -1,10 +1,14 @@
 /**
  * [INPUT]: ProjectStore, project folders, SQLite workers, change subscriptions, and the Base card writer.
- * [OUTPUT]: ProjectDb serves SQL, table pins, and subscriptions, and records tables created by agents.
+ * [OUTPUT]: ProjectDb serves SQL, table pins, lock-protected VACUUM INTO snapshots, and subscriptions, and records tables created by agents.
  * [POS]: Owns the project database service, its per-project lock, the idle close of each unwatched project's subprocess, and change publishing. RPC and MCP use the same service. SQL runs in ConnectionWorker subprocesses.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// oxlint-disable effecttsgo/node-builtin-import -- vacuumSnapshot stages and removes a sibling temporary file after subprocess exit.
+import * as NodeCrypto from "node:crypto";
+import * as NodeFSP from "node:fs/promises";
+import * as NodePath from "node:path";
 import {
   ProjectDbError,
   baseTableRoute,
@@ -53,7 +57,7 @@ import {
   type ConnectionWorker,
   type TimeLimits,
 } from "./ConnectionWorker.ts";
-import { ensureProjectFolder } from "./ProjectFolder.ts";
+import { ensureProjectFolder, projectDataDirectory } from "./ProjectFolder.ts";
 import { makeRecordBaseTableCards, type RecordBaseTableCards } from "./ThreadBaseTables.ts";
 import {
   isBaseTablePinned,
@@ -128,6 +132,10 @@ export class ProjectDb extends Context.Service<
       table: string,
       pinned: boolean,
     ) => Effect.Effect<void, ProjectDbError>;
+    readonly vacuumSnapshot: (input: {
+      readonly projectId: ProjectId;
+      readonly destinationPath: string;
+    }) => Effect.Effect<{ readonly sizeBytes: number }, ProjectDbError>;
     readonly subscribe: (
       input: ProjectDbSubscribeInput,
     ) => Stream.Stream<ProjectDbChanged, ProjectDbError>;
@@ -648,6 +656,128 @@ export const make = Effect.fn("ProjectDb.make")(function* (
           try: () => setBaseTablePinned(root, table, pinned),
           catch: dbError,
         }).pipe(Effect.uninterruptible),
+      );
+    }),
+    vacuumSnapshot: Effect.fn("ProjectDb.vacuumSnapshot")(function* ({
+      projectId,
+      destinationPath,
+    }: {
+      readonly projectId: ProjectId;
+      readonly destinationPath: string;
+    }) {
+      if (
+        !destinationPath ||
+        destinationPath.includes("\0") ||
+        !NodePath.isAbsolute(destinationPath)
+      ) {
+        return yield* new ProjectDbError({
+          code: "invalid_request",
+          message: "Snapshot destination must be an absolute path.",
+        });
+      }
+      const project = yield* findProject(projectId);
+      if (Option.isNone(project)) return yield* projectNotFound();
+      const root = project.value.workspaceRoot;
+      return yield* lock.withLock(
+        root,
+        Effect.gen(function* () {
+          yield* cancelIdleClose(root);
+          const current = yield* findProject(projectId);
+          if (Option.isNone(current) || current.value.workspaceRoot !== root) {
+            return yield* projectNotFound();
+          }
+          const destinationDir = NodePath.dirname(destinationPath);
+          const errorCodeOf = (cause: unknown) =>
+            typeof cause === "object" && cause !== null && "code" in cause
+              ? (cause as { readonly code?: unknown }).code
+              : undefined;
+          const dirStat = yield* Effect.tryPromise({
+            try: async () => {
+              try {
+                return await NodeFSP.stat(destinationDir);
+              } catch (cause) {
+                const code = errorCodeOf(cause);
+                if (code === "ENOENT" || code === "ENOTDIR") return undefined;
+                throw cause;
+              }
+            },
+            catch: dbError,
+          });
+          if (!dirStat?.isDirectory()) {
+            return yield* new ProjectDbError({
+              code: "invalid_request",
+              message: "Snapshot destination directory does not exist.",
+            });
+          }
+          const destinationExists = yield* Effect.tryPromise({
+            try: async () => {
+              try {
+                await NodeFSP.lstat(destinationPath);
+                return true;
+              } catch (cause) {
+                if (errorCodeOf(cause) === "ENOENT") return false;
+                throw cause;
+              }
+            },
+            catch: dbError,
+          });
+          if (destinationExists) {
+            return yield* new ProjectDbError({
+              code: "invalid_request",
+              message: "Snapshot destination already exists.",
+            });
+          }
+          const tempPath = NodePath.join(destinationDir, `.vacuum-${NodeCrypto.randomUUID()}.tmp`);
+          const cached = connections.get(root);
+          const runSnapshot =
+            cached !== undefined &&
+            cached.projectId === projectId &&
+            !cached.connection.isDiscarded()
+              ? Effect.tryPromise({
+                  try: () =>
+                    cached.connection.call("vacuumSnapshot", { tempPath }, limits.vacuumSnapshot),
+                  catch: dbError,
+                })
+              : Effect.suspend(() => {
+                  if (cached !== undefined && cached.connection.isDiscarded()) {
+                    connections.delete(root);
+                  }
+                  return Effect.tryPromise({
+                    try: () =>
+                      workers.vacuumSnapshotReadOnly(
+                        projectDataDirectory(root),
+                        tempPath,
+                        limits.vacuumSnapshot,
+                      ),
+                    catch: dbError,
+                  });
+                });
+          return yield* Effect.gen(function* () {
+            const result = yield* runSnapshot;
+            yield* Effect.tryPromise({
+              try: () => NodeFSP.link(tempPath, destinationPath),
+              catch: (cause) =>
+                errorCodeOf(cause) === "EEXIST"
+                  ? new ProjectDbError({
+                      code: "invalid_request",
+                      message: "Snapshot destination already exists.",
+                    })
+                  : dbError(cause),
+            });
+            return result;
+          }).pipe(
+            Effect.ensuring(
+              Effect.promise(() =>
+                Promise.all([
+                  NodeFSP.rm(tempPath, { force: true }).catch(() => undefined),
+                  NodeFSP.rm(`${tempPath}-journal`, { force: true }).catch(() => undefined),
+                  NodeFSP.rm(`${tempPath}-wal`, { force: true }).catch(() => undefined),
+                  NodeFSP.rm(`${tempPath}-shm`, { force: true }).catch(() => undefined),
+                ]),
+              ),
+            ),
+          );
+        }).pipe(Effect.ensuring(scheduleIdleClose(root)), Effect.uninterruptible),
       );
     }),
     subscribe: (input) =>

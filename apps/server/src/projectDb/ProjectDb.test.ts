@@ -5,9 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// oxlint-disable effecttsgo/node-builtin-import -- The test opens native SQLite backup files.
+// oxlint-disable effecttsgo/node-builtin-import -- The test opens native SQLite backup files and uses a deterministic preload barrier for busy-retry races.
+import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import * as NodeReadline from "node:readline";
 import * as NodeSqlite from "node:sqlite";
 import {
   ProjectDbUpdateAttachmentsInput,
@@ -17,7 +19,8 @@ import {
 import * as Schema from "effect/Schema";
 import { expect, it } from "vite-plus/test";
 import { putAttachment } from "../apps/AppFiles.ts";
-import { fixture, projectId } from "./ProjectDb.process-fixture.ts";
+import { makeConnectionWorkers } from "./ConnectionWorker.ts";
+import { fixture, projectId, secondId } from "./ProjectDb.process-fixture.ts";
 import { readBaseIndex } from "./tableIndex/BaseTableIndex.ts";
 
 const decodeUpdateAttachmentsResult = Schema.decodeSync(ProjectDbUpdateAttachmentsResult);
@@ -1998,4 +2001,356 @@ it("preserves whitespace in SQLite table and column identifiers across write con
   const attachRes = await db.run((service) => service.updateAttachments(decodedAttachInput));
   expect(attachRes.status).toBe("updated");
   expect(attachRes.attachments).toEqual([fileA]);
+});
+
+it("creates a consistent VACUUM INTO snapshot under an external read lock and preserves migration continuity", async () => {
+  await using db = await fixture();
+  await db.create();
+  await db.exec("INSERT INTO expenses (amount) VALUES (10), (20)");
+  const tableIdBefore = (await db.tables())[0]?.tableId;
+  expect(tableIdBefore).toBeTruthy();
+
+  const stageDir = NodePath.join(NodePath.dirname(db.root), "stage-active");
+  await NodeFSP.mkdir(stageDir, { recursive: true });
+  const snapPath = NodePath.join(stageDir, "data.db");
+
+  // Hold an external read snapshot so WAL frames written afterward cannot be checkpointed.
+  {
+    using externalReader = new NodeSqlite.DatabaseSync(db.filename, { readOnly: true });
+    externalReader.exec("BEGIN");
+    expect(externalReader.prepare("SELECT count(*) AS c FROM expenses").get()).toEqual({ c: 2 });
+
+    await db.exec("INSERT INTO expenses (amount) VALUES (30), (40), (50)");
+
+    const result = await db.run((service) =>
+      service.vacuumSnapshot({ projectId, destinationPath: snapPath }),
+    );
+    expect(result.sizeBytes).toBeGreaterThan(0);
+
+    // Active worker stays alive and serves subsequent writes without restarting.
+    await db.exec("INSERT INTO expenses (amount) VALUES (60)");
+    expect((await db.query("SELECT count(*) AS c FROM expenses")).rows).toEqual([{ c: 6 }]);
+
+    externalReader.exec("ROLLBACK");
+  }
+
+  // Snapshot is a clean single-file SQLite DB with delete journal mode and all 5 committed rows.
+  {
+    using snap = new NodeSqlite.DatabaseSync(snapPath, { readOnly: true });
+    expect(snap.prepare("PRAGMA integrity_check").all()).toEqual([{ integrity_check: "ok" }]);
+    expect(snap.prepare("PRAGMA journal_mode").get()).toEqual({ journal_mode: "delete" });
+    expect(snap.prepare("SELECT amount FROM expenses ORDER BY id").all()).toEqual([
+      { amount: 10 },
+      { amount: 20 },
+      { amount: 30 },
+      { amount: 40 },
+      { amount: 50 },
+    ]);
+  }
+
+  // Move snapshot + migrations into a fresh workspace and verify migration continuity (id = 2).
+  const destRoot = NodePath.join(NodePath.dirname(db.root), "moved-project");
+  const destBottega = NodePath.join(destRoot, ".bottega");
+  await NodeFSP.mkdir(NodePath.join(destBottega, "migrations"), { recursive: true });
+  await NodeFSP.copyFile(snapPath, NodePath.join(destBottega, "data.db"));
+  for (const file of await NodeFSP.readdir(db.migrations)) {
+    await NodeFSP.copyFile(
+      NodePath.join(db.migrations, file),
+      NodePath.join(destBottega, "migrations", file),
+    );
+  }
+  db.projects.set(secondId, {
+    workspaceRoot: destRoot,
+    title: "Expenses moved",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  });
+
+  const movedTables = await db.run((service) => service.tables({ projectId: secondId }));
+  expect(movedTables).toMatchObject([{ name: "expenses", tableId: tableIdBefore, rowCount: 5 }]);
+
+  const nextMigration = await db.run((service) =>
+    service.migrate({
+      projectId: secondId,
+      name: "add_note",
+      sql: "ALTER TABLE expenses ADD COLUMN note TEXT NOT NULL DEFAULT '';",
+      source: "user",
+    }),
+  );
+  expect(nextMigration.id).toBe(2);
+  await db.run((service) =>
+    service.exec({
+      projectId: secondId,
+      sql: "INSERT INTO expenses (amount, note) VALUES (?, ?)",
+      params: [75, "moved"],
+      source: "user",
+    }),
+  );
+  expect(
+    (
+      await db.run((service) =>
+        service.query({
+          projectId: secondId,
+          sql: "SELECT amount, note FROM expenses WHERE note = 'moved'",
+        }),
+      )
+    ).rows,
+  ).toEqual([{ amount: 75, note: "moved" }]);
+});
+
+it("snapshots an unopened database read-only after worker shutdown and rejects invalid destinations or missing DBs", async () => {
+  await using db = await fixture();
+  const stageDir = NodePath.join(NodePath.dirname(db.root), "stage-unopened");
+  await NodeFSP.mkdir(stageDir, { recursive: true });
+
+  // Blank project with no data.db must fail without creating .bottega/data.db.
+  await expect(
+    db.run((service) =>
+      service.vacuumSnapshot({
+        projectId,
+        destinationPath: NodePath.join(stageDir, "blank.db"),
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "invalid_request" });
+  await expect(NodeFSP.lstat(db.filename)).rejects.toThrow();
+
+  // Create data, then restart runtime (SIGKILLing the open worker while WAL frames exist).
+  await db.create();
+  await db.exec("INSERT INTO expenses (amount) VALUES (100), (200)");
+  await db.restart();
+
+  // No active worker is open in the restarted runtime; vacuumSnapshot uses read-only snapshot mode.
+  const snapPath = NodePath.join(stageDir, "after-restart.db");
+  const result = await db.run((service) =>
+    service.vacuumSnapshot({ projectId, destinationPath: snapPath }),
+  );
+  expect(result.sizeBytes).toBeGreaterThan(0);
+
+  // Verify snapshot integrity and rows.
+  {
+    using snap = new NodeSqlite.DatabaseSync(snapPath, { readOnly: true });
+    expect(snap.prepare("PRAGMA integrity_check").all()).toEqual([{ integrity_check: "ok" }]);
+    expect(snap.prepare("SELECT amount FROM expenses ORDER BY id").all()).toEqual([
+      { amount: 100 },
+      { amount: 200 },
+    ]);
+  }
+
+  // Existing destination and dangling symlink must be rejected and left intact.
+  const existingPath = NodePath.join(stageDir, "existing.db");
+  await NodeFSP.writeFile(existingPath, "keep-me", "utf8");
+  await expect(
+    db.run((service) => service.vacuumSnapshot({ projectId, destinationPath: existingPath })),
+  ).rejects.toMatchObject({ code: "invalid_request" });
+  expect(await NodeFSP.readFile(existingPath, "utf8")).toBe("keep-me");
+
+  const danglingPath = NodePath.join(stageDir, "dangling.db");
+  await NodeFSP.symlink(NodePath.join(stageDir, "missing-target.db"), danglingPath);
+  await expect(
+    db.run((service) => service.vacuumSnapshot({ projectId, destinationPath: danglingPath })),
+  ).rejects.toMatchObject({ code: "invalid_request" });
+  expect((await NodeFSP.lstat(danglingPath)).isSymbolicLink()).toBe(true);
+
+  // Symlinked parent directory (such as macOS /tmp -> /private/tmp) succeeds.
+  const symlinkParent = NodePath.join(NodePath.dirname(db.root), "stage-symlink");
+  await NodeFSP.symlink(stageDir, symlinkParent);
+  const viaSymlinkPath = NodePath.join(symlinkParent, "via-symlink.db");
+  expect(
+    (
+      await db.run((service) =>
+        service.vacuumSnapshot({ projectId, destinationPath: viaSymlinkPath }),
+      )
+    ).sizeBytes,
+  ).toBeGreaterThan(0);
+
+  // Relative destination path and missing parent directory must be rejected.
+  await expect(
+    db.run((service) => service.vacuumSnapshot({ projectId, destinationPath: "relative.db" })),
+  ).rejects.toMatchObject({ code: "invalid_request" });
+  await expect(
+    db.run((service) =>
+      service.vacuumSnapshot({
+        projectId,
+        destinationPath: NodePath.join(stageDir, "nonexistent", "snap.db"),
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "invalid_request" });
+});
+
+it("preserves a racing destination created during SQLITE_BUSY retry and leaves no temporary files", async () => {
+  await using db = await fixture();
+  await db.create();
+  await db.exec("INSERT INTO expenses (amount) VALUES (42)");
+  await db.restart();
+
+  const stageDir = NodePath.join(NodePath.dirname(db.root), "stage-race");
+  await NodeFSP.mkdir(stageDir, { recursive: true });
+  const destinationPath = NodePath.join(stageDir, "race.db");
+
+  const barrierPath = NodePath.join(NodePath.dirname(db.root), "vacuum-busy-barrier.cjs");
+  await NodeFSP.writeFile(
+    barrierPath,
+    `
+      const fs = require("node:fs");
+      const { DatabaseSync } = require("node:sqlite");
+      const prepare = DatabaseSync.prototype.prepare;
+      let reported = false;
+      DatabaseSync.prototype.prepare = function (sql) {
+        const stmt = prepare.call(this, sql);
+        if (sql === "VACUUM INTO ?") {
+          const run = stmt.run.bind(stmt);
+          stmt.run = (...args) => {
+            try {
+              return run(...args);
+            } catch (cause) {
+              if (!reported && cause && typeof cause.errcode === "number" && (cause.errcode & 0xff) === 5) {
+                reported = true;
+                fs.writeSync(1, "busy\\n");
+              }
+              throw cause;
+            }
+          };
+        }
+        return stmt;
+      };
+    `,
+    "utf8",
+  );
+
+  let resolveBusy!: () => void;
+  const busySeen = new Promise<void>((resolve) => {
+    resolveBusy = resolve;
+  });
+  const workers = makeConnectionWorkers((command, args, options) => {
+    const child = NodeChildProcess.spawn(command, ["--require", barrierPath, ...args], {
+      ...options,
+      stdio: ["ignore", "pipe", "ignore", "ipc"],
+    });
+    if (child.stdout) {
+      const rl = NodeReadline.createInterface({ input: child.stdout });
+      rl.on("line", (line) => {
+        if (line === "busy") resolveBusy();
+      });
+    }
+    return child;
+  });
+  const peer = db.openPeer(workers);
+
+  try {
+    using locker = new NodeSqlite.DatabaseSync(db.filename);
+    locker.exec(
+      "PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; INSERT INTO expenses (amount) VALUES (99);",
+    );
+
+    const snapshotPromise = peer.run((service) =>
+      service.vacuumSnapshot({ projectId, destinationPath }),
+    );
+    await busySeen;
+
+    // A concurrent writer claims destinationPath while vacuumSnapshot is retrying SQLITE_BUSY.
+    await NodeFSP.writeFile(destinationPath, "concurrent-winner", "utf8");
+    locker.exec("COMMIT");
+    locker.close();
+
+    await expect(snapshotPromise).rejects.toMatchObject({ code: "invalid_request" });
+    expect(await NodeFSP.readFile(destinationPath, "utf8")).toBe("concurrent-winner");
+    expect(await NodeFSP.readdir(stageDir)).toEqual(["race.db"]);
+  } finally {
+    await peer.close();
+  }
+});
+
+it("cleans up temporary files and leaves no destination when vacuumSnapshot times out before or after VACUUM INTO", async () => {
+  await using db = await fixture({ vacuumSnapshot: 500 });
+  await db.create();
+  await db.exec("INSERT INTO expenses (amount) VALUES (10)");
+  await db.restart();
+
+  const stageDir = NodePath.join(NodePath.dirname(db.root), "stage-timeout");
+  await NodeFSP.mkdir(stageDir, { recursive: true });
+  const destinationPath = NodePath.join(stageDir, "timed-out.db");
+
+  // Case 1: timeout while VACUUM INTO is blocked on an exclusive lock.
+  using blocker = new NodeSqlite.DatabaseSync(db.filename);
+  blocker.exec(
+    "PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; INSERT INTO expenses (amount) VALUES (20);",
+  );
+  try {
+    await expect(
+      db.run((service) => service.vacuumSnapshot({ projectId, destinationPath })),
+    ).rejects.toMatchObject({ code: "db_error" });
+  } finally {
+    blocker.exec("ROLLBACK");
+  }
+  blocker.close();
+
+  await expect(NodeFSP.lstat(destinationPath)).rejects.toThrow();
+  expect(await NodeFSP.readdir(stageDir)).toEqual([]);
+
+  // Case 2: timeout after the worker finishes and tries to send `done` over IPC.
+  const delayBarrierPath = NodePath.join(NodePath.dirname(db.root), "vacuum-delay-barrier.cjs");
+  await NodeFSP.writeFile(
+    delayBarrierPath,
+    `
+      const fs = require("node:fs");
+      const send = process.send.bind(process);
+      process.send = (message, ...rest) => {
+        if (
+          message &&
+          message.type === "done" &&
+          message.value &&
+          typeof message.value === "object" &&
+          typeof message.value.sizeBytes === "number"
+        ) {
+          fs.writeSync(1, "snapshot-done-blocked\\n");
+          return true;
+        }
+        return send(message, ...rest);
+      };
+    `,
+    "utf8",
+  );
+
+  let resolveDoneBlocked!: () => void;
+  const doneBlocked = new Promise<void>((resolve) => {
+    resolveDoneBlocked = resolve;
+  });
+  const delayedWorkers = makeConnectionWorkers((command, args, options) => {
+    const child = NodeChildProcess.spawn(command, ["--require", delayBarrierPath, ...args], {
+      ...options,
+      stdio: ["ignore", "pipe", "ignore", "ipc"],
+    });
+    if (child.stdout) {
+      const rl = NodeReadline.createInterface({ input: child.stdout });
+      rl.on("line", (line) => {
+        if (line === "snapshot-done-blocked") resolveDoneBlocked();
+      });
+    }
+    return child;
+  });
+  const peer = db.openPeer(delayedWorkers);
+  try {
+    // Warm the cached worker so the snapshot runs immediately and drops its `done` reply.
+    await peer.run((service) => service.tables({ projectId }));
+    const delayedSnapshot = peer.run((service) =>
+      service.vacuumSnapshot({ projectId, destinationPath }),
+    );
+    await doneBlocked;
+    await expect(delayedSnapshot).rejects.toMatchObject({ code: "db_error" });
+  } finally {
+    await peer.close();
+  }
+
+  await expect(NodeFSP.lstat(destinationPath)).rejects.toThrow();
+  expect(await NodeFSP.readdir(stageDir)).toEqual([]);
+
+  // Retrying on the same destination succeeds cleanly after the post-vacuum timeout.
+  const retryResult = await db.run((service) =>
+    service.vacuumSnapshot({ projectId, destinationPath }),
+  );
+  expect(retryResult.sizeBytes).toBeGreaterThan(0);
+  {
+    using snap = new NodeSqlite.DatabaseSync(destinationPath, { readOnly: true });
+    expect(snap.prepare("PRAGMA integrity_check").all()).toEqual([{ integrity_check: "ok" }]);
+    expect(snap.prepare("SELECT amount FROM expenses").all()).toEqual([{ amount: 10 }]);
+  }
 });

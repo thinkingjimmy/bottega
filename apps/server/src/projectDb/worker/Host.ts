@@ -33,6 +33,8 @@ import {
   type UpdateAttachmentsResult,
   type UpdateRowInput,
   type UpdateRowResult,
+  type VacuumSnapshotInput,
+  type VacuumSnapshotResult,
 } from "./Connection.ts";
 import { makeMigrator, type CommittedMigration, type MigrationInput } from "./Migrator.ts";
 import { makeSqlPolicy, nameKey } from "./SqlPolicy.ts";
@@ -48,7 +50,9 @@ export interface Cancellation {
 
 export interface Files {
   readonly statIfPresent: (path: string) => NodeFS.Stats | undefined;
+  readonly statDirectoryIfPresent: (path: string) => NodeFS.Stats | undefined;
   readonly ensureDirectory: (path: string) => void;
+  readonly removeIfPresent: (path: string) => void;
 }
 
 export interface Operations {
@@ -75,6 +79,17 @@ export interface Operations {
     readonly input: { readonly migration: MigrationInput; readonly expectedTable?: string };
     readonly output: CommittedMigration;
   };
+  readonly vacuumSnapshot: {
+    readonly input: VacuumSnapshotInput;
+    readonly output: VacuumSnapshotResult;
+  };
+  readonly vacuumSnapshotReadOnly: {
+    readonly input: {
+      readonly directory: string;
+      readonly tempPath: string;
+    };
+    readonly output: VacuumSnapshotResult;
+  };
 }
 
 type Request = {
@@ -84,7 +99,8 @@ type Request = {
 export type ToWorker =
   | Request
   | { readonly decoded: ProjectDbMigrationMetadata | null }
-  | { readonly commit: true };
+  | { readonly commit: true }
+  | { readonly shutdown: true };
 
 export type FromWorker =
   | { readonly type: "done"; readonly value: unknown }
@@ -137,12 +153,16 @@ function serve(require: NodeJS.Require, parts: Parts): void {
   };
   const files: Files = {
     statIfPresent: (target) => fs.lstatSync(target, { throwIfNoEntry: false }),
+    statDirectoryIfPresent: (target) => fs.statSync(target, { throwIfNoEntry: false }),
     ensureDirectory(target) {
       try {
         fs.mkdirSync(target, { mode: 0o700 });
       } catch (cause) {
         if (!files.statIfPresent(target)?.isDirectory()) throw cause;
       }
+    },
+    removeIfPresent(target) {
+      fs.rmSync(target, { force: true });
     },
   };
 
@@ -161,7 +181,7 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     failures,
     cancellation,
   });
-  const { open } = parts.makeConnection({
+  const { open, vacuumSnapshotReadOnly } = parts.makeConnection({
     path,
     sqlite,
     policy,
@@ -184,6 +204,9 @@ function serve(require: NodeJS.Require, parts: Parts): void {
   let connection: Connection | undefined;
 
   const run = async (request: Request): Promise<unknown> => {
+    if (request.op === "vacuumSnapshotReadOnly") {
+      return vacuumSnapshotReadOnly(request.input.directory, request.input.tempPath);
+    }
     if (request.op === "open") {
       const input = request.input;
       const opened =
@@ -222,6 +245,8 @@ function serve(require: NodeJS.Require, parts: Parts): void {
         return active.trashTable(request.input);
       case "restoreTable":
         return active.restoreTable(request.input);
+      case "vacuumSnapshot":
+        return active.vacuumSnapshot(request.input);
       case "migrate": {
         if (active.check) {
           const committed = await migrator.migrateCheck(active, request.input.migration);
@@ -247,6 +272,13 @@ function serve(require: NodeJS.Require, parts: Parts): void {
   };
 
   process.on("message", (message: ToWorker) => {
+    if ("shutdown" in message) {
+      try {
+        connection?.close();
+      } finally {
+        process.exit(0);
+      }
+    }
     if ("commit" in message) {
       approveCommit?.();
       approveCommit = undefined;

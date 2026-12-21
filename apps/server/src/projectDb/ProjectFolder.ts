@@ -14,6 +14,10 @@ import * as NodeUtil from "node:util";
 import { ProjectDbError } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import {
+  isUnavailableAppleGit,
+  stderrFromExecError,
+} from "../bottega/projectMove/gitAvailability.ts";
 
 interface ProjectFolder {
   readonly workspaceRoot: string;
@@ -74,25 +78,39 @@ function addGitExclude(gitDir: string): void {
   NodeFS.appendFileSync(exclude, prefix + ".bottega/\n");
 }
 
-export async function protectProjectFolder(root: string): Promise<void> {
+export async function protectProjectFolder(
+  root: string,
+  options?: { readonly env?: NodeJS.ProcessEnv },
+): Promise<void> {
   const gitDir = findGitDirectory(root);
   if (gitDir === undefined) return;
 
-  const env: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: "0" };
+  const env: NodeJS.ProcessEnv = {
+    ...(options?.env ?? process.env),
+    GIT_OPTIONAL_LOCKS: "0",
+    LC_ALL: "C",
+  };
   for (const name of ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] as const) {
     delete env[name];
   }
-  const options = { cwd: root, env, timeout: 5_000, windowsHide: true };
+  const execOptions = { cwd: root, env, timeout: 5_000, windowsHide: true };
   const isIgnored = async () => {
     try {
       await execFile(
         "git",
         ["-c", `core.excludesFile=${NodeOS.devNull}`, "check-ignore", "--quiet", "--", ".bottega/"],
-        options,
+        execOptions,
       );
       return true;
     } catch (cause) {
-      if (cause instanceof Error && "code" in cause && cause.code === 1) return false;
+      if (
+        cause instanceof Error &&
+        "code" in cause &&
+        cause.code === 1 &&
+        !isUnavailableAppleGit(stderrFromExecError(cause))
+      ) {
+        return false;
+      }
       throw cause;
     }
   };
@@ -107,7 +125,7 @@ export async function protectProjectFolder(root: string): Promise<void> {
       const tracked = await execFile(
         "git",
         ["ls-files", "--cached", "-z", "--", ".bottega/"],
-        options,
+        execOptions,
       );
       if (tracked.stdout === "") return;
     }
@@ -125,8 +143,12 @@ export async function protectProjectFolder(root: string): Promise<void> {
   });
 }
 
+export function projectDataDirectory(workspaceRoot: string): string {
+  return NodePath.join(workspaceRoot, ".bottega");
+}
+
 export async function ensureProjectFolder(project: ProjectFolder): Promise<string> {
-  const directory = NodePath.join(project.workspaceRoot, ".bottega");
+  const directory = projectDataDirectory(project.workspaceRoot);
   await protectProjectFolder(project.workspaceRoot);
   ensureDirectory(directory);
   const file = NodePath.join(directory, "project.json");

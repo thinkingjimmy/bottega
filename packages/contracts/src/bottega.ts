@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Effect Schema, shared identifiers and schemas, and the Open Artifact type catalog.
- * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, artifacts, composer stashes, link previews, commands, context, the remote control turn-on result, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
+ * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, and Bottega project move contracts.
+ * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, project move, artifacts, composer stashes, link previews, commands, context, the remote control turn-on result, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
  * [POS]: Bottega contracts shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -39,6 +39,7 @@ import { ProviderInstanceId } from "./providerInstance.ts";
 
 export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactTypes.ts";
 export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
+export * from "./bottegaProjectMove.ts";
 
 export const ConnectPeerRefusalReason = Schema.Literals(["signed_out", "disconnected"]);
 export type ConnectPeerRefusalReason = typeof ConnectPeerRefusalReason.Type;

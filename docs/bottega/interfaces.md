@@ -65,7 +65,7 @@ Browser 预览的控制权通过预览串流连接传递。桌面原生预览可
 规则：
 
 - 产品只写 `<project>/.bottega/`。不修改项目里的其他文件。
-- 项目位于 Git 工作树内时，产品沿用已生效的仓库规则，或把 `.bottega/` 加入所属仓库的本地 `info/exclude`。创建目录、首次打开数据库或在应用内启用 Git 时，使用 Git 检查仓库规则和索引。检查排除用户级规则。遇到冲突时，产品会提示用户修正规则。`.gitignore` 仍由用户管理。
+- 项目位于 Git 工作树内时，产品沿用已生效的仓库规则，或把 `.bottega/` 加入所属仓库的本地 `info/exclude`。创建目录、首次打开数据库或在应用内启用 Git 时，使用 Git 检查仓库规则和索引。检查排除用户级规则；遇到 macOS 未安装 Xcode Command Line Tools 的 Apple Git 桩退出码 `1` 时归类为校验失败，不误报 `.bottega/` 未被忽略。遇到冲突时，产品会提示用户修正规则。`.gitignore` 仍由用户管理。
 - 添加已有文件夹时，如果该文件夹只读，仍可打开项目。数据库会在有写入权限后首次使用时初始化。
 - `appId` 的格式：`^[a-z][a-z0-9-]{1,39}$`。
 
@@ -218,7 +218,8 @@ type AppVersion = {
 - 打开时设置 `PRAGMA journal_mode = WAL`、`PRAGMA foreign_keys = ON` 和 `PRAGMA busy_timeout = 0`。遇到 `SQLITE_BUSY` 时，应用异步重试，最多等待 5 秒。
 - 服务端对每个项目持有一个写连接和一个只读连接。查询只使用只读连接。
 - 这两个连接在该项目专用的子进程中。主进程不执行 SQL，也不读写迁移文件；它保留服务接口、项目锁和变更通知。
-- 每次操作有时间限制，由主线程计时：查询、写入、列出表为 10 秒；迁移、建表、首次打开数据库为 60 秒。超时返回 `db_error`，该操作不保存任何更改，下一次调用使用新的连接。
+- 每次操作有时间限制，由主线程计时：查询、写入、列出表为 10 秒；迁移、建表、首次打开数据库和 `vacuumSnapshot` 为 60 秒。超时返回 `db_error`，该操作不保存任何更改，下一次调用使用新的连接。
+- `ProjectDb.vacuumSnapshot` 在项目锁内使用参数化 `VACUUM INTO ?` 生成紧凑单文件快照（目标路径须为不存在的绝对路径）。项目已有活跃子进程时直接复用其只读连接；未打开子进程时以独立只读子进程执行 `VACUUM INTO` 并优雅退出，不在空白项目上建库，也绝不强杀活跃子进程后直接拷贝 `data.db`。
 - Node 不能中断正在执行的单条 SQLite 语句。超时时，主进程终止子进程，等它退出并释放写锁后返回。子进程在提交前向主进程请求许可。已获许可的提交会先等待结果。
 - 项目没有变更通知的订阅者，且连续 5 分钟没有进行中或等待中的调用时，主进程在项目锁内关闭它的子进程；下一次调用重新打开。项目有订阅者时子进程保持打开，因为新的子进程会让删除确认使用的表版本失效；最后一个订阅者离开后重新开始计时。
 
@@ -829,6 +830,12 @@ type AppDetail = AppSummary & {
 
 `promptStash.save` 按条目 ID 去重。`promptStash.take` 按请求 ID 确认取回或删除。多台电脑同时取回时，只有第一台成功，同一请求断线后可以重试。取回到另一台主机的对话时，客户端先从原主机读取附件，再交给目标对话上传。
 
+### 8.3 项目跨机转移契约、持久化与底层预检
+
+- **契约与能力位**：`<repo>/packages/contracts/src/bottegaProjectMove.ts`（经 `bottega.ts` 导出）定义首版传输上限（`PROJECT_MOVE_MAX_BYTES = 200 MiB`、`PROJECT_MOVE_CHUNK_BYTES = 8 MiB`、`PROJECT_MOVE_MAX_ENTRIES = 100_000`）、`ProjectMoveId`、`ProjectMovePhase`、`ProjectMoveBlocker`、`ProjectMoveSkippedItem`、`ProjectMoveManifest`（v1）、`SanitizedOpenArtifactRecord`、闭集设置白名单 `ProjectMoveSettingsWhitelist`（仅含 13 项安全项目偏好，严格排除 `defaultRuntimeMode`、`enableAgentBrowserAccess`、`enableAgentDeviceAccess`、模型选择、`providerInstances`、`mcpServers`、`disabledSkills`、`defaultAutoPull` 与 `defaultProjectScripts`）、`ProjectMoveCapabilitiesResult`、`ProjectMovePreflightResult`（含 `sameRepositoryOnTarget`）、`ProjectMoveStatus`、`MovedOutProjectNotice`、`ProjectMoveOriginMapping` 及错误类型（`ProjectMoveError`、`ProjectMovedOutError`、`ProjectMoveInProgressError`）。`ExecutionEnvironmentCapabilities.projectMove` 为可选布尔能力位，仅在服务端转移路由就绪后广播为 `true`。
+- **宿主持久化（`005_ProjectMove.ts`）**：登记在 `bottega_host_migrations` 序号 5，创建 4 张 `WITHOUT ROWID` 表：`bottega_project_move_outgoing`（以 `project_id` 为主键保证单项目互斥）、`bottega_project_move_moved_out`（附 `idx_bottega_project_move_moved_out_root` 索引）、`bottega_project_move_incoming`（接收账本与终止墓碑）和 `bottega_project_move_origin`（按 `(source_environment_id, source_project_id)` 唯一映射）。
+- **只读缺库预检与 Git 探测**：`<repo>/apps/server/src/bottega/projectMove/preflightDb.ts` 仅使用 `lstat` 与 `O_RDONLY | O_NOFOLLOW` 判定 `has_db`、`blank_never_used_base` 或 `blocked_missing_db`（缺失 `data.db` 时，只要存在侧文件、非空或损坏的 `base-index.json`、`migrations/*.sql` 或非空 `backups/` 即拦停并列出残留路径，全程绝不打开或创建 SQLite）。`<repo>/apps/server/src/bottega/projectMove/gitAvailability.ts` 以 `LC_ALL=C git --version` 探测 `probeGitAvailable()`，统一识别 `ENOENT` 与 macOS Apple Git 桩（`isUnavailableAppleGit`）。
+
 ## 9. MCP 工具
 
 工具集放在 `<repo>/apps/server/src/mcp/toolkits/` 下。每个工具集两个文件：`tools.ts`（定义）和 `handlers.ts`（实现）。在 `<repo>/apps/server/src/mcp/McpHttpServer.ts` 里注册。参照 `toolkits/theme/`。
@@ -1309,7 +1316,7 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 | 项目                  | 规则                                                                    |
 | --------------------- | ----------------------------------------------------------------------- |
 | 新增的服务端目录      | `bottega/`、`projectDb/`、`apps/`、`openArtifact/`、`skills/`           |
-| 新增的 contracts 文件 | `bottega.ts`                                                            |
+| 新增的 contracts 文件 | `bottega.ts`（及由其导出的 `bottegaProjectMove.ts` 等模块）             |
 | 新增的 Web 目录       | `apps/web/src/bottega/`、`apps/web/src/bottega/apps/`                   |
 | 官网                  | `apps/website/`                                                         |
 | 完整的仓库规则        | 见根目录 `AGENTS.md` 的 Bottega 一节                                    |
