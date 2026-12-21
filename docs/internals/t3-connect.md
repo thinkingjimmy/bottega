@@ -357,61 +357,83 @@ See the [relay module](../../infra/relay/src/bottega/remoteControlSwaps.ts), the
 Bottega Connect can bill. The account's entitlement (trial, plan, end date) lives
 in Bottega's billing service, a separate private service. The relay asks it and
 keeps no record of orders. Billing is off unless the relay's configuration turns
-it on ([setup](../operations/connect-setup.md#billing)); with billing off, none
-of the code below asks anybody or writes a row, and the tunnel cap of three
-decides as before.
+it on ([setup](../operations/connect-setup.md#billing)). With billing off the
+capacity check runs the upstream code unchanged: the tunnel cap of three, counted
+by allocations. Nothing asks the billing service and no billing row is written.
 
 With billing on, these rules hold, and each is enforced in one place.
 
-- **The plan decides in the capacity check.** `withCapacity` reads the
-  account's entitlement before it opens its transaction, so the account lock
-  and a database connection are not held while the billing service answers,
-  and decides under the lock (`admit` in the relay module). The plan's number
-  of computers replaces the default cap and the manual override. An account
-  whose trial or plan has ended is refused with `plan_expired`, a full one
-  with `plan_full` and the computers that are on. Every caller of the
-  capacity check gets the same answer: the link before it provisions, the
-  link at its commit, and a swap. A full plan is "full" for a swap, so "switch
-  to this computer" works the same way.
-- **Expired is checked before the relink shortcut.** A computer that already
-  holds a place relinks without a question when the account is full. It does
-  not when the plan has ended.
-- **The relay refuses only on a fresh answer.** The answer is kept for 60
-  seconds at most and never past the moment it changes by time alone. Before a
-  refusal the relay asks the service again without the cache, so a user who
-  paid a moment ago is not refused from an old answer. An expired answer is
-  never kept.
-- **The cache is a table, not memory.** Worker isolates share nothing, and the
-  billing service tells the relay once when an account changes
-  (`POST /v1/internal/billing/account-changed`). The notice must reach every
-  isolate, so the answer is a row. The row also holds the highest version the
-  relay has seen, from an answer or a notice: an answer that was read before a
-  change and written after its notice is dropped.
-- **An outage refuses nobody.** When the service does not answer in 5 seconds,
-  or answers something the relay cannot read, the limit for that request is
-  three computers, the highest plan's. A Worker isolate that got no answer
-  does not ask again for 10 seconds, so a service that hangs does not cost
-  every request its 5 seconds. The plan endpoints answer an error then, not
-  "off": "off" tells a client to hide plans.
-- **The trial starts with the first turn-on.** The transaction that writes an
-  account's first link with a tunnel records the time. A reservation, a link
-  without a tunnel and a link that rolls back record nothing. The link that
-  recorded it tells the service after its commit; when that fails the cron
-  tells it, with the recorded time. The service keeps the first start it is
-  told.
+- **The plan decides instead of the tunnel cap.** `withCapacity` hands the
+  whole decision to the billing module, which has its own count and its own
+  transaction. An account whose trial or plan has ended is refused with
+  `plan_expired`, a full one with `plan_full` and the computers that were
+  counted. A swap and a link's commit ask the same function
+  (`placeRefusal`), so a full plan is "full" for "switch to this computer".
+- **On means the link is on.** A computer holds a place while its committed
+  link has a tunnel, also after the reaper released its idle tunnel: a
+  computer that sleeps is still on. The upstream count is by allocation, and
+  there a sleeping computer loses its place to the next one. A valid sign-in
+  reservation of another computer holds a place too. The two computers of an
+  unconfirmed swap hold one place, as with billing off.
+- **Expired is checked before the place a computer holds.** A computer that is
+  on relinks without a question when the account is full. It does not when
+  the plan has ended. The link checks this again at its commit, with the plan
+  as it is after provisioning.
+- **No request to the billing service runs inside a transaction.** The account
+  lock is a transaction lock, and a request can take 5 seconds. Every caller
+  reads the plan before it opens its transaction (`withPlan`): the capacity
+  check before provisioning, the link before its commit, swap prepare, swap
+  confirm, and the teardown of a leftover tunnel. The decision under the lock
+  only reads what was passed in. The story suite fails when the fake billing
+  service is called from inside a transaction.
+- **A plan refuses only on an answer from the service.** The answer is kept
+  for 60 seconds at most and never past the moment it changes by time alone.
+  When the decision under the lock would refuse from a kept answer, it leaves
+  its transaction instead; the caller asks the service once without the cache,
+  takes the lock again, counts again and decides. So a user who paid a moment
+  ago is not refused, and every refusal follows exactly one such question. An
+  expired answer is never kept.
+- **The cache is a table, and it knows versions.** Worker isolates share
+  nothing, and the billing service tells the relay once when an account
+  changes (`POST /v1/internal/billing/account-changed`), so the answer is a
+  row. The row keeps the highest version the relay heard of, also with no
+  answer: a notice for an account without a row makes one. An answer with a
+  lower version is neither kept nor used. The relay asks again, twice at
+  most, and then has no plan for the request.
+- **Without a plan the relay's own limit decides.** When the service does not
+  answer in 5 seconds, answers an error or something the relay cannot read,
+  the relay has no plan. It allows three computers and refuses a fourth with
+  the tunnel limit's own answer, never with `plan_full` or `plan_expired`.
+  A Worker instance that got no answer does not ask again for 10 seconds, so
+  a service that hangs does not cost every request its 5 seconds. The plan
+  endpoints answer an error then, not "off": "off" tells a client to hide
+  plans.
+- **The trial starts with the first turn-on, and the link does not wait for
+  it.** The transaction that writes an account's first link with a tunnel
+  records the time. A reservation, a link without a tunnel and a link that
+  rolls back record nothing. The report to the billing service is a job on
+  the tunnel release queue, where the relay puts its other work that follows
+  a response. The cron reports every start the service has not accepted, with
+  the recorded time; the service keeps the first start it is told.
 - **A purchase is a signed link.** The relay never talks to the payment
   processor. It signs a link to the billing service that names the account,
   the offer and the computers the user chose, valid for 10 minutes, and checks
-  first that those computers are the account's.
-- **Account deletion does not wait for the service.** The relay deletes its
-  rows and tells the service. When the service cannot be told, the account id
-  waits in a retry table that the cron drains.
+  first that those computers are the account's. The link to the checkout
+  carries the account's email; the link to the orders carries none.
+- **Account deletion does not wait for the service, and ends billing's
+  writes.** The transaction that records a deletion removes the account's
+  billing row. From then on a cache write, a trial start and a change notice
+  for the account write nothing, and its trial start is not reported. Each
+  deletion pass tells the service. When the service cannot be told, the
+  account id waits in a retry table that the cron drains.
+- **The cron does not stop for one account.** A report or a deletion that the
+  service refuses for one account goes behind the other pending work. Only a
+  service that is unavailable ends the batch.
 
-The computers still count as upstream counts them: by tunnel allocation, not by
-link. A computer whose tunnel was released for being idle does not hold a
-place, so the names in `plan_full` (links that are on) can differ from the
-count. Pausing computers when a plan ends, and telling them, are not built yet:
-an expired account's computers stay as they are until they ask for a tunnel.
+Pausing computers when a plan ends, and telling them, are not built yet: an
+expired account's computers stay as they are until they ask for a tunnel. A
+tunnel recovery that the plan refuses still answers the generic error of the
+tunnel limit.
 
 See the [relay module](../../infra/relay/src/bottega/billing/Billing.ts) and its
 [stories](../../infra/relay/stories/Billing.story.ts).
