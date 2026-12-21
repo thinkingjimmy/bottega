@@ -31,12 +31,14 @@ import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 // bottega: Chat link previews read public page metadata over HTTP, and auth endpoints carry Connect refusal, sign-out, and peer-link revocation contracts.
+// The remote control turn-on endpoint carries its result.
 import {
   AuthRevokePeerLinkSessionsInput,
   AuthRevokePeerLinkSessionsResult,
   AuthSignOutConnectDeviceInput,
   AuthSignOutConnectDeviceResult,
   ConnectPeerRefusalReason,
+  EnvironmentRemoteControlTurnOnResult,
   WebsitePreviewInput,
   WebsitePreviewResult,
 } from "./bottega.ts";
@@ -623,16 +625,6 @@ export const EnvironmentCloudLinkStateResult = Schema.Struct({
   linkableHere: Schema.optional(Schema.Boolean),
 });
 export type EnvironmentCloudLinkStateResult = typeof EnvironmentCloudLinkStateResult.Type;
-
-// bottega: What `bottega connect remote on` gets from the host. The account's tunnel limit,
-// and a link the relay made whose tunnel did not start on the host, are answers the command
-// line names, so they are results and not errors.
-export const EnvironmentRemoteControlTurnOnResult = Schema.Union([
-  Schema.Struct({ status: Schema.Literal("on") }),
-  Schema.Struct({ status: Schema.Literal("tunnel_limit"), limit: Schema.Number }),
-  Schema.Struct({ status: Schema.Literal("connector_not_started") }),
-]);
-export type EnvironmentRemoteControlTurnOnResult = typeof EnvironmentRemoteControlTurnOnResult.Type;
 
 export const EnvironmentCloudPreferencesRequest = Schema.Struct({
   publishAgentActivity: Schema.Boolean,
