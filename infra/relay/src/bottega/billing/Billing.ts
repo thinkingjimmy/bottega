@@ -1,6 +1,6 @@
 /**
- * [INPUT]: RelayConfiguration's billing part, the relay database (Bottega's billing, reservation and swap tables, the link table and the account deletion record), an HttpClient for the billing client, and the identity provider for the account's email.
- * [OUTPUT]: Billing: the reading of an account's plan with its cache and change notice, the protocol that reads it outside every transaction (withPlan), the place decision of a link under the account lock (placeRefusal, withCapacity) with its own count and its check that the reading is still current, the trial's start and its job, the signed links, the offers, a purchase's status, the record of an account's deletion, and the cron, which reports the trial starts that are left and alone tells the service of a deleted account. Also what the link endpoints answer for the two refusals.
+ * [INPUT]: RelayConfiguration's billing part, the relay database (Bottega's billing, reservation and swap tables, the pending plan notices, the link table and the account deletion record), an HttpClient for the billing client, and the identity provider for the account's email.
+ * [OUTPUT]: Billing: the reading of an account's plan with its cache and change notice, the protocol that reads it outside every transaction (withPlan), the place decision of a link under the account lock (placeRefusal, withCapacity) with its own count and its check that the reading is still current, the trial's start and its job, the signed links, the offers, a purchase's status, the record of an account's deletion, and the cron, which reports the trial starts that are left (and queues a plan notice for the computers of an account whose start it reports late) and alone tells the service of a deleted account. Also what the link endpoints answer for the two refusals.
  * [POS]: Bottega Connect billing in the relay. With billing off every method answers at once, asks nobody and writes no billing row. No request to the billing service runs inside a transaction.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -49,6 +49,7 @@ import {
   relayBottegaRemoteControlSwaps,
 } from "../schema.ts";
 import type { BillingServiceSettings } from "./config.ts";
+import { forgetPlanNotices, queuePlanNotices } from "./planNotices.ts";
 import {
   type BillingClient,
   BillingRequestFailed,
@@ -678,10 +679,12 @@ const make = Effect.gen(function* () {
     notExists(deletionRecorded(account.userId)),
   );
 
-  const reportTrialStart: Billing["Service"]["reportTrialStart"] = Effect.fn(
-    "relay.bottega.billing.report_trial_start",
-  )(
-    function* (userId) {
+  /**
+   * `late`: the cron reports a start the service did not hear in time. The account's
+   * computers that are on were answered without the trial's end, so each gets a plan notice.
+   */
+  const reportTrial = Effect.fn("relay.bottega.billing.report_trial_start")(
+    function* (userId: string, late: boolean) {
       if (client === null) return "nothing";
       const [pending] = yield* db
         .select({ startedAt: account.firstOpenedAt })
@@ -703,13 +706,22 @@ const make = Effect.gen(function* () {
           .where(and(eq(account.userId, userId), unreportedTrial));
         return "rejected";
       }
+      // The answer is kept before the notices, so a computer that is told reads the trial.
+      // The notices are queued before the report is recorded: when they fail, the start
+      // stays unreported and the cron does all of this again.
+      yield* storeAnswer(asked.answer, now);
+      if (late) {
+        yield* queuePlanNotices(userId).pipe(
+          Effect.provideService(RelayDb.RelayDb, db),
+          Effect.provideService(RelayConfiguration.RelayConfiguration, config),
+        );
+      }
       // A row that went with the account's deletion is not written again.
       yield* db
         .update(account)
         .set({ trialReportedAt: DateTime.formatIso(now) })
         .where(and(eq(account.userId, userId), unreportedTrial));
-      yield* storeAnswer(asked.answer, now);
-      return "reported";
+      return "reported" as const;
     },
     // The service keeps the first start it is told, so a start that is told again is harmless.
     Effect.catch(() =>
@@ -719,6 +731,9 @@ const make = Effect.gen(function* () {
       ),
     ),
   );
+
+  const reportTrialStart: Billing["Service"]["reportTrialStart"] = (userId) =>
+    reportTrial(userId, false);
 
   const requireClient = client === null ? Effect.fail(new BillingOff()) : Effect.succeed(client);
 
@@ -743,7 +758,13 @@ const make = Effect.gen(function* () {
     return `${billingUrl(service, page)}?token=${encodeURIComponent(token)}`;
   });
 
-  const deleteRows = (userId: string) => db.delete(account).where(eq(account.userId, userId));
+  const deleteRows = (userId: string) =>
+    db
+      .delete(account)
+      .where(eq(account.userId, userId))
+      .pipe(
+        Effect.andThen(forgetPlanNotices(userId).pipe(Effect.provideService(RelayDb.RelayDb, db))),
+      );
 
   /**
    * One pass of the cron, with a budget and a failure of its own: the other pass runs
@@ -769,7 +790,7 @@ const make = Effect.gen(function* () {
       .limit(CRON_BATCH_SIZE);
     let reported = 0;
     for (const row of unreported) {
-      const outcome = yield* reportTrialStart(row.userId);
+      const outcome = yield* reportTrial(row.userId, true);
       if (outcome === "unavailable") break;
       if (outcome === "reported") reported += 1;
     }

@@ -102,6 +102,8 @@ export interface FakeCloudflareTunnel {
   status: string;
   createdAt: string;
   connsInactiveAt: string | null;
+  // bottega: when the tunnel last connected; a story sets it with `status`.
+  connsActiveAt?: string | null;
   deletedAt: string | null;
   connections: number;
   token: string;
@@ -233,6 +235,8 @@ const makeFakeCloudflare = (logBoundaryCall: (line: string) => void) => {
       status: tunnel.status,
       createdAt: tunnel.createdAt,
       connsInactiveAt: tunnel.connsInactiveAt,
+      // bottega: see FakeCloudflareTunnel.
+      connsActiveAt: tunnel.connsActiveAt ?? null,
       deletedAt: tunnel.deletedAt,
     });
 

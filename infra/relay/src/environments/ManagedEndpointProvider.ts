@@ -163,6 +163,8 @@ export interface ManagedEndpointReleaseInput {
   readonly expectedInactiveBefore?: string;
   readonly expectedStatus?: "inactive" | "down";
   readonly markReleased?: boolean;
+  // bottega: a plan that ended takes the tunnel of a computer that is still connected.
+  readonly forceDisconnect?: boolean;
 }
 
 /** `kept` means concurrent provisioning or a live connector kept the tunnel. */
@@ -224,6 +226,8 @@ export interface ManagedEndpointTunnel {
   readonly status?: string | null | undefined;
   readonly createdAt?: string | null | undefined;
   readonly connsInactiveAt?: string | null | undefined;
+  // bottega: when the tunnel last connected, for "the computers most recently online".
+  readonly connsActiveAt?: string | null | undefined;
   readonly deletedAt?: string | null | undefined;
 }
 
@@ -1084,6 +1088,25 @@ const make = Effect.gen(function* () {
           }
           // A timed-out deletion may have succeeded; confirm Cloudflare state before rolling back the claim.
           return yield* deleteTunnel.pipe(
+            // bottega: with forceDisconnect a connected tunnel is disconnected first, as
+            // deprovision does.
+            Effect.catchTags({
+              ManagedEndpointDeprovisioningFailed: (failure) =>
+                input.forceDisconnect === true && isManagedEndpointTunnelInUse(failure.cause)
+                  ? tunnels.disconnect(tunnelId).pipe(
+                      Effect.mapError(
+                        (cause) =>
+                          new ManagedEndpointDeprovisioningFailed({
+                            ...input,
+                            stage: "disconnect-tunnel",
+                            tunnelId,
+                            cause,
+                          }),
+                      ),
+                      Effect.andThen(deleteTunnel),
+                    )
+                  : Effect.fail(failure),
+            }),
             Effect.as(true),
             Effect.catchTags({
               ManagedEndpointDeprovisioningFailed: (failure) =>

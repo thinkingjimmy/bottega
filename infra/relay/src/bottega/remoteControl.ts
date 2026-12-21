@@ -1,6 +1,6 @@
 /**
  * [INPUT]: EnvironmentLinks, EnvironmentConnector, the cleanup queue sender, the relay database, and the relay mint signer.
- * [OUTPUT]: turnOffRemoteControl, its two halves for a caller that owns the transaction (commitRemoteControlOff, finishRemoteControlOff), and the signed check-state notification behind EnvironmentConnector.notifyStateChanged.
+ * [OUTPUT]: turnOffRemoteControl, its two halves for a caller that owns the transaction (commitRemoteControlOff, finishRemoteControlOff), the signed check-state notification behind EnvironmentConnector.notifyStateChanged, and tellComputerToCheckState, which sends it to a tunnel address the caller holds.
  * [POS]: Bottega Connect remote control: another device of the account turns one computer's remote control off while its link and credential stay.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -132,9 +132,13 @@ export const allocationUpdatedAtOf = (owner: Owner) => sql<string | null>`(
 /**
  * The one statement that turns a computer off, for a caller that owns the transaction. The pin
  * is captured atomically with the commit itself: the allocation's updatedAt at this instant is
- * the one thing the cleanup job may ever delete. Null means the computer was not on.
+ * the one thing the cleanup job may ever delete. Null means the computer was not on, or its
+ * link is no longer the one the caller read: `expectedUpdatedAt` is the link's updatedAt then.
  */
-export const commitRemoteControlOff = Effect.fnUntraced(function* (owner: Owner) {
+export const commitRemoteControlOff = Effect.fnUntraced(function* (
+  owner: Owner,
+  expectedUpdatedAt?: string,
+) {
   const db = yield* RelayDb.RelayDb;
   const now = DateTime.formatIso(yield* DateTime.now);
   const committedRows = yield* db
@@ -146,6 +150,9 @@ export const commitRemoteControlOff = Effect.fnUntraced(function* (owner: Owner)
         eq(relayEnvironmentLinks.environmentId, owner.environmentId),
         isNull(relayEnvironmentLinks.revokedAt),
         eq(relayEnvironmentLinks.managedTunnelsEnabled, true),
+        expectedUpdatedAt === undefined
+          ? undefined
+          : eq(relayEnvironmentLinks.updatedAt, expectedUpdatedAt),
       ),
     )
     .returning({
@@ -156,8 +163,12 @@ export const commitRemoteControlOff = Effect.fnUntraced(function* (owner: Owner)
   return committed === undefined ? null : (committed satisfies RemoteControlOffCommit);
 });
 
-/** Tells the computer through its tunnel to re-read its state. Best-effort: a failure is logged. */
-export const notifyRemoteControlOff = Effect.fnUntraced(function* (
+/**
+ * Tells a computer through its tunnel to re-read its state now. The tunnel's address is the
+ * caller's: the link is not read, so a computer whose link was just turned off is still
+ * reached. Best-effort: true when the computer answered, and a failure is only logged.
+ */
+export const tellComputerToCheckState = Effect.fnUntraced(function* (
   owner: Owner,
   httpBaseUrl: string,
 ) {
@@ -165,12 +176,14 @@ export const notifyRemoteControlOff = Effect.fnUntraced(function* (
   const notified = yield* connector
     .notifyStateChanged({ ...owner, httpBaseUrl })
     .pipe(Effect.timeoutOption(NOTIFY_STATE_CHANGED_TIMEOUT));
-  if (Option.isNone(notified) || !notified.value) {
-    yield* Effect.logWarning(
-      "Could not notify the computer that its remote control was turned off",
-      { environmentId: owner.environmentId, timedOut: Option.isNone(notified) },
-    );
+  const answered = Option.isSome(notified) && notified.value;
+  if (!answered) {
+    yield* Effect.logWarning("Could not tell the computer to check its state", {
+      environmentId: owner.environmentId,
+      timedOut: Option.isNone(notified),
+    });
   }
+  return answered;
 });
 
 /**
@@ -184,7 +197,7 @@ export const finishRemoteControlOff = Effect.fnUntraced(function* (
 ) {
   const cleanupQueue = yield* RemoteControlCleanupQueueSender;
   const { allocationUpdatedAt, httpBaseUrl } = committed;
-  const notify = httpBaseUrl === null ? Effect.void : notifyRemoteControlOff(owner, httpBaseUrl);
+  const notify = httpBaseUrl === null ? Effect.void : tellComputerToCheckState(owner, httpBaseUrl);
   // The pin is the allocation's updatedAt at the commit: even a reservation moves it, so a
   // turn-on in flight cannot hide behind it.
   if (allocationUpdatedAt === null) {
@@ -233,7 +246,7 @@ export const turnOffRemoteControl = Effect.fn("relay.bottega.turn_off_remote_con
   }
   if (link.endpoint.providerKind !== "cloudflare_tunnel") {
     // Its row still holds the old tunnel URL.
-    yield* notifyRemoteControlOff(owner, link.endpoint.httpBaseUrl);
+    yield* tellComputerToCheckState(owner, link.endpoint.httpBaseUrl);
     return { ok: false };
   }
 
