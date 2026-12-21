@@ -10,11 +10,13 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import {
   BottegaSkillContextRecord,
+  OpenArtifactId,
   isBottegaSkillForProject,
   isDeliveredProviderTurn,
   isCompactionCommandMessage,
   openArtifactTypeForComposerSkill,
   parseGoalCommand,
+  type BottegaDesignOptions,
   type ComposerContextId,
   type MessageId,
   type OrchestrationV2AppThread,
@@ -40,9 +42,30 @@ import { ServerEnvironmentIdentity } from "../environment/ServerEnvironment.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
-// bottega: On-demand design mode & style preset injection for design-options.
+// bottega: On-demand design mode & style preset injection for design-options and Design System workspace authorization.
 import { renderDesignSkillBody } from "../bottega/designSkillInjection.ts";
 import { resolveProjectDesignWorkspaceRoot } from "../bottega/projectDesignFile.ts";
+import { SpaceFolderService } from "../bottega/spaceFolders/SpaceFolderService.ts";
+import { isArtifactPathAuthorized, isPersonalSpaceDraftPath } from "../openArtifact/Library.ts";
+
+const DiskDesignSystemRecord = Schema.Struct({
+  id: OpenArtifactId,
+  type: Schema.String,
+  root: Schema.String,
+  folderMissing: Schema.optionalKey(Schema.Boolean),
+  owner: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        harness: Schema.String,
+        session: Schema.NullOr(Schema.String),
+        workspace: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      }),
+    ),
+  ),
+});
+const decodeDiskDesignSystemRecord = Schema.decodeUnknownOption(
+  Schema.fromJsonString(DiskDesignSystemRecord),
+);
 
 const bodyLimit = 16 * 1024;
 const storedSkill = Schema.decodeUnknownOption(Schema.fromJsonString(BottegaSkillContextRecord));
@@ -68,10 +91,98 @@ export function needsThreadForProjection(
       (record) =>
         record.kind === "bottega-skill" &&
         (("target" in record && record.target !== undefined) ||
-          ("skillId" in record && record.skillId === "design-options")),
+          ("skillId" in record && record.skillId === "design-options") ||
+          ("designOptions" in record && record.designOptions?.designSystemId !== undefined)),
     ) ?? false
   );
 }
+
+const isDesignSystemAuthorizedForThreadWorkspace = Effect.fn(
+  "ComposerSkills.isDesignSystemAuthorizedForThreadWorkspace",
+)(function* (
+  designSystemId: typeof OpenArtifactId.Type,
+  thread: Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> | undefined,
+  projectStore: ProjectStore.ProjectStoreV2["Service"] | undefined,
+  config: Pick<ServerConfig.ServerConfig["Service"], "baseDir"> | undefined,
+) {
+  if (!thread || !projectStore) return false;
+  const project = Option.getOrUndefined(
+    yield* projectStore.get(thread.projectId).pipe(Effect.orElseSucceed(() => Option.none())),
+  );
+  const threadWorkspace = thread.worktreePath ?? project?.workspaceRoot;
+  if (!threadWorkspace) return false;
+  const allProjectRoots = (yield* projectStore.list().pipe(Effect.orElseSucceed(() => []))).map(
+    (row) => row.workspaceRoot,
+  );
+
+  const spaceFolders = Option.getOrUndefined(yield* Effect.serviceOption(SpaceFolderService));
+  if (spaceFolders !== undefined) {
+    const inspected = yield* spaceFolders.inspectArtifact(designSystemId).pipe(
+      Effect.map((info) => ({ status: "ok" as const, info })),
+      Effect.catchIf(
+        (error) => error.code === "unavailable",
+        () => Effect.succeed({ status: "unavailable" as const }),
+      ),
+      Effect.orElseSucceed(() => ({ status: "unavailable" as const })),
+    );
+    if (inspected.status === "ok") {
+      const { info } = inspected;
+      if (info === null || info.type !== "design-system") return false;
+      if (info.isPersonalSpaceDraft) return true;
+      return yield* Effect.promise(() =>
+        isArtifactPathAuthorized({
+          artifactRoot: info.root,
+          artifactOwnerWorkspace: info.ownerWorkspace,
+          threadWorkspace,
+          allProjectRoots,
+        }),
+      );
+    }
+  }
+
+  // Fallback when SpaceFolderService has no live lookup: verify the on-disk Open Artifact record.
+  if (!config) return false;
+  const recordPath = NodePath.join(
+    config.baseDir,
+    "open-artifact",
+    "artifacts",
+    `${designSystemId}.json`,
+  );
+  const raw = yield* Effect.tryPromise({
+    try: () => NodeFSP.readFile(recordPath, "utf8"),
+    catch: () => null,
+  }).pipe(Effect.orElseSucceed(() => null));
+  if (raw === null) return false;
+  const parsed = decodeDiskDesignSystemRecord(raw);
+  if (Option.isNone(parsed)) return false;
+  const record = parsed.value;
+  if (
+    record.id !== designSystemId ||
+    record.type !== "design-system" ||
+    record.folderMissing === true ||
+    (record.owner && record.owner.harness !== "bottega")
+  ) {
+    return false;
+  }
+  const workspaceAllowed = yield* Effect.promise(() =>
+    isArtifactPathAuthorized({
+      artifactRoot: record.root,
+      artifactOwnerWorkspace: record.owner?.workspace,
+      threadWorkspace,
+      allProjectRoots,
+    }),
+  );
+  if (workspaceAllowed) return true;
+  if (record.owner == null) {
+    return yield* Effect.promise(() =>
+      isPersonalSpaceDraftPath({
+        artifactRoot: record.root,
+        spaceArtifactsDir: NodePath.join(config.baseDir, "space-artifacts"),
+      }),
+    );
+  }
+  return false;
+});
 
 const readUsedSkills = Effect.fn("ComposerSkills.readUsedSkills")(function* (
   sql: SqlClient.SqlClient,
@@ -273,8 +384,12 @@ export const projectMessage = Effect.fn("ComposerSkills.projectMessage")(functio
   if (selected.size === 0)
     return projectComposerContextForProvider({ text: message.text, records });
 
-  const config = yield* Effect.serviceOption(ServerConfig.ServerConfig);
-  const staticDir = Option.getOrUndefined(config)?.staticDir;
+  const configOption = yield* Effect.serviceOption(ServerConfig.ServerConfig);
+  const serverConfig = Option.getOrUndefined(configOption);
+  const staticDir = serverConfig?.staticDir;
+  const projectStore = Option.getOrUndefined(
+    yield* Effect.serviceOption(ProjectStore.ProjectStoreV2),
+  );
   const roots = [
     ...(staticDir === undefined ? [] : [NodePath.join(NodePath.dirname(staticDir), "skills")]),
     NodePath.join(import.meta.dirname, "skills"),
@@ -295,13 +410,39 @@ export const projectMessage = Effect.fn("ComposerSkills.projectMessage")(functio
       yield* Effect.logWarning("Built-in skill could not be read", { skillId: record.skillId });
       continue;
     }
+    let verifiedDesignOptions: BottegaDesignOptions | undefined = record.designOptions;
+    if (verifiedDesignOptions?.designSystemId !== undefined) {
+      const authorized = yield* isDesignSystemAuthorizedForThreadWorkspace(
+        verifiedDesignOptions.designSystemId,
+        thread,
+        projectStore,
+        serverConfig,
+      );
+      if (!authorized) {
+        const { designSystemId: _stripped, ...restOptions } = verifiedDesignOptions;
+        verifiedDesignOptions = restOptions;
+      }
+    }
     let body = typeUrl ? contents.body.replaceAll("{{typeUrl}}", typeUrl) : contents.body;
+    if (record.skillId === "open-artifact-create-slides" && verifiedDesignOptions !== undefined) {
+      const prefixes: string[] = [];
+      if (verifiedDesignOptions.artifactId) {
+        prefixes.push(
+          `You are updating the existing Slides artifact \`open-artifact://artifact/${verifiedDesignOptions.artifactId}\`. Populate or revise this existing artifact directly using its URL instead of calling \`publish\` to create a new Slides artifact.`,
+        );
+      }
+      if (verifiedDesignOptions.designSystemId && verifiedDesignOptions.style !== "none") {
+        prefixes.push(
+          `Selected Design System: \`open-artifact://artifact/${verifiedDesignOptions.designSystemId}\`. Read this Design System artifact first with \`bottega_open_artifact\` / \`bottega_open_artifact_data\` and apply its visual tokens and typography consistently across the presentation.`,
+        );
+      }
+      if (prefixes.length > 0) {
+        body = `${prefixes.join("\n\n")}\n\n${body}`;
+      }
+    }
     if (record.skillId === "design-options") {
       let workspaceRoot: string | undefined;
       if (thread) {
-        const projectStore = Option.getOrUndefined(
-          yield* Effect.serviceOption(ProjectStore.ProjectStoreV2),
-        );
         const knownWorkspaces = Option.getOrUndefined(
           yield* Effect.serviceOption(KnownWorkspaces.KnownWorkspaces),
         );
@@ -325,7 +466,7 @@ export const projectMessage = Effect.fn("ComposerSkills.projectMessage")(functio
           renderDesignSkillBody({
             body,
             skillDir: contents.path,
-            designOptions: record.designOptions,
+            designOptions: verifiedDesignOptions,
             workspaceRoot,
           }),
         catch: () => body,

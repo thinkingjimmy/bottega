@@ -146,16 +146,30 @@ export async function renderDesignSkillBody(input: {
     : "";
   const modeSection = formatModeSection(mode);
   const withMode = `${targetPrefix}${input.body.split(MODE_PLACEHOLDER).join(modeSection)}`;
+  const requestedStyle = input.designOptions?.style;
+  const designSystemId = input.designOptions?.designSystemId;
+  const designSystemSuffix =
+    requestedStyle !== undefined && requestedStyle !== "none" && designSystemId !== undefined
+      ? `\n\nSelected Design System: \`open-artifact://artifact/${designSystemId}\`. Read and apply its tokens and component patterns where compatible.`
+      : "";
+  const designSystemSuffixBytes = Buffer.byteLength(
+    escapeComposerContextPayloadText(designSystemSuffix),
+    "utf8",
+  );
   const skeletonBytes = Buffer.byteLength(
     escapeComposerContextPayloadText(withMode.split(STYLE_PLACEHOLDER).join("")),
     "utf8",
   );
-  const remainingStyleBytes = Math.max(0, DESIGN_SKILL_RENDERED_MAX_BYTES - skeletonBytes);
+  const remainingStyleBytes = Math.max(
+    0,
+    DESIGN_SKILL_RENDERED_MAX_BYTES - skeletonBytes - designSystemSuffixBytes,
+  );
 
-  const requestedStyle = input.designOptions?.style;
   let styleSection: string;
   if (requestedStyle === "none") {
     styleSection = formatNoneStyleSection();
+  } else if (requestedStyle === undefined && designSystemId !== undefined) {
+    styleSection = `Selected Design System: \`open-artifact://artifact/${designSystemId}\`. Read this Design System artifact first with \`bottega_open_artifact\` / \`bottega_open_artifact_data\` and apply its tokens, typography, and component patterns consistently across all artboards.`;
   } else if (requestedStyle === undefined || requestedStyle === "project") {
     // Read ./DESIGN.md at most once for both auto-detection and explicit project preset selection.
     const loaded = input.workspaceRoot ? await readProjectDesignFile(input.workspaceRoot) : null;
@@ -183,6 +197,9 @@ export async function renderDesignSkillBody(input: {
     styleSection = formatNoneStyleSection();
   }
 
+  const finalStyleSection =
+    designSystemSuffix.length > 0 ? `${styleSection}${designSystemSuffix}` : styleSection;
+
   // Use split/join instead of String.prototype.replaceAll so `$` patterns in ./DESIGN.md are literal.
-  return withMode.split(STYLE_PLACEHOLDER).join(styleSection);
+  return withMode.split(STYLE_PLACEHOLDER).join(finalStyleSection);
 }

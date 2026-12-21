@@ -18,10 +18,14 @@ import {
   OpenArtifactUnavailableError,
   PreviewTabId,
   ProviderInstanceId,
+  SpaceFolderError,
+  SpaceFolderId,
   ThreadId,
   TurnItemId,
+  isOpenArtifactTypeId,
   isProviderAvailable,
   resolveProjectProviderInstanceEnabled,
+  type BottegaDesignOptions,
   type ModelSelection,
   type OpenArtifactChanged,
   type OpenArtifactCreateInput,
@@ -42,6 +46,7 @@ import {
   type PreviewResolveArtifactInput,
   type PreviewResolveArtifactResult,
   type PreviewSessionSnapshot,
+  type ProjectId,
   type RuntimeMode,
 } from "@t3tools/contracts";
 import { resolveProjectDefaultProviderModelSelection } from "@t3tools/shared/model";
@@ -68,6 +73,11 @@ import * as PreviewManager from "../preview/Manager.ts";
 import { ensureProjectFolder } from "../projectDb/ProjectFolder.ts";
 import { ProviderRegistry } from "../provider/ProviderRegistry.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
+import {
+  SpaceFolderService,
+  isDesignSystemCompatibleWithProject,
+  type SpaceDesignSystemInfo,
+} from "../bottega/spaceFolders/SpaceFolderService.ts";
 import { startDaemon } from "./Daemon.ts";
 import { FeedbackAuthorization } from "./FeedbackAuthorization.ts";
 import { connectHarness } from "./Harness.ts";
@@ -79,6 +89,8 @@ import {
   daemonRequestJson,
   deriveArtifactThreadState,
   isArtifactPathAuthorized,
+  isPersonalSpaceDraftPath,
+  matchProjectForArtifact,
   signThumbnailUrl,
   toOpenArtifactSummary,
   type OpenArtifactThreadInfo,
@@ -93,6 +105,12 @@ const decodeToolList = Schema.decodeUnknownSync(
 );
 const decodeToolResult = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown));
 const decodeAttach = Schema.decodeUnknownSync(Schema.Struct({ key: Schema.String }));
+const decodeSpaceFolderId = Schema.decodeUnknownOption(SpaceFolderId);
+const isThreadId = Schema.is(ThreadId);
+const DESIGN_SYSTEM_QUICKSTART_TYPES = new Set([
+  "open-artifact://type/design",
+  "open-artifact://type/slides",
+]);
 const ArtifactRecord = Schema.Struct({
   id: OpenArtifactId,
   type: OpenArtifactTypeIdSchema,
@@ -135,7 +153,15 @@ function parseLoopbackPort(originOrUrl: string): number | null {
 }
 
 class ArtifactToolError extends Schema.TaggedError<ArtifactToolError>()("ArtifactToolError", {
-  reason: Schema.Literals(["unavailable", "outside_thread", "outside_workspace"]),
+  reason: Schema.Literals([
+    "unavailable",
+    "outside_thread",
+    "outside_workspace",
+    "invalid_folder",
+    "folder_not_found",
+    "folder_update_unsupported",
+    "plan_mode_readonly",
+  ]),
   cause: Schema.optional(Schema.Defect()),
 }) {
   override get message() {
@@ -144,6 +170,14 @@ class ArtifactToolError extends Schema.TaggedError<ArtifactToolError>()("Artifac
         return "This artifact does not belong to the current conversation.";
       case "outside_workspace":
         return "The asset must be inside the conversation workspace.";
+      case "invalid_folder":
+        return "Invalid Space folder ID.";
+      case "folder_not_found":
+        return "The target Space folder could not be found.";
+      case "folder_update_unsupported":
+        return "folder_id can only be used when publishing a new artifact, not updating an existing artifact.";
+      case "plan_mode_readonly":
+        return "Space folders are read-only while the thread is in plan mode.";
       case "unavailable":
         return "Open Artifact is unavailable on this host.";
     }
@@ -193,6 +227,29 @@ export class OpenArtifact extends Context.Service<
       callerSessionId?: string,
     ) => Effect.Effect<OpenArtifactResolveChatResult, OpenArtifactLibraryError>;
     readonly getThumbnail: (id: typeof OpenArtifactId.Type) => Effect.Effect<Thumbnail | undefined>;
+    readonly inspectArtifact: (
+      id: typeof OpenArtifactId.Type,
+    ) => Effect.Effect<SpaceDesignSystemInfo | null, OpenArtifactLibraryError>;
+    readonly isArtifactAuthorizedForThread: (input: {
+      readonly threadId: ThreadId;
+      readonly artifactId: typeof OpenArtifactId.Type;
+      readonly allowPersonalSpaceDraft?: boolean | undefined;
+      readonly requireDesignSystem?: boolean | undefined;
+    }) => Effect.Effect<boolean>;
+    readonly isDesignSystemInfoAuthorizedForThread: (
+      threadId: ThreadId,
+      info: SpaceDesignSystemInfo,
+    ) => Effect.Effect<boolean>;
+    readonly listAuthorizedArtifactsForThread: (
+      threadId: ThreadId,
+    ) => Effect.Effect<ReadonlyArray<OpenArtifactSummary>, OpenArtifactLibraryError>;
+    readonly listReadablePersonalDraftDesignSystems: () => Effect.Effect<
+      ReadonlyArray<{
+        readonly id: typeof OpenArtifactId.Type;
+        readonly title: string;
+      }>,
+      OpenArtifactLibraryError
+    >;
     readonly subscribeLibrary: (sessionId?: string) => Stream.Stream<OpenArtifactChanged>;
   }
 >()("bottega/openArtifact/Adapter/OpenArtifact") {}
@@ -201,6 +258,7 @@ const unavailable = (cause: unknown) => new ArtifactToolError({ reason: "unavail
 const outsideThread = () => new ArtifactToolError({ reason: "outside_thread" });
 type AttachedSession = {
   readonly session: ThreadId;
+  readonly projectId: ProjectId;
   readonly workspace: string;
   readonly key: string;
 };
@@ -215,12 +273,21 @@ const make = Effect.gen(function* () {
   const signer = Option.getOrUndefined(yield* Effect.serviceOption(AssetSigner.AssetSigner));
   const settingsService = Option.getOrUndefined(yield* Effect.serviceOption(ServerSettingsService));
   const providerRegistry = Option.getOrUndefined(yield* Effect.serviceOption(ProviderRegistry));
+  const spaceFolders = Option.getOrUndefined(yield* Effect.serviceOption(SpaceFolderService));
   const authorization = yield* FeedbackAuthorization;
   const home = NodePath.join(config.baseDir, "open-artifact");
+  const spaceArtifactsDir = NodePath.join(config.baseDir, "space-artifacts");
   const pendingDesignOptions = yield* makePendingDesignOptionsStore(
     NodePath.join(home, "pending-design-options.json"),
   );
-  const host = yield* ThreadArtifacts.make(pendingDesignOptions);
+  const host = yield* ThreadArtifacts.make(pendingDesignOptions, (threadId, designSystemId) =>
+    isArtifactAuthorizedForThread({
+      threadId,
+      artifactId: designSystemId,
+      allowPersonalSpaceDraft: true,
+      requireDesignSystem: true,
+    }),
+  );
   const libraryChanges = yield* PubSub.sliding<{
     readonly scope: "broadcast" | "session";
     readonly event: OpenArtifactChanged;
@@ -357,7 +424,9 @@ const make = Effect.gen(function* () {
       ));
     if (workspace === undefined) return yield* outsideThread();
     const existing = current.sessions.get(threadId);
-    if (existing?.workspace === workspace) return existing;
+    if (existing?.workspace === workspace && existing.projectId === thread.projectId) {
+      return existing;
+    }
     const { key } = yield* Effect.tryPromise({
       try: (signal) =>
         current.harness
@@ -373,7 +442,7 @@ const make = Effect.gen(function* () {
           .then(decodeAttach),
       catch: unavailable,
     });
-    const attached = { session: threadId, workspace, key };
+    const attached = { session: threadId, projectId: thread.projectId, workspace, key };
     current.sessions.set(threadId, attached);
     return attached;
   }, attachGate.withPermit);
@@ -419,6 +488,57 @@ const make = Effect.gen(function* () {
       const current = yield* getConnection();
       if (!current.tools.has(tool)) return yield* unavailable("Missing daemon tool.");
       const caller = yield* attach(current, threadId);
+      const action = typeof args.action === "string" ? args.action : "";
+      let requestedFolderId: SpaceFolderId | undefined;
+      if (tool === "Artifact" && (action === "publish" || action === "quickstart")) {
+        if ("folder_id" in args) {
+          const rawFolderId = args.folder_id;
+          const { folder_id: _stripped, ...restArgs } = args;
+          args = restArgs;
+          if (rawFolderId !== undefined && rawFolderId !== null) {
+            const decoded = decodeSpaceFolderId(rawFolderId);
+            if (Option.isNone(decoded)) {
+              return yield* new ArtifactToolError({ reason: "invalid_folder" });
+            }
+            requestedFolderId = decoded.value;
+          }
+        }
+        if (action === "publish" && requestedFolderId !== undefined) {
+          if (args.url !== undefined) {
+            return yield* new ArtifactToolError({ reason: "folder_update_unsupported" });
+          }
+          const callerThread = yield* threads
+            .getThreadShell(threadId)
+            .pipe(Effect.mapError(unavailable));
+          if (
+            !callerThread ||
+            callerThread.archivedAt !== null ||
+            callerThread.deletedAt !== null
+          ) {
+            return yield* outsideThread();
+          }
+          if (callerThread.interactionMode === "plan") {
+            return yield* new ArtifactToolError({ reason: "plan_mode_readonly" });
+          }
+          if (!spaceFolders) {
+            return yield* unavailable("Space folders are unavailable on this host.");
+          }
+          const targetFolder = yield* spaceFolders
+            .getFolder(requestedFolderId)
+            .pipe(Effect.mapError(unavailable));
+          if (targetFolder === null || targetFolder.projectId !== caller.projectId) {
+            return yield* new ArtifactToolError({ reason: "folder_not_found" });
+          }
+        }
+      }
+      const quickstartTypeUrl =
+        tool === "Artifact" && action === "quickstart"
+          ? typeof args.type_url === "string"
+            ? args.type_url
+            : typeof args.type === "string"
+              ? args.type
+              : undefined
+          : undefined;
       if (
         tool === "Artifact" &&
         args.action === "quickstart" &&
@@ -426,11 +546,16 @@ const make = Effect.gen(function* () {
       ) {
         args = { ...args, type: args.type_url };
       }
+      const isReadOnlyArtifactCall =
+        (tool === "Artifact" && action === "read") ||
+        (tool === "ArtifactData" && (action === "get" || action === "list" || action === "query"));
       if (typeof args.url === "string") {
         const id = ThreadArtifacts.artifactId(args.url);
         if (!id) return yield* outsideThread();
         // A tool read would mark the artifact as seen before its conversation is verified.
-        yield* verifyCard(current.daemon.origin, threadId, id).pipe(Effect.mapError(outsideThread));
+        yield* verifyCard(current.daemon.origin, threadId, id, undefined, {
+          allowPersonalSpaceDraftDesignSystem: isReadOnlyArtifactCall,
+        }).pipe(Effect.mapError(outsideThread));
       }
       if (tool === "Artifact" && args.action === "call" && args.name === "upload") {
         const uploadArgs =
@@ -451,7 +576,6 @@ const make = Effect.gen(function* () {
           return yield* new ArtifactToolError({ reason: "outside_workspace" });
         args = { ...args, args: { ...uploadArgs, file: target } };
       }
-      const action = typeof args.action === "string" ? args.action : "";
       const isMutating =
         (tool === "Artifact" &&
           (action === "" ||
@@ -464,17 +588,14 @@ const make = Effect.gen(function* () {
       const targetArtifactId =
         typeof args.url === "string" ? ThreadArtifacts.artifactId(args.url) : undefined;
       // Serialize mutating agent tool calls on a specific artifact with Space mutations (rename/delete/resolveChat).
-      const result =
+      let result =
         isMutating && targetArtifactId !== undefined
           ? yield* withArtifactLock(targetArtifactId, callDaemon(current, caller, tool, args))
           : yield* callDaemon(current, caller, tool, args);
+      const isSuccessResult =
+        typeof result === "object" && result !== null && !("error" in result && result.error);
       // Invalidate Space's catalog when an agent mutates an artifact even with open: "never".
-      if (
-        isMutating &&
-        typeof result === "object" &&
-        result !== null &&
-        !("error" in result && result.error)
-      ) {
+      if (isMutating && isSuccessResult) {
         const resultUrl =
           "url" in result && typeof result.url === "string"
             ? result.url
@@ -482,7 +603,69 @@ const make = Effect.gen(function* () {
               ? args.url
               : undefined;
         const workedId = resultUrl ? ThreadArtifacts.artifactId(resultUrl) : targetArtifactId;
+        if (
+          tool === "Artifact" &&
+          action === "publish" &&
+          requestedFolderId !== undefined &&
+          workedId !== undefined &&
+          spaceFolders !== undefined
+        ) {
+          const placement = yield* spaceFolders
+            .moveItems({
+              items: [{ kind: "artifact", artifactId: workedId }],
+              folderId: requestedFolderId,
+            })
+            .pipe(
+              Effect.as({ ok: true as const }),
+              Effect.catch((error) =>
+                Effect.logWarning(
+                  "Artifact was published, but assigning it to the target Space folder failed; leaving it unfiled.",
+                  {
+                    artifactId: workedId,
+                    folderId: requestedFolderId,
+                    code: error.code,
+                    message: error.message,
+                  },
+                ).pipe(Effect.as({ ok: false as const, message: error.message })),
+              ),
+            );
+          result = placement.ok
+            ? { ...result, folder_id: requestedFolderId }
+            : {
+                ...result,
+                folder_assignment_warning: `Artifact was created, but could not be placed in folder ${requestedFolderId}: ${placement.message}`,
+              };
+        }
         notifyLibrary(workedId);
+      }
+      if (
+        tool === "Artifact" &&
+        action === "quickstart" &&
+        isSuccessResult &&
+        quickstartTypeUrl !== undefined &&
+        DESIGN_SYSTEM_QUICKSTART_TYPES.has(quickstartTypeUrl) &&
+        requestedFolderId !== undefined &&
+        spaceFolders !== undefined
+      ) {
+        const resolvedDefault = yield* spaceFolders
+          .resolveDefaultDesignSystemDetailed({
+            folderId: requestedFolderId,
+            expectedProjectId: caller.projectId,
+            isAllowed: (info) => isDesignSystemInfoAuthorizedForThread(threadId, info),
+          })
+          .pipe(Effect.orElseSucceed(() => null));
+        if (resolvedDefault !== null) {
+          result = {
+            ...result,
+            default_design_system: {
+              artifact_id: resolvedDefault.artifactId,
+              url: `open-artifact://artifact/${resolvedDefault.artifactId}`,
+              title: resolvedDefault.title,
+              source: resolvedDefault.source,
+              source_folder_id: resolvedDefault.sourceFolderId,
+            },
+          };
+        }
       }
       return result;
     },
@@ -507,6 +690,7 @@ const make = Effect.gen(function* () {
       threadId: ThreadId,
       id: typeof OpenArtifactId.Type,
       expectedType?: OpenArtifactTypeId,
+      options?: { readonly allowPersonalSpaceDraftDesignSystem?: boolean },
     ) {
       const url = new URL("/api/open-artifact.artifact", origin);
       url.searchParams.set("id", id);
@@ -535,8 +719,21 @@ const make = Effect.gen(function* () {
           allProjectRoots: projectList.map((project) => project.workspaceRoot),
         }),
       );
-      if (!authorized) return yield* new OpenArtifactUnavailableError();
-      return record.type;
+      if (authorized) return record.type;
+      if (
+        options?.allowPersonalSpaceDraftDesignSystem === true &&
+        record.type === "design-system" &&
+        record.owner == null
+      ) {
+        const isPersonalDraft = yield* Effect.promise(() =>
+          isPersonalSpaceDraftPath({
+            artifactRoot: record.root!,
+            spaceArtifactsDir,
+          }),
+        );
+        if (isPersonalDraft) return record.type;
+      }
+      return yield* new OpenArtifactUnavailableError();
     },
     (effect) =>
       effect.pipe(
@@ -638,7 +835,55 @@ const make = Effect.gen(function* () {
     "thread.unarchived",
     "thread.settled",
     "thread.unsettled",
+    "thread.metadata-updated",
   ]);
+  const reconcileArtifactsForThread = Effect.fn("OpenArtifact.reconcileArtifactsForThread")(
+    function* (threadId: ThreadId) {
+      if (spaceFolders === undefined) return;
+      const snapshot = yield* spaceFolders.list();
+      const filedArtifactIds = snapshot.memberships
+        .filter((membership) => membership.kind === "artifact")
+        .map((membership) => membership.itemKey);
+      if (filedArtifactIds.length === 0) return;
+      const current = yield* SynchronizedRef.get(connection);
+      if (!current?.daemon.alive()) return;
+      const [shell, { artifacts }, projectList] = yield* Effect.all([
+        threads.getThreadShell(threadId),
+        daemonRequestJson(
+          http,
+          current.daemon.origin,
+          current.daemon.token,
+          "artifacts",
+          DaemonArtifactListResponse,
+          { method: "GET" },
+        ),
+        projects.list(),
+      ]);
+      if (shell === null || shell.deletedAt !== null) return;
+      const filedSet = new Set(filedArtifactIds);
+      const ownedFiled = artifacts.filter(
+        (view) =>
+          filedSet.has(view.id) &&
+          view.owner?.harness === "bottega" &&
+          view.owner.session === threadId,
+      );
+      if (ownedFiled.length === 0) return;
+      yield* Effect.forEach(
+        ownedFiled,
+        (view) =>
+          Effect.gen(function* () {
+            const info = yield* toSpaceDesignSystemInfo(view, projectList);
+            if (info === null) return;
+            yield* spaceFolders.reconcileArtifactProject({
+              artifactId: info.id,
+              projectId: info.projectId,
+            });
+          }),
+        { concurrency: 4, discard: true },
+      );
+    },
+    Effect.ignoreCause({ log: true }),
+  );
   yield* events
     .stream({ afterSequence: yield* events.latestSequence().pipe(Effect.orElseSucceed(() => 0)) })
     .pipe(
@@ -652,6 +897,20 @@ const make = Effect.gen(function* () {
         }
         if (event.type === "thread.settled" || event.type === "thread.unsettled") {
           return Effect.sync(() => notifyLibrary());
+        }
+        if (event.type === "thread.metadata-updated") {
+          return reconcileArtifactsForThread(event.threadId).pipe(
+            Effect.tap(() =>
+              SynchronizedRef.get(connection).pipe(
+                Effect.flatMap((current) =>
+                  current?.harness.alive() && current.sessions.has(event.threadId)
+                    ? attach(current, event.threadId).pipe(Effect.ignore)
+                    : Effect.void,
+                ),
+              ),
+            ),
+            Effect.tap(() => Effect.sync(() => notifyLibrary())),
+          );
         }
         return SynchronizedRef.get(connection).pipe(
           Effect.flatMap((current) =>
@@ -700,6 +959,212 @@ const make = Effect.gen(function* () {
     return toOpenArtifactSummary(view, projectList, threadInfo, thumbnailUrl);
   });
 
+  const toSpaceDesignSystemInfo = Effect.fn("OpenArtifact.toSpaceDesignSystemInfo")(function* (
+    view: DaemonArtifactView,
+    projectList: ReadonlyArray<ProjectStore.ProjectRow>,
+  ): Effect.fn.Return<SpaceDesignSystemInfo | null> {
+    if (view.folderMissing === true || !isOpenArtifactTypeId(view.type)) return null;
+    if (view.owner && view.owner.harness !== "bottega") return null;
+    let ownerThreadId: ThreadId | null = null;
+    let threadProjectId: ProjectStore.ProjectRow["projectId"] | null = null;
+    if (
+      view.owner?.harness === "bottega" &&
+      typeof view.owner.session === "string" &&
+      isThreadId(view.owner.session)
+    ) {
+      const shell = yield* threads
+        .getThreadShell(view.owner.session)
+        .pipe(Effect.orElseSucceed(() => null));
+      if (shell?.deletedAt != null) return null;
+      ownerThreadId = view.owner.session;
+      threadProjectId = shell?.projectId ?? null;
+    }
+    const project = matchProjectForArtifact(view, projectList, threadProjectId);
+    const ownerWorkspace =
+      view.owner?.harness === "bottega" ? (view.owner.workspace ?? null) : null;
+    const isPersonalSpaceDraft =
+      view.owner == null &&
+      ownerThreadId === null &&
+      ownerWorkspace === null &&
+      project === undefined &&
+      (yield* Effect.promise(() =>
+        isPersonalSpaceDraftPath({
+          artifactRoot: view.root,
+          spaceArtifactsDir,
+        }),
+      ));
+    return {
+      id: view.id,
+      title: view.title,
+      type: view.type,
+      root: view.root,
+      ownerThreadId,
+      ownerWorkspace,
+      projectId: project?.projectId ?? null,
+      isPersonalSpaceDraft,
+    };
+  });
+
+  const inspectArtifact: OpenArtifact["Service"]["inspectArtifact"] = Effect.fn(
+    "OpenArtifact.inspectArtifact",
+  )(function* (id) {
+    const current = yield* getLibraryConnection();
+    const fetchArtifactDetail = daemonRequestJson(
+      http,
+      current.daemon.origin,
+      current.daemon.token,
+      "artifact",
+      DaemonArtifactView,
+      {
+        method: "GET",
+        searchParams: { id },
+      },
+    ).pipe(
+      Effect.catchIf(
+        (error: OpenArtifactLibraryError) => error.code === "not_found",
+        () => Effect.succeed(null),
+      ),
+    );
+    const [detail, projectList] = yield* Effect.all([
+      fetchArtifactDetail,
+      projects.list().pipe(Effect.orElseSucceed(() => [])),
+    ]);
+    if (detail === null) return null;
+    return yield* toSpaceDesignSystemInfo(detail, projectList);
+  });
+
+  const isArtifactInfoAuthorizedForThread = Effect.fn(
+    "OpenArtifact.isArtifactInfoAuthorizedForThread",
+  )(function* (
+    threadId: ThreadId,
+    info: SpaceDesignSystemInfo,
+    options: { readonly allowPersonalSpaceDraft: boolean },
+  ) {
+    if (info.ownerThreadId === threadId) return true;
+    const threadWorkspace = yield* resolveThreadWorkspace(threadId);
+    if (!threadWorkspace) return false;
+    const projectList = yield* projects.list().pipe(Effect.orElseSucceed(() => []));
+    const workspaceAllowed = yield* Effect.promise(() =>
+      isArtifactPathAuthorized({
+        artifactRoot: info.root,
+        artifactOwnerWorkspace: info.ownerWorkspace,
+        threadWorkspace,
+        allProjectRoots: projectList.map((project) => project.workspaceRoot),
+      }),
+    );
+    if (workspaceAllowed) return true;
+    if (options.allowPersonalSpaceDraft && info.isPersonalSpaceDraft) {
+      return true;
+    }
+    return false;
+  });
+
+  const isDesignSystemInfoAuthorizedForThread: OpenArtifact["Service"]["isDesignSystemInfoAuthorizedForThread"] =
+    Effect.fn("OpenArtifact.isDesignSystemInfoAuthorizedForThread")(function* (threadId, info) {
+      if (info.type !== "design-system") return false;
+      return yield* isArtifactInfoAuthorizedForThread(threadId, info, {
+        allowPersonalSpaceDraft: true,
+      });
+    });
+
+  const isArtifactAuthorizedForThread: OpenArtifact["Service"]["isArtifactAuthorizedForThread"] =
+    Effect.fn("OpenArtifact.isArtifactAuthorizedForThread")(function* (input) {
+      const info = yield* inspectArtifact(input.artifactId).pipe(Effect.orElseSucceed(() => null));
+      if (info === null) return false;
+      if (input.requireDesignSystem === true && info.type !== "design-system") return false;
+      return yield* isArtifactInfoAuthorizedForThread(input.threadId, info, {
+        allowPersonalSpaceDraft: input.allowPersonalSpaceDraft === true,
+      });
+    });
+
+  const listAuthorizedArtifactsForThread: OpenArtifact["Service"]["listAuthorizedArtifactsForThread"] =
+    Effect.fn("OpenArtifact.listAuthorizedArtifactsForThread")(function* (threadId) {
+      const threadWorkspace = yield* resolveThreadWorkspace(threadId);
+      if (!threadWorkspace) return [];
+      const current = yield* getLibraryConnection();
+      const [{ artifacts }, projectList] = yield* Effect.all([
+        daemonRequestJson(
+          http,
+          current.daemon.origin,
+          current.daemon.token,
+          "artifacts",
+          DaemonArtifactListResponse,
+          { method: "GET" },
+        ),
+        projects.list().pipe(Effect.orElseSucceed(() => [])),
+      ]);
+      const allProjectRoots = projectList.map((project) => project.workspaceRoot);
+      const mapped = yield* Effect.forEach(
+        artifacts,
+        (view) =>
+          Effect.gen(function* () {
+            const info = yield* toSpaceDesignSystemInfo(view, projectList);
+            if (info === null) return null;
+            const allowed =
+              info.ownerThreadId === threadId ||
+              (yield* Effect.promise(() =>
+                isArtifactPathAuthorized({
+                  artifactRoot: info.root,
+                  artifactOwnerWorkspace: info.ownerWorkspace,
+                  threadWorkspace,
+                  allProjectRoots,
+                }),
+              ));
+            if (!allowed) return null;
+            return yield* mapDaemonView(view, projectList, { excludeMissing: true });
+          }),
+        { concurrency: 8 },
+      );
+      return mapped.filter((item): item is OpenArtifactSummary => item !== null);
+    });
+
+  const listReadablePersonalDraftDesignSystems: OpenArtifact["Service"]["listReadablePersonalDraftDesignSystems"] =
+    Effect.fn("OpenArtifact.listReadablePersonalDraftDesignSystems")(function* () {
+      const current = yield* getLibraryConnection();
+      const [{ artifacts }, projectList] = yield* Effect.all([
+        daemonRequestJson(
+          http,
+          current.daemon.origin,
+          current.daemon.token,
+          "artifacts",
+          DaemonArtifactListResponse,
+          { method: "GET", searchParams: { type: "design-system" } },
+        ),
+        projects.list().pipe(Effect.orElseSucceed(() => [])),
+      ]);
+      const mapped = yield* Effect.forEach(
+        artifacts,
+        (view) =>
+          Effect.gen(function* () {
+            const info = yield* toSpaceDesignSystemInfo(view, projectList);
+            if (info === null || info.type !== "design-system" || !info.isPersonalSpaceDraft) {
+              return null;
+            }
+            return { id: info.id, title: info.title };
+          }),
+        { concurrency: 8 },
+      );
+      return mapped.filter(
+        (item): item is { readonly id: typeof OpenArtifactId.Type; readonly title: string } =>
+          item !== null,
+      );
+    });
+
+  if (spaceFolders !== undefined) {
+    yield* spaceFolders.registerDesignSystemLookup((artifactId) =>
+      inspectArtifact(artifactId).pipe(
+        Effect.mapError(
+          (error) =>
+            new SpaceFolderError({
+              code: error.code === "not_found" ? "not_found" : "unavailable",
+              message: error.message,
+            }),
+        ),
+      ),
+    );
+    yield* Effect.addFinalizer(() => spaceFolders.registerDesignSystemLookup(null));
+  }
+
   const listArtifacts: OpenArtifact["Service"]["listArtifacts"] = Effect.fn(
     "OpenArtifact.listArtifacts",
   )(function* (input) {
@@ -734,23 +1199,104 @@ const make = Effect.gen(function* () {
     "OpenArtifact.createArtifact",
   )(function* (input) {
     const current = yield* getLibraryConnection();
-    let folder: string;
-    if (input.projectId !== undefined) {
-      const project = yield* projects
-        .get(input.projectId)
-        .pipe(Effect.mapError(() => libraryUnavailable()));
-      if (Option.isNone(project)) {
+    const targetProjectId = input.projectId ?? null;
+    if (input.folderId != null) {
+      if (spaceFolders === undefined) {
+        return yield* libraryUnavailable("Space folders are unavailable on this host.");
+      }
+      const targetFolder = yield* spaceFolders.getFolder(input.folderId).pipe(
+        Effect.mapError(
+          (error) =>
+            new OpenArtifactLibraryError({
+              code: error.code,
+              message: error.message,
+            }),
+        ),
+      );
+      if (targetFolder === null) {
         return yield* new OpenArtifactLibraryError({
-          code: "invalid_request",
-          message: "Project not found.",
+          code: "not_found",
+          message: "Folder not found.",
         });
       }
+      if (targetFolder.projectId !== targetProjectId) {
+        return yield* new OpenArtifactLibraryError({
+          code: "invalid_request",
+          message: "The selected folder belongs to a different project.",
+        });
+      }
+    }
+    const targetProject =
+      input.projectId !== undefined
+        ? Option.getOrUndefined(
+            yield* projects.get(input.projectId).pipe(Effect.mapError(() => libraryUnavailable())),
+          )
+        : undefined;
+    if (input.projectId !== undefined && targetProject === undefined) {
+      return yield* new OpenArtifactLibraryError({
+        code: "invalid_request",
+        message: "Project not found.",
+      });
+    }
+    const initialProjects = yield* projects.list().pipe(Effect.orElseSucceed(() => []));
+    const initialProjectRoots = initialProjects.map((entry) => entry.workspaceRoot);
+    const isDesignSystemAccessibleForCreation = (info: SpaceDesignSystemInfo) => {
+      if (!isDesignSystemCompatibleWithProject(info, targetProjectId)) {
+        return Effect.succeed(false);
+      }
+      if (info.isPersonalSpaceDraft) return Effect.succeed(true);
+      if (targetProject === undefined) return Effect.succeed(false);
+      return Effect.promise(() =>
+        isArtifactPathAuthorized({
+          artifactRoot: info.root,
+          artifactOwnerWorkspace: info.ownerWorkspace,
+          threadWorkspace: targetProject.workspaceRoot,
+          allProjectRoots: initialProjectRoots,
+        }),
+      );
+    };
+    const explicitDesignSystemId =
+      input.designSystemId !== undefined
+        ? input.designSystemId
+        : input.designOptions?.designSystemId;
+    if (explicitDesignSystemId != null) {
+      const designSystem = yield* inspectArtifact(explicitDesignSystemId);
+      if (designSystem === null || !(yield* isDesignSystemAccessibleForCreation(designSystem))) {
+        return yield* new OpenArtifactLibraryError({
+          code: "invalid_request",
+          message: "The selected Design System was not found or cannot be used in this project.",
+        });
+      }
+    }
+    const optedOutDesignSystem =
+      input.designSystemId === null || input.designOptions?.style === "none";
+    let effectiveDesignSystemId: typeof OpenArtifactId.Type | undefined;
+    if (optedOutDesignSystem) {
+      effectiveDesignSystemId = undefined;
+    } else if (explicitDesignSystemId != null) {
+      effectiveDesignSystemId = explicitDesignSystemId;
+    } else if (
+      (input.type === "design" || input.type === "slides") &&
+      input.folderId != null &&
+      spaceFolders !== undefined
+    ) {
+      const resolved = yield* spaceFolders
+        .resolveDefaultDesignSystemDetailed({
+          folderId: input.folderId,
+          expectedProjectId: targetProjectId,
+          isAllowed: isDesignSystemAccessibleForCreation,
+        })
+        .pipe(Effect.orElseSucceed(() => null));
+      effectiveDesignSystemId = resolved?.artifactId;
+    }
+    let folder: string;
+    if (targetProject !== undefined) {
       yield* Effect.tryPromise({
-        try: () => ensureProjectFolder(project.value),
+        try: () => ensureProjectFolder(targetProject),
         catch: () => libraryUnavailable("Could not prepare the project folder."),
       });
       folder = NodePath.join(
-        project.value.workspaceRoot,
+        targetProject.workspaceRoot,
         ".bottega",
         "artifacts",
         `${input.type}-${NodeCrypto.randomBytes(6).toString("hex")}`,
@@ -758,13 +1304,12 @@ const make = Effect.gen(function* () {
     } else {
       // Personal Space drafts live beside (never inside) OPEN_ARTIFACTS_HOME so the daemon
       // accepts the folder and keeps settings/keys isolated.
-      const draftsRoot = NodePath.join(config.baseDir, "space-artifacts");
       yield* Effect.tryPromise({
-        try: () => NodeFSP.mkdir(draftsRoot, { recursive: true }),
+        try: () => NodeFSP.mkdir(spaceArtifactsDir, { recursive: true }),
         catch: () => libraryUnavailable("Could not prepare the Space drafts folder."),
       });
       folder = NodePath.join(
-        draftsRoot,
+        spaceArtifactsDir,
         `${input.type}-${NodeCrypto.randomBytes(6).toString("hex")}`,
       );
     }
@@ -792,8 +1337,46 @@ const make = Effect.gen(function* () {
         message: "Unsupported Open Artifact type.",
       });
     }
-    if (input.type === "design" && input.designOptions !== undefined) {
-      yield* pendingDesignOptions.save(summary.id, input.designOptions);
+    if (input.folderId != null && spaceFolders !== undefined) {
+      yield* spaceFolders
+        .moveItems({
+          items: [{ kind: "artifact", artifactId: summary.id }],
+          folderId: input.folderId,
+        })
+        .pipe(
+          Effect.catch((error) =>
+            Effect.logWarning(
+              "Artifact was created, but assigning it to the target Space folder failed; leaving it unfiled.",
+              {
+                artifactId: summary.id,
+                folderId: input.folderId,
+                code: error.code,
+                message: error.message,
+              },
+            ),
+          ),
+        );
+    }
+    const { designSystemId: _ignoredNestedDesignSystemId, ...baseDesignOptions } =
+      input.designOptions ?? {};
+    const hasBaseDesignOptions = Object.keys(baseDesignOptions).length > 0;
+    if (
+      input.type === "design" &&
+      (hasBaseDesignOptions || effectiveDesignSystemId !== undefined)
+    ) {
+      const nextDesignOptions: BottegaDesignOptions = {
+        ...baseDesignOptions,
+        ...(effectiveDesignSystemId !== undefined
+          ? { designSystemId: effectiveDesignSystemId }
+          : {}),
+      };
+      yield* pendingDesignOptions.save(summary.id, nextDesignOptions, "design");
+    } else if (input.type === "slides" && effectiveDesignSystemId !== undefined) {
+      yield* pendingDesignOptions.save(
+        summary.id,
+        { designSystemId: effectiveDesignSystemId },
+        "slides",
+      );
     }
     notifyLibrary(summary.id);
     return summary;
@@ -878,13 +1461,27 @@ const make = Effect.gen(function* () {
             body: { id: input.id },
           },
         );
-        const projectList = yield* projects.list().pipe(Effect.orElseSucceed(() => []));
-        const summary = yield* mapDaemonView(restored, projectList);
+        const projectListResult = yield* projects.list().pipe(
+          Effect.map((list) => ({ ok: true as const, list })),
+          Effect.orElseSucceed(() => ({
+            ok: false as const,
+            list: [] as ReadonlyArray<ProjectStore.ProjectRow>,
+          })),
+        );
+        const summary = yield* mapDaemonView(restored, projectListResult.list);
         if (!summary) {
           return yield* new OpenArtifactLibraryError({
             code: "invalid_request",
             message: "Unsupported Open Artifact type.",
           });
+        }
+        if (spaceFolders !== undefined && projectListResult.ok) {
+          yield* spaceFolders
+            .reconcileArtifactProject({
+              artifactId: summary.id,
+              projectId: summary.projectId,
+            })
+            .pipe(Effect.ignoreCause({ log: true }));
         }
         notifyLibrary(summary.id);
         return summary;
@@ -1269,6 +1866,14 @@ const make = Effect.gen(function* () {
             threadState: "active" as const,
             threadTitle,
           };
+          if (spaceFolders !== undefined && updatedSummary.projectId !== currentSummary.projectId) {
+            yield* spaceFolders
+              .reconcileArtifactProject({
+                artifactId: updatedSummary.id,
+                projectId: updatedSummary.projectId,
+              })
+              .pipe(Effect.ignoreCause({ log: true }));
+          }
           const pendingFeedbackDelivered = input.pendingRequestId
             ? yield* authorization.replayPendingRequest({
                 pendingRequestId: input.pendingRequestId,
@@ -1552,6 +2157,11 @@ const make = Effect.gen(function* () {
     setToolbar,
     resolveChat,
     getThumbnail,
+    inspectArtifact,
+    isArtifactAuthorizedForThread,
+    isDesignSystemInfoAuthorizedForThread,
+    listAuthorizedArtifactsForThread,
+    listReadablePersonalDraftDesignSystems,
     subscribeLibrary,
   });
 });

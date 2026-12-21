@@ -9,6 +9,7 @@ import {
   BOTTEGA_OPEN_ARTIFACT_TOOLS,
   OPEN_ARTIFACT_TYPE_IDS,
   OrchestratorMcpFailure,
+  SpaceFolderId,
 } from "@t3tools/contracts";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
 import * as Schema from "effect/Schema";
@@ -53,6 +54,10 @@ export const OpenArtifactToolkit = Toolkit.make(
         description: "For import, a local filesystem path to a Motion source .zip archive.",
       }),
       title: text,
+      folder_id: Schema.optionalKey(SpaceFolderId).annotate({
+        description:
+          "For quickstart (design/slides), resolve that folder's default Design System. For publish, place the new artifact in that Space folder.",
+      }),
       files: Schema.optionalKey(jsonObject).annotate({
         description: "Map each artifact-relative path to its file content.",
       }),

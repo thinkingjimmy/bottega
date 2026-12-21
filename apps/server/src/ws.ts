@@ -300,6 +300,8 @@ import * as ProjectService from "./project/ProjectService.ts";
 import { ProjectDb } from "./projectDb/ProjectDb.ts";
 // bottega: One host stash serves all connected computers.
 import * as PromptStash from "./bottega/PromptStash.ts";
+// bottega: Space folder hierarchy and default Design System state shared across RPC and MCP.
+import { SpaceFolderService } from "./bottega/spaceFolders/SpaceFolderService.ts";
 // bottega: App RPC handlers share one host registry.
 import { AppRegistry } from "./apps/AppRegistry.ts";
 import { AppAi } from "./apps/ai/AppAi.ts";
@@ -3293,6 +3295,8 @@ const layerWsRpc = (
         const projectDb = yield* ProjectDb;
         // bottega: Save and take from the shared host stash.
         const promptStash = yield* PromptStash.PromptStash;
+        // bottega: Serve Space folder CRUD, memberships, and default Design System resolution.
+        const spaceFolders = yield* SpaceFolderService;
         const apps = yield* AppRegistry;
         const appAi = yield* AppAi;
         const appAgent = yield* AppAgent;
@@ -4508,6 +4512,7 @@ const layerWsRpc = (
             projectDb,
             apps,
             artifacts,
+            spaceFolders,
             projectStore,
             knownWorkspaces,
             git: gitVcs,
@@ -5151,6 +5156,8 @@ export const layer = Layer.unwrap(
     const projectDb = yield* ProjectDb;
     // bottega: All sockets must observe changes from the same stash.
     const promptStash = yield* PromptStash.make;
+    // bottega: Share the host Space folder service and its PubSub stream across WS, Open Artifact, and MCP.
+    const spaceFolders = yield* SpaceFolderService;
     const apps = yield* AppRegistry;
     const appAi = yield* AppAi;
     const appAgent = yield* AppAgent;
@@ -5191,6 +5198,7 @@ export const layer = Layer.unwrap(
                   Layer.succeed(ProjectDb, projectDb),
                   // bottega: The stash feed outlives each socket.
                   Layer.succeed(PromptStash.PromptStash, promptStash),
+                  Layer.succeed(SpaceFolderService, spaceFolders),
                   Layer.succeed(AppRegistry, apps),
                   Layer.succeed(AppAi, appAi),
                   Layer.succeed(AppAgent, appAgent),

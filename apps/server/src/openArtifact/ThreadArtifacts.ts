@@ -146,7 +146,11 @@ function feedbackEntries(source: typeof wakeSource.Type): ReadonlyArray<OpenArti
 }
 
 export const make = Effect.fn("ThreadArtifacts.make")(function* (
-  pendingDesign?: Pick<PendingDesignOptionsStore, "peek" | "consume">,
+  pendingDesign?: Pick<PendingDesignOptionsStore, "peekEntry" | "consume">,
+  isDesignSystemAuthorized?: (
+    threadId: ThreadId,
+    designSystemId: typeof OpenArtifactId.Type,
+  ) => Effect.Effect<boolean>,
 ) {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const events = yield* EventSink.EventSinkV2;
@@ -323,19 +327,47 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
     }
     let pendingDesignRecord: BottegaSkillContextRecord | undefined;
     if (ownerFeedback && pendingDesign !== undefined) {
-      const savedDesign = yield* pendingDesign.peek(id, threadId);
-      if (savedDesign !== undefined) {
+      const savedEntry = yield* pendingDesign.peekEntry(id, threadId);
+      if (savedEntry !== undefined) {
         if (thread.latestRunId != null || thread.activeRunId != null) {
           yield* pendingDesign.consume(id);
         } else {
-          pendingDesignRecord = {
-            version: 1,
-            kind: "bottega-skill",
-            contextId: toKindScopedComposerContextId("bottega-skill", "design-options"),
-            label: "Design",
-            skillId: "design-options",
-            designOptions: { ...savedDesign, artifactId: id },
-          };
+          let verifiedOptions = savedEntry.options;
+          if (
+            verifiedOptions.designSystemId !== undefined &&
+            isDesignSystemAuthorized !== undefined
+          ) {
+            const allowed = yield* isDesignSystemAuthorized(
+              threadId,
+              verifiedOptions.designSystemId,
+            ).pipe(Effect.orElseSucceed(() => false));
+            if (!allowed) {
+              const { designSystemId: _stripped, ...restOptions } = verifiedOptions;
+              verifiedOptions = restOptions;
+            }
+          }
+          if (savedEntry.artifactType === "slides") {
+            pendingDesignRecord = {
+              version: 1,
+              kind: "bottega-skill",
+              contextId: toKindScopedComposerContextId(
+                "bottega-skill",
+                "open-artifact-create-slides",
+              ),
+              label: "Slides",
+              skillId: "open-artifact-create-slides",
+              designOptions: { ...verifiedOptions, artifactId: id },
+            };
+          } else {
+            pendingDesignRecord = {
+              version: 1,
+              kind: "bottega-skill",
+              contextId: toKindScopedComposerContextId("bottega-skill", "design-options"),
+              label: "Design",
+              skillId: "design-options",
+              designOptions: { ...verifiedOptions, artifactId: id },
+            };
+          }
         }
       }
     }
