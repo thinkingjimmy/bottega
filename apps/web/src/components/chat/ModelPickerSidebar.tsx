@@ -44,6 +44,30 @@ function describeUnavailableInstance(
   );
 }
 
+// bottega: Share availability and tooltip text with the docked provider strip.
+export function modelPickerProviderStatus(
+  entry: ProviderInstanceEntry,
+  props: {
+    disabledInstanceIds?: ReadonlySet<ProviderInstanceId> | undefined;
+    selectableUnavailableInstanceIds?: ReadonlySet<ProviderInstanceId> | undefined;
+    getDisabledInstanceTooltip?: ((entry: ProviderInstanceEntry) => string) | undefined;
+  },
+  resolve: MessageResolver,
+) {
+  const isUnavailable = !isProviderInstancePickerReady(entry);
+  const isContextDisabled = props.disabledInstanceIds?.has(entry.instanceId) ?? false;
+  const unavailableSelectionIsReachable =
+    props.selectableUnavailableInstanceIds?.has(entry.instanceId) ?? false;
+  const isDisabled = (isUnavailable && !unavailableSelectionIsReachable) || isContextDisabled;
+  const tooltip = isUnavailable
+    ? describeUnavailableInstance(entry, resolve)
+    : isContextDisabled
+      ? (props.getDisabledInstanceTooltip?.(entry) ?? entry.displayName)
+      : entry.displayName;
+
+  return { isDisabled, tooltip };
+}
+
 const PICKER_TOOLTIP_SIDE = "left" as const;
 const PICKER_TOOLTIP_SIDE_OFFSET = 8;
 
@@ -64,17 +88,13 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   buttonClassName: string;
   tooltipSide: "top" | typeof PICKER_TOOLTIP_SIDE;
 }) {
-  const isUnavailable = !isProviderInstancePickerReady(props.entry);
-  const isContextDisabled = props.disabledInstanceIds?.has(props.entry.instanceId) ?? false;
-  const unavailableSelectionIsReachable =
-    props.selectableUnavailableInstanceIds?.has(props.entry.instanceId) ?? false;
-  const isDisabled = (isUnavailable && !unavailableSelectionIsReachable) || isContextDisabled;
+  // bottega: Both layouts allow setup and enforce locked threads in the same way.
+  const { isDisabled, tooltip } = modelPickerProviderStatus(
+    props.entry,
+    props,
+    props.messageResolver,
+  );
   const showInstanceBadge = shouldShowInstanceBadge(props.entry, props.instanceEntries);
-  const tooltip = isUnavailable
-    ? describeUnavailableInstance(props.entry, props.messageResolver)
-    : isContextDisabled
-      ? (props.getDisabledInstanceTooltip?.(props.entry) ?? props.entry.displayName)
-      : props.entry.displayName;
 
   const button = (
     <Toolbar.Button
@@ -100,7 +120,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
       focusableWhenDisabled={!isDisabled}
       aria-pressed={props.selected}
       type="button"
-      aria-label={isUnavailable || isContextDisabled ? tooltip : props.entry.displayName}
+      aria-label={tooltip}
     >
       <ProviderInstanceIcon
         driverKind={props.entry.driverKind}

@@ -5,7 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { isReasoningControl, isReasoningSelect } from "@t3tools/client-runtime/model-traits";
+import {
+  isReasoningControl,
+  isReasoningSelect,
+  serviceTierSpeed,
+} from "@t3tools/client-runtime/model-traits";
 import type { ProviderOptionDescriptor } from "@t3tools/contracts";
 
 export function getModelPickerControls(descriptors: ReadonlyArray<ProviderOptionDescriptor>) {
@@ -18,4 +22,14 @@ export function getModelPickerControls(descriptors: ReadonlyArray<ProviderOption
       (option) => option !== speed && option.type === "boolean" && isReasoningControl(option),
     );
   return { speed, reasoning };
+}
+
+export function getResponseSpeed(
+  speed: ProviderOptionDescriptor | undefined,
+  selectValue: (descriptor: Extract<ProviderOptionDescriptor, { type: "select" }>) => string,
+) {
+  if (!speed) return null;
+  if (speed.type === "boolean") return speed.currentValue === true ? "fast" : null;
+  const selected = selectValue(speed);
+  return serviceTierSpeed(speed.options.find((choice) => choice.id === selected));
 }

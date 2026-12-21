@@ -2965,7 +2965,7 @@ code {
   outline: none;
 }
 
-/* bottega: The reasoning slider's top level. Streaks race across the fill on transform and
+/* bottega: Fast responses. Streaks race across the fill on transform and
    opacity only, so they stay on the compositor. */
 @keyframes bottega-reasoning-streak {
   0% {

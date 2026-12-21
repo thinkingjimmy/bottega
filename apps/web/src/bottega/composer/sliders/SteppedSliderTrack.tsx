@@ -47,11 +47,17 @@ export function SteppedSliderTrack({
   index,
   count,
   fill,
+  fillClassName,
   className,
   style,
   children,
   ...props
-}: ComponentProps<"div"> & { index: number; count: number; fill?: ReactNode }) {
+}: ComponentProps<"div"> & {
+  index: number;
+  count: number;
+  fill?: ReactNode;
+  fillClassName?: string;
+}) {
   return (
     <div
       {...props}
@@ -69,7 +75,10 @@ export function SteppedSliderTrack({
       {index >= 0 && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-[calc(var(--slider-thumb-left)+var(--slider-thumb-size))] overflow-hidden rounded-full bg-primary transition-[width] duration-200 ease-glide motion-reduce:transition-none forced-colors:bg-[Highlight]"
+          className={cn(
+            "pointer-events-none absolute inset-y-0 left-0 w-[calc(var(--slider-thumb-left)+var(--slider-thumb-size))] overflow-hidden rounded-full bg-primary transition-[width] duration-200 ease-glide motion-reduce:transition-none forced-colors:bg-[Highlight]",
+            fillClassName,
+          )}
         >
           {fill}
         </span>

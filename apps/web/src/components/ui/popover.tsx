@@ -55,6 +55,8 @@ function PopoverPopup({
   sideOffset = 4,
   alignOffset = 0,
   collisionAvoidance,
+  // bottega: A tall picker can shift past its trigger near a viewport edge.
+  sticky,
   tooltipStyle = false,
   // bottega: Anchored confirmations can use a flat surface.
   shadow = true,
@@ -73,6 +75,8 @@ function PopoverPopup({
   sideOffset?: PopoverPrimitive.Positioner.Props["sideOffset"];
   alignOffset?: PopoverPrimitive.Positioner.Props["alignOffset"];
   collisionAvoidance?: PopoverPrimitive.Positioner.Props["collisionAvoidance"];
+  // bottega: Let tall pickers opt into viewport clamping.
+  sticky?: PopoverPrimitive.Positioner.Props["sticky"];
   tooltipStyle?: boolean;
   shadow?: boolean;
   keepMounted?: PopoverPrimitive.Portal.Props["keepMounted"];
@@ -101,6 +105,8 @@ function PopoverPopup({
         alignOffset={alignOffset}
         anchor={anchor}
         collisionAvoidance={collisionAvoidance}
+        // bottega: Keep the provider toolbar reachable in short windows.
+        sticky={sticky}
         collisionPadding={variant === "panel" ? 0 : undefined}
         className={cn(
           "h-(--positioner-height) max-h-(--available-height) w-(--positioner-width) max-w-(--available-width) data-anchor-hidden:pointer-events-none data-anchor-hidden:opacity-0",

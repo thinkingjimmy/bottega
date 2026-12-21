@@ -7,8 +7,10 @@ import {
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { useState } from "react";
 import { expect, it } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+// bottega: Exercise the portaled choices and the actual slider animation.
+import { page, userEvent } from "vite-plus/test/browser";
 
+import "~/index.css";
 import { render } from "../../../test/render";
 import {
   ComposerEffortColumn,
@@ -56,6 +58,8 @@ const models: ReadonlyArray<ServerProviderModel> = [
           options: [
             { id: "standard", label: "Standard" },
             { id: "fast", label: "Fast" },
+            // bottega: Both accelerated tiers share the same streaks.
+            { id: "ultrafast", label: "Ultrafast" },
           ],
         },
         { id: "auto_approve", label: "Auto-approve tools", type: "boolean", currentValue: false },
@@ -115,19 +119,54 @@ it("draws an agent's reasoning as bars and keeps its mode out of the levels", as
   await expect.element(slider).toHaveAttribute("aria-valuetext", "High");
   await expect.element(slider).toHaveFocus();
 
-  // The speed row names itself and keeps its choices beside the more button.
-  const speedRow = screen.getByRole("radiogroup", { name: "Service tier" }).element().parentElement;
-  expect(speedRow?.firstElementChild?.textContent).toBe("Speed");
-
-  // More options open in place under the footer, not in a menu.
-  const more = screen.getByRole("button", { name: "More model options" });
-  await userEvent.click(more);
-  await expect.element(more).toHaveAttribute("aria-expanded", "true");
-  const mode = screen.getByRole("radiogroup", { name: "Session Mode" });
-  await expect.element(mode.getByRole("radio", { name: "Bypass Permissions" })).toBeInTheDocument();
+  // bottega: Short settings stay visible. Long choices open above the same panel.
+  await userEvent.click(screen.getByRole("button", { name: /Session Mode/ }));
+  await userEvent.click(page.getByRole("menuitemradio", { name: /Plan/ }));
   await expect
-    .element(screen.getByRole("switch", { name: "Auto-approve tools" }))
-    .toBeInTheDocument();
-  await userEvent.click(more);
-  await expect.element(mode).not.toBeInTheDocument();
+    .element(screen.getByRole("button", { name: /Session Mode/ }))
+    .toHaveTextContent("Plan");
+  await userEvent.click(screen.getByRole("switch", { name: "Auto-approve tools" }));
+  await expect.element(screen.getByRole("switch", { name: "Auto-approve tools" })).toBeChecked();
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "High");
+});
+
+// bottega: Speed changes the playback rate without restarting the animation.
+it("keeps the running streaks when speed changes and stops them on Standard", async () => {
+  await using screen = await render(<Column />, { router: false }); // no routes involved
+  const slider = screen.getByRole("slider", { name: "Reasoning effort" });
+  const streaks = () =>
+    screen.container
+      .getAnimations({ subtree: true })
+      .filter(
+        (animation) =>
+          animation instanceof CSSAnimation &&
+          animation.animationName === "bottega-reasoning-streak",
+      );
+  await userEvent.tab();
+  await userEvent.keyboard("{End}");
+  expect(streaks()).toHaveLength(0);
+  await userEvent.keyboard("{ArrowLeft}");
+  await userEvent.click(screen.getByRole("radio", { name: "Fast" }));
+  const fast = streaks();
+  expect(fast.length).toBeGreaterThan(0);
+  expect(fast.every((motion) => motion.playbackRate === 1)).toBe(true);
+  await userEvent.click(screen.getByRole("radio", { name: "Ultrafast" }));
+  await Promise.all(fast.map((motion) => motion.ready));
+  const ultra = streaks();
+  expect(ultra).toHaveLength(fast.length);
+  for (const motion of fast) {
+    expect(ultra).toContain(motion);
+    expect(motion.playbackRate).toBe(1.6);
+  }
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "Medium");
+  // At the first stop, the thumb covers the fill and carries one moving glint.
+  await userEvent.click(slider);
+  await userEvent.keyboard("{Home}");
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "Low");
+  const compact = streaks();
+  expect(compact).toHaveLength(1);
+  await compact[0]!.ready;
+  expect(compact[0]!.playbackRate).toBe(1.6);
+  await userEvent.click(screen.getByRole("radio", { name: "Standard" }));
+  expect(streaks()).toHaveLength(0);
 });
