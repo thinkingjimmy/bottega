@@ -6381,32 +6381,20 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             ];
           } else if (command.type === "thread.pull-request.unlink") {
             if (!existing) return thread;
-            // Clients show the branch's pull request when nothing is linked, so it needs a
-            // tombstone too, or unlinking it brings it straight back.
-            const isBranchPullRequest =
-              thread.branchPullRequest != null &&
-              threadPullRequestKeysEqual(legacyThreadPullRequestKey(thread.branchPullRequest), key);
-            const keepsTombstone =
-              isBranchPullRequest ||
-              existing.source === "stack" ||
-              existing.stack !== null ||
-              links.some(
-                (link) =>
-                  link.host.toLowerCase() === key.host &&
-                  link.repository.toLowerCase() === key.repository &&
-                  link.stack?.layers.some((layer) => layer.number === key.number),
-              );
-            pullRequests = keepsTombstone
-              ? links.map((link) =>
-                  link === existing
-                    ? {
-                        ...withPullRequestWatch(link, undefined),
-                        source: "stack-dismissed" as const,
-                        reviewTarget: undefined,
-                      }
-                    : link,
-                )
-              : links.filter((link) => link !== existing);
+            // Every unlinked PR leaves a tombstone so stack sync, tracked-repository discovery,
+            // and the branch fallback do not bring it back. Snapshot and stack are cleared so
+            // dismissed entries stay small and never surface stale state.
+            pullRequests = links.map((link) =>
+              link !== existing
+                ? link
+                : {
+                    ...withPullRequestWatch(link, undefined),
+                    source: "stack-dismissed" as const,
+                    snapshot: null,
+                    stack: null,
+                    reviewTarget: undefined,
+                  },
+            );
           } else {
             if (!existing) return thread;
             pullRequests = links.map((link) =>
