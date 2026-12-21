@@ -1418,6 +1418,7 @@
   "0e8544b32529eff2": "Instanz-ID ist erforderlich.",
   "0e88ab9f5175886c": [["item"], " bei ", ["target"], " abgelegt."],
   "0e8b39933f68ff59": "Schlüssel entfernen",
+  "0e8cd07aef3ac786": "Zahlung wird bestätigt",
   "0e8dde6012141c76": "Design-IDs dürfen nur Kleinbuchstaben, Ziffern und Bindestriche enthalten.",
   "0e8e6c1fcc13f183": "Diese Folie konnte nicht dargestellt werden.",
   "0e9bcadb0926d4dd": "Systemeinstellungen können nicht geöffnet werden.",
@@ -1770,6 +1771,7 @@
   "135d656ac62d59d1": "Klassische Seitenleiste mit einem einzelnen rechten Bereich mit Tabs neben der Unterhaltung.",
   "135da465e56d2ce3": [["count"], " von ", ["total"]],
   "135dc50eb50cd920": "Verknüpfung konnte nicht vergessen werden",
+  "135f6374d7ae793e": [["plan"], " · endet heute"],
   "1361771d4805f012": [
     [
       "count",
@@ -2473,6 +2475,11 @@
   "1a0bf0162853daed": "Tag",
   "1a0c999db1e9896a": "Anbieter hinzufügen",
   "1a0d358aa1047145": "Erweiterung installieren",
+  "1a13f4595557d6ff": [
+    "Die Fernsteuerung ist jetzt aus für ",
+    ["computers"],
+    ". Es wurde nichts gekauft. Schalten Sie sie an jedem dieser Computer wieder ein."
+  ],
   "1a1bbef01a4c2aaf": "Ziel",
   "1a1d465c97518165": "Umgebungseinstellungen ändern",
   "1a1e09aebc2abf9c": "Ziel pausiert",
@@ -3789,6 +3796,7 @@
   "274e087f814611a7": "Anweisungen anzeigen",
   "275a97b4af3c6482": "Befehl für ein Terminal kopieren",
   "27642c7640321f3b": "Der verlinkte Prompt konnte nicht geöffnet werden",
+  "2764dd7e210f500a": "Tarif abgelaufen",
   "2769938afa6ea521": "Die Instanz-ID darf höchstens 64 Zeichen lang sein.",
   "2769ade1e5eccf30": "Neu",
   "276c164b589875ce": "Umgebung",
@@ -6049,6 +6057,11 @@
   "3cbd419a20b64b9d": "Kontext und Nutzung",
   "3cc17a9a8be985ae": [["version"], " installieren"],
   "3cc32df61355aeb3": "Speichern und abschließen",
+  "3ccbb5915fe1a615": [
+    "Wir prüfen diese Zahlung. Kaufen Sie nicht noch einmal; schreiben Sie an ",
+    ["email"],
+    "."
+  ],
   "3ccf33ce346dd1f4": "Neue Base-Tabelle",
   "3cd02de4e4cc8443": "Zu Favoriten hinzufügen",
   "3cd3193f5c545013": "Übersicht",
@@ -8366,6 +8379,17 @@
   "51c6114e19228270": "Screenshot kann nicht erstellt werden",
   "51cbb1c3dc221ce0": "Entsperren",
   "51dba0dc3fafe4af": "Thread organisieren",
+  "51de0028209a2267": [
+    "Testphase · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["noch ", ["days"], " Tag"],
+        "other": ["noch ", ["days"], " Tage"]
+      }
+    ]
+  ],
   "51e0f242bd644054": "Vergrößerte Videovorschau",
   "51e2d140bb35b65c": "Lokal getrennt, aber Bottega Connect hat nicht bestätigt, dass diese Umgebung entfernt wurde",
   "51e50209a91e6b17": "Erstelle Base-Tabellen und 8 Werktypen in einem Arbeitsbereich, filterbar nach Projekt und Typ.",
@@ -10404,6 +10428,7 @@
   "66c4c548de777404": "Could not copy diagnostic details.",
   "66c4ee40252d9dec": "Als HTML kopieren",
   "66c66ce9185e074a": "Routen",
+  "66cd6b040746cff1": "Erlauben Sie Pop-ups für diese Website und versuchen Sie es dann erneut.",
   "66cfa2b205f47297": "Auf die Vorschauseite warten",
   "66d2a0e6e11d4d16": "Datei-Explorer ausblenden",
   "66d57dda38bd60f6": "Auf diesem Rechner nicht eingerichtet.",
@@ -12791,6 +12816,7 @@
   "7b4a7b001b62dc5e": [["label"], " prüfen"],
   "7b4c5b2f6a7cacd3": "Der Thread hat sich geändert. Wähle eine Nachricht, um erneut zurückzuspulen.",
   "7b4d16e6e203579d": "Im Arbeitsbereich speichern",
+  "7b5cdb31d3750dbc": "Zahlung wird geprüft",
   "7b5d16b083976c01": "Nächstes Tabellenblatt",
   "7b6ffc73a255f2e7": "Issue-Einstellungen",
   "7b703205a4518826": "In diesem Thread kann der Anbieter nach dem Start nicht gewechselt werden.",
@@ -13108,7 +13134,6 @@
   "7e59fcb08a09e02e": ["Verknüpfte Umgebungen ist auf ", ["via"], " deaktiviert"],
   "7e71390acde408dc": "Führe `bottega connect link` auf dem Host aus und starte Bottega dort neu.",
   "7e735a3b67b2254b": "Kein Modell passt zu deiner Sprache. Wähle ein Modell oder ändere die Sprache in den Spracheingabe-Einstellungen.",
-  "7e7a44ee98954efc": "Fernsteuerung Tarif Plan kaufen verlängern Upgrade Preis Bottega Connect",
   "7e82ef7092c343b4": "(Gast)",
   "7e8476e7306acabe": "Darf dieses Projekt seine Worktree-Befehle ausführen?",
   "7e8a1d4610743a59": "Standard-Arbeitsbereich auf Standard zurücksetzen",
@@ -13748,6 +13773,7 @@
   ],
   "85ed7d87f9d82e97": "Wird separat auf dem Host gespeichert.",
   "85ee6e84044167f7": "sprache spracheingabe transkription vokabular gemeinsames wörterbuch team umgebung glossar",
+  "85f0252427ad9ef8": [["plan"], " · bis ", ["date"]],
   "85f5f7c3376675f8": "Willkommensseite",
   "8606cf0257c46069": ["Committen, pushen & ", ["shortLabel"]],
   "861dd46ff249853c": "Fast-Forward-Merge",
@@ -16940,6 +16966,7 @@
   "a72b2a4a4dc82085": "Skizze wird gespeichert…",
   "a72ec7bffe364c91": "Lauscht",
   "a73d2c3ed489108b": ["Umgebung ", ["environmentId"], " ist blockiert."],
+  "a742e2b3897e1d77": "Fernsteuerung kaufen verlängern Upgrade Preis Testphase Zahlung Bestellungen Belege Tarif Plan",
   "a7476472bdebf44b": "Minuten",
   "a7480b33edca5a5a": "Anbietereinrichtung ist schreibgeschützt.",
   "a749074814609067": "Modell herunterladen",
@@ -17718,6 +17745,7 @@
       }
     ]
   ],
+  "adf2b5f7c4adff07": "Bottega Connect-Tarif",
   "adf5b34fa8c2558e": "Video konnte nicht gespeichert werden",
   "ae019410a77801db": "Aufgaben des Agenten",
   "ae0a862d2f967394": "Vorhandenes Profil",
@@ -24590,6 +24618,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Erhöhte Oberfläche",
+  "eee6765d32d88043": "Zahlung nicht bestätigt",
   "eee9bfd3ff6b850d": "Die Fernsteuerung für diesen Computer konnte nicht deaktiviert werden.",
   "eee9cceb562f819c": "Diese Einstellung konnte nicht geändert werden.",
   "eeefe1e9227bbfae": "Diese Verbindung braucht die Berechtigung, in die Versionskontrolle zu schreiben und Projekte hinzuzufügen.",
@@ -25038,6 +25067,18 @@
   "f3eaa973466fdb02": [["app"], " öffnen"],
   "f3f28e2408689268": "benutzerdefiniert",
   "f41625bd9dbab266": "Als bereit für Review markiert",
+  "f41af21b5b55a17f": [
+    ["plan"],
+    " · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["noch ", ["days"], " Tag"],
+        "other": ["noch ", ["days"], " Tage"]
+      }
+    ]
+  ],
   "f41c35d5ff8f3efe": "Ohne Senden geschlossen",
   "f4238bce6dd83f34": [
     "Kommentare können bis zu",

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Plan answers of the relay at chosen moments of this device's calendar.
- * [OUTPUT]: Checks what the screens say about a plan: the account card's line and button in each state and at each boundary (30 days, 2 days, today), the hour a payment may take, the notice that is due, the computers of the keep step, the price as written, and the sign-in page's line.
+ * [INPUT]: Plan answers of the relay at chosen moments of this device's calendar, with invented prices.
+ * [OUTPUT]: Checks what the screens say about a plan: the account card's line and button in each state and at each boundary (30 days, 2 days, today, after the end), the hour a payment may take and a payment held for a check, the notice that is due, the offers a client can show, the computers of the keep step, the price as written, and the sign-in page's line.
  * [POS]: Unit tests for connectPlan.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,13 +10,16 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   type ConnectPlan,
+  findPlanOffer,
   formatPlanPrice,
   lowestYearlyOffer,
   PAYMENT_CONFIRMATION_WINDOW_MS,
+  type PendingPlanPurchase,
   resolveConnectPlanNotice,
   resolveConnectPlanSummary,
   resolveKeepComputerStep,
   resolveSignInPlanLine,
+  yearlyPlanOffers,
 } from "./connectPlan.ts";
 
 /** A moment of the local calendar, so the days do not depend on the machine's time zone. */
@@ -25,12 +28,14 @@ const at = (month: number, day: number, hour = 10, year = 2026) =>
 const iso = (time: number) => new Date(time).toISOString();
 
 const NOW = at(12, 20);
-const offer = (name: BillingOfferView["offer"], amountMinor: number): BillingOfferView => ({
-  offer: name,
-  name,
-  currency: "USD",
-  amountMinor,
-});
+// Invented amounts: the prices of the plans are the billing service's, not this repository's.
+const offer = (
+  name: BillingOfferView["offer"],
+  amountMinor: number,
+  currency = "USD",
+): BillingOfferView => ({ offer: name, name, currency, amountMinor });
+const BASIC = offer("basic", 1234);
+const PRO = offer("pro", 5678);
 const computer = (id: string, name: string) => ({ environmentId: EnvironmentId.make(id), name });
 
 const plan = (overrides: Partial<ConnectPlan>): ConnectPlan => ({
@@ -43,23 +48,22 @@ const plan = (overrides: Partial<ConnectPlan>): ConnectPlan => ({
   expiredAt: null,
   version: 1,
   computersOn: [],
-  offers: [offer("basic", 3000), offer("pro", 5000)],
+  offers: [BASIC, PRO],
   ...overrides,
 });
 
-const summary = (overrides: Partial<ConnectPlan>, now = NOW, since: number | null = null) =>
-  resolveConnectPlanSummary({
-    plan: plan(overrides),
-    now,
-    purchase: since === null ? null : { purchaseId: "purchase-1", since },
-  });
+const summary = (
+  overrides: Partial<ConnectPlan>,
+  now = NOW,
+  purchase: PendingPlanPurchase | null = null,
+) => resolveConnectPlanSummary({ plan: plan(overrides), now, purchase });
 
 describe("the account card's plan line", () => {
   it("says nothing for an account that has not started", () => {
     expect(summary({ status: "none" })).toBeNull();
   });
 
-  it("counts a trial's days as the calendar does, down to its last day", () => {
+  it("counts a trial's days as the calendar does, down to its last day, and not past its end", () => {
     const trialEndsAt = iso(at(12, 25));
     const line = (now: number) => summary({ trialEndsAt }, now)?.line;
 
@@ -71,6 +75,9 @@ describe("the account card's plan line", () => {
     expect(line(at(12, 24, 23))).toMatchObject({ daysLeft: 1 });
     expect(line(at(12, 25, 0))).toMatchObject({ daysLeft: 0 });
     expect(line(at(12, 25, 9))).toMatchObject({ daysLeft: 0 });
+    // An answer that was read before the end still says "trial" after it. It has ended.
+    expect(line(at(12, 25, 10))).toEqual({ kind: "trial-ended" });
+    expect(line(at(12, 25, 11))).toEqual({ kind: "trial-ended" });
   });
 
   it("offers Manage for a paid plan and Renew from 30 days before its end", () => {
@@ -80,7 +87,7 @@ describe("the account card's plan line", () => {
       limit: 1,
       validUntil: iso(at(12, 23, 10, 2027)),
     } as const;
-    const on = (month: number, day: number) => summary(paid, at(month, day, 10, 2027));
+    const on = (month: number, day: number, hour = 10) => summary(paid, at(month, day, hour, 2027));
 
     expect(summary(paid)).toEqual({
       line: { kind: "paid", plan: "basic", validUntil: at(12, 23, 10, 2027) },
@@ -92,7 +99,8 @@ describe("the account card's plan line", () => {
       action: "renew",
     });
     expect(on(12, 11)).toMatchObject({ line: { kind: "paid-expiring", daysLeft: 12 } });
-    expect(on(12, 23)).toMatchObject({ line: { kind: "paid-expiring", daysLeft: 0 } });
+    expect(on(12, 23, 9)).toMatchObject({ line: { kind: "paid-expiring", daysLeft: 0 } });
+    expect(on(12, 23, 11)).toEqual({ line: { kind: "plan-ended" }, action: "view-plans" });
   });
 
   it("names what ended: the trial, or a plan that was paid for", () => {
@@ -108,7 +116,7 @@ describe("the account card's plan line", () => {
   it("shows a waiting payment in place of every way to buy, and after an hour says so", () => {
     const since = at(12, 20, 9);
     const waiting = (overrides: Partial<ConnectPlan>, now: number) =>
-      summary(overrides, now, since);
+      summary(overrides, now, { purchaseId: "purchase-1", since });
 
     expect(waiting({ trialEndsAt: iso(at(12, 25)) }, since + 1)).toEqual({
       line: { kind: "confirming-payment" },
@@ -126,6 +134,16 @@ describe("the account card's plan line", () => {
       line: { kind: "payment-unconfirmed" },
       action: "orders",
     });
+  });
+
+  it("keeps a payment that the relay holds for a check, however long it takes", () => {
+    const held = { purchaseId: "purchase-1", since: NOW, review: { atVersion: 1 } };
+    for (const now of [NOW, NOW + 3 * PAYMENT_CONFIRMATION_WINDOW_MS]) {
+      expect(summary({ status: "expired" }, now, held)).toEqual({
+        line: { kind: "payment-review" },
+        action: "orders",
+      });
+    }
   });
 });
 
@@ -150,6 +168,11 @@ describe("the Connect page's plan notice", () => {
   it("says paused for an ended plan, without a way to buy while a payment waits", () => {
     expect(notice({ status: "expired" })).toEqual({ kind: "paused", canBuy: true });
     expect(notice({ status: "expired" }, NOW, true)).toEqual({ kind: "paused", canBuy: false });
+    // The end has passed although the answer is older than it.
+    expect(notice({ trialEndsAt: iso(at(12, 25)) }, at(12, 25, 12))).toEqual({
+      kind: "paused",
+      canBuy: true,
+    });
   });
 });
 
@@ -197,30 +220,57 @@ describe("the computer to keep", () => {
 
 describe("prices", () => {
   it("writes a whole amount without decimals, in the language asked for", () => {
-    expect(formatPlanPrice({ currency: "USD", amountMinor: 3000 }, "en-US")).toBe("$30");
+    // Amounts of no plan: the formatter is checked on its own.
+    expect(formatPlanPrice({ currency: "USD", amountMinor: 700 }, "en-US")).toBe("$7");
     expect(formatPlanPrice({ currency: "USD", amountMinor: 1050 }, "en-US")).toBe("$10.50");
-    expect(formatPlanPrice({ currency: "usd", amountMinor: 5000 }, "zh")).toBe("US$50");
+    expect(formatPlanPrice({ currency: " usd ", amountMinor: 900 }, "zh")).toBe("US$9");
     // A currency without minor units is not divided by 100.
     expect(formatPlanPrice({ currency: "JPY", amountMinor: 4500 }, "en-US")).toBe("¥4,500");
-    expect(formatPlanPrice({ currency: "EUR", amountMinor: 3000 }, "de")).toBe("30\u00a0€");
+    expect(formatPlanPrice({ currency: "EUR", amountMinor: 800 }, "de")).toBe("8\u00a0€");
   });
 
-  it("takes the cheaper yearly plan as the price a year starts from", () => {
-    const upgrade = offer("upgrade-pro", 500);
-    expect(lowestYearlyOffer([offer("pro", 5000), upgrade, offer("basic", 3000)])).toEqual(
-      offer("basic", 3000),
+  it("shows an offer in one form of its currency, and leaves out one it cannot write", () => {
+    const offers = [
+      offer("basic", 1234, " usd "),
+      offer("pro", 5678, "USD"),
+      offer("upgrade-pro", 321, ""),
+    ];
+    expect(yearlyPlanOffers({ offers })).toEqual([
+      { plan: "basic", offer: BASIC },
+      { plan: "pro", offer: PRO },
+    ]);
+    expect(findPlanOffer({ offers }, "upgrade-pro")).toBeNull();
+    for (const broken of [
+      offer("basic", 1234, "dollars"),
+      offer("basic", 1234, "ZZ1"),
+      offer("basic", -1),
+      offer("basic", 12.5),
+      offer("basic", Number.NaN),
+    ]) {
+      expect(findPlanOffer({ offers: [broken] }, "basic"), JSON.stringify(broken)).toBeNull();
+    }
+  });
+
+  it("takes the cheaper yearly plan as the price a year starts from, whatever the case of the code", () => {
+    const upgrade = offer("upgrade-pro", 321);
+    expect(lowestYearlyOffer([PRO, upgrade, BASIC])).toEqual(BASIC);
+    expect(lowestYearlyOffer([offer("pro", 5678, "usd"), offer("basic", 1234, "USD")])).toEqual(
+      BASIC,
+    );
+    expect(lowestYearlyOffer([offer("basic", 5678, "USD"), offer("pro", 1234, "usd")])).toEqual(
+      offer("pro", 1234),
     );
     expect(lowestYearlyOffer([upgrade])).toBeNull();
   });
 
   it("names a price on the sign-in page only when the relay bills and gave one", () => {
-    const offers = [offer("basic", 3000), offer("pro", 5000)];
+    const offers = [BASIC, PRO];
     const line = (
       answer: Parameters<typeof resolveSignInPlanLine>[0]["answer"],
       billingWasOn = false,
     ) => resolveSignInPlanLine({ answer, billingWasOn });
 
-    expect(line({ billing: "on", offers })).toEqual({ lowest: offer("basic", 3000) });
+    expect(line({ billing: "on", offers })).toEqual({ lowest: BASIC });
     expect(line({ billing: "on", offers: [] })).toEqual({ lowest: null });
     expect(line({ billing: "off", offers: [] }, true)).toBeNull();
     // No answer says nothing about billing: the trial is named only where the relay billed before.

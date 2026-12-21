@@ -13,7 +13,11 @@ export const CONNECT_PLAN_STORAGE_KEY = "bottega:connect-plan:v1";
 export const ConnectPlanStorageSchema = Schema.Struct({
   pendingPurchases: Schema.Record(
     Schema.String,
-    Schema.Struct({ purchaseId: Schema.String, since: Schema.Number }),
+    Schema.Struct({
+      purchaseId: Schema.String,
+      since: Schema.Number,
+      review: Schema.optionalKey(Schema.Struct({ atVersion: Schema.NullOr(Schema.Number) })),
+    }),
   ),
   trialNoticeClosedAccounts: Schema.Array(Schema.String),
 });
@@ -28,13 +32,20 @@ export const EMPTY_CONNECT_PLAN_STORAGE: ConnectPlanStorage = {
 export function withPendingPurchase(
   storage: ConnectPlanStorage,
   accountId: string,
-  purchase: PendingPlanPurchase | null,
+  purchase: PendingPlanPurchase,
 ): ConnectPlanStorage {
-  const { [accountId]: _previous, ...others } = storage.pendingPurchases;
-  return {
-    ...storage,
-    pendingPurchases: purchase === null ? others : { ...others, [accountId]: purchase },
-  };
+  return { ...storage, pendingPurchases: { ...storage.pendingPurchases, [accountId]: purchase } };
+}
+
+/** Removes the account's purchase when it is this one. A newer one, of another window, stays. */
+export function withoutPendingPurchase(
+  storage: ConnectPlanStorage,
+  accountId: string,
+  purchaseId: string,
+): ConnectPlanStorage {
+  if (storage.pendingPurchases[accountId]?.purchaseId !== purchaseId) return storage;
+  const { [accountId]: _ended, ...others } = storage.pendingPurchases;
+  return { ...storage, pendingPurchases: others };
 }
 
 export function withTrialNoticeClosed(

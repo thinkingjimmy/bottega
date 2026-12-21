@@ -1510,6 +1510,7 @@
   "0e8544b32529eff2": "Identyfikator instancji jest wymagany.",
   "0e88ab9f5175886c": ["Upuszczono ", ["item"], " na ", ["target"], "."],
   "0e8b39933f68ff59": "Usuń klucz",
+  "0e8cd07aef3ac786": "Potwierdzanie płatności",
   "0e8dde6012141c76": "Identyfikatory motywów mogą zawierać tylko małe litery, cyfry i łączniki.",
   "0e8e6c1fcc13f183": "Nie udało się narysować tego slajdu.",
   "0e9bcadb0926d4dd": "Nie można otworzyć ustawień systemowych.",
@@ -1877,6 +1878,7 @@
   "135d656ac62d59d1": "Klasyczny pasek boczny z jednym prawym panelem z kartami obok rozmowy.",
   "135da465e56d2ce3": [["count"], " z ", ["total"]],
   "135dc50eb50cd920": "Nie udało się zapomnieć powiązania",
+  "135f6374d7ae793e": [["plan"], " · kończy się dzisiaj"],
   "1361771d4805f012": [
     [
       "count",
@@ -2606,6 +2608,11 @@
   "1a0bf0162853daed": "Dzień",
   "1a0c999db1e9896a": "Dodaj dostawcę",
   "1a0d358aa1047145": "Zainstaluj rozszerzenie",
+  "1a13f4595557d6ff": [
+    "Zdalne sterowanie jest teraz wyłączone dla: ",
+    ["computers"],
+    ". Nic nie zostało kupione. Włącz je ponownie na każdym z tych komputerów."
+  ],
   "1a1bbef01a4c2aaf": "Miejsce docelowe",
   "1a1d465c97518165": "Zmienianie ustawień środowiska",
   "1a1e09aebc2abf9c": "Cel wstrzymany",
@@ -3997,6 +4004,7 @@
   "274e087f814611a7": "Zobacz instrukcje",
   "275a97b4af3c6482": "Skopiuj polecenie, do terminala",
   "27642c7640321f3b": "Nie udało się otworzyć podlinkowanego promptu",
+  "2764dd7e210f500a": "Plan wygasł",
   "2769938afa6ea521": "Identyfikator instancji musi mieć nie więcej niż 64 znaki.",
   "2769ade1e5eccf30": "Nowe",
   "276c164b589875ce": "Środowisko",
@@ -6353,6 +6361,7 @@
   "3cbd419a20b64b9d": "Context and usage",
   "3cc17a9a8be985ae": ["Zainstaluj ", ["version"]],
   "3cc32df61355aeb3": "Zapisz i zakończ",
+  "3ccbb5915fe1a615": ["Sprawdzamy tę płatność. Nie kupuj ponownie; napisz na ", ["email"], "."],
   "3ccf33ce346dd1f4": "Nowa tabela Base",
   "3cd02de4e4cc8443": "Dodaj do ulubionych",
   "3cd3193f5c545013": "Podsumowanie",
@@ -8811,6 +8820,19 @@
   "51c6114e19228270": "Nie udało się przechwycić zrzutu ekranu",
   "51cbb1c3dc221ce0": "Odblokuj",
   "51dba0dc3fafe4af": "Zorganizuj wątek",
+  "51de0028209a2267": [
+    "Okres próbny · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["został ", ["days"], " dzień"],
+        "few": ["zostały ", ["days"], " dni"],
+        "many": ["zostało ", ["days"], " dni"],
+        "other": ["zostało ", ["days"], " dnia"]
+      }
+    ]
+  ],
   "51e0f242bd644054": "Rozwinięty podgląd wideo",
   "51e2d140bb35b65c": "Rozłączono lokalnie, ale Bottega Connect nie potwierdziło usunięcia tego środowiska",
   "51e50209a91e6b17": "Twórz tabele Base i 8 typów artefaktów w jednej przestrzeni, filtrując według projektu i typu.",
@@ -10976,6 +10998,7 @@
   "66c4c548de777404": "Could not copy diagnostic details.",
   "66c4ee40252d9dec": "Kopiuj jako HTML",
   "66c66ce9185e074a": "Trasy",
+  "66cd6b040746cff1": "Zezwól na wyskakujące okna dla tej witryny, a potem spróbuj ponownie.",
   "66cfa2b205f47297": "Zaczekaj na stronę podglądu",
   "66d2a0e6e11d4d16": "Ukryj eksplorator plików",
   "66d57dda38bd60f6": "Nie skonfigurowano na tym komputerze.",
@@ -13520,6 +13543,7 @@
   "7b4a7b001b62dc5e": ["Sprawdź ", ["label"]],
   "7b4c5b2f6a7cacd3": "Wątek się zmienił. Wybierz wiadomość, aby cofnąć ponownie.",
   "7b4d16e6e203579d": "Zapisz w obszarze roboczym",
+  "7b5cdb31d3750dbc": "Sprawdzanie płatności",
   "7b5d16b083976c01": "Następny arkusz",
   "7b6ffc73a255f2e7": "Issue settings",
   "7b703205a4518826": "Ten wątek nie obsługuje zmiany dostawców po uruchomieniu.",
@@ -13852,7 +13876,6 @@
   "7e59fcb08a09e02e": ["Powiązane środowiska są wyłączone na ", ["via"]],
   "7e71390acde408dc": "Uruchom `bottega connect link` na hoście, a następnie uruchom tam ponownie Bottega.",
   "7e735a3b67b2254b": "Żaden model nie odpowiada Twojemu językowi. Wybierz model albo zmień język w ustawieniach Głosu.",
-  "7e7a44ee98954efc": "zdalne sterowanie plan kup zakup przedłuż odnów ulepsz cena Bottega Connect",
   "7e82ef7092c343b4": "(gość)",
   "7e8476e7306acabe": "Pozwolić temu projektowi uruchamiać jego własne polecenia worktree?",
   "7e8a1d4610743a59": "Resetuj domyślny workspace do wartości domyślnej",
@@ -14537,6 +14560,7 @@
   "85e6bebce921bac6": [["host"], " scalił stack albo dodał go do swojej kolejki scalania."],
   "85ed7d87f9d82e97": "Przechowywane osobno na hoście.",
   "85ee6e84044167f7": "mowa głos transkrypcja słownik współdzielony słownik zespół środowisko glosariusz",
+  "85f0252427ad9ef8": [["plan"], " · do ", ["date"]],
   "85f5f7c3376675f8": "Strona powitalna",
   "8606cf0257c46069": ["Commit, push i ", ["shortLabel"]],
   "861dd46ff249853c": "Scalenie fast-forward",
@@ -17906,6 +17930,7 @@
   "a72b2a4a4dc82085": "Saving sketch…",
   "a72ec7bffe364c91": "Nasłuchiwanie",
   "a73d2c3ed489108b": ["Środowisko ", ["environmentId"], " jest zablokowane."],
+  "a742e2b3897e1d77": "zdalne sterowanie kup zakup przedłuż odnów ulepsz cena okres próbny płatność zamówienia paragony plan",
   "a7476472bdebf44b": "Minuty",
   "a7480b33edca5a5a": "Konfiguracja dostawcy jest tylko do odczytu.",
   "a749074814609067": "Pobierz model",
@@ -18733,6 +18758,7 @@
       }
     ]
   ],
+  "adf2b5f7c4adff07": "Plan Bottega Connect",
   "adf5b34fa8c2558e": "Nie udało się zapisać wideo",
   "ae019410a77801db": "Zadania agenta",
   "ae0a862d2f967394": "Istniejący profil",
@@ -26134,6 +26160,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Podniesiona powierzchnia",
+  "eee6765d32d88043": "Płatność niepotwierdzona",
   "eee9bfd3ff6b850d": "Nie udało się wyłączyć zdalnego sterowania dla tego komputera.",
   "eee9cceb562f819c": "Nie udało się zmienić tego ustawienia.",
   "eeefe1e9227bbfae": "To połączenie wymaga uprawnienia do zapisu kontroli wersji i dodawania projektów.",
@@ -26597,6 +26624,20 @@
   "f3eaa973466fdb02": ["Otwórz ", ["app"]],
   "f3f28e2408689268": "niestandardowy",
   "f41625bd9dbab266": "Oznaczono jako gotowy do przeglądu",
+  "f41af21b5b55a17f": [
+    ["plan"],
+    " · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["został ", ["days"], " dzień"],
+        "few": ["zostały ", ["days"], " dni"],
+        "many": ["zostało ", ["days"], " dni"],
+        "other": ["zostało ", ["days"], " dnia"]
+      }
+    ]
+  ],
   "f41c35d5ff8f3efe": "Zamknięto bez wysyłania",
   "f4238bce6dd83f34": [
     "Komentarze mogą zawierać do",

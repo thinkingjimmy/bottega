@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The Connect page's address, which the "purchase done" page of the website sends the buyer back to (in the desktop app through the `connect/purchase` protocol link), and the shared plan store.
- * [OUTPUT]: useConnectPurchaseReturn: takes what the buyer came back with once. A paid purchase is followed until the relay has recorded it, a recorded one reads the plan again, and a checkout that did not open says why in one toast. The two values then leave the address.
+ * [OUTPUT]: useConnectPurchaseReturn: takes what the buyer came back with once. The relay is asked about a paid purchase before it shows anything, and the purchase is then followed until it is recorded; a recorded one reads the plan again; a checkout that did not open says why in one toast. The two values then leave the address.
  * [POS]: Bottega Connect billing: the way back from the checkout into the Connect page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -25,8 +25,6 @@ export function useConnectPurchaseReturn(): void {
   const take = useEffectEvent((returned: ConnectPurchaseReturn) => {
     switch (returned.kind) {
       case "confirming":
-        store.purchaseReturned(returned.purchaseId);
-        break;
       case "recorded":
         break;
       case "link-expired":
@@ -51,8 +49,14 @@ export function useConnectPurchaseReturn(): void {
         });
         break;
     }
-    // Whatever happened at the checkout, the plan may differ from what this page shows.
-    void store.refresh({ force: true });
+    if (returned.kind === "confirming") {
+      // One request: the relay is asked about the purchase itself, and it changes nothing
+      // here before the relay knows it. The plan is read when the purchase is recorded.
+      store.purchaseReturned(returned.purchaseId);
+    } else {
+      // Whatever happened at the checkout, the plan may differ from what this page shows.
+      void store.refresh({ force: true });
+    }
     // The settings route keeps only its own values, so the purchase leaves the address.
     void navigate({ to: "/settings/access", replace: true });
   });

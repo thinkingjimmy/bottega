@@ -1423,6 +1423,7 @@
   "0e8544b32529eff2": "El ID de instancia es obligatorio.",
   "0e88ab9f5175886c": [["item"], " se soltó en ", ["target"], "."],
   "0e8b39933f68ff59": "Quitar clave",
+  "0e8cd07aef3ac786": "Confirmando el pago",
   "0e8dde6012141c76": "Los id de tema solo pueden contener letras minúsculas, números y guiones.",
   "0e8e6c1fcc13f183": "No se pudo dibujar esta diapositiva.",
   "0e9bcadb0926d4dd": "No se puede abrir Ajustes del Sistema.",
@@ -1774,6 +1775,7 @@
   "135d656ac62d59d1": "Barra lateral clásica con un único panel derecho con pestañas junto a la conversación.",
   "135da465e56d2ce3": [["count"], " de ", ["total"]],
   "135dc50eb50cd920": "No se pudo olvidar el vínculo",
+  "135f6374d7ae793e": [["plan"], " · termina hoy"],
   "1361771d4805f012": [
     [
       "count",
@@ -2473,6 +2475,11 @@
   "1a0bf0162853daed": "Día",
   "1a0c999db1e9896a": "Añadir proveedor",
   "1a0d358aa1047145": "Instalar extensión",
+  "1a13f4595557d6ff": [
+    "El control remoto está ahora desactivado en ",
+    ["computers"],
+    ". No se compró nada. Actívalo de nuevo en cada uno de esos ordenadores."
+  ],
   "1a1bbef01a4c2aaf": "Destino",
   "1a1d465c97518165": "Cambiar ajustes del entorno",
   "1a1e09aebc2abf9c": "Objetivo en pausa",
@@ -3775,6 +3782,7 @@
   "274e087f814611a7": "Ver instrucciones",
   "275a97b4af3c6482": "Copiar comando, para una terminal",
   "27642c7640321f3b": "No se pudo abrir el prompt enlazado",
+  "2764dd7e210f500a": "Plan terminado",
   "2769938afa6ea521": "El ID de instancia debe tener 64 caracteres o menos.",
   "2769ade1e5eccf30": "Nuevo",
   "276c164b589875ce": "Entorno",
@@ -6042,6 +6050,11 @@
   "3cbd419a20b64b9d": "Contexto y uso",
   "3cc17a9a8be985ae": ["Instalar ", ["version"]],
   "3cc32df61355aeb3": "Guardar y terminar",
+  "3ccbb5915fe1a615": [
+    "Estamos revisando este pago. No compres otra vez; escribe a ",
+    ["email"],
+    "."
+  ],
   "3ccf33ce346dd1f4": "Nueva tabla de Base",
   "3cd02de4e4cc8443": "Añadir a favoritos",
   "3cd3193f5c545013": "Resumen",
@@ -8332,6 +8345,17 @@
   "51c6114e19228270": "No se puede capturar la pantalla",
   "51cbb1c3dc221ce0": "Desbloquear",
   "51dba0dc3fafe4af": "Organizar un hilo",
+  "51de0028209a2267": [
+    "Prueba · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["queda ", ["days"], " día"],
+        "other": ["quedan ", ["days"], " días"]
+      }
+    ]
+  ],
   "51e0f242bd644054": "Vista previa ampliada del vídeo",
   "51e2d140bb35b65c": "Desconectado localmente, pero Bottega Connect no confirmó que eliminó este entorno",
   "51e50209a91e6b17": "Crea tablas de Base y 8 tipos de artefactos en un solo espacio, filtrados por proyecto y tipo.",
@@ -10380,6 +10404,7 @@
   "66c4c548de777404": "Could not copy diagnostic details.",
   "66c4ee40252d9dec": "Copiar como HTML",
   "66c66ce9185e074a": "Rutas",
+  "66cd6b040746cff1": "Permite las ventanas emergentes de este sitio y vuelve a intentarlo.",
   "66cfa2b205f47297": "Esperar a la página de vista previa",
   "66d2a0e6e11d4d16": "Ocultar explorador de archivos",
   "66d57dda38bd60f6": "No configurado en esta máquina.",
@@ -12759,6 +12784,7 @@
   "7b4a7b001b62dc5e": ["Comprobar ", ["label"]],
   "7b4c5b2f6a7cacd3": "El hilo ha cambiado. Selecciona un mensaje para volver atrás de nuevo.",
   "7b4d16e6e203579d": "Guardar en el espacio de trabajo",
+  "7b5cdb31d3750dbc": "Revisando el pago",
   "7b5d16b083976c01": "Hoja siguiente",
   "7b6ffc73a255f2e7": "Ajustes de incidencias",
   "7b703205a4518826": "Este hilo no permite cambiar de proveedor una vez iniciado.",
@@ -13080,7 +13106,6 @@
   "7e59fcb08a09e02e": ["Entornos vinculados está desactivado en ", ["via"]],
   "7e71390acde408dc": "Ejecuta `bottega connect link` en el host y después reinicia Bottega allí.",
   "7e735a3b67b2254b": "Ningún modelo coincide con tu idioma. Elige un modelo o cambia el idioma en los ajustes de Voz.",
-  "7e7a44ee98954efc": "control remoto plan comprar renovar mejorar precio Bottega Connect",
   "7e82ef7092c343b4": "(invitado)",
   "7e8476e7306acabe": "¿Permitir que este proyecto ejecute sus comandos de worktree?",
   "7e8a1d4610743a59": "Restablecer el espacio de trabajo predeterminado al valor predeterminado",
@@ -13729,6 +13754,7 @@
   "85e6bebce921bac6": [["host"], " fusionó la pila o la añadió a su cola de fusión."],
   "85ed7d87f9d82e97": "Se guarda por separado en el host.",
   "85ee6e84044167f7": "voz habla transcripción vocabulario diccionario compartido equipo entorno glosario",
+  "85f0252427ad9ef8": [["plan"], " · hasta el ", ["date"]],
   "85f5f7c3376675f8": "Página de bienvenida",
   "8606cf0257c46069": ["Commit, push y ", ["shortLabel"]],
   "861dd46ff249853c": "Fusión fast-forward",
@@ -16913,6 +16939,7 @@
   "a72b2a4a4dc82085": "Guardando el boceto…",
   "a72ec7bffe364c91": "Escuchando",
   "a73d2c3ed489108b": ["El entorno ", ["environmentId"], " está bloqueado."],
+  "a742e2b3897e1d77": "control remoto comprar renovar mejorar precio prueba pago pedidos recibos plan",
   "a7476472bdebf44b": "Minutos",
   "a7480b33edca5a5a": "La configuración del proveedor es de solo lectura.",
   "a749074814609067": "Descargar modelo",
@@ -17677,6 +17704,7 @@
       }
     ]
   ],
+  "adf2b5f7c4adff07": "Plan de Bottega Connect",
   "adf5b34fa8c2558e": "No se pudo guardar el vídeo",
   "ae019410a77801db": "Tareas del agente",
   "ae0a862d2f967394": "Perfil existente",
@@ -24537,6 +24565,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Superficie elevada",
+  "eee6765d32d88043": "Pago sin confirmar",
   "eee9bfd3ff6b850d": "No se pudo desactivar el control remoto de este equipo.",
   "eee9cceb562f819c": "No se pudo cambiar este ajuste.",
   "eeefe1e9227bbfae": "Esta conexión necesita permiso para escribir en el control de versiones y añadir proyectos.",
@@ -24987,6 +25016,18 @@
   "f3eaa973466fdb02": ["Abrir ", ["app"]],
   "f3f28e2408689268": "personalizado",
   "f41625bd9dbab266": "Marcada como lista para revisión",
+  "f41af21b5b55a17f": [
+    ["plan"],
+    " · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["queda ", ["days"], " día"],
+        "other": ["quedan ", ["days"], " días"]
+      }
+    ]
+  ],
   "f41c35d5ff8f3efe": "Cerrado sin enviar",
   "f4238bce6dd83f34": [
     "Los comentarios pueden tener hasta",

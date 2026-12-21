@@ -445,38 +445,63 @@ With billing on, these rules hold, and each is enforced in one place.
   pass. A request that gets no answer ends its pass only: reports that keep
   failing never keep a deletion from the service.
 
-Pausing computers when a plan ends, and telling them, are not built yet: an
-expired account's computers stay as they are until they ask for a tunnel. A
-tunnel recovery that the plan refuses still answers the generic error of the
-tunnel limit.
+Pausing computers when a plan ends, and telling them, come with the host's part
+of billing, which is the change after the clients' plan screens. Until it lands,
+an expired account's computers stay as they are until they ask for a tunnel, and
+a tunnel recovery that the plan refuses still answers the generic error of the
+tunnel limit. Billing stays off until then, so the "paused" wording of the plan
+screens is not shown before computers do pause.
 
 See the [relay module](../../infra/relay/src/bottega/billing/Billing.ts) and its
 [stories](../../infra/relay/stories/Billing.story.ts).
 
 The desktop and web client read the plan from one source, so the Connect page
 and the settings sidebar say the same
-([plan state](../../packages/client-runtime/src/bottega/connectPlanWatch.ts)).
-Three rules span the client, the relay and the website:
+([plan state](../../packages/client-runtime/src/bottega/connectPlanWatch.ts)),
+and every purchase goes through one flow
+([purchase flow](../../packages/client-runtime/src/bottega/connectPurchaseFlow.ts)).
+These rules span the client, the relay and the website:
 
-- **"Off" shows nothing.** While the relay answers `billing: "off"`, the
-  client has no plan line, button, notice, dialog or price, and it asks the
-  relay for the plan only. A request without an answer is not "off": the
-  client keeps what it shows. The sign-in page cannot ask about an account,
-  so it names the trial only where the relay's last answer on that client
-  said that it bills.
+- **"Off" shows nothing, and ends the questions.** While the relay answers
+  `billing: "off"`, the client has no plan line, button, notice, dialog,
+  price or search entry. Off is the relay's configuration, not an account's:
+  after that answer no surface asks about a plan or the prices again until
+  the app starts again. A request without an answer is not "off": the client
+  keeps what it shows. The sign-in page cannot ask about an account, so it
+  names the trial only where the relay's last answer on that client said
+  that it bills.
+- **A purchase has one owner.** The flow belongs to the account that started
+  it and checks the signed-in account before each turn-off, before the link
+  request, before the page opens and at each poll. One purchase runs at a
+  time, and none starts while a payment waits. The browser page is taken
+  inside the click, before anything is turned off, because a browser opens a
+  tab at no later moment. The flow reads the plan again before it decides
+  about the computers, and it names the computers it turned off when the
+  purchase stops after that: only their own keyboards turn them on again.
+- **The purchase names a computer only as a computer of the account.** The
+  relay refuses a link that names any other computer, so the client sends
+  this computer's id only when the relay lists it for the signed-in account.
 - **A waiting payment follows its purchase, not the account.** The account
   is "paid" before and after a renewal, and a payment in another window also
   changes the plan's version. So "confirming your payment" is kept by
-  purchase id on the client and ends when the relay answers that this
-  purchase is recorded.
-- **The checkout returns through one link.** The website's "purchase done"
-  page opens `<app scheme>://connect/purchase?purchase=<id>&state=<state>`.
-  The desktop app turns it into the Connect page's address with the same two
-  values, and the web client reads them from that address directly
+  purchase id in the client's storage, which every window of the account
+  reads, and ends when the relay answers that this purchase is recorded. A
+  purchase recorded with `outcome: "review"` gives no plan yet: it stays, and
+  buying stays closed, until the plan's version changes or the user closes
+  the notice.
+- **The checkout returns through one link, and the link is not trusted.**
+  The website's "purchase done" page opens
+  `<app scheme>://connect/purchase?purchase=<id>&state=<state>`. The desktop
+  app turns it into the Connect page's address with the same two values, and
+  the web client reads them from that address directly
   ([contract](../../packages/shared/src/bottega/connectPurchaseReturn.ts)).
-  `state=recorded` reads the plan again; `link-expired`, `not-allowed` and
-  `unavailable` mean that no checkout was opened; anything else with a
-  purchase id is a paid purchase to ask about.
+  Anyone can write such a link, so the client takes an id only in the
+  billing service's form and a state only from its set, and asks the relay
+  about the purchase before it shows anything: a purchase the relay does not
+  hold for the account changes nothing. No state with a purchase id is a
+  paid purchase to ask about; `state=recorded` reads the plan again;
+  `link-expired`, `not-allowed` and `unavailable` mean that no checkout was
+  opened.
 
 ## A paid T3 Chat plan raises the tunnel cap
 

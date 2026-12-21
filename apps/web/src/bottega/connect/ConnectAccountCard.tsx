@@ -49,7 +49,8 @@ export function ConnectAccountCard({
 
   const label = linked.label ?? account.name ?? account.email ?? gt`Bottega account`;
   const initial = ([...label][0] ?? "B").toUpperCase();
-  const avatar = !linked.id || linked.viewerMatches ? account.avatar : null;
+  const showsViewerAccount = !linked.id || linked.viewerMatches;
+  const avatar = showsViewerAccount ? account.avatar : null;
   const showAvatar = avatar !== null && failedAvatarUrl !== avatar;
   const errorText = linked.error ?? account.error;
   const traceId = host.environment?.connection.traceId ?? null;
@@ -311,13 +312,15 @@ export function ConnectAccountCard({
               />
               <span className="font-medium">{noticeHeadline}</span>
             </p>
-          ) : (
-            // The plan of the signed-in account, or the status line while the relay does not bill.
-            <ConnectAccountPlanLine fallback={statusLine} />
-          )}
+          ) : null}
+          {/* The plan of the signed-in account, or the status line while the relay does not
+              bill. Under a notice only what the buyer must know about a payment stays. */}
+          <ConnectAccountPlanLine fallback={noticeHeadline ? null : statusLine} />
         </div>
 
-        <ConnectAccountPlanButton />
+        {/* The card can name the account of this computer instead of the viewer's: a button
+            that buys for the viewer does not stand beside another account's name. */}
+        {showsViewerAccount ? <ConnectAccountPlanButton /> : null}
 
         {linked.canSignOut ? (
           <Button

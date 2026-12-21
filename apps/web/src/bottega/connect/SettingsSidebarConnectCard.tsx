@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk auth/load-failure state, primary host cloud link state, environments, relay discovery, host incoming access snapshot, active Settings route, themed mobile sky artwork, and the account's plan while the relay bills.
- * [OUTPUT]: Settings sidebar account card sharing ConnectAccountCard's recovery rules, buildConnectDeviceList connected peer counts, the same plan line as the Connect page's account card, and mobile sky background.
+ * [OUTPUT]: Settings sidebar account card sharing ConnectAccountCard's recovery rules, buildConnectDeviceList connected peer counts, the plan state of the Connect page's account card in a short line, and mobile sky background.
  * [POS]: Mounted in SettingsSidebarNav.tsx above all settings groups.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -149,7 +149,8 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
     ? (thrownErrorMessage(discoveryErrorObj, m) ?? discoveryErrorObj.message)
     : null;
   const signInStatus = clerkLoadFailed ? "failed" : isLoaded ? "ready" : "loading";
-  // The same line as the Connect page's account card. Null while the relay does not bill.
+  // The state of the Connect page's account card in a few words, so the card's one line holds
+  // it whole. Null while the relay does not bill.
   const plan = useConnectPlan().summary;
   const planText = useConnectPlanText();
 
@@ -179,7 +180,7 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
       initial={identity.initial}
       avatar={identity.avatarUrl}
       connectedCount={connectedCount}
-      planLine={viewerSignedIn && plan !== null ? planText.line(plan.line) : null}
+      planLine={viewerSignedIn && plan !== null ? planText.shortLine(plan.line) : null}
     />
   );
 }
@@ -202,7 +203,7 @@ function SidebarConnectCardShell({
   readonly initial: string;
   readonly avatar: string | null;
   readonly connectedCount: number;
-  /** The account's plan in one line; it takes the place of the device count. */
+  /** The account's plan in a few words; it takes the place of the device count. */
   readonly planLine?: string | null;
 }) {
   const gt = useGT();

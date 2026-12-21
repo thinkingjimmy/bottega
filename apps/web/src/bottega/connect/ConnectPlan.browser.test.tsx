@@ -1,11 +1,12 @@
 /**
  * [INPUT]: The plan parts of the Connect page (account line and button, notice, dialogs, sign-in line, the return from the checkout) over a plan store whose relay the test answers.
- * [OUTPUT]: Browser tests of the purchase interactions: Buy opens the checkout with this computer, the language and the plan's version; Basic with three computers on asks which one to keep, turns the others off and only then opens the checkout; a buyer who comes back sees the payment being confirmed until the relay recorded it; and nothing of it shows while the relay does not bill.
+ * [OUTPUT]: Browser tests of the purchase interactions: Buy opens the checkout with this computer, the language and the plan's version; Basic with three computers on asks which one to keep, turns the others off and only then asks for the checkout, and says which computers are off when the checkout does not open; a buyer who comes back sees the payment being confirmed until the relay recorded it; and nothing of it shows, and nothing more is asked, while the relay does not bill.
  * [POS]: Component browser test for Bottega Connect's plan screens.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import "~/index.css";
+import type { PurchaseFlowReport } from "@t3tools/client-runtime/bottega/connect-purchase-flow";
 import {
   EnvironmentId,
   type RelayClientPlanResponse,
@@ -15,7 +16,6 @@ import {
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import type { RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
 import { act, fakeTimers, render } from "../../../test/render";
 import { ConnectAccountPlanButton, ConnectAccountPlanLine } from "./ConnectAccountPlan";
 import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
@@ -28,7 +28,11 @@ import { useConnectPurchaseReturn } from "./useConnectPurchaseReturn";
 const HERE = EnvironmentId.make("here");
 const STUDIO = EnvironmentId.make("studio");
 const MINI = EnvironmentId.make("mini");
+const here = { environmentId: HERE, name: "MacBook Pro" };
+const studio = { environmentId: STUDIO, name: "Studio Mac" };
+const mini = { environmentId: MINI, name: "Mac mini" };
 const CHECKOUT_URL = "https://pay.example.test/checkout";
+const PURCHASE = "q_abcdefghijklmnopqrstuvwx";
 const DAY_MS = 24 * 60 * 60_000;
 /** The moment every test runs at: the days a plan has left are days from here. */
 const NOW = Date.UTC(2026, 11, 20, 10);
@@ -46,27 +50,28 @@ const trial = (overrides: Partial<Plan> = {}): Plan => ({
   validUntil: null,
   expiredAt: null,
   version: 7,
-  computersOn: [{ environmentId: HERE, name: "MacBook Pro" }],
+  computersOn: [here],
+  // Invented amounts: the prices are the billing service's.
   offers: [
-    { offer: "basic", name: "Basic", currency: "USD", amountMinor: 3000 },
-    { offer: "pro", name: "Pro", currency: "USD", amountMinor: 5000 },
+    { offer: "basic", name: "Basic", currency: "USD", amountMinor: 1234 },
+    { offer: "pro", name: "Pro", currency: "USD", amountMinor: 5678 },
   ],
   ...overrides,
 });
 
-/** The relay, the system browser and the account's other computers, as the page sees them. */
+/** The relay, the system browser and the account's computers, as the page sees them. */
 function world(plan: RelayClientPlanResponse) {
   const state = {
     plan,
     purchase: { state: "pending" } as RelayPlanPurchaseStatusResponse,
     offers: { billing: "off", offers: [] } as RelayPublicOffersResponse,
+    /** The checkout's address; null while the relay gives none. */
+    link: CHECKOUT_URL as string | null,
     /** The store's clock; the test moves it past the age an answer is reused at. */
     now: NOW,
-    /** What a turn-off of that computer answers. */
-    turnOff: (_environmentId: EnvironmentId): RemoteControlTurnOffResult => ({ ok: true }),
     planReads: 0,
     offerReads: 0,
-    /** Every request and every page, in the order they happened. */
+    /** Every request, page and message, in the order they happened. */
     log: [] as Array<unknown>,
   };
   const store = createConnectPlanStore({
@@ -82,14 +87,13 @@ function world(plan: RelayClientPlanResponse) {
     },
     loadPurchase: () => null,
     savePurchase: () => undefined,
+    clearPurchase: () => undefined,
     createPurchaseLink: async (payload) => {
       state.log.push({ purchaseLink: payload });
-      return CHECKOUT_URL;
+      return state.link;
     },
-    createOrdersLink: async (payload) => {
-      state.log.push({ ordersLink: payload });
-      return CHECKOUT_URL;
-    },
+    createOrdersLink: async () => state.link,
+    report: (report: PurchaseFlowReport) => void state.log.push({ report }),
     readOffers: async () => {
       state.offerReads += 1;
       return state.offers;
@@ -98,15 +102,24 @@ function world(plan: RelayClientPlanResponse) {
     rememberBilling: () => undefined,
   });
   const reservePage = () => {
-    state.log.push("page reserved");
+    state.log.push("page taken");
     return {
       open: async (url: string) => void state.log.push({ pageOpened: url }),
-      cancel: () => void state.log.push("page cancelled"),
+      cancel: () => void state.log.push("page closed"),
     };
   };
-  const turnOffComputer = async (environmentId: EnvironmentId) => {
-    state.log.push({ turnedOff: environmentId });
-    return state.turnOff(environmentId);
+  /** The relay's listing follows a turn-off. */
+  const turnOff = (how: string) => async (environmentId: EnvironmentId) => {
+    state.log.push({ [how]: environmentId });
+    if (state.plan.billing === "on") {
+      state.plan = {
+        ...state.plan,
+        computersOn: state.plan.computersOn.filter(
+          (computer) => computer.environmentId !== environmentId,
+        ),
+      };
+    }
+    return { ok: true };
   };
 
   function Page() {
@@ -123,77 +136,64 @@ function world(plan: RelayClientPlanResponse) {
   const ui = (
     <ConnectPlanStoreContext value={store}>
       <PlanPageContext value={reservePage}>
-        <ConnectPlanDialogs thisEnvironmentId={HERE} onTurnOffComputer={turnOffComputer}>
+        <ConnectPlanDialogs
+          thisEnvironmentId={HERE}
+          thisComputerInAccount
+          turnOffThisComputer={() => turnOff("thisTurnedOff")(HERE)}
+          turnOffOtherComputer={turnOff("otherTurnedOff")}
+        >
           <Page />
         </ConnectPlanDialogs>
       </PlanPageContext>
     </ConnectPlanStoreContext>
   );
-  return { state, store, ui };
+  /** What happened since the last look. */
+  const happened = () => state.log.splice(0);
+  return { state, store, ui, happened };
 }
 
 it("Buy opens the checkout of that plan for this computer, in the app's language, with the plan's version", async () => {
-  const { state, ui } = world(trial());
+  const { ui, happened } = world(trial());
   using _date = atFixedDate();
   await using screen = await render(ui);
 
   await screen.getByRole("button", { name: "View plans" }).click();
   const dialog = page.getByRole("dialog");
-  await expect.element(dialog.getByText("$30")).toBeVisible();
   await page.getByRole("button", { name: "Buy Pro" }).click();
 
   await expect.element(dialog).not.toBeInTheDocument();
   // The page is taken inside the click, and gets its address when the link arrives.
-  expect(state.log).toEqual([
-    "page reserved",
+  expect(happened()).toEqual([
+    "page taken",
     { purchaseLink: { offer: "pro", environmentId: HERE, locale: "en", seenVersion: 7 } },
     { pageOpened: CHECKOUT_URL },
   ]);
 });
 
-it("Basic with three computers on asks which one to keep, turns the others off, then opens the checkout", async () => {
-  const { state, ui } = world(
-    trial({
-      computersOn: [
-        { environmentId: HERE, name: "MacBook Pro" },
-        { environmentId: STUDIO, name: "Studio Mac" },
-        { environmentId: MINI, name: "Mac mini" },
-      ],
-    }),
-  );
+it("Basic with three computers on asks which one to keep, turns the others off, then asks for the checkout", async () => {
+  const { state, ui, happened } = world(trial({ computersOn: [here, studio, mini] }));
   using _date = atFixedDate();
   await using screen = await render(ui);
 
   await screen.getByRole("button", { name: "View plans" }).click();
   await page.getByRole("button", { name: "Buy Basic" }).click();
-  // Nothing is sent before the user chose. This computer is chosen for them.
+  // Nothing is sent before the user chose, and no page is taken. This computer is chosen for them.
   await expect.element(page.getByRole("radio", { name: "MacBook Pro" })).toBeChecked();
-  expect(state.log).toEqual([]);
+  expect(happened()).toEqual([]);
 
-  // A computer that cannot be turned off stops the purchase and is named.
-  state.turnOff = (environmentId) =>
-    environmentId === STUDIO ? { ok: false, reason: null } : { ok: true };
+  // Studio Mac is turned off at its own keyboard meanwhile, and the relay gives no checkout.
+  state.plan = trial({ computersOn: [here, mini] });
+  state.link = null;
   await page.getByRole("radio", { name: "Mac mini" }).click();
-  const proceed = page.getByRole("button", { name: "Continue to payment" });
-  await proceed.click();
-  await expect
-    .element(page.getByText(/Could not turn off remote control for Studio Mac/))
-    .toBeVisible();
-  expect(state.log).toEqual([
-    "page reserved",
-    { turnedOff: HERE },
-    { turnedOff: STUDIO },
-    "page cancelled",
-  ]);
+  await page.getByRole("button", { name: "Continue to payment" }).click();
 
-  state.log.length = 0;
-  state.turnOff = () => ({ ok: true });
-  await proceed.click();
-  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-  expect(state.log).toEqual([
-    "page reserved",
-    { turnedOff: HERE },
-    { turnedOff: STUDIO },
+  // Only a computer that is on now is turned off: this one, through the account's own action.
+  // The checkout did not open, so the user is told which computer is off.
+  const buyBasic = page.getByRole("button", { name: "Buy Basic" });
+  await expect.element(buyBasic).toBeEnabled();
+  expect(happened()).toEqual([
+    "page taken",
+    { thisTurnedOff: HERE },
     {
       purchaseLink: {
         offer: "basic",
@@ -203,16 +203,26 @@ it("Basic with three computers on asks which one to keep, turns the others off, 
         seenVersion: 7,
       },
     },
+    "page closed",
+    { report: { kind: "computers-off", computers: ["MacBook Pro"] } },
+  ]);
+  // One computer is on now: there is nothing left to choose.
+  await expect.element(page.getByRole("radiogroup")).not.toBeInTheDocument();
+
+  state.link = CHECKOUT_URL;
+  await buyBasic.click();
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+  expect(happened()).toEqual([
+    "page taken",
+    { purchaseLink: { offer: "basic", environmentId: HERE, locale: "en", seenVersion: 7 } },
     { pageOpened: CHECKOUT_URL },
   ]);
 });
 
 it("a buyer who comes back sees the payment being confirmed until the relay recorded it", async () => {
-  const { state, ui } = world(trial());
+  const { state, ui, happened } = world(trial());
   using _date = atFixedDate();
-  await using screen = await render(ui, {
-    router: "/settings/access?purchase=pur_1&state=pending",
-  });
+  await using screen = await render(ui, { router: `/settings/access?purchase=${PURCHASE}` });
 
   await expect
     .element(screen.getByText("Confirming your payment. This usually takes a few minutes."))
@@ -220,7 +230,9 @@ it("a buyer who comes back sees the payment being confirmed until the relay reco
   // While it waits there is no way to buy again, only the orders.
   await expect.element(screen.getByRole("button", { name: "Orders" })).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "View plans" })).not.toBeInTheDocument();
-  expect(state.log).toContainEqual({ purchaseStatus: "pur_1" });
+  // The relay was asked about the purchase once, and the plan was not read again for it.
+  expect(happened()).toEqual([{ purchaseStatus: PURCHASE }]);
+  expect(state.planReads).toBe(1);
   // The purchase left the address, so a reload does not take it again.
   await vi.waitFor(() => expect(screen.router?.state.location.searchStr).toBe(""));
 
@@ -240,28 +252,30 @@ it("a buyer who comes back sees the payment being confirmed until the relay reco
   await expect.element(screen.getByText(/Confirming your payment/)).not.toBeInTheDocument();
 });
 
-it("shows nothing about plans while the relay does not bill", async () => {
+it("shows nothing about plans, and asks nothing more, once the relay said that it does not bill", async () => {
   const { state, store, ui } = world({ billing: "off" });
   // A return from a checkout cannot happen then; if the address has one, it changes nothing.
-  await using screen = await render(ui, { router: "/settings/access?purchase=pur_1" });
+  await using screen = await render(ui, { router: `/settings/access?purchase=${PURCHASE}` });
 
   await vi.waitFor(() => expect(state.planReads).toBe(1));
   // The card keeps its own line, and there is no button or notice.
   await expect.element(screen.getByText("Bottega account")).toBeVisible();
   expect(screen.container.querySelectorAll("button")).toHaveLength(0);
   expect(screen.container.querySelector('[role="status"]')).toBeNull();
-  // One read of the plan, and nothing else was asked of the relay.
-  expect(state.planReads).toBe(1);
-  expect(state.offerReads).toBe(0);
-  expect(state.log).toEqual([]);
 
-  // The sign-in page asks for the list prices once, and says nothing when the relay does not bill.
+  // The window comes back much later: the relay's answer for this session stands.
+  state.now += 60 * 60_000;
+  window.dispatchEvent(new Event("focus"));
+  await act(() => store.refresh());
+  // The sign-in page, after a sign-out in the same session, asks for no prices either.
   await using signIn = await render(
     <ConnectPlanStoreContext value={store}>
       <ConnectSignInPlanLine />
     </ConnectPlanStoreContext>,
   );
-  await vi.waitFor(() => expect(state.offerReads).toBe(1));
-  await act(() => Promise.resolve());
+  await act(() => store.readOffers());
   expect(signIn.container.textContent).toBe("");
+  expect(state.planReads).toBe(1);
+  expect(state.offerReads).toBe(0);
+  expect(state.log).toEqual([]);
 });

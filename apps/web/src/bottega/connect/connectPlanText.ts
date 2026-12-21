@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The plan model of packages/client-runtime and the app's language, which also formats the prices and the dates.
- * [OUTPUT]: useConnectPlanText: the words of the account card's plan line, of its button, of a price, and of what a plan gives. One place, so the Connect page, the settings sidebar and the dialogs say the same.
+ * [OUTPUT]: useConnectPlanText: the words of the account card's plan line, of its short form for the settings sidebar, of its button, of a price, and of what a plan gives. One place, so the Connect page, the settings sidebar and the dialogs say the same.
  * [POS]: Bottega Connect billing: the copy of the plan screens (design rule: "plan", "computer", "remote control", "valid until").
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -60,6 +60,49 @@ export function useConnectPlanText() {
         return gt`Confirming your payment. This usually takes a few minutes.`;
       case "payment-unconfirmed":
         return gt`Your payment is not confirmed yet. Do not buy again; write to ${{ email: CONNECT_SUPPORT_EMAIL }}.`;
+      case "payment-review":
+        return gt`We are checking this payment. Do not buy again; write to ${{ email: CONNECT_SUPPORT_EMAIL }}.`;
+    }
+  };
+
+  /** The same state in a few words, for the settings sidebar's card: it never truncates. */
+  const shortLine = (value: ConnectPlanLine): string => {
+    switch (value.kind) {
+      case "trial": {
+        const days = value.daysLeft;
+        if (days === null) return gt`Trial`;
+        return days === 0
+          ? gt`Trial · ends today`
+          : gt`Trial · ${plural(
+              { days },
+              { one: part`${{ days }} day left`, other: part`${{ days }} days left` },
+            )}`;
+      }
+      case "paid": {
+        const plan = CONNECT_PLAN_NAMES[value.plan];
+        return value.validUntil === null
+          ? plan
+          : gt`${{ plan }} · until ${{ date: formatPlanDate(value.validUntil) }}`;
+      }
+      case "paid-expiring": {
+        const plan = CONNECT_PLAN_NAMES[value.plan];
+        const days = value.daysLeft;
+        return days === 0
+          ? gt`${{ plan }} · ends today`
+          : gt`${{ plan }} · ${plural(
+              { days },
+              { one: part`${{ days }} day left`, other: part`${{ days }} days left` },
+            )}`;
+      }
+      case "trial-ended":
+      case "plan-ended":
+        return gt`Plan ended`;
+      case "confirming-payment":
+        return gt`Confirming payment`;
+      case "payment-unconfirmed":
+        return gt`Payment not confirmed`;
+      case "payment-review":
+        return gt`Checking payment`;
     }
   };
 
@@ -76,7 +119,7 @@ export function useConnectPlanText() {
     }
   };
 
-  /** "$30", in the app's language. */
+  /** An offer's price, in the app's language. */
   const price = (offer: Pick<BillingOfferView, "currency" | "amountMinor">): string =>
     formatPlanPrice(offer, locale);
 
@@ -87,5 +130,5 @@ export function useConnectPlanText() {
   /** The line under every way to buy: what kind of payment it is. */
   const terms = gt`One-time payment. It does not renew by itself. No refunds after purchase. Prices exclude tax.`;
 
-  return { line, action, price, includes, terms, validUntil: formatPlanDate };
+  return { line, shortLine, action, price, includes, terms, validUntil: formatPlanDate };
 }

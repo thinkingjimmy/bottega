@@ -44,6 +44,10 @@
       "types": "./src/bottega/connectPlanWatch.ts",
       "default": "./src/bottega/connectPlanWatch.ts"
     },
+    "./bottega/connect-purchase-flow": {
+      "types": "./src/bottega/connectPurchaseFlow.ts",
+      "default": "./src/bottega/connectPurchaseFlow.ts"
+    },
     "./bottega/connect-refusal": {
       "types": "./src/bottega/connectRefusal.ts",
       "default": "./src/bottega/connectRefusal.ts"

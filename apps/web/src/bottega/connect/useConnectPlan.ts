@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The app's plan store (or one a caller provides), the minute clock, the app's language, and a way to open a page in the system browser.
- * [OUTPUT]: useConnectPlan (reads the plan from the relay when a screen opens and when the window returns), useConnectPlanReading (the shared plan without a request), useConnectCheckout (opens the checkout and the orders page), and the two contexts a test or a preview replaces.
+ * [INPUT]: The app's plan store (or one a caller provides), the minute clock, the app's language, the account's relay listing, and a way to take a page of the system browser.
+ * [OUTPUT]: useConnectPlan (reads the plan from the relay when a screen opens and when the window returns), useConnectPlanReading (the shared plan without a request), useConnectCheckout (the store's one purchase flow with what this screen knows), useAccountComputer, and the two contexts a test or a preview replaces.
  * [POS]: Bottega Connect billing: the React side of the one plan source. The Connect page and the settings sidebar's account card ask; rows and dialogs below them only read.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,20 +12,25 @@ import {
   resolveConnectPlanNotice,
   resolveConnectPlanSummary,
 } from "@t3tools/client-runtime/bottega/connect-plan";
+import type {
+  ConnectPurchaseFlowState,
+  PlanPage,
+  PurchaseSurroundings,
+} from "@t3tools/client-runtime/bottega/connect-purchase-flow";
 import type { BillingOffer, EnvironmentId } from "@t3tools/contracts";
-import { useGT, useLocale } from "gt-react";
-import { createContext, use, useEffect, useState, useSyncExternalStore } from "react";
+import { useLocale } from "gt-react";
+import { createContext, use, useEffect, useSyncExternalStore } from "react";
 
-import { toastManager } from "~/components/ui/toast";
+import { useManagedRelayEnvironments } from "~/cloud/managedRelayState";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
 import { connectPlanStore, type ConnectPlanStore } from "./connectPlanStore";
-import { type PlanPage, reservePlanPage } from "./openPlanPage";
+import { reservePlanPage } from "./openPlanPage";
 
 /** The app's store by default. A test or a preview provides its own. */
 export const ConnectPlanStoreContext = createContext<ConnectPlanStore>(connectPlanStore);
-/** How a page of the billing service opens. Called inside the click. */
-export const PlanPageContext = createContext<() => PlanPage>(reservePlanPage);
+/** How a page of the billing service is taken. Called inside the click; null when refused. */
+export const PlanPageContext = createContext<() => PlanPage | null>(reservePlanPage);
 
 export interface ConnectPlanReading {
   readonly store: ConnectPlanStore;
@@ -34,7 +39,7 @@ export interface ConnectPlanReading {
   readonly billing: "unknown" | "off" | "on";
   /** The account's plan while the relay bills. Null while it does not, and before its first answer. */
   readonly plan: ConnectPlan | null;
-  /** The purchase that waits for its confirmation. */
+  /** The purchase that waits for its confirmation or for a check. */
   readonly purchase: PendingPlanPurchase | null;
   /** The account card's second line and button. */
   readonly summary: ConnectPlanSummary | null;
@@ -76,87 +81,57 @@ export function useConnectPlan(): ConnectPlanReading {
   return reading;
 }
 
-export interface ConnectCheckout {
-  /** The page that is being opened, for the button that shows progress. */
-  readonly opening: BillingOffer | "orders" | null;
-  /**
-   * Opens the checkout of `offer` in the system browser. `prepare` runs first and stops the
-   * purchase when it answers false. True when the checkout was opened.
-   */
-  readonly buy: (
-    offer: BillingOffer,
-    options?: {
-      readonly keepEnvironmentId?: EnvironmentId;
-      readonly prepare?: () => Promise<boolean>;
-    },
-  ) => Promise<boolean>;
+/**
+ * True while the relay bills, for a surface that only reads: its last answer in this
+ * session, or before any, its last answer on this client.
+ */
+export function useConnectBillingOn(): boolean {
+  const { billing, store } = useConnectPlanReading();
+  return billing === "on" || (billing === "unknown" && store.billingWasOn());
+}
+
+/** True when the relay lists the computer among the signed-in account's computers. */
+export function useAccountComputer(environmentId: EnvironmentId | null): boolean {
+  const listed = useManagedRelayEnvironments().data;
+  return (
+    environmentId !== null &&
+    (listed?.some((environment) => environment.environmentId === environmentId) ?? false)
+  );
+}
+
+/** What the screen around a purchase knows about this computer and the account's actions. */
+export type CheckoutSurroundings = Omit<PurchaseSurroundings, "locale" | "reservePage">;
+
+export interface ConnectCheckout extends ConnectPurchaseFlowState {
+  /** False while a purchase runs or a payment waits: no entry starts another one. */
+  readonly canBuy: boolean;
+  /** Call inside the click. True when the checkout was opened. */
+  readonly buy: (offer: BillingOffer) => Promise<boolean>;
+  /** Call inside the click that confirms the keep step. True when the checkout was opened. */
+  readonly keep: (keepEnvironmentId: EnvironmentId) => Promise<boolean>;
+  readonly leaveKeepStep: () => void;
   readonly openOrders: () => Promise<void>;
 }
 
-/** `thisEnvironmentId` is the computer the purchase is started on; null where the app has none. */
-export function useConnectCheckout(thisEnvironmentId: EnvironmentId | null): ConnectCheckout {
-  const gt = useGT();
+/** The store's one purchase flow, with the surroundings of this screen. */
+export function useConnectCheckout(surroundings: CheckoutSurroundings): ConnectCheckout {
   const locale = useLocale();
   const reservePage = use(PlanPageContext);
-  const { store, plan } = useConnectPlanReading();
-  const [opening, setOpening] = useState<ConnectCheckout["opening"]>(null);
-
-  const openPage = async (
-    kind: NonNullable<ConnectCheckout["opening"]>,
-    page: PlanPage,
-    link: () => Promise<string | null>,
-  ): Promise<boolean> => {
-    setOpening(kind);
-    const url = await link().catch(() => null);
-    const opened =
-      url !== null &&
-      (await page.open(url).then(
-        () => true,
-        () => false,
-      ));
-    setOpening(null);
-    if (opened) return true;
-    page.cancel();
-    toastManager.add({
-      type: "error",
-      title: gt`Could not open the page.`,
-      description: gt`Try again in a moment.`,
-    });
-    return false;
-  };
-
+  const { store, accountId, purchase } = useConnectPlanReading();
+  const flow = store.purchases;
+  const state = useSyncExternalStore(flow.subscribe, flow.getState, flow.getState);
+  const all = { ...surroundings, locale, reservePage };
+  // A step that another account left open is not this account's.
+  const own = state.accountId === accountId;
   return {
-    opening,
-    buy: async (offer, options) => {
-      if (opening !== null) return false;
-      // Taken now: a browser opens a tab only inside the click.
-      const page = reservePage();
-      if (options?.prepare) {
-        setOpening(offer);
-        const ready = await options.prepare().catch(() => false);
-        if (!ready) {
-          setOpening(null);
-          page.cancel();
-          return false;
-        }
-      }
-      const opened = await openPage(offer, page, () =>
-        store.createPurchaseLink({
-          offer,
-          ...(thisEnvironmentId !== null ? { environmentId: thisEnvironmentId } : {}),
-          ...(options?.keepEnvironmentId !== undefined
-            ? { keepEnvironmentId: options.keepEnvironmentId }
-            : {}),
-          locale,
-          ...(plan !== null ? { seenVersion: plan.version } : {}),
-        }),
-      );
-      if (opened) store.checkoutOpened();
-      return opened;
-    },
-    openOrders: async () => {
-      if (opening !== null) return;
-      await openPage("orders", reservePage(), () => store.createOrdersLink({ locale }));
-    },
+    accountId: state.accountId,
+    opening: own ? state.opening : null,
+    keepStep: own ? state.keepStep : null,
+    failedComputer: own ? state.failedComputer : null,
+    canBuy: accountId !== null && purchase === null && state.opening === null,
+    buy: (offer) => flow.buy(offer, all),
+    keep: (keepEnvironmentId) => flow.keep(keepEnvironmentId, all),
+    leaveKeepStep: flow.leaveKeepStep,
+    openOrders: () => flow.openOrders(all),
   };
 }

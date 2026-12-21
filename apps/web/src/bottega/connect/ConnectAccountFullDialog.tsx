@@ -180,24 +180,36 @@ export function ConnectAccountFullDialogView({
   );
 }
 
+/** Never called: an upgrade keeps every computer on. */
+const noTurnOff = async () => ({ ok: false });
+
 /**
  * "Upgrade to Pro" with the price of this one order. Only for a Basic account that the relay
  * offers the upgrade to; nothing while the relay does not bill. It is mounted with the open
- * dialog, so the plan is read when the user meets the limit.
+ * dialog, so the plan is read when the user meets the limit. It goes through the account's
+ * one purchase flow: no second purchase starts beside one that runs or a payment that waits.
  */
 function AccountFullUpgrade({
   environmentId,
+  inAccount,
   onOpened,
 }: {
   /** The computer the user wants to turn on: the purchase is started on it. */
   readonly environmentId: EnvironmentId;
+  /** The relay lists that computer for the account. Only then the purchase names it. */
+  readonly inAccount: boolean;
   /** The checkout is open in the browser; the limit is asked about again after the payment. */
   readonly onOpened: () => void;
 }) {
   const gt = useGT();
   const { plan } = useConnectPlan();
   const text = useConnectPlanText();
-  const checkout = useConnectCheckout(environmentId);
+  const checkout = useConnectCheckout({
+    thisEnvironmentId: environmentId,
+    thisComputerInAccount: inAccount,
+    turnOffThisComputer: noTurnOff,
+    turnOffOtherComputer: noTurnOff,
+  });
   const offer =
     plan !== null && plan.status === "paid" && paidPlanOf(plan) === "basic"
       ? findPlanOffer(plan, "upgrade-pro")
@@ -206,14 +218,14 @@ function AccountFullUpgrade({
   return (
     <Button
       variant="outline"
-      disabled={checkout.opening !== null}
+      disabled={!checkout.canBuy}
       onClick={() => {
         void checkout.buy("upgrade-pro").then((opened) => {
           if (opened) onOpened();
         });
       }}
     >
-      {checkout.opening !== null ? <Spinner /> : null}
+      {checkout.opening === "upgrade-pro" ? <Spinner /> : null}
       {gt`Upgrade to Pro · ${{ price: text.price(offer) }}`}
     </Button>
   );
@@ -246,7 +258,13 @@ export function ConnectAccountFullDialog({
       choices={choices}
       upgrade={
         offer !== null ? (
-          <AccountFullUpgrade environmentId={offer.environmentId} onOpened={onCancel} />
+          <AccountFullUpgrade
+            environmentId={offer.environmentId}
+            inAccount={(listed ?? []).some(
+              (environment) => environment.environmentId === offer.environmentId,
+            )}
+            onOpened={onCancel}
+          />
         ) : undefined
       }
       onSwitch={onSwitch}

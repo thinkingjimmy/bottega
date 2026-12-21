@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk, the Connect controller, the hosted web app address, and the selected environment.
- * [OUTPUT]: Client sign-in state, retryable desktop sign-in, account preferences, the setup identity, and this computer's remote control: on, off, and the switch from another computer when the account is full.
+ * [OUTPUT]: Client sign-in state, retryable desktop sign-in, account preferences, the setup identity, and this computer's remote control: on, off, and the switch from another computer when the account is full. Each change of remote control tells the plan store to read the plan again.
  * [POS]: Account state shared by access onboarding and management.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -25,6 +25,7 @@ import { T, useGT, useMessages } from "gt-react";
 import {
   createContext,
   type ReactNode,
+  use,
   useContext,
   useEffect,
   useEffectEvent,
@@ -58,6 +59,7 @@ import { subscribeDocumentReturn } from "~/lib/documentActivity";
 import { relayEnvironmentDiscovery } from "~/state/relay";
 import { useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { ConnectPlanStoreContext } from "~/bottega/connect/useConnectPlan";
 import { isSharingAccountFull } from "./AccessAccount.logic";
 import { SHARING_OAUTH_CALLBACK, sharingConnectIntentKey } from "./accessState";
 import { SignInActions } from "./parts/SignInActions";
@@ -232,6 +234,9 @@ function ConfiguredSharingAccount({
   const canManageRelay = useEnvironmentScope(environmentId, AuthRelayWriteScope);
   const usage = useManagedTunnelUsage();
   const accountEnvironments = useManagedRelayEnvironments();
+  // The plan lists the computers that are on, and the first turn-on starts the trial: it is
+  // read again after each change of remote control. Nothing is asked while billing is off.
+  const planStore = use(ConnectPlanStoreContext);
   const intentKey = environmentId ? sharingConnectIntentKey(environmentId) : null;
   const [activateAfterLogin, setActivateAfterLogin] = useState(() => {
     try {
@@ -296,6 +301,7 @@ function ConfiguredSharingAccount({
     );
     setMutating(false);
     if (!linked) setRemoteControlPending(null);
+    if (linked) planStore.remoteControlChanged();
     return linked ? "linked" : accountFull ? "account-full" : "failed";
   };
   // A switch runs outside this screen and ends on the account's listing. That listing is
@@ -366,6 +372,7 @@ function ConfiguredSharingAccount({
     );
     setMutating(false);
     if (!linked) setRemoteControlPending(null);
+    if (linked) planStore.remoteControlChanged();
   };
   const completeActivation = useEffectEvent(async () => {
     rememberIntent(false);
@@ -633,6 +640,7 @@ function ConfiguredSharingAccount({
     // The relay state changed either way, so the screens re-read even when the sync failed.
     void refreshRelayEnvironments();
     refreshManagedTunnelUsage();
+    planStore.remoteControlChanged();
     return syncFailed ? { ok: false, reason: null } : { ok: true };
   };
 

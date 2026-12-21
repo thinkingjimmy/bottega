@@ -1,26 +1,40 @@
 /**
  * [INPUT]: What reading a plan needs of the world, as ports: the signed-in account, the relay's plan and purchase-status requests, the record of the purchase this client waits for, and a clock.
- * [OUTPUT]: createConnectPlanWatch: the one source of an account's plan in a client. It reads the plan when asked, every 5 seconds for 10 minutes after a checkout was opened or until the plan's version changes, and it follows a purchase the buyer came back from until the relay has recorded it.
+ * [OUTPUT]: createConnectPlanWatch: the one source of an account's plan in a client. It reads the plan when asked, at the moment the plan ends, and every 5 seconds while a change is expected (after a checkout was opened, after remote control changed for an account without a plan). It follows a purchase the buyer came back from until the relay has recorded it, and keeps a purchase that the relay holds for a check.
  * [POS]: Bottega Connect billing: the client's plan state. Every screen reads this one source, so they agree. The web client connects it to the relay in apps/web/src/bottega/connect/connectPlanStore.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
+// oxlint-disable effecttsgo/global-timers -- The screens drive this watch, outside an Effect runtime.
 import type { RelayClientPlanResponse, RelayPlanPurchaseStatusResponse } from "@t3tools/contracts";
 
-import { PAYMENT_CONFIRMATION_WINDOW_MS, type PendingPlanPurchase } from "./connectPlan.ts";
+import {
+  type ConnectPlan,
+  PAYMENT_CONFIRMATION_WINDOW_MS,
+  type PendingPlanPurchase,
+  planEndsAt,
+} from "./connectPlan.ts";
 
 /** How often the plan and a waiting purchase are read while something is expected to change. */
 const PLAN_POLL_INTERVAL_MS = 5_000;
 /** How long the plan is polled after a checkout was opened: the life of a purchase link. */
 const CHECKOUT_WATCH_MS = 10 * 60_000;
+/** How long the plan is polled for a change the relay is about to make by itself. */
+const EXPECTED_CHANGE_WATCH_MS = 60_000;
 /** A screen that mounts, or a window that comes back, reuses an answer this fresh. */
 const PLAN_FRESH_MS = 5_000;
+/** How often a returned purchase is asked about again while the relay gives no answer. */
+const RETURN_CHECK_TRIES = 12;
+/** The relay decides the end by its own clock; the read waits this long past it. */
+const PLAN_END_MARGIN_MS = 2_000;
+/** Timers take at most 2^31 - 1 ms; a year is longer, so a far end is looked at again each day. */
+const PLAN_END_LOOK_MS = 24 * 60 * 60_000;
 
 export interface ConnectPlanWatchState {
   /** The account the rest belongs to. */
   readonly accountId: string | null;
   /** The relay's last answer; null before the first one. A failed read keeps the last answer. */
   readonly plan: RelayClientPlanResponse | null;
-  /** The purchase the buyer came back from and the relay has not recorded yet. */
+  /** The purchase the buyer came back from and that gives no plan yet. */
   readonly purchase: PendingPlanPurchase | null;
 }
 
@@ -36,65 +50,93 @@ export interface ConnectPlanWatchPorts {
   ) => Promise<RelayPlanPurchaseStatusResponse | null>;
   /** The purchase this client waits for, kept by account so that a restart does not lose it. */
   readonly loadPurchase: (accountId: string) => PendingPlanPurchase | null;
-  readonly savePurchase: (accountId: string, purchase: PendingPlanPurchase | null) => void;
+  readonly savePurchase: (accountId: string, purchase: PendingPlanPurchase) => void;
+  /** Removes the account's purchase when it is this one; a newer one stays. */
+  readonly clearPurchase: (accountId: string, purchaseId: string) => void;
+  /** Reports each change of the record, also one that another window made. */
+  readonly subscribePurchases?: (listener: () => void) => () => void;
 }
 
 export interface ConnectPlanWatch {
   readonly getState: () => ConnectPlanWatchState;
   readonly subscribe: (listener: () => void) => () => void;
   /**
-   * Reads the plan, and the waiting purchase when there is one. Without `force`, an answer
-   * younger than 5 seconds is reused, so two screens that mount together ask once.
+   * Reads the plan and the waiting purchase. Without `force`, an answer younger than 5
+   * seconds is reused, so two screens that mount together ask once. Resolves with the plan
+   * the relay answered while it bills; null when it does not bill or gave no answer.
    */
-  readonly refresh: (options?: { readonly force?: boolean }) => Promise<void>;
+  readonly refresh: (options?: { readonly force?: boolean }) => Promise<ConnectPlan | null>;
   /** A checkout was opened: the plan is polled until its version changes or 10 minutes pass. */
   readonly checkoutOpened: () => void;
-  /** The buyer came back from the "purchase done" page with this purchase. Nothing while the relay does not bill. */
+  /**
+   * The account turned remote control on or off, or switched it. The plan is read again: it
+   * lists the computers that are on, and the first turn-on starts the trial.
+   */
+  readonly remoteControlChanged: () => void;
+  /**
+   * The buyer came back from the "purchase done" page with this purchase. The relay is asked
+   * about it first: a purchase it does not know changes nothing.
+   */
   readonly purchaseReturned: (purchaseId: string) => void;
+  /** The user closed the notice of a purchase that the relay holds for a check. */
+  readonly dismissReview: () => void;
   /**
    * The signed-in account changed: nothing of the last account stays, and the new account's
-   * plan is read when a screen is subscribed.
+   * plan and waiting purchase are read when a screen is subscribed.
    */
   readonly accountChanged: () => void;
 }
 
 const SIGNED_OUT: ConnectPlanWatchState = { accountId: null, plan: null, purchase: null };
 
+const samePurchase = (left: PendingPlanPurchase | null, right: PendingPlanPurchase | null) =>
+  left?.purchaseId === right?.purchaseId &&
+  left?.since === right?.since &&
+  left?.review?.atVersion === right?.review?.atVersion &&
+  (left?.review === undefined) === (right?.review === undefined);
+
+/** A change the relay is expected to make: the plan is polled until `done` or `until`. */
+interface Expectation {
+  readonly until: number;
+  readonly done: (plan: ConnectPlan) => boolean;
+}
+
 export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPlanWatch {
   let state = SIGNED_OUT;
   const listeners = new Set<() => void>();
   let planRead: Promise<void> | null = null;
   let planReadAt: number | null = null;
+  /** Counts the relay's answers, so a caller can tell a fresh plan from the one it had. */
+  let planAnswers = 0;
   /** The purchase whose status is being read. */
   let purchaseRead: PendingPlanPurchase | null = null;
-  /** While set, the plan is polled until `until` or until its version is no longer `version`. */
-  let checkout: { readonly until: number; readonly version: number | null } | null = null;
+  /** A purchase from a return link that the relay has not answered about yet. It shows nothing. */
+  let returned: { readonly purchaseId: string; tries: number; reading: boolean } | null = null;
+  let expectations: ReadonlyArray<Expectation> = [];
   let interval: ReturnType<typeof setInterval> | null = null;
+  let endTimer: ReturnType<typeof setTimeout> | null = null;
 
   const show = (next: ConnectPlanWatchState) => {
     state = next;
     for (const listener of listeners) listener();
   };
 
-  const planVersion = () => (state.plan?.billing === "on" ? state.plan.version : null);
+  const billedPlan = (): ConnectPlan | null => (state.plan?.billing === "on" ? state.plan : null);
 
-  const checkoutWatched = () =>
-    checkout !== null && ports.now() < checkout.until && planVersion() === checkout.version;
-
-  /** A relay that does not bill is asked nothing about a purchase. */
-  const billingOn = () => state.plan?.billing === "on";
-
-  /** A purchase is polled for an hour; after that it is read when a screen asks. */
+  /** A purchase is polled for an hour; after that, and while it is held for a check, it is read when a screen asks. */
   const purchasePolled = () =>
-    billingOn() &&
+    billedPlan() !== null &&
     state.purchase !== null &&
+    state.purchase.review === undefined &&
     ports.now() - state.purchase.since < PAYMENT_CONFIRMATION_WINDOW_MS;
 
   const schedule = () => {
-    if (!checkoutWatched()) checkout = null;
-    const needed = checkout !== null || purchasePolled();
+    const plan = billedPlan();
+    expectations = expectations.filter(
+      ({ until, done }) => ports.now() < until && (plan === null || !done(plan)),
+    );
+    const needed = expectations.length > 0 || purchasePolled() || returned !== null;
     if (needed && interval === null) {
-      // oxlint-disable-next-line effecttsgo/global-timers -- The screens drive this watch, outside an Effect runtime.
       interval = setInterval(tick, PLAN_POLL_INTERVAL_MS);
     } else if (!needed && interval !== null) {
       clearInterval(interval);
@@ -102,11 +144,41 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     }
   };
 
+  const watchFor = (forMs: number, done: Expectation["done"]) => {
+    expectations = [...expectations, { until: ports.now() + forMs, done }];
+    schedule();
+  };
+
+  /** One read at the moment the plan ends by time alone, so an open screen does not keep the old plan. */
+  const scheduleEnd = () => {
+    if (endTimer !== null) clearTimeout(endTimer);
+    endTimer = null;
+    const plan = billedPlan();
+    const endsAt = plan === null ? null : planEndsAt(plan);
+    if (plan === null || endsAt === null) return;
+    const wait = endsAt + PLAN_END_MARGIN_MS - ports.now();
+    // An end that has passed was read already; the screens say "ended" by the time itself.
+    if (wait <= PLAN_END_MARGIN_MS) return;
+    endTimer = setTimeout(
+      () => {
+        endTimer = null;
+        if (ports.now() < endsAt) return scheduleEnd();
+        if (!sync()) return;
+        // The relay may be a moment behind this clock.
+        const { status } = plan;
+        watchFor(EXPECTED_CHANGE_WATCH_MS, (next) => next.status !== status);
+        void readPlan();
+      },
+      Math.min(wait, PLAN_END_LOOK_MS),
+    );
+  };
+
   /** Brings the state to the signed-in account. True when the account is signed in. */
   const sync = (): boolean => {
     const accountId = ports.accountId();
     if (accountId !== state.accountId) {
-      checkout = null;
+      expectations = [];
+      returned = null;
       // A read for the last account is still on its way; its answer is dropped.
       planRead = null;
       planReadAt = null;
@@ -116,8 +188,40 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
           : { accountId, plan: null, purchase: ports.loadPurchase(accountId) },
       );
       schedule();
+      scheduleEnd();
     }
     return accountId !== null;
+  };
+
+  const setPurchase = (accountId: string, purchase: PendingPlanPurchase) => {
+    // Shown first: the record's own change notice then finds nothing new.
+    show({ ...state, purchase });
+    ports.savePurchase(accountId, purchase);
+    schedule();
+  };
+
+  const forgetPurchase = (accountId: string, purchaseId: string) => {
+    if (state.purchase?.purchaseId === purchaseId) show({ ...state, purchase: null });
+    ports.clearPurchase(accountId, purchaseId);
+    schedule();
+  };
+
+  const acceptPlan = (plan: RelayClientPlanResponse) => {
+    planReadAt = ports.now();
+    planAnswers += 1;
+    // A poll that finds nothing new does not make the screens draw again.
+    if (JSON.stringify(plan) !== JSON.stringify(state.plan)) show({ ...state, plan });
+    const { accountId, purchase } = state;
+    if (accountId !== null && purchase?.review !== undefined && plan.billing === "on") {
+      if (purchase.review.atVersion === null) {
+        setPurchase(accountId, { ...purchase, review: { atVersion: plan.version } });
+      } else if (purchase.review.atVersion !== plan.version) {
+        // The check ended one way or the other: the plan says which.
+        forgetPurchase(accountId, purchase.purchaseId);
+      }
+    }
+    schedule();
+    scheduleEnd();
   };
 
   const readPlan = (): Promise<void> => {
@@ -132,45 +236,104 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
         if (plan === null || accountId !== state.accountId || accountId !== ports.accountId()) {
           return;
         }
-        planReadAt = ports.now();
-        // A poll that finds nothing new does not make the screens draw again.
-        if (JSON.stringify(plan) !== JSON.stringify(state.plan)) show({ ...state, plan });
-        schedule();
+        acceptPlan(plan);
       });
     planRead = read;
     return read;
   };
 
-  const forgetPurchase = (accountId: string) => {
-    ports.savePurchase(accountId, null);
-    show({ ...state, purchase: null });
-    schedule();
+  /** A read that started before a change may carry the plan of before it. */
+  const readPlanAfterChange = async () => {
+    await planRead;
+    await readPlan();
+  };
+
+  /**
+   * What the relay said about a purchase. "pending" and no answer wait for the next read.
+   * "recorded" for a check keeps the purchase with that reading. Every other answer ends the
+   * wait: the purchase gives the plan, or the relay holds no purchase of this account to
+   * wait for.
+   */
+  const settle = async (
+    accountId: string,
+    purchase: PendingPlanPurchase,
+    status: RelayPlanPurchaseStatusResponse,
+  ) => {
+    if (status.state === "pending") return setPurchase(accountId, purchase);
+    if (status.state !== "recorded") return forgetPurchase(accountId, purchase.purchaseId);
+    if (status.outcome !== "review") {
+      forgetPurchase(accountId, purchase.purchaseId);
+      return readPlanAfterChange();
+    }
+    await readPlanAfterChange();
+    if (state.accountId !== accountId) return;
+    setPurchase(accountId, {
+      ...purchase,
+      review: { atVersion: billedPlan()?.version ?? null },
+    });
   };
 
   const readPurchase = async (): Promise<void> => {
     const { accountId, purchase } = state;
     if (accountId === null || purchase === null || purchaseRead === purchase) return;
-    if (!billingOn()) return;
+    // A relay that does not bill is asked nothing about a purchase, and a purchase that is
+    // held for a check ends with the plan's version, not with its own status.
+    if (billedPlan() === null || purchase.review !== undefined) return;
     purchaseRead = purchase;
     const status = await ports.readPurchaseStatus(purchase.purchaseId).catch(() => null);
     if (purchaseRead === purchase) purchaseRead = null;
     if (state.accountId !== accountId || state.purchase !== purchase) return;
-    // "pending" and no answer wait for the next read. Every other answer ends the wait: the
-    // relay recorded the purchase, or it holds no purchase of this account to wait for.
-    if (status === null || status.state === "pending") return;
-    forgetPurchase(accountId);
-    if (status.state !== "recorded") return;
-    // A read that started before the purchase was recorded may carry the plan of before it.
-    await planRead;
-    await readPlan();
+    if (status !== null && status.state !== "pending") await settle(accountId, purchase, status);
+  };
+
+  /** Asks the relay about a returned purchase before it takes the place of anything. */
+  const readReturned = async (): Promise<void> => {
+    const accountId = state.accountId;
+    const asked = returned;
+    if (accountId === null || asked === null || asked.reading) return;
+    asked.reading = true;
+    const status = await ports.readPurchaseStatus(asked.purchaseId).catch(() => null);
+    asked.reading = false;
+    if (state.accountId !== accountId || returned !== asked) return;
+    if (status === null) {
+      asked.tries += 1;
+      if (asked.tries >= RETURN_CHECK_TRIES) returned = null;
+      return schedule();
+    }
+    returned = null;
+    schedule();
+    // A purchase the relay does not hold for this account leaves the one that waits alone.
+    if (status.state === "unknown") return;
+    await settle(accountId, { purchaseId: asked.purchaseId, since: ports.now() }, status);
+  };
+
+  const refreshNow = async (afterChange = false) => {
+    // The plan first: it says whether the relay bills at all. A caller that needs the facts
+    // of now does not take the answer of a read that is already on its way.
+    await (afterChange ? readPlanAfterChange() : readPlan());
+    await readPurchase();
   };
 
   function tick() {
     if (!sync()) return;
     schedule();
-    if (checkout !== null) void readPlan();
+    if (expectations.length > 0) void readPlan();
     if (purchasePolled()) void readPurchase();
+    if (returned !== null) void readReturned();
   }
+
+  // Another window of this account took a purchase up, or saw it recorded.
+  ports.subscribePurchases?.(() => {
+    const { accountId } = state;
+    if (accountId === null || accountId !== ports.accountId()) return;
+    const stored = ports.loadPurchase(accountId);
+    if (samePurchase(stored, state.purchase)) return;
+    const ended = stored === null;
+    show({ ...state, purchase: stored });
+    schedule();
+    // The other window saw the purchase recorded: the plan is new here too.
+    if (ended && listeners.size > 0) void readPlanAfterChange();
+  });
 
   return {
     getState: () => state,
@@ -179,32 +342,48 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
       return () => void listeners.delete(listener);
     },
     refresh: async (options) => {
-      if (!sync()) return;
+      if (!sync()) return null;
       const fresh =
         options?.force !== true && planReadAt !== null && ports.now() - planReadAt < PLAN_FRESH_MS;
-      if (fresh) return;
-      // The plan first: it says whether the relay bills at all.
-      await readPlan();
-      await readPurchase();
+      const answersBefore = planAnswers;
+      if (!fresh) await refreshNow(options?.force === true);
+      return fresh || planAnswers !== answersBefore ? billedPlan() : null;
     },
     checkoutOpened: () => {
       if (!sync()) return;
-      checkout = { until: ports.now() + CHECKOUT_WATCH_MS, version: planVersion() };
-      schedule();
+      const version = billedPlan()?.version ?? null;
+      watchFor(CHECKOUT_WATCH_MS, (plan) => plan.version !== version);
+    },
+    remoteControlChanged: () => {
+      if (!sync()) return;
+      // Nobody shows the plan of a relay that was never asked; the next screen reads it.
+      if (state.plan === null) return;
+      // The relay reports a first turn-on to the billing service a moment later.
+      if (billedPlan()?.status === "none") {
+        watchFor(EXPECTED_CHANGE_WATCH_MS, (plan) => plan.status !== "none");
+      }
+      void readPlanAfterChange();
     },
     purchaseReturned: (purchaseId) => {
-      if (!sync() || state.accountId === null || !billingOn()) return;
-      if (state.purchase?.purchaseId !== purchaseId) {
-        const purchase = { purchaseId, since: ports.now() };
-        ports.savePurchase(state.accountId, purchase);
-        show({ ...state, purchase });
+      if (!sync() || billedPlan() === null) return;
+      if (state.purchase?.purchaseId === purchaseId) {
+        schedule();
+        return void readPurchase();
+      }
+      if (returned?.purchaseId !== purchaseId) {
+        returned = { purchaseId, tries: 0, reading: false };
       }
       schedule();
-      void readPurchase();
+      void readReturned();
+    },
+    dismissReview: () => {
+      const { accountId, purchase } = state;
+      if (accountId === null || purchase?.review === undefined) return;
+      forgetPurchase(accountId, purchase.purchaseId);
     },
     accountChanged: () => {
-      // A screen that shows the plan is open: the new account's plan is read for it.
-      if (sync() && listeners.size > 0) void readPlan();
+      // A screen that shows the plan is open: the new account is read for it.
+      if (sync() && listeners.size > 0) void refreshNow();
     },
   };
 }

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The shared plan (useConnectPlan.ts), this computer's id, and the account's action that turns off another computer's remote control.
- * [OUTPUT]: ConnectPlanDialogs: the plans dialog (Basic and Pro with "Buy"), the manage dialog of a paid plan (renew, upgrade, orders), and the step that chooses the computer to keep before the checkout of Basic. useConnectPlanOpen gives every button below it the way to open them.
+ * [INPUT]: The shared plan and its one purchase flow (useConnectPlan.ts), this computer's id and whether it is a computer of the account, and the account's two actions that turn a computer's remote control off.
+ * [OUTPUT]: ConnectPlanDialogs: the plans dialog (Basic and Pro with "Buy"), the manage dialog of a paid plan (renew, upgrade, orders), and the step that chooses the computer to keep before the checkout of Basic. useConnectPlanOpen gives every button below it the way to open them. A dialog closes when another account signs in or a payment begins to wait.
  * [POS]: Bottega Connect billing: where a plan is bought in the desktop and web client. The checkout itself opens in the system browser.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,14 +11,13 @@ import {
   findPlanOffer,
   type KeepComputerStep,
   paidPlanOf,
-  resolveKeepComputerStep,
+  yearlyPlanOffers,
 } from "@t3tools/client-runtime/bottega/connect-plan";
-import type { BillingPlan, EnvironmentId } from "@t3tools/contracts";
+import type { BillingOffer, BillingPlan, EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
 import { createContext, type ReactNode, use, useId, useState } from "react";
 
-import type { RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -34,9 +33,12 @@ import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
 import { ComputerChoiceRow } from "./ConnectAccountFullDialog";
 import { useConnectPlanText } from "./connectPlanText";
-import { type ConnectCheckout, useConnectCheckout, useConnectPlanReading } from "./useConnectPlan";
-
-const YEARLY_PLANS = ["basic", "pro"] as const satisfies ReadonlyArray<BillingPlan>;
+import {
+  type CheckoutSurroundings,
+  type ConnectCheckout,
+  useConnectCheckout,
+  useConnectPlanReading,
+} from "./useConnectPlan";
 
 interface ConnectPlanOpen {
   /** Opens what the action leads to: a dialog, or the orders page. */
@@ -52,89 +54,22 @@ export function useConnectPlanOpen(): ConnectPlanOpen {
   return use(ConnectPlanOpenContext);
 }
 
-type TurnOffComputer = (environmentId: EnvironmentId) => Promise<RemoteControlTurnOffResult>;
-
-/**
- * One purchase from the click on a plan to the open checkout. Basic with more than one
- * computer on stops at the keep step first.
- */
-function usePlanPurchase(input: {
-  readonly plan: ConnectPlan;
-  readonly thisEnvironmentId: EnvironmentId | null;
-  readonly checkout: ConnectCheckout;
-  readonly onTurnOffComputer: TurnOffComputer;
-  readonly onOpened: () => void;
-}) {
-  const { plan, thisEnvironmentId, checkout, onTurnOffComputer, onOpened } = input;
-  const { store } = useConnectPlanReading();
-  const [keeping, setKeeping] = useState(false);
-  const [failedComputer, setFailedComputer] = useState<string | null>(null);
-  const keepStep = keeping
-    ? resolveKeepComputerStep({ offer: "basic", plan, thisEnvironmentId })
-    : null;
-
-  const open = async (
-    offer: BillingPlan,
-    options?: Parameters<ConnectCheckout["buy"]>[1],
-  ): Promise<void> => {
-    if (await checkout.buy(offer, options)) onOpened();
-  };
-
-  return {
-    keepStep,
-    failedComputer,
-    start: (offer: BillingPlan) => {
-      if (resolveKeepComputerStep({ offer, plan, thisEnvironmentId }) !== null) {
-        setFailedComputer(null);
-        setKeeping(true);
-        return;
-      }
-      void open(offer);
-    },
-    back: () => setKeeping(false),
-    /** Turns the other computers off where the plan starts now, then opens the checkout. */
-    keep: (step: KeepComputerStep, keepEnvironmentId: EnvironmentId) => {
-      setFailedComputer(null);
-      void open("basic", {
-        keepEnvironmentId,
-        prepare: async () => {
-          if (!step.turnOffOthersNow) return true;
-          for (const computer of step.choices) {
-            if (computer.environmentId === keepEnvironmentId) continue;
-            const result = await onTurnOffComputer(computer.environmentId);
-            if (!result.ok) {
-              setFailedComputer(computer.name);
-              // The computers that did turn off leave the list.
-              void store.refresh({ force: true });
-              return false;
-            }
-          }
-          return true;
-        },
-      });
-    },
-  };
-}
-
 function KeepComputerStepView({
   step,
   thisEnvironmentId,
-  busy,
-  failedComputer,
-  onBack,
+  checkout,
   onKeep,
 }: {
   readonly step: KeepComputerStep;
   readonly thisEnvironmentId: EnvironmentId | null;
-  readonly busy: boolean;
-  readonly failedComputer: string | null;
-  readonly onBack: () => void;
+  readonly checkout: ConnectCheckout;
   readonly onKeep: (environmentId: EnvironmentId) => void;
 }) {
   const gt = useGT();
   const [picked, setPicked] = useState<EnvironmentId | null>(step.preselected);
   // A computer that left the list is not kept.
   const chosen = step.choices.some(({ environmentId }) => environmentId === picked) ? picked : null;
+  const busy = checkout.opening !== null;
 
   return (
     <>
@@ -166,18 +101,18 @@ function KeepComputerStepView({
             />
           ))}
         </RadioGroup>
-        {failedComputer !== null ? (
+        {checkout.failedComputer !== null ? (
           <p role="alert" className="text-xs text-destructive">
-            {gt`Could not turn off remote control for ${{ computer: failedComputer }}. Nothing was bought. Try again in a moment.`}
+            {gt`Could not turn off remote control for ${{ computer: checkout.failedComputer }}. Nothing was bought. Try again in a moment.`}
           </p>
         ) : null}
       </DialogPanel>
       <DialogFooter>
-        <Button variant="ghost" disabled={busy} onClick={onBack}>
+        <Button variant="ghost" disabled={busy} onClick={checkout.leaveKeepStep}>
           {gt({ context: "button, returns to the list of plans" })`Back`}
         </Button>
         <Button
-          disabled={chosen === null || busy}
+          disabled={chosen === null || !checkout.canBuy}
           onClick={() => chosen !== null && onKeep(chosen)}
         >
           {busy ? <Spinner /> : null}
@@ -226,47 +161,16 @@ function PlanTile({
   );
 }
 
-function PlansContent({
-  plan,
-  thisEnvironmentId,
-  checkout,
-  onTurnOffComputer,
-  onOpened,
-}: {
+interface ContentProps {
   readonly plan: ConnectPlan;
-  readonly thisEnvironmentId: EnvironmentId | null;
   readonly checkout: ConnectCheckout;
-  readonly onTurnOffComputer: TurnOffComputer;
-  readonly onOpened: () => void;
-}) {
+  readonly onBuy: (offer: BillingOffer) => void;
+}
+
+function PlansContent({ plan, checkout, onBuy }: ContentProps) {
   const gt = useGT();
   const text = useConnectPlanText();
-  const purchase = usePlanPurchase({
-    plan,
-    thisEnvironmentId,
-    checkout,
-    onTurnOffComputer,
-    onOpened,
-  });
-  const offers = YEARLY_PLANS.flatMap((name) => {
-    const offer = findPlanOffer(plan, name);
-    return offer === null ? [] : [{ name, offer }];
-  });
-
-  if (purchase.keepStep !== null) {
-    const step = purchase.keepStep;
-    return (
-      <KeepComputerStepView
-        step={step}
-        thisEnvironmentId={thisEnvironmentId}
-        busy={checkout.opening !== null}
-        failedComputer={purchase.failedComputer}
-        onBack={purchase.back}
-        onKeep={(environmentId) => purchase.keep(step, environmentId)}
-      />
-    );
-  }
-
+  const offers = yearlyPlanOffers(plan);
   return (
     <>
       <DialogHeader>
@@ -278,14 +182,14 @@ function PlansContent({
       <DialogPanel scrollFade={false}>
         {offers.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2">
-            {offers.map(({ name, offer }) => (
+            {offers.map(({ plan: name, offer }) => (
               <PlanTile
                 key={name}
                 plan={name}
                 price={text.price(offer)}
                 busy={checkout.opening === name}
-                disabled={checkout.opening !== null}
-                onBuy={() => purchase.start(name)}
+                disabled={!checkout.canBuy}
+                onBuy={() => onBuy(name)}
               />
             ))}
           </div>
@@ -332,52 +236,16 @@ function RenewChoice({
   );
 }
 
-function ManageContent({
-  plan,
-  thisEnvironmentId,
-  checkout,
-  onTurnOffComputer,
-  onOpened,
-}: {
-  readonly plan: ConnectPlan;
-  readonly thisEnvironmentId: EnvironmentId | null;
-  readonly checkout: ConnectCheckout;
-  readonly onTurnOffComputer: TurnOffComputer;
-  readonly onOpened: () => void;
-}) {
+function ManageContent({ plan, checkout, onBuy }: ContentProps) {
   const gt = useGT();
   const text = useConnectPlanText();
-  const purchase = usePlanPurchase({
-    plan,
-    thisEnvironmentId,
-    checkout,
-    onTurnOffComputer,
-    onOpened,
-  });
   const current = paidPlanOf(plan);
-  const renewals = YEARLY_PLANS.flatMap((name) => {
-    const offer = findPlanOffer(plan, name);
-    return offer === null ? [] : [{ name, offer }];
-  });
+  const renewals = yearlyPlanOffers(plan);
   const [picked, setPicked] = useState<BillingPlan>(current);
-  const renewal = renewals.find(({ name }) => name === picked) ?? renewals[0] ?? null;
+  const renewal = renewals.find((choice) => choice.plan === picked) ?? renewals[0] ?? null;
   const upgrade = current === "basic" ? findPlanOffer(plan, "upgrade-pro") : null;
   const validUntil = plan.validUntil === null ? Number.NaN : Date.parse(plan.validUntil);
   const busy = checkout.opening !== null;
-
-  if (purchase.keepStep !== null) {
-    const step = purchase.keepStep;
-    return (
-      <KeepComputerStepView
-        step={step}
-        thisEnvironmentId={thisEnvironmentId}
-        busy={busy}
-        failedComputer={purchase.failedComputer}
-        onBack={purchase.back}
-        onKeep={(environmentId) => purchase.keep(step, environmentId)}
-      />
-    );
-  }
 
   return (
     <>
@@ -403,25 +271,25 @@ function ManageContent({
               </div>
               <RadioGroup
                 aria-label={gt`Plan for the new year`}
-                value={renewal.name}
+                value={renewal.plan}
                 disabled={busy}
                 onValueChange={(next) => {
-                  const choice = renewals.find(({ name }) => name === next);
-                  if (choice) setPicked(choice.name);
+                  const choice = renewals.find((candidate) => candidate.plan === next);
+                  if (choice) setPicked(choice.plan);
                 }}
               >
-                {renewals.map(({ name, offer }) => (
+                {renewals.map(({ plan: name, offer }) => (
                   <RenewChoice
                     key={name}
                     plan={name}
                     price={text.price(offer)}
-                    active={name === renewal.name}
+                    active={name === renewal.plan}
                   />
                 ))}
               </RadioGroup>
               <div className="flex justify-end">
-                <Button disabled={busy} onClick={() => purchase.start(renewal.name)}>
-                  {checkout.opening === renewal.name ? <Spinner /> : null}
+                <Button disabled={!checkout.canBuy} onClick={() => onBuy(renewal.plan)}>
+                  {checkout.opening === renewal.plan ? <Spinner /> : null}
                   {text.action("renew")}
                 </Button>
               </div>
@@ -440,12 +308,8 @@ function ManageContent({
               <Button
                 variant="outline"
                 className="shrink-0"
-                disabled={busy}
-                onClick={() => {
-                  void checkout.buy("upgrade-pro").then((opened) => {
-                    if (opened) onOpened();
-                  });
-                }}
+                disabled={!checkout.canBuy}
+                onClick={() => onBuy("upgrade-pro")}
               >
                 {checkout.opening === "upgrade-pro" ? <Spinner /> : null}
                 {gt`Upgrade to Pro · ${{ price: text.price(upgrade) }}`}
@@ -475,26 +339,40 @@ function ManageContent({
  * relay does not bill.
  */
 export function ConnectPlanDialogs({
-  thisEnvironmentId,
-  onTurnOffComputer,
   children,
-}: {
-  /** The computer a purchase is started on; null where the app has none. */
-  readonly thisEnvironmentId: EnvironmentId | null;
-  readonly onTurnOffComputer: TurnOffComputer;
-  readonly children: ReactNode;
-}) {
-  const { plan } = useConnectPlanReading();
-  const checkout = useConnectCheckout(thisEnvironmentId);
-  const [open, setOpen] = useState<"plans" | "manage" | null>(null);
-  const close = () => setOpen(null);
-  // A plan that changed under an open dialog leaves no dialog of the old state behind.
-  const shown = plan === null ? null : open === "manage" && plan.status !== "paid" ? "plans" : open;
+  ...surroundings
+}: CheckoutSurroundings & { readonly children: ReactNode }) {
+  const { plan, accountId, purchase } = useConnectPlanReading();
+  const checkout = useConnectCheckout(surroundings);
+  const [open, setOpen] = useState<{
+    readonly kind: "plans" | "manage";
+    readonly accountId: string;
+  } | null>(null);
+  // A dialog is the account's that opened it, and none stays open over a payment that
+  // waits: there is nothing more to buy then.
+  if (open !== null && (open.accountId !== accountId || purchase !== null)) setOpen(null);
+  const shown =
+    plan === null || open === null || open.accountId !== accountId || purchase !== null
+      ? null
+      : open.kind === "manage" && plan.status !== "paid"
+        ? "plans"
+        : open.kind;
 
-  const run = (action: ConnectPlanAction) => {
-    if (action === "orders") void checkout.openOrders();
-    else setOpen(action === "view-plans" ? "plans" : "manage");
+  const close = () => {
+    checkout.leaveKeepStep();
+    setOpen(null);
   };
+  const run = (action: ConnectPlanAction) => {
+    if (action === "orders") return void checkout.openOrders();
+    if (accountId === null) return;
+    // Each opening starts at the list of plans.
+    checkout.leaveKeepStep();
+    setOpen({ kind: action === "view-plans" ? "plans" : "manage", accountId });
+  };
+  const closeWhenOpened = (opened: boolean) => {
+    if (opened) close();
+  };
+  const buy = (offer: BillingOffer) => void checkout.buy(offer).then(closeWhenOpened);
 
   return (
     <ConnectPlanOpenContext value={{ run, opening: checkout.opening }}>
@@ -509,22 +387,19 @@ export function ConnectPlanDialogs({
           {/* Mounted per opening, so each opening starts without an earlier choice. */}
           {shown !== null ? (
             <DialogPopup className="max-w-xl">
-              {shown === "plans" ? (
-                <PlansContent
-                  plan={plan}
-                  thisEnvironmentId={thisEnvironmentId}
+              {checkout.keepStep !== null ? (
+                <KeepComputerStepView
+                  step={checkout.keepStep}
+                  thisEnvironmentId={surroundings.thisEnvironmentId}
                   checkout={checkout}
-                  onTurnOffComputer={onTurnOffComputer}
-                  onOpened={close}
+                  onKeep={(environmentId) =>
+                    void checkout.keep(environmentId).then(closeWhenOpened)
+                  }
                 />
+              ) : shown === "plans" ? (
+                <PlansContent plan={plan} checkout={checkout} onBuy={buy} />
               ) : (
-                <ManageContent
-                  plan={plan}
-                  thisEnvironmentId={thisEnvironmentId}
-                  checkout={checkout}
-                  onTurnOffComputer={onTurnOffComputer}
-                  onOpened={close}
-                />
+                <ManageContent plan={plan} checkout={checkout} onBuy={buy} />
               )}
             </DialogPopup>
           ) : null}

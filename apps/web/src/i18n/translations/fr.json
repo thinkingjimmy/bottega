@@ -1434,6 +1434,7 @@
   "0e8544b32529eff2": "L’ID d’instance est obligatoire.",
   "0e88ab9f5175886c": [["item"], " déposé sur ", ["target"], "."],
   "0e8b39933f68ff59": "Supprimer la clé",
+  "0e8cd07aef3ac786": "Confirmation du paiement",
   "0e8dde6012141c76": "Les ID de thème ne peuvent contenir que des lettres minuscules, des chiffres et des tirets.",
   "0e8e6c1fcc13f183": "Cette diapositive n’a pas pu être affichée.",
   "0e9bcadb0926d4dd": "Impossible d’ouvrir les Réglages Système.",
@@ -1788,6 +1789,7 @@
   "135d656ac62d59d1": "Barre latérale classique avec un seul panneau droit à onglets à côté de la conversation.",
   "135da465e56d2ce3": [["count"], " sur ", ["total"]],
   "135dc50eb50cd920": "Impossible d’oublier l’association",
+  "135f6374d7ae793e": [["plan"], " · se termine aujourd’hui"],
   "1361771d4805f012": [
     [
       "count",
@@ -2487,6 +2489,11 @@
   "1a0bf0162853daed": "Jour",
   "1a0c999db1e9896a": "Ajouter un fournisseur",
   "1a0d358aa1047145": "Installer l’extension",
+  "1a13f4595557d6ff": [
+    "Le contrôle à distance est maintenant désactivé pour ",
+    ["computers"],
+    ". Rien n’a été acheté. Réactivez-le sur chacun de ces ordinateurs."
+  ],
   "1a1bbef01a4c2aaf": "Destination",
   "1a1d465c97518165": "Modifier les paramètres de l’environnement",
   "1a1e09aebc2abf9c": "Objectif en pause",
@@ -3804,6 +3811,7 @@
   "274e087f814611a7": "Voir les instructions",
   "275a97b4af3c6482": "Copier la commande, pour un terminal",
   "27642c7640321f3b": "Impossible d’ouvrir le prompt lié",
+  "2764dd7e210f500a": "Forfait terminé",
   "2769938afa6ea521": "L’ID d’instance doit faire 64 caractères maximum.",
   "2769ade1e5eccf30": "Nouveau",
   "276c164b589875ce": "Environnement",
@@ -6076,6 +6084,11 @@
   "3cbd419a20b64b9d": "Contexte et utilisation",
   "3cc17a9a8be985ae": ["Installer ", ["version"]],
   "3cc32df61355aeb3": "Enregistrer et terminer",
+  "3ccbb5915fe1a615": [
+    "Nous vérifions ce paiement. N’achetez pas de nouveau ; écrivez à ",
+    ["email"],
+    "."
+  ],
   "3ccf33ce346dd1f4": "Nouvelle table Base",
   "3cd02de4e4cc8443": "Ajouter aux favoris",
   "3cd3193f5c545013": "Résumé",
@@ -8384,6 +8397,17 @@
   "51c6114e19228270": "Impossible de prendre la capture d’écran",
   "51cbb1c3dc221ce0": "Déverrouiller",
   "51dba0dc3fafe4af": "Organiser un fil",
+  "51de0028209a2267": [
+    "Essai · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": [["days"], " jour restant"],
+        "other": [["days"], " jours restants"]
+      }
+    ]
+  ],
   "51e0f242bd644054": "Aperçu vidéo agrandi",
   "51e2d140bb35b65c": "Déconnecté localement, mais Bottega Connect n’a pas confirmé la suppression de cet environnement",
   "51e50209a91e6b17": "Créez des tables Base et 8 types d’artefacts dans un même espace, filtrés par projet et par type.",
@@ -10440,6 +10464,7 @@
   "66c4c548de777404": "Could not copy diagnostic details.",
   "66c4ee40252d9dec": "Copier au format HTML",
   "66c66ce9185e074a": "Itinéraires",
+  "66cd6b040746cff1": "Autorisez les fenêtres pop-up pour ce site, puis réessayez.",
   "66cfa2b205f47297": "Attendre la page d’aperçu",
   "66d2a0e6e11d4d16": "Masquer l’explorateur de fichiers",
   "66d57dda38bd60f6": "Non configuré sur cette machine.",
@@ -12818,6 +12843,7 @@
   "7b4a7b001b62dc5e": ["Vérifier ", ["label"]],
   "7b4c5b2f6a7cacd3": "Le fil a changé. Sélectionnez un message pour revenir en arrière à nouveau.",
   "7b4d16e6e203579d": "Enregistrer dans l’espace de travail",
+  "7b5cdb31d3750dbc": "Vérification du paiement",
   "7b5d16b083976c01": "Feuille suivante",
   "7b6ffc73a255f2e7": "Paramètres des tickets",
   "7b703205a4518826": "Ce fil ne permet pas de changer de fournisseur une fois commencé.",
@@ -13143,7 +13169,6 @@
   "7e59fcb08a09e02e": ["Les environnements associés sont désactivés sur ", ["via"]],
   "7e71390acde408dc": "Lancez `bottega connect link` sur l’hôte, puis redémarrez Bottega sur cette machine.",
   "7e735a3b67b2254b": "Aucun modèle ne correspond à votre langue. Choisissez un modèle ou changez de langue dans les paramètres Voix.",
-  "7e7a44ee98954efc": "contrôle à distance forfait plan acheter renouveler mettre à niveau prix Bottega Connect",
   "7e82ef7092c343b4": "(invité)",
   "7e8476e7306acabe": "Autoriser ce projet à exécuter ses commandes de worktree ?",
   "7e8a1d4610743a59": "Réinitialiser l’espace de travail par défaut à la valeur par défaut",
@@ -13788,6 +13813,7 @@
   "85e6bebce921bac6": [["host"], " a fusionné la pile ou l’a ajoutée à sa file de fusion."],
   "85ed7d87f9d82e97": "Stocké séparément sur l’hôte.",
   "85ee6e84044167f7": "parole voix transcription vocabulaire dictionnaire partagé équipe environnement glossaire",
+  "85f0252427ad9ef8": [["plan"], " · jusqu’au ", ["date"]],
   "85f5f7c3376675f8": "Page d’accueil",
   "8606cf0257c46069": ["Commiter, pousser et ", ["shortLabel"]],
   "861dd46ff249853c": "Fusion fast-forward",
@@ -16987,6 +17013,7 @@
   "a72b2a4a4dc82085": "Enregistrement du croquis…",
   "a72ec7bffe364c91": "À l’écoute",
   "a73d2c3ed489108b": ["L’environnement ", ["environmentId"], " est bloqué."],
+  "a742e2b3897e1d77": "contrôle à distance acheter renouveler mettre à niveau prix essai paiement commandes reçus forfait plan",
   "a7476472bdebf44b": "Minutes",
   "a7480b33edca5a5a": "La configuration du fournisseur est en lecture seule.",
   "a749074814609067": "Télécharger le modèle",
@@ -17760,6 +17787,7 @@
       }
     ]
   ],
+  "adf2b5f7c4adff07": "Forfait Bottega Connect",
   "adf5b34fa8c2558e": "Impossible d’enregistrer la vidéo",
   "ae019410a77801db": "Tâches de l’agent",
   "ae0a862d2f967394": "Profil existant",
@@ -24655,6 +24683,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Surface surélevée",
+  "eee6765d32d88043": "Paiement non confirmé",
   "eee9bfd3ff6b850d": "Impossible de désactiver le contrôle à distance de cet ordinateur.",
   "eee9cceb562f819c": "Impossible de modifier ce paramètre.",
   "eeefe1e9227bbfae": "Cette connexion a besoin d’une autorisation d’écriture sur la gestion de versions et d’ajout de projets.",
@@ -25109,6 +25138,18 @@
   "f3eaa973466fdb02": ["Ouvrir ", ["app"]],
   "f3f28e2408689268": "personnalisé",
   "f41625bd9dbab266": "Marquée comme prête pour la revue",
+  "f41af21b5b55a17f": [
+    ["plan"],
+    " · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": [["days"], " jour restant"],
+        "other": [["days"], " jours restants"]
+      }
+    ]
+  ],
   "f41c35d5ff8f3efe": "Fermé sans envoi",
   "f4238bce6dd83f34": [
     "Les commentaires peuvent contenir jusqu’à",
