@@ -7,6 +7,9 @@ import * as Schema from "effect/Schema";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { isHttpClientError } from "effect/http/HttpClientError";
 
+// bottega: A refusal by the account's plan is recognised in one place.
+import { PlanRefusal, planRefusalOf } from "../bottega/connectPlanRefusal.ts";
+
 /** Only unavailable is retryable. Descriptions expose relay explanations and trace IDs, never request details. */
 export class RelayRequestError extends Schema.TaggedError<RelayRequestError>()(
   "RelayRequestError",
@@ -25,6 +28,9 @@ export class RelayRequestError extends Schema.TaggedError<RelayRequestError>()(
     // bottega: The account's limit, when the relay refused a link for being at it; the
     // command line names that refusal instead of guessing it from the status code.
     tunnelLimit: Schema.optionalKey(Schema.Number),
+    // bottega: Set when the account's plan refused this computer's tunnel, with the time the
+    // relay wants to be asked again.
+    planRefusal: Schema.optionalKey(PlanRefusal),
   },
 ) {
   override get message(): string {
@@ -123,6 +129,12 @@ export const filterRelayResponse = Effect.fn("cloud.filter_relay_response")(func
   // bottega: decided by the decoded error, before the status-code classes below.
   if (Option.isSome(decoded) && decoded.value._tag === "RelayRemoteControlOffError") {
     return yield* new RelayRequestError({ rejection: "remote_control_off", description });
+  }
+  // bottega: a refusal by the account's plan keeps the relay's own time to ask again, so it
+  // is neither "retry within 15 minutes" nor a rejection to give up on.
+  const planRefusal = planRefusalOf(decoded);
+  if (planRefusal !== undefined) {
+    return yield* new RelayRequestError({ rejection: "forbidden", description, ...planRefusal });
   }
   if (response.status === 401) {
     return yield* new RelayRequestError({ rejection: "unauthorized", description });

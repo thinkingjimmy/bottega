@@ -1,7 +1,7 @@
 /**
  * [INPUT]: EnvironmentAuth, SessionStore, and ServerSecretStore with a linked computer's secrets.
- * [OUTPUT]: Tests for the remote control entrances and the Connect access revocation a turned-off computer runs.
- * [POS]: Proves a computer whose remote control is off refuses renewal, exchange, and minting, while revocation ends access without touching device trust.
+ * [OUTPUT]: Tests for the remote control entrances and the Connect access revocation a computer that is not on runs.
+ * [POS]: Proves a computer whose remote control is off or paused refuses renewal and exchange, while revocation ends access without touching device trust. cloud/CloudLink.test.ts covers minting.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -28,6 +28,7 @@ import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import { CLOUD_REMOTE_CONTROL_PAUSED } from "./remoteControl.ts";
 
 const layerTestAuth = () =>
   EnvironmentAuth.layer.pipe(
@@ -55,9 +56,23 @@ const linkComputer = Effect.fnUntraced(function* (
 });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("remoteControl", (it) => {
-  it.effect(
-    "removing only the runtime config refuses renewal and the exchange of an unused credential",
-    () =>
+  it.effect.each([
+    {
+      // The account turns remote control off: the link and credential stay, the runtime config goes.
+      name: "off, without its runtime config",
+      leaveOn: (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+        secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG),
+    },
+    {
+      // The account's plan ended. The mark decides, also over a runtime config that a server
+      // which stopped half-way left behind.
+      name: "paused, by its mark alone",
+      leaveOn: (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+        secrets.set(CLOUD_REMOTE_CONTROL_PAUSED, encode("true")),
+    },
+  ])(
+    "a computer that is $name refuses renewal and the exchange of an unused credential",
+    ({ leaveOn }) =>
       Effect.gen(function* () {
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
         const secrets = yield* ServerSecretStore.ServerSecretStore;
@@ -80,8 +95,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("remoteCo
           requireApproval: false,
         });
 
-        // The account turns remote control off: the link and credential stay, the runtime config goes.
-        yield* secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+        yield* leaveOn(secrets);
 
         const exchangedWhileOff = yield* serverAuth
           .exchangeBootstrapCredentialForAccessToken(

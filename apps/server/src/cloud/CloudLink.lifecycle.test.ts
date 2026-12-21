@@ -28,6 +28,8 @@ import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import { makeDpopKey } from "../auth/dpop.testkit.ts";
 // bottega: The suite of "switch to this computer", which runs on this file's harness.
 import { describeRemoteControlSwapLifecycle } from "../bottega/remoteControlSwap.lifecycle.testkit.ts";
+// bottega: The suite of the account's plan, which runs on this file's harness too.
+import { describeConnectPlanLifecycle } from "../bottega/connectPlan.lifecycle.testkit.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfigModule from "../config.ts";
@@ -1655,4 +1657,6 @@ describe("releaseManagedTunnelOnShutdown", () => {
 
   // bottega: A link that switches remote control to this computer confirms it with the relay.
   describeRemoteControlSwapLifecycle({ makeMemorySecretStore, provideReleaseHarness });
+  // bottega: A plan that ends pauses this computer, and a payment brings it back.
+  describeConnectPlanLifecycle({ makeMemorySecretStore, provideReleaseHarness });
 });

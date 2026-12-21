@@ -42,12 +42,15 @@ import {
 import { isConnectPeerDisconnected } from "@t3tools/shared/bottega/connect";
 // bottega: One predicate decides whether remote control is on at every local entrance.
 import {
+  CLOUD_REMOTE_CONTROL_PAUSED,
   isRemoteControlOn,
   makeConfirmRemoteControlOff,
   makeLinkUnlessTurnedOff,
   makeRemoteControlStateCheck,
   makeTurnOnRemoteControl,
 } from "../bottega/remoteControl.ts";
+// bottega: The account's plan pauses this computer's remote control and brings it back.
+import { type ConnectPlanStartup, makeConnectPlan } from "../bottega/connectPlan.ts";
 // bottega: A link that switches remote control to this computer is confirmed with the relay.
 import {
   makeRemoteControlSwapConfirmation,
@@ -488,6 +491,14 @@ export class CloudLink extends Context.Service<
       | RelayRequestError
       | ManagedLimits.ManagedPolicyRefusedError
     >;
+    // bottega: A client asks the computer to ask the relay about the account's plan now: a
+    // paused computer asks for its tunnel, and any other reads its plan.
+    readonly checkPlan: () => Effect.Effect<
+      EnvironmentCloudLinkStateResult,
+      CloudLinkInternalError | ManagedLimits.ManagedPolicyRefusedError
+    >;
+    // bottega: What the server's start wires for the account's plan (bottega/connectPlan.ts).
+    readonly planStartup: ConnectPlanStartup;
     readonly unlink: () => Effect.Effect<EnvironmentCloudRelayConfigResult, CloudLinkInternalError>;
     readonly updatePreferences: (
       input: EnvironmentCloudPreferencesRequest,
@@ -878,6 +889,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       // bottega: The swap this link belongs to is stored, or an earlier link's is cleared,
       // before the new tunnel's config: a tunnel is never stored with another link's swap.
       yield* storeRemoteControlSwap(secrets, payload.remoteControlSwapId);
+      // bottega: A wait for the account's plan belongs to the link it began with.
+      yield* secrets.remove(CLOUD_REMOTE_CONTROL_PAUSED);
 
       yield* secrets.set(RELAY_URL_SECRET, stringToBytes(payload.relayUrl));
       yield* secrets.set(
@@ -942,6 +955,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       Effect.flatMap(HttpClientResponse.schemaBodyJson(input.schema)),
       Effect.timeout(input.timeout ?? "10 seconds"),
       Effect.mapError(relayRequestError),
+      // bottega: A link's answer and both recovery answers name the time to read the plan again.
+      Effect.tap((answer): Effect.Effect<void> => plan.noteAnswer(answer)),
     );
 
   const makeLinkProof = (
@@ -1167,12 +1182,52 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     endpointRuntime,
     revokeConnectAccess: revokeConnectAccessCatching,
   });
+  // bottega: The account's plan: when this computer asks about it, the pause a refusal asks
+  // for, and the request that brings the tunnel back (logic in bottega/connectPlan.ts).
+  const plan = makeConnectPlan({
+    secrets,
+    endpointRuntime,
+    scope: serviceScope,
+    environmentId: environment.getEnvironmentId,
+    httpClient,
+    revokeConnectAccess: revokeConnectAccessCatching,
+    confirmRemoteControlOff,
+    checkState: Effect.suspend(
+      (): Effect.Effect<
+        unknown,
+        | CloudLinkInternalError
+        | CloudLinkOriginInvalidError
+        | RelayRequestError
+        | EnvironmentAuth.ServerAuthInternalError
+      > => syncRemoteControl(),
+    ),
+    parseLocalOrigin: (localOrigin) =>
+      Effect.try({
+        try: () => parseManagedEndpointLocalOrigin(localOrigin).origin,
+        catch: () => new CloudLinkOriginInvalidError({ origin: "local" }),
+      }),
+    recoveryProof: makeManagedTunnelRecoveryProof,
+    request: (input) => relayClientRequest(input),
+    markLinkRevoked,
+    activate: (input, retryRuntimeFailures) =>
+      activateManagedTunnelWithRetry(input, retryRuntimeFailures),
+    requestAwarenessCatchUp,
+  });
+  // bottega: What the relay's refusal of this computer's tunnel changes here: "remote control
+  // off" turns it off, and a refusal by the account's plan pauses it.
+  const leaveRemoteControlOn = (credential: string, refusal: RelayRequestError) =>
+    refusal.planRefusal === undefined
+      ? confirmRemoteControlOff(credential)
+      : plan.refusedByPlan(credential, refusal.planRefusal);
+  const leavesRemoteControlOn = (refusal: RelayRequestError) =>
+    refusal.rejection === "remote_control_off" || refusal.planRefusal !== undefined;
   // bottega: The start-up link reads the account's listing first (logic in
   // bottega/remoteControl.ts).
   const linkUnlessTurnedOff = makeLinkUnlessTurnedOff({
     secrets,
     endpointRuntime,
     revokeConnectAccess: revokeConnectAccessCatching,
+    refusedByPlan: plan.refusedByPlan,
     accountToken: cliTokenManager.getExisting,
     relayUrl: requireRelayUrl,
     environmentId: environment.getEnvironmentId,
@@ -1236,8 +1291,9 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       Effect.catchTags({
         RelayRequestError: (error) =>
           // bottega: An off computer confirms locally and reads as not linked for recovery.
-          error.rejection === "remote_control_off"
-            ? confirmRemoteControlOff(credential).pipe(
+          // So does a computer that the account's plan pauses.
+          leavesRemoteControlOn(error)
+            ? leaveRemoteControlOn(credential, error).pipe(
                 Effect.map((confirmed) =>
                   confirmed ? ("remote_control_off" as const) : ("superseded" as const),
                 ),
@@ -1277,6 +1333,9 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     expectedConfig?: RelayManagedEndpointRuntimeConfig,
     options?: { readonly retryRuntimeFailures?: boolean },
   ) {
+    // bottega: A paused computer has no tunnel config to replace: it asks with its credential
+    // alone, and the answer decides its state (logic in bottega/connectPlan.ts).
+    if ((yield* plan.state) === "paused") return yield* plan.recoverPaused(localOrigin, options);
     const [runtimeConfig, relayUrl, cloudUserId, environmentCredential] = yield* Effect.all([
       secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG),
       secrets.get(RELAY_URL_SECRET),
@@ -1334,9 +1393,10 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     }).pipe(
       Effect.catchTags({
         RelayRequestError: (error) =>
-          // bottega: An off computer confirms locally; the recovery then ends instead of retrying.
-          error.rejection === "remote_control_off"
-            ? confirmRemoteControlOff(credential).pipe(Effect.map(() => false as const))
+          // bottega: An off computer confirms locally; the recovery then ends instead of
+          // retrying. A computer that the account's plan refuses pauses the same way.
+          leavesRemoteControlOn(error)
+            ? leaveRemoteControlOn(credential, error).pipe(Effect.map(() => false as const))
             : Effect.fail(error),
       }),
       Effect.tapError((error) =>
@@ -1539,6 +1599,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       relayUrl: Option.isSome(relayUrl) ? bytesToString(relayUrl.value) : null,
       relayIssuer: Option.isSome(relayIssuer) ? bytesToString(relayIssuer.value) : null,
       managedTunnelActive: Option.isSome(endpointRuntimeConfig),
+      // bottega: "paused" while the account's plan keeps remote control from this computer.
+      remoteControl: yield* plan.state,
       publishAgentActivity: Option.isSome(publishAgentActivity)
         ? bytesToString(publishAgentActivity.value) === "true"
         : false,
@@ -1583,6 +1645,16 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     ).pipe(
       Effect.catchIf(ServerSecretStore.isSecretStoreError, internalError("sync-remote-control")),
     );
+    // bottega: A paused computer holds no tunnel to register, so it asks for its tunnel: the
+    // relay's answer says whether it is off, still paused, or on again.
+    yield* plan.resumeForSync;
+    return yield* linkState();
+  });
+
+  // bottega: The check a client asks for when its window opens, when it saw the account's
+  // plan change, and after it asked for a purchase link.
+  const checkPlan = Effect.fn("environment.cloud.checkPlan")(function* () {
+    yield* plan.checkNow;
     return yield* linkState();
   });
 
@@ -1591,6 +1663,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
   const turnOnRemoteControl = makeTurnOnRemoteControl({
     secrets,
     endpointRuntime,
+    resumePaused: plan.resumeForTurnOn,
     localOrigin: Effect.suspend(() => {
       const address = httpServer.address;
       return typeof address === "string" || !("port" in address)
@@ -1847,6 +1920,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
                     errors: Cause.prettyErrors(cause).map((error) => error.message),
                   }),
             ),
+            // bottega: The same notice tells the computer to read its account's plan.
+            Effect.andThen(plan.checkOnNotice),
             Effect.forkIn(serviceScope),
           );
         }
@@ -2041,6 +2116,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       linkState,
       syncRemoteControl: refused,
       turnOnRemoteControl: refused,
+      checkPlan: refused,
+      planStartup: plan.startup,
       unlink,
       updatePreferences: refused,
       updateLiveActivityPreference: refused,
@@ -2061,6 +2138,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     linkState,
     syncRemoteControl,
     turnOnRemoteControl,
+    checkPlan,
+    planStartup: plan.startup,
     unlink,
     updatePreferences,
     updateLiveActivityPreference,

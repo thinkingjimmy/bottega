@@ -1,14 +1,15 @@
 /**
  * [INPUT]: Server secret store state, the session store, the pairing grant store, the managed endpoint runtime, and the CLI's stored link wish.
- * [OUTPUT]: The remote-control predicates shared by every local entrance, the Connect access revocation a turned-off computer runs, the local off state and its confirmation, the link guard a start runs, the turn-on a command asks for, the shared state check, and the exchange guard.
- * [POS]: Bottega's host-side remote control logic, kept out of inherited auth and cloud modules.
+ * [OUTPUT]: The three states of a computer's remote control (on, off, paused) and the predicates every local entrance shares, the Connect access revocation a computer that is not on runs, the local off state and its confirmation, the local paused state and its confirmation, the link guard a start runs, the turn-on a command asks for, the shared state check, and the exchange guard.
+ * [POS]: Bottega's host-side remote control logic, kept out of inherited auth and cloud modules. bottega/connectPlan.ts decides when a computer pauses and when it comes back.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { CLOUD_CONNECT_SUBJECT } from "@t3tools/contracts";
+import { CLOUD_CONNECT_SUBJECT, type EnvironmentRemoteControlState } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { HttpClient } from "effect/http";
 
@@ -40,6 +41,7 @@ import {
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
 } from "../cloud/config.ts";
 import { RelayRequestError } from "../cloud/relayResponse.ts";
+import type { PlanRefusal } from "./connectPlanRefusal.ts";
 import { isRemoteControlOffForAccount } from "./remoteControlAccount.ts";
 
 const isRelayRequestError = Schema.is(RelayRequestError);
@@ -48,31 +50,61 @@ const isTunnelLimitRefusal = (error: unknown): error is TunnelLimitRefusal =>
   isRelayRequestError(error) && error.tunnelLimit !== undefined;
 
 /**
- * Remote control is on while the computer is linked, carries no revoked mark, and still holds
- * a runtime config. Renewal, exchange, and minting all read this one shape so an account that
- * turns a computer off closes every entrance at once, including same-network clients that
- * never cross the relay.
+ * Set while the computer waits for the account's plan: the plan ended, or it has no place
+ * for this computer. The user's choice is still "on", so the CLI's link wish stays as it is
+ * and the computer asks for its tunnel again by itself. A new link starts without the mark.
  */
-export const isRemoteControlOn = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+export const CLOUD_REMOTE_CONTROL_PAUSED = "cloud-remote-control-paused";
+
+/**
+ * The remote control of this computer. "on": linked, without a revoked mark, with a runtime
+ * config. "paused": linked, without a revoked mark, with the paused mark; the mark decides
+ * over a runtime config that a stopped server left. Everything else is "off".
+ */
+export const readRemoteControlState = (
+  secrets: ServerSecretStore.ServerSecretStore["Service"],
+): Effect.Effect<EnvironmentRemoteControlState, ServerSecretStore.SecretStoreError> =>
   Effect.all(
     [
       secrets.get(CLOUD_LINKED_USER_ID),
       secrets.get(CLOUD_LINK_REVOKED),
       secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG),
+      secrets.get(CLOUD_REMOTE_CONTROL_PAUSED),
     ],
-    { concurrency: 3 },
+    { concurrency: 4 },
   ).pipe(
-    Effect.map(
-      ([linkedUserId, linkRevoked, runtimeConfig]) =>
-        Option.isSome(linkedUserId) && Option.isNone(linkRevoked) && Option.isSome(runtimeConfig),
-    ),
+    Effect.map(([linkedUserId, linkRevoked, runtimeConfig, paused]) => {
+      if (Option.isNone(linkedUserId) || Option.isSome(linkRevoked)) return "off";
+      if (Option.isSome(paused)) return "paused";
+      return Option.isSome(runtimeConfig) ? "on" : "off";
+    }),
   );
 
 /**
- * The mirror of isRemoteControlOn for a computer that stays a member of the account: linked,
- * without a revoked mark, and without a runtime config. Revocation of its Connect access is
- * resumable — a sync or a startup that reads this shape closes whatever sessions an interrupted
- * first revocation left behind, so an off member never keeps Connect access.
+ * Renewal, exchange, and minting all read this one state, so an account that turns a
+ * computer off, and a plan that ends, close every entrance at once, including same-network
+ * clients that never cross the relay.
+ */
+export const isRemoteControlOn = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+  readRemoteControlState(secrets).pipe(Effect.map((state) => state === "on"));
+
+export const isRemoteControlPaused = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+  readRemoteControlState(secrets).pipe(Effect.map((state) => state === "paused"));
+
+/**
+ * A paused computer publishes no agent activity: the relay sends none to the account's
+ * phones while the plan has ended, and no phone can open the computer.
+ */
+export const publishesUnlessPaused = (
+  secrets: ServerSecretStore.ServerSecretStore["Service"],
+  enabled: boolean,
+) =>
+  enabled ? Effect.map(isRemoteControlPaused(secrets), (paused) => !paused) : Effect.succeed(false);
+
+/**
+ * A member of the account without a tunnel: linked, without a revoked mark and without a
+ * runtime config, so off or paused. Revocation of its Connect access is resumable: a sync or
+ * a startup that reads this shape closes the sessions an interrupted revocation left behind.
  */
 export const isRemoteControlOffMember = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
   Effect.all(
@@ -134,7 +166,7 @@ export const revokeConnectAccess = Effect.fn("remoteControl.revokeConnectAccess"
       if (revoked) pairingLinks += 1;
     }
     if (sessions > 0 || pairingLinks > 0) {
-      yield* Effect.logInfo("Revoked Connect access after remote control turned off.", {
+      yield* Effect.logInfo("Revoked Connect access after remote control turned off or paused.", {
         sessions,
         pairingLinks,
       });
@@ -162,7 +194,7 @@ export const remoteControlSetting = (link: {
 
 /**
  * The local state of a computer whose remote control is off: the link, the credential and the
- * account stay; the tunnel, the CLI's tunnel wish and remote access go.
+ * account stay; the tunnel, the CLI's tunnel wish, a wait for a plan and remote access go.
  * The caller holds the link-state lock when a server runs.
  */
 export const closeRemoteControlLocally = <E>(deps: {
@@ -180,14 +212,65 @@ export const closeRemoteControlLocally = <E>(deps: {
         deps.secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG),
         deps.secrets.remove(CLOUD_ENDPOINT_CONFIRMED_ORIGIN),
         deps.secrets.remove(CLOUD_LINK_REVOKED),
+        deps.secrets.remove(CLOUD_REMOTE_CONTROL_PAUSED),
       ],
-      { concurrency: 3 },
+      { concurrency: 4 },
     );
     if (yield* readCliDesiredCloudLink.pipe(withSecrets)) {
       yield* setCliDesiredCloudLink(true, "publish_only").pipe(withSecrets);
     }
     yield* deps.revokeConnectAccess;
   });
+};
+
+/**
+ * The local half of a refusal by the account's plan, for the credential that was sent. The
+ * mark is written first, so every entrance closes before the tunnel stops; the link, the
+ * credential and the CLI's tunnel wish stay. A computer that is off stays off.
+ * Returns whether the computer is paused now.
+ */
+export const makePauseRemoteControl = <E>(deps: {
+  readonly endpointRuntime: Pick<
+    CloudManagedEndpointRuntime["Service"],
+    "applyConfig" | "withLinkStateLock"
+  >;
+  readonly secrets: ServerSecretStore.ServerSecretStore["Service"];
+  /** Runs inside the link-state lock; the caller decides how its errors surface. */
+  readonly revokeConnectAccess: Effect.Effect<unknown, E>;
+}) => {
+  const withSecrets = Effect.provideService(ServerSecretStore.ServerSecretStore, deps.secrets);
+  return (credential: string) =>
+    deps.endpointRuntime.withLinkStateLock(
+      Effect.gen(function* () {
+        const current = yield* deps.secrets.get(RELAY_ENVIRONMENT_CREDENTIAL_SECRET);
+        if (Option.isNone(current) || bytesToString(current.value) !== credential) {
+          return false;
+        }
+        if ((yield* readRemoteControlState(deps.secrets)) === "paused") return true;
+        if (Option.isNone(yield* deps.secrets.get(CLOUD_LINKED_USER_ID))) return false;
+        const wantsTunnel =
+          Option.isSome(yield* deps.secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG)) ||
+          ((yield* readCliDesiredCloudLink.pipe(withSecrets)) &&
+            (yield* readCliDesiredLinkMode.pipe(withSecrets)) === "managed");
+        if (!wantsTunnel) return false;
+        yield* deps.secrets.set(CLOUD_REMOTE_CONTROL_PAUSED, new TextEncoder().encode("true"));
+        yield* deps.endpointRuntime.applyConfig(null);
+        yield* Effect.all(
+          [
+            deps.secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG),
+            deps.secrets.remove(CLOUD_ENDPOINT_CONFIRMED_ORIGIN),
+            // The relay answered for this credential, so a revoked mark is stale.
+            deps.secrets.remove(CLOUD_LINK_REVOKED),
+          ],
+          { concurrency: 3 },
+        );
+        yield* deps.revokeConnectAccess;
+        yield* Effect.logWarning(
+          "Remote control is paused for this computer: the plan of its Bottega account does not allow it now. It turns on again by itself when the plan does.",
+        );
+        return true;
+      }),
+    );
 };
 
 /**
@@ -223,14 +306,27 @@ export const makeConfirmRemoteControlOff = <E>(deps: {
 
 /**
  * The start-up link of a CLI host. A clean shutdown and a turn-off made elsewhere leave the
- * same local state, so a start reads the relay's decision before it provisions, whatever
- * stored the "managed" wish. The listing decides, not the local link: `connect link` drops
- * a link with a revoked mark. Only `bottega connect remote on` turns an off computer on.
+ * same local state, so a start reads the relay's listing before it provisions: only
+ * `bottega connect remote on` turns an off computer on. A paused computer keeps its wish and
+ * makes no link, and a link the plan refuses pauses the computer: then the answer is `null`.
  */
-export const makeLinkUnlessTurnedOff = <TokenError, RelayUrlError, RevocationError>(deps: {
+export const makeLinkUnlessTurnedOff = <
+  TokenError,
+  RelayUrlError,
+  RevocationError,
+  PlanError,
+>(deps: {
   readonly secrets: ServerSecretStore.ServerSecretStore["Service"];
   readonly endpointRuntime: Pick<CloudManagedEndpointRuntime["Service"], "applyConfig">;
   readonly revokeConnectAccess: Effect.Effect<unknown, RevocationError>;
+  /**
+   * The account's plan refused the link of the computer with this credential. Returns
+   * whether the computer is paused now.
+   */
+  readonly refusedByPlan: (
+    credential: string,
+    refusal: PlanRefusal,
+  ) => Effect.Effect<boolean, PlanError>;
   /** The account sign-in the link itself uses; the host's credential cannot read the listing. */
   readonly accountToken: Effect.Effect<Option.Option<{ readonly accessToken: string }>, TokenError>;
   readonly relayUrl: Effect.Effect<string, RelayUrlError>;
@@ -253,11 +349,29 @@ export const makeLinkUnlessTurnedOff = <TokenError, RelayUrlError, RevocationErr
     stopTunnel: deps.endpointRuntime.applyConfig(null),
     revokeConnectAccess: deps.revokeConnectAccess,
   });
+  // A paused computer is on for the account: its link is refused until the plan allows it.
+  // The refusal pauses a computer that holds a link, whose tunnel the recovery brings back.
+  const pauseWhenPlanRefuses = Effect.fn("remoteControl.pauseWhenPlanRefuses")(function* <E, R>(
+    link: Effect.Effect<CliDesiredLinkMode, E, R>,
+  ) {
+    const credential = yield* deps.secrets.get(RELAY_ENVIRONMENT_CREDENTIAL_SECRET);
+    const attempt = yield* Effect.result(link);
+    if (Result.isSuccess(attempt)) return attempt.success;
+    const failure = attempt.failure;
+    const paused =
+      Option.isSome(credential) && isRelayRequestError(failure) && failure.planRefusal
+        ? yield* deps.refusedByPlan(bytesToString(credential.value), failure.planRefusal)
+        : false;
+    return paused ? null : yield* Effect.fail(failure);
+  });
   // The caller holds the link-state lock, as the link it guards needs.
   return <E, R>(link: Effect.Effect<CliDesiredLinkMode, E, R>) =>
     Effect.gen(function* () {
       if ((yield* readCliDesiredLinkMode.pipe(withSecrets)) !== "managed") return yield* link;
-      if (!(yield* isOffForAccount)) return yield* link;
+      // A paused computer makes no link: it asks for its tunnel with its own credential, at
+      // the time the relay gave it.
+      if (yield* isRemoteControlPaused(deps.secrets)) return null;
+      if (!(yield* isOffForAccount)) return yield* pauseWhenPlanRefuses(link);
       const holdsLink = Option.isSome(yield* deps.secrets.get(CLOUD_LINKED_USER_ID));
       yield* close;
       yield* Effect.logWarning(
@@ -289,6 +403,7 @@ const isReportedTurnOnFailure = <E extends { readonly _tag: string }>(
  * `bottega connect remote on`: the managed link a start makes, made now. The wish becomes
  * "managed" only when the relay links; a refusal leaves it as it was, so no later start
  * provisions by itself. The relay's tunnel limit and a tunnel that does not start are answers.
+ * A paused computer makes no link: it asks for its tunnel now, and "paused" is an answer too.
  */
 export const makeTurnOnRemoteControl = <
   LinkError extends { readonly _tag: string },
@@ -298,6 +413,8 @@ export const makeTurnOnRemoteControl = <
   InternalError,
 >(deps: {
   readonly secrets: ServerSecretStore.ServerSecretStore["Service"];
+  /** Asks for the tunnel of a paused computer now, and ends when the relay answered. */
+  readonly resumePaused: Effect.Effect<unknown>;
   readonly endpointRuntime: Pick<CloudManagedEndpointRuntime["Service"], "withLinkStateLock">;
   readonly localOrigin: Effect.Effect<string, OriginError>;
   /** The start-up link with a tunnel. It stores the "managed" wish once the relay links. */
@@ -368,7 +485,18 @@ export const makeTurnOnRemoteControl = <
         );
       }),
     );
+  const readPaused = isRemoteControlPaused(deps.secrets).pipe(Effect.catch(deps.internalError));
   return Effect.fn("remoteControl.turnOn")(function* () {
+    if (yield* readPaused) {
+      yield* deps.resumePaused;
+      // Paused again or still: the plan decides, and the computer keeps asking by itself.
+      if (yield* readPaused) return { status: "paused" } as const;
+      // On: the recovery started the tunnel. Off: the relay said so, and the user's turn-on
+      // is a link like any other.
+      if (yield* isRemoteControlOn(deps.secrets).pipe(Effect.catch(deps.internalError))) {
+        return { status: "on" } as const;
+      }
+    }
     const localOrigin = yield* deps.localOrigin;
     const result = yield* linkWithTunnel(localOrigin);
     if (result.status !== "on") return result;

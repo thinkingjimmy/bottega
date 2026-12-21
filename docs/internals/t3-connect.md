@@ -520,14 +520,71 @@ Known limits of these requests, each covered elsewhere:
   cron's sweep of an ended account's tunnels removes it; no computer was
   given its token.
 
-Pausing computers when a plan ends, and telling them, are not built yet: an
-expired account's computers stay as they are until they ask for a tunnel.
+The relay does not yet pause computers when a plan ends, and does not yet tell
+them. A computer pauses itself when it hears of the end: see the next section.
 
 See the [relay module](../../infra/relay/src/bottega/billing/Billing.ts) and its
 [stories](../../infra/relay/stories/Billing.story.ts), and for the requests of
 an ended plan [planRequests.ts](../../infra/relay/src/bottega/billing/planRequests.ts),
 [planRecovery.ts](../../infra/relay/src/bottega/billing/planRecovery.ts)
 and [their stories](../../infra/relay/stories/BillingRequests.story.ts).
+
+<!-- bottega: A computer pauses remote control by itself when its account's plan ends. -->
+
+## A computer pauses itself when its plan ends
+
+Remote control of a computer has three states, which the computer stores:
+on, off, and paused. Paused means that the user's choice is still "on" and the
+account's plan has ended or has no place for the computer. The relay decides
+that; the computer only keeps the answer
+([state](../../apps/server/src/bottega/remoteControl.ts),
+[requests](../../apps/server/src/bottega/connectPlan.ts),
+[timers](../../apps/server/src/bottega/connectPlanTimers.ts)).
+
+- **Paused is a mark beside the link, not a kind of link.** A pause writes
+  `cloud-remote-control-paused`, stops the connector, removes the tunnel config
+  and revokes Connect access as a turn-off does. The link, the credential, the
+  account and the CLI's "managed" wish stay. The tunnel config goes because
+  every reader already takes "no tunnel config" as "no tunnel": the connector
+  at start, the reachability check, and the three entrances that issue,
+  exchange and renew Connect access. The mark is written first, and it decides
+  over a tunnel config that a stopped server left. A new link removes the mark.
+- **The mark is not the revoked mark.** A revoked mark means that the relay no
+  longer accepts the link, and the server restarts when it appears. A paused
+  computer keeps a valid link and does not restart.
+- **Only a refusal by the plan pauses.** `plan_expired` and `plan_full` pause,
+  from the plan read, the recovery registration, the tunnel recovery and the
+  start-up link. `remote_control_off` turns off. A relay that cannot be asked
+  changes nothing: the computer keeps its state and asks again.
+- **The computer asks at five moments, and at no interval.** At its start; at
+  `planNextCheckAt`, with one timer that every answer replaces; when the relay's
+  check-state notice arrives; when its connector reports a lost connection or
+  asks for a recovery; and when a client calls `POST /api/connect/plan/check`.
+  The last three share one read per 10 seconds. The connector's reports ask
+  nothing until the relay said that billing is on, so a relay without billing
+  gets one read at the start and one at the planned start of billing. A read
+  without an answer is asked again after a minute. A relay that rejects the
+  read, such as one without the endpoint, is not asked again.
+- **A paused computer asks for its tunnel with its own credential.** It makes
+  no link: at its start the link of the CLI's wish is skipped. Its request runs
+  through the tunnel recovery, so one request runs at a time and a relay that
+  is unavailable is retried as before. It does not wait for the recovery's
+  cool-down, and a request that leaves the computer paused does not count
+  toward it. The wait for `retryAt` is a timer outside the lock: never sooner
+  than 10 seconds, never later than 24 hours, and 5 minutes without a time.
+  "Try now" ends the timer and asks at once; while a request runs it starts no
+  other.
+- **A late answer changes nothing.** A pause and a new tunnel apply only while
+  the computer holds the credential that was sent. A timer that fires after
+  the state changed asks nothing.
+- **A paused computer publishes no agent activity.** It publishes again when
+  its tunnel is back.
+
+Two limits. The times are the relay's, compared with the computer's clock: a
+computer whose clock is ahead asks early, every minute for `planNextCheckAt`
+and every 10 seconds for `retryAt`, until the relay's clock arrives. A
+computer that never reaches the relay does not learn that its plan ended;
+the relay then refuses the credentials that devices need to connect.
 
 ## A paid T3 Chat plan raises the tunnel cap
 

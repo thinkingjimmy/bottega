@@ -43,6 +43,8 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+// bottega: A computer that its account's plan paused publishes no agent activity.
+import { publishesUnlessPaused } from "../bottega/remoteControl.ts";
 import {
   AGENT_ACTIVITY_PENDING_REMOVALS_SECRET,
   isAgentActivityPublishingEnabledValue,
@@ -533,6 +535,8 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
 
   const readPublishAgentActivityEnabled = readSecretString(PUBLISH_AGENT_ACTIVITY_SECRET).pipe(
     Effect.map(isAgentActivityPublishingEnabledValue),
+    // bottega: A computer that its account's plan paused publishes nothing: no phone can open it.
+    Effect.flatMap((enabled) => publishesUnlessPaused(secrets, enabled)),
   );
 
   const makeRelayClient = (relayConfig: {
