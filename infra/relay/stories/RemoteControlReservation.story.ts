@@ -12,6 +12,7 @@ import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as RemoteControlReservations from "../src/bottega/remoteControlReservations.ts";
+import * as RemoteControlSwaps from "../src/bottega/remoteControlSwaps.ts";
 import * as RelaySchema from "../src/bottega/schema.ts";
 import * as ManagedEndpointProvider from "../src/environments/ManagedEndpointProvider.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
@@ -530,12 +531,13 @@ describe("Remote control at sign-in", () => {
               yield* Deferred.await(atCloudflare);
 
               // The first attempt is refused at commit now, and gives back what it made.
-              yield* withProvider(state, (provider) =>
-                RemoteControlReservations.withdrawRefusedLinkTunnel(provider, {
-                  error: new RemoteControlReservations.RemoteControlReservationInvalid(claim),
-                  provisioned: firstProvisioned,
-                  linkHasTunnel: false,
-                }),
+              yield* state.ctx.run(
+                RemoteControlSwaps.RemoteControlSwaps.use((swaps) =>
+                  swaps.withdrawRefusedLinkTunnel({
+                    error: new RemoteControlReservations.RemoteControlReservationInvalid(claim),
+                    provisioned: firstProvisioned,
+                  }),
+                ),
               );
 
               yield* Deferred.succeed(cloudflareAnswers, undefined);

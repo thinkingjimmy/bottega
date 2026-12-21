@@ -91,6 +91,8 @@ import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
 import * as RemoteControl from "../bottega/remoteControl.ts";
 // bottega: the sign-in reservation of remote control and its two client endpoints.
 import * as RemoteControlReservations from "../bottega/remoteControlReservations.ts";
+// bottega: the two-step swap of remote control and its three endpoints.
+import * as RemoteControlSwaps from "../bottega/remoteControlSwaps.ts";
 import { isRelayHookPath, redactRelayHookUrl } from "../hooks/HookForwarder.ts";
 import * as RelayDb from "../db.ts";
 
@@ -968,6 +970,8 @@ const environmentLinkErrorCases = {
     }),
   // bottega: a sign-in link whose reservation no longer holds; the client links without a tunnel.
   ...RemoteControlReservations.linkErrorCases,
+  // bottega: a link whose swap no longer holds; nothing was turned on or off.
+  ...RemoteControlSwaps.linkErrorCases,
 } as const;
 
 const hostRequestErrorCases = {
@@ -1308,6 +1312,26 @@ export const layerClientApi = HttpApiBuilder.group(
             userId,
             ...args.params,
           }).pipe(Effect.catch(() => relayInternalErrorResponse("persistence_failed")));
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "prepareEnvironmentRemoteControlSwap",
+        // bottega: on a full account, this computer asks to take the place of another one.
+        Effect.fn("relay.api.client.prepareEnvironmentRemoteControlSwap")(function* (args) {
+          const { userId } = yield* RelayClientPrincipal;
+          return yield* RemoteControlSwaps.prepareForClient({
+            userId,
+            environmentId: args.params.environmentId,
+            replacedEnvironmentId: args.payload.replacedEnvironmentId,
+          });
+        }, mapRelayCommonApiErrors("not_authorized")),
+      )
+      .handle(
+        "cancelEnvironmentRemoteControlSwap",
+        // bottega: the client withdraws a swap that it cannot finish.
+        Effect.fn("relay.api.client.cancelEnvironmentRemoteControlSwap")(function* (args) {
+          const { userId } = yield* RelayClientPrincipal;
+          return yield* RemoteControlSwaps.cancelForClient({ userId, ...args.params });
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(
@@ -1765,6 +1789,23 @@ export const layerServerApi = HttpApiBuilder.group(
           }),
           mapRelayCommonApiErrors("not_authorized"),
         ),
+      )
+      .handle(
+        "confirmEnvironmentRemoteControlSwap",
+        // bottega: the new computer of a swap proves that its tunnel is connected.
+        Effect.fn("relay.api.server.confirmEnvironmentRemoteControlSwap")(function* ({
+          params,
+          payload,
+        }) {
+          yield* requireOwnEnvironment(params.environmentId);
+          const principal = yield* RelayEnvironmentPrincipal;
+          return yield* RemoteControlSwaps.confirmForEnvironment({
+            userId: payload.cloudUserId,
+            environmentId: params.environmentId,
+            environmentPublicKey: principal.environmentPublicKey,
+            requestId: payload.requestId,
+          });
+        }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(
         "updateLinkPreferences",

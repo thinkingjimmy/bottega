@@ -41,6 +41,7 @@ import {
   hasSharingSetup,
 } from "./SharingAccessSettings.logic";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { ConnectAccountFullDialog } from "~/bottega/connect/ConnectAccountFullDialog";
 import { ConnectSettingsPage } from "~/bottega/connect/ConnectSettingsPage";
 import { useSharingAccess } from "./useSharingAccess";
 
@@ -51,10 +52,25 @@ export function SharingAccessSettings() {
     return (
       <SharingAccountProvider environmentId={localId}>
         <ConnectSettingsPage />
+        <AccountFullDialog />
       </SharingAccountProvider>
     );
   }
   return <LegacySharingAccessSettings localId={localId} />;
+}
+
+/** The account's offer to switch remote control to this computer, for both pages. */
+function AccountFullDialog() {
+  const account = useSharingAccount();
+  return (
+    <ConnectAccountFullDialog
+      offer={account.remoteControlSwitchOffer}
+      onSwitch={(replacedEnvironmentId) =>
+        void account.switchRemoteControlHere(replacedEnvironmentId)
+      }
+      onCancel={account.dismissRemoteControlSwitchOffer}
+    />
+  );
 }
 
 function LegacySharingAccessSettings({ localId }: { readonly localId: EnvironmentId | null }) {
@@ -77,6 +93,7 @@ function LegacySharingAccessSettings({ localId }: { readonly localId: Environmen
         localId={localId}
         remote={remote}
       />
+      <AccountFullDialog />
     </SharingAccountProvider>
   );
 }

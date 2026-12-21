@@ -43,9 +43,11 @@ export type ConnectGuideFirstStep = "ready" | "turning-on" | "off";
 
 export function resolveConnectGuideFirstStep(input: {
   readonly remoteControlOn: boolean;
-  readonly remoteControlPending: "on" | "off" | null;
+  readonly remoteControlPending: "on" | "off" | "switch" | null;
 }): ConnectGuideFirstStep {
-  if (input.remoteControlPending === "on") return "turning-on";
+  // A switch from another computer also ends with this computer on.
+  if (input.remoteControlPending === "on" || input.remoteControlPending === "switch")
+    return "turning-on";
   return input.remoteControlOn ? "ready" : "off";
 }
 

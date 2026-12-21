@@ -419,6 +419,7 @@
   "0437621fc311ddec": "Vérifications",
   "0437f14dc850d81d": ["Préférence de charge de ", ["environment"]],
   "044369796ba7ef03": "Bottega Connect a expiré. Réessayez.",
+  "0444dcde8a2e7cd9": "Le contrôle à distance de l'autre ordinateur reste activé. Réessayez.",
   "04481c193cb84b5b": ["Récupérer ", ["pullRequest"], " ?"],
   "0449dbaf4b856fcd": "Démarrer l’enregistrement du navigateur d’aperçu",
   "044afcb0ca6a65e0": "Réinitialiser la clôture automatique à la fusion à la valeur par défaut",
@@ -3053,6 +3054,7 @@
   "1fea9b88e86bfcea": ["Sauvegarde : ", ["path"]],
   "1ff0e38c0910f5b9": ["Fil : aller à : ", ["n"]],
   "1ff145de35f3d3d2": "Désinscrire",
+  "1ff9c055c2a5352a": "Impossible de confirmer le passage à cet ordinateur",
   "2009fe299751c846": "Impossible de copier la demande à l’administrateur dans le presse-papiers.",
   "200b118f02777c45": "Ajouter",
   "200ff55eaf23c2f1": [["provider"], " n’est pas disponible."],
@@ -3221,6 +3223,7 @@
     " when closing the tab."
   ],
   "21fbd82ecb2862c7": "Forfait",
+  "21fc565baf4bf0ce": "Un changement vers un autre ordinateur de ce compte est en cours. Réessayez dans quelques minutes.",
   "21ff4feb8f6feec3": "Utilisez Bottega desktop pour un retour automatique",
   "22061727f95c9104": "Script de contrôle",
   "2209c5cc5fccb393": ["Vidéo jointe, ", ["label"], ", ", ["size"]],
@@ -6110,6 +6113,7 @@
   "3d505b9c30df37a2": "Téléchargée",
   "3d51a008799623ef": ["L’ID de thème « ", ["id"], " » est réservé."],
   "3d57efc5e941cd4b": "Conversations",
+  "3d580a345bb04591": "Cet ordinateur n'était pas prêt à temps ; le contrôle à distance de l'autre ordinateur reste donc activé.",
   "3d5a6604541ab778": [
     [
       "count",
@@ -6475,6 +6479,7 @@
   "406bfbc6b51dda02": "Aucun check signalé.",
   "406c5498b85143cb": ["Skill : ", ["name"]],
   "406cdde8249ecb16": "Affinez votre recherche pour trouver plus de pull requests.",
+  "406f13483205ad54": "Impossible de passer à cet ordinateur",
   "407113bb14a60fff": "Redémarrez Bottega sur cet appareil.",
   "407884d418462d6c": "La première exécution démarre un fil avec l’espace de travail et le modèle ci-dessous. Les suivantes y publient, chacune dans une nouvelle session sans le contexte des exécutions précédentes.",
   "407cf5c07f44ac11": "Activer la fusion automatique",
@@ -8198,6 +8203,7 @@
   ],
   "505798f02721ab9f": "Garder les commandes de branche et de worktree sous la zone de saisie une fois le fil démarré.",
   "50582c6b45965a9f": "Naviguer",
+  "505832560f69469a": "Ordinateur dont le contrôle à distance sera désactivé",
   "505a2a9deaa8fa0e": "Se déconnecter",
   "506a913cf8c3de06": "Surface du code",
   "506b8c7398c3eba8": "Commande",
@@ -8672,6 +8678,7 @@
   ],
   "54710037353ded19": ["Connexion à ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconnexion…",
+  "547a3635b2c2f54d": "Le changement a pris fin avant que cet ordinateur soit prêt. Le contrôle à distance de l'autre ordinateur reste activé.",
   "547d15c444d601ac": "Le script a été enregistré, mais cette connexion ne peut plus modifier les raccourcis clavier.",
   "547f96861c267f10": "Fichier lu",
   "5480cdeb9795f7a1": "Aucun environnement connecté ne peut ajouter de projet",
@@ -9081,6 +9088,7 @@
   "591d0c71e4717e80": "Confirmer la fusion ?",
   "592397da9be96acd": "Démarrez d’abord un fil Codex",
   "59242bf7656eda70": "En pause",
+  "592633b40cc34e6e": "Le contrôle à distance n'est plus activé sur l'ordinateur que vous avez choisi.",
   "592fa6b64e637926": "Les mises à jour automatiques ne sont pas disponibles dans cette version.",
   "59328be299fd24dc": [["error"], " Enregistrez-le ou ouvrez-le dans une autre app."],
   "5933fca88a9e6e44": "Contexte",
@@ -10591,6 +10599,7 @@
   "68ef4fc97532f710": "Jeton d’accès",
   "68f5659ea150ca22": "Effacer la couleur",
   "68fe54fc4a6d82fb": "Tokens traités par heure",
+  "6900646e2c16c389": "Aucun ordinateur dont le contrôle à distance peut être désactivé n'a été trouvé. Réessayez dans un instant.",
   "690ededdfdb226e2": "Trier",
   "6914a3bab90407f8": "Supprimer le modèle de synchronisation des mots",
   "69154433587763c0": "Aucune action correspondante.",
@@ -14970,7 +14979,6 @@
   "92e7ba839f4303ed": "Impossible de supprimer le thème",
   "92e9afbfdc86045e": "L’hôte de ce serveur bloque le bac à sable dans lequel tourne son navigateur. Exécutez ceci une fois sur l’hôte, puis réessayez :",
   "92f75f99bb176473": "Bottega télécharge et gère Codex pour vous.",
-  "92fb7ae87f357ba8": "Gérer les tunnels",
   "92fc26faa08232a0": "Conversations de l’application",
   "930cb5b31a328a5e": "Supprimer le simulateur ?",
   "93195db6f63012c0": "Indisponible",
@@ -18800,6 +18808,17 @@
   "b84cb5fb6b409c3e": "Créez et gérez vos tables Base et créations Open Artifact à travers vos projets.",
   "b84ceb271c31d4d2": "Supprimé, mais ce qui s’exécute n’a pas encore suivi.",
   "b84fcf0d52765fd5": "Rendre l’appareil au pool",
+  "b8542ee81cb84e22": [
+    "Le contrôle à distance est déjà activé sur ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ordinateur"],
+        "other": [["count"], " ordinateurs"]
+      }
+    ]
+  ],
   "b85b2b5b53c9a874": "Un autre environnement a répondu",
   "b85ba380508d8652": [["model"], " détecte automatiquement la langue."],
   "b8699141a765d996": "Diapositive masquée",
@@ -18893,6 +18912,7 @@
   "b93a0fc300745519": "Impossible de synchroniser les messages",
   "b94341b87c064d6e": [["target"], " n’est pas en ligne dans Bottega."],
   "b94750dcbef2bb4d": ["Désépingler (", ["count"], ")"],
+  "b94d9d1478f25f44": "Le passage du contrôle à distance vers cet ordinateur a expiré.",
   "b9581c6450f30308": "Outils de l’appareil",
   "b95a220c0339e4a2": "Modèle de présentation",
   "b964f298bb5a040b": "Utiliser pour le mode clair et le mode sombre",
@@ -19332,6 +19352,7 @@
   "bdad1a43dd00bd8f": "Modifications",
   "bdb2a098bca0bcd6": "Détails du ticket",
   "bdb2f1444e74c895": "Associer le ticket à un fil",
+  "bdb80acf3ade7920": "Votre compte a maintenant de la place pour cet ordinateur.",
   "bdbb20fd9fb37108": "Pour l'utiliser à nouveau, activez le contrôle à distance sur l'autre ordinateur.",
   "bdbb9f9945e2b8cf": "Quitter le plein écran",
   "bdcdd717b7d6bdb4": "Commande de suppression",
@@ -20010,6 +20031,7 @@
     ["repository"],
     ". Les branches locales et les worktrees ne sont pas modifiés."
   ],
+  "c4d74f9abcd6ac54": "Impossible de passer le contrôle à distance sur cet ordinateur.",
   "c4d98b8e8539d89c": "Panneau du fil : afficher/masquer",
   "c4e024a0269050de": ["Supprimer la discussion annexe « ", ["title"], " » ?"],
   "c4e68ca143d1cb28": "Changer de compte",
@@ -20264,6 +20286,7 @@
   "c74960bb53635836": "Réinitialiser la police du code à la valeur par défaut",
   "c75066b2c89ad52a": "Replier ces machines",
   "c750bf01fc204e20": "Copier l’instantané",
+  "c7530828a322bae6": "Bottega Connect n’a pas répondu. Cet écran se met à jour dès qu’il répond.",
   "c753ee848199bf13": "Afficher la barre d’outils des appareils",
   "c75d25db517fd97c": "Ouvrez Bottega sur cet ordinateur ou dans l’application web pour vous connecter et accéder à vos autres ordinateurs.",
   "c763f86666881694": "Référencer…",
@@ -20842,6 +20865,18 @@
   "cc988b75573bfe24": "Empilé",
   "cc9dd50b81f36873": "Impossible de charger l’image.",
   "cca1b18e73991009": ["Sous-agent ", ["model"], " : ", ["status"]],
+  "cca3caec6f6af354": [
+    "Votre compte peut avoir le contrôle à distance activé sur ",
+    [
+      "allowed",
+      "plural",
+      {
+        "one": [["allowed"], " ordinateur"],
+        "other": [["allowed"], " ordinateurs"]
+      }
+    ],
+    ". Si vous passez à cet ordinateur, il est désactivé sur celui que vous choisissez. Celui-ci reste connecté à votre compte."
+  ],
   "cca4308fd3271348": "Rejoindre un fil partagé",
   "cca73d77b4caa2c8": ["Impossible de charger le catalogue de connexions local : ", ["cause"]],
   "ccb1bd8c7385aa66": "Chargement du ticket",
@@ -21710,6 +21745,7 @@
   "d5369c73812d6bce": "Doit être un agent de code : il lit la pull request en de nombreuses étapes. Désactivé, le modèle de rédaction est utilisé, ou Codex ou Claude si ce modèle est un générateur de texte.",
   "d53e5e16b5632f2a": "Utilisez des variables avec !, &&, || et des parenthèses.",
   "d53ef55e129913b7": "Refonte de l’interface",
+  "d5400df2d8d87b22": "Impossible de passer le contrôle à distance sur cet ordinateur :",
   "d55514f06c3526dd": "Renommer les sections des réglages",
   "d55b31cfbd775004": "Impossible de démarrer une discussion annexe.",
   "d5604fd43cb6d42a": ["Ouvrez ce fil sur ", ["label"], " pour voir ce visuel."],
@@ -23465,6 +23501,7 @@
   "e63f39d2dec63ede": "Désépingler le groupe",
   "e64864f32abc0e2c": "La pièce jointe envoyée n’a pas pu être vérifiée. Réessayez quand le serveur sera reconnecté.",
   "e64a058cde21bcdc": "Mettez à jour le client et le serveur vers des versions compatibles.",
+  "e64bf812820b761f": "Passer à cet ordinateur",
   "e65136ce506339f5": "Tous les environnements connectés sélectionnés doivent prendre en charge la reprise après redémarrage.",
   "e6555a3c44282e13": [["target"], " associé · ", ["access"]],
   "e656320ba55dca04": "Terminal",
@@ -23985,6 +24022,7 @@
       }
     ]
   ],
+  "eab82ce79963730f": "Passage à cet ordinateur…",
   "eacca1311c486942": ["Téléchargement de ", ["name"]],
   "ead08e66b5cca9e2": [
     "Désépinglage annulé pour ",

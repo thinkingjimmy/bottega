@@ -6,6 +6,11 @@ import {
 
 // bottega: the sign-in link, which joins the account and turns remote control on only when reserved.
 import { linkEnvironmentAtSignIn as linkEnvironmentToCloudAtSignIn } from "../bottega/access/signInLink";
+// bottega: on a full account, remote control moves from another computer to this one.
+import {
+  switchRemoteControlHere,
+  withdrawRemoteControlSwitch as withdrawRemoteControlSwitchAtRelay,
+} from "../bottega/access/switchLink";
 import { connectionAtomRuntime } from "../connection/runtime";
 import {
   checkCloudReachability,
@@ -42,6 +47,20 @@ export const linkEnvironmentAtSignIn = createRuntimeCommand(connectionAtomRuntim
   scheduler: cloudLinkScheduler,
   concurrency: cloudLinkConcurrency,
   execute: linkEnvironmentToCloudAtSignIn,
+});
+
+// bottega: the switch links this computer, so it runs in the same serial lane as every link.
+export const switchRemoteControl = createRuntimeCommand(connectionAtomRuntime, {
+  label: "web:cloud:switch-remote-control",
+  scheduler: cloudLinkScheduler,
+  concurrency: cloudLinkConcurrency,
+  execute: switchRemoteControlHere,
+});
+
+// bottega: a switch that this client gives up on is withdrawn at the relay.
+export const withdrawRemoteControlSwitch = createRuntimeCommand(connectionAtomRuntime, {
+  label: "web:cloud:withdraw-remote-control-switch",
+  execute: withdrawRemoteControlSwitchAtRelay,
 });
 
 export const unlinkEnvironment = createRuntimeCommand(connectionAtomRuntime, {

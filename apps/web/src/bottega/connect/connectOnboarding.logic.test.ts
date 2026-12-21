@@ -122,6 +122,7 @@ describe("resolveConnectGuideFirstStep", () => {
     { remoteControlOn: false, remoteControlPending: null, step: "off" },
     // The account reads "on" as soon as the user asks; the step is done only when it holds.
     { remoteControlOn: true, remoteControlPending: "on", step: "turning-on" },
+    { remoteControlOn: true, remoteControlPending: "switch", step: "turning-on" },
     { remoteControlOn: false, remoteControlPending: "off", step: "off" },
   ] as const)(
     "on=$remoteControlOn pending=$remoteControlPending is $step",

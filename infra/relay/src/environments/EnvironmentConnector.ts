@@ -315,6 +315,11 @@ export function validateManagedEndpoint(input: {
       attributes: { "relay.authorization.endpoint_provider_kind": link.endpoint.providerKind },
     });
   }
+  // bottega: until the new computer of a swap confirmed that its tunnel is connected, nothing
+  // reaches it, and an unknown answer counts as not confirmed. Clients wait and retry on this reason.
+  if (link.awaitsSwapConfirmation !== false) {
+    return Result.fail({ reason: "managed_endpoint_allocation_not_ready" });
+  }
   if (!allocation) {
     return Result.fail({ reason: "managed_endpoint_allocation_not_found" });
   }

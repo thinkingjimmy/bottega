@@ -26,3 +26,17 @@ export function isSharingAccountFull(
 ): boolean {
   return tunnelLimit !== null && !(used !== null && limit !== null && used < limit);
 }
+
+type TunnelUsage = { readonly used: number | null; readonly limit: number | null };
+
+/**
+ * True when turning remote control on here would be refused: the relay refused it before and
+ * no place was freed since, or the account's listing shows every place taken. The relay has
+ * the last word: it answers "not full" when this reading is out of date.
+ */
+export function sharingAccountReadsFull(tunnelLimit: number | null, usage: TunnelUsage): boolean {
+  return (
+    isSharingAccountFull(tunnelLimit, usage) ||
+    (usage.used !== null && usage.limit !== null && usage.used >= usage.limit)
+  );
+}

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: EnvironmentLinks, EnvironmentConnector, the cleanup queue sender, the relay database, and the relay mint signer.
- * [OUTPUT]: turnOffRemoteControl and the signed check-state notification behind EnvironmentConnector.notifyStateChanged.
+ * [OUTPUT]: turnOffRemoteControl, its two halves for a caller that owns the transaction (commitRemoteControlOff, finishRemoteControlOff), and the signed check-state notification behind EnvironmentConnector.notifyStateChanged.
  * [POS]: Bottega Connect remote control: another device of the account turns one computer's remote control off while its link and credential stay.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -111,115 +111,138 @@ export const makeNotifyStateChanged = (deps: {
 
 const NOTIFY_STATE_CHANGED_TIMEOUT = Duration.seconds(2);
 
+type Owner = { readonly userId: string; readonly environmentId: string };
+
+/** What a committed turn-off leaves to do: where to tell the computer, and the allocation to tear down. */
+export interface RemoteControlOffCommit {
+  /** Null when the computer had no tunnel to be told through. */
+  readonly httpBaseUrl: string | null;
+  /** Null when the computer holds no allocation: nothing to tear down. */
+  readonly allocationUpdatedAt: string | null;
+}
+
+/** The allocation's updatedAt, read in the statement that changes the computer's link. */
+export const allocationUpdatedAtOf = (owner: Owner) => sql<string | null>`(
+  select ${relayManagedEndpointAllocations.updatedAt}
+  from ${relayManagedEndpointAllocations}
+  where ${eq(relayManagedEndpointAllocations.userId, owner.userId)}
+    and ${eq(relayManagedEndpointAllocations.environmentId, owner.environmentId)}
+)`;
+
 /**
- * Commit first, answer right after: the computer is told and the teardown is queued
- * concurrently, so the request pays no Cloudflare call. A queue that refuses the job
- * runs the cleanup inline instead — a tunnel is never left without an owner. A repeated
- * request re-notifies and re-queues while a deprovision target is still there.
+ * The one statement that turns a computer off, for a caller that owns the transaction. The pin
+ * is captured atomically with the commit itself: the allocation's updatedAt at this instant is
+ * the one thing the cleanup job may ever delete. Null means the computer was not on.
  */
-export const turnOffRemoteControl = Effect.fn("relay.bottega.turn_off_remote_control")(
-  function* (input: { readonly userId: string; readonly environmentId: string }) {
-    const links = yield* EnvironmentLinks.EnvironmentLinks;
-    const connector = yield* EnvironmentConnector.EnvironmentConnector;
-    const cleanupQueue = yield* RemoteControlCleanupQueueSender;
-    const db = yield* RelayDb.RelayDb;
-    const owner = { userId: input.userId, environmentId: input.environmentId };
-
-    const link = yield* links.getForUser(owner);
-    if (link === null) {
-      return { ok: false };
-    }
-
-    const notify = (httpBaseUrl: string) =>
-      connector.notifyStateChanged({ ...owner, httpBaseUrl }).pipe(
-        Effect.timeoutOption(NOTIFY_STATE_CHANGED_TIMEOUT),
-        Effect.flatMap((notified) =>
-          Option.isNone(notified) || !notified.value
-            ? Effect.logWarning(
-                "Could not notify the computer that its remote control was turned off",
-                { environmentId: input.environmentId, timedOut: Option.isNone(notified) },
-              )
-            : Effect.void,
-        ),
-      );
-
-    // The job is pinned to the allocation this turn-off withdraws by its updatedAt — even a
-    // reservation moves it, so an in-flight turn-on cannot hide behind the pin — and it rides
-    // with a delivery delay: the notice travels through the tunnel, so the tunnel must still be
-    // there when the computer reads it. No target at turn-off means nothing to tear down.
-    const notifyAndScheduleCleanup = Effect.fnUntraced(function* (
-      httpBaseUrlForNotice: string,
-      allocationUpdatedAt: string,
-    ) {
-      const enqueued = yield* Effect.all(
-        [
-          notify(httpBaseUrlForNotice),
-          cleanupQueue
-            .send(
-              { kind: "remote_control_off", ...owner, allocationUpdatedAt },
-              { delaySeconds: REMOTE_CONTROL_CLEANUP_DELAY_SECONDS },
-            )
-            .pipe(
-              Effect.as(true),
-              Effect.orElseSucceed(() => false),
-            ),
-        ],
-        { concurrency: 2 },
-      ).pipe(Effect.map(([, enqueued]) => enqueued));
-      if (enqueued) return;
-      // A queue that refuses the job leaves the tunnel without an owner, so the request does
-      // the cleanup itself, as before the queue existed — after the notice had its chance.
-      yield* Effect.logWarning(
-        "Remote control cleanup could not be queued; running it in the request",
-        { userId: input.userId, environmentId: input.environmentId },
-      );
-      yield* processRemoteControlOffCleanup({ ...owner, allocationUpdatedAt });
+export const commitRemoteControlOff = Effect.fnUntraced(function* (owner: Owner) {
+  const db = yield* RelayDb.RelayDb;
+  const now = DateTime.formatIso(yield* DateTime.now);
+  const committedRows = yield* db
+    .update(relayEnvironmentLinks)
+    .set({ managedTunnelsEnabled: false, endpointProviderKind: "manual", updatedAt: now })
+    .where(
+      and(
+        eq(relayEnvironmentLinks.userId, owner.userId),
+        eq(relayEnvironmentLinks.environmentId, owner.environmentId),
+        isNull(relayEnvironmentLinks.revokedAt),
+        eq(relayEnvironmentLinks.managedTunnelsEnabled, true),
+      ),
+    )
+    .returning({
+      httpBaseUrl: relayEnvironmentLinks.endpointHttpBaseUrl,
+      allocationUpdatedAt: allocationUpdatedAtOf(owner),
     });
+  const committed = committedRows[0];
+  return committed === undefined ? null : (committed satisfies RemoteControlOffCommit);
+});
 
-    if (link.endpoint.providerKind !== "cloudflare_tunnel") {
-      // A repeated request commits nothing, so it enqueues nothing: the first job's pin is the
-      // only one that may delete, and a turn-on in progress keeps the tunnel it is provisioning.
-      // The computer is told again — its row still holds the old tunnel URL.
-      yield* notify(link.endpoint.httpBaseUrl);
-      return { ok: false };
-    }
+/** Tells the computer through its tunnel to re-read its state. Best-effort: a failure is logged. */
+export const notifyRemoteControlOff = Effect.fnUntraced(function* (
+  owner: Owner,
+  httpBaseUrl: string,
+) {
+  const connector = yield* EnvironmentConnector.EnvironmentConnector;
+  const notified = yield* connector
+    .notifyStateChanged({ ...owner, httpBaseUrl })
+    .pipe(Effect.timeoutOption(NOTIFY_STATE_CHANGED_TIMEOUT));
+  if (Option.isNone(notified) || !notified.value) {
+    yield* Effect.logWarning(
+      "Could not notify the computer that its remote control was turned off",
+      { environmentId: owner.environmentId, timedOut: Option.isNone(notified) },
+    );
+  }
+});
 
-    const httpBaseUrl = link.endpoint.httpBaseUrl;
-
-    // The pin is captured atomically with the commit itself: the allocation's updatedAt at this
-    // instant is the one thing the job may ever delete. No allocation means nothing to tear down.
-    const now = DateTime.formatIso(yield* DateTime.now);
-    const committedRows = yield* db
-      .update(relayEnvironmentLinks)
-      .set({ managedTunnelsEnabled: false, endpointProviderKind: "manual", updatedAt: now })
-      .where(
-        and(
-          eq(relayEnvironmentLinks.userId, input.userId),
-          eq(relayEnvironmentLinks.environmentId, input.environmentId),
-          isNull(relayEnvironmentLinks.revokedAt),
-          eq(relayEnvironmentLinks.managedTunnelsEnabled, true),
+/**
+ * What follows a committed turn-off, outside its transaction. The notice and the queued
+ * teardown run together; the job waits a moment, because the notice travels through the
+ * tunnel it deletes. A queue that refuses the job runs the cleanup inline instead.
+ */
+export const finishRemoteControlOff = Effect.fnUntraced(function* (
+  owner: Owner,
+  committed: RemoteControlOffCommit,
+) {
+  const cleanupQueue = yield* RemoteControlCleanupQueueSender;
+  const { allocationUpdatedAt, httpBaseUrl } = committed;
+  const notify = httpBaseUrl === null ? Effect.void : notifyRemoteControlOff(owner, httpBaseUrl);
+  // The pin is the allocation's updatedAt at the commit: even a reservation moves it, so a
+  // turn-on in flight cannot hide behind it.
+  if (allocationUpdatedAt === null) {
+    yield* notify;
+    return;
+  }
+  const enqueued = yield* Effect.all(
+    [
+      notify,
+      cleanupQueue
+        .send(
+          { kind: "remote_control_off", ...owner, allocationUpdatedAt },
+          { delaySeconds: REMOTE_CONTROL_CLEANUP_DELAY_SECONDS },
+        )
+        .pipe(
+          Effect.as(true),
+          Effect.orElseSucceed(() => false),
         ),
-      )
-      .returning({
-        environmentId: relayEnvironmentLinks.environmentId,
-        allocationUpdatedAt: sql<string | null>`(
-          select ${relayManagedEndpointAllocations.updatedAt}
-          from ${relayManagedEndpointAllocations}
-          where ${eq(relayManagedEndpointAllocations.userId, input.userId)}
-            and ${eq(relayManagedEndpointAllocations.environmentId, input.environmentId)}
-        )`,
-      })
-      .pipe(Effect.mapError((cause) => new RemoteControlPersistenceError({ ...owner, cause })));
-    if (committedRows.length === 0) {
-      return { ok: false };
-    }
+    ],
+    { concurrency: 2 },
+  ).pipe(Effect.map(([, enqueued]) => enqueued));
+  if (enqueued) return;
+  // The request does the cleanup itself, as before the queue existed — after the notice had
+  // its chance.
+  yield* Effect.logWarning(
+    "Remote control cleanup could not be queued; running it in the request",
+    owner,
+  );
+  yield* processRemoteControlOffCleanup({ ...owner, allocationUpdatedAt });
+});
 
-    const allocationUpdatedAt = committedRows[0]?.allocationUpdatedAt ?? null;
-    if (allocationUpdatedAt !== null) {
-      yield* notifyAndScheduleCleanup(httpBaseUrl, allocationUpdatedAt);
-    } else {
-      yield* notify(httpBaseUrl);
-    }
-    return { ok: true };
-  },
-);
+/**
+ * Commit first, answer right after. A repeated request commits nothing, so it enqueues
+ * nothing: the first job's pin is the only one that may delete, and a turn-on in progress
+ * keeps the tunnel it is provisioning. The computer is told again.
+ */
+export const turnOffRemoteControl = Effect.fn("relay.bottega.turn_off_remote_control")(function* (
+  input: Owner,
+) {
+  const links = yield* EnvironmentLinks.EnvironmentLinks;
+  const owner = { userId: input.userId, environmentId: input.environmentId };
+
+  const link = yield* links.getForUser(owner);
+  if (link === null) {
+    return { ok: false };
+  }
+  if (link.endpoint.providerKind !== "cloudflare_tunnel") {
+    // Its row still holds the old tunnel URL.
+    yield* notifyRemoteControlOff(owner, link.endpoint.httpBaseUrl);
+    return { ok: false };
+  }
+
+  const committed = yield* commitRemoteControlOff(owner).pipe(
+    Effect.mapError((cause) => new RemoteControlPersistenceError({ ...owner, cause })),
+  );
+  if (committed === null) {
+    return { ok: false };
+  }
+  yield* finishRemoteControlOff(owner, committed);
+  return { ok: true };
+});

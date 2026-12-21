@@ -13,10 +13,17 @@ import { and, eq, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 
 import * as RelayDb from "../db.ts";
+// bottega: what an unconfirmed swap means for a link's readers.
+import {
+  awaitsSwapConfirmation,
+  providerKindForClients,
+} from "../bottega/remoteControlSwapPlaces.ts";
 import { relayEnvironmentLinks, relayManagedEndpointAllocations } from "../persistence/schema.ts";
 
 export interface RelayLinkedEnvironmentRecord extends RelayClientEnvironmentRecord {
   readonly environmentPublicKey: string;
+  // bottega: the new computer of an unconfirmed swap, read in the statement that reads the link.
+  readonly awaitsSwapConfirmation: boolean;
 }
 
 export interface AgentAwarenessDeliveryUserRecord {
@@ -316,7 +323,8 @@ const make = Effect.gen(function* () {
           environmentLabel: relayEnvironmentLinks.environmentLabel,
           endpointHttpBaseUrl: relayEnvironmentLinks.endpointHttpBaseUrl,
           endpointWsBaseUrl: relayEnvironmentLinks.endpointWsBaseUrl,
-          endpointProviderKind: relayEnvironmentLinks.endpointProviderKind,
+          // bottega: the new computer of an unconfirmed swap reads as off, in this statement.
+          endpointProviderKind: providerKindForClients,
           createdAt: relayEnvironmentLinks.createdAt,
         })
         .from(relayEnvironmentLinks)
@@ -363,6 +371,8 @@ const make = Effect.gen(function* () {
           endpointHttpBaseUrl: relayEnvironmentLinks.endpointHttpBaseUrl,
           endpointWsBaseUrl: relayEnvironmentLinks.endpointWsBaseUrl,
           endpointProviderKind: relayEnvironmentLinks.endpointProviderKind,
+          // bottega: see RelayLinkedEnvironmentRecord.
+          awaitsSwapConfirmation,
           createdAt: relayEnvironmentLinks.createdAt,
         })
         .from(relayEnvironmentLinks)
@@ -392,6 +402,7 @@ const make = Effect.gen(function* () {
                   },
                   environmentPublicKey: row.environmentPublicKey,
                   linkedAt: row.createdAt,
+                  awaitsSwapConfirmation: row.awaitsSwapConfirmation,
                 }
               : null;
           }),
@@ -419,6 +430,8 @@ const make = Effect.gen(function* () {
           endpointHttpBaseUrl: relayEnvironmentLinks.endpointHttpBaseUrl,
           endpointWsBaseUrl: relayEnvironmentLinks.endpointWsBaseUrl,
           endpointProviderKind: relayEnvironmentLinks.endpointProviderKind,
+          // bottega: see RelayLinkedEnvironmentRecord.
+          awaitsSwapConfirmation,
           createdAt: relayEnvironmentLinks.createdAt,
           holdWebhooksWhileOffline: relayEnvironmentLinks.holdWebhooksWhileOffline,
         })
@@ -450,6 +463,7 @@ const make = Effect.gen(function* () {
               },
               environmentPublicKey: row.environmentPublicKey,
               linkedAt: row.createdAt,
+              awaitsSwapConfirmation: row.awaitsSwapConfirmation,
               holdWebhooksWhileOffline: row.holdWebhooksWhileOffline,
             })),
           ),

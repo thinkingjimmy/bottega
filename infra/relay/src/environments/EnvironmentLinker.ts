@@ -22,6 +22,8 @@ import * as RelayTokens from "../auth/RelayTokens.ts";
 import * as RelayDb from "../db.ts";
 // bottega: a sign-in link turns remote control on only with a valid reservation.
 import * as RemoteControlReservations from "../bottega/remoteControlReservations.ts";
+// bottega: the commit of a link admits what turns a computer on; a link may name a pending swap.
+import * as RemoteControlSwaps from "../bottega/remoteControlSwaps.ts";
 import * as EnvironmentCredentials from "./EnvironmentCredentials.ts";
 import * as EnvironmentLinks from "./EnvironmentLinks.ts";
 import * as ManagedEndpointProvider from "./ManagedEndpointProvider.ts";
@@ -79,7 +81,10 @@ export type EnvironmentLinkError =
   | ManagedEndpointProvider.ManagedEndpointProviderError
   // bottega: the refusal and the storage failure of a sign-in link's reservation.
   | RemoteControlReservations.RemoteControlReservationInvalid
-  | RemoteControlReservations.RemoteControlReservationPersistenceError;
+  | RemoteControlReservations.RemoteControlReservationPersistenceError
+  // bottega: the refusal and the storage failure of a link's swap.
+  | RemoteControlSwaps.RemoteControlSwapInvalid
+  | RemoteControlSwaps.RemoteControlSwapPersistenceError;
 
 export class EnvironmentLinker extends Context.Service<
   EnvironmentLinker,
@@ -157,6 +162,8 @@ const make = Effect.gen(function* () {
   const signature = yield* Signature.Signature;
   // bottega: the reservation check of a sign-in link.
   const reservations = yield* RemoteControlReservations.RemoteControlReservations;
+  // bottega: the swap check of a link that takes the place of another computer.
+  const swaps = yield* RemoteControlSwaps.RemoteControlSwaps;
 
   return EnvironmentLinker.of({
     link: Effect.fn("relay.environment_linker.link")(function* (input) {
@@ -322,6 +329,13 @@ const make = Effect.gen(function* () {
         environmentId: verified.environmentId,
         request: input.request,
       });
+      // bottega: a link that names a swap that is not this computer's live one is refused
+      // here, before anything changes; the commit admits every link that turns a computer on.
+      const admission = yield* swaps.checkLink({
+        userId: input.userId,
+        environmentId: verified.environmentId,
+        request: input.request,
+      });
       // An unlink whose teardown failed leaves its tunnel behind, and provisioning would reuse it by
       // name. Finish the teardown before any new link, publish-only too: once that link is active
       // it could turn tunnels on and inherit the old one. Forced, because a host whose link was
@@ -329,11 +343,9 @@ const make = Effect.gen(function* () {
       if (existing === null) {
         const key = { userId: input.userId, environmentId: verified.environmentId };
         const leftover = yield* managedEndpointProvider.prepareDeprovision(key);
-        const removed = yield* managedEndpointProvider.deprovision({
-          ...key,
-          target: leftover,
-          forceDisconnect: true,
-        });
+        // bottega: the guarded teardown, and only for a request that its commit would not
+        // refuse: an attempt that committed meanwhile keeps its tunnel.
+        const removed = yield* swaps.removeLeftoverTunnel({ admission, target: leftover });
         if (!removed) {
           return yield* new ManagedEndpointProvider.ManagedEndpointDeprovisioningFailed({
             ...key,
@@ -343,7 +355,13 @@ const make = Effect.gen(function* () {
         }
       }
       // An active link going publish-only releases its own tunnel/DNS; best-effort deprovision is idempotent.
-      if (existing !== null && !input.request.managedTunnelsEnabled) {
+      // bottega: not before the commit: the link's transaction remembers the tunnel and it is
+      // released after it, so a request whose commit fails or is refused has removed nothing.
+      if (
+        existing !== null &&
+        !input.request.managedTunnelsEnabled &&
+        !RemoteControlSwaps.releasesTunnelAfterCommit
+      ) {
         yield* managedEndpointProvider
           .deprovision({
             userId: input.userId,
@@ -364,6 +382,8 @@ const make = Effect.gen(function* () {
             userId: input.userId,
             environmentId: verified.environmentId,
             origin: verified.origin,
+            // bottega: the early capacity check lets the two computers of a swap share a place.
+            swapRequestId: admission.swapRequestId ?? undefined,
           })
         : null;
       const endpoint = provisioned?.endpoint ?? verified.endpoint;
@@ -389,6 +409,9 @@ const make = Effect.gen(function* () {
             // account lock; a link that lost its place rolls back, and one that kept it deletes
             // its reservation in the same commit.
             (writeLink) => Effect.andThen(reservations.commitLink(reservationClaim), writeLink),
+            // bottega: under the same lock, every link that turns a computer on is admitted
+            // again: its swap still holds, or the account still has a place for it.
+            (writeLink) => swaps.commitLink(admission, provisioned, writeLink),
           ),
         )
         .pipe(
@@ -401,15 +424,9 @@ const make = Effect.gen(function* () {
                 })
               : cause,
           ),
-          // bottega: a link refused at commit gives back the tunnel this attempt made, and only
-          // as its own provisioning left it.
-          Effect.tapError((error) =>
-            RemoteControlReservations.withdrawRefusedLinkTunnel(managedEndpointProvider, {
-              error,
-              provisioned,
-              linkHasTunnel: existing?.endpoint.providerKind === "cloudflare_tunnel",
-            }),
-          ),
+          // bottega: what follows the transaction: a link refused at commit gives back the tunnel
+          // this attempt made, and a link that withdrew a swap finishes the withdrawal.
+          (committed) => swaps.settleLink(admission, provisioned, committed),
         );
       return {
         environmentId: verified.environmentId,

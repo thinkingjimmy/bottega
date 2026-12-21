@@ -410,6 +410,7 @@
   "0437621fc311ddec": "Kontroller",
   "0437f14dc850d81d": ["Belastningsinställning för ", ["environment"]],
   "044369796ba7ef03": "Bottega Connect fick timeout. Försök igen.",
+  "0444dcde8a2e7cd9": "Fjärrstyrningen på den andra datorn förblir på. Försök igen.",
   "04481c193cb84b5b": ["Checka ut ", ["pullRequest"], "?"],
   "0449dbaf4b856fcd": "Starta inspelning av förhandsvisningswebbläsaren",
   "044afcb0ca6a65e0": "Återställ markera som klar automatiskt vid merge till standard",
@@ -3015,6 +3016,7 @@
   "1fea9b88e86bfcea": ["Säkerhetskopia: ", ["path"]],
   "1ff0e38c0910f5b9": ["Tråd: hoppa: ", ["n"]],
   "1ff145de35f3d3d2": "Avregistrera",
+  "1ff9c055c2a5352a": "Det gick inte att bekräfta bytet till den här datorn",
   "2009fe299751c846": "Kunde inte kopiera administratörsbegäran till urklipp.",
   "200b118f02777c45": "Lägg till",
   "200ff55eaf23c2f1": [["provider"], " är inte tillgänglig."],
@@ -3183,6 +3185,7 @@
     " when closing the tab."
   ],
   "21fbd82ecb2862c7": "Abonnemang",
+  "21fc565baf4bf0ce": "Ett byte till en annan dator pågår just nu på det här kontot. Försök igen om några minuter.",
   "21ff4feb8f6feec3": "Använd Bottega-skrivbordsappen för automatisk återgång",
   "22061727f95c9104": "Kontrollskript",
   "2209c5cc5fccb393": ["Videobilaga, ", ["label"], ", ", ["size"]],
@@ -6041,6 +6044,7 @@
   "3d505b9c30df37a2": "Hämtat",
   "3d51a008799623ef": ["Tema-id:t ”", ["id"], "” är reserverat."],
   "3d57efc5e941cd4b": "Trådar",
+  "3d580a345bb04591": "Den här datorn blev inte klar i tid, så fjärrstyrningen på den andra datorn förblir på.",
   "3d5a6604541ab778": [
     [
       "count",
@@ -6398,6 +6402,7 @@
   "406bfbc6b51dda02": "Inga kontroller rapporterade.",
   "406c5498b85143cb": ["Färdighet: ", ["name"]],
   "406cdde8249ecb16": "Begränsa sökningen för att hitta fler pull requests.",
+  "406f13483205ad54": "Det gick inte att byta till den här datorn",
   "407113bb14a60fff": "Starta om Bottega på den här enheten.",
   "407884d418462d6c": "Den första körningen startar en tråd med arbetsytan och modellen nedan. Senare körningar skriver där, var och en i en ny session utan kontext från tidigare körningar.",
   "407cf5c07f44ac11": "Aktivera automatisk merge",
@@ -8096,6 +8101,7 @@
   ],
   "505798f02721ab9f": "Behåll gren- och worktree-kontroller under inmatningsfältet efter att en tråd har startat.",
   "50582c6b45965a9f": "Navigera",
+  "505832560f69469a": "Dator där fjärrstyrningen stängs av",
   "505a2a9deaa8fa0e": "Logga ut",
   "506a913cf8c3de06": "Kodyta",
   "506b8c7398c3eba8": "Kommando",
@@ -8564,6 +8570,7 @@
   ],
   "54710037353ded19": ["Ansluter till ", ["device"], "…"],
   "54749e4dbf685fcb": "Återansluter…",
+  "547a3635b2c2f54d": "Bytet avslutades innan den här datorn var klar. Fjärrstyrningen på den andra datorn förblir på.",
   "547d15c444d601ac": "Skriptet sparades, men den här anslutningen kan inte längre ändra kortkommandon.",
   "547f96861c267f10": "Läste fil",
   "5480cdeb9795f7a1": "Ingen ansluten miljö kan lägga till ett projekt",
@@ -8965,6 +8972,7 @@
   "591d0c71e4717e80": "Bekräfta merge?",
   "592397da9be96acd": "Starta en Codex-tråd först",
   "59242bf7656eda70": "Pausad",
+  "592633b40cc34e6e": "Fjärrstyrningen är inte längre på för datorn du valde.",
   "592fa6b64e637926": "Automatiska uppdateringar är inte tillgängliga i den här versionen.",
   "59328be299fd24dc": [["error"], " Spara den eller öppna den i en annan app."],
   "5933fca88a9e6e44": "Kontext",
@@ -10462,6 +10470,7 @@
   "68ef4fc97532f710": "Åtkomsttoken",
   "68f5659ea150ca22": "Rensa färg",
   "68fe54fc4a6d82fb": "Bearbetade token per timme",
+  "6900646e2c16c389": "Ingen dator där fjärrstyrningen kan stängas av hittades. Försök igen om en stund.",
   "690ededdfdb226e2": "Sortera",
   "6914a3bab90407f8": "Ta bort modellen för ordsynkronisering",
   "69154433587763c0": "Inga matchande åtgärder.",
@@ -14800,7 +14809,6 @@
   "92e7ba839f4303ed": "Kunde inte ta bort temat",
   "92e9afbfdc86045e": "Värden för den här servern blockerar sandlådan som dess webbläsare körs i. Kör det här en gång på värden och försök sedan igen:",
   "92f75f99bb176473": "Bottega laddar ned och hanterar Codex åt dig.",
-  "92fb7ae87f357ba8": "Hantera tunnlar",
   "92fc26faa08232a0": "Appens konversationer",
   "930cb5b31a328a5e": "Ta bort simulator?",
   "93195db6f63012c0": "Inte tillgänglig",
@@ -18579,6 +18587,17 @@
   "b84cb5fb6b409c3e": "Skapa och hantera dina Base-tabeller och Open Artifact-skapelser över projekt.",
   "b84ceb271c31d4d2": "Borttagen, men det som körs har inte hunnit ikapp än.",
   "b84fcf0d52765fd5": "Lämna tillbaka enheten till poolen",
+  "b8542ee81cb84e22": [
+    "Fjärrstyrningen är redan på för ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dator"],
+        "other": [["count"], " datorer"]
+      }
+    ]
+  ],
   "b85b2b5b53c9a874": "En annan miljö svarade",
   "b85ba380508d8652": [["model"], " identifierar språket automatiskt."],
   "b8699141a765d996": "Dold bild",
@@ -18673,6 +18692,7 @@
   "b93a0fc300745519": "Det gick inte att synkronisera meddelanden",
   "b94341b87c064d6e": [["target"], " är inte online i Bottega."],
   "b94750dcbef2bb4d": ["Lossa (", ["count"], ")"],
+  "b94d9d1478f25f44": "Bytet av fjärrstyrningen till den här datorn tog för lång tid.",
   "b9581c6450f30308": "Enhetsverktyg",
   "b95a220c0339e4a2": "Presentationsmall",
   "b964f298bb5a040b": "Använd för både ljust och mörkt",
@@ -19111,6 +19131,7 @@
   "bdad1a43dd00bd8f": "Ändringar",
   "bdb2a098bca0bcd6": "Ärendedetaljer",
   "bdb2f1444e74c895": "Länka ärendet till en tråd",
+  "bdb80acf3ade7920": "Ditt konto har nu plats för den här datorn.",
   "bdbb20fd9fb37108": "För att använda den igen, slå på fjärrstyrningen på den datorn.",
   "bdbb9f9945e2b8cf": "Avsluta helskärm",
   "bdcdd717b7d6bdb4": "Kommando för att ta bort",
@@ -19782,6 +19803,7 @@
     ["repository"],
     ". Lokala grenar och worktrees ändras inte."
   ],
+  "c4d74f9abcd6ac54": "Det gick inte att byta fjärrstyrningen till den här datorn.",
   "c4d98b8e8539d89c": "Trådpanel: växla",
   "c4e024a0269050de": ["Ta bort sidochatten ”", ["title"], "”?"],
   "c4e68ca143d1cb28": "Byt konto",
@@ -20036,6 +20058,7 @@
   "c74960bb53635836": "Återställ kodtypsnitt till standard",
   "c75066b2c89ad52a": "Fäll ihop de här maskinerna",
   "c750bf01fc204e20": "Kopiera ögonblicksbild",
+  "c7530828a322bae6": "Bottega Connect svarade inte. Den här skärmen uppdateras när det svarar.",
   "c753ee848199bf13": "Visa enhetsverktygsfältet",
   "c75d25db517fd97c": "Öppna Bottega på den här datorn eller i webbappen för att logga in och ansluta till dina andra datorer.",
   "c763f86666881694": "Referera…",
@@ -20613,6 +20636,18 @@
   "cc988b75573bfe24": "Staplad",
   "cc9dd50b81f36873": "Det gick inte att läsa in bilden.",
   "cca1b18e73991009": [["model"], "-subagent: ", ["status"]],
+  "cca3caec6f6af354": [
+    "Ditt konto kan ha fjärrstyrningen på för ",
+    [
+      "allowed",
+      "plural",
+      {
+        "one": [["allowed"], " dator"],
+        "other": [["allowed"], " datorer"]
+      }
+    ],
+    ". Om du byter till den här datorn stängs den av på datorn du väljer. Den datorn förblir inloggad."
+  ],
   "cca4308fd3271348": "Gå med i en delad tråd",
   "cca73d77b4caa2c8": ["Kunde inte läsa in den lokala anslutningskatalogen: ", ["cause"]],
   "ccb1bd8c7385aa66": "Läser in ärende",
@@ -21469,6 +21504,7 @@
   "d5369c73812d6bce": "Måste vara en kodagent: den läser pull requesten i många steg. Av använder skrivmodellen, eller Codex eller Claude om den modellen är en textgenerator.",
   "d53e5e16b5632f2a": "Använd variabler med !, &&, || och parenteser.",
   "d53ef55e129913b7": "Gränssnittsomdesign",
+  "d5400df2d8d87b22": "Det gick inte att byta fjärrstyrningen till den här datorn:",
   "d55514f06c3526dd": "Byt namn på inställningsavsnitten",
   "d55b31cfbd775004": "Kunde inte starta en sidochatt.",
   "d5604fd43cb6d42a": [
@@ -23210,6 +23246,7 @@
   "e63f39d2dec63ede": "Lossa grupp",
   "e64864f32abc0e2c": "Den uppladdade bilagan kunde inte verifieras. Försök igen när servern återansluter.",
   "e64a058cde21bcdc": "Uppdatera klienten och servern till kompatibla versioner.",
+  "e64bf812820b761f": "Byt till den här datorn",
   "e65136ce506339f5": "Alla valda anslutna miljöer måste stödja fortsättning efter omstart.",
   "e6555a3c44282e13": ["Länkade ", ["target"], " · ", ["access"]],
   "e656320ba55dca04": "Terminal",
@@ -23727,6 +23764,7 @@
       }
     ]
   ],
+  "eab82ce79963730f": "Byter till den här datorn…",
   "eacca1311c486942": [["name"], "-hämtning"],
   "ead08e66b5cca9e2": [
     "Ångrade lossning av ",

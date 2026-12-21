@@ -793,6 +793,9 @@ describe("makeRelayDeviceRegistrationRequest", () => {
           // bottega: the relay client's two sign-in reservation requests.
           reserveEnvironmentRemoteControl: unexpected,
           releaseEnvironmentRemoteControlReservation: unexpected,
+          // bottega: the relay client's two requests of a remote control swap.
+          prepareEnvironmentRemoteControlSwap: unexpected,
+          cancelEnvironmentRemoteControlSwap: unexpected,
           getEnvironmentStatus: unexpected,
           connectEnvironment: unexpected,
           registerDevice: unexpected,

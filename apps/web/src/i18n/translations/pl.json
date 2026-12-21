@@ -450,6 +450,7 @@
   "0437621fc311ddec": "Sprawdzenia",
   "0437f14dc850d81d": ["Preferencje obciążenia: ", ["environment"]],
   "044369796ba7ef03": "Upłynął limit czasu Bottega Connect. Spróbuj ponownie.",
+  "0444dcde8a2e7cd9": "Zdalne sterowanie na drugim komputerze pozostaje włączone. Spróbuj ponownie.",
   "04481c193cb84b5b": ["Checkout ", ["pullRequest"], "?"],
   "0449dbaf4b856fcd": "Rozpocznij nagrywanie przeglądarki podglądu",
   "044afcb0ca6a65e0": "Zresetuj automatyczne dokańczanie po scaleniu do domyślnego",
@@ -3183,6 +3184,7 @@
   "1fea9b88e86bfcea": ["Kopia zapasowa: ", ["path"]],
   "1ff0e38c0910f5b9": ["Wątek: Przejdź do: ", ["n"]],
   "1ff145de35f3d3d2": "Wyrejestruj",
+  "1ff9c055c2a5352a": "Nie udało się potwierdzić przełączenia na ten komputer",
   "2009fe299751c846": "Nie udało się skopiować żądania dla administratora do schowka.",
   "200b118f02777c45": "Dodaj",
   "200ff55eaf23c2f1": [["provider"], " jest niedostępny."],
@@ -3361,6 +3363,7 @@
     " when closing the tab."
   ],
   "21fbd82ecb2862c7": "Planowanie",
+  "21fc565baf4bf0ce": "Na tym koncie trwa właśnie przełączanie na inny komputer. Spróbuj ponownie za kilka minut.",
   "21ff4feb8f6feec3": "Use Bottega desktop for automatic return",
   "22061727f95c9104": "Skrypt warunku",
   "2209c5cc5fccb393": ["Załącznik wideo, ", ["label"], ", ", ["size"]],
@@ -6389,6 +6392,7 @@
   "3d505b9c30df37a2": "Downloaded",
   "3d51a008799623ef": ["Identyfikator motywu \"", ["id"], "\" jest zarezerwowany."],
   "3d57efc5e941cd4b": "Wątki",
+  "3d580a345bb04591": "Ten komputer nie był gotowy na czas, więc zdalne sterowanie na drugim komputerze pozostaje włączone.",
   "3d5a6604541ab778": [
     [
       "count",
@@ -6782,6 +6786,7 @@
   "406bfbc6b51dda02": "Brak zgłoszonych sprawdzeń.",
   "406c5498b85143cb": ["Umiejętność: ", ["name"]],
   "406cdde8249ecb16": "Zawęź wyszukiwanie, aby znaleźć więcej pull requestów.",
+  "406f13483205ad54": "Nie udało się przełączyć na ten komputer",
   "407113bb14a60fff": "Uruchom ponownie Bottega na tym urządzeniu.",
   "407884d418462d6c": "Pierwsze uruchomienie tworzy wątek z poniższym workspace i modelem. Kolejne uruchomienia piszą tam, każde w nowej sesji bez kontekstu wcześniejszych uruchomień.",
   "407cf5c07f44ac11": "Włącz automatyczne scalanie",
@@ -8617,6 +8622,7 @@
   ],
   "505798f02721ab9f": "Utrzymuj kontrolki gałęzi i worktreea pod edytorem po rozpoczęciu wątku.",
   "50582c6b45965a9f": "Nawiguj",
+  "505832560f69469a": "Komputer, na którym zdalne sterowanie zostanie wyłączone",
   "505a2a9deaa8fa0e": "Wyloguj się",
   "506a913cf8c3de06": "Powierzchnia kodu",
   "506b8c7398c3eba8": "Polecenie",
@@ -9115,6 +9121,7 @@
   ],
   "54710037353ded19": ["Łączenie z ", ["device"], "…"],
   "54749e4dbf685fcb": "Ponowne łączenie…",
+  "547a3635b2c2f54d": "Przełączanie zakończyło się, zanim ten komputer był gotowy. Zdalne sterowanie na drugim komputerze pozostaje włączone.",
   "547d15c444d601ac": "Skrypt został zapisany, ale to połączenie nie może już zmieniać skrótów klawiszowych.",
   "547f96861c267f10": "Odczytano plik",
   "5480cdeb9795f7a1": "Żadne połączone środowisko nie może dodać projektu",
@@ -9532,6 +9539,7 @@
   "591d0c71e4717e80": "Potwierdzić scalenie?",
   "592397da9be96acd": "Najpierw uruchom wątek Codex",
   "59242bf7656eda70": "Wstrzymane",
+  "592633b40cc34e6e": "Zdalne sterowanie na wybranym komputerze nie jest już włączone.",
   "592fa6b64e637926": "Automatyczne aktualizacje nie są dostępne w tej wersji.",
   "59328be299fd24dc": [["error"], " Zapisz go lub otwórz w innej aplikacji."],
   "5933fca88a9e6e44": "Kontekst",
@@ -11139,6 +11147,7 @@
   "68ef4fc97532f710": "Token dostępu",
   "68f5659ea150ca22": "Wyczyść kolor",
   "68fe54fc4a6d82fb": "Godzinowo przetworzone tokeny",
+  "6900646e2c16c389": "Nie znaleziono komputera, na którym można wyłączyć zdalne sterowanie. Spróbuj ponownie za chwilę.",
   "690ededdfdb226e2": "Sortuj",
   "6914a3bab90407f8": "Usuń model synchronizacji słów",
   "69154433587763c0": "Brak pasujących akcji.",
@@ -15767,7 +15776,6 @@
   "92e7ba839f4303ed": "Nie udało się usunąć motywu",
   "92e9afbfdc86045e": "Host tego serwera blokuje piaskownicę, w której działa jego przeglądarka. Uruchom to raz na hoście, a następnie spróbuj ponownie:",
   "92f75f99bb176473": "Bottega pobiera Codex i zarządza nim za Ciebie.",
-  "92fb7ae87f357ba8": "Zarządzaj tunelami",
   "92fc26faa08232a0": "App conversations",
   "930cb5b31a328a5e": "Usunąć symulator?",
   "93195db6f63012c0": "Niedostępne",
@@ -19868,6 +19876,19 @@
   "b84cb5fb6b409c3e": "Twórz tabele Base i prace Open Artifact we wszystkich projektach oraz zarządzaj nimi.",
   "b84ceb271c31d4d2": "Usunięto, ale to, co działa, jeszcze nie nadrobiło zaległości.",
   "b84fcf0d52765fd5": "Oddaj urządzenie do puli",
+  "b8542ee81cb84e22": [
+    "Zdalne sterowanie jest już włączone na ",
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " komputerach"],
+        "many": [["count"], " komputerach"],
+        "one": [["count"], " komputerze"],
+        "other": [["count"], " komputera"]
+      }
+    ]
+  ],
   "b85b2b5b53c9a874": "Odpowiedziało inne środowisko",
   "b85ba380508d8652": [["model"], " wykrywa język automatycznie."],
   "b8699141a765d996": "Ukryty slajd",
@@ -19967,6 +19988,7 @@
   "b93a0fc300745519": "Nie udało się zsynchronizować wiadomości",
   "b94341b87c064d6e": [["target"], " nie jest online w Bottega."],
   "b94750dcbef2bb4d": ["Odepnij (", ["count"], ")"],
+  "b94d9d1478f25f44": "Przełączanie zdalnego sterowania na ten komputer przekroczyło limit czasu.",
   "b9581c6450f30308": "Narzędzia urządzeń",
   "b95a220c0339e4a2": "Szablon prezentacji",
   "b964f298bb5a040b": "Użyj dla trybu jasnego i ciemnego",
@@ -20438,6 +20460,7 @@
   "bdad1a43dd00bd8f": "Zmiany",
   "bdb2a098bca0bcd6": "Issue details",
   "bdb2f1444e74c895": "Podlinkuj zgłoszenie do wątku",
+  "bdb80acf3ade7920": "Na Twoim koncie jest teraz miejsce dla tego komputera.",
   "bdbb20fd9fb37108": "Aby znowu z niego korzystać, włącz zdalne sterowanie na tamtym komputerze.",
   "bdbb9f9945e2b8cf": "Wyjdź z pełnego ekranu",
   "bdcdd717b7d6bdb4": "Polecenie usuwania",
@@ -21218,6 +21241,7 @@
     ["repository"],
     ". Gałęzie lokalne i worktree nie są zmieniane."
   ],
+  "c4d74f9abcd6ac54": "Nie udało się przełączyć zdalnego sterowania na ten komputer.",
   "c4d98b8e8539d89c": "Panel wątków: Przełącz",
   "c4e024a0269050de": ["Usuń czat boczny \\\"", ["title"], "\\\"?"],
   "c4e68ca143d1cb28": "Zmień konto",
@@ -21486,6 +21510,7 @@
   "c74960bb53635836": "Zresetuj czcionkę kodu do domyślnej",
   "c75066b2c89ad52a": "Zwiń te komputery",
   "c750bf01fc204e20": "Skopiuj migawkę",
+  "c7530828a322bae6": "Bottega Connect nie odpowiedział. Ten ekran zaktualizuje się, gdy odpowie.",
   "c753ee848199bf13": "Pokaż pasek narzędzi urządzenia",
   "c75d25db517fd97c": "Otwórz Bottega na tym komputerze lub w aplikacji webowej, aby się zalogować i połączyć z innymi komputerami.",
   "c763f86666881694": "Odwołanie…",
@@ -22107,6 +22132,20 @@
   "cc988b75573bfe24": "Jeden pod drugim",
   "cc9dd50b81f36873": "Nie udało się wczytać obrazu.",
   "cca1b18e73991009": ["Subagent ", ["model"], ": ", ["status"]],
+  "cca3caec6f6af354": [
+    "Na Twoim koncie zdalne sterowanie może być włączone na ",
+    [
+      "allowed",
+      "plural",
+      {
+        "few": [["allowed"], " komputerach"],
+        "many": [["allowed"], " komputerach"],
+        "one": [["allowed"], " komputerze"],
+        "other": [["allowed"], " komputera"]
+      }
+    ],
+    ". Po przełączeniu na ten komputer zostanie ono wyłączone na wybranym komputerze. Pozostanie on zalogowany."
+  ],
   "cca4308fd3271348": "Dołącz do udostępnionego wątku",
   "cca73d77b4caa2c8": ["Nie udało się wczytać katalogu połączeń lokalnych: ", ["cause"]],
   "ccb1bd8c7385aa66": "Wczytywanie zgłoszenia",
@@ -23061,6 +23100,7 @@
   "d5369c73812d6bce": "Musi to być agent kodujący: czyta pull request wieloma krokami. Opcja Wył. używa modelu zapisu albo Codex lub Claude, jeśli ten model jest generatorem tekstu.",
   "d53e5e16b5632f2a": "Używaj zmiennych z !, &&, || i nawiasów.",
   "d53ef55e129913b7": "Redesign interfejsu",
+  "d5400df2d8d87b22": "Nie udało się przełączyć zdalnego sterowania na ten komputer:",
   "d55514f06c3526dd": "Zmień nazwy sekcji ustawień",
   "d55b31cfbd775004": "Nie udało się rozpocząć czatu bocznego.",
   "d5604fd43cb6d42a": ["Otwórz ten wątek na ", ["label"], ", aby zobaczyć ten element wizualny."],
@@ -24889,6 +24929,7 @@
   "e63f39d2dec63ede": "Odepnij grupę",
   "e64864f32abc0e2c": "Przesłanego załącznika nie udało się zweryfikować. Ponów, gdy serwer połączy się ponownie.",
   "e64a058cde21bcdc": "Zaktualizuj klienta i serwer do zgodnych wersji.",
+  "e64bf812820b761f": "Przełącz na ten komputer",
   "e65136ce506339f5": "Wszystkie wybrane połączone środowiska muszą obsługiwać kontynuację po restarcie.",
   "e6555a3c44282e13": ["Powiązano ", ["target"], " · ", ["access"]],
   "e656320ba55dca04": "Terminal",
@@ -25432,6 +25473,7 @@
       }
     ]
   ],
+  "eab82ce79963730f": "Przełączanie na ten komputer…",
   "eacca1311c486942": ["Pobieranie ", ["name"]],
   "ead08e66b5cca9e2": [
     "Cofnięto odpięcie ",

@@ -34,6 +34,16 @@ import {
   RelayRemoteControlReservationInvalidError,
   RelayRemoteControlReservationParams,
   RelayRemoteControlReservationResponse,
+  // bottega: on a full account, a computer takes the place of another one in two steps.
+  RelayRemoteControlSwapConfirmRequest,
+  RelayRemoteControlSwapId,
+  RelayRemoteControlSwapInvalidError,
+  RelayRemoteControlSwapNotFullError,
+  RelayRemoteControlSwapParams,
+  RelayRemoteControlSwapPendingError,
+  RelayRemoteControlSwapPrepareRequest,
+  RelayRemoteControlSwapPrepareResponse,
+  RelayRemoteControlSwapReplacedNotOnError,
 } from "./bottega.ts";
 
 export * from "./relayHostRequests.ts";
@@ -248,6 +258,8 @@ export const RelayEnvironmentConfigRequest = Schema.Struct({
   environmentCredential: Schema.String,
   cloudMintPublicKey: Schema.String,
   endpointRuntime: Schema.NullOr(RelayManagedEndpointRuntimeConfig),
+  // bottega: the swap this link belongs to; the computer confirms it once its tunnel is connected.
+  remoteControlSwapId: Schema.optional(RelayRemoteControlSwapId),
 });
 export type RelayEnvironmentConfigRequest = typeof RelayEnvironmentConfigRequest.Type;
 
@@ -357,6 +369,13 @@ export const RelayEnvironmentLinkRequest = Schema.Struct({
     RelayRemoteControlReservationId.annotate({
       description:
         "The reservation this computer got at sign-in. Only read when managedTunnelsEnabled is true.",
+    }),
+  ),
+  // bottega: a link that takes the place of another computer names its pending swap.
+  remoteControlSwapId: Schema.optional(
+    RelayRemoteControlSwapId.annotate({
+      description:
+        "The pending swap this computer prepared. Only read when managedTunnelsEnabled is true.",
     }),
   ),
 }).annotate({ description: "Links an authenticated cloud user to a Bottega environment." });
@@ -683,6 +702,11 @@ export const RelayProtectedError = Schema.Union([
   RelayRemoteControlOffError,
   // bottega: a sign-in link whose reservation no longer holds is a protected answer.
   RelayRemoteControlReservationInvalidError,
+  // bottega: the four refusals of a remote control swap are protected answers.
+  RelayRemoteControlSwapNotFullError,
+  RelayRemoteControlSwapReplacedNotOnError,
+  RelayRemoteControlSwapPendingError,
+  RelayRemoteControlSwapInvalidError,
   RelayEnvironmentLinkProofExpiredError,
   RelayEnvironmentLinkProofInvalidError,
   RelayEnvironmentConnectNotAuthorizedError,
@@ -713,6 +737,8 @@ const RelayEnvironmentLinkErrors = [
   RelayEnvironmentLinkFailedError,
   // bottega: the sign-in link's reservation no longer holds; the client links without a tunnel.
   RelayRemoteControlReservationInvalidError,
+  // bottega: the link's swap no longer holds; nothing was turned on or off.
+  RelayRemoteControlSwapInvalidError,
   RelayInternalError,
 ] as const;
 
@@ -1276,6 +1302,44 @@ const RelayClientGroup = HttpApiGroup.make("client")
         OpenApi.Description,
         "Releases the reservation with this request id. An ok false response means no such reservation exists: it expired, was used by a link, or the id belongs to an earlier reservation of the environment.",
       ),
+    // bottega: on a full account, this environment asks to take the place of another one.
+    HttpApiEndpoint.post(
+      "prepareEnvironmentRemoteControlSwap",
+      "/v1/client/environment-links/:environmentId/remote-control-swap",
+      {
+        headers: RelayBearerRequestHeaders,
+        params: RelayEnvironmentUnlinkParams,
+        payload: RelayRemoteControlSwapPrepareRequest,
+        success: RelayRemoteControlSwapPrepareResponse,
+        error: [
+          ...RelayAuthAndInternalErrors,
+          RelayRemoteControlSwapNotFullError,
+          RelayRemoteControlSwapReplacedNotOnError,
+          RelayRemoteControlSwapPendingError,
+        ],
+      },
+    )
+      .annotate(OpenApi.Summary, "Prepare to move remote control to this environment")
+      .annotate(
+        OpenApi.Description,
+        "Records a pending swap for 15 minutes and answers its request id. Until the environment confirms, the environment to replace stays on, the two count as one against the account's limit, and no credential to connect to the new environment is issued. A still-pending swap of the same two environments is returned again. Refused when the account has room, when the environment to replace is not on, or when either environment is part of another pending swap.",
+      ),
+    // bottega: the client withdraws a swap that it cannot finish.
+    HttpApiEndpoint.delete(
+      "cancelEnvironmentRemoteControlSwap",
+      "/v1/client/environment-links/:environmentId/remote-control-swap/:requestId",
+      {
+        headers: RelayBearerRequestHeaders,
+        params: RelayRemoteControlSwapParams,
+        success: RelayOkResponse,
+        error: RelayAuthAndInternalErrors,
+      },
+    )
+      .annotate(OpenApi.Summary, "Cancel a pending remote control swap")
+      .annotate(
+        OpenApi.Description,
+        "Withdraws only what the swap made: the new environment's tunnel is removed and its link goes back to a link without a tunnel. The environment to replace is untouched. An ok false response means no pending swap has this request id: it was confirmed, it expired, or the id belongs to an earlier swap.",
+      ),
     HttpApiEndpoint.get("listHostRequests", "/v1/client/host-requests", {
       headers: RelayBearerRequestHeaders,
       success: RelayListHostRequestsResponse,
@@ -1439,6 +1503,22 @@ const RelayServerGroup = HttpApiGroup.make("server")
         error: RelayAuthAndInternalErrors,
       },
     ),
+    // bottega: the new computer of a swap proves that its tunnel is connected.
+    HttpApiEndpoint.post(
+      "confirmEnvironmentRemoteControlSwap",
+      "/v1/environments/:environmentId/remote-control-swap",
+      {
+        params: Schema.Struct({ environmentId: EnvironmentId }),
+        payload: RelayRemoteControlSwapConfirmRequest,
+        success: RelayOkResponse,
+        error: [...RelayAuthAndInternalErrors, RelayRemoteControlSwapInvalidError],
+      },
+    )
+      .annotate(OpenApi.Summary, "Confirm a remote control swap")
+      .annotate(
+        OpenApi.Description,
+        "Commits the swap: this environment's remote control is on, and the replaced environment's is turned off the way the account turns one off. A repeated confirmation with the same request id answers the same success. Refused when the swap is unknown or expired, or when either environment is no longer as the swap needs it; the relay then withdraws this environment's tunnel and leaves the other one as it is.",
+      ),
     HttpApiEndpoint.post("wakeHeldHooks", "/v1/environments/:environmentId/hooks/wake", {
       params: Schema.Struct({ environmentId: EnvironmentId }),
       success: RelayWakeHeldHooksResponse,

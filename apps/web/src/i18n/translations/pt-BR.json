@@ -413,6 +413,7 @@
   "0437621fc311ddec": "Verificações",
   "0437f14dc850d81d": ["Preferência de carga de ", ["environment"]],
   "044369796ba7ef03": "O Bottega Connect atingiu o tempo limite. Tente novamente.",
+  "0444dcde8a2e7cd9": "O controle remoto do outro computador continua ativado. Tente novamente.",
   "04481c193cb84b5b": ["Fazer checkout de ", ["pullRequest"], "?"],
   "0449dbaf4b856fcd": "Iniciar a gravação do navegador de pré-visualização",
   "044afcb0ca6a65e0": "Redefinir a conclusão automática no merge para o padrão",
@@ -3028,6 +3029,7 @@
   "1fea9b88e86bfcea": ["Backup: ", ["path"]],
   "1ff0e38c0910f5b9": ["Thread: ir para: ", ["n"]],
   "1ff145de35f3d3d2": "Cancelar registro",
+  "1ff9c055c2a5352a": "Não foi possível confirmar a troca para este computador",
   "2009fe299751c846": "Falha ao copiar o pedido para o administrador para a área de transferência.",
   "200b118f02777c45": "Adicionar",
   "200ff55eaf23c2f1": [["provider"], " está indisponível."],
@@ -3198,6 +3200,7 @@
     " when closing the tab."
   ],
   "21fbd82ecb2862c7": "Plano",
+  "21fc565baf4bf0ce": "Uma troca para outro computador desta conta está em andamento. Tente novamente em alguns minutos.",
   "21ff4feb8f6feec3": "Use o Bottega para desktop para voltar automaticamente",
   "22061727f95c9104": "Script de verificação",
   "2209c5cc5fccb393": ["Vídeo anexado, ", ["label"], ", ", ["size"]],
@@ -6066,6 +6069,7 @@
   "3d505b9c30df37a2": "Baixada",
   "3d51a008799623ef": ["O ID de tema \"", ["id"], "\" é reservado."],
   "3d57efc5e941cd4b": "Threads",
+  "3d580a345bb04591": "Este computador não ficou pronto a tempo, então o controle remoto do outro computador continua ativado.",
   "3d5a6604541ab778": [
     [
       "count",
@@ -6428,6 +6432,7 @@
   "406bfbc6b51dda02": "Nenhuma verificação informada.",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "406cdde8249ecb16": "Refine sua pesquisa para encontrar mais pull requests.",
+  "406f13483205ad54": "Não foi possível trocar para este computador",
   "407113bb14a60fff": "Reinicie o Bottega neste dispositivo.",
   "407884d418462d6c": "A primeira execução inicia uma thread com o workspace e o modelo abaixo. As execuções seguintes publicam nela, cada uma em uma sessão nova, sem o contexto das execuções anteriores.",
   "407cf5c07f44ac11": "Ativar merge automático",
@@ -8131,6 +8136,7 @@
   ],
   "505798f02721ab9f": "Mantém os controles de branch e worktree abaixo do editor de mensagens depois que a thread começa.",
   "50582c6b45965a9f": "Navegar",
+  "505832560f69469a": "Computador em que o controle remoto será desativado",
   "505a2a9deaa8fa0e": "Sair",
   "506a913cf8c3de06": "Superfície do código",
   "506b8c7398c3eba8": "Comando",
@@ -8613,6 +8619,7 @@
   ],
   "54710037353ded19": ["Conectando a ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconectando…",
+  "547a3635b2c2f54d": "A troca terminou antes de este computador ficar pronto. O controle remoto do outro computador continua ativado.",
   "547d15c444d601ac": "O script foi salvo, mas esta conexão não pode mais alterar atalhos de teclado.",
   "547f96861c267f10": "Leu o arquivo",
   "5480cdeb9795f7a1": "Nenhum ambiente conectado pode adicionar um projeto",
@@ -9010,6 +9017,7 @@
   "591d0c71e4717e80": "Confirmar o merge?",
   "592397da9be96acd": "Inicie uma thread no Codex primeiro",
   "59242bf7656eda70": "Pausada",
+  "592633b40cc34e6e": "O controle remoto não está mais ativado no computador que você escolheu.",
   "592fa6b64e637926": "Atualizações automáticas não estão disponíveis nesta versão.",
   "59328be299fd24dc": [["error"], " Salve-o ou abra-o em outro app."],
   "5933fca88a9e6e44": "Contexto",
@@ -10535,6 +10543,7 @@
   "68ef4fc97532f710": "Token de acesso",
   "68f5659ea150ca22": "Limpar cor",
   "68fe54fc4a6d82fb": "Tokens processados por hora",
+  "6900646e2c16c389": "Nenhum computador em que o controle remoto possa ser desativado foi encontrado. Tente novamente em instantes.",
   "690ededdfdb226e2": "Ordenar",
   "6914a3bab90407f8": "Excluir o modelo de sincronização de palavras",
   "69154433587763c0": "Nenhuma ação correspondente.",
@@ -14906,7 +14915,6 @@
   "92e7ba839f4303ed": "Não foi possível remover o tema",
   "92e9afbfdc86045e": "O host deste servidor bloqueia o sandbox em que o navegador roda. Execute isto uma vez no host e tente novamente:",
   "92f75f99bb176473": "O Bottega baixa e gerencia o Codex para você.",
-  "92fb7ae87f357ba8": "Gerenciar túneis",
   "92fc26faa08232a0": "Conversas do app",
   "930cb5b31a328a5e": "Excluir simulador?",
   "93195db6f63012c0": "Indisponível",
@@ -18720,6 +18728,17 @@
   "b84cb5fb6b409c3e": "Crie e gerencie suas tabelas Base e criações do Open Artifact em vários projetos.",
   "b84ceb271c31d4d2": "Excluído, mas o que está em execução ainda não foi atualizado.",
   "b84fcf0d52765fd5": "Devolver o dispositivo ao pool",
+  "b8542ee81cb84e22": [
+    "O controle remoto já está ativado em ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computador"],
+        "other": [["count"], " computadores"]
+      }
+    ]
+  ],
   "b85b2b5b53c9a874": "Outro ambiente respondeu",
   "b85ba380508d8652": [["model"], " detecta o idioma automaticamente."],
   "b8699141a765d996": "Slide oculto",
@@ -18813,6 +18832,7 @@
   "b93a0fc300745519": "Não foi possível sincronizar as mensagens",
   "b94341b87c064d6e": [["target"], " não está online no Bottega."],
   "b94750dcbef2bb4d": ["Desafixar (", ["count"], ")"],
+  "b94d9d1478f25f44": "A troca do controle remoto para este computador expirou.",
   "b9581c6450f30308": "Ferramentas do dispositivo",
   "b95a220c0339e4a2": "Modelo de apresentação",
   "b964f298bb5a040b": "Usar para claro e escuro",
@@ -19252,6 +19272,7 @@
   "bdad1a43dd00bd8f": "Alterações",
   "bdb2a098bca0bcd6": "Detalhes da issue",
   "bdb2f1444e74c895": "Vincular a issue a uma thread",
+  "bdb80acf3ade7920": "Sua conta agora tem espaço para este computador.",
   "bdbb20fd9fb37108": "Para usá-lo novamente, ative o controle remoto naquele computador.",
   "bdbb9f9945e2b8cf": "Sair da tela cheia",
   "bdcdd717b7d6bdb4": "Comando de remoção",
@@ -19936,6 +19957,7 @@
     ["repository"],
     ". Branches locais e worktrees não mudam."
   ],
+  "c4d74f9abcd6ac54": "Não foi possível trocar o controle remoto para este computador.",
   "c4d98b8e8539d89c": "Painel da thread: alternar",
   "c4e024a0269050de": ["Excluir o chat paralelo \"", ["title"], "\"?"],
   "c4e68ca143d1cb28": "Trocar de conta",
@@ -20190,6 +20212,7 @@
   "c74960bb53635836": "Redefinir a fonte do código para o padrão",
   "c75066b2c89ad52a": "Recolher estas máquinas",
   "c750bf01fc204e20": "Copiar snapshot",
+  "c7530828a322bae6": "O Bottega Connect não respondeu. Esta tela é atualizada quando ele responder.",
   "c753ee848199bf13": "Mostrar a barra de dispositivos",
   "c75d25db517fd97c": "Abra o Bottega neste computador ou no app web para entrar e conectar aos seus outros computadores.",
   "c763f86666881694": "Referenciar…",
@@ -20763,6 +20786,18 @@
   "cc988b75573bfe24": "Empilhado",
   "cc9dd50b81f36873": "Não foi possível carregar a imagem.",
   "cca1b18e73991009": ["Subagente ", ["model"], ": ", ["status"]],
+  "cca3caec6f6af354": [
+    "Sua conta pode ter o controle remoto ativado em ",
+    [
+      "allowed",
+      "plural",
+      {
+        "one": [["allowed"], " computador"],
+        "other": [["allowed"], " computadores"]
+      }
+    ],
+    ". Ao trocar para este computador, ele é desativado no computador que você escolher. Esse computador permanece conectado à sua conta."
+  ],
   "cca4308fd3271348": "Entrar em uma thread compartilhada",
   "cca73d77b4caa2c8": ["Não foi possível carregar o catálogo de conexões local: ", ["cause"]],
   "ccb1bd8c7385aa66": "Carregando issue",
@@ -21629,6 +21664,7 @@
   "d5369c73812d6bce": "Precisa ser um agente de código: ele lê o pull request em várias etapas. Desativado usa o modelo de escrita, ou o Codex ou o Claude se esse modelo for um gerador de texto.",
   "d53e5e16b5632f2a": "Use variáveis com !, &&, || e parênteses.",
   "d53ef55e129913b7": "Redesign da interface",
+  "d5400df2d8d87b22": "Não foi possível trocar o controle remoto para este computador:",
   "d55514f06c3526dd": "Renomear as seções de configurações",
   "d55b31cfbd775004": "Não foi possível iniciar um chat paralelo.",
   "d5604fd43cb6d42a": ["Abra este thread em ", ["label"], " para ver este visual."],
@@ -23372,6 +23408,7 @@
   "e63f39d2dec63ede": "Desafixar grupo",
   "e64864f32abc0e2c": "Não foi possível verificar o anexo enviado. Tente novamente quando o servidor se reconectar.",
   "e64a058cde21bcdc": "Atualize o cliente e o servidor para versões compatíveis.",
+  "e64bf812820b761f": "Trocar para este computador",
   "e65136ce506339f5": "Todos os ambientes conectados selecionados precisam suportar a continuação após reinícios.",
   "e6555a3c44282e13": [["target"], " vinculado · ", ["access"]],
   "e656320ba55dca04": "Terminal",
@@ -23892,6 +23929,7 @@
       }
     ]
   ],
+  "eab82ce79963730f": "Trocando para este computador…",
   "eacca1311c486942": ["Download do ", ["name"]],
   "ead08e66b5cca9e2": [
     "Desafixação desfeita em ",

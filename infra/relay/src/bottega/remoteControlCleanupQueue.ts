@@ -1,16 +1,20 @@
 /**
- * [INPUT]: ManagedEndpointProvider, EnvironmentLinks, and the tunnel release queue the job rides on.
- * [OUTPUT]: The remote-control-off cleanup job schema, its sender, and the cleanup the queue consumer runs.
- * [POS]: Bottega Connect remote control: the tunnel teardown a turn-off request no longer waits for.
+ * [INPUT]: ManagedEndpointProvider, the allocations' deprovision claim, the relay database with the account lock, and the tunnel release queue the job rides on.
+ * [OUTPUT]: The remote-control-off cleanup job schema, its sender, the one guarded teardown of a tunnel that a computer no longer serves, and the queue consumer's handling of the job.
+ * [POS]: Bottega Connect remote control: the tunnel teardown that a turn-off, a withdrawn swap, and a link refused at its commit all use.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type * as Cloudflare from "@alchemy.run/cloudflare";
+import { and, eq, isNull } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import * as EnvironmentLinks from "../environments/EnvironmentLinks.ts";
+import * as RelayDb from "../db.ts";
+import * as ManagedEndpointAllocations from "../environments/ManagedEndpointAllocations.ts";
 import * as ManagedEndpointProvider from "../environments/ManagedEndpointProvider.ts";
+import { accountLock } from "../environments/ManagedTunnelLimits.ts";
+import { relayEnvironmentLinks } from "../persistence/schema.ts";
 
 // The same pause the release jobs use: a 429 pauses every Cloudflare call for up to two minutes.
 const RATE_LIMITED_RETRY_DELAY_SECONDS = 120;
@@ -42,35 +46,87 @@ export class RemoteControlCleanupQueueSender extends Context.Service<
 /** Splits a release-queue message body into the cleanup job it carries, if it is one. */
 export const decodeCleanupJob = Schema.decodeUnknownOption(RemoteControlCleanupJob);
 
+/** "in-use": the computer's committed link is on. "lost": the allocation changed, or another teardown has it. */
+export type TunnelRemoval = "removed" | "in-use" | "lost";
+
 /**
- * The teardown the repeated turn-off request ran inline before, pinned by updatedAt: a target
- * whose updatedAt moved belongs to someone else now, a link back on keeps its new tunnel, and a
- * false `deprovision` is a claim lost to a moved generation — nothing to retry. A reaper that
- * claimed and kept the tunnel leaves one the relay does not mint for; it or a repeated turn-off removes it.
+ * The one teardown of a tunnel its computer no longer serves. `target` pins the allocation,
+ * so a newer attempt keeps its tunnel. The claim is taken under the account lock with the
+ * read of the link, so a link commit and a teardown cannot cross. `refusal` runs under that
+ * lock before the claim; what it answers ends the teardown with nothing claimed.
  */
+export const removeTunnelNobodyUses = Effect.fn("relay.bottega.remove_tunnel_nobody_uses")(
+  function* <Refusal = never, E = never, R = never>(
+    target: ManagedEndpointProvider.ManagedEndpointDeprovisionTarget,
+    refusal?: Effect.Effect<Refusal | null, E, R>,
+  ) {
+    const db = yield* RelayDb.RelayDb;
+    const allocations = yield* ManagedEndpointAllocations.ManagedEndpointAllocations;
+    const managedEndpointProvider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
+    const owner = { userId: target.userId, environmentId: target.environmentId };
+
+    const claim = Effect.gen(function* () {
+      yield* db.execute(accountLock(owner.userId));
+      const refused = refusal === undefined ? null : yield* refusal;
+      if (refused !== null) return { refused } as const;
+      const linksOn = yield* db
+        .select({ environmentId: relayEnvironmentLinks.environmentId })
+        .from(relayEnvironmentLinks)
+        .where(
+          and(
+            eq(relayEnvironmentLinks.userId, owner.userId),
+            eq(relayEnvironmentLinks.environmentId, owner.environmentId),
+            isNull(relayEnvironmentLinks.revokedAt),
+            eq(relayEnvironmentLinks.managedTunnelsEnabled, true),
+          ),
+        )
+        .limit(1);
+      if (linksOn.length > 0) return "in-use" as const;
+      return yield* allocations.claimDeprovision({
+        ...owner,
+        generation: target.generation,
+        expectedUpdatedAt: target.updatedAt,
+      });
+    });
+    const claimed = yield* db.$client.withTransaction(claim).pipe(
+      Effect.mapError(
+        (cause) =>
+          new ManagedEndpointProvider.ManagedEndpointDeprovisioningFailed({
+            ...owner,
+            stage: "claim-deprovision",
+            cause,
+          }),
+      ),
+    );
+    if (claimed === "in-use") return "in-use" satisfies TunnelRemoval;
+    if (claimed === null) return "lost" satisfies TunnelRemoval;
+    if (typeof claimed !== "number") return claimed;
+    // The provider claims once more from the generation this claim left. A reservation in
+    // between moves it, and then nothing is deleted.
+    const removed = yield* managedEndpointProvider.deprovision({
+      ...owner,
+      target: { ...target, generation: claimed },
+      forceDisconnect: true,
+      expectedUpdatedAt: target.updatedAt,
+    });
+    return (removed ? "removed" : "lost") satisfies TunnelRemoval;
+  },
+);
+
+/** The cleanup job of a turn-off or a withdrawn swap: the allocation it pinned by updatedAt, if it is still that one. */
 export const processRemoteControlOffCleanup = Effect.fn("relay.bottega.remote_control_off_cleanup")(
   function* (input: {
     readonly userId: string;
     readonly environmentId: string;
     readonly allocationUpdatedAt: string;
   }) {
-    const links = yield* EnvironmentLinks.EnvironmentLinks;
     const managedEndpointProvider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
-
-    const target = yield* managedEndpointProvider.prepareDeprovision(input);
-    if (target === null) return;
-    if (target.updatedAt !== input.allocationUpdatedAt) return;
-    const link = yield* links.getForUser(input);
-    if (link !== null && link.endpoint.providerKind === "cloudflare_tunnel") return;
-    yield* managedEndpointProvider.deprovision({
+    const target = yield* managedEndpointProvider.prepareDeprovision({
       userId: input.userId,
       environmentId: input.environmentId,
-      target,
-      forceDisconnect: true,
-      // The pin inside the claim's WHERE: a turn-on between the read above and the claim cannot
-      // be torn down either — the claim simply finds no row and the answer is false.
-      expectedUpdatedAt: input.allocationUpdatedAt,
     });
+    if (target === null || target.updatedAt !== input.allocationUpdatedAt) return;
+    yield* removeTunnelNobodyUses(target);
   },
 );
 

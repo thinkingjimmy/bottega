@@ -35,7 +35,10 @@ import {
   relayMobileDevices,
 } from "../persistence/schema.ts";
 // bottega: Bottega's own tables hold account rows too.
-import { relayBottegaRemoteControlReservations } from "../bottega/schema.ts";
+import {
+  relayBottegaRemoteControlReservations,
+  relayBottegaRemoteControlSwaps,
+} from "../bottega/schema.ts";
 import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
 
 export class AccountDeletionFailed extends Schema.TaggedError<AccountDeletionFailed>()(
@@ -249,6 +252,10 @@ const make = Effect.gen(function* () {
           yield* db
             .delete(relayBottegaRemoteControlReservations)
             .where(eq(relayBottegaRemoteControlReservations.userId, userId));
+          // bottega: so does a swap.
+          yield* db
+            .delete(relayBottegaRemoteControlSwaps)
+            .where(eq(relayBottegaRemoteControlSwaps.userId, userId));
         }),
       )
       .pipe(

@@ -8,6 +8,8 @@ import * as Schema from "effect/Schema";
 import * as SqlError from "effect/sql/SqlError";
 import { DEFAULT_MANAGED_TUNNEL_LIMIT, T3CHAT_PLAN_TUNNEL_LIMITS } from "@t3tools/contracts/relay";
 
+// bottega: the two computers of an unconfirmed swap hold one place.
+import { holdsOwnPlace } from "../bottega/remoteControlSwapPlaces.ts";
 import * as RelayDb from "../db.ts";
 import {
   relayEnvironmentLinks,
@@ -79,10 +81,14 @@ export const countedAllocations = (input: {
   readonly environmentId: string;
   readonly pendingCutoff: string;
   readonly environment: typeof eq;
+  // bottega: a link that names its live swap shares the place of the computer it replaces.
+  readonly swapRequestId?: string | undefined;
 }) =>
   and(
     eq(allocation.userId, input.userId),
     input.environment(allocation.environmentId, input.environmentId),
+    // bottega: the new computer of an unconfirmed swap holds no place of its own.
+    holdsOwnPlace(input),
     or(
       // Reserved but not yet holding a tunnel. Release writes updatedAt = tunnelReleasedAt and
       // a relink reserves before rewriting its link, so only a newer reservation counts here.
@@ -102,12 +108,22 @@ export const countedAllocations = (input: {
     ),
   );
 
+interface CapacityInput {
+  readonly userId: string;
+  readonly environmentId: string;
+  // bottega: see countedAllocations.
+  readonly swapRequestId?: string | undefined;
+  // bottega: false when a link asks again at its commit. What the attempt provisioned a
+  // moment ago is then not a place the computer already held.
+  readonly ownAllocationHoldsPlace?: boolean | undefined;
+}
+
 export class ManagedTunnelLimits extends Context.Service<
   ManagedTunnelLimits,
   {
     /** Runs `reserve` only while the user is under their limit, serialized per user in one transaction. */
     readonly withCapacity: <A, E, R>(
-      input: { readonly userId: string; readonly environmentId: string },
+      input: CapacityInput,
       reserve: Effect.Effect<A, E, R>,
     ) => Effect.Effect<A, E | ManagedTunnelLimitExceeded | ManagedTunnelLimitPersistenceError, R>;
     /** The user's manual cap, which replaces the default and any Bottega account plan cap. */
@@ -154,7 +170,7 @@ const make = Effect.gen(function* () {
       return yield* loadOverride(input.userId);
     }),
     withCapacity: Effect.fn("relay.managed_tunnel_limits.with_capacity")(function* <A, E, R>(
-      input: { readonly userId: string; readonly environmentId: string },
+      input: CapacityInput,
       reserve: Effect.Effect<A, E, R>,
     ): Effect.fn.Return<A, E | ManagedTunnelLimitExceeded | ManagedTunnelLimitPersistenceError, R> {
       const checkAndReserve = Effect.gen(function* () {
@@ -204,7 +220,10 @@ const make = Effect.gen(function* () {
 
         // An environment that already holds a counted slot relinks without asking Bottega account,
         // so a downgrade or a Bottega account outage only blocks new environments.
-        if ((yield* countSlots(eq)) > 0) return yield* reserve;
+        // bottega: not at a link's commit, see CapacityInput.
+        if (input.ownAllocationHoldsPlace !== false && (yield* countSlots(eq)) > 0) {
+          return yield* reserve;
+        }
 
         // A manual override is the exact cap; a Bottega account plan raises only the default.
         // Runs under the user lock, bounded by the Bottega account request timeout.

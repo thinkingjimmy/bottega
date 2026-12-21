@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Desktop window focus and the results of browser sign-in attempts.
- * [OUTPUT]: Checks that a user can retry sign-in and still connect the computer.
+ * [OUTPUT]: Checks that a user can retry sign-in and still connect the computer, how the remote control reading follows each operation, and that a full account offers to switch to this computer and reads that switch the same after Settings was left and reopened.
  * [POS]: Browser regression tests for the Sharing & access account step.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,12 +13,16 @@ import { expect, it, vi } from "vite-plus/test";
 import { useLayoutEffect } from "react";
 
 import { act, fakeTimers, render } from "../../../test/render";
+import { toastManager } from "~/components/ui/toast";
+import { AppAtomRegistryProvider, appAtomRegistry } from "~/rpc/atomRegistry";
 import { SharingAccountProvider, SharingSignIn, useSharingAccount } from "./AccessAccount";
+import { pendingRemoteControlSwitchAtom } from "./remoteControlSwitchStore";
 
 const account = vi.hoisted(() => ({
   redirect: vi.fn<() => Promise<void>>(),
   openSignIn: vi.fn(),
-  connect: vi.fn<() => Promise<boolean>>(),
+  connect:
+    vi.fn<(desired?: unknown, options?: { onAccountFull?: () => void }) => Promise<boolean>>(),
   signedIn: false,
   managedTunnelActive: false,
   listedTunnelActive: false,
@@ -36,6 +40,17 @@ const account = vi.hoisted(() => ({
   refreshDiscovery: vi.fn(),
   refreshLink: vi.fn(),
   refreshUsage: vi.fn(),
+  // What the account's listing says about its computers, and the relay's limit refusal.
+  usage: { used: 0 as number | null, limit: 1 as number | null },
+  environments: [] as Array<unknown>,
+  tunnelLimit: null as number | null,
+  // What the host's link state reads, when a test needs more than "linked".
+  linkStateData: null as Record<string, unknown> | null,
+  switchLink: vi.fn<(input: { onPrepared: (requestId: string) => void }) => Promise<unknown>>(),
+  withdrawSwitch: vi.fn(),
+  refreshListing: vi.fn(),
+  // What this client may do for the computer; "here" turns it on from this screen.
+  turnOnKind: "here" as "here" | "on-host",
 }));
 
 vi.mock("@clerk/react", () => ({
@@ -54,10 +69,26 @@ vi.mock("~/env", () => ({ isElectron: true }));
 vi.mock("~/cloud/publicConfig", () => ({
   hasCloudPublicConfig: () => true,
   resolveRelayClerkTokenOptions: () => ({}),
+  // The switch row's toasts load the app runtime, which reads the relay address.
+  resolveCloudPublicConfig: () => ({ relayUrl: null }),
 }));
 vi.mock("~/cloud/managedRelayState", () => ({
-  useManagedTunnelUsage: () => ({ used: 0, limit: 1 }),
+  useManagedTunnelUsage: () => account.usage,
+  useManagedRelayEnvironments: () => ({ data: account.environments }),
   refreshManagedTunnelUsage: account.refreshUsage,
+  // The listing as a pending switch reads it, outside any screen.
+  accountEnvironmentsListing: {
+    refresh: account.refreshListing,
+    read: () => ({ data: account.environments, error: null, isPending: false }),
+    subscribe: () => () => {},
+  },
+}));
+vi.mock("~/cloud/cloudLinkState", () => ({ refreshCloudLinkState: account.refreshLink }));
+vi.mock("@t3tools/client-runtime/state/runtime", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@t3tools/client-runtime/state/runtime")>()),
+  // Commands are plain functions in this file, as for useAtomCommand below.
+  runAtomCommand: (_registry: unknown, command: (input: unknown) => unknown, input: unknown) =>
+    command(input),
 }));
 vi.mock("~/cloud/useCloudLinkController", () => ({
   useCloudLinkController: (environmentId: EnvironmentId | null) => ({
@@ -69,7 +100,7 @@ vi.mock("~/cloud/useCloudLinkController", () => ({
     linkRevoked: account.linkRevoked,
     operationError: null,
     linkState: {
-      data: { linked: true, cloudUserId: account.cloudUserId },
+      data: account.linkStateData ?? { linked: true, cloudUserId: account.cloudUserId },
       error: null,
       isPending: account.linkPending,
       refresh: account.refreshLink,
@@ -77,12 +108,14 @@ vi.mock("~/cloud/useCloudLinkController", () => ({
     },
     reconcileCloudState: account.connect,
     setCloudPreferences: account.setPrefs,
-    tunnelLimit: null,
+    tunnelLimit: account.tunnelLimit,
   }),
 }));
 vi.mock("~/cloud/linkEnvironmentAtoms", () => ({
   turnOffRemoteControl: account.turnOff,
   syncRemoteControl: account.sync,
+  switchRemoteControl: account.switchLink,
+  withdrawRemoteControlSwitch: account.withdrawSwitch,
 }));
 vi.mock("~/state/use-atom-command", () => ({
   useAtomCommand: (command: unknown) => command,
@@ -90,7 +123,9 @@ vi.mock("~/state/use-atom-command", () => ({
 vi.mock("~/state/relay", () => ({
   relayEnvironmentDiscovery: { refreshAfterMutation: account.refreshDiscovery },
 }));
-vi.mock("~/cloud/useT3ConnectTurnOn", () => ({ useT3ConnectTurnOn: () => ({ kind: "here" }) }));
+vi.mock("~/cloud/useT3ConnectTurnOn", () => ({
+  useT3ConnectTurnOn: () => ({ kind: account.turnOnKind }),
+}));
 vi.mock("~/components/clerk/T3ConnectAccountPages", () => ({
   useT3ConnectAccountPage: () => ({ open: null, portals: null }),
 }));
@@ -211,17 +246,31 @@ function resetRemoteControlAccount() {
     account.events.push("refresh-usage");
   });
   account.setPrefs.mockReset().mockResolvedValue(true);
+  account.usage = { used: 0, limit: 1 };
+  account.environments = [];
+  account.tunnelLimit = null;
+  account.linkStateData = null;
+  account.switchLink.mockReset();
+  account.withdrawSwitch.mockReset();
+  account.refreshListing.mockReset().mockImplementation(() => {
+    account.events.push("refresh-listing");
+  });
+  account.turnOnKind = "here";
+  appAtomRegistry.set(pendingRemoteControlSwitchAtom, null);
 }
 
 function remoteControlGuide(capture: { current: ReturnType<typeof useSharingAccount> | null }) {
   return (
-    <SharingAccountProvider environmentId={EnvironmentId.make("desktop")}>
-      <RemoteControlProbe
-        onRender={(value) => {
-          capture.current = value;
-        }}
-      />
-    </SharingAccountProvider>
+    // The app's registry, where a pending switch is kept while Settings is closed.
+    <AppAtomRegistryProvider>
+      <SharingAccountProvider environmentId={EnvironmentId.make("desktop")}>
+        <RemoteControlProbe
+          onRender={(value) => {
+            capture.current = value;
+          }}
+        />
+      </SharingAccountProvider>
+    </AppAtomRegistryProvider>
   );
 }
 
@@ -356,7 +405,7 @@ it("a turn-on right after the off confirmation runs the link", async () => {
   await act(() => view().turnOnRemoteControl());
   expect(account.connect).toHaveBeenCalledWith(
     { managedTunnel: true, publish: true },
-    { awaitRelayListing: false },
+    { awaitRelayListing: false, onAccountFull: expect.any(Function) },
   );
   expect(view().remoteControlOn).toBe(true);
   account.signedIn = false;
@@ -398,7 +447,7 @@ it("turnOnRemoteControl reads on once the link is written, before the listing ar
   // of flickering back to off.
   expect(account.connect).toHaveBeenCalledWith(
     { managedTunnel: true, publish: true },
-    { awaitRelayListing: false },
+    { awaitRelayListing: false, onAccountFull: expect.any(Function) },
   );
   expect(view().busy).toBe(false);
   expect(view().remoteControlOn).toBe(true);
@@ -692,4 +741,316 @@ it("the switch stays on while the install prompt is open longer than the confirm
   expect(signIn.view().remoteControlPending).toBe("on");
   await act(() => void vi.advanceTimersByTime(2_000));
   expect(signIn.view().remoteControlPending).toBeNull();
+});
+
+const SWAP_ID = "rcs_0123456789abcdef0123";
+
+/** The account's listing: two other computers are on, and the account allows two. */
+function fullAccount() {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.usage = { used: 2, limit: 2 };
+  const computer = (environmentId: string, on: boolean) => ({
+    environmentId,
+    endpoint: { providerKind: on ? "cloudflare_tunnel" : "manual" },
+  });
+  account.environments = [computer("studio", true), computer("office", true)];
+}
+
+/** The relay records the swap and the link is made: the computer's confirmation is awaited. */
+function relayLinksTheSwitch() {
+  account.switchLink.mockImplementation(async ({ onPrepared }) => {
+    onPrepared(SWAP_ID);
+    return { _tag: "Success", value: { outcome: "linked" } };
+  });
+}
+
+/** The relay committed the swap: the account lists this computer with its tunnel. */
+function accountListsThisComputer() {
+  account.environments = [
+    { environmentId: "desktop", endpoint: { providerKind: "cloudflare_tunnel" } },
+  ];
+}
+
+const withdrawal = {
+  environmentId: "desktop",
+  requestId: SWAP_ID,
+  freshClerkToken: expect.any(Function),
+};
+
+it("turning remote control on while the account is full offers to switch and sends nothing", async () => {
+  fullAccount();
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await act(() => view().turnOnRemoteControl());
+  expect(view().remoteControlSwitchOffer).toEqual({ environmentId: "desktop", limit: 2 });
+  // The switch is not busy and still reads off: the user has not decided yet.
+  expect(view().remoteControlBusy).toBe(false);
+  expect(view().remoteControlOn).toBe(false);
+
+  // Cancel changes nothing.
+  await act(() => view().dismissRemoteControlSwitchOffer());
+  expect(view().remoteControlSwitchOffer).toBeNull();
+  expect(account.connect).not.toHaveBeenCalled();
+  expect(account.switchLink).not.toHaveBeenCalled();
+  account.signedIn = false;
+});
+
+it.each([
+  { name: "this client can turn the computer on", turnOnKind: "here", limitNotice: false },
+  { name: "the computer is turned on elsewhere", turnOnKind: "on-host", limitNotice: true },
+] as const)(
+  "a turn-on that the relay refuses for the limit offers to switch, and the limit notice shows only where it cannot: $name",
+  async ({ turnOnKind, limitNotice }) => {
+    resetRemoteControlAccount();
+    account.signedIn = true;
+    account.turnOnKind = turnOnKind;
+    // The listing is not loaded, so only the relay's refusal says that the account is full.
+    account.usage = { used: null, limit: null };
+    account.connect.mockImplementation(async (_desired, options) => {
+      account.tunnelLimit = 1;
+      options?.onAccountFull?.();
+      return false;
+    });
+    const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+    await using _screen = await render(remoteControlGuide(capture));
+    const view = viewOf(capture);
+
+    await act(() => view().turnOnRemoteControl());
+    expect(view().remoteControlSwitchOffer).toEqual({ environmentId: "desktop", limit: 1 });
+    expect(view().remoteControlPending).toBeNull();
+    expect(view().remoteControlOn).toBe(false);
+
+    // The user cancels the dialog. The account card must not tell them to sign a computer
+    // out while the switch above still offers to take a computer's place.
+    await act(() => view().dismissRemoteControlSwitchOffer());
+    expect(view().outOfComputers).toBe(limitNotice);
+    expect(view().error).toBe(limitNotice ? "Your account has reached its computer limit." : null);
+    await act(() => view().turnOnRemoteControl());
+    expect(view().remoteControlSwitchOffer).toEqual({ environmentId: "desktop", limit: 1 });
+    account.signedIn = false;
+  },
+);
+
+it("a switch reads on and busy until the account lists this computer with its tunnel", async () => {
+  fullAccount();
+  relayLinksTheSwitch();
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  using _timers = fakeTimers();
+  const view = viewOf(capture);
+
+  await act(() => view().turnOnRemoteControl());
+  await act(() => view().switchRemoteControlHere(EnvironmentId.make("office")));
+
+  expect(account.switchLink).toHaveBeenCalledExactlyOnceWith({
+    target: { environmentId: "desktop" },
+    replacedEnvironmentId: "office",
+    freshClerkToken: expect.any(Function),
+    onPrepared: expect.any(Function),
+  });
+  expect(account.connect).not.toHaveBeenCalled();
+  expect(view().remoteControlSwitchOffer).toBeNull();
+  expect(view().remoteControlPending).toBe("switch");
+  expect(view().remoteControlOn).toBe(true);
+  expect(view().remoteControlBusy).toBe(true);
+
+  // The computer's confirmation is on the way. Each look reloads the account's listing and
+  // nothing else, and nothing is decided while the listing shows this computer off.
+  account.events.length = 0;
+  await act(() => vi.advanceTimersByTimeAsync(6_000));
+  expect(account.events).toEqual(["refresh-listing", "refresh-listing"]);
+  expect(view().remoteControlPending).toBe("switch");
+
+  // The listing shows this computer with its tunnel: the row is done at once, on and not
+  // busy. The device list is asked again and not waited for: it still reads this computer off.
+  accountListsThisComputer();
+  account.events.length = 0;
+  await act(() => vi.advanceTimersByTimeAsync(3_000));
+  expect(account.events).toEqual(["refresh-link", "refresh-usage", "refresh-discovery"]);
+  expect(appAtomRegistry.get(pendingRemoteControlSwitchAtom)).toBeNull();
+  expect(account.managedTunnelActive).toBe(false);
+  expect(view().remoteControlPending).toBeNull();
+  expect(view().remoteControlOn).toBe(true);
+  expect(view().remoteControlBusy).toBe(false);
+  // Nothing else waits either: twenty seconds later the row reads the same.
+  await act(() => vi.advanceTimersByTimeAsync(20_000));
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+  expect(view().remoteControlPending).toBeNull();
+  expect(view().remoteControlOn).toBe(true);
+  expect(view().remoteControlBusy).toBe(false);
+  // A computer that is on is not offered a switch.
+  await act(() => view().turnOnRemoteControl());
+  expect(view().remoteControlSwitchOffer).toBeNull();
+  expect(account.withdrawSwitch).not.toHaveBeenCalled();
+  account.signedIn = false;
+});
+
+it("a pending switch survives leaving Settings: the row is busy again and the deadline has not moved", async () => {
+  fullAccount();
+  relayLinksTheSwitch();
+  account.withdrawSwitch.mockResolvedValue({ _tag: "Success", value: "withdrawn" });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using first = await render(remoteControlGuide(capture));
+  using _timers = fakeTimers();
+  using toastAdd = vi.spyOn(toastManager, "add");
+  const view = viewOf(capture);
+
+  await act(() => view().switchRemoteControlHere(EnvironmentId.make("office")));
+  expect(view().remoteControlPending).toBe("switch");
+
+  // A minute in, the user changes a preference. That mutation is not part of the switch.
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  await act(() => view().updatePreferences({ publish: false }));
+  expect(view().remoteControlPending).toBe("switch");
+
+  // The user leaves Settings for half a minute and comes back.
+  await first.unmount();
+  capture.current = null;
+  await act(() => vi.advanceTimersByTimeAsync(30_000));
+  await using _second = await render(remoteControlGuide(capture));
+  expect(view().remoteControlPending).toBe("switch");
+  expect(view().remoteControlOn).toBe(true);
+  expect(view().remoteControlBusy).toBe(true);
+
+  // Two minutes after the switch started, not after Settings reopened or the preference
+  // changed, the swap is withdrawn at the relay.
+  await act(() => vi.advanceTimersByTimeAsync(27_000));
+  expect(account.withdrawSwitch).not.toHaveBeenCalled();
+  await act(() => vi.advanceTimersByTimeAsync(3_000));
+  expect(account.withdrawSwitch).toHaveBeenCalledExactlyOnceWith(withdrawal);
+  await vi.waitFor(() => expect(toastAdd).toHaveBeenCalledOnce());
+  expect(toastAdd).toHaveBeenCalledWith({
+    type: "error",
+    title: "Could not switch to this computer",
+    description: "This computer was not ready in time, so the other computer stays on.",
+  });
+  // The computer drops its tunnel at once instead of waiting for the relay's notice.
+  expect(account.sync).toHaveBeenCalledOnce();
+  await act(() => _second.rerender(remoteControlGuide(capture)));
+  expect(view().remoteControlPending).toBeNull();
+  expect(view().remoteControlOn).toBe(false);
+  expect(view().remoteControlBusy).toBe(false);
+  account.signedIn = false;
+});
+
+it("a withdrawal that the relay does not answer keeps the row busy until it does", async () => {
+  fullAccount();
+  relayLinksTheSwitch();
+  // The token could not be read, or the request failed: the other computer may still go off.
+  account.withdrawSwitch
+    .mockResolvedValueOnce({ _tag: "Failure", cause: Cause.fail(new Error("offline")) })
+    .mockResolvedValue({ _tag: "Success", value: "withdrawn" });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  using _timers = fakeTimers();
+  using toastAdd = vi.spyOn(toastManager, "add");
+  const view = viewOf(capture);
+
+  await act(() => view().switchRemoteControlHere(EnvironmentId.make("office")));
+  await act(() => vi.advanceTimersByTimeAsync(120_000));
+  expect(account.withdrawSwitch).toHaveBeenCalledOnce();
+  expect(view().remoteControlPending).toBe("switch");
+  expect(view().remoteControlBusy).toBe(true);
+  expect(toastAdd).not.toHaveBeenCalled();
+
+  await act(() => vi.advanceTimersByTimeAsync(3_000));
+  expect(account.withdrawSwitch).toHaveBeenCalledTimes(2);
+  await vi.waitFor(() => expect(toastAdd).toHaveBeenCalledOnce());
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+  expect(view().remoteControlPending).toBeNull();
+  expect(view().remoteControlBusy).toBe(false);
+  account.signedIn = false;
+});
+
+it("a switch whose outcome nothing establishes frees the row after a minute and says so once", async () => {
+  fullAccount();
+  relayLinksTheSwitch();
+  // Bottega Connect cannot be reached: the cancel gets no answer.
+  account.withdrawSwitch.mockResolvedValue({
+    _tag: "Failure",
+    cause: Cause.fail(new Error("offline")),
+  });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  using _timers = fakeTimers();
+  using toastAdd = vi.spyOn(toastManager, "add");
+  const view = viewOf(capture);
+
+  await act(() => view().switchRemoteControlHere(EnvironmentId.make("office")));
+  await act(() => vi.advanceTimersByTimeAsync(177_000));
+  expect(view().remoteControlBusy).toBe(true);
+  expect(toastAdd).not.toHaveBeenCalled();
+
+  await act(() => vi.advanceTimersByTimeAsync(3_000));
+  await vi.waitFor(() => expect(toastAdd).toHaveBeenCalledOnce());
+  expect(toastAdd).toHaveBeenCalledWith({
+    type: "error",
+    title: "Could not confirm the switch to this computer",
+    description: "Bottega Connect did not answer. This screen updates when it does.",
+  });
+  await act(() => screen.rerender(remoteControlGuide(capture)));
+  // The row reads what the listing last said, and the user can act again.
+  expect(view().remoteControlPending).toBeNull();
+  expect(view().remoteControlBusy).toBe(false);
+  expect(view().remoteControlOn).toBe(false);
+
+  // Bottega Connect answers later: the swap is withdrawn, quietly.
+  account.withdrawSwitch.mockResolvedValue({ _tag: "Success", value: "withdrawn" });
+  await act(() => vi.advanceTimersByTimeAsync(15_000));
+  await vi.waitFor(() => expect(account.sync).toHaveBeenCalledOnce());
+  expect(toastAdd).toHaveBeenCalledOnce();
+  account.signedIn = false;
+});
+
+it("a switch that the relay does not start shows one toast with the reason and reads off again", async () => {
+  fullAccount();
+  account.switchLink.mockResolvedValue({
+    _tag: "Failure",
+    cause: Cause.fail(
+      new ManagedRelay.ManagedRelayRequestFailedError({
+        action: "prepare relay environment remote control swap",
+        transportFailed: true,
+        cause: new Error("socket closed"),
+      }),
+    ),
+  });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  using toastAdd = vi.spyOn(toastManager, "add");
+  const view = viewOf(capture);
+
+  await act(() => view().switchRemoteControlHere(EnvironmentId.make("office")));
+
+  await vi.waitFor(() => expect(toastAdd).toHaveBeenCalledOnce());
+  expect(toastAdd).toHaveBeenCalledWith({
+    type: "error",
+    title: "Could not switch to this computer",
+    description: "Could not reach Bottega Connect. Check your network.",
+  });
+  expect(view().remoteControlPending).toBeNull();
+  expect(view().remoteControlOn).toBe(false);
+  expect(view().remoteControlBusy).toBe(false);
+  // The relay recorded nothing, so there is nothing to withdraw.
+  expect(account.withdrawSwitch).not.toHaveBeenCalled();
+  account.signedIn = false;
+});
+
+it("a place that was freed meanwhile turns remote control on the ordinary way", async () => {
+  fullAccount();
+  account.switchLink.mockResolvedValue({ _tag: "Success", value: { outcome: "not-full" } });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await act(() => view().switchRemoteControlHere(EnvironmentId.make("office")));
+
+  expect(account.connect).toHaveBeenCalledWith(
+    { managedTunnel: true, publish: true },
+    { awaitRelayListing: false, onAccountFull: expect.any(Function) },
+  );
+  expect(view().remoteControlPending).toBe("on");
+  account.signedIn = false;
 });

@@ -26,6 +26,8 @@ import * as EnvironmentKeys from "./environmentKeys.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 // bottega: Connect sessions prove the revocation a syncRemoteControl-confirmed turn-off runs.
 import { makeDpopKey } from "../auth/dpop.testkit.ts";
+// bottega: The suite of "switch to this computer", which runs on this file's harness.
+import { describeRemoteControlSwapLifecycle } from "../bottega/remoteControlSwap.lifecycle.testkit.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfigModule from "../config.ts";
@@ -140,6 +142,8 @@ describe("releaseManagedTunnelOnShutdown", () => {
     readonly applyConfigCalls: Array<unknown>;
     readonly requests: Array<HttpClientRequest.HttpClientRequest>;
     readonly onRequest?: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<void>;
+    // bottega: What the running connector reports; a swap is confirmed once it has a connection.
+    readonly inspectConnector?: Effect.Effect<ManagedEndpointRuntime.ConnectorFacts | null>;
     // bottega: The relay of the remote control tests answers by request.
     readonly respond?: (request: HttpClientRequest.HttpClientRequest) => Response;
     readonly address?: HttpServer.HttpServer["Service"]["address"];
@@ -219,7 +223,8 @@ describe("releaseManagedTunnelOnShutdown", () => {
           requestRecovery: () => Effect.void,
           restartConnector: () => Effect.succeed(false),
           tunnelConnected: Stream.empty,
-          inspectConnector: Effect.succeed(null),
+          // bottega: The harness may report a connector with a registered connection.
+          inspectConnector: harness.inspectConnector ?? Effect.succeed(null),
           readinessChanged: Stream.empty,
           withLinkStateLock: (effect) => effect,
         }),
@@ -1647,4 +1652,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
       },
     );
   });
+
+  // bottega: A link that switches remote control to this computer confirms it with the relay.
+  describeRemoteControlSwapLifecycle({ makeMemorySecretStore, provideReleaseHarness });
 });

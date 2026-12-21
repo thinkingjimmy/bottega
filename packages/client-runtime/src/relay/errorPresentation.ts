@@ -53,6 +53,19 @@ export function relayProtectedErrorText(error: RelayProtectedError): MarkedText 
     // bottega: the sign-in link falls back to a link without a tunnel; this text is for a caller that does not.
     case "RelayRemoteControlReservationInvalidError":
       return [msg("Another computer on this account turned remote control on first.")];
+    // bottega: why "switch to this computer" did not happen; the other computer stays on.
+    case "RelayRemoteControlSwapNotFullError":
+      return [msg("Your account has room for this computer now.")];
+    case "RelayRemoteControlSwapReplacedNotOnError":
+      return [msg("Remote control is no longer on for the computer you chose.")];
+    case "RelayRemoteControlSwapPendingError":
+      return [
+        msg(
+          "Another computer on this account is being switched right now. Try again in a few minutes.",
+        ),
+      ];
+    case "RelayRemoteControlSwapInvalidError":
+      return [msg("The switch ended before this computer was ready. The other computer stays on.")];
     case "RelayEnvironmentLinkProofExpiredError":
       return [msg("Relay rejected an expired environment link proof.")];
     case "RelayEnvironmentLinkProofInvalidError":

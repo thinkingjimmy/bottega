@@ -415,6 +415,7 @@
   "0437621fc311ddec": "Checks",
   "0437f14dc850d81d": ["Lastpräferenz für ", ["environment"]],
   "044369796ba7ef03": "Zeitüberschreitung bei Bottega Connect. Versuche es erneut.",
+  "0444dcde8a2e7cd9": "Die Fernsteuerung des anderen Computers bleibt aktiviert. Versuchen Sie es erneut.",
   "04481c193cb84b5b": [["pullRequest"], " auschecken?"],
   "0449dbaf4b856fcd": "Aufnahme des Vorschaubrowsers starten",
   "044afcb0ca6a65e0": "Automatisch erledigen beim Mergen auf Standard zurücksetzen",
@@ -3030,6 +3031,7 @@
   "1fea9b88e86bfcea": ["Sicherung: ", ["path"]],
   "1ff0e38c0910f5b9": ["Thread: Springen: ", ["n"]],
   "1ff145de35f3d3d2": "Abmelden",
+  "1ff9c055c2a5352a": "Der Wechsel zu diesem Computer konnte nicht bestätigt werden",
   "2009fe299751c846": "Die Admin-Anfrage konnte nicht in die Zwischenablage kopiert werden.",
   "200b118f02777c45": "Hinzufügen",
   "200ff55eaf23c2f1": [["provider"], " ist nicht verfügbar."],
@@ -3198,6 +3200,7 @@
     " when closing the tab."
   ],
   "21fbd82ecb2862c7": "Tarif",
+  "21fc565baf4bf0ce": "In diesem Konto wird gerade zu einem anderen Computer gewechselt. Versuchen Sie es in einigen Minuten erneut.",
   "21ff4feb8f6feec3": "Bottega Desktop für automatische Rückkehr verwenden",
   "22061727f95c9104": "Gate-Skript",
   "2209c5cc5fccb393": ["Videoanhang, ", ["label"], ", ", ["size"]],
@@ -6083,6 +6086,7 @@
   "3d505b9c30df37a2": "Heruntergeladen",
   "3d51a008799623ef": ["Die Design-ID „", ["id"], "“ ist reserviert."],
   "3d57efc5e941cd4b": "Threads",
+  "3d580a345bb04591": "Dieser Computer war nicht rechtzeitig bereit, daher bleibt die Fernsteuerung des anderen Computers aktiviert.",
   "3d5a6604541ab778": [
     [
       "count",
@@ -6464,6 +6468,7 @@
   "406bfbc6b51dda02": "Keine Checks gemeldet.",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "406cdde8249ecb16": "Grenze deine Suche ein, um weitere Pull Requests zu finden.",
+  "406f13483205ad54": "Wechsel zu diesem Computer nicht möglich",
   "407113bb14a60fff": "Starte Bottega auf diesem Gerät neu.",
   "407884d418462d6c": "Die erste Ausführung startet einen Thread mit dem Arbeitsbereich und Modell unten. Spätere Ausführungen posten dort, jeweils in einer neuen Sitzung ohne den Kontext früherer Ausführungen.",
   "407cf5c07f44ac11": "Auto-Merge aktivieren",
@@ -8181,6 +8186,7 @@
   ],
   "505798f02721ab9f": "Branch- und Worktree-Steuerelemente nach dem Start eines Threads unter dem Eingabefeld behalten.",
   "50582c6b45965a9f": "Navigieren",
+  "505832560f69469a": "Computer, dessen Fernsteuerung deaktiviert wird",
   "505a2a9deaa8fa0e": "Abmelden",
   "506a913cf8c3de06": "Code-Oberfläche",
   "506b8c7398c3eba8": "Befehl",
@@ -8656,6 +8662,7 @@
   ],
   "54710037353ded19": ["Verbindung zu ", ["device"], " wird hergestellt…"],
   "54749e4dbf685fcb": "Verbinde neu…",
+  "547a3635b2c2f54d": "Der Wechsel endete, bevor dieser Computer bereit war. Die Fernsteuerung des anderen Computers bleibt aktiviert.",
   "547d15c444d601ac": "Das Skript wurde gespeichert, aber diese Verbindung kann keine Tastenkürzel mehr ändern.",
   "547f96861c267f10": "Datei gelesen",
   "5480cdeb9795f7a1": "Keine verbundene Umgebung kann ein Projekt hinzufügen",
@@ -9053,6 +9060,7 @@
   "591d0c71e4717e80": "Merge bestätigen?",
   "592397da9be96acd": "Starte zuerst einen Codex-Thread",
   "59242bf7656eda70": "Pausiert",
+  "592633b40cc34e6e": "Die Fernsteuerung des gewählten Computers ist nicht mehr aktiviert.",
   "592fa6b64e637926": "Automatische Updates sind in diesem Build nicht verfügbar.",
   "59328be299fd24dc": [["error"], " Speichere sie oder öffne sie in einer anderen App."],
   "5933fca88a9e6e44": "Kontext",
@@ -10552,6 +10560,7 @@
   "68ef4fc97532f710": "Zugriffstoken",
   "68f5659ea150ca22": "Farbe entfernen",
   "68fe54fc4a6d82fb": "Verarbeitete Tokens pro Stunde",
+  "6900646e2c16c389": "Es wurde kein Computer gefunden, dessen Fernsteuerung deaktiviert werden kann. Versuchen Sie es gleich noch einmal.",
   "690ededdfdb226e2": "Sortieren",
   "6914a3bab90407f8": "Wort-Timing-Modell löschen",
   "69154433587763c0": "Keine passenden Aktionen.",
@@ -14930,7 +14939,6 @@
   "92e7ba839f4303ed": "Design konnte nicht entfernt werden",
   "92e9afbfdc86045e": "Der Host dieses Servers blockiert die Sandbox, in der sein Browser läuft. Führe dies einmal auf dem Host aus und versuche es dann erneut:",
   "92f75f99bb176473": "Bottega lädt Codex für dich herunter und verwaltet es.",
-  "92fb7ae87f357ba8": "Tunnel verwalten",
   "92fc26faa08232a0": "App-Unterhaltungen",
   "930cb5b31a328a5e": "Simulator löschen?",
   "93195db6f63012c0": "Nicht verfügbar",
@@ -18754,6 +18762,18 @@
   "b84cb5fb6b409c3e": "Erstelle und verwalte deine Base-Tabellen und Open Artifact-Werke projektübergreifend.",
   "b84ceb271c31d4d2": "Gelöscht, aber was läuft, ist noch nicht nachgezogen.",
   "b84fcf0d52765fd5": "Gerät an den Pool zurückgeben",
+  "b8542ee81cb84e22": [
+    "Die Fernsteuerung ist bereits auf ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Computer"],
+        "other": [["count"], " Computern"]
+      }
+    ],
+    " aktiviert"
+  ],
   "b85b2b5b53c9a874": "Eine andere Umgebung hat geantwortet",
   "b85ba380508d8652": [["model"], " erkennt die Sprache automatisch."],
   "b8699141a765d996": "Ausgeblendete Folie",
@@ -18846,6 +18866,7 @@
   "b93a0fc300745519": "Nachrichten konnten nicht synchronisiert werden",
   "b94341b87c064d6e": [["target"], " ist in Bottega nicht online."],
   "b94750dcbef2bb4d": ["Loslösen (", ["count"], ")"],
+  "b94d9d1478f25f44": "Der Wechsel der Fernsteuerung zu diesem Computer hat zu lange gedauert.",
   "b9581c6450f30308": "Geräte-Tools",
   "b95a220c0339e4a2": "Präsentationsvorlage",
   "b964f298bb5a040b": "Für hell und dunkel verwenden",
@@ -19289,6 +19310,7 @@
   "bdad1a43dd00bd8f": "Änderungen",
   "bdb2a098bca0bcd6": "Issue-Details",
   "bdb2f1444e74c895": "Issue mit einem Thread verknüpfen",
+  "bdb80acf3ade7920": "Ihr Konto hat jetzt Platz für diesen Computer.",
   "bdbb20fd9fb37108": "Um ihn wieder zu verwenden, aktivieren Sie die Fernsteuerung an jenem Computer.",
   "bdbb9f9945e2b8cf": "Vollbild beenden",
   "bdcdd717b7d6bdb4": "Befehl zum Entfernen",
@@ -19974,6 +19996,7 @@
     ["repository"],
     " gelöscht. Lokale Branches und Worktrees bleiben unverändert."
   ],
+  "c4d74f9abcd6ac54": "Die Fernsteuerung konnte nicht zu diesem Computer gewechselt werden.",
   "c4d98b8e8539d89c": "Thread-Bereich: Umschalten",
   "c4e024a0269050de": ["Nebenchat „", ["title"], "“ löschen?"],
   "c4e68ca143d1cb28": "Konto wechseln",
@@ -20225,6 +20248,7 @@
   "c74960bb53635836": "Code-Schrift auf Standard zurücksetzen",
   "c75066b2c89ad52a": "Diese Rechner einklappen",
   "c750bf01fc204e20": "Snapshot kopieren",
+  "c7530828a322bae6": "Bottega Connect hat nicht geantwortet. Diese Ansicht wird aktualisiert, sobald eine Antwort eintrifft.",
   "c753ee848199bf13": "Gerätesymbolleiste anzeigen",
   "c75d25db517fd97c": "Öffne Bottega auf diesem Computer oder in der Web-App, um dich anzumelden und mit deinen anderen Computern zu verbinden.",
   "c763f86666881694": "Referenzieren…",
@@ -20798,6 +20822,18 @@
   "cc988b75573bfe24": "Untereinander",
   "cc9dd50b81f36873": "Bild kann nicht geladen werden.",
   "cca1b18e73991009": ["Subagent ", ["model"], ": ", ["status"]],
+  "cca3caec6f6af354": [
+    "In Ihrem Konto kann die Fernsteuerung auf ",
+    [
+      "allowed",
+      "plural",
+      {
+        "one": [["allowed"], " Computer"],
+        "other": [["allowed"], " Computern"]
+      }
+    ],
+    " aktiviert sein. Wenn Sie zu diesem Computer wechseln, wird sie auf dem gewählten Computer deaktiviert. Er bleibt angemeldet."
+  ],
   "cca4308fd3271348": "Einem geteilten Thread beitreten",
   "cca73d77b4caa2c8": ["Der lokale Verbindungskatalog konnte nicht geladen werden: ", ["cause"]],
   "ccb1bd8c7385aa66": "Issue wird geladen",
@@ -21658,6 +21694,7 @@
   "d5369c73812d6bce": "Muss ein Coding-Agent sein: Er liest den Pull Request in vielen Schritten. „Aus“ verwendet das Schreibmodell oder Codex bzw. Claude, falls dieses Modell ein Textgenerator ist.",
   "d53e5e16b5632f2a": "Verwende Variablen mit !, &&, || und Klammern.",
   "d53ef55e129913b7": "Oberflächen-Redesign",
+  "d5400df2d8d87b22": "Die Fernsteuerung konnte nicht zu diesem Computer gewechselt werden:",
   "d55514f06c3526dd": "Die Einstellungsbereiche umbenennen",
   "d55b31cfbd775004": "Nebenchat konnte nicht gestartet werden.",
   "d5604fd43cb6d42a": ["Öffne diesen Thread auf ", ["label"], ", um diese Darstellung zu sehen."],
@@ -23420,6 +23457,7 @@
   "e63f39d2dec63ede": "Gruppe loslösen",
   "e64864f32abc0e2c": "Hochgeladener Anhang konnte nicht überprüft werden. Versuche es erneut, wenn der Server wieder verbunden ist.",
   "e64a058cde21bcdc": "Aktualisiere Client und Server auf kompatible Versionen.",
+  "e64bf812820b761f": "Zu diesem Computer wechseln",
   "e65136ce506339f5": "Alle ausgewählten verbundenen Umgebungen müssen das Fortsetzen nach Neustarts unterstützen.",
   "e6555a3c44282e13": [["target"], " verknüpft · ", ["access"]],
   "e656320ba55dca04": "Terminal",
@@ -23937,6 +23975,7 @@
       }
     ]
   ],
+  "eab82ce79963730f": "Wechsel zu diesem Computer…",
   "eacca1311c486942": [["name"], "-Download"],
   "ead08e66b5cca9e2": [
     "Loslösen von ",
