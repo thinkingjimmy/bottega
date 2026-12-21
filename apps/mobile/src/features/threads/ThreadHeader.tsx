@@ -49,6 +49,10 @@ import {
   useThreadHeaderInspectorControl,
   type ThreadHeaderInspectorLauncher,
 } from "../apps/workspace/inspector/threadInspectorIntegration";
+// bottega: Surface group title and group-level triage actions in ThreadHeader for grouped threads.
+import { useThreadGroupHeaderControl } from "../apps/workspace/ThreadGroupCapsule";
+import { ThreadGroupIcon } from "./ThreadGroupEditSheet";
+import type { ThreadGroup } from "@t3tools/contracts";
 // bottega: Hide the middle-column inspector toggle while the inline third column is open.
 import { shouldShowMiddleColumnInspectorToggle } from "../apps/workspace/inspectorChrome.logic";
 // bottega: Subtract an open split inspector column from the iOS title menu pane width.
@@ -80,16 +84,46 @@ interface ThreadHeaderProps {
   readonly onOpenFilesInspector: () => void;
 }
 
-// bottega: Android shows the project and thread together in its workspace header.
+// bottega: Android shows the project and thread together in its workspace header, or the group title with the active thread below it.
 function AndroidThreadHeaderTitle({
   title,
+  groupTitle,
+  groupIcon,
   projectLabel,
   projectIcon,
   draft,
   ref,
 }: Pick<ThreadHeaderProps, "title" | "projectLabel" | "projectIcon" | "draft"> & {
+  readonly groupTitle?: string | null | undefined;
+  readonly groupIcon?: ThreadGroup["icon"] | undefined;
   readonly ref: Ref<ViewInstance>;
 }) {
+  if (!draft && groupTitle) {
+    return (
+      <View ref={ref} collapsable={false} className="min-w-0">
+        <View className="min-w-0 flex-row items-center gap-1.5">
+          {groupIcon ? (
+            <View
+              className="shrink-0"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <ThreadGroupIcon icon={groupIcon} size={14} />
+            </View>
+          ) : null}
+          <AppText
+            className="min-w-0 shrink text-sm font-t3-semibold text-foreground"
+            numberOfLines={1}
+          >
+            {groupTitle}
+          </AppText>
+        </View>
+        <AppText className="min-w-0 text-xs text-foreground-muted" numberOfLines={1}>
+          {title}
+        </AppText>
+      </View>
+    );
+  }
   return (
     <View ref={ref} collapsable={false} className="min-w-0 flex-row items-center gap-1.5">
       {!draft && projectLabel ? (
@@ -194,6 +228,13 @@ export function ThreadHeader(props: ThreadHeaderProps) {
           : { title: gt({ context: "verb, thread action" })`Settle`, icon: "checkmark" };
     titleMenu.push({ id, ...action, onPress: () => void triage[id](thread) });
   }
+  // bottega: Switch header title and menu to group-level actions when viewing a grouped thread.
+  const groupHeader = useThreadGroupHeaderControl({
+    thread: props.thread,
+    draft: props.draft,
+    title: props.title,
+    statusLabel: props.statusLabel,
+  });
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   // bottega: Keep floating header content anchored when UIKit draws the toolbar.
@@ -289,10 +330,11 @@ export function ThreadHeader(props: ThreadHeaderProps) {
 
   const header = (
     <AppBar
-      title={props.title}
+      // bottega: Show the group name as the primary title and the active thread as subtitle for grouped threads.
+      title={groupHeader.active ? groupHeader.title : props.title}
       // bottega: Account for an open inline inspector column when sizing the iOS title menu.
       titleMenu={{
-        items: titleMenu,
+        items: groupHeader.active ? groupHeader.titleMenu : titleMenu,
         paneWidth: resolveIosThreadHeaderPaneWidth({
           contentPaneWidth: panes.contentPaneWidth,
           auxiliaryPaneVisible: panes.auxiliaryPaneVisible,
@@ -302,12 +344,14 @@ export function ThreadHeader(props: ThreadHeaderProps) {
           auxiliaryPaneWidth: panes.auxiliaryPaneWidth,
         }),
       }}
-      subtitle={android ? undefined : props.subtitle}
+      subtitle={android ? undefined : groupHeader.active ? groupHeader.subtitle : props.subtitle}
       subtitleAccent={props.subtitleAccent}
       titleContent={
         android ? (
           <AndroidThreadHeaderTitle
             title={props.title}
+            groupTitle={groupHeader.active ? groupHeader.title : null}
+            groupIcon={groupHeader.group?.icon}
             projectLabel={props.projectLabel}
             projectIcon={props.projectIcon}
             ref={titleRef}
@@ -405,7 +449,9 @@ export function ThreadHeader(props: ThreadHeaderProps) {
         />
       ) : null}
       {inspectorControl.launcherSheet}
-      {thread && customFor && customFor === snoozeKey ? (
+      {/* bottega: Group custom snooze picker when snoozing an entire group from the header menu. */}
+      {groupHeader.customSnoozeSheet}
+      {!groupHeader.active && thread && customFor && customFor === snoozeKey ? (
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1 }}>
           <CustomSnoozeSheet
             onClose={() => setCustomFor(null)}

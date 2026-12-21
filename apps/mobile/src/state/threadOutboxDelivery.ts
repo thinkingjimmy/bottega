@@ -1255,6 +1255,8 @@ export function createThreadOutboxDelivery(): {
           ...(workspace.repositories === undefined
             ? {}
             : { worktreeRepositories: workspace.repositories }),
+          // bottega: Forward thread group membership from queued draft creation into thread bootstrap.
+          ...(workspace.group ? { group: workspace.group } : {}),
         },
         m,
       ),

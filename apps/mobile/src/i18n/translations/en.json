@@ -1068,6 +1068,7 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " of ", ["count"]],
   "14a6a3829120a098": "Checks",
   "14a799ffe5d53894": "Create a merge commit",
+  "14b1515bd01fc468": ["Switch to ", ["title"], ", needs input"],
   "14bbcad4e392e8f7": ["Creates ", ["path"], " on ", ["environment"]],
   "14c2ff17a39ed3b7": "Failed to refresh branches.",
   "14d96e3d6fdce978": "Never",
@@ -2187,6 +2188,7 @@
   "2677b2dcc81ecb76": "Show source",
   "267814be0b7b15ce": "No model installed · Choose one to download",
   "2682ac8c9cb59733": "Upload failed. Tap to retry.",
+  "2690554bd66de96e": "Viewing",
   "26916b8f5cd2d44b": "Email template",
   "26a8e439cedbce61": "Loading archive...",
   "26ba7633b90e5509": ["Insert ", ["token"]],
@@ -2506,6 +2508,7 @@
   "2c4a1f91841daf05": "One thread, same conversation",
   "2c5ad3233c3687d6": "Signed in",
   "2c5bf0d0534bc852": "Could not load diff. Select the file to retry.",
+  "2c6dc453600beaee": "Opens the list of threads in this group",
   "2c810fe24aa3cabc": "Find a branch",
   "2c8c9a369371dbc7": "Home Screen widgets aren't supported in this app.",
   "2c8ebd861f54dfe7": "Checking stack…",
@@ -4718,6 +4721,7 @@
   "54c7a415088f5c81": "Thread title",
   "54c8274338c255ec": "Change source control",
   "54dc64ded641cab5": "Use compatible versions of the app and server to connect.",
+  "54f227493008fb24": "Switches directly to the other active thread in this group",
   "54fd6e1ac343fa04": "About",
   "55023ba0bf45e03e": "Waiting",
   "55122b5dbc32e6d1": "Provider discovery failed.",
@@ -5134,6 +5138,7 @@
   "5d90387035d41443": "Allow camera access",
   "5d909061745095f6": "nobody answered",
   "5d91deb6e6c5cb88": "Ready",
+  "5d941e754e3b1b2f": "Snoozed",
   "5d951bbad16901a1": "Pinned",
   "5d9ec13a4496fad2": "Could not save image",
   "5da082b32876f6ff": "Drag in the preview browser",
@@ -5226,6 +5231,7 @@
   ],
   "605b0c558dad1c54": ["'", ["name"], "' is not a supported image type."],
   "605ded004a2d1c82": "macOS can include local agents and their tools in Bottega’s memory total.",
+  "607b03dd6672465b": ["Switch to ", ["title"], ", needs approval"],
   "607d719bf7cd6933": ["Enable ", ["environment"]],
   "60886391b6fa0380": "This request's key does not match. Reject it.",
   "60b223a4ed49fb07": "This machine's key changed. Refresh and compare the code again.",
@@ -5289,6 +5295,7 @@
       }
     ]
   ],
+  "6161042f53498ea0": "Completed",
   "616ec985c9a18180": ["Add ", ["name"]],
   "618b3551410eea8b": [
     [
@@ -5470,6 +5477,7 @@
   "649cf2b56d20bc6c": "Repositories appear here once this thread changes them.",
   "64ae3e89d0e2c944": "This tab was closed.",
   "64b1023f84cd0e93": "Past 30 days",
+  "64b5f9dbcd78713d": "Settle this thread",
   "64d07c90396d11ae": "Could not add the machine.",
   "64e950d19d0040cd": "The diagram could not be rendered.",
   "64f1aeaf473ec492": "No matching models",
@@ -6386,6 +6394,7 @@
     ]
   ],
   "740f6aa3417c6886": "No unresolved reviews",
+  "741df6f25765168c": "Snooze group until",
   "7421576012c25066": [
     "This action will commit and push changes on \"",
     ["branch"],
@@ -7745,6 +7754,7 @@
   "8a87fc86137536a5": "Sheets",
   "8a8c007a40e085a1": "Summary required to request changes…",
   "8a8ff278f0e01f14": "Refresh cloud environments",
+  "8a93e58d6891b837": "Settled",
   "8aa55921887920b0": ["Starts on ", ["triggers"]],
   "8aa71ee61d42f2ae": ["Runs out in ~", ["duration"]],
   "8aa9ad39cfb09049": "Relay is limiting agent activity updates from this environment.",
@@ -8271,6 +8281,7 @@
   "90a904efa41ed1d8": "Open microphone settings",
   "90ad2e9842897efe": "Threads",
   "90b4f7b247511d54": "Copy thread ID",
+  "90c2b212708c3aa5": "Group threads",
   "90de47fa94f44b62": "Tap the first and last line to select a range.",
   "90e1ef609e516583": "linked environments",
   "90ecdfedb06bde94": "Check the environment connection and your settings permissions.",
@@ -8369,6 +8380,7 @@
   "9291d0f6e8eeb956": "Photo Library",
   "929542200fbf35bf": "Filter",
   "929573e3cfc82ae9": "Only one model can be downloaded or changed at a time. Wait for the current one to finish, then try again.",
+  "929daedfc89d9e03": "Settled",
   "92b38d7625968c1e": "Incorrect password. Try again.",
   "92bd394f12ce9d85": "Since last update",
   "92be104537cb5f65": "Starting the thread…",
@@ -9884,6 +9896,7 @@
   "a9fc75232c0c5868": [["ms"], "ms"],
   "a9fea5530c531a91": "Theme includes contain a cycle.",
   "aa068f21963581f9": ["Could not delete the local connection catalog: ", ["cause"]],
+  "aa0ab9801eb162f1": [["group"], ", ", ["summary"]],
   "aa0df4eab06f5182": "Letters",
   "aa1821390e8c368e": "Could not send verification code.",
   "aa18b8da1f090fd6": "Looking good",
@@ -10187,6 +10200,7 @@
   "b06180a9433ec7bc": "Notifications unavailable",
   "b069ded57ef01684": "Review the onboarding copy",
   "b06f166cdf106eab": "Could not load table preview",
+  "b07d5b2884282d2f": "Reopen",
   "b081c01918943e5b": "Failed to copy PR link",
   "b0869ddd3f0cf8c2": "This connection cannot read host files. Pair again with a new link to view it.",
   "b08c65636c1e0169": ["Downloading ", ["model"], " · ", ["percent"], "%"],
@@ -11782,6 +11796,7 @@
   "cdb305d7c5065a39": "Thread",
   "cdc0f1dd80a50702": "Unresolved",
   "cddc988a3dec56bf": "Uses the latest commit of the base branch’s tracked remote branch, even if its name differs. Otherwise uses the same-named branch on origin. Uses your local branch if that remote branch is missing.",
+  "cde59e4c53c5d15b": ["Switch to ", ["title"]],
   "cdf115e53b0571cf": "Cancel connection",
   "cdf6b33794300dfa": "Turn off notifications",
   "ce0aeaa2e95f8368": "Merging…",
@@ -12190,6 +12205,7 @@
   "d4471bc42477dbff": "Searched the web",
   "d45c9b60b0f0ab3d": "Could not enable cloud dictation",
   "d45dc451f6f567a2": "Arrange",
+  "d47191da9e9a5455": "Reopen this thread",
   "d472f574a42a836f": "Pen width",
   "d475e4e108c9d838": [
     "Work on ",
@@ -13394,6 +13410,7 @@
   ],
   "e5f06e14a8030fcd": [["disclosure"], " Select This device to stop sharing."],
   "e6158759290ae1bb": "App details",
+  "e62526e12fd6c546": "Show all in group",
   "e64a058cde21bcdc": "Update the client and server to compatible versions.",
   "e6535d88f90039cc": "Inherit",
   "e6555a3c44282e13": ["Linked ", ["target"], " · ", ["access"]],
@@ -13921,6 +13938,7 @@
   "ef26178bd63b5b75": "Collapses the working threads.",
   "ef2f7c9e97179446": ["Allow ", ["server"], " to run ", ["tool"], "?"],
   "ef321515d35aa916": "Install a newer app build to enable notifications",
+  "ef327596025a8dba": "Artifact",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Pairing…",
   "ef53234e7822c472": "Connect an environment to view and create scheduled tasks.",
@@ -14168,6 +14186,16 @@
   "f48e45a740513248": ["Audio is sent through ", ["environment"], " using its API key."],
   "f49d6ba6c406a5f7": "Red",
   "f4abbd30baa9742f": "OpenRouter didn’t accept this code. Sign in again.",
+  "f4ae3b371631d628": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " in group"],
+        "other": [["count"], " in group"]
+      }
+    ]
+  ],
   "f4ae9e9654a0e0dc": "Text size",
   "f4b94267b8a4b59d": "Dictation on an environment is off for this session. Save again before closing the app, or your previous choice may return when it restarts.",
   "f4c0c48b4025fd85": [
@@ -14502,6 +14530,7 @@
   ],
   "fab1b6c87b210073": "Dismiss without answering",
   "fab434b13ad60559": ["Stopped · ", ["path"]],
+  "fabba4dd23d021d5": "Rate limited",
   "fabf341453338782": "Keyboard",
   "fac006738a9bb6b1": "Share link",
   "fac83bd7643624dd": ["Stop ", ["label"], "?"],

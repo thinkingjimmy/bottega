@@ -1101,6 +1101,7 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " z ", ["count"]],
   "14a6a3829120a098": "Kontrole",
   "14a799ffe5d53894": "Utwórz commit scalenia",
+  "14b1515bd01fc468": ["Przełącz na ", ["title"], ", wymagana odpowiedź"],
   "14bbcad4e392e8f7": ["Tworzy ", ["path"], " na ", ["environment"]],
   "14c2ff17a39ed3b7": "Nie udało się odświeżyć gałęzi.",
   "14d96e3d6fdce978": "Nigdy",
@@ -2291,6 +2292,7 @@
   "2677b2dcc81ecb76": "Pokaż źródło",
   "267814be0b7b15ce": "Brak zainstalowanego modelu · Wybierz jeden do pobrania",
   "2682ac8c9cb59733": "Nie udało się wysłać. Dotknij, aby spróbować ponownie.",
+  "2690554bd66de96e": "Otwarty",
   "26916b8f5cd2d44b": "Szablon e-maila",
   "26a8e439cedbce61": "Ładowanie archiwum...",
   "26ba7633b90e5509": ["Wstaw ", ["token"]],
@@ -2624,6 +2626,7 @@
   "2c4a1f91841daf05": "Jeden wątek, ta sama rozmowa",
   "2c5ad3233c3687d6": "Zalogowano",
   "2c5bf0d0534bc852": "Nie udało się wczytać diffu. Zaznacz plik, aby spróbować ponownie.",
+  "2c6dc453600beaee": "Otwiera listę wątków w tej grupie",
   "2c810fe24aa3cabc": "Znajdź gałąź",
   "2c8c9a369371dbc7": "Widżety ekranu głównego nie są obsługiwane w tej aplikacji.",
   "2c8ebd861f54dfe7": "Sprawdzanie stosu…",
@@ -4983,6 +4986,7 @@
   "54c7a415088f5c81": "Tytuł wątku",
   "54c8274338c255ec": "Zmienianie kontroli wersji",
   "54dc64ded641cab5": "Użyj zgodnych wersji aplikacji i serwera, aby się połączyć.",
+  "54f227493008fb24": "Przełącza bezpośrednio na drugi aktywny wątek w tej grupie",
   "54fd6e1ac343fa04": "Temat",
   "55023ba0bf45e03e": "Czeka",
   "55122b5dbc32e6d1": "Wykrywanie dostawców nie powiodło się.",
@@ -5418,6 +5422,7 @@
   "5d90387035d41443": "Allow camera access",
   "5d909061745095f6": "nikt nie odpowiedział",
   "5d91deb6e6c5cb88": "Gotowy",
+  "5d941e754e3b1b2f": "Uśpiony",
   "5d951bbad16901a1": "Przypięte",
   "5d9ec13a4496fad2": "Nie udało się zapisać obrazu",
   "5da082b32876f6ff": "Przeciągnij w przeglądarce podglądu",
@@ -5512,6 +5517,7 @@
   ],
   "605b0c558dad1c54": ["'", ["name"], "' nie jest obsługiwanym typem obrazu."],
   "605ded004a2d1c82": "macOS może wliczać pamięć lokalnych agentów i ich narzędzi do pamięci używanej przez Bottega.",
+  "607b03dd6672465b": ["Przełącz na ", ["title"], ", wymagane zatwierdzenie"],
   "607d719bf7cd6933": ["Włącz ", ["environment"]],
   "60886391b6fa0380": "Klucz tego żądania się nie zgadza. Odrzuć je.",
   "60b223a4ed49fb07": "Klucz tego komputera się zmienił. Odśwież i ponownie porównaj kod.",
@@ -5581,6 +5587,7 @@
       }
     ]
   ],
+  "6161042f53498ea0": "Zakończono",
   "616ec985c9a18180": ["Dodaj ", ["name"]],
   "618b3551410eea8b": [
     [
@@ -5776,6 +5783,7 @@
   "649cf2b56d20bc6c": "Repozytoria pojawią się tutaj, gdy ten wątek je zmieni.",
   "64ae3e89d0e2c944": "Ta karta została zamknięta.",
   "64b1023f84cd0e93": "Ostatnie 30 dni",
+  "64b5f9dbcd78713d": "Dokończ ten wątek",
   "64d07c90396d11ae": "Nie udało się dodać komputera.",
   "64e950d19d0040cd": "Nie udało się wyrenderować diagramu.",
   "64f1aeaf473ec492": "Brak pasujących modeli",
@@ -6815,6 +6823,7 @@
     ]
   ],
   "740f6aa3417c6886": "Brak nierozwiązanych uwag",
+  "741df6f25765168c": "Uśpij grupę do",
   "7421576012c25066": [
     "Ta akcja zcommituje i wypchnie zmiany na „",
     ["branch"],
@@ -8309,6 +8318,7 @@
   "8a87fc86137536a5": "Arkusze",
   "8a8c007a40e085a1": "Podsumowanie wymagane do zażądania zmian…",
   "8a8ff278f0e01f14": "Odśwież środowiska chmurowe",
+  "8a93e58d6891b837": "Dokończony",
   "8aa55921887920b0": ["Uruchamia się: ", ["triggers"]],
   "8aa71ee61d42f2ae": ["Wyczerpie się za ~", ["duration"]],
   "8aa9ad39cfb09049": "Relay ogranicza aktualizacje aktywności agenta z tego środowiska.",
@@ -8950,6 +8960,7 @@
   "90a904efa41ed1d8": "Otwórz ustawienia mikrofonu",
   "90ad2e9842897efe": "Wątki",
   "90b4f7b247511d54": "Kopiuj ID wątku",
+  "90c2b212708c3aa5": "Wątki w grupie",
   "90de47fa94f44b62": "Dotknij pierwszego i ostatniego wiersza, aby wybrać zakres.",
   "90e1ef609e516583": "powiązane środowiska",
   "90ecdfedb06bde94": "Sprawdź połączenie ze środowiskiem i swoje uprawnienia ustawień.",
@@ -9048,6 +9059,7 @@
   "9291d0f6e8eeb956": "Biblioteka zdjęć",
   "929542200fbf35bf": "Filtruj",
   "929573e3cfc82ae9": "Jednocześnie można pobierać lub zmieniać tylko jeden model. Poczekaj na zakończenie bieżącej operacji i spróbuj ponownie.",
+  "929daedfc89d9e03": "Dokończone",
   "92b38d7625968c1e": "Nieprawidłowe hasło. Spróbuj ponownie.",
   "92bd394f12ce9d85": "Since last update",
   "92be104537cb5f65": "Uruchamianie wątku…",
@@ -10680,6 +10692,7 @@
   "a9fc75232c0c5868": [["ms"], "ms"],
   "a9fea5530c531a91": "Dołączenia motywu zawierają cykl.",
   "aa068f21963581f9": ["Nie udało się usunąć lokalnego katalogu połączeń: ", ["cause"]],
+  "aa0ab9801eb162f1": [["group"], ", ", ["summary"]],
   "aa0df4eab06f5182": "Litery",
   "aa1821390e8c368e": "Nie udało się wysłać kodu weryfikacyjnego.",
   "aa18b8da1f090fd6": "Looking good",
@@ -11046,6 +11059,7 @@
   "b06180a9433ec7bc": "Powiadomienia niedostępne",
   "b069ded57ef01684": "Przejrzyj teksty wprowadzenia",
   "b06f166cdf106eab": "Nie udało się załadować podglądu tabeli",
+  "b07d5b2884282d2f": "Otwórz ponownie",
   "b081c01918943e5b": "Nie udało się skopiować linku PR",
   "b0869ddd3f0cf8c2": "To połączenie nie może odczytać plików hosta. Sparuj ponownie z nowym linkiem, aby go wyświetlić.",
   "b08c65636c1e0169": ["Pobieranie ", ["model"], " · ", ["percent"], "%"],
@@ -12776,6 +12790,7 @@
   "cdb305d7c5065a39": "Wątek",
   "cdc0f1dd80a50702": "Nierozwiązane",
   "cddc988a3dec56bf": "Używa najnowszego commita śledzonej zdalnej gałęzi gałęzi bazowej, nawet jeśli jej nazwa się różni. W przeciwnym razie używa gałęzi o tej samej nazwie w origin. Używa Twojej lokalnej gałęzi, jeśli tej zdalnej gałęzi brakuje.",
+  "cde59e4c53c5d15b": ["Przełącz na ", ["title"]],
   "cdf115e53b0571cf": "Cancel connection",
   "cdf6b33794300dfa": "Turn off notifications",
   "ce0aeaa2e95f8368": "Scalanie…",
@@ -13232,6 +13247,7 @@
   "d4471bc42477dbff": "Przeszukano sieć",
   "d45c9b60b0f0ab3d": "Nie udało się włączyć dyktowania w chmurze",
   "d45dc451f6f567a2": "Uporządkuj",
+  "d47191da9e9a5455": "Otwórz ten wątek ponownie",
   "d472f574a42a836f": "Pen width",
   "d475e4e108c9d838": [
     "Pracuj nad ",
@@ -14626,6 +14642,7 @@
   ],
   "e5f06e14a8030fcd": [["disclosure"], " Wybierz To urządzenie, aby zakończyć udostępnianie."],
   "e6158759290ae1bb": "Szczegóły aplikacji",
+  "e62526e12fd6c546": "Pokaż wszystkie w grupie",
   "e64a058cde21bcdc": "Zaktualizuj klienta i serwer do zgodnych wersji.",
   "e6535d88f90039cc": "Dziedzicz",
   "e6555a3c44282e13": ["Połączono: ", ["target"], " · ", ["access"]],
@@ -15173,6 +15190,7 @@
   "ef26178bd63b5b75": "Zwija działające wątki.",
   "ef2f7c9e97179446": ["Zezwolić ", ["server"], " na uruchomienie ", ["tool"], "?"],
   "ef321515d35aa916": "Zainstaluj nowszą wersję aplikacji, aby włączyć powiadomienia",
+  "ef327596025a8dba": "Artefakt",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Parowanie…",
   "ef53234e7822c472": "Połącz środowisko, aby wyświetlać i tworzyć zaplanowane zadania.",
@@ -15438,6 +15456,16 @@
   ],
   "f49d6ba6c406a5f7": "Czerwony",
   "f4abbd30baa9742f": "OpenRouter nie zaakceptował tego kodu. Zaloguj się ponownie.",
+  "f4ae3b371631d628": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " w grupie"],
+        "other": [["count"], " w grupie"]
+      }
+    ]
+  ],
   "f4ae9e9654a0e0dc": "Rozmiar tekstu",
   "f4b94267b8a4b59d": "Dyktowanie na środowisku jest wyłączone dla tej sesji. Zapisz ponownie przed zamknięciem aplikacji, bo po ponownym uruchomieniu może wrócić Twój poprzedni wybór.",
   "f4c0c48b4025fd85": [
@@ -15790,6 +15818,7 @@
   ],
   "fab1b6c87b210073": "Odrzuć bez odpowiadania",
   "fab434b13ad60559": ["Zatrzymano · ", ["path"]],
+  "fabba4dd23d021d5": "Przekroczono limit",
   "fabf341453338782": "Klawiatura",
   "fac006738a9bb6b1": "Udostępnij link",
   "fac83bd7643624dd": ["Zatrzymać ", ["label"], "?"],
