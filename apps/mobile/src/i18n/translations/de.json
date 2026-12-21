@@ -830,6 +830,7 @@
   ],
   "0fd616f271df36e3": "offen",
   "0fd6203341cdd1b0": [["size"], " pt"],
+  "0fd8078faacdee97": ["Aufklappen ", ["count"]],
   "0fd8b9a4441ca901": "automatisch fortsetzen",
   "0feae8f3c10ad0ea": "Auto-Merge aktiviert",
   "0ff2465b58b32b0c": "Nicht installiert",
@@ -2993,6 +2994,7 @@
   "356b52cd742988fa": "komprimierung im hintergrund",
   "356ec2ce33231586": "Der Gast sieht den Thread genauso wie du, einschließlich Befehlsausgaben und der Überlegungen des Agenten. Jede Nachricht, die der Gast sendet, wartet auf dich.",
   "357ace21164fa023": [["provider"], " verwenden"],
+  "3585388371acea71": ["Bilder aufklappen (", ["count"], ")"],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -6330,6 +6332,7 @@
       }
     ]
   ],
+  "7199195463b3da5c": "Bilder einklappen",
   "71a445a24349db4f": "Dieses Erweiterungspaket enthält nicht unterstützte ZIP64-Metadaten.",
   "71ad2e0105adec60": "Die Dateivorschau konnte nicht angezeigt werden.",
   "71b67c1bc402a020": "Einträge werden geladen…",

@@ -1971,7 +1971,27 @@ describe("MessagesTimeline attachments", () => {
       ],
       { onImageExpand },
     );
-    await click(screen.button("Preview Photo.jfif"));
+    // bottega: A stack opens in place before any of its photos open in the gallery.
+    const stack = screen.button("Expand images (2)");
+    expect(screen.buttons(/^Preview Photo/)).toHaveLength(0);
+    stack.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.button("Collapse images")).toBe(document.activeElement);
+    // bottega: A second tap on the moving cover must not open the gallery.
+    const cover = screen.container.querySelector("img");
+    expect(cover?.closest("button")).toBeDisabled();
+    await vi.waitFor(() => expect(screen.buttons(/^Preview Photo/)).toHaveLength(2));
+    const first = screen.button("Preview Photo.jpg");
+    const second = screen.button("Preview Photo.jfif");
+    // bottega: The disclosure stays beside the first photo as the stack opens.
+    await vi.waitFor(() => {
+      const toggle = stack.getBoundingClientRect();
+      const photo = first.getBoundingClientRect();
+      expect(toggle.right).toBeLessThanOrEqual(photo.left);
+      expect(toggle.top + toggle.height / 2).toBeCloseTo(photo.top + photo.height / 2, 0);
+      expect(second.getBoundingClientRect().top).toBeGreaterThan(photo.bottom);
+    });
+    await click(second);
     expect(onImageExpand).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         index: 1,
@@ -1981,6 +2001,40 @@ describe("MessagesTimeline attachments", () => {
         ],
       }),
     );
+    // bottega: Collapsing removes the individual preview targets from keyboard navigation.
+    await click(screen.button("Collapse images"));
+    expect(screen.buttons(/^Preview Photo/)).toHaveLength(0);
+    expect(screen.button("Expand images (2)")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // bottega: In a pop-out the browser creates transitions in the child window.
+  it("keeps the gallery closed while a pop-out image stack unfolds", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    onTestFinished(() => frame.remove());
+    const popout = frame.contentDocument!;
+    for (const style of document.querySelectorAll('style, link[rel="stylesheet"]')) {
+      popout.head.append(style.cloneNode(true));
+    }
+    const container = popout.body.appendChild(popout.createElement("div"));
+    container.style.cssText = "height: 600px; display: flex; flex-direction: column";
+    const attachments = ["first", "second"].map((id) => ({
+      type: "image" as const,
+      id,
+      name: `${id}.png`,
+      mimeType: "image/png",
+      sizeBytes: 70,
+      previewUrl: document.createElement("canvas").toDataURL(),
+    }));
+    await using screen = await render(
+      <MessagesTimeline {...baseProps()} timelineEntries={[message("", { attachments })]} />,
+      { container },
+    );
+    const toggle = screen.container.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+    const cover = screen.container.querySelector("img")!.closest("button")!;
+    await click(toggle);
+    expect(cover.disabled).toBe(true);
+    await vi.waitFor(() => expect(cover.disabled).toBe(false));
   });
 
   it("shows the quoted lines of a file comment on a .diff file", async () => {

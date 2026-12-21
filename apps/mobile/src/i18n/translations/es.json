@@ -821,6 +821,7 @@
   ],
   "0fd616f271df36e3": "abierta",
   "0fd6203341cdd1b0": [["size"], " pt"],
+  "0fd8078faacdee97": ["Expandir ", ["count"]],
   "0fd8b9a4441ca901": "reanudación automática",
   "0feae8f3c10ad0ea": "Auto-merge activado",
   "0ff2465b58b32b0c": "No instalado",
@@ -2986,6 +2987,7 @@
   "356b52cd742988fa": "compactación en segundo plano",
   "356ec2ce33231586": "El invitado ve el hilo tal como lo ves tú, incluidas la salida de los comandos y el razonamiento del agente. Cada mensaje que envía queda en espera hasta que lo revises.",
   "357ace21164fa023": ["Usar ", ["provider"]],
+  "3585388371acea71": ["Expandir imágenes (", ["count"], ")"],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -6299,6 +6301,7 @@
       }
     ]
   ],
+  "7199195463b3da5c": "Contraer imágenes",
   "71a445a24349db4f": "Ese paquete de extensión tiene metadatos ZIP64 no compatibles.",
   "71ad2e0105adec60": "No se pudo mostrar la vista previa del archivo.",
   "71b67c1bc402a020": "Cargando registros…",

@@ -830,6 +830,7 @@
   ],
   "0fd616f271df36e3": "aberto",
   "0fd6203341cdd1b0": [["size"], " pt"],
+  "0fd8078faacdee97": ["Expandir ", ["count"]],
   "0fd8b9a4441ca901": "retomada automática",
   "0feae8f3c10ad0ea": "Auto-merge ativado",
   "0ff2465b58b32b0c": "Não instalado",
@@ -2997,6 +2998,7 @@
   "356b52cd742988fa": "compactação em segundo plano",
   "356ec2ce33231586": "O convidado vê a thread como você, incluindo a saída dos comandos e o raciocínio do agente. Cada mensagem enviada por ele aguarda sua ação.",
   "357ace21164fa023": ["Usar ", ["provider"]],
+  "3585388371acea71": ["Expandir imagens (", ["count"], ")"],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -6299,6 +6301,7 @@
       }
     ]
   ],
+  "7199195463b3da5c": "Recolher imagens",
   "71a445a24349db4f": "Esse pacote de extensão tem metadados ZIP64 não compatíveis.",
   "71ad2e0105adec60": "Não foi possível exibir a pré-visualização do arquivo.",
   "71b67c1bc402a020": "Carregando registros…",
