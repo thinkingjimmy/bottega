@@ -4752,6 +4752,7 @@
       }
     ]
   ],
+  "31098d33d97e03bf": "Es wurde nichts gekauft.",
   "31188371d185c25a": "Keine unterstützten Browser gefunden",
   "311f529785cd0043": "Testdateien anzeigen",
   "312240945c4480cd": "Medienmenü konnte nicht geöffnet werden",
@@ -5269,6 +5270,7 @@
     ]
   ],
   "35b5ab7855f11bd8": "Wartet auf Bestätigung auf diesem Computer",
+  "35b621010141e017": "Ihr Tarif hat sich geändert. Prüfen Sie die Optionen noch einmal.",
   "35bce3e0c031e2f9": "Komprimieren des Kontexts fehlgeschlagen",
   "35bde43752e9bb65": "Diese Instanz verwendet das gemeinsame Codex-Home direkt.",
   "35caf7a3c7b51ac3": "Jetzt fortsetzen",
@@ -15743,6 +15745,11 @@
   "9a598edc765bd02b": "Projektvorgabe",
   "9a6aa87fd74563cb": "Empfohlene Schriften",
   "9a7160012020a576": "Arbeitsspeicher",
+  "9a73775687c08ba2": [
+    "Die Fernsteuerung ist möglicherweise aus für ",
+    ["computers"],
+    ". Prüfen Sie es an jedem dieser Computer."
+  ],
   "9a783b87830e63df": "Andere Geräte können diesen Computer derzeit nicht erreichen. Verbinde ihn erneut, um ihn von deinen anderen Geräten aus zu nutzen.",
   "9a7936bb473834ff": [
     "Öffne auf ",
@@ -22905,6 +22912,7 @@
     " Optionen"
   ],
   "dec43e2a35a7a286": "Modell für Review-Leitfäden",
+  "decd20812f3b69ee": "Ihr Tarif konnte nicht gelesen werden. Versuchen Sie es noch einmal.",
   "ded43a280aed9f20": "Thread öffnen",
   "ded875ce84c22d60": "Token",
   "dee7577532a78229": "Konto wechseln",

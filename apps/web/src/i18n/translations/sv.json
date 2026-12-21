@@ -4730,6 +4730,7 @@
       }
     ]
   ],
+  "31098d33d97e03bf": "Inget köptes.",
   "31188371d185c25a": "Inga webbläsare som stöds hittades",
   "311f529785cd0043": "Visa testfiler",
   "312240945c4480cd": "Kunde inte öppna mediemenyn",
@@ -5234,6 +5235,7 @@
     ]
   ],
   "35b5ab7855f11bd8": "Väntar på godkännande på den datorn",
+  "35b621010141e017": "Din plan har ändrats. Kontrollera alternativen igen.",
   "35bce3e0c031e2f9": "Kontextkomprimeringen misslyckades",
   "35bde43752e9bb65": "Den här instansen använder den delade Codex-hemkatalogen direkt.",
   "35caf7a3c7b51ac3": "Återuppta nu",
@@ -15605,6 +15607,11 @@
   "9a598edc765bd02b": "Projektförval",
   "9a6aa87fd74563cb": "Rekommenderade teckensnitt",
   "9a7160012020a576": "Minne",
+  "9a73775687c08ba2": [
+    "Fjärrstyrningen kan vara avstängd för ",
+    ["computers"],
+    ". Kontrollera på var och en av de datorerna."
+  ],
   "9a783b87830e63df": "Andra enheter kan inte nå den här datorn just nu. Återanslut den för att använda den från dina andra enheter.",
   "9a7936bb473834ff": [
     "Öppna Inställningar → Delning och åtkomst på ",
@@ -22711,6 +22718,7 @@
     " alternativ"
   ],
   "dec43e2a35a7a286": "Modell för granskningsguider",
+  "decd20812f3b69ee": "Det gick inte att läsa din plan. Försök igen.",
   "ded43a280aed9f20": "Öppna tråd",
   "ded875ce84c22d60": "Token",
   "dee7577532a78229": "Byt konto",

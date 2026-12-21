@@ -4691,6 +4691,7 @@
       }
     ]
   ],
+  "31098d33d97e03bf": "Nothing was bought.",
   "31188371d185c25a": "No supported browsers found",
   "311f529785cd0043": "Show test files",
   "312240945c4480cd": "Could not open media menu",
@@ -5202,6 +5203,7 @@
     ]
   ],
   "35b5ab7855f11bd8": "Waiting for approval on that computer",
+  "35b621010141e017": "Your plan changed. Check the options again.",
   "35bce3e0c031e2f9": "Context compaction failed",
   "35bde43752e9bb65": "This instance uses the shared Codex home directly.",
   "35caf7a3c7b51ac3": "Resume now",
@@ -15502,6 +15504,11 @@
   "9a598edc765bd02b": "Project preset",
   "9a6aa87fd74563cb": "Recommended fonts",
   "9a7160012020a576": "Memory",
+  "9a73775687c08ba2": [
+    "Remote control may be off for ",
+    ["computers"],
+    ". Check at each of those computers."
+  ],
   "9a783b87830e63df": "Other devices can't reach this computer right now. Reconnect it to use this computer from your other devices.",
   "9a7936bb473834ff": [
     "On ",
@@ -22546,6 +22553,7 @@
     " options"
   ],
   "dec43e2a35a7a286": "Review guide model",
+  "decd20812f3b69ee": "Could not read your plan. Try again.",
   "ded43a280aed9f20": "Open thread",
   "ded875ce84c22d60": "Token",
   "dee7577532a78229": "Change account",

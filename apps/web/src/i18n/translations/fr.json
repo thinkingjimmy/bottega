@@ -4772,6 +4772,7 @@
       }
     ]
   ],
+  "31098d33d97e03bf": "Rien n’a été acheté.",
   "31188371d185c25a": "Aucun navigateur pris en charge trouvé",
   "311f529785cd0043": "Afficher les fichiers de test",
   "312240945c4480cd": "Impossible d’ouvrir le menu du média",
@@ -5292,6 +5293,7 @@
     ]
   ],
   "35b5ab7855f11bd8": "En attente d’approbation sur cet ordinateur",
+  "35b621010141e017": "Votre forfait a changé. Vérifiez à nouveau les options.",
   "35bce3e0c031e2f9": "Échec du compactage du contexte",
   "35bde43752e9bb65": "Cette instance utilise directement le dossier Codex home partagé.",
   "35caf7a3c7b51ac3": "Reprendre maintenant",
@@ -15787,6 +15789,11 @@
   "9a598edc765bd02b": "Préréglage du projet",
   "9a6aa87fd74563cb": "Polices recommandées",
   "9a7160012020a576": "Mémoire",
+  "9a73775687c08ba2": [
+    "Le contrôle à distance est peut-être désactivé pour ",
+    ["computers"],
+    ". Vérifiez sur chacun de ces ordinateurs."
+  ],
   "9a783b87830e63df": "Vos autres appareils ne peuvent pas joindre cet ordinateur pour le moment. Reconnectez-le pour l’utiliser depuis vos autres appareils.",
   "9a7936bb473834ff": [
     "Sur ",
@@ -22954,6 +22961,7 @@
     " options"
   ],
   "dec43e2a35a7a286": "Modèle des guides de revue",
+  "decd20812f3b69ee": "Impossible de lire votre forfait. Réessayez.",
   "ded43a280aed9f20": "Ouvrir le fil",
   "ded875ce84c22d60": "Jeton",
   "dee7577532a78229": "Changer de compte",

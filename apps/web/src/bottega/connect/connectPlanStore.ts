@@ -1,22 +1,15 @@
 /**
- * [INPUT]: createConnectPlanWatch and createConnectPurchaseFlow, the relay client's plan requests, the account's session, this client's local storage, and the toast manager.
- * [OUTPUT]: connectPlanStore, the app's one source of the account's plan with its one purchase flow and the list prices, and createConnectPlanStore for a caller that brings its own relay. Once the relay answered that it does not bill, the store asks it nothing more in this session.
- * [POS]: Bottega Connect billing: connects the plan state of packages/client-runtime to the relay, to local storage and to the user. The Connect page and the settings sidebar read it through useConnectPlan.ts.
+ * [INPUT]: createConnectPlanStore, the relay client's plan requests and its listing of the account's computers, the account's session, this client's local storage, and the toast manager.
+ * [OUTPUT]: connectPlanStore, the app's one source of the account's plan with its one purchase flow, the list prices and the decision whether the relay bills.
+ * [POS]: Bottega Connect billing: connects the plan store of packages/client-runtime to the relay, to local storage and to the user. The Connect page and the settings sidebar read it through useConnectPlan.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
-  createConnectPlanWatch,
-  type ConnectPlanWatch,
-  type ConnectPlanWatchPorts,
-} from "@t3tools/client-runtime/bottega/connect-plan-watch";
-import {
-  type ConnectPurchaseFlow,
-  type ConnectPurchaseFlowPorts,
-  createConnectPurchaseFlow,
-  type PurchaseFlowReport,
-} from "@t3tools/client-runtime/bottega/connect-purchase-flow";
+  type ConnectPlanStore,
+  createConnectPlanStore,
+} from "@t3tools/client-runtime/bottega/connect-plan-store";
+import type { PurchaseFlowReport } from "@t3tools/client-runtime/bottega/connect-purchase-flow";
 import { ManagedRelay, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
-import type { RelayPublicOffersResponse } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
@@ -38,77 +31,6 @@ import {
   withoutPendingPurchase,
   withPendingPurchase,
 } from "./connectPlan.logic";
-
-export interface ConnectPlanStore extends ConnectPlanWatch {
-  /** The one purchase flow: every Buy, Renew and Upgrade goes through it. */
-  readonly purchases: ConnectPurchaseFlow;
-  /** The list prices, which need no account. Null when they could not be read. */
-  readonly readOffers: () => Promise<RelayPublicOffersResponse | null>;
-  /** Whether the relay's last answer on this client said that it bills. */
-  readonly billingWasOn: () => boolean;
-}
-
-export interface ConnectPlanStorePorts
-  extends
-    ConnectPlanWatchPorts,
-    Pick<ConnectPurchaseFlowPorts, "createPurchaseLink" | "createOrdersLink" | "report"> {
-  readonly readOffers: ConnectPlanStore["readOffers"];
-  readonly billingWasOn: () => boolean;
-  /** Keeps what the relay last said about billing, for a screen that cannot ask. */
-  readonly rememberBilling: (on: boolean) => void;
-}
-
-export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPlanStore {
-  // "Off" is the relay's own configuration, not an account's: once it said so, no screen of
-  // this session asks it about plans or prices again.
-  let billingOff = false;
-  let lastHeard: "on" | "off" | null = null;
-  const heard = (billing: "on" | "off") => {
-    billingOff = billing === "off";
-    if (billing !== lastHeard) ports.rememberBilling(billing === "on");
-    lastHeard = billing;
-  };
-
-  const watch = createConnectPlanWatch({
-    ...ports,
-    readPlan: async () => {
-      if (billingOff) return { billing: "off" };
-      const plan = await ports.readPlan();
-      if (plan !== null) heard(plan.billing);
-      return plan;
-    },
-  });
-  const billedPlan = () => {
-    const { plan } = watch.getState();
-    return plan?.billing === "on" ? plan : null;
-  };
-  const purchases = createConnectPurchaseFlow({
-    accountId: ports.accountId,
-    plan: billedPlan,
-    readPlan: () => watch.refresh({ force: true }),
-    paymentWaits: () => watch.getState().purchase !== null,
-    createPurchaseLink: ports.createPurchaseLink,
-    createOrdersLink: ports.createOrdersLink,
-    checkoutOpened: watch.checkoutOpened,
-    report: ports.report,
-  });
-
-  return {
-    ...watch,
-    accountChanged: () => {
-      watch.accountChanged();
-      purchases.accountChanged();
-    },
-    purchases,
-    readOffers: async () => {
-      if (billingOff) return { billing: "off", offers: [] };
-      const offers = await ports.readOffers();
-      if (offers !== null) heard(offers.billing);
-      return offers;
-    },
-    billingWasOn: ports.billingWasOn,
-  };
-}
 
 type Relay = ManagedRelay.ManagedRelayClient["Service"];
 
@@ -135,11 +57,22 @@ async function askAsAccount<A, E>(
 /** The one message a stopped purchase leaves. */
 async function reportPurchase(report: PurchaseFlowReport): Promise<void> {
   const m = await getMessages();
+  const list = (names: ReadonlyArray<string>) =>
+    new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(names);
   switch (report.kind) {
     case "pop-up-blocked":
       toastManager.add({
         type: "error",
         title: m(msg("Allow pop-ups for this site, then try again.")),
+      });
+      return;
+    case "plan-failed":
+      toastManager.add({ type: "error", title: m(msg("Could not read your plan. Try again.")) });
+      return;
+    case "plan-changed":
+      toastManager.add({
+        type: "warning",
+        title: m(msg("Your plan changed. Check the options again.")),
       });
       return;
     case "page-failed":
@@ -150,14 +83,26 @@ async function reportPurchase(report: PurchaseFlowReport): Promise<void> {
       });
       return;
     case "computers-off": {
-      const computers = new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(
-        report.computers,
+      const computers = list(report.computers);
+      const maybeOff = list(report.maybeOff);
+      // The turn-off of a computer can fail after the relay took it: then nobody can say.
+      const unsure = m(
+        msg`Remote control may be off for ${{ computers: maybeOff }}. Check at each of those computers.`,
       );
+      if (report.computers.length === 0) {
+        toastManager.add({
+          type: "warning",
+          title: unsure,
+          description: m(msg("Nothing was bought.")),
+        });
+        return;
+      }
       toastManager.add({
         type: "warning",
         title: m(
           msg`Remote control is now off for ${{ computers }}. Nothing was bought. Turn it on again at each of those computers.`,
         ),
+        ...(report.maybeOff.length > 0 ? { description: unsure } : {}),
       });
     }
   }
@@ -181,7 +126,8 @@ const updateStorage = (update: (storage: typeof EMPTY_CONNECT_PLAN_STORAGE) => t
 
 export const connectPlanStore: ConnectPlanStore = createConnectPlanStore({
   now: () => Date.now(),
-  accountId: () => appAtomRegistry.get(managedRelaySessionAtom)?.accountId ?? null,
+  // A new object for each sign-in, also of the same account.
+  session: () => appAtomRegistry.get(managedRelaySessionAtom),
   readPlan: () => askAsAccount((relay, clerkToken) => relay.getPlan({ clerkToken })),
   readPurchaseStatus: (purchaseId) =>
     askAsAccount((relay, clerkToken) => relay.getPlanPurchaseStatus({ clerkToken, purchaseId })),
@@ -192,6 +138,10 @@ export const connectPlanStore: ConnectPlanStore = createConnectPlanStore({
     updateStorage((storage) => withoutPendingPurchase(storage, accountId, purchaseId)),
   // Fires for this window's writes and for another window's.
   subscribePurchases: (listener) => subscribeLocalStorageKey(CONNECT_PLAN_STORAGE_KEY, listener),
+  readAccountComputers: async () =>
+    (await askAsAccount((relay, clerkToken) => relay.listEnvironments({ clerkToken })))?.map(
+      (environment) => environment.environmentId,
+    ) ?? null,
   createPurchaseLink: async (payload) =>
     (
       await askAsAccount((relay, clerkToken) =>

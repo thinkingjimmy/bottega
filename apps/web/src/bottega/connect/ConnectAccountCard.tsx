@@ -315,11 +315,15 @@ export function ConnectAccountCard({
           ) : null}
           {/* The plan of the signed-in account, or the status line while the relay does not
               bill. Under a notice only what the buyer must know about a payment stays. */}
-          <ConnectAccountPlanLine fallback={noticeHeadline ? null : statusLine} />
+          <ConnectAccountPlanLine
+            fallback={noticeHeadline ? null : statusLine}
+            viewerAccount={showsViewerAccount}
+          />
         </div>
 
-        {/* The card can name the account of this computer instead of the viewer's: a button
-            that buys for the viewer does not stand beside another account's name. */}
+        {/* The card can name the account of this computer instead of the viewer's: the
+            viewer's plan, payment and purchase button do not stand beside another account's
+            name. */}
         {showsViewerAccount ? <ConnectAccountPlanButton /> : null}
 
         {linked.canSignOut ? (

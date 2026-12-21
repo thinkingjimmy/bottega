@@ -191,13 +191,13 @@ const noTurnOff = async () => ({ ok: false });
  */
 function AccountFullUpgrade({
   environmentId,
-  inAccount,
   onOpened,
 }: {
-  /** The computer the user wants to turn on: the purchase is started on it. */
+  /**
+   * The computer the user wants to turn on: the purchase is started on it. The flow names
+   * it only when the relay lists it for the account at that moment.
+   */
   readonly environmentId: EnvironmentId;
-  /** The relay lists that computer for the account. Only then the purchase names it. */
-  readonly inAccount: boolean;
   /** The checkout is open in the browser; the limit is asked about again after the payment. */
   readonly onOpened: () => void;
 }) {
@@ -206,7 +206,6 @@ function AccountFullUpgrade({
   const text = useConnectPlanText();
   const checkout = useConnectCheckout({
     thisEnvironmentId: environmentId,
-    thisComputerInAccount: inAccount,
     turnOffThisComputer: noTurnOff,
     turnOffOtherComputer: noTurnOff,
   });
@@ -258,13 +257,7 @@ export function ConnectAccountFullDialog({
       choices={choices}
       upgrade={
         offer !== null ? (
-          <AccountFullUpgrade
-            environmentId={offer.environmentId}
-            inAccount={(listed ?? []).some(
-              (environment) => environment.environmentId === offer.environmentId,
-            )}
-            onOpened={onCancel}
-          />
+          <AccountFullUpgrade environmentId={offer.environmentId} onOpened={onCancel} />
         ) : undefined
       }
       onSwitch={onSwitch}

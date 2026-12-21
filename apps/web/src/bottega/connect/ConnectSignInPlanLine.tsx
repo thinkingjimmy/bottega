@@ -33,7 +33,7 @@ export function ConnectSignInPlanLine() {
   }, [store]);
 
   if (answer === undefined) return null;
-  const line = resolveSignInPlanLine({ answer, billingWasOn: store.billingWasOn() });
+  const line = resolveSignInPlanLine({ answer, billingWasOn: store.billingOn() });
   if (line === null) return null;
   return (
     <p className="mt-2 text-xs text-foreground/75">

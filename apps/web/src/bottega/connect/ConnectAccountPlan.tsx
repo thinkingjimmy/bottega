@@ -17,10 +17,18 @@ import { useConnectPlanReading } from "./useConnectPlan";
 /**
  * The card's second line. `fallback` is the line of an account without a plan to show. With
  * a null fallback the card shows a notice of its own in that place, and only what the buyer
- * has to know about a payment is added below it.
+ * has to know about a payment is added below it. A card that names another account than the
+ * viewer's (`viewerAccount` false) shows nothing of the viewer's plan or payment.
  */
-export function ConnectAccountPlanLine({ fallback }: { readonly fallback: string | null }) {
-  const { summary } = useConnectPlanReading();
+export function ConnectAccountPlanLine({
+  fallback,
+  viewerAccount = true,
+}: {
+  readonly fallback: string | null;
+  readonly viewerAccount?: boolean;
+}) {
+  const reading = useConnectPlanReading();
+  const summary = viewerAccount ? reading.summary : null;
   const text = useConnectPlanText();
   // A payment's line is a sentence the user has to read to its end.
   const payment = summary !== null && isPaymentLine(summary.line);

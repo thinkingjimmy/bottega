@@ -114,7 +114,7 @@ import { ConnectOnboardingNotice } from "./ConnectOnboardingNotice";
 import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
 import { ConnectPlanNotice } from "./ConnectPlanNotice";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
-import { useAccountComputer, useConnectPlan } from "./useConnectPlan";
+import { useConnectPlan } from "./useConnectPlan";
 import { useConnectPurchaseReturn } from "./useConnectPurchaseReturn";
 import { sharingClientMetadata } from "~/bottega/access/accessState";
 import {
@@ -150,12 +150,9 @@ function ConnectLoadingSkeleton() {
 export function ConnectSettingsPage() {
   const primaryId = usePrimaryEnvironmentId();
   const account = useSharingAccount();
-  // A purchase names this computer only when the relay lists it for the signed-in account.
-  const thisComputerInAccount = useAccountComputer(primaryId);
   return (
     <ConnectPlanDialogs
       thisEnvironmentId={primaryId}
-      thisComputerInAccount={thisComputerInAccount}
       // This computer's own turn-off also makes it stop serving its devices at once.
       turnOffThisComputer={account.turnOffRemoteControl}
       turnOffOtherComputer={account.turnOffRemoteControlFor}

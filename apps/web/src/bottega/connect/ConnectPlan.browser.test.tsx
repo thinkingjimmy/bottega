@@ -6,6 +6,7 @@
  */
 
 import "~/index.css";
+import { createConnectPlanStore } from "@t3tools/client-runtime/bottega/connect-plan-store";
 import type { PurchaseFlowReport } from "@t3tools/client-runtime/bottega/connect-purchase-flow";
 import {
   EnvironmentId,
@@ -20,7 +21,6 @@ import { act, fakeTimers, render } from "../../../test/render";
 import { ConnectAccountPlanButton, ConnectAccountPlanLine } from "./ConnectAccountPlan";
 import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
 import { ConnectPlanNotice } from "./ConnectPlanNotice";
-import { createConnectPlanStore } from "./connectPlanStore";
 import { ConnectSignInPlanLine } from "./ConnectSignInPlanLine";
 import { ConnectPlanStoreContext, PlanPageContext, useConnectPlan } from "./useConnectPlan";
 import { useConnectPurchaseReturn } from "./useConnectPurchaseReturn";
@@ -74,9 +74,10 @@ function world(plan: RelayClientPlanResponse) {
     /** Every request, page and message, in the order they happened. */
     log: [] as Array<unknown>,
   };
+  const session = { accountId: "account-1" };
   const store = createConnectPlanStore({
     now: () => state.now,
-    accountId: () => "account-1",
+    session: () => session,
     readPlan: async () => {
       state.planReads += 1;
       return state.plan;
@@ -88,6 +89,8 @@ function world(plan: RelayClientPlanResponse) {
     loadPurchase: () => null,
     savePurchase: () => undefined,
     clearPurchase: () => undefined,
+    // The relay lists this computer for the account.
+    readAccountComputers: async () => [HERE, STUDIO, MINI],
     createPurchaseLink: async (payload) => {
       state.log.push({ purchaseLink: payload });
       return state.link;
@@ -138,7 +141,6 @@ function world(plan: RelayClientPlanResponse) {
       <PlanPageContext value={reservePage}>
         <ConnectPlanDialogs
           thisEnvironmentId={HERE}
-          thisComputerInAccount
           turnOffThisComputer={() => turnOff("thisTurnedOff")(HERE)}
           turnOffOtherComputer={turnOff("otherTurnedOff")}
         >
@@ -177,9 +179,10 @@ it("Basic with three computers on asks which one to keep, turns the others off, 
 
   await screen.getByRole("button", { name: "View plans" }).click();
   await page.getByRole("button", { name: "Buy Basic" }).click();
-  // Nothing is sent before the user chose, and no page is taken. This computer is chosen for them.
+  // Nothing is sent before the user chose. This computer is chosen for them. The page that
+  // the click took is closed again: the choice has its own click.
   await expect.element(page.getByRole("radio", { name: "MacBook Pro" })).toBeChecked();
-  expect(happened()).toEqual([]);
+  expect(happened()).toEqual(["page taken", "page closed"]);
 
   // Studio Mac is turned off at its own keyboard meanwhile, and the relay gives no checkout.
   state.plan = trial({ computersOn: [here, mini] });
@@ -204,7 +207,7 @@ it("Basic with three computers on asks which one to keep, turns the others off, 
       },
     },
     "page closed",
-    { report: { kind: "computers-off", computers: ["MacBook Pro"] } },
+    { report: { kind: "computers-off", computers: ["MacBook Pro"], maybeOff: [] } },
   ]);
   // One computer is on now: there is nothing left to choose.
   await expect.element(page.getByRole("radiogroup")).not.toBeInTheDocument();

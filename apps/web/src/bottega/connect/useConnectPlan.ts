@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The app's plan store (or one a caller provides), the minute clock, the app's language, the account's relay listing, and a way to take a page of the system browser.
- * [OUTPUT]: useConnectPlan (reads the plan from the relay when a screen opens and when the window returns), useConnectPlanReading (the shared plan without a request), useConnectCheckout (the store's one purchase flow with what this screen knows), useAccountComputer, and the two contexts a test or a preview replaces.
+ * [INPUT]: The app's plan store (or one a caller provides), the minute clock, the app's language, and a way to take a page of the system browser.
+ * [OUTPUT]: useConnectPlan (reads the plan from the relay when a screen opens and when the window returns), useConnectPlanReading (the shared plan without a request), useConnectBillingOn (the store's decision whether the relay bills), useConnectCheckout (the store's one purchase flow with what this screen knows), and the two contexts a test or a preview replaces.
  * [POS]: Bottega Connect billing: the React side of the one plan source. The Connect page and the settings sidebar's account card ask; rows and dialogs below them only read.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,6 +12,7 @@ import {
   resolveConnectPlanNotice,
   resolveConnectPlanSummary,
 } from "@t3tools/client-runtime/bottega/connect-plan";
+import type { ConnectPlanStore } from "@t3tools/client-runtime/bottega/connect-plan-store";
 import type {
   ConnectPurchaseFlowState,
   PlanPage,
@@ -21,10 +22,9 @@ import type { BillingOffer, EnvironmentId } from "@t3tools/contracts";
 import { useLocale } from "gt-react";
 import { createContext, use, useEffect, useSyncExternalStore } from "react";
 
-import { useManagedRelayEnvironments } from "~/cloud/managedRelayState";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
-import { connectPlanStore, type ConnectPlanStore } from "./connectPlanStore";
+import { connectPlanStore } from "./connectPlanStore";
 import { reservePlanPage } from "./openPlanPage";
 
 /** The app's store by default. A test or a preview provides its own. */
@@ -82,21 +82,12 @@ export function useConnectPlan(): ConnectPlanReading {
 }
 
 /**
- * True while the relay bills, for a surface that only reads: its last answer in this
- * session, or before any, its last answer on this client.
+ * True while the relay bills, for a surface that only reads. It follows the store's
+ * decision, so a search entry leaves when the relay says that it does not bill.
  */
 export function useConnectBillingOn(): boolean {
-  const { billing, store } = useConnectPlanReading();
-  return billing === "on" || (billing === "unknown" && store.billingWasOn());
-}
-
-/** True when the relay lists the computer among the signed-in account's computers. */
-export function useAccountComputer(environmentId: EnvironmentId | null): boolean {
-  const listed = useManagedRelayEnvironments().data;
-  return (
-    environmentId !== null &&
-    (listed?.some((environment) => environment.environmentId === environmentId) ?? false)
-  );
+  const store = use(ConnectPlanStoreContext);
+  return useSyncExternalStore(store.subscribeBilling, store.billingOn, store.billingOn);
 }
 
 /** What the screen around a purchase knows about this computer and the account's actions. */

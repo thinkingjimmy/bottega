@@ -104,10 +104,9 @@ interface Expectation {
 export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPlanWatch {
   let state = SIGNED_OUT;
   const listeners = new Set<() => void>();
-  let planRead: Promise<void> | null = null;
+  /** The read that is on its way. It resolves with the relay's answer when that was taken. */
+  let planRead: Promise<RelayClientPlanResponse | null> | null = null;
   let planReadAt: number | null = null;
-  /** Counts the relay's answers, so a caller can tell a fresh plan from the one it had. */
-  let planAnswers = 0;
   /** The purchase whose status is being read. */
   let purchaseRead: PendingPlanPurchase | null = null;
   /** A purchase from a return link that the relay has not answered about yet. It shows nothing. */
@@ -208,7 +207,12 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
 
   const acceptPlan = (plan: RelayClientPlanResponse) => {
     planReadAt = ports.now();
-    planAnswers += 1;
+    if (plan.billing === "off") {
+      // A relay that does not bill is asked nothing more: not about a change that was
+      // expected, and not about a purchase from a link.
+      expectations = [];
+      returned = null;
+    }
     // A poll that finds nothing new does not make the screens draw again.
     if (JSON.stringify(plan) !== JSON.stringify(state.plan)) show({ ...state, plan });
     const { accountId, purchase } = state;
@@ -224,28 +228,32 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     scheduleEnd();
   };
 
-  const readPlan = (): Promise<void> => {
+  const readPlan = (): Promise<RelayClientPlanResponse | null> => {
     if (planRead !== null) return planRead;
     const accountId = state.accountId;
-    const read = ports
+    const read: Promise<RelayClientPlanResponse | null> = ports
       .readPlan()
       .catch(() => null)
       .then((plan) => {
         if (planRead === read) planRead = null;
         // An answer for an account that left, or no answer, changes nothing.
         if (plan === null || accountId !== state.accountId || accountId !== ports.accountId()) {
-          return;
+          return null;
         }
         acceptPlan(plan);
+        return plan;
       });
     planRead = read;
     return read;
   };
 
-  /** A read that started before a change may carry the plan of before it. */
+  /**
+   * A read that started before a change may carry the plan of before it, so this one starts
+   * after that read. It resolves with its own answer, never with an older one.
+   */
   const readPlanAfterChange = async () => {
     await planRead;
-    await readPlan();
+    return readPlan();
   };
 
   /**
@@ -310,8 +318,9 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
   const refreshNow = async (afterChange = false) => {
     // The plan first: it says whether the relay bills at all. A caller that needs the facts
     // of now does not take the answer of a read that is already on its way.
-    await (afterChange ? readPlanAfterChange() : readPlan());
+    const plan = await (afterChange ? readPlanAfterChange() : readPlan());
     await readPurchase();
+    return plan;
   };
 
   function tick() {
@@ -345,9 +354,9 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
       if (!sync()) return null;
       const fresh =
         options?.force !== true && planReadAt !== null && ports.now() - planReadAt < PLAN_FRESH_MS;
-      const answersBefore = planAnswers;
-      if (!fresh) await refreshNow(options?.force === true);
-      return fresh || planAnswers !== answersBefore ? billedPlan() : null;
+      if (fresh) return billedPlan();
+      const plan = await refreshNow(options?.force === true);
+      return plan?.billing === "on" ? plan : null;
     },
     checkoutOpened: () => {
       if (!sync()) return;
@@ -357,9 +366,11 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     remoteControlChanged: () => {
       if (!sync()) return;
       // Nobody shows the plan of a relay that was never asked; the next screen reads it.
-      if (state.plan === null) return;
-      // The relay reports a first turn-on to the billing service a moment later.
-      if (billedPlan()?.status === "none") {
+      if (state.plan === null && planRead === null) return;
+      if (state.plan?.billing === "off") return;
+      // The relay reports a first turn-on to the billing service a moment later. The first
+      // read may still be on its way: the plan it brings can be the one of before the change.
+      if (state.plan === null || billedPlan()?.status === "none") {
         watchFor(EXPECTED_CHANGE_WATCH_MS, (plan) => plan.status !== "none");
       }
       void readPlanAfterChange();

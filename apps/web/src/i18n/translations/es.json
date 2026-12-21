@@ -4744,6 +4744,7 @@
       }
     ]
   ],
+  "31098d33d97e03bf": "No se compró nada.",
   "31188371d185c25a": "No se encontraron navegadores compatibles",
   "311f529785cd0043": "Mostrar archivos de prueba",
   "312240945c4480cd": "No se pudo abrir el menú del contenido",
@@ -5254,6 +5255,7 @@
     ]
   ],
   "35b5ab7855f11bd8": "Esperando aprobación en ese ordenador",
+  "35b621010141e017": "Tu plan ha cambiado. Revisa las opciones de nuevo.",
   "35bce3e0c031e2f9": "Falló la compactación del contexto",
   "35bde43752e9bb65": "Esta instancia usa directamente el home compartido de Codex.",
   "35caf7a3c7b51ac3": "Reanudar ahora",
@@ -15717,6 +15719,11 @@
   "9a598edc765bd02b": "Ajuste del proyecto",
   "9a6aa87fd74563cb": "Fuentes recomendadas",
   "9a7160012020a576": "Memoria",
+  "9a73775687c08ba2": [
+    "El control remoto puede estar desactivado en ",
+    ["computers"],
+    ". Compruébalo en cada uno de esos ordenadores."
+  ],
   "9a783b87830e63df": "Otros dispositivos no pueden conectarse a esta computadora ahora mismo. Vuelve a conectarla para usarla desde tus otros dispositivos.",
   "9a7936bb473834ff": [
     "En ",
@@ -22845,6 +22852,7 @@
     " opciones"
   ],
   "dec43e2a35a7a286": "Modelo de la guía de revisión",
+  "decd20812f3b69ee": "No se pudo leer tu plan. Inténtalo de nuevo.",
   "ded43a280aed9f20": "Abrir hilo",
   "ded875ce84c22d60": "Token",
   "dee7577532a78229": "Cambiar de cuenta",

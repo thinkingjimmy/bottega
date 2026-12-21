@@ -154,7 +154,15 @@ interface SharingAccount {
 
 export type RemoteControlTurnOffResult =
   | { readonly ok: true }
-  | { readonly ok: false; readonly reason: string | null };
+  | {
+      readonly ok: false;
+      readonly reason: string | null;
+      /**
+       * Whether the relay took remote control from the computer all the same. Absent when
+       * the relay's request failed: it may have taken it before the answer was lost.
+       */
+      readonly relayTurnedOff?: boolean;
+    };
 
 const SharingAccountContext = createContext<SharingAccount>({
   signInStatus: "unavailable",
@@ -189,8 +197,8 @@ const SharingAccountContext = createContext<SharingAccount>({
   remoteControlSwitchOffer: null,
   dismissRemoteControlSwitchOffer: () => {},
   switchRemoteControlHere: async () => {},
-  turnOffRemoteControl: async () => ({ ok: false, reason: null }),
-  turnOffRemoteControlFor: async () => ({ ok: false, reason: null }),
+  turnOffRemoteControl: async () => ({ ok: false, reason: null, relayTurnedOff: false }),
+  turnOffRemoteControlFor: async () => ({ ok: false, reason: null, relayTurnedOff: false }),
 });
 
 export function useSharingAccount() {
@@ -617,13 +625,13 @@ function ConfiguredSharingAccount({
     thisComputer: boolean,
   ): Promise<RemoteControlTurnOffResult> => {
     const clerkToken = await relayClerkToken();
-    const result =
-      clerkToken === null ? null : await turnOffRelay({ clerkToken, environmentId: targetId });
-    if (result === null || result._tag === "Failure") {
-      const reason =
-        result !== null && result._tag === "Failure" && !isAtomCommandInterrupted(result)
-          ? relayFailureReason(squashAtomCommandFailure(result), m)
-          : null;
+    // Without a token the relay was not asked.
+    if (clerkToken === null) return { ok: false, reason: null, relayTurnedOff: false };
+    const result = await turnOffRelay({ clerkToken, environmentId: targetId });
+    if (result._tag === "Failure") {
+      const reason = isAtomCommandInterrupted(result)
+        ? null
+        : relayFailureReason(squashAtomCommandFailure(result), m);
       return { ok: false, reason };
     }
     let syncFailed = false;
@@ -641,11 +649,11 @@ function ConfiguredSharingAccount({
     void refreshRelayEnvironments();
     refreshManagedTunnelUsage();
     planStore.remoteControlChanged();
-    return syncFailed ? { ok: false, reason: null } : { ok: true };
+    return syncFailed ? { ok: false, reason: null, relayTurnedOff: true } : { ok: true };
   };
 
   const turnOffRemoteControl: SharingAccount["turnOffRemoteControl"] = async () => {
-    if (!environmentId) return { ok: false, reason: null };
+    if (!environmentId) return { ok: false, reason: null, relayTurnedOff: false };
     setMutationError(null);
     setMutating(true);
     setRemoteControlPending("off");

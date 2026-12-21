@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The shared plan and its one purchase flow (useConnectPlan.ts), this computer's id and whether it is a computer of the account, and the account's two actions that turn a computer's remote control off.
+ * [INPUT]: The shared plan and its one purchase flow (useConnectPlan.ts), this computer's id, and the account's two actions that turn a computer's remote control off.
  * [OUTPUT]: ConnectPlanDialogs: the plans dialog (Basic and Pro with "Buy"), the manage dialog of a paid plan (renew, upgrade, orders), and the step that chooses the computer to keep before the checkout of Basic. useConnectPlanOpen gives every button below it the way to open them. A dialog closes when another account signs in or a payment begins to wait.
  * [POS]: Bottega Connect billing: where a plan is bought in the desktop and web client. The checkout itself opens in the system browser.
  * [PROTOCOL]: Update this header when making changes.

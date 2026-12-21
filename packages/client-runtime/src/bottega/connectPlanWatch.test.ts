@@ -1,6 +1,6 @@
 /**
  * [INPUT]: createConnectPlanWatch with ports the test controls: a relay that answers the plan and a purchase's status as told, a record of the waiting purchase that two watches can share, an account, and a clock on fake timers.
- * [OUTPUT]: Checks when the plan is read (once for screens that open together, every 5 seconds after a checkout until the version changes or 10 minutes pass, at the plan's end, after a change of remote control), how a returned purchase is taken (asked about first, once; an unknown one changes nothing), how a waiting payment ends (recorded, held for a check, an hour), that windows of one account agree, and that nothing of one account reaches the next.
+ * [OUTPUT]: Checks when the plan is read (once for screens that open together, every 5 seconds after a checkout until the version changes or 10 minutes pass, at the plan's end, after a change of remote control also during the first read), that a caller who needs the facts of now gets only the answer of its own read, how a returned purchase is taken (asked about first, once; an unknown one changes nothing; none once the relay does not bill), how a waiting payment ends (recorded, held for a check, an hour), that windows of one account agree, and that nothing of one account reaches the next.
  * [POS]: Unit tests for connectPlanWatch.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -142,6 +142,22 @@ it("answers a caller that needs the facts of now with a read that started after 
   expect(state.planReads).toBe(2);
 });
 
+it("gives a caller that needs the facts of now nothing when its own read fails, whatever answered before", async () => {
+  const { state, watch } = world();
+  const mac = { environmentId: EnvironmentId.make("mac"), name: "Mac" };
+  state.plan = planAt(1, { computersOn: [mac] });
+  // A read from before the click is on its way and will answer; the read after it fails.
+  const before = watch.refresh();
+  const fresh = watch.refresh({ force: true });
+  state.plan = null;
+  expect(await before).toMatchObject({ computersOn: [mac] });
+  // The answer of the earlier read is not the plan of now.
+  expect(await fresh).toBeNull();
+  expect(state.planReads).toBe(2);
+  // The screens keep what they show.
+  expect(watch.getState().plan).toMatchObject({ computersOn: [mac] });
+});
+
 it("keeps the last answer when the relay gives none, and asks nothing without an account", async () => {
   const { state, watch } = world();
   expect(await watch.refresh()).toEqual(planAt(1));
@@ -206,6 +222,33 @@ it("reads the plan again when remote control changed, until a first turn-on show
   watch.remoteControlChanged();
   await vi.advanceTimersByTimeAsync(60_000);
   expect(state.planReads).toBe(reads + 1);
+});
+
+it("does not lose a change of remote control that happens while the first plan is being read", async () => {
+  const { state, watch } = world();
+  state.plan = planAt(1, { status: "none" });
+  // The screen opened and its first read is on its way when the user turns remote control on.
+  const first = watch.refresh();
+  watch.remoteControlChanged();
+  await first;
+  await vi.advanceTimersByTimeAsync(0);
+  // The first answer may be from before the change, so the plan is read again after it,
+  expect(state.planReads).toBe(2);
+  // and until the trial that the turn-on starts shows.
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(state.planReads).toBe(3);
+  state.plan = planAt(2);
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(watch.getState().plan).toMatchObject({ status: "trial" });
+  const reads = state.planReads;
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(state.planReads).toBe(reads);
+
+  // A relay that was never asked is not asked because of the change: the next screen reads it.
+  const unread = world();
+  unread.watch.remoteControlChanged();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(unread.state.planReads).toBe(0);
 });
 
 it("reads the plan once more at the moment it ends", async () => {
@@ -294,6 +337,22 @@ it("leaves the payment that waits alone when a link names a purchase the relay d
   await vi.advanceTimersByTimeAsync(0);
   expect(empty.watch.getState().purchase).toBeNull();
   expect(empty.state.saved.size).toBe(0);
+});
+
+it("stops asking about a returned purchase once the relay said that it does not bill", async () => {
+  const { state, watch } = world();
+  await watch.refresh();
+  // The relay gives no answer about the purchase, so it is asked again every 5 seconds.
+  state.purchases = { unanswered: null };
+  watch.purchaseReturned("unanswered");
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(state.purchaseReads).toEqual(["unanswered", "unanswered"]);
+
+  state.plan = { billing: "off" };
+  await watch.refresh({ force: true });
+  await vi.advanceTimersByTimeAsync(2 * 60_000);
+  expect(state.purchaseReads).toHaveLength(2);
+  expect(watch.getState().purchase).toBeNull();
 });
 
 it("keeps a purchase that the relay holds for a check until the plan's version changes", async () => {
