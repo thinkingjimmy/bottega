@@ -69,6 +69,7 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { Menu } from "../../components/ui/Menu";
 import { ThreadGroupIcon, ThreadGroupTint } from "./ThreadGroupEditSheet";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
+import { sameProjects } from "@t3tools/client-runtime/state/project-grouping";
 import type { ProjectFolderDot, ThreadListGroupHeading } from "./threadList";
 import {
   ProviderIcon,
@@ -807,6 +808,23 @@ const DRAFT_TASK_MENU_ACTIONS: UnresolvedMenuAction[] = [
   },
 ];
 
+// Fallback lists are rebuilt whenever any project changes; their projects are not.
+function rowPropsEqual<
+  TProps extends { readonly projectIconFallbacks: ReadonlyArray<EnvironmentProject> | undefined },
+>(left: TProps, right: TProps) {
+  const keys = Object.keys(left) as Array<keyof TProps>;
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every(
+      (key) =>
+        Object.hasOwn(right, key) &&
+        (key === "projectIconFallbacks"
+          ? sameProjects(left.projectIconFallbacks, right.projectIconFallbacks)
+          : Object.is(left[key], right[key])),
+    )
+  );
+}
+
 export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
   readonly pendingTask: PendingNewTask;
   // bottega: Drafts use the same compact layout as other conversations in the folder.
@@ -1091,7 +1109,7 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
       </ThreadSwipeable>
     </>
   );
-});
+}, rowPropsEqual);
 
 export const ThreadListRow = memo(function ThreadListRow(props: {
   readonly outline?: ThreadGroupRow | undefined;
@@ -2419,4 +2437,4 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       )}
     </View>
   );
-});
+}, rowPropsEqual);
