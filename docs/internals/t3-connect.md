@@ -386,13 +386,22 @@ With billing on, these rules hold, and each is enforced in one place.
   confirm, and the teardown of a leftover tunnel. The decision under the lock
   only reads what was passed in. The story suite fails when the fake billing
   service is called from inside a transaction.
-- **A plan refuses only on an answer from the service.** The answer is kept
-  for 60 seconds at most and never past the moment it changes by time alone.
-  When the decision under the lock would refuse from a kept answer, it leaves
-  its transaction instead; the caller asks the service once without the cache,
-  takes the lock again, counts again and decides. So a user who paid a moment
-  ago is not refused, and every refusal follows exactly one such question. An
-  expired answer is never kept.
+- **The lock decides only with a reading that is still current.** The answer
+  is kept for 60 seconds at most and never past the moment it changes by time
+  alone, and an expired answer is never kept. A reading is still taken before
+  the lock, so the decision under the lock checks it first: its version is
+  not below the highest version the cache row heard of, and the time is
+  before its next change. When either fails, nothing is decided, neither a
+  refusal nor a place: the decision leaves its transaction, the caller asks
+  the service without the cache, takes the lock again and decides again. So a
+  plan that ended, or a notice that arrived, while a request waited for the
+  lock does not turn a computer on.
+- **A plan refuses only on a question that started after the refusal first
+  showed.** When the decision would refuse with `plan_expired` or
+  `plan_full`, it leaves its transaction and the caller asks the service
+  again, also when the first reading was not from the cache. So a user who
+  paid a moment ago is not refused. One request asks again twice at most, for
+  both rules together; after that it decides as without a plan.
 - **The cache is a table, and it knows versions.** Worker isolates share
   nothing, and the billing service tells the relay once when an account
   changes (`POST /v1/internal/billing/account-changed`), so the answer is a
@@ -420,12 +429,15 @@ With billing on, these rules hold, and each is enforced in one place.
   the offer and the computers the user chose, valid for 10 minutes, and checks
   first that those computers are the account's. The link to the checkout
   carries the account's email; the link to the orders carries none.
-- **Account deletion does not wait for the service, and ends billing's
-  writes.** The transaction that records a deletion removes the account's
-  billing row. From then on a cache write, a trial start and a change notice
-  for the account write nothing, and its trial start is not reported. Each
-  deletion pass tells the service. When the service cannot be told, the
-  account id waits in a retry table that the cron drains.
+- **The billing service never keeps a deleted account.** The transaction that
+  records a deletion removes the account's billing row and puts the account
+  id in a retry table. From then on its trial start is not reported, and a
+  cache write, a trial start and a change notice check the record in the
+  statement that writes, so they write nothing. Only the cron tells the
+  service, from the retry table, and not before 60 seconds after the record.
+  A request takes 5 seconds at most, so a report that was on its way has
+  ended by then, and the service's deletion removes what that report made.
+  The relay's own deletion does not wait for any of this.
 - **The cron does not stop for one account.** A report or a deletion that the
   service refuses for one account goes behind the other pending work. Only a
   service that is unavailable ends the batch.
