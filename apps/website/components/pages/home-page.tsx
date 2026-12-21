@@ -53,7 +53,7 @@ export function HomePageView({ locale }: { locale: Locale }) {
           {!BOTTEGA_HIDDEN_FEATURES.has("home-apps") && (
             <LazyAppsSection demo={demo} catalog={catalog} locale={locale} />
           )}
-          <FaqSection catalog={catalog} />
+          <FaqSection locale={locale} catalog={catalog} />
           <DownloadSection catalog={catalog} />
         </div>
       </main>

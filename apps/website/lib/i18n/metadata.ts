@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Next Metadata, locale paths, localized copy, the production site identity, and production app icons
- * [OUTPUT]: Exports page metadata inputs/resolution and canonical, hreflang, crawler, Open Graph, Twitter and platform icon metadata.
+ * [OUTPUT]: Exports page metadata inputs/resolution; canonical, hreflang, crawler, Open Graph, Twitter and platform icon metadata; and the non-indexed, no-referrer metadata of an app-facing return page.
  * [POS]: Localized metadata authority shared by static routes and structured data
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -20,6 +20,14 @@ const OG_LOCALES: Record<Locale, string> = {
   ja: "ja_JP",
   fr: "fr_FR",
   es: "es_ES",
+};
+
+const ICONS: Metadata["icons"] = {
+  icon: [
+    { url: favicon.src, type: "image/x-icon" },
+    { url: favicon32.src, type: "image/png", sizes: "32x32" },
+  ],
+  apple: { url: appleTouchIcon.src, sizes: "180x180" },
 };
 
 export function languageAlternates(logicalPath: string) {
@@ -118,12 +126,23 @@ export function buildMetadata(input: PageMetadataInput): Metadata {
       description: page.description,
       images: [page.image],
     },
-    icons: {
-      icon: [
-        { url: favicon.src, type: "image/x-icon" },
-        { url: favicon32.src, type: "image/png", sizes: "32x32" },
-      ],
-      apple: { url: appleTouchIcon.src, sizes: "180x180" },
-    },
+    icons: ICONS,
+  };
+}
+
+/**
+ * Metadata of a page that the desktop app's flows return to. It is not indexed and has no
+ * alternates, and it sends no referrer, so the values in its address reach no other page.
+ */
+export function buildReturnPageMetadata(copy: {
+  readonly metaTitle: string;
+  readonly metaDescription: string;
+}): Metadata {
+  return {
+    title: copy.metaTitle,
+    description: copy.metaDescription,
+    referrer: "no-referrer",
+    robots: { index: false, follow: false },
+    icons: ICONS,
   };
 }

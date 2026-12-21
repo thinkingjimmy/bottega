@@ -9,7 +9,7 @@ Bottega does not report data about its users to the maker of the product. No usa
 
 "Switched off by default" does not keep the promise. The code that sends must not exist in the product, so that no environment variable, build flag, setting, or policy can turn it on.
 
-This zero-telemetry boundary applies to the Bottega product itself (the server, desktop, web, and mobile clients, and the relay). The public marketing website (`www.getbottega.app`, `apps/website`) is outside this no-telemetry restriction and may collect standard website analytics, except on app-facing utility routes such as `/auth/desktop/`.
+This zero-telemetry boundary applies to the Bottega product itself (the server, desktop, web, and mobile clients, and the relay). The public marketing website (`www.getbottega.app`, `apps/website`) is outside this no-telemetry restriction and may collect standard website analytics, except on app-facing utility routes such as `/auth/desktop/` and `/purchase/done/`.
 
 ## What was removed
 
@@ -84,6 +84,8 @@ The public marketing website (`www.getbottega.app`, `apps/website`) is outside t
 
 App-facing utility routes on the website stay outside website analytics. In particular, `/auth/desktop/` uses an isolated root layout with analytics disabled and sets `referrer: "no-referrer"` so one-time OAuth callback parameters never reach third-party scripts (directly or through same-origin navigation referrers) and desktop sign-in remains free of website tracking.
 
+`/purchase/done/` is where the checkout of a Bottega Connect plan returns the buyer, in the website's five languages. Its address holds the purchase id (`purchase`) and the checkout's result (`state`). The page has its own root layouts with analytics disabled and sets `referrer: "no-referrer"`, so the purchase id reaches no third-party script and no other page. It is not indexed and is not in the sitemap. The page reads the two values in the browser and opens the desktop app with `bottega://connect/purchase`; it passes on a purchase id only in the billing service's form and a state only from the service's set. The website's host receives the address as it does for any page, and the page sends it nowhere else.
+
 ## The public statement
 
 The website publishes this promise for users at `/privacy-policy/`, in five languages (`apps/website/components/pages/privacy-page.tsx`, text in `apps/website/lib/i18n/catalogs/`). The apps link to it from Settings. When a row of "What still leaves the machine" or the website analytics disclosure changes, change that page in the same change.
@@ -92,7 +94,7 @@ The website publishes this promise for users at `/privacy-policy/`, in five lang
 
 1. Do not add code to the Bottega product (server, clients, or relay) that sends data about a user, a machine, usage, or an error to the maker, or to a service that the maker configures at build time.
 2. Do not add an export that is on by default. An export to an address that the user enters is permitted.
-3. Do not add a third-party script, pixel, or SDK that reports in any client (desktop, web, mobile) or on app-facing website utility routes such as `/auth/desktop/`. Public marketing pages in `apps/website` are outside this restriction.
+3. Do not add a third-party script, pixel, or SDK that reports in any client (desktop, web, mobile) or on app-facing website utility routes such as `/auth/desktop/` and `/purchase/done/`. Public marketing pages in `apps/website` are outside this restriction.
 4. A change that makes the product contact a new host adds a row to "What still leaves the machine" in the same change.
 5. Agent feedback has one way out: the issue form that the user submits. Do not add a mode that sends a report without the card, a second destination, or message text to the report.
 6. A new entry point in the relay goes through `withPrivateSpans`. A new span attribute goes into the list only when it cannot identify a person, an account, a device, or a machine.
@@ -104,5 +106,5 @@ The website publishes this promise for users at `/privacy-policy/`, in five lang
 - The browser test checks requests during Web startup and while opening the main workspace views. A request to another host fails the test. Link icons are the only exception. [Browser test](../../apps/web/src/bottega/privacy.browser.test.tsx)
 - `infra/relay/src/privacy/spanPrivacy.test.ts` proves that an identifier does not reach the exporter.
 - `infra/relay/stories/Billing.story.ts` proves that with billing off the relay sends no request to the billing service and writes no billing row.
-- `apps/website/scripts/audit-static-seo.mjs` checks that public marketing pages carry the Google Tag while `/auth/desktop/` loads no analytics scripts and sets `no-referrer`.
+- `apps/website/scripts/audit-static-seo.mjs` checks that public marketing pages carry the Google Tag while `/auth/desktop/` and `/purchase/done/` (in each language) load no analytics scripts and set `no-referrer`, and that `/purchase/done/` is not indexed and not in the sitemap.
 - A picked upstream commit that calls a deleted reporting module does not compile.

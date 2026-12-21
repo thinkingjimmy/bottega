@@ -542,7 +542,8 @@ export const fr = {
         {
           question: "Bottega est-il gratuit ?",
           answer:
-            "Oui. L’app est gratuite et fonctionne avec vos abonnements d’Agent actuels. Le code propre à Bottega est sous licence MIT ; les composants intégrés gardent leurs licences. La synchronisation est gratuite pendant la bêta publique et deviendra une option payante par la suite.",
+            "Oui. Utiliser Bottega sur votre ordinateur est gratuit, et l’app fonctionne avec vos abonnements d’Agent actuels. Le code propre à Bottega est sous licence MIT ; les composants intégrés gardent leurs licences. Le contrôle à distance depuis vos autres appareils, via Bottega Connect, comprend un essai gratuit de 7 jours, puis nécessite une formule.",
+          pricingLinkLabel: "Voir les formules et les tarifs",
         },
         {
           question: "Avec quels Agents fonctionne-t-il ?",
@@ -560,14 +561,14 @@ export const fr = {
             "Dans un dossier de votre choix sur votre ordinateur. Chats, pièces jointes, Projets, Base, Apps et Skills sont des fichiers lisibles : copiez simplement le dossier pour tout sauvegarder.",
         },
         {
-          question: "Quelqu’un peut-il lire mes Chats synchronisés ?",
+          question: "Quelqu’un peut-il lire mes Chats pendant le contrôle à distance ?",
           answer:
             "Bottega Connect protège vos Chats en transit. Le fournisseur du tunnel peut accéder à leur contenu pendant le transfert. Avec le chiffrement de bout en bout, votre appareil chiffrera vos Chats avant l’envoi. Le fournisseur du tunnel ne verra que des données chiffrées.",
         },
         {
           question: "Quelles plateformes sont prises en charge ?",
           answer:
-            "Bottega propose des installateurs de bureau pour Mac avec puce Apple, Windows (x64) et Linux (x64). Vous pouvez aussi piloter vos Chats synchronisés depuis le Web, iOS et Android. Consultez les nouveautés pour les notes de version et de mise à jour.",
+            "Bottega propose des installateurs de bureau pour Mac avec puce Apple, Windows (x64) et Linux (x64). Avec le contrôle à distance activé, vous pouvez aussi utiliser Bottega sur iOS et Android. Consultez les nouveautés pour les notes de version et de mise à jour.",
         },
         {
           question: "Puis-je publier ma propre version ?",
@@ -629,7 +630,7 @@ export const fr = {
     title: "Votre travail reste le vôtre.",
     introduction:
       "Bottega ne collecte aucune donnée sur votre utilisation. Le code qui enverrait ces données n’existe pas dans le produit : il n’y a donc rien à désactiver.",
-    updated: "Dernière mise à jour : 2026-12-19",
+    updated: "Dernière mise à jour : 2026-12-22",
     sections: [
       {
         title: "Ce que nous ne collectons pas",
@@ -675,6 +676,7 @@ export const fr = {
         items: [
           "Google Analytics s’exécute uniquement sur les pages marketing publiques, jamais dans les applications Bottega de bureau, web ou mobiles.",
           "La page de retour de connexion ordinateur (www.getbottega.app/auth/desktop/) n’intègre pas Google Analytics afin que les paramètres de retour de connexion n’atteignent jamais un script tiers.",
+          "La page vers laquelle le paiement vous ramène (www.getbottega.app/purchase/done/) ne charge pas Google Analytics et n’envoie aucun référent : l’identifiant d’achat présent dans son adresse n’atteint donc jamais de script tiers.",
         ],
       },
       {
@@ -682,8 +684,15 @@ export const fr = {
         paragraphs: [
           "Bottega Connect est facultatif. Il permet à votre téléphone d’atteindre votre ordinateur. Quand vous vous connectez, le service de connexion et le relais Bottega conservent votre compte, les noms de vos ordinateurs et appareils, et les jetons de notification. Sur ordinateur, l’application vérifie aussi que la page de retour statique www.getbottega.app/auth/desktop/ est joignable (sans envoyer de données de compte) afin que votre navigateur affiche une page de confirmation et renvoie la connexion localement.",
           "Le trafic entre votre téléphone et votre ordinateur passe par un tunnel jusqu’à votre ordinateur. Le programme du relais n’est pas sur ce chemin. Le relais enregistre l’état du service, comme les taux d’erreur et les durées. Il n’enregistre pas qui l’utilise.",
+          "Après l’essai gratuit, le contrôle à distance nécessite une formule Bottega Connect. Les formules sont gérées par le service de facturation de Bottega, et les paiements sont traités par Waffo Pancake. Le service de facturation n’enregistre aucune activité : il indique seulement combien de vos ordinateurs peuvent avoir le contrôle à distance activé.",
         ],
         items: [
+          "État de la formule : lorsque vous vous connectez, ouvrez la page Connect ou revenez dans l’app, et lorsqu’un ordinateur démarre ou se reconnecte, l’app demande l’état de votre formule. La demande passe par le relais Bottega puis par le service de facturation de Bottega, avec l’identifiant de votre compte et l’identifiant de cet ordinateur dans votre compte.",
+          "Achat : lorsque vous cliquez sur Acheter et payez dans votre navigateur, le service de facturation et Waffo Pancake reçoivent l’identifiant de votre compte, votre e-mail, la formule choisie, ainsi que les identifiants de l’ordinateur depuis lequel vous achetez et de celui que vous avez choisi de conserver. L’e-mail préremplit la page de paiement ; le service de facturation ne le conserve pas.",
+          "Informations de paiement : vos informations de paiement et votre adresse de facturation ne sont transmises qu’à Waffo Pancake, qui les traite selon sa propre politique de confidentialité.",
+          "Notifications de paiement : lorsque Waffo Pancake informe le service de facturation d’un paiement, sa notification contient certaines données de l’acheteur : l’e-mail, le moyen de paiement, le réseau de la carte et ses quatre derniers chiffres, et le pays de l’adresse de facturation. Le service de facturation ne les conserve pas.",
+          "Ce que le service de facturation conserve : l’identifiant de votre compte, le début et la fin de votre essai, les identifiants de commande, la date et l’heure des paiements, la devise et les montants, les montants remboursés, les devis de vos achats, la formule ainsi que le début et la fin de chaque période payée, et les identifiants des ordinateurs que vous avez choisi de conserver.",
+          "Suppression du compte : lorsque vous supprimez votre compte, le service de facturation supprime la fiche de votre compte, vos devis et les identifiants de vos ordinateurs. Il conserve les commandes, les périodes payées, les remboursements et les événements de paiement, car ce sont des justificatifs d’encaissement, et y remplace l’identifiant de votre compte par un marqueur qui ne permet pas de le retrouver. Le relais supprime ses propres données sur votre compte.",
           "Une question ou une correction : écrivez à privacy@getbottega.app ou ouvrez une issue dans le dépôt Bottega sur GitHub.",
           "Toute modification de cette page y apparaît avec une nouvelle date.",
         ],
@@ -698,9 +707,10 @@ export const fr = {
     title: "Des règles claires pour utiliser Bottega.",
     introduction:
       "Les présentes conditions régissent votre utilisation du site Bottega, des applications de bureau, web et mobiles, ainsi que des services hébergés tels que Bottega Connect. En téléchargeant, en accédant à ou en utilisant Bottega, vous acceptez ces conditions.",
-    updated: "Dernière mise à jour : 2026-12-17",
+    updated: "Dernière mise à jour : 2026-12-22",
     privacyNote: "Découvrez comment Bottega traite vos données et ce qui quitte votre ordinateur.",
     privacyLink: "Politique de confidentialité",
+    pricingLink: "Formules et tarifs",
     sections: [
       {
         title: "Champ d’application et acceptation",
@@ -737,27 +747,29 @@ export const fr = {
         ],
       },
       {
-        title: "Services payants et facturation",
+        title: "Formules payantes et paiement",
         paragraphs: [
-          "L’application locale Bottega est gratuite et fonctionne avec vos propres abonnements d’Agents. Des services hébergés facultatifs ou des forfaits payants peuvent être proposés en paiement unique ou par abonnement récurrent.",
+          "L’utilisation de Bottega sur votre propre ordinateur est gratuite. Le contrôle à distance de vos ordinateurs depuis vos autres appareils, via Bottega Connect, nécessite une formule après l’essai gratuit.",
         ],
         items: [
-          "Informations avant paiement : le contenu du forfait, la période de facturation, les taxes applicables et le montant total sont affichés avant la confirmation du paiement.",
-          "Traitement des paiements : les paiements sont traités par des prestataires de paiement tiers ou par la boutique d’applications concernée. En souscrivant un abonnement, vous autorisez les prélèvements récurrents selon la périodicité choisie jusqu’à résiliation.",
-          "Résiliation : vous pouvez résilier un abonnement récurrent à tout moment avant la date de renouvellement suivante pour arrêter les facturations futures. L’accès payant reste actif jusqu’à la fin de la période déjà réglée.",
-          "Évolution des offres et tarifs : nous pouvons faire évoluer les caractéristiques des forfaits ou ajuster les tarifs futurs avec un préavis avant le renouvellement suivant.",
+          "Essai gratuit : chaque compte a droit à un essai gratuit de 7 jours. Il commence lorsque le premier ordinateur du compte active le contrôle à distance. Pendant l’essai, jusqu’à 3 ordinateurs peuvent avoir le contrôle à distance activé. Aucune carte n’est demandée.",
+          "Formules : Basic permet d’activer le contrôle à distance sur 1 ordinateur. Pro permet de l’activer sur 3 ordinateurs en même temps. Les téléphones, les tablettes et les ordinateurs qui servent seulement à en contrôler d’autres ne sont pas comptés. Les prix en vigueur figurent sur la page des tarifs.",
+          "Achat unique : une formule est un achat unique, valable un an à compter du moment du paiement. Elle ne se renouvelle pas d’elle-même, et aucun autre paiement n’est prélevé sans un nouvel achat de votre part. Si vous achetez de nouveau avant la fin de l’année, la nouvelle année s’ajoute à la suite de la période en cours.",
+          "Fin d’une formule : à la fin de l’essai ou de l’année, le contrôle à distance est mis en pause sur tous vos ordinateurs jusqu’à un nouvel achat. Vos ordinateurs restent connectés à votre compte, et l’utilisation locale de Bottega sur chaque ordinateur n’est pas affectée.",
+          "Paiement et vendeur : les paiements sont traités par Waffo Pancake, qui est le vendeur officiel (seller of record) de la transaction. La formule, les taxes applicables et le total sont affichés avant que vous confirmiez le paiement. Waffo Pancake envoie votre reçu et traite vos informations de paiement selon ses propres conditions.",
+          "Évolution des formules et des prix : nous pouvons modifier le contenu d’une formule ou son prix pour les achats futurs. Une modification ne touche pas une année que vous avez déjà payée.",
         ],
       },
       {
-        title: "Politique de remboursement",
+        title: "Remboursements",
         paragraphs: [
-          "Tous les achats, abonnements et renouvellements de services payants Bottega sont définitifs et non remboursables.",
+          "Aucun remboursement n’est accordé après l’achat, sauf lorsque la loi l’exige. Utilisez l’essai gratuit pour décider avant d’acheter.",
         ],
         items: [
-          "Aucun remboursement : nous n’accordons ni remboursement total ou partiel, ni avoir au prorata, ni échange une fois le paiement effectué.",
-          "Périodes non utilisées et renouvellements : aucun remboursement n’est accordé pour une période non utilisée, un mois ou une année entamés, un changement vers un forfait inférieur ou un oubli de résiliation avant le renouvellement.",
-          "Vérification avant achat : veuillez évaluer les fonctions gratuites ou tout essai disponible avant d’acheter, et vérifier le forfait ainsi que la période de facturation au moment du paiement.",
-          "Lois impératives et boutiques d’applications : la présente politique ne limite pas les droits auxquels la loi impérative applicable interdit de déroger. Pour les abonnements facturés via l’Apple App Store ou Google Play, la facturation est gérée par la plateforme concernée et Bottega n’émet pas de remboursement séparé.",
+          "Pas de remboursement : une fois le paiement traité, nous n’accordons ni remboursement total ou partiel, ni crédit pour le temps non utilisé, ni échange.",
+          "Lorsque la loi exige un remboursement : rien dans ces conditions ne limite un droit auquel la loi ne vous permet pas de renoncer. Ces remboursements sont traités par Waffo Pancake, vendeur officiel de la transaction.",
+          "Les remboursements et les contestations de paiement mettent fin à l’accès : lorsqu’une commande est remboursée en totalité, ou qu’une contestation de paiement (chargeback) est ouverte à son sujet, l’accès que cette commande donnait prend fin. Un remboursement partiel ne modifie pas votre accès.",
+          "Vérifiez avant d’acheter : vérifiez la formule et le total sur la page de paiement. Pour toute question sur une commande, écrivez à support@getbottega.app.",
         ],
       },
       {
@@ -795,6 +807,32 @@ export const fr = {
         ],
       },
     ],
+  },
+  purchaseDone: {
+    metaTitle: "Achat Bottega Connect",
+    metaDescription: "Revenez dans Bottega après le paiement d’une formule Bottega Connect.",
+    states: {
+      paid: {
+        title: "Paiement reçu",
+        body: "Revenez dans Bottega. Le contrôle à distance reprend tout seul en quelques minutes.",
+      },
+      recorded: {
+        title: "Votre formule est déjà active",
+      },
+      "link-expired": {
+        title: "Ce lien de paiement a expiré",
+        body: "Ouvrez de nouveau les formules dans Bottega pour en obtenir un nouveau.",
+      },
+      "not-allowed": {
+        title: "Cet achat n’est pas disponible pour votre compte pour le moment",
+      },
+      unavailable: {
+        title: "La page de paiement n’a pas pu s’ouvrir",
+        body: "Réessayez dans un instant.",
+      },
+    },
+    backToBottega: "Revenir à Bottega",
+    ifNotOpened: "Si Bottega ne s’ouvre pas, revenez-y vous-même. Votre formule s’y met à jour.",
   },
   thanks: {
     metaTitle: "Remerciements",
@@ -920,20 +958,20 @@ export const fr = {
               {
                 question: "Dois-je payer pour utiliser Bottega en local sur mon ordinateur ?",
                 answer:
-                  "Non. L’usage local — tous les Agents, Apps, vues Base et éditeurs — est gratuit pour toujours. Toute connexion entre un téléphone ou un autre appareil et votre ordinateur via Bottega Connect nécessite l’essai gratuit ou un forfait annuel, sur tous les réseaux y compris le Wi-Fi domestique.",
+                  "Non. L’usage local — tous les Agents, Apps, vues Base et éditeurs — est gratuit pour toujours. Le contrôle à distance de votre ordinateur depuis un téléphone ou un autre appareil, via Bottega Connect, nécessite l’essai gratuit ou une formule, sur tous les réseaux, y compris le Wi-Fi de la maison.",
               },
               {
                 question:
-                  "Comment sont comptés les emplacements d’ordinateur ? Y a-t-il un renouvellement automatique ?",
+                  "Combien d’ordinateurs une formule couvre-t-elle, et se renouvelle-t-elle toute seule ?",
                 answer:
-                  "Seuls les ordinateurs hôtes acceptant des connexions entrantes comptent : les téléphones, tablettes et postes clients n’utilisent aucun emplacement. Connectez-vous sur bureau pour profiter de 7 jours d’essai gratuit sur 3 hôtes (sans carte) ; Basic coûte 30 $/an (1 hôte) et Pro 50 $/an (3 hôtes), sans reconduction automatique.",
+                  "Une formule fixe le nombre d’ordinateurs qui peuvent avoir le contrôle à distance activé : 1 avec Basic, 3 avec Pro. Les téléphones, les tablettes et les ordinateurs qui servent seulement à en contrôler d’autres ne sont pas comptés. L’essai gratuit dure 7 jours, pour 3 ordinateurs au maximum, sans carte. Une formule est un achat unique, valable un an à compter du moment du paiement, et elle ne se renouvelle pas d’elle-même.",
               },
             ],
           },
         ],
-        contactTitle: "Besoin des détails complets sur les emplacements et tarifs ?",
+        contactTitle: "Envie de voir le détail des formules et les tarifs ?",
         contactDescription:
-          "Consultez la topologie complète Free, Basic et Pro ainsi que la FAQ tarifaire, ou écrivez-nous à tout moment.",
+          "Consultez ce que comprennent Free, Basic et Pro ainsi que la FAQ des tarifs, ou écrivez-nous à tout moment.",
         contactCta: "Voir les tarifs",
       },
     },
@@ -1116,7 +1154,7 @@ export const fr = {
           heading: "Sauvegardes locales simples",
           paragraphs: [
             "Tout réside dans le dossier de votre choix. Quittez Bottega et copiez le dossier pour sauvegarder, ou déplacez-le dans Réglages › Général › Déplacer le dossier.",
-            "Pour plusieurs appareils, utilisez Bottega Cloud Sync plutôt qu’un dossier synchronisé comme iCloud Drive, Dropbox ou OneDrive.",
+            "Pour plusieurs appareils, utilisez Bottega Connect plutôt qu’un dossier synchronisé comme iCloud Drive, Dropbox ou OneDrive.",
           ],
           points: [],
         },

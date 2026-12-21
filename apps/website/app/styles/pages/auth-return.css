@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Shared website color, surface, border, and typography tokens consumed within body's 1280px page frame.
- * [OUTPUT]: Non-modal soft-surface layout, editorial confirmation typography, and store-button styles for /auth/desktop/.
- * [POS]: Page stylesheet for the desktop OAuth browser return route (imported in app/globals.css).
+ * [OUTPUT]: Non-modal soft-surface layout, editorial confirmation typography, store-button styles, and the small note line for /auth/desktop/ and /purchase/done/.
+ * [POS]: Page stylesheet for the routes that return the visitor to the desktop app: the OAuth return and the checkout return (imported by their page components).
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -99,6 +99,19 @@
 
 .auth-return-primary:active {
   transform: scale(0.985);
+}
+
+/* /purchase/done/ reads its query in the browser; nothing shows before that. */
+.auth-return-content[data-pending] {
+  visibility: hidden;
+}
+
+.auth-return-note {
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-3);
+  text-wrap: pretty;
 }
 
 .auth-return-mobile {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses node:test/assert, the Cloudflare Worker fetch handler in ./worker.ts, and HTML-to-Markdown negotiation helpers in ./lib/seo/html-to-markdown.ts.
- * [OUTPUT]: Verifies canonical redirects, legacy route redirects, HTML cache-control headers, Accept: text/markdown negotiation, Vary: Accept headers, agent-friendly 404s, and /auth/ isolation.
+ * [OUTPUT]: Verifies canonical redirects (the checkout's return keeps its query), legacy route redirects, HTML cache-control headers, Accept: text/markdown negotiation, Vary: Accept headers, agent-friendly 404s, and /auth/ isolation.
  * [POS]: Unit test suite for the website Cloudflare Worker edge routing and caching rules.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -118,6 +118,27 @@ test("canonical routes pass through and non-matching paths do not redirect to /f
     "https://www.getbottega.app/features/why-all-in-one/?ref=home",
   );
   assert.deepEqual(seen, []);
+});
+
+test("the checkout's return keeps its purchase and state through the canonical redirect", async () => {
+  const query = "?purchase=q_abcdefghijklmnopqrstuvwx&state=recorded";
+  const cases = [
+    [`https://getbottega.app/purchase/done${query}`, `/purchase/done/${query}`],
+    [`https://www.getbottega.app/zh-CN/purchase/done${query}`, `/zh-CN/purchase/done/${query}`],
+  ];
+  for (const [input, expected] of cases) {
+    const { seen, env } = createAssetsStub();
+    const response = await worker.fetch(new Request(input), env);
+    assert.equal(response.status, 301, input);
+    assert.equal(response.headers.get("location"), `https://www.getbottega.app${expected}`);
+    assert.deepEqual(seen, []);
+  }
+
+  const canonical = `https://www.getbottega.app/purchase/done/${query}`;
+  const { seen, env } = createAssetsStub();
+  const response = await worker.fetch(new Request(canonical), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(seen, [canonical]);
 });
 
 test("public HTML preserves ASSETS browser revalidation while /auth/desktop/ stays private no-store", async () => {

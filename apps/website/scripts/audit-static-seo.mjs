@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the completed static export, shared Google Tag constants, canonical site identity, locale paths, blog post/pagination/related resolvers, and the public release snapshot
- * [OUTPUT]: Fails on crawler, metadata/title/description budget, sitemap lastmod parity, crawlable pagination links, analytics scoping, social image, BreadcrumbList, author E-E-A-T card/avatar, related links/covers, component license, release/download parity, or internal link regressions
+ * [OUTPUT]: Fails on crawler, metadata/title/description budget, sitemap lastmod parity, crawlable pagination links, analytics scoping (public pages carry the tag; /auth/desktop/ and /purchase/done/ load none, send no referrer, and the latter is not indexed in any locale), social image, BreadcrumbList, author E-E-A-T card/avatar, related links/covers, component license, release/download parity, or internal link regressions
  * [POS]: Post-build SEO gate over the actual HTML and assets delivered to crawlers
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -566,6 +566,44 @@ assert.ok(
   ),
   "auth/desktop: must suppress referrer leaks",
 );
+// The checkout returns the buyer to /purchase/done/ with a purchase id in the query: the page
+// is for the desktop app's flow, so no crawler, analytics script, or referrer gets it.
+for (const locale of LOCALES) {
+  const path = localizedPath(locale, "/purchase/done/");
+  const purchaseDone = read(`${path.slice(1)}index.html`);
+  assert.equal(tags(purchaseDone, "html")[0]?.lang, locale, `${path}: html lang`);
+  assert.ok(
+    tags(purchaseDone, "meta").some(
+      (tag) => tag.name === "robots" && /noindex/.test(tag.content) && /nofollow/.test(tag.content),
+    ),
+    `${path}: must not be indexed`,
+  );
+  assert.ok(!knownPages.has(absoluteUrl(path)), `${path}: must stay out of the sitemap`);
+  assert.ok(
+    !tags(purchaseDone, "link").some((tag) => tag.rel === "canonical" || tag.hreflang),
+    `${path}: a page that is not indexed has no canonical or alternates`,
+  );
+  assert.ok(
+    !purchaseDone.includes("googletagmanager.com") && !purchaseDone.includes("dataLayer"),
+    `${path}: must not load analytics scripts`,
+  );
+  assert.ok(
+    tags(purchaseDone, "meta").some(
+      (tag) => tag.name === "referrer" && tag.content === "no-referrer",
+    ),
+    `${path}: must suppress referrer leaks`,
+  );
+  assert.ok(
+    tags(purchaseDone, "a").some((tag) => tag.href === "bottega://connect/purchase"),
+    `${path}: missing the link that opens Bottega`,
+  );
+  for (const { href } of tags(purchaseDone, "a")) {
+    if (!href || href.startsWith("bottega:")) continue;
+    const target = new URL(href, absoluteUrl(path));
+    if (target.origin !== SITE_URL) continue;
+    assert.ok(statSync(fileFor(target.href)).isFile(), `${path}: broken internal link ${href}`);
+  }
+}
 
 // Verify _headers rules never overlap Cache-Control on any exported file and never cache Next.js .txt RSC payloads.
 const headerRules = [];
