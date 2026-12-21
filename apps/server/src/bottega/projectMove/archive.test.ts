@@ -1,0 +1,709 @@
+/**
+ * [INPUT]: Temporary project workspaces with VACUUM INTO SQLite snapshots, cleaned `.git/`, published Apps, edge-whitespace/UTF-8 paths, and raw malicious tar buffers/streams.
+ * [OUTPUT]: Verifies streaming tar packing, chunked multi-part streaming unpacking, all 10 security attack vector rejections, archive bomb early abort, and manifest mismatch cleanup.
+ * [POS]: Unit tests for apps/server/src/bottega/projectMove/archive.ts.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+// oxlint-disable effecttsgo/node-builtin-import -- Constructs real temporary tar archives, chunks, SQLite snapshots, and crafted attack streams.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
+import * as NodeFS from "node:fs";
+import * as NodeFSP from "node:fs/promises";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+import * as NodeSqlite from "node:sqlite";
+import * as NodeStream from "node:stream";
+import * as NodeZlib from "node:zlib";
+import {
+  EnvironmentId,
+  ProjectId,
+  ProjectMoveId,
+  type ProjectMoveManifest,
+} from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as DateTime from "effect/DateTime";
+import * as Tar from "tar";
+
+const FIXED_EPOCH_DATE = DateTime.toDate(DateTime.makeUnsafe(0));
+import { describe, expect, it } from "vite-plus/test";
+import { packProjectArchive, unpackProjectArchive } from "./archive.ts";
+import { stageCleanGitDirectory } from "./gitClean.ts";
+
+async function makeTempDir(stack: AsyncDisposableStack, prefix: string): Promise<string> {
+  const dir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), prefix));
+  stack.defer(() => NodeFSP.rm(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+async function writeFile(
+  root: string,
+  rel: string,
+  content: string | Buffer,
+  mode?: number,
+): Promise<void> {
+  const abs = NodePath.join(root, ...rel.split("/"));
+  await NodeFSP.mkdir(NodePath.dirname(abs), { recursive: true });
+  await NodeFSP.writeFile(abs, content, mode !== undefined ? { mode } : undefined);
+}
+
+function sha256Hex(data: Buffer | string): string {
+  return NodeCrypto.createHash("sha256").update(data).digest("hex");
+}
+
+function makeRawTar(
+  entries: ReadonlyArray<{
+    readonly name: string;
+    readonly typeflag: string;
+    readonly content?: Buffer;
+    readonly linkname?: string;
+    readonly mode?: number;
+    readonly declaredSize?: number;
+    readonly usePaxPath?: boolean;
+  }>,
+  options?: { readonly omitEof?: boolean },
+): Buffer {
+  const blocks: Buffer[] = [];
+  for (const entry of entries) {
+    const data = entry.content ?? Buffer.alloc(0);
+    const size = entry.declaredSize ?? data.byteLength;
+
+    if (entry.usePaxPath) {
+      const suffix = ` path=${entry.name}\n`;
+      const suffixBytes = Buffer.byteLength(suffix, "utf8");
+      let digits = String(suffixBytes).length;
+      let total = digits + suffixBytes;
+      while (String(total).length !== digits) {
+        digits = String(total).length;
+        total = digits + suffixBytes;
+      }
+      const paxBody = Buffer.from(`${total}${suffix}`, "utf8");
+      const paxHeader = new Tar.Header({
+        path: "PaxHeader/test",
+        mode: 0o644,
+        size: paxBody.byteLength,
+        type: "ExtendedHeader",
+        mtime: FIXED_EPOCH_DATE,
+      });
+      paxHeader.encode();
+      blocks.push(paxHeader.block!, paxBody);
+      const paxRem = paxBody.byteLength % 512;
+      if (paxRem !== 0) blocks.push(Buffer.alloc(512 - paxRem, 0));
+    }
+
+    const header = Buffer.alloc(512, 0);
+    header.write(entry.usePaxPath ? "./pax" : entry.name, 0, 100, "utf8");
+    const modeOctal = `${(entry.mode ?? 0o644).toString(8).padStart(7, "0")}\0`;
+    header.write(modeOctal, 100, 8, "ascii");
+    header.write("0000000\0", 108, 8, "ascii");
+    header.write("0000000\0", 116, 8, "ascii");
+    header.write(`${size.toString(8).padStart(11, "0")}\0`, 124, 12, "ascii");
+    header.write("00000000000\0", 136, 12, "ascii");
+    header.fill(0x20, 148, 156);
+    header.write(entry.typeflag, 156, 1, "ascii");
+    if (entry.linkname) {
+      header.write(entry.linkname, 157, 100, "utf8");
+    }
+    header.write("ustar\0", 257, 6, "ascii");
+    header.write("00", 263, 2, "ascii");
+    let chksum = 0;
+    for (let i = 0; i < 512; i += 1) chksum += header[i]!;
+    header.write(`${chksum.toString(8).padStart(6, "0")}\0 `, 148, 8, "ascii");
+    blocks.push(header);
+
+    if (data.byteLength > 0) {
+      blocks.push(data);
+      const rem = data.byteLength % 512;
+      if (rem !== 0) blocks.push(Buffer.alloc(512 - rem, 0));
+    }
+  }
+  if (!options?.omitEof) {
+    blocks.push(Buffer.alloc(1024, 0));
+  }
+  return Buffer.concat(blocks);
+}
+
+function makeMinimalManifest(
+  files: ReadonlyArray<{
+    readonly path: string;
+    readonly content: Buffer | string;
+    readonly mode?: number;
+  }>,
+): ProjectMoveManifest {
+  return {
+    version: 1,
+    moveId: ProjectMoveId.make("pmv_test_archive_01"),
+    sourceEnvironmentId: EnvironmentId.make("env-a"),
+    sourceLabel: "MacBook",
+    sourceProjectId: ProjectId.make("proj-a"),
+    project: {
+      title: "Accounting",
+      hasCustomTitle: false,
+      projectIcon: null,
+      pinnedAt: null,
+    },
+    database: {
+      hasDatabase: false,
+      pinnedTables: [],
+    },
+    git: {
+      included: false,
+      strippedForGitlessTarget: false,
+      strippedCheckpointRefs: 0,
+    },
+    publishedApps: [],
+    openArtifacts: [],
+    settingsWhitelist: {},
+    deferredConfirmation: {
+      disabledScripts: [],
+      hadAutoPull: false,
+      sharedAgentConfigPaths: [],
+    },
+    files: files.map((file) => {
+      const buf =
+        typeof file.content === "string" ? Buffer.from(file.content, "utf8") : file.content;
+      return {
+        path: file.path as ProjectMoveManifest["files"][number]["path"],
+        sizeBytes: buf.byteLength,
+        sha256: sha256Hex(buf),
+        mode: file.mode ?? 0o644,
+      };
+    }),
+    totalArchiveBytes: 4096,
+  };
+}
+
+describe("projectMove archive", () => {
+  it("round-trips workspace files, VACUUM INTO snapshot, cleaned .git, published Apps, edge-whitespace/UTF-8 paths, and .tmp attachments across split chunks", async () => {
+    await using stack = new AsyncDisposableStack();
+    const workspace = await makeTempDir(stack, "bottega-pm-arch-src-");
+    const work = await makeTempDir(stack, "bottega-pm-arch-work-");
+
+    // Initialize local git repo with commit + hook + checkpoint to verify clean packing.
+    NodeChildProcess.execFileSync("git", ["init", "--initial-branch=main"], { cwd: workspace });
+    await writeFile(workspace, "README.md", "# 记账项目\n");
+    NodeChildProcess.execFileSync("git", ["add", "README.md"], { cwd: workspace });
+    NodeChildProcess.execFileSync("git", ["commit", "-m", "Initial commit"], {
+      cwd: workspace,
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Bottega",
+        GIT_AUTHOR_EMAIL: "test@bottega.local",
+        GIT_COMMITTER_NAME: "Bottega",
+        GIT_COMMITTER_EMAIL: "test@bottega.local",
+      },
+    });
+    await writeFile(workspace, ".git/hooks/post-checkout", "#!/bin/sh\necho bad\n", 0o755);
+
+    // Edge-whitespace, Chinese UTF-8, long (>100 bytes) path, and legitimate .tmp attachment.
+    const longPath = `nested/${"segment-".repeat(16)}deep-file.txt`;
+    const legitTmpAttachment = `.bottega/files/${"a".repeat(64)}.tmp`;
+    await writeFile(workspace, " report .md ", "edge whitespace preserved\n");
+    await writeFile(workspace, " padded dir / 记账说明 .txt", "中文边缘空白\n");
+    await writeFile(workspace, longPath, "long-pax-path-content");
+    await writeFile(workspace, legitTmpAttachment, "legit-tmp-attachment");
+    await writeFile(workspace, ".env", "SHOULD_NOT_BE_PACKED=1\n");
+    if (HostProcess.Platform.defaultValue() !== "win32") {
+      await writeFile(workspace, "script.sh", "#!/bin/sh\necho ok\n");
+      await NodeFSP.chmod(NodePath.join(workspace, "script.sh"), 0o1755);
+    }
+
+    // Published App snapshot.
+    const appLabel = "0001-12345678-1234-4123-8123-1234567890ab";
+    const appManifestJson = JSON.stringify({
+      version: 1,
+      id: "ledger-app",
+      name: "Ledger",
+      description: "Tracks expenses",
+      entry: "index.html",
+      tables: ["expenses"],
+      sdk: "1",
+    });
+    const appEntryHtml = "<!doctype html><html><body>Ledger App</body></html>";
+    await writeFile(workspace, ".bottega/app-versions/ledger-app/current", `${appLabel}\n`);
+    await writeFile(
+      workspace,
+      `.bottega/app-versions/ledger-app/${appLabel}/app.json`,
+      appManifestJson,
+    );
+    await writeFile(
+      workspace,
+      `.bottega/app-versions/ledger-app/${appLabel}/index.html`,
+      appEntryHtml,
+    );
+
+    // Real SQLite database in WAL mode + external VACUUM INTO snapshot (live data.db is NOT read by packer).
+    const liveDbPath = NodePath.join(workspace, ".bottega", "data.db");
+    await NodeFSP.mkdir(NodePath.dirname(liveDbPath), { recursive: true });
+    const snapshotPath = NodePath.join(work, "vacuum-snapshot.db");
+    {
+      using db = new NodeSqlite.DatabaseSync(liveDbPath);
+      db.exec("PRAGMA journal_mode = WAL;");
+      db.exec(
+        "CREATE TABLE expenses (id INTEGER PRIMARY KEY, item TEXT NOT NULL, amount REAL NOT NULL);",
+      );
+      db.exec("INSERT INTO expenses (item, amount) VALUES ('Coffee', 35.5), ('Lunch', 48.0);");
+      db.exec(`VACUUM INTO '${snapshotPath.replaceAll("'", "''")}'`);
+    }
+    // Overwrite live data.db with corrupted garbage AFTER snapshot to prove packer reads ONLY snapshotPath!
+    await NodeFSP.writeFile(liveDbPath, "CORRUPTED_LIVE_DB_MUST_NOT_BE_READ");
+    await NodeFSP.writeFile(`${liveDbPath}-wal`, "WAL_MUST_NOT_BE_PACKED");
+
+    const stagedGit = await stageCleanGitDirectory({
+      workspaceRoot: workspace,
+      stagingGitDir: NodePath.join(work, "staged-git"),
+      stripGit: false,
+    });
+
+    const tarPath = NodePath.join(work, "bundle.tar");
+    const packed = await packProjectArchive({
+      workspaceRoot: workspace,
+      outputTarPath: tarPath,
+      moveId: ProjectMoveId.make("pmv_roundtrip_01"),
+      sourceEnvironmentId: EnvironmentId.make("env-macbook"),
+      sourceLabel: "MacBook",
+      sourceProjectId: ProjectId.make("proj-ledger"),
+      project: {
+        title: "记账",
+        hasCustomTitle: true,
+        projectIcon: null,
+        pinnedAt: null,
+      },
+      database: {
+        hasDatabase: true,
+        snapshotPath,
+        pinnedTables: [{ name: "expenses", tableId: "tbl-1" }],
+      },
+      git: {
+        included: stagedGit.included,
+        strippedForGitlessTarget: stagedGit.strippedForGitlessTarget,
+        strippedCheckpointRefs: stagedGit.strippedCheckpointRefs,
+        stagedGitDir: stagedGit.stagedGitDir,
+      },
+      openArtifacts: [],
+      settingsWhitelist: { branchNamingMode: "semantic" },
+      deferredConfirmation: {
+        disabledScripts: [],
+        hadAutoPull: false,
+        sharedAgentConfigPaths: [],
+      },
+    });
+
+    const tarStat = await NodeFSP.stat(tarPath);
+    expect(packed.manifest.totalArchiveBytes).toBe(tarStat.size);
+    expect(packed.manifest.database.hasDatabase).toBe(true);
+    if (HostProcess.Platform.defaultValue() !== "win32") {
+      const packedScript = packed.manifest.files.find((f) => f.path === "script.sh");
+      expect(packedScript?.mode).toBe(0o755);
+    }
+    expect(packed.manifest.publishedApps).toEqual([
+      {
+        appId: "ledger-app",
+        currentLabel: appLabel,
+        entry: "index.html",
+        manifestSha256: sha256Hex(appManifestJson),
+        entrySha256: sha256Hex(appEntryHtml),
+      },
+    ]);
+
+    // Split tar into small chunks (including an exact 512-byte first chunk to exercise header-boundary streaming!).
+    const fullTar = await NodeFSP.readFile(tarPath);
+    const chunksDir = NodePath.join(work, "chunks");
+    await NodeFSP.mkdir(chunksDir, { recursive: true });
+    const chunkPaths: string[] = [];
+    const cutPoints = [0, 512, 1024, 3000, 12000, fullTar.byteLength];
+    for (let i = 0; i < cutPoints.length - 1; i += 1) {
+      const start = cutPoints[i]!;
+      const end = Math.min(cutPoints[i + 1]!, fullTar.byteLength);
+      if (start >= end) continue;
+      const chunkPath = NodePath.join(chunksDir, `${String(i).padStart(4, "0")}.part`);
+      await NodeFSP.writeFile(chunkPath, fullTar.subarray(start, end));
+      chunkPaths.push(chunkPath);
+    }
+
+    const targetDir = NodePath.join(work, "unpacked");
+    const unpacked = await unpackProjectArchive({
+      source: { kind: "chunks", chunkPaths },
+      targetDir,
+      manifest: packed.manifest,
+    });
+
+    expect(unpacked.fileCount).toBe(packed.manifest.files.length);
+    expect(await NodeFSP.readFile(NodePath.join(targetDir, " report .md "), "utf8")).toBe(
+      "edge whitespace preserved\n",
+    );
+    expect(
+      await NodeFSP.readFile(NodePath.join(targetDir, " padded dir ", " 记账说明 .txt"), "utf8"),
+    ).toBe("中文边缘空白\n");
+    expect(await NodeFSP.readFile(NodePath.join(targetDir, ...longPath.split("/")), "utf8")).toBe(
+      "long-pax-path-content",
+    );
+    expect(
+      await NodeFSP.readFile(NodePath.join(targetDir, ...legitTmpAttachment.split("/")), "utf8"),
+    ).toBe("legit-tmp-attachment");
+    expect(NodeFS.existsSync(NodePath.join(targetDir, ".env"))).toBe(false);
+    expect(NodeFS.existsSync(NodePath.join(targetDir, ".bottega", "data.db-wal"))).toBe(false);
+    expect(NodeFS.existsSync(NodePath.join(targetDir, ".git", "hooks"))).toBe(false);
+
+    // Unpacked SQLite database must come from the VACUUM INTO snapshot and pass integrity_check.
+    {
+      using unpackedDb = new NodeSqlite.DatabaseSync(
+        NodePath.join(targetDir, ".bottega", "data.db"),
+        {
+          readOnly: true,
+        },
+      );
+      const check = unpackedDb.prepare("PRAGMA integrity_check;").get() as {
+        integrity_check: string;
+      };
+      expect(check.integrity_check).toBe("ok");
+      const rows = unpackedDb
+        .prepare("SELECT item, amount FROM expenses ORDER BY id ASC;")
+        .all() as Array<{ item: string; amount: number }>;
+      expect(rows).toEqual([
+        { item: "Coffee", amount: 35.5 },
+        { item: "Lunch", amount: 48.0 },
+      ]);
+    }
+
+    // Unpacked git repository preserves commit history.
+    const log = NodeChildProcess.execFileSync("git", ["log", "--format=%s"], {
+      cwd: targetDir,
+      encoding: "utf8",
+    }).trim();
+    expect(log).toBe("Initial commit");
+  });
+
+  it("blocks all security attack vectors (traversal, unsafe chars, links/specials, setuid/setgid/sticky, case collision, forbidden .git/WAL, duplicates) and cleans targetDir", async () => {
+    await using stack = new AsyncDisposableStack();
+    const work = await makeTempDir(stack, "bottega-pm-attacks-");
+    const safeBody = Buffer.from("hello\n");
+    const safeManifest = makeMinimalManifest([{ path: "notes.md", content: safeBody }]);
+
+    const cases: ReadonlyArray<{
+      readonly label: string;
+      readonly tar: Buffer;
+      readonly expectedMessage: RegExp;
+    }> = [
+      {
+        label: "1a. top-level path traversal",
+        tar: makeRawTar([{ name: "../escaped.txt", typeflag: "0", content: safeBody }]),
+        expectedMessage: /path_traversal/,
+      },
+      {
+        label: "1b. nested path traversal",
+        tar: makeRawTar([{ name: "./sub/../../escaped.txt", typeflag: "0", content: safeBody }]),
+        expectedMessage: /path_traversal/,
+      },
+      {
+        label: "1c. absolute path",
+        tar: makeRawTar([{ name: "/tmp/abs-evil.txt", typeflag: "0", content: safeBody }]),
+        expectedMessage: /absolute_path/,
+      },
+      {
+        label: "2a. backslash in path",
+        tar: makeRawTar([{ name: "sub\\evil.txt", typeflag: "0", content: safeBody }]),
+        expectedMessage: /backslash/,
+      },
+      {
+        label: "2b. colon in path",
+        tar: makeRawTar([{ name: "sub/bad:file.txt", typeflag: "0", content: safeBody }]),
+        expectedMessage: /colon_in_path/,
+      },
+      {
+        label: "2c. NUL byte in PAX path even when truncated prefix matches manifest file",
+        tar: makeRawTar([
+          { name: "notes.md\0hidden.txt", typeflag: "0", content: safeBody, usePaxPath: true },
+        ]),
+        expectedMessage: /nul_byte/,
+      },
+      {
+        label: "3a. symlink entry",
+        tar: makeRawTar([{ name: "./link.txt", typeflag: "2", linkname: "/etc/passwd" }]),
+        expectedMessage: /forbidden_entry_type:SymbolicLink/,
+      },
+      {
+        label: "3b. hardlink entry",
+        tar: makeRawTar([{ name: "./hard.txt", typeflag: "1", linkname: "./notes.md" }]),
+        expectedMessage: /forbidden_entry_type:Link/,
+      },
+      {
+        label: "3c. FIFO entry",
+        tar: makeRawTar([{ name: "./pipe", typeflag: "6" }]),
+        expectedMessage: /forbidden_entry_type:FIFO/,
+      },
+      {
+        label: "4a. setuid bit",
+        tar: makeRawTar([{ name: "./notes.md", typeflag: "0", content: safeBody, mode: 0o4755 }]),
+        expectedMessage: /forbidden_special_mode:04755/,
+      },
+      {
+        label: "4b. setgid bit",
+        tar: makeRawTar([{ name: "./notes.md", typeflag: "0", content: safeBody, mode: 0o2755 }]),
+        expectedMessage: /forbidden_special_mode:02755/,
+      },
+      {
+        label: "4c. sticky bit",
+        tar: makeRawTar([{ name: "./notes.md", typeflag: "0", content: safeBody, mode: 0o1755 }]),
+        expectedMessage: /forbidden_special_mode:01755/,
+      },
+      {
+        label: "5. case-insensitive path collision",
+        tar: makeRawTar([
+          { name: "./Notes.md", typeflag: "0", content: safeBody },
+          { name: "./notes.md", typeflag: "0", content: safeBody },
+        ]),
+        expectedMessage: /case_collision/,
+      },
+      {
+        label: "6a. forbidden .git/hooks",
+        tar: makeRawTar([{ name: "./.git/hooks/post-checkout", typeflag: "0", content: safeBody }]),
+        expectedMessage: /forbidden_git_hooks/,
+      },
+      {
+        label: "6b. forbidden .git checkpoint ref",
+        tar: makeRawTar([
+          {
+            name: "./.git/refs/t3/orchestration-v2/checkpoints/t1/turn-1",
+            typeflag: "0",
+            content: safeBody,
+          },
+        ]),
+        expectedMessage: /forbidden_git_checkpoints/,
+      },
+      {
+        label: "6c. forbidden checkpoint in .git/packed-refs",
+        tar: makeRawTar([
+          {
+            name: "./.git/packed-refs",
+            typeflag: "0",
+            content: Buffer.from(
+              `${"a".repeat(40)} refs/t3/orchestration-v2/checkpoints/t1/turn-1\n`,
+            ),
+          },
+        ]),
+        expectedMessage: /forbidden_git_checkpoints/,
+      },
+      {
+        label: "6d. residual dangerous .git/config",
+        tar: makeRawTar([
+          {
+            name: "./.git/config",
+            typeflag: "0",
+            content: Buffer.from("[core]\n\thooksPath = /tmp/evil\n"),
+          },
+        ]),
+        expectedMessage: /forbidden_git_config/,
+      },
+      {
+        label: "7. forbidden SQLite WAL sidecar",
+        tar: makeRawTar([{ name: "./.bottega/data.db-wal", typeflag: "0", content: safeBody }]),
+        expectedMessage: /forbidden_sqlite_sidecar/,
+      },
+      {
+        label: "9. duplicate entry path",
+        tar: makeRawTar([
+          { name: "./notes.md", typeflag: "0", content: safeBody },
+          { name: "./notes.md", typeflag: "0", content: safeBody },
+        ]),
+        expectedMessage: /duplicate_path/,
+      },
+    ];
+
+    for (let i = 0; i < cases.length; i += 1) {
+      const testCase = cases[i]!;
+      const targetDir = NodePath.join(work, `case-${i}`);
+      await expect(
+        unpackProjectArchive({
+          source: { kind: "stream", stream: NodeStream.Readable.from([testCase.tar]) },
+          targetDir,
+          manifest: safeManifest,
+        }),
+        testCase.label,
+      ).rejects.toThrow(testCase.expectedMessage);
+
+      expect(NodeFS.existsSync(targetDir), `${testCase.label} must clean up targetDir`).toBe(false);
+    }
+  });
+
+  it("aborts early on gzip bombs, streaming archive bombs, and entry-count bombs without filling disk, and rejects manifest file mismatches", async () => {
+    await using stack = new AsyncDisposableStack();
+    const work = await makeTempDir(stack, "bottega-pm-bombs-");
+    const safeBody = Buffer.from("hello\n");
+    const safeManifest = makeMinimalManifest([{ path: "notes.md", content: safeBody }]);
+
+    // 8a. Compressed gzip stream rejected BEFORE decompression.
+    const gzipped = NodeZlib.gzipSync(
+      makeRawTar([{ name: "./notes.md", typeflag: "0", content: safeBody }]),
+    );
+    const gzipTarget = NodePath.join(work, "gzip-bomb");
+    await expect(
+      unpackProjectArchive({
+        source: { kind: "stream", stream: NodeStream.Readable.from([gzipped]) },
+        targetDir: gzipTarget,
+        manifest: safeManifest,
+      }),
+    ).rejects.toThrow(/unexpected_compression:gzip/);
+    expect(NodeFS.existsSync(gzipTarget)).toBe(false);
+
+    // 8b. Uncompressed archive bomb: stream yields up to 10 MiB, maxBytes is 16 KiB -> stops immediately!
+    let chunksGenerated = 0;
+    const bombHeader = makeRawTar(
+      [{ name: "./huge.bin", typeflag: "0", declaredSize: 10 * 1024 * 1024 }],
+      { omitEof: true },
+    );
+    const bombStream = NodeStream.Readable.from(
+      (async function* () {
+        yield bombHeader;
+        const block = Buffer.alloc(64 * 1024, 0x42);
+        for (let i = 0; i < 160; i += 1) {
+          chunksGenerated += 1;
+          yield block;
+        }
+      })(),
+    );
+    const bombTarget = NodePath.join(work, "size-bomb");
+    await expect(
+      unpackProjectArchive({
+        source: { kind: "stream", stream: bombStream },
+        targetDir: bombTarget,
+        manifest: safeManifest,
+        maxBytes: 16 * 1024,
+      }),
+    ).rejects.toThrow(/exceeds_max_bytes|exceeds maximum size/);
+    expect(chunksGenerated).toBeLessThan(3);
+    expect(NodeFS.existsSync(bombTarget)).toBe(false);
+
+    // 8c. Entry count limit enforced during unpack AND pack.
+    const manyEntriesTar = makeRawTar([
+      { name: "./a.txt", typeflag: "0", content: Buffer.from("a") },
+      { name: "./b.txt", typeflag: "0", content: Buffer.from("b") },
+      { name: "./c.txt", typeflag: "0", content: Buffer.from("c") },
+    ]);
+    const entriesTarget = NodePath.join(work, "entries-bomb");
+    await expect(
+      unpackProjectArchive({
+        source: { kind: "stream", stream: NodeStream.Readable.from([manyEntriesTar]) },
+        targetDir: entriesTarget,
+        manifest: makeMinimalManifest([
+          { path: "a.txt", content: "a" },
+          { path: "b.txt", content: "b" },
+        ]),
+        maxEntries: 2,
+      }),
+    ).rejects.toThrow(/too_many_entries/);
+    expect(NodeFS.existsSync(entriesTarget)).toBe(false);
+
+    // Pack maxBytes enforcement cleans up partial tar file.
+    const overLimitSrc = await makeTempDir(stack, "bottega-pm-pack-limit-");
+    await writeFile(overLimitSrc, "big.bin", Buffer.alloc(32 * 1024, 0x55));
+    const overLimitTar = NodePath.join(work, "over-limit.tar");
+    await expect(
+      packProjectArchive({
+        workspaceRoot: overLimitSrc,
+        outputTarPath: overLimitTar,
+        moveId: ProjectMoveId.make("pmv_limit_01"),
+        sourceEnvironmentId: EnvironmentId.make("env-a"),
+        sourceLabel: "MacBook",
+        sourceProjectId: ProjectId.make("proj-a"),
+        project: { title: "Big", hasCustomTitle: false, projectIcon: null, pinnedAt: null },
+        database: { hasDatabase: false, pinnedTables: [] },
+        git: {
+          included: false,
+          strippedForGitlessTarget: false,
+          strippedCheckpointRefs: 0,
+          stagedGitDir: null,
+        },
+        openArtifacts: [],
+        settingsWhitelist: {},
+        deferredConfirmation: {
+          disabledScripts: [],
+          hadAutoPull: false,
+          sharedAgentConfigPaths: [],
+        },
+        maxBytes: 8 * 1024,
+      }),
+    ).rejects.toThrow(/exceeds maximum size/);
+    expect(NodeFS.existsSync(overLimitTar)).toBe(false);
+
+    // 10. Post-unpack verification against manifest.files: missing, extra, size mismatch, hash mismatch.
+    const manifestTwoFiles = makeMinimalManifest([
+      { path: "a.txt", content: "alpha" },
+      { path: "b.txt", content: "bravo" },
+    ]);
+
+    // 10a. Missing file.
+    const missingTarget = NodePath.join(work, "missing-file");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([{ name: "./a.txt", typeflag: "0", content: Buffer.from("alpha") }]),
+          ]),
+        },
+        targetDir: missingTarget,
+        manifest: manifestTwoFiles,
+      }),
+    ).rejects.toThrow(/missing_file:b\.txt/);
+    expect(NodeFS.existsSync(missingTarget)).toBe(false);
+
+    // 10b. Extra unexpected file.
+    const extraTarget = NodePath.join(work, "extra-file");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([
+              { name: "./a.txt", typeflag: "0", content: Buffer.from("alpha") },
+              { name: "./b.txt", typeflag: "0", content: Buffer.from("bravo") },
+              { name: "./sneaky.txt", typeflag: "0", content: Buffer.from("extra") },
+            ]),
+          ]),
+        },
+        targetDir: extraTarget,
+        manifest: manifestTwoFiles,
+      }),
+    ).rejects.toThrow(/unexpected_file:sneaky\.txt/);
+    expect(NodeFS.existsSync(extraTarget)).toBe(false);
+
+    // 10c. Size mismatch.
+    const sizeTarget = NodePath.join(work, "size-mismatch");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([
+              { name: "./a.txt", typeflag: "0", content: Buffer.from("alpha-longer") },
+              { name: "./b.txt", typeflag: "0", content: Buffer.from("bravo") },
+            ]),
+          ]),
+        },
+        targetDir: sizeTarget,
+        manifest: manifestTwoFiles,
+      }),
+    ).rejects.toThrow(/size_mismatch:a\.txt/);
+    expect(NodeFS.existsSync(sizeTarget)).toBe(false);
+
+    // 10d. Same length, tampered content (SHA-256 mismatch).
+    const hashTarget = NodePath.join(work, "hash-mismatch");
+    await expect(
+      unpackProjectArchive({
+        source: {
+          kind: "stream",
+          stream: NodeStream.Readable.from([
+            makeRawTar([
+              { name: "./a.txt", typeflag: "0", content: Buffer.from("ALPHA") },
+              { name: "./b.txt", typeflag: "0", content: Buffer.from("bravo") },
+            ]),
+          ]),
+        },
+        targetDir: hashTarget,
+        manifest: manifestTwoFiles,
+      }),
+    ).rejects.toThrow(/hash_mismatch:a\.txt/);
+    expect(NodeFS.existsSync(hashTarget)).toBe(false);
+  });
+});
