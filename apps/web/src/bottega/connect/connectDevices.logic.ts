@@ -16,8 +16,7 @@ import {
 } from "@t3tools/client-runtime/bottega/connect-refusal";
 import {
   type EnvironmentListAvailability,
-  resolveEnvironmentListAvailability,
-  isRemoteControlOffEnvironment,
+  resolveEnvironmentAvailability,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import { type EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
@@ -780,15 +779,10 @@ export function buildConnectDeviceList(input: {
     // bottega: Presentation only: the availability reading also trusts the tunnel_not_enabled
     // refusal, so a refused computer that stays listed reads "Remote control off". Visibility,
     // direction, and controls above keep the listing-based rule.
-    const outgoingAvailability = resolveEnvironmentListAvailability({
+    const outgoingAvailability = resolveEnvironmentAvailability({
       connection: env?.connection ?? null,
-      discoveryAvailability: disc?.availability,
       relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
-      remoteControlOff: isRemoteControlOffEnvironment({
-        relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
-        listedProviderKind: disc?.environment.endpoint?.providerKind,
-        connectionFailureCause: env?.connection.failureCause,
-      }),
+      listing: { record: disc?.environment, availability: disc?.availability },
     });
     // bottega: the relay may still reach a computer whose remote control is off, but no route
     // of ours can use it; only its incoming side can make it online here.

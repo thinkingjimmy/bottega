@@ -33,6 +33,11 @@ import {
 } from "@t3tools/contracts";
 // bottega: Keep link request sheets aligned with account-based Connect linking.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+// bottega: A machine whose remote control is paused offers no reconnect.
+import {
+  RemoteControlPausedDetail,
+  useRemoteControlPaused,
+} from "../apps/connect/RemoteControlPausedDetail";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { msg, T, useGT, useMessages, Var } from "gt-react-native";
@@ -607,6 +612,10 @@ function LinkPairingWait(props: {
   const notice = linkPairingNotice(props.pairing, props.machine, m);
   const disabledTarget =
     props.pairing.kind === "unavailable" && props.pairing.reason === "disabled";
+  // bottega: A paused machine explains itself; the phone has nothing to reconnect.
+  if (useRemoteControlPaused(props.machine.environmentId)) {
+    return <RemoteControlPausedDetail className="rounded-xl border border-border p-3 text-xs" />;
+  }
   return (
     <View className="gap-2">
       <View

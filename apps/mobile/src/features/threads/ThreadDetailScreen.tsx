@@ -1035,11 +1035,10 @@ function ThreadDetailBody(
   }
   const goalSheetOpen = goalSheetThreadKey === selectedThreadKey && goalPresentation !== null;
   // bottega: A paused computer reads as paused and opens Connect; the phone has nothing to retry.
-  const pausedConnectionStatus = usePausedConnectionStatus(
-    props.environmentId,
-    props.connectionStateLabel,
-  );
+  const pausedConnectionStatus = usePausedConnectionStatus(props.environmentId);
   const floatingStatus = ((): FloatingWorkingStatus | null => {
+    // bottega: The pause is the answer about the computer, also while the connection still retries.
+    if (pausedConnectionStatus !== null && !props.draftMode) return pausedConnectionStatus;
     const connectionStatus = connectionFloatingStatus(
       {
         connectionError: props.connectionError,
@@ -1050,7 +1049,7 @@ function ThreadDetailBody(
       messages,
     );
     if (connectionStatus !== null && !props.draftMode) {
-      return pausedConnectionStatus ?? connectionStatus;
+      return connectionStatus;
     }
     // Before the request check: an agent stuck on an approval may also ignore Stop.
     if (runStop !== null && contentPresentationKind === "ready") {

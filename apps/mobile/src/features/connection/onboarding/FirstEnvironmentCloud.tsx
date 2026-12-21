@@ -33,6 +33,7 @@ import { relayEnvironmentDiscovery } from "../../../state/relay";
 import type { WorkspaceEnvironment } from "../../../state/workspaceModel";
 import { availableCloudEnvironmentPresentation } from "../../cloud/cloudEnvironmentPresentation";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
+import { useRemoteControlPaused } from "../../apps/connect/RemoteControlPausedDetail";
 import { useConnectionController, type RelayEnvironmentView } from "../useConnectionController";
 import { FirstEnvironmentAuth } from "./FirstEnvironmentAuth";
 import {
@@ -85,6 +86,7 @@ export function FirstEnvironmentCloud(props: {
   const removedIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
   const relaySession = useAtomValue(managedRelaySessionAtom);
   const controller = useConnectionController();
+  const environmentPaused = useRemoteControlPaused(props.environment?.environmentId);
 
   const available = controller.availableRelayEnvironments;
   const listingError = controller.relayDiscovery.error;
@@ -250,8 +252,10 @@ export function FirstEnvironmentCloud(props: {
   // bottega: Keep account discovery active during first-run setup until an account host connects, including while showing an offline or direct-only host so a newly signed-in computer is discovered automatically.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls relay discovery while waiting for the first account host to become ready
   useEffect(() => {
+    // A paused computer has its own watch (FirstEnvironmentStatus), which asks the relay
+    // without clearing the list; this fast poll would do the same work far more often.
     const waitingForReadyHost = props.environment
-      ? props.environment.connectionState !== "connected"
+      ? props.environment.connectionState !== "connected" && !environmentPaused
       : accountOnlyPhase === "waiting-for-computer" ||
         accountOnlyPhase === "computer-unreachable" ||
         accountOnlyPhase === "app-update-required" ||
@@ -264,7 +268,7 @@ export function FirstEnvironmentCloud(props: {
       pollWhileWaiting();
     }, 2_500);
     return () => clearInterval(interval);
-  }, [accountOnly, accountOnlyPhase, isSignedIn, props.environment]);
+  }, [accountOnly, accountOnlyPhase, environmentPaused, isSignedIn, props.environment]);
 
   const switchAccount = () => {
     void props.runConnection(async () => {

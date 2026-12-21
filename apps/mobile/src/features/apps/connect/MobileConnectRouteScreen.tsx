@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk auth/user state, mobile environments, relay discovery, removed environment IDs, and server atoms.
- * [OUTPUT]: Finalized Mobile Connect screen (Account card with the trial line and the paused explanation, Option A SVG bezier tree of the computers whose remote control is on or paused, Bottom Sheet, Advanced).
+ * [OUTPUT]: Finalized Mobile Connect screen (Account card with the trial line and the paused explanation, Option A SVG bezier tree of the account's computers without those whose remote control is off, Bottom Sheet, Advanced).
  * [POS]: Replaces legacy SettingsEnvironmentsRouteScreen when BOTTEGA_HIDDEN_FEATURES hides environments-page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,7 +8,7 @@
 import { isOfflineLikeAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import { useAuth, useClerk, useUser } from "@clerk/expo";
 import { useAtom, useAtomValue } from "@effect/atom-react";
-import { useIsFocused, useNavigation } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import {
   isUnsupportedConnectSignOutEndpointError,
   revokeClerkSignInSession,
@@ -178,20 +178,34 @@ function ConfiguredMobileConnectRouteScreen() {
     >
   >({});
 
-  const accountComputers = buildMobileComputerList({
+  const computers = buildMobileComputerList({
     environments,
     discoveredEnvironments: discovery.environments,
+    listedAt: discovery.listed ? discovery.listedAt : undefined,
     removedEnvironmentIds: removedIds,
   });
-  const computers = listedMobileComputers(accountComputers);
-  const hasPausedComputer = computers.some((computer) => computer.remoteControl === "paused");
-  // The screen stays mounted under a screen that is pushed over it; it asks only while shown.
-  const isFocused = useIsFocused();
-  const pausedDetail = useRemoteControlPausedDetail(hasPausedComputer && isFocused);
+  // Only "My computers" leaves out a computer whose remote control is off. Advanced and the
+  // alerts below it keep every computer of the account.
+  const listedComputers = listedMobileComputers(computers);
+  const hasPausedComputer = listedComputers.some(
+    (computer) => computer.status === "remoteControlPaused",
+  );
+  const pausedDetail = useRemoteControlPausedDetail(hasPausedComputer);
 
   const selectedComputer = selectedEnvironmentId
-    ? (computers.find((item) => item.environmentId === selectedEnvironmentId) ?? null)
+    ? (listedComputers.find((item) => item.environmentId === selectedEnvironmentId) ?? null)
     : null;
+  // A computer that left the list takes its selection with it: the other rows are not left
+  // dimmed, and the sheet does not open again by itself when the computer comes back. A list
+  // that is being read again has not decided yet.
+  if (
+    selectedEnvironmentId !== null &&
+    selectedComputer === null &&
+    discovery.listed &&
+    !discovery.refreshing
+  ) {
+    setSelectedEnvironmentId(null);
+  }
 
   const onlineCount = computers.filter((item) => item.status === "online").length;
 
@@ -590,9 +604,9 @@ function ConfiguredMobileConnectRouteScreen() {
             </SettingsSection>
 
             {/* Stage 2 (0 computers) vs Stage 3 (Option A Bezier Tree) */}
-            {computers.length === 0 ? (
+            {listedComputers.length === 0 ? (
               <SettingsSection title={gt`My computers`}>
-                {accountComputers.length === 0 ? (
+                {computers.length === 0 ? (
                   <View className="gap-1.5 p-4">
                     <Text textRole="body" className="font-t3-semibold text-foreground">
                       {gt`Next step: sign in on your computer`}
@@ -611,18 +625,18 @@ function ConfiguredMobileConnectRouteScreen() {
                 )}
               </SettingsSection>
             ) : (
-              <>
-                <MobileComputerTreeCard
-                  computers={computers}
-                  selectedId={selectedEnvironmentId}
-                  isDark={isDark}
-                  onSelect={(computer) => setSelectedEnvironmentId(computer.environmentId)}
-                />
-                <MobileConnectMoreSettings
-                  computers={computers}
-                  connectedComputerCount={onlineCount}
-                />
-              </>
+              <MobileComputerTreeCard
+                computers={listedComputers}
+                selectedId={selectedComputer?.environmentId ?? null}
+                isDark={isDark}
+                onSelect={(computer) => setSelectedEnvironmentId(computer.environmentId)}
+              />
+            )}
+            {computers.length === 0 ? null : (
+              <MobileConnectMoreSettings
+                computers={computers}
+                connectedComputerCount={onlineCount}
+              />
             )}
           </>
         )}
@@ -709,7 +723,8 @@ function MobileComputerTreeCard({
                 const connector = resolveMobileConnectorLine({
                   environmentId: computer.environmentId,
                   status: computer.status,
-                  connectRefusal: computer.connectRefusal,
+                  connectRefusal:
+                    computer.status === "remoteControlPaused" ? null : computer.connectRefusal,
                   selected: selectedId === computer.environmentId,
                   dimmed: selectedId !== null && selectedId !== computer.environmentId,
                 });
@@ -775,7 +790,9 @@ function MobileComputerTreeCard({
             const isSelected = selectedId === computer.environmentId;
             const isConnecting =
               computer.status === "connecting" || computer.status === "reconnecting";
-            const isRefused = computer.connectRefusal != null;
+            const isPaused = computer.status === "remoteControlPaused";
+            // A pause is the answer about the computer; an earlier refusal adds nothing to it.
+            const isRefused = computer.connectRefusal != null && !isPaused;
             const statusText =
               computer.status === "online"
                 ? gt`Online · Ready`
@@ -787,12 +804,12 @@ function MobileComputerTreeCard({
                       ? gt`Update required`
                       : computer.status === "disconnected"
                         ? gt`Disconnected`
-                        : computer.connectRefusal === "signed_out"
-                          ? gt`Sign in again`
-                          : computer.connectRefusal === "disconnected"
-                            ? gt`Disconnected on computer`
-                            : computer.status === "remoteControlPaused"
-                              ? gt({ context: "connection status" })`Remote control paused`
+                        : isPaused
+                          ? gt({ context: "connection status" })`Remote control paused`
+                          : computer.connectRefusal === "signed_out"
+                            ? gt`Sign in again`
+                            : computer.connectRefusal === "disconnected"
+                              ? gt`Disconnected on computer`
                               : gt`Offline`;
             return (
               <Pressable

@@ -106,7 +106,9 @@ export function FirstEnvironmentStatus(props: {
   );
   const moreInfoUrl = diagnosis?.moreInfoUrl;
   const connected = presentation?.connection.phase === "connected";
-  if (connected || connecting) return <FirstConnectionLoading />;
+  // A pause that the listing confirms is shown at once: the loader would wait for a
+  // connection that the relay refuses.
+  if (!remoteControlPaused && (connected || connecting)) return <FirstConnectionLoading />;
 
   const handleRetry = () => {
     if (props.busy || retrying) return;

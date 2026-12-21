@@ -28,11 +28,7 @@ import { SettingsSidebarContext } from "../../settings/components/SettingsSectio
 import { openSettings } from "../../settings/settings-navigation";
 import { MobileAccountAvatar } from "./MobileAccountAvatar";
 import { cachedCloudAccountAtom } from "./cachedCloudAccount";
-import {
-  buildMobileComputerList,
-  listedMobileComputers,
-  onlineComputerNames,
-} from "./mobileConnect.logic";
+import { buildMobileComputerList, onlineComputerNames } from "./mobileConnect.logic";
 
 const SKY_LIGHT = require("../../../../assets/android-launch/sky-light.png");
 const SKY_DARK = require("../../../../assets/android-launch/sky-dark.png");
@@ -59,14 +55,13 @@ function ConfiguredMobileSettingsAccountCard() {
 
   const computers = useMemo(
     () =>
-      listedMobileComputers(
-        buildMobileComputerList({
-          environments,
-          discoveredEnvironments: discovery.environments,
-          removedEnvironmentIds: removedIds,
-        }),
-      ),
-    [discovery.environments, environments, removedIds],
+      buildMobileComputerList({
+        environments,
+        discoveredEnvironments: discovery.environments,
+        listedAt: discovery.listed ? discovery.listedAt : undefined,
+        removedEnvironmentIds: removedIds,
+      }),
+    [discovery.environments, discovery.listed, discovery.listedAt, environments, removedIds],
   );
 
   const optimisticSignedIn = !isLoaded && cachedAccount !== null;
@@ -97,7 +92,7 @@ function ConfiguredMobileSettingsAccountCard() {
         ? gt`Reconnecting…`
         : connectingStatus === "connecting"
           ? gt`Connecting…`
-          : computers.some((computer) => computer.remoteControl === "paused")
+          : computers.some((computer) => computer.status === "remoteControlPaused")
             ? gt({ context: "connection status" })`Remote control paused`
             : computers.length > 0
               ? gt`No computers online`

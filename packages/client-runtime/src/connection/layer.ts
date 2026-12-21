@@ -20,8 +20,8 @@ import * as PlatformConnectionSource from "../platform/source.ts";
 import * as RelayEnvironmentDiscovery from "../relay/discovery.ts";
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as RpcSession from "../rpc/session.ts";
-// bottega: The listing says when a connection refused for remote control can be tried again.
-import { remoteControlRefusalLifted } from "../bottega/environmentAvailability.ts";
+// bottega: A connection blocked on an ended plan is tried again when the plan is back.
+import { retryUnpausedEnvironments } from "../bottega/remoteControlResume.ts";
 
 const watchDiscoveredCompatibility = Effect.fn("connection.watchDiscoveredCompatibility")(
   function* () {
@@ -115,13 +115,12 @@ export const wakeBackedOffDiscoveredEnvironments = Effect.fn(
               EnvironmentNotRegisteredError: () => Effect.undefined,
             }),
           );
-          // bottega: A connection refused because remote control was off or paused never enters
-          // backoff, so the wake above misses it; retry it once the listing no longer says so.
-          const refusalLifted = remoteControlRefusalLifted(
-            connectionState?.lastFailure?.failureCause,
-            entry.environment,
-          );
-          if (connectionState?.phase === "backoff" || refusalLifted) {
+          // bottega: A connection refused because remote control was off never enters backoff,
+          // so the wake above misses it; retry it once the listing offers the tunnel again.
+          const blockedOnRemoteControlOff =
+            connectionState?.lastFailure?.failureCause === "tunnel_not_enabled" &&
+            entry.environment.endpoint.providerKind === "cloudflare_tunnel";
+          if (connectionState?.phase === "backoff" || blockedOnRemoteControlOff) {
             yield* registry.retryNow(environmentId);
           }
         }
@@ -246,6 +245,8 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
       yield* watchDiscoveredCompatibility().pipe(Effect.forkScoped);
       yield* registry.start;
       yield* wakeBackedOffDiscoveredEnvironments().pipe(Effect.forkScoped);
+      // bottega: The listing ends a pause; the wake above waits for a computer that is online.
+      yield* retryUnpausedEnvironments().pipe(Effect.forkScoped);
       // Platform environments are applied first, or this machine's own environment, which the
       // account also lists, would be saved as a Bottega Connect one. An empty scan is a local backend
       // that has not answered yet. The wait is bounded so a dead one does not block the rest.

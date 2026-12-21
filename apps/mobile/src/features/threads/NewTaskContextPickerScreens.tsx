@@ -61,6 +61,7 @@ import {
   useConnectionDiagnosis,
 } from "../connection/ConnectionDiagnosisDetails";
 import { environmentStatusText } from "../connection/environmentStatusText";
+// bottega: A computer whose remote control is off or paused names that state and explains a pause.
 import { RemoteControlPausedDetail } from "../apps/connect/RemoteControlPausedDetail";
 import { remoteControlStatusText } from "../apps/connect/remoteControlStatus";
 

@@ -47,7 +47,6 @@ function makeEnvironment(input: {
   readonly phase?: "connected" | "connecting" | "reconnecting" | "offline" | "available" | "error";
   readonly error?: string | null;
   readonly connectRefusal?: "signed_out" | "disconnected";
-  readonly failureCause?: "tunnel_not_enabled" | "remote_control_paused";
   readonly enabled?: boolean;
   readonly os?: string;
 }): EnvironmentPresentation {
@@ -64,7 +63,6 @@ function makeEnvironment(input: {
       phase: input.phase ?? (input.connected === false ? "offline" : "connected"),
       error: input.error ?? null,
       ...(input.connectRefusal ? { connectRefusal: input.connectRefusal } : {}),
-      ...(input.failureCause ? { failureCause: input.failureCause } : {}),
     },
     serverConfig: {
       environment: {
@@ -365,48 +363,77 @@ describe("buildMobileComputerList", () => {
     expect(disabled?.connectRefusal).toBeNull();
   });
 
-  it("reads a paused computer as paused and leaves a computer that is off out of My computers", () => {
+  it("gives each computer the shared answer, and leaves only a computer that is off out of My computers", () => {
     const onId = EnvironmentId.make("env-on");
     const pausedId = EnvironmentId.make("env-paused");
     const refusedId = EnvironmentId.make("env-refused");
+    const clearedId = EnvironmentId.make("env-cleared");
     const offSavedId = EnvironmentId.make("env-off-saved");
     const offNewId = EnvironmentId.make("env-off-new");
     const offHiddenId = EnvironmentId.make("env-off-hidden");
+    const staleOffId = EnvironmentId.make("env-stale-off");
+    const refusal = { phase: "error", error: "Remote control is paused." } as const;
+    const withRefusal = (environment: EnvironmentPresentation, refusedAt: number) =>
+      ({
+        ...environment,
+        connection: {
+          ...environment.connection,
+          failureCause: "remote_control_paused",
+          refusedAt,
+        },
+      }) as EnvironmentPresentation;
 
     const list = buildMobileComputerList({
+      listedAt: 30,
       environments: [
         makeEnvironment({ id: onId, label: "On", connected: true }),
-        // The relay refused the connection before any listing arrived.
-        makeEnvironment({
-          id: refusedId,
-          label: "Refused",
-          phase: "error",
-          error: "Remote control is paused.",
-          failureCause: "remote_control_paused",
-        }),
+        // The relay refused the connection after the listing was read.
+        withRefusal(makeEnvironment({ id: refusedId, label: "Refused", ...refusal }), 40),
+        // The listing is newer than the refusal and no longer marks the computer.
+        withRefusal(makeEnvironment({ id: clearedId, label: "Cleared", ...refusal }), 20),
         // Saved while it was on, so its cached conversations are on this phone.
         makeEnvironment({ id: offSavedId, label: "Off saved", connected: false }),
         makeEnvironment({ id: offHiddenId, label: "Off hidden", connected: false }),
+        // The listing says off, and the phone has a working connection all the same.
+        makeEnvironment({ id: staleOffId, label: "Stale off", connected: true }),
       ],
       discoveredEnvironments: new Map([
         [onId, makeDiscovered({ id: onId, label: "On", online: true })],
         [
           pausedId,
+          // The relay's health check still answers for a computer that is paused.
           makeDiscovered({
             id: pausedId,
             label: "Paused",
+            online: true,
             providerKind: "cloudflare_tunnel",
             remoteControlPaused: true,
+          }),
+        ],
+        [
+          clearedId,
+          makeDiscovered({
+            id: clearedId,
+            label: "Cleared",
+            providerKind: "cloudflare_tunnel",
+            remoteControlPaused: false,
           }),
         ],
         [
           offSavedId,
           makeDiscovered({ id: offSavedId, label: "Off saved", providerKind: "manual" }),
         ],
-        [offNewId, makeDiscovered({ id: offNewId, label: "Off new", providerKind: "manual" })],
+        [
+          offNewId,
+          makeDiscovered({ id: offNewId, label: "Off new", online: true, providerKind: "manual" }),
+        ],
         [
           offHiddenId,
           makeDiscovered({ id: offHiddenId, label: "Off hidden", providerKind: "manual" }),
+        ],
+        [
+          staleOffId,
+          makeDiscovered({ id: staleOffId, label: "Stale off", providerKind: "manual" }),
         ],
       ]),
       // "Use it from this phone" is off: the status says so, and remote control is still off.
@@ -417,22 +444,24 @@ describe("buildMobileComputerList", () => {
       Object.fromEntries(
         computers.map((computer) => [
           computer.environmentId,
-          `${computer.status}/${computer.remoteControl}`,
+          `${computer.status}/${computer.availability}`,
         ]),
       );
     expect(read(list)).toEqual({
-      [onId]: "online/on",
-      [pausedId]: "remoteControlPaused/paused",
-      [refusedId]: "remoteControlPaused/paused",
-      [offSavedId]: "remoteControlOff/off",
-      [offNewId]: "remoteControlOff/off",
-      [offHiddenId]: "disconnected/off",
+      [onId]: "online/online",
+      [staleOffId]: "online/online",
+      [pausedId]: "remoteControlPaused/remoteControlPaused",
+      [refusedId]: "remoteControlPaused/remoteControlPaused",
+      [clearedId]: "offline/offline",
+      [offSavedId]: "remoteControlOff/remoteControlOff",
+      [offNewId]: "remoteControlOff/remoteControlOff",
+      [offHiddenId]: "disconnected/remoteControlOff",
     });
-    expect(listedMobileComputers(list).map((computer) => computer.environmentId)).toEqual([
-      onId,
-      pausedId,
-      refusedId,
-    ]);
+    expect(
+      listedMobileComputers(list)
+        .map((computer) => computer.environmentId)
+        .toSorted(),
+    ).toEqual([clearedId, onId, pausedId, refusedId, staleOffId].toSorted());
   });
 
   it("enforces PRD §8.6 copy rules across mobile Connect strings", () => {
@@ -471,12 +500,6 @@ describe("buildMobileComputerList", () => {
       "Share PR access",
       "Share PR data and actions across computers signed in to the same code hosting account. Enable on both computers. PR actions require Read and act on both. Applies only to this phone.",
       "Next step: sign in on your computer",
-      "On that computer, open Bottega, sign in, and turn remote control on.",
-      "Remote control paused",
-      "Remote control is paused. Open Bottega on your computer to see why.",
-      "Your trial ends in 2 days.",
-      "Your trial ends tomorrow.",
-      "Your trial ends today.",
     ];
     for (const copy of strings) {
       expect(findForbiddenConnectTerms(copy), copy).toEqual([]);

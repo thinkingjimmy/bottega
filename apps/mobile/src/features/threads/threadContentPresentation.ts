@@ -24,6 +24,8 @@ export function projectThreadContentPresentation(
     readonly detailDeleted: boolean;
     readonly connectionState: EnvironmentConnectionPhase;
     readonly resolve?: MessageResolver;
+    // bottega: What to show for a thread whose computer is paused and whose messages are not here.
+    readonly paused?: ThreadContentPresentation | null;
   },
   m: M = mSource,
 ): ThreadContentPresentation {
@@ -45,6 +47,9 @@ export function projectThreadContentPresentation(
       detail: input.detailError,
     };
   }
+  // bottega: A paused computer sends no messages: its explanation replaces the wait and the
+  // hint to reconnect.
+  if (input.paused != null) return input.paused;
   if (
     input.connectionState === "connected" ||
     input.connectionState === "connecting" ||

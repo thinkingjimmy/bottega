@@ -135,8 +135,8 @@ export function MobileConnectComputerSheet({
   const isOnline = computer.status === "online";
   const isReconnecting = computer.status === "reconnecting";
   const isConnecting = computer.status === "connecting" || isReconnecting;
-  // A refusal by the computer itself names what the user can do; it reads before the pause.
-  const isPaused = computer.status === "remoteControlPaused" && computer.connectRefusal === null;
+  // The shared answer: while it says paused, nothing here retries, whatever was refused before.
+  const isPaused = computer.status === "remoteControlPaused";
   const isOffline = isOfflineLikeAvailability(computer.status);
   const isIncompatible = computer.status === "incompatible";
   const isBlockedError = computer.environment?.connection.phase === "error";
@@ -152,12 +152,12 @@ export function MobileConnectComputerSheet({
           ? gt`Update required`
           : computer.status === "disconnected"
             ? gt`Disconnected`
-            : computer.connectRefusal === "signed_out"
-              ? gt`Sign in again`
-              : computer.connectRefusal === "disconnected"
-                ? gt`Disconnected on computer`
-                : isPaused
-                  ? gt({ context: "connection status" })`Remote control paused`
+            : isPaused
+              ? gt({ context: "connection status" })`Remote control paused`
+              : computer.connectRefusal === "signed_out"
+                ? gt`Sign in again`
+                : computer.connectRefusal === "disconnected"
+                  ? gt`Disconnected on computer`
                   : gt`Offline`;
   const metaText = [computer.os, statusText, computer.version].filter(Boolean).join(" · ");
 
@@ -422,7 +422,7 @@ export function MobileConnectComputerSheet({
               entirely when no row inside it applies. */}
           {(isOffline || isConnecting) && (!isPaused || computer.environment !== null) ? (
             <SettingsSection>
-              {computer.connectRefusal === "signed_out" ? (
+              {computer.connectRefusal === "signed_out" && !isPaused ? (
                 <ListActionRow
                   leading={
                     <SymbolView

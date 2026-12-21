@@ -1,12 +1,11 @@
 /**
- * [INPUT]: Saved environment catalog/presentations and relay-discovered environment availability.
- * [OUTPUT]: Shared online/connecting/reconnecting/offline classification with the two remote control readings (off: the user's choice; paused: the account's plan has ended), row/filter status helpers, the rule for trying a refused connection again, and a stable availability atom.
+ * [INPUT]: A computer's connection state with the time of the relay's last plan refusal, and the account's latest listing with its time.
+ * [OUTPUT]: resolveEnvironmentAvailability, the one answer about a computer (online, connecting, reconnecting, offline, remote control off, remote control paused), isPauseLifted for a blocked connection that may be tried again, row/filter status helpers, and a stable availability atom.
  * [POS]: Shared Bottega availability rule consumed by mobile and web thread lists and Connect screens.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { EnvironmentId } from "@t3tools/contracts";
-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 
@@ -49,36 +48,107 @@ function sameAvailabilityMap(
   return true;
 }
 
-/**
- * Classifies a host as online, connecting, reconnecting, or offline so thread rows, filter sheets,
- * and Connect settings agree across initial connects, live drops, and failed backoff retries.
- */
-export function resolveEnvironmentListAvailability(input: {
-  readonly connection:
-    | Pick<EnvironmentConnectionPresentation, "phase" | "error" | "awaitingApproval">
-    | null
+/** What the account's latest listing says about one computer. */
+export interface EnvironmentListing {
+  /** When the request for the loaded listing was sent (epoch ms). Undefined: its time is not known, or none is loaded. */
+  readonly listedAt?: number | undefined;
+  /** The computer's record in the listing. Undefined: none is loaded, or it does not have the computer. */
+  readonly record?:
+    | {
+        readonly endpoint?: { readonly providerKind: string } | undefined;
+        readonly remoteControlPaused?: boolean | undefined;
+      }
     | undefined;
-  readonly discoveryAvailability?: RelayEnvironmentAvailability | undefined;
-  readonly relayOnly?: boolean | undefined;
-  readonly remoteControlOff?: boolean | undefined;
-  readonly remoteControlPaused?: boolean | undefined;
+  /** The relay's health check of the computer. */
+  readonly availability?: RelayEnvironmentAvailability | undefined;
+}
+
+export const NO_ENVIRONMENT_LISTING: EnvironmentListing = {};
+
+/** The listing's part for one computer. */
+export function environmentListingOf(
+  discovery: Pick<RelayEnvironmentDiscoveryState, "environments" | "listed" | "listedAt">,
+  environmentId: string,
+): EnvironmentListing {
+  const discovered = discovery.environments.get(environmentId);
+  if (!discovery.listed && discovered === undefined) return NO_ENVIRONMENT_LISTING;
+  return {
+    listedAt: discovery.listedAt,
+    record: discovered?.environment,
+    availability: discovered?.availability,
+  };
+}
+
+type RefusalReading = Pick<EnvironmentConnectionPresentation, "failureCause" | "refusedAt">;
+type ConnectionReading = RefusalReading &
+  Pick<EnvironmentConnectionPresentation, "phase" | "error" | "awaitingApproval">;
+
+/**
+ * True when remote control is paused for a relay-only computer (the account's plan has ended).
+ * The newer of the two decides: the listing's mark, or the relay's refusal of a connection.
+ * A listing with no known time counts as older than a refusal, and the other way round.
+ */
+function isPausedByNewest(
+  listing: EnvironmentListing,
+  connection: RefusalReading | null | undefined,
+): boolean {
+  const refused = connection?.failureCause === "remote_control_paused";
+  const listed = listing.record !== undefined || listing.listedAt !== undefined;
+  const listingSaysPaused = listing.record?.remoteControlPaused === true;
+  if (!refused) return listingSaysPaused;
+  if (!listed) return true;
+  const listingIsNewer =
+    listing.listedAt !== undefined &&
+    (connection.refusedAt === undefined || listing.listedAt > connection.refusedAt);
+  return listingIsNewer ? listingSaysPaused : true;
+}
+
+/**
+ * True when a connection is blocked on the relay's plan refusal and a newer listing no longer
+ * marks the computer: the pause is over, and nothing else tries a blocked connection again.
+ */
+export function isPauseLifted(
+  listing: EnvironmentListing,
+  connection: RefusalReading | null | undefined,
+): boolean {
+  return (
+    connection?.failureCause === "remote_control_paused" && !isPausedByNewest(listing, connection)
+  );
+}
+
+/**
+ * The one answer about a computer, for every screen: usable (online), on its way (connecting,
+ * reconnecting), offline, remote control off (the user's choice), or remote control paused.
+ * A working connection wins over everything a listing says.
+ */
+export function resolveEnvironmentAvailability(input: {
+  readonly connection: ConnectionReading | null | undefined;
+  /** False for a computer with a route of its own (direct or SSH): the account does not decide for it. */
+  readonly relayOnly: boolean;
+  readonly listing: EnvironmentListing;
 }): EnvironmentListAvailability {
-  const { connection, discoveryAvailability, relayOnly, remoteControlOff } = input;
+  const { connection, listing, relayOnly } = input;
   if (connection?.phase === "connected") return "online";
-  // A computer reached over another working route is online above; when it is not, remote
-  // control off reads before the offline/connecting branches so it never mislabels.
-  if (remoteControlOff === true) return "remoteControlOff";
-  // Off is the user's own choice and wins: a computer that is off is not waiting for a plan.
-  if (input.remoteControlPaused === true) return "remoteControlPaused";
+  if (relayOnly) {
+    // A listing is decisive for "off": when it offers the tunnel again, a stored
+    // tunnel_not_enabled refusal is stale. Off is the user's choice and reads before a pause.
+    const listedKind = listing.record?.endpoint?.providerKind;
+    const off =
+      listedKind === undefined
+        ? connection?.failureCause === "tunnel_not_enabled"
+        : listedKind !== "cloudflare_tunnel";
+    if (off) return "remoteControlOff";
+    if (isPausedByNewest(listing, connection)) return "remoteControlPaused";
+  }
   if (connection?.awaitingApproval === true) return "connecting";
   if (connection == null) {
-    if (discoveryAvailability === "offline") return "offline";
-    if (discoveryAvailability === "checking") return "connecting";
+    if (listing.availability === "offline") return "offline";
+    if (listing.availability === "checking") return "connecting";
     return "online";
   }
   switch (connection.phase) {
     case "connecting":
-      return relayOnly !== false && discoveryAvailability === "offline" ? "offline" : "connecting";
+      return listing.availability === "offline" && relayOnly ? "offline" : "connecting";
     case "reconnecting":
       return connection.error !== null ? "offline" : "reconnecting";
     case "offline":
@@ -132,54 +202,6 @@ export function resolveFilterEnvironmentPhase(
   return normalizeConnectionRowStatus(connectionState, availability);
 }
 
-/**
- * True when a relay-only computer's remote control is off: the relay listing no longer offers
- * its tunnel, or the live connection was refused because the endpoint is not managed any more.
- */
-export function isRemoteControlOffEnvironment(input: {
-  readonly relayOnly: boolean;
-  readonly listedProviderKind: string | undefined;
-  readonly connectionFailureCause: string | undefined;
-}): boolean {
-  if (!input.relayOnly) return false;
-  // A fresh listing is decisive: when it offers the tunnel again, remote control is back on
-  // and any stored tunnel_not_enabled refusal is stale.
-  if (input.listedProviderKind !== undefined) {
-    return input.listedProviderKind !== "cloudflare_tunnel";
-  }
-  return input.connectionFailureCause === "tunnel_not_enabled";
-}
-
-/**
- * True when a relay-only computer's remote control is paused (the account's plan has ended):
- * the relay listing says so, or the relay refused the live connection for that reason.
- */
-export function isRemoteControlPausedEnvironment(input: {
-  readonly relayOnly: boolean;
-  readonly listedPaused: boolean | undefined;
-  readonly connectionFailureCause: string | undefined;
-}): boolean {
-  if (!input.relayOnly) return false;
-  // The refusal keeps the reading after the listing stops saying it: the computer needs
-  // minutes to come back, and `remoteControlRefusalLifted` tries the connection again then.
-  return input.listedPaused === true || input.connectionFailureCause === "remote_control_paused";
-}
-
-/**
- * True when the relay refused a connection because remote control was off or paused, and its
- * listing no longer says so. Such a connection is blocked, not in backoff, so nothing tries
- * it again by itself.
- */
-export function remoteControlRefusalLifted(
-  connectionFailureCause: string | undefined,
-  listed: Pick<RelayClientEnvironmentRecord, "endpoint" | "remoteControlPaused">,
-): boolean {
-  if (connectionFailureCause === "tunnel_not_enabled") {
-    return listed.endpoint.providerKind === "cloudflare_tunnel";
-  }
-  return connectionFailureCause === "remote_control_paused" && listed.remoteControlPaused !== true;
-}
-
 export function createEnvironmentAvailabilityByIdAtom(input: {
   readonly catalogValueAtom: Atom.Atom<EnvironmentCatalogState>;
   readonly presentationAtom: (
@@ -193,22 +215,10 @@ export function createEnvironmentAvailabilityByIdAtom(input: {
     const next = new Map<EnvironmentId, EnvironmentListIssue>();
     for (const environmentId of catalog.entries.keys()) {
       const presentation = get(input.presentationAtom(environmentId));
-      const discovered = discovery.environments.get(environmentId);
-      const relayOnly = presentation === null ? true : isRelayOnlyConnection(presentation.entry);
-      const availability = resolveEnvironmentListAvailability({
+      const availability = resolveEnvironmentAvailability({
         connection: presentation?.connection ?? null,
-        discoveryAvailability: discovered?.availability,
-        relayOnly,
-        remoteControlOff: isRemoteControlOffEnvironment({
-          relayOnly,
-          listedProviderKind: discovered?.environment.endpoint?.providerKind,
-          connectionFailureCause: presentation?.connection.failureCause,
-        }),
-        remoteControlPaused: isRemoteControlPausedEnvironment({
-          relayOnly,
-          listedPaused: discovered?.environment.remoteControlPaused,
-          connectionFailureCause: presentation?.connection.failureCause,
-        }),
+        relayOnly: presentation === null ? true : isRelayOnlyConnection(presentation.entry),
+        listing: environmentListingOf(discovery, environmentId),
       });
       if (availability !== "online") {
         next.set(environmentId, availability);

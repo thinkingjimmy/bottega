@@ -784,6 +784,32 @@ describe("RelayEnvironmentDiscovery", () => {
       }),
     );
 
+    // bottega: A screen that asks for the account's computers does not wait for the focus cooldown.
+    it.effect(
+      "lists at once for a recheck inside the cooldown, and keeps the time of that list",
+      () =>
+        Effect.gen(function* () {
+          const harness = yield* makeHarness();
+          yield* Effect.gen(function* () {
+            const discovery = yield* settle(harness);
+            const listedFirst = (yield* SubscriptionRef.get(discovery.state)).listedAt;
+            expect(listedFirst).toBeDefined();
+
+            yield* TestClock.adjust("2 seconds");
+            yield* harness.wake("account-recheck");
+            yield* harness.awaitListCalls(2);
+            const relisted = yield* SubscriptionRef.changes(discovery.state).pipe(
+              Stream.filter((state) => state.listedAt !== listedFirst),
+              Stream.runHead,
+              Effect.map(Option.getOrThrow),
+            );
+            expect(relisted.listedAt).toBe(listedFirst! + 2_000);
+            // The unchanged list keeps its rows.
+            expect(relisted.environments.size).toBe(environments.length);
+          }).pipe(Effect.provide(harness.layer), Effect.scoped);
+        }),
+    );
+
     it.effect("checks at once on activation, which also answers the focuses before it", () =>
       Effect.gen(function* () {
         const harness = yield* makeHarness();

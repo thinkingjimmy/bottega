@@ -945,6 +945,8 @@ function ThreadTerminal(props: {
               }
               resource="terminal"
               onRetry={handleRetryEnvironment}
+              // bottega: A paused computer shows its own notice.
+              environmentId={routeEnvironmentId}
             />
           ) : terminalSession.data === null && terminalSession.error === null ? (
             <EmptyState

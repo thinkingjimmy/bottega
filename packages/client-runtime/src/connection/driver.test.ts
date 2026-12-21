@@ -7,6 +7,7 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as RpcSession from "../rpc/session.ts";
 import {
@@ -117,6 +118,71 @@ describe("ConnectionDriver", () => {
         expect(error.via).toBe("relay");
         expect(error.hop).toBe("server");
         expect(error.traceId).toBe("trc-signed-out");
+      }),
+    );
+  });
+
+  // bottega: The relay's plan refusal decides for a relay-only computer, not the failure of a route it learned.
+  describe("mixed-route plan refusal", () => {
+    const environment = { environmentId: EnvironmentId.make("environment-paused"), label: "Mini" };
+    const planRefusal = {
+      target: new RelayConnectionTarget(environment),
+      profile: Option.none<ConnectionProfile>(),
+      failure: new ConnectionBlockedError({
+        reason: "permission",
+        hop: "relay",
+        failureCause: "remote_control_paused",
+        traceId: "trc-plan",
+        detail: "Remote control is paused.",
+      }),
+    };
+    const lanRoute = (learned: boolean) => ({
+      target: new BearerConnectionTarget({ ...environment, connectionId: "lan" }),
+      profile: Option.some<ConnectionProfile>(
+        new BearerConnectionProfile({
+          connectionId: "lan",
+          environmentId: environment.environmentId,
+          label: environment.label,
+          httpBaseUrl: "http://192.168.1.42:3773/",
+          wsBaseUrl: "ws://192.168.1.42:3773/ws",
+          ...(learned ? { learned: true, authorization: "t3-connect" as const } : {}),
+        }),
+      ),
+      failure: new ConnectionTransientError({ reason: "transport", detail: "LAN unreachable." }),
+    });
+
+    it.effect.each([
+      { name: "the relay route alone", lan: null, paused: true },
+      { name: "a learned LAN route that failed for an ordinary reason", lan: true, paused: true },
+      { name: "a direct route of its own, which stays retryable", lan: false, paused: false },
+    ])("$name", ({ lan, paused }) =>
+      Effect.gen(function* () {
+        const alternates = lan === null ? [] : [lanRoute(lan)];
+        const routes = [planRefusal, ...alternates];
+        yield* TestClock.setTime(1_000);
+        const error = yield* ConnectionDriver.connectOverRoutes(
+          {
+            target: planRefusal.target,
+            profile: planRefusal.profile,
+            enabled: true,
+            alternateRoutes: alternates,
+          },
+          () => Effect.succeed<ConnectionDriver.RouteCheck>("answered"),
+          (route) => Effect.fail(routes.find(({ target }) => target === route.target)!.failure),
+          "saved",
+        ).pipe(Effect.scoped, Effect.flip);
+
+        if (paused) {
+          expect(error).toMatchObject({
+            _tag: "ConnectionBlockedError",
+            failureCause: "remote_control_paused",
+            traceId: "trc-plan",
+            refusedAt: 1_000,
+          });
+        } else {
+          expect(error._tag).toBe("ConnectionTransientError");
+          expect(error.failureCause).toBeUndefined();
+        }
       }),
     );
   });
