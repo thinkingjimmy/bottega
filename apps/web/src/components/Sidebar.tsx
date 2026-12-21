@@ -4199,9 +4199,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     onClick={() =>
                                       toggleProjectFolderShowAll(folder.group.projectKey)
                                     }
-                                    className={REVEAL_ROW_CLASS_NAME}
+                                    // bottega: Align the chevron with the thread titles in this folder.
+                                    className={cn(
+                                      REVEAL_ROW_CLASS_NAME,
+                                      "ps-(--sidebar-child-content-inset)",
+                                    )}
                                   >
-                                    <SidebarDisclosureIcon expanded={!showMore} />
+                                    <SidebarDisclosureIcon
+                                      expanded={!showMore}
+                                      variant={folderRowsMultiline ? "folder-multiline" : "folder"}
+                                    />
                                     {showMore
                                       ? gt`${plural({ count: folder.hiddenThreads.length }, { one: part`Show ${{ count: folder.hiddenThreads.length }} more`, other: part`Show ${{ count: folder.hiddenThreads.length }} more` })}`
                                       : gt`Show less`}

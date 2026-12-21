@@ -366,7 +366,19 @@ interface Bottega {
     run(input: { prompt: string; title?: string }): Promise<{ threadId: string }>;
   };
 
-  ui: { routeChanged(route: string): Promise<void> }; // Base only
+  ui: {
+    routeChanged(route: string): Promise<void>; // Base only
+    downloadAttachment(input: { id: string; name?: string; mimeType?: string }): Promise<{
+      status:
+        | "started"
+        | "dismissed"
+        | "cancelled"
+        | "unauthorized"
+        | "not_found"
+        | "unavailable"
+        | "failed";
+    }>;
+  };
 
   assets: {
     renew(): Promise<void>;
@@ -375,6 +387,7 @@ interface Bottega {
   files: {
     put(file: Blob, name: string): Promise<{ id: string; url: string }>;
     url(id: string): string;
+    readonly accessExpiresAt?: number;
   };
 
   on(event: "themechange", listener: (theme: "light" | "dark") => void): () => void;
@@ -461,20 +474,21 @@ type BridgeMessage =
 
 ### 6.2 方法
 
-| 方法             | 方向       | 参数                                                | 结果                                           |
-| ---------------- | ---------- | --------------------------------------------------- | ---------------------------------------------- |
-| `init`           | App → 宿主 | `{ sdk: "1", assetMount? }`                         | `Bottega["context"]` 和 SDK 内部使用的签名地址 |
-| `db.query`       | App → 宿主 | `{ sql, params, limit, offset, withTableVersion? }` | `{ rows, hasMore, tableVersion? }`             |
-| `db.exec`        | App → 宿主 | `{ sql, params, guard? }`                           | `{ changes, lastInsertRowid, rejected? }`      |
-| `db.migrate`     | App → 宿主 | `{ name, sql, tables }`                             | `{ id }`                                       |
-| `db.tables`      | App → 宿主 | `{}`                                                | 表的数组                                       |
-| `db.subscribe`   | App → 宿主 | `{ subscriptionId, tables }`                        | `{}`                                           |
-| `db.unsubscribe` | App → 宿主 | `{ subscriptionId }`                                | `{}`                                           |
-| `ai.call`        | App → 宿主 | `{ name, input }`                                   | `{ result }`                                   |
-| `agent.run`      | App → 宿主 | `{ prompt, title }`                                 | `{ threadId }`                                 |
-| `app.error`      | App → 宿主 | `AppErrorReport`（第 6.5 节）                       | `{}`                                           |
-| `files.put`      | App → 宿主 | `{ name, bytes }`                                   | `{ id, url }`                                  |
-| `ui.resize`      | App → 宿主 | `{ height }`                                        | `{}`                                           |
+| 方法                    | 方向       | 参数                                                | 结果                                                 |
+| ----------------------- | ---------- | --------------------------------------------------- | ---------------------------------------------------- |
+| `init`                  | App → 宿主 | `{ sdk: "1", assetMount? }`                         | `Bottega["context"]`、签名地址与过期时间 `expiresAt` |
+| `db.query`              | App → 宿主 | `{ sql, params, limit, offset, withTableVersion? }` | `{ rows, hasMore, tableVersion? }`                   |
+| `db.exec`               | App → 宿主 | `{ sql, params, guard? }`                           | `{ changes, lastInsertRowid, rejected? }`            |
+| `db.migrate`            | App → 宿主 | `{ name, sql, tables }`                             | `{ id }`                                             |
+| `db.tables`             | App → 宿主 | `{}`                                                | 表的数组                                             |
+| `db.subscribe`          | App → 宿主 | `{ subscriptionId, tables }`                        | `{}`                                                 |
+| `db.unsubscribe`        | App → 宿主 | `{ subscriptionId }`                                | `{}`                                                 |
+| `ai.call`               | App → 宿主 | `{ name, input }`                                   | `{ result }`                                         |
+| `agent.run`             | App → 宿主 | `{ prompt, title }`                                 | `{ threadId }`                                       |
+| `app.error`             | App → 宿主 | `AppErrorReport`（第 6.5 节）                       | `{}`                                                 |
+| `files.put`             | App → 宿主 | `{ name, bytes }`                                   | `{ id, url }`                                        |
+| `ui.resize`             | App → 宿主 | `{ height }`                                        | `{}`                                                 |
+| `ui.downloadAttachment` | App → 宿主 | `{ id, name?, mimeType? }`                          | `{ status }`（只读放行，不受 125 秒 RPC 超时限制）   |
 
 | 事件          | 方向       | 负载                                        |
 | ------------- | ---------- | ------------------------------------------- |
@@ -482,7 +496,7 @@ type BridgeMessage =
 | `themechange` | 宿主 → App | `{ theme }`                                 |
 | `agentdone`   | 宿主 → App | `{ threadId, status }`                      |
 | `navigate`    | 宿主 → App | `{ route }`                                 |
-| `app.access`  | 宿主 → SDK | `{ entryUrl, fileUrlPrefix }`               |
+| `app.access`  | 宿主 → SDK | `{ entryUrl, fileUrlPrefix, expiresAt }`    |
 
 ### 6.3 宿主的校验
 
@@ -496,9 +510,9 @@ type BridgeMessage =
 
 手机端在 WebView 的沙箱 iframe 中运行 App。SDK 根据入口的 `transport=webview` 选择通道。外层文档验证 iframe 来源与会话标识，接收专用 MessagePort，再通过 `window.ReactNativeWebView.postMessage` 转发消息。原生宿主验证只有外层文档持有的随机标识，使用注入脚本沿原通道回复。信封与 Web 相同，附件在原生通道上用 Base64 传输。
 
-WebView 拦截 App 入口以外的导航。离开当前文档时关闭桥和订阅，重试创建新文档。App 的权限和签名资源续期沿用 Web 规则。手机端使用 `context.surface = "page"`。窄屏 Base 先显示表列表，选表后进入视图。
+WebView 拦截 App 入口以外的导航，并启用内联与全屏媒体播放（`allowsInlineMediaPlayback`、`allowsFullscreenVideo`），内部沙箱 iframe 启用 `allow="fullscreen"`。离开当前文档时关闭桥和订阅，重试创建新文档。App 的权限和签名资源续期沿用 Web 规则。手机端使用 `context.surface = "page"`。窄屏 Base 先显示表列表，选表后进入视图。
 
-Base 的 iframe 启用 `allow-downloads`。原生 Base 通过 `ui.shareCsv(name, text)` 把生成的 CSV 交给系统分享面板。上限为 25 MiB。桥只接受内置 Base 的导出请求，CSV 保存在设备的临时文件目录。
+Base 的 iframe 启用 `allow-downloads`。原生 Base 通过 `ui.shareCsv(name, text)` 把生成的 CSV 交给系统分享面板。上限为 25 MiB。桥只接受内置 Base 的导出请求，CSV 保存在设备的临时文件目录。项目附件统一通过 `ui.downloadAttachment({ id, name?, mimeType? })` 下载：宿主自行拼出带 `?download=1` 的已签名地址，Web/桌面端由父窗口拉取并触发下载，手机端先落缓存盘再调系统分享面板（未分享或失败时立即删除临时目录；已分享文件为接收方保留缓存，并在后续下载时清理超过 24 小时的过期目录）；仅收到 HTTP 401 时续期重试一次。
 
 ### 6.5 运行时错误的收集
 
@@ -577,7 +591,7 @@ Base 通过 `ui.routeChanged` 报告当前表和视图。整页的 `route` 查�
 
 | 项目             | 规则                                                                                                                                                     |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| iframe           | `sandbox="allow-scripts allow-forms"`。不加 `allow-same-origin`                                                                                          |
+| iframe           | `sandbox="allow-scripts allow-forms"`，`allow="fullscreen"`。不加 `allow-same-origin`                                                                    |
 | 静态文件路由     | `GET /api/apps/<projectId>/<appId>/<path>`。要求 `orchestration:read`。沙箱用 `<appId>/~<签名凭证>/<path>`，App 的子资源用相对路径。只提供当前版本文件。 |
 | SDK 与 UI 库路由 | `GET /api/app-runtime/<version>/sdk.js`、`/api/app-runtime/<version>/ui/*`、`/api/app-runtime/<version>/tokens.css`。仅包含通用构建产物。                |
 | CSP              | 由静态文件路由的响应头给出。见下                                                                                                                         |
@@ -590,6 +604,7 @@ default-src 'none';
 script-src 'unsafe-inline' <主机 origin>/api/app-runtime/ <主机 origin>/api/apps/ https://esm.sh https://cdn.jsdelivr.net;
 style-src 'unsafe-inline' <主机 origin>/api/app-runtime/ <主机 origin>/api/apps/;
 img-src data: blob: <主机 origin>/api/;
+media-src blob: <主机 origin>/api/;
 font-src <主机 origin>/api/app-runtime/;
 connect-src 'none';
 base-uri 'none';
@@ -611,7 +626,7 @@ Base 的 MapLibre 使用 Vite 打包的经典 worker。MapLibre 先读取 `blob:
 
 注入：静态文件路由在返回 `entry` 指向的 HTML 时，在 `<head>` 的最前面插入三行：设计令牌的样式表、SDK 脚本、UI 库的自动加载脚本。
 
-附件由 `GET /api/app-files/<projectId>/<id>` 提供。SDK 用 `/api/app-files/<projectId>/~<签名凭证>/<id>` 生成显示地址。`files.put` 在 RPC 中以 Base64 传输文件内容。版本、未知路径和文件类型的校验在服务端执行。
+附件由 `GET` / `HEAD /api/app-files/<projectId>/<id>` 提供（支持单段 RFC 9110 `Range` 返回 `206` / `416`，`HEAD` 忽略 `Range` 返回完整头和空体；媒体类型按共享双向 MIME 表解析，覆盖 `.flac` 等格式；带 `?download=1&name=...` 时清洗文件名并按 UTF-8 截断至 ≤ 255 字节，返回 `application/octet-stream`、RFC 5987 `Content-Disposition` 与 `Access-Control-Expose-Headers: content-disposition`）。SDK 用 `/api/app-files/<projectId>/~<签名凭证>/<id>` 生成显示地址，并通过 `sdk.files.accessExpiresAt` 暴露真实过期时间。`files.put` 在 RPC 中以 Base64 传输文件内容。版本、未知路径和文件类型的校验在服务端执行。
 
 App 静态文件和运行时文件需要读取权限。宿主在注入 SDK、样式和 UI 模块时，使用 App 入口的签名路径作为运行时请求的授权前缀。宿主续期时会延续当前文档已有的运行时前缀，使之后加载的 UI 组件仍有权限。续期只作用于同一项目、App、版本和嵌入来源。只有内置 Base 的沙箱允许从页面下载 CSV。
 
@@ -1170,8 +1185,8 @@ T3 已有的 `skill` 类型是对 provider 自己的 skill 的引用，不携带
 
 - 服务端启动时以子进程运行 Open Artifact 的 daemon。数据在当前 Bottega 数据目录下的 `open-artifact/`，默认是 `~/.bottega/open-artifact`。daemon 通过父进程的管道检测退出并释放锁，重启时继续使用同一数据目录。
 - 版本固定在 `<repo>/apps/server/package.json`。
-- `@openartifactsai/cli` 使用 Apache-2.0 许可。Bottega 分发它的修改版，补丁在 `<repo>/patches/@openartifactsai__cli@0.26.3.patch`。修改的上游文件在开头带有修改声明，许可文本和 NOTICE 收录在 `third-party-licenses.json`。升级这个包时，必须基于新版本的 vendor 文件重新制作补丁，并保留修改声明。
-- daemon 注册八种随包类型。它和各类型服务只监听回环地址。daemon 通过 `OPEN_ARTIFACT_DOWNLOADS=browser` 让已配对的用户按权限编辑并在当前设备保存导出文件。服务端关闭局域网分享、访客会话、运行时自更新和云同步，并暂不开放未决策的上游新增能力（页面模型采样、页面连接器代理、成员提及、评论指派、Data 连接器分享与共享草稿、Slides 独立窗口放映）。
+- `@openartifactsai/cli` 使用 Apache-2.0 许可。Bottega 分发它的修改版，补丁在 `<repo>/patches/@openartifactsai__cli@0.32.1.patch`。修改的上游文件在开头带有修改声明，许可文本和 NOTICE 收录在 `third-party-licenses.json`。升级这个包时，必须基于新版本的 vendor 文件重新制作补丁，并保留修改声明。
+- daemon 注册八种随包类型，并通过 `OPEN_ARTIFACTS_EDITOR_ADDRESSES=ports` 让各类型服务只监听回环端口地址。daemon 通过 `OPEN_ARTIFACT_DOWNLOADS=browser` 让已配对的用户按权限编辑并在当前设备保存导出文件，并开启手绘批注标记（`wake.comment.marks`、`_api/comments/asset` 本地图片与 `#n` 编号）。服务端关闭局域网分享、访客会话、运行时自更新、更新日志外发请求和云同步，并暂不开放未决策的上游新增能力（Ask 图片附件、作品库文件夹、版本历史工具动作、默认设计系统切换、运行时策略/重启接口、页面模型采样、页面连接器代理、成员提及、评论指派、Data 连接器分享与共享草稿、Slides 独立窗口放映）。
 
 ### 13.2 适配器
 

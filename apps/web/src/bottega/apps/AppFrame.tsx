@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A published App, its route, appearance settings, and the authenticated environment.
- * [OUTPUT]: A sandboxed App iframe with per-document resource renewal, reconnect status, and reloads requested by AppProblem.
+ * [OUTPUT]: A sandboxed App iframe with per-document resource renewal, safe parent-window downloads, fullscreen playback, reconnect status, and reloads requested by AppProblem.
  * [POS]: Shared by page, panel, and window surfaces.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,6 +21,7 @@ import { Button } from "../../components/ui/button";
 import { useTheme } from "../../hooks/useTheme";
 import { useEnvironmentHttpBaseUrl } from "../../state/environments";
 import { bridgeRpc } from "./appRpc";
+import { downloadAppAttachmentInBrowser } from "./appAttachmentDownload.logic";
 import { attachAppBridge, type AppAccess, type AppSurface } from "./appBridge";
 import { createAppAccessRenewal } from "./appAccessRenewal.logic";
 import { useAppReloadRequest } from "./AppProblem";
@@ -86,7 +87,7 @@ function accessUrls(app: AppDetail, httpBaseUrl: string, session: string): AppAc
     if (entry.origin !== host.origin || files.origin !== host.origin) return;
     entry.searchParams.set("bottega", session);
     entry.searchParams.set("parent", window.origin);
-    return { entryUrl: entry.href, fileUrlPrefix: files.href };
+    return { entryUrl: entry.href, fileUrlPrefix: files.href, expiresAt: app.accessExpiresAt };
   } catch {
     return undefined;
   }
@@ -157,7 +158,11 @@ function AppDocument({
         ),
       apply: (next) => {
         access.current = next;
-        refreshAt.current = Date.now() + grantRefreshInterval;
+        const now = Date.now();
+        refreshAt.current =
+          next.expiresAt > now
+            ? Math.min(next.expiresAt - grantRefreshLeadTime, now + grantRefreshInterval)
+            : now + grantRefreshInterval;
         bridge.current?.setAccess(next);
       },
     });
@@ -190,37 +195,51 @@ function AppDocument({
   const handleOpenInNewWindow = useEffectEvent(async () => {
     await onOpenInNewWindow?.();
   });
-  const mount = useEffectEvent((frame: HTMLIFrameElement, onReady: () => void) =>
-    attachAppBridge({
-      frame,
-      session,
-      registry,
-      environmentId,
-      app,
-      context: readContext,
-      access: () => access.current,
-      renewAccess: refreshInEffect,
-      onReady,
-      onTask: setTask,
-      onRoute: reportRouteInEffect,
-      ...(onHeader ? { onHeader: handleHeader } : {}),
-      ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
-      ...(onOpenInNewWindow ? { onOpenInNewWindow: handleOpenInNewWindow } : {}),
-    }),
+  const mount = useEffectEvent(
+    (frame: HTMLIFrameElement, onReady: () => void, signal: AbortSignal) =>
+      attachAppBridge({
+        frame,
+        session,
+        registry,
+        environmentId,
+        app,
+        context: readContext,
+        access: () => access.current,
+        renewAccess: refreshInEffect,
+        onReady,
+        onTask: setTask,
+        onRoute: reportRouteInEffect,
+        onDownloadAttachment: ({ id, url, name }) =>
+          downloadAppAttachmentInBrowser({
+            id,
+            url,
+            name,
+            document: frame.ownerDocument,
+            signal,
+          }),
+        ...(onHeader ? { onHeader: handleHeader } : {}),
+        ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
+        ...(onOpenInNewWindow ? { onOpenInNewWindow: handleOpenInNewWindow } : {}),
+      }),
   );
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Attach the channel before the iframe document executes.
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame || !document.src) return;
+    const downloads = new AbortController();
     let deadline = window.setTimeout(() => setStatus("failed"), readyTimeout);
     let firstLoad = true;
     let loadedGeneration = 0;
-    const connection = mount(frame, () => {
-      window.clearTimeout(deadline);
-      if (!firstLoad && loadedGeneration === 0) loadedGeneration = connection.generation();
-      setStatus("ready");
-    });
+    const connection = mount(
+      frame,
+      () => {
+        window.clearTimeout(deadline);
+        if (!firstLoad && loadedGeneration === 0) loadedGeneration = connection.generation();
+        setStatus("ready");
+      },
+      downloads.signal,
+    );
     const onLoad = () => {
       window.clearTimeout(deadline);
       const generation = connection.generation();
@@ -237,6 +256,7 @@ function AppDocument({
     frame.addEventListener("load", onLoad);
     bridge.current = connection;
     return () => {
+      downloads.abort();
       window.clearTimeout(deadline);
       frame.removeEventListener("load", onLoad);
       connection.close();
@@ -254,7 +274,13 @@ function AppDocument({
         const remaining = refreshAt.current - Date.now();
         if (remaining <= 0) {
           const next = await refreshInEffect();
-          if (active) schedule(next ? grantRefreshInterval : grantRetryInterval);
+          if (active) {
+            schedule(
+              next
+                ? Math.max(grantRetryInterval, refreshAt.current - Date.now())
+                : grantRetryInterval,
+            );
+          }
         } else {
           schedule(remaining);
         }
@@ -361,6 +387,8 @@ function AppDocument({
             ref={frameRef}
             src={src}
             title={app.name}
+            allow="fullscreen"
+            allowFullScreen
             sandbox={
               app.appId === BOTTEGA_BASE_APP_ID
                 ? "allow-scripts allow-forms allow-downloads"

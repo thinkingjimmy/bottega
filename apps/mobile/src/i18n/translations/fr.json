@@ -836,6 +836,7 @@
   ],
   "0fd616f271df36e3": "ouverte",
   "0fd6203341cdd1b0": [["size"], " pt"],
+  "0fd8078faacdee97": ["Déplier ", ["count"]],
   "0fd8b9a4441ca901": "reprise automatique",
   "0feae8f3c10ad0ea": "Fusion auto activée",
   "0ff2465b58b32b0c": "Non installé",
@@ -3005,6 +3006,7 @@
   "356b52cd742988fa": "compactage en arrière-plan",
   "356ec2ce33231586": "L'invité voit le fil comme vous, y compris les sorties des commandes et le raisonnement de l'agent. Chaque message qu'il envoie attend votre intervention.",
   "357ace21164fa023": ["Utiliser ", ["provider"]],
+  "3585388371acea71": ["Déplier les images (", ["count"], ")"],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -6339,6 +6341,7 @@
       }
     ]
   ],
+  "7199195463b3da5c": "Réduire les images",
   "71a445a24349db4f": "Ce paquet d’extension contient des métadonnées ZIP64 non prises en charge.",
   "71ad2e0105adec60": "Impossible d’afficher l’aperçu du fichier.",
   "71b67c1bc402a020": "Chargement des enregistrements…",

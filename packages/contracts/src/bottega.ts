@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Effect Schema, shared identifiers and schemas, and the Open Artifact type catalog.
- * [OUTPUT]: Host contracts for Apps, project data, artifacts, composer stashes, link previews, commands, context, the remote control turn-on result, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
+ * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, artifacts, composer stashes, link previews, commands, context, the remote control turn-on result, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
  * [POS]: Bottega contracts shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -412,6 +412,23 @@ export const AuthRevokePeerLinkSessionsResult = Schema.Struct({
   unattributedRemaining: Schema.optionalKey(NonNegativeInt),
 });
 export type AuthRevokePeerLinkSessionsResult = typeof AuthRevokePeerLinkSessionsResult.Type;
+
+// Web and native crop the exposed edges without resizing the photos inside the frames.
+export const MESSAGE_IMAGE_STACK = {
+  layers: [
+    { offset: 0, angle: 0, width: 1, height: 1 },
+    { offset: 9, angle: 2, width: 0.94, height: 0.9 },
+    { offset: 15, angle: 3.5, width: 0.88, height: 0.8 },
+  ],
+  pairInset: 12,
+  groupInset: 20,
+  gap: 8,
+  easing: [0.645, 0.045, 0.355, 1],
+  expandMs: 220,
+  collapseMs: 180,
+  fadeOutMs: 50,
+  fadeInMs: 80,
+} as const;
 
 export const MAX_STASH_ENTRIES = 100;
 export const PromptStashId = TrimmedNonEmptyString.check(Schema.isMaxLength(128));
@@ -1106,6 +1123,36 @@ export const AppFilePutInput = Schema.Struct({
 });
 export const AppFile = Schema.Struct({ id: AppFileId, url: Schema.String });
 export type AppFile = typeof AppFile.Type;
+
+export const AppAccess = Schema.Struct({
+  entryUrl: Schema.String,
+  fileUrlPrefix: Schema.String,
+  expiresAt: Schema.Finite,
+});
+export type AppAccess = typeof AppAccess.Type;
+
+export const AppAttachmentDownloadStatus = Schema.Literals([
+  "started",
+  "dismissed",
+  "cancelled",
+  "unauthorized",
+  "not_found",
+  "unavailable",
+  "failed",
+]);
+export type AppAttachmentDownloadStatus = typeof AppAttachmentDownloadStatus.Type;
+
+export const AppAttachmentDownloadInput = Schema.Struct({
+  id: AppFileId,
+  name: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(1_024))),
+  mimeType: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(255))),
+});
+export type AppAttachmentDownloadInput = typeof AppAttachmentDownloadInput.Type;
+
+export const AppAttachmentDownloadResult = Schema.Struct({
+  status: AppAttachmentDownloadStatus,
+});
+export type AppAttachmentDownloadResult = typeof AppAttachmentDownloadResult.Type;
 
 export const BottegaErrorCode = Schema.Union([
   ProjectDbErrorCode,

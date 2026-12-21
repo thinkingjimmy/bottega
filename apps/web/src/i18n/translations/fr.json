@@ -1516,6 +1516,7 @@
   ],
   "0fd4ccd2f7765a83": "Aucun échec répété trouvé.",
   "0fd73b26bb7d56d5": "Restaurez ce prompt une fois ses images enregistrées.",
+  "0fd8078faacdee97": ["Déplier ", ["count"]],
   "0fe287ef0e9482b7": "Mise à jour requise",
   "0fe6e693462795bc": "beta groupe fils teinte couleur fond surlignage barre latérale tint colour background",
   "0feae8f3c10ad0ea": "Fusion auto activée",
@@ -5237,6 +5238,7 @@
   "3576642664a6a337": "Mettez à jour l’extension GNOME, puis déconnectez-vous et reconnectez-vous pour activer les effets.",
   "3577f8e035557271": "Date de mise à jour indisponible",
   "357990deea2bcf58": "Fournisseurs d’agents",
+  "3585388371acea71": ["Déplier les images (", ["count"], ")"],
   "35856b73c20c09cc": "Appel d’outil",
   "3590f38baae16865": "Pas encore connecté.",
   "3594cfa554c8f4b0": [
@@ -10559,6 +10561,7 @@
   "6824eba4ad58e35a": "Annuler le téléchargement de la synchronisation des mots",
   "6826ad7049c1da32": "En attente",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
+  "682ff6d7486f673c": "Vitesse de réponse",
   "68338de7b323ae9d": "Déconnecté là-bas",
   "6836bff6bce71512": "navigateur aperçu clics boutons glisser superposition capture",
   "6837963e9a802a65": "Dossier actuel",
@@ -11631,6 +11634,7 @@
     ["status"],
     ")."
   ],
+  "7199195463b3da5c": "Réduire les images",
   "719979312f837062": "Ajoutez un commentaire facultatif...",
   "7199856a5d1f82f9": "Collez l’URL de l’onglet de connexion",
   "71a445a24349db4f": "Ce paquet d’extension contient des métadonnées ZIP64 non prises en charge.",
@@ -16207,6 +16211,7 @@
   "9fd5212336a33d65": "Impossible de charger les modèles de transcription. Vérifiez la connexion et réessayez.",
   "9fd5e1a67eef8abb": "Texte et images. La mise en page et les objets incorporés peuvent différer de l’original.",
   "9fe662d0d3580421": ["Chargement des règles et des skills de ", ["provider"]],
+  "9fe82cc5ff72fe82": "Réduire",
   "9fe8ab688d5a67b8": "Chemin CODEX_HOME",
   "9ff3645f0472c778": [
     [
@@ -22446,7 +22451,6 @@
   "da8a86d407f89058": "Développer tous les dossiers",
   "da8bd88d16c6e986": "Médiathèque",
   "da91978aff2ae51a": "Redémarre après les serveurs",
-  "da9747a9cd9411a0": "Plus d’options du modèle",
   "daaf231245542f3e": "Ouvrir une page dans le navigateur d’aperçu",
   "daafb41c2b3c066f": "Dans le fichier d’espace de travail",
   "dabb89229d3981c7": "Xcode est installé, mais aucun simulateur iOS n’est disponible. Installez un runtime dans Réglages de Xcode → Components.",

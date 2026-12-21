@@ -359,10 +359,6 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         ? {
             docked,
             onFocusEffort: () => void focusEffort("any"),
-            // Inside the fixed height, so switching to or from a ChatGPT plan never resizes it.
-            ...(props.selectedModels === undefined
-              ? { listFooter: <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} /> }
-              : {}),
           }
         : {})}
     />
@@ -525,6 +521,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             unlock?.();
           };
         }}
+        // bottega: Keep the toolbar reachable even when the trigger is near the top edge.
+        sticky={docked}
         initialFocus={isCoarsePointer ? popupRef : searchInputRef}
         align={props.popupAlign ?? "start"}
         // Docked, the popup opens above the composer and slides over it when that space is short,
@@ -532,7 +530,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         {...(docked
           ? { side: "top" as const, collisionAvoidance: { side: "shift", align: "shift" } as const }
           : {})}
-        className="before:hidden"
+        // bottega: The docked toolbar and footer share one rounded sheet.
+        className={cn("before:hidden", docked && "overflow-hidden")}
         padding="none"
         touchBackdrop
       >
@@ -542,7 +541,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           // shrink the list and keep the panel and footer.
           <div
             data-model-picker-docked
-            className="flex h-112 max-h-(--available-height) w-screen max-w-[min(23rem,calc(100vw-1rem))] flex-col"
+            className="group/model-picker flex h-112 max-h-[min(var(--available-height),calc(100dvh-1rem))] w-screen max-w-[min(22.5rem,calc(100vw-1rem))] flex-col overflow-y-auto overscroll-contain"
           >
             {picker}
             <div
@@ -559,6 +558,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               {props.effortColumn}
             </div>
             {props.footer}
+            {/* bottega: Plan and usage stay at the bottom, below model-specific options. */}
+            {props.selectedModels === undefined ? (
+              <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} />
+            ) : null}
           </div>
         ) : (
           picker

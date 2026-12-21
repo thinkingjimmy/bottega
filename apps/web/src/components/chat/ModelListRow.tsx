@@ -20,6 +20,8 @@ export const ModelListRow = memo(function ModelListRow(props: {
   instanceId: ProviderInstanceId;
   driverKind: ProviderDriverKind;
   providerDisplayName: string;
+  /** bottega: Show the origin only when several providers share the list. */
+  providerDisplay: "origin" | "icon" | "none";
   providerAccentColor?: string | undefined;
   acpRegistryAgentId?: string | undefined;
   acpRegistryIconUrl?: string | undefined;
@@ -43,12 +45,15 @@ export const ModelListRow = memo(function ModelListRow(props: {
     subProvider: props.subProvider,
   };
 
+  // bottega: Search needs the same stable key when the virtualizer recycles a row.
+  const key = modelPickerModelKey(props.instanceId, props.slug);
   const row = (
     <ComboboxItem
       hideIndicator
       selectedFill={false}
       index={props.index}
-      value={modelPickerModelKey(props.instanceId, props.slug)}
+      value={key}
+      data-picker-key={key}
       disabled={Boolean(props.disabledReason)}
       className={cn(
         "group relative w-full !min-w-0 max-w-full cursor-pointer",
@@ -56,20 +61,22 @@ export const ModelListRow = memo(function ModelListRow(props: {
           "data-disabled:pointer-events-auto data-disabled:cursor-not-allowed",
       )}
     >
-      {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
-      <ProviderInstanceIcon
-        driverKind={props.driverKind}
-        displayName={props.providerDisplayName}
-        accentColor={props.providerAccentColor}
-        acpRegistryAgentId={props.acpRegistryAgentId}
-        acpRegistryIconUrl={props.acpRegistryIconUrl}
-        showBadge={props.showInstanceBadge}
-        badgeText={props.providerBadgeText}
-        className="size-4"
-        size="compact"
-        iconClassName="size-4"
-        indicatorBackground="var(--popover)"
-      />
+      {/* bottega: Single-provider rows align model names with the left inset. */}
+      {props.providerDisplay !== "none" ? (
+        <ProviderInstanceIcon
+          driverKind={props.driverKind}
+          displayName={props.providerDisplayName}
+          accentColor={props.providerAccentColor}
+          acpRegistryAgentId={props.acpRegistryAgentId}
+          acpRegistryIconUrl={props.acpRegistryIconUrl}
+          showBadge={props.showInstanceBadge}
+          badgeText={props.providerBadgeText}
+          className="size-4"
+          size="compact"
+          iconClassName="size-4"
+          indicatorBackground="var(--popover)"
+        />
+      ) : null}
       <div className="flex min-w-0 flex-1 items-center gap-2 text-left">
         <div
           className="min-w-0 truncate text-sm font-normal leading-snug"
@@ -104,6 +111,12 @@ export const ModelListRow = memo(function ModelListRow(props: {
         ) : null}
       </div>
 
+      {/* bottega: Search names the provider even for instances with the same icon. */}
+      {props.providerDisplay === "origin" ? (
+        <span aria-hidden="true" className="max-w-1/4 truncate text-xs text-muted-foreground">
+          {props.providerDisplayName}
+        </span>
+      ) : null}
       {/* bottega: Keep stars aligned across numbered shortcuts. */}
       <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
         <SharedTooltipTrigger

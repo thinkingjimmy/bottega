@@ -30,8 +30,13 @@ it("shares one request for each mount and applies only the response for the live
   const current = {
     entryUrl: "https://host.example/new",
     fileUrlPrefix: "https://host.example/new/",
+    expiresAt: 4_102_444_800_000,
   };
-  old.resolve({ entryUrl: "https://host.example/old", fileUrlPrefix: "https://host.example/old/" });
+  old.resolve({
+    entryUrl: "https://host.example/old",
+    fileUrlPrefix: "https://host.example/old/",
+    expiresAt: 4_102_444_800_000,
+  });
   expect(await first).toBeUndefined();
   expect(renew(options)).toBe(second);
   fresh.resolve(current);

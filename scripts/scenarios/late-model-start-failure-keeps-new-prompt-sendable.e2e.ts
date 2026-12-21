@@ -72,6 +72,8 @@ test(
 
     await t3.open(thread);
     await screen.getByRole("button", "New thread in demo", { exact: true }).tap();
+    // bottega: Selecting a second model locks the base branch, so wait for Git to resolve it.
+    await browser.locator('[aria-label="Branch: main"]:enabled:visible').first().waitFor();
     const picker = browser.locator("[data-chat-provider-model-picker]");
     await picker.tap();
     await screen.getByPlaceholder("Search models...").fill("Multi turn");

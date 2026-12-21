@@ -815,6 +815,7 @@
   ],
   "0fd616f271df36e3": "open",
   "0fd6203341cdd1b0": [["size"], " pt"],
+  "0fd8078faacdee97": ["Expand ", ["count"]],
   "0fd8b9a4441ca901": "auto-resume",
   "0feae8f3c10ad0ea": "Auto-merge enabled",
   "0ff2465b58b32b0c": "Not installed",
@@ -2961,6 +2962,7 @@
   "356b52cd742988fa": "background compaction",
   "356ec2ce33231586": "The guest sees the thread as you do, including command output and the agent's reasoning. Each message they send waits for you.",
   "357ace21164fa023": ["Use ", ["provider"]],
+  "3585388371acea71": ["Expand images (", ["count"], ")"],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -6243,6 +6245,7 @@
       }
     ]
   ],
+  "7199195463b3da5c": "Collapse images",
   "71a445a24349db4f": "That extension package has unsupported ZIP64 metadata.",
   "71ad2e0105adec60": "Could not display file preview.",
   "71b67c1bc402a020": "Loading records…",

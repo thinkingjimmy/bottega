@@ -1498,6 +1498,7 @@
   ],
   "0fd4ccd2f7765a83": "Nenhuma falha repetida encontrada.",
   "0fd73b26bb7d56d5": "Restaure este prompt quando as imagens dele forem salvas.",
+  "0fd8078faacdee97": ["Expandir ", ["count"]],
   "0fe287ef0e9482b7": "Precisam de atualização",
   "0fe6e693462795bc": "beta grupo threads tom cor fundo destaque barra lateral tint colour background",
   "0feae8f3c10ad0ea": "Auto-merge ativado",
@@ -5204,6 +5205,7 @@
   "3576642664a6a337": "Atualize a extensão do GNOME e depois saia e entre novamente na sessão para ativar os efeitos.",
   "3577f8e035557271": "Horário da atualização indisponível",
   "357990deea2bcf58": "Provedores de agente",
+  "3585388371acea71": ["Expandir imagens (", ["count"], ")"],
   "35856b73c20c09cc": "Chamada de ferramenta",
   "3590f38baae16865": "Ainda não conectado.",
   "3594cfa554c8f4b0": [
@@ -10503,6 +10505,7 @@
   "6824eba4ad58e35a": "Cancelar o download da sincronização de palavras",
   "6826ad7049c1da32": "Aguardando",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
+  "682ff6d7486f673c": "Velocidade de resposta",
   "68338de7b323ae9d": "Desconectado lá",
   "6836bff6bce71512": "navegador pré-visualização cliques botões arrastar sobreposição captura",
   "6837963e9a802a65": "Pasta atual",
@@ -11571,6 +11574,7 @@
     ["status"],
     ")."
   ],
+  "7199195463b3da5c": "Recolher imagens",
   "719979312f837062": "Adicione um comentário opcional...",
   "7199856a5d1f82f9": "Cole a URL da aba de login",
   "71a445a24349db4f": "Esse pacote de extensão tem metadados ZIP64 não compatíveis.",
@@ -16144,6 +16148,7 @@
   "9fd5212336a33d65": "Não foi possível carregar os modelos de transcrição. Verifique a conexão e tente novamente.",
   "9fd5e1a67eef8abb": "Texto e imagens. O layout e os objetos incorporados podem ser diferentes do original.",
   "9fe662d0d3580421": ["Carregando regras e skills do ", ["provider"]],
+  "9fe82cc5ff72fe82": "Recolher",
   "9fe8ab688d5a67b8": "Caminho do CODEX_HOME",
   "9ff3645f0472c778": [
     [
@@ -22361,7 +22366,6 @@
   "da8a86d407f89058": "Expandir todas as pastas",
   "da8bd88d16c6e986": "Biblioteca de mídia",
   "da91978aff2ae51a": "Reinicia após os servidores",
-  "da9747a9cd9411a0": "Mais opções do modelo",
   "daaf231245542f3e": "Abrir uma página no navegador de pré-visualização",
   "daafb41c2b3c066f": "No arquivo de workspace",
   "dabb89229d3981c7": "O Xcode está instalado, mas nenhum iOS Simulator está disponível. Instale um runtime em Xcode Settings → Components.",

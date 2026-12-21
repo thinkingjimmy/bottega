@@ -1,6 +1,6 @@
 /**
  * [INPUT]: An authenticated document transport, an App reference, and the scoped environment commands.
- * [OUTPUT]: A document bridge with grant renewal, subscriptions, SDK call history, and native Base exports.
+ * [OUTPUT]: A document bridge with grant renewal, subscriptions, SDK call history, unified attachment downloads, and native Base exports.
  * [POS]: Shared by Web and mobile App surfaces. The host binds the project and App ID.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import {
   AppAgentRun,
   AppAgentStarted,
   AppAiCall,
+  AppAttachmentDownloadInput,
   AppMigrationWarningInput,
   BaseDockPayload,
   BaseHeaderPayload,
@@ -19,6 +20,9 @@ import {
   maxBaseRouteLength,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
+  type AppAccess,
+  type AppAttachmentDownloadResult,
+  type AppAttachmentDownloadStatus,
   type AppCallSummary,
   type BaseChromeCapabilities,
   type BaseDock,
@@ -48,7 +52,13 @@ import { type createAppRpc, runAppCommand } from "./appRpc.ts";
 
 export type AppTheme = "light" | "dark";
 export type AppSurface = "page" | "panel" | "window";
-export type AppAccess = { entryUrl: string; fileUrlPrefix: string };
+export type { AppAccess, AppAttachmentDownloadResult, AppAttachmentDownloadStatus };
+export type AppAttachmentDownloadRequest = {
+  readonly id: string;
+  readonly name: string;
+  readonly mimeType?: string | undefined;
+  readonly url: string;
+};
 export type AppContextUpdates = {
   route: string;
   routeRevision: number;
@@ -101,6 +111,15 @@ const shareCsvParams = Schema.decodeUnknownSync(
     text: Schema.String.check(Schema.isMaxLength(APP_FILE_LIMIT)),
   }),
 );
+const downloadAttachmentParams = Schema.decodeUnknownSync(AppAttachmentDownloadInput);
+const DOWNLOAD_ACCESS_RENEW_LEAD_MS = 60_000;
+
+function buildAttachmentDownloadUrl(fileUrlPrefix: string, id: string, name: string): string {
+  const url = new URL(id, fileUrlPrefix);
+  url.searchParams.set("download", "1");
+  if (name.length > 0) url.searchParams.set("name", name);
+  return url.href;
+}
 const baseHeaderParams = Schema.decodeUnknownSync(BaseHeaderPayload);
 const baseDockParams = Schema.decodeUnknownSync(BaseDockPayload);
 const baseMenuParams = Schema.decodeUnknownSync(BaseMenuPayload);
@@ -168,6 +187,9 @@ export type AppBridgeOptions = {
   onTask: (threadId: ThreadId) => void;
   onRoute?: ((route: string) => void) | undefined;
   onShareCsv?: (name: string, bytes: Uint8Array) => Promise<boolean>;
+  onDownloadAttachment?:
+    | ((request: AppAttachmentDownloadRequest) => Promise<AppAttachmentDownloadStatus>)
+    | undefined;
   onHeader?: ((header: BaseHeader) => void) | undefined;
   onDock?: ((dock: BaseDock) => void) | undefined;
   onMenu?: ((menu: BaseMenu) => void) | undefined;
@@ -344,6 +366,46 @@ export function createAppBridge(input: AppBridgeOptions) {
             "Saving and sharing files is unavailable on this device.",
           );
         return {};
+      }
+      case "ui.downloadAttachment": {
+        const { id, name, mimeType } = downloadAttachmentParams(params);
+        if (!input.onDownloadAttachment) {
+          return { status: "unavailable" } satisfies AppAttachmentDownloadResult;
+        }
+        const displayName = name ?? "";
+        const downloadWith = (current: AppAccess) =>
+          input.onDownloadAttachment!({
+            id,
+            name: displayName,
+            ...(mimeType !== undefined ? { mimeType } : {}),
+            url: buildAttachmentDownloadUrl(current.fileUrlPrefix, id, displayName),
+          });
+
+        let currentAccess = input.access();
+        let renewed = false;
+        // oxlint-disable-next-line effecttsgo/global-date -- Plain async bridge handler compares signed grant expiry against wall clock.
+        const now = Date.now();
+        if (!currentAccess || currentAccess.expiresAt <= now + DOWNLOAD_ACCESS_RENEW_LEAD_MS) {
+          const fresh = await input.renewAccess();
+          if (fresh) {
+            currentAccess = fresh;
+            renewed = true;
+          } else if (!currentAccess || currentAccess.expiresAt <= now) {
+            return { status: "unauthorized" } satisfies AppAttachmentDownloadResult;
+          }
+        }
+
+        const firstStatus = await downloadWith(currentAccess);
+        if (firstStatus !== "unauthorized" || renewed) {
+          return { status: firstStatus } satisfies AppAttachmentDownloadResult;
+        }
+
+        const refreshed = await input.renewAccess();
+        if (!refreshed) {
+          return { status: "unauthorized" } satisfies AppAttachmentDownloadResult;
+        }
+        const retryStatus = await downloadWith(refreshed);
+        return { status: retryStatus } satisfies AppAttachmentDownloadResult;
       }
       case "ui.setHeader": {
         if (appId !== BOTTEGA_BASE_APP_ID || !input.onHeader)
