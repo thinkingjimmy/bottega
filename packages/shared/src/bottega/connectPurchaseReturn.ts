@@ -1,0 +1,56 @@
+/**
+ * [INPUT]: The link that the website's "purchase done" page sends the buyer back with, as the desktop app receives it or as the web client's own address.
+ * [OUTPUT]: connectPurchaseAppPath (the app path a `bottega://connect/purchase` link opens), and readConnectPurchaseReturn (what the buyer came back with).
+ * [POS]: Shared contract of the return from Bottega Connect's checkout between apps/desktop (which receives the protocol link), apps/web (which shows the Connect page) and apps/website (which builds the link).
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import { parseUrl } from "../url.ts";
+import { BOTTEGA_URL_SCHEME } from "./brand.ts";
+
+const CONNECT_PURCHASE_ID_PARAM = "purchase";
+const CONNECT_PURCHASE_STATE_PARAM = "state";
+/** The Connect page of Settings: the buyer lands there. */
+const CONNECT_PURCHASE_RETURN_PATH = "/settings/access";
+
+// The relay accepts purchase ids up to this length.
+const PURCHASE_ID_MAX_LENGTH = 191;
+const APP_SCHEME = new RegExp(`^${BOTTEGA_URL_SCHEME}(?:-[a-z]+)?:$`, "u");
+const FAILED_STATES = ["link-expired", "not-allowed", "unavailable"] as const;
+
+export type ConnectPurchaseReturn =
+  /** The purchase is paid and may not be recorded yet: the client asks until it is. */
+  | { readonly kind: "confirming"; readonly purchaseId: string }
+  /** The purchase is recorded already: the client reads the plan again. */
+  | { readonly kind: "recorded" }
+  /** No checkout was opened: the link was too old, not for this account's state, or the service did not answer. */
+  | { readonly kind: (typeof FAILED_STATES)[number] };
+
+/** What the buyer came back with, from a query string. Null when the query is not a return. */
+export function readConnectPurchaseReturn(search: string): ConnectPurchaseReturn | null {
+  const params = new URLSearchParams(search);
+  const state = params.get(CONNECT_PURCHASE_STATE_PARAM)?.trim() ?? "";
+  if (state === "recorded") return { kind: "recorded" };
+  const failed = FAILED_STATES.find((candidate) => candidate === state);
+  if (failed !== undefined) return { kind: failed };
+  const purchaseId = params.get(CONNECT_PURCHASE_ID_PARAM)?.trim() ?? "";
+  return purchaseId.length > 0 && purchaseId.length <= PURCHASE_ID_MAX_LENGTH
+    ? { kind: "confirming", purchaseId }
+    : null;
+}
+
+/**
+ * The app path of `<app scheme>://connect/purchase?purchase=<id>&state=<state>` on any app
+ * channel's scheme: the Connect page with the same two values. Null for any other link.
+ */
+export function connectPurchaseAppPath(value: string): string | null {
+  const url = parseUrl(value);
+  if (!url || !APP_SCHEME.test(url.protocol) || url.host !== "connect") return null;
+  if (url.pathname !== "/purchase" && url.pathname !== "/purchase/") return null;
+  if (readConnectPurchaseReturn(url.search) === null) return null;
+  const query = new URLSearchParams();
+  for (const name of [CONNECT_PURCHASE_ID_PARAM, CONNECT_PURCHASE_STATE_PARAM]) {
+    const param = url.searchParams.get(name)?.trim();
+    if (param) query.set(name, param);
+  }
+  return `${CONNECT_PURCHASE_RETURN_PATH}?${query}`;
+}

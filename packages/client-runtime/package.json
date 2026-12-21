@@ -36,6 +36,14 @@
       "types": "./src/bottega/connectFastPath.ts",
       "default": "./src/bottega/connectFastPath.ts"
     },
+    "./bottega/connect-plan": {
+      "types": "./src/bottega/connectPlan.ts",
+      "default": "./src/bottega/connectPlan.ts"
+    },
+    "./bottega/connect-plan-watch": {
+      "types": "./src/bottega/connectPlanWatch.ts",
+      "default": "./src/bottega/connectPlanWatch.ts"
+    },
     "./bottega/connect-refusal": {
       "types": "./src/bottega/connectRefusal.ts",
       "default": "./src/bottega/connectRefusal.ts"
