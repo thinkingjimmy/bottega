@@ -2388,6 +2388,7 @@
   "1751980789931c79": "Pokaż wyodrębniony tekst",
   "1751d18a38fa7550": "Nie udało się połączyć z tym urządzeniem",
   "1764defd1d3b1deb": "Urządzenie",
+  "176f8619593ef94a": ["Zmaksymalizuj ", ["title"]],
   "17705d2a5c2f4986": "odśwież dostępność wersje stan uwierzytelniania modele sondy w tle sekundy wyłączone",
   "1772cf06f647b1bf": "Nagrywanie głosowe zostało przerwane.",
   "1774ab1bf4f8947d": "Wspólna szerokość panelu",
@@ -4046,6 +4047,7 @@
     ["action"],
     "' zakończyła się bez wyniku końcowego."
   ],
+  "27d2e730321e3af4": ["Otwórz ponownie ", ["title"]],
   "27e2c59b9e59f246": "To połączenie nie może importować projektów ani historii wątków.",
   "27e7ad8e58037a82": "Brama MCP jest wyłączona, więc nie możesz się tu zalogować.",
   "27eaed50af3b806b": "To połączenie nie może zmieniać ustawień środowiska.",
@@ -5784,6 +5786,7 @@
   "38bddb27443e301f": "Podgląd ograniczony: ten dokument programu Word ma nieobsługiwane ścieżki archiwum.",
   "38c1697744ef934b": "Wprowadź ręcznie",
   "38cbf60286c00f12": "Zaktualizowano tę aplikację",
+  "38cff4f1fa314e4a": "Przywróć",
   "38d3b175ee996092": "Użycie konta z Cursor",
   "38d4d47cd607fbd1": "Bottega uruchomi ponownie backend WSL na nowej dystrybucji. Sesje działające na obecnej dystrybucji zostaną przerwane.",
   "38d6f9a6c39ef905": "Oczekiwanie",
@@ -12870,6 +12873,7 @@
   "77221593aa145243": "Nie udało się zmienić rozmiaru tego wiersza lub kolumny.",
   "77232d220989c075": "Odśwież telemetrię zasobów",
   "77270e69fabec88c": ["To urządzenie wymaga uprawnienia Podgląd relay w ", ["environment"], "."],
+  "77286e4af874377e": ["Ukryj ", ["title"]],
   "77291fccf028a520": "Their git remotes",
   "772c8a1e8bbce185": [
     "exit ",
@@ -18923,6 +18927,7 @@
   "afdaed9cb0f89a4b": "Zresetuj opcje uśpienia do domyślnych",
   "afdcf9a76edcdcff": [["additions"], " dodanych, ", ["deletions"], " usuniętych"],
   "afdd4f7405c2b82b": [["size"], " MB"],
+  "afde69808103c234": "Zmaksymalizuj",
   "afe1cc07ca4f38b9": "Ponów wczytywanie modeli",
   "afe99176d9110617": "Forkuj z tej odpowiedzi",
   "afeb64b247fd2852": "Utwórz i sklonuj",
@@ -24531,6 +24536,7 @@
       }
     ]
   ],
+  "e1eb46306b55286d": "Ukryj z obszaru roboczego",
   "e1ee7933d7e81c9e": "Raport o błędach",
   "e1f48e1e3fde408a": "Nie udało się zapisać rysunku. Spróbuj ponownie lub anuluj.",
   "e1f54944fff26b54": "Reinstall it the way you installed it, or set Binary path below. Then check again.",
@@ -25422,6 +25428,7 @@
   "ea5bf68561e439e3": "Aktualizowanie...",
   "ea63f60d442e9f7b": "Wyświetlanie diagnostyki i użycia",
   "ea6854b703167275": "Migawka nie jest gotowa do skopiowania.",
+  "ea6c1f6091fa653a": "Co najmniej jedna karta musi pozostać widoczna",
   "ea854dbad6af20c2": [
     [
       "status",

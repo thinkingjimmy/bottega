@@ -1,5 +1,7 @@
 // bottega: Keep App documents mounted while switching panel surfaces.
 import { AppPanelSurfaces } from "../../bottega/apps/AppPage";
+// bottega: Resolve cross-checkout workspace metadata when Files targets another thread in a group.
+import { useTargetedFileSurfaceProps } from "../../bottega/panel/multiColumnTargetSurface";
 import { useGT } from "gt-react";
 import type {
   EditorId,
@@ -136,6 +138,15 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   // bottega: Gate card-owned keyboard shortcuts on the active card while keeping all cards visible.
   const shortcutsActive = visible && (props.actionBusActive ?? true);
+  // bottega: Resolve optional cross-checkout targetThreadRef for Files surfaces in thread groups.
+  const targetedFile = useTargetedFileSurfaceProps({
+    hostThreadRef: threadRef,
+    defaultEnvironmentId: props.environmentId,
+    defaultComposerDraftTarget: props.composerDraftTarget,
+    defaultWorkspaceMutationId: props.workspaceMutationId,
+    defaultFiles: props.files,
+    surface,
+  });
   const gt = useGT();
   if (surface === null) return null;
   switch (surface.kind) {
@@ -167,19 +178,23 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
           surface={surface}
         />
       );
-    case "diff":
+    case "diff": {
+      // bottega: Allow Diff cards to inspect another checkout's threadRef in Multi-column thread groups.
+      const diffTargetRef = surface.targetThreadRef ?? props.serverThreadRef;
+      const diffKeyRef = surface.targetThreadRef ?? threadRef;
       return (
         <Suspense fallback={null}>
           <DiffPanel
-            key={scopedThreadKey(threadRef)}
+            key={scopedThreadKey(diffKeyRef)}
             mode="embedded"
-            threadRef={props.serverThreadRef}
-            composerDraftTarget={props.composerDraftTarget}
-            workspaceMutationId={props.workspaceRevision}
+            threadRef={diffTargetRef}
+            composerDraftTarget={surface.targetThreadRef ?? props.composerDraftTarget}
+            workspaceMutationId={surface.targetThreadRef ? null : props.workspaceRevision}
             visible={visible}
           />
         </Suspense>
       );
+    }
     case "pull-request": {
       const pullRequest = props.pullRequest;
       if (!pullRequest.capabilityKnown) return <PullRequestDetailGhost />;
@@ -352,21 +367,21 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
       );
     case "files":
     case "file": {
-      const files = props.files;
+      const files = targetedFile.files;
       const attachment = surface.kind === "file" ? surface.attachment : undefined;
       if (!attachment && (files.projectName === null || !files.workspaceRoot)) return null;
       return (
         <Suspense fallback={null}>
           <FilePreviewPanel
-            key={`${props.environmentId}:${
+            key={`${targetedFile.environmentId}:${
               attachment ? `attachment:${attachment.id}` : files.workspaceRoot
             }`}
-            environmentId={props.environmentId}
+            environmentId={targetedFile.environmentId}
             cwd={files.workspaceRoot ?? ""}
             projectName={files.projectName ?? ""}
             projectId={files.projectId}
-            threadRef={threadRef}
-            composerDraftTarget={props.composerDraftTarget}
+            threadRef={targetedFile.targetThreadRef}
+            composerDraftTarget={targetedFile.composerDraftTarget}
             keybindings={props.keybindings}
             availableEditors={files.availableEditors}
             // bottega: Only the active card handles open-in-editor file shortcuts when multiple cards are visible.
@@ -385,7 +400,7 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
             folderTrail={surface.folderTrail}
             onPendingChange={files.onPendingChange}
             selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
-            workspaceMutationId={props.workspaceMutationId}
+            workspaceMutationId={targetedFile.workspaceMutationId}
           />
         </Suspense>
       );

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A MultiColumnCard, preview session snapshots, desktop overlays, thread turn items, and terminal labels.
- * [OUTPUT]: Localized Type / Title breadcrumb strings, category icons, and Open Artifact metadata for card headers and minimized chips.
+ * [OUTPUT]: Localized Type / Title breadcrumb strings, category icons (including peer group thread cards across environments), and Open Artifact metadata for card headers and minimized chips.
  * [POS]: Shared display resolver for MultiColumnCardDeck and MultiColumnMinimizedChip.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -31,6 +31,7 @@ import {
   Files,
   Globe2,
   MessageCircle,
+  MessageSquareIcon,
   Smartphone,
   TerminalSquare,
   WorkflowIcon,
@@ -135,6 +136,7 @@ export function resolveCardDisplay(input: {
   switch (surface.kind) {
     case "thread": {
       const isSubagent = card.category === "subagent";
+      const isGroupThread = card.category === "group-thread";
       const running = threadShell !== null && threadRuntimeIsActive(threadShell.runtime);
       const title =
         threadShell === null
@@ -145,9 +147,13 @@ export function resolveCardDisplay(input: {
             ? formatSubagentDisplayTitle(threadShell.title)
             : threadShell.title.trim() || resolve(msg("New Chat"));
       return {
-        typeLabel: isSubagent ? resolve(msg("Subagent")) : resolve(msg("Chat")),
+        typeLabel: isSubagent
+          ? resolve(msg("Subagent"))
+          : isGroupThread
+            ? resolve(msg("Thread"))
+            : resolve(msg("Chat")),
         title,
-        icon: isSubagent ? Bot : MessageCircle,
+        icon: isSubagent ? Bot : isGroupThread ? MessageSquareIcon : MessageCircle,
         artifactInfo: null,
         previewFaviconUrl: null,
         previewHost: null,
@@ -351,6 +357,8 @@ export function useCardThreadShell(
   card: MultiColumnCard,
 ): EnvironmentThreadShell | null {
   const ref =
-    card.surface.kind === "thread" ? scopeThreadRef(environmentId, card.surface.threadId) : null;
+    card.surface.kind === "thread"
+      ? scopeThreadRef(card.surface.environmentId ?? environmentId, card.surface.threadId)
+      : null;
   return useQuietThreadShell(ref);
 }

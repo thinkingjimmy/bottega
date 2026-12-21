@@ -1,9 +1,11 @@
 /**
- * [INPUT]: Previous and next Multi-column layout snapshots (thread key, card mode, shelf state, column IDs, pixel widths/gutters, and container dimensions), plus motion settings.
- * [OUTPUT]: Pure CSS Grid pixel-track transition plans (preserving full container width for the top shelf), entering card IDs, and positioned exit ghost descriptors.
+ * [INPUT]: Previous and next Multi-column layout snapshots (thread/group key, card mode, shelf state, ordered column IDs, pixel widths/gutters, and container dimensions), plus motion settings.
+ * [OUTPUT]: Pure CSS Grid pixel-track transition plans (preserving full container width for the top shelf, supporting peer main chat reordering/hiding and single-card maximize), entering card IDs, and positioned exit ghost descriptors.
  * [POS]: Pure motion planner for apps/web/src/bottega/panel/useMultiColumnTransition.ts so all geometry math is testable without a DOM.
  * [PROTOCOL]: Update this header when making changes.
  */
+
+import { MULTI_COLUMN_CHAT_COLUMN_ID } from "./multiColumnResize.logic";
 
 export const MULTI_COLUMN_TRANSITION_MS = 280;
 export const MULTI_COLUMN_TRANSITION_EASING = "cubic-bezier(0.2, 0.9, 0.3, 1)";
@@ -196,7 +198,7 @@ export function planMultiColumnLayoutTransition(
       survivingIndices.push(index);
     } else {
       startColumnWidthsPx[index] = 0;
-      if (index > 0) enteringCardIds.push(id);
+      if (id !== MULTI_COLUMN_CHAT_COLUMN_ID) enteringCardIds.push(id);
     }
   }
 
@@ -226,7 +228,7 @@ export function planMultiColumnLayoutTransition(
   const ghostTopPx = Math.max(0, prev.paddingTopPx + prev.shelfHeightPx);
   const ghostHeightPx = Math.max(0, prev.containerHeightPx - ghostTopPx - prev.paddingBottomPx);
   const exitingGhosts: MultiColumnExitGhost[] = [];
-  for (let index = 1; index < prev.columnIds.length; index += 1) {
+  for (let index = 0; index < prev.columnIds.length; index += 1) {
     const id = prev.columnIds[index]!;
     if (nextIdSet.has(id)) continue;
     const widthPx = Math.max(0, prev.columnWidthsPx[id] ?? 0);
