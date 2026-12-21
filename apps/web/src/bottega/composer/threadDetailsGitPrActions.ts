@@ -59,7 +59,7 @@ export function resolveThreadGitActions(
     aheadCount: ahead,
     behindCount: behind,
   } = status;
-  const remote = status.hasUpstream || status.hasPrimaryRemote;
+  const remote = status.hasPrimaryRemote;
   const local = { action: "commit", label: resolve(msg`Commit locally`) } as const;
   const commitOnly = { action: "commit", label: resolve(msg`Commit only`) } as const;
   if (branch === null)

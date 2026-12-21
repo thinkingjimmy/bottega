@@ -67,6 +67,11 @@ describe("thread details local actions", () => {
     },
     { name: "local only", status: local, expected: ["publish"] },
     {
+      name: "local tracking without remote",
+      status: { hasUpstream: true, hasPrimaryRemote: false, ...ahead },
+      expected: ["publish"],
+    },
+    {
       name: "remote without upstream on main",
       status: { ...main, hasUpstream: false },
       expected: ["push"],
