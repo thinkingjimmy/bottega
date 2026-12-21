@@ -325,7 +325,10 @@ function WorkspaceColumns(
   // bottega: iPad and portrait Duo place New chat in the workspace dock instead of the detail bar.
   const detailCompose = useIosColumnDetailCompose(compose);
   // bottega: Keep shared inspector content mounted only in the active tab so hidden tabs do not steal pooled WebViews.
-  const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
+  const tabActivity = use(NativeWorkspaceTabActivityContext);
+  const tabActive = tabActivity?.active ?? true;
+  // Animating a detail change during prewarm can leave the columns at their pre-rotation size.
+  const headerOnly = tabActivity?.headerOnly === true;
   // bottega: Mounting on first selection should show the tab's remembered pages in place.
   const [initialDetailKeys] = useState(() => new Set(props.detail.map((route) => route.key)));
   const inspector = use(NativeWorkspaceInspectorContext);
@@ -514,7 +517,7 @@ function WorkspaceColumns(
                 attached={props.detail.some((current) => current.key === route.key)}
                 isTopDetail={route.key === activeDetailKey}
                 // bottega: Only pages pushed after the tab opens animate.
-                animatesPush={!initialDetailKeys.has(route.key)}
+                animatesPush={!headerOnly && !initialDetailKeys.has(route.key)}
                 inspectorJoined={inspectorJoined}
                 onDismiss={handleNativeDismiss}
                 onAppearance={followAppearance}
