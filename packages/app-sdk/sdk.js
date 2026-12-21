@@ -314,6 +314,7 @@
           sql,
           ...(params === undefined ? {} : { params }),
         }),
+      updateRow: (input) => request("db.updateRow", input),
       migrate: (input) => request("db.migrate", input),
       migrationWarnings: (input) => request("db.migrationWarnings", input),
       tables: () => request("db.tables", {}),
@@ -370,12 +371,17 @@
             throw new BottegaError("too_large", "The file exceeds 25 MB.");
           }
           const bytes = await (nativeTransport ? nativeFileBytes(file) : file.arrayBuffer());
-          const { id } = await request(
+          const { id, type, size } = await request(
             "files.put",
             { name, bytes },
             nativeTransport ? [] : [bytes],
           );
-          return { id, url: fileUrl(id) };
+          return {
+            id,
+            url: fileUrl(id),
+            ...(type === undefined ? {} : { type }),
+            ...(size === undefined ? {} : { size }),
+          };
         } catch (cause) {
           throw recordFailure("files.put", undefined, cause);
         }

@@ -817,3 +817,36 @@ NodeTest.test(
     NodeAssert.deepEqual((await db.query("SELECT email, label FROM Accounts")).rows, []);
   },
 );
+
+NodeTest.test(
+  "TEMP revision triggers re-register across worker restarts and keep tracking row identity",
+  async () => {
+    await using db = await fixture();
+    await db.create();
+    await db.exec("INSERT INTO expenses (id, amount) VALUES (1, 10)");
+
+    const beforeRestart = await db.run((service) =>
+      service.query({
+        projectId,
+        sql: "SELECT id, amount FROM expenses ORDER BY id",
+        withRecordIdentity: "expenses",
+      }),
+    );
+    NodeAssert.deepEqual(beforeRestart.recordIdentity?.rowRevisions, ["0:1"]);
+    const tableId = beforeRestart.recordIdentity?.tableId;
+    NodeAssert.ok(tableId);
+
+    // Restart worker process: TEMP triggers must be re-registered on open and keep incrementing.
+    await db.restart();
+    await db.exec("INSERT OR REPLACE INTO expenses (id, amount) VALUES (1, 99)");
+    const afterRestart = await db.run((service) =>
+      service.query({
+        projectId,
+        sql: "SELECT id, amount FROM expenses ORDER BY id",
+        withRecordIdentity: "expenses",
+      }),
+    );
+    NodeAssert.equal(afterRestart.recordIdentity?.tableId, tableId);
+    NodeAssert.deepEqual(afterRestart.recordIdentity?.rowRevisions, ["0:2"]);
+  },
+);

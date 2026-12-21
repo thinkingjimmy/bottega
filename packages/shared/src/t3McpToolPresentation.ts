@@ -158,6 +158,9 @@ const T3_MCP_TOOL_DEFINITIONS = {
   [BOTTEGA_BASE_TOOLS.exec]: baseTool,
   [BOTTEGA_BASE_TOOLS.createTable]: baseTool,
   [BOTTEGA_BASE_TOOLS.migrate]: baseTool,
+  // bottega: Present Base attachment ingestion and atomic writeback calls alongside other Base tools.
+  [BOTTEGA_BASE_TOOLS.attachFile]: baseTool,
+  [BOTTEGA_BASE_TOOLS.updateAttachments]: baseTool,
   link_pull_request: tool(
     ["Link", "Linking", "Linked", "a pull request"],
     "link-pr",

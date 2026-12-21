@@ -268,6 +268,72 @@ describe("threadPanelResources", () => {
         },
       ),
     ).toEqual([]);
+
+    // Structured Base attachment and rowUpdate tools surface their tables; attach_file does not.
+    expect(
+      deriveThreadBaseTables(
+        [
+          {
+            item: {
+              ...baseItem,
+              id: TurnItemId.make("tool-attach-file"),
+              type: "dynamic_tool",
+              toolName: BOTTEGA_BASE_TOOLS.attachFile,
+              input: { path: "renders/shot.png" },
+              output: {
+                id: `${"a".repeat(64)}.png`,
+                name: "shot.png",
+                type: "image/png",
+                size: 64,
+              },
+            },
+          },
+          {
+            item: {
+              ...baseItem,
+              id: TurnItemId.make("tool-update-attachments"),
+              type: "dynamic_tool",
+              toolName: BOTTEGA_BASE_TOOLS.updateAttachments,
+              input: { table: "release_roadmap", tableId: "tbl-road", column: "media" },
+              output: {
+                status: "updated",
+                record: {
+                  table: "release_roadmap",
+                  key: [{ column: "id", storage: "integer", value: 1 }],
+                },
+              },
+            },
+          },
+          {
+            item: {
+              ...baseItem,
+              id: TurnItemId.make("tool-row-update"),
+              type: "dynamic_tool",
+              toolName: BOTTEGA_BASE_TOOLS.exec,
+              input: { rowUpdate: { table: "tasks", tableId: "tbl-tasks" } },
+              output: { status: "conflict" },
+            },
+          },
+        ],
+        {
+          projectId: currentProject,
+          knownTablesByProject,
+        },
+      ),
+    ).toEqual([
+      {
+        key: `${currentProject}:tasks`,
+        projectId: currentProject,
+        tableName: "Tasks",
+        route: "table/Tasks",
+      },
+      {
+        key: `${currentProject}:release_roadmap`,
+        projectId: currentProject,
+        tableName: "release_roadmap",
+        route: "table/release_roadmap",
+      },
+    ]);
   });
 
   it("extracts deduplicated running devices attached to the target thread", () => {

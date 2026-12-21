@@ -134,3 +134,39 @@ it("identifies the existing card when an agent creates a table", () => {
   const notice = { ...item, type: "system_notice", baseTable: table, message: "ledger" } as const;
   expect(replies(user, notice).get(runId)?.createdTable).toEqual(table);
 });
+
+it("generates direct record links for bottega_base_update_attachments and bottega_base_exec(rowUpdate)", () => {
+  const record = {
+    table: "shots",
+    tableId: "tbl-shots",
+    recordRevision: "0:1",
+    key: [{ column: "id", storage: "integer", value: 2 }],
+  };
+  const attachmentWrite = {
+    ...write,
+    toolName: `mcp__bottega_direct__${BOTTEGA_BASE_TOOLS.updateAttachments}`,
+    input: { table: "shots", tableId: "tbl-shots", column: "media" },
+    output: { status: "updated", record },
+  };
+  const rowUpdateWrite = {
+    ...write,
+    toolName: `mcp__bottega_direct__${BOTTEGA_BASE_TOOLS.exec}`,
+    input: { rowUpdate: { table: "shots", tableId: "tbl-shots" } },
+    output: { status: "updated", record },
+  };
+  const attachFileCall = {
+    ...write,
+    toolName: `mcp__bottega_direct__${BOTTEGA_BASE_TOOLS.attachFile}`,
+    input: { path: "renders/shot02.png" },
+    output: { id: `${"a".repeat(64)}.png`, name: "shot02.png", type: "image/png", size: 128 },
+  };
+
+  for (const call of [attachmentWrite, rowUpdateWrite]) {
+    expect(baseTargetFromRoute(baseRouteForTool(call)!)).toEqual({
+      table: "shots",
+      record: '[["id","integer",2]]',
+    });
+    expect(baseRouteForTool({ ...call, output: { status: "replayed" } })).toBe("table/shots");
+  }
+  expect(baseRouteForTool(attachFileCall)).toBe("");
+});

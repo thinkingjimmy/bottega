@@ -69,6 +69,27 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
         if (allowed) balances.set(target.input.projectId, 40);
         return { changes: allowed ? 1 : 0, lastInsertRowid: 1 };
       });
+    rpc.updateRow.run = (_registry, target) =>
+      Effect.succeed(
+        target.environmentId === environmentId &&
+          target.input.projectId === projectId &&
+          target.input.source === "app"
+          ? {
+              status: "updated" as const,
+              record: {
+                table: target.input.table,
+                tableId: target.input.tableId,
+                recordRevision: target.input.recordRevision,
+                key: target.input.key,
+              },
+              committed: {
+                key: target.input.key,
+                recordRevision: target.input.recordRevision,
+                cells: { balance: { storage: "integer" as const, value: 45 } },
+              },
+            }
+          : { status: "conflict" as const },
+      );
     rpc.migrate.run = (_registry, target) =>
       Effect.succeed({
         id: target.input.projectId === projectId && target.input.source === `app:${appId}` ? 1 : 0,
@@ -159,9 +180,36 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     };
 
     expect(
-      await call("db.query", { projectId: other, sql: "SELECT balance FROM expenses" }),
+      await call("db.query", {
+        projectId: other,
+        sql: "SELECT balance FROM expenses",
+        withRecordIdentity: "expenses",
+      }),
     ).toMatchObject({
       result: { rows: [{ balance: 35 }], hasMore: false },
+    });
+    expect(
+      await call("db.updateRow", {
+        projectId: other,
+        source: "agent",
+        table: "expenses",
+        tableId: "tbl-expenses",
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: "0:1",
+        columns: [
+          {
+            column: "balance",
+            expected: { storage: "integer", value: 40 },
+            next: { storage: "integer", value: 45 },
+            kind: "non_attachment",
+          },
+        ],
+      }),
+    ).toMatchObject({
+      result: {
+        status: "updated",
+        committed: { cells: { balance: { storage: "integer", value: 45 } } },
+      },
     });
     expect(
       await call("db.exec", {

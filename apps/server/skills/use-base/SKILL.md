@@ -7,14 +7,21 @@ description: Record and organize structured project data in Base. Use when the u
 
 <!--
 [INPUT]: The project database MCP tools and the Base view contracts.
-[OUTPUT]: Instructions for reusing tables, describing new tables, and creating views.
+[OUTPUT]: Instructions for reusing tables, guarded single-row edits, atomic attachments, and creating views.
 [POS]: Built-in skill for the Base entry in the chat composer.
 [PROTOCOL]: Update this header when making changes.
 -->
 
-1. Call `bottega_base_list_tables`. Read the purposes and columns. Reuse a table when it already describes the same kind of record. Create a table only when no table fits. The project here is the one for the current chat.
+1. Call `bottega_base_list_tables`. Read the `tableId`, purposes, and columns. Reuse a table when it already describes the same kind of record. Create a table only when no table fits. The project here is the one for the current chat.
 2. When creating a table, give it a stable SQL name, a primary key, and a one-sentence purpose that tells another agent what rows belong in it. Use a group label if related tables belong together. Example purpose: "Record meal expenses in the currency used for this project."
-3. Query with `bottega_base_query`, use `bottega_base_exec` for row mutations, and use `bottega_base_migrate` for schema changes. Bind input values through parameters. Inspect existing rows when choosing a filter or labels.
+3. Query with `bottega_base_query`. Whenever you plan to update a row or its attachments on a user table, pass `withRecordIdentity` (the table name) and select every primary key column from that single table (without `JOIN`, `UNION`, `INTERSECT`, or `EXCEPT`). The response's `recordIdentity` returns `tableId` and `rowRevisions`, where `rowRevisions[i]` is the `recordRevision` for `rows[i]`. For typed `key` and `expected` entries, set `storage` to the SQLite value type (`"integer"`, `"real"`, `"text"`, `"blob"` as Base64, or `"null"`; query `typeof(col)` if unsure).
+4. For single-row edits on user tables with a primary key, call `bottega_base_exec` with `rowUpdate` (`table`, `tableId`, typed `key`, `recordRevision`, and `columns` with exact `expected` storage/value and `next` value; pass `kind: "attachment"` only when writing an attachment column, otherwise `"non_attachment"` is checked by default) instead of raw `UPDATE` SQL. The server constructs the conditional update, verifies row identity and field types, and prevents overwriting concurrent edits. Use parameterized SQL (`sql` + `params`) for `_base_fields` / `_base_views` metadata edits, `INSERT`, `DELETE`, and bulk writes, and `bottega_base_migrate` for schema changes.
+
+## Attach media or files to a record
+
+1. Make sure the target column has `kind = 'attachment'` in `_base_fields`.
+2. Call `bottega_base_attach_file` with a local project file `path` (up to 50 MB) and an optional display `name`. It sniffs the real media type and returns `{ id, name, type, size }`. Do not pass URLs or paths outside the project.
+3. Call `bottega_base_update_attachments` with `table`, `tableId`, typed `key`, `recordRevision`, `column`, `add` and/or `remove`, optional `position` (`"append"` or `"prepend"`), and a unique `operationId` per logical change. Reusing the same `operationId` with the same payload replays safely without duplicating files.
 
 ## Save a view
 

@@ -156,7 +156,25 @@ function setup({ native = false, capabilities, results = {} } = {}) {
 }
 
 it("initializes a session and round-trips database, UI, AI, and agent requests", async () => {
-  const rows = { rows: [{ amount: 35 }], hasMore: true };
+  const rows = {
+    rows: [{ amount: 35 }],
+    hasMore: true,
+    recordIdentity: { tableId: "tbl-expenses", tableEpoch: 0, rowRevisions: ["0:1"] },
+  };
+  const updateRowResult = {
+    status: "updated",
+    record: {
+      table: "expenses",
+      tableId: "tbl-expenses",
+      recordRevision: "0:1",
+      key: [{ column: "id", storage: "integer", value: 1 }],
+    },
+    committed: {
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: "0:1",
+      cells: { amount: { storage: "integer", value: 42 } },
+    },
+  };
   const withError = {
     error: { code: "invalid_request", message: "Expected changes differ", details: { changes: 0 } },
   };
@@ -165,6 +183,7 @@ it("initializes a session and round-trips database, UI, AI, and agent requests",
       "db.query": () => rows,
       "db.exec": (params) =>
         params.expectedChanges === 2 ? withError : { changes: 1, lastInsertRowid: 12 },
+      "db.updateRow": () => updateRowResult,
       "db.migrate": () => ({ id: 3 }),
       "db.migrationWarnings": () => ["Expenses"],
       "db.tables": () => [{ name: "expenses", description: "Record expenses" }],
@@ -185,9 +204,28 @@ it("initializes a session and round-trips database, UI, AI, and agent requests",
   });
   expect(host.handshake.ports).toHaveLength(1);
   expect(host.document.documentElement.dataset.theme).toBe("dark");
-  expect(await sdk.db.query("SELECT amount FROM expenses", [], { limit: 1, offset: 2 })).toEqual(
-    rows,
-  );
+  expect(
+    await sdk.db.query("SELECT amount FROM expenses", [], {
+      limit: 1,
+      offset: 2,
+      withRecordIdentity: "expenses",
+    }),
+  ).toEqual(rows);
+  const rowUpdate = {
+    table: "expenses",
+    tableId: "tbl-expenses",
+    key: [{ column: "id", storage: "integer", value: 1 }],
+    recordRevision: "0:1",
+    columns: [
+      {
+        column: "amount",
+        expected: { storage: "integer", value: 35 },
+        next: { storage: "integer", value: 42 },
+        kind: "non_attachment",
+      },
+    ],
+  };
+  expect(await sdk.db.updateRow(rowUpdate)).toEqual(updateRowResult);
   expect(
     await sdk.db.exec("INSERT INTO expenses VALUES (?)", [35], { expectedChanges: 1 }),
   ).toEqual({ changes: 1, lastInsertRowid: 12 });
@@ -213,7 +251,17 @@ it("initializes a session and round-trips database, UI, AI, and agent requests",
   expect(sdk.ui.togglePin).toBeUndefined();
   expect(sdk.ui.openInNewWindow).toBeUndefined();
   expect(host.calls.map(({ method, params }) => [method, params])).toEqual([
-    ["db.query", { sql: "SELECT amount FROM expenses", params: [], limit: 1, offset: 2 }],
+    [
+      "db.query",
+      {
+        sql: "SELECT amount FROM expenses",
+        params: [],
+        limit: 1,
+        offset: 2,
+        withRecordIdentity: "expenses",
+      },
+    ],
+    ["db.updateRow", rowUpdate],
     ["db.exec", { sql: "INSERT INTO expenses VALUES (?)", params: [35], expectedChanges: 1 }],
     ["db.exec", { sql: "UPDATE expenses SET amount = 40", expectedChanges: 2 }],
     [
@@ -293,7 +341,7 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
     results: {
       "files.put": ({ bytes }) => {
         expect(bytes).toEqual(native ? "AQI=" : Uint8Array.of(1, 2).buffer);
-        return { id: fileId };
+        return { id: fileId, type: "application/octet-stream", size: 2 };
       },
       "assets.renew": () => {
         host.event("app.access", {
@@ -319,6 +367,8 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
   expect(await sdk.files.put(file, "receipt.bin")).toEqual({
     id: fileId,
     url: filePrefix + fileId,
+    type: "application/octet-stream",
+    size: 2,
   });
   const errorsBeforeDownload = host.calls.filter(({ method }) => method === "app.error").length;
   // ui.downloadAttachment does not arm the 125s RPC timeout so late share-sheet dismissal succeeds.

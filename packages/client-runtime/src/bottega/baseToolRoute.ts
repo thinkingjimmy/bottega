@@ -32,6 +32,21 @@ function tableFrom(tool: string, input: unknown) {
     return tableFrom(tool, input.arguments);
   if (tool === BOTTEGA_BASE_TOOLS.createTable && "name" in input && typeof input.name === "string")
     return input.name;
+  if (
+    tool === BOTTEGA_BASE_TOOLS.updateAttachments &&
+    "table" in input &&
+    typeof input.table === "string"
+  )
+    return input.table;
+  if (
+    tool === BOTTEGA_BASE_TOOLS.exec &&
+    "rowUpdate" in input &&
+    input.rowUpdate !== null &&
+    typeof input.rowUpdate === "object" &&
+    "table" in input.rowUpdate &&
+    typeof input.rowUpdate.table === "string"
+  )
+    return input.rowUpdate.table;
   if (!("sql" in input) || typeof input.sql !== "string") return;
   const sql = input.sql.replace(/'(?:[^']|'')*'|--[^\r\n]*|\/\*[\s\S]*?\*\//g, " ");
   const match =

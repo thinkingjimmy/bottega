@@ -177,6 +177,10 @@ export function createAppRpc<R, E>(
     label: "bottega:apps:exec",
     tag: WS_METHODS.projectDbExec,
   });
+  const updateRow = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:update-row",
+    tag: WS_METHODS.projectDbUpdateRow,
+  });
   const migrate = createEnvironmentRpcCommand(runtime, {
     label: "bottega:apps:migrate",
     tag: WS_METHODS.projectDbMigrate,
@@ -308,6 +312,7 @@ export function createAppRpc<R, E>(
       reportAppError,
       query,
       exec,
+      updateRow,
       migrate,
       migrationWarnings,
       tables,

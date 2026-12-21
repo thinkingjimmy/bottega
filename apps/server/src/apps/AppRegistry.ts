@@ -54,7 +54,7 @@ import { ensureProjectFolder } from "../projectDb/ProjectFolder.ts";
 import type { CommittedMigration } from "../projectDb/worker/Migrator.ts";
 import { nameKey } from "../projectDb/worker/SqlPolicy.ts";
 import { makeAppErrors } from "./AppErrors.ts";
-import { putAttachment, readAttachment } from "./AppFiles.ts";
+import { putAttachment, putAttachmentFromProjectFile, readAttachment } from "./AppFiles.ts";
 import { appDirectory, appError, appFile, mapAppError } from "./AppPaths.ts";
 import * as Versions from "./AppVersions.ts";
 import * as BuiltIn from "./builtIn/assets.ts";
@@ -564,6 +564,33 @@ const make = Effect.gen(function* () {
     return yield* io(() => putAttachment(project.workspaceRoot, input));
   });
 
+  const attachProjectFile = Effect.fn("AppRegistry.attachProjectFile")(function* (input: {
+    readonly projectId: ProjectId;
+    readonly path: string;
+    readonly name?: string | undefined;
+    readonly worktreePath?: string | undefined;
+  }) {
+    const project = yield* requireProject(input.projectId);
+    yield* io(() => ensureProjectFolder(project));
+    const allowedRoots = input.worktreePath
+      ? [input.worktreePath, project.workspaceRoot]
+      : [project.workspaceRoot];
+    const attached = yield* io(() =>
+      putAttachmentFromProjectFile(project.workspaceRoot, {
+        projectId: input.projectId,
+        path: input.path,
+        ...(input.name === undefined ? {} : { name: input.name }),
+        allowedRoots,
+      }),
+    );
+    return {
+      id: attached.id,
+      name: attached.name,
+      type: attached.type,
+      size: attached.size,
+    };
+  });
+
   const attachment = Effect.fn("AppRegistry.attachment")(function* (
     projectId: ProjectId,
     id: string,
@@ -605,6 +632,7 @@ const make = Effect.gen(function* () {
     clearErrors,
     file,
     putFile,
+    attachProjectFile,
     attachment,
     subscribe,
     notifyRegistryChanged: (projectId: ProjectId, appId: string) =>

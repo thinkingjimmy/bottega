@@ -31,6 +31,7 @@ const targetProject = Effect.fn("BaseToolkit.targetProject")(function* (write: b
     projectId: caller.projectId,
     threadId: caller.id,
     runId: caller.activeRunId ?? caller.latestRunId,
+    worktreePath: caller.worktreePath ?? undefined,
   };
 });
 
@@ -53,7 +54,49 @@ export const layer = McpToolAccess.toLayer(BaseToolkit, {
     Effect.gen(function* () {
       const { projectId } = yield* targetProject(true);
       const db = yield* ProjectDb;
-      return yield* db.exec({ ...input, projectId, source: "agent", withRecord: true });
+      const hasSql = input.sql !== undefined;
+      const hasRowUpdate = input.rowUpdate !== undefined;
+      if (hasSql === hasRowUpdate) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "Pass either sql or rowUpdate, not both.",
+        });
+      }
+      if (hasRowUpdate) {
+        if (input.params !== undefined) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: "Do not pass params with rowUpdate.",
+          });
+        }
+        return yield* db.updateRow({ ...input.rowUpdate, projectId, source: "agent" });
+      }
+      return yield* db.exec({
+        sql: input.sql!,
+        ...(input.params === undefined ? {} : { params: input.params }),
+        projectId,
+        source: "agent",
+        withRecord: true,
+      });
+    }),
+  ),
+  [BOTTEGA_BASE_TOOLS.attachFile]: McpToolAccess.actsAsCaller((input) =>
+    Effect.gen(function* () {
+      const { projectId, worktreePath } = yield* targetProject(true);
+      const apps = yield* AppRegistry;
+      return yield* apps.attachProjectFile({
+        projectId,
+        path: input.path,
+        ...(input.name === undefined ? {} : { name: input.name }),
+        ...(worktreePath === undefined ? {} : { worktreePath }),
+      });
+    }),
+  ),
+  [BOTTEGA_BASE_TOOLS.updateAttachments]: McpToolAccess.actsAsCaller((input) =>
+    Effect.gen(function* () {
+      const { projectId } = yield* targetProject(true);
+      const db = yield* ProjectDb;
+      return yield* db.updateAttachments({ ...input, projectId, source: "agent" });
     }),
   ),
   [BOTTEGA_BASE_TOOLS.createTable]: McpToolAccess.actsAsCaller((input) =>

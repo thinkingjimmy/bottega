@@ -17,6 +17,7 @@ import { PastedTextAttachmentSource, SnapShotSource } from "./chatAttachment.ts"
 import {
   EnvironmentId,
   IsoDateTime,
+  NonBlankString,
   NonNegativeInt,
   PositiveInt,
   ProjectId,
@@ -334,6 +335,8 @@ export const BOTTEGA_BASE_TOOLS = {
   exec: "bottega_base_exec",
   createTable: "bottega_base_create_table",
   migrate: "bottega_base_migrate",
+  attachFile: "bottega_base_attach_file",
+  updateAttachments: "bottega_base_update_attachments",
 } as const;
 
 export const BaseTableRef = Schema.Struct({ projectId: ProjectId, name: TrimmedNonEmptyString });
@@ -387,13 +390,17 @@ export const UiReviewBuildResult = Schema.Struct({
 });
 export type UiReviewBuildResult = typeof UiReviewBuildResult.Type;
 
+export const AppFileId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}\.[a-z0-9]{1,12}$/));
 export const SqlValue = Schema.Union([Schema.String, Schema.Finite, Schema.Null, Schema.Boolean]);
+export const ProjectDbStorageType = Schema.Literals(["null", "integer", "real", "text", "blob"]);
+export type ProjectDbStorageType = typeof ProjectDbStorageType.Type;
 export const ProjectDbQueryOptions = Schema.Struct({
   sql: Schema.String,
   params: Schema.optionalKey(Schema.Array(SqlValue)),
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 }))),
   offset: Schema.optionalKey(NonNegativeInt),
   withTableVersion: Schema.optionalKey(Schema.String),
+  withRecordIdentity: Schema.optionalKey(Schema.String),
 });
 export const ProjectDbQueryInput = Schema.Struct({
   projectId: ProjectId,
@@ -404,6 +411,7 @@ export type ProjectDbQueryInput = typeof ProjectDbQueryInput.Type;
 
 export const BaseRecordRef = Schema.Struct({
   table: Schema.String,
+  tableId: Schema.optionalKey(Schema.String),
   key: Schema.Array(
     Schema.Struct({
       column: Schema.String,
@@ -411,12 +419,21 @@ export const BaseRecordRef = Schema.Struct({
       value: Schema.Union([Schema.String, Schema.Finite]),
     }),
   ),
+  recordRevision: Schema.optionalKey(Schema.String),
 });
+export type BaseRecordRef = typeof BaseRecordRef.Type;
 export const ProjectDbQueryResult = Schema.Struct({
   record: Schema.optionalKey(BaseRecordRef),
   rows: Schema.Array(Schema.Record(Schema.String, SqlValue)),
   hasMore: Schema.Boolean,
   tableVersion: Schema.optionalKey(Schema.String),
+  recordIdentity: Schema.optionalKey(
+    Schema.Struct({
+      tableId: Schema.String,
+      tableEpoch: NonNegativeInt,
+      rowRevisions: Schema.Array(Schema.String),
+    }),
+  ),
 });
 export type ProjectDbQueryResult = typeof ProjectDbQueryResult.Type;
 
@@ -455,6 +472,99 @@ export const ProjectDbExecResult = Schema.Struct({
   rejected: Schema.optionalKey(Schema.Literals(["table_changed", "missing_primary_key"])),
 });
 export type ProjectDbExecResult = typeof ProjectDbExecResult.Type;
+
+export const ProjectDbUpdateRowColumn = Schema.Struct({
+  column: NonBlankString,
+  expected: Schema.Struct({
+    storage: ProjectDbStorageType,
+    value: SqlValue,
+  }),
+  next: Schema.Struct({
+    storage: Schema.optionalKey(ProjectDbStorageType),
+    value: SqlValue,
+  }),
+  kind: Schema.optionalKey(Schema.Literals(["attachment", "non_attachment"])),
+});
+export type ProjectDbUpdateRowColumn = typeof ProjectDbUpdateRowColumn.Type;
+
+export const ProjectDbUpdateRowOptions = Schema.Struct({
+  table: NonBlankString,
+  tableId: TrimmedNonEmptyString,
+  key: BaseRecordRef.fields.key,
+  recordRevision: Schema.String,
+  columns: Schema.Array(ProjectDbUpdateRowColumn).check(Schema.isMinLength(1)),
+});
+export type ProjectDbUpdateRowOptions = typeof ProjectDbUpdateRowOptions.Type;
+
+export const ProjectDbUpdateRowInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbUpdateRowOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type ProjectDbUpdateRowInput = typeof ProjectDbUpdateRowInput.Type;
+
+export const ProjectDbUpdateRowResult = Schema.Struct({
+  status: Schema.Literals([
+    "updated",
+    "conflict",
+    "row_not_found",
+    "row_identity_changed",
+    "field_type_changed",
+    "trigger_conflict",
+  ]),
+  record: Schema.optionalKey(BaseRecordRef),
+  committed: Schema.optionalKey(
+    Schema.Struct({
+      key: BaseRecordRef.fields.key,
+      recordRevision: Schema.String,
+      cells: Schema.Record(
+        Schema.String,
+        Schema.Struct({
+          storage: ProjectDbStorageType,
+          value: SqlValue,
+        }),
+      ),
+    }),
+  ),
+});
+export type ProjectDbUpdateRowResult = typeof ProjectDbUpdateRowResult.Type;
+
+export const BaseAttachmentItem = Schema.Struct({
+  id: AppFileId,
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(255)),
+  type: TrimmedNonEmptyString.check(Schema.isMaxLength(255)),
+  size: NonNegativeInt,
+});
+export type BaseAttachmentItem = typeof BaseAttachmentItem.Type;
+
+export const ProjectDbUpdateAttachmentsOptions = Schema.Struct({
+  table: NonBlankString,
+  tableId: TrimmedNonEmptyString,
+  key: BaseRecordRef.fields.key,
+  recordRevision: TrimmedNonEmptyString,
+  column: NonBlankString,
+  add: Schema.optionalKey(Schema.Array(BaseAttachmentItem)),
+  remove: Schema.optionalKey(Schema.Array(AppFileId)),
+  position: Schema.optionalKey(Schema.Literals(["prepend", "append"])),
+  operationId: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
+});
+export type ProjectDbUpdateAttachmentsOptions = typeof ProjectDbUpdateAttachmentsOptions.Type;
+
+export const ProjectDbUpdateAttachmentsInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbUpdateAttachmentsOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type ProjectDbUpdateAttachmentsInput = typeof ProjectDbUpdateAttachmentsInput.Type;
+
+export const ProjectDbUpdateAttachmentsResult = Schema.Struct({
+  status: Schema.Literals(["updated", "replayed"]),
+  record: Schema.optionalKey(BaseRecordRef),
+  attachments: Schema.optionalKey(Schema.Array(BaseAttachmentItem)),
+  attachmentsAtApply: Schema.optionalKey(Schema.Array(BaseAttachmentItem)),
+  appliedAt: IsoDateTime,
+});
+export type ProjectDbUpdateAttachmentsResult = typeof ProjectDbUpdateAttachmentsResult.Type;
 
 export const ProjectDbTableInfo = Schema.Struct({
   name: TrimmedNonEmptyString,
@@ -505,6 +615,7 @@ const ColumnInfo = Schema.Struct({
 export const ProjectDbTablesResult = Schema.Array(
   Schema.Struct({
     name: Schema.String,
+    tableId: Schema.optionalKey(Schema.String),
     description: Schema.String,
     groupLabel: Schema.optionalKey(Schema.String),
     columns: Schema.Array(ColumnInfo),
@@ -537,6 +648,10 @@ const ProjectDbErrorCode = Schema.Literals([
   "db_error",
   "migration_failed",
   "migration_modified",
+  "conflict",
+  "row_not_found",
+  "row_identity_uncertain",
+  "field_type_changed",
 ]);
 export type ProjectDbErrorCode = typeof ProjectDbErrorCode.Type;
 
@@ -548,6 +663,7 @@ export class ProjectDbError extends Schema.TaggedError<ProjectDbError>()("Projec
 export { BOTTEGA_BASE_APP_ID } from "./baseRoutes.ts";
 export const APP_RUNTIME_VERSION = "1";
 export const APP_FILE_LIMIT = 25 * 1024 * 1024;
+export const APP_AGENT_FILE_LIMIT = 50 * 1024 * 1024;
 export const APP_ASSET_ROUTE_PREFIX = "/api/apps";
 export const APP_FILE_ROUTE_PREFIX = "/api/app-files";
 export const APP_ASSET_GRANT_TTL_MS = 60 * 60 * 1_000;
@@ -913,13 +1029,17 @@ export const AppChanged = Schema.Struct({
 });
 export type AppChanged = typeof AppChanged.Type;
 
-export const AppFileId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}\.[a-z0-9]{1,12}$/));
 export const AppFilePutInput = Schema.Struct({
   projectId: ProjectId,
   name: bounded(1, 255),
   bytes: Schema.String.check(Schema.isMaxLength(Math.ceil(APP_FILE_LIMIT / 3) * 4)),
 });
-export const AppFile = Schema.Struct({ id: AppFileId, url: Schema.String });
+export const AppFile = Schema.Struct({
+  id: AppFileId,
+  url: Schema.String,
+  type: Schema.optionalKey(Schema.String),
+  size: Schema.optionalKey(NonNegativeInt),
+});
 export type AppFile = typeof AppFile.Type;
 
 export const AppAccess = Schema.Struct({

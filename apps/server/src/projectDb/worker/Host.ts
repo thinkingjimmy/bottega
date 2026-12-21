@@ -29,6 +29,10 @@ import {
   type RestoreTableResult,
   type TrashTableInput,
   type TrashTableResult,
+  type UpdateAttachmentsInput,
+  type UpdateAttachmentsResult,
+  type UpdateRowInput,
+  type UpdateRowResult,
 } from "./Connection.ts";
 import { makeMigrator, type CommittedMigration, type MigrationInput } from "./Migrator.ts";
 import { makeSqlPolicy, nameKey } from "./SqlPolicy.ts";
@@ -55,6 +59,11 @@ export interface Operations {
   readonly check: { readonly input: null; readonly output: null };
   readonly query: { readonly input: QueryInput; readonly output: ProjectDbQueryResult };
   readonly exec: { readonly input: ExecInput; readonly output: ExecResult };
+  readonly updateRow: { readonly input: UpdateRowInput; readonly output: UpdateRowResult };
+  readonly updateAttachments: {
+    readonly input: UpdateAttachmentsInput;
+    readonly output: UpdateAttachmentsResult;
+  };
   readonly catalog: {
     readonly input: number;
     readonly output: BaseCatalog;
@@ -159,6 +168,7 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     files,
     failures,
     newConnectionId: crypto.randomUUID,
+    sha256: (text) => crypto.createHash("sha256").update(text).digest("hex"),
   });
   const migrator = parts.makeMigrator({
     crypto,
@@ -181,6 +191,7 @@ function serve(require: NodeJS.Require, parts: Parts): void {
       let recoveredTables: ReadonlyArray<string> = [];
       try {
         if (!opened.check) recoveredTables = await migrator.recover(opened);
+        opened.resetRevisionTriggerSync();
         opened.assertPresent();
       } catch (cause) {
         opened.close();
@@ -199,6 +210,10 @@ function serve(require: NodeJS.Require, parts: Parts): void {
         return active.query(request.input);
       case "exec":
         return active.exec(request.input);
+      case "updateRow":
+        return active.updateRow(request.input);
+      case "updateAttachments":
+        return active.updateAttachments(request.input);
       case "catalog":
         return active.catalog(request.input);
       case "tables":
@@ -210,6 +225,7 @@ function serve(require: NodeJS.Require, parts: Parts): void {
       case "migrate": {
         if (active.check) {
           const committed = await migrator.migrateCheck(active, request.input.migration);
+          active.resetRevisionTriggerSync();
           active.recordWrites(committed.tables);
           return committed;
         }
@@ -218,10 +234,12 @@ function serve(require: NodeJS.Require, parts: Parts): void {
           request.input.migration,
           request.input.expectedTable,
           (migration) => {
+            active.resetRevisionTriggerSync();
             active.recordWrites(migration.tables);
             post({ type: "recovered", migration });
           },
         );
+        active.resetRevisionTriggerSync();
         active.recordWrites(committed.tables);
         return committed;
       }

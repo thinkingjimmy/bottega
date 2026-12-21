@@ -120,6 +120,7 @@ export async function fixture(limits?: Partial<TimeLimits>, idleLimit?: number) 
       Layer.effect(ProjectDb, make(find, { timeLimits: limits, idleLimit, workers })),
     );
   let runtime = newRuntime();
+  const peers = new Set<ReturnType<typeof newRuntime>>();
   const run = <A, E>(operation: (db: ProjectDb["Service"]) => Effect.Effect<A, E>) =>
     runtime.runPromise(ProjectDb.use(operation));
   return {
@@ -130,6 +131,18 @@ export async function fixture(limits?: Partial<TimeLimits>, idleLimit?: number) 
     projects,
     exits,
     run,
+    openPeer() {
+      const peer = newRuntime();
+      peers.add(peer);
+      return {
+        run: <A, E>(operation: (db: ProjectDb["Service"]) => Effect.Effect<A, E>) =>
+          peer.runPromise(ProjectDb.use(operation)),
+        async close() {
+          peers.delete(peer);
+          await peer.dispose();
+        },
+      };
+    },
     async restart() {
       await runtime.dispose();
       runtime = newRuntime();
@@ -166,6 +179,8 @@ export async function fixture(limits?: Partial<TimeLimits>, idleLimit?: number) 
         ),
       ),
     async [Symbol.asyncDispose]() {
+      for (const peer of peers) await peer.dispose();
+      peers.clear();
       await runtime.dispose();
       await NodeFSP.rm(temporary, { recursive: true, force: true });
     },
