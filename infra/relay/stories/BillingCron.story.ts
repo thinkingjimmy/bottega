@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, in-memory Postgres, and the in-memory billing service of the story testkit.
- * [OUTPUT]: Proves the plan pass of the relay's cron. With billing off it asks nobody, touches no tunnel and writes no row, and an account's deletion still takes its notice. It takes the accounts batch by batch from a cursor: two runs reach 39 batches; a batch that fails, one account that cannot be asked, and a Cloudflare rate limit (also in a teardown the pass runs itself) each stop the run, and the next run asks again. An expired account: its computers are told, their tunnels go (also a connected one, also the leftover of a link that is off), the hostname, the DNS record and the link stay; the allocation goes a day later; a payment, a relink or another writer between the look and a removal keeps the tunnel, also the next tunnel of the same account. More computers on than the plan allows: the plan's candidate stays, else the most recently online, else the latest link; the others are turned off one by one, the last in rank first, as a user turns one off; nothing is turned off while a switch or a sign-in reservation is under way; an upgrade while Cloudflare is asked or a computer is told turns nothing more off; a candidate that goes off, also by a turn-off that arrives while the pass decides, makes the pass look again; a preference write does not make a computer the newest, and a computer that came on after the look is. A run that is cut off: the next run goes on behind the account it stopped at, the notices rotate, and what a turn-off left behind is swept after ten minutes. A trial's start, reported by the queue or by the cron, queues plan notices, and a computer is told until it reads its plan.
+ * [OUTPUT]: Proves the plan pass of the relay's cron. With billing off it asks nobody, touches no tunnel and writes no row, and an account's deletion still takes its notice. It takes the accounts batch by batch from a cursor: two runs reach 39 batches; a batch that fails, one account that cannot be asked, and a Cloudflare rate limit (also in a teardown the pass runs itself) each stop the run, and the next run asks again. An expired account: its computers are told, their tunnels go (also a connected one, also the leftover of a link that is off), the hostname, the DNS record and the link stay; the allocation goes a day later; a payment, a relink or another writer between the look and a removal keeps the tunnel, also the next tunnel of the same account. More computers on than the plan allows: the plan's candidate stays, else the most recently online, else the latest link; the others are turned off one by one, the last in rank first, as a user turns one off; nothing is turned off while a switch or a sign-in reservation is under way; an upgrade while Cloudflare is asked or a computer is told turns nothing more off; a candidate that goes off, also by a turn-off that arrives while the pass decides, makes the pass look again; a preference write does not make a computer the newest, and a computer that came on after the look is. A run that is cut off: the next run begins with the account it stopped at, the notices rotate, and what a turn-off left behind is swept after ten minutes. A trial's start, reported by the queue or by the cron, queues plan notices, and a computer is told until it reads its plan.
  * [POS]: Story coverage for infra/relay/src/bottega/billing/cron.ts, planNotices.ts and planPassCursor.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,127 +17,34 @@ import * as RelaySchema from "../src/bottega/schema.ts";
 import * as BillingService from "../testkit/story/BillingService.ts";
 import type * as Boundaries from "../testkit/story/Boundaries.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
+import {
+  A_YEAR_LATER,
+  BASIC,
+  billingOff,
+  billingOn,
+  drainQueue,
+  encodeJson,
+  endedAt,
+  hostGetPlan,
+  jsonHeaders,
+  linkNow,
+  linkNowOk,
+  postAccountChanged,
+  PRO,
+  service,
+  setAccount,
+  setDown,
+  START,
+} from "../testkit/story/BillingStory.ts";
 import * as Story from "../testkit/story/Story.ts";
-
-const START = "2026-12-21T12:00:00.000Z";
-const A_YEAR_LATER = "2027-12-21T12:00:00.000Z";
-const encodeJson = (value: unknown) => JSON.stringify(value);
 
 const link = RelaySchema.relayEnvironmentLinks;
 const allocation = RelaySchema.relayManagedEndpointAllocations;
 const notice = RelaySchema.relayBottegaBillingPendingNotices;
 
-const service = (state: Story.StoryState) => state.ctx.http.billing;
-
-/** A story with billing on. It ends with the check that no request to the billing service came from inside a transaction. */
-const billingOn = (name: string): Story.StoryRunner => {
-  const story = Story.make({
-    name,
-    startTime: START,
-    config: { billing: BillingService.BILLING_ON },
-  });
-  return (...steps) =>
-    story(
-      ...steps,
-      Story.expect("no request to the billing service came from inside a transaction", (state) =>
-        expect(service(state).requests.filter((request) => request.insideTransaction)).toEqual([]),
-      ),
-    );
-};
-
-const PRO: BillingService.FakeBillingAccount = {
-  status: "paid",
-  plan: "pro",
-  limit: 3,
-  validUntil: A_YEAR_LATER,
-};
-const BASIC: BillingService.FakeBillingAccount = {
-  status: "paid",
-  plan: "basic",
-  limit: 1,
-  validUntil: A_YEAR_LATER,
-};
-const expiredAt = (time: string): BillingService.FakeBillingAccount => ({
-  status: "expired",
-  limit: 0,
-  expiredAt: time,
-});
-
-const setAccount = (
-  user: Story.UserRef,
-  account: BillingService.FakeBillingAccount,
-): Story.StoryStep =>
-  Story.do(
-    `the billing service answers ${account.status}/${account.limit} for ${user.userId}`,
-    (state) => service(state).setAccount(user.userId, account),
-  );
-
-const setDown = (down: boolean): Story.StoryStep =>
-  Story.do(`the billing service is ${down ? "down" : "up"}`, (state) =>
-    service(state).setDown(down),
-  );
-
 /** The plan pass alone, without the rest of the cron: what it queued is still on the queue after it. */
 const planPass = (label = "the plan pass runs"): Story.StoryStep =>
   Story.do(label, (state) => state.ctx.run(BillingCron.runPlanPass));
-
-const drainQueue = Story.do("the queue runs what was left for it", (state) =>
-  Effect.asVoid(state.ctx.drainTunnelReleaseQueue()),
-);
-
-const bearer = (state: Story.StoryState, user: Story.UserRef) => ({
-  authorization: `Bearer ${state.ensureUser(user).sessionToken}`,
-  "content-type": "application/json",
-});
-
-/** One link request with a tunnel, as an effect: a story also links in the middle of a pass. */
-const tryLinkNow = Effect.fn(function* (
-  state: Story.StoryState,
-  user: Story.UserRef,
-  host: Story.HostRef,
-  names?: { readonly swapId?: string; readonly reservationId?: string },
-) {
-  const capabilities = {
-    notificationsEnabled: true,
-    liveActivitiesEnabled: true,
-    managedTunnelsEnabled: true,
-  };
-  const challenge = yield* state.http("POST", "/v1/client/environment-link-challenges", {
-    headers: bearer(state, user),
-    body: encodeJson(capabilities),
-  });
-  const proof = yield* Crypto.signLinkProof({
-    host: state.ensureHost(host),
-    challenge: (challenge.body as { readonly challenge: string }).challenge,
-    nowSeconds: yield* state.nowSeconds,
-    label: host.label,
-  });
-  const linked = yield* state.http("POST", "/v1/client/environment-links", {
-    headers: bearer(state, user),
-    body: encodeJson({
-      ...capabilities,
-      proof,
-      ...(names?.swapId === undefined ? {} : { remoteControlSwapId: names.swapId }),
-      ...(names?.reservationId === undefined
-        ? {}
-        : { remoteControlReservationId: names.reservationId }),
-    }),
-  });
-  if (linked.status === 200) yield* state.recordLinkResponse(user, host, linked);
-  return linked;
-});
-
-const linkNow = (...args: Parameters<typeof tryLinkNow>) =>
-  Effect.map(tryLinkNow(...args), (linked) => expect(linked.status).toBe(200));
-
-const hostGetPlan = (host: Story.HostRef): Story.StoryStep =>
-  Story.do(`${host.id} reads its plan`, (state) =>
-    Effect.asVoid(
-      state.http("GET", `/v1/environments/${host.id}/plan`, {
-        headers: { authorization: `Bearer ${state.getLinkedHost(host).environmentCredential}` },
-      }),
-    ),
-  );
 
 const tunnelOf = (
   state: Story.StoryState,
@@ -256,13 +163,7 @@ const payNow = Effect.fn(function* (
   account: BillingService.FakeBillingAccount,
 ) {
   service(state).setAccount(user.userId, account);
-  const told = yield* state.http("POST", "/v1/internal/billing/account-changed", {
-    headers: {
-      authorization: `Bearer ${BillingService.TEST_BILLING_API_SECRET}`,
-      "content-type": "application/json",
-    },
-    body: encodeJson({ userId: user.userId, version: service(state).versionOf(user.userId) }),
-  });
+  const told = yield* postAccountChanged(state, user);
   expect(told.status).toBe(204);
 });
 
@@ -337,7 +238,7 @@ describe("Plan pass: an expired account", () => {
       changesNothing("a pass during the trial changes nothing"),
 
       Story.advance("7 days"),
-      setAccount(user, expiredAt(trialEnd)),
+      setAccount(user, endedAt(trialEnd)),
       setDown(true),
       changesNothing("while the billing service cannot be asked, nothing is paused"),
       setDown(false),
@@ -393,7 +294,7 @@ describe("Plan pass: an expired account", () => {
     return story(
       setAccount(user, PRO),
       Story.User.link(user, hostA),
-      setAccount(user, expiredAt(START)),
+      setAccount(user, endedAt(START)),
       Story.do("the user pays while the answer for all accounts is on its way", (state) =>
         service(state).betweenNextBatchAnswerAndItsArrival(
           Effect.sync(() => service(state).setAccount(user.userId, PRO)),
@@ -420,7 +321,7 @@ describe("Plan pass: an expired account", () => {
     return story(
       setAccount(user, PRO),
       Story.User.link(user, hostA),
-      setAccount(user, expiredAt(START)),
+      setAccount(user, endedAt(START)),
       planPass(),
       Story.advance("23 hours"),
       changesNothing("23 hours after the plan ended the allocation is kept"),
@@ -465,7 +366,7 @@ describe("Plan pass: an expired account", () => {
         expect(tunnelLives(state, hostB)).toBe(true),
       ),
 
-      setAccount(user, expiredAt(START)),
+      setAccount(user, endedAt(START)),
       planPass(),
       Story.expect("both tunnels are gone", (state) => {
         expect(tunnelLives(state, hostA)).toBe(false);
@@ -594,12 +495,12 @@ describe("Plan pass: more computers on than the plan allows", () => {
             "POST",
             `/v1/client/environment-links/${hostD.id}/remote-control-swap`,
             {
-              headers: bearer(state, switching),
+              headers: jsonHeaders(state, switching),
               body: encodeJson({ replacedEnvironmentId: hostA.id }),
             },
           );
           expect(prepared.status).toBe(200);
-          yield* linkNow(state, switching, hostD, {
+          yield* linkNowOk(state, switching, hostD, {
             swapId: (prepared.body as { readonly requestId: string }).requestId,
           });
         }),
@@ -613,7 +514,7 @@ describe("Plan pass: more computers on than the plan allows", () => {
           state.http(
             "POST",
             `/v1/client/environment-links/${hostX.id}/remote-control-reservation`,
-            { headers: bearer(state, reserving) },
+            { headers: jsonHeaders(state, reserving) },
           ),
           (res) => expect(res.body).toMatchObject({ decision: "open" }),
         ),
@@ -687,10 +588,10 @@ describe("Plan pass: more computers on than the plan allows", () => {
             const turnedOff = yield* state.http(
               "DELETE",
               `/v1/client/environment-links/${hostB.id}/remote-control`,
-              { headers: bearer(state, chose) },
+              { headers: jsonHeaders(state, chose) },
             );
             expect(turnedOff.body).toEqual({ ok: true });
-            yield* linkNow(state, chose, hostC);
+            yield* linkNowOk(state, chose, hostC);
           }),
         ),
       ),
@@ -714,7 +615,7 @@ describe("Plan pass: more computers on than the plan allows", () => {
       setTunnel(hostY, { status: "healthy", connsActiveAt: "2026-12-21T12:00:10.000000Z" }),
       setAccount(newest, BASIC),
       duringNextCloudflare("the user turns Z on while the pass looks", "tunnel.get", (state) =>
-        linkNow(state, newest, hostZ),
+        linkNowOk(state, newest, hostZ),
       ),
       planPass(),
       expectOn("Z, which the user just turned on, stays; X and Y go", newest, {
@@ -840,8 +741,8 @@ describe("Plan pass: nothing is changed on an old look", () => {
             ),
           ),
         ),
-        setAccount(first, expiredAt(START)),
-        setAccount(second, expiredAt(START)),
+        setAccount(first, endedAt(START)),
+        setAccount(second, endedAt(START)),
 
         Story.do("after its first batch answer, the billing service answers no batch", (state) =>
           service(state).betweenNextBatchAnswerAndItsArrival(
@@ -902,7 +803,7 @@ describe("Plan pass: nothing is changed on an old look", () => {
         state.ctx.queues.tunnelReleaseJobs.length = 0;
       }),
       Story.advance("10 minutes"),
-      setAccount(ended, expiredAt(START)),
+      setAccount(ended, endedAt(START)),
       Story.do("single questions get no answer", (state) =>
         service(state).setPathDown("/v1/entitlement", true),
       ),
@@ -944,9 +845,9 @@ describe("Plan pass: nothing is changed on an old look", () => {
     return story(
       setAccount(user, PRO),
       Story.User.link(user, hostA),
-      setAccount(user, expiredAt(START)),
+      setAccount(user, endedAt(START)),
       duringNextNotification("the user pays and A links again while A is told", hostA, (state) =>
-        Effect.andThen(payNow(state, user, PRO), linkNow(state, user, hostA)),
+        Effect.andThen(payNow(state, user, PRO), linkNowOk(state, user, hostA)),
       ),
       planPass(),
       Story.expect("A's tunnel is still there and not marked released", (state) =>
@@ -972,7 +873,7 @@ describe("Plan pass: nothing is changed on an old look", () => {
     return story(
       setAccount(user, PRO),
       Story.User.link(user, hostA),
-      setAccount(user, expiredAt(START)),
+      setAccount(user, endedAt(START)),
       Story.advance("25 hours"),
       duringNextNotification(
         "A's tunnel is gone at Cloudflare; the user pays and A links again, with a new tunnel",
@@ -982,7 +883,7 @@ describe("Plan pass: nothing is changed on an old look", () => {
             tunnel.old = state.getLinkedHost(hostA).tunnelId ?? "";
             tunnelOf(state, hostA).deletedAt = "2026-12-22T13:00:00.000Z";
             yield* payNow(state, user, PRO);
-            yield* linkNow(state, user, hostA);
+            yield* linkNowOk(state, user, hostA);
           }),
       ),
       planPass(),
@@ -1009,7 +910,7 @@ describe("Plan pass: nothing is changed on an old look", () => {
     return story(
       setAccount(user, PRO),
       Story.User.link(user, hostA),
-      setAccount(user, expiredAt(START)),
+      setAccount(user, endedAt(START)),
       // The plan is still ended. Another teardown claims the allocation meanwhile, as the
       // idle-tunnel sweep does: the pass no longer holds the allocation it chose.
       Story.do("another writer claims A's allocation while the pass asks once more", (state) =>
@@ -1073,7 +974,7 @@ describe("Plan pass: nothing is changed on an old look", () => {
       setAccount(user, PRO),
       Story.User.link(user, hostA),
       Story.User.link(user, hostB),
-      setAccount(user, expiredAt(START)),
+      setAccount(user, endedAt(START)),
       // The billing service has not told the relay yet.
       duringNextCloudflare("the user pays while A's tunnel is deleted", "tunnel.delete", (state) =>
         Effect.sync(() => service(state).setAccount(user.userId, PRO)),
@@ -1197,7 +1098,7 @@ describe("Plan pass: the places of a plan", () => {
           state.http(
             "POST",
             `/v1/client/environment-links/${hostA.id}/remote-control-reservation`,
-            { headers: bearer(state, user) },
+            { headers: jsonHeaders(state, user) },
           ),
           (res) => {
             expect(res.body).toMatchObject({ decision: "open" });
@@ -1211,13 +1112,10 @@ describe("Plan pass: the places of a plan", () => {
       ),
       changesNothing("the pass turns nothing off"),
       Story.do("A links with its reservation and finds the one place taken", (state) =>
-        Effect.map(
-          tryLinkNow(state, user, hostA, { reservationId: reservation.requestId }),
-          (res) => {
-            expect(res.status).toBe(403);
-            expect((res.body as { readonly code: string }).code).toBe("plan_full");
-          },
-        ),
+        Effect.map(linkNow(state, user, hostA, { reservationId: reservation.requestId }), (res) => {
+          expect(res.status).toBe(403);
+          expect((res.body as { readonly code: string }).code).toBe("plan_full");
+        }),
       ),
       Story.User.link(user, hostA, { managedTunnelsEnabled: false, registerResponder: false }),
       expectOn("A is a computer of the account, without remote control", user, {
@@ -1244,7 +1142,7 @@ describe("Plan pass: the places of a plan", () => {
         state.ctx.beforeNextTransaction(
           Effect.map(
             state.http("DELETE", `/v1/client/environment-links/${hostB.id}/remote-control`, {
-              headers: bearer(state, user),
+              headers: jsonHeaders(state, user),
             }),
             (res) => expect(res.body).toEqual({ ok: true }),
           ),
@@ -1283,7 +1181,7 @@ describe("Plan pass: the places of a plan", () => {
             state.ctx.whileNextTransactionHolds(
               state
                 .http("DELETE", `/v1/client/environment-links/${hostB.id}/remote-control`, {
-                  headers: bearer(state, user),
+                  headers: jsonHeaders(state, user),
                 })
                 .pipe(
                   Effect.map((res) => expect(res.body).toEqual({ ok: true })),
@@ -1460,7 +1358,7 @@ describe("Plan pass: a run that is cut off", () => {
             })),
           );
           for (const computer of ended) {
-            service(state).setAccount(computer.userId, expiredAt(START));
+            service(state).setAccount(computer.userId, endedAt(START));
           }
         }),
       ),
@@ -1555,7 +1453,7 @@ describe("Plan pass: a run that is cut off", () => {
             createdAt: START,
             updatedAt: START,
           });
-          service(state).setAccount(last.userId, expiredAt(START));
+          service(state).setAccount(last.userId, endedAt(START));
         }),
       ),
 
@@ -1690,11 +1588,7 @@ describe("Plan pass: a trial the queue reports", () => {
 
 describe("Plan pass: billing off", () => {
   it.effect("the pass asks nobody, touches no tunnel and writes no row", () => {
-    const story = Story.make({
-      name: "plan-pass-billing-off",
-      startTime: START,
-      config: { billing: { service: null, startsAt: null } },
-    });
+    const story = billingOff("plan-pass-billing-off", null);
     const user = Story.User.ref("user_pass_off");
     const hosts = ["a", "b", "c", "d"].map((name) => Story.Host.ref(`env-pass-off-${name}`));
     const [hostA] = hosts as [Story.HostRef];
