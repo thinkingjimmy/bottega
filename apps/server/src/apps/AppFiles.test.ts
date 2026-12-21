@@ -106,6 +106,25 @@ it("ingests project files up to 50 MiB without letting display name spoof storag
     size: pngHeader.length,
   });
 
+  // Valid project paths whose basename or parent directory starts with ".." stay inside the project.
+  const dotDotFile = NodePath.join(projectRoot, "..draft.csv");
+  const dotDotDirFile = NodePath.join(projectRoot, "..assets", "frame.png");
+  await NodeFSP.mkdir(NodePath.dirname(dotDotDirFile), { recursive: true });
+  await NodeFSP.writeFile(dotDotFile, "a,b\n1,2\n");
+  await NodeFSP.writeFile(dotDotDirFile, pngHeader);
+
+  const storedDotDotFile = await putAttachmentFromProjectFile(projectRoot, {
+    projectId,
+    path: "..draft.csv",
+  });
+  expect(storedDotDotFile.name).toBe("..draft.csv");
+  const storedDotDotDirFile = await putAttachmentFromProjectFile(projectRoot, {
+    projectId,
+    path: "..assets/frame.png",
+  });
+  expect(storedDotDotDirFile.name).toBe("frame.png");
+  expect(storedDotDotDirFile.type).toBe("image/png");
+
   // Deduplicates when called again with absolute path and defaults display name to source basename.
   const second = await putAttachmentFromProjectFile(projectRoot, {
     projectId,

@@ -38,7 +38,12 @@ function tooLargeMessage(maxBytes: number): string {
 
 function isWithinRoot(realRoot: string, realTarget: string): boolean {
   const relative = NodePath.relative(realRoot, realTarget);
-  return relative !== "" && !relative.startsWith("..") && !NodePath.isAbsolute(relative);
+  return (
+    relative !== "" &&
+    relative !== ".." &&
+    !relative.startsWith(`..${NodePath.sep}`) &&
+    !NodePath.isAbsolute(relative)
+  );
 }
 
 async function readUpTo(
