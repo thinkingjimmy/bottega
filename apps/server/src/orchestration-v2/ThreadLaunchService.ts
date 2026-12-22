@@ -16,6 +16,7 @@ import {
   type OrchestrationV2WorkflowOrigin,
   type OrchestrationV2LinkOrigin,
   type OrchestrationV2LinkedSender,
+  type OrchestrationV2ThreadReference,
   type OrchestrationV2ProviderThreadNativeMetadata,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadLaunchInput,
@@ -147,6 +148,8 @@ export interface ThreadLaunchInput {
   readonly origin?: import("@t3tools/contracts").AppThreadOrigin;
   /** The parent there, when that environment's agent delegated this as a task. */
   readonly delegatedFrom?: OrchestrationV2DelegatedFrom;
+  /** The thread whose agent asked for this launch. */
+  readonly launchedFrom?: OrchestrationV2ThreadReference;
   /** The workflow run this thread is an agent step of. */
   readonly workflowRun?: OrchestrationV2WorkflowOrigin;
 }
@@ -1746,6 +1749,7 @@ const make = Effect.gen(function* () {
               // bottega: Record the App that started this task.
               ...(input.origin === undefined ? {} : { origin: input.origin }),
               ...(input.delegatedFrom === undefined ? {} : { delegatedFrom: input.delegatedFrom }),
+              ...(input.launchedFrom === undefined ? {} : { launchedFrom: input.launchedFrom }),
               ...(input.workflowRun === undefined ? {} : { workflowRun: input.workflowRun }),
               createdBy: input.createdBy,
               creationSource: input.creationSource,

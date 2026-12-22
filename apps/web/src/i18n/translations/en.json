@@ -659,6 +659,7 @@
   "0674144adf13a38d": "New folder name",
   "06789aa1367c6de6": "Start Bottega there, then reconnect to link without a pairing code.",
   "067beea7d8f6e2c9": "Show all environments",
+  "06833c1a3d034eac": "Source thread",
   "06842f3593d875e8": "telemetry analytics data tracking legal",
   "06862a1f626f2db3": "Could not send the files to the page",
   "0688cd6cf519534d": "Close conversation",
@@ -1156,6 +1157,18 @@
   ],
   "0aec0587f838a979": ["Could not set connection enabled: ", ["cause"]],
   "0aed6e958d5fffcd": "Could not save grouping rule",
+  "0aee0f02b1b40ceb": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": "answered by"
+    },
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0af4a9f87c780f10": "Recovered",
   "0af5347acc9ee0af": "Edit Expo host",
   "0af6c0790a164197": ["Agents on ", ["target"], " can then work on ", ["source"], " too."],
@@ -15320,6 +15333,7 @@
   "936b24e87270b744": "Nightly",
   "9381a2b46133f58b": "Viewport height",
   "9381c8db61c7b0d4": ["Stopped ", ["program"]],
+  "9387a8ef7971f6fa": ["Started by ", ["title"]],
   "938a63a8806a8b49": "Bottega account · Only controlling other computers",
   "93977cb76c903f47": "Startup failed",
   "939ffed4bd02bf68": "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link Bottega Connect for a public URL.",
@@ -15579,6 +15593,14 @@
   "95a2c55a4faf398d": ["Mute ", ["title"]],
   "95aa1ee493ef0d9d": "Asking linked machines…",
   "95acc5776c80a51d": "Open a chat for this project and try again.",
+  "95b576909ec269d0": [
+    "Scheduled by",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "95ba87d3f22e9cdd": "Device list may be incomplete",
   "95be9183d2878d55": "Stop preview",
   "95bf8e3208cb4785": "Viewed",
@@ -18409,6 +18431,7 @@
   ],
   "b0c86b3130480d20": ["Switch off ", ["label"]],
   "b0cbc9acb4698e63": "Color",
+  "b0cfab8608b4fb40": ["Open workflow run: ", ["title"]],
   "b0d3ed284c440428": "Bottega Connect account",
   "b0d6a54da63aa886": "Edit",
   "b0d9a093a0157f79": "Collapse all files",
@@ -22667,6 +22690,7 @@
       }
     ]
   ],
+  "d888e308d64709c6": "Open parent agent on a linked environment",
   "d898082a9245a9ad": "Choose your shortcut",
   "d8a431a88ca81214": "Write a letter",
   "d8a8a0cad598b743": "Install Bottega on your phone and sign in to Bottega Connect to get push notifications and Live Activities.",
@@ -22876,6 +22900,7 @@
     ]
   ],
   "da7dbb06eb0521bc": "Up to date",
+  "da7eaac788ee189c": ["Forked from ", ["title"]],
   "da8a86d407f89058": "Expand all folders",
   "da8bd88d16c6e986": "Media library",
   "da8c078054efccac": "This empty folder will be removed.",
@@ -23133,6 +23158,7 @@
     "'s policy does not allow project worktree layout commands."
   ],
   "dd52aea15db9ef48": "Devices",
+  "dd551f89d570c20b": "Open original thread",
   "dd55ffa14363ed2b": [["organization"], "'s policy does not allow importing browser cookies."],
   "dd60a46ac888eaea": ["\"", ["role"], "\" is not a supported theme color role."],
   "dd60f32ec278b01d": "Agent tools",
@@ -25048,6 +25074,7 @@
   ],
   "ef680014dbe0b225": "Objects",
   "ef734a83cd2b189e": "It will be back in the composer once the question is answered.",
+  "ef739f0494c3851b": ["Open thread ", ["title"]],
   "ef7d949a7115d9aa": "capture accessibility data text UI structure elements privacy omit agent context",
   "ef7e366bd30cd4d4": "Your devices will no longer be able to use it. It stays signed in to your account. To turn remote control back on, use that computer.",
   "ef7f1a8e77e6e07d": [

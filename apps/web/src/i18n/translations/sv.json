@@ -650,6 +650,7 @@
   "0674144adf13a38d": "Nytt mappnamn",
   "06789aa1367c6de6": "Starta Bottega där och återanslut sedan för att länka utan parkopplingskod.",
   "067beea7d8f6e2c9": "Visa alla miljöer",
+  "06833c1a3d034eac": "Källtråd",
   "06842f3593d875e8": "telemetri analys data spårning juridiskt",
   "06862a1f626f2db3": "Kunde inte skicka filerna till sidan",
   "0688cd6cf519534d": "Stäng konversation",
@@ -1151,6 +1152,18 @@
   ],
   "0aec0587f838a979": ["Kunde inte aktivera eller inaktivera anslutningen: ", ["cause"]],
   "0aed6e958d5fffcd": "Kunde inte spara grupperingsregeln",
+  "0aee0f02b1b40ceb": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": "besvarad av"
+    },
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0af4a9f87c780f10": "Återställt",
   "0af5347acc9ee0af": "Redigera Expo-värd",
   "0af6c0790a164197": ["Agenter på ", ["target"], " kan då också arbeta på ", ["source"], "."],
@@ -15427,6 +15440,7 @@
   "936b24e87270b744": "Nightly",
   "9381a2b46133f58b": "Visningsytans höjd",
   "9381c8db61c7b0d4": ["Stoppade ", ["program"]],
+  "9387a8ef7971f6fa": ["Startad av ", ["title"]],
   "938a63a8806a8b49": "Bottega account · Only controlling other computers",
   "93977cb76c903f47": "Starten misslyckades",
   "939ffed4bd02bf68": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy. Länka Bottega Connect för en publik URL.",
@@ -15686,6 +15700,14 @@
   "95a2c55a4faf398d": ["Stäng av ljudet för ", ["title"]],
   "95aa1ee493ef0d9d": "Frågar länkade maskiner…",
   "95acc5776c80a51d": "Öppna en chatt för det här projektet och försök igen.",
+  "95b576909ec269d0": [
+    "Schemalagd av",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "95ba87d3f22e9cdd": "Enhetslistan kan vara ofullständig",
   "95be9183d2878d55": "Stoppa förhandsvisningen",
   "95bf8e3208cb4785": "Visad",
@@ -18527,6 +18549,7 @@
   ],
   "b0c86b3130480d20": ["Stäng av ", ["label"]],
   "b0cbc9acb4698e63": "Färg",
+  "b0cfab8608b4fb40": ["Öppna arbetsflödeskörning: ", ["title"]],
   "b0d3ed284c440428": "Bottega Connect-konto",
   "b0d6a54da63aa886": "Redigera",
   "b0d9a093a0157f79": "Fäll ihop alla filer",
@@ -22825,6 +22848,7 @@
       }
     ]
   ],
+  "d888e308d64709c6": "Öppna den överordnade agenten i en länkad miljö",
   "d898082a9245a9ad": "Välj ditt kortkommando",
   "d8a431a88ca81214": "Skriv ett brev",
   "d8a8a0cad598b743": "Installera Bottega på telefonen och logga in på Bottega Connect för att få push-aviseringar och liveaktiviteter.",
@@ -23039,6 +23063,7 @@
     ]
   ],
   "da7dbb06eb0521bc": "Uppdaterad",
+  "da7eaac788ee189c": ["Forkad från ", ["title"]],
   "da8a86d407f89058": "Fäll ut alla mappar",
   "da8bd88d16c6e986": "Mediebibliotek",
   "da8c078054efccac": "Denna tomma mapp kommer att tas bort.",
@@ -23297,6 +23322,7 @@
     " tillåter inte projekts layoutkommandon för worktrees."
   ],
   "dd52aea15db9ef48": "Enheter",
+  "dd551f89d570c20b": "Öppna den ursprungliga tråden",
   "dd55ffa14363ed2b": [
     "Policyn för ",
     ["organization"],
@@ -25212,6 +25238,7 @@
   ],
   "ef680014dbe0b225": "Föremål",
   "ef734a83cd2b189e": "Den kommer tillbaka i inmatningsfältet när frågan har besvarats.",
+  "ef739f0494c3851b": ["Öppna tråden ", ["title"]],
   "ef7d949a7115d9aa": "fånga tillgänglighetsdata text UI-struktur element integritet utelämna agentkontext",
   "ef7e366bd30cd4d4": "Dina enheter kan inte längre använda den. Den förblir inloggad på ditt konto. För att slå på fjärrstyrningen igen, använd den datorn.",
   "ef7f1a8e77e6e07d": [

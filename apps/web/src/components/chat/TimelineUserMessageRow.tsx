@@ -21,18 +21,22 @@ import {
   type EnvironmentId,
   isThreadMoveMessage,
   type MessageId,
+  type OrchestrationV2LinkedSender,
   type ScheduledTaskId,
   ThreadId,
 } from "@t3tools/contracts";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { messageSenderReference, threadReferenceRef } from "@t3tools/client-runtime/thread-origin";
 import {
   resolveUserMessageDelivery,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
 } from "@t3tools/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
-import { useQuietThreadShell } from "../../state/entities";
+import { SideThreadsOpenContext } from "../../hooks/useSideThreadTrigger";
+import { useThreadTitle } from "../../state/threadTitles";
 import { useEnvironment, useEnvironmentMachines } from "../../state/environments";
+// bottega: Keep one-click thread origin links hidden pending product review.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
@@ -393,8 +397,9 @@ function UserMessageContent({ row }: { row: Extract<TimelineRow, { kind: "messag
     />
   ) : isThreadMoveMessage(row.message) ? (
     <ThreadMovedRow
-      fromEnvironmentId={row.message.linkedSender?.environmentId ?? null}
+      from={row.message.linkedSender ?? null}
       toEnvironmentId={ctx.activeThreadEnvironmentId}
+      onOpenThread={ctx.onOpenThread}
     />
   ) : resolveUserMessagePresentation(row.message).attribution === "automation" ? (
     <AutomationMessageRow row={row} />
@@ -408,14 +413,16 @@ function UserMessageContent({ row }: { row: Extract<TimelineRow, { kind: "messag
  * Drawn as a context handoff is, with the two machines in place of the two models.
  */
 function ThreadMovedRow(props: {
-  readonly fromEnvironmentId: EnvironmentId | null;
+  readonly from: OrchestrationV2LinkedSender | null;
   readonly toEnvironmentId: EnvironmentId;
+  readonly onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
 }) {
   const gt = useGT();
+  const canOpen = !isHidden("thread-origin-links") && use(SideThreadsOpenContext);
   const machines = useEnvironmentMachines();
-  const from = useEnvironment(props.fromEnvironmentId);
+  const fromEnv = useEnvironment(props.from?.environmentId ?? null);
   const to = useEnvironment(props.toEnvironmentId);
-  const endpoint = (environment: NonNullable<typeof from>) => (
+  const endpoint = (environment: NonNullable<typeof fromEnv>) => (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <EnvironmentMachineIcon
         kind={machines.get(environment.environmentId) ?? "server"}
@@ -424,16 +431,16 @@ function ThreadMovedRow(props: {
       <span className="truncate font-medium">{environment.label}</span>
     </span>
   );
-  const arrives = to !== null && to.environmentId !== from?.environmentId ? to : null;
+  const arrives = to !== null && to.environmentId !== fromEnv?.environmentId ? to : null;
   return (
     <TimelineSystemDivider
       icon={MonitorUpIcon}
       // A read-only view has no environment of its own to name as the destination.
-      label={from !== null && arrives === null ? gt`Thread moved from` : gt`Thread moved`}
+      label={fromEnv !== null && arrives === null ? gt`Thread moved from` : gt`Thread moved`}
       showDetailSeparator={false}
       detail={
         <span className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5">
-          {from === null ? gt`from another machine` : endpoint(from)}
+          {fromEnv === null ? gt`from another machine` : endpoint(fromEnv)}
           {arrives !== null ? (
             <>
               <ArrowRightIcon aria-hidden="true" className="size-3 shrink-0" />
@@ -442,6 +449,12 @@ function ThreadMovedRow(props: {
           ) : null}
         </span>
       }
+      {...(props.from !== null && canOpen
+        ? {
+            actionLabel: gt`Open original thread`,
+            onAction: () => props.onOpenThread(props.from!.threadId, props.from!.environmentId),
+          }
+        : {})}
     />
   );
 }
@@ -552,28 +565,40 @@ export function FoldedMessageHeader(props: {
   summary: string;
   expanded: boolean;
   onToggle: () => void;
+  /** Opens what `label` names, which then is a link beside the toggle instead of part of it. */
+  onOpenLabel?: (() => void) | undefined;
 }) {
+  const gt = useGT();
   const Icon = props.icon;
-  return (
+  const icon = <Icon className="size-4 shrink-0 stroke-2 text-muted-foreground" />;
+  const labelClassName = cn(
+    "shrink-0 text-muted-foreground",
+    props.fitLabel !== true && "max-w-1/2 truncate",
+  );
+  const labelDirection = props.fitLabel === true ? undefined : textDirection(props.label);
+  const toggle = (
     <button
       type="button"
       aria-expanded={props.expanded}
+      // A message of attachments alone has no summary, and its label is then a link beside this.
+      aria-label={props.onOpenLabel && !props.summary ? props.label : undefined}
       data-scroll-anchor-ignore
       onClick={props.onToggle}
       className={cn(
-        "flex w-full min-w-0 items-center gap-1.5 px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring",
+        "flex min-w-0 items-center gap-1.5 py-2 pr-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring",
         BUBBLE_RADIUS_CLASS_NAME,
+        // Beside a link, it still takes clicks anywhere else on the row.
+        props.onOpenLabel ? "flex-1 before:absolute before:inset-0" : "w-full pl-3",
       )}
     >
-      <Icon className="size-4 shrink-0 stroke-2 text-muted-foreground" />
-      <span
-        className={cn(
-          "shrink-0 text-muted-foreground",
-          props.fitLabel !== true && "max-w-1/2 truncate",
-        )}
-      >
-        {props.label}
-      </span>
+      {props.onOpenLabel ? null : (
+        <>
+          {icon}
+          <span className={labelClassName} dir={labelDirection}>
+            {props.label}
+          </span>
+        </>
+      )}
       {/* Mentioned macOS paths can be NFD; compose them like the chips in the body. */}
       <span className="min-w-0 flex-1 truncate">{props.summary.normalize("NFC")}</span>
       <ChevronDownIcon
@@ -584,6 +609,31 @@ export function FoldedMessageHeader(props: {
       />
     </button>
   );
+  if (!props.onOpenLabel) return toggle;
+  return (
+    <div className="relative flex w-full min-w-0 items-center gap-1.5 pl-3 text-sm">
+      {icon}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              onClick={props.onOpenLabel}
+              className={cn(
+                labelClassName,
+                "relative z-1 cursor-pointer rounded-sm underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring",
+              )}
+              dir={labelDirection}
+            />
+          }
+        >
+          {props.label}
+        </TooltipTrigger>
+        <TooltipPopup side="top">{gt`Open thread ${{ title: props.label }}`}</TooltipPopup>
+      </Tooltip>
+      {toggle}
+    </div>
+  );
 }
 
 function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
@@ -592,12 +642,9 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   const m = useMessages();
   const { onImageExpand, onFileOpen } = ctx;
   const coarsePointer = useMediaQuery({ pointer: "coarse" });
-  // A linked environment's agent sent it from a thread there.
+  const sender = messageSenderReference(row.message);
   const senderRef =
-    row.message.linkedSender ??
-    (row.message.senderThreadId === undefined
-      ? null
-      : scopeThreadRef(ctx.activeThreadEnvironmentId, row.message.senderThreadId));
+    sender === null ? null : threadReferenceRef(sender, ctx.activeThreadEnvironmentId);
   const resources = selectMessageImageResources(row.message.attachments);
   const previewUrls = useAssetUrls(ctx.activeThreadEnvironmentId, resources);
   const [projectPreviews] = useState(createMessageAttachmentPreviewProjector);
@@ -631,8 +678,10 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   const folded = userMessage.attribution === "agent";
   const [expanded, setExpanded] = useState(false);
   const revealFoldRef = findRevealRef(() => setExpanded(true));
-  const senderShell = useQuietThreadShell(folded ? senderRef : null);
-  const senderTitle = senderShell?.title.trim() || row.message.linkedSender?.title.trim();
+  const canOpenThreads = use(SideThreadsOpenContext);
+  const senderTitle =
+    useThreadTitle(folded && canOpenThreads ? senderRef : null, ctx.activeThreadEnvironmentId) ||
+    sender?.title?.trim();
   const senderLabel =
     senderTitle || gt({ context: "sender of a message from another agent" })`Agent`;
   // Only an environment this client is connected to can open the sender's thread there.
@@ -988,7 +1037,8 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
         floatActions ? "flex-wrap" : "shrink-0",
       )}
     >
-      {folded && senderRef && canOpenSender ? (
+      {/* bottega: Keep the footer Open thread action while thread-origin-links is hidden. */}
+      {isHidden("thread-origin-links") && folded && senderRef && canOpenSender ? (
         <InlineButton
           onClick={() => ctx.onOpenThread(senderRef.threadId, senderRef.environmentId)}
           tone="muted"
@@ -1114,6 +1164,12 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
             summary={foldSummary}
             expanded={expanded}
             onToggle={() => setExpanded((value) => !value)}
+            onOpenLabel={
+              // bottega: Keep one-click sender label links hidden pending product review.
+              !isHidden("thread-origin-links") && senderRef !== null && canOpenThreads
+                ? () => ctx.onOpenThread(senderRef.threadId, senderRef.environmentId)
+                : undefined
+            }
           />
         ) : null}
         {/* Find reads the DOM, so a folded message stays mounted but hidden while find is open. */}

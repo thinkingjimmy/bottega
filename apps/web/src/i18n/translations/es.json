@@ -653,6 +653,7 @@
   "0674144adf13a38d": "Nombre de la nueva carpeta",
   "06789aa1367c6de6": "Inicia Bottega allí y vuelve a conectar para vincular sin un código de emparejamiento.",
   "067beea7d8f6e2c9": "Mostrar todos los entornos",
+  "06833c1a3d034eac": "Hilo de origen",
   "06842f3593d875e8": "telemetría analítica datos seguimiento legal",
   "06862a1f626f2db3": "No se pudieron enviar los archivos a la página",
   "0688cd6cf519534d": "Cerrar conversación",
@@ -1158,6 +1159,18 @@
   ],
   "0aec0587f838a979": ["No se pudo cambiar la activación de la conexión: ", ["cause"]],
   "0aed6e958d5fffcd": "No se pudo guardar la regla de agrupación",
+  "0aee0f02b1b40ceb": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": "respondido por"
+    },
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0af4a9f87c780f10": "Recuperado",
   "0af5347acc9ee0af": "Editar host de Expo",
   "0af6c0790a164197": [
@@ -15545,6 +15558,7 @@
   "936b24e87270b744": "Nightly",
   "9381a2b46133f58b": "Alto del viewport",
   "9381c8db61c7b0d4": ["Se detuvo ", ["program"]],
+  "9387a8ef7971f6fa": ["Iniciado por ", ["title"]],
   "938a63a8806a8b49": "Bottega account · Only controlling other computers",
   "93977cb76c903f47": "Error de inicio",
   "939ffed4bd02bf68": "Funciona donde se pueda acceder a la dirección de este entorno, por ejemplo a través de Tailscale o de tu propio proxy. Vincula Bottega Connect para tener una URL pública.",
@@ -15804,6 +15818,14 @@
   "95a2c55a4faf398d": ["Silenciar ", ["title"]],
   "95aa1ee493ef0d9d": "Consultando las máquinas vinculadas…",
   "95acc5776c80a51d": "Abre un chat para este proyecto y vuelve a intentarlo.",
+  "95b576909ec269d0": [
+    "Programada por",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "95ba87d3f22e9cdd": "La lista de dispositivos puede estar incompleta",
   "95be9183d2878d55": "Detener la vista previa",
   "95bf8e3208cb4785": "Visto",
@@ -18675,6 +18697,7 @@
   ],
   "b0c86b3130480d20": ["Apagar ", ["label"]],
   "b0cbc9acb4698e63": "Color",
+  "b0cfab8608b4fb40": ["Abrir la ejecución del flujo de trabajo: ", ["title"]],
   "b0d3ed284c440428": "Cuenta de Bottega Connect",
   "b0d6a54da63aa886": "Editar",
   "b0d9a093a0157f79": "Contraer todos los archivos",
@@ -22976,6 +22999,7 @@
       }
     ]
   ],
+  "d888e308d64709c6": "Abrir el agente principal en un entorno vinculado",
   "d898082a9245a9ad": "Elige tu atajo",
   "d8a431a88ca81214": "Escribir una carta",
   "d8a8a0cad598b743": "Instala Bottega en tu teléfono e inicia sesión en Bottega Connect para recibir notificaciones push y Actividades en directo.",
@@ -23186,6 +23210,7 @@
     ]
   ],
   "da7dbb06eb0521bc": "Actualizado",
+  "da7eaac788ee189c": ["Bifurcado de ", ["title"]],
   "da8a86d407f89058": "Expandir todas las carpetas",
   "da8bd88d16c6e986": "Biblioteca multimedia",
   "da8c078054efccac": "Se eliminará esta carpeta vacía.",
@@ -23444,6 +23469,7 @@
     " no permite comandos de diseño de worktrees de proyectos."
   ],
   "dd52aea15db9ef48": "Dispositivos",
+  "dd551f89d570c20b": "Abrir el hilo original",
   "dd55ffa14363ed2b": [
     "La política de ",
     ["organization"],
@@ -25375,6 +25401,7 @@
   ],
   "ef680014dbe0b225": "Objetos",
   "ef734a83cd2b189e": "Volverá al cuadro de mensaje cuando se responda a la pregunta.",
+  "ef739f0494c3851b": ["Abrir el hilo ", ["title"]],
   "ef7d949a7115d9aa": "capturar datos de accesibilidad texto estructura de la interfaz elementos privacidad omitir contexto del agente",
   "ef7e366bd30cd4d4": "Tus dispositivos ya no podrán usarlo. Seguirá con la sesión iniciada en tu cuenta. Para volver a activar el control remoto, usa ese equipo.",
   "ef7f1a8e77e6e07d": [

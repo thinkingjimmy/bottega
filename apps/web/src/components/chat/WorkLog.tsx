@@ -45,6 +45,8 @@ export function WorkLogList({ children }: { children: ReactNode }) {
 type RowContent = {
   icon?: ReactNode;
   label: ReactNode;
+  /** Links right after the label. They sit outside a toggle, which would hide them from assistive tech. */
+  beside?: ReactNode;
   trailing?: ReactNode;
   wrapLabel?: boolean;
 };
@@ -126,6 +128,7 @@ export function WorkLogButton({
 export function WorkLogRow({
   icon,
   label,
+  beside,
   trailing,
   wrapLabel = false,
   disclosure,
@@ -185,6 +188,11 @@ export function WorkLogRow({
         ) : (
           line
         )}
+        {beside ? (
+          <div className="flex max-w-1/2 shrink-0 flex-wrap items-baseline gap-x-1.5 text-sm">
+            {beside}
+          </div>
+        ) : null}
         {actions}
         {timestamp}
       </div>

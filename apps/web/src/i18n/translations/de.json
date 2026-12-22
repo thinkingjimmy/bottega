@@ -660,6 +660,7 @@
   "0674144adf13a38d": "Name des neuen Ordners",
   "06789aa1367c6de6": "Starte Bottega dort und verbinde dich neu, um ohne Kopplungscode zu verknüpfen.",
   "067beea7d8f6e2c9": "Alle Umgebungen anzeigen",
+  "06833c1a3d034eac": "Quell-Thread",
   "06842f3593d875e8": "telemetrie analyse daten tracking rechtliches",
   "06862a1f626f2db3": "Die Dateien konnten nicht an die Seite gesendet werden",
   "0688cd6cf519534d": "Unterhaltung schließen",
@@ -1159,6 +1160,18 @@
   ],
   "0aec0587f838a979": ["Verbindung konnte nicht aktiviert werden: ", ["cause"]],
   "0aed6e958d5fffcd": "Gruppierungsregel konnte nicht gespeichert werden",
+  "0aee0f02b1b40ceb": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": "beantwortet von"
+    },
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0af4a9f87c780f10": "Wiederhergestellt",
   "0af5347acc9ee0af": "Expo-Host bearbeiten",
   "0af6c0790a164197": [
@@ -15591,6 +15604,7 @@
   "936b24e87270b744": "Nightly",
   "9381a2b46133f58b": "Viewport-Höhe",
   "9381c8db61c7b0d4": [["program"], " gestoppt"],
+  "9387a8ef7971f6fa": ["Gestartet von ", ["title"]],
   "938a63a8806a8b49": "Bottega account · Only controlling other computers",
   "93977cb76c903f47": "Start fehlgeschlagen",
   "939ffed4bd02bf68": "Funktioniert überall, wo die Adresse dieser Umgebung erreichbar ist, zum Beispiel über Tailscale oder deinen eigenen Proxy. Verknüpfe Bottega Connect für eine öffentliche URL.",
@@ -15852,6 +15866,14 @@
   "95a2c55a4faf398d": [["title"], " stummschalten"],
   "95aa1ee493ef0d9d": "Verknüpfte Rechner werden abgefragt…",
   "95acc5776c80a51d": "Öffne einen Chat für dieses Projekt und versuche es erneut.",
+  "95b576909ec269d0": [
+    "Geplant von",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "95ba87d3f22e9cdd": "Geräteliste ist möglicherweise unvollständig",
   "95be9183d2878d55": "Vorschau beenden",
   "95bf8e3208cb4785": "Angesehen",
@@ -18739,6 +18761,7 @@
   ],
   "b0c86b3130480d20": [["label"], " ausschalten"],
   "b0cbc9acb4698e63": "Farbe",
+  "b0cfab8608b4fb40": ["Workflow-Ausführung öffnen: ", ["title"]],
   "b0d3ed284c440428": "Bottega-Connect-Konto",
   "b0d6a54da63aa886": "Bearbeiten",
   "b0d9a093a0157f79": "Alle Dateien einklappen",
@@ -23053,6 +23076,7 @@
       }
     ]
   ],
+  "d888e308d64709c6": "Übergeordneten Agenten in einer verknüpften Umgebung öffnen",
   "d898082a9245a9ad": "Tastenkürzel wählen",
   "d8a431a88ca81214": "Brief schreiben",
   "d8a8a0cad598b743": "Installiere Bottega auf deinem Smartphone und melde dich bei Bottega Connect an, um Push-Benachrichtigungen und Live-Aktivitäten zu erhalten.",
@@ -23269,6 +23293,7 @@
     ]
   ],
   "da7dbb06eb0521bc": "Auf dem neuesten Stand",
+  "da7eaac788ee189c": ["Geforkt von ", ["title"]],
   "da8a86d407f89058": "Alle Ordner ausklappen",
   "da8bd88d16c6e986": "Mediathek",
   "da8c078054efccac": "Dieser leere Ordner wird entfernt.",
@@ -23531,6 +23556,7 @@
     " erlaubt keine Worktree-Layout-Befehle von Projekten."
   ],
   "dd52aea15db9ef48": "Geräte",
+  "dd551f89d570c20b": "Ursprünglichen Thread öffnen",
   "dd55ffa14363ed2b": [
     "Die Richtlinie von ",
     ["organization"],
@@ -25458,6 +25484,7 @@
   ],
   "ef680014dbe0b225": "Objekte",
   "ef734a83cd2b189e": "Er kehrt ins Eingabefeld zurück, sobald die Frage beantwortet ist.",
+  "ef739f0494c3851b": ["Thread ", ["title"], " öffnen"],
   "ef7d949a7115d9aa": "aufnahme barrierefreiheit daten text ui struktur elemente datenschutz weglassen agent kontext",
   "ef7e366bd30cd4d4": "Ihre Geräte können ihn dann nicht mehr verwenden. Er bleibt in Ihrem Konto angemeldet. Um die Fernsteuerung wieder zu aktivieren, verwenden Sie den anderen Computer.",
   "ef7f1a8e77e6e07d": [

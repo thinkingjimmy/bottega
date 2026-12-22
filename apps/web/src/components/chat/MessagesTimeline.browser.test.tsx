@@ -1610,6 +1610,7 @@ describe("MessagesTimeline agent messages", () => {
       ],
       { onOpenThread },
     );
+    // bottega: thread-origin-links is hidden, so the folded header toggles the message and Open thread sits in its footer.
     const row = screen.button(/^Agent/);
     expect(row.textContent).toContain("Review finished");
     expect(row.getAttribute("aria-expanded")).toBe("false");

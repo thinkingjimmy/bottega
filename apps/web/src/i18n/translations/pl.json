@@ -702,6 +702,7 @@
   "0674144adf13a38d": "Nazwa nowego folderu",
   "06789aa1367c6de6": "Uruchom tam Bottega, a następnie połącz się ponownie, aby połączyć bez kodu parowania.",
   "067beea7d8f6e2c9": "Pokaż wszystkie środowiska",
+  "06833c1a3d034eac": "Wątek źródłowy",
   "06842f3593d875e8": "telemetry analytics data tracking legal",
   "06862a1f626f2db3": "Nie udało się wysłać plików do strony",
   "0688cd6cf519534d": "Zamknij rozmowę",
@@ -1211,6 +1212,18 @@
   ],
   "0aec0587f838a979": ["Nie udało się zmienić stanu włączenia połączenia: ", ["cause"]],
   "0aed6e958d5fffcd": "Nie udało się zapisać reguły grupowania",
+  "0aee0f02b1b40ceb": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": "odpowiedź z:"
+    },
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0af4a9f87c780f10": "Recovered",
   "0af5347acc9ee0af": "Edytuj host Expo",
   "0af6c0790a164197": [
@@ -16410,6 +16423,7 @@
   "936b24e87270b744": "Nightly",
   "9381a2b46133f58b": "Wysokość viewportu",
   "9381c8db61c7b0d4": ["Zatrzymano ", ["program"]],
+  "9387a8ef7971f6fa": ["Uruchomione przez: ", ["title"]],
   "938a63a8806a8b49": "Bottega account · Only controlling other computers",
   "93977cb76c903f47": "Startup failed",
   "939ffed4bd02bf68": "Działa wszędzie tam, gdzie dostępny jest adres tego środowiska, na przykład przez Tailscale lub własne proxy. Powiąż środowisko z Bottega Connect, aby uzyskać publiczny adres URL.",
@@ -16709,6 +16723,14 @@
   "95a2c55a4faf398d": ["Wycisz ", ["title"]],
   "95aa1ee493ef0d9d": "Odpytywanie powiązanych komputerów…",
   "95acc5776c80a51d": "Otwórz czat dla tego projektu i spróbuj ponownie.",
+  "95b576909ec269d0": [
+    "Zaplanowane przez:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "95ba87d3f22e9cdd": "Lista urządzeń może być niekompletna",
   "95be9183d2878d55": "Zatrzymaj podgląd",
   "95bf8e3208cb4785": "Przeglągnięte",
@@ -19770,6 +19792,7 @@
   ],
   "b0c86b3130480d20": ["Wyłącz ", ["label"]],
   "b0cbc9acb4698e63": "Kolor",
+  "b0cfab8608b4fb40": ["Otwórz uruchomienie przepływu pracy: ", ["title"]],
   "b0d3ed284c440428": "Bottega Connect account",
   "b0d6a54da63aa886": "Edytuj",
   "b0d9a093a0157f79": "Zwiń wszystkie pliki",
@@ -24461,6 +24484,7 @@
       }
     ]
   ],
+  "d888e308d64709c6": "Otwórz agenta nadrzędnego w powiązanym środowisku",
   "d898082a9245a9ad": "Wybierz swój skrót",
   "d8a431a88ca81214": "Napisz list",
   "d8a8a0cad598b743": "Zainstaluj Bottega na telefonie i zaloguj się do Bottega Connect, aby otrzymywać powiadomienia push i Live Activities.",
@@ -24677,6 +24701,7 @@
     ]
   ],
   "da7dbb06eb0521bc": "Aktualne",
+  "da7eaac788ee189c": ["Sforkowane z: ", ["title"]],
   "da8a86d407f89058": "Rozwiń wszystkie foldery",
   "da8bd88d16c6e986": "Biblioteka multimediów",
   "da8c078054efccac": "Ten pusty folder zostanie usunięty.",
@@ -24984,6 +25009,7 @@
     " nie pozwala na polecenia układu worktree projektów."
   ],
   "dd52aea15db9ef48": "Urządzenia",
+  "dd551f89d570c20b": "Otwórz pierwotny wątek",
   "dd55ffa14363ed2b": [
     "Zasady ",
     ["organization"],
@@ -26988,6 +27014,7 @@
   ],
   "ef680014dbe0b225": "Przedmioty",
   "ef734a83cd2b189e": "Wróci do kompozytora po udzieleniu odpowiedzi na pytanie.",
+  "ef739f0494c3851b": ["Otwórz wątek ", ["title"]],
   "ef7d949a7115d9aa": "przechwytywanie dane dostępności tekst struktura UI elementy prywatność pomiń kontekst agenta",
   "ef7e366bd30cd4d4": "Twoje urządzenia nie będą mogły z niego korzystać. Pozostanie zalogowany na Twoje konto. Aby ponownie włączyć zdalne sterowanie, użyj tamtego komputera.",
   "ef7f1a8e77e6e07d": [
