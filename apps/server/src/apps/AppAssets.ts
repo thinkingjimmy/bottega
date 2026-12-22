@@ -43,15 +43,13 @@ const isProjectId = Schema.is(ProjectId);
 const isRelative = Schema.is(AppRelativePath);
 const notFound = HttpServerResponse.text("Not Found", {
   status: 404,
-  headers: { "access-control-allow-origin": "*" },
 });
 const unauthorized = HttpServerResponse.text("Unauthorized", {
   status: 401,
-  headers: { "access-control-allow-origin": "*", "cache-control": "no-store" },
+  headers: { "cache-control": "no-store" },
 });
 
 const baseResourceHeaders = {
-  "access-control-allow-origin": "*",
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
 };
@@ -412,7 +410,6 @@ const attachments = (
     const headers: Record<string, string> = {
       ...baseResourceHeaders,
       "cache-control": attachmentCacheControl,
-      "access-control-expose-headers": "content-disposition",
       "accept-ranges": "bytes",
       "content-type": inline ? detectedType : "application/octet-stream",
       "content-disposition": download

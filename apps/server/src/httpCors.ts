@@ -1,6 +1,7 @@
 import { ORCHESTRATION_PROTOCOL_HEADER } from "@t3tools/contracts";
 
-export const browserApiCorsAllowedMethods = ["GET", "POST", "OPTIONS"] as const;
+// bottega: App attachment routes serve HEAD and Range requests and expose Content-Disposition for cross-origin downloads.
+export const browserApiCorsAllowedMethods = ["GET", "HEAD", "POST", "OPTIONS"] as const;
 export const browserApiCorsAllowedHeaders = [
   "authorization",
   "b3",
@@ -10,9 +11,10 @@ export const browserApiCorsAllowedHeaders = [
   "dpop",
   "if-none-match",
   "if-modified-since",
+  "range",
   ORCHESTRATION_PROTOCOL_HEADER,
 ] as const;
-export const browserApiCorsExposedHeaders = ["etag"] as const;
+export const browserApiCorsExposedHeaders = ["etag", "content-disposition"] as const;
 
 export const DESKTOP_RENDERER_ORIGINS = ["bottega://app", "bottega-dev://app"] as const;
 

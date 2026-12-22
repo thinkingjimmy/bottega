@@ -1,12 +1,16 @@
 /**
  * [INPUT]: Native bridge messages, nonces, and WebView/Base lifecycle event sequences.
- * [OUTPUT]: Verifies nonce enforcement and Base loading-to-ready/failed state transitions.
+ * [OUTPUT]: Verifies nonce enforcement, WebView media playback gating, and Base loading-to-ready/failed state transitions.
  * [POS]: Unit tests for the App document's native message and loading boundary.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { expect, it } from "vite-plus/test";
-import { nextMobileAppDocumentStatus, readMobileAppMessage } from "./AppWebView.logic";
+import {
+  mobileAppWebViewMediaProps,
+  nextMobileAppDocumentStatus,
+  readMobileAppMessage,
+} from "./AppWebView.logic";
 
 it("ignores native bridge messages and navigation from a different document", () => {
   const nonce = "active-document";
@@ -45,4 +49,17 @@ it("keeps Base loading after SDK init until rendered, and fails to retry on time
   // Non-Base custom Apps still dismiss on SDK init, including a ready arriving just after timeout.
   expect(nextMobileAppDocumentStatus("loading", "bridgeReady", false)).toBe("ready");
   expect(nextMobileAppDocumentStatus("failed", "bridgeReady", false)).toBe("ready");
+});
+
+it("disables mediaPlaybackRequiresUserAction only for built-in Base so offscreen video thumbnails decode", () => {
+  expect(mobileAppWebViewMediaProps(true)).toEqual({
+    allowsInlineMediaPlayback: true,
+    allowsFullscreenVideo: true,
+    mediaPlaybackRequiresUserAction: false,
+  });
+  expect(mobileAppWebViewMediaProps(false)).toEqual({
+    allowsInlineMediaPlayback: true,
+    allowsFullscreenVideo: true,
+    mediaPlaybackRequiresUserAction: true,
+  });
 });
