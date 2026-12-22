@@ -1,6 +1,6 @@
 /**
  * [INPUT]: createConnectPlanWatch with ports the test controls: a relay that answers the plan and a purchase's status as told, a record of the waiting purchase that two watches can share, an account, and a clock on fake timers.
- * [OUTPUT]: Checks when the plan is read (once for screens that open together, every 5 seconds after a checkout until the version changes or 10 minutes pass, at the plan's end, after a change of remote control also during the first read), that a caller who needs the facts of now gets only the answer of its own read, how a returned purchase is taken (asked about first, once; an unknown one changes nothing; none once the relay does not bill), how a waiting payment ends (recorded, held for a check, an hour), that windows of one account agree, and that nothing of one account reaches the next.
+ * [OUTPUT]: Checks when the plan is read (once for screens that open together, every 5 seconds after a checkout until the version changes or 10 minutes pass, at the plan's end, after a change of remote control also during the first read), that a caller who needs the facts of now gets only the answer of its own read, how a returned purchase is taken (asked about first, once; an unknown one changes nothing; none once the relay does not bill), how a waiting payment ends (recorded, held for a check, an hour), that a slow answer about one purchase does not replace a purchase accepted meanwhile, that windows of one account agree, and that nothing of one account reaches the next.
  * [POS]: Unit tests for connectPlanWatch.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -71,8 +71,8 @@ function world(
   const record = options.storage ?? storage(options.saved);
   const state = {
     accountId: options.accountId === undefined ? "account-1" : options.accountId,
-    /** The relay's answer about the plan; null while it gives none. */
-    plan: planAt(1) as RelayClientPlanResponse | null,
+    /** The relay's answer about the plan; null while it gives none. A promise lets the test decide when. */
+    plan: planAt(1) as RelayClientPlanResponse | null | Promise<RelayClientPlanResponse | null>,
     /** The relay's answer about a purchase, by id; a purchase it does not hold is "unknown". */
     purchases: {} as Record<string, RelayPlanPurchaseStatusResponse | null>,
     planReads: 0,
@@ -381,6 +381,63 @@ it("keeps a purchase that the relay holds for a check until the plan's version c
   await watch.refresh({ force: true });
   expect(watch.getState().purchase).toBeNull();
   expect(state.saved.has("account-1")).toBe(false);
+});
+
+it("does not let a slow answer about one purchase replace what was accepted while it waited", async () => {
+  /** Purchase A waits; the relay then holds it for a check, and the plan read that follows is slow. */
+  const heldWhileThePlanIsRead = async () => {
+    const record = storage();
+    const { state, watch } = world({ storage: record });
+    await watch.refresh();
+    state.purchases = { "purchase-a": PENDING };
+    watch.purchaseReturned("purchase-a");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(watch.getState().purchase?.purchaseId).toBe("purchase-a");
+    state.purchases = { "purchase-a": REVIEW, "purchase-b": PENDING };
+    const plan = Promise.withResolvers<RelayClientPlanResponse | null>();
+    state.plan = plan.promise;
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(state.planReads).toBe(2);
+    const planArrives = async () => {
+      plan.resolve(planAt(1));
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    return { record, state, watch, planArrives };
+  };
+
+  // The buyer comes back from a second checkout meanwhile.
+  const returned = await heldWhileThePlanIsRead();
+  returned.watch.purchaseReturned("purchase-b");
+  await vi.advanceTimersByTimeAsync(0);
+  const second = { purchaseId: "purchase-b", since: now() };
+  expect(returned.watch.getState().purchase).toEqual(second);
+  await returned.planArrives();
+  expect(returned.watch.getState().purchase).toEqual(second);
+  expect(returned.state.saved.get("account-1")).toEqual(second);
+
+  // Another window of the account takes up a second purchase meanwhile.
+  const otherWindow = await heldWhileThePlanIsRead();
+  otherWindow.record.ports.savePurchase("account-1", second);
+  expect(otherWindow.watch.getState().purchase).toEqual(second);
+  await otherWindow.planArrives();
+  expect(otherWindow.watch.getState().purchase).toEqual(second);
+  expect(otherWindow.state.saved.get("account-1")).toEqual(second);
+
+  // Another window ends the wait for the purchase meanwhile: it does not come back.
+  const ended = await heldWhileThePlanIsRead();
+  ended.record.ports.clearPurchase("account-1", "purchase-a");
+  expect(ended.watch.getState().purchase).toBeNull();
+  await ended.planArrives();
+  expect(ended.watch.getState().purchase).toBeNull();
+  expect(ended.state.saved.has("account-1")).toBe(false);
+
+  // Nothing else happened: the purchase is kept as held for a check.
+  const alone = await heldWhileThePlanIsRead();
+  await alone.planArrives();
+  expect(alone.watch.getState().purchase).toMatchObject({
+    purchaseId: "purchase-a",
+    review: { atVersion: 1 },
+  });
 });
 
 it("lets the user close the notice of a purchase that is held for a check", async () => {

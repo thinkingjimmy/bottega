@@ -258,9 +258,9 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
 
   /**
    * What the relay said about a purchase. "pending" and no answer wait for the next read.
-   * "recorded" for a check keeps the purchase with that reading. Every other answer ends the
-   * wait: the purchase gives the plan, or the relay holds no purchase of this account to
-   * wait for.
+   * "recorded" for a check keeps the purchase with the plan's version, unless another
+   * purchase was accepted while that plan was read. Every other answer ends the wait: the
+   * purchase gives the plan, or the relay holds no purchase of this account to wait for.
    */
   const settle = async (
     accountId: string,
@@ -273,8 +273,11 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
       forgetPurchase(accountId, purchase.purchaseId);
       return readPlanAfterChange();
     }
+    // The plan read can be slow. A purchase that is accepted while it runs (a second return,
+    // or another window's change of the record) is newer than this answer and stays.
+    const held = state.purchase;
     await readPlanAfterChange();
-    if (state.accountId !== accountId) return;
+    if (state.accountId !== accountId || !samePurchase(state.purchase, held)) return;
     setPurchase(accountId, {
       ...purchase,
       review: { atVersion: billedPlan()?.version ?? null },
