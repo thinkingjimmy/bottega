@@ -69,6 +69,8 @@ import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as DueHint from "../scheduling/DueHint.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
+// bottega: Fence scheduled task execution, webhooks, and gate scripts while a project is moving or moved out.
+import { ProjectMoveFence } from "../bottega/projectMove/ProjectMoveFence.ts";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2ThreadError";
 import {
@@ -560,6 +562,8 @@ export const layer = Layer.effect(
     const readWebhookOrigin = yield* ScheduledTaskWebhookOrigin;
     const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
     const processRunner = yield* Effect.serviceOption(ProcessRunner.ProcessRunner);
+    // bottega: Optional cross-service fence for moving / moved-out projects.
+    const projectMoveFence = Option.getOrUndefined(yield* Effect.serviceOption(ProjectMoveFence));
     // Scratch, and a plain folder holding no repository, cannot hold a worktree; a plain
     // folder that holds repositories gets a task folder, as a hand-started thread does.
     // Checked at fire time too: rows saved before this fallback, or whose folder has
@@ -1719,7 +1723,25 @@ export const layer = Layer.effect(
         }),
         (reserved) =>
           reserved
-            ? run
+            ? // bottega: Block scheduled, manual, webhook, and gateScript execution while the project is fenced, and drain in-flight runs.
+              projectMoveFence !== undefined
+              ? projectMoveFence.trackWrite(task.projectId, run).pipe(
+                  Effect.catchTags({
+                    ProjectMovedOutError: (error) =>
+                      webhook !== undefined
+                        ? Effect.fail(new WebhookDeliverySkipped({ reason: error.message }))
+                        : trigger !== "scheduled"
+                          ? Effect.fail(taskError(error.message, { taskId: task.id }))
+                          : Effect.succeed({ task, threadId: null, dispatchFailed: false }),
+                    ProjectMoveInProgressError: (error) =>
+                      webhook !== undefined
+                        ? Effect.fail(new WebhookDeliverySkipped({ reason: error.message }))
+                        : trigger !== "scheduled"
+                          ? Effect.fail(taskError(error.message, { taskId: task.id }))
+                          : Effect.succeed({ task, threadId: null, dispatchFailed: false }),
+                  }),
+                )
+              : run
             : trigger !== "scheduled"
               ? Effect.fail(taskError("Schedule task is already running.", { taskId: task.id }))
               : Effect.succeed({ task, threadId: null, dispatchFailed: false }),
@@ -2887,7 +2909,8 @@ export const layer = Layer.effect(
             yield* observe("rate_limited");
             return yield* releaseClaim({ _tag: "rate_limited", outcome: "rate_limited" } as const);
           }
-          if (!task.enabled) {
+          // bottega: Reject webhook deliveries immediately when the project is moving or moved out.
+          if (!task.enabled || projectMoveFence?.isFenced(task.projectId)) {
             yield* log("disabled");
             yield* observe("disabled");
             return { _tag: "disabled" as const };

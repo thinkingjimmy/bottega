@@ -250,6 +250,11 @@ import * as EnvironmentAuthPolicy from "./auth/EnvironmentAuthPolicy.ts";
 import * as CloudHttp from "./cloud/http.ts";
 import * as GuestHttp from "./guest/http.ts";
 import * as LinkThreadHttp from "./peer/linkThreadHttp.ts";
+// bottega: Mount project move fence, receiver, coordinator, and dedicated A -> B peer HTTP routes.
+import * as ProjectMoveFence from "./bottega/projectMove/ProjectMoveFence.ts";
+import * as ProjectMoveReceiver from "./bottega/projectMove/ProjectMoveReceiver.ts";
+import * as ProjectMoveCoordinator from "./bottega/projectMove/ProjectMoveCoordinator.ts";
+import * as ProjectMovePeerHttp from "./bottega/projectMove/peerHttp.ts";
 import * as CloudLink from "./cloud/CloudLink.ts";
 import * as HostEnrollment from "./cloud/HostEnrollment.ts";
 import * as ConnectReachability from "./cloud/ConnectReachability.ts";
@@ -915,7 +920,12 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   Layer.provideMerge(layerGit),
   Layer.provideMerge(layerVcs),
   Layer.provideMerge(Layer.mergeAll(layerTerminal, layerPreview, layerDevice)),
-  Layer.provideMerge(HistoryReads.layer.pipe(Layer.provideMerge(layerPersistence))),
+  // bottega: Provide one shared ProjectMoveFence from host SQLite so every service enforces the same lock.
+  Layer.provideMerge(
+    Layer.merge(HistoryReads.layer, ProjectMoveFence.layer).pipe(
+      Layer.provideMerge(layerPersistence),
+    ),
+  ),
   Layer.provideMerge(Layer.mergeAll(Keybindings.layer, UsageLimitSources.layer)),
   Layer.provideMerge(ProviderRegistry.layer),
   Layer.provideMerge(
@@ -1048,6 +1058,8 @@ const layerMakeRoutes = Layer.mergeAll(
     OpenArtifactThumbnails.layer,
     GuestHttp.layer,
     LinkThreadHttp.layer,
+    // bottega: Dedicated A -> B peer HTTP routes for single-directory project moves.
+    ProjectMovePeerHttp.layer,
     DeviceHubProxy.layer,
     ServerBrowserStream.routeLayer,
     PreviewTunnel.routeLayer,
@@ -1083,6 +1095,17 @@ const layerMakeRoutes = Layer.mergeAll(
   Layer.effectDiscard(
     ThreadHandoff.ThreadHandoff.pipe(Effect.flatMap((handoff) => handoff.start_())),
   ),
+  // bottega: Recover interrupted project moves on both source and target hosts and watch waiting proposal turns.
+  Layer.effectDiscard(
+    ProjectMoveReceiver.ProjectMoveReceiver.pipe(
+      Effect.flatMap((receiver) => receiver.recoverIncomingOnStartup),
+    ),
+  ),
+  Layer.effectDiscard(
+    ProjectMoveCoordinator.ProjectMoveCoordinator.pipe(
+      Effect.flatMap((coordinator) => coordinator.start_()),
+    ),
+  ),
   // bottega: Attach ProjectDb/EventSink to ThreadGeneratedMedia and recover pending Base writebacks in the background.
   ThreadGeneratedMedia.layerStartup.pipe(
     Layer.provide(Layer.merge(RuntimeLayer.layerEventSink, IdAllocator.layer)),
@@ -1103,9 +1126,12 @@ const layerMakeRoutes = Layer.mergeAll(
     // Moving a thread to a linked environment, from Settings, menus and agents,
     // and applying one moved here (t3_thread_import).
     Layer.provide(
-      Layer.merge(
+      Layer.mergeAll(
         ThreadHandoff.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
         HandoffImport.layer,
+        // bottega: Source coordinator and target receiver for cross-computer project moves.
+        ProjectMoveReceiver.layer,
+        ProjectMoveCoordinator.layer,
       ).pipe(Layer.provideMerge(HandoffGit.layer)),
     ),
     // Share the service so HTTP/WS clients single-flight reads and invalidate each other's cached patches.

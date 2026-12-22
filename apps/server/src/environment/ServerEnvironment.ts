@@ -266,6 +266,8 @@ export const make = Effect.gen(function* () {
       localAndroidAvdDirectory: true,
       // bottega: Serves assets.readInlineHtml over the compressed RPC socket.
       inlineHtmlRenderRead: true,
+      // bottega: Supports cross-computer single-directory project moves (Peer HTTP, coordinator, origin mapping).
+      projectMove: true,
       ...(hostPlatform === "darwin" ? { fastWorktreeCheckout: true } : {}),
       threadAutoSettlementScope: true,
       threadRestartContinuation: true,

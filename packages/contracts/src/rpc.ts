@@ -622,6 +622,18 @@ export const WS_METHODS = {
   spaceFoldersMoveItems: "spaceFolders.moveItems",
   spaceFoldersResolveDefaultDesignSystem: "spaceFolders.resolveDefaultDesignSystem",
   spaceFoldersSubscribe: "spaceFolders.subscribe",
+  // bottega: Cross-machine whole-project move coordination, status, and origin lookup.
+  projectMovePreflight: "bottega.projectMove.preflight",
+  projectMoveStart: "bottega.projectMove.start",
+  projectMoveCancel: "bottega.projectMove.cancel",
+  projectMoveRecheck: "bottega.projectMove.recheck",
+  projectMoveGetStatus: "bottega.projectMove.getStatus",
+  projectMoveSubscribe: "bottega.projectMove.subscribe",
+  projectMoveListMovedOut: "bottega.projectMove.listMovedOut",
+  projectMoveListOrigins: "bottega.projectMove.listOrigins",
+  projectMoveExportReadOnlyArchive: "bottega.projectMove.exportReadOnlyArchive",
+  projectMoveAcceptProposal: "bottega.projectMove.acceptProposal",
+  projectMoveDeclineProposal: "bottega.projectMove.declineProposal",
   appsList: "apps.list",
   appsGet: "apps.get",
   appsPin: "apps.pin",
@@ -1952,7 +1964,13 @@ const WsProjectsWriteFileRpc = Rpc.make(WS_METHODS.projectsWriteFile, {
 const WsProjectsMutateRpc = Rpc.make(WS_METHODS.projectsMutate, {
   payload: ProjectMutation,
   success: Project,
-  error: Schema.Union([ProjectMutationError, EnvironmentAuthorizationError]),
+  // bottega: Surface structured moved-out and in-progress move rejections to clients reopening or editing projects.
+  error: Schema.Union([
+    ProjectMutationError,
+    Apps.ProjectMovedOutError,
+    Apps.ProjectMoveInProgressError,
+    EnvironmentAuthorizationError,
+  ]),
 });
 
 const WsProjectsEnsureScratchRpc = Rpc.make(WS_METHODS.projectsEnsureScratch, {
@@ -2246,6 +2264,73 @@ const WsSpaceFoldersSubscribeRpc = Rpc.make(WS_METHODS.spaceFoldersSubscribe, {
   success: Apps.SpaceFolderChanged,
   error: spaceFoldersRpcError,
   stream: true,
+});
+
+// bottega: Cross-machine project move RPCs.
+const projectMoveRpcError = Schema.Union([
+  Apps.ProjectMoveError,
+  Apps.ProjectMovedOutError,
+  Apps.ProjectMoveInProgressError,
+  EnvironmentAuthorizationError,
+]);
+const WsProjectMovePreflightRpc = Rpc.make(WS_METHODS.projectMovePreflight, {
+  payload: Apps.ProjectMovePreflightInput,
+  success: Apps.ProjectMovePreflightResult,
+  error: projectMoveRpcError,
+});
+const WsProjectMoveStartRpc = Rpc.make(WS_METHODS.projectMoveStart, {
+  payload: Apps.ProjectMoveStartInput,
+  success: Apps.ProjectMoveStatus,
+  error: projectMoveRpcError,
+});
+const WsProjectMoveCancelRpc = Rpc.make(WS_METHODS.projectMoveCancel, {
+  payload: Apps.ProjectMoveCancelInput,
+  success: Apps.ProjectMoveStatus,
+  error: projectMoveRpcError,
+});
+const WsProjectMoveRecheckRpc = Rpc.make(WS_METHODS.projectMoveRecheck, {
+  payload: Apps.ProjectMoveRecheckInput,
+  success: Apps.ProjectMoveStatus,
+  error: projectMoveRpcError,
+});
+const WsProjectMoveGetStatusRpc = Rpc.make(WS_METHODS.projectMoveGetStatus, {
+  payload: Apps.ProjectMoveGetStatusInput,
+  success: Schema.NullOr(Apps.ProjectMoveStatus),
+  error: projectMoveRpcError,
+});
+const WsProjectMoveSubscribeRpc = Rpc.make(WS_METHODS.projectMoveSubscribe, {
+  payload: Schema.Struct({}),
+  success: Apps.ProjectMoveStreamEvent,
+  error: projectMoveRpcError,
+  stream: true,
+});
+const WsProjectMoveListMovedOutRpc = Rpc.make(WS_METHODS.projectMoveListMovedOut, {
+  payload: Schema.Struct({}),
+  success: Apps.ProjectMoveListMovedOutResult,
+  error: projectMoveRpcError,
+});
+const WsProjectMoveListOriginsRpc = Rpc.make(WS_METHODS.projectMoveListOrigins, {
+  payload: Schema.Struct({}),
+  success: Apps.ProjectMoveListOriginsResult,
+  error: projectMoveRpcError,
+});
+const WsProjectMoveExportReadOnlyArchiveRpc = Rpc.make(
+  WS_METHODS.projectMoveExportReadOnlyArchive,
+  {
+    payload: Apps.ProjectMoveExportReadOnlyArchiveInput,
+    success: Apps.ProjectMoveExportReadOnlyArchiveResult,
+    error: projectMoveRpcError,
+  },
+);
+const WsProjectMoveAcceptProposalRpc = Rpc.make(WS_METHODS.projectMoveAcceptProposal, {
+  payload: Apps.ProjectMoveAcceptProposalInput,
+  success: Apps.ProjectMoveAcceptProposalResult,
+  error: projectMoveRpcError,
+});
+const WsProjectMoveDeclineProposalRpc = Rpc.make(WS_METHODS.projectMoveDeclineProposal, {
+  payload: Apps.ProjectMoveDeclineProposalInput,
+  success: Schema.Struct({}),
+  error: projectMoveRpcError,
 });
 
 export const ThreadWorkspaceDestination = Schema.Union([
@@ -3398,6 +3483,18 @@ export const WsRpcGroup = RpcGroup.make(
   WsSpaceFoldersMoveItemsRpc,
   WsSpaceFoldersResolveDefaultDesignSystemRpc,
   WsSpaceFoldersSubscribeRpc,
+  // bottega: Register cross-machine project move methods and status stream.
+  WsProjectMovePreflightRpc,
+  WsProjectMoveStartRpc,
+  WsProjectMoveCancelRpc,
+  WsProjectMoveRecheckRpc,
+  WsProjectMoveGetStatusRpc,
+  WsProjectMoveSubscribeRpc,
+  WsProjectMoveListMovedOutRpc,
+  WsProjectMoveListOriginsRpc,
+  WsProjectMoveExportReadOnlyArchiveRpc,
+  WsProjectMoveAcceptProposalRpc,
+  WsProjectMoveDeclineProposalRpc,
   WsAppsListRpc,
   WsAppsGetRpc,
   WsAppsPinRpc,

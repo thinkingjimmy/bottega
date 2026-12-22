@@ -574,6 +574,8 @@ function itemIsProminent(item: OrchestrationV2TurnItem): boolean {
     item.type === "secret_request" ||
     item.type === "feedback_request" ||
     item.type === "handoff_request" ||
+    // bottega: Keep project move proposal cards prominent in the thread feed.
+    item.type === "project_move_request" ||
     item.type === "link_request"
   );
 }
@@ -699,6 +701,8 @@ function itemIcon(item: OrchestrationV2TurnItem): ThreadFeedActivity["icon"] {
     case "feedback_request":
       return "message";
     case "handoff_request":
+    // bottega: Use the computer icon for project move proposal cards.
+    case "project_move_request":
       return "computer";
     case "link_request":
       return "globe";
@@ -777,6 +781,9 @@ function itemSummary(
       return resolve(msg("Feedback for the Bottega team"));
     case "handoff_request":
       return resolve(msg("Move this thread"));
+    // bottega: Fallback summary for project move proposal cards before PR 4 card rendering lands.
+    case "project_move_request":
+      return resolve(msg("Move this project"));
     case "link_request":
       return resolve(msg`Link ${{ target: linkRequestTargetName(item, resolve) }}`);
     case "dynamic_tool": {
@@ -858,6 +865,9 @@ function itemPreview(item: OrchestrationV2TurnItem, resolve: M): string | null {
       return item.preview.subject;
     case "handoff_request":
       return item.acceptedLabel ?? item.label ?? null;
+    // bottega: Preview target machine label for project move proposal cards.
+    case "project_move_request":
+      return item.acceptedTargetLabel ?? item.targetLabel ?? null;
     case "subagent":
       return item.result ?? item.progress ?? item.prompt;
     case "dynamic_tool":

@@ -260,6 +260,18 @@ const RPC_AGGREGATES = {
   [WS_METHODS.spaceFoldersMoveItems]: "spaceFolders",
   [WS_METHODS.spaceFoldersResolveDefaultDesignSystem]: "spaceFolders",
   [WS_METHODS.spaceFoldersSubscribe]: "spaceFolders",
+  // bottega: Group project move RPC traffic under its own aggregate without logging project content.
+  [WS_METHODS.projectMovePreflight]: "projectMove",
+  [WS_METHODS.projectMoveStart]: "projectMove",
+  [WS_METHODS.projectMoveCancel]: "projectMove",
+  [WS_METHODS.projectMoveRecheck]: "projectMove",
+  [WS_METHODS.projectMoveGetStatus]: "projectMove",
+  [WS_METHODS.projectMoveSubscribe]: "projectMove",
+  [WS_METHODS.projectMoveListMovedOut]: "projectMove",
+  [WS_METHODS.projectMoveListOrigins]: "projectMove",
+  [WS_METHODS.projectMoveExportReadOnlyArchive]: "projectMove",
+  [WS_METHODS.projectMoveAcceptProposal]: "projectMove",
+  [WS_METHODS.projectMoveDeclineProposal]: "projectMove",
   // bottega: Group App runtime traffic separately from project database traffic.
   [WS_METHODS.appsList]: "apps",
   [WS_METHODS.appsGet]: "apps",

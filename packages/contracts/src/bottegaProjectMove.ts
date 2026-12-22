@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Effect Schema, shared base identifiers, project metadata, project settings overrides, and Open Artifact type IDs.
- * [OUTPUT]: Shared wire constants, manifest, preflight, capabilities, status, origin/moved-out notices, closed settings whitelist, and errors for Bottega project move.
+ * [OUTPUT]: Shared wire constants, manifest, preflight, capabilities, status, proposal, RPC, Peer HTTP, origin/moved-out notices, closed settings whitelist, and errors for Bottega project move.
  * [POS]: Bottega project move contracts exported via packages/contracts/src/bottega.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,7 +13,9 @@ import {
   NonNegativeInt,
   PositiveInt,
   ProjectId,
+  ThreadId,
   TrimmedNonEmptyString,
+  TurnItemId,
 } from "./baseSchemas.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
 import { ProjectScript, StoredProjectIcon } from "./project.ts";
@@ -25,6 +27,12 @@ export const PROJECT_MOVE_MAX_BYTES = 200 * 1024 * 1024;
 export const PROJECT_MOVE_CHUNK_BYTES = 8 * 1024 * 1024;
 /** @public Maximum entry count accepted in a single project move archive. */
 export const PROJECT_MOVE_MAX_ENTRIES = 100_000;
+/** Route prefix for A -> B dedicated peer HTTP endpoints. */
+export const PEER_LINK_PROJECT_MOVE_ROUTE_PREFIX = "/api/peer-link/project-move";
+/** MCP tool name exposed to agents for proposing a project move (never starts a move). */
+export const BOTTEGA_PROJECT_MOVE_TOOLS = {
+  propose: "bottega_project_move_propose",
+} as const;
 
 export const ProjectMoveId = TrimmedNonEmptyString.check(
   Schema.isMaxLength(128),
@@ -475,8 +483,174 @@ export const ProjectMoveOriginMapping = Schema.Struct({
   sourceLabel: TrimmedNonEmptyString,
   sourceProjectId: ProjectId,
   movedAt: IsoDateTime,
+  deferredConfirmation: Schema.optionalKey(
+    Schema.Struct({
+      disabledScripts: Schema.Array(ProjectScript),
+      hadAutoPull: Schema.Boolean,
+      sharedAgentConfigPaths: Schema.Array(ProjectMoveRelativePath),
+    }),
+  ),
 });
 export type ProjectMoveOriginMapping = typeof ProjectMoveOriginMapping.Type;
+
+export const ProjectMoveProposalStatus = Schema.Literals([
+  "pending",
+  "waiting_turn_end",
+  "started",
+  "declined",
+  "expired",
+]);
+export type ProjectMoveProposalStatus = typeof ProjectMoveProposalStatus.Type;
+
+export const ProjectMovePreflightInput = Schema.Struct({
+  projectId: ProjectId,
+  targetEnvironmentId: EnvironmentId,
+  stripGit: Schema.optionalKey(Schema.Boolean),
+});
+export type ProjectMovePreflightInput = typeof ProjectMovePreflightInput.Type;
+
+export const ProjectMoveStartInput = Schema.Struct({
+  projectId: ProjectId,
+  targetEnvironmentId: EnvironmentId,
+  stripGit: Schema.optionalKey(Schema.Boolean),
+  preflightFingerprint: TrimmedNonEmptyString,
+});
+export type ProjectMoveStartInput = typeof ProjectMoveStartInput.Type;
+
+export const ProjectMoveCancelInput = Schema.Struct({
+  projectId: ProjectId,
+  moveId: Schema.optionalKey(ProjectMoveId),
+});
+export type ProjectMoveCancelInput = typeof ProjectMoveCancelInput.Type;
+
+export const ProjectMoveRecheckInput = Schema.Struct({
+  projectId: ProjectId,
+  moveId: Schema.optionalKey(ProjectMoveId),
+});
+export type ProjectMoveRecheckInput = typeof ProjectMoveRecheckInput.Type;
+
+export const ProjectMoveGetStatusInput = Schema.Struct({
+  projectId: ProjectId,
+});
+export type ProjectMoveGetStatusInput = typeof ProjectMoveGetStatusInput.Type;
+
+export const ProjectMoveStreamEvent = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("snapshot"),
+    moves: Schema.Array(ProjectMoveStatus),
+    movedOut: Schema.Array(MovedOutProjectNotice),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("status"),
+    status: ProjectMoveStatus,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("moved_out"),
+    notice: MovedOutProjectNotice,
+  }),
+]);
+export type ProjectMoveStreamEvent = typeof ProjectMoveStreamEvent.Type;
+
+export const ProjectMoveListMovedOutResult = Schema.Struct({
+  projects: Schema.Array(MovedOutProjectNotice),
+});
+export type ProjectMoveListMovedOutResult = typeof ProjectMoveListMovedOutResult.Type;
+
+export const ProjectMoveListOriginsResult = Schema.Struct({
+  origins: Schema.Array(ProjectMoveOriginMapping),
+});
+export type ProjectMoveListOriginsResult = typeof ProjectMoveListOriginsResult.Type;
+
+export const ProjectMoveExportReadOnlyArchiveInput = Schema.Struct({
+  projectId: ProjectId,
+  destinationPath: Schema.optionalKey(TrimmedNonEmptyString),
+});
+export type ProjectMoveExportReadOnlyArchiveInput =
+  typeof ProjectMoveExportReadOnlyArchiveInput.Type;
+
+export const ProjectMoveExportReadOnlyArchiveResult = Schema.Struct({
+  archivePath: NonBlankString,
+  sizeBytes: NonNegativeInt,
+  sha256: Sha256Hex,
+  entryCount: NonNegativeInt,
+});
+export type ProjectMoveExportReadOnlyArchiveResult =
+  typeof ProjectMoveExportReadOnlyArchiveResult.Type;
+
+export const ProjectMoveAcceptProposalInput = Schema.Struct({
+  threadId: ThreadId,
+  turnItemId: TurnItemId,
+  targetEnvironmentId: Schema.optionalKey(EnvironmentId),
+  stripGit: Schema.optionalKey(Schema.Boolean),
+});
+export type ProjectMoveAcceptProposalInput = typeof ProjectMoveAcceptProposalInput.Type;
+
+export const ProjectMoveAcceptProposalResult = Schema.Struct({
+  status: Schema.Literals(["waiting_turn_end", "started"]),
+  move: Schema.optionalKey(ProjectMoveStatus),
+});
+export type ProjectMoveAcceptProposalResult = typeof ProjectMoveAcceptProposalResult.Type;
+
+export const ProjectMoveDeclineProposalInput = Schema.Struct({
+  threadId: ThreadId,
+  turnItemId: TurnItemId,
+});
+export type ProjectMoveDeclineProposalInput = typeof ProjectMoveDeclineProposalInput.Type;
+
+export const ProjectMovePeerInitRequest = Schema.Struct({
+  moveId: ProjectMoveId,
+  manifest: ProjectMoveManifest,
+  chunkSize: PositiveInt,
+  totalChunks: NonNegativeInt,
+});
+export type ProjectMovePeerInitRequest = typeof ProjectMovePeerInitRequest.Type;
+
+export const ProjectMovePeerInitResponse = Schema.Struct({
+  moveId: ProjectMoveId,
+  state: ProjectMoveIncomingState,
+  receivedChunks: Schema.Array(NonNegativeInt),
+  targetProjectId: Schema.optionalKey(ProjectId),
+});
+export type ProjectMovePeerInitResponse = typeof ProjectMovePeerInitResponse.Type;
+
+export const ProjectMovePeerChunkResponse = Schema.Struct({
+  moveId: ProjectMoveId,
+  index: NonNegativeInt,
+  sha256: Sha256Hex,
+  sizeBytes: NonNegativeInt,
+});
+export type ProjectMovePeerChunkResponse = typeof ProjectMovePeerChunkResponse.Type;
+
+export const ProjectMovePeerCommitResponse = Schema.Struct({
+  moveId: ProjectMoveId,
+  state: Schema.Literals(["committing", "committed"]),
+  targetProjectId: Schema.optionalKey(ProjectId),
+});
+export type ProjectMovePeerCommitResponse = typeof ProjectMovePeerCommitResponse.Type;
+
+export const ProjectMovePeerStatusResponse = Schema.Struct({
+  moveId: ProjectMoveId,
+  state: Schema.Literals([
+    "not_found",
+    "receiving",
+    "committing",
+    "dir_moved",
+    "committed",
+    "aborted",
+  ]),
+  targetProjectId: Schema.optionalKey(ProjectId),
+  receivedChunks: Schema.optionalKey(Schema.Array(NonNegativeInt)),
+  errorCode: Schema.optionalKey(ProjectMoveErrorCode),
+  errorMessage: Schema.optionalKey(Schema.String),
+});
+export type ProjectMovePeerStatusResponse = typeof ProjectMovePeerStatusResponse.Type;
+
+export const ProjectMovePeerAbortResponse = Schema.Struct({
+  moveId: ProjectMoveId,
+  state: Schema.Literals(["aborted", "committed"]),
+  targetProjectId: Schema.optionalKey(ProjectId),
+});
+export type ProjectMovePeerAbortResponse = typeof ProjectMovePeerAbortResponse.Type;
 
 export class ProjectMoveError extends Schema.TaggedError<ProjectMoveError>()("ProjectMoveError", {
   code: ProjectMoveErrorCode,

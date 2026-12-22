@@ -8,6 +8,8 @@
 import { OrchestrationMessageContext } from "./composerContext.ts";
 // bottega: Share App thread origins, Base table bounds, and saved artifact card types.
 import { AppThreadOrigin, OpenArtifactTypeIdSchema } from "./bottega.ts";
+// bottega: Share project move proposal statuses and IDs for agent proposal cards.
+import { ProjectMoveId, ProjectMoveProposalStatus } from "./bottegaProjectMove.ts";
 import { maxBaseTableNameLength } from "./baseRoutes.ts";
 import { withRecordIdTable } from "./orchestrationV2IdTable.ts";
 import { withCompactShellWire } from "./orchestrationV2ShellWire.ts";
@@ -2183,6 +2185,24 @@ const OrchestrationV2HandoffRequestFields = {
   failure: Schema.optional(Schema.String),
 } as const;
 
+// bottega: Agent proposal card asking the user to confirm moving the current project to another computer.
+const OrchestrationV2ProjectMoveRequestFields = {
+  type: Schema.Literal("project_move_request"),
+  requestId: TrimmedNonEmptyString,
+  projectId: ProjectId,
+  projectTitle: Schema.optional(Schema.String),
+  targetEnvironmentId: Schema.optional(EnvironmentId),
+  targetLabel: Schema.optional(Schema.String),
+  reason: Schema.optional(Schema.String),
+  preflightFingerprint: Schema.optional(TrimmedNonEmptyString),
+  moveStatus: ProjectMoveProposalStatus,
+  acceptedTargetEnvironmentId: Schema.optional(EnvironmentId),
+  acceptedTargetLabel: Schema.optional(Schema.String),
+  acceptedStripGit: Schema.optional(Schema.Boolean),
+  moveId: Schema.optional(ProjectMoveId),
+  failure: Schema.optional(Schema.String),
+} as const;
+
 /**
  * A report the user asked the agent to send to the Bottega team, shown for approval. Send stores and
  * sends exactly `preview`, with `conversationTrace` as its trace if the user included the
@@ -2430,6 +2450,11 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
     Schema.Struct({
       ...base,
       ...OrchestrationV2HandoffRequestFields,
+    }),
+    // bottega: Agent proposal card asking the user to move this project to another computer.
+    Schema.Struct({
+      ...base,
+      ...OrchestrationV2ProjectMoveRequestFields,
     }),
     Schema.Struct({
       ...base,
@@ -4412,6 +4437,28 @@ const OrchestrationV2InternalCommand = Schema.Union([
     handoffStatus: OrchestrationV2HandoffRequestStatus,
     acceptedEnvironmentId: Schema.optional(EnvironmentId),
     acceptedLabel: Schema.optional(Schema.String),
+  }),
+  // bottega: Internal so only server-side project move coordination records or updates proposal cards.
+  Schema.Struct({
+    type: Schema.Literal("project_move_request.record"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    runId: RunId,
+    nodeId: NodeId,
+    turnItemId: TurnItemId,
+    requestId: TrimmedNonEmptyString,
+    projectId: ProjectId,
+    projectTitle: Schema.optional(Schema.String),
+    targetEnvironmentId: Schema.optional(EnvironmentId),
+    targetLabel: Schema.optional(Schema.String),
+    reason: Schema.optional(Schema.String),
+    preflightFingerprint: Schema.optional(TrimmedNonEmptyString),
+    moveStatus: ProjectMoveProposalStatus,
+    acceptedTargetEnvironmentId: Schema.optional(EnvironmentId),
+    acceptedTargetLabel: Schema.optional(Schema.String),
+    acceptedStripGit: Schema.optional(Schema.Boolean),
+    moveId: Schema.optional(ProjectMoveId),
+    failure: Schema.optional(Schema.String),
   }),
   /**
    * Records or updates a link an agent asked the user to make. Internal so no

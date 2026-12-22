@@ -23,6 +23,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
@@ -54,6 +55,8 @@ import * as ServerSettings from "./serverSettings.ts";
 import { forkParked, forkParkedFiber } from "./serverActivation.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
+// bottega: Skip startup auto-pull and auto-bootstrap on projects that are moving or moved out.
+import { ProjectMoveFence } from "./bottega/projectMove/ProjectMoveFence.ts";
 import { headlessServeOutput, resolveLocalOrigin } from "./startupAccess.ts";
 
 export class ServerRuntimeStartupError extends Schema.TaggedError<ServerRuntimeStartupError>()(
@@ -178,10 +181,17 @@ export const autoPullProjects = Effect.fn("autoPullProjects")(function* (
 ) {
   const git = yield* GitVcsDriver.GitVcsDriver;
   const workflow = yield* GitWorkflowService.GitWorkflowService;
+  // bottega: Never auto-pull projects fenced as moving or moved out.
+  const projectMoveFence = Option.getOrUndefined(yield* Effect.serviceOption(ProjectMoveFence));
   const workspaceRoots = [
     ...new Set(
       projects
-        .filter((project) => resolveProjectSettings(settings, project.id).settings.defaultAutoPull)
+        .filter(
+          (project) =>
+            !projectMoveFence?.isFenced(project.id) &&
+            !projectMoveFence?.isWorkspaceFenced(project.workspaceRoot) &&
+            resolveProjectSettings(settings, project.id).settings.defaultAutoPull,
+        )
         .map((project) => project.workspaceRoot),
     ),
   ];
@@ -294,6 +304,17 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
             Effect.logWarning("Skipped bootstrap project", { detail: error.detail }).pipe(
               Effect.as(undefined),
             ),
+          // bottega: A directory already moved to another computer or mid-move must not block startup.
+          ProjectMovedOutError: (error) =>
+            Effect.logInfo("Skipped bootstrap project because it was moved to another computer", {
+              workspaceRoot: serverConfig.cwd,
+              targetEnvironmentId: error.notice.targetEnvironmentId,
+            }).pipe(Effect.as(undefined)),
+          ProjectMoveInProgressError: (error) =>
+            Effect.logInfo("Skipped bootstrap project because a move is in progress", {
+              workspaceRoot: serverConfig.cwd,
+              moveId: error.moveId,
+            }).pipe(Effect.as(undefined)),
         }),
       );
     if (bootstrapped === undefined) return {} satisfies AutoBootstrapWelcomeTargets;
