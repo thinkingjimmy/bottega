@@ -47,6 +47,11 @@ import {
 import { useNewThreadDetailsClosed } from "~/bottega/composer/useNewThreadDetailsClosed";
 // bottega: Dock guided missing/signed-out agent setup onto the composer card and open setup in place over Chat.
 import { useChatProviderSetup } from "~/bottega/composer/providerSetupStrip";
+// bottega: Keep same-project App/Base iframes warm across thread switches with strict project/close eviction.
+import {
+  resolveMultiColumnCardAppSurfaceProps,
+  useWarmPanelApps,
+} from "../bottega/apps/appPanelKeepAlive.logic";
 // bottega: Historical edits use the same composer in the selected message row.
 import { MessageEditPopover } from "~/bottega/messageEdit/MessageEditPopover";
 import {
@@ -1492,8 +1497,18 @@ export default function ChatView(props: ChatViewProps) {
     panelAnimationDurationMs,
   );
   const rightPanelPresent = rightPanelPresence.present;
-  // bottega: Collapsing the panel retains the App documents for its open tabs.
-  const retainAppTabs = rightPanelState.surfaces.some(({ kind }) => kind === "app");
+  // bottega: Keep same-project App/Base iframes warm across thread switches while strictly clearing on project change or explicit tab close.
+  const currentThreadPanelSurfaces = filterInactiveGroupPeerSurfaces(
+    rightPanelState.surfaces,
+    multiColumn.cardsActive,
+  );
+  const warmPanelApps = useWarmPanelApps({
+    projectId: embedded ? null : activeThread?.projectId,
+    threadRef: embedded ? null : activeThreadRef,
+    surfaces: embedded ? [] : currentThreadPanelSurfaces,
+  });
+  // bottega: Collapsing the panel or switching to a same-project thread retains warm App documents.
+  const retainAppTabs = warmPanelApps.length > 0;
   // bottega: Keep fixed titlebar controls mounted at root across idle and active Multi-column states so + Add never unmounts or shifts.
   const rightPanelControlsInPanel =
     !multiColumn.selected && shouldUsePlanSidebarSheet && rightPanelPresent && rightPanelOpen;
@@ -1508,11 +1523,9 @@ export default function ChatView(props: ChatViewProps) {
       : rightPanelPresence.value,
     multiColumn.cardsActive,
   );
+  // bottega: Keep current thread surfaces available while warm same-project App tabs stay mounted.
   const renderedRightPanelSurfaces =
-    renderedRightPanelState?.surfaces ??
-    (retainAppTabs
-      ? filterInactiveGroupPeerSurfaces(rightPanelState.surfaces, multiColumn.cardsActive)
-      : []);
+    renderedRightPanelState?.surfaces ?? (retainAppTabs ? currentThreadPanelSurfaces : []);
   const renderedRightPanelSurface =
     renderedRightPanelSurfaces.find(
       (surface) => surface.id === renderedRightPanelState?.activeSurfaceId,
@@ -2170,6 +2183,8 @@ export default function ChatView(props: ChatViewProps) {
     isDraftHeroState,
     panelAnimationsActive,
     panelAnimationDurationMs,
+    // bottega: Scope draft hero FLIP transitions to one thread across unkeyed draft/server ChatView reuse.
+    routeThreadKey,
   );
   const turnDiffSummaries = useThreadCheckpointSummaries(routeThreadDetailRef);
   const availableRevertTurnCounts = deriveAvailableRevertTurnCounts(serverProjection);
@@ -4275,8 +4290,9 @@ export default function ChatView(props: ChatViewProps) {
     <RightPanelSurfaceContent
       {...sharedRightPanelSurfaceProps}
       surface={renderedRightPanelSurface}
-      // bottega: Separate App tabs keep their iframe state while another tab is selected.
+      // bottega: Separate App tabs keep their iframe state across tab switches and same-project thread switches.
       surfaces={renderedRightPanelSurfaces}
+      warmAppEntries={warmPanelApps}
       activeSurfaceId={activeRightPanelSurface?.id ?? null}
       visible={rightPanelVisible}
     />
@@ -4606,13 +4622,28 @@ export default function ChatView(props: ChatViewProps) {
       onCloseSheet={closePreviewPanelStable}
       onCloseSurface={closeRightPanelSurfaceStable}
       onCloseSelectedSurfaces={closeSelectedRightPanelSurfaces}
-      renderCardSurface={({ surface, active, hidden, layoutVersion }) =>
+      // bottega: Pass same-project warm App pool and delegate parked-card prop resolution to Bottega's keep-alive adapter.
+      warmAppEntries={warmPanelApps}
+      renderCardSurface={({
+        surface,
+        active,
+        hidden,
+        parked,
+        threadRef: cardThreadRef,
+        layoutVersion,
+      }) =>
         sharedRightPanelSurfaceProps ? (
           <RightPanelSurfaceContent
             {...sharedRightPanelSurfaceProps}
             surface={surface}
             surfaces={[surface]}
-            activeSurfaceId={surface.id}
+            {...resolveMultiColumnCardAppSurfaceProps({
+              defaultThreadRef: sharedRightPanelSurfaceProps.threadRef,
+              hostProjectId: activeThread.projectId,
+              cardThreadRef,
+              surface,
+              parked,
+            })}
             visible={!hiddenThread && !hidden}
             cardEmbedded
             layoutVersion={layoutVersion}

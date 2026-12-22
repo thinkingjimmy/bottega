@@ -14,8 +14,10 @@ import { expect, it } from "@effect/vitest";
 import {
   APP_ASSET_ROUTE_PREFIX,
   APP_FILE_ROUTE_PREFIX,
+  APP_RUNTIME_VERSION,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
+  BOTTEGA_BASE_APP_ID,
   ProjectId,
   WS_METHODS,
   WsRpcGroup,
@@ -24,12 +26,15 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { HttpRouter } from "effect/http";
 import * as RpcTest from "effect/rpc/RpcTest";
+import * as TestClock from "effect/testing/TestClock";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as RpcAuthorization from "../auth/RpcAuthorization.ts";
 import * as ServerConfig from "../config.ts";
+import { layerHttpCompression } from "../http.ts";
 import * as AppAssets from "./AppAssets.ts";
 import { putAttachment, readAttachment } from "./AppFiles.ts";
 import { AppRegistry } from "./AppRegistry.ts";
+import { runtimeAssetVersion } from "./runtimeAssets.ts";
 
 const projectId = ProjectId.make("expenses-project");
 const appId = "expenses";
@@ -326,3 +331,251 @@ it.effect("allows project database reads but requires operate access for App wri
     expect((yield* reader[WS_METHODS.projectDbQuery](select)).rows).toEqual([{ balance: 40 }]);
   }).pipe(Effect.scoped),
 );
+
+it("caches and compresses non-entry App/runtime/inline assets while keeping HTML responses no-store no-transform and omitting ui/web.js for Base", async () => {
+  await using temp = await NodeFSP.mkdtempDisposable(NodePath.join(NodeOS.tmpdir(), "app-cache-"));
+  const entryHtml = NodePath.join(temp.path, "index.html");
+  const secondaryHtml = NodePath.join(temp.path, "help.html");
+  const bundleJs = NodePath.join(temp.path, "index-AbCd1234.js");
+  const staticDir = NodePath.join(temp.path, "static");
+  const packagedRuntimeDir = NodePath.join(staticDir, "app-runtime", APP_RUNTIME_VERSION);
+  await NodeFSP.mkdir(packagedRuntimeDir, { recursive: true });
+  await NodeFSP.writeFile(entryHtml, "<!doctype html><html><head></head><body>ok</body></html>");
+  await NodeFSP.writeFile(
+    secondaryHtml,
+    "<!doctype html><html><head></head><body>help</body></html>",
+  );
+  await NodeFSP.writeFile(
+    bundleJs,
+    `export const payload = ${JSON.stringify("bottega-base-bundle ".repeat(200))};\n`,
+  );
+  await NodeFSP.writeFile(
+    NodePath.join(packagedRuntimeDir, "sdk.js"),
+    `window.bottega = ${JSON.stringify("sdk-payload ".repeat(200))};\n`,
+  );
+  const { id: imageId } = await putAttachment(temp.path, {
+    projectId,
+    name: "photo.png",
+    bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString("base64"),
+  });
+  const { id: pdfId } = await putAttachment(temp.path, {
+    projectId,
+    name: "invoice.pdf",
+    bytes: Buffer.from("%PDF-1.7\n").toString("base64"),
+  });
+
+  // TestClock starts at epoch 0, giving an exact 45-minute (2700s) grant TTL without reading wall-clock time.
+  const futureExpiry = 45 * 60_000;
+  const baseMount = "~base-grant.sig";
+  const customMount = "~custom-grant.sig";
+  const manifest = (id: string) => ({
+    id,
+    name: id,
+    description: "",
+    version: 1 as const,
+    entry: "index.html",
+    tables: [],
+    sdk: "1" as const,
+  });
+
+  const configWithStaticDir = Layer.effect(
+    ServerConfig.ServerConfig,
+    Effect.map(ServerConfig.ServerConfig, (config) => ({ ...config, staticDir })),
+  ).pipe(Layer.provide(ServerConfig.layerTest(temp.path, { prefix: "app-cache-route-" })));
+
+  const { handler, dispose } = HttpRouter.toWebHandler(
+    AppAssets.layer.pipe(
+      Layer.provide(
+        Layer.mock(AppRegistry)({
+          resolveAssetGrant: (candidate) => {
+            if (candidate === baseMount) {
+              return Effect.succeed({
+                projectId,
+                appId: BOTTEGA_BASE_APP_ID,
+                snapshotId: "base-snap",
+                expiresAt: futureExpiry,
+                assetsOnly: false,
+              });
+            }
+            if (candidate === customMount) {
+              return Effect.succeed({
+                projectId,
+                appId,
+                snapshotId: "custom-snap",
+                expiresAt: futureExpiry,
+                assetsOnly: false,
+              });
+            }
+            return Effect.undefined;
+          },
+          file: (ref, path) => {
+            if (path === "index.html") {
+              return Effect.succeed({
+                filename: entryHtml,
+                builtIn: ref.appId === BOTTEGA_BASE_APP_ID,
+                isEntry: true,
+                manifest: manifest(ref.appId),
+              });
+            }
+            if (path === "help.html") {
+              return Effect.succeed({
+                filename: secondaryHtml,
+                builtIn: ref.appId === BOTTEGA_BASE_APP_ID,
+                isEntry: false,
+                manifest: manifest(ref.appId),
+              });
+            }
+            if (path === "assets/index-AbCd1234.js") {
+              return Effect.succeed({
+                filename: bundleJs,
+                builtIn: ref.appId === BOTTEGA_BASE_APP_ID,
+                isEntry: false,
+                manifest: manifest(ref.appId),
+              });
+            }
+            return Effect.undefined;
+          },
+          attachment: (_projectId, id) => Effect.promise(() => readAttachment(temp.path, id)),
+        }),
+      ),
+      Layer.provide(
+        Layer.mock(EnvironmentAuth.EnvironmentAuth)({
+          authenticateHttpRequest: (request) =>
+            request.headers.authorization === "Bearer read-token"
+              ? Effect.succeed({ scopes: [AuthOrchestrationReadScope] } as never)
+              : Effect.fail(new Error("Unauthorized") as never),
+        }),
+      ),
+      Layer.provideMerge(layerHttpCompression),
+      Layer.provideMerge(TestClock.layer()),
+      Layer.provideMerge(configWithStaticDir),
+      Layer.provideMerge(NodeHttpServer.layerHttpServices),
+    ),
+    { disableLogger: true },
+  );
+
+  try {
+    // Base HTML entry keeps no-store, no-transform and omits ui/web.js.
+    const baseEntry = await handler(
+      new Request(
+        `https://host.example${APP_ASSET_ROUTE_PREFIX}/${projectId}/${BOTTEGA_BASE_APP_ID}/${baseMount}/index.html`,
+        { headers: { "accept-encoding": "gzip" } },
+      ),
+    );
+    expect(baseEntry.status).toBe(200);
+    expect(baseEntry.headers.get("cache-control")).toBe("no-store, no-transform");
+    const baseHtml = await baseEntry.text();
+    expect(baseHtml).toContain(`/api/app-runtime/${APP_RUNTIME_VERSION}/${baseMount}/tokens.css`);
+    expect(baseHtml).toContain(`/api/app-runtime/${APP_RUNTIME_VERSION}/${baseMount}/sdk.js`);
+    expect(baseHtml).not.toContain("ui/web.js");
+
+    // Non-Base HTML entry still injects ui/web.js and keeps no-store, no-transform.
+    const customEntry = await handler(
+      new Request(
+        `https://host.example${APP_ASSET_ROUTE_PREFIX}/${projectId}/${appId}/${customMount}/index.html`,
+      ),
+    );
+    expect(customEntry.status).toBe(200);
+    expect(customEntry.headers.get("cache-control")).toBe("no-store, no-transform");
+    expect(await customEntry.text()).toContain("ui/web.js");
+
+    // Secondary HTML documents keep no-store, no-transform and do NOT receive runtime script injection.
+    const secondary = await handler(
+      new Request(
+        `https://host.example${APP_ASSET_ROUTE_PREFIX}/${projectId}/${appId}/${customMount}/help.html`,
+      ),
+    );
+    expect(secondary.status).toBe(200);
+    expect(secondary.headers.get("cache-control")).toBe("no-store, no-transform");
+    const secondaryBody = await secondary.text();
+    expect(secondaryBody).toContain("help");
+    expect(secondaryBody).not.toContain("/api/app-runtime/");
+
+    // Signed hashed non-entry asset omits no-transform, gets compressed, carries grant-bounded immutable cache-control, and answers 304.
+    const assetUrl = `https://host.example${APP_ASSET_ROUTE_PREFIX}/${projectId}/${BOTTEGA_BASE_APP_ID}/${baseMount}/assets/index-AbCd1234.js`;
+    const asset = await handler(new Request(assetUrl, { headers: { "accept-encoding": "gzip" } }));
+    expect(asset.status).toBe(200);
+    expect(asset.headers.get("cache-control")).toBe("private, max-age=2700, immutable");
+    expect(asset.headers.get("content-encoding")).toBe("gzip");
+    const etag = asset.headers.get("etag");
+    expect(etag).toBeTruthy();
+
+    const notModifiedRes = await handler(
+      new Request(assetUrl, { headers: { "if-none-match": etag! } }),
+    );
+    expect(notModifiedRes.status).toBe(304);
+
+    // Direct bearer non-entry asset is private, no-cache (not immutable) and still compressible.
+    const directAsset = await handler(
+      new Request(
+        `https://host.example${APP_ASSET_ROUTE_PREFIX}/${projectId}/${BOTTEGA_BASE_APP_ID}/assets/index-AbCd1234.js`,
+        { headers: { authorization: "Bearer read-token", "accept-encoding": "gzip" } },
+      ),
+    );
+    expect(directAsset.status).toBe(200);
+    expect(directAsset.headers.get("cache-control")).toBe("private, no-cache");
+    expect(directAsset.headers.get("content-encoding")).toBe("gzip");
+
+    // Packaged, versioned signed runtime sdk.js caps immutable max-age to grant expiry (not 1 year) and gets compressed.
+    const sdkVersion = await runtimeAssetVersion(staticDir, "sdk.js");
+    expect(sdkVersion).toBeTruthy();
+    const runtimeSdk = await handler(
+      new Request(
+        `https://host.example/api/app-runtime/${APP_RUNTIME_VERSION}/${baseMount}/sdk.js?v=${encodeURIComponent(sdkVersion!)}`,
+        { headers: { "accept-encoding": "gzip" } },
+      ),
+    );
+    expect(runtimeSdk.status).toBe(200);
+    expect(runtimeSdk.headers.get("cache-control")).toBe("private, max-age=2700, immutable");
+    expect(runtimeSdk.headers.get("content-encoding")).toBe("gzip");
+
+    // Signed inline image gets grant-bounded immutable caching and answers 304; signed non-inline PDF, ?download=1, and direct bearer stay no-store.
+    const inlineImageUrl = `https://host.example${APP_FILE_ROUTE_PREFIX}/${projectId}/${baseMount}/${imageId}`;
+    const inlineFile = await handler(new Request(inlineImageUrl));
+    expect(inlineFile.status).toBe(200);
+    expect(inlineFile.headers.get("cache-control")).toBe("private, max-age=2700, immutable");
+    const inlineEtag = inlineFile.headers.get("etag");
+    expect(inlineEtag).toBeTruthy();
+    expect(
+      (await handler(new Request(inlineImageUrl, { headers: { "if-none-match": inlineEtag! } })))
+        .status,
+    ).toBe(304);
+
+    const signedPdf = await handler(
+      new Request(
+        `https://host.example${APP_FILE_ROUTE_PREFIX}/${projectId}/${baseMount}/${pdfId}`,
+      ),
+    );
+    expect(signedPdf.status).toBe(200);
+    expect(signedPdf.headers.get("cache-control")).toBe("no-store");
+
+    const downloadFile = await handler(
+      new Request(
+        `https://host.example${APP_FILE_ROUTE_PREFIX}/${projectId}/${baseMount}/${imageId}?download=1`,
+      ),
+    );
+    expect(downloadFile.status).toBe(200);
+    expect(downloadFile.headers.get("cache-control")).toBe("no-store");
+
+    const bearerFile = await handler(
+      new Request(`https://host.example${APP_FILE_ROUTE_PREFIX}/${projectId}/${imageId}`, {
+        headers: { authorization: "Bearer read-token" },
+      }),
+    );
+    expect(bearerFile.status).toBe(200);
+    expect(bearerFile.headers.get("cache-control")).toBe("no-store");
+    const bearerEtag = bearerFile.headers.get("etag");
+    expect(bearerEtag).toBeTruthy();
+    expect(
+      (
+        await handler(
+          new Request(`https://host.example${APP_FILE_ROUTE_PREFIX}/${projectId}/${imageId}`, {
+            headers: { authorization: "Bearer read-token", "if-none-match": bearerEtag! },
+          }),
+        )
+      ).status,
+    ).toBe(200);
+  } finally {
+    await dispose();
+  }
+});

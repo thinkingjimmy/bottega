@@ -9,7 +9,8 @@ import { create } from "zustand";
 
 interface AppPanelRoutesState {
   readonly routes: Readonly<Record<string, string>>;
-  readonly report: (key: string, route: string) => void;
+  readonly revisions?: Readonly<Record<string, number>> | undefined;
+  readonly report: (key: string, route: string, revision?: number) => void;
   readonly clear: (key: string) => void;
 }
 
@@ -18,15 +19,24 @@ export const appPanelRouteKey = (threadKey: string, surfaceId: string) =>
 
 export const useAppPanelRoutes = create<AppPanelRoutesState>()((set) => ({
   routes: {},
-  report: (key, route) =>
-    set((state) =>
-      state.routes[key] === route ? state : { routes: { ...state.routes, [key]: route } },
-    ),
+  revisions: {},
+  report: (key, route, revision = 0) =>
+    set((state) => {
+      const revisions = state.revisions ?? {};
+      if (state.routes[key] === route && revisions[key] === revision) return state;
+      return {
+        routes: { ...state.routes, [key]: route },
+        revisions: { ...revisions, [key]: revision },
+      };
+    }),
   clear: (key) =>
     set((state) => {
-      if (!(key in state.routes)) return state;
-      const next = { ...state.routes };
-      delete next[key];
-      return { routes: next };
+      const revisions = state.revisions ?? {};
+      if (!(key in state.routes) && !(key in revisions)) return state;
+      const nextRoutes = { ...state.routes };
+      const nextRevisions = { ...revisions };
+      delete nextRoutes[key];
+      delete nextRevisions[key];
+      return { routes: nextRoutes, revisions: nextRevisions };
     }),
 }));

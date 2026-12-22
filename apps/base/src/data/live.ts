@@ -16,6 +16,7 @@ function catalogStore() {
   let inFlight: Promise<number> | undefined;
   let metadataDirty = true;
   let dirty = false;
+  let stopSubscription: (() => void) | undefined;
   const listeners = new Set<(snapshot: Catalog) => void>();
 
   async function load() {
@@ -43,25 +44,54 @@ function catalogStore() {
     }));
   }
 
+  function ensureStarted() {
+    if (stopSubscription) return;
+    stopSubscription = sdk.db.subscribe([], ({ tables, schemaChanged }) => {
+      void refresh(schemaChanged || tables.includes(fieldsTable) || tables.includes(viewsTable));
+    });
+    void refresh(true);
+  }
+
   return {
     refresh,
+    warm: ensureStarted,
     current: () => snapshot,
     start(listener: (snapshot: Catalog) => void) {
       listeners.add(listener);
-      const stop = sdk.db.subscribe([], ({ tables, schemaChanged }) => {
-        void refresh(schemaChanged || tables.includes(fieldsTable) || tables.includes(viewsTable));
-      });
-      void refresh(true);
+      ensureStarted();
+      listener(snapshot);
       return () => {
         listeners.delete(listener);
-        stop();
+        if (listeners.size === 0) {
+          stopSubscription?.();
+          stopSubscription = undefined;
+        }
       };
     },
   };
 }
 
+type CatalogStore = ReturnType<typeof catalogStore>;
+let pendingInitialCatalogStore: CatalogStore | undefined;
+
+export function warmInitialCatalog() {
+  if (pendingInitialCatalogStore) return;
+  const store = catalogStore();
+  store.warm();
+  pendingInitialCatalogStore = store;
+}
+
+function claimInitialCatalogStore(): CatalogStore {
+  if (pendingInitialCatalogStore) {
+    const store = pendingInitialCatalogStore;
+    pendingInitialCatalogStore = undefined;
+    return store;
+  }
+  return catalogStore();
+}
+
 export function useCatalog() {
-  const [store] = useState(catalogStore);
+  const [store] = useState(claimInitialCatalogStore);
   const [snapshot, setSnapshot] = useState(store.current);
   useEffect(() => store.start(setSnapshot), [store]);
   return { ...snapshot, refresh: store.refresh };

@@ -11,7 +11,7 @@ import {
   isAppBridgeRequest,
   type AppAccess,
 } from "@t3tools/client-runtime/bottega/app-bridge";
-import { runAppCommand } from "@t3tools/client-runtime/bottega/app-rpc";
+import { isAppDetailGrantExpired, runAppCommand } from "@t3tools/client-runtime/bottega/app-rpc";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   BOTTEGA_BASE_APP_ID,
@@ -85,20 +85,83 @@ export function AppWebView(props: {
   readonly onSearch?: ((state: BaseSearchState | null) => void) | undefined;
   readonly onTogglePin?: (() => Promise<void> | void) | undefined;
 }) {
-  const [active, setActive] = useState({ app: props.app, attempt: 0 });
+  const m = useMessages();
   const { projectId, appId } = props.app;
+  const { environmentId, origin } = props;
+  const [gate, setGate] = useState<
+    | { readonly status: "refreshing" }
+    | { readonly status: "failed" }
+    | { readonly status: "ready"; readonly app: AppDetail; readonly attempt: number }
+  >(() =>
+    isAppDetailGrantExpired(props.app, Date.now())
+      ? { status: "refreshing" }
+      : { status: "ready", app: props.app, attempt: 0 },
+  );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Fetch a fresh grant once before mounting a new AppDocument when the cached detail is expired; live WebViews renew their own grants.
+  useEffect(() => {
+    if (gate.status !== "refreshing") return;
+    let cancelled = false;
+    const checkedAt = Date.now();
+    void runAppCommand(appAtomRegistry, mobileApps.getAppAccess, {
+      environmentId,
+      input: { projectId, appId, embedOrigin: origin },
+    }).then(
+      (fresh) => {
+        if (cancelled) return;
+        if (isAppDetailGrantExpired(fresh, checkedAt)) {
+          setGate({ status: "failed" });
+          return;
+        }
+        setGate({ status: "ready", app: fresh, attempt: 0 });
+      },
+      () => {
+        if (!cancelled) setGate({ status: "failed" });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [appId, environmentId, gate.status, origin, projectId]);
+
   const retry = async () => {
     props.onHeader?.({});
     props.onDock?.(null);
     props.onMenu?.(null);
     props.onSearch?.(null);
     const app = await runAppCommand(appAtomRegistry, mobileApps.getAppAccess, {
-      environmentId: props.environmentId,
-      input: { projectId, appId, embedOrigin: props.origin },
+      environmentId,
+      input: { projectId, appId, embedOrigin: origin },
     });
-    setActive((current) => ({ app, attempt: current.attempt + 1 }));
+    setGate((current) => ({
+      status: "ready",
+      app,
+      attempt: current.status === "ready" ? current.attempt + 1 : 0,
+    }));
   };
-  return <AppDocument key={active.attempt} {...props} app={active.app} retry={retry} />;
+  if (gate.status === "refreshing") {
+    return (
+      <View className="flex-1 items-center justify-center bg-screen">
+        <AppActivityIndicator />
+      </View>
+    );
+  }
+  if (gate.status === "failed") {
+    return (
+      <View className="flex-1 items-center justify-center gap-3 px-6">
+        <AppText className="text-center text-foreground">
+          {m(msg("Could not open this App."))}
+        </AppText>
+        <Button
+          label={m(msg("Try again"))}
+          onPress={() => {
+            setGate({ status: "refreshing" });
+          }}
+        />
+      </View>
+    );
+  }
+  return <AppDocument key={gate.attempt} {...props} app={gate.app} retry={retry} />;
 }
 
 function AppDocument({
@@ -286,6 +349,7 @@ function AppDocument({
       ...(onMenu ? { onMenu: handleMenu } : {}),
       ...(onSearch ? { onSearch: handleSearch } : {}),
       ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
+      prefetchBaseCatalog: isBase,
       taskStatus: (threadId) =>
         Atom.map(
           environmentThreadDetails.threadAtom(scopeThreadRef(environmentId, threadId)),

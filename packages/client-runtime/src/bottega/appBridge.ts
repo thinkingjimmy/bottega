@@ -1,6 +1,6 @@
 /**
  * [INPUT]: An authenticated document transport, an App reference, and the scoped environment commands.
- * [OUTPUT]: A document bridge with grant renewal, subscriptions, SDK call history, unified attachment downloads, and native Base exports.
+ * [OUTPUT]: A document bridge with grant renewal, optional Base cold-start catalog prefetch, subscriptions, SDK call history, unified attachment downloads, and native Base exports.
  * [POS]: Shared by Web and mobile App surfaces. The host binds the project and App ID.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -45,6 +45,8 @@ import {
   ProjectDbExecOptions,
   ProjectDbMigrateOptions,
   ProjectDbQueryOptions,
+  type ProjectDbQueryResult,
+  type ProjectDbTablesResult,
   ProjectDbUpdateRowOptions,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
@@ -115,6 +117,11 @@ const shareCsvParams = Schema.decodeUnknownSync(
 );
 const downloadAttachmentParams = Schema.decodeUnknownSync(AppAttachmentDownloadInput);
 const DOWNLOAD_ACCESS_RENEW_LEAD_MS = 60_000;
+const BASE_FIELDS_TABLE = "_base_fields";
+const BASE_VIEWS_TABLE = "_base_views";
+const BASE_FIELDS_PREFETCH_SQL = `SELECT * FROM "${BASE_FIELDS_TABLE}" ORDER BY position, column_name`;
+const BASE_VIEWS_PREFETCH_SQL = `SELECT * FROM "${BASE_VIEWS_TABLE}" ORDER BY position, id`;
+const BASE_METADATA_PREFETCH_LIMIT = 500;
 
 function buildAttachmentDownloadUrl(fileUrlPrefix: string, id: string, name: string): string {
   const url = new URL(id, fileUrlPrefix);
@@ -198,6 +205,7 @@ export type AppBridgeOptions = {
   onSearch?: ((state: BaseSearchState) => void) | undefined;
   onTogglePin?: (() => Promise<void> | void) | undefined;
   onOpenInNewWindow?: (() => Promise<void> | void) | undefined;
+  prefetchBaseCatalog?: boolean | undefined;
 };
 
 export function createAppBridge(input: AppBridgeOptions) {
@@ -211,6 +219,104 @@ export function createAppBridge(input: AppBridgeOptions) {
     command: Parameters<typeof runAppCommand<{ environmentId: EnvironmentId; input: W }, A, E>>[1],
     payload: W,
   ) => runAppCommand(registry, command, { environmentId, input: payload });
+
+  const basePrefetch = (() => {
+    if (!input.prefetchBaseCatalog || appId !== BOTTEGA_BASE_APP_ID) {
+      return undefined;
+    }
+    let disposed = false;
+    let tablesSettled = false;
+    let tablesConsumed = false;
+    let tablesPromise: Promise<ProjectDbTablesResult> | undefined;
+    const metadataQueries = new Map<string, Promise<ProjectDbQueryResult>>();
+    let unsubscribeChanges: (() => void) | undefined;
+
+    const dispose = () => {
+      if (disposed) return;
+      disposed = true;
+      tablesPromise = undefined;
+      metadataQueries.clear();
+      unsubscribeChanges?.();
+      unsubscribeChanges = undefined;
+    };
+
+    const maybeFinish = () => {
+      if (tablesConsumed && tablesSettled && metadataQueries.size === 0) dispose();
+    };
+
+    const startMetadataQuery = (sql: string) => {
+      const pending = call(bridgeRpc.query, {
+        projectId,
+        sql,
+        params: [],
+        limit: BASE_METADATA_PREFETCH_LIMIT,
+        offset: 0,
+      });
+      metadataQueries.set(sql, pending);
+      void pending.catch(() => {
+        if (metadataQueries.get(sql) === pending) {
+          metadataQueries.delete(sql);
+          maybeFinish();
+        }
+      });
+    };
+
+    const changesStream = bridgeRpc.dbChanges({
+      environmentId,
+      input: { projectId, tables: [] },
+    });
+    unsubscribeChanges = registry.subscribe(changesStream, (event) => {
+      if (AsyncResult.isSuccess(event)) dispose();
+    });
+
+    const pendingTables = call(bridgeRpc.tables, { projectId });
+    tablesPromise = pendingTables;
+    void pendingTables.then(
+      (tables) => {
+        tablesSettled = true;
+        if (disposed) return;
+        const names = new Set(tables.map((table) => table.name));
+        if (names.has(BASE_FIELDS_TABLE)) startMetadataQuery(BASE_FIELDS_PREFETCH_SQL);
+        if (names.has(BASE_VIEWS_TABLE)) startMetadataQuery(BASE_VIEWS_PREFETCH_SQL);
+        maybeFinish();
+      },
+      () => {
+        // Release the temporary dbChanges subscription immediately if the initial table prefetch fails.
+        dispose();
+      },
+    );
+
+    return {
+      dispose,
+      consumeTables(): Promise<ProjectDbTablesResult> | undefined {
+        if (disposed || !tablesPromise) return undefined;
+        const pending = tablesPromise;
+        tablesPromise = undefined;
+        tablesConsumed = true;
+        maybeFinish();
+        return pending;
+      },
+      consumeQuery(
+        parsed: ReturnType<typeof queryParams>,
+      ): Promise<ProjectDbQueryResult> | undefined {
+        if (
+          disposed ||
+          (parsed.params?.length ?? 0) !== 0 ||
+          parsed.limit !== BASE_METADATA_PREFETCH_LIMIT ||
+          (parsed.offset ?? 0) !== 0 ||
+          parsed.withTableVersion !== undefined ||
+          parsed.withRecordIdentity !== undefined
+        ) {
+          return undefined;
+        }
+        const pending = metadataQueries.get(parsed.sql);
+        if (!pending) return undefined;
+        metadataQueries.delete(parsed.sql);
+        maybeFinish();
+        return pending;
+      },
+    };
+  })();
 
   function closeChannel() {
     const previous = channel;
@@ -248,17 +354,24 @@ export function createAppBridge(input: AppBridgeOptions) {
   async function handle(active: AppChannel, method: string, params: unknown) {
     const { port, subscriptions } = active;
     switch (method) {
-      case "db.query":
-        return call(bridgeRpc.query, { ...queryParams(params), projectId });
+      case "db.query": {
+        const parsed = queryParams(params);
+        const prefetched = basePrefetch?.consumeQuery(parsed);
+        if (prefetched) return prefetched;
+        return call(bridgeRpc.query, { ...parsed, projectId });
+      }
       case "db.exec":
+        basePrefetch?.dispose();
         return call(bridgeRpc.exec, { ...execParams(params), projectId, source: "app" });
       case "db.updateRow":
+        basePrefetch?.dispose();
         return call(bridgeRpc.updateRow, {
           ...updateRowParams(params),
           projectId,
           source: "app",
         });
       case "db.migrate":
+        basePrefetch?.dispose();
         return call(bridgeRpc.migrate, {
           ...migrationParams(params),
           projectId,
@@ -273,8 +386,11 @@ export function createAppBridge(input: AppBridgeOptions) {
         });
         return call(bridgeRpc.migrationWarnings, preview);
       }
-      case "db.tables":
+      case "db.tables": {
+        const prefetched = basePrefetch?.consumeTables();
+        if (prefetched) return prefetched;
         return call(bridgeRpc.tables, { projectId });
+      }
       case "db.subscribe": {
         const { subscriptionId, tables } = subscribeParams(params);
         if (subscriptions.has(subscriptionId)) return {};
@@ -523,6 +639,7 @@ export function createAppBridge(input: AppBridgeOptions) {
       return;
     }
     // A reload keeps the iframe's window proxy and creates a new port for the incoming document.
+    if (generation > 0) basePrefetch?.dispose();
     closeChannel();
     const mount = "assetMount" in params ? params.assetMount : undefined;
     const assetMount =
@@ -695,6 +812,9 @@ export function createAppBridge(input: AppBridgeOptions) {
         payload: { theme },
       });
     },
-    close: closeChannel,
+    close() {
+      basePrefetch?.dispose();
+      closeChannel();
+    },
   };
 }
