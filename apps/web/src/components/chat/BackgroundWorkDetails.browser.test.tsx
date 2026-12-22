@@ -19,6 +19,7 @@ vi.mock(import("./CommandOutputPanel"), () => ({
 import { render } from "../../../test/render";
 // bottega: Drive the same background work control that ChatView mounts.
 import { BackgroundWorkBar } from "~/bottega/composer/backgroundWork/BackgroundWorkBar";
+import { ThreadNow } from "./ThreadNow";
 
 it("shows the scope of Stop and expands details inline", async () => {
   const onStop = vi.fn(async () => undefined);
@@ -169,4 +170,26 @@ it("shows Waiting for an awaited command in background work details while its tu
   const details = page.getByRole("region", { name: "Background work" });
   await expect.element(details.getByText("Waiting", { exact: true })).toBeVisible();
   await expect.element(details.getByText("Command output stream")).toBeVisible();
+});
+
+it("keeps the ticking timer out of the alert that says a task waits on you", async () => {
+  await using _screen = await render(
+    <ThreadNow
+      work={null}
+      goal={null}
+      attention={{
+        id: "waiting-on-you",
+        icon: <span aria-hidden="true" />,
+        title: "Waiting on you · Wait for sign-in",
+        actions: <span>5s</span>,
+      }}
+    />,
+  );
+  await expect
+    .element(page.getByRole("alert").getByText("Waiting on you", { exact: false }))
+    .toBeVisible();
+  const timer = page.getByText(/^\d.*[dhms]$/);
+  await expect.element(timer).toBeVisible();
+  // Every tick inside an alert is announced again.
+  expect(timer.element().closest("[aria-live], [role]")?.getAttribute("role")).not.toBe("alert");
 });
