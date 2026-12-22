@@ -48,6 +48,7 @@ export function SettingsScreen(
     | "search"
     | "menus"
     | "guardBack"
+    | "confirm"
     | "onBack"
   > & {
     readonly children: ReactNode;
@@ -104,6 +105,7 @@ export function SettingsScreen(
           search={props.search}
           trailing={props.trailing}
           menus={props.menus}
+          confirm={props.confirm}
           onBack={backAction}
           leading={
             screenLayout.backMode === "sidebar-return" ? (

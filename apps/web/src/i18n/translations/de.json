@@ -564,6 +564,7 @@
   "052cfecdebf6081d": "Neuer Ordner",
   "05327c6d878240e2": "Dieses einmalige Kopplungstoken wurde bereits übermittelt. Fordere einen neuen Kopplungslink an.",
   "053874d81eaeaa89": "Nutzungslimits",
+  "053e2daa6d09b84c": "Gib einen Wert ein oder entferne ihn.",
   "05464c1206795a4e": "Auswahlbezeichnung",
   "054c67007b708d88": "Nur integrierte Designs zeigen Artwork.",
   "054ca52ab294553c": "Link kann nicht im Browser geöffnet werden",
@@ -8137,6 +8138,7 @@
   "4c5ece9751576cc4": [["company"], "-API-Schlüssel"],
   "4c6daf4dc3fc84a8": "Eine Runde mit dieser Nachricht starten",
   "4c81b8e758c01f57": "Ready to connect",
+  "4c8fdccc2aa47bd4": "Verwende Kleinbuchstaben, Ziffern, - und _, beginnend mit einem Buchstaben.",
   "4c92ecc3fb7886ba": "Das Übertragungspaket konnte nicht verifiziert werden. Es wurden keine Dateien überschrieben; versuche das Verschieben erneut.",
   "4c9d23857ae8ff93": "Artefakte und Logs",
   "4ca87c4e87b59c95": [
@@ -8345,6 +8347,7 @@
   "4ef02a5c2b548f20": ["VCS-Refs konnten nicht entfernt werden: ", ["cause"]],
   "4ef14ea53a1ee0ae": "Monitor",
   "4f113bb0bc732b3d": "Zurücksetzen",
+  "4f168b63675a02e1": "Agenten erhalten ihn nicht mehr über Bottega.",
   "4f22714726648d59": [
     "Apps wie Poke und Claude laufen in der Cloud. Sie brauchen eine öffentliche Adresse, um ",
     ["environment"],
@@ -10610,6 +10613,7 @@
   "653d3ea28a5d073d": "Simulator stoppen",
   "653d4c0672c71cf7": "Ausführung abbrechen",
   "654059c6cbe0581c": ["Farbe für ", ["label"], " wählen"],
+  "654df89ca5d0cb31": "Agenten in Bottega laden diesen Server nicht mehr. Die ursprüngliche Konfiguration bleibt erhalten. Unter „In deinen Agenten gefunden“ kannst du ihn wieder aktivieren.",
   "65532f45ab2a7a6f": [
     [
       "term",
@@ -12762,6 +12766,7 @@
     ]
   ],
   "77c7740b0f77268b": ["Alias für ", ["term"]],
+  "77ce0bd6f40f4c08": "Gib ihm einen Namen ohne Leerzeichen.",
   "77d412cf9a4857cc": "Dieses Disk-Image ist verschlüsselt.",
   "77db329b7ed9ed27": "Commit wird geladen...",
   "77dce8bc4cb85009": "Modelle nach Sprache durchsuchen",
@@ -14881,6 +14886,7 @@
       }
     ]
   ],
+  "8adcfd90f83553fa": "Gib den Befehl ein, der den Server startet.",
   "8ae0bbf23e82945a": "Checkouts",
   "8aecbd38f1facf71": "Erlaube den Zugriff in deinem Browser. Danach öffnet er eine Seite, die vielleicht nicht lädt: Kopiere die Adresse dieser Seite und füge sie hier ein.",
   "8af18b4dc099e213": ["Codesprache: ", ["language"]],
@@ -17896,6 +17902,7 @@
   "a939bb5278f574b8": "stelle die Mac-App auf diesem Mac um",
   "a9406cb603a18154": "Angehängte Bilder",
   "a9432f05227b9193": "Diff ausklappen",
+  "a94333217d0fcbd4": "Gib die Client-ID ein, die du registriert hast.",
   "a94654682a3c939c": "Vorschauen von Einträgen sind auf 10 MB begrenzt.",
   "a94b0ca26f435c08": [
     [
@@ -18063,6 +18070,7 @@
   ],
   "aa896fe79afbd359": "Eine Notebook-Zelle hat zu viele Ausgaben für die Vorschau.",
   "aa89f6777d9766de": "Sprich in beliebiger Sprache und erhalte englischen Text.",
+  "aa8cc502f57e502a": "Gib eine http://- oder https://-URL ein.",
   "aa9d6b9fc5e5238a": "Verknüpfte Issues",
   "aa9de22e6979bf06": "Speichern fehlgeschlagen",
   "aaa212f81aa6483f": "Wird veröffentlicht...",
@@ -18972,6 +18980,7 @@
   "b288326dbc315f0e": ["Auf ", ["labels"]],
   "b29c533ced7a7884": "Verarbeitete Tokens pro Tag nach Anbieter",
   "b29e1856c4aab31f": "Dieser Rechner",
+  "b29ec552c308203a": "Bottega meldet dich ab, sofern keine andere Konfiguration diese Anmeldung verwendet.",
   "b29f24537a1881ef": "Gerätequellen",
   "b2a24e0dad89f60e": "Deaktiviere die Barrierefreiheitsrahmen, um 3D zu nutzen",
   "b2a3c4e2b36187e4": [
@@ -20528,6 +20537,7 @@
       }
     ]
   ],
+  "c11300489c517d29": "Bottega hat bereits einen Server mit diesem Namen.",
   "c11edf3b18611877": "Kosten pro Stunde nach Anbieter",
   "c1239f4991e5cfc4": "Issue-Link kopiert",
   "c12888742e7bd0ce": "Auf diese Datei wurde gepusht, seit du sie als angesehen markiert hast.",
@@ -22209,6 +22219,11 @@
   "d0a666fc240c218c": "Nächsten Mittwoch",
   "d0a704131bf21945": "werkzeuge tools mcp server hinzufügen bearbeiten entfernen anmelden abmelden oauth gateway connector token widerrufen",
   "d0ab26f311ba0067": "Dieses Modell unterstützt kein Audio. Die Aufnahme wird stattdessen in Text umgewandelt.",
+  "d0ac7748c5bef346": [
+    "Schreibe ",
+    ["reference"],
+    ", um einen Wert aus den Variablen der Umgebung zu lesen, statt ihn hier zu speichern."
+  ],
   "d0afd5296ea5b685": [["program"], " fehlgeschlagen"],
   "d0b7b6ce548dcd16": [
     [
@@ -24552,6 +24567,7 @@
   ],
   "e79dec7f0ce21466": ["In ", ["fileManager"], " öffnen"],
   "e7a3239dc21174b3": ["Terminal horizontal teilen (max. ", ["max"], " pro Gruppe)"],
+  "e7a5f92008d567ce": "Gib die URL des Servers ein.",
   "e7b09b2e4c6c3bf5": ["Dateien ", ["glob"], " in ", ["target"], " gesucht"],
   "e7b903477a595cf7": "Pushen",
   "e7b9b5e4a3ea91e6": "Remote-Gerät",
@@ -24910,6 +24926,7 @@
       }
     ]
   ],
+  "ea8581ebb8f9741b": "Dieser Name wird oben bereits verwendet.",
   "ea8745cfdf25286d": "Cookies löschen",
   "ea8e6ebb9e22ad7c": "Von diesem Computer entfernen",
   "ea8f9e590847b239": "Ref konnte nicht erstellt und gewechselt werden.",

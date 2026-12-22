@@ -555,6 +555,7 @@
   "052cfecdebf6081d": "Ny mapp",
   "05327c6d878240e2": "Den här engångstoken för parkoppling har redan skickats. Begär en ny parkopplingslänk.",
   "053874d81eaeaa89": "Användningsgränser",
+  "053e2daa6d09b84c": "Ange ett värde eller ta bort det.",
   "05464c1206795a4e": "Valets etikett",
   "054c67007b708d88": "Bara inbyggda teman visar grafik.",
   "054ca52ab294553c": "Det gick inte att öppna länken i webbläsaren",
@@ -8041,6 +8042,7 @@
   "4c5ece9751576cc4": ["API-nyckel för ", ["company"]],
   "4c6daf4dc3fc84a8": "Starta en omgång med det här meddelandet",
   "4c81b8e758c01f57": "Ready to connect",
+  "4c8fdccc2aa47bd4": "Använd gemener, siffror, - och _, och börja med en bokstav.",
   "4c92ecc3fb7886ba": "Överföringspaketet kunde inte verifieras. Inga filer skrevs över; försök flytta igen.",
   "4c9d23857ae8ff93": "Artefakter och loggar",
   "4ca87c4e87b59c95": [
@@ -8243,6 +8245,7 @@
   "4ef02a5c2b548f20": ["Kunde inte ta bort VCS-refs: ", ["cause"]],
   "4ef14ea53a1ee0ae": "övervakare",
   "4f113bb0bc732b3d": "Rensa",
+  "4f168b63675a02e1": "Agenterna slutar få den från Bottega.",
   "4f22714726648d59": [
     "Appar som Poke och Claude körs i molnet. De behöver en publik adress för att nå ",
     ["environment"],
@@ -10496,6 +10499,7 @@
   "653d3ea28a5d073d": "Stoppa simulator",
   "653d4c0672c71cf7": "Avbryt körningen",
   "654059c6cbe0581c": ["Välj färg för ", ["label"]],
+  "654df89ca5d0cb31": "Agenter i Bottega slutar läsa in den här servern. Den ursprungliga konfigurationen finns kvar. Du kan aktivera servern igen under Hittade i dina agenter.",
   "65532f45ab2a7a6f": [
     "Titel för ",
     [
@@ -12621,6 +12625,7 @@
     ]
   ],
   "77c7740b0f77268b": ["Alias för ", ["term"]],
+  "77ce0bd6f40f4c08": "Ge den ett namn utan mellanslag.",
   "77d412cf9a4857cc": "Den här skivavbilden är krypterad.",
   "77db329b7ed9ed27": "Läser in commit...",
   "77dce8bc4cb85009": "Bläddra bland modeller efter språk",
@@ -14733,6 +14738,7 @@
       }
     ]
   ],
+  "8adcfd90f83553fa": "Ange kommandot som startar servern.",
   "8ae0bbf23e82945a": "Utcheckningar",
   "8aecbd38f1facf71": "Godkänn åtkomsten i webbläsaren. Den öppnar sedan en sida som kanske inte laddas: kopiera sidans adress och klistra in den här.",
   "8af18b4dc099e213": ["Kodspråk: ", ["language"]],
@@ -17714,6 +17720,7 @@
   "a939bb5278f574b8": "byt Mac-appen på den Macen",
   "a9406cb603a18154": "Bifogade bilder",
   "a9432f05227b9193": "Fäll ut diff",
+  "a94333217d0fcbd4": "Ange klient-ID:t du registrerade.",
   "a94654682a3c939c": "Förhandsvisning av poster är begränsad till 10 MB.",
   "a94b0ca26f435c08": [
     "Fler åtgärder för ",
@@ -17871,6 +17878,7 @@
   ],
   "aa896fe79afbd359": "En notebook-cell har för många utdata för att förhandsvisas.",
   "aa89f6777d9766de": "Prata vilket språk som helst och få engelsk text.",
+  "aa8cc502f57e502a": "Ange en http://- eller https://-URL.",
   "aa9d6b9fc5e5238a": "Länkade ärenden",
   "aa9de22e6979bf06": "Kunde inte spara",
   "aaa212f81aa6483f": "Publicerar...",
@@ -18759,6 +18767,7 @@
   "b288326dbc315f0e": ["På ", ["labels"]],
   "b29c533ced7a7884": "Bearbetade token per dag per leverantör",
   "b29e1856c4aab31f": "Den här datorn",
+  "b29ec552c308203a": "Bottega loggar ut dig om ingen annan konfiguration använder inloggningen.",
   "b29f24537a1881ef": "Enhetskällor",
   "b2a24e0dad89f60e": "Stäng av tillgänglighetsramar för att använda 3D",
   "b2a3c4e2b36187e4": [
@@ -20298,6 +20307,7 @@
       }
     ]
   ],
+  "c11300489c517d29": "Bottega har redan en server med det här namnet.",
   "c11edf3b18611877": "Kostnad per timme per leverantör",
   "c1239f4991e5cfc4": "Ärendelänk kopierad",
   "c12888742e7bd0ce": "Den här filen har fått nya pushar sedan du markerade den som visad.",
@@ -21982,6 +21992,11 @@
   "d0a666fc240c218c": "Nästa onsdag",
   "d0a704131bf21945": "verktyg tools mcp server lägg till redigera ta bort logga in logga ut oauth gateway koppling token återkalla",
   "d0ab26f311ba0067": "Den här modellen stöder inte ljud. Inspelningen transkriberas till text i stället.",
+  "d0ac7748c5bef346": [
+    "Skriv ",
+    ["reference"],
+    " för att läsa ett värde från miljöns variabler i stället för att spara det här."
+  ],
   "d0afd5296ea5b685": ["Misslyckades: ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -24303,6 +24318,7 @@
   ],
   "e79dec7f0ce21466": ["Öppna i ", ["fileManager"]],
   "e7a3239dc21174b3": ["Dela terminalen horisontellt (högst ", ["max"], " per grupp)"],
+  "e7a5f92008d567ce": "Ange serverns URL.",
   "e7b09b2e4c6c3bf5": ["Sökte efter filer ", ["glob"], " i ", ["target"]],
   "e7b903477a595cf7": "Pusha",
   "e7b9b5e4a3ea91e6": "Fjärrenhet",
@@ -24659,6 +24675,7 @@
       }
     ]
   ],
+  "ea8581ebb8f9741b": "Det här namnet används redan ovan.",
   "ea8745cfdf25286d": "Rensa cookies",
   "ea8e6ebb9e22ad7c": "Ta bort från den här datorn",
   "ea8f9e590847b239": "Det gick inte att skapa och byta ref.",

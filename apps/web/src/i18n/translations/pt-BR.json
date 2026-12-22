@@ -558,6 +558,7 @@
   "052cfecdebf6081d": "Nova pasta",
   "05327c6d878240e2": "Este token de pareamento de uso único já foi enviado. Solicite um novo link de pareamento.",
   "053874d81eaeaa89": "Limites de uso",
+  "053e2daa6d09b84c": "Digite um valor ou remova-o.",
   "05464c1206795a4e": "Rótulo da opção",
   "054c67007b708d88": "Só os temas integrados mostram arte.",
   "054ca52ab294553c": "Não foi possível abrir o link no navegador",
@@ -8073,6 +8074,7 @@
   "4c5ece9751576cc4": ["Chave de API da ", ["company"]],
   "4c6daf4dc3fc84a8": "Iniciar um turno com esta mensagem",
   "4c81b8e758c01f57": "Ready to connect",
+  "4c8fdccc2aa47bd4": "Use letras minúsculas, dígitos, - e _, começando com uma letra.",
   "4c92ecc3fb7886ba": "Não foi possível verificar o pacote de transferência. Nenhum arquivo foi sobrescrito; tente mover novamente.",
   "4c9d23857ae8ff93": "Artefatos e logs",
   "4ca87c4e87b59c95": [
@@ -8277,6 +8279,7 @@
   "4ef02a5c2b548f20": ["Não foi possível remover as refs do VCS: ", ["cause"]],
   "4ef14ea53a1ee0ae": "monitor",
   "4f113bb0bc732b3d": "Limpar",
+  "4f168b63675a02e1": "Os agentes deixam de recebê-lo do Bottega.",
   "4f22714726648d59": [
     "Apps como Poke e Claude rodam na nuvem. Eles precisam de um endereço público para acessar ",
     ["environment"],
@@ -10554,6 +10557,7 @@
   "653d3ea28a5d073d": "Parar simulador",
   "653d4c0672c71cf7": "Cancelar execução",
   "654059c6cbe0581c": ["Escolher a cor de ", ["label"]],
+  "654df89ca5d0cb31": "Os agentes no Bottega deixarão de carregar este servidor. A configuração original será mantida. Você pode reativá-lo em “Encontrados nos seus agentes”.",
   "65532f45ab2a7a6f": [
     "Título ",
     [
@@ -12708,6 +12712,7 @@
     ]
   ],
   "77c7740b0f77268b": ["Alias de ", ["term"]],
+  "77ce0bd6f40f4c08": "Dê um nome sem espaços.",
   "77d412cf9a4857cc": "Esta imagem de disco está criptografada.",
   "77db329b7ed9ed27": "Carregando commit...",
   "77dce8bc4cb85009": "Navegar pelos modelos por idioma",
@@ -14845,6 +14850,7 @@
       }
     ]
   ],
+  "8adcfd90f83553fa": "Digite o comando que inicia o servidor.",
   "8ae0bbf23e82945a": "Checkouts",
   "8aecbd38f1facf71": "Aprove o acesso no navegador. Depois ele abre uma página que pode não carregar: copie o endereço dessa página e cole aqui.",
   "8af18b4dc099e213": ["Linguagem do código: ", ["language"]],
@@ -17850,6 +17856,7 @@
   "a939bb5278f574b8": "mude o app para Mac naquele Mac",
   "a9406cb603a18154": "Imagens anexadas",
   "a9432f05227b9193": "Expandir diff",
+  "a94333217d0fcbd4": "Digite o ID do cliente que você registrou.",
   "a94654682a3c939c": "As pré-visualizações de entradas são limitadas a 10 MB.",
   "a94b0ca26f435c08": [
     "Mais ações ",
@@ -18029,6 +18036,7 @@
   ],
   "aa896fe79afbd359": "Uma célula do notebook tem saídas demais para pré-visualizar.",
   "aa89f6777d9766de": "Fale em qualquer idioma e receba texto em inglês.",
+  "aa8cc502f57e502a": "Digite uma URL http:// ou https://.",
   "aa9d6b9fc5e5238a": "Issues vinculadas",
   "aa9de22e6979bf06": "Não foi possível salvar",
   "aaa212f81aa6483f": "Publicando...",
@@ -18909,6 +18917,7 @@
   "b288326dbc315f0e": ["Em ", ["labels"]],
   "b29c533ced7a7884": "Tokens processados por dia, por provedor",
   "b29e1856c4aab31f": "Esta máquina",
+  "b29ec552c308203a": "O Bottega encerra a sessão, a menos que outra configuração a utilize.",
   "b29f24537a1881ef": "Fontes de dispositivos",
   "b2a24e0dad89f60e": "Desative os quadros de acessibilidade para usar 3D",
   "b2a3c4e2b36187e4": [
@@ -20455,6 +20464,7 @@
       }
     ]
   ],
+  "c11300489c517d29": "O Bottega já tem um servidor com este nome.",
   "c11edf3b18611877": "Custo por hora, por provedor",
   "c1239f4991e5cfc4": "Link da issue copiado",
   "c12888742e7bd0ce": "Houve push neste arquivo desde que você o marcou como visto.",
@@ -22146,6 +22156,11 @@
   "d0a666fc240c218c": "Na próxima quarta",
   "d0a704131bf21945": "ferramentas tools mcp servidor adicionar editar remover entrar sair oauth gateway conector token revogar",
   "d0ab26f311ba0067": "Este modelo não aceita áudio. A gravação será transcrita para texto.",
+  "d0ac7748c5bef346": [
+    "Escreva ",
+    ["reference"],
+    " para ler um valor das variáveis do ambiente em vez de salvá-lo aqui."
+  ],
   "d0afd5296ea5b685": [["program"], " falhou"],
   "d0b7b6ce548dcd16": [
     [
@@ -24475,6 +24490,7 @@
   ],
   "e79dec7f0ce21466": ["Abrir no ", ["fileManager"]],
   "e7a3239dc21174b3": ["Dividir terminal horizontalmente (máx. ", ["max"], " por grupo)"],
+  "e7a5f92008d567ce": "Digite a URL do servidor.",
   "e7b09b2e4c6c3bf5": ["Pesquisou arquivos ", ["glob"], " em ", ["target"]],
   "e7b903477a595cf7": "Fazer push",
   "e7b9b5e4a3ea91e6": "Dispositivo remoto",
@@ -24834,6 +24850,7 @@
       }
     ]
   ],
+  "ea8581ebb8f9741b": "Este nome já está em uso acima.",
   "ea8745cfdf25286d": "Limpar cookies",
   "ea8e6ebb9e22ad7c": "Remover deste computador",
   "ea8f9e590847b239": "Falha ao criar e trocar de ref.",

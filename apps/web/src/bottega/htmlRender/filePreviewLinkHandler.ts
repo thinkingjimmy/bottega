@@ -16,7 +16,7 @@ import {
 } from "@t3tools/shared/htmlRender";
 
 import { useOpenLink } from "~/browser/useOpenLink";
-import { isWebUrl } from "~/browser/webUrl";
+import { isWebUrl } from "@t3tools/shared/url";
 import { useOpenIssueLink } from "~/lib/openIssueLink";
 import { useOpenChangeRequestLink } from "~/lib/openPullRequestLink";
 

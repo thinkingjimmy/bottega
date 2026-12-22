@@ -564,6 +564,7 @@
   "052cfecdebf6081d": "New folder",
   "05327c6d878240e2": "This one-time pairing token was already submitted. Request a new pairing link.",
   "053874d81eaeaa89": "Usage limits",
+  "053e2daa6d09b84c": "Enter a value, or remove it.",
   "05464c1206795a4e": "Choice label",
   "054c67007b708d88": "Only built-in themes show artwork.",
   "054ca52ab294553c": "Unable to open link in browser",
@@ -7996,6 +7997,7 @@
   "4c5ece9751576cc4": [["company"], " API key"],
   "4c6daf4dc3fc84a8": "Start a turn with this message",
   "4c81b8e758c01f57": "Ready to connect",
+  "4c8fdccc2aa47bd4": "Use lowercase letters, digits, - and _, starting with a letter.",
   "4c92ecc3fb7886ba": "The transfer package could not be verified. No files were overwritten; try moving again.",
   "4c9d23857ae8ff93": "Artifacts and logs",
   "4ca87c4e87b59c95": [
@@ -8191,6 +8193,7 @@
   "4ef02a5c2b548f20": ["Could not remove vcs refs: ", ["cause"]],
   "4ef14ea53a1ee0ae": "monitor",
   "4f113bb0bc732b3d": "Clear",
+  "4f168b63675a02e1": "Agents stop getting it from Bottega.",
   "4f22714726648d59": [
     "Apps like Poke and Claude run in the cloud. They need a public address to reach ",
     ["environment"],
@@ -10426,6 +10429,7 @@
   "653d3ea28a5d073d": "Stop simulator",
   "653d4c0672c71cf7": "Cancel run",
   "654059c6cbe0581c": ["Choose ", ["label"], " color"],
+  "654df89ca5d0cb31": "Agents in Bottega will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.",
   "65532f45ab2a7a6f": [
     [
       "term",
@@ -12532,6 +12536,7 @@
     ]
   ],
   "77c7740b0f77268b": ["Alias for ", ["term"]],
+  "77ce0bd6f40f4c08": "Give it a name without spaces.",
   "77d412cf9a4857cc": "This disk image is encrypted.",
   "77db329b7ed9ed27": "Loading commit...",
   "77dce8bc4cb85009": "Browse models by language",
@@ -14635,6 +14640,7 @@
       }
     ]
   ],
+  "8adcfd90f83553fa": "Enter the command that starts the server.",
   "8ae0bbf23e82945a": "Checkouts",
   "8aecbd38f1facf71": "Approve access in your browser. It then opens a page that may not load: copy that page's address and paste it here.",
   "8af18b4dc099e213": ["Code language: ", ["language"]],
@@ -17599,6 +17605,7 @@
   "a939bb5278f574b8": "switch the Mac app on that Mac",
   "a9406cb603a18154": "Attached images",
   "a9432f05227b9193": "Expand diff",
+  "a94333217d0fcbd4": "Enter the client ID you registered.",
   "a94654682a3c939c": "Entry previews are limited to 10 MB.",
   "a94b0ca26f435c08": [
     "More ",
@@ -17766,6 +17773,7 @@
   "aa84f4d9af0b7839": ["7-day free trial, no card needed. Then from ", ["price"], "/year."],
   "aa896fe79afbd359": "A notebook cell has too many outputs to preview.",
   "aa89f6777d9766de": "Speak any language and get English text.",
+  "aa8cc502f57e502a": "Enter an http:// or https:// URL.",
   "aa9d6b9fc5e5238a": "Linked issues",
   "aa9de22e6979bf06": "Could not save",
   "aaa212f81aa6483f": "Posting...",
@@ -18641,6 +18649,7 @@
   "b288326dbc315f0e": ["On ", ["labels"]],
   "b29c533ced7a7884": "Daily processed tokens by provider",
   "b29e1856c4aab31f": "This machine",
+  "b29ec552c308203a": "Bottega signs out unless another configuration uses this sign-in.",
   "b29f24537a1881ef": "Device sources",
   "b2a24e0dad89f60e": "Turn off accessibility frames to use 3D",
   "b2a3c4e2b36187e4": [
@@ -20153,6 +20162,7 @@
       }
     ]
   ],
+  "c11300489c517d29": "Bottega already has a server with this name.",
   "c11edf3b18611877": "Hourly cost by provider",
   "c1239f4991e5cfc4": "Issue link copied",
   "c12888742e7bd0ce": "This file has been pushed to since you marked it viewed.",
@@ -21829,6 +21839,11 @@
   "d0a666fc240c218c": "Next Wednesday",
   "d0a704131bf21945": "tools mcp server add edit remove sign in sign out oauth gateway connector token revoke",
   "d0ab26f311ba0067": "This model doesn’t accept audio. Recording transcribes to text instead.",
+  "d0ac7748c5bef346": [
+    "Write ",
+    ["reference"],
+    " to read a value from the environment's variables instead of saving it here."
+  ],
   "d0afd5296ea5b685": ["Failed ", ["program"]],
   "d0b7b6ce548dcd16": [
     [
@@ -24132,6 +24147,7 @@
   ],
   "e79dec7f0ce21466": ["Open in ", ["fileManager"]],
   "e7a3239dc21174b3": ["Split Terminal Horizontally (max ", ["max"], " per group)"],
+  "e7a5f92008d567ce": "Enter the server's URL.",
   "e7b09b2e4c6c3bf5": ["Searched files ", ["glob"], " in ", ["target"]],
   "e7b903477a595cf7": "Push",
   "e7b9b5e4a3ea91e6": "Remote device",
@@ -24488,6 +24504,7 @@
       }
     ]
   ],
+  "ea8581ebb8f9741b": "This name is already used above.",
   "ea8745cfdf25286d": "Clear cookies",
   "ea8e6ebb9e22ad7c": "Remove from this computer",
   "ea8f9e590847b239": "Failed to create and switch ref.",

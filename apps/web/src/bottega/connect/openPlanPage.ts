@@ -6,7 +6,7 @@
  */
 import type { PlanPage } from "@t3tools/client-runtime/bottega/connect-purchase-flow";
 
-import { isWebUrl } from "~/browser/webUrl";
+import { isWebUrl } from "@t3tools/shared/url";
 import { ensureLocalApi } from "~/localApi";
 
 /**

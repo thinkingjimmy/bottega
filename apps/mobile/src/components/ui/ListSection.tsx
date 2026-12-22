@@ -4,8 +4,8 @@ import {
   IOS_SETTINGS_GROUP_RADIUS,
   useIosSettingsStyle,
 } from "../../features/apps/settings/iosSettingsStyle";
-import type { ReactNode } from "react";
-import { Platform, View } from "react-native";
+import { Children, Fragment, isValidElement, useEffect, type ReactNode } from "react";
+import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native";
 
 import { AppText as Text } from "./AppText";
 
@@ -14,9 +14,14 @@ export function ListSection(props: {
   readonly titleIcon?: ReactNode;
   readonly trailing?: ReactNode;
   readonly children: ReactNode;
+  /** Explains the section, or why its rows are locked. */
   readonly footer?: string;
   // bottega: Workspace panels and their settings groups share a corner size.
   readonly radius?: number;
+  /** What is wrong with the section's values, above the footer and read out when it appears. */
+  readonly problem?: string | undefined;
+  /** Draws a hairline between rows, for forms. */
+  readonly separated?: boolean;
 }) {
   const iosSettingsStyle = useIosSettingsStyle();
   const useAndroidMetrics = Platform.OS === "android" && !iosSettingsStyle;
@@ -52,13 +57,44 @@ export function ListSection(props: {
                 : MOBILE_SHAPE.group.ios),
         }}
       >
-        {props.children}
+        {props.separated
+          ? Children.toArray(props.children).map((row, index) => (
+              <Fragment key={isValidElement(row) ? row.key : index}>
+                {index > 0 ? (
+                  <View
+                    className="ml-4 bg-border-subtle"
+                    style={{ height: StyleSheet.hairlineWidth }}
+                  />
+                ) : null}
+                {row}
+              </Fragment>
+            ))
+          : props.children}
       </View>
+      {props.problem ? <SectionProblem message={props.problem} /> : null}
       {props.footer ? (
         <Text textRole="footnote" className="px-4 text-foreground-muted">
           {props.footer}
         </Text>
       ) : null}
     </View>
+  );
+}
+
+function SectionProblem(props: { readonly message: string }) {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- announces the message to VoiceOver through AccessibilityInfo
+  useEffect(() => {
+    // Live regions reach TalkBack; VoiceOver needs an explicit announcement.
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(props.message);
+  }, [props.message]);
+  return (
+    <Text
+      textRole="footnote"
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      className="px-4 text-danger-foreground"
+    >
+      {props.message}
+    </Text>
   );
 }

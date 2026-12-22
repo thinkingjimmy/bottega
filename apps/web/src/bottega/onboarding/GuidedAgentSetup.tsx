@@ -52,7 +52,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { isWebUrl } from "../../browser/webUrl";
+import { isWebUrl } from "@t3tools/shared/url";
 import { CommandBlock } from "../../components/CommandBlock";
 import { ProviderAuthCredentialsForm } from "../../components/settings/ProviderAuthenticationSection";
 import {
