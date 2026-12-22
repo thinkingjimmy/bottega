@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId, type AppVersion } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, type AppVersion } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -78,4 +78,32 @@ it("lists published versions and restores the snapshot of the selected older ver
     environmentId,
     input: { projectId: app.projectId, appId: app.appId, snapshotId: "snapshot-expenses" },
   });
+});
+
+it("hides the publishing conversation link when sourceThreadId does not exist in the current environment", async () => {
+  const app = appDetailFixture({ appId: "ledger" });
+  const environmentId = EnvironmentId.make("environment-migrated");
+  const versions = [
+    {
+      version: 2,
+      snapshotId: "snapshot-moved",
+      publishedAt: "2026-01-03T10:00:00.000Z",
+      sourceThreadId: ThreadId.make("thread-from-source-computer"),
+      current: true,
+    },
+  ] satisfies AppVersion[];
+  vi.mocked(appVersions).mockReturnValue(Atom.make(AsyncResult.success(versions)));
+
+  await using screen = await render(
+    <AppMenu app={app} environmentId={environmentId} beside={false} />,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "App options for ledger" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Versions", exact: true }));
+
+  const dialog = page.getByRole("dialog", { name: "Versions" });
+  await expect.element(dialog.getByText("Version 2", { exact: true })).toBeVisible();
+  await expect
+    .element(dialog.getByRole("link", { name: "Publishing conversation" }))
+    .not.toBeInTheDocument();
 });

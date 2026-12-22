@@ -12,6 +12,8 @@ import { V2LifecycleRow } from "./V2LifecycleRow";
 import { FeedbackRequestCard } from "./FeedbackRequestCard";
 import { HandoffRequestCard } from "./HandoffRequestCard";
 import { LinkRequestCard } from "./LinkRequestCard";
+// bottega: Render agent project move proposal cards inline in the chat timeline.
+import { ProjectMoveProposalCard } from "~/bottega/projectMove/ProjectMoveProposalCard";
 import { SecretRequestCard } from "./SecretRequestCard";
 import { TimelineRowCtx, type TimelineRow } from "./timelineRowContext";
 
@@ -76,6 +78,16 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
   if (item.type === "handoff_request") {
     return (
       <HandoffRequestCard
+        environmentId={ctx.activeThreadEnvironmentId}
+        item={item}
+        visibility={visibility}
+      />
+    );
+  }
+  // bottega: Render agent project move proposal cards inline in the chat timeline.
+  if (item.type === "project_move_request") {
+    return (
+      <ProjectMoveProposalCard
         environmentId={ctx.activeThreadEnvironmentId}
         item={item}
         visibility={visibility}

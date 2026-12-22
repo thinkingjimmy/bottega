@@ -72,6 +72,8 @@ import {
 import { useSettingsProjectGroups } from "./useSettingsProjectGroups";
 // bottega: Project details put scope selection and the return to the list in their heading.
 import { SettingsScopeSentence } from "./SettingsScopeSentence";
+// bottega: Offer moving non-scratch projects to another computer inside Project settings.
+import { ProjectMoveSettingsRow } from "~/bottega/projectMove/ProjectMoveBanners";
 import { readUnloadedThreadCount } from "../../state/olderSettledShelf";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { environmentShell } from "../../state/shell";
@@ -708,6 +710,8 @@ function ProjectDetail({
               />
             </>
           ) : null}
+          {/* bottega: Offer moving non-scratch projects to another computer inside Project settings. */}
+          <ProjectMoveSettingsRow group={group} />
         </SettingsSection>
         <ProjectDefaultsSettings category="project" />
         <ProjectActionsSettings />

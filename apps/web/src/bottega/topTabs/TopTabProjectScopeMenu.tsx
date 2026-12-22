@@ -10,7 +10,7 @@ import {
   groupIconFallbacks,
   pickableProjectGroups,
 } from "@t3tools/client-runtime/state/project-grouping";
-import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
+import type { ContextMenuSource, EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
 import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
 import {
@@ -22,6 +22,7 @@ import {
 } from "react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
+import { contextMenuPositionOf, contextMenuSourceOf } from "~/contextMenuSource";
 import { SidebarEnvironmentFilter } from "~/components/sidebar/SidebarEnvironmentFilter";
 import { ProjectRowActions } from "~/components/ProjectComboboxRow";
 import { ProjectEnvironmentBadge } from "~/components/ProjectEnvironmentBadge";
@@ -95,6 +96,7 @@ export function TopTabProjectScopeMenu({
   onSetScopeKeys,
   onToggleScopeKey,
   onOpenProjectSettings,
+  onProjectContextMenu,
 }: {
   readonly environments: readonly { environmentId: EnvironmentId; label: string }[];
   readonly excludedEnvironmentIds: ReadonlySet<EnvironmentId>;
@@ -108,6 +110,11 @@ export function TopTabProjectScopeMenu({
   readonly onSetScopeKeys: (keys: readonly string[]) => void;
   readonly onToggleScopeKey: (key: string) => void;
   readonly onOpenProjectSettings: (group: SidebarProjectSnapshot) => void;
+  readonly onProjectContextMenu?: (
+    group: SidebarProjectSnapshot,
+    position: { x: number; y: number },
+    source: ContextMenuSource,
+  ) => void;
 }) {
   const gt = useGT();
   const selectedEnvironments = environments.filter(
@@ -193,6 +200,25 @@ export function TopTabProjectScopeMenu({
     suppressNextChangeRef.current = true;
     dispatchMenu({ type: "project-settings-opened" });
     onOpenProjectSettings(group);
+  };
+
+  const handleProjectMenu = (
+    event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLInputElement>,
+    group: SidebarProjectSnapshot,
+  ) => {
+    if (!onProjectContextMenu) {
+      handleProjectSettings(event, group);
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    suppressNextChangeRef.current = true;
+    dispatchMenu({ type: "project-settings-opened" });
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const position =
+      "clientX" in event ? contextMenuPositionOf(event) : { x: bounds.right, y: bounds.bottom };
+    const source: ContextMenuSource = "clientX" in event ? contextMenuSourceOf(event) : "keyboard";
+    onProjectContextMenu(group, position, source);
   };
 
   const projectLabel =
@@ -338,7 +364,7 @@ export function TopTabProjectScopeMenu({
             if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) {
               return;
             }
-            if (project) handleProjectSettings(event, project);
+            if (project) handleProjectMenu(event, project);
           }}
           onChange={(event) => dispatchMenu({ type: "query-changed", query: event.target.value })}
         />
@@ -368,7 +394,7 @@ export function TopTabProjectScopeMenu({
                 aria-selected={isSelected}
                 data-selected={undefined}
                 onContextMenu={(event) => {
-                  if (project) handleProjectSettings(event, project);
+                  if (project) handleProjectMenu(event, project);
                 }}
               >
                 <ScopeRowIcon isSelected={isSelected}>

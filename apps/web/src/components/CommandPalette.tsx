@@ -193,6 +193,8 @@ import {
   resolveProjectPathForDispatch,
 } from "@t3tools/client-runtime/state/projects";
 import { resolvePastedPath } from "@t3tools/shared/path";
+// bottega: Redirect reopening moved-out folders to the anti-dual-write dialog.
+import { handleProjectMovedOutError } from "~/bottega/projectMove/projectMoveMenu";
 import {
   dispatchCommandPalette,
   getCommandPaletteReturnFocus,
@@ -2439,6 +2441,11 @@ function OpenCommandPaletteDialog(props: {
     if (createResult._tag === "Failure") {
       if (!isAtomCommandInterrupted(createResult)) {
         const error = squashAtomCommandFailure(createResult);
+        // bottega: Show the moved-out redirect dialog when reopening a moved-out folder.
+        if (handleProjectMovedOutError(error, input.environmentId)) {
+          closeProjectView();
+          return;
+        }
         toastManager.add(
           stackedThreadToast({
             type: "error",

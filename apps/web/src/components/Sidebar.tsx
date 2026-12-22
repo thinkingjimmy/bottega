@@ -223,6 +223,11 @@ import {
   threadActionRequiresOperate,
 } from "./threadActionMenu.logic";
 // bottega: Format the thread context menu with Bottega's adaptive quick-action bar and compact grouping.
+// bottega: Offer moving non-scratch projects to another computer from project menus.
+import {
+  buildProjectMoveContextMenuItems,
+  handleProjectMoveContextMenuAction,
+} from "~/bottega/projectMove/projectMoveMenu";
 import { formatBottegaThreadContextMenu } from "~/bottega/menus/threadContextMenu";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
@@ -1387,6 +1392,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
+              // bottega: Offer moving non-scratch projects to another computer (with multi-computer source picker).
+              ...buildProjectMoveContextMenuItems({
+                group,
+                resolve: messages,
+                environmentLabelById,
+              }),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -1394,6 +1405,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ),
         );
         if (clicked._tag === "Failure") return;
+        // bottega: Handle project move selection before standard folder actions.
+        if (handleProjectMoveContextMenuAction(clicked.value, group)) return;
         switch (clicked.value) {
           case "new-thread":
             startThreadInProjectFolder(group);
@@ -3764,6 +3777,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onSetProjectScopeKeys={setProjectScopeKeys}
                   onToggleProjectScopeKey={toggleProjectScopeKey}
                   onOpenProjectSettings={openProjectSettings}
+                  // bottega: Open project action menu on right-click in the flat sidebar scope dropdown.
+                  onProjectContextMenu={handleProjectFolderContextMenu}
                   onOpenAddProject={openAddProjectCommandPalette}
                 />
               }
