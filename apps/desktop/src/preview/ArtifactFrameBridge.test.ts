@@ -347,6 +347,7 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
           more: "More options",
           addToSidebar: "Add to sidebar",
           removeFromSidebar: "Remove from sidebar",
+          moveToFolder: "Move to folder…",
           rename: "Rename",
           delete: "Delete",
         },
@@ -364,7 +365,13 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
   });
   expect(hostSent).toHaveLength(0);
 
-  for (const kind of ["space_back", "space_toggle_pin", "space_rename", "space_delete"] as const) {
+  for (const kind of [
+    "space_back",
+    "space_toggle_pin",
+    "space_move_to_folder",
+    "space_rename",
+    "space_delete",
+  ] as const) {
     ipcHandler!({ senderFrame: mainFrame } as unknown as IpcMainEvent, {
       __bottegaArtifactBridgeEvent: true,
       token: validToken,
@@ -375,6 +382,7 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
   expect(hostSent.map((entry) => entry.payload)).toEqual([
     { tabId: "tab-1", kind: "space_back", artifactId: "art_0123456789ab" },
     { tabId: "tab-1", kind: "space_toggle_pin", artifactId: "art_0123456789ab" },
+    { tabId: "tab-1", kind: "space_move_to_folder", artifactId: "art_0123456789ab" },
     { tabId: "tab-1", kind: "space_rename", artifactId: "art_0123456789ab" },
     { tabId: "tab-1", kind: "space_delete", artifactId: "art_0123456789ab" },
   ]);

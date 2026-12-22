@@ -218,7 +218,7 @@ export const compareEn = {
         },
         {
           label: "Mobile remote control",
-          bottega: "Sync to web, iOS & Android (incl. foldables)",
+          bottega: "Bottega Connect on iOS & Android (incl. foldables)",
           other: "Vendor-specific options",
         },
         {
@@ -308,7 +308,7 @@ export const compareEn = {
         },
         {
           label: "Sync & remote control",
-          bottega: "Optional sync and remote control from web and mobile",
+          bottega: "Optional remote control from your phone with Bottega Connect",
           other: "Cloud-synced via Anthropic account",
         },
         {
@@ -398,7 +398,7 @@ export const compareEn = {
         },
         {
           label: "Mobile remote control",
-          bottega: "Sync to web, iOS & Android",
+          bottega: "Bottega Connect on iOS & Android",
           other: "Desktop IDE + web background agents",
         },
         {

@@ -14,15 +14,14 @@ export const pricingJa: PricingCatalog = {
   hero: {
     title: "ローカルは無料。端末間の接続だけ年額プラン。",
     description:
-      "ご自身のパソコン上では、すべての Agent・App・Base・エディターを無料で使えます。スマホや別の端末からネットワーク越しにパソコンへ接続したいときだけ Bottega Connect が必要です。",
+      "ご自身のパソコン上では、すべての Agent・App・Base・エディターを無料で使えます。スマホや別の端末からパソコンを使いたいときだけ Bottega Connect が必要です。",
     note: "パソコン 3 台分の 7 日間無料トライアル付き。カード登録不要・自動更新なし。",
   },
   plans: [
     {
       id: "free",
       name: "Free",
-      summary: "自分のパソコンだけで Bottega をフル活用。サブスクリプション不要。",
-      price: "$0",
+      summary: "自分のパソコンだけで Bottega をフル活用。アカウント不要。",
       unit: "ローカルはずっと無料",
       features: [
         { text: "すべての Agent、App、Base、ビジュアルエディター", kind: "included" },
@@ -39,17 +38,16 @@ export const pricingJa: PricingCatalog = {
       id: "basic",
       name: "Basic",
       summary: "メインのパソコン 1 台に、スマホや別端末からいつでも接続したい方に。",
-      price: "$30",
       unit: "/ 年 · 1 回払いで 1 年間利用",
       features: [
         { text: "Free の全ローカル機能を含む", kind: "included" },
-        { text: "外部から接続できるパソコン枠 1 台分", kind: "highlight" },
+        { text: "リモート操作をオンにできるパソコン 1 台", kind: "highlight" },
         {
           text: "スマホ・タブレット・別のパソコンからのログイン操作は台数無制限",
           kind: "included",
         },
-        { text: "買い替え時も新しいパソコンへ枠をいつでも移動可能", kind: "included" },
-        { text: "自動課金なし。期限前にパソコンとスマホでお知らせ", kind: "included" },
+        { text: "買い替え時も新しいパソコンへリモート操作をいつでも移せます", kind: "included" },
+        { text: "自動課金なし。期限前にお知らせ", kind: "included" },
       ],
       cta: "デスクトップ版をダウンロードして開始",
     },
@@ -58,11 +56,10 @@ export const pricingJa: PricingCatalog = {
       name: "Pro",
       badge: "複数台におすすめ",
       summary: "自宅・職場・開発機を行き来し、すべてのパソコンへ常時接続したい方に。",
-      price: "$50",
       unit: "/ 年 · 1 回払いで 1 年間利用",
       features: [
         { text: "Free の全ローカル機能を含む", kind: "included" },
-        { text: "外部から接続できるパソコン枠 3 台分", kind: "highlight" },
+        { text: "リモート操作を同時にオンにできるパソコン 3 台", kind: "highlight" },
       ],
       cta: "デスクトップ版をダウンロードして開始",
     },
@@ -73,36 +70,36 @@ export const pricingJa: PricingCatalog = {
     cta: "「Bottega が有料プランを提供する理由」を読む",
   },
   connect: {
-    title: "パソコンの「接続枠」とは？",
+    title: "プランの「台数」はどう数えますか？",
     description:
-      "同じ Bottega アカウントでログインするだけで端末がつながります。接続枠は「外部から接続を受け入れるパソコンの台数」を決め、枠のないスマホや 2 台目のパソコンからもログインして操作できます。",
+      "同じ Bottega アカウントでログインするだけで端末がつながります。プランは「リモート操作をオンにできるパソコンの台数」を決めます。スマホや、リモート操作をオンにしていないパソコンからもログインして操作できます。",
     switcherLabel: "プラン別の接続イメージを切り替え",
-    basicTab: "Basic · 1 台枠",
-    proTab: "Pro · 3 台枠",
-    clientsHeading: "操作する端末（枠を消費しません）",
-    hostsHeadingBasic: "接続枠を持つパソコン（1 / 3）",
-    hostsHeadingPro: "接続枠を持つパソコン（3 / 3 稼働中）",
+    basicTab: "Basic · パソコン 1 台",
+    proTab: "Pro · パソコン 3 台",
+    clientsHeading: "操作する端末（台数に含まれません）",
+    hostsHeadingBasic: "リモート操作がオンのパソコン（1 / 3）",
+    hostsHeadingPro: "リモート操作がオンのパソコン（3 / 3）",
     arrowInLabel: "操作端末から Bottega Connect 中継への接続",
-    arrowSlot1Label: "Bottega Connect から自宅 Mac Studio（枠 1）への接続",
-    arrowSlot2Label: "Bottega Connect から職場 MacBook Pro（枠 2）への接続",
-    arrowSlot3Label: "Bottega Connect から Linux 開発機（枠 3）への接続",
+    arrowSlot1Label: "Bottega Connect から自宅 Mac Studio（1 台目）への接続",
+    arrowSlot2Label: "Bottega Connect から職場 MacBook Pro（2 台目）への接続",
+    arrowSlot3Label: "Bottega Connect から Linux 開発機（3 台目）への接続",
     clientPhoneTitle: "スマホ / iPad",
     clientPhoneNote: "5G やカフェの Wi‑Fi からログイン操作",
     clientLaptopTitle: "2 台目のノート PC",
-    clientLaptopNote: "枠なしでも接続枠のあるホスト PC を遠隔操作",
+    clientLaptopNote: "リモート操作はオフのまま、もう 1 台のパソコンを操作",
     hubTitle: "Bottega Connect",
     hubSubtitle: "同一アカウントで自動接続",
     hubCaption: "VPN 不要 · サーバー構築不要 · どのネットワークでも利用可能",
     slot1Title: "自宅 · Mac Studio",
-    slot1Note: "枠 1 · 外部接続を受信、ローカルで Agent 実行",
-    slot2EmptyTitle: "枠 2（未使用）",
+    slot1Note: "リモート操作オン · ローカルで Agent 実行",
+    slot2EmptyTitle: "2 台目（Basic では対象外）",
     slot2EmptyNote: "Pro へ上げると 2 台目のパソコンも接続可能に",
-    slot3EmptyTitle: "枠 3（未使用）",
+    slot3EmptyTitle: "3 台目（Basic では対象外）",
     slot3EmptyNote: "Pro へ上げると 3 台目のパソコンも接続可能に",
     slot2ActiveTitle: "職場 · MacBook Pro",
-    slot2ActiveNote: "枠 2 · 外部接続とマシン間引き継ぎに対応",
+    slot2ActiveNote: "リモート操作オン · マシン間の引き継ぎに対応",
     slot3ActiveTitle: "検証環境 · Linux 開発機",
-    slot3ActiveNote: "枠 3 · リモートビルドや常駐タスクを受信",
+    slot3ActiveNote: "リモート操作オン · リモートビルドや常駐タスクを実行",
   },
   faq: {
     title: "料金に関するよくある質問",
@@ -132,12 +129,12 @@ export const pricingJa: PricingCatalog = {
           {
             question: "新しいパソコンへプランを移せますか？",
             answer:
-              "はい。Bottega 内でプランの枠を新しいパソコンへ割り当て直せます。古いパソコンもログインを維持したまま新しいパソコンを使えます。",
+              "はい。新しいパソコンでリモート操作をオンにしてください。プランの台数がいっぱいのときは、Bottega が古いパソコンから 1 ステップで切り替えます。古いパソコンもログインを維持したまま新しいパソコンを使えます。",
           },
           {
             question: "自宅の Wi‑Fi ならプランなしでも接続できますか？",
             answer:
-              "できません。端末間のすべての接続には、どのネットワークであっても無料トライアルまたはプランが必要です。",
+              "できません。リモート操作には、同じ Wi‑Fi 上であっても、どのネットワークでも無料トライアルまたはプランが必要です。",
           },
           {
             question: "4 台以上のパソコンで使いたいです。",
@@ -152,27 +149,27 @@ export const pricingJa: PricingCatalog = {
           {
             question: "無料トライアルはいつ始まりますか？",
             answer:
-              "パソコンで Bottega アカウントにログインした瞬間から始まります。7 日間・パソコン 3 台まで対象で、カード登録は不要です。スマホのみのログインでは開始しません。",
+              "アカウントの最初のパソコンがリモート操作をオンにした時点で始まります。パソコンで初めて Bottega アカウントにログインすると、リモート操作は自動でオンになります。7 日間・パソコン 3 台まで対象で、カード登録は不要です。スマホのみのログインでは開始しません。",
           },
           {
             question: "トライアルが終わるとどうなりますか？",
             answer:
-              "終了の 2 日前にパソコンとスマホでお知らせします。終了時点で未購入の場合、Connect が一時停止し、どのネットワークからもパソコンへ接続できなくなります。各パソコンでのローカル利用とログイン状態はそのまま維持されます。",
+              "終了の 2 日前にパソコンとスマホでお知らせします。終了時点で未購入の場合、リモート操作が一時停止し、どのネットワークからもパソコンへ接続できなくなります。各パソコンでのローカル利用とログイン状態はそのまま維持されます。",
           },
           {
             question: "プラン購入後はどうなりますか？",
             answer:
-              "再ログインなしで Connect が自動再開します。トライアル期間中に購入した場合、1 年間の契約期間はトライアル終了日から始まるため、残り日数は無駄になりません。",
+              "再ログインなしでリモート操作が自動で再開します。1 年間の有効期間はお支払いの時点から始まります。トライアル期間中に購入した場合も同じです。",
           },
           {
             question: "トライアル中に複数台使い、その後 Basic を買うとどうなりますか？",
             answer:
-              "枠を残すパソコン 1 台を選んでいただきます。残りのパソコンはログインしたまま、その 1 台を利用できます。",
+              "お支払いの前に、リモート操作を残すパソコン 1 台を選んでいただきます。残りのパソコンはログインしたまま、その 1 台を利用できます。",
           },
           {
             question: "来年、自動で課金されますか？",
             answer:
-              "いいえ。1 回払いで 1 年間使える仕組みです。期限前に Bottega がお知らせします。更新しない場合は、更新されるまで Connect が一時停止します。",
+              "いいえ。1 回払いで 1 年間使える仕組みです。期限前に Bottega がお知らせします。更新しない場合は、更新するまでリモート操作が一時停止します。",
           },
         ],
       },
@@ -193,20 +190,19 @@ export const pricingJa: PricingCatalog = {
           {
             question: "価格は税込ですか？販売元はどこですか？",
             answer:
-              "価格は税抜です。決済画面でお住まいの国や地域に応じた税額が加算されます。注文処理はオンライン販売事業者（Merchant of Record）である Waffo が行い、領収書も Waffo から送信されます。",
+              "価格は税抜です。決済画面でお住まいの国や地域に応じた税額が加算されます。お支払いは Waffo Pancake が処理します。Waffo Pancake はこの取引の販売者（seller of record）で、領収書も Waffo Pancake から送信されます。",
           },
           {
             question: "返金はできますか？",
             answer:
-              "できません。購入後の返金には対応していません。事前に無料トライアルでお試しの上ご判断ください。",
+              "できません。購入後の返金には対応していません。ただし、法令により返金が義務付けられている場合を除きます。事前に無料トライアルでお試しの上ご判断ください。",
             refundLinkLabel: "返金ポリシーを見る",
           },
         ],
       },
     ],
     contactTitle: "ほかに質問はありますか？",
-    contactDescription:
-      "料金、4 台以上のパソコン枠、領収書についてお気軽にメールでご相談ください。",
+    contactDescription: "料金、4 台以上のパソコン、領収書についてお気軽にメールでご相談ください。",
     contactCta: "support@getbottega.app へメールする",
   },
 };

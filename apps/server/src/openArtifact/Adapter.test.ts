@@ -1201,6 +1201,11 @@ it.effect(
               artifactViews.set(id, created);
               return Effect.promise(async () => {
                 await NodeFSP.mkdir(body.folder, { recursive: true });
+                await NodeFSP.writeFile(
+                  NodePath.join(baseDir, "open-artifact", "artifacts", `${id}.json`),
+                  `${JSON.stringify(created)}\n`,
+                  "utf8",
+                );
                 if (onDaemonCreate) {
                   const hook = onDaemonCreate;
                   onDaemonCreate = undefined;
@@ -1455,6 +1460,45 @@ it.effect(
             options: { designSystemId: dsPersonal },
           },
         );
+
+        // resolveChat({ mode: "new" }) surfaces authorized pendingDesignOptions for first Ask Agent seeding
+        // without consuming the store entry so in-canvas comment replay continues working.
+        const resolvedInheritedDesign = yield* adapter.resolveChat({
+          id: inheritedDesign.id,
+          mode: "new",
+        });
+        expect(resolvedInheritedDesign.pendingDesignOptions).toEqual({
+          designSystemId: dsA,
+          artifactId: inheritedDesign.id,
+        });
+        const resolvedPersonalSlides = yield* adapter.resolveChat({
+          id: createdSlides.id,
+          mode: "new",
+          projectId: projA,
+        });
+        expect(resolvedPersonalSlides.pendingDesignOptions).toEqual({
+          designSystemId: dsPersonal,
+          artifactId: createdSlides.id,
+        });
+        const pendingAfterResolve = JSON.parse(
+          yield* Effect.promise(() =>
+            NodeFSP.readFile(
+              NodePath.join(baseDir, "open-artifact", "pending-design-options.json"),
+              "utf8",
+            ),
+          ),
+        ) as {
+          readonly entries: ReadonlyArray<{
+            readonly id: string;
+            readonly threadId: string | null;
+          }>;
+        };
+        expect(
+          pendingAfterResolve.entries.find((entry) => entry.id === inheritedDesign.id)?.threadId,
+        ).toBe(resolvedInheritedDesign.threadId);
+        expect(
+          pendingAfterResolve.entries.find((entry) => entry.id === createdSlides.id)?.threadId,
+        ).toBe(resolvedPersonalSlides.threadId);
 
         // 3. publish with invalid, unknown, or cross-project folder_id fails before calling daemon.
         expect(

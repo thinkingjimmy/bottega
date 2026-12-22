@@ -523,6 +523,7 @@ function parseBridgeEventPayload(raw: unknown): {
     kind !== "settled_send_blocked" &&
     kind !== "space_back" &&
     kind !== "space_toggle_pin" &&
+    kind !== "space_move_to_folder" &&
     kind !== "space_rename" &&
     kind !== "space_delete" &&
     kind !== "space_toolbar_drag_region" &&
@@ -590,6 +591,7 @@ export function createDesktopArtifactBridgeController() {
         if (
           parsed.kind === "space_back" ||
           parsed.kind === "space_toggle_pin" ||
+          parsed.kind === "space_move_to_folder" ||
           parsed.kind === "space_rename" ||
           parsed.kind === "space_delete"
         ) {

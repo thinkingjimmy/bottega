@@ -9,6 +9,7 @@ import {
   BOTTEGA_BASE_TOOLS,
   isProviderSendTurnSupportedImageMimeType,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
+  type BasePendingWritebackState,
 } from "@t3tools/contracts";
 import {
   baseRecordToken,
@@ -68,7 +69,8 @@ interface CompactToolOutput {
   messageId?: string;
   taskId?: string;
   scheduledTaskId?: string;
-  status?: "rolled_back";
+  // bottega: Preserve pending-writeback lifecycle states alongside rollback status.
+  status?: "rolled_back" | BasePendingWritebackState;
   htmlRender?: HtmlRenderReference;
   [MCP_APP_OUTPUT_KEY]?: McpAppReference;
   thread?: { threadId: string; title?: string; link?: string };
@@ -153,6 +155,16 @@ function boundedId(value: unknown): string | undefined {
 }
 
 const isBaseRecord = Schema.is(BaseRecordRef);
+// bottega: Pending-writeback states for bottega_base_update_attachments withhold Base record navigation.
+const BASE_PENDING_WRITEBACK_STATUSES: ReadonlySet<string> = new Set<BasePendingWritebackState>([
+  "armed",
+  "bound",
+  "executing",
+  "completed",
+  "cancelled",
+  "failed",
+  "expired",
+]);
 
 // bottega: Only a bounded primary key from a Base query or write may reach the chat projection.
 function compactBaseRecord(value: unknown, toolName: string | null | undefined) {
@@ -215,7 +227,17 @@ export function compactDynamicToolOutput(
   const output: CompactToolOutput = result.failed ? { isError: true } : {};
   const data = budget.exceeded ? undefined : result.data;
   if (data !== undefined) {
-    if (!result.failed && data.record !== undefined) {
+    // bottega: Preserve non-committed Base pending-writeback statuses and withhold record navigation until commit.
+    const pendingBaseStatus =
+      !result.failed &&
+      resolveT3McpToolId(toolName) === BOTTEGA_BASE_TOOLS.updateAttachments &&
+      typeof data.status === "string" &&
+      BASE_PENDING_WRITEBACK_STATUSES.has(data.status)
+        ? (data.status as BasePendingWritebackState)
+        : undefined;
+    if (pendingBaseStatus !== undefined) {
+      output.status = pendingBaseStatus;
+    } else if (!result.failed && data.record !== undefined) {
       const record = compactBaseRecord(data.record, toolName);
       if (record) output.record = record;
     }
@@ -367,6 +389,26 @@ export function previewRecordingIdFromToolItem(item: {
   };
   const result = readResult(item.output, budget);
   return result.failed || budget.exceeded ? undefined : boundedId(result.data?.id);
+}
+
+// bottega: The thread-owned copy registered for a completed generated-image item.
+export function generatedImageAttachmentIdFromToolItem(item: {
+  readonly toolName: string | null | undefined;
+  readonly output?: unknown;
+}): string | undefined {
+  if (item.toolName !== "image_gen.imagegen") return undefined;
+  const budget: ResultReadBudget = {
+    remainingBytes: MAX_PARSED_BYTES,
+    remainingNodes: MAX_ENVELOPE_NODES,
+    exceeded: false,
+  };
+  const result = readResult(item.output, budget);
+  if (result.failed || budget.exceeded) return undefined;
+  const data = result.data;
+  if (data?.failure != null || data?.status === "failed" || data?.status === "cancelled") {
+    return undefined;
+  }
+  return boundedId(data?.threadAttachmentId);
 }
 
 /**

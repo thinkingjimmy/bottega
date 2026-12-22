@@ -152,10 +152,11 @@ describe("display and view rules", () => {
       "environment",
       "wi-fi",
     ]);
-    expect(findForbiddenConnectTerms("Sign in to Bottega Connect relay")).toEqual([
-      "bottega connect",
-      "relay",
-    ]);
+    // The product's name is allowed: the plan line names what the user buys.
+    expect(findForbiddenConnectTerms("Sign in to Bottega Connect relay")).toEqual(["relay"]);
+    expect(findForbiddenConnectTerms("Bottega Connect · Basic · valid until 2027-12-23")).toEqual(
+      [],
+    );
   });
 
   it("prefers profile name or username over email and exposes OAuth avatars", () => {

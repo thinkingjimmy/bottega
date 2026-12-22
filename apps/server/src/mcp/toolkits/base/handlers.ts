@@ -9,6 +9,8 @@ import { BOTTEGA_BASE_TOOLS, OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import { ProjectDb } from "../../../projectDb/ProjectDb.ts";
 import { AppRegistry } from "../../../apps/AppRegistry.ts";
+import { ThreadGeneratedMedia } from "../../../bottega/threadGeneratedMedia.ts";
+import { ProviderInstanceRegistry } from "../../../provider/ProviderInstanceRegistry.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { loadCaller } from "../../threadAccess.ts";
 import { BaseToolkit } from "./tools.ts";
@@ -31,6 +33,7 @@ const targetProject = Effect.fn("BaseToolkit.targetProject")(function* (write: b
     projectId: caller.projectId,
     threadId: caller.id,
     runId: caller.activeRunId ?? caller.latestRunId,
+    providerInstanceId: caller.providerInstanceId,
     worktreePath: caller.worktreePath ?? undefined,
   };
 });
@@ -82,19 +85,94 @@ export const layer = McpToolAccess.toLayer(BaseToolkit, {
   ),
   [BOTTEGA_BASE_TOOLS.attachFile]: McpToolAccess.actsAsCaller((input) =>
     Effect.gen(function* () {
-      const { projectId, worktreePath } = yield* targetProject(true);
+      const { projectId, threadId, worktreePath } = yield* targetProject(true);
+      const hasPath = input.path !== undefined;
+      const hasThreadAttachmentId = input.threadAttachmentId !== undefined;
+      if (hasPath === hasThreadAttachmentId) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "Pass either path or threadAttachmentId, not both.",
+        });
+      }
+      const generatedMedia = yield* ThreadGeneratedMedia;
+      if (hasThreadAttachmentId) {
+        return yield* generatedMedia.attachThreadAttachmentToProject({
+          projectId,
+          threadId,
+          threadAttachmentId: input.threadAttachmentId!,
+          ...(input.name === undefined ? {} : { name: input.name }),
+        });
+      }
+      const registeredId = yield* generatedMedia.resolveRegisteredGeneratedImageId(
+        threadId,
+        input.path!,
+      );
+      if (registeredId !== undefined) {
+        return yield* generatedMedia.attachThreadAttachmentToProject({
+          projectId,
+          threadId,
+          threadAttachmentId: registeredId,
+          ...(input.name === undefined ? {} : { name: input.name }),
+        });
+      }
       const apps = yield* AppRegistry;
       return yield* apps.attachProjectFile({
         projectId,
-        path: input.path,
+        path: input.path!,
         ...(input.name === undefined ? {} : { name: input.name }),
         ...(worktreePath === undefined ? {} : { worktreePath }),
       });
     }),
   ),
-  [BOTTEGA_BASE_TOOLS.updateAttachments]: McpToolAccess.actsAsCaller((input) =>
+  [BOTTEGA_BASE_TOOLS.updateAttachments]: McpToolAccess.actsAsCaller((input, activeRunId) =>
     Effect.gen(function* () {
-      const { projectId } = yield* targetProject(true);
+      const { projectId, threadId, providerInstanceId } = yield* targetProject(true);
+      const hasOnGeneratedImage = input.onGeneratedImage !== undefined;
+      const hasImmediateDelta = input.add !== undefined || input.remove !== undefined;
+      if (hasOnGeneratedImage && hasImmediateDelta) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "Pass either onGeneratedImage or add/remove, not both.",
+        });
+      }
+      if (hasOnGeneratedImage) {
+        if (activeRunId === null) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: "An active run is required to arm a generated-image attachment writeback.",
+          });
+        }
+        const providers = yield* ProviderInstanceRegistry;
+        const provider = yield* providers.getInstance(providerInstanceId);
+        if (provider?.driverKind !== "codex") {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message:
+              "Automatic generated-image writebacks are not supported for this provider. Generate the image first, then attach it explicitly with bottega_base_attach_file and bottega_base_update_attachments.",
+          });
+        }
+        if (input.onGeneratedImage!.requestId !== undefined) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message:
+              "Codex built-in image generation does not supply a requestId. Arm one generated image at a time without requestId, or attach by threadAttachmentId after generation.",
+          });
+        }
+        const generatedMedia = yield* ThreadGeneratedMedia;
+        return yield* generatedMedia.armPendingWriteback({
+          projectId,
+          threadId,
+          runId: activeRunId,
+          table: input.table,
+          tableId: input.tableId,
+          key: input.key,
+          recordRevision: input.recordRevision,
+          column: input.column,
+          ...(input.position === undefined ? {} : { position: input.position }),
+          operationId: input.operationId,
+          onGeneratedImage: input.onGeneratedImage!,
+        });
+      }
       const db = yield* ProjectDb;
       return yield* db.updateAttachments({ ...input, projectId, source: "agent" });
     }),

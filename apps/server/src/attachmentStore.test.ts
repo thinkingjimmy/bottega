@@ -107,6 +107,9 @@ describe("threadHtmlRenderAttachmentIds", () => {
   it("returns pages this thread published and skips other threads' and failed calls", () => {
     const own = createAttachmentId("thread-a", "html")!;
     const other = createAttachmentId("thread-b", "html")!;
+    // bottega: Include generated image copies referenced by threadAttachmentId in GC scan.
+    const ownGenerated = createDeterministicAttachmentId("thread-a", "img-gen:item-1")!;
+    const otherGenerated = createDeterministicAttachmentId("thread-b", "img-gen:item-2")!;
     const render = (attachmentId: string, extra = {}) => ({
       toolName: "mcp__bottega__html_render",
       output: [
@@ -122,7 +125,24 @@ describe("threadHtmlRenderAttachmentIds", () => {
         render(other),
         render(createAttachmentId("thread-a", "html")!, { isError: true }),
         { toolName: "mcp__bottega__html_preview", output: render(own).output },
+        // bottega: Retain completed own generated images and skip foreign or failed outputs.
+        {
+          toolName: "image_gen.imagegen",
+          output: { status: "completed", threadAttachmentId: ownGenerated },
+        },
+        {
+          toolName: "image_gen.imagegen",
+          output: { status: "completed", threadAttachmentId: otherGenerated },
+        },
+        {
+          toolName: "image_gen.imagegen",
+          output: {
+            status: "failed",
+            failure: { message: "boom" },
+            threadAttachmentId: createDeterministicAttachmentId("thread-a", "img-gen:failed")!,
+          },
+        },
       ]),
-    ).toEqual([own]);
+    ).toEqual([own, ownGenerated]);
   });
 });

@@ -7,6 +7,8 @@ import type * as FileSystem from "effect/FileSystem";
 
 import type { ChatAttachment } from "@t3tools/contracts";
 import {
+  // bottega: Retain and GC thread-scoped copies of generated images.
+  generatedImageAttachmentIdFromToolItem,
   htmlRenderFromToolItem,
   mcpAppFromToolItem,
   previewRecordingIdFromToolItem,
@@ -142,7 +144,9 @@ export function threadHtmlRenderAttachmentIds(
     const attachmentId =
       htmlRenderFromToolItem(item)?.attachmentId ??
       mcpAppFromToolItem(item)?.attachmentId ??
-      previewRecordingIdFromToolItem(item);
+      previewRecordingIdFromToolItem(item) ??
+      // bottega: Include generated-image thread copies owned by this thread in retention & deletion GC.
+      generatedImageAttachmentIdFromToolItem(item);
     return attachmentId !== undefined &&
       parseThreadSegmentFromAttachmentId(attachmentId) === segment
       ? [attachmentId]

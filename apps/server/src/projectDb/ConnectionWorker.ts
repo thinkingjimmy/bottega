@@ -240,9 +240,23 @@ export function makeConnectionWorkers(
     }
   }
 
+  async function verifyAttachmentTargetReadOnly(
+    directory: string,
+    request: Operations["verifyAttachmentTargetReadOnly"]["input"]["request"],
+    limit: number,
+  ): Promise<Operations["verifyAttachmentTargetReadOnly"]["output"]> {
+    const worker = spawnWorker();
+    try {
+      return await worker.call("verifyAttachmentTargetReadOnly", { directory, request }, limit);
+    } finally {
+      await worker.shutdownGracefully();
+    }
+  }
+
   return {
     open,
     vacuumSnapshotReadOnly,
+    verifyAttachmentTargetReadOnly,
     closeAll: () => Promise.all([...connections].map((connection) => connection.close())),
   };
 }

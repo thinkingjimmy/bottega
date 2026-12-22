@@ -1,5 +1,5 @@
 /**
- * [INPUT]: createRemoteControlSwitch, the link and withdraw commands, the account's session and listing, the host's link state, and the toast manager.
+ * [INPUT]: createRemoteControlSwitch, the link and withdraw commands, the account's session and listing, the host's link state, the plan store, and the toast manager.
  * [OUTPUT]: pendingRemoteControlSwitchAtom, which every screen reads, and startRemoteControlSwitch, which starts the app's one switch.
  * [POS]: Bottega Connect "switch to this computer": the app-wide state of a pending switch, kept outside Settings like other long-lived Connect state, and the ports that connect the driver to the relay, the host and the user.
  * [PROTOCOL]: Update this header when making changes.
@@ -21,6 +21,7 @@ import {
   syncRemoteControl,
   withdrawRemoteControlSwitch,
 } from "~/cloud/linkEnvironmentAtoms";
+import { connectPlanStore } from "~/bottega/connect/connectPlanStore";
 import { accountEnvironmentsListing, refreshManagedTunnelUsage } from "~/cloud/managedRelayState";
 import { relayFailureReason } from "~/cloud/relayFailureReason";
 import { toastManager } from "~/components/ui/toast";
@@ -57,6 +58,8 @@ const reportEnd = async (
   }
   refreshCloudLinkState(target);
   refreshManagedTunnelUsage();
+  // The plan lists the computers that are on; a switch changed them.
+  connectPlanStore.remoteControlChanged();
   // Started and not waited for: the row reads the account's listing.
   void runAtomCommand(
     appAtomRegistry,

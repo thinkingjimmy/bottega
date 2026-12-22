@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The relay's four client endpoints of an account's plan and ManagedRelayClient's request helpers.
- * [OUTPUT]: The plan requests of ManagedRelayClient (read the plan, the links to buy one and to see the orders, one purchase's status), their action and activity names, and the text of their failures.
+ * [INPUT]: The relay's four client endpoints of an account's plan, its public list of plans, and ManagedRelayClient's request helpers.
+ * [OUTPUT]: The plan requests of ManagedRelayClient (read the plan, the links to buy one and to see the orders, one purchase's status, the list prices without an account), their action and activity names, and the text of their failures.
  * [POS]: Bottega Connect billing: the client reads what the relay says about the account's plan. The relay answers "off" while billing is off. relay/managedRelay.ts spreads these into its client.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,6 +10,7 @@ import type {
   RelayPlanOrdersLinkRequest,
   RelayPlanPurchaseLinkRequest,
   RelayPlanPurchaseStatusResponse,
+  RelayPublicOffersResponse,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import { msg } from "gt-i18n";
@@ -19,6 +20,7 @@ export const PLAN_ACTIONS = [
   "create relay plan purchase link",
   "create relay plan orders link",
   "read relay plan purchase status",
+  "list relay plan offers",
 ] as const;
 type Action = (typeof PLAN_ACTIONS)[number];
 
@@ -27,6 +29,7 @@ export const PLAN_ACTIVITIES = [
   "Relay plan purchase link",
   "Relay plan orders link",
   "Relay plan purchase status",
+  "Relay plan offers",
 ] as const;
 type Activity = (typeof PLAN_ACTIVITIES)[number];
 
@@ -39,24 +42,30 @@ const PAGE_FAILED: FailedText = {
   failedWithDetail: msg("Could not open the page:"),
 };
 
+const PLAN_READ_TIMED_OUT = msg("Reading your plan timed out.");
+const PLAN_READ_FAILED: FailedText = {
+  failed: msg("Could not read your plan."),
+  failedWithDetail: msg("Could not read your plan:"),
+};
+
 export const PLAN_TIMED_OUT_TEXT: Record<Activity, string> = {
-  "Relay plan lookup": msg("Reading your plan timed out."),
+  "Relay plan lookup": PLAN_READ_TIMED_OUT,
   "Relay plan purchase link": PAGE_TIMED_OUT,
   "Relay plan orders link": PAGE_TIMED_OUT,
   "Relay plan purchase status": msg("Checking your payment timed out."),
+  // No screen shows a failed read of the list prices: the line that uses them leaves them out.
+  "Relay plan offers": PLAN_READ_TIMED_OUT,
 };
 
 export const PLAN_FAILED_TEXT: Record<Action, FailedText> = {
-  "read relay plan": {
-    failed: msg("Could not read your plan."),
-    failedWithDetail: msg("Could not read your plan:"),
-  },
+  "read relay plan": PLAN_READ_FAILED,
   "create relay plan purchase link": PAGE_FAILED,
   "create relay plan orders link": PAGE_FAILED,
   "read relay plan purchase status": {
     failed: msg("Could not check your payment."),
     failedWithDetail: msg("Could not check your payment:"),
   },
+  "list relay plan offers": PLAN_READ_FAILED,
 };
 
 /** `E` is the relay client's own error. */
@@ -80,6 +89,8 @@ export interface PlanRequests<E> {
     readonly clerkToken: string;
     readonly purchaseId: string;
   }) => Effect.Effect<RelayPlanPurchaseStatusResponse, E>;
+  /** The plans and their list prices, for a screen without an account. `billing: "off"` has none. */
+  readonly listPlanOffers: () => Effect.Effect<RelayPublicOffersResponse, E>;
 }
 
 type BearerHeaders = { readonly authorization: string };
@@ -101,6 +112,10 @@ export const makePlanRequests = <Cause, E>(relay: {
       readonly headers: BearerHeaders;
       readonly params: { readonly purchaseId: string };
     }) => Effect.Effect<RelayPlanPurchaseStatusResponse, Cause>;
+  };
+  /** The relay's endpoints that need no account. */
+  readonly publicEndpoints: {
+    readonly listOffers: () => Effect.Effect<RelayPublicOffersResponse, Cause>;
   };
   readonly bearerHeaders: (clerkToken: string) => BearerHeaders;
   readonly failed: (action: Action) => (cause: Cause) => E;
@@ -144,9 +159,17 @@ export const makePlanRequests = <Cause, E>(relay: {
         relay.timeout("Relay plan purchase status"),
       );
   }, Effect.withSpan("clientRuntime.managedRelay.getPlanPurchaseStatus")),
+  listPlanOffers: Effect.fnUntraced(function* () {
+    return yield* relay.publicEndpoints
+      .listOffers()
+      .pipe(
+        Effect.mapError(relay.failed("list relay plan offers")),
+        relay.timeout("Relay plan offers"),
+      );
+  }, Effect.withSpan("clientRuntime.managedRelay.listPlanOffers")),
 });
 
-/** The same four requests for a client without a usable relay URL. */
+/** The same five requests for a client without a usable relay URL. */
 export const unavailablePlanRequests = <E>(
   unavailable: (spanName: string) => () => Effect.Effect<never, E>,
 ): PlanRequests<E> => ({
@@ -154,4 +177,5 @@ export const unavailablePlanRequests = <E>(
   createPlanPurchaseLink: unavailable("clientRuntime.managedRelay.createPlanPurchaseLink"),
   createPlanOrdersLink: unavailable("clientRuntime.managedRelay.createPlanOrdersLink"),
   getPlanPurchaseStatus: unavailable("clientRuntime.managedRelay.getPlanPurchaseStatus"),
+  listPlanOffers: unavailable("clientRuntime.managedRelay.listPlanOffers"),
 });

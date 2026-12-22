@@ -6,6 +6,7 @@
  */
 
 import {
+  AuthOrchestrationOperateScope,
   SPACE_FOLDER_DESCRIPTION_MAX_LENGTH,
   SPACE_FOLDER_NAME_MAX_LENGTH,
   type EnvironmentId,
@@ -20,6 +21,7 @@ import { AppText } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
 import { Sheet } from "../../../components/ui/Sheet";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
+import { useEnvironmentScope } from "../../../state/session";
 import { SpacePersonalDraftsIcon } from "./SpaceArtwork";
 import { isValidSpaceFolderDescription, isValidSpaceFolderName } from "./spaceFolders.logic";
 import { PERSONAL_PROJECT_KEY } from "./spaceScreen.logic";
@@ -55,28 +57,33 @@ export function SpaceFolderFormSheet(props: {
   const [name, setName] = useState<string>(props.editingFolder?.name ?? "");
   const [description, setDescription] = useState<string>(props.editingFolder?.description ?? "");
 
-  if (!props.open) return null;
-
-  const isEdit = props.mode === "edit" && props.editingFolder != null;
-  const showProjectPicker = !isEdit && props.fromHome;
+  const editingFolder = props.mode === "edit" ? (props.editingFolder ?? null) : null;
+  const isEdit = editingFolder !== null;
   const isPersonalSelected = !isEdit && selectedProjectKey === PERSONAL_PROJECT_KEY;
-
   const selectedProject =
     isEdit || isPersonalSelected
       ? undefined
       : props.projects.find((project) => project.key === selectedProjectKey);
-  const targetEnvironmentId = isEdit
-    ? props.editingFolder.environmentId
+  const targetEnvironmentId = editingFolder
+    ? editingFolder.environmentId
     : isPersonalSelected
       ? props.defaultPersonalEnvironmentId
       : selectedProject?.environmentId;
-  const targetProjectId: ProjectId | null = isEdit
-    ? props.editingFolder.projectId
+  const canOperateTarget = useEnvironmentScope(
+    props.open ? (targetEnvironmentId ?? null) : null,
+    AuthOrchestrationOperateScope,
+  );
+
+  if (!props.open) return null;
+
+  const showProjectPicker = !isEdit && props.fromHome;
+  const targetProjectId: ProjectId | null = editingFolder
+    ? editingFolder.projectId
     : isPersonalSelected
       ? null
       : (selectedProject?.projectId ?? null);
-  const targetProjectKey = isEdit
-    ? props.editingFolder.projectKey
+  const targetProjectKey = editingFolder
+    ? editingFolder.projectKey
     : isPersonalSelected
       ? PERSONAL_PROJECT_KEY
       : (selectedProject?.key ?? selectedProjectKey);
@@ -91,7 +98,12 @@ export function SpaceFolderFormSheet(props: {
   const nameValid = isValidSpaceFolderName(trimmedName);
   const descValid = isValidSpaceFolderDescription(trimmedDescription);
   const canSubmit =
-    hasValidTarget && Boolean(targetEnvironmentId) && nameValid && descValid && !props.submitting;
+    hasValidTarget &&
+    Boolean(targetEnvironmentId) &&
+    canOperateTarget &&
+    nameValid &&
+    descValid &&
+    !props.submitting;
 
   const chipActiveBg = isDark ? "#1f2e4f" : "#edf3ff";
   const chipActiveFg = isDark ? "#a9c7ff" : "#1d4298";

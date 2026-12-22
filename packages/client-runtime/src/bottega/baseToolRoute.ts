@@ -66,6 +66,19 @@ export function baseRouteForTool(item: OrchestrationV2TurnItem | undefined, incl
   const tool = resolveT3McpToolId(item.toolName);
   if (!tool || !baseTools.has(tool)) return;
   const output = compactDynamicToolOutput(item.output, tool);
+  // Pending-writeback lifecycle rows (armed/bound/executing/settled-queue) have no verified record
+  // commit of their own; only committed immediate/synthetic rows carry record navigation.
+  if (
+    output?.status === "armed" ||
+    output?.status === "bound" ||
+    output?.status === "executing" ||
+    output?.status === "completed" ||
+    output?.status === "cancelled" ||
+    output?.status === "failed" ||
+    output?.status === "expired"
+  ) {
+    return undefined;
+  }
   if (output?.isError || item.status === "failed") return "";
   const record = output?.record;
   if (record) {

@@ -215,6 +215,12 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
           add("path", {
             d: "M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11",
           });
+        } else if (kind === "folder-input") {
+          add("path", {
+            d: "M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1",
+          });
+          add("path", { d: "M2 13h10" });
+          add("path", { d: "m9 16 3-3-3-3" });
         } else if (kind === "pencil") {
           add("path", {
             d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
@@ -494,6 +500,16 @@ export function buildSpaceArtifactToolbarRuntimeHelper(): string {
             label: cfg.pinned ? cfg.labels.removeFromSidebar : cfg.labels.addToSidebar,
             destructive: false,
           },
+          ...(typeof cfg.labels.moveToFolder === "string" && cfg.labels.moveToFolder.length > 0
+            ? [
+                {
+                  action: "space_move_to_folder",
+                  icon: "folder-input",
+                  label: cfg.labels.moveToFolder,
+                  destructive: false,
+                },
+              ]
+            : []),
           {
             action: "space_rename",
             icon: "pencil",

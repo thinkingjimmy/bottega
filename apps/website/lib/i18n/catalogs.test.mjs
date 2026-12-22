@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses node:test/assert, five catalogs, and five static Changelog snapshots
- * [OUTPUT]: Verifies runtime catalog shape, non-empty copy, placeholders, and Changelog parity
+ * [INPUT]: Uses node:test/assert, five catalogs, the list prices, and five static Changelog snapshots
+ * [OUTPUT]: Verifies runtime catalog shape, non-empty copy, placeholders, that no catalog repeats a list price, and Changelog parity
  * [POS]: Content-integrity gate complementing compile-time CatalogShape enforcement
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,6 +23,7 @@ import { pricingEs } from "../pricing/es.ts";
 import { pricingFr } from "../pricing/fr.ts";
 import { pricingJa } from "../pricing/ja.ts";
 import { pricingZhCN } from "../pricing/zh-cn.ts";
+import { LIST_PRICES_USD } from "../pricing/prices.ts";
 
 const catalogs = { en, "zh-CN": zhCN, ja, fr, es };
 const compareCatalogs = {
@@ -70,6 +71,27 @@ for (const suite of catalogSuites) {
     }
   });
 }
+
+test("the list prices are in lib/pricing/prices.ts and in no catalog", () => {
+  const amounts = [LIST_PRICES_USD.basic, LIST_PRICES_USD.pro].join("|");
+  const currency = String.raw`\$|US\$|USD|€|美元|美金|ドル|dollars?|dólares`;
+  const price = new RegExp(
+    String.raw`(?:${currency})\s?(?:${amounts})(?!\d)|(?<!\d)(?:${amounts})\s?(?:${currency})`,
+    "i",
+  );
+  for (const suite of catalogSuites) {
+    for (const [locale, catalog] of Object.entries(suite.entries)) {
+      const strings = [];
+      JSON.stringify(catalog, (_key, value) => {
+        if (typeof value === "string") strings.push(value);
+        return value;
+      });
+      for (const text of strings) {
+        assert.doesNotMatch(text, price, `${locale} ${suite.name} repeats a list price: ${text}`);
+      }
+    }
+  }
+});
 
 function changelogShape(locale) {
   const raw = readFileSync(

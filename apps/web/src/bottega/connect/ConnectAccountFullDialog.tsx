@@ -1,14 +1,15 @@
 /**
- * [INPUT]: An offer to switch remote control, the account's relay listing, and the relay discovery's reading of each computer.
- * [OUTPUT]: The "switch to this computer" dialog: on a full account the user chooses the computer that this one takes the place of.
+ * [INPUT]: An offer to switch remote control, the account's relay listing, the relay discovery's reading of each computer, and the account's plan while the relay bills.
+ * [OUTPUT]: The "switch to this computer" dialog: on a full account the user chooses the computer that this one takes the place of. A Basic account that the relay offers the upgrade to also gets "Upgrade to Pro" with its price.
  * [POS]: Bottega Connect remote control: what turning the switch on shows when the account's computers are all taken.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import { findPlanOffer, paidPlanOf } from "@t3tools/client-runtime/bottega/connect-plan";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { T, part, plural, useGT } from "gt-react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import type { RemoteControlSwitchOffer } from "~/bottega/access/useRemoteControlTurnOn";
 import { useManagedRelayEnvironments } from "~/cloud/managedRelayState";
@@ -22,6 +23,7 @@ import {
 } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
 import { Radio, RadioGroup } from "~/components/ui/radio-group";
+import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
 import { relayEnvironmentDiscovery } from "~/state/relay";
 import {
@@ -29,15 +31,21 @@ import {
   accountFullChoices,
   resolveAccountFullChoice,
 } from "./ConnectAccountFullDialog.logic";
+import { useConnectPlanText } from "./connectPlanText";
+import { useConnectCheckout, useConnectPlan } from "./useConnectPlan";
 
-function ChoiceRow({
-  choice,
+/** One computer of a radio list: its name, and a short note on the right. */
+export function ComputerChoiceRow({
+  environmentId,
+  name,
+  note,
   active,
 }: {
-  readonly choice: AccountFullChoice;
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+  readonly note?: string | undefined;
   readonly active: boolean;
 }) {
-  const gt = useGT();
   const nameId = useId();
   return (
     <label
@@ -48,13 +56,11 @@ function ChoiceRow({
           : "border-border bg-muted/30 hover:border-foreground/35 hover:bg-muted/50",
       )}
     >
-      <Radio value={choice.environmentId} aria-labelledby={nameId} />
+      <Radio value={environmentId} aria-labelledby={nameId} />
       <span id={nameId} className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-        {choice.name}
+        {name}
       </span>
-      {choice.offline ? (
-        <span className="shrink-0 text-xs text-muted-foreground">{gt`Offline`}</span>
-      ) : null}
+      {note ? <span className="shrink-0 text-xs text-muted-foreground">{note}</span> : null}
     </label>
   );
 }
@@ -62,11 +68,13 @@ function ChoiceRow({
 function AccountFullContent({
   limit,
   choices,
+  upgrade,
   onSwitch,
   onCancel,
 }: {
   readonly limit: number | null;
   readonly choices: ReadonlyArray<AccountFullChoice>;
+  readonly upgrade?: ReactNode;
   readonly onSwitch: (replacedEnvironmentId: EnvironmentId) => void;
   readonly onCancel: () => void;
 }) {
@@ -105,9 +113,11 @@ function AccountFullContent({
             }}
           >
             {choices.map((choice) => (
-              <ChoiceRow
+              <ComputerChoiceRow
                 key={choice.environmentId}
-                choice={choice}
+                environmentId={choice.environmentId}
+                name={choice.name}
+                note={choice.offline ? gt`Offline` : undefined}
                 active={choice.environmentId === chosen}
               />
             ))}
@@ -122,6 +132,7 @@ function AccountFullContent({
         <Button variant="ghost" onClick={onCancel}>
           <T>Cancel</T>
         </Button>
+        {upgrade}
         <Button disabled={chosen === null} onClick={() => chosen !== null && onSwitch(chosen)}>
           <T>Switch to this computer</T>
         </Button>
@@ -135,6 +146,7 @@ export function ConnectAccountFullDialogView({
   open,
   limit,
   choices,
+  upgrade,
   onSwitch,
   onCancel,
 }: {
@@ -142,6 +154,8 @@ export function ConnectAccountFullDialogView({
   /** How many computers the account can have on, or null when unknown. */
   readonly limit: number | null;
   readonly choices: ReadonlyArray<AccountFullChoice>;
+  /** The other way out of a full account, between "Cancel" and the switch. */
+  readonly upgrade?: ReactNode;
   readonly onSwitch: (replacedEnvironmentId: EnvironmentId) => void;
   readonly onCancel: () => void;
 }) {
@@ -157,11 +171,62 @@ export function ConnectAccountFullDialogView({
         <AccountFullContent
           limit={limit}
           choices={choices}
+          upgrade={upgrade}
           onSwitch={onSwitch}
           onCancel={onCancel}
         />
       ) : null}
     </AlertDialog>
+  );
+}
+
+/** Never called: an upgrade keeps every computer on. */
+const noTurnOff = async () => ({ ok: false });
+
+/**
+ * "Upgrade to Pro" with the price of this one order. Only for a Basic account that the relay
+ * offers the upgrade to; nothing while the relay does not bill. It is mounted with the open
+ * dialog, so the plan is read when the user meets the limit. It goes through the account's
+ * one purchase flow: no second purchase starts beside one that runs or a payment that waits.
+ */
+function AccountFullUpgrade({
+  environmentId,
+  onOpened,
+}: {
+  /**
+   * The computer the user wants to turn on: the purchase is started on it. The flow names
+   * it only when the relay lists it for the account at that moment.
+   */
+  readonly environmentId: EnvironmentId;
+  /** The checkout is open in the browser; the limit is asked about again after the payment. */
+  readonly onOpened: () => void;
+}) {
+  const gt = useGT();
+  const { plan } = useConnectPlan();
+  const text = useConnectPlanText();
+  const checkout = useConnectCheckout({
+    thisEnvironmentId: environmentId,
+    turnOffThisComputer: noTurnOff,
+    turnOffOtherComputer: noTurnOff,
+  });
+  const offer =
+    plan !== null && plan.status === "paid" && paidPlanOf(plan) === "basic"
+      ? findPlanOffer(plan, "upgrade-pro")
+      : null;
+  if (offer === null) return null;
+  return (
+    <Button
+      variant="outline"
+      disabled={!checkout.canBuy}
+      onClick={() => {
+        void checkout.buy("upgrade-pro").then((opened) => {
+          if (opened) onOpened();
+        });
+      }}
+    >
+      {checkout.opening === "upgrade-pro" ? <Spinner /> : null}
+      {gt`Upgrade to Pro · ${{ price: text.price(offer) }}`}
+    </Button>
   );
 }
 
@@ -190,6 +255,11 @@ export function ConnectAccountFullDialog({
       open={offer !== null}
       limit={offer?.limit ?? null}
       choices={choices}
+      upgrade={
+        offer !== null ? (
+          <AccountFullUpgrade environmentId={offer.environmentId} onOpened={onCancel} />
+        ) : undefined
+      }
       onSwitch={onSwitch}
       onCancel={onCancel}
     />

@@ -55,6 +55,8 @@ import * as AssetSigner from "./AssetSigner.ts";
 import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
 // bottega: Signed sketch assets can select the editable document.
 import { editableSketchPath } from "../apps/sketch/attachment.ts";
+// bottega: Resolve generated-image chat embeds through their durable thread attachment copy.
+import { resolveGeneratedMediaAssetResource } from "../bottega/threadGeneratedMedia.ts";
 import { parseAttachmentFileExtension, resolveAttachmentPathById } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
 import { findThemeBackground } from "../environmentTheme.ts";
@@ -632,13 +634,18 @@ const finalizeWorkspaceFileAsset = Effect.fn("AssetAccess.finalizeWorkspaceFileA
   },
 );
 
-export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (input: {
+export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (rawInput: {
   readonly resource: AssetResource;
   readonly workspaceRoot?: string;
   readonly projectFaviconPath?: string;
   /** Where a cloned project's checkout stands, while the clone tracker still knows it. */
   readonly projectCheckout?: "pending" | "cloned";
 }) {
+  // bottega: Resolve generated-image embeds through their durable thread attachment copy across temp-file cleanup, restarts, and forks.
+  const input = {
+    ...rawInput,
+    resource: yield* resolveGeneratedMediaAssetResource(rawInput.resource),
+  };
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const workspacePaths = yield* WorkspacePaths.WorkspacePaths;
@@ -793,7 +800,10 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
           Effect.orElseSucceed(() => null),
         );
       }
-      const download = isGenericFile && !isVideo && inlinePreviewMimeType === undefined;
+      // bottega: Honor explicit attachment download requests for non-generic image attachments too.
+      const download =
+        input.resource.disposition === "attachment" ||
+        (isGenericFile && !isVideo && inlinePreviewMimeType === undefined);
       // A client-named type is kept only where it cannot make the bytes render as a document.
       const mimeType =
         inlinePreviewMimeType ??

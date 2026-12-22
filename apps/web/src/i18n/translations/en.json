@@ -1419,6 +1419,7 @@
   "0e8544b32529eff2": "Instance ID is required.",
   "0e88ab9f5175886c": ["Dropped ", ["item"], " at ", ["target"], "."],
   "0e8b39933f68ff59": "Remove key",
+  "0e8cd07aef3ac786": "Confirming payment",
   "0e8dde6012141c76": "Theme ids may only contain lowercase letters, numbers, and hyphens.",
   "0e8e6c1fcc13f183": "This slide could not be drawn.",
   "0e9bcadb0926d4dd": "Unable to open System Settings.",
@@ -1548,6 +1549,7 @@
   "1076a32182269155": "Keeps edits and untracked files. Deletes ignored files, including .env.",
   "1077226a93f293de": "Add a project to start your first thread.",
   "107939c6a1f8b95e": "This answer requires a selection. Review the pasted keys in your draft after answering.",
+  "107959ffe13dd1ac": [["plan"], " · valid until ", ["date"]],
   "107f6f2346d8a602": [
     "Failed to copy ",
     [
@@ -1652,6 +1654,7 @@
       }
     ]
   ],
+  "11c528ba46074f06": "Basic includes remote control for 1 computer. Remote control turns off for the other computers now. They stay signed in.",
   "11c917963ef91177": "Toolbar control hover",
   "11cb5b481534e6bf": [
     [
@@ -1767,6 +1770,7 @@
   "135d656ac62d59d1": "Classic sidebar with a single tabbed right panel beside the conversation.",
   "135da465e56d2ce3": [["count"], " of ", ["total"]],
   "135dc50eb50cd920": "Could not forget the link",
+  "135f6374d7ae793e": [["plan"], " · ends today"],
   "1361771d4805f012": [
     [
       "count",
@@ -2463,6 +2467,11 @@
   "1a0bf0162853daed": "Day",
   "1a0c999db1e9896a": "Add provider",
   "1a0d358aa1047145": "Install extension",
+  "1a13f4595557d6ff": [
+    "Remote control is now off for ",
+    ["computers"],
+    ". Nothing was bought. Turn it on again at each of those computers."
+  ],
   "1a1bbef01a4c2aaf": "Destination",
   "1a1d465c97518165": "Change environment settings",
   "1a1e09aebc2abf9c": "Goal paused",
@@ -2748,6 +2757,7 @@
   "1d1268c1a332a292": "Unlink from this thread",
   "1d14864a4e15c953": "Could not finish voice recording.",
   "1d152e8d87ec59ff": "More replies",
+  "1d17959ce5a2fd2a": "Saved to table",
   "1d1ad81fc523bcc6": "Green / red (deuteranopia)",
   "1d1b027d77578c17": "voice note recording audio direct microphone transcribe",
   "1d1fb81999dc9b6b": "Show newest comments first",
@@ -3161,6 +3171,7 @@
   "2154e532c4f5d9e7": "Starting triage…",
   "215ec8bfe5df602c": "Still inserting skill instructions into this message.",
   "2166aed82f233ddc": ["Could not turn on ", ["agent"], "."],
+  "2168a241a5a14c22": "Trial",
   "216ab7514aea1d61": "Start without an agent",
   "21737fd15a710fa9": "Open file",
   "21755d6e9eaa5f1c": "Start voice input",
@@ -3353,6 +3364,7 @@
   "23461ee9ffbb6b52": "Failed to dismiss the question.",
   "234faf7d865dd9e7": "Couldn't search thread messages",
   "23556f5bd5185c9e": "Take a screenshot of the device",
+  "23558b5afb1f9729": "View plans",
   "2356c8d5dd6540f1": [
     [
       "count",
@@ -3603,6 +3615,7 @@
   ],
   "25fc0dcc07dbacdc": "Choose how you want to use simulators. You can change permissions anytime in Settings.",
   "2609a5de095121e5": "Dismiss fallback model notice",
+  "260b2d018086d4f0": "Image writeback completed",
   "260d3f90ee2189e8": "Code",
   "2610f6db57c5e312": [["projectName"], " files"],
   "261365d87de40a75": [
@@ -3761,6 +3774,7 @@
   "274e087f814611a7": "View instructions",
   "275a97b4af3c6482": "Copy command, for a terminal",
   "27642c7640321f3b": "Could not open the linked prompt",
+  "2764dd7e210f500a": "Plan ended",
   "2769938afa6ea521": "Instance ID must be 64 characters or fewer.",
   "2769ade1e5eccf30": "New",
   "276c164b589875ce": "Environment",
@@ -3803,7 +3817,9 @@
     ["provider"],
     " is not authenticated. Open Issue settings for setup guidance."
   ],
+  "27bb51bf3fe5c9d5": "Continue to payment",
   "27bc969b35a90c51": ["Connect a second ", ["tracker"], " workspace or user."],
+  "27bc994efedb4a17": "Buy",
   "27bfc2c26d0daab6": "Reorder a queued run",
   "27c00df7787badd3": "Android tablet",
   "27c0cd860622936f": "Pull request sharing",
@@ -3900,6 +3916,7 @@
   "28b88ea0d7fa181a": "Having trouble signing in?",
   "28b9ab2fb372233a": ["Snoozed, ", ["remaining"], " left"],
   "28bd74dbcf420b82": "disk storage automatic delete deleted archived threads old inactive merged settled unchanged worktrees retention days project inherit off custom",
+  "28c084359377809a": "That purchase is not available for your account now.",
   "28c9236751e4e88b": "Footer usage display",
   "28cb9f31f17a303f": "This scheduled task no longer exists.",
   "28d123ab4d64cf98": [
@@ -4706,6 +4723,7 @@
       }
     ]
   ],
+  "31098d33d97e03bf": "Nothing was bought.",
   "31188371d185c25a": "No supported browsers found",
   "311f529785cd0043": "Show test files",
   "312240945c4480cd": "Could not open media menu",
@@ -5218,6 +5236,7 @@
     ]
   ],
   "35b5ab7855f11bd8": "Waiting for approval on that computer",
+  "35b621010141e017": "Your plan changed. Check the options again.",
   "35bce3e0c031e2f9": "Context compaction failed",
   "35bde43752e9bb65": "This instance uses the shared Codex home directly.",
   "35caf7a3c7b51ac3": "Resume now",
@@ -6014,6 +6033,7 @@
   "3cbd419a20b64b9d": "Context and usage",
   "3cc17a9a8be985ae": ["Install ", ["version"]],
   "3cc32df61355aeb3": "Save and finish",
+  "3ccbb5915fe1a615": ["We are checking this payment. Do not buy again; write to ", ["email"], "."],
   "3ccf33ce346dd1f4": "New Base table",
   "3cd02de4e4cc8443": "Add to favorites",
   "3cd3193f5c545013": "Summary",
@@ -6238,6 +6258,7 @@
   "3ec2048efef51b7b": "Unit",
   "3ec25100b0f3be83": "Recent Threads",
   "3ec8b826fe5d5456": "Expanded image preview",
+  "3ecec373c764f512": "Move to folder…",
   "3ed7fdcf0e3fb353": [["host"], " starts Android emulators in the cloud with Expo Simulators."],
   "3ed9c97f8d57c3ee": "Thread details",
   "3edf35ec15da6fc2": [
@@ -7384,6 +7405,7 @@
   "495adccdce09ec07": "Could not revoke the device",
   "495fcf43280549d1": [["provider"], " needs an answer"],
   "4963c6955bddfb92": "Loading the thread…",
+  "49640952fa073ca0": "That payment link has expired.",
   "496930dfc50ced50": "No matching files.",
   "496bff2884345755": [
     [
@@ -7547,6 +7569,7 @@
   "4aafe1baf113088a": "Merge stack",
   "4ab1ca1cbcc0fcf8": "Add dark palette",
   "4ab3f217246fe953": "laugh",
+  "4ab867cb6ab558b3": "The plans are not available right now. Try again in a moment.",
   "4aba6b8ab9dc0484": "Light",
   "4ac409f8bf70ce6e": "Other",
   "4ac4425e9c5460e8": "Could not load this item.",
@@ -7821,10 +7844,12 @@
   "4d6e99a8f2d89906": "Open provider settings",
   "4d6f7abb7c73b034": "Stack",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
+  "4d836caee93982be": "Choose the computer to keep",
   "4d88bf4222a02fd6": "Remove this image from the message?\nIt is referenced in your text; removing it also removes every reference.",
   "4d8e39af5dac3ee2": "All languages",
   "4d8fc9313e363b2d": "Open a thread in its own window, from its title or right-click menu.",
   "4d9fd9a664938601": "Label and summarize issues opened since yesterday.",
+  "4da3ea9952ecfbdf": "Remote control is paused. It comes back by itself after you buy a plan.",
   "4da923a8a4e1a3ee": "Merge now",
   "4da9ab93c5161448": "Pause recording",
   "4dab407e4b5bb516": "Choose a folder on the other machine.",
@@ -8278,6 +8303,17 @@
   "51c6114e19228270": "Unable to capture screenshot",
   "51cbb1c3dc221ce0": "Unlock",
   "51dba0dc3fafe4af": "Organize a thread",
+  "51de0028209a2267": [
+    "Trial · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": [["days"], " day left"],
+        "other": [["days"], " days left"]
+      }
+    ]
+  ],
   "51e0f242bd644054": "Expanded video preview",
   "51e2d140bb35b65c": "Disconnected locally, but Bottega Connect did not confirm it removed this environment",
   "51e50209a91e6b17": "Create Base tables and 8 artifact types in one workspace, filtered by project and type.",
@@ -8724,6 +8760,7 @@
   "5601350626e8cfe9": "Does not load",
   "56068979b610921c": "The web app itself can’t be controlled. Sign in, then choose a computer on your account to control.",
   "5608ecc50b01947d": "Stashed machines can't go in an answer",
+  "5609121dea696a63": "Basic includes remote control for 1 computer. The computer you choose stays on when the new year starts. Nothing changes before that.",
   "5609160185fd6322": [
     "asked",
     " ",
@@ -8889,6 +8926,7 @@
   "57b997ea239b01eb": "The environment did not receive credentials for this request.",
   "57b9b005b24f55c5": "Plain text",
   "57be98ad2ec729a1": ["Devices signed in to ", ["account"], " can connect"],
+  "57c45be3a1dd815f": "Back",
   "57c5c4fe882f1167": "Remove attachments before choosing automatic routing, then attach them on the selected machine.",
   "57c78e9c8d07f649": [
     ["policy"],
@@ -9160,6 +9198,7 @@
   "5a9071da109c45cb": "That theme file is not valid JSON.",
   "5a91caa9e89d9378": "Definitions",
   "5aaf480417b0d0a1": "Processes",
+  "5ab1f686fa08b0b2": "A plan decides how many computers can have remote control on. The phones, tablets, and computers that you use them from are free.",
   "5ab46cb99970414f": "Captured terminal output",
   "5ab61492f25b40ff": [
     [
@@ -9568,6 +9607,11 @@
   "5fb57d41f6b19fc6": "Could not delete action",
   "5fbcb53641bf6fa4": "Update the selected machines to configure project worktree cleanup.",
   "5fc39e81d8249875": "Environments",
+  "5fcd8f7ffa921c9f": [
+    "Could not turn off remote control for ",
+    ["computer"],
+    ". Nothing was bought. Try again in a moment."
+  ],
   "5fd15fd6466572b7": "Remove from sidebar",
   "5fd9f76e33025ce5": [
     [
@@ -9820,6 +9864,7 @@
   "625344d95c2375c8": "Third-party notices",
   "625f06888e8a8c4b": "Move back to active",
   "625f25278bc683ba": "Chosen environment (unavailable)",
+  "625f3175733c1bbe": "The payment page is not available right now.",
   "6268469827bc3657": "Plan Ready",
   "626bb49b99ec3ab9": "Circle",
   "62727d1d4a13781b": "This environment does not support this setting. Update Bottega on it.",
@@ -9861,6 +9906,7 @@
       }
     ]
   ],
+  "62da70c52f6014b0": "The new year starts after the current one ends.",
   "62ded9fcbceb5b7b": [["name"], " (guest)"],
   "62e1962509984dfc": "Let your other devices connect to Bottega over the network. Pair devices to give them access. Bottega will restart.",
   "62e73a0258ffec13": "Search languages",
@@ -9891,6 +9937,7 @@
   "632c589328065f7f": "New thread in current project: Shift+click",
   "63429e1e5ec5b2ff": "First time using remote sign-in? Turn on device code sign-in in ChatGPT Security settings.",
   "63465c1f505a3c48": "Sampling every ...",
+  "634ffc09ac2a0dad": "Paused. It comes back by itself after you buy a plan.",
   "6354a335c8a432c8": "On",
   "635dac88b4f0e978": ["Cancel ", ["name"], " download"],
   "635f510f4af6bde9": ["Toggle thread details (", ["shortcut"], ")"],
@@ -10016,6 +10063,7 @@
   "6402ef271989506f": "Rotate",
   "6406dacecc1569d7": "Clone protocol",
   "640914bc91985c4c": "Repository",
+  "640941d291da75ab": [["product"], " · ", ["plan"], " · valid until ", ["date"]],
   "641b628eee739c41": "Approval needed",
   "641d6a11f72881e1": "Changed",
   "6420d1b544e25bc0": "Allow commands and edits without prompts.",
@@ -10247,6 +10295,7 @@
   "664e063ad59d3538": "Voice settings",
   "6654edf7c3238f59": "Last selected",
   "6655640e377adfe6": "This preview exceeds the size limit. Changes shown are incomplete. Totals include all changes.",
+  "6658ecd6a3315a11": "One-time payment. It does not renew by itself. No refunds after purchase. Prices exclude tax.",
   "665d27df5960e6b2": "Waiting for your computer…",
   "66641d0669ac2b37": "Image unavailable. The file may have been moved or deleted.",
   "66647e8c8123a51f": "View policy",
@@ -10291,6 +10340,7 @@
   "66c4c548de777404": "Could not copy diagnostic details.",
   "66c4ee40252d9dec": "Copy as HTML",
   "66c66ce9185e074a": "Routes",
+  "66cd6b040746cff1": "Allow pop-ups for this site, then try again.",
   "66cfa2b205f47297": "Wait for the preview page",
   "66d2a0e6e11d4d16": "Hide file explorer",
   "66d57dda38bd60f6": "Not set up on this machine.",
@@ -10388,6 +10438,7 @@
   ],
   "67bcb46dcd0f5ae5": "Check capture access in setup",
   "67c16462cae72b42": "Next slide",
+  "67c7f626b38dd715": "Choose a plan",
   "67d2cc90aa147dae": "Enter the 6-digit code from your email.",
   "67d8d81163c601bc": [
     [
@@ -10623,6 +10674,7 @@
     ["back"]
   ],
   "69ec1271f1d3fabd": "Play recording",
+  "69f61b6e00496589": "Renew for a year",
   "69f7891b457c0e93": [
     "Quick actions for ",
     [
@@ -10684,6 +10736,7 @@
     ", which bills its API key. The key is shared with dictation."
   ],
   "6a2ffa44596f88ca": "Personal",
+  "6a302b3c87f50075": "It starts when you pay. The valid-until date stays the same.",
   "6a328224de0502b9": "default",
   "6a34c0d17c259cc9": "No project",
   "6a36b258f0b65614": "Keep Bottega open while installing. Sign-in starts right after.",
@@ -11910,6 +11963,7 @@
   "756a1dc784ba21da": "Find open-source themes from Open VSX.",
   "756cd5b9680a8ab3": "Goal hit a usage limit",
   "756d835d9b447145": "Custom agents",
+  "757e812a52ce13dd": "Image writeback failed",
   "75824e151ce4baeb": "Prompt font",
   "758efd84eae21704": [
     [
@@ -11974,6 +12028,7 @@
   "7634aedf589a2967": "Colors",
   "7635dd64bbbe10ec": "Open automation",
   "763ad513af5fa9d2": "Sound only",
+  "763c4a8a9ab2e3b7": "3 computers with remote control",
   "764069b629eec551": "Theme file",
   "764106502158fbd4": "Connection direction",
   "764176096fdf8d5b": [["environment"], " gets a public https address, with no router setup."],
@@ -12258,6 +12313,7 @@
   "78f1a93496fc08c7": "This setting is environment-wide and cannot be overridden by a project.",
   "78f24f0bffc911e5": [["organization"], " limits threads to Supervised."],
   "78f6d1e1dbb5b986": "Emoji",
+  "78fbf6bf7ed33faa": "Computer to keep",
   "78fceaa32d1160c9": "Ignore",
   "78fd6b4fbfd33603": "Subagents",
   "79088ee5bdc1853e": "Could not approve the command",
@@ -12629,7 +12685,9 @@
   "7b4a7b001b62dc5e": ["Check ", ["label"]],
   "7b4c5b2f6a7cacd3": "The thread has changed. Select a message to rewind again.",
   "7b4d16e6e203579d": "Save to workspace",
+  "7b5cdb31d3750dbc": "Checking payment",
   "7b5d16b083976c01": "Next sheet",
+  "7b6d73abb5191de2": "Generating image for table",
   "7b6ffc73a255f2e7": "Issue settings",
   "7b703205a4518826": "This thread does not support switching providers after it has started.",
   "7b7048dd26546035": [
@@ -13271,6 +13329,7 @@
   "82489df317cb56f7": "Wide",
   "824b47498a6fd7e9": "not a theme file",
   "8253bf01dd74b3f5": "Go to file",
+  "825e7df45d1c28f7": ["Buy ", ["plan"]],
   "826346d0d6895dd7": "Add machine",
   "8263fc5c8d72d769": "Flat view border",
   "826ca2fdfddfd546": ["Running ", ["hook"], "..."],
@@ -13449,11 +13508,13 @@
   "844e7289a3f27db4": "Could not save file",
   "845177f66a2eebea": "Auto",
   "84523e4bc89b6c95": "Movie",
+  "845d42770ec9d3f5": "per year",
   "8460977d313fdaef": "Open file in preferred editor",
   "84612fadbee54841": "Linked",
   "8467b1a9fce3539f": [["host"], " is not linked to your Bottega Connect account"],
   "8467ff4782eb3d00": "Side panel",
   "846874e7de0f0e5e": "Disconnect this computer from its current account?",
+  "846fabfcb81509f0": "Your plan",
   "847d799e8022d258": "The provider is installed, but the server could not fully verify it.",
   "847d9f569fae7112": "Copy request for admin",
   "847dfcd39ed0f9a5": "Connect an environment to inspect its version control tools and hosting integrations.",
@@ -13581,6 +13642,7 @@
   "85e6bebce921bac6": [["host"], " merged the stack or added it to its merge queue."],
   "85ed7d87f9d82e97": "Stored separately on the host.",
   "85ee6e84044167f7": "speech voice transcription vocabulary shared dictionary team environment glossary",
+  "85f0252427ad9ef8": [["plan"], " · until ", ["date"]],
   "85f5f7c3376675f8": "Welcome page",
   "8606cf0257c46069": ["Commit, push & ", ["shortLabel"]],
   "861dd46ff249853c": "Fast-forward merge",
@@ -14149,12 +14211,14 @@
   "8b16abf8ce40a955": "Cloning repository",
   "8b1eae2b2d097c84": "Could not change when the model unloads",
   "8b21f11b7c0996f8": "Relaunch command copied",
+  "8b2a4d7ac7fc058b": "Confirming your payment. This usually takes a few minutes.",
   "8b38d2abf86e2c02": ["Link and move to ", ["machine"]],
   "8b3cdd5bc557db66": "Logging out",
   "8b479a8cc85ec5d8": "Search threads",
   "8b47a54db7cec7b7": ["Usage access for ", ["provider"]],
   "8b47fb7d2c864432": "Checking your connection",
   "8b4eec0d51aba17c": "Allow edits from maintainers",
+  "8b53887e5a09ec6e": ["Upgrade to Pro · ", ["price"]],
   "8b56e0605e19e3dc": "Scheduled run",
   "8b66f7a0e87bdd36": "Fit width",
   "8b6b2e00da0850df": "Failed to copy issue link to the clipboard.",
@@ -14331,6 +14395,7 @@
     ]
   ],
   "8d4a851d370639e4": "Blue & orange",
+  "8d4ad465f5060837": "Open the plans again to get a new one.",
   "8d4e9fe160369a13": "Studio Mac",
   "8d52a0a93893dd39": "Preview limited: this Word document has too much section markup.",
   "8d565e4ae2a09706": "Link and move",
@@ -14447,6 +14512,7 @@
   "8ef4d5c2e49aae58": ["Keybinding for ", ["command"]],
   "8efc1a41d8bcc24f": "Show whitespace changes",
   "8efcc803cb1c777c": "Preview image",
+  "8efe34f953e798a2": "This page shows your plan as it is.",
   "8f08cbfce09b2162": ["Send message from ", ["guestName"]],
   "8f12754030c723ca": "Working",
   "8f15be5e1d187898": "Loading more files...",
@@ -15326,6 +15392,17 @@
   ],
   "9857884318f5d36c": ["Runs ", ["run"]],
   "985e9f1dac7c604e": "Search projects",
+  "9863b230597619a1": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Your trial ends in ", ["days"], " day."],
+        "other": ["Your trial ends in ", ["days"], " days."]
+      }
+    ],
+    " After that, remote control is paused until you buy a plan."
+  ],
   "9864e63ca4ff358a": "Close composer",
   "9865ef96a2e58157": [
     [
@@ -15519,6 +15596,11 @@
   "9a598edc765bd02b": "Project preset",
   "9a6aa87fd74563cb": "Recommended fonts",
   "9a7160012020a576": "Memory",
+  "9a73775687c08ba2": [
+    "Remote control may be off for ",
+    ["computers"],
+    ". Check at each of those computers."
+  ],
   "9a783b87830e63df": "Other devices can't reach this computer right now. Reconnect it to use this computer from your other devices.",
   "9a7936bb473834ff": [
     "On ",
@@ -15805,6 +15887,7 @@
   "9dd53d8800e2c835": "Intel build on Apple Silicon",
   "9ddc7e4c5276d7e3": "This workspace cannot switch branches right now.",
   "9dde74668b73ad29": "Reply",
+  "9de2fe8b2a818ac1": "Image generated",
   "9de4b16264bd2366": "Bottega account · Ready to connect your computers",
   "9de99270831274a7": "Cursor Models",
   "9df234c85ea4dd13": "Runs",
@@ -16128,6 +16211,7 @@
   "a111e8475a8d7c76": "Local simulators",
   "a11352ac52199199": "Off",
   "a11ac76703e592b9": ["Open parent agent on ", ["label"]],
+  "a11bb9e6e1ce8d54": "7-day free trial, no card needed.",
   "a11d1a8b55c4f3d4": "Pull request video",
   "a11d2816a2b3106c": "Loading sign-in terminal…",
   "a126620439bdc9f2": "Apply instructions to all",
@@ -16745,6 +16829,7 @@
   "a72b2a4a4dc82085": "Saving sketch…",
   "a72ec7bffe364c91": "Listening",
   "a73d2c3ed489108b": ["Environment ", ["environmentId"], " is blocked."],
+  "a742e2b3897e1d77": "remote control buy renew upgrade price trial payment orders receipts",
   "a7476472bdebf44b": "Minutes",
   "a7480b33edca5a5a": "Provider setup is read-only.",
   "a749074814609067": "Download model",
@@ -17169,6 +17254,7 @@
   "aa777039f667dfd0": "Plan",
   "aa7a3de97e94ec43": [["organization"], " limits threads to Full access."],
   "aa7d39bce794d76c": "Select an element · Esc to cancel",
+  "aa84f4d9af0b7839": ["7-day free trial, no card needed. Then from ", ["price"], "/year."],
   "aa896fe79afbd359": "A notebook cell has too many outputs to preview.",
   "aa89f6777d9766de": "Speak any language and get English text.",
   "aa9d6b9fc5e5238a": "Linked issues",
@@ -17507,6 +17593,7 @@
       }
     ]
   ],
+  "adf2b5f7c4adff07": "Bottega Connect plan",
   "adf5b34fa8c2558e": "Could not save video",
   "ae019410a77801db": "Agent tasks",
   "ae0a862d2f967394": "Existing profile",
@@ -17671,8 +17758,14 @@
   ],
   "af62cbfbc072050b": "Nothing to preview.",
   "af62f47adc48f93d": "Public",
+  "af64877bbac0511a": "Plan for the new year",
   "af663e8520bb5888": "Background Activity",
   "af6bc7ae73374c91": "Loading work history",
+  "af7704baac17ed04": [
+    "Your payment is not confirmed yet. Do not buy again; write to ",
+    ["email"],
+    "."
+  ],
   "af78759c2937cec5": "No subagents in this thread yet.",
   "af7899e312a4e8a6": "Add a comment…",
   "af795bee65c3f591": ["Renew link to ", ["target"]],
@@ -17699,6 +17792,7 @@
   "af9108e599eef9ba": "Hide file tree",
   "af92da74997fa83e": "Bottega Relay Helper",
   "af9995aeed81e353": "Writing guide...",
+  "af9a87486ae616c0": "Orders",
   "afa0931235ed3081": "No MCP servers found",
   "afa988b92bfd930b": "Its workflows show again when it reconnects. Pick another environment to see its runs.",
   "afacf4f25b6a2a2a": [["error"], " Showing the last pull requests loaded."],
@@ -18429,6 +18523,7 @@
   "b62419981ad56c12": "Copy table",
   "b628586cd575faab": ["Close ", ["terminal"]],
   "b62fb1454a000d47": "Use your desktop's shortcut settings file. On Omarchy, use your own bindings file, not its defaults.",
+  "b632881170215ebf": "Renew",
   "b6475c221b0fa725": "Change accent color",
   "b6486e37687526b9": [
     "Can't load your other devices right now, so this computer can't connect to ",
@@ -18464,6 +18559,7 @@
   "b6851236d8df8ed7": ["Check ", ["provider"], " again"],
   "b689fecbf96f33a1": "Find on page isn't available for this page",
   "b68af0dcf56ec1c2": [["count"], " failed"],
+  "b69219430257ae7e": "Waiting for generated image",
   "b69b7d542a6b90d3": "Retry loading diff",
   "b6a1413775d8b651": "Its CLI can’t start. A file it needs is missing.",
   "b6a29fff7c7c0808": "None",
@@ -18951,6 +19047,19 @@
   "bbf692be592c65d3": ["Source control action '", ["action"], "' failed during ", ["phase"], "."],
   "bbf9419b8e6f5802": "Home",
   "bbfee7d6375fc94b": [["position"], " of ", ["count"]],
+  "bc0272c516d059c3": [
+    "Trial · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": [["days"], " day left"],
+        "other": [["days"], " days left"]
+      }
+    ],
+    " · until ",
+    ["date"]
+  ],
   "bc03e11dd5872fd5": "Unable to load workspace image.",
   "bc0a73653efcfccd": "With agents",
   "bc0c8d53701032db": "Source",
@@ -19017,6 +19126,7 @@
       }
     ]
   ],
+  "bc3c6d18eb50ddd2": "Image writeback expired",
   "bc3eb65b3b8e1dd9": "Lineage",
   "bc426d9d8f686f71": "No completed turns yet.",
   "bc42e2ddc6737108": "This device was disconnected on that computer. Reconnect it there in Settings > Connect.",
@@ -19079,6 +19189,20 @@
   "bd193e3c7d88a4b3": "Composer: Effort",
   "bd1b6f4f7469be97": "Only control other computers",
   "bd22b36110d6dd8f": ["New Terminal (", ["shortcut"], ")"],
+  "bd28177d3acde8d6": [
+    ["product"],
+    " · ",
+    ["plan"],
+    " · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["expires in ", ["days"], " day"],
+        "other": ["expires in ", ["days"], " days"]
+      }
+    ]
+  ],
   "bd30448ddad3cb96": ["Bottega Connect could not reach ", ["host"], "'s tunnel"],
   "bd326ad12e0d5695": [
     [
@@ -19382,6 +19506,7 @@
     "\"?"
   ],
   "c00323370f90cbca": ["Available. ", ["hint"]],
+  "c00406caedfb5f5a": "Trial · ends today",
   "c00775d498d71156": "Preview access is unavailable for this client.",
   "c0099ed3c14dc372": "Another computer on this account turned remote control on first.",
   "c0141018210d6de2": "Failed to revoke client access.",
@@ -19523,6 +19648,7 @@
   "c16daa997ef15f38": "Merge",
   "c16e3ddaf8fa5cdd": "Disconnect computer",
   "c1700d02d01e7577": "Search ACP Registry",
+  "c17360f917b37c6d": "Orders and receipts",
   "c173c8bbc749f2b9": ["Run Script: ", ["name"]],
   "c186a804cc67f057": "Open approval",
   "c1870c996d00a8f9": ["Add a route to ", ["environment"]],
@@ -20134,6 +20260,7 @@
   "c85769280573010d": ["Start ", ["name"]],
   "c8587e0c341ca0d0": "Reset it",
   "c85c92977dbafe5b": "The current title already fits this thread.",
+  "c85d51bec86aa754": "1 computer with remote control",
   "c85f75cc8c5e96c6": "When you ask an agent to report a problem with Bottega, it shows you the report first. You then submit it as a GitHub issue. Nothing is sent without you.",
   "c85fc464592e4a64": ["Not saved · ", ["error"]],
   "c869b4b20ebcd982": "The sign-in could not continue.",
@@ -20867,6 +20994,7 @@
     },
     "."
   ],
+  "cedd5b4cd64bf86b": [["product"], " · ", ["plan"], " · expires today"],
   "cee760b7b971a842": [
     [
       "status",
@@ -21367,6 +21495,7 @@
   "d3df966d083d470a": ["Address ", ["address"]],
   "d3e7281c3d7f33f1": "Auto-merge",
   "d3f2820b22c3cd5c": [["label"], " in days"],
+  "d3f2f621f217b963": "Follow selected design system",
   "d3f32dede5097df3": "Links could not be loaded",
   "d3f471b112c784d1": "Filter questions",
   "d3fcfd3978110b84": "Reset project grouping to default",
@@ -21440,6 +21569,7 @@
   "d476966d0432c477": ["Reset ", ["time"]],
   "d485924edc843cf7": "Could not start without a project",
   "d4891938718928e2": "Calendar",
+  "d4892c37a0ae69ab": "Dismiss",
   "d489f6ab9a0ef0cd": "Resource History",
   "d4928279c839faef": "Overridden for this project. Show where this value comes from",
   "d493907255bf9f03": "Work locally",
@@ -22559,6 +22689,7 @@
     " options"
   ],
   "dec43e2a35a7a286": "Review guide model",
+  "decd20812f3b69ee": "Could not read your plan. Try again.",
   "ded43a280aed9f20": "Open thread",
   "ded875ce84c22d60": "Token",
   "dee7577532a78229": "Change account",
@@ -22708,6 +22839,7 @@
   "e04265ce26a13b75": "Review UI",
   "e0481a08ad44c426": ["Could not open the local connection catalog: ", ["cause"]],
   "e051bdc6c63a0b4b": "No environments connected.",
+  "e05664230869657f": "Your trial ends today. After that, remote control is paused until you buy a plan.",
   "e059497cb4d3306a": ["Thread on ", ["machine"]],
   "e05b29979ff43021": ["Use ", ["label"], " theme"],
   "e05df18a60c4310e": "Shared policy",
@@ -22722,6 +22854,7 @@
   "e075244ca816ebf6": "Save action",
   "e07af20313f28479": "This app",
   "e0817800dcff657b": "Loading linked environments…",
+  "e0857d251127a9c5": "Image writeback cancelled",
   "e08b80d1dd34d864": "Failed to load refs.",
   "e08ea3a9c9773d51": [
     "Bottega cannot install the relay client automatically on ",
@@ -24276,6 +24409,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Raised surface",
+  "eee6765d32d88043": "Payment not confirmed",
   "eee9bfd3ff6b850d": "Could not turn off remote control for this computer.",
   "eee9cceb562f819c": "Couldn't change this setting.",
   "eeefe1e9227bbfae": "This connection needs permission to write source control and add projects.",
@@ -24608,6 +24742,7 @@
   "f2e0c3c599b75efd": "Reconnecting preview…",
   "f2e105ed82b1ed6f": "Loading skipped items…",
   "f2e60853b738f9df": "List simulators and emulators",
+  "f2e773e29fe70b4b": ["Your ", ["product"], " trial has ended"],
   "f2f23e07cf6ed0fc": "Switch account",
   "f2f55cbe1377dabf": "Switch to Tailscale or get more tunnels by upgrading your Bottega subscription (sorry!)",
   "f2fa64d0e10aef83": "Time",
@@ -24714,6 +24849,18 @@
   "f3eaa973466fdb02": ["Open ", ["app"]],
   "f3f28e2408689268": "custom",
   "f41625bd9dbab266": "Marked ready for review",
+  "f41af21b5b55a17f": [
+    ["plan"],
+    " · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": [["days"], " day left"],
+        "other": [["days"], " days left"]
+      }
+    ]
+  ],
   "f41c35d5ff8f3efe": "Closed without sending",
   "f4238bce6dd83f34": [
     "Comments can contain up to",
@@ -24823,6 +24970,7 @@
   "f53cbd95b3fd5650": "The model downloaded, but this environment could not select it. Try again.",
   "f5506b73a24c8877": "You",
   "f551cf1d56d50a62": "Add action",
+  "f55f6a29569a772d": "Saving generated image to table",
   "f561f86922c14eac": "Enter this code on the other computer",
   "f5655e9e3559a718": "Working",
   "f56657b4fb3399f3": "Auto-compact will trigger soon. Compact now or start a new thread.",
@@ -24850,6 +24998,7 @@
   "f5e9ef7cbfee24ea": "Upside down",
   "f5fb0b0689675a1d": "Backend paired",
   "f5fc4bc69775b43d": "The connected environment did not report any projects.",
+  "f5ff69682d9ccb95": "Follow selected design system",
   "f6000f71c73b475d": "Always",
   "f604a0ac7b8d5637": "Path to a model file or folder already on this environment",
   "f605747d4ffbc063": "Each selected environment's server leases devices from your Simlock gateway with its own agent token, and releases them when they close.",
@@ -25251,6 +25400,7 @@
   "fa0f26ad5ff3153c": "Open",
   "fa14a558fc13996b": "Review summary",
   "fa1583b41113bf2e": "Checking file access...",
+  "fa15980c38c00c06": "Manage",
   "fa19d6dfe885a810": "Comfortable",
   "fa1c2d60bf41ddc8": "Reconnect this environment before saving.",
   "fa218ed09d743bea": "Your cloud sign-in changed. Sign in again to authorize the environment.",
@@ -25293,6 +25443,7 @@
   "fa70d2a49fb3a393": "Resolve",
   "fa7305d81d40046f": "Refresh",
   "fa7abddc6635a0c7": "Preview",
+  "fa7b21fc8599b526": "Your plan has ended",
   "fa7d4ad3c25e571f": "Choose what the thread details card shows. On the card, right-click for this list or drag an item to move it.",
   "fa7de5b27d4622aa": "Open in new tab",
   "fa82bf44ddb6ac2b": ["Checks: ", ["summary"]],

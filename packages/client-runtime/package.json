@@ -36,6 +36,18 @@
       "types": "./src/bottega/connectFastPath.ts",
       "default": "./src/bottega/connectFastPath.ts"
     },
+    "./bottega/connect-plan": {
+      "types": "./src/bottega/connectPlan.ts",
+      "default": "./src/bottega/connectPlan.ts"
+    },
+    "./bottega/connect-plan-store": {
+      "types": "./src/bottega/connectPlanStore.ts",
+      "default": "./src/bottega/connectPlanStore.ts"
+    },
+    "./bottega/connect-purchase-flow": {
+      "types": "./src/bottega/connectPurchaseFlow.ts",
+      "default": "./src/bottega/connectPurchaseFlow.ts"
+    },
     "./bottega/connect-refusal": {
       "types": "./src/bottega/connectRefusal.ts",
       "default": "./src/bottega/connectRefusal.ts"

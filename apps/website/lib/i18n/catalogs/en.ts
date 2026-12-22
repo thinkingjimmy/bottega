@@ -542,7 +542,8 @@ export const en = {
         {
           question: "Is Bottega free?",
           answer:
-            "Yes. The app is free, and you run it with the Agent plans you already pay for. Bottega’s own code is MIT-licensed; bundled components keep their own licenses. Sync is free during the public beta and will become a paid option later.",
+            "Yes. Using Bottega on your computer is free, and you run it with the Agent plans you already pay for. Bottega’s own code is MIT-licensed; bundled components keep their own licenses. Remote control from your other devices through Bottega Connect has a 7-day free trial and then needs a plan.",
+          pricingLinkLabel: "See plans and pricing",
         },
         {
           question: "Which Agents does it work with?",
@@ -560,14 +561,14 @@ export const en = {
             "In a folder you choose on your computer. Chats, attachments, Projects, Base, Apps, and Skills are saved as readable files—copy the folder to back everything up.",
         },
         {
-          question: "Can anyone read my synced Chats?",
+          question: "Can anyone read my Chats when I use remote control?",
           answer:
             "Bottega Connect protects your Chats in transit. The tunnel provider can access their contents while forwarding them. When end-to-end encryption arrives, your device will encrypt Chats before sending them, so the tunnel provider will only see encrypted data.",
         },
         {
           question: "Which platforms are supported?",
           answer:
-            "Bottega has desktop installers for Apple silicon Macs, Windows (x64) and Linux (x64). You can also access synced Chats from the web and on iOS and Android. See the Changelog for version and upgrade notes.",
+            "Bottega has desktop installers for Apple silicon Macs, Windows (x64) and Linux (x64). With remote control on, you can also use Bottega on iOS and Android. See the Changelog for version and upgrade notes.",
         },
         {
           question: "Can I ship my own version?",
@@ -629,7 +630,7 @@ export const en = {
     title: "Your work stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
-    updated: "Last updated: 2026-12-19",
+    updated: "Last updated: 2026-12-22",
     sections: [
       {
         title: "What we do not collect",
@@ -639,7 +640,7 @@ export const en = {
         items: [
           "No record of what you do, which features you use, or which models you choose.",
           "No crash or error reports.",
-          "No identifier of you, your account, your device, or your computer.",
+          "No analytics identifier: nothing ties what you do in the app to you, your account, your device, or your computer. Bottega Connect needs account and computer ids to work; the Bottega Connect section below lists them.",
         ],
       },
       {
@@ -673,6 +674,7 @@ export const en = {
         items: [
           "Google Analytics runs only on public marketing pages, never inside the Bottega desktop, web, or mobile apps.",
           "The desktop sign-in return page (www.getbottega.app/auth/desktop/) omits Google Analytics so sign-in callback parameters never reach third-party scripts.",
+          "The page that the checkout returns you to (www.getbottega.app/purchase/done/) omits Google Analytics and sends no referrer, so the purchase id in its address never reaches third-party scripts.",
         ],
       },
       {
@@ -680,8 +682,15 @@ export const en = {
         paragraphs: [
           "Bottega Connect is optional. It lets your phone reach your computer. When you sign in, the sign-in service and the Bottega relay hold your account, the names of your computers and devices, and the tokens for notifications. On desktop, the app also checks that the static sign-in return page on www.getbottega.app/auth/desktop/ is reachable (sending no account data) so your browser lands on a confirmation page and hands sign-in back locally.",
           "The traffic between your phone and your computer goes through a tunnel to your computer. The relay program is not in that path. The relay records the health of the service, such as error rates and durations. It does not record who uses it.",
+          "After the free trial, remote control needs a Bottega Connect plan. Bottega’s own billing service keeps the plans, and Waffo Pancake processes the payments. The billing service records no activity: it only answers how many of your computers can have remote control on.",
         ],
         items: [
+          "Plan state: when you sign in, open the Connect page, or return to the app, and when a computer starts or connects again, the app asks for the state of your plan. The request goes to the Bottega relay and then to Bottega’s billing service, with your account id and the id of that computer in your account.",
+          "Purchase: when you click Buy and pay in your browser, the billing service and Waffo Pancake receive your account id, your email, the plan that you chose, and the ids of the computer that you buy on and of the computer that you chose to keep. The email fills in the payment page; the billing service does not store it.",
+          "Payment details: your payment details and your billing address go only to Waffo Pancake, which handles them under its own privacy policy.",
+          "Payment notices: when Waffo Pancake tells the billing service about a payment, its notice includes some data about the buyer: the email, the payment method, the card brand and last four digits, and the country of the billing address. The billing service does not store them.",
+          "What the billing service stores: your account id, the start and end of your trial, order ids, payment times, the currency and amounts, refund amounts, the price quotes of your purchases, the plan and the start and end of each paid period, and the ids of the computers that you chose to keep.",
+          "Account deletion: when you delete your account, the billing service deletes your account record, your price quotes, and the ids of your computers. It keeps the orders, paid periods, refunds, and payment events, because they are records of payment, and replaces your account id in them with a mark that cannot be turned back into it. The relay deletes its own records of your account.",
           "Questions or a correction: email privacy@getbottega.app or open an issue in the Bottega repository on GitHub.",
           "A change to this page appears here with a new date.",
         ],
@@ -696,9 +705,10 @@ export const en = {
     title: "Clear rules for using Bottega.",
     introduction:
       "These terms govern your use of the Bottega website, desktop, web, and mobile applications, and hosted services such as Bottega Connect. By downloading, accessing, or using Bottega, you agree to these terms.",
-    updated: "Last updated: 2026-12-17",
+    updated: "Last updated: 2026-12-22",
     privacyNote: "See how Bottega handles your data and what leaves your computer.",
     privacyLink: "Privacy Policy",
+    pricingLink: "Plans and prices",
     sections: [
       {
         title: "Scope and acceptance",
@@ -735,27 +745,29 @@ export const en = {
         ],
       },
       {
-        title: "Paid services and billing",
+        title: "Paid plans and payment",
         paragraphs: [
-          "The local Bottega application is free to use with your own Agent subscriptions. Optional hosted features or paid plans may be offered on a one-time or recurring subscription basis.",
+          "Using Bottega on your own computer is free. Remote control of your computers from your other devices through Bottega Connect needs a plan after the free trial.",
         ],
         items: [
-          "Checkout disclosures: plan scope, billing cycle, applicable taxes, and total price are shown before you confirm payment.",
-          "Payment processing: payments are processed by third-party payment processors or the applicable app store. By subscribing, you authorize recurring charges according to the selected billing cycle until you cancel.",
-          "Cancellation: you may cancel a recurring subscription at any time before the next renewal date to stop future billing. Your paid access remains active through the end of the current paid period.",
-          "Plan and pricing updates: we may update plan features or adjust future pricing with advance notice before your next renewal.",
+          "Free trial: each account gets one free trial of 7 days. It starts when the first computer on the account turns remote control on. During the trial, up to 3 computers can have remote control on. No card is needed.",
+          "Plans: Basic lets 1 computer have remote control on. Pro lets 3 computers have remote control on at the same time. Phones, tablets, and computers that only control other computers are not counted. The current prices are on the pricing page.",
+          "One-time purchase: a plan is a one-time purchase that is valid for one year from the moment of payment. It does not renew by itself, and no later payment is taken unless you buy again. If you buy again before the year ends, the new year is added after the current one.",
+          "When a plan ends: when the trial or the year ends, remote control pauses on all your computers until a new purchase. Your computers stay signed in, and local use of Bottega on each computer is not affected.",
+          "Payment and seller: payments are processed by Waffo Pancake, which is the seller of record for the transaction. The plan, the taxes that apply, and the total are shown before you confirm payment. Waffo Pancake sends your receipt and handles your payment details under its own terms.",
+          "Changes to plans and prices: we can change what a plan includes or its price for later purchases. A change does not affect a year that you have already paid for.",
         ],
       },
       {
-        title: "Refund policy",
+        title: "Refunds",
         paragraphs: [
-          "All purchases, subscriptions, and renewals for Bottega paid services are final and non-refundable.",
+          "There are no refunds after purchase, except where the law requires one. Use the free trial to decide before you buy.",
         ],
         items: [
-          "No refunds: we do not offer full or partial refunds, prorated credits, or exchanges once a payment has been processed.",
-          "Unused time and renewals: no refund is provided for unused billing periods, partial months or years, plan downgrades, or failure to cancel before a renewal date.",
-          "Review before buying: please evaluate free features or any available trial before purchasing, and confirm your selected plan and billing cycle at checkout.",
-          "Mandatory law and app stores: nothing in this policy limits rights that cannot be waived under mandatory applicable law. For subscriptions billed through Apple App Store or Google Play, billing is managed by that platform, and Bottega does not issue separate refunds.",
+          "No refunds: after a payment is processed, we do not give full or partial refunds, credits for unused time, or exchanges.",
+          "Where the law requires a refund: nothing in these terms limits a right that the law does not let you waive. Such refunds are handled by Waffo Pancake, the seller of record.",
+          "Refunds and chargebacks end access: when an order is refunded in full, or a chargeback is opened for it, the access that the order gave ends. A partial refund does not change your access.",
+          "Check before you buy: check the plan and the total at checkout. Send questions about an order to support@getbottega.app.",
         ],
       },
       {
@@ -793,6 +805,36 @@ export const en = {
         ],
       },
     ],
+  },
+  purchaseDone: {
+    metaTitle: "Bottega Connect purchase",
+    metaDescription: "Go back to Bottega after the checkout of a Bottega Connect plan.",
+    states: {
+      paid: {
+        title: "Payment received",
+        body: "Go back to Bottega. Remote control returns by itself within a few minutes.",
+      },
+      recorded: {
+        title: "Your purchase is recorded",
+        body: "Go back to Bottega to see your plan.",
+      },
+      "link-expired": {
+        title: "This payment link has expired",
+        body: "Open the plans in Bottega again to get a new one.",
+      },
+      "not-allowed": {
+        title: "This purchase is not available for your account now",
+      },
+      unavailable: {
+        title: "The payment page could not be opened",
+        body: "Try again in a moment.",
+      },
+      unknown: {
+        title: "Go back to Bottega to see your plan",
+      },
+    },
+    backToBottega: "Back to Bottega",
+    ifNotOpened: "If Bottega does not open, switch to it yourself. Your plan updates there.",
   },
   thanks: {
     metaTitle: "Special Thanks",
@@ -917,19 +959,19 @@ export const en = {
               {
                 question: "Do I have to pay to use Bottega locally on my own computer?",
                 answer:
-                  "No. Local use—every Agent, App, Base view, and editor—is free forever. Connecting a phone or another device to your computer through Bottega Connect requires either the free trial or an annual plan, on every network including home Wi-Fi.",
+                  "No. Local use—every Agent, App, Base view, and editor—is free forever. Remote control of your computer from a phone or another device through Bottega Connect needs either the free trial or a plan, on every network including home Wi-Fi.",
               },
               {
-                question: "How do computer slots work, and will it auto-renew?",
+                question: "How many computers does a plan cover, and does it renew by itself?",
                 answer:
-                  "Slots only count host computers that accept remote connections—controlling phones, tablets, and secondary devices never use a slot. Sign in on desktop for a free 7-day trial on up to 3 hosts (no card required); Basic is $30/year (1 host) and Pro is $50/year (3 hosts), paid once per year with no automatic renewal.",
+                  "A plan sets how many computers can have remote control on: 1 with Basic, 3 with Pro. Phones, tablets, and computers that only control other computers are not counted. The free trial lasts 7 days on up to 3 computers and needs no card. A plan is a one-time purchase, valid for one year from the moment of payment, and it does not renew by itself.",
               },
             ],
           },
         ],
-        contactTitle: "Want full multi-device slot details and pricing?",
+        contactTitle: "Want the full plan details and prices?",
         contactDescription:
-          "See the full Free, Basic, and Pro host topology and pricing FAQ, or write to us anytime.",
+          "See what Free, Basic, and Pro include and the pricing FAQ, or write to us anytime.",
         contactCta: "View pricing plans",
       },
     },
@@ -1112,7 +1154,7 @@ export const en = {
           heading: "Simple local backups",
           paragraphs: [
             "Everything lives in your chosen folder on disk. Quit Bottega and copy the folder to back up, or move it anytime in Settings › General › Move folder.",
-            "For multiple devices, use Bottega Cloud Sync instead of file-sync folders like iCloud Drive, Dropbox, or OneDrive.",
+            "For multiple devices, use Bottega Connect instead of file-sync folders like iCloud Drive, Dropbox, or OneDrive.",
           ],
           points: [],
         },

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: SharingHost, SharingAccount, EnvironmentCatalog, relay discovery, PeerLink state, update checks, and client settings.
- * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 three-step guide, Stage 3 one-time onboarding hint + Unified Map/List + Detail + Cross-Computer Delegation + Advanced).
+ * [INPUT]: SharingHost, SharingAccount, EnvironmentCatalog, relay discovery, PeerLink state, update checks, client settings, and the account's plan while the relay bills.
+ * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 three-step guide, Stage 3 one-time onboarding hint + Unified Map/List + Detail + Cross-Computer Delegation + Advanced), with the plan's notice at its top, the plan dialogs, and the return from the checkout.
  * [POS]: Single unified Connect settings screen replacing both Environments and Sharing & access.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -111,7 +111,11 @@ import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
 import { ConnectHostWslSection } from "./ConnectHostWslSection";
 import { ConnectNoDevicesView } from "./ConnectNoDevicesView";
 import { ConnectOnboardingNotice } from "./ConnectOnboardingNotice";
+import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
+import { ConnectPlanNotice } from "./ConnectPlanNotice";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
+import { useConnectPlan } from "./useConnectPlan";
+import { useConnectPurchaseReturn } from "./useConnectPurchaseReturn";
 import { sharingClientMetadata } from "~/bottega/access/accessState";
 import {
   buildConnectDeviceList,
@@ -142,7 +146,23 @@ function ConnectLoadingSkeleton() {
   );
 }
 
+/** The Connect page with the plan dialogs that its account card and its notice open. */
 export function ConnectSettingsPage() {
+  const primaryId = usePrimaryEnvironmentId();
+  const account = useSharingAccount();
+  return (
+    <ConnectPlanDialogs
+      thisEnvironmentId={primaryId}
+      // This computer's own turn-off also makes it stop serving its devices at once.
+      turnOffThisComputer={account.turnOffRemoteControl}
+      turnOffOtherComputer={account.turnOffRemoteControlFor}
+    >
+      <ConnectSettingsPageContent />
+    </ConnectPlanDialogs>
+  );
+}
+
+function ConnectSettingsPageContent() {
   const gt = useGT();
   const m = useMessages();
   const primaryId = usePrimaryEnvironmentId();
@@ -169,6 +189,10 @@ export function ConnectSettingsPage() {
   // bottega: a computer turned off from another device re-reads its link state while this page
   // is open, so the switch does not stay stale.
   useLiveCloudLinkState(primaryId);
+  // bottega: the account's plan is read while this page is open, and a buyer who comes back
+  // from the checkout is received here. Both show nothing while the relay does not bill.
+  useConnectPlan();
+  useConnectPurchaseReturn();
   const removedEnvironmentIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
   const updateHostSettings = useUpdateEnvironmentSettings(primaryId);
   const { startScratchThread } = useScratchProject();
@@ -1259,6 +1283,7 @@ export function ConnectSettingsPage() {
         <ConnectLoadingSkeleton />
       ) : stage === "no-devices" ? (
         <>
+          <ConnectPlanNotice />
           <ConnectNoDevicesView host={host} controllerOnly={controllerOnly} />
           {hostRemoteControlOff ? (
             // bottega: a linked computer with remote control off had its own card and the
@@ -1277,6 +1302,7 @@ export function ConnectSettingsPage() {
         </>
       ) : (
         <>
+          <ConnectPlanNotice />
           <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
 
           <ConnectOnboardingNotice

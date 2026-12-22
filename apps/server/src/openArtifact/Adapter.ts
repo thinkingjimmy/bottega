@@ -1684,6 +1684,35 @@ const make = Effect.gen(function* () {
     });
   });
 
+  const peekAuthorizedPendingDesignOptions = Effect.fn(
+    "OpenArtifact.peekAuthorizedPendingDesignOptions",
+  )(function* (artifactId: typeof OpenArtifactId.Type, threadId: ThreadId) {
+    const saved = yield* pendingDesignOptions.peekEntry(artifactId, threadId);
+    if (saved === undefined) return undefined;
+    let verifiedOptions = saved.options;
+    if (verifiedOptions.designSystemId !== undefined) {
+      const allowed = yield* isArtifactAuthorizedForThread({
+        threadId,
+        artifactId: verifiedOptions.designSystemId,
+        requireDesignSystem: true,
+        allowPersonalSpaceDraft: true,
+      }).pipe(Effect.orElseSucceed(() => false));
+      if (!allowed) {
+        const { designSystemId: _stripped, ...restOptions } = verifiedOptions;
+        verifiedOptions = restOptions;
+      }
+    }
+    if (saved.artifactType === "slides") {
+      return verifiedOptions.designSystemId !== undefined
+        ? ({
+            designSystemId: verifiedOptions.designSystemId,
+            artifactId,
+          } satisfies BottegaDesignOptions)
+        : undefined;
+    }
+    return { ...verifiedOptions, artifactId } satisfies BottegaDesignOptions;
+  });
+
   const resolveChat: OpenArtifact["Service"]["resolveChat"] = Effect.fn("OpenArtifact.resolveChat")(
     function* (input, callerSessionId) {
       return yield* withArtifactLock(
@@ -1788,6 +1817,12 @@ const make = Effect.gen(function* () {
             if (activeShell && activeShell.deletedAt === null) {
               yield* attach(current, activeShell.id).pipe(Effect.ignore);
               yield* pendingDesignOptions.bindOrInvalidate(input.id, activeShell.id);
+              const pendingDesign =
+                !input.pendingRequestId &&
+                activeShell.latestRunId === null &&
+                activeShell.activeRunId === null
+                  ? yield* peekAuthorizedPendingDesignOptions(input.id, activeShell.id)
+                  : undefined;
               const pendingFeedbackDelivered = input.pendingRequestId
                 ? yield* authorization.replayPendingRequest({
                     pendingRequestId: input.pendingRequestId,
@@ -1800,6 +1835,7 @@ const make = Effect.gen(function* () {
                 threadId: activeShell.id,
                 projectId: activeShell.projectId,
                 ...(pendingFeedbackDelivered !== undefined ? { pendingFeedbackDelivered } : {}),
+                ...(pendingDesign !== undefined ? { pendingDesignOptions: pendingDesign } : {}),
               };
             }
           }
@@ -1847,6 +1883,9 @@ const make = Effect.gen(function* () {
             workspace: project.workspaceRoot,
           });
           yield* pendingDesignOptions.bindOrInvalidate(input.id, threadId);
+          const pendingDesign = !input.pendingRequestId
+            ? yield* peekAuthorizedPendingDesignOptions(input.id, threadId)
+            : undefined;
           const refreshed = yield* daemonRequestJson(
             http,
             current.daemon.origin,
@@ -1887,6 +1926,7 @@ const make = Effect.gen(function* () {
             threadId,
             projectId: project.projectId,
             ...(pendingFeedbackDelivered !== undefined ? { pendingFeedbackDelivered } : {}),
+            ...(pendingDesign !== undefined ? { pendingDesignOptions: pendingDesign } : {}),
           };
         }),
       );

@@ -286,6 +286,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebasa och merga",
   "04f223ebc4ae6502": "Swap second device",
+  "04f2e951064db98f": "Läser in mappar…",
   "0500510ef920a780": "Justera teckenstorlekar separat för Kod och diffar samt terminalen.",
   "050c92d7ab3abe95": ["Startar ", ["provider"]],
   "0510d67033913b3f": "Kunde inte bläddra i ZIP-filen",
@@ -1546,6 +1547,7 @@
   "1cddd78588e82fc5": "Chattar",
   "1ce4bd0145cb2a26": "Öppna kontext",
   "1d14864a4e15c953": "Kunde inte slutföra röstinspelningen.",
+  "1d17959ce5a2fd2a": "Sparat i tabellen",
   "1d1e6fb25d47cdb5": "Läser in grenstatus…",
   "1d27750e85c2b8dc": "Konto",
   "1d3665e2e7b7fb97": "Byt namn på tabell",
@@ -2160,6 +2162,7 @@
     ]
   ],
   "25f9f18dceae075d": [["scope"], ": Inte beviljat"],
+  "260b2d018086d4f0": "Bildskrivning slutförd",
   "26118f792d73b87a": "Den här tråden är klar. Ta bort klarmarkeringen för att skicka feedback.",
   "261386581f512a13": "Talleverantör",
   "2616f2c36598d990": [
@@ -4825,6 +4828,7 @@
   "55da8e860c27f213": [["tokens"], " kvar till automatisk komprimering"],
   "55e1dbf06069a49a": "Flikordning",
   "55ea72d3bd6f2b84": ["Tvångsstopp avslutar processerna för ", ["name"], " och dess tur."],
+  "55fda42ddcec535a": "Det gick inte att läsa in mappar.",
   "5609160185fd6322": [
     "frågade",
     " ",
@@ -5299,6 +5303,7 @@
   "600bed28ef7a4e9a": "De trådarna och eventuella arkiverade trådar tas bort från Bottega. Leverantörssessioner behålls.",
   "60170ec8d73e9796": "Uppspelningshastighet",
   "602d54948e55dfc7": "Skala bifogade bilder till högst 2000px på den längsta sidan. Stäng av för att behålla originalmåtten upp till 10 MB; vissa leverantörer avvisar för stora bilder i långa trådar.",
+  "6047e80896d6a651": "Öppna i Base",
   "60558c23fb38674e": [
     ["environment"],
     " har ingen API-nyckel för ",
@@ -6550,6 +6555,7 @@
   "756cd5b9680a8ab3": "Målet nådde en användningsgräns",
   "756d835d9b447145": "Anpassade agenter",
   "7575ab5ac39016f6": "autentisering",
+  "757e812a52ce13dd": "Bildskrivning misslyckades",
   "758c8f730c4e347f": "Arkiverade trådar kan inte ta emot meddelanden. Avarkivera tråden för att skicka detta.",
   "758efd84eae21704": [
     [
@@ -7009,6 +7015,7 @@
     ["environments"],
     "."
   ],
+  "7b6d73abb5191de2": "Genererar bild för tabellen",
   "7b7048dd26546035": [
     [
       "count",
@@ -9358,6 +9365,7 @@
   "9dcd26f7ea2bd417": "Datorer och projekt",
   "9dd213c5175c8eca": "Markera allt",
   "9de0dde24bbc51d1": ["Servern returnerade HTTP ", ["statusCode"], "."],
+  "9de2fe8b2a818ac1": "Bild skapad",
   "9de4e24c9273b496": "Den här anslutningen kan läsa körningar men inte svara på dem.",
   "9de99270831274a7": "Cursor-modeller",
   "9df6e76c54408bf3": "Återuppta kön",
@@ -10758,6 +10766,7 @@
   "b68080a68e1a8229": "Tillbaka till leverantörer",
   "b6817d920f8ce6e6": "Konversationen öppnades, men din kommentar kunde inte levereras. Skicka den igen.",
   "b68af0dcf56ec1c2": [["count"], " misslyckades"],
+  "b69219430257ae7e": "Väntar på genererad bild",
   "b6b3beb705eea636": "Rikta kameran mot QR-koden för parkoppling på datorn.",
   "b6bcd5a674924f68": "Pull requests",
   "b6ce3d3b43671157": "Konto",
@@ -10951,6 +10960,7 @@
       }
     ]
   ],
+  "ba92b76ec2c60d12": ["Öppna ", ["title"], " i Base"],
   "bab82f0afb2e27af": "Tillåt användningsåtkomst för att visa agentens gränser.",
   "bac7725617e0f96f": "Redigera granskningskommentar",
   "bad8d825cfbc6c4c": "Auto",
@@ -11034,6 +11044,7 @@
   ],
   "bc34dd4771eb7472": "Kunde inte ändra tilldelade",
   "bc35c6ff2b81f3f4": "Sortering",
+  "bc3c6d18eb50ddd2": "Bildskrivning har gått ut",
   "bc42e2ddc6737108": "Den här enheten kopplades från på den datorn. Återanslut den där under Inställningar > Anslut.",
   "bc44114a4f75e6af": "Återanslut din dator",
   "bc4eccf8770f17b8": "Anslut en dator för att se dess projekt.",
@@ -13324,6 +13335,7 @@
   "e074b845dd506894": "Kontrollera den här enhetens internetanslutning.",
   "e07f393a93b63f8a": "Terminalåtkomst är inte tillgänglig",
   "e081de9587c0d7b0": "Det delade innehållet kunde inte sparas.",
+  "e0857d251127a9c5": "Bildskrivning avbruten",
   "e08a6f51e72ab50f": "Kostnad",
   "e08b80d1dd34d864": "Det gick inte att läsa in refs.",
   "e091394cd447e258": "Sammanslagningsmetoderna har ändrats. Uppdatera innan du slår samman.",
@@ -14433,6 +14445,7 @@
   "f5416717675d12c3": "Länkad",
   "f547f83be0bbe900": "Skapat utan en första commit",
   "f558b82416c19422": ["Välj miljö, ", ["label"], ", Fjärrstyrning pausad"],
+  "f55f6a29569a772d": "Sparar genererad bild i tabellen",
   "f5655e9e3559a718": "Arbetar",
   "f56657b4fb3399f3": "Automatisk komprimering sker snart. Komprimera nu eller starta en ny tråd.",
   "f574e91662aef3a8": "Avvisa",

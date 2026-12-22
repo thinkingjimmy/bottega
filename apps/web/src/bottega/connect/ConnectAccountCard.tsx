@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Linked account state, client sign-in status, host status, relay discovery status, and sign-in/sign-out/retry handlers.
- * [OUTPUT]: Shared Account Card for Stages 2 & 3 with integrated calm monochrome recovery strips for sign-out split-brain, Clerk load/availability failures, account mismatches, inactive/unlinked hosts, and discovery errors.
+ * [INPUT]: Linked account state, client sign-in status, host status, relay discovery status, sign-in/sign-out/retry handlers, and the account's plan while the relay bills.
+ * [OUTPUT]: Shared Account Card for Stages 2 & 3 with integrated calm monochrome recovery strips for sign-out split-brain, Clerk load/availability failures, account mismatches, inactive/unlinked hosts, and discovery errors. Its second line and one button say the plan (trial, paid, ended, a payment being confirmed).
  * [POS]: Top card of signed-in Connect views; zero amber/orange warning boxes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,6 +23,7 @@ import { configuredHostedAppUrl, isHostedStaticApp } from "~/hostedPairing";
 import { useRelayEnvironmentDiscovery } from "~/state/environments";
 import { relayEnvironmentDiscovery } from "~/state/relay";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { ConnectAccountPlanButton, ConnectAccountPlanLine } from "./ConnectAccountPlan";
 import { resolveConnectAccountCardNotice } from "./connectDevices.logic";
 
 export function ConnectAccountCard({
@@ -48,7 +49,8 @@ export function ConnectAccountCard({
 
   const label = linked.label ?? account.name ?? account.email ?? gt`Bottega account`;
   const initial = ([...label][0] ?? "B").toUpperCase();
-  const avatar = !linked.id || linked.viewerMatches ? account.avatar : null;
+  const showsViewerAccount = !linked.id || linked.viewerMatches;
+  const avatar = showsViewerAccount ? account.avatar : null;
   const showAvatar = avatar !== null && failedAvatarUrl !== avatar;
   const errorText = linked.error ?? account.error;
   const traceId = host.environment?.connection.traceId ?? null;
@@ -310,10 +312,19 @@ export function ConnectAccountCard({
               />
               <span className="font-medium">{noticeHeadline}</span>
             </p>
-          ) : (
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">{statusLine}</p>
-          )}
+          ) : null}
+          {/* The plan of the signed-in account, or the status line while the relay does not
+              bill. Under a notice only what the buyer must know about a payment stays. */}
+          <ConnectAccountPlanLine
+            fallback={noticeHeadline ? null : statusLine}
+            viewerAccount={showsViewerAccount}
+          />
         </div>
+
+        {/* The card can name the account of this computer instead of the viewer's: the
+            viewer's plan, payment and purchase button do not stand beside another account's
+            name. */}
+        {showsViewerAccount ? <ConnectAccountPlanButton /> : null}
 
         {linked.canSignOut ? (
           <Button

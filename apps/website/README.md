@@ -38,6 +38,7 @@ Each concept has one source of truth:
 - `lib/release.ts` exposes the public repository and URLs from the verified `lib/release.json` snapshot.
 - `lib/seo/site.ts` owns the production origin and default social image dimensions for metadata, crawler routes, and audits.
 - `lib/i18n/catalogs/en.ts` defines the complete content shape; four translated catalogs must match it.
+- `lib/pricing/prices.ts` holds the list prices of the Bottega Connect plans. The pricing page and `llms.txt` read it; no catalog, legal page, or FAQ repeats an amount, and a catalog test fails when one does. Pages that mention the plans link to `/pricing/`.
 - `lib/agents.ts` combines stable Agent/App facts with the current locale's demonstration copy.
 - `components/features/catalog.ts` combines stable feature identity with the current locale's content.
 - `--site-max` caps the shared page frame at 1280px. Its side borders run from header to footer. `--edge` sets the header and content inset.
@@ -74,7 +75,15 @@ After deploying, submit `https://www.getbottega.app/sitemap.xml` in the site's G
 property and inspect representative English and translated URLs. Local export checks do not measure
 index coverage. Public marketing pages load Google Analytics (`G-D852HRD2JY` via Google Tag); the
 desktop OAuth return page (`/auth/desktop/`) omits it so sign-in callback parameters never reach
-third-party scripts. SoftwareApplication
+third-party scripts. The page where the checkout of a Bottega Connect plan returns the buyer
+(`/purchase/done/`, in the five languages) omits it for the same reason: its query holds the purchase
+id. That page has its own root layouts without the Google Tag, is `noindex`, sends no referrer, and is
+not in the sitemap. It reads `purchase` and `state` in the browser and opens the desktop app with
+`bottega://connect/purchase`, passing only a purchase id and a state in the forms the billing service
+sends (`lib/purchase/return-link.ts`). It says that a payment was received only for a valid purchase id
+with no state; for anything the checkout does not send it says only to go back to Bottega. The exported
+file holds that neutral sentence, and `worker.ts` never converts the page to Markdown and answers it
+with `Referrer-Policy: no-referrer`, so the page's first requests carry no address either. SoftwareApplication
 markup describes the product; eligibility for app rich results also requires a genuine published rating
 or review under
 [Google's software app guidelines](https://developers.google.com/search/docs/appearance/structured-data/software-app).
@@ -150,7 +159,7 @@ The home narrative starts below the hero. A hairline separates adjacent sections
    Slides, Sheets, or Docs to see the corresponding Bottega editor beside a muted Chat skeleton.
    Its copy credits Open Artifact. Data space closes with the Base reel and its case list.
 2. The trust section explains local storage, telemetry, accounts, and open source. It marks
-   end-to-end encryption as coming soon. Sync & remote control shows a Chat running on a computer
+   end-to-end encryption as coming soon. Remote control shows a Chat running on a computer
    and controlled from a phone. The Android preview unfolds once when it enters view,
    revealing the Chat list beside the same conversation. The corner control replays the movement.
    Open source closes with the build terminal and source links.

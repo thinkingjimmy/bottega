@@ -284,6 +284,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase y fusionar",
   "04f223ebc4ae6502": "Swap second device",
+  "04f2e951064db98f": "Cargando carpetas…",
   "0500510ef920a780": "Ajusta los tamaños de fuente de forma independiente para Código y diffs y la terminal.",
   "050c92d7ab3abe95": ["Iniciando ", ["provider"]],
   "0510d67033913b3f": "No se pudo explorar este ZIP",
@@ -1544,6 +1545,7 @@
   "1cddd78588e82fc5": "Chats",
   "1ce4bd0145cb2a26": "Abrir contexto",
   "1d14864a4e15c953": "No se pudo terminar la grabación de voz.",
+  "1d17959ce5a2fd2a": "Guardado en la tabla",
   "1d1e6fb25d47cdb5": "Cargando el estado de la rama…",
   "1d27750e85c2b8dc": "Cuenta",
   "1d3665e2e7b7fb97": "Cambiar nombre de la tabla",
@@ -2167,6 +2169,7 @@
     ]
   ],
   "25f9f18dceae075d": [["scope"], ": no concedido"],
+  "260b2d018086d4f0": "Escritura de imagen completada",
   "26118f792d73b87a": "Este hilo está resuelto. Quita el estado de resuelto para enviar comentarios.",
   "261386581f512a13": "Proveedor de voz",
   "2616f2c36598d990": [
@@ -4861,6 +4864,7 @@
   "55da8e860c27f213": [["tokens"], " hasta la compactación automática"],
   "55e1dbf06069a49a": "Orden de las pestañas",
   "55ea72d3bd6f2b84": ["Forzar la detención termina los procesos de ", ["name"], " y su turno."],
+  "55fda42ddcec535a": "No se pudieron cargar las carpetas.",
   "5609160185fd6322": [
     "preguntó",
     " ",
@@ -5336,6 +5340,7 @@
   "600bed28ef7a4e9a": "Esos hilos y los hilos archivados se eliminan de Bottega. Las sesiones del proveedor se conservan.",
   "60170ec8d73e9796": "Velocidad de reproducción",
   "602d54948e55dfc7": "Escala las imágenes adjuntas a un máximo de 2000px en el lado más largo. Desactívalo para conservar las dimensiones originales hasta 10 MB; algunos proveedores rechazan imágenes muy grandes en hilos largos.",
+  "6047e80896d6a651": "Abrir en Base",
   "60558c23fb38674e": [
     ["environment"],
     " no tiene una clave de API de ",
@@ -6604,6 +6609,7 @@
   "756cd5b9680a8ab3": "El objetivo alcanzó un límite de uso",
   "756d835d9b447145": "Agentes personalizados",
   "7575ab5ac39016f6": "autenticación",
+  "757e812a52ce13dd": "Error al escribir la imagen",
   "758c8f730c4e347f": "Los hilos archivados no pueden recibir mensajes. Desarchiva el hilo para enviar esto.",
   "758efd84eae21704": [
     [
@@ -7063,6 +7069,7 @@
     ["environments"],
     "."
   ],
+  "7b6d73abb5191de2": "Generando imagen para la tabla",
   "7b7048dd26546035": [
     [
       "count",
@@ -9425,6 +9432,7 @@
   "9dcd26f7ea2bd417": "Máquinas y proyectos",
   "9dd213c5175c8eca": "Seleccionar todo",
   "9de0dde24bbc51d1": ["El servidor devolvió HTTP ", ["statusCode"], "."],
+  "9de2fe8b2a818ac1": "Imagen generada",
   "9de4e24c9273b496": "Esta conexión puede leer ejecuciones, pero no responderlas.",
   "9de99270831274a7": "Modelos de Cursor",
   "9df6e76c54408bf3": "Reanudar la cola",
@@ -10847,6 +10855,7 @@
   "b68080a68e1a8229": "Volver a los proveedores",
   "b6817d920f8ce6e6": "Se abrió la conversación, pero tu comentario no pudo entregarse. Intenta enviarlo de nuevo.",
   "b68af0dcf56ec1c2": [["count"], " fallidos"],
+  "b69219430257ae7e": "Esperando imagen generada",
   "b6b3beb705eea636": "Apunta la cámara al código QR de vinculación que aparece en tu equipo.",
   "b6bcd5a674924f68": "Pull requests",
   "b6ce3d3b43671157": "Cuenta",
@@ -11034,6 +11043,7 @@
       }
     ]
   ],
+  "ba92b76ec2c60d12": ["Abrir ", ["title"], " en Base"],
   "bab82f0afb2e27af": "Permite el acceso al uso para mostrar los límites de este agente.",
   "bac7725617e0f96f": "Editar comentario de revisión",
   "bad8d825cfbc6c4c": "Automático",
@@ -11117,6 +11127,7 @@
   ],
   "bc34dd4771eb7472": "No se pudieron cambiar los asignados",
   "bc35c6ff2b81f3f4": "Orden",
+  "bc3c6d18eb50ddd2": "Escritura de imagen caducada",
   "bc42e2ddc6737108": "Este dispositivo se desconectó en ese ordenador. Vuelve a conectarlo allí en Ajustes > Conectar.",
   "bc44114a4f75e6af": "Reconecta tu ordenador",
   "bc4eccf8770f17b8": "Conecta un equipo para ver sus proyectos.",
@@ -13428,6 +13439,7 @@
   "e074b845dd506894": "Comprueba la conexión a internet de este dispositivo.",
   "e07f393a93b63f8a": "Acceso a la terminal no disponible",
   "e081de9587c0d7b0": "No se pudo guardar el contenido compartido.",
+  "e0857d251127a9c5": "Escritura de imagen cancelada",
   "e08a6f51e72ab50f": "Coste",
   "e08b80d1dd34d864": "No se pudieron cargar las refs.",
   "e091394cd447e258": "Los métodos de fusión cambiaron. Actualiza antes de fusionar.",
@@ -14572,6 +14584,7 @@
   "f5416717675d12c3": "Vinculado",
   "f547f83be0bbe900": "Creado sin un primer commit",
   "f558b82416c19422": ["Elegir entorno, ", ["label"], ", Control remoto en pausa"],
+  "f55f6a29569a772d": "Guardando imagen generada en la tabla",
   "f5655e9e3559a718": "Trabajando",
   "f56657b4fb3399f3": "La compactación automática se activará pronto. Compacta ahora o inicia un nuevo hilo.",
   "f574e91662aef3a8": "Rechazar",

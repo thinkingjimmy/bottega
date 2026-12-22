@@ -45,6 +45,8 @@ import {
 } from "../orchestration-v2/Adapters/ClaudeAdapter.ts";
 import { OrchestratorV2 } from "../orchestration-v2/Orchestrator.ts";
 import { ProviderAdapterRegistryV2 } from "../orchestration-v2/ProviderAdapterRegistry.ts";
+// bottega: Base attachment writeback arming inspects the calling provider's driverKind.
+import { ProviderInstanceRegistry } from "./ProviderInstanceRegistry.ts";
 import { PullRequestSyncReactor } from "../orchestration-v2/PullRequestSyncReactor.ts";
 import { ThreadIssueService } from "../orchestration-v2/ThreadIssueService.ts";
 // bottega: App toolkit registration needs the authoring services.
@@ -54,6 +56,8 @@ import { AppRegistry } from "../apps/AppRegistry.ts";
 import { UiReviewService } from "../bottega/uiReview/UiReviewService.ts";
 // bottega: Space folders toolkit registration needs SpaceFolderService.
 import { SpaceFolderService } from "../bottega/spaceFolders/SpaceFolderService.ts";
+// bottega: Base toolkit registration needs ThreadGeneratedMedia.
+import { ThreadGeneratedMedia } from "../bottega/threadGeneratedMedia.ts";
 import { ThreadLaunchService } from "../orchestration-v2/ThreadLaunchService.ts";
 import { ThreadImportService } from "../orchestration-v2/ThreadImportService.ts";
 import { ThreadManagementService } from "../orchestration-v2/ThreadManagementService.ts";
@@ -113,6 +117,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(ProjectService)({}),
   // bottega: Tool registration does not open a project database.
   Layer.mock(ProjectDb)({}),
+  // bottega: Base attachment tools register without starting the generated-media store.
+  Layer.mock(ThreadGeneratedMedia)({}),
   // bottega: App tools are registered without touching the project or browser.
   Layer.mock(AppRegistry)({}),
   Layer.mock(AppCheck)({}),
@@ -124,6 +130,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(SpaceFolderService)({}),
   Layer.mock(ProjectSetupScriptRunner)({}),
   Layer.mock(ProviderAdapterRegistryV2)({}),
+  // bottega: Base attachment tool registration needs ProviderInstanceRegistry.
+  Layer.mock(ProviderInstanceRegistry)({}),
   Layer.mock(ProviderRegistry)({}),
   Layer.mock(PullRequestReviewGuideService)({}),
   Layer.mock(PullRequestService)({}),

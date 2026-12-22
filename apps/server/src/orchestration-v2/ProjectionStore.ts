@@ -9134,9 +9134,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       from: number,
       through: number,
     ) {
+      // bottega: Also scan dynamic tool items carrying threadAttachmentId for generated-image retention & GC.
       const hasRenderMarker = sql`(item.payload_json LIKE '%htmlRender%'
         OR item.payload_json LIKE ${`%${MCP_APP_OUTPUT_KEY}%`}
-        OR item.payload_json LIKE '%preview_recording_stop%')`;
+        OR item.payload_json LIKE '%preview_recording_stop%'
+        OR item.payload_json LIKE '%threadAttachmentId%')`;
       const itemInRuns = runOrdinalBetween("item.run_id", from, through);
       // A window that skips early runs is usually a few runs, so check the run first and
       // skip reading the other runs' large tool outputs. CASE keeps SQLite to that order.

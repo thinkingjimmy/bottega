@@ -16,6 +16,7 @@ import {
   ThreadId,
   baseTableRoute,
   type AppSummary,
+  type BottegaDesignOptions,
   type EnvironmentId,
   type OpenArtifactSummary,
   type ProjectId,
@@ -76,6 +77,8 @@ export interface SpaceFoldersCatalogState {
   readonly foldersByKey: ReadonlyMap<string, MobileSpaceFolder>;
   readonly folderKeyByItemKey: ReadonlyMap<string, string>;
   readonly byEnvironment: ReadonlyMap<EnvironmentId, SpaceFolderCatalogSnapshot>;
+  readonly pendingEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly failedEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly isPending: boolean;
 }
 
@@ -97,6 +100,8 @@ const EMPTY_FOLDERS_CATALOG_STATE: SpaceFoldersCatalogState = {
   foldersByKey: new Map(),
   folderKeyByItemKey: new Map(),
   byEnvironment: new Map(),
+  pendingEnvironmentIds: new Set(),
+  failedEnvironmentIds: new Set(),
   isPending: false,
 };
 
@@ -233,6 +238,8 @@ export const spaceFoldersCatalogAtom = Atom.make((get): SpaceFoldersCatalogState
 
   const snapshots: HostSpaceFoldersSnapshot[] = [];
   const byEnvironment = new Map<EnvironmentId, SpaceFolderCatalogSnapshot>();
+  const pendingEnvironmentIds = new Set<EnvironmentId>();
+  const failedEnvironmentIds = new Set<EnvironmentId>();
   let isPending = false;
 
   for (const environmentId of envIds) {
@@ -240,6 +247,9 @@ export const spaceFoldersCatalogAtom = Atom.make((get): SpaceFoldersCatalogState
     const result = get(mobileSpaceFoldersRpc.list({ environmentId, input: {} }));
     if (result.waiting || AsyncResult.isInitial(result)) {
       isPending = true;
+      pendingEnvironmentIds.add(environmentId);
+    } else if (AsyncResult.isFailure(result)) {
+      failedEnvironmentIds.add(environmentId);
     }
     const snapshot =
       AsyncResult.getOrElse(result, () => null) ??
@@ -258,6 +268,8 @@ export const spaceFoldersCatalogAtom = Atom.make((get): SpaceFoldersCatalogState
     foldersByKey: index.foldersByKey,
     folderKeyByItemKey: index.folderKeyByItemKey,
     byEnvironment,
+    pendingEnvironmentIds,
+    failedEnvironmentIds,
     isPending,
   };
 }).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:folders-catalog"));
@@ -857,6 +869,7 @@ export async function adoptSpaceArtifactToNewThread(
   SpaceAdapterActionResult<{
     readonly threadId: ThreadId;
     readonly pendingFeedbackDelivered?: boolean | undefined;
+    readonly pendingDesignOptions?: BottegaDesignOptions | undefined;
   }>
 > {
   try {
@@ -876,6 +889,9 @@ export async function adoptSpaceArtifactToNewThread(
         threadId: resolved.threadId,
         ...(resolved.pendingFeedbackDelivered !== undefined
           ? { pendingFeedbackDelivered: resolved.pendingFeedbackDelivered }
+          : {}),
+        ...(resolved.pendingDesignOptions !== undefined
+          ? { pendingDesignOptions: resolved.pendingDesignOptions }
           : {}),
       },
     };

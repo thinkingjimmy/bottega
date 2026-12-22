@@ -341,6 +341,7 @@ it.live(
             more: "More options for Demo Deck",
             addToSidebar: "Add to sidebar",
             removeFromSidebar: "Remove from sidebar",
+            moveToFolder: "Move to folder…",
             rename: "Rename",
             delete: "Delete",
           },
@@ -932,6 +933,8 @@ it.live(
         );
         expect(pinLabelAfterUpdate).toBe("Remove from sidebar");
         yield* Effect.promise(async () => {
+          await spacePage.click('[data-bottega-space-more-item="space_move_to_folder"]');
+          await spacePage.click("[data-bottega-space-more]");
           await spacePage.click('[data-bottega-space-more-item="space_rename"]');
           await spacePage.click("[data-bottega-space-more]");
           await spacePage.click('[data-bottega-space-more-item="space_delete"]');
@@ -940,6 +943,7 @@ it.live(
         expect(spaceToolbarActions).toEqual([
           "space_back",
           "space_toggle_pin",
+          "space_move_to_folder",
           "space_rename",
           "space_delete",
         ]);
@@ -969,7 +973,7 @@ it.live(
               `document.activeElement?.getAttribute("data-bottega-space-more-item") ?? null`,
             ) as Promise<string | null>,
         );
-        expect(secondFocused).toBe("space_rename");
+        expect(secondFocused).toBe("space_move_to_folder");
 
         yield* Effect.promise(async () => {
           await spacePage.keyboard.press("Escape");

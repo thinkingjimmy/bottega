@@ -220,7 +220,7 @@ export const compareZhCN = {
         },
         {
           label: "手机远程控制",
-          bottega: "同步到网页、iOS 与 Android（含折叠屏）",
+          bottega: "通过 Bottega Connect 在 iOS 与 Android 上使用（含折叠屏）",
           other: "依赖厂商自身方案",
         },
         {
@@ -308,7 +308,7 @@ export const compareZhCN = {
         },
         {
           label: "跨设备同步与控制",
-          bottega: "可选同步，可从网页和手机远程控制",
+          bottega: "可选，通过 Bottega Connect 用手机远程控制",
           other: "通过 Anthropic 账号云同步",
         },
         {
@@ -398,7 +398,7 @@ export const compareZhCN = {
         },
         {
           label: "手机远程控制",
-          bottega: "同步到网页、iOS 与 Android",
+          bottega: "通过 Bottega Connect 在 iOS 与 Android 上使用",
           other: "桌面 IDE + 网页端后台 Agent",
         },
         {

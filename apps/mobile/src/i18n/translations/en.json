@@ -283,6 +283,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase and merge",
   "04f223ebc4ae6502": "Swap second device",
+  "04f2e951064db98f": "Loading folders…",
   "0500510ef920a780": "Adjust font sizes independently for Code & Diffs and the terminal.",
   "050c92d7ab3abe95": ["Starting ", ["provider"]],
   "0510d67033913b3f": "Couldn't browse this ZIP",
@@ -1532,6 +1533,7 @@
   "1cddd78588e82fc5": "Chats",
   "1ce4bd0145cb2a26": "Open context",
   "1d14864a4e15c953": "Could not finish voice recording.",
+  "1d17959ce5a2fd2a": "Saved to table",
   "1d1e6fb25d47cdb5": "Loading branch status…",
   "1d27750e85c2b8dc": "Account",
   "1d3665e2e7b7fb97": "Rename table",
@@ -2151,6 +2153,7 @@
     ]
   ],
   "25f9f18dceae075d": [["scope"], ": Not granted"],
+  "260b2d018086d4f0": "Image writeback completed",
   "26118f792d73b87a": "This thread is settled. Unsettle it to send feedback.",
   "261386581f512a13": "Speech provider",
   "2616f2c36598d990": [
@@ -4812,6 +4815,7 @@
   "55da8e860c27f213": [["tokens"], " until auto-compact"],
   "55e1dbf06069a49a": "Tab order",
   "55ea72d3bd6f2b84": ["Force stop kills ", ["name"], "'s processes and ends its turn."],
+  "55fda42ddcec535a": "Could not load folders.",
   "5609160185fd6322": [
     "asked",
     " ",
@@ -5282,6 +5286,7 @@
   "600bed28ef7a4e9a": "Those threads and any archived threads are deleted from Bottega. Provider sessions are kept.",
   "60170ec8d73e9796": "Playback speed",
   "602d54948e55dfc7": "Scale attached images to at most 2000px on the longest edge. Turn off to keep original dimensions up to 10 MB; some providers reject oversized images in long threads.",
+  "6047e80896d6a651": "Open in Base",
   "60558c23fb38674e": [
     ["environment"],
     " has no ",
@@ -6528,6 +6533,7 @@
   "756cd5b9680a8ab3": "Goal hit a usage limit",
   "756d835d9b447145": "Custom agents",
   "7575ab5ac39016f6": "auth",
+  "757e812a52ce13dd": "Image writeback failed",
   "758c8f730c4e347f": "Archived threads can't receive messages. Unarchive the thread to send this.",
   "758efd84eae21704": [
     [
@@ -6979,6 +6985,7 @@
     ["environments"],
     "."
   ],
+  "7b6d73abb5191de2": "Generating image for table",
   "7b7048dd26546035": [
     [
       "count",
@@ -9321,6 +9328,7 @@
   "9dcd26f7ea2bd417": "Machines & projects",
   "9dd213c5175c8eca": "Select all",
   "9de0dde24bbc51d1": ["The server returned HTTP ", ["statusCode"], "."],
+  "9de2fe8b2a818ac1": "Image generated",
   "9de4e24c9273b496": "This connection can read runs but not answer them.",
   "9de99270831274a7": "Cursor Models",
   "9df6e76c54408bf3": "Resume queue",
@@ -10706,6 +10714,7 @@
   "b68080a68e1a8229": "Back to providers",
   "b6817d920f8ce6e6": "The conversation opened, but your comment could not be delivered. Please send it again.",
   "b68af0dcf56ec1c2": [["count"], " failed"],
+  "b69219430257ae7e": "Waiting for generated image",
   "b6b3beb705eea636": "Point your camera at the pairing QR code on your computer.",
   "b6bcd5a674924f68": "Pull requests",
   "b6ce3d3b43671157": "Account",
@@ -10889,6 +10898,7 @@
       }
     ]
   ],
+  "ba92b76ec2c60d12": ["Open ", ["title"], " in Base"],
   "bab82f0afb2e27af": "Allow usage access to show this agent's limits.",
   "bac7725617e0f96f": "Edit review comment",
   "bad8d825cfbc6c4c": "Auto",
@@ -10966,6 +10976,7 @@
   ],
   "bc34dd4771eb7472": "Couldn't change assignees",
   "bc35c6ff2b81f3f4": "Sort",
+  "bc3c6d18eb50ddd2": "Image writeback expired",
   "bc42e2ddc6737108": "This device was disconnected on that computer. Reconnect it there in Settings > Connect.",
   "bc44114a4f75e6af": "Reconnect your computer",
   "bc4eccf8770f17b8": "Connect to a computer to see its projects.",
@@ -13248,6 +13259,7 @@
   "e074b845dd506894": "Check this device's internet connection.",
   "e07f393a93b63f8a": "Terminal access unavailable",
   "e081de9587c0d7b0": "The shared content could not be saved.",
+  "e0857d251127a9c5": "Image writeback cancelled",
   "e08a6f51e72ab50f": "Cost",
   "e08b80d1dd34d864": "Failed to load refs.",
   "e091394cd447e258": "Merge methods changed. Refresh before merging.",
@@ -14353,6 +14365,7 @@
   "f5416717675d12c3": "Linked",
   "f547f83be0bbe900": "Created without a first commit",
   "f558b82416c19422": ["Choose environment, ", ["label"], ", Remote control paused"],
+  "f55f6a29569a772d": "Saving generated image to table",
   "f5655e9e3559a718": "Working",
   "f56657b4fb3399f3": "Auto-compact will trigger soon. Compact now or start a new thread.",
   "f574e91662aef3a8": "Reject",

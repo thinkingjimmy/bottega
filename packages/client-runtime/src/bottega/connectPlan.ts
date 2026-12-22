@@ -1,0 +1,345 @@
+/**
+ * [INPUT]: The relay's answer about an account's plan, the purchase this client waits for, and the time.
+ * [OUTPUT]: What a screen says about the plan, without words: the account card's line and its action, the days left, the notice that is due, the offers a client can show, the computers of the keep step, a formatted price, the lowest yearly price, and the sign-in page's trial line.
+ * [POS]: Pure model of Bottega Connect's plan in the clients. connectPlanWatch.ts keeps the state it reads, connectPurchaseFlow.ts runs a purchase over it, and the Connect page of the web client renders it.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import type {
+  BillingOffer,
+  BillingOfferView,
+  BillingPlan,
+  EnvironmentId,
+  RelayClientPlanResponse,
+  RelayPlanComputer,
+  RelayPublicOffersResponse,
+} from "@t3tools/contracts";
+
+/** The relay's answer while it bills. */
+export type ConnectPlan = Extract<RelayClientPlanResponse, { readonly billing: "on" }>;
+
+/** Product names: the same in every language. */
+export const CONNECT_PLAN_NAMES: Record<BillingPlan, string> = { basic: "Basic", pro: "Pro" };
+export const CONNECT_SUPPORT_EMAIL = "support@getbottega.app";
+
+/** A paid plan with this many days left, or fewer, offers "Renew" instead of "Manage". */
+const PLAN_EXPIRING_DAYS = 30;
+/** A trial with this many days left, or fewer, shows its notice. */
+const TRIAL_NOTICE_DAYS = 2;
+/** How long a payment may stay unconfirmed before the user is told to write to support. */
+export const PAYMENT_CONFIRMATION_WINDOW_MS = 60 * 60_000;
+
+const DAY_MS = 24 * 60 * 60_000;
+
+/** The purchase the buyer came back from, and when. */
+export interface PendingPlanPurchase {
+  readonly purchaseId: string;
+  readonly since: number;
+  /**
+   * Set when the relay recorded the purchase for a check instead of giving the plan.
+   * `atVersion` is the plan's version at that moment, or null until a plan was read: the
+   * wait ends when the version changes.
+   */
+  readonly review?: { readonly atVersion: number | null };
+}
+
+const startOfLocalDay = (time: number) => {
+  // oxlint-disable-next-line effecttsgo/global-date -- the device's local calendar, outside any Effect.
+  const date = new Date(time);
+  // oxlint-disable-next-line effecttsgo/global-date -- the device's local calendar, outside any Effect.
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+};
+
+/**
+ * Days until `until` as a calendar counts them in this device's time zone, so the number
+ * agrees with the date beside it: 0 is today, 1 is tomorrow. Null when `until` has passed:
+ * a moment that is over does not read "today".
+ */
+function planDaysLeft(until: number, now: number): number | null {
+  if (until <= now) return null;
+  // Rounded: a day with a clock change is 23 or 25 hours long.
+  return Math.round((startOfLocalDay(until) - startOfLocalDay(now)) / DAY_MS);
+}
+
+const parseTime = (iso: string | null): number | null => {
+  if (iso === null) return null;
+  const time = Date.parse(iso);
+  return Number.isNaN(time) ? null : time;
+};
+
+/** When the plan ends by time alone: the trial's end, or the paid time's. Null when the answer names none. */
+export function planEndsAt(plan: Pick<ConnectPlan, "status" | "trialEndsAt" | "validUntil">) {
+  if (plan.status === "trial") return parseTime(plan.trialEndsAt);
+  return plan.status === "paid" ? parseTime(plan.validUntil) : null;
+}
+
+/**
+ * The status at `now`. An answer that was read before the plan's end still says "trial" or
+ * "paid" after it; the end has come all the same.
+ */
+function statusAt(plan: ConnectPlan, now: number): ConnectPlan["status"] {
+  const endsAt = planEndsAt(plan);
+  return endsAt !== null && endsAt <= now ? "expired" : plan.status;
+}
+
+/**
+ * "confirming": the buyer came back and the purchase is not recorded yet. "unconfirmed":
+ * still not after an hour. "review": the relay recorded it for a check, so it gives no plan
+ * yet. The reading follows the purchase, never the account's status: an account is "paid"
+ * before and after a renewal.
+ */
+type PaymentWait = "confirming" | "unconfirmed" | "review";
+
+function paymentWait(purchase: PendingPlanPurchase | null, now: number): PaymentWait | null {
+  if (purchase === null) return null;
+  if (purchase.review !== undefined) return "review";
+  return now - purchase.since >= PAYMENT_CONFIRMATION_WINDOW_MS ? "unconfirmed" : "confirming";
+}
+
+export type ConnectPlanLine =
+  /** `endsAt` is null when the relay gave no end. */
+  | { readonly kind: "trial"; readonly daysLeft: number | null; readonly endsAt: number | null }
+  | { readonly kind: "paid"; readonly plan: BillingPlan; readonly validUntil: number | null }
+  | {
+      readonly kind: "paid-expiring";
+      readonly plan: BillingPlan;
+      readonly daysLeft: number;
+      readonly validUntil: number;
+    }
+  | { readonly kind: "trial-ended" }
+  | { readonly kind: "plan-ended" }
+  | { readonly kind: "confirming-payment" }
+  | { readonly kind: "payment-unconfirmed" }
+  | { readonly kind: "payment-review" };
+
+/** True for the lines that tell the buyer what to do about a payment. */
+export const isPaymentLine = (line: ConnectPlanLine): boolean =>
+  line.kind === "confirming-payment" ||
+  line.kind === "payment-unconfirmed" ||
+  line.kind === "payment-review";
+
+/** "view-plans" and "renew" lead to a purchase; "orders" is all a waiting payment offers. */
+export type ConnectPlanAction = "view-plans" | "manage" | "renew" | "orders";
+
+export interface ConnectPlanSummary {
+  readonly line: ConnectPlanLine;
+  readonly action: ConnectPlanAction;
+}
+
+const PAYMENT_LINES = {
+  confirming: "confirming-payment",
+  unconfirmed: "payment-unconfirmed",
+  review: "payment-review",
+} as const;
+
+/**
+ * The second line of the account card and its button. Null for an account that has not
+ * started: it shows nothing about plans. A payment that waits takes the line and leaves no
+ * way to buy again.
+ */
+export function resolveConnectPlanSummary(input: {
+  readonly plan: ConnectPlan;
+  readonly now: number;
+  readonly purchase: PendingPlanPurchase | null;
+}): ConnectPlanSummary | null {
+  const { plan, now } = input;
+  if (plan.status === "none") return null;
+  const payment = paymentWait(input.purchase, now);
+  if (payment !== null) return { line: { kind: PAYMENT_LINES[payment] }, action: "orders" };
+  switch (statusAt(plan, now)) {
+    case "trial": {
+      const endsAt = parseTime(plan.trialEndsAt);
+      return {
+        line: {
+          kind: "trial",
+          daysLeft: endsAt === null ? null : planDaysLeft(endsAt, now),
+          endsAt,
+        },
+        action: "view-plans",
+      };
+    }
+    case "paid": {
+      const validUntil = parseTime(plan.validUntil);
+      const daysLeft = validUntil === null ? null : planDaysLeft(validUntil, now);
+      const paidPlan = paidPlanOf(plan);
+      return validUntil !== null && daysLeft !== null && daysLeft <= PLAN_EXPIRING_DAYS
+        ? {
+            line: { kind: "paid-expiring", plan: paidPlan, daysLeft, validUntil },
+            action: "renew",
+          }
+        : { line: { kind: "paid", plan: paidPlan, validUntil }, action: "manage" };
+    }
+    default:
+      // An account that paid once had a plan; one that never did had only its trial.
+      return {
+        line: {
+          kind: plan.plan !== null || plan.validUntil !== null ? "plan-ended" : "trial-ended",
+        },
+        action: "view-plans",
+      };
+  }
+}
+
+/** The plan of a paid account. An answer without its name is read from the computers it allows. */
+export function paidPlanOf(plan: Pick<ConnectPlan, "plan" | "limit">): BillingPlan {
+  return plan.plan ?? (plan.limit > 1 ? "pro" : "basic");
+}
+
+/** The notice at the top of the Connect page, when one is due. */
+export type ConnectPlanNotice =
+  | { readonly kind: "trial-ending"; readonly daysLeft: number }
+  /** `canBuy` is false while a payment waits. */
+  | { readonly kind: "paused"; readonly canBuy: boolean };
+
+export function resolveConnectPlanNotice(input: {
+  readonly plan: ConnectPlan;
+  readonly now: number;
+  readonly purchase: PendingPlanPurchase | null;
+}): ConnectPlanNotice | null {
+  const { plan, now } = input;
+  const waiting = input.purchase !== null;
+  const status = statusAt(plan, now);
+  if (status === "expired") return { kind: "paused", canBuy: !waiting };
+  if (status !== "trial" || waiting) return null;
+  const endsAt = parseTime(plan.trialEndsAt);
+  const daysLeft = endsAt === null ? null : planDaysLeft(endsAt, now);
+  return daysLeft !== null && daysLeft <= TRIAL_NOTICE_DAYS
+    ? { kind: "trial-ending", daysLeft }
+    : null;
+}
+
+/** Remote control of every computer is paused: the plan has ended. */
+export const isConnectPlanPaused = (plan: ConnectPlan | null): boolean =>
+  plan?.status === "expired";
+
+/** A currency code as `Intl` takes it, or null when the relay sent something else. */
+function usableCurrency(currency: string): string | null {
+  const code = currency.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(code)) return null;
+  try {
+    // `Intl` throws for a code it cannot write a price in.
+    return new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions()
+      .currency === code
+      ? code
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The offers a client can show: the currency code in one form, and no offer whose currency
+ * or amount cannot be written as a price. The wire takes any text for a currency.
+ */
+function usablePlanOffers(
+  offers: ReadonlyArray<BillingOfferView>,
+): ReadonlyArray<BillingOfferView> {
+  return offers.flatMap((offer) => {
+    const currency = usableCurrency(offer.currency);
+    return currency !== null && Number.isSafeInteger(offer.amountMinor) && offer.amountMinor >= 0
+      ? [{ ...offer, currency }]
+      : [];
+  });
+}
+
+export function findPlanOffer(
+  plan: Pick<ConnectPlan, "offers">,
+  offer: BillingOffer,
+): BillingOfferView | null {
+  return usablePlanOffers(plan.offers).find((candidate) => candidate.offer === offer) ?? null;
+}
+
+const YEARLY_PLANS = ["basic", "pro"] as const satisfies ReadonlyArray<BillingPlan>;
+
+/** The plans a year of which can be bought now, in the order a screen lists them. */
+export function yearlyPlanOffers(
+  plan: Pick<ConnectPlan, "offers">,
+): ReadonlyArray<{ readonly plan: BillingPlan; readonly offer: BillingOfferView }> {
+  return YEARLY_PLANS.flatMap((name) => {
+    const offer = findPlanOffer(plan, name);
+    return offer === null ? [] : [{ plan: name, offer }];
+  });
+}
+
+export interface KeepComputerStep {
+  /** The computers with remote control on, in the relay's order. */
+  readonly choices: ReadonlyArray<RelayPlanComputer>;
+  /** This computer when it is one of them; else the user chooses. */
+  readonly preselected: EnvironmentId | null;
+  /**
+   * True when the plan with one computer starts with the payment: the others are turned off
+   * before the checkout opens. False for an account that still has paid time: its choice is
+   * kept for the new year, and nothing changes before that.
+   */
+  readonly turnOffOthersNow: boolean;
+}
+
+/**
+ * The step before the checkout of Basic while more than one computer has remote control
+ * on. Null when the purchase needs no choice.
+ */
+export function resolveKeepComputerStep(input: {
+  readonly offer: BillingOffer;
+  readonly plan: Pick<ConnectPlan, "status" | "computersOn">;
+  readonly thisEnvironmentId: EnvironmentId | null;
+}): KeepComputerStep | null {
+  const { computersOn, status } = input.plan;
+  if (input.offer !== "basic" || computersOn.length <= 1) return null;
+  return {
+    choices: computersOn,
+    preselected:
+      computersOn.find((computer) => computer.environmentId === input.thisEnvironmentId)
+        ?.environmentId ?? null,
+    turnOffOthersNow: status !== "paid",
+  };
+}
+
+/**
+ * A price in the language of `locale`, from an amount in the currency's minor units. A whole
+ * amount has no decimals: "12", not "12.00". The offer is one of `usablePlanOffers`.
+ */
+export function formatPlanPrice(
+  price: Pick<BillingOfferView, "currency" | "amountMinor">,
+  locale: string | undefined,
+): string {
+  const currency = price.currency.trim().toUpperCase();
+  const digits =
+    new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+      .maximumFractionDigits ?? 2;
+  const amount = price.amountMinor / 10 ** digits;
+  const whole = Number.isInteger(amount);
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: whole ? 0 : digits,
+    maximumFractionDigits: whole ? 0 : digits,
+  }).format(amount);
+}
+
+/** The cheaper of the yearly plans: the price "from" which a year can be bought. */
+export function lowestYearlyOffer(
+  offers: ReadonlyArray<BillingOfferView>,
+): BillingOfferView | null {
+  return yearlyPlanOffers({ offers }).reduce<BillingOfferView | null>(
+    (lowest, { offer }) =>
+      lowest === null ||
+      (offer.currency === lowest.currency && offer.amountMinor < lowest.amountMinor)
+        ? offer
+        : lowest,
+    null,
+  );
+}
+
+/**
+ * What the sign-in page says about the trial. Null: nothing, because the relay does not
+ * bill. `lowest` is null when the prices could not be read: the line then names only the
+ * trial. An unanswered request says nothing about billing, so the line needs the relay's
+ * last answer on this client to have said that it bills.
+ */
+export function resolveSignInPlanLine(input: {
+  readonly answer: RelayPublicOffersResponse | null;
+  readonly billingWasOn: boolean;
+}): { readonly lowest: BillingOfferView | null } | null {
+  if (input.answer === null) return input.billingWasOn ? { lowest: null } : null;
+  if (input.answer.billing === "off") return null;
+  return { lowest: lowestYearlyOffer(input.answer.offers) };
+}

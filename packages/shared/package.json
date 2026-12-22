@@ -44,6 +44,10 @@
       "types": "./src/bottega/connect.ts",
       "import": "./src/bottega/connect.ts"
     },
+    "./bottega/connectPurchaseReturn": {
+      "types": "./src/bottega/connectPurchaseReturn.ts",
+      "import": "./src/bottega/connectPurchaseReturn.ts"
+    },
     "./bottega/connectSignIn": {
       "types": "./src/bottega/connectSignIn.ts",
       "import": "./src/bottega/connectSignIn.ts"

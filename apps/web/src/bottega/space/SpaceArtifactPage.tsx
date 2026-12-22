@@ -838,6 +838,7 @@ function SpaceArtifactWorkbench({
       more: gt`More options for ${{ name: title || gt`Untitled` }}`,
       addToSidebar: gt`Add to sidebar`,
       removeFromSidebar: gt`Remove from sidebar`,
+      moveToFolder: gt`Move to folder…`,
       rename: gt`Rename`,
       delete: gt`Delete`,
     },
@@ -920,10 +921,8 @@ function SpaceArtifactWorkbench({
       }));
       if (resolved.artifact.type === "design" || resolved.artifact.type === "slides") {
         if (!pending) {
-          const pendingDesignOptions = consumePendingSpaceDesignOptions(
-            environmentId,
-            targetArtifactId,
-          );
+          const localPending = consumePendingSpaceDesignOptions(environmentId, targetArtifactId);
+          const pendingDesignOptions = resolved.pendingDesignOptions ?? localPending;
           if (pendingDesignOptions) {
             const skillId =
               resolved.artifact.type === "slides"
@@ -1126,6 +1125,8 @@ function SpaceArtifactWorkbench({
       void navigate({ to: "/apps/space", search: spaceReturnSearch });
     } else if (action === "space_toggle_pin") {
       void handleTogglePin();
+    } else if (action === "space_move_to_folder") {
+      setMoveOpen(true);
     } else if (action === "space_rename") {
       setRenameOpen(true);
     } else if (action === "space_delete") {
@@ -1191,6 +1192,7 @@ function SpaceArtifactWorkbench({
     } else if (
       event.reason === "space_back" ||
       event.reason === "space_toggle_pin" ||
+      event.reason === "space_move_to_folder" ||
       event.reason === "space_rename" ||
       event.reason === "space_delete"
     ) {

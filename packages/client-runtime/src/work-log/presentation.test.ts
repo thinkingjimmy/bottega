@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { ThreadId, TurnItemId, type OrchestrationV2TurnItem } from "@t3tools/contracts";
+// bottega: Consolidate Base generated-image and writeback presentation tests at one client-runtime layer.
+import {
+  BOTTEGA_BASE_TOOLS,
+  ThreadId,
+  TurnItemId,
+  type OrchestrationV2TurnItem,
+} from "@t3tools/contracts";
+import { dynamicToolTitle } from "@t3tools/shared/toolActivityCopy";
 import * as DateTime from "effect/DateTime";
 import { mSource, type M } from "gt-i18n";
 
@@ -289,5 +296,100 @@ describe("summarizeToolGroup follow-on clauses", () => {
     expect(summarizeToolGroup(entries, resolve).summary).toBe(
       "1 Befehl ausgeführt and code 1-mal durchsucht",
     );
+  });
+});
+
+// bottega: Verify two-state generated-image vs settled Base writeback labels at the presentation boundary.
+describe("Base generated-image and attachment writeback presentation", () => {
+  it("distinguishes image generated, waiting, settled queue states, and committed table saves", () => {
+    expect(dynamicToolTitle("image_gen.imagegen", {}, "Image generated")).toBe("Image generated");
+
+    const makeEntry = (
+      id: string,
+      output: unknown,
+      toolName: string = BOTTEGA_BASE_TOOLS.updateAttachments,
+    ): WorkLogPresentationEntry => {
+      const item: Extract<OrchestrationV2TurnItem, { readonly type: "dynamic_tool" }> = {
+        id: TurnItemId.make(id),
+        threadId: ThreadId.make("thread"),
+        runId: null,
+        nodeId: null,
+        providerThreadId: null,
+        providerTurnId: null,
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal: 0,
+        status: "completed",
+        title: null,
+        startedAt: null,
+        completedAt: null,
+        updatedAt: DateTime.makeUnsafe("2026-12-21T00:00:00.000Z"),
+        type: "dynamic_tool",
+        toolName,
+        input: { table: "shots", onGeneratedImage: {} },
+        output,
+      };
+      return {
+        id,
+        createdAt: "2026-12-21T00:00:00.000Z",
+        label: toolName,
+        tone: "tool",
+        itemType: "dynamic_tool",
+        toolTitle: toolName,
+        toolLifecycleStatus: "completed",
+        structuredPayload: item,
+      };
+    };
+
+    expect(
+      resolveWorkEntryToolPresentation(
+        makeEntry("armed-1", { status: "armed", jobId: "job-1", operationId: "op-1" }),
+      )?.displayName,
+    ).toBe("Waiting for generated image");
+    expect(
+      resolveWorkEntryToolPresentation(
+        makeEntry("bound-1", { status: "bound", jobId: "job-1", operationId: "op-1" }),
+      )?.displayName,
+    ).toBe("Generating image for table");
+    expect(
+      resolveWorkEntryToolPresentation(
+        makeEntry("executing-1", { status: "executing", jobId: "job-1", operationId: "op-1" }),
+      )?.displayName,
+    ).toBe("Saving generated image to table");
+    expect(
+      resolveWorkEntryToolPresentation(
+        makeEntry("queued-done-1", { status: "completed", jobId: "job-1", operationId: "op-1" }),
+      )?.displayName,
+    ).toBe("Image writeback completed");
+    expect(
+      resolveWorkEntryToolPresentation(
+        makeEntry("expired-1", { status: "expired", jobId: "job-1", operationId: "op-1" }),
+      )?.displayName,
+    ).toBe("Image writeback expired");
+    expect(
+      resolveWorkEntryToolPresentation(
+        makeEntry("cancelled-1", { status: "cancelled", jobId: "job-1", operationId: "op-1" }),
+      )?.displayName,
+    ).toBe("Image writeback cancelled");
+    expect(
+      resolveWorkEntryToolPresentation(
+        makeEntry("failed-1", { status: "failed", jobId: "job-1", operationId: "op-1" }),
+      )?.displayName,
+    ).toBe("Image writeback failed");
+    expect(
+      resolveWorkEntryToolPresentation(
+        makeEntry(
+          "saved-1",
+          {
+            status: "updated",
+            record: {
+              table: "shots",
+              key: [{ column: "id", storage: "integer", value: 2 }],
+            },
+          },
+          `mcp__bottega_direct__${BOTTEGA_BASE_TOOLS.updateAttachments}`,
+        ),
+      )?.displayName,
+    ).toBe("Saved to table");
   });
 });

@@ -35,6 +35,7 @@ import {
 import {
   formatMobileDesignSkillChipLabel,
   isDesignOptionsSkillRecord,
+  normalizeDesignOptionsForSkill,
   updateDesignOptionsRecords,
 } from "./composer/designSkill.logic";
 
@@ -96,11 +97,13 @@ export function insertAppSkill(
     project,
     prompt,
     selection,
+    designOptions,
   }: {
     target?: BottegaAppEditTarget;
     project?: ScopedProjectRef;
     prompt?: string;
     selection?: { start: number; end: number };
+    designOptions?: BottegaDesignOptions;
   } = {},
 ) {
   const contextId = target
@@ -119,6 +122,7 @@ export function insertAppSkill(
     )
   )
     return;
+  const normalizedDesignOptions = normalizeDesignOptionsForSkill(skillId, designOptions);
   const record: BottegaSkillContextRecord = {
     version: 1,
     kind: "bottega-skill",
@@ -126,6 +130,7 @@ export function insertAppSkill(
     label,
     skillId,
     ...(target ? { target } : {}),
+    ...(normalizedDesignOptions !== undefined ? { designOptions: normalizedDesignOptions } : {}),
   };
   const text = formatComposerContextReference(record) + (prompt ? " " + prompt : "");
   insertComposerDraftContext(

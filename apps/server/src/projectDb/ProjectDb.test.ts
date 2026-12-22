@@ -1771,6 +1771,218 @@ it("applies atomic attachment deltas with idempotent tombstones, strict parsing,
   }
 });
 
+it("verifyAttachmentTarget checks row, identity, attachment column, and cell integrity without writing", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "verify_attachment_target",
+    `${baseMetadataMigration}
+     CREATE TABLE shots (
+       id INTEGER PRIMARY KEY,
+       prompt TEXT NOT NULL,
+       frames TEXT
+     );`,
+    [...baseMetadataTables, { name: "shots", description: "Storyboard shots" }],
+  );
+  await db.exec(
+    "INSERT INTO _base_fields (table_name, column_name, kind, position) VALUES ('shots', 'frames', 'attachment', 2)",
+  );
+  await db.exec(
+    "INSERT INTO shots (id, prompt, frames) VALUES (1, 'Opening', '[]'), (2, 'Broken', 'not-json')",
+  );
+
+  const tableId = (await db.tables()).find((t) => t.name === "shots")!.tableId!;
+  const readShotRev = async (id: number) =>
+    (
+      await db.run((service) =>
+        service.query({
+          projectId,
+          sql: "SELECT id, prompt, frames FROM shots WHERE id = ?",
+          params: [id],
+          withRecordIdentity: "shots",
+        }),
+      )
+    ).recordIdentity!.rowRevisions[0]!;
+  const rev1 = await readShotRev(1);
+  const rev2 = await readShotRev(2);
+
+  // Valid target succeeds and returns canonical verified BaseRecordRef without mutating data_version.
+  const ok = await db.run((service) =>
+    service.verifyAttachmentTarget({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "frames",
+    }),
+  );
+  expect(ok).toEqual({
+    ok: true,
+    column: "frames",
+    record: {
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+    },
+  });
+
+  // Non-attachment column -> field_type_changed.
+  const wrongCol = await db.run((service) =>
+    service.verifyAttachmentTarget({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "prompt",
+    }),
+  );
+  expect(wrongCol).toMatchObject({ ok: false, code: "field_type_changed" });
+
+  // Malformed attachment cell -> invalid_request before any file copy.
+  const malformed = await db.run((service) =>
+    service.verifyAttachmentTarget({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 2 }],
+      recordRevision: rev2,
+      column: "frames",
+    }),
+  );
+  expect(malformed).toMatchObject({ ok: false, code: "invalid_request" });
+
+  // Mismatched table name / tableId -> invalid_request.
+  const wrongTable = await db.run((service) =>
+    service.verifyAttachmentTarget({
+      projectId,
+      table: "other_table",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "frames",
+    }),
+  );
+  expect(wrongTable).toMatchObject({ ok: false, code: "invalid_request" });
+
+  // Deleted row -> row_not_found.
+  await db.exec("DELETE FROM shots WHERE id = 1");
+  const deleted = await db.run((service) =>
+    service.verifyAttachmentTarget({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "frames",
+    }),
+  );
+  expect(deleted).toMatchObject({ ok: false, code: "row_not_found" });
+
+  // Reused PK -> row_identity_uncertain.
+  await db.exec("INSERT INTO shots (id, prompt, frames) VALUES (1, 'Reused', '[]')");
+  const reused = await db.run((service) =>
+    service.verifyAttachmentTarget({
+      projectId,
+      table: "shots",
+      tableId,
+      key: [{ column: "id", storage: "integer", value: 1 }],
+      recordRevision: rev1,
+      column: "frames",
+    }),
+  );
+  expect(reused).toMatchObject({ ok: false, code: "row_identity_uncertain" });
+});
+
+effectIt.effect(
+  "verifyAttachmentTarget stays strictly read-only on cold connections and missing databases",
+  () =>
+    Effect.gen(function* () {
+      // 1. Fresh ProjectDb service against a project with NO .bottega/data.db must NOT create it.
+      const emptyDb = yield* Effect.promise(() => fixture());
+      yield* Effect.addFinalizer(() => Effect.promise(() => emptyDb[Symbol.asyncDispose]()));
+      const missing = yield* Effect.promise(() =>
+        emptyDb.run((service) =>
+          service.verifyAttachmentTarget({
+            projectId,
+            table: "shots",
+            tableId: "tbl-missing",
+            key: [{ column: "id", storage: "integer", value: 1 }],
+            recordRevision: "0:1",
+            column: "frames",
+          }),
+        ),
+      );
+      expect(missing).toMatchObject({ ok: false, code: "row_not_found" });
+      expect(
+        yield* Effect.promise(() =>
+          NodeFSP.stat(NodePath.join(emptyDb.root, ".bottega")).then(
+            () => true,
+            () => false,
+          ),
+        ),
+      ).toBe(false);
+
+      // 2. Cold ProjectDb instance against an initialized data.db verifies read-only without opening a writer.
+      const initializedDb = yield* Effect.promise(() => fixture());
+      yield* Effect.addFinalizer(() => Effect.promise(() => initializedDb[Symbol.asyncDispose]()));
+      yield* Effect.promise(() =>
+        initializedDb.migrate(
+          "cold_verify_table",
+          `${baseMetadataMigration}
+           CREATE TABLE shots (id INTEGER PRIMARY KEY, frames TEXT);
+           INSERT INTO _base_fields (table_name, column_name, kind, position) VALUES ('shots', 'frames', 'attachment', 1);
+           INSERT INTO shots (id, frames) VALUES (1, '[]');`,
+          [...baseMetadataTables, { name: "shots", description: "Shots" }],
+        ),
+      );
+      const tableId = (yield* Effect.promise(() => initializedDb.tables())).find(
+        (t) => t.name === "shots",
+      )!.tableId!;
+      const rev1 = (yield* Effect.promise(() =>
+        initializedDb.run((service) =>
+          service.query({
+            projectId,
+            sql: "SELECT id FROM shots WHERE id = 1",
+            withRecordIdentity: "shots",
+          }),
+        ),
+      )).recordIdentity!.rowRevisions[0]!;
+
+      // Spin up a separate cold ProjectDb instance pointing at the same workspaceRoot (no cached connection).
+      const cold = yield* makeProjectDb((id) =>
+        Effect.succeed(
+          id === projectId
+            ? Option.some({
+                title: "Cold Project",
+                workspaceRoot: initializedDb.root,
+                createdAt: "2026-12-21T00:00:00.000Z",
+              })
+            : Option.none(),
+        ),
+      );
+      const coldResult = yield* cold.verifyAttachmentTarget({
+        projectId,
+        table: "shots",
+        tableId,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: rev1,
+        column: "frames",
+      });
+      expect(coldResult).toEqual({
+        ok: true,
+        column: "frames",
+        record: {
+          table: "shots",
+          tableId,
+          recordRevision: rev1,
+          key: [{ column: "id", storage: "integer", value: 1 }],
+        },
+      });
+    }).pipe(Effect.scoped),
+);
+
 it("skips recordIdentity on compound queries and self-joins while preserving CTE/window queries", async () => {
   await using db = await fixture();
   await db.migrate(

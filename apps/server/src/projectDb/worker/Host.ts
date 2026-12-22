@@ -35,6 +35,8 @@ import {
   type UpdateRowResult,
   type VacuumSnapshotInput,
   type VacuumSnapshotResult,
+  type VerifyAttachmentTargetInput,
+  type VerifyAttachmentTargetResult,
 } from "./Connection.ts";
 import { makeMigrator, type CommittedMigration, type MigrationInput } from "./Migrator.ts";
 import { makeSqlPolicy, nameKey } from "./SqlPolicy.ts";
@@ -67,6 +69,17 @@ export interface Operations {
   readonly updateAttachments: {
     readonly input: UpdateAttachmentsInput;
     readonly output: UpdateAttachmentsResult;
+  };
+  readonly verifyAttachmentTarget: {
+    readonly input: VerifyAttachmentTargetInput;
+    readonly output: VerifyAttachmentTargetResult;
+  };
+  readonly verifyAttachmentTargetReadOnly: {
+    readonly input: {
+      readonly directory: string;
+      readonly request: VerifyAttachmentTargetInput;
+    };
+    readonly output: VerifyAttachmentTargetResult;
   };
   readonly catalog: {
     readonly input: number;
@@ -181,7 +194,7 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     failures,
     cancellation,
   });
-  const { open, vacuumSnapshotReadOnly } = parts.makeConnection({
+  const { open, vacuumSnapshotReadOnly, verifyAttachmentTargetReadOnly } = parts.makeConnection({
     path,
     sqlite,
     policy,
@@ -206,6 +219,9 @@ function serve(require: NodeJS.Require, parts: Parts): void {
   const run = async (request: Request): Promise<unknown> => {
     if (request.op === "vacuumSnapshotReadOnly") {
       return vacuumSnapshotReadOnly(request.input.directory, request.input.tempPath);
+    }
+    if (request.op === "verifyAttachmentTargetReadOnly") {
+      return verifyAttachmentTargetReadOnly(request.input.directory, request.input.request);
     }
     if (request.op === "open") {
       const input = request.input;
@@ -237,6 +253,8 @@ function serve(require: NodeJS.Require, parts: Parts): void {
         return active.updateRow(request.input);
       case "updateAttachments":
         return active.updateAttachments(request.input);
+      case "verifyAttachmentTarget":
+        return active.verifyAttachmentTarget(request.input);
       case "catalog":
         return active.catalog(request.input);
       case "tables":

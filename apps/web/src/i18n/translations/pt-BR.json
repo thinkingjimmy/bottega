@@ -1425,6 +1425,7 @@
   "0e8544b32529eff2": "O ID da instância é obrigatório.",
   "0e88ab9f5175886c": [["item"], " solto em ", ["target"], "."],
   "0e8b39933f68ff59": "Remover chave",
+  "0e8cd07aef3ac786": "Confirmando pagamento",
   "0e8dde6012141c76": "IDs de tema só podem conter letras minúsculas, números e hífens.",
   "0e8e6c1fcc13f183": "Não foi possível desenhar este slide.",
   "0e9bcadb0926d4dd": "Não foi possível abrir as Configurações do Sistema.",
@@ -1566,6 +1567,7 @@
   "1076a32182269155": "Mantém edições e arquivos não rastreados. Exclui arquivos ignorados, incluindo .env.",
   "1077226a93f293de": "Adicione um projeto para iniciar sua primeira thread.",
   "107939c6a1f8b95e": "Esta resposta exige uma seleção. Confira as chaves coladas no rascunho depois de responder.",
+  "107959ffe13dd1ac": [["plan"], " · válido até ", ["date"]],
   "107f6f2346d8a602": [
     "Falha ao copiar o link ",
     [
@@ -1670,6 +1672,7 @@
       }
     ]
   ],
+  "11c528ba46074f06": "O Basic inclui controle remoto para 1 computador. O controle remoto dos outros computadores é desativado agora. Eles continuam conectados à conta.",
   "11c917963ef91177": "Controle da barra de ferramentas ao passar o mouse",
   "11cb5b481534e6bf": [
     [
@@ -1785,6 +1788,7 @@
   "135d656ac62d59d1": "Barra lateral clássica com um único painel direito com abas ao lado da conversa.",
   "135da465e56d2ce3": [["count"], " de ", ["total"]],
   "135dc50eb50cd920": "Não foi possível esquecer o vínculo",
+  "135f6374d7ae793e": [["plan"], " · termina hoje"],
   "1361771d4805f012": [
     [
       "count",
@@ -2487,6 +2491,11 @@
   "1a0bf0162853daed": "Dia",
   "1a0c999db1e9896a": "Adicionar provedor",
   "1a0d358aa1047145": "Instalar extensão",
+  "1a13f4595557d6ff": [
+    "O controle remoto agora está desativado em ",
+    ["computers"],
+    ". Nada foi comprado. Ative-o de novo em cada um desses computadores."
+  ],
   "1a1bbef01a4c2aaf": "Destino",
   "1a1d465c97518165": "Alterar configurações do ambiente",
   "1a1e09aebc2abf9c": "Objetivo pausado",
@@ -2777,6 +2786,7 @@
   "1d1268c1a332a292": "Desvincular desta thread",
   "1d14864a4e15c953": "Não foi possível concluir a gravação de voz.",
   "1d152e8d87ec59ff": "Mais respostas",
+  "1d17959ce5a2fd2a": "Salvo na tabela",
   "1d1ad81fc523bcc6": "Verde / vermelho (deuteranopia)",
   "1d1b027d77578c17": "nota de voz gravação áudio direto microfone transcrever",
   "1d1fb81999dc9b6b": "Mostrar os comentários mais recentes primeiro",
@@ -3192,6 +3202,7 @@
   "2154e532c4f5d9e7": "Iniciando a triagem…",
   "215ec8bfe5df602c": "Ainda inserindo as instruções da habilidade nesta mensagem.",
   "2166aed82f233ddc": ["Não foi possível ativar o ", ["agent"], "."],
+  "2168a241a5a14c22": "Teste",
   "216ab7514aea1d61": "Começar sem agente",
   "21737fd15a710fa9": "Abrir arquivo",
   "21755d6e9eaa5f1c": "Iniciar entrada de voz",
@@ -3384,6 +3395,7 @@
   "23461ee9ffbb6b52": "Falha ao dispensar a pergunta.",
   "234faf7d865dd9e7": "Não foi possível pesquisar nas mensagens das threads",
   "23556f5bd5185c9e": "Fazer uma captura de tela do dispositivo",
+  "23558b5afb1f9729": "Ver planos",
   "2356c8d5dd6540f1": [
     [
       "count",
@@ -3646,6 +3658,7 @@
   ],
   "25fc0dcc07dbacdc": "Escolha como deseja usar os simuladores. Você pode alterar as permissões quando quiser nas Configurações.",
   "2609a5de095121e5": "Dispensar aviso de modelo alternativo",
+  "260b2d018086d4f0": "Gravação da imagem concluída",
   "260d3f90ee2189e8": "Código",
   "2610f6db57c5e312": ["Arquivos de ", ["projectName"]],
   "261365d87de40a75": [
@@ -3804,6 +3817,7 @@
   "274e087f814611a7": "Ver instruções",
   "275a97b4af3c6482": "Copiar comando para um terminal",
   "27642c7640321f3b": "Não foi possível abrir o prompt do link",
+  "2764dd7e210f500a": "Plano encerrado",
   "2769938afa6ea521": "O ID da instância precisa ter até 64 caracteres.",
   "2769ade1e5eccf30": "Novo",
   "276c164b589875ce": "Ambiente",
@@ -3846,7 +3860,9 @@
     ["provider"],
     " não está autenticado. Abra as configurações de issues para ver as instruções de configuração."
   ],
+  "27bb51bf3fe5c9d5": "Continuar para o pagamento",
   "27bc969b35a90c51": ["Conecte um segundo espaço de trabalho ou usuário do ", ["tracker"], "."],
+  "27bc994efedb4a17": "Comprar",
   "27bfc2c26d0daab6": "Reordenar uma execução na fila",
   "27c00df7787badd3": "Tablet Android",
   "27c0cd860622936f": "Compartilhamento de pull requests",
@@ -3948,6 +3964,7 @@
   "28b88ea0d7fa181a": "Problemas para entrar?",
   "28b9ab2fb372233a": ["Adiada, faltam ", ["remaining"]],
   "28bd74dbcf420b82": "disco armazenamento automático excluir excluídas threads arquivadas antigas inativas mescladas concluídas worktrees inalterados retenção dias projeto herdar desativado personalizado",
+  "28c084359377809a": "Essa compra não está disponível para a sua conta agora.",
   "28c9236751e4e88b": "Footer usage display",
   "28cb9f31f17a303f": "Esta tarefa agendada não existe mais.",
   "28d123ab4d64cf98": [
@@ -4756,6 +4773,7 @@
       }
     ]
   ],
+  "31098d33d97e03bf": "Nada foi comprado.",
   "31188371d185c25a": "Nenhum navegador compatível encontrado",
   "311f529785cd0043": "Mostrar arquivos de teste",
   "312240945c4480cd": "Não foi possível abrir o menu de mídia",
@@ -5267,6 +5285,7 @@
     ]
   ],
   "35b5ab7855f11bd8": "Aguardando aprovação naquele computador",
+  "35b621010141e017": "Seu plano mudou. Confira as opções de novo.",
   "35bce3e0c031e2f9": "Falha ao compactar o contexto",
   "35bde43752e9bb65": "Esta instância usa o home compartilhado do Codex diretamente.",
   "35caf7a3c7b51ac3": "Retomar agora",
@@ -6072,6 +6091,11 @@
   "3cbd419a20b64b9d": "Contexto e uso",
   "3cc17a9a8be985ae": ["Instalar ", ["version"]],
   "3cc32df61355aeb3": "Salvar e concluir",
+  "3ccbb5915fe1a615": [
+    "Estamos verificando este pagamento. Não compre de novo; escreva para ",
+    ["email"],
+    "."
+  ],
   "3ccf33ce346dd1f4": "Nova tabela Base",
   "3cd02de4e4cc8443": "Adicionar aos favoritos",
   "3cd3193f5c545013": "Resumo",
@@ -6299,6 +6323,7 @@
   "3ec2048efef51b7b": "Unidade",
   "3ec25100b0f3be83": "Threads recentes",
   "3ec8b826fe5d5456": "Pré-visualização de imagem expandida",
+  "3ecec373c764f512": "Mover para pasta…",
   "3ed7fdcf0e3fb353": [["host"], " inicia emuladores Android na nuvem com o Expo Simulators."],
   "3ed9c97f8d57c3ee": "Detalhes da thread",
   "3edf35ec15da6fc2": [
@@ -7454,6 +7479,7 @@
   "495adccdce09ec07": "Não foi possível revogar o dispositivo",
   "495fcf43280549d1": [["provider"], " precisa de uma resposta"],
   "4963c6955bddfb92": "Carregando a thread…",
+  "49640952fa073ca0": "Esse link de pagamento expirou.",
   "496930dfc50ced50": "Nenhum arquivo correspondente.",
   "496bff2884345755": [
     [
@@ -7617,6 +7643,7 @@
   "4aafe1baf113088a": "Mesclar pilha",
   "4ab1ca1cbcc0fcf8": "Adicionar paleta escura",
   "4ab3f217246fe953": "risada",
+  "4ab867cb6ab558b3": "Os planos não estão disponíveis agora. Tente novamente em instantes.",
   "4aba6b8ab9dc0484": "Claro",
   "4ac409f8bf70ce6e": "Outras",
   "4ac4425e9c5460e8": "Não foi possível carregar este item.",
@@ -7891,10 +7918,12 @@
   "4d6e99a8f2d89906": "Abrir configurações do provedor",
   "4d6f7abb7c73b034": "Pilha",
   "4d7b4ca0905606d4": [["kind"], ", ", ["label"], ", ", ["title"]],
+  "4d836caee93982be": "Escolha o computador que fica",
   "4d88bf4222a02fd6": "Remover esta imagem da mensagem?\nEla é referenciada no seu texto; removê-la também remove todas as referências.",
   "4d8e39af5dac3ee2": "Todos os idiomas",
   "4d8fc9313e363b2d": "Abra uma thread em sua própria janela pelo menu do título ou pelo menu do botão direito.",
   "4d9fd9a664938601": "Adiciona rótulos e resume as issues abertas desde ontem.",
+  "4da3ea9952ecfbdf": "O controle remoto está pausado. Ele volta sozinho depois que você compra um plano.",
   "4da923a8a4e1a3ee": "Mesclar agora",
   "4da9ab93c5161448": "Pausar gravação",
   "4dab407e4b5bb516": "Escolha uma pasta na outra máquina.",
@@ -8361,6 +8390,17 @@
   "51c6114e19228270": "Não foi possível fazer a captura de tela",
   "51cbb1c3dc221ce0": "Desbloquear",
   "51dba0dc3fafe4af": "Organizar uma thread",
+  "51de0028209a2267": [
+    "Teste · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["falta ", ["days"], " dia"],
+        "other": ["faltam ", ["days"], " dias"]
+      }
+    ]
+  ],
   "51e0f242bd644054": "Pré-visualização de vídeo expandida",
   "51e2d140bb35b65c": "Desconectado localmente, mas o Bottega Connect não confirmou a remoção deste ambiente",
   "51e50209a91e6b17": "Crie tabelas Base e 8 tipos de artefatos em um único espaço, filtrados por projeto e tipo.",
@@ -8817,6 +8857,7 @@
   "5601350626e8cfe9": "Não carrega",
   "56068979b610921c": "O app web em si não pode ser controlado. Entre e escolha um computador da sua conta para controlar.",
   "5608ecc50b01947d": "Máquinas guardadas não podem ir em uma resposta",
+  "5609121dea696a63": "O Basic inclui controle remoto para 1 computador. O computador escolhido continua ativado quando o novo ano começar. Até lá, nada muda.",
   "5609160185fd6322": [
     "perguntou",
     " ",
@@ -8995,6 +9036,7 @@
   "57b997ea239b01eb": "O ambiente não recebeu credenciais para esta solicitação.",
   "57b9b005b24f55c5": "Texto simples",
   "57be98ad2ec729a1": ["Dispositivos conectados a ", ["account"], " podem se conectar"],
+  "57c45be3a1dd815f": "Voltar",
   "57c5c4fe882f1167": "Remova os anexos antes de escolher o roteamento automático e depois anexe-os na máquina selecionada.",
   "57c78e9c8d07f649": [
     ["policy"],
@@ -9270,6 +9312,7 @@
   "5a9071da109c45cb": "Esse arquivo de tema não é um JSON válido.",
   "5a91caa9e89d9378": "Definições",
   "5aaf480417b0d0a1": "Processos",
+  "5ab1f686fa08b0b2": "O plano define em quantos computadores o controle remoto pode ficar ativado. Os celulares, tablets e computadores que você usa para acessá-los são gratuitos.",
   "5ab46cb99970414f": "Saída do terminal capturada",
   "5ab61492f25b40ff": [
     [
@@ -9690,6 +9733,11 @@
   "5fb57d41f6b19fc6": "Não foi possível excluir a ação",
   "5fbcb53641bf6fa4": "Atualize as máquinas selecionadas para configurar a limpeza de worktrees do projeto.",
   "5fc39e81d8249875": "Ambientes",
+  "5fcd8f7ffa921c9f": [
+    "Não foi possível desativar o controle remoto de ",
+    ["computer"],
+    ". Nada foi comprado. Tente novamente em instantes."
+  ],
   "5fd15fd6466572b7": "Remover da barra lateral",
   "5fd9f76e33025ce5": [
     [
@@ -9942,6 +9990,7 @@
   "625344d95c2375c8": "Avisos de terceiros",
   "625f06888e8a8c4b": "Move back to active",
   "625f25278bc683ba": "Ambiente escolhido (indisponível)",
+  "625f3175733c1bbe": "A página de pagamento não está disponível agora.",
   "6268469827bc3657": "Plano pronto",
   "626bb49b99ec3ab9": "Círculo",
   "62727d1d4a13781b": "Este ambiente não suporta esta configuração. Atualize o Bottega nele.",
@@ -9983,6 +10032,7 @@
       }
     ]
   ],
+  "62da70c52f6014b0": "O novo ano começa quando o atual termina.",
   "62ded9fcbceb5b7b": [["name"], " (convidado)"],
   "62e1962509984dfc": "Permita que seus outros dispositivos se conectem ao Bottega pela rede. Pareie os dispositivos para dar acesso a eles. O Bottega será reiniciado.",
   "62e73a0258ffec13": "Pesquisar linguagens",
@@ -10013,6 +10063,7 @@
   "632c589328065f7f": "Nova thread no projeto atual: Shift+clique",
   "63429e1e5ec5b2ff": "Primeira vez usando login remoto? Ative o login por código de dispositivo nas configurações de Segurança do ChatGPT.",
   "63465c1f505a3c48": "Amostragem a cada ...",
+  "634ffc09ac2a0dad": "Pausado. Ele volta sozinho depois que você compra um plano.",
   "6354a335c8a432c8": "Ativado",
   "635dac88b4f0e978": ["Cancelar o download de ", ["name"]],
   "635f510f4af6bde9": ["Alternar detalhes da thread (", ["shortcut"], ")"],
@@ -10137,6 +10188,7 @@
   "6402ef271989506f": "Trocar",
   "6406dacecc1569d7": "Protocolo do clone",
   "640914bc91985c4c": "Repositório",
+  "640941d291da75ab": [["product"], " · ", ["plan"], " · válido até ", ["date"]],
   "641b628eee739c41": "Aprovação necessária",
   "641d6a11f72881e1": "Alterado",
   "6420d1b544e25bc0": "Permite comandos e edições sem perguntar.",
@@ -10367,6 +10419,7 @@
   "664e063ad59d3538": "Configurações de voz",
   "6654edf7c3238f59": "Último selecionado",
   "6655640e377adfe6": "Esta pré-visualização excede o limite de tamanho. As alterações mostradas estão incompletas. Os totais incluem todas as alterações.",
+  "6658ecd6a3315a11": "Pagamento único. Não renova sozinho. Sem reembolso após a compra. Os preços não incluem impostos.",
   "665d27df5960e6b2": "Aguardando seu computador…",
   "66641d0669ac2b37": "Imagem indisponível. O arquivo pode ter sido movido ou excluído.",
   "66647e8c8123a51f": "Ver política",
@@ -10417,6 +10470,7 @@
   "66c4c548de777404": "Could not copy diagnostic details.",
   "66c4ee40252d9dec": "Copiar como HTML",
   "66c66ce9185e074a": "Rotas",
+  "66cd6b040746cff1": "Permita pop-ups para este site e tente novamente.",
   "66cfa2b205f47297": "Aguardar a página de pré-visualização",
   "66d2a0e6e11d4d16": "Ocultar o explorador de arquivos",
   "66d57dda38bd60f6": "Não configurado nesta máquina.",
@@ -10514,6 +10568,7 @@
   ],
   "67bcb46dcd0f5ae5": "Verifique o acesso à captura na configuração",
   "67c16462cae72b42": "Próximo slide",
+  "67c7f626b38dd715": "Escolha um plano",
   "67d2cc90aa147dae": "Enter the 6-digit code from your email.",
   "67d8d81163c601bc": [
     [
@@ -10758,6 +10813,7 @@
     ["back"]
   ],
   "69ec1271f1d3fabd": "Reproduzir gravação",
+  "69f61b6e00496589": "Renovar por um ano",
   "69f7891b457c0e93": [
     "Ações rápidas ",
     [
@@ -10826,6 +10882,7 @@
     ", que cobra na chave de API dele. A chave é compartilhada com o ditado."
   ],
   "6a2ffa44596f88ca": "Pessoal",
+  "6a302b3c87f50075": "Começa quando você paga. A data de validade continua a mesma.",
   "6a328224de0502b9": "padrão",
   "6a34c0d17c259cc9": "Nenhum projeto",
   "6a36b258f0b65614": "Mantenha o Bottega aberto durante a instalação. O login começa logo em seguida.",
@@ -12072,6 +12129,7 @@
   "756a1dc784ba21da": "Encontre temas de código aberto no Open VSX.",
   "756cd5b9680a8ab3": "O objetivo atingiu um limite de uso",
   "756d835d9b447145": "Agentes personalizados",
+  "757e812a52ce13dd": "Falha na gravação da imagem",
   "75824e151ce4baeb": "Fonte do prompt",
   "758efd84eae21704": [
     [
@@ -12136,6 +12194,7 @@
   "7634aedf589a2967": "Cores",
   "7635dd64bbbe10ec": "Abrir automação",
   "763ad513af5fa9d2": "Só som",
+  "763c4a8a9ab2e3b7": "3 computadores com controle remoto",
   "764069b629eec551": "Arquivo de tema",
   "764106502158fbd4": "Direção da conexão",
   "764176096fdf8d5b": [
@@ -12422,6 +12481,7 @@
   "78f1a93496fc08c7": "Esta configuração vale para o ambiente inteiro e não pode ser substituída por um projeto.",
   "78f24f0bffc911e5": [["organization"], " limita as threads a Supervisionado."],
   "78f6d1e1dbb5b986": "Emoji",
+  "78fbf6bf7ed33faa": "Computador que fica",
   "78fceaa32d1160c9": "Ignorar",
   "78fd6b4fbfd33603": "Subagentes",
   "79088ee5bdc1853e": "Não foi possível aprovar o comando",
@@ -12796,7 +12856,9 @@
   "7b4a7b001b62dc5e": ["Verificar ", ["label"]],
   "7b4c5b2f6a7cacd3": "A thread mudou. Selecione uma mensagem para voltar novamente.",
   "7b4d16e6e203579d": "Salvar no workspace",
+  "7b5cdb31d3750dbc": "Verificando pagamento",
   "7b5d16b083976c01": "Próxima planilha",
+  "7b6d73abb5191de2": "Gerando imagem para a tabela",
   "7b6ffc73a255f2e7": "Configurações de issues",
   "7b703205a4518826": "Esta thread não permite trocar de provedor depois de iniciada.",
   "7b7048dd26546035": [
@@ -13444,6 +13506,7 @@
   "82489df317cb56f7": "Larga",
   "824b47498a6fd7e9": "não é um arquivo de tema",
   "8253bf01dd74b3f5": "Ir para arquivo",
+  "825e7df45d1c28f7": ["Comprar ", ["plan"]],
   "826346d0d6895dd7": "Adicionar máquina",
   "8263fc5c8d72d769": "Flat view border",
   "826ca2fdfddfd546": ["Executando ", ["hook"], "..."],
@@ -13632,11 +13695,13 @@
   "844e7289a3f27db4": "Não foi possível salvar o arquivo",
   "845177f66a2eebea": "Automático",
   "84523e4bc89b6c95": "Filme",
+  "845d42770ec9d3f5": "por ano",
   "8460977d313fdaef": "Abrir o arquivo no editor preferido",
   "84612fadbee54841": "Vinculada",
   "8467b1a9fce3539f": [["host"], " não está vinculado à sua conta do Bottega Connect"],
   "8467ff4782eb3d00": "Painel lateral",
   "846874e7de0f0e5e": "Desconectar este computador da conta atual?",
+  "846fabfcb81509f0": "Seu plano",
   "847d799e8022d258": "O provedor está instalado, mas o servidor não conseguiu verificá-lo completamente.",
   "847d9f569fae7112": "Copiar pedido para o administrador",
   "847dfcd39ed0f9a5": "Conecte um ambiente para inspecionar as ferramentas de controle de versão e as integrações de hospedagem dele.",
@@ -13767,6 +13832,7 @@
   "85e6bebce921bac6": [["host"], " mesclou a pilha ou a adicionou à fila de merge."],
   "85ed7d87f9d82e97": "Armazenado separadamente no host.",
   "85ee6e84044167f7": "fala voz transcrição vocabulário dicionário compartilhado equipe ambiente glossário",
+  "85f0252427ad9ef8": [["plan"], " · até ", ["date"]],
   "85f5f7c3376675f8": "Página de boas-vindas",
   "8606cf0257c46069": ["Commit, push e ", ["shortLabel"]],
   "861dd46ff249853c": "Merge fast-forward",
@@ -14348,12 +14414,14 @@
   "8b16abf8ce40a955": "Clonando o repositório",
   "8b1eae2b2d097c84": "Não foi possível alterar quando o modelo é descarregado",
   "8b21f11b7c0996f8": "Comando de reinício copiado",
+  "8b2a4d7ac7fc058b": "Confirmando seu pagamento. Isso costuma levar alguns minutos.",
   "8b38d2abf86e2c02": ["Vincular e mover para ", ["machine"]],
   "8b3cdd5bc557db66": "Saindo",
   "8b479a8cc85ec5d8": "Pesquisar threads",
   "8b47a54db7cec7b7": ["Acesso ao uso de ", ["provider"]],
   "8b47fb7d2c864432": "Verificar sua conexão",
   "8b4eec0d51aba17c": "Permitir edições dos mantenedores",
+  "8b53887e5a09ec6e": ["Fazer upgrade para o Pro · ", ["price"]],
   "8b56e0605e19e3dc": "Execução agendada",
   "8b66f7a0e87bdd36": "Ajustar largura",
   "8b6b2e00da0850df": "Falha ao copiar o link da issue para a área de transferência.",
@@ -14529,6 +14597,7 @@
     ]
   ],
   "8d4a851d370639e4": "Azul e laranja",
+  "8d4ad465f5060837": "Abra os planos de novo para receber um novo.",
   "8d4e9fe160369a13": "Mac do estúdio",
   "8d52a0a93893dd39": "Pré-visualização limitada: este documento do Word tem marcação de seção demais.",
   "8d565e4ae2a09706": "Vincular e mover",
@@ -14649,6 +14718,7 @@
   "8ef4d5c2e49aae58": ["Atalho de teclado de ", ["command"]],
   "8efc1a41d8bcc24f": "Mostrar alterações de espaço em branco",
   "8efcc803cb1c777c": "Pré-visualizar imagem",
+  "8efe34f953e798a2": "Esta página mostra seu plano como ele está.",
   "8f08cbfce09b2162": ["Enviar a mensagem de ", ["guestName"]],
   "8f12754030c723ca": "Trabalhando",
   "8f15be5e1d187898": "Carregando mais arquivos...",
@@ -15534,6 +15604,17 @@
   ],
   "9857884318f5d36c": ["Executa ", ["run"]],
   "985e9f1dac7c604e": "Pesquisar projetos",
+  "9863b230597619a1": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Seu teste termina em ", ["days"], " dia."],
+        "other": ["Seu teste termina em ", ["days"], " dias."]
+      }
+    ],
+    " Depois disso, o controle remoto fica pausado até você comprar um plano."
+  ],
   "9864e63ca4ff358a": "Fechar o editor",
   "9865ef96a2e58157": [
     [
@@ -15728,6 +15809,11 @@
   "9a598edc765bd02b": "Predefinição do projeto",
   "9a6aa87fd74563cb": "Fontes recomendadas",
   "9a7160012020a576": "Memória",
+  "9a73775687c08ba2": [
+    "O controle remoto pode estar desativado em ",
+    ["computers"],
+    ". Confira em cada um desses computadores."
+  ],
   "9a783b87830e63df": "Outros dispositivos não conseguem acessar este computador agora. Reconecte-o para usar este computador nos seus outros dispositivos.",
   "9a7936bb473834ff": [
     "Em ",
@@ -16015,6 +16101,7 @@
   "9dd53d8800e2c835": "Build Intel no Apple Silicon",
   "9ddc7e4c5276d7e3": "Não é possível trocar de branch neste espaço de trabalho agora.",
   "9dde74668b73ad29": "Responder",
+  "9de2fe8b2a818ac1": "Imagem gerada",
   "9de4b16264bd2366": "Bottega account · Ready to connect your computers",
   "9de99270831274a7": "Modelos do Cursor",
   "9df234c85ea4dd13": "Execuções",
@@ -16354,6 +16441,7 @@
   "a111e8475a8d7c76": "Simuladores locais",
   "a11352ac52199199": "Desativado",
   "a11ac76703e592b9": ["Abrir o agente principal em ", ["label"]],
+  "a11bb9e6e1ce8d54": "Teste grátis de 7 dias, sem cartão.",
   "a11d1a8b55c4f3d4": "Vídeo do pull request",
   "a11d2816a2b3106c": "Carregando terminal de login…",
   "a126620439bdc9f2": "Aplicar instruções a todos",
@@ -16971,6 +17059,7 @@
   "a72b2a4a4dc82085": "Salvando esboço…",
   "a72ec7bffe364c91": "Escutando",
   "a73d2c3ed489108b": ["O ambiente ", ["environmentId"], " está bloqueado."],
+  "a742e2b3897e1d77": "controle remoto comprar renovar upgrade preço teste pagamento pedidos recibos plano",
   "a7476472bdebf44b": "Minutos",
   "a7480b33edca5a5a": "A configuração do provedor é somente leitura.",
   "a749074814609067": "Baixar modelo",
@@ -17413,6 +17502,11 @@
   "aa777039f667dfd0": "Plano",
   "aa7a3de97e94ec43": [["organization"], " limita as threads a Acesso total."],
   "aa7d39bce794d76c": "Selecione um elemento · Esc para cancelar",
+  "aa84f4d9af0b7839": [
+    "Teste grátis de 7 dias, sem cartão. Depois, a partir de ",
+    ["price"],
+    "/ano."
+  ],
   "aa896fe79afbd359": "Uma célula do notebook tem saídas demais para pré-visualizar.",
   "aa89f6777d9766de": "Fale em qualquer idioma e receba texto em inglês.",
   "aa9d6b9fc5e5238a": "Issues vinculadas",
@@ -17750,6 +17844,7 @@
       }
     ]
   ],
+  "adf2b5f7c4adff07": "Plano do Bottega Connect",
   "adf5b34fa8c2558e": "Não foi possível salvar o vídeo",
   "ae019410a77801db": "Tarefas do agente",
   "ae0a862d2f967394": "Perfil existente",
@@ -17914,8 +18009,14 @@
   ],
   "af62cbfbc072050b": "Nada para pré-visualizar.",
   "af62f47adc48f93d": "Pública",
+  "af64877bbac0511a": "Plano para o novo ano",
   "af663e8520bb5888": "Atividade em segundo plano",
   "af6bc7ae73374c91": "Carregando o histórico de trabalho",
+  "af7704baac17ed04": [
+    "Seu pagamento ainda não foi confirmado. Não compre de novo; escreva para ",
+    ["email"],
+    "."
+  ],
   "af78759c2937cec5": "Ainda não há subagentes nesta conversa.",
   "af7899e312a4e8a6": "Adicione um comentário…",
   "af795bee65c3f591": ["Renovar o vínculo com ", ["target"]],
@@ -17942,6 +18043,7 @@
   "af9108e599eef9ba": "Ocultar árvore de arquivos",
   "af92da74997fa83e": "Assistente de Relay do Bottega",
   "af9995aeed81e353": "Escrevendo o guia...",
+  "af9a87486ae616c0": "Pedidos",
   "afa0931235ed3081": "Nenhum servidor MCP encontrado",
   "afa988b92bfd930b": "Os fluxos de trabalho dele voltam a aparecer quando ele se reconectar. Escolha outro ambiente para ver as execuções dele.",
   "afacf4f25b6a2a2a": [["error"], " Mostrando os últimos pull requests carregados."],
@@ -18682,6 +18784,7 @@
   "b62419981ad56c12": "Copiar tabela",
   "b628586cd575faab": ["Fechar ", ["terminal"]],
   "b62fb1454a000d47": "Use o arquivo de configuração de atalhos do seu desktop. No Omarchy, use seu próprio arquivo de bindings, não os padrões dele.",
+  "b632881170215ebf": "Renovar",
   "b6475c221b0fa725": "Alterar cor de destaque",
   "b6486e37687526b9": [
     "Não foi possível carregar seus outros dispositivos agora, portanto este computador não pode conectar a ",
@@ -18717,6 +18820,7 @@
   "b6851236d8df8ed7": ["Verificar ", ["provider"], " novamente"],
   "b689fecbf96f33a1": "Localizar na página não está disponível nesta página",
   "b68af0dcf56ec1c2": [["count"], " com falha"],
+  "b69219430257ae7e": "Aguardando imagem gerada",
   "b69b7d542a6b90d3": "Tentar carregar o diff novamente",
   "b6a1413775d8b651": "A CLI não consegue iniciar. Falta um arquivo necessário.",
   "b6a29fff7c7c0808": "Ninguém",
@@ -19224,6 +19328,19 @@
   ],
   "bbf9419b8e6f5802": "Início",
   "bbfee7d6375fc94b": [["position"], " de ", ["count"]],
+  "bc0272c516d059c3": [
+    "Teste · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["falta ", ["days"], " dia"],
+        "other": ["faltam ", ["days"], " dias"]
+      }
+    ],
+    " · até ",
+    ["date"]
+  ],
   "bc03e11dd5872fd5": "Não foi possível carregar a imagem do workspace.",
   "bc0a73653efcfccd": "Com agentes",
   "bc0c8d53701032db": "Código-fonte",
@@ -19290,6 +19407,7 @@
       }
     ]
   ],
+  "bc3c6d18eb50ddd2": "Gravação da imagem expirada",
   "bc3eb65b3b8e1dd9": "Linhagem",
   "bc426d9d8f686f71": "Nenhum turno concluído ainda.",
   "bc42e2ddc6737108": "Este dispositivo foi desconectado naquele computador. Reconecte-o lá em Configurações > Conectar.",
@@ -19352,6 +19470,20 @@
   "bd193e3c7d88a4b3": "Editor: esforço",
   "bd1b6f4f7469be97": "Only control other computers",
   "bd22b36110d6dd8f": ["Novo terminal (", ["shortcut"], ")"],
+  "bd28177d3acde8d6": [
+    ["product"],
+    " · ",
+    ["plan"],
+    " · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["expira em ", ["days"], " dia"],
+        "other": ["expira em ", ["days"], " dias"]
+      }
+    ]
+  ],
   "bd30448ddad3cb96": ["O Bottega Connect não conseguiu acessar o túnel de ", ["host"]],
   "bd326ad12e0d5695": [
     [
@@ -19661,6 +19793,7 @@
     "\"?"
   ],
   "c00323370f90cbca": ["Disponível. ", ["hint"]],
+  "c00406caedfb5f5a": "Teste · termina hoje",
   "c00775d498d71156": "O acesso à pré-visualização não está disponível para este cliente.",
   "c0099ed3c14dc372": "Outro computador desta conta ativou o controle remoto primeiro.",
   "c0141018210d6de2": "Falha ao revogar o acesso do cliente.",
@@ -19807,6 +19940,7 @@
   "c16daa997ef15f38": "Mesclar",
   "c16e3ddaf8fa5cdd": "Desconectar computador",
   "c1700d02d01e7577": "Pesquisar no ACP Registry",
+  "c17360f917b37c6d": "Pedidos e recibos",
   "c173c8bbc749f2b9": ["Executar script: ", ["name"]],
   "c186a804cc67f057": "Abrir aprovação",
   "c1870c996d00a8f9": ["Adicionar uma rota para ", ["environment"]],
@@ -20423,6 +20557,7 @@
   "c85769280573010d": ["Iniciar ", ["name"]],
   "c8587e0c341ca0d0": "Redefinir",
   "c85c92977dbafe5b": "O título atual já combina com esta thread.",
+  "c85d51bec86aa754": "1 computador com controle remoto",
   "c85f75cc8c5e96c6": "Quando você pede a um agente que relate um problema com o Bottega, ele mostra o relatório primeiro. Depois você o envia como uma issue do GitHub. Nada é enviado sem você.",
   "c85fc464592e4a64": ["Não salvo · ", ["error"]],
   "c869b4b20ebcd982": "Não foi possível continuar o login.",
@@ -21161,6 +21296,7 @@
     },
     "."
   ],
+  "cedd5b4cd64bf86b": [["product"], " · ", ["plan"], " · expira hoje"],
   "cee760b7b971a842": [
     [
       "status",
@@ -21674,6 +21810,7 @@
   "d3df966d083d470a": ["Endereço ", ["address"]],
   "d3e7281c3d7f33f1": "Merge automático",
   "d3f2820b22c3cd5c": [["label"], " em dias"],
+  "d3f2f621f217b963": "Seguir o sistema de design selecionado",
   "d3f32dede5097df3": "Não foi possível carregar os vínculos",
   "d3f471b112c784d1": "Filtrar perguntas",
   "d3fcfd3978110b84": "Redefinir o agrupamento de projetos para o padrão",
@@ -21747,6 +21884,7 @@
   "d476966d0432c477": ["Renovado ", ["time"]],
   "d485924edc843cf7": "Não foi possível começar sem projeto",
   "d4891938718928e2": "Calendário",
+  "d4892c37a0ae69ab": "Dispensar",
   "d489f6ab9a0ef0cd": "Histórico de recursos",
   "d4928279c839faef": "Substituído neste projeto. Mostrar de onde vem este valor",
   "d493907255bf9f03": "Trabalhar localmente",
@@ -22876,6 +23014,7 @@
     " opções"
   ],
   "dec43e2a35a7a286": "Modelo do guia de revisão",
+  "decd20812f3b69ee": "Não foi possível ler seu plano. Tente novamente.",
   "ded43a280aed9f20": "Abrir thread",
   "ded875ce84c22d60": "Token",
   "dee7577532a78229": "Trocar de conta",
@@ -23024,6 +23163,7 @@
   "e04265ce26a13b75": "Revisar UI",
   "e0481a08ad44c426": ["Não foi possível abrir o catálogo de conexões local: ", ["cause"]],
   "e051bdc6c63a0b4b": "Nenhum ambiente conectado.",
+  "e05664230869657f": "Seu teste termina hoje. Depois disso, o controle remoto fica pausado até você comprar um plano.",
   "e059497cb4d3306a": ["Thread em ", ["machine"]],
   "e05b29979ff43021": ["Usar o tema ", ["label"]],
   "e05df18a60c4310e": "Política compartilhada",
@@ -23038,6 +23178,7 @@
   "e075244ca816ebf6": "Salvar ação",
   "e07af20313f28479": "Este app",
   "e0817800dcff657b": "Carregando ambientes vinculados…",
+  "e0857d251127a9c5": "Gravação da imagem cancelada",
   "e08b80d1dd34d864": "Falha ao carregar as refs.",
   "e08ea3a9c9773d51": [
     "O Bottega não consegue instalar o cliente do relay automaticamente em ",
@@ -24601,6 +24742,7 @@
     ")"
   ],
   "eedb7bc9a1420a6e": "Superfície elevada",
+  "eee6765d32d88043": "Pagamento não confirmado",
   "eee9bfd3ff6b850d": "Não foi possível desativar o controle remoto deste computador.",
   "eee9cceb562f819c": "Não foi possível alterar esta configuração.",
   "eeefe1e9227bbfae": "Esta conexão precisa de permissão para gravar no controle de versão e adicionar projetos.",
@@ -24939,6 +25081,7 @@
   "f2e0c3c599b75efd": "Reconectando a pré-visualização…",
   "f2e105ed82b1ed6f": "Carregando itens ignorados…",
   "f2e60853b738f9df": "Listar simuladores e emuladores",
+  "f2e773e29fe70b4b": ["Seu teste do ", ["product"], " terminou"],
   "f2f23e07cf6ed0fc": "Trocar conta",
   "f2f55cbe1377dabf": "Mude para o Tailscale ou ganhe mais túneis fazendo upgrade da sua assinatura do Bottega account (desculpe!)",
   "f2fa64d0e10aef83": "Hora",
@@ -25052,6 +25195,18 @@
   "f3eaa973466fdb02": ["Abrir ", ["app"]],
   "f3f28e2408689268": "personalizado",
   "f41625bd9dbab266": "Marcado como pronto para revisão",
+  "f41af21b5b55a17f": [
+    ["plan"],
+    " · ",
+    [
+      "days",
+      "plural",
+      {
+        "one": ["falta ", ["days"], " dia"],
+        "other": ["faltam ", ["days"], " dias"]
+      }
+    ]
+  ],
   "f41c35d5ff8f3efe": "Fechado sem enviar",
   "f4238bce6dd83f34": [
     "Comentários podem ter até",
@@ -25165,6 +25320,7 @@
   "f53cbd95b3fd5650": "O modelo foi baixado, mas este ambiente não conseguiu selecioná-lo. Tente novamente.",
   "f5506b73a24c8877": "Você",
   "f551cf1d56d50a62": "Adicionar ação",
+  "f55f6a29569a772d": "Salvando imagem gerada na tabela",
   "f561f86922c14eac": "Digite este código no outro computador",
   "f5655e9e3559a718": "Trabalhando",
   "f56657b4fb3399f3": "A compactação automática será acionada em breve. Compacte agora ou inicie uma nova conversa.",
@@ -25192,6 +25348,7 @@
   "f5e9ef7cbfee24ea": "De cabeça para baixo",
   "f5fb0b0689675a1d": "Backend pareado",
   "f5fc4bc69775b43d": "O ambiente conectado não informou nenhum projeto.",
+  "f5ff69682d9ccb95": "Seguir o sistema de design selecionado",
   "f6000f71c73b475d": "Sempre",
   "f604a0ac7b8d5637": "Caminho de um arquivo ou pasta de modelo que já está neste ambiente",
   "f605747d4ffbc063": "O servidor de cada ambiente selecionado reserva dispositivos do seu gateway Simlock com o próprio token de agente e os libera quando são fechados.",
@@ -25607,6 +25764,7 @@
   "fa0f26ad5ff3153c": "Abrir",
   "fa14a558fc13996b": "Resumo da revisão",
   "fa1583b41113bf2e": "Verificando acesso aos arquivos...",
+  "fa15980c38c00c06": "Gerenciar",
   "fa19d6dfe885a810": "Confortável",
   "fa1c2d60bf41ddc8": "Reconecte este ambiente antes de salvar.",
   "fa218ed09d743bea": "Seu login na nuvem mudou. Entre novamente para autorizar o ambiente.",
@@ -25649,6 +25807,7 @@
   "fa70d2a49fb3a393": "Resolver",
   "fa7305d81d40046f": "Atualizar",
   "fa7abddc6635a0c7": "Pré-visualização",
+  "fa7b21fc8599b526": "Seu plano terminou",
   "fa7d4ad3c25e571f": "Escolha o que o cartão de detalhes da conversa mostra. No cartão, clique com o botão direito para ver esta lista ou arraste um item para movê-lo.",
   "fa7de5b27d4622aa": "Abrir em uma nova aba",
   "fa82bf44ddb6ac2b": ["Verificações: ", ["summary"]],

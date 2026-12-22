@@ -2,6 +2,8 @@ import { useAtomValue } from "@effect/atom-react";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Apply the product feature policy at this entry point.
 import { hasVisibleToolsEnvironment } from "~/bottega/featureVisibility";
+// bottega: the plan's search entry exists only while Bottega Connect bills.
+import { useConnectPlanSearchItems } from "~/bottega/connect/connectPlanSearch";
 import { useMessages } from "gt-react";
 import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
 import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
@@ -92,21 +94,24 @@ export function useAvailableSettingsSearchItems() {
   const wslSettingsRowVisible =
     isWslSettingsRowVisible({ state: desktopWsl.data, error: desktopWsl.error }) === true;
 
-  return filterAvailableSettingsSearchItems({
-    localEnvironmentDisabled,
-    hasCloudPublicConfig: cloudPublicConfig,
-    hasEnvironment,
-    hasProviderSettingsEnvironment,
-    canManageLocalBackend,
-    isWslSettingsRowVisible: wslSettingsRowVisible,
-    hasThreadAutoSettlement,
-    managedTunnelActive,
-    hasPeerLinkHost,
-    hasFastWorktreeCheckoutEnvironment,
-    hasAgentFeedbackEnvironment,
-    hasTextGeneratorsEnvironment,
-    hasPrimaryEnvironment: primaryEnvironmentId !== null,
-    hasSecretProvidersEnvironment,
-    hasMcpGatewayEnvironment,
-  });
+  // bottega: the plan's search entry exists only while Bottega Connect bills.
+  return useConnectPlanSearchItems(
+    filterAvailableSettingsSearchItems({
+      localEnvironmentDisabled,
+      hasCloudPublicConfig: cloudPublicConfig,
+      hasEnvironment,
+      hasProviderSettingsEnvironment,
+      canManageLocalBackend,
+      isWslSettingsRowVisible: wslSettingsRowVisible,
+      hasThreadAutoSettlement,
+      managedTunnelActive,
+      hasPeerLinkHost,
+      hasFastWorktreeCheckoutEnvironment,
+      hasAgentFeedbackEnvironment,
+      hasTextGeneratorsEnvironment,
+      hasPrimaryEnvironment: primaryEnvironmentId !== null,
+      hasSecretProvidersEnvironment,
+      hasMcpGatewayEnvironment,
+    }),
+  );
 }
