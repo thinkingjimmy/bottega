@@ -110,6 +110,7 @@ export interface ProjectMoveStoreState {
   readonly activeMovesByKey: Record<string, ProjectMoveStatus>;
   readonly recentTerminalByKey: Record<string, ProjectMoveStatus>;
   readonly acknowledgedTerminalMoveIds: Record<string, true>;
+  readonly cancelRequestedByMoveId: Record<string, true>;
   readonly movedOutByKey: Record<string, MovedOutProjectNotice>;
   readonly originsByTargetKey: Record<string, ProjectMoveOriginMapping>;
   readonly dismissedDeferredKeys: Record<string, true>;
@@ -166,20 +167,30 @@ export interface ProjectMoveStoreState {
   dismissDeferredNotice: (environmentId: EnvironmentId, projectId: ProjectId) => void;
 }
 
+interface ReconciledMoveMetadata {
+  readonly sourceEnvironmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly projectTitle: string;
+  readonly sourceLabel: string;
+  readonly targetEnvironmentId: EnvironmentId;
+  readonly targetLabel: string;
+}
+
 function synthesizeCompletedFromNotice(
   notice: MovedOutProjectNotice,
-  initiated: InitiatedMoveTracking,
+  meta: ReconciledMoveMetadata,
+  cancelRequested: boolean,
 ): ProjectMoveStatus {
   return {
     moveId: notice.moveId,
     projectId: notice.projectId,
-    projectTitle: initiated.projectTitle,
-    sourceEnvironmentId: initiated.sourceEnvironmentId,
-    sourceLabel: initiated.sourceLabel,
+    projectTitle: meta.projectTitle,
+    sourceEnvironmentId: meta.sourceEnvironmentId,
+    sourceLabel: meta.sourceLabel,
     targetEnvironmentId: notice.targetEnvironmentId,
     targetLabel: notice.targetLabel,
     phase: "completed",
-    cancelRequested: false,
+    cancelRequested,
     stripGit: false,
     totalBytes: 0,
     chunkSize: PROJECT_MOVE_CHUNK_BYTES,
@@ -194,19 +205,20 @@ function synthesizeCompletedFromNotice(
 
 function synthesizeEndedAfterReconnect(
   moveId: ProjectMoveId,
-  initiated: InitiatedMoveTracking,
+  meta: ReconciledMoveMetadata,
+  cancelRequested: boolean,
 ): ProjectMoveStatus {
   const nowIso = IsoDateTime.make(new Date().toISOString());
   return {
     moveId,
-    projectId: initiated.projectId,
-    projectTitle: initiated.projectTitle,
-    sourceEnvironmentId: initiated.sourceEnvironmentId,
-    sourceLabel: initiated.sourceLabel,
-    targetEnvironmentId: initiated.targetEnvironmentId,
-    targetLabel: initiated.targetLabel,
-    phase: "failed",
-    cancelRequested: false,
+    projectId: meta.projectId,
+    projectTitle: meta.projectTitle,
+    sourceEnvironmentId: meta.sourceEnvironmentId,
+    sourceLabel: meta.sourceLabel,
+    targetEnvironmentId: meta.targetEnvironmentId,
+    targetLabel: meta.targetLabel,
+    phase: cancelRequested ? "cancelled" : "failed",
+    cancelRequested,
     stripGit: false,
     totalBytes: 0,
     chunkSize: PROJECT_MOVE_CHUNK_BYTES,
@@ -217,6 +229,169 @@ function synthesizeEndedAfterReconnect(
     createdAt: nowIso,
     updatedAt: nowIso,
   };
+}
+
+function recordCancelRequestedIfPresent(
+  status: Pick<ProjectMoveStatus, "moveId" | "phase" | "cancelRequested">,
+  cancelRequestedByMoveId: Record<string, true>,
+): void {
+  if (status.cancelRequested || status.phase === "cancelling") {
+    cancelRequestedByMoveId[status.moveId] = true;
+  }
+}
+
+function retireSupersededRecentTerminal(
+  scopeKey: string,
+  keepMoveId: ProjectMoveId | null,
+  recentTerminalByKey: Record<string, ProjectMoveStatus>,
+  acknowledgedTerminalMoveIds: Record<string, true>,
+): void {
+  const existing = recentTerminalByKey[scopeKey];
+  if (existing !== undefined && existing.moveId !== keepMoveId) {
+    acknowledgedTerminalMoveIds[existing.moveId] = true;
+    delete recentTerminalByKey[scopeKey];
+  }
+}
+
+function correlatePendingProposalWithMovedOut(input: {
+  readonly scopeKey: string;
+  readonly notice: MovedOutProjectNotice;
+  readonly snapshotToken: number;
+  readonly pendingProposalByKey: Record<string, PendingProposalOwnership>;
+  readonly initiatedMoveById: Record<string, InitiatedMoveTracking>;
+  readonly recentTerminalByKey: Record<string, ProjectMoveStatus>;
+  readonly acknowledgedTerminalMoveIds: Record<string, true>;
+  readonly cancelRequestedByMoveId: Record<string, true>;
+  readonly dismissedRecoveryToastKeys: Record<string, true>;
+}): void {
+  const pending = input.pendingProposalByKey[input.scopeKey];
+  if (pending === undefined || pending.targetEnvironmentId !== input.notice.targetEnvironmentId) {
+    return;
+  }
+  const initiated: InitiatedMoveTracking = {
+    sourceEnvironmentId: pending.sourceEnvironmentId,
+    projectId: pending.projectId,
+    projectTitle: pending.projectTitle,
+    sourceLabel: pending.sourceLabel,
+    targetEnvironmentId: input.notice.targetEnvironmentId,
+    targetLabel: input.notice.targetLabel,
+    recordedAtSnapshotToken: input.snapshotToken,
+    startedAt: Date.now(),
+  };
+  if (!(input.notice.moveId in input.initiatedMoveById)) {
+    input.initiatedMoveById[input.notice.moveId] = initiated;
+  }
+  delete input.pendingProposalByKey[input.scopeKey];
+  if (
+    !(input.notice.moveId in input.acknowledgedTerminalMoveIds) &&
+    input.recentTerminalByKey[input.scopeKey]?.moveId !== input.notice.moveId
+  ) {
+    retireSupersededRecentTerminal(
+      input.scopeKey,
+      input.notice.moveId,
+      input.recentTerminalByKey,
+      input.acknowledgedTerminalMoveIds,
+    );
+    input.recentTerminalByKey[input.scopeKey] = synthesizeCompletedFromNotice(
+      input.notice,
+      initiated,
+      input.notice.moveId in input.cancelRequestedByMoveId,
+    );
+    delete input.dismissedRecoveryToastKeys[input.scopeKey];
+  }
+}
+
+function reconcileDisconnectedMoves(input: {
+  readonly environmentId: EnvironmentId;
+  readonly snapshotToken: number;
+  readonly isNewSnapshot: boolean;
+  readonly previousActiveForEnv: ReadonlyArray<readonly [string, ProjectMoveStatus]>;
+  readonly nextActive: Record<string, ProjectMoveStatus>;
+  readonly nextMovedOut: Record<string, MovedOutProjectNotice>;
+  readonly nextRecent: Record<string, ProjectMoveStatus>;
+  readonly nextAcknowledged: Record<string, true>;
+  readonly nextCancelRequested: Record<string, true>;
+  readonly nextDismissedRecovery: Record<string, true>;
+  readonly nextInitiated: Record<string, InitiatedMoveTracking>;
+}): void {
+  // 1. Reconcile locally initiated moves against movedOut or a newer reconnect snapshot.
+  for (const [moveId, initiated] of Object.entries(input.nextInitiated)) {
+    if (initiated.sourceEnvironmentId !== input.environmentId) continue;
+    if (moveId in input.nextAcknowledged) continue;
+    const scopeKey = projectMoveScopeKey(input.environmentId, initiated.projectId);
+    if (input.nextActive[scopeKey]?.moveId === moveId) continue;
+    if (input.nextRecent[scopeKey]?.moveId === moveId) continue;
+
+    const cancelRequested = moveId in input.nextCancelRequested;
+    const movedOut = input.nextMovedOut[scopeKey];
+    if (movedOut !== undefined && movedOut.moveId === moveId) {
+      retireSupersededRecentTerminal(
+        scopeKey,
+        movedOut.moveId,
+        input.nextRecent,
+        input.nextAcknowledged,
+      );
+      input.nextRecent[scopeKey] = synthesizeCompletedFromNotice(
+        movedOut,
+        initiated,
+        cancelRequested,
+      );
+      delete input.nextDismissedRecovery[scopeKey];
+      continue;
+    }
+    if (input.snapshotToken > 0 && input.snapshotToken !== initiated.recordedAtSnapshotToken) {
+      retireSupersededRecentTerminal(
+        scopeKey,
+        moveId as ProjectMoveId,
+        input.nextRecent,
+        input.nextAcknowledged,
+      );
+      input.nextRecent[scopeKey] = synthesizeEndedAfterReconnect(
+        moveId as ProjectMoveId,
+        initiated,
+        cancelRequested,
+      );
+      delete input.nextDismissedRecovery[scopeKey];
+    }
+  }
+
+  // 2. Reconcile previously observed active moves (e.g. observer progress dialog open across reconnect).
+  for (const [scopeKey, previousActive] of input.previousActiveForEnv) {
+    const moveId = previousActive.moveId;
+    if (moveId in input.nextAcknowledged) continue;
+    if (input.nextActive[scopeKey]?.moveId === moveId) continue;
+    if (input.nextRecent[scopeKey]?.moveId === moveId) continue;
+
+    const cancelRequested =
+      previousActive.cancelRequested ||
+      previousActive.phase === "cancelling" ||
+      moveId in input.nextCancelRequested;
+    const movedOut = input.nextMovedOut[scopeKey];
+    if (movedOut !== undefined && movedOut.moveId === moveId) {
+      retireSupersededRecentTerminal(
+        scopeKey,
+        movedOut.moveId,
+        input.nextRecent,
+        input.nextAcknowledged,
+      );
+      input.nextRecent[scopeKey] = synthesizeCompletedFromNotice(
+        movedOut,
+        previousActive,
+        cancelRequested,
+      );
+      delete input.nextDismissedRecovery[scopeKey];
+      continue;
+    }
+    if (input.isNewSnapshot && !(scopeKey in input.nextActive)) {
+      retireSupersededRecentTerminal(scopeKey, moveId, input.nextRecent, input.nextAcknowledged);
+      input.nextRecent[scopeKey] = synthesizeEndedAfterReconnect(
+        moveId,
+        previousActive,
+        cancelRequested,
+      );
+      delete input.nextDismissedRecovery[scopeKey];
+    }
+  }
 }
 
 function correlatePendingIntoInitiated(input: {
@@ -250,6 +425,7 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
   activeMovesByKey: {},
   recentTerminalByKey: {},
   acknowledgedTerminalMoveIds: {},
+  cancelRequestedByMoveId: {},
   movedOutByKey: {},
   originsByTargetKey: {},
   dismissedDeferredKeys: readDismissedDeferredKeys(),
@@ -265,9 +441,17 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
   syncEnvironmentStreamState: (environmentId, reduced) =>
     set((state) => {
       const prefix = `${environmentId}:`;
+      const previousSnapshotToken = state.snapshotTokenByEnv[environmentId] ?? 0;
+      const isNewSnapshot =
+        reduced.snapshotToken > 0 && reduced.snapshotToken !== previousSnapshotToken;
+      const previousActiveForEnv = Object.entries(state.activeMovesByKey).filter(([key]) =>
+        key.startsWith(prefix),
+      );
       const nextActive = { ...state.activeMovesByKey };
       const nextMovedOut = { ...state.movedOutByKey };
       const nextRecent = { ...state.recentTerminalByKey };
+      const nextAcknowledged = { ...state.acknowledgedTerminalMoveIds };
+      const nextCancelRequested = { ...state.cancelRequestedByMoveId };
       const nextDismissedRecovery = { ...state.dismissedRecoveryToastKeys };
       const nextInitiated = { ...state.initiatedMoveById };
       const nextPending = { ...state.pendingProposalByKey };
@@ -276,15 +460,16 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
         [environmentId]: reduced.snapshotToken,
       };
 
-      for (const key of Object.keys(nextActive)) {
-        if (key.startsWith(prefix)) delete nextActive[key];
+      for (const [key] of previousActiveForEnv) {
+        delete nextActive[key];
       }
       for (const move of Object.values(reduced.activeMovesByProject)) {
         if (!isActiveMovePhase(move.phase)) continue;
         const key = projectMoveScopeKey(environmentId, move.projectId);
         const previousPhase = state.activeMovesByKey[key]?.phase;
+        recordCancelRequestedIfPresent(move, nextCancelRequested);
+        retireSupersededRecentTerminal(key, move.moveId, nextRecent, nextAcknowledged);
         nextActive[key] = move;
-        delete nextRecent[key];
         if (previousPhase !== move.phase) {
           delete nextDismissedRecovery[key];
         }
@@ -304,10 +489,23 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
         const key = projectMoveScopeKey(environmentId, notice.projectId);
         nextMovedOut[key] = notice;
         delete nextActive[key];
+        retireSupersededRecentTerminal(key, notice.moveId, nextRecent, nextAcknowledged);
+        correlatePendingProposalWithMovedOut({
+          scopeKey: key,
+          notice,
+          snapshotToken: reduced.snapshotToken,
+          pendingProposalByKey: nextPending,
+          initiatedMoveById: nextInitiated,
+          recentTerminalByKey: nextRecent,
+          acknowledgedTerminalMoveIds: nextAcknowledged,
+          cancelRequestedByMoveId: nextCancelRequested,
+          dismissedRecoveryToastKeys: nextDismissedRecovery,
+        });
       }
 
       for (const terminal of Object.values(reduced.terminalByMoveId)) {
-        if (terminal.moveId in state.acknowledgedTerminalMoveIds) continue;
+        recordCancelRequestedIfPresent(terminal, nextCancelRequested);
+        if (terminal.moveId in nextAcknowledged) continue;
         const key = projectMoveScopeKey(environmentId, terminal.projectId);
         if (key in nextActive) continue;
         correlatePendingIntoInitiated({
@@ -317,38 +515,31 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
           pendingProposalByKey: nextPending,
           initiatedMoveById: nextInitiated,
         });
+        retireSupersededRecentTerminal(key, terminal.moveId, nextRecent, nextAcknowledged);
         nextRecent[key] = terminal;
         delete nextDismissedRecovery[key];
       }
 
-      // Reconcile any move initiated from this client that finished while disconnected
-      // (so only the reconnect `snapshot` arrived without the live terminal `status` event).
-      for (const [moveId, initiated] of Object.entries(nextInitiated)) {
-        if (initiated.sourceEnvironmentId !== environmentId) continue;
-        if (moveId in state.acknowledgedTerminalMoveIds) continue;
-        const scopeKey = projectMoveScopeKey(environmentId, initiated.projectId);
-        if (nextActive[scopeKey]?.moveId === moveId) continue;
-        if (nextRecent[scopeKey]?.moveId === moveId) continue;
-
-        const movedOut = nextMovedOut[scopeKey];
-        if (movedOut !== undefined && movedOut.moveId === moveId) {
-          nextRecent[scopeKey] = synthesizeCompletedFromNotice(movedOut, initiated);
-          delete nextDismissedRecovery[scopeKey];
-          continue;
-        }
-        if (
-          reduced.snapshotToken > 0 &&
-          reduced.snapshotToken !== initiated.recordedAtSnapshotToken
-        ) {
-          nextRecent[scopeKey] = synthesizeEndedAfterReconnect(moveId as ProjectMoveId, initiated);
-          delete nextDismissedRecovery[scopeKey];
-        }
-      }
+      reconcileDisconnectedMoves({
+        environmentId,
+        snapshotToken: reduced.snapshotToken,
+        isNewSnapshot,
+        previousActiveForEnv,
+        nextActive,
+        nextMovedOut,
+        nextRecent,
+        nextAcknowledged,
+        nextCancelRequested,
+        nextDismissedRecovery,
+        nextInitiated,
+      });
 
       return {
         activeMovesByKey: nextActive,
         movedOutByKey: nextMovedOut,
         recentTerminalByKey: nextRecent,
+        acknowledgedTerminalMoveIds: nextAcknowledged,
+        cancelRequestedByMoveId: nextCancelRequested,
         dismissedRecoveryToastKeys: nextDismissedRecovery,
         initiatedMoveById: nextInitiated,
         pendingProposalByKey: nextPending,
@@ -362,16 +553,26 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
 
       if (event.kind === "snapshot") {
         const nextToken = currentSnapshotToken + 1;
-        const nextActive = { ...state.activeMovesByKey };
         const prefix = `${environmentId}:`;
-        for (const key of Object.keys(nextActive)) {
-          if (key.startsWith(prefix)) delete nextActive[key];
+        const previousActiveForEnv = Object.entries(state.activeMovesByKey).filter(([key]) =>
+          key.startsWith(prefix),
+        );
+        const nextActive = { ...state.activeMovesByKey };
+        for (const [key] of previousActiveForEnv) {
+          delete nextActive[key];
         }
         const nextInitiated = { ...state.initiatedMoveById };
         const nextPending = { ...state.pendingProposalByKey };
+        const nextRecent = { ...state.recentTerminalByKey };
+        const nextAcknowledged = { ...state.acknowledgedTerminalMoveIds };
+        const nextCancelRequested = { ...state.cancelRequestedByMoveId };
+        const nextDismissedRecovery = { ...state.dismissedRecoveryToastKeys };
+
         for (const move of event.moves) {
           const key = projectMoveScopeKey(environmentId, move.projectId);
+          recordCancelRequestedIfPresent(move, nextCancelRequested);
           if (isActiveMovePhase(move.phase)) {
+            retireSupersededRecentTerminal(key, move.moveId, nextRecent, nextAcknowledged);
             nextActive[key] = move;
             correlatePendingIntoInitiated({
               scopeKey: key,
@@ -388,31 +589,44 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
           if (key.startsWith(prefix)) delete nextMovedOut[key];
         }
         for (const notice of event.movedOut) {
-          nextMovedOut[projectMoveScopeKey(environmentId, notice.projectId)] = notice;
+          const key = projectMoveScopeKey(environmentId, notice.projectId);
+          nextMovedOut[key] = notice;
+          delete nextActive[key];
+          retireSupersededRecentTerminal(key, notice.moveId, nextRecent, nextAcknowledged);
+          correlatePendingProposalWithMovedOut({
+            scopeKey: key,
+            notice,
+            snapshotToken: nextToken,
+            pendingProposalByKey: nextPending,
+            initiatedMoveById: nextInitiated,
+            recentTerminalByKey: nextRecent,
+            acknowledgedTerminalMoveIds: nextAcknowledged,
+            cancelRequestedByMoveId: nextCancelRequested,
+            dismissedRecoveryToastKeys: nextDismissedRecovery,
+          });
         }
 
-        const nextRecent = { ...state.recentTerminalByKey };
-        for (const [moveId, initiated] of Object.entries(nextInitiated)) {
-          if (initiated.sourceEnvironmentId !== environmentId) continue;
-          if (moveId in state.acknowledgedTerminalMoveIds) continue;
-          const scopeKey = projectMoveScopeKey(environmentId, initiated.projectId);
-          if (nextActive[scopeKey]?.moveId === moveId) continue;
-          if (nextRecent[scopeKey]?.moveId === moveId) continue;
-          const movedOut = nextMovedOut[scopeKey];
-          if (movedOut !== undefined && movedOut.moveId === moveId) {
-            nextRecent[scopeKey] = synthesizeCompletedFromNotice(movedOut, initiated);
-          } else if (nextToken !== initiated.recordedAtSnapshotToken) {
-            nextRecent[scopeKey] = synthesizeEndedAfterReconnect(
-              moveId as ProjectMoveId,
-              initiated,
-            );
-          }
-        }
+        reconcileDisconnectedMoves({
+          environmentId,
+          snapshotToken: nextToken,
+          isNewSnapshot: true,
+          previousActiveForEnv,
+          nextActive,
+          nextMovedOut,
+          nextRecent,
+          nextAcknowledged,
+          nextCancelRequested,
+          nextDismissedRecovery,
+          nextInitiated,
+        });
 
         return {
           activeMovesByKey: nextActive,
           movedOutByKey: nextMovedOut,
           recentTerminalByKey: nextRecent,
+          acknowledgedTerminalMoveIds: nextAcknowledged,
+          cancelRequestedByMoveId: nextCancelRequested,
+          dismissedRecoveryToastKeys: nextDismissedRecovery,
           initiatedMoveById: nextInitiated,
           pendingProposalByKey: nextPending,
           snapshotTokenByEnv: {
@@ -427,10 +641,13 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
         const key = projectMoveScopeKey(environmentId, status.projectId);
         const nextActive = { ...state.activeMovesByKey };
         const nextRecent = { ...state.recentTerminalByKey };
+        const nextAcknowledged = { ...state.acknowledgedTerminalMoveIds };
+        const nextCancelRequested = { ...state.cancelRequestedByMoveId };
         const nextDismissedRecovery = { ...state.dismissedRecoveryToastKeys };
         const nextInitiated = { ...state.initiatedMoveById };
         const nextPending = { ...state.pendingProposalByKey };
 
+        recordCancelRequestedIfPresent(status, nextCancelRequested);
         correlatePendingIntoInitiated({
           scopeKey: key,
           status,
@@ -441,14 +658,15 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
 
         if (isActiveMovePhase(status.phase)) {
           const previousPhase = state.activeMovesByKey[key]?.phase;
+          retireSupersededRecentTerminal(key, status.moveId, nextRecent, nextAcknowledged);
           nextActive[key] = status;
-          delete nextRecent[key];
           if (previousPhase !== status.phase) {
             delete nextDismissedRecovery[key];
           }
         } else {
           delete nextActive[key];
-          if (!(status.moveId in state.acknowledgedTerminalMoveIds)) {
+          retireSupersededRecentTerminal(key, status.moveId, nextRecent, nextAcknowledged);
+          if (!(status.moveId in nextAcknowledged)) {
             nextRecent[key] = status;
             delete nextDismissedRecovery[key];
           }
@@ -457,6 +675,8 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
         return {
           activeMovesByKey: nextActive,
           recentTerminalByKey: nextRecent,
+          acknowledgedTerminalMoveIds: nextAcknowledged,
+          cancelRequestedByMoveId: nextCancelRequested,
           dismissedRecoveryToastKeys: nextDismissedRecovery,
           initiatedMoveById: nextInitiated,
           pendingProposalByKey: nextPending,
@@ -467,9 +687,32 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
       const { notice } = event;
       const key = projectMoveScopeKey(environmentId, notice.projectId);
       const nextActive = { ...state.activeMovesByKey };
+      const nextRecent = { ...state.recentTerminalByKey };
+      const nextAcknowledged = { ...state.acknowledgedTerminalMoveIds };
+      const nextCancelRequested = { ...state.cancelRequestedByMoveId };
+      const nextDismissedRecovery = { ...state.dismissedRecoveryToastKeys };
+      const nextInitiated = { ...state.initiatedMoveById };
+      const nextPending = { ...state.pendingProposalByKey };
       delete nextActive[key];
+      retireSupersededRecentTerminal(key, notice.moveId, nextRecent, nextAcknowledged);
+      correlatePendingProposalWithMovedOut({
+        scopeKey: key,
+        notice,
+        snapshotToken: currentSnapshotToken,
+        pendingProposalByKey: nextPending,
+        initiatedMoveById: nextInitiated,
+        recentTerminalByKey: nextRecent,
+        acknowledgedTerminalMoveIds: nextAcknowledged,
+        cancelRequestedByMoveId: nextCancelRequested,
+        dismissedRecoveryToastKeys: nextDismissedRecovery,
+      });
       return {
         activeMovesByKey: nextActive,
+        recentTerminalByKey: nextRecent,
+        acknowledgedTerminalMoveIds: nextAcknowledged,
+        dismissedRecoveryToastKeys: nextDismissedRecovery,
+        initiatedMoveById: nextInitiated,
+        pendingProposalByKey: nextPending,
         movedOutByKey: {
           ...state.movedOutByKey,
           [key]: notice,
@@ -533,20 +776,42 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
       if (!pending || pending.turnItemId !== input.turnItemId) return state;
       const nextPending = { ...state.pendingProposalByKey };
       delete nextPending[key];
+      const initiated: InitiatedMoveTracking = {
+        sourceEnvironmentId: input.environmentId,
+        projectId: input.projectId,
+        projectTitle: input.projectTitle,
+        sourceLabel: input.sourceLabel,
+        targetEnvironmentId: input.targetEnvironmentId,
+        targetLabel: input.targetLabel,
+        recordedAtSnapshotToken: state.snapshotTokenByEnv[input.environmentId] ?? 0,
+        startedAt: Date.now(),
+      };
+      const nextRecent = { ...state.recentTerminalByKey };
+      const nextAcknowledged = { ...state.acknowledgedTerminalMoveIds };
+      const nextDismissedRecovery = { ...state.dismissedRecoveryToastKeys };
+      const movedOut = state.movedOutByKey[key];
+      if (
+        movedOut !== undefined &&
+        movedOut.moveId === input.moveId &&
+        !(input.moveId in nextAcknowledged) &&
+        nextRecent[key]?.moveId !== input.moveId
+      ) {
+        retireSupersededRecentTerminal(key, input.moveId, nextRecent, nextAcknowledged);
+        nextRecent[key] = synthesizeCompletedFromNotice(
+          movedOut,
+          initiated,
+          input.moveId in state.cancelRequestedByMoveId,
+        );
+        delete nextDismissedRecovery[key];
+      }
       return {
         pendingProposalByKey: nextPending,
+        recentTerminalByKey: nextRecent,
+        acknowledgedTerminalMoveIds: nextAcknowledged,
+        dismissedRecoveryToastKeys: nextDismissedRecovery,
         initiatedMoveById: {
           ...state.initiatedMoveById,
-          [input.moveId]: {
-            sourceEnvironmentId: input.environmentId,
-            projectId: input.projectId,
-            projectTitle: input.projectTitle,
-            sourceLabel: input.sourceLabel,
-            targetEnvironmentId: input.targetEnvironmentId,
-            targetLabel: input.targetLabel,
-            recordedAtSnapshotToken: state.snapshotTokenByEnv[input.environmentId] ?? 0,
-            startedAt: Date.now(),
-          },
+          [input.moveId]: initiated,
         },
       };
     }),

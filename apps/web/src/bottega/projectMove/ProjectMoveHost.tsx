@@ -119,6 +119,7 @@ export function ProjectMoveHost() {
   const closeReopenNotice = useProjectMoveStore((state) => state.closeReopenNotice);
   const activeMovesByKey = useProjectMoveStore((state) => state.activeMovesByKey);
   const recentTerminalByKey = useProjectMoveStore((state) => state.recentTerminalByKey);
+  const movedOutByKey = useProjectMoveStore((state) => state.movedOutByKey);
   const dismissedRecoveryToastKeys = useProjectMoveStore(
     (state) => state.dismissedRecoveryToastKeys,
   );
@@ -226,8 +227,9 @@ export function ProjectMoveHost() {
     },
   );
 
-  // Track completed moves we already surfaced so completion notifications fire exactly once.
+  // Track completed moves and one-shot modal dismissals so notifications and modal closes fire once.
   const handledTerminalIdsRef = useRef(new Set<string>());
+  const handledModalDismissalKeysRef = useRef(new Set<string>());
   const recoveryToastByKeyRef = useRef(
     new Map<string, { readonly toastId: string; readonly signature: string }>(),
   );
@@ -385,18 +387,37 @@ export function ProjectMoveHost() {
       recoveryToastByKeyRef.current.set(scopeKey, { toastId, signature });
     };
 
+    const closeMatchingDialogOnce = (
+      eventKey: string,
+      target: { readonly sourceEnvironmentId: EnvironmentId; readonly projectId: ProjectId },
+    ) => {
+      if (handledModalDismissalKeysRef.current.has(eventKey)) return;
+      handledModalDismissalKeysRef.current.add(eventKey);
+      closeMatchingDialog(target);
+    };
+
     for (const [scopeKey, move] of Object.entries(activeMovesByKey)) {
       if (isMoveInRecovery(move)) {
-        // Close the progress modal once recovery starts so the read-only table stays unobstructed.
-        closeMatchingDialog(move);
+        // Close the progress modal once when recovery starts so the read-only table stays unobstructed.
+        closeMatchingDialogOnce(`recovery:${move.moveId}`, move);
         syncRecoveryToast(scopeKey, move, false);
       }
     }
 
     for (const [scopeKey, terminal] of Object.entries(recentTerminalByKey)) {
       if (terminal.phase === "completed" && !terminal.cancelRequested) continue;
-      closeMatchingDialog(terminal);
+      closeMatchingDialogOnce(`terminal:${terminal.moveId}:${terminal.phase}`, terminal);
       syncRecoveryToast(scopeKey, terminal, true);
+    }
+
+    for (const [scopeKey, notice] of Object.entries(movedOutByKey)) {
+      const sep = scopeKey.lastIndexOf(":");
+      if (sep <= 0) continue;
+      const sourceEnvironmentId = scopeKey.slice(0, sep) as EnvironmentId;
+      closeMatchingDialogOnce(`movedOut:${notice.moveId}`, {
+        sourceEnvironmentId,
+        projectId: notice.projectId,
+      });
     }
 
     for (const [scopeKey, entry] of recoveryToastByKeyRef.current.entries()) {
@@ -412,6 +433,7 @@ export function ProjectMoveHost() {
     connectRoute,
     dismissedRecoveryToastKeys,
     initiatedMoveById,
+    movedOutByKey,
     navigate,
     navigateToHistory,
     navigateToTarget,

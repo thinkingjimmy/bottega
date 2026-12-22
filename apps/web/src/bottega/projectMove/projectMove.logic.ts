@@ -474,10 +474,17 @@ export function reduceProjectMoveStreamEvent(
     for (const notice of event.movedOut) {
       movedOutByProject[notice.projectId] = notice;
     }
+    const terminalByMoveId: Record<string, ProjectMoveStatus> = {};
+    for (const [moveId, terminal] of Object.entries(state.terminalByMoveId)) {
+      if (terminal.projectId in activeMovesByProject) continue;
+      const movedOut = movedOutByProject[terminal.projectId];
+      if (movedOut !== undefined && movedOut.moveId !== moveId) continue;
+      terminalByMoveId[moveId] = terminal;
+    }
     return {
       activeMovesByProject,
       movedOutByProject,
-      terminalByMoveId: state.terminalByMoveId,
+      terminalByMoveId,
       snapshotToken: nextSnapshotToken++,
     };
   }
@@ -485,10 +492,14 @@ export function reduceProjectMoveStreamEvent(
   if (event.kind === "status") {
     const { status } = event;
     const activeMovesByProject = { ...state.activeMovesByProject };
-    const terminalByMoveId = { ...state.terminalByMoveId };
+    const terminalByMoveId: Record<string, ProjectMoveStatus> = {};
+    for (const [moveId, terminal] of Object.entries(state.terminalByMoveId)) {
+      if (terminal.projectId !== status.projectId) {
+        terminalByMoveId[moveId] = terminal;
+      }
+    }
     if (isActiveMovePhase(status.phase)) {
       activeMovesByProject[status.projectId] = status;
-      delete terminalByMoveId[status.moveId];
     } else {
       delete activeMovesByProject[status.projectId];
       terminalByMoveId[status.moveId] = status;
@@ -501,17 +512,23 @@ export function reduceProjectMoveStreamEvent(
     };
   }
 
-  // event.kind === "moved_out" — keep any terminal status emitted in the same batch intact.
+  // event.kind === "moved_out" — keep any terminal status emitted in the same batch intact,
+  // while retiring older terminal statuses for the same project.
   const { notice } = event;
   const activeMovesByProject = { ...state.activeMovesByProject };
   delete activeMovesByProject[notice.projectId];
+  const terminalByMoveId: Record<string, ProjectMoveStatus> = {};
+  for (const [moveId, terminal] of Object.entries(state.terminalByMoveId)) {
+    if (terminal.projectId === notice.projectId && moveId !== notice.moveId) continue;
+    terminalByMoveId[moveId] = terminal;
+  }
   return {
     activeMovesByProject,
     movedOutByProject: {
       ...state.movedOutByProject,
       [notice.projectId]: notice,
     },
-    terminalByMoveId: state.terminalByMoveId,
+    terminalByMoveId,
     snapshotToken: state.snapshotToken,
   };
 }

@@ -273,6 +273,7 @@ function createTestWorld() {
       activeMovesByKey: {},
       recentTerminalByKey: {},
       acknowledgedTerminalMoveIds: {},
+      cancelRequestedByMoveId: {},
       movedOutByKey: {},
       originsByTargetKey: {},
       dismissedDeferredKeys: {},
@@ -428,11 +429,26 @@ describe("Project Move PR 4 controller & subscription flows", () => {
     expect(world.commands.start).not.toHaveBeenCalled();
   });
 
-  it("invalidates Step 2 when a Git-less target disconnects instead of substituting another computer, and localizes RPC failures", async () => {
+  it("invalidates Step 2 and in-flight strip-Git preflights when a target disconnects, and localizes RPC failures", async () => {
     using world = createTestWorld();
+    let resolveStripGitPreflight:
+      | ((value: Exit.Exit<ProjectMovePreflightResult, ProjectMoveError>) => void)
+      | null = null;
     world.commands.preflight.mockImplementation(
-      ({ input }: { readonly input: { readonly targetEnvironmentId: EnvironmentId } }) =>
-        Promise.resolve(
+      ({
+        input,
+      }: {
+        readonly input: {
+          readonly targetEnvironmentId: EnvironmentId;
+          readonly stripGit?: boolean;
+        };
+      }) => {
+        if (input.targetEnvironmentId === ENV_MAC_MINI && input.stripGit === true) {
+          return new Promise((resolve) => {
+            resolveStripGitPreflight = resolve;
+          });
+        }
+        return Promise.resolve(
           Exit.succeed(
             makePreflight({
               targetEnvironmentId: input.targetEnvironmentId,
@@ -442,7 +458,8 @@ describe("Project Move PR 4 controller & subscription flows", () => {
               requiresGitChoice: input.targetEnvironmentId === ENV_MAC_MINI,
             }),
           ),
-        ),
+        );
+      },
     );
 
     await using _screen = await render(
@@ -467,13 +484,34 @@ describe("Project Move PR 4 controller & subscription flows", () => {
     await userEvent.click(dialog.getByRole("button", { name: "Move to Mac mini" }));
     await expect.element(dialog.getByText("Mac mini does not have Git installed")).toBeVisible();
     await userEvent.click(dialog.getByText(/Continue without commit history \(strip \.git\/\)/));
+    await userEvent.click(dialog.getByRole("button", { name: "Move without history to Mac mini" }));
 
+    await vi.waitFor(() => {
+      expect(resolveStripGitPreflight).not.toBeNull();
+    });
+
+    // Target disconnects while the strip-Git preflight is still in flight.
     await act(() => {
       world.setEnvironments([
         makeEnvInput(ENV_MACBOOK, "MacBook", { relayManaged: false }),
         makeEnvInput(ENV_MAC_MINI, "Mac mini", { connection: { phase: "offline" } }),
         makeEnvInput(ENV_MAC_STUDIO, "Mac Studio"),
       ]);
+    });
+
+    await act(async () => {
+      resolveStripGitPreflight?.(
+        Exit.succeed(
+          makePreflight({
+            targetEnvironmentId: ENV_MAC_MINI,
+            targetLabel: "Mac mini",
+            hasGit: false,
+            gitAvailable: false,
+            requiresGitChoice: false,
+          }),
+        ),
+      );
+      await Promise.resolve();
     });
 
     await expect
@@ -597,6 +635,9 @@ describe("Project Move PR 4 controller & subscription flows", () => {
       });
     });
     await expect.element(failedProgressModal).toBeVisible();
+    await expect
+      .element(page.getByText("Sent between your computers · never stored on Bottega servers."))
+      .toBeVisible();
     await act(() => {
       world.pushStreamEvents(ENV_MACBOOK, [
         {
@@ -621,6 +662,85 @@ describe("Project Move PR 4 controller & subscription flows", () => {
     await expect
       .element(page.getByRole("button", { name: "Can't reach Mac mini anymore?" }))
       .not.toBeInTheDocument();
+
+    // 5. Reopening confirmation while the failure toast stays open is never interrupted by unrelated stream events.
+    world.commands.preflight.mockResolvedValue(
+      Exit.succeed(makePreflight({ projectId: failedProjectId, projectTitle: "Payroll" })),
+    );
+    await act(() => {
+      useProjectMoveStore.getState().openDialog({
+        sourceEnvironmentId: ENV_MACBOOK,
+        projectId: failedProjectId,
+        projectTitle: "Payroll",
+        workspaceRoot: "/Users/me/Payroll",
+        initialMode: "confirm",
+      });
+    });
+    const confirmModal = page.getByRole("dialog", {
+      name: 'Move "Payroll" from MacBook to another computer',
+    });
+    await expect.element(confirmModal).toBeVisible();
+    await act(() => {
+      world.pushStreamEvents(ENV_MACBOOK, [
+        {
+          kind: "status",
+          status: makeMoveStatus({
+            moveId: ProjectMoveId.make("move-unrelated"),
+            projectId: ProjectId.make("proj-unrelated"),
+            projectTitle: "Unrelated",
+            phase: "uploading",
+          }),
+        },
+      ]);
+    });
+    await expect.element(confirmModal).toBeVisible();
+
+    // 6. Observer with a progress dialog open across reconnect closes cleanly when movedOut arrives (never falls back to confirmation).
+    const observerProjectId = ProjectId.make("proj-observer");
+    const observerMoveId = ProjectMoveId.make("move-observer-1");
+    const observerModal = page.getByRole("dialog", { name: 'Moving "Design" to Mac mini' });
+    await act(() => {
+      world.pushStreamEvents(ENV_MACBOOK, [
+        {
+          kind: "status",
+          status: makeMoveStatus({
+            moveId: observerMoveId,
+            projectId: observerProjectId,
+            projectTitle: "Design",
+            phase: "uploading",
+          }),
+        },
+      ]);
+      useProjectMoveStore.getState().openDialog({
+        sourceEnvironmentId: ENV_MACBOOK,
+        projectId: observerProjectId,
+        projectTitle: "Design",
+        workspaceRoot: "/Users/me/Design",
+        initialMode: "progress",
+      });
+    });
+    await expect.element(observerModal).toBeVisible();
+    await act(() => {
+      world.pushStreamEvents(ENV_MACBOOK, [
+        {
+          kind: "snapshot",
+          moves: [],
+          movedOut: [
+            makeMovedOutNotice({
+              projectId: observerProjectId,
+              moveId: observerMoveId,
+              targetProjectId: ProjectId.make("proj-design-target"),
+            }),
+          ],
+        },
+      ]);
+    });
+    await expect.element(observerModal).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("dialog", { name: 'Move "Design" from MacBook to another computer' }))
+      .not.toBeInTheDocument();
+    expect(useProjectMoveStore.getState().dialogRequest).toBeNull();
+    await expect.element(page.getByText('"Design" moved to Mac mini')).toBeVisible();
   });
 
   it("switches an independent App window to read-only, resolves stale Base tabs by tableId, and refreshes target origins on first open", async () => {

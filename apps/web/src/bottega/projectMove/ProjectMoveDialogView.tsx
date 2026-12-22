@@ -762,7 +762,7 @@ export function ProjectMoveProgressDialog({
     },
     {
       title: gt`Sending to ${{ target: move.targetLabel }}`,
-      description: gt`Sent directly between your computers · never stored on Bottega servers.`,
+      description: gt`Sent between your computers · never stored on Bottega servers.`,
       rightLabel:
         stepper.totalBytes > 0
           ? `${formatMiB(stepper.uploadedBytes)} / ${formatMiB(stepper.totalBytes)} · ${stepper.percent}%`

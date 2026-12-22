@@ -42,6 +42,7 @@ import {
   type ProjectMoveDialogRequest,
   useProjectMoveStatus,
   useProjectMoveStore,
+  useProjectMovedOutNotice,
 } from "./projectMoveStore";
 import {
   useProjectMoveCommands,
@@ -74,6 +75,7 @@ export function ProjectMoveDialog({
   const selectableTargets = targets.filter((target) => target.selectable);
 
   const activeMove = useProjectMoveStatus(request.sourceEnvironmentId, request.projectId);
+  const movedOutNotice = useProjectMovedOutNotice(request.sourceEnvironmentId, request.projectId);
   const initiatedMoveById = useProjectMoveStore((state) => state.initiatedMoveById);
   const recordInitiatedMove = useProjectMoveStore((state) => state.recordInitiatedMove);
   const recordPendingProposal = useProjectMoveStore((state) => state.recordPendingProposal);
@@ -127,6 +129,7 @@ export function ProjectMoveDialog({
   const [cancelling, setCancelling] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const preflightSeqRef = useRef(0);
+  const submitSeqRef = useRef(0);
 
   const preferredInitialId =
     request.initialStep2?.targetEnvironmentId ?? request.initialTargetEnvironmentId;
@@ -160,6 +163,29 @@ export function ProjectMoveDialog({
     effectiveTargetId !== null &&
     preflightState.targetId !== effectiveTargetId;
 
+  const latestEffectiveTargetIdRef = useRef<EnvironmentId | null>(effectiveTargetId);
+  const latestSelectableTargetIdsRef = useRef<ReadonlySet<EnvironmentId>>(
+    new Set(selectableTargets.map((target) => target.environmentId)),
+  );
+  const isTargetStillEligible = (targetEnvironmentId: EnvironmentId): boolean =>
+    latestEffectiveTargetIdRef.current === targetEnvironmentId &&
+    latestSelectableTargetIdsRef.current.has(targetEnvironmentId);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- invalidates in-flight preflights and submissions whenever the selected target changes or disconnects
+  useEffect(() => {
+    const previousTargetId = latestEffectiveTargetIdRef.current;
+    const nextSelectable = new Set(selectableTargets.map((target) => target.environmentId));
+    latestEffectiveTargetIdRef.current = effectiveTargetId;
+    latestSelectableTargetIdsRef.current = nextSelectable;
+    if (
+      previousTargetId !== effectiveTargetId ||
+      (effectiveTargetId !== null && !nextSelectable.has(effectiveTargetId))
+    ) {
+      preflightSeqRef.current += 1;
+      submitSeqRef.current += 1;
+    }
+  }, [effectiveTargetId, selectableTargets]);
+
   const fetchPreflight = useEffectEvent(
     (
       targetEnvironmentId: EnvironmentId,
@@ -174,7 +200,9 @@ export function ProjectMoveDialog({
           ...(stripGit ? { stripGit: true } : {}),
         },
       }).then((result) => {
-        if (seq !== preflightSeqRef.current) return null;
+        if (seq !== preflightSeqRef.current || !isTargetStillEligible(targetEnvironmentId)) {
+          return null;
+        }
         if (result._tag === "Failure") {
           if (isAtomCommandInterrupted(result)) return null;
           const failure = squashAtomCommandFailure(result);
@@ -239,7 +267,13 @@ export function ProjectMoveDialog({
 
   const startMove = (target: ProjectMoveTargetCandidate, stripGit: boolean) => {
     if (submitting) return;
-    if (effectiveTargetId !== target.environmentId) return;
+    if (
+      effectiveTargetId !== target.environmentId ||
+      !isTargetStillEligible(target.environmentId)
+    ) {
+      return;
+    }
+    const submitSeq = ++submitSeqRef.current;
     setSelectedTargetState({ targetId: target.environmentId, label: target.label });
     setSubmitting(true);
     setActionError(null);
@@ -259,6 +293,9 @@ export function ProjectMoveDialog({
         });
         if (result._tag === "Failure") {
           if (isAtomCommandInterrupted(result)) return;
+          if (submitSeq !== submitSeqRef.current || !isTargetStillEligible(target.environmentId)) {
+            return;
+          }
           const failure = squashAtomCommandFailure(result);
           const extracted = extractProjectMoveError(failure);
           if (extracted?.code === "preflight_blocked") {
@@ -276,6 +313,12 @@ export function ProjectMoveDialog({
               }
             } else if (!stripGit) {
               const refreshed = await fetchPreflight(target.environmentId, false);
+              if (
+                submitSeq !== submitSeqRef.current ||
+                !isTargetStillEligible(target.environmentId)
+              ) {
+                return;
+              }
               if (refreshed?.requiresGitChoice || blockers.length === 0) {
                 setStep2State({
                   targetEnvironmentId: target.environmentId,
@@ -336,6 +379,9 @@ export function ProjectMoveDialog({
           ? preflight
           : await fetchPreflight(target.environmentId, stripGit);
       if (!latest) return;
+      if (submitSeq !== submitSeqRef.current || !isTargetStillEligible(target.environmentId)) {
+        return;
+      }
 
       if (latest.activeMove && isActiveMovePhase(latest.activeMove.phase)) {
         if (isMoveInRecovery(latest.activeMove)) {
@@ -359,6 +405,9 @@ export function ProjectMoveDialog({
         return;
       }
 
+      if (submitSeq !== submitSeqRef.current || !isTargetStillEligible(target.environmentId)) {
+        return;
+      }
       const result = await runStart({
         environmentId: request.sourceEnvironmentId,
         input: {
@@ -370,8 +419,14 @@ export function ProjectMoveDialog({
       });
       if (result._tag === "Failure") {
         if (isAtomCommandInterrupted(result)) return;
+        if (submitSeq !== submitSeqRef.current || !isTargetStillEligible(target.environmentId)) {
+          return;
+        }
         const failure = squashAtomCommandFailure(result);
         const refreshed = await fetchPreflight(target.environmentId, stripGit);
+        if (submitSeq !== submitSeqRef.current || !isTargetStillEligible(target.environmentId)) {
+          return;
+        }
         if (refreshed) {
           const nextStep2 = classifyPreflightStep2(refreshed);
           if (nextStep2 !== null) {
@@ -474,6 +529,10 @@ export function ProjectMoveDialog({
       shell.deletedAt === null &&
       threadRuntimeIsActive(shell.runtime),
   );
+
+  if (movedOutNotice !== null) {
+    return null;
+  }
 
   if (effectiveStep === "progress" && displayedMove) {
     if (isMoveInRecovery(displayedMove)) {

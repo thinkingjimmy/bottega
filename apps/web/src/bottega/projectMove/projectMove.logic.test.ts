@@ -12,6 +12,8 @@ import {
   ProjectMoveError,
   ProjectMoveId,
   ProjectMovedOutError,
+  ThreadId,
+  TurnItemId,
   type PeerLinkSummary,
   type ProjectMoveErrorCode,
   type ProjectMovePreflightResult,
@@ -561,17 +563,20 @@ describe("stream reduction & reconnect snapshot reconciliation", () => {
         expect(reducedOpt.value.movedOutByProject[PROJECT_ACCOUNTING]).toEqual(notice);
         expect(reducedOpt.value.terminalByMoveId[MOVE_ID]).toEqual(completedStatus);
 
-        useProjectMoveStore.setState({
-          activeMovesByKey: {},
-          recentTerminalByKey: {},
-          acknowledgedTerminalMoveIds: {},
-          movedOutByKey: {},
-          originsByTargetKey: {},
-          initiatedMoveById: {},
-          pendingProposalByKey: {},
-          snapshotTokenByEnv: {},
-        });
+        const resetMoveStore = () =>
+          useProjectMoveStore.setState({
+            activeMovesByKey: {},
+            recentTerminalByKey: {},
+            acknowledgedTerminalMoveIds: {},
+            cancelRequestedByMoveId: {},
+            movedOutByKey: {},
+            originsByTargetKey: {},
+            initiatedMoveById: {},
+            pendingProposalByKey: {},
+            snapshotTokenByEnv: {},
+          });
 
+        resetMoveStore();
         useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, reducedOpt.value);
         const scopeKey = `${ENV_MACBOOK}:${PROJECT_ACCOUNTING}`;
         expect(useProjectMoveStore.getState().movedOutByKey[scopeKey]).toEqual(notice);
@@ -579,19 +584,93 @@ describe("stream reduction & reconnect snapshot reconciliation", () => {
           "completed",
         );
 
-        // Simulate reconnect snapshot arriving after an initiated move finished while disconnected.
-        const moveId2 = ProjectMoveId.make("pm_reconnect_1");
-        const notice2 = { ...notice, moveId: moveId2 };
-        useProjectMoveStore.setState({
-          activeMovesByKey: {},
-          recentTerminalByKey: {},
-          acknowledgedTerminalMoveIds: {},
-          movedOutByKey: {},
-          initiatedMoveById: {},
-          snapshotTokenByEnv: {},
+        // Simulate reconnect snapshot arriving after a waiting proposal started and completed while disconnected.
+        const proposalMoveId = ProjectMoveId.make("pm_proposal_reconnect");
+        const proposalNotice = { ...notice, moveId: proposalMoveId };
+        resetMoveStore();
+        useProjectMoveStore.getState().recordPendingProposal({
+          sourceEnvironmentId: ENV_MACBOOK,
+          projectId: PROJECT_ACCOUNTING,
+          threadId: ThreadId.make("thread-1"),
+          turnItemId: TurnItemId.make("item-1"),
+          targetEnvironmentId: ENV_MAC_MINI,
+          targetLabel: "Mac mini",
+          projectTitle: "Accounting",
+          sourceLabel: "MacBook",
         });
+        const proposalReconnect = reduceProjectMoveStreamEvent(
+          EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE,
+          {
+            kind: "snapshot",
+            moves: [],
+            movedOut: [proposalNotice],
+          },
+        );
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, proposalReconnect);
+        expect(proposalMoveId in useProjectMoveStore.getState().initiatedMoveById).toBe(true);
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.moveId).toBe(
+          proposalMoveId,
+        );
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.phase).toBe(
+          "completed",
+        );
+
+        // Late proposal card update after movedOut already arrived also reconciles completion.
+        const lateProposalMoveId = ProjectMoveId.make("pm_proposal_late");
+        const lateProposalNotice = { ...notice, moveId: lateProposalMoveId };
+        resetMoveStore();
+        useProjectMoveStore.setState({ movedOutByKey: { [scopeKey]: lateProposalNotice } });
+        useProjectMoveStore.getState().recordPendingProposal({
+          sourceEnvironmentId: ENV_MACBOOK,
+          projectId: PROJECT_ACCOUNTING,
+          threadId: ThreadId.make("thread-2"),
+          turnItemId: TurnItemId.make("item-2"),
+          targetEnvironmentId: ENV_MAC_MINI,
+          targetLabel: "Mac mini",
+          projectTitle: "Accounting",
+          sourceLabel: "MacBook",
+        });
+        useProjectMoveStore.getState().correlateProposalMove({
+          environmentId: ENV_MACBOOK,
+          projectId: PROJECT_ACCOUNTING,
+          turnItemId: TurnItemId.make("item-2"),
+          moveId: lateProposalMoveId,
+          targetEnvironmentId: ENV_MAC_MINI,
+          targetLabel: "Mac mini",
+          projectTitle: "Accounting",
+          sourceLabel: "MacBook",
+        });
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.moveId).toBe(
+          lateProposalMoveId,
+        );
+
+        // Observer (not in initiatedMoveById) watching an active move reconciles movedOut on reconnect.
+        const observerMoveId = ProjectMoveId.make("pm_observer_1");
+        resetMoveStore();
+        const observerActive = reduceProjectMoveStreamEvent(EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE, {
+          kind: "status",
+          status: makeStatus({ moveId: observerMoveId, phase: "uploading" }),
+        });
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, observerActive);
+        const observerReconnect = reduceProjectMoveStreamEvent(observerActive, {
+          kind: "snapshot",
+          moves: [],
+          movedOut: [{ ...notice, moveId: observerMoveId }],
+        });
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, observerReconnect);
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.moveId).toBe(
+          observerMoveId,
+        );
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.phase).toBe(
+          "completed",
+        );
+
+        // Cancelling move followed by movedOut snapshot preserves cancelRequested=true (no auto-nav);
+        // followed by empty snapshot reconciles as cancelled (aborted), not a fabricated failure.
+        const cancelCommitId = ProjectMoveId.make("pm_cancel_commit");
+        resetMoveStore();
         useProjectMoveStore.getState().recordInitiatedMove({
-          moveId: moveId2,
+          moveId: cancelCommitId,
           sourceEnvironmentId: ENV_MACBOOK,
           projectId: PROJECT_ACCOUNTING,
           projectTitle: "Accounting",
@@ -599,19 +678,116 @@ describe("stream reduction & reconnect snapshot reconciliation", () => {
           targetEnvironmentId: ENV_MAC_MINI,
           targetLabel: "Mac mini",
         });
-        const reconnectReduced = reduceProjectMoveStreamEvent(
+        const cancellingState = reduceProjectMoveStreamEvent(EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE, {
+          kind: "status",
+          status: makeStatus({
+            moveId: cancelCommitId,
+            phase: "cancelling",
+            cancelRequested: true,
+          }),
+        });
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, cancellingState);
+        const cancelCommitReconnect = reduceProjectMoveStreamEvent(cancellingState, {
+          kind: "snapshot",
+          moves: [],
+          movedOut: [{ ...notice, moveId: cancelCommitId }],
+        });
+        useProjectMoveStore
+          .getState()
+          .syncEnvironmentStreamState(ENV_MACBOOK, cancelCommitReconnect);
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.cancelRequested).toBe(
+          true,
+        );
+        expect(
+          classifyRecoveryKind(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]!),
+        ).toBe("committed");
+
+        const cancelEmptyId = ProjectMoveId.make("pm_cancel_empty");
+        resetMoveStore();
+        useProjectMoveStore.getState().recordInitiatedMove({
+          moveId: cancelEmptyId,
+          sourceEnvironmentId: ENV_MACBOOK,
+          projectId: PROJECT_ACCOUNTING,
+          projectTitle: "Accounting",
+          sourceLabel: "MacBook",
+          targetEnvironmentId: ENV_MAC_MINI,
+          targetLabel: "Mac mini",
+        });
+        const cancellingEmptyState = reduceProjectMoveStreamEvent(
           EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE,
           {
-            kind: "snapshot",
-            moves: [],
-            movedOut: [notice2],
+            kind: "status",
+            status: makeStatus({
+              moveId: cancelEmptyId,
+              phase: "cancelling",
+              cancelRequested: true,
+            }),
           },
         );
-        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, reconnectReduced);
-        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.moveId).toBe(moveId2);
+        useProjectMoveStore
+          .getState()
+          .syncEnvironmentStreamState(ENV_MACBOOK, cancellingEmptyState);
+        const cancelEmptyReconnect = reduceProjectMoveStreamEvent(cancellingEmptyState, {
+          kind: "snapshot",
+          moves: [],
+          movedOut: [],
+        });
+        useProjectMoveStore
+          .getState()
+          .syncEnvironmentStreamState(ENV_MACBOOK, cancelEmptyReconnect);
         expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.phase).toBe(
-          "completed",
+          "cancelled",
         );
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.cancelRequested).toBe(
+          true,
+        );
+
+        // Retiring superseded terminal IDs: failed M1 -> retry M2 (without dismissing M1 toast) ->
+        // M2 completes & clears -> unrelated stream update never resurrects M1.
+        const failedId = ProjectMoveId.make("pm_failed_old");
+        const retryId = ProjectMoveId.make("pm_retry_new");
+        const otherProjectId = ProjectId.make("proj-other");
+        resetMoveStore();
+        let streamState = reduceProjectMoveStreamEvent(EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE, {
+          kind: "status",
+          status: makeStatus({ moveId: failedId, phase: "failed", lastError: "Link revoked" }),
+        });
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, streamState);
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.moveId).toBe(failedId);
+
+        streamState = reduceProjectMoveStreamEvent(streamState, {
+          kind: "status",
+          status: makeStatus({ moveId: retryId, phase: "uploading" }),
+        });
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, streamState);
+        expect(failedId in streamState.terminalByMoveId).toBe(false);
+        expect(failedId in useProjectMoveStore.getState().acknowledgedTerminalMoveIds).toBe(true);
+
+        streamState = reduceProjectMoveStreamEvent(streamState, {
+          kind: "status",
+          status: makeStatus({
+            moveId: retryId,
+            phase: "completed",
+            targetProjectId: PROJECT_TARGET,
+          }),
+        });
+        streamState = reduceProjectMoveStreamEvent(streamState, {
+          kind: "moved_out",
+          notice: { ...notice, moveId: retryId },
+        });
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, streamState);
+        useProjectMoveStore.getState().clearRecentTerminal(scopeKey);
+
+        streamState = reduceProjectMoveStreamEvent(streamState, {
+          kind: "status",
+          status: makeStatus({
+            moveId: ProjectMoveId.make("pm_other"),
+            projectId: otherProjectId,
+            phase: "uploading",
+          }),
+        });
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, streamState);
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]).toBeUndefined();
       }),
   );
 });
