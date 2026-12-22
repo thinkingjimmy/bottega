@@ -22,6 +22,8 @@ export function SpaceCreateBaseSheet(props: {
   readonly open: boolean;
   readonly projects: readonly SpaceProjectOption[];
   readonly initialProjectKey?: string;
+  readonly lockedProjectKey?: string;
+  readonly destinationLabel?: string;
   readonly submitting: boolean;
   readonly error?: string | null;
   readonly onClose: () => void;
@@ -36,16 +38,22 @@ export function SpaceCreateBaseSheet(props: {
   const isDark = colorScheme === "dark";
   const palette = spaceTilePalette("base", isDark);
 
-  const defaultProject =
-    props.projects.find((project) => project.key === props.initialProjectKey) ?? props.projects[0];
-  const [selectedProjectKey, setSelectedProjectKey] = useState<string>(defaultProject?.key ?? "");
+  const initialProject = props.lockedProjectKey
+    ? props.projects.find((project) => project.key === props.lockedProjectKey)
+    : props.initialProjectKey
+      ? props.projects.find((project) => project.key === props.initialProjectKey)
+      : props.projects[0];
+  const [selectedProjectKey, setSelectedProjectKey] = useState<string>(
+    props.lockedProjectKey ?? props.initialProjectKey ?? initialProject?.key ?? "",
+  );
   const [tableName, setTableName] = useState("");
   const [pin, setPin] = useState(false);
 
   if (!props.open) return null;
 
-  const activeProject =
-    props.projects.find((project) => project.key === selectedProjectKey) ?? defaultProject;
+  const activeProject = props.lockedProjectKey
+    ? props.projects.find((project) => project.key === props.lockedProjectKey)
+    : props.projects.find((project) => project.key === selectedProjectKey);
   const trimmedName = tableName.trim();
   const nameValid = isValidBaseTableName(trimmedName);
   const canSubmit = Boolean(activeProject) && nameValid && !props.submitting;
@@ -86,55 +94,64 @@ export function SpaceCreateBaseSheet(props: {
           >
             <SpaceCreationIcon kind="base" size={19} color={palette.ink} />
           </View>
-          <AppText className="text-[15px] font-t3-semibold text-foreground">
-            {gt`New Base table`}
-          </AppText>
+          <View className="min-w-0 flex-1 gap-0.5">
+            <AppText className="text-[15px] font-t3-semibold text-foreground">
+              {gt`New Base table`}
+            </AppText>
+            {props.destinationLabel ? (
+              <AppText numberOfLines={1} className="text-xs text-foreground-muted">
+                {props.destinationLabel}
+              </AppText>
+            ) : null}
+          </View>
         </View>
 
-        {/* Project picker */}
-        <View className="gap-1.5">
-          <AppText className="text-xs font-t3-medium text-foreground-muted">{gt`Project`}</AppText>
-          {props.projects.length > 0 ? (
-            <View className="flex-row flex-wrap gap-1.5">
-              {props.projects.map((project) => {
-                const selected = activeProject?.key === project.key;
-                return (
-                  <Pressable
-                    key={project.key}
-                    testID={`space-create-base-project-${project.projectId}`}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selected }}
-                    onPress={() => setSelectedProjectKey(project.key)}
-                    style={{
-                      minHeight: 36,
-                      paddingHorizontal: 12,
-                      borderRadius: 9,
-                      borderWidth: 1,
-                      borderColor: selected ? "#345fbc" : colors["--color-border"],
-                      backgroundColor: selected ? chipActiveBg : colors["--color-subtle"],
-                      justifyContent: "center",
-                    }}
-                  >
-                    <AppText
-                      style={selected ? { color: chipActiveFg } : undefined}
-                      className={
-                        selected
-                          ? "text-[13px] font-t3-semibold"
-                          : "text-[13px] font-t3-normal text-foreground-muted"
-                      }
+        {/* Project picker (omitted when creating directly inside a project or folder) */}
+        {!props.lockedProjectKey ? (
+          <View className="gap-1.5">
+            <AppText className="text-xs font-t3-medium text-foreground-muted">{gt`Project`}</AppText>
+            {props.projects.length > 0 ? (
+              <View className="flex-row flex-wrap gap-1.5">
+                {props.projects.map((project) => {
+                  const selected = activeProject?.key === project.key;
+                  return (
+                    <Pressable
+                      key={project.key}
+                      testID={`space-create-base-project-${project.projectId}`}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      onPress={() => setSelectedProjectKey(project.key)}
+                      style={{
+                        minHeight: 36,
+                        paddingHorizontal: 12,
+                        borderRadius: 9,
+                        borderWidth: 1,
+                        borderColor: selected ? "#345fbc" : colors["--color-border"],
+                        backgroundColor: selected ? chipActiveBg : colors["--color-subtle"],
+                        justifyContent: "center",
+                      }}
                     >
-                      {project.title}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : (
-            <AppText className="text-[13px] text-foreground-muted">
-              {gt`Connect a host with a project first.`}
-            </AppText>
-          )}
-        </View>
+                      <AppText
+                        style={selected ? { color: chipActiveFg } : undefined}
+                        className={
+                          selected
+                            ? "text-[13px] font-t3-semibold"
+                            : "text-[13px] font-t3-normal text-foreground-muted"
+                        }
+                      >
+                        {project.title}
+                      </AppText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : (
+              <AppText className="text-[13px] text-foreground-muted">
+                {gt`Connect a host with a project first.`}
+              </AppText>
+            )}
+          </View>
+        ) : null}
 
         {/* Table name */}
         <View className="gap-1.5">

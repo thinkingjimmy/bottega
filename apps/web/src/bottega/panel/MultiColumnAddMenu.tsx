@@ -1,17 +1,23 @@
 /**
- * [INPUT]: Multi-column deck quotas, availability flags, browser profiles, thread artifacts, and surface open/restore callbacks.
- * [OUTPUT]: MultiColumnAddMenu rendering the + Add pill button and its quota-aware dropdown menu.
+ * [INPUT]: Multi-column deck quotas, availability flags, optional MultiColumnGroupContext, browser profiles, thread/group artifacts, and surface open/restore callbacks.
+ * [OUTPUT]: MultiColumnAddMenu rendering the + Add pill button and its quota-aware dropdown menu with group-wide artifact/PR aggregation and Option B checkout submenus.
  * [POS]: Replaces the third-column toggle button when Labs Workspace layout is set to Multi-column.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { visibleThreadPullRequests } from "@t3tools/client-runtime/thread-pull-requests";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { useAtomValue } from "@effect/atom-react";
 import { deriveThreadArtifacts } from "@t3tools/client-runtime/bottega/thread-panel-resources";
 import {
   AuthPreviewOperateScope,
+  type OpenArtifactSummary,
   type PreviewSessionSnapshot,
   type ResolvedKeybindingsConfig,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
+import { useNavigate } from "@tanstack/react-router";
+import { AsyncResult } from "effect/reactivity";
 import { T, useGT, useMessages } from "gt-react";
 import {
   Bot,
@@ -24,18 +30,28 @@ import {
   Smartphone,
   TerminalSquare,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { AppPanelMenu, type AppPanelTarget } from "~/bottega/apps/appNavigation";
+import { openArtifactList } from "~/bottega/apps/appRpc";
 import { artifactTypeIcons } from "~/bottega/artifacts/artifactTypeIcons";
-import { useOpenArtifact } from "~/bottega/artifacts/openArtifactPreview";
+import {
+  groupArtifactCardItemId,
+  useOpenArtifact,
+  useOpenGroupArtifact,
+} from "~/bottega/artifacts/openArtifactPreview";
 import { isVisiblePanelLauncherAction } from "~/bottega/featureVisibility";
+import { rememberOpenArtifactSummary } from "~/bottega/space/spaceArtifactSummaryCache.logic";
 import { useBrowserDefaults } from "~/browser/browserDefaults";
-import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
+import {
+  PULL_REQUEST_STATE_PRESENTATION,
+  PullRequestGlyph,
+} from "~/components/pullRequest/pullRequestIcons";
 import { Button } from "~/components/ui/button";
 import {
   Menu,
   MenuItem,
+  MenuItemDetail,
   MenuPopup,
   MenuSeparator,
   MenuSub,
@@ -46,8 +62,11 @@ import {
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import type { ShortcutMatchContext } from "~/keybindings";
 import { cn } from "~/lib/utils";
+import { useRightPanelStore } from "~/rightPanelStore";
 import { useTimelineVisibleTurnItems } from "~/state/entities";
-import { useEnvironmentScope } from "~/state/session";
+import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomList";
+import { usePrimaryEnvironmentId } from "~/state/environments";
+import { useEnvironmentScope, useEnvironmentsWithScope } from "~/state/session";
 
 import {
   resolveAddMenuState,
@@ -55,8 +74,46 @@ import {
   type MultiColumnDeck,
   type MultiColumnSingletonStatus,
 } from "./multiColumnDeck.logic";
+import {
+  aggregateGroupLinkedItems,
+  collectGroupEnvironmentIds,
+  deriveMultiColumnGroupArtifacts,
+  deriveMultiColumnGroupPullRequests,
+  resolveMultiColumnGroupCheckoutAction,
+  type MultiColumnGroupArtifactEntry,
+  type MultiColumnGroupCheckoutAction,
+  type MultiColumnGroupCheckoutTool,
+  type MultiColumnGroupPullRequestEntry,
+  type OpenArtifactListByEnvironment,
+} from "./multiColumnGroupAdd.logic";
+import type { MultiColumnGroupContext } from "./multiColumnGroupTypes";
 import { PanelPickerPopup, type PanelPickerItem } from "./PanelPicker";
 import { useRightPanelNewShortcut } from "./useRightPanelNewShortcut";
+
+const listedGroupOpenArtifacts = environmentAtomList(
+  "bottega:multi-column-group:open-artifacts",
+  (environmentId) => openArtifactList({ environmentId, input: {} }),
+);
+
+const EMPTY_OPEN_ARTIFACTS: ReadonlyArray<OpenArtifactSummary> = [];
+
+function extractPreviewUrlArtifactId(snapshot: PreviewSessionSnapshot | undefined): string | null {
+  if (!snapshot?.artifactItemId || !("url" in snapshot.navStatus)) return null;
+  try {
+    const parsed = new URL(snapshot.navStatus.url);
+    const match = /^\/a\/(art_[0-9a-z]{10,40})$/.exec(parsed.pathname);
+    return match?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function pullRequestEntryPresentation(entry: MultiColumnGroupPullRequestEntry) {
+  if (entry.state === "merged") return PULL_REQUEST_STATE_PRESENTATION.merged;
+  if (entry.state === "closed") return PULL_REQUEST_STATE_PRESENTATION.closed;
+  if (entry.isDraft) return PULL_REQUEST_STATE_PRESENTATION.draft;
+  return PULL_REQUEST_STATE_PRESENTATION.open;
+}
 
 export interface MultiColumnAddMenuProps {
   readonly threadRef: ScopedThreadRef;
@@ -87,6 +144,7 @@ export interface MultiColumnAddMenuProps {
   readonly onAddSideChat?: (() => void) | undefined;
   readonly onRestoreCard: (card: MultiColumnCard) => void;
   readonly onFocusCard: (card: MultiColumnCard) => void;
+  readonly groupContext?: MultiColumnGroupContext | undefined;
   /** Disables card-deck quotas when hosted in the narrow-screen sheet drawer. */
   readonly enforceQuotas?: boolean | undefined;
   /** Compact icon trigger for the narrow-screen sheet tab bar. */
@@ -126,7 +184,7 @@ function DisabledTooltipMenuItem(props: {
   readonly disabled: boolean;
   readonly disabledReason?: string | undefined;
   readonly onClick: () => void;
-  readonly children: React.ReactNode;
+  readonly children: ReactNode;
 }) {
   const item = (
     <MenuItem
@@ -141,9 +199,64 @@ function DisabledTooltipMenuItem(props: {
   return <SharedTooltipTrigger render={item} label={props.disabledReason} disabled={false} />;
 }
 
+function CheckoutToolMenuItem(props: {
+  readonly tool: MultiColumnGroupCheckoutTool;
+  readonly icon: ReactNode;
+  readonly label: ReactNode;
+  readonly disabledReason: string;
+  readonly action: MultiColumnGroupCheckoutAction;
+  readonly singletonStatus: MultiColumnSingletonStatus;
+  readonly onOpenDirect: () => void;
+  readonly onSelectTarget: (ref: ScopedThreadRef) => void;
+}) {
+  if (props.action.mode === "submenu") {
+    return (
+      <MenuSub>
+        <MenuSubTrigger data-multi-column-add-checkout-submenu={props.tool}>
+          {props.icon}
+          <span>{props.label}</span>
+          <SingletonStatusBadge status={props.singletonStatus} />
+        </MenuSubTrigger>
+        <MenuSubPopup className="max-w-72">
+          {props.action.targets.map((target) => (
+            <MenuItem
+              key={target.key}
+              data-multi-column-add-checkout-target={target.key}
+              onClick={() => props.onSelectTarget(target.threadRef)}
+            >
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="min-w-0 truncate">{target.label}</span>
+                {target.sublabel ? (
+                  <span className="min-w-0 truncate text-2xs text-muted-foreground">
+                    {target.sublabel}
+                  </span>
+                ) : null}
+              </div>
+            </MenuItem>
+          ))}
+        </MenuSubPopup>
+      </MenuSub>
+    );
+  }
+
+  return (
+    <DisabledTooltipMenuItem
+      disabled={!props.action.available}
+      disabledReason={props.disabledReason}
+      onClick={props.onOpenDirect}
+    >
+      {props.icon}
+      <span>{props.label}</span>
+      <SingletonStatusBadge status={props.singletonStatus} />
+    </DisabledTooltipMenuItem>
+  );
+}
+
 export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
   const gt = useGT();
   const messages = useMessages();
+  const navigate = useNavigate();
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
   const [open, setOpen] = useState(false);
   const [appSubmenuOpen, setAppSubmenuOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -156,6 +269,28 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
     AuthPreviewOperateScope,
   );
   const openArtifact = useOpenArtifact(props.threadRef);
+  const openGroupArtifact = useOpenGroupArtifact(props.threadRef);
+
+  const groupEnvironmentIds = props.groupContext
+    ? collectGroupEnvironmentIds(props.groupContext.members, props.threadRef.environmentId)
+    : [];
+  const operableGroupEnvironments = useEnvironmentsWithScope(
+    groupEnvironmentIds.map((environmentId) => ({ environmentId })),
+    AuthPreviewOperateScope,
+  );
+  const queryableGroupEnvironmentIds = groupEnvironmentIds.filter((environmentId) =>
+    operableGroupEnvironments.has(environmentId),
+  );
+  const groupOpenArtifactResults = useAtomValue(
+    listedGroupOpenArtifacts(environmentIdsKey(queryableGroupEnvironmentIds)),
+  );
+  const openArtifactsByEnvironment: OpenArtifactListByEnvironment[] =
+    queryableGroupEnvironmentIds.map((environmentId, index) => ({
+      environmentId,
+      artifacts: AsyncResult.getOrElse(groupOpenArtifactResults[index]!, () => ({
+        artifacts: EMPTY_OPEN_ARTIFACTS,
+      })).artifacts,
+    }));
 
   const threadArtifacts = canOpenArtifact ? deriveThreadArtifacts(turnItems, messages) : [];
   const artifactIdByItemId = new Map<string, string>();
@@ -164,6 +299,54 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
       artifactIdByItemId.set(item.id, item.openArtifactId);
     }
   }
+
+  const groupArtifacts = props.groupContext
+    ? deriveMultiColumnGroupArtifacts({
+        activeThreadRef: props.threadRef,
+        activeThreadArtifacts: threadArtifacts,
+        openArtifactsByEnvironment,
+        groupMembers: props.groupContext.members,
+      })
+    : {
+        artifacts: threadArtifacts.map((artifact): MultiColumnGroupArtifactEntry => ({
+          key: artifact.key,
+          artifactId: artifact.artifactId,
+          artifactType: artifact.artifactType,
+          title: artifact.title,
+          itemId: artifact.itemId,
+          environmentId: props.threadRef.environmentId,
+          sourceThreadId: props.threadRef.threadId,
+          sourceThreadTitle: null,
+        })),
+        hasMultipleSources: false,
+      };
+
+  const groupPullRequests = props.groupContext
+    ? deriveMultiColumnGroupPullRequests(props.groupContext.members)
+    : null;
+  const groupLinkedItems = props.groupContext
+    ? aggregateGroupLinkedItems(props.threadRef, props.groupContext.members)
+    : null;
+  const hasGroupLinkedItems =
+    groupLinkedItems !== null &&
+    (visibleThreadPullRequests(groupLinkedItems.rawPullRequests).length > 0 ||
+      groupLinkedItems.issues.length > 0);
+
+  const filesAction = resolveMultiColumnGroupCheckoutAction({
+    tool: "files",
+    checkoutTargets: props.groupContext?.checkoutTargets,
+    fallbackAvailable: props.filesAvailable,
+  });
+  const diffAction = resolveMultiColumnGroupCheckoutAction({
+    tool: "diff",
+    checkoutTargets: props.groupContext?.checkoutTargets,
+    fallbackAvailable: props.diffAvailable,
+  });
+  const terminalAction = resolveMultiColumnGroupCheckoutAction({
+    tool: "terminal",
+    checkoutTargets: props.groupContext?.checkoutTargets,
+    fallbackAvailable: props.terminalAvailable,
+  });
 
   useRightPanelNewShortcut({
     enabled: props.keybindings !== undefined && props.getShortcutContext !== undefined,
@@ -195,16 +378,71 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
     setOpen(false);
   };
 
-  const findExistingArtifactCard = (itemId: string, artifactId: string): MultiColumnCard | null => {
+  const findExistingArtifactCard = (
+    artifact: MultiColumnGroupArtifactEntry,
+  ): MultiColumnCard | null => {
     for (const card of [...props.deck.openCards, ...props.deck.allMinimizedCards]) {
       if (card.surface.kind !== "preview" || !card.surface.resourceId) continue;
-      const sessionItemId = props.previewSessions[card.surface.resourceId]?.artifactItemId;
+      const snapshot = props.previewSessions[card.surface.resourceId];
+      const sessionItemId = snapshot?.artifactItemId;
       if (!sessionItemId) continue;
-      if (sessionItemId === itemId || artifactIdByItemId.get(sessionItemId) === artifactId) {
+      if (
+        (artifact.itemId !== undefined && sessionItemId === artifact.itemId) ||
+        artifactIdByItemId.get(sessionItemId) === artifact.artifactId ||
+        sessionItemId === groupArtifactCardItemId(artifact.artifactId) ||
+        sessionItemId === `space-artifact-${artifact.artifactId}` ||
+        extractPreviewUrlArtifactId(snapshot) === artifact.artifactId
+      ) {
         return card;
       }
     }
     return null;
+  };
+
+  const canOpenArtifactInGroupCard = (artifact: MultiColumnGroupArtifactEntry) =>
+    artifact.itemId !== undefined ||
+    (artifact.environmentId === props.threadRef.environmentId && artifact.sourceThreadId !== null);
+
+  const openAggregatedArtifact = (artifact: MultiColumnGroupArtifactEntry) => {
+    if (artifact.itemId !== undefined) {
+      void openArtifact(artifact.itemId);
+      return;
+    }
+    if (
+      artifact.environmentId === props.threadRef.environmentId &&
+      artifact.sourceThreadId !== null
+    ) {
+      void openGroupArtifact(
+        scopeThreadRef(artifact.environmentId, artifact.sourceThreadId),
+        artifact.artifactId,
+      );
+      return;
+    }
+    if (artifact.summary) {
+      rememberOpenArtifactSummary(artifact.environmentId, artifact.summary);
+    }
+    void navigate({
+      to: "/apps/space/artifact/$artifactId",
+      params: { artifactId: artifact.artifactId },
+      search:
+        artifact.environmentId === primaryEnvironmentId
+          ? {}
+          : { environmentId: artifact.environmentId },
+    });
+  };
+
+  const openGroupPullRequest = (entry: MultiColumnGroupPullRequestEntry) => {
+    useRightPanelStore.getState().openPullRequest(props.threadRef, {
+      ...(entry.environmentId === props.threadRef.environmentId
+        ? {}
+        : { environmentId: entry.environmentId }),
+      projectId: entry.projectId,
+      ...(entry.host ? { host: entry.host } : {}),
+      repository: entry.repository,
+      number: entry.number,
+      url: entry.url,
+    });
+    setOpen(false);
   };
 
   const showSideChat =
@@ -265,12 +503,12 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
           >
             <MessagesSquare />
             <span>
-              <T>Chat</T>
+              <T>Side chat</T>
             </span>
           </DisabledTooltipMenuItem>
         ) : null}
 
-        {threadArtifacts.length > 0 ? (
+        {groupArtifacts.artifacts.length > 0 ? (
           <MenuSub>
             <MenuSubTrigger>
               <BoxesIcon />
@@ -282,17 +520,22 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
                 limit={addState.artifact.limit}
               />
             </MenuSubTrigger>
-            <MenuSubPopup className="max-w-60">
-              {threadArtifacts.map((artifact) => {
+            <MenuSubPopup className="max-w-72">
+              {groupArtifacts.artifacts.map((artifact) => {
                 const Icon = artifact.artifactType
                   ? artifactTypeIcons[artifact.artifactType]
                   : BoxesIcon;
-                const existingCard = findExistingArtifactCard(artifact.itemId, artifact.artifactId);
+                const existingCard = findExistingArtifactCard(artifact);
                 const isAlreadyOpen =
                   existingCard !== null && props.deck.openCards.includes(existingCard);
                 const isMinimized =
                   existingCard !== null && props.deck.allMinimizedCards.includes(existingCard);
-                const blockedByLimit = !isAlreadyOpen && !addState.artifact.canAddNew;
+                const opensAsCard = canOpenArtifactInGroupCard(artifact) || existingCard !== null;
+                const blockedByLimit =
+                  opensAsCard && !isAlreadyOpen && !addState.artifact.canAddNew;
+                const showSourceSubtitle =
+                  groupArtifacts.hasMultipleSources && artifact.sourceThreadTitle !== null;
+
                 return (
                   <DisabledTooltipMenuItem
                     key={artifact.key}
@@ -308,13 +551,23 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
                       } else if (isAlreadyOpen && existingCard) {
                         props.onFocusCard(existingCard);
                       } else {
-                        void openArtifact(artifact.itemId);
+                        openAggregatedArtifact(artifact);
                       }
                       setOpen(false);
                     }}
                   >
                     <Icon />
-                    <span className="min-w-0 truncate">{artifact.title}</span>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="min-w-0 truncate">{artifact.title}</span>
+                      {showSourceSubtitle ? (
+                        <span
+                          data-multi-column-artifact-source=""
+                          className="min-w-0 truncate text-2xs text-muted-foreground"
+                        >
+                          {artifact.sourceThreadTitle}
+                        </span>
+                      ) : null}
+                    </div>
                     {isMinimized ? (
                       <span className="ml-auto pl-2 text-2xs text-muted-foreground">
                         <T>Minimized</T>
@@ -408,45 +661,73 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
         <MenuSeparator />
 
         {isVisiblePanelLauncherAction("files") ? (
-          <DisabledTooltipMenuItem
-            disabled={!props.filesAvailable}
+          <CheckoutToolMenuItem
+            tool="files"
+            icon={<Files />}
+            label={<T>Files</T>}
             disabledReason={gt`Files are only available when a project is open.`}
-            onClick={() => openOrActivateSingleton(addState.files, props.onAddFiles)}
-          >
-            <Files />
-            <span>
-              <T>Files</T>
-            </span>
-            <SingletonStatusBadge status={addState.files} />
-          </DisabledTooltipMenuItem>
+            action={filesAction}
+            singletonStatus={addState.files}
+            onOpenDirect={() =>
+              openOrActivateSingleton(
+                addState.files,
+                filesAction.mode === "direct" && filesAction.target && props.groupContext
+                  ? () => props.groupContext!.onAddFilesForThread(filesAction.target!.threadRef)
+                  : props.onAddFiles,
+              )
+            }
+            onSelectTarget={(ref) => {
+              props.groupContext?.onAddFilesForThread(ref);
+              setOpen(false);
+            }}
+          />
         ) : null}
 
         {isVisiblePanelLauncherAction("diff") ? (
-          <DisabledTooltipMenuItem
-            disabled={!props.diffAvailable}
+          <CheckoutToolMenuItem
+            tool="diff"
+            icon={<FileDiff />}
+            label={<T>Diff</T>}
             disabledReason={gt`Diff is only available for server threads in Git repositories.`}
-            onClick={() => openOrActivateSingleton(addState.diff, props.onAddDiff)}
-          >
-            <FileDiff />
-            <span>
-              <T>Diff</T>
-            </span>
-            <SingletonStatusBadge status={addState.diff} />
-          </DisabledTooltipMenuItem>
+            action={diffAction}
+            singletonStatus={addState.diff}
+            onOpenDirect={() =>
+              openOrActivateSingleton(
+                addState.diff,
+                diffAction.mode === "direct" && diffAction.target && props.groupContext
+                  ? () => props.groupContext!.onAddDiffForThread(diffAction.target!.threadRef)
+                  : props.onAddDiff,
+              )
+            }
+            onSelectTarget={(ref) => {
+              props.groupContext?.onAddDiffForThread(ref);
+              setOpen(false);
+            }}
+          />
         ) : null}
 
         {isVisiblePanelLauncherAction("terminal") ? (
-          <DisabledTooltipMenuItem
-            disabled={!props.terminalAvailable}
+          <CheckoutToolMenuItem
+            tool="terminal"
+            icon={<TerminalSquare />}
+            label={<T>Terminal</T>}
             disabledReason={gt`Terminal surfaces are only available from a project thread.`}
-            onClick={() => openOrActivateSingleton(addState.terminal, props.onAddTerminal)}
-          >
-            <TerminalSquare />
-            <span>
-              <T>Terminal</T>
-            </span>
-            <SingletonStatusBadge status={addState.terminal} />
-          </DisabledTooltipMenuItem>
+            action={terminalAction}
+            singletonStatus={addState.terminal}
+            onOpenDirect={() =>
+              openOrActivateSingleton(
+                addState.terminal,
+                terminalAction.mode === "direct" && terminalAction.target && props.groupContext
+                  ? () =>
+                      props.groupContext!.onAddTerminalForThread(terminalAction.target!.threadRef)
+                  : props.onAddTerminal,
+              )
+            }
+            onSelectTarget={(ref) => {
+              props.groupContext?.onAddTerminalForThread(ref);
+              setOpen(false);
+            }}
+          />
         ) : null}
 
         {isVisiblePanelLauncherAction("device") ? (
@@ -480,7 +761,58 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
           </DisabledTooltipMenuItem>
         ) : null}
 
-        {isVisiblePanelLauncherAction("pull-request") && props.pullRequestAvailable ? (
+        {isVisiblePanelLauncherAction("pull-request") &&
+        groupPullRequests &&
+        groupPullRequests.pullRequests.length >= 2 ? (
+          <MenuSub>
+            <MenuSubTrigger data-multi-column-add-group-prs="">
+              <PullRequestGlyph.pullRequest />
+              <span>
+                <T>Pull requests</T>
+              </span>
+              <span className="ml-auto pl-3 text-2xs tabular-nums text-muted-foreground">
+                {groupPullRequests.pullRequests.length}
+              </span>
+            </MenuSubTrigger>
+            <MenuSubPopup className="max-w-72">
+              {groupPullRequests.pullRequests.map((entry) => {
+                const presentation = pullRequestEntryPresentation(entry);
+                const PrIcon = presentation.Icon;
+                const primaryLabel = entry.title
+                  ? `#${entry.number} ${entry.title}`
+                  : `#${entry.number}`;
+                const showSourceSubtitle =
+                  groupPullRequests.hasMultipleSources && entry.sourceThreadTitle !== null;
+                return (
+                  <MenuItem key={entry.key} onClick={() => openGroupPullRequest(entry)}>
+                    <PrIcon className={presentation.toneClassName} />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="min-w-0 truncate">{primaryLabel}</span>
+                      {showSourceSubtitle ? (
+                        <span
+                          data-multi-column-pr-source=""
+                          className="min-w-0 truncate text-2xs text-muted-foreground"
+                        >
+                          {entry.sourceThreadTitle}
+                        </span>
+                      ) : null}
+                    </div>
+                  </MenuItem>
+                );
+              })}
+            </MenuSubPopup>
+          </MenuSub>
+        ) : isVisiblePanelLauncherAction("pull-request") &&
+          groupPullRequests &&
+          groupPullRequests.pullRequests.length === 1 ? (
+          <MenuItem onClick={() => openGroupPullRequest(groupPullRequests.pullRequests[0]!)}>
+            <PullRequestGlyph.pullRequest />
+            <span>
+              <T>Pull request</T>
+            </span>
+            <MenuItemDetail>#{groupPullRequests.pullRequests[0]!.number}</MenuItemDetail>
+          </MenuItem>
+        ) : isVisiblePanelLauncherAction("pull-request") && props.pullRequestAvailable ? (
           <MenuItem
             onClick={() => {
               props.onAddPullRequest();
@@ -494,9 +826,26 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
           </MenuItem>
         ) : null}
 
-        {isVisiblePanelLauncherAction("pull-requests") && props.pullRequestsAvailable ? (
+        {isVisiblePanelLauncherAction("pull-requests") &&
+        (props.pullRequestsAvailable || hasGroupLinkedItems) ? (
           <MenuItem
-            onClick={() => openOrActivateSingleton(addState.pullRequests, props.onAddPullRequests)}
+            onClick={() => {
+              if (addState.pullRequests.state === "minimized" && addState.pullRequests.card) {
+                props.onRestoreCard(addState.pullRequests.card);
+                useRightPanelStore.getState().activateSurface(props.threadRef, "pull-requests");
+              } else if (
+                addState.pullRequests.state === "visible" &&
+                addState.pullRequests.card &&
+                addState.pullRequests.card.surface.kind === "pull-requests"
+              ) {
+                props.onFocusCard(addState.pullRequests.card);
+              } else if (props.pullRequestsAvailable) {
+                props.onAddPullRequests();
+              } else {
+                useRightPanelStore.getState().open(props.threadRef, "pull-requests");
+              }
+              setOpen(false);
+            }}
           >
             <PullRequestGlyph.link />
             <span>

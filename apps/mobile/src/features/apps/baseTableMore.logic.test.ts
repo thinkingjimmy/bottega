@@ -139,6 +139,17 @@ it("builds grouped table actions according to write, primary-key, pin, and expor
     destructiveRow: null,
   });
 
+  const withMove = resolveBaseTableMoreModel(
+    fullMenu,
+    { canShow: true, pinned: false, canToggle: true, saving: false },
+    { canMoveToFolder: true },
+  );
+  expect(withMove.navigationRows).toEqual([
+    { kind: "pin", pinned: false, disabled: false, loading: false },
+    { kind: "move-to-folder" },
+    { kind: "action", action: "switch-table" },
+  ]);
+
   const fullDetent = resolveBaseTableMoreInitialDetent(full);
   const readOnlyDetent = resolveBaseTableMoreInitialDetent(readOnly);
   expect(fullDetent).toBeGreaterThan(readOnlyDetent);

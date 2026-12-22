@@ -614,6 +614,14 @@ export const WS_METHODS = {
   openArtifactsSetToolbar: "openArtifacts.setToolbar",
   openArtifactsResolveChat: "openArtifacts.resolveChat",
   openArtifactsSubscribe: "openArtifacts.subscribe",
+  // bottega: Space folders and optional folder default Design System management.
+  spaceFoldersList: "spaceFolders.list",
+  spaceFoldersCreate: "spaceFolders.create",
+  spaceFoldersUpdate: "spaceFolders.update",
+  spaceFoldersDelete: "spaceFolders.delete",
+  spaceFoldersMoveItems: "spaceFolders.moveItems",
+  spaceFoldersResolveDefaultDesignSystem: "spaceFolders.resolveDefaultDesignSystem",
+  spaceFoldersSubscribe: "spaceFolders.subscribe",
   appsList: "apps.list",
   appsGet: "apps.get",
   appsPin: "apps.pin",
@@ -2198,6 +2206,48 @@ const WsOpenArtifactsSubscribeRpc = Rpc.make(WS_METHODS.openArtifactsSubscribe, 
   stream: true,
 });
 
+// bottega: Space folders and default Design System RPCs.
+const spaceFoldersRpcError = Schema.Union([Apps.SpaceFolderError, EnvironmentAuthorizationError]);
+const WsSpaceFoldersListRpc = Rpc.make(WS_METHODS.spaceFoldersList, {
+  payload: Schema.Struct({}),
+  success: Apps.SpaceFolderCatalogSnapshot,
+  error: spaceFoldersRpcError,
+});
+const WsSpaceFoldersCreateRpc = Rpc.make(WS_METHODS.spaceFoldersCreate, {
+  payload: Apps.SpaceFolderCreateInput,
+  success: Apps.SpaceFolderSummary,
+  error: spaceFoldersRpcError,
+});
+const WsSpaceFoldersUpdateRpc = Rpc.make(WS_METHODS.spaceFoldersUpdate, {
+  payload: Apps.SpaceFolderUpdateInput,
+  success: Apps.SpaceFolderSummary,
+  error: spaceFoldersRpcError,
+});
+const WsSpaceFoldersDeleteRpc = Rpc.make(WS_METHODS.spaceFoldersDelete, {
+  payload: Apps.SpaceFolderDeleteInput,
+  success: Apps.SpaceFolderDeleteResult,
+  error: spaceFoldersRpcError,
+});
+const WsSpaceFoldersMoveItemsRpc = Rpc.make(WS_METHODS.spaceFoldersMoveItems, {
+  payload: Apps.SpaceFolderMoveItemsInput,
+  success: Apps.SpaceFolderMoveItemsResult,
+  error: spaceFoldersRpcError,
+});
+const WsSpaceFoldersResolveDefaultDesignSystemRpc = Rpc.make(
+  WS_METHODS.spaceFoldersResolveDefaultDesignSystem,
+  {
+    payload: Apps.SpaceFolderResolveDefaultDesignSystemInput,
+    success: Apps.ResolvedDefaultDesignSystem,
+    error: spaceFoldersRpcError,
+  },
+);
+const WsSpaceFoldersSubscribeRpc = Rpc.make(WS_METHODS.spaceFoldersSubscribe, {
+  payload: Schema.Struct({}),
+  success: Apps.SpaceFolderChanged,
+  error: spaceFoldersRpcError,
+  stream: true,
+});
+
 export const ThreadWorkspaceDestination = Schema.Union([
   Schema.Struct({ type: Schema.Literal("project"), projectId: ProjectId }),
   Schema.Struct({ type: Schema.Literal("scratch") }),
@@ -3340,6 +3390,14 @@ export const WsRpcGroup = RpcGroup.make(
   WsOpenArtifactsSetToolbarRpc,
   WsOpenArtifactsResolveChatRpc,
   WsOpenArtifactsSubscribeRpc,
+  // bottega: Register the Space folders methods and change stream.
+  WsSpaceFoldersListRpc,
+  WsSpaceFoldersCreateRpc,
+  WsSpaceFoldersUpdateRpc,
+  WsSpaceFoldersDeleteRpc,
+  WsSpaceFoldersMoveItemsRpc,
+  WsSpaceFoldersResolveDefaultDesignSystemRpc,
+  WsSpaceFoldersSubscribeRpc,
   WsAppsListRpc,
   WsAppsGetRpc,
   WsAppsPinRpc,

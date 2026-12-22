@@ -101,24 +101,21 @@ const CI_APP_PACKAGES = new Set([
   "@t3tools/mobile",
   "@t3tools/monorepo",
 ]);
+// The six Web browser batches pair up so that each job runs about 165 seconds of tests.
 const CI_WORKSPACE_SUITES = {
   webUnit: { suite: "web-unit", timeout: 12, test_timeout: 9 },
-  webBrowser1: {
-    suite: "web-browser-1",
-    browser_batches: "1 3 5",
-    timeout: 14,
-    test_timeout: 10,
-  },
-  webBrowser2: {
-    suite: "web-browser-2",
-    browser_batches: "2 4 6",
-    timeout: 15,
-    test_timeout: 11,
-  },
+  webBrowser1: { suite: "web-browser-1", browser_batches: "1 5", timeout: 10, test_timeout: 7 },
+  webBrowser2: { suite: "web-browser-2", browser_batches: "2 6", timeout: 10, test_timeout: 7 },
+  webBrowser3: { suite: "web-browser-3", browser_batches: "3 4", timeout: 10, test_timeout: 7 },
   desktop: { suite: "desktop", timeout: 8, test_timeout: 5 },
   mobile: { suite: "mobile", timeout: 10, test_timeout: 7 },
-  packages: { suite: "packages", timeout: 14, test_timeout: 11 },
 };
+// These three take as long together on a runner as the other packages, so they get a job.
+const CI_HEAVY_PACKAGES = new Set([
+  "@t3tools/client-runtime",
+  "@t3tools/oxlint-plugin-t3code",
+  "@t3tools/shared",
+]);
 
 function readWorkspace() {
   const patterns = [];
@@ -281,7 +278,7 @@ function decideCi(files, packages, full) {
     .filter((pkg) => pkg.hasTest && !CI_APP_PACKAGES.has(pkg.name) && affected.has(pkg.name))
     .map((pkg) => pkg.name)
     .sort();
-  const testPackages = everything || nonAppTested.length > 0;
+  const testPackages = nonAppTested.length > 0;
   const testServer = has("bottega");
   const acceptance = testServer || testDesktop;
 
@@ -291,11 +288,20 @@ function decideCi(files, packages, full) {
       CI_WORKSPACE_SUITES.webUnit,
       CI_WORKSPACE_SUITES.webBrowser1,
       CI_WORKSPACE_SUITES.webBrowser2,
+      CI_WORKSPACE_SUITES.webBrowser3,
     );
   }
   if (testDesktop) suites.push(CI_WORKSPACE_SUITES.desktop);
   if (testMobile) suites.push(CI_WORKSPACE_SUITES.mobile);
-  if (testPackages) suites.push(CI_WORKSPACE_SUITES.packages);
+  for (const [suite, heavy] of [
+    ["packages-1", true],
+    ["packages-2", false],
+  ]) {
+    const names = nonAppTested.filter((name) => CI_HEAVY_PACKAGES.has(name) === heavy);
+    if (names.length > 0) {
+      suites.push({ suite, package_filters: names.join(" "), timeout: 10, test_timeout: 7 });
+    }
+  }
 
   return {
     affected: [...affected].sort(),
@@ -303,8 +309,6 @@ function decideCi(files, packages, full) {
       docs_only: docsOnly,
       has_workspace_tests: suites.length > 0,
       workspace_suites: JSON.stringify(suites),
-      // Empty means every non-app package the packages suite covers.
-      package_filters: everything ? "" : nonAppTested.join(" "),
       test_web: testWeb,
       test_desktop: testDesktop,
       test_mobile: testMobile,

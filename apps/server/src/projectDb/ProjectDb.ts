@@ -1,12 +1,17 @@
 /**
- * [INPUT]: ProjectStore, project folders, SQLite workers, change subscriptions, and the Base card writer.
- * [OUTPUT]: ProjectDb serves SQL, table pins, and subscriptions, and records tables created by agents.
+ * [INPUT]: ProjectStore, project folders, SQLite workers, change subscriptions, SpaceFolderService (optional), and the Base card writer.
+ * [OUTPUT]: ProjectDb serves SQL, table pins, lock-protected VACUUM INTO snapshots, subscriptions, and Space folder Base catalog lookup, and records tables created by agents.
  * [POS]: Owns the project database service, its per-project lock, the idle close of each unwatched project's subprocess, and change publishing. RPC and MCP use the same service. SQL runs in ConnectionWorker subprocesses.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// oxlint-disable effecttsgo/node-builtin-import -- vacuumSnapshot stages and removes a sibling temporary file after subprocess exit.
+import * as NodeCrypto from "node:crypto";
+import * as NodeFSP from "node:fs/promises";
+import * as NodePath from "node:path";
 import {
   ProjectDbError,
+  SpaceFolderError,
   baseTableRoute,
   type ProjectDbChanged,
   type ProjectDbCreateBlankTableInput,
@@ -44,6 +49,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { inspectAttachment } from "../apps/AppFiles.ts";
+import { SpaceFolderService } from "../bottega/spaceFolders/SpaceFolderService.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import { ProjectCloneTracker } from "../project/ProjectCloneTracker.ts";
 import * as Changes from "./Changes.ts";
@@ -53,7 +59,7 @@ import {
   type ConnectionWorker,
   type TimeLimits,
 } from "./ConnectionWorker.ts";
-import { ensureProjectFolder } from "./ProjectFolder.ts";
+import { ensureProjectFolder, projectDataDirectory } from "./ProjectFolder.ts";
 import { makeRecordBaseTableCards, type RecordBaseTableCards } from "./ThreadBaseTables.ts";
 import {
   isBaseTablePinned,
@@ -82,6 +88,7 @@ interface ProjectDbOptions {
   readonly idleLimit?: number | undefined;
   readonly workers?: ReturnType<typeof makeConnectionWorkers>;
   readonly recordBaseTableCards?: RecordBaseTableCards;
+  readonly spaceFolders?: SpaceFolderService["Service"] | undefined;
 }
 
 export class ProjectDb extends Context.Service<
@@ -128,6 +135,10 @@ export class ProjectDb extends Context.Service<
       table: string,
       pinned: boolean,
     ) => Effect.Effect<void, ProjectDbError>;
+    readonly vacuumSnapshot: (input: {
+      readonly projectId: ProjectId;
+      readonly destinationPath: string;
+    }) => Effect.Effect<{ readonly sizeBytes: number }, ProjectDbError>;
     readonly subscribe: (
       input: ProjectDbSubscribeInput,
     ) => Stream.Stream<ProjectDbChanged, ProjectDbError>;
@@ -206,8 +217,11 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     idleLimit = 5 * 60_000,
     workers = makeConnectionWorkers(),
     recordBaseTableCards,
+    spaceFolders: explicitSpaceFolders,
   }: ProjectDbOptions = {},
 ) {
+  const spaceFolders =
+    explicitSpaceFolders ?? Option.getOrUndefined(yield* Effect.serviceOption(SpaceFolderService));
   const limits = { ...defaultTimeLimits, ...timeLimits };
   const lock = yield* KeyedLock.make<string>();
   const connections = new Map<string, { projectId: ProjectId; connection: ConnectionWorker }>();
@@ -455,6 +469,35 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     };
   });
 
+  const tables = Effect.fn("ProjectDb.tables")(({ projectId }: ProjectDbTablesInput) =>
+    withProject(projectId, (connection, root) =>
+      Effect.tryPromise({
+        try: () => connection.call("tables", null, limits.tables),
+        catch: dbError,
+      }).pipe(Effect.tap(() => refreshIndex(root, connection))),
+    ),
+  );
+
+  if (spaceFolders !== undefined) {
+    yield* spaceFolders.registerBaseTableCatalogLookup((projectId) =>
+      tables({ projectId }).pipe(
+        Effect.map((entries) =>
+          entries.flatMap((entry) =>
+            entry.tableId ? [{ tableId: entry.tableId, name: entry.name }] : [],
+          ),
+        ),
+        Effect.mapError(
+          (error) =>
+            new SpaceFolderError({
+              code: error.code === "invalid_request" ? "invalid_request" : "unavailable",
+              message: error.message,
+            }),
+        ),
+      ),
+    );
+    yield* Effect.addFinalizer(() => spaceFolders.registerBaseTableCatalogLookup(null));
+  }
+
   return ProjectDb.of({
     query: Effect.fn("ProjectDb.query")(({ projectId, ...input }: ProjectDbQueryInput) =>
       checkSize(input.sql, input.params).pipe(
@@ -502,14 +545,7 @@ export const make = Effect.fn("ProjectDb.make")(function* (
         applyMigration(connection, root, input, limits.migrate),
       ),
     ),
-    tables: Effect.fn("ProjectDb.tables")(({ projectId }: ProjectDbTablesInput) =>
-      withProject(projectId, (connection, root) =>
-        Effect.tryPromise({
-          try: () => connection.call("tables", null, limits.tables),
-          catch: dbError,
-        }).pipe(Effect.tap(() => refreshIndex(root, connection))),
-      ),
-    ),
+    tables,
     createBlankTable: Effect.fn("ProjectDb.createBlankTable")(function* ({
       projectId,
       name: rawName,
@@ -648,6 +684,128 @@ export const make = Effect.fn("ProjectDb.make")(function* (
           try: () => setBaseTablePinned(root, table, pinned),
           catch: dbError,
         }).pipe(Effect.uninterruptible),
+      );
+    }),
+    vacuumSnapshot: Effect.fn("ProjectDb.vacuumSnapshot")(function* ({
+      projectId,
+      destinationPath,
+    }: {
+      readonly projectId: ProjectId;
+      readonly destinationPath: string;
+    }) {
+      if (
+        !destinationPath ||
+        destinationPath.includes("\0") ||
+        !NodePath.isAbsolute(destinationPath)
+      ) {
+        return yield* new ProjectDbError({
+          code: "invalid_request",
+          message: "Snapshot destination must be an absolute path.",
+        });
+      }
+      const project = yield* findProject(projectId);
+      if (Option.isNone(project)) return yield* projectNotFound();
+      const root = project.value.workspaceRoot;
+      return yield* lock.withLock(
+        root,
+        Effect.gen(function* () {
+          yield* cancelIdleClose(root);
+          const current = yield* findProject(projectId);
+          if (Option.isNone(current) || current.value.workspaceRoot !== root) {
+            return yield* projectNotFound();
+          }
+          const destinationDir = NodePath.dirname(destinationPath);
+          const errorCodeOf = (cause: unknown) =>
+            typeof cause === "object" && cause !== null && "code" in cause
+              ? (cause as { readonly code?: unknown }).code
+              : undefined;
+          const dirStat = yield* Effect.tryPromise({
+            try: async () => {
+              try {
+                return await NodeFSP.stat(destinationDir);
+              } catch (cause) {
+                const code = errorCodeOf(cause);
+                if (code === "ENOENT" || code === "ENOTDIR") return undefined;
+                throw cause;
+              }
+            },
+            catch: dbError,
+          });
+          if (!dirStat?.isDirectory()) {
+            return yield* new ProjectDbError({
+              code: "invalid_request",
+              message: "Snapshot destination directory does not exist.",
+            });
+          }
+          const destinationExists = yield* Effect.tryPromise({
+            try: async () => {
+              try {
+                await NodeFSP.lstat(destinationPath);
+                return true;
+              } catch (cause) {
+                if (errorCodeOf(cause) === "ENOENT") return false;
+                throw cause;
+              }
+            },
+            catch: dbError,
+          });
+          if (destinationExists) {
+            return yield* new ProjectDbError({
+              code: "invalid_request",
+              message: "Snapshot destination already exists.",
+            });
+          }
+          const tempPath = NodePath.join(destinationDir, `.vacuum-${NodeCrypto.randomUUID()}.tmp`);
+          const cached = connections.get(root);
+          const runSnapshot =
+            cached !== undefined &&
+            cached.projectId === projectId &&
+            !cached.connection.isDiscarded()
+              ? Effect.tryPromise({
+                  try: () =>
+                    cached.connection.call("vacuumSnapshot", { tempPath }, limits.vacuumSnapshot),
+                  catch: dbError,
+                })
+              : Effect.suspend(() => {
+                  if (cached !== undefined && cached.connection.isDiscarded()) {
+                    connections.delete(root);
+                  }
+                  return Effect.tryPromise({
+                    try: () =>
+                      workers.vacuumSnapshotReadOnly(
+                        projectDataDirectory(root),
+                        tempPath,
+                        limits.vacuumSnapshot,
+                      ),
+                    catch: dbError,
+                  });
+                });
+          return yield* Effect.gen(function* () {
+            const result = yield* runSnapshot;
+            yield* Effect.tryPromise({
+              try: () => NodeFSP.link(tempPath, destinationPath),
+              catch: (cause) =>
+                errorCodeOf(cause) === "EEXIST"
+                  ? new ProjectDbError({
+                      code: "invalid_request",
+                      message: "Snapshot destination already exists.",
+                    })
+                  : dbError(cause),
+            });
+            return result;
+          }).pipe(
+            Effect.ensuring(
+              Effect.promise(() =>
+                Promise.all([
+                  NodeFSP.rm(tempPath, { force: true }).catch(() => undefined),
+                  NodeFSP.rm(`${tempPath}-journal`, { force: true }).catch(() => undefined),
+                  NodeFSP.rm(`${tempPath}-wal`, { force: true }).catch(() => undefined),
+                  NodeFSP.rm(`${tempPath}-shm`, { force: true }).catch(() => undefined),
+                ]),
+              ),
+            ),
+          );
+        }).pipe(Effect.ensuring(scheduleIdleClose(root)), Effect.uninterruptible),
       );
     }),
     subscribe: (input) =>

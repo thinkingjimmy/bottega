@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the shared site tokens and header geometry from tokens.css and base.css
- * [OUTPUT]: Styles the header Features dropdown trigger, panel, and narrow-screen compact nav links
+ * [OUTPUT]: Styles the header Features dropdown and the compact site menu, including the active page
  * [POS]: Shared site-header navigation menu stylesheet loaded globally via app/globals.css
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -149,53 +149,15 @@
 }
 
 @media (max-width: 960px) {
-  .nav-menu-panel {
-    position: fixed;
-    top: calc(var(--site-header-height) - 4px);
-    right: 16px;
-    left: 16px;
-    width: auto;
-    padding: 6px;
-  }
-}
-
-@media (max-width: 720px) {
-  .nav-menu-panel .nav-menu-compact-links {
-    display: block;
-    margin-top: 4px;
-    padding-top: 4px;
-    border-top: 1px solid var(--line);
-  }
-
-  .nav-menu-panel .nav-menu-compact-links a {
-    display: block;
-    padding: 9px 10px;
-  }
-}
-
-@media (max-width: 560px) {
-  .site-header .nav-trigger {
-    padding-inline: 9px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-menu-panel,
-  .nav-menu-panel a,
-  .nav-menu-panel a > svg,
-  .nav-trigger svg {
-    transition: none;
-  }
-}
-
-@media (max-width: 480px) {
   .site-header .nav-menu {
     flex: none;
+    height: 44px;
   }
 
   .site-header .nav-trigger {
     justify-content: center;
-    width: 32px;
+    width: 44px;
+    height: 44px;
     padding: 0;
   }
 
@@ -206,5 +168,40 @@
 
   .nav-trigger-compact {
     display: flex;
+  }
+
+  .nav-menu-panel {
+    position: fixed;
+    top: calc(var(--site-header-height) - 4px);
+    right: 16px;
+    left: 16px;
+    width: auto;
+    padding: 6px;
+  }
+
+  .nav-menu-panel .nav-menu-compact-links {
+    display: block;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+  }
+
+  .nav-menu-panel .nav-menu-compact-links a {
+    display: flex;
+    min-height: 44px;
+    padding: 9px 10px;
+  }
+
+  .nav-menu-compact-links [aria-current="page"] strong {
+    font-weight: 600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-menu-panel,
+  .nav-menu-panel a,
+  .nav-menu-panel a > svg,
+  .nav-trigger svg {
+    transition: none;
   }
 }

@@ -35,7 +35,15 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { afterEach, describe, expect, it } from "@effect/vitest";
-import { DESIGN_SKILL_RENDERED_MAX_BYTES } from "../bottega/designSkillInjection.ts";
+import {
+  DESIGN_SKILL_RENDERED_MAX_BYTES,
+  renderDesignSkillBody,
+} from "../bottega/designSkillInjection.ts";
+import * as SpaceFolderServiceModule from "../bottega/spaceFolders/SpaceFolderService.ts";
+import { SpaceFolderService } from "../bottega/spaceFolders/SpaceFolderService.ts";
+import * as ServerConfig from "../config.ts";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import { restartSteerPrompt } from "../orchestration-v2/restartSteerPrompt.ts";
@@ -415,6 +423,230 @@ describe("ComposerSkills design-options injection", () => {
         expect(overriddenRendered).toContain(
           "Selected style: **Built-in preset: Stripe** (`stripe`)",
         );
+      }),
+  );
+
+  it.effect(
+    "authorizes designSystemId per workspace, never appends it under style: none, and enforces the 16 KiB budget",
+    () =>
+      Effect.gen(function* () {
+        const tmp = yield* Effect.promise(() => makeTempDir("bottega-skill-ds-"));
+        const baseDir = NodePath.join(tmp, "base");
+        const spaceArtifactsDir = NodePath.join(baseDir, "space-artifacts");
+        const workspaceA = NodePath.join(tmp, "project-a");
+        const workspaceB = NodePath.join(tmp, "project-b");
+        const worktreeA = NodePath.join(tmp, "worktree-a");
+        const dsARoot = NodePath.join(workspaceA, ".bottega", "artifacts", "ds-a");
+        const dsBRoot = NodePath.join(workspaceB, ".bottega", "artifacts", "ds-b");
+        const dsWtARoot = NodePath.join(worktreeA, ".bottega", "artifacts", "ds-wta");
+        const dsPersonalRoot = NodePath.join(spaceArtifactsDir, "ds-personal");
+        const docARoot = NodePath.join(workspaceA, ".bottega", "artifacts", "doc-a");
+
+        yield* Effect.forEach(
+          [
+            baseDir,
+            spaceArtifactsDir,
+            workspaceA,
+            workspaceB,
+            worktreeA,
+            dsARoot,
+            dsBRoot,
+            dsWtARoot,
+            dsPersonalRoot,
+            docARoot,
+          ],
+          (dir) => Effect.promise(() => NodeFSP.mkdir(dir, { recursive: true })),
+          { concurrency: "unbounded", discard: true },
+        );
+
+        // Oversized ./DESIGN.md (> 16 KiB) to verify byte-budget reservation for designSystemId suffix.
+        yield* Effect.promise(() =>
+          NodeFSP.writeFile(
+            NodePath.join(workspaceA, "DESIGN.md"),
+            `# Tokens\n${"color-primary: #112233;\n".repeat(1_200)}`,
+            "utf8",
+          ),
+        );
+
+        const projA = ProjectId.make("proj-ds-a");
+        const projB = ProjectId.make("proj-ds-b");
+        const dsA = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f1");
+        const dsB = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f2");
+        const dsWtA = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f3");
+        const dsPersonal = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f4");
+        const docA = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f5");
+
+        const catalog = new Map<string, SpaceFolderServiceModule.SpaceDesignSystemInfo>([
+          [
+            dsA,
+            {
+              id: dsA,
+              title: "Project A DS",
+              type: "design-system",
+              root: dsARoot,
+              ownerThreadId: null,
+              ownerWorkspace: workspaceA,
+              projectId: projA,
+              isPersonalSpaceDraft: false,
+            },
+          ],
+          [
+            dsB,
+            {
+              id: dsB,
+              title: "Project B DS",
+              type: "design-system",
+              root: dsBRoot,
+              ownerThreadId: null,
+              ownerWorkspace: workspaceB,
+              projectId: projB,
+              isPersonalSpaceDraft: false,
+            },
+          ],
+          [
+            dsWtA,
+            {
+              id: dsWtA,
+              title: "Worktree A DS",
+              type: "design-system",
+              root: dsWtARoot,
+              ownerThreadId: null,
+              ownerWorkspace: worktreeA,
+              projectId: projA,
+              isPersonalSpaceDraft: false,
+            },
+          ],
+          [
+            dsPersonal,
+            {
+              id: dsPersonal,
+              title: "Personal Space DS",
+              type: "design-system",
+              root: dsPersonalRoot,
+              ownerThreadId: null,
+              ownerWorkspace: null,
+              projectId: null,
+              isPersonalSpaceDraft: true,
+            },
+          ],
+          [
+            docA,
+            {
+              id: docA,
+              title: "Not a DS",
+              type: "docs",
+              root: docARoot,
+              ownerThreadId: null,
+              ownerWorkspace: workspaceA,
+              projectId: projA,
+              isPersonalSpaceDraft: false,
+            },
+          ],
+        ]);
+
+        const multiProjectStore = Layer.succeed(ProjectStore.ProjectStoreV2, {
+          get: (id: ProjectId) =>
+            Effect.succeed(
+              id === projA
+                ? Option.some({ projectId: projA, workspaceRoot: workspaceA } as never)
+                : id === projB
+                  ? Option.some({ projectId: projB, workspaceRoot: workspaceB } as never)
+                  : Option.none(),
+            ),
+          list: () =>
+            Effect.succeed([
+              { projectId: projA, workspaceRoot: workspaceA },
+              { projectId: projB, workspaceRoot: workspaceB },
+            ] as never),
+        } as unknown as ProjectStore.ProjectStoreV2["Service"]);
+
+        const spaceFoldersLayer = Layer.effect(
+          SpaceFolderService,
+          SpaceFolderServiceModule.make({
+            lookupDesignSystem: (id) => Effect.succeed(catalog.get(id) ?? null),
+          }),
+        ).pipe(Layer.provide(NodeSqliteClient.layer({ filename: ":memory:" })));
+
+        const envLayer = Layer.mergeAll(
+          multiProjectStore,
+          spaceFoldersLayer,
+          ServerConfig.layerTest(process.cwd(), baseDir).pipe(Layer.provide(NodeServices.layer)),
+        );
+
+        // 1. style: "none" MUST NOT append Selected Design System even when designSystemId is set.
+        const noneDirect = yield* Effect.promise(() =>
+          renderDesignSkillBody({
+            body: "{{designModeSection}}\n\n{{designStyleSection}}",
+            skillDir: NodePath.join(import.meta.dirname, "../../skills/design-options"),
+            designOptions: { style: "none", designSystemId: dsA },
+            workspaceRoot: workspaceA,
+          }),
+        );
+        expect(noneDirect).toContain("Selected style: **None** (`none`)");
+        expect(noneDirect).not.toContain(dsA);
+        expect(noneDirect).not.toContain("Selected Design System");
+
+        // 2. Oversized ./DESIGN.md + style: "project" + designSystemId stays <= 16 KiB and keeps the DS suffix.
+        const projectWithDs = yield* Effect.promise(() =>
+          renderDesignSkillBody({
+            body: "{{designModeSection}}\n\n{{designStyleSection}}",
+            skillDir: NodePath.join(import.meta.dirname, "../../skills/design-options"),
+            designOptions: { style: "project", designSystemId: dsA },
+            workspaceRoot: workspaceA,
+          }),
+        );
+        expect(projectWithDs).toContain(`open-artifact://artifact/${dsA}`);
+        expect(Buffer.byteLength(projectWithDs, "utf8")).toBeLessThanOrEqual(
+          DESIGN_SKILL_RENDERED_MAX_BYTES,
+        );
+
+        // 3. ComposerSkills injects authorized same-workspace and personal draft DS for design & slides.
+        const designRendered = yield* ComposerSkills.projectMessage(
+          makeMessage(makeDesignRecord({ designSystemId: dsA })),
+          { projectId: projA, worktreePath: null },
+        ).pipe(Effect.provide(envLayer));
+        expect(designRendered).toContain(`open-artifact://artifact/${dsA}`);
+
+        const slidesRecord: BottegaSkillContextRecord = {
+          version: 1,
+          kind: "bottega-skill",
+          contextId: toKindScopedComposerContextId("bottega-skill", "open-artifact-create-slides"),
+          label: "Slides",
+          skillId: "open-artifact-create-slides",
+          designOptions: { designSystemId: dsPersonal },
+        };
+        expect(ComposerSkills.needsThreadForProjection(makeMessage(slidesRecord))).toBe(true);
+        const slidesRendered = yield* ComposerSkills.projectMessage(makeMessage(slidesRecord), {
+          projectId: projA,
+          worktreePath: null,
+        }).pipe(Effect.provide(envLayer));
+        expect(slidesRendered).toContain(`open-artifact://artifact/${dsPersonal}`);
+
+        // Slides with style: "none" must NOT inject Selected Design System (F12).
+        const slidesNoneRendered = yield* ComposerSkills.projectMessage(
+          makeMessage({
+            ...slidesRecord,
+            designOptions: { style: "none", designSystemId: dsPersonal },
+          }),
+          { projectId: projA, worktreePath: null },
+        ).pipe(Effect.provide(envLayer));
+        expect(slidesNoneRendered).not.toContain(dsPersonal);
+        expect(slidesNoneRendered).not.toContain("Selected Design System");
+
+        // 4. Foreign project DS, separate worktree DS, and non-DS artifact are stripped before prompt projection.
+        for (const forbiddenId of [dsB, dsWtA, docA]) {
+          const renderedDesign = yield* ComposerSkills.projectMessage(
+            makeMessage(makeDesignRecord({ designSystemId: forbiddenId })),
+            { projectId: projA, worktreePath: null },
+          ).pipe(Effect.provide(envLayer));
+          expect(renderedDesign).not.toContain(forbiddenId);
+
+          const renderedSlides = yield* ComposerSkills.projectMessage(
+            makeMessage({ ...slidesRecord, designOptions: { designSystemId: forbiddenId } }),
+            { projectId: projA, worktreePath: null },
+          ).pipe(Effect.provide(envLayer));
+          expect(renderedSlides).not.toContain(forbiddenId);
+        }
       }),
   );
 });

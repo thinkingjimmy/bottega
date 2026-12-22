@@ -317,6 +317,18 @@ export function HomeRouteScreen(props: {
               },
             });
           }}
+          // bottega: Forward single-row group "New thread in group" drafts with their target group.
+          onNewThreadInGroup={(project, group) => {
+            selectThreadRoute({
+              draft: {
+                requestId: uuidv4(),
+                environmentId: String(project.environmentId),
+                projectId: String(project.id),
+                title: project.title,
+                group,
+              },
+            });
+          }}
           onStartNewTask={startNewTask}
           pendingTasks={pendingTasks}
           projectScopes={orderedProjectScopes}

@@ -57,6 +57,26 @@ export function hasDesignSkillChipInPrompt(prompt: string): boolean {
   return prompt.includes(DESIGN_SKILL_REFERENCE_MARKER);
 }
 
+function isDesignOptionsSkillId(
+  skillId: BottegaSkillContextRecord["skillId"],
+): skillId is "design-options" | "open-artifact-create-slides" {
+  return skillId === "design-options" || skillId === "open-artifact-create-slides";
+}
+
+function designOptionsForSkill(
+  skillId: "design-options" | "open-artifact-create-slides",
+  serialized: BottegaDesignOptions | undefined,
+): BottegaDesignOptions | undefined {
+  if (!serialized) return undefined;
+  if (skillId === "design-options") return serialized;
+  return serializeBottegaDesignOptions({
+    ...(serialized.artifactId !== undefined ? { artifactId: serialized.artifactId } : {}),
+    ...(serialized.designSystemId !== undefined
+      ? { designSystemId: serialized.designSystemId }
+      : {}),
+  });
+}
+
 export function extractDesignOptionsFromRecords(
   records: ReadonlyArray<ComposerContextRecord> | undefined,
 ): BottegaDesignOptions | null {
@@ -64,18 +84,28 @@ export function extractDesignOptionsFromRecords(
     (record): record is BottegaSkillContextRecord =>
       record.kind === "bottega-skill" &&
       "skillId" in record &&
-      record.skillId === "design-options" &&
+      isDesignOptionsSkillId(record.skillId) &&
       record.designOptions !== undefined,
   );
   return match?.designOptions ?? null;
 }
 
-function stripArtifactIdFromDesignOptions(
+function stripScopedIdsFromDesignOptions(
   options: BottegaDesignOptions | null | undefined,
+  preserve: {
+    readonly artifactId: boolean;
+    readonly designSystemId: boolean;
+  },
 ): BottegaDesignOptions | null {
   if (!options) return null;
-  const { artifactId: _artifactId, ...rest } = options;
-  return serializeBottegaDesignOptions(rest) ?? null;
+  const { artifactId, designSystemId, ...rest } = options;
+  return (
+    serializeBottegaDesignOptions({
+      ...rest,
+      ...(preserve.artifactId && artifactId !== undefined ? { artifactId } : {}),
+      ...(preserve.designSystemId && designSystemId !== undefined ? { designSystemId } : {}),
+    }) ?? null
+  );
 }
 
 function resolveRestoredDesignOptions(input: {
@@ -84,6 +114,7 @@ function resolveRestoredDesignOptions(input: {
   readonly currentPrompt: string;
   readonly currentOptions: BottegaDesignOptions | null | undefined;
   readonly preserveArtifactId: boolean;
+  readonly preserveDesignSystemId: boolean;
 }): {
   readonly shouldUpdate: boolean;
   readonly nextOptions: BottegaDesignOptions | null;
@@ -95,9 +126,10 @@ function resolveRestoredDesignOptions(input: {
   if (destinationHasLiveChip && input.currentOptions) {
     return { shouldUpdate: false, nextOptions: null };
   }
-  const nextOptions = input.preserveArtifactId
-    ? (serializeBottegaDesignOptions(input.incomingOptions) ?? null)
-    : stripArtifactIdFromDesignOptions(input.incomingOptions);
+  const nextOptions = stripScopedIdsFromDesignOptions(input.incomingOptions, {
+    artifactId: input.preserveArtifactId,
+    designSystemId: input.preserveDesignSystemId,
+  });
   if (destinationHasLiveChip && nextOptions === null) {
     return { shouldUpdate: false, nextOptions: null };
   }
@@ -114,11 +146,13 @@ export function applyRestoredDesignOptions<TTarget extends string | ScopedThread
   readonly sourceThreadId?: ThreadId | undefined;
   readonly setDesignOptions: (target: TTarget, options: BottegaDesignOptions | null) => void;
 }): void {
-  const preserveArtifactId =
+  const preserveDesignSystemId =
     typeof input.target !== "string" &&
     input.sourceEnvironmentId !== undefined &&
     input.sourceEnvironmentId !== null &&
-    input.sourceEnvironmentId === input.target.environmentId &&
+    input.sourceEnvironmentId === input.target.environmentId;
+  const preserveArtifactId =
+    preserveDesignSystemId &&
     input.sourceThreadId !== undefined &&
     input.sourceThreadId === input.target.threadId;
   const result = resolveRestoredDesignOptions({
@@ -127,6 +161,7 @@ export function applyRestoredDesignOptions<TTarget extends string | ScopedThread
     currentPrompt: input.currentPrompt,
     currentOptions: input.currentOptions,
     preserveArtifactId,
+    preserveDesignSystemId,
   });
   if (result.shouldUpdate) {
     input.setDesignOptions(input.target, result.nextOptions);
@@ -154,7 +189,10 @@ export function designSkillStashRecords(
   prompt: string,
   designOptions: BottegaDesignOptions | null | undefined,
 ): BottegaSkillContextRecord[] {
-  const stripped = stripArtifactIdFromDesignOptions(designOptions);
+  const stripped = stripScopedIdsFromDesignOptions(designOptions, {
+    artifactId: false,
+    designSystemId: false,
+  });
   if (!stripped || !hasDesignSkillChipInPrompt(prompt)) return [];
   return composerSkillRecords(prompt, undefined, [], stripped);
 }
@@ -204,13 +242,15 @@ export function composerSkillRecords(
     const original = originals.get(reference.contextId);
     if (original !== undefined) {
       if (isBottegaSkillForProject(original, project)) {
-        if (original.skillId === "design-options" && hasExplicitDesignOptions) {
+        if (isDesignOptionsSkillId(original.skillId) && hasExplicitDesignOptions) {
           const { designOptions: _previousDesignOptions, ...rest } = original;
+          const recordDesignOptions = designOptionsForSkill(
+            original.skillId,
+            serializedDesignOptions,
+          );
           records.set(original.contextId, {
             ...rest,
-            ...(serializedDesignOptions !== undefined
-              ? { designOptions: serializedDesignOptions }
-              : {}),
+            ...(recordDesignOptions !== undefined ? { designOptions: recordDesignOptions } : {}),
           });
         } else {
           records.set(original.contextId, original);
@@ -224,8 +264,8 @@ export function composerSkillRecords(
     if (skill.appId && (!target || composerAppEditContextId(target) !== reference.contextId))
       continue;
     const recordDesignOptions =
-      skill.skillId === "design-options" && hasExplicitDesignOptions
-        ? serializedDesignOptions
+      isDesignOptionsSkillId(skill.skillId) && hasExplicitDesignOptions
+        ? designOptionsForSkill(skill.skillId, serializedDesignOptions)
         : undefined;
     records.set(reference.contextId, {
       version: 1,

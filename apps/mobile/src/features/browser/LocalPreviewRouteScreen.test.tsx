@@ -122,6 +122,10 @@ vi.mock("../apps/space/spaceAdapter", () => ({
   openSpaceArtifactStreamed: (...args: unknown[]) => openSpaceArtifactStreamedMock(...args),
   closeSpaceArtifactPreviewTab: vi.fn(),
 }));
+// bottega: Stub SpaceMoveToFolderSheet so LocalPreviewRouteScreen tests stay isolated from native favicon/sheet modules.
+vi.mock("../apps/space/SpaceMoveToFolderSheet", () => ({
+  SpaceMoveToFolderSheet: () => null,
+}));
 vi.mock("../apps/workspace/BrowserBarButton", () => ({
   BrowserBarControl: () => null,
   BrowserBarGlass: Children,

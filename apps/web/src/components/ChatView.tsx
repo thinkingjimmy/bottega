@@ -16,9 +16,20 @@ import {
   MULTI_COLUMN_CHAT_COLUMN_CLASS,
   MULTI_COLUMN_CHAT_HEADER_CLASS,
   MultiColumnHeaderAddTrigger,
+  MultiColumnMainChatColumn,
+  MultiColumnMainChatHeader,
+  MultiColumnMainChatHeaderLeading,
+  MultiColumnMainChatHeaderTrailing,
   MultiColumnWorkspaceShell,
   useMultiColumnWorkspace,
 } from "~/bottega/panel/MultiColumnWorkspaceShell";
+// bottega: Cross-checkout target actions (Files / Diff / Terminal) for Multi-column thread groups.
+import { useMultiColumnGroupTargetActions } from "~/bottega/panel/multiColumnTargetSurface";
+// bottega: Keep inactive Multi-column groupPeer surfaces out of the ordinary right panel.
+import {
+  filterInactiveGroupPeerPanelState,
+  filterInactiveGroupPeerSurfaces,
+} from "~/bottega/panel/multiColumnStore.logic";
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { isVisiblePanel } from "~/bottega/featureVisibility";
@@ -1446,6 +1457,11 @@ export default function ChatView(props: ChatViewProps) {
   // bottega: Keep activePreviewState for Multi-column preview cards.
   const activePreviewState = useThreadPreviewState(activeThreadRef);
   const rightPanelOpen = rightPanelState.isOpen;
+  // bottega: Cross-checkout Files / Diff / Terminal actions for Multi-column thread groups.
+  const multiColumnGroupTargetActions = useMultiColumnGroupTargetActions({
+    hostThreadRef: activeThreadRef,
+    onDiffPanelOpen,
+  });
   // bottega: Resolve Labs Multi-column workspace state and sync effective card-layout quotas.
   const multiColumn = useMultiColumnWorkspace({
     embedded,
@@ -1454,6 +1470,7 @@ export default function ChatView(props: ChatViewProps) {
     threadRef: activeThreadRef,
     rightPanelState,
     previewSessions: activePreviewState.sessions,
+    ...multiColumnGroupTargetActions,
   });
   // bottega: Electron draws the browser outside the thread, so it needs the thread's visibility.
   const hiddenThread = use(HiddenThreadContext);
@@ -1479,12 +1496,18 @@ export default function ChatView(props: ChatViewProps) {
     multiColumn.cardsActive ||
     (!multiColumn.selected && rightPanelPresent && !shouldUsePlanSidebarSheet);
   // What the panel draws, which outlives `rightPanelState` while the panel animates closed.
-  const renderedRightPanelState =
+  // bottega: Never leak Multi-column groupPeer surfaces into the ordinary right panel when group cards are inactive.
+  const renderedRightPanelState = filterInactiveGroupPeerPanelState(
     rightPanelPresence.value !== null && poppedOut
       ? withoutConversationSurfaces(rightPanelPresence.value)
-      : rightPanelPresence.value;
+      : rightPanelPresence.value,
+    multiColumn.cardsActive,
+  );
   const renderedRightPanelSurfaces =
-    renderedRightPanelState?.surfaces ?? (retainAppTabs ? rightPanelState.surfaces : []);
+    renderedRightPanelState?.surfaces ??
+    (retainAppTabs
+      ? filterInactiveGroupPeerSurfaces(rightPanelState.surfaces, multiColumn.cardsActive)
+      : []);
   const renderedRightPanelSurface =
     renderedRightPanelSurfaces.find(
       (surface) => surface.id === renderedRightPanelState?.activeSurfaceId,
@@ -3588,8 +3611,13 @@ export default function ChatView(props: ChatViewProps) {
     },
   });
   // An embedded thread's commands run in its host's terminal, which is the host's checkout.
+  // bottega: Check environment, project, and worktree parity unless the embedded peer binds commands to its own checkout.
   const runsOutsideHostCheckout =
-    embedded && (activeThread?.worktreePath ?? null) !== (panelHostShell?.worktreePath ?? null);
+    embedded &&
+    !parentPanel?.checkoutBoundToThread &&
+    (activeThread?.environmentId !== panelHostShell?.environmentId ||
+      activeThread?.projectId !== panelHostShell?.projectId ||
+      (activeThread?.worktreePath ?? null) !== (panelHostShell?.worktreePath ?? null));
   // A maximized panel covers the terminal drawer the command runs in.
   const runSideChatShellCommandStable = useStableCallback((command: string) => {
     if (activeThreadRef) useRightPanelStore.getState().setMaximized(activeThreadRef, false);
@@ -4183,6 +4211,8 @@ export default function ChatView(props: ChatViewProps) {
         onSendAnnotation: sendPreviewAnnotationStable,
         onCloseSurface: closeRightPanelSurface,
         sideChatParentPanel,
+        // bottega: Forward active Multi-column group members so Linked items aggregates PRs across the group.
+        groupMembers: multiColumn.groupContext?.members,
         onBackToSubagents: subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined,
         onOpenInMainView: openSurfaceInMainView,
         terminal: {
@@ -4582,7 +4612,8 @@ export default function ChatView(props: ChatViewProps) {
       {rightPanelControlsAtRoot && !embedded && showPanelLayoutControls
         ? panelLayoutControls
         : null}
-      <div
+      {/* bottega: Frame and bind the main conversation column as a peer sortable/hideable/maximizable card in Multi-column mode. */}
+      <MultiColumnMainChatColumn
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
           rightPanelMaximized ? "w-0 flex-none" : "flex-1",
@@ -4605,7 +4636,8 @@ export default function ChatView(props: ChatViewProps) {
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
         {embedded ? null : (
-          <header
+          // bottega: Render main Chat header inside MultiColumnMainChatHeader so it participates in peer card header chrome and drag reorder.
+          <MultiColumnMainChatHeader
             ref={threadPanelPopoverAnchorRef}
             data-chat-header
             className={cn(
@@ -4623,6 +4655,8 @@ export default function ChatView(props: ChatViewProps) {
               MULTI_COLUMN_CHAT_HEADER_CLASS,
             )}
           >
+            {/* bottega: Peer drag handle for the main Chat card in Multi-column group mode. */}
+            <MultiColumnMainChatHeaderLeading />
             {/* bottega: The active Multi-column top shelf owns its no-drag region, so skip the header's fixed overlay. */}
             {isElectron && rightPanelControlsAtRoot && !multiColumn.shelfActive ? (
               <span
@@ -4637,8 +4671,7 @@ export default function ChatView(props: ChatViewProps) {
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel && showPanelLayoutControls
               ? panelLayoutControls
               : null}
-            {/* bottega: Keep the thread details toggle inside the thread card header when Multi-column top shelf is active. */}
-            {inlineRightPanelOwnsTitleBar || multiColumn.shelfActive
+            {inlineRightPanelOwnsTitleBar && !multiColumn.shelfActive
               ? threadPanelHeaderControl
               : null}
             <ChatHeader
@@ -4663,7 +4696,13 @@ export default function ChatView(props: ChatViewProps) {
                 : {})}
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
             />
-          </header>
+            {/* bottega: Keep thread details toggle alongside main Chat card actions (Maximize, and in group mode Settle/Hide/Remove) when Multi-column top shelf is active. */}
+            {multiColumn.shelfActive ? (
+              <MultiColumnMainChatHeaderTrailing>
+                {threadPanelHeaderControl}
+              </MultiColumnMainChatHeaderTrailing>
+            ) : null}
+          </MultiColumnMainChatHeader>
         )}
 
         <div className="relative flex min-h-0 min-w-0 flex-1">
@@ -5146,7 +5185,7 @@ export default function ChatView(props: ChatViewProps) {
         {activeThreadRef && !embedded ? (
           <RightPanelTerminalReconciler threadRef={activeThreadRef} />
         ) : null}
-      </div>
+      </MultiColumnMainChatColumn>
 
       {/* bottega: Keep the existing panel container around the sandboxed App iframe when not in Multi-column mode. */}
       {(rightPanelPresent || retainAppTabs) &&
@@ -5238,7 +5277,10 @@ export default function ChatView(props: ChatViewProps) {
       {embedded || backgroundThread || poppedOut ? null : (
         <ThreadHandoffFollower shell={activeThreadShell} />
       )}
-      <ThreadVisitWatermark threadRef={routeThreadRef} />
+      {/* bottega: Gate visit tracking on actual card visibility while keeping the hidden editor mounted. */}
+      {hiddenThread || multiColumn.mainChatHidden ? null : (
+        <ThreadVisitWatermark threadRef={routeThreadRef} />
+      )}
       <ExpandedImageDialogHost
         threadKey={routeThreadKey}
         onAttachFile={canAttachPreviewFile ? onAttachPreviewFile : undefined}

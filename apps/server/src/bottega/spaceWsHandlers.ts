@@ -1,7 +1,7 @@
 /**
- * [INPUT]: ProjectDb, AppRegistry, OpenArtifact adapter, and the authenticated WebSocket session ID.
- * [OUTPUT]: WS RPC handler bindings for Base table CRUD and Open Artifact library operations.
- * [POS]: Keeps Space and Open Artifact WebSocket dispatch logic out of inherited ws.ts.
+ * [INPUT]: ProjectDb, AppRegistry, OpenArtifact adapter, SpaceFolderService, and the authenticated WebSocket session ID.
+ * [OUTPUT]: WS RPC handler bindings for Base table CRUD, Open Artifact library, and Space folder operations.
+ * [POS]: Keeps Space, Space Folders, and Open Artifact WebSocket dispatch logic out of inherited ws.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -22,6 +22,11 @@ import {
   type ProjectDbRenameTableInput,
   type ProjectDbRestoreTableInput,
   type ProjectDbTrashTableInput,
+  type SpaceFolderCreateInput,
+  type SpaceFolderDeleteInput,
+  type SpaceFolderMoveItemsInput,
+  type SpaceFolderResolveDefaultDesignSystemInput,
+  type SpaceFolderUpdateInput,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
@@ -32,6 +37,7 @@ import type { ProjectDb } from "../projectDb/ProjectDb.ts";
 import type * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import type * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
 import { probeWorkspaceDesignFile } from "./projectDesignFile.ts";
+import type { SpaceFolderService } from "./spaceFolders/SpaceFolderService.ts";
 
 const artifactsUnavailable = () =>
   Effect.fail(
@@ -45,12 +51,22 @@ export function makeSpaceWsHandlers(deps: {
   readonly projectDb: ProjectDb["Service"];
   readonly apps: AppRegistry["Service"];
   readonly artifacts: OpenArtifact["Service"] | undefined;
+  readonly spaceFolders: SpaceFolderService["Service"];
   readonly projectStore?: ProjectStore.ProjectStoreV2["Service"] | undefined;
   readonly knownWorkspaces?: KnownWorkspaces.KnownWorkspaces["Service"] | undefined;
   readonly git?: GitVcsDriver.GitVcsDriver["Service"] | undefined;
   readonly currentSessionId: string;
 }) {
-  const { projectDb, apps, artifacts, projectStore, knownWorkspaces, git, currentSessionId } = deps;
+  const {
+    projectDb,
+    apps,
+    artifacts,
+    spaceFolders,
+    projectStore,
+    knownWorkspaces,
+    git,
+    currentSessionId,
+  } = deps;
   return {
     [WS_METHODS.projectDbCreateBlankTable]: (input: ProjectDbCreateBlankTableInput) =>
       projectDb
@@ -95,5 +111,18 @@ export function makeSpaceWsHandlers(deps: {
       artifacts?.resolveChat(input, currentSessionId) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsSubscribe]: () =>
       artifacts?.subscribeLibrary(currentSessionId) ?? Stream.empty,
+    [WS_METHODS.spaceFoldersList]: () => spaceFolders.list(),
+    [WS_METHODS.spaceFoldersCreate]: (input: SpaceFolderCreateInput) =>
+      spaceFolders.createFolder(input),
+    [WS_METHODS.spaceFoldersUpdate]: (input: SpaceFolderUpdateInput) =>
+      spaceFolders.updateFolder(input),
+    [WS_METHODS.spaceFoldersDelete]: (input: SpaceFolderDeleteInput) =>
+      spaceFolders.deleteFolder(input),
+    [WS_METHODS.spaceFoldersMoveItems]: (input: SpaceFolderMoveItemsInput) =>
+      spaceFolders.moveItems(input),
+    [WS_METHODS.spaceFoldersResolveDefaultDesignSystem]: (
+      input: SpaceFolderResolveDefaultDesignSystemInput,
+    ) => spaceFolders.resolveDefaultDesignSystem(input),
+    [WS_METHODS.spaceFoldersSubscribe]: () => spaceFolders.subscribe(),
   } as const;
 }

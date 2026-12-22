@@ -37,6 +37,8 @@ export interface SideChatParentPanel {
   // bottega: Embedded panes without diff or terminal surfaces can omit these callbacks to hide unsupported actions.
   readonly openToolDiff?: ((target: ToolCallDiffTarget) => void) | undefined;
   readonly runShellCommand?: ((command: string) => void) | undefined;
+  // bottega: True when runShellCommand executes directly in the embedded thread's own checkout.
+  readonly checkoutBoundToThread?: boolean;
   // bottega: Embedded Base third-column drafts lock to the table's project and report their launched thread.
   readonly lockProject?: boolean;
   readonly baseChat?: BaseChatLaunchContext;

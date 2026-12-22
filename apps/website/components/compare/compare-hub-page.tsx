@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Locale, SiteCatalog, CompareCatalog, page structured data, DownloadButton, icons, and site chrome
- * [OUTPUT]: Exports CompareHubPageView rendering the localized /compare/ overview and links to all four competitor comparisons
+ * [OUTPUT]: Renders the localized comparison overview with product links and the model picker design note
  * [POS]: Locale-neutral Compare hub composition
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -16,6 +16,7 @@ import { D, Stroke } from "../icons";
 import { PageStructuredData } from "../pages/structured-data";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
+import { DesignNotesLink } from "./design-notes-link";
 
 const LOGICAL_PATH = "/compare/";
 
@@ -61,6 +62,10 @@ export function CompareHubPageView({ locale }: { locale: Locale }) {
             );
           })}
         </section>
+
+        <div className="wrap">
+          <DesignNotesLink locale={locale} />
+        </div>
 
         <section className="compare-hub-overview">
           <div className="wrap">

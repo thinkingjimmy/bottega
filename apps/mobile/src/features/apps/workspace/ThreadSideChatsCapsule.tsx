@@ -431,7 +431,7 @@ export function FloatingSideChatsButton(
   );
 }
 
-function SideChatSheetRow(props: {
+export function SideChatSheetRow(props: {
   readonly item: MobileSideChatItem;
   readonly nowMs: number;
   readonly separated: boolean;

@@ -35,6 +35,12 @@ import * as ManagedTunnelBinding from "./ManagedTunnelBinding.ts";
 import * as ManagedTunnelLimits from "./ManagedTunnelLimits.ts";
 // bottega: see ManagedEndpointProviderError.
 import type { PlanRefusal } from "../bottega/billing/Billing.ts";
+// bottega: what release does for the cron's plan pass.
+import {
+  type AllocationPin,
+  allocationMoved,
+  deleteReleasedTunnel,
+} from "../bottega/tunnelRelease.ts";
 
 export class ManagedEndpointProvisioningNotConfigured extends Schema.TaggedError<ManagedEndpointProvisioningNotConfigured>()(
   "ManagedEndpointProvisioningNotConfigured",
@@ -163,6 +169,10 @@ export interface ManagedEndpointReleaseInput {
   readonly expectedInactiveBefore?: string;
   readonly expectedStatus?: "inactive" | "down";
   readonly markReleased?: boolean;
+  // bottega: a plan that ended takes the tunnel of a computer that is still connected, and
+  // only while the allocation is the one its caller pinned.
+  readonly forceDisconnect?: boolean;
+  readonly expected?: AllocationPin;
 }
 
 /** `kept` means concurrent provisioning or a live connector kept the tunnel. */
@@ -224,6 +234,8 @@ export interface ManagedEndpointTunnel {
   readonly status?: string | null | undefined;
   readonly createdAt?: string | null | undefined;
   readonly connsInactiveAt?: string | null | undefined;
+  // bottega: when the tunnel last connected, for "the computers most recently online".
+  readonly connsActiveAt?: string | null | undefined;
   readonly deletedAt?: string | null | undefined;
 }
 
@@ -943,6 +955,10 @@ const make = Effect.gen(function* () {
     if (input.expectedTunnelId !== undefined && input.expectedTunnelId !== tunnelId) {
       return "kept";
     }
+    // bottega: a write since the caller chose this tunnel keeps it.
+    if (allocationMoved(allocation, input.expected)) {
+      return "kept";
+    }
     // Claim before deleting: concurrent provisioning can advance the generation and reuse the tunnel.
     const claimedGeneration = yield* allocations
       .claimRelease({
@@ -1083,7 +1099,23 @@ const make = Effect.gen(function* () {
             return false;
           }
           // A timed-out deletion may have succeeded; confirm Cloudflare state before rolling back the claim.
-          return yield* deleteTunnel.pipe(
+          // bottega: with forceDisconnect a connected tunnel is disconnected first.
+          return yield* deleteReleasedTunnel({
+            forceDisconnect: input.forceDisconnect === true,
+            deleteTunnel,
+            disconnect: tunnels.disconnect(tunnelId).pipe(
+              Effect.mapError(
+                (cause) =>
+                  new ManagedEndpointDeprovisioningFailed({
+                    ...input,
+                    stage: "disconnect-tunnel",
+                    tunnelId,
+                    cause,
+                  }),
+              ),
+            ),
+            isInUse: (failure) => isManagedEndpointTunnelInUse(failure.cause),
+          }).pipe(
             Effect.as(true),
             Effect.catchTags({
               ManagedEndpointDeprovisioningFailed: (failure) =>

@@ -19,6 +19,7 @@ export interface TimeLimits {
   readonly tables: number;
   readonly migrate: number;
   readonly createTable: number;
+  readonly vacuumSnapshot: number;
 }
 
 export const defaultTimeLimits: TimeLimits = {
@@ -27,6 +28,7 @@ export const defaultTimeLimits: TimeLimits = {
   tables: 10_000,
   migrate: 60_000,
   createTable: 60_000,
+  vacuumSnapshot: 60_000,
 };
 
 const decodeMetadata = Schema.decodeUnknownSync(ProjectDbMigrationMetadata);
@@ -45,7 +47,7 @@ export function makeConnectionWorkers(
 ) {
   const connections = new Set<{ readonly close: () => Promise<void> }>();
 
-  async function open(directory: Operations["open"]["input"], openLimit: number) {
+  function spawnWorker() {
     const sea = NodeSea.isSea();
     const child = spawn(
       process.execPath,
@@ -76,14 +78,29 @@ export function makeConnectionWorkers(
     let discarded = false;
     let stopping: Promise<void> | undefined;
 
+    const handle = {
+      close: () => stop(dbError("The project database closed.")),
+    };
+
     const stop = (error: ProjectDbError) => {
       if (stopping !== undefined) return stopping;
       discarded = true;
       child.kill("SIGKILL");
       stopping = exited.then(() => {
         pending?.fail(error);
-        connections.delete(connection);
+        connections.delete(handle);
       });
+      return stopping;
+    };
+
+    const shutdownGracefully = () => {
+      if (stopping !== undefined) return stopping;
+      discarded = true;
+      stopping = exited.then(() => {
+        connections.delete(handle);
+      });
+      if (child.connected) send({ shutdown: true });
+      else child.kill("SIGKILL");
       return stopping;
     };
 
@@ -117,15 +134,16 @@ export function makeConnectionWorkers(
           break;
       }
     });
-    child.on("error", () => void stop(dbError("The project database process stopped.")));
-    child.once(
-      "disconnect",
-      () => void stop(dbError("The project database process disconnected.")),
-    );
+    child.on("error", () => {
+      if (!discarded) void stop(dbError("The project database process stopped."));
+    });
+    child.once("disconnect", () => {
+      if (!discarded) void stop(dbError("The project database process disconnected."));
+    });
     child.once("close", () => {
       if (!discarded) {
         discarded = true;
-        connections.delete(connection);
+        connections.delete(handle);
         pending?.fail(dbError("The project database process stopped."));
       }
     });
@@ -178,20 +196,30 @@ export function makeConnectionWorkers(
       });
     }
 
+    connections.add(handle);
+    if (!sea) send(workerSource);
+    return {
+      call,
+      isDiscarded: () => discarded,
+      close: handle.close,
+      shutdownGracefully,
+    };
+  }
+
+  async function open(directory: Operations["open"]["input"], openLimit: number) {
+    const worker = spawnWorker();
     let recoveredTables: ReadonlyArray<string> = [];
     const connection = {
-      call,
+      call: worker.call,
       get recoveredTables() {
         return recoveredTables;
       },
-      isDiscarded: () => discarded,
-      close: () => stop(dbError("The project database closed.")),
+      isDiscarded: worker.isDiscarded,
+      close: worker.close,
     };
-    connections.add(connection);
-    if (!sea) send(workerSource);
 
     try {
-      recoveredTables = await call("open", directory, openLimit);
+      recoveredTables = await worker.call("open", directory, openLimit);
     } catch (cause) {
       await connection.close();
       throw cause;
@@ -199,8 +227,22 @@ export function makeConnectionWorkers(
     return connection;
   }
 
+  async function vacuumSnapshotReadOnly(
+    directory: string,
+    tempPath: string,
+    limit: number,
+  ): Promise<Operations["vacuumSnapshotReadOnly"]["output"]> {
+    const worker = spawnWorker();
+    try {
+      return await worker.call("vacuumSnapshotReadOnly", { directory, tempPath }, limit);
+    } finally {
+      await worker.shutdownGracefully();
+    }
+  }
+
   return {
     open,
+    vacuumSnapshotReadOnly,
     closeAll: () => Promise.all([...connections].map((connection) => connection.close())),
   };
 }

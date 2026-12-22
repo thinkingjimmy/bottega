@@ -103,6 +103,8 @@ export interface FakeCloudflareTunnel {
   status: string;
   createdAt: string;
   connsInactiveAt: string | null;
+  // bottega: when the tunnel last connected; a story sets it with `status`.
+  connsActiveAt?: string | null;
   deletedAt: string | null;
   connections: number;
   token: string;
@@ -234,6 +236,8 @@ const makeFakeCloudflare = (logBoundaryCall: (line: string) => void) => {
       status: tunnel.status,
       createdAt: tunnel.createdAt,
       connsInactiveAt: tunnel.connsInactiveAt,
+      // bottega: see FakeCloudflareTunnel.
+      connsActiveAt: tunnel.connsActiveAt ?? null,
       deletedAt: tunnel.deletedAt,
     });
 
@@ -1156,6 +1160,8 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     pg: pglite.pg,
     // bottega: a story acts once at the moment a request stands before its next transaction.
     beforeNextTransaction: pglite.beforeNextTransaction,
+    // bottega: a story lets a request arrive while a transaction holds the account lock.
+    whileNextTransactionHolds: pglite.whileNextTransactionHolds,
     identity,
     cloudflare: cloudflare.state,
     http,

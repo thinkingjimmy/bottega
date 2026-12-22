@@ -115,9 +115,12 @@ export async function fixture(limits?: Partial<TimeLimits>, idleLimit?: number) 
   const projects = new Map([[projectId, project]]);
   const { exits, workers } = recordedWorkers();
   const find = (id: ProjectId) => Effect.sync(() => Option.fromNullishOr(projects.get(id)));
-  const newRuntime = () =>
+  const newRuntime = (customWorkers?: ReturnType<typeof makeConnectionWorkers>) =>
     ManagedRuntime.make(
-      Layer.effect(ProjectDb, make(find, { timeLimits: limits, idleLimit, workers })),
+      Layer.effect(
+        ProjectDb,
+        make(find, { timeLimits: limits, idleLimit, workers: customWorkers ?? workers }),
+      ),
     );
   let runtime = newRuntime();
   const peers = new Set<ReturnType<typeof newRuntime>>();
@@ -131,8 +134,8 @@ export async function fixture(limits?: Partial<TimeLimits>, idleLimit?: number) 
     projects,
     exits,
     run,
-    openPeer() {
-      const peer = newRuntime();
+    openPeer(customWorkers?: ReturnType<typeof makeConnectionWorkers>) {
+      const peer = newRuntime(customWorkers);
       peers.add(peer);
       return {
         run: <A, E>(operation: (db: ProjectDb["Service"]) => Effect.Effect<A, E>) =>

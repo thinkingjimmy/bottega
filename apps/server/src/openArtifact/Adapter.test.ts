@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Two threads in one project and an event-driven fixture for the artifact daemon.
- * [OUTPUT]: Checks artifact ownership, versioned thumbnail URLs, shared daemon startup, reconnection, and cleanup.
+ * [INPUT]: Two threads in one project, SpaceFolderService, and an event-driven fixture for the artifact daemon.
+ * [OUTPUT]: Checks artifact ownership, versioned thumbnail URLs, shared daemon startup, reconnection, cleanup, and Space folder / default Design System integration.
  * [POS]: Unit test for the Open Artifact adapter.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,11 +15,13 @@ import { expect, it } from "@effect/vitest";
 import {
   OpenArtifactId,
   ProjectId,
+  SpaceFolderId,
   ThreadId,
   TurnItemId,
   type OrchestrationV2ServerCommand,
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
+import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as DateTime from "effect/DateTime";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as Deferred from "effect/Deferred";
@@ -27,10 +29,17 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as PubSub from "effect/PubSub";
+import * as Queue from "effect/Queue";
+import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { vi } from "vite-plus/test";
+import {
+  SpaceFolderService,
+  make as makeSpaceFolderService,
+} from "../bottega/spaceFolders/SpaceFolderService.ts";
 import * as ServerConfig from "../config.ts";
 import { liveThreadShell } from "../mcp/McpToolAccess.testkit.ts";
 import { EventSinkV2 } from "../orchestration-v2/EventSink.ts";
@@ -40,6 +49,7 @@ import {
   type ThreadManagementSendInput,
   type ThreadManagementSendResult,
 } from "../orchestration-v2/ThreadManagementService.ts";
+import Migration0005 from "../persistence/bottega/005_SpaceFolders.ts";
 import { PreviewManager } from "../preview/Manager.ts";
 import * as Adapter from "./Adapter.ts";
 import * as Daemon from "./Daemon.ts";
@@ -795,5 +805,966 @@ it.effect(
           Adapter.layer.pipe(Layer.provide(services), Layer.provide(NodeCrypto.layer)),
         ),
       );
+    }),
+);
+
+it.effect(
+  "integrates Space folders and workspace-filtered default Design Systems across createArtifact, publish, quickstart, and read-only personal drafts",
+  () =>
+    Effect.gen(function* () {
+      const tmp = yield* Effect.promise(() =>
+        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "artifact-adapter-folders-")),
+      );
+      yield* Effect.addFinalizer(() =>
+        Effect.promise(() => NodeFSP.rm(tmp, { recursive: true, force: true })),
+      );
+      const baseDir = NodePath.join(tmp, "base");
+      const spaceArtifactsDir = NodePath.join(baseDir, "space-artifacts");
+      const workspaceA = NodePath.join(tmp, "project-a");
+      const worktreeA = NodePath.join(workspaceA, "worktrees", "feat-1");
+      const workspaceB = NodePath.join(tmp, "project-b");
+      const dsARoot = NodePath.join(workspaceA, ".bottega", "artifacts", "ds-a");
+      const dsWtARoot = NodePath.join(worktreeA, ".bottega", "artifacts", "ds-wt-a");
+      const dsBRoot = NodePath.join(workspaceB, ".bottega", "artifacts", "ds-b");
+      const dsPersonalRoot = NodePath.join(spaceArtifactsDir, "ds-personal");
+      const docPersonalRoot = NodePath.join(spaceArtifactsDir, "doc-personal");
+      const docARoot = NodePath.join(workspaceA, ".bottega", "artifacts", "doc-a");
+
+      yield* Effect.forEach(
+        [
+          baseDir,
+          NodePath.join(baseDir, "open-artifact", "artifacts"),
+          spaceArtifactsDir,
+          workspaceA,
+          worktreeA,
+          workspaceB,
+          dsARoot,
+          dsWtARoot,
+          dsBRoot,
+          dsPersonalRoot,
+          docPersonalRoot,
+          docARoot,
+        ],
+        (dir) => Effect.promise(() => NodeFSP.mkdir(dir, { recursive: true })),
+        { concurrency: "unbounded", discard: true },
+      );
+
+      const projA = ProjectId.make("proj-a");
+      const projB = ProjectId.make("proj-b");
+      const threadA = ThreadId.make("thread-folders-a");
+      const threadWtA = ThreadId.make("thread-folders-wt-a");
+      const threadB = ThreadId.make("thread-folders-b");
+
+      const dsA = OpenArtifactId.make("art_folderdsa001");
+      const dsWtA = OpenArtifactId.make("art_folderdsw001");
+      const dsB = OpenArtifactId.make("art_folderdsb001");
+      const dsPersonal = OpenArtifactId.make("art_folderdsp001");
+      const docPersonal = OpenArtifactId.make("art_folderdcp001");
+      const docA = OpenArtifactId.make("art_folderdoc001");
+      const publishedId = OpenArtifactId.make("art_pubinfld0001");
+      let createSeq = 0;
+
+      const artifactViews = new Map<string, Record<string, unknown>>([
+        [
+          dsA,
+          {
+            id: dsA,
+            title: "Workspace A DS",
+            type: "design-system",
+            root: dsARoot,
+            folderMissing: false,
+            owner: { harness: "bottega", session: threadA, workspace: workspaceA },
+            pinned: false,
+            createdAt: "2026-12-21T00:00:00.000Z",
+            updatedAt: "2026-12-21T00:00:00.000Z",
+            openedAt: null,
+            thumbnail: null,
+          },
+        ],
+        [
+          dsWtA,
+          {
+            id: dsWtA,
+            title: "Worktree A DS",
+            type: "design-system",
+            root: dsWtARoot,
+            folderMissing: false,
+            owner: { harness: "bottega", session: threadWtA, workspace: worktreeA },
+            pinned: false,
+            createdAt: "2026-12-21T00:00:00.000Z",
+            updatedAt: "2026-12-21T00:00:00.000Z",
+            openedAt: null,
+            thumbnail: null,
+          },
+        ],
+        [
+          dsB,
+          {
+            id: dsB,
+            title: "Workspace B DS",
+            type: "design-system",
+            root: dsBRoot,
+            folderMissing: false,
+            owner: { harness: "bottega", session: threadB, workspace: workspaceB },
+            pinned: false,
+            createdAt: "2026-12-21T00:00:00.000Z",
+            updatedAt: "2026-12-21T00:00:00.000Z",
+            openedAt: null,
+            thumbnail: null,
+          },
+        ],
+        [
+          dsPersonal,
+          {
+            id: dsPersonal,
+            title: "Personal Space DS",
+            type: "design-system",
+            root: dsPersonalRoot,
+            folderMissing: false,
+            owner: null,
+            pinned: false,
+            createdAt: "2026-12-21T00:00:00.000Z",
+            updatedAt: "2026-12-21T00:00:00.000Z",
+            openedAt: null,
+            thumbnail: null,
+          },
+        ],
+        [
+          docPersonal,
+          {
+            id: docPersonal,
+            title: "Personal Draft Doc",
+            type: "docs",
+            root: docPersonalRoot,
+            folderMissing: false,
+            owner: null,
+            pinned: false,
+            createdAt: "2026-12-21T00:00:00.000Z",
+            updatedAt: "2026-12-21T00:00:00.000Z",
+            openedAt: null,
+            thumbnail: null,
+          },
+        ],
+        [
+          docA,
+          {
+            id: docA,
+            title: "Workspace A Doc",
+            type: "docs",
+            root: docARoot,
+            folderMissing: false,
+            owner: { harness: "bottega", session: threadA, workspace: workspaceA },
+            pinned: false,
+            createdAt: "2026-12-21T00:00:00.000Z",
+            updatedAt: "2026-12-21T00:00:00.000Z",
+            openedAt: null,
+            thumbnail: null,
+          },
+        ],
+      ]);
+
+      yield* Effect.promise(() =>
+        NodeFSP.writeFile(
+          NodePath.join(baseDir, "open-artifact", "artifacts", `${docPersonal}.json`),
+          `${JSON.stringify(artifactViews.get(docPersonal))}\n`,
+          "utf8",
+        ),
+      );
+
+      const harnessCalls: Array<{
+        readonly name: string;
+        readonly arguments: Record<string, unknown>;
+      }> = [];
+      let daemonCreateCount = 0;
+      let onDaemonCreate: (() => Promise<void>) | undefined;
+      let onHarnessPublish: (() => Promise<void>) | undefined;
+      let threadAInteractionMode: "default" | "plan" = "default";
+
+      using _start = vi.spyOn(Daemon, "startDaemon").mockImplementation(async () => ({
+        token: "test-token",
+        origin: "http://127.0.0.1:9195",
+        alive: () => true,
+        close: async () => {},
+      }));
+      using _harness = vi.spyOn(Harness, "connectHarness").mockImplementation(async () => ({
+        alive: () => true,
+        close: () => {},
+        async call(method, params) {
+          if (method === "tools.list") {
+            return {
+              tools: ["Artifact", "ArtifactData", "ArtifactComments"].map((name) => ({ name })),
+            };
+          }
+          if (method === "session.attach") {
+            return { key: `bottega:${(params as { session: string }).session}` };
+          }
+          if (method === "session.detach") return {};
+          if (method === "tools.call") {
+            const callParams = params as {
+              readonly name: string;
+              readonly arguments: Record<string, unknown>;
+            };
+            harnessCalls.push(callParams);
+            if (callParams.name === "Artifact" && callParams.arguments.action === "publish") {
+              const publishedRoot = NodePath.join(workspaceA, ".bottega", "artifacts", "pub-1");
+              await NodeFSP.mkdir(publishedRoot, { recursive: true });
+              artifactViews.set(publishedId, {
+                id: publishedId,
+                title: "Agent Mockup",
+                type: "design",
+                root: publishedRoot,
+                folderMissing: false,
+                owner: { harness: "bottega", session: threadA, workspace: workspaceA },
+                pinned: false,
+                createdAt: "2026-12-21T00:00:00.000Z",
+                updatedAt: "2026-12-21T00:00:00.000Z",
+                openedAt: null,
+                thumbnail: null,
+              });
+              if (onHarnessPublish) {
+                const hook = onHarnessPublish;
+                onHarnessPublish = undefined;
+                await hook();
+              }
+              return { url: `open-artifact://artifact/${publishedId}` };
+            }
+            if (callParams.name === "Artifact" && callParams.arguments.action === "quickstart") {
+              return { instructions: "Use this artifact type." };
+            }
+            return { ok: true };
+          }
+          throw new Error(`Unexpected harness call: ${method}`);
+        },
+      }));
+
+      const projectRows: ReadonlyArray<ProjectRow> = [
+        {
+          projectId: projA,
+          title: "Project A",
+          workspaceRoot: workspaceA,
+          archivedAt: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        } as ProjectRow,
+        {
+          projectId: projB,
+          title: "Project B",
+          workspaceRoot: workspaceB,
+          archivedAt: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        } as ProjectRow,
+      ];
+
+      const spaceFoldersLayer = Layer.effect(
+        SpaceFolderService,
+        Effect.gen(function* () {
+          const sql = yield* SqlClient.SqlClient;
+          yield* sql`PRAGMA foreign_keys = ON`;
+          yield* Migration0005;
+          return yield* makeSpaceFolderService();
+        }),
+      ).pipe(Layer.provide(NodeSqliteClient.layer({ filename: ":memory:" })));
+
+      const eventBus = yield* PubSub.unbounded<{
+        readonly sequence: number;
+        readonly event: {
+          readonly type: string;
+          readonly threadId: ThreadId;
+          readonly payload?: Record<string, unknown>;
+        };
+      }>();
+      const dynamicThreadProjects = new Map<ThreadId, ProjectId>([
+        [threadA, projA],
+        [threadWtA, projA],
+        [threadB, projB],
+      ]);
+
+      let failProjectList = false;
+
+      const services = Layer.mergeAll(
+        ServerConfig.layerTest(process.cwd(), baseDir).pipe(Layer.provide(NodeServices.layer)),
+        Layer.mock(EventSinkV2)({
+          latestSequence: () => Effect.succeed(0),
+          stream: () => Stream.fromPubSub(eventBus) as never,
+        }),
+        Layer.mock(ProjectStoreV2)({
+          list: () =>
+            failProjectList
+              ? Effect.fail(new Error("transient project store failure") as never)
+              : Effect.succeed(projectRows),
+          get: (id) =>
+            Effect.succeed(Option.fromNullishOr(projectRows.find((p) => p.projectId === id))),
+        }),
+        Layer.mock(PreviewManager)({
+          registerBeforeClose: () => Effect.void,
+        }),
+        Layer.mock(FeedbackAuthorization)({
+          daemonEnv: {},
+          setBridge: () => {},
+          registerSpaceToolbar: () => {},
+          registerThreadToolbar: () => {},
+          clearSpaceToolbar: () => {},
+          clearThreadToolbar: () => {},
+          syncThreadToolbarController: () => {},
+          setSpaceToolbar: () => Effect.void,
+          replayPendingRequest: () => Effect.succeed(false),
+          guardStream: async () => {},
+        }),
+        Layer.mock(ThreadManagementService)({
+          getThreadShell: (id) =>
+            Effect.succeed({
+              ...liveThreadShell(id, {
+                interactionMode: id === threadA ? threadAInteractionMode : "default",
+              }),
+              projectId: dynamicThreadProjects.get(id) ?? projA,
+              worktreePath: id === threadWtA ? worktreeA : null,
+            }),
+          dispatch: (command) =>
+            Effect.sync(() => {
+              if (command.type === "thread.create") {
+                dynamicThreadProjects.set(command.threadId, command.projectId);
+              }
+              return { sequence: 1 } as never;
+            }),
+        }),
+        Layer.succeed(
+          HttpClient.HttpClient,
+          HttpClient.make((request, parsed) => {
+            if (parsed.pathname === "/api/open-artifacts.artifacts") {
+              return Effect.succeed(
+                HttpClientResponse.fromWeb(
+                  request,
+                  Response.json({ artifacts: [...artifactViews.values()] }),
+                ),
+              );
+            }
+            if (
+              parsed.pathname === "/api/open-artifacts.artifact" ||
+              parsed.pathname === "/api/open-artifact.artifact"
+            ) {
+              const id = parsed.searchParams.get("id") ?? "";
+              return Effect.promise(async () => {
+                let record = artifactViews.get(id);
+                const diskPath = NodePath.join(baseDir, "open-artifact", "artifacts", `${id}.json`);
+                try {
+                  const raw = await NodeFSP.readFile(diskPath, "utf8");
+                  record = JSON.parse(raw) as Record<string, unknown>;
+                  artifactViews.set(id, record);
+                } catch {
+                  // Keep in-memory view when no on-disk JSON fixture exists.
+                }
+                return HttpClientResponse.fromWeb(
+                  request,
+                  record ? Response.json(record) : new Response("Not found", { status: 404 }),
+                );
+              });
+            }
+            if (parsed.pathname === "/api/open-artifacts.artifacts.restore") {
+              const body =
+                request.body._tag === "Uint8Array"
+                  ? (JSON.parse(new TextDecoder().decode(request.body.body)) as { id: string })
+                  : { id: "" };
+              const record = artifactViews.get(body.id);
+              return Effect.succeed(
+                HttpClientResponse.fromWeb(
+                  request,
+                  record ? Response.json(record) : new Response("Not found", { status: 404 }),
+                ),
+              );
+            }
+            if (parsed.pathname === "/api/open-artifacts.artifacts.create") {
+              daemonCreateCount += 1;
+              const body =
+                request.body._tag === "Uint8Array"
+                  ? (JSON.parse(new TextDecoder().decode(request.body.body)) as {
+                      type: string;
+                      title?: string;
+                      folder: string;
+                    })
+                  : { type: "design", folder: spaceArtifactsDir };
+              createSeq += 1;
+              const id = OpenArtifactId.make(`art_created0000${createSeq}`);
+              const created = {
+                id,
+                title: body.title ?? `Created ${createSeq}`,
+                type: body.type,
+                root: body.folder,
+                folderMissing: false,
+                owner: null,
+                pinned: false,
+                createdAt: "2026-12-21T00:00:00.000Z",
+                updatedAt: "2026-12-21T00:00:00.000Z",
+                openedAt: null,
+                thumbnail: null,
+              };
+              artifactViews.set(id, created);
+              return Effect.promise(async () => {
+                await NodeFSP.mkdir(body.folder, { recursive: true });
+                if (onDaemonCreate) {
+                  const hook = onDaemonCreate;
+                  onDaemonCreate = undefined;
+                  await hook();
+                }
+                return HttpClientResponse.fromWeb(request, Response.json(created));
+              });
+            }
+            return Effect.succeed(
+              HttpClientResponse.fromWeb(request, new Response("Not found", { status: 404 })),
+            );
+          }),
+        ),
+        IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer)),
+        NodeCrypto.layer,
+        spaceFoldersLayer,
+      );
+
+      yield* Effect.gen(function* () {
+        const adapter = yield* Adapter.OpenArtifact;
+        const spaceFolders = yield* SpaceFolderService;
+
+        const folderA = yield* spaceFolders.createFolder({
+          projectId: projA,
+          name: "Folder A",
+          defaultDesignSystemId: dsA,
+        });
+        const folderAChild = yield* spaceFolders.createFolder({
+          projectId: projA,
+          name: "Folder A Child",
+          parentId: folderA.id,
+        });
+        const folderAWorktreeChild = yield* spaceFolders.createFolder({
+          projectId: projA,
+          name: "Folder A Worktree Child",
+          parentId: folderA.id,
+          defaultDesignSystemId: dsWtA,
+        });
+        const folderB = yield* spaceFolders.createFolder({
+          projectId: projB,
+          name: "Folder B",
+          defaultDesignSystemId: dsB,
+        });
+        const personalFolder = yield* spaceFolders.createFolder({
+          projectId: null,
+          name: "Personal Drafts",
+          defaultDesignSystemId: dsPersonal,
+        });
+
+        // 1. createArtifact validates folderId (same project) and designSystemId (compatible with project) before calling daemon.
+        expect(
+          yield* adapter
+            .createArtifact({
+              type: "design",
+              projectId: projA,
+              folderId: SpaceFolderId.make("sfld_missing001"),
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ code: "not_found" });
+        expect(
+          yield* adapter
+            .createArtifact({
+              type: "design",
+              projectId: projA,
+              folderId: folderB.id,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ code: "invalid_request" });
+        expect(
+          yield* adapter
+            .createArtifact({
+              type: "design",
+              folderId: folderA.id,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ code: "invalid_request" });
+        expect(
+          yield* adapter
+            .createArtifact({
+              type: "design",
+              projectId: projA,
+              designSystemId: docA,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ code: "invalid_request" });
+        expect(
+          yield* adapter
+            .createArtifact({
+              type: "design",
+              projectId: projA,
+              designSystemId: dsB,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ code: "invalid_request" });
+        expect(
+          yield* adapter
+            .createArtifact({
+              type: "design",
+              designSystemId: dsA,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ code: "invalid_request" });
+        // Nested designOptions.designSystemId and inaccessible worktree DS are rejected (F2).
+        expect(
+          yield* adapter
+            .createArtifact({
+              type: "design",
+              projectId: projA,
+              designOptions: { designSystemId: dsB },
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ code: "invalid_request" });
+        expect(
+          yield* adapter
+            .createArtifact({
+              type: "design",
+              projectId: projA,
+              designSystemId: dsWtA,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ code: "invalid_request" });
+        expect(daemonCreateCount).toBe(0);
+
+        // 2. createArtifact assigns folder membership, resolves workspace-accessible inherited folder defaults
+        //    (skipping inaccessible worktree defaults to reach accessible ancestor), and respects overrides/opt-outs (F2).
+        const createdDesign = yield* adapter.createArtifact({
+          type: "design",
+          title: "Launch Hero",
+          projectId: projA,
+          folderId: folderA.id,
+          designSystemId: dsA,
+          designOptions: { style: "stripe" },
+        });
+        const createdSlides = yield* adapter.createArtifact({
+          type: "slides",
+          title: "Launch Deck",
+          folderId: personalFolder.id,
+          designSystemId: dsPersonal,
+        });
+        const inheritedDesign = yield* adapter.createArtifact({
+          type: "design",
+          title: "Inherited Child Design",
+          projectId: projA,
+          folderId: folderAChild.id,
+        });
+        const inheritedSkippingWorktreeDesign = yield* adapter.createArtifact({
+          type: "design",
+          title: "Skipped Worktree DS",
+          projectId: projA,
+          folderId: folderAWorktreeChild.id,
+        });
+        const inheritedSlides = yield* adapter.createArtifact({
+          type: "slides",
+          title: "Inherited Child Slides",
+          projectId: projA,
+          folderId: folderAChild.id,
+        });
+        const optedOutNullDesign = yield* adapter.createArtifact({
+          type: "design",
+          title: "Opted Out Null",
+          projectId: projA,
+          folderId: folderA.id,
+          designSystemId: null,
+        });
+        const optedOutStyleNoneDesign = yield* adapter.createArtifact({
+          type: "design",
+          title: "Opted Out Style None",
+          projectId: projA,
+          folderId: folderA.id,
+          designOptions: { style: "none" },
+        });
+        const overriddenDesign = yield* adapter.createArtifact({
+          type: "design",
+          title: "Overridden With Personal DS",
+          projectId: projA,
+          folderId: folderA.id,
+          designSystemId: dsPersonal,
+        });
+
+        const snapshotAfterCreate = yield* spaceFolders.list();
+        expect(
+          snapshotAfterCreate.memberships
+            .filter((m) => m.folderId === folderA.id)
+            .map((m) => m.itemKey)
+            .sort(),
+        ).toEqual(
+          [
+            createdDesign.id,
+            optedOutNullDesign.id,
+            optedOutStyleNoneDesign.id,
+            overriddenDesign.id,
+          ].sort(),
+        );
+        expect(
+          snapshotAfterCreate.memberships
+            .filter((m) => m.folderId === folderAChild.id)
+            .map((m) => m.itemKey)
+            .sort(),
+        ).toEqual([inheritedDesign.id, inheritedSlides.id].sort());
+        expect(
+          snapshotAfterCreate.memberships
+            .filter((m) => m.folderId === personalFolder.id)
+            .map((m) => m.itemKey),
+        ).toEqual([createdSlides.id]);
+
+        const pendingJson = JSON.parse(
+          yield* Effect.promise(() =>
+            NodeFSP.readFile(
+              NodePath.join(baseDir, "open-artifact", "pending-design-options.json"),
+              "utf8",
+            ),
+          ),
+        ) as {
+          readonly version: number;
+          readonly entries: ReadonlyArray<{
+            readonly id: string;
+            readonly options?: { readonly style?: string; readonly designSystemId?: string };
+            readonly artifactType?: string;
+          }>;
+        };
+        expect(pendingJson.entries.find((entry) => entry.id === createdDesign.id)).toMatchObject({
+          options: { style: "stripe", designSystemId: dsA },
+        });
+        expect(pendingJson.entries.find((entry) => entry.id === createdSlides.id)).toMatchObject({
+          artifactType: "slides",
+          options: { designSystemId: dsPersonal },
+        });
+        expect(pendingJson.entries.find((entry) => entry.id === inheritedDesign.id)).toMatchObject({
+          options: { designSystemId: dsA },
+        });
+        expect(
+          pendingJson.entries.find((entry) => entry.id === inheritedSkippingWorktreeDesign.id),
+        ).toMatchObject({
+          options: { designSystemId: dsA },
+        });
+        expect(pendingJson.entries.find((entry) => entry.id === inheritedSlides.id)).toMatchObject({
+          artifactType: "slides",
+          options: { designSystemId: dsA },
+        });
+        expect(
+          pendingJson.entries.find((entry) => entry.id === optedOutNullDesign.id),
+        ).toBeUndefined();
+        expect(
+          pendingJson.entries.find((entry) => entry.id === optedOutStyleNoneDesign.id),
+        ).toEqual({
+          id: optedOutStyleNoneDesign.id,
+          options: { style: "none" },
+          threadId: null,
+        });
+        expect(pendingJson.entries.find((entry) => entry.id === overriddenDesign.id)).toMatchObject(
+          {
+            options: { designSystemId: dsPersonal },
+          },
+        );
+
+        // 3. publish with invalid, unknown, or cross-project folder_id fails before calling daemon.
+        expect(
+          yield* adapter
+            .call(threadA, "Artifact", {
+              action: "publish",
+              type_url: "open-artifact://type/design",
+              folder_id: "not-a-folder-id",
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "invalid_folder" });
+        expect(
+          yield* adapter
+            .call(threadA, "Artifact", {
+              action: "publish",
+              type_url: "open-artifact://type/design",
+              folder_id: SpaceFolderId.make("sfld_missing001"),
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "folder_not_found" });
+        expect(
+          yield* adapter
+            .call(threadA, "Artifact", {
+              action: "publish",
+              type_url: "open-artifact://type/design",
+              folder_id: folderB.id,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "folder_not_found" });
+        expect(
+          yield* adapter
+            .call(threadA, "Artifact", {
+              action: "publish",
+              type_url: "open-artifact://type/design",
+              folder_id: personalFolder.id,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "folder_not_found" });
+        // Updating an existing artifact URL with folder_id is rejected before daemon call (F5).
+        expect(
+          yield* adapter
+            .call(threadA, "Artifact", {
+              action: "publish",
+              url: `open-artifact://artifact/${docA}`,
+              files: { "notes.txt": "updated" },
+              folder_id: folderA.id,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "folder_update_unsupported" });
+        // Plan mode blocks publish with folder_id before daemon call (F5).
+        threadAInteractionMode = "plan";
+        expect(
+          yield* adapter
+            .call(threadA, "Artifact", {
+              action: "publish",
+              type_url: "open-artifact://type/design",
+              folder_id: folderA.id,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "plan_mode_readonly" });
+        threadAInteractionMode = "default";
+        expect(harnessCalls).toHaveLength(0);
+
+        // 4. publish with valid same-project folder_id strips folder_id before daemon call and assigns the created artifact.
+        const published = yield* adapter.call(threadA, "Artifact", {
+          action: "publish",
+          type_url: "open-artifact://type/design",
+          title: "Agent Mockup",
+          folder_id: folderA.id,
+        });
+        expect(published).toMatchObject({
+          url: `open-artifact://artifact/${publishedId}`,
+          folder_id: folderA.id,
+        });
+        expect(harnessCalls[0]?.arguments).not.toHaveProperty("folder_id");
+        expect(
+          (yield* spaceFolders.list()).memberships.find((m) => m.itemKey === publishedId)?.folderId,
+        ).toBe(folderA.id);
+
+        // 5. quickstart for design/slides resolves same-project folder/inherited default DS and strips folder_id.
+        const qsDesignFolderA = yield* adapter.call(threadA, "Artifact", {
+          action: "quickstart",
+          type_url: "open-artifact://type/design",
+          folder_id: folderA.id,
+        });
+        expect(harnessCalls.at(-1)?.arguments).not.toHaveProperty("folder_id");
+        expect(qsDesignFolderA).toMatchObject({
+          instructions: "Use this artifact type.",
+          default_design_system: {
+            artifact_id: dsA,
+            url: `open-artifact://artifact/${dsA}`,
+            title: "Workspace A DS",
+            source: "folder",
+            source_folder_id: folderA.id,
+          },
+        });
+
+        // Inherited folder default resolves along ancestor chain for slides.
+        const qsSlidesChild = yield* adapter.call(threadA, "Artifact", {
+          action: "quickstart",
+          type_url: "open-artifact://type/slides",
+          folder_id: folderAChild.id,
+        });
+        expect(qsSlidesChild).toMatchObject({
+          default_design_system: {
+            artifact_id: dsA,
+            url: `open-artifact://artifact/${dsA}`,
+            title: "Workspace A DS",
+            source: "inherited",
+            source_folder_id: folderA.id,
+          },
+        });
+
+        // Omitted folder_id, cross-project folder_id, personal folder_id, or non-design/slides types never attach default_design_system.
+        for (const args of [
+          { action: "quickstart", type_url: "open-artifact://type/design" },
+          { action: "quickstart", type_url: "open-artifact://type/slides", folder_id: folderB.id },
+          {
+            action: "quickstart",
+            type_url: "open-artifact://type/design",
+            folder_id: personalFolder.id,
+          },
+          { action: "quickstart", type_url: "open-artifact://type/docs", folder_id: folderA.id },
+        ]) {
+          const qs = yield* adapter.call(threadA, "Artifact", args);
+          expect(qs).not.toHaveProperty("default_design_system");
+        }
+
+        // 6. Read-only access to unowned personal Space draft DS is allowed; writes and foreign project DS reads are denied.
+        const personalDsUrl = `open-artifact://artifact/${dsPersonal}`;
+        const foreignDsUrl = `open-artifact://artifact/${dsB}`;
+        expect(
+          yield* adapter.call(threadA, "Artifact", { action: "read", url: personalDsUrl }),
+        ).toEqual({ ok: true });
+        expect(
+          yield* adapter.call(threadA, "ArtifactData", { action: "get", url: personalDsUrl }),
+        ).toEqual({ ok: true });
+        expect(
+          yield* adapter
+            .call(threadA, "ArtifactData", { action: "set", url: personalDsUrl })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "outside_thread" });
+        expect(
+          yield* adapter
+            .call(threadA, "Artifact", { action: "read", url: foreignDsUrl })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "outside_thread" });
+
+        // 7. Partial-failure resilience: if target folder disappears mid-create or mid-publish,
+        //    the created artifact, library notification, and pending design options are preserved (F6).
+        const libraryEvents = yield* Queue.unbounded<string | undefined>();
+        const subscribed = yield* Deferred.make<void>();
+        const subscriptionFiber = yield* adapter.subscribeLibrary("test-session").pipe(
+          Stream.runForEach((event) =>
+            Effect.gen(function* () {
+              yield* Queue.offer(libraryEvents, event.id);
+              yield* Deferred.succeed(subscribed, undefined);
+            }),
+          ),
+          Effect.forkScoped,
+        );
+        yield* Deferred.await(subscribed);
+        expect(yield* Queue.take(libraryEvents)).toBeUndefined();
+
+        const ephemeralCreateFolder = yield* spaceFolders.createFolder({
+          projectId: projA,
+          name: "Ephemeral Create Folder",
+          defaultDesignSystemId: dsA,
+        });
+        const createReached = Promise.withResolvers<void>();
+        const createProceed = Promise.withResolvers<void>();
+        onDaemonCreate = async () => {
+          createReached.resolve();
+          await createProceed.promise;
+        };
+        const createFiber = yield* adapter
+          .createArtifact({
+            type: "design",
+            title: "Survived Folder Delete",
+            projectId: projA,
+            folderId: ephemeralCreateFolder.id,
+          })
+          .pipe(Effect.forkChild);
+        yield* Effect.promise(() => createReached.promise);
+        yield* spaceFolders.deleteFolder({ id: ephemeralCreateFolder.id });
+        createProceed.resolve();
+        const createdDespiteDeletedFolder = yield* Fiber.join(createFiber);
+        expect(createdDespiteDeletedFolder.title).toBe("Survived Folder Delete");
+        expect(yield* Queue.take(libraryEvents)).toBe(createdDespiteDeletedFolder.id);
+        const pendingAfterPartial = JSON.parse(
+          yield* Effect.promise(() =>
+            NodeFSP.readFile(
+              NodePath.join(baseDir, "open-artifact", "pending-design-options.json"),
+              "utf8",
+            ),
+          ),
+        ) as {
+          readonly entries: ReadonlyArray<{
+            readonly id: string;
+            readonly options?: { readonly designSystemId?: string };
+          }>;
+        };
+        expect(
+          pendingAfterPartial.entries.find((entry) => entry.id === createdDespiteDeletedFolder.id),
+        ).toMatchObject({
+          options: { designSystemId: dsA },
+        });
+        expect(
+          (yield* spaceFolders.list()).memberships.find(
+            (m) => m.itemKey === createdDespiteDeletedFolder.id,
+          ),
+        ).toBeUndefined();
+
+        const ephemeralPublishFolder = yield* spaceFolders.createFolder({
+          projectId: projA,
+          name: "Ephemeral Publish Folder",
+        });
+        const publishReached = Promise.withResolvers<void>();
+        const publishProceed = Promise.withResolvers<void>();
+        onHarnessPublish = async () => {
+          publishReached.resolve();
+          await publishProceed.promise;
+        };
+        const publishFiber = yield* adapter
+          .call(threadA, "Artifact", {
+            action: "publish",
+            type_url: "open-artifact://type/design",
+            title: "Published Despite Folder Delete",
+            folder_id: ephemeralPublishFolder.id,
+          })
+          .pipe(Effect.forkChild);
+        yield* Effect.promise(() => publishReached.promise);
+        yield* spaceFolders.deleteFolder({ id: ephemeralPublishFolder.id });
+        publishProceed.resolve();
+        const publishedDespiteDeletedFolder = yield* Fiber.join(publishFiber);
+        expect(publishedDespiteDeletedFolder).toMatchObject({
+          url: `open-artifact://artifact/${publishedId}`,
+        });
+        expect(publishedDespiteDeletedFolder).not.toHaveProperty("folder_id");
+        expect(typeof publishedDespiteDeletedFolder.folder_assignment_warning).toBe("string");
+        expect(yield* Queue.take(libraryEvents)).toBe(publishedId);
+
+        // 8. Reconciling artifact ownership/project changes clears mismatched folder memberships (F11):
+        //    (a) adopting a filed personal draft into Project A removes its personalFolder membership;
+        //    (b) moving an owning thread from Project A to Project B removes its folderA membership.
+        yield* spaceFolders.moveItems({
+          folderId: personalFolder.id,
+          items: [{ kind: "artifact", artifactId: docPersonal }],
+        });
+        expect(
+          (yield* spaceFolders.list()).memberships.find((m) => m.itemKey === docPersonal)?.folderId,
+        ).toBe(personalFolder.id);
+        yield* adapter.resolveChat({ id: docPersonal, mode: "new", projectId: projA });
+        expect(yield* Queue.take(libraryEvents)).toBe(docPersonal);
+        expect(
+          (yield* spaceFolders.list()).memberships.find((m) => m.itemKey === docPersonal),
+        ).toBeUndefined();
+
+        yield* spaceFolders.moveItems({
+          folderId: folderA.id,
+          items: [{ kind: "artifact", artifactId: docA }],
+        });
+        expect(
+          (yield* spaceFolders.list()).memberships.find((m) => m.itemKey === docA)?.folderId,
+        ).toBe(folderA.id);
+
+        // Failed projects.list() during thread.metadata-updated must NOT wipe valid memberships (F15).
+        failProjectList = true;
+        yield* PubSub.publish(eventBus, {
+          sequence: 2,
+          event: {
+            type: "thread.metadata-updated",
+            threadId: threadA,
+            payload: { projectId: projA },
+          },
+        });
+        expect(yield* Queue.take(libraryEvents)).toBeUndefined();
+        expect(
+          (yield* spaceFolders.list()).memberships.find((m) => m.itemKey === docA)?.folderId,
+        ).toBe(folderA.id);
+        failProjectList = false;
+
+        // Moving the owning thread from Project A to Project B clears stale folderA membership (F11).
+        dynamicThreadProjects.set(threadA, projB);
+        yield* PubSub.publish(eventBus, {
+          sequence: 3,
+          event: {
+            type: "thread.metadata-updated",
+            threadId: threadA,
+            payload: { projectId: projB },
+          },
+        });
+        expect(yield* Queue.take(libraryEvents)).toBeUndefined();
+        expect(
+          (yield* spaceFolders.list()).memberships.find((m) => m.itemKey === docA),
+        ).toBeUndefined();
+
+        // Restoring an artifact whose owning thread moved while trashed reconciles stale membership (F11).
+        dynamicThreadProjects.set(threadA, projA);
+        yield* spaceFolders.moveItems({
+          folderId: folderA.id,
+          items: [{ kind: "artifact", artifactId: docA }],
+        });
+        dynamicThreadProjects.set(threadA, projB);
+        yield* adapter.restoreArtifact({ id: docA });
+        expect(yield* Queue.take(libraryEvents)).toBe(docA);
+        expect(
+          (yield* spaceFolders.list()).memberships.find((m) => m.itemKey === docA),
+        ).toBeUndefined();
+        yield* Fiber.interrupt(subscriptionFiber);
+      }).pipe(Effect.provide(Adapter.layer.pipe(Layer.provideMerge(services))));
     }),
 );

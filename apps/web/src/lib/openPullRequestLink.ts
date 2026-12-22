@@ -314,9 +314,10 @@ export function startDeferredChangeRequestLinkOpen(panel?: ScopedThreadRef): () 
   return () => isLatestOpen() && window.location.href === location && isPanelUnchanged();
 }
 
-export function useOpenPrLink(threadRef?: ScopedThreadRef) {
+// bottega: Accept an optional panelRef so group-aggregated PR links resolve their project from the owner thread while opening into the active workspace panel.
+export function useOpenPrLink(threadRef?: ScopedThreadRef, panelRef?: ScopedThreadRef) {
   const m = useMessages();
-  const openChangeRequest = useOpenChangeRequestLink(threadRef);
+  const openChangeRequest = useOpenChangeRequestLink(threadRef, panelRef);
   const openLink = useOpenLink(threadRef);
   return (event: MouseEvent<HTMLElement>, prUrl: string, targetThreadRef?: ScopedThreadRef) => {
     if (event.button > 1) return false;

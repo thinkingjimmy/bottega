@@ -11,7 +11,8 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
-import { expect, it } from "vite-plus/test";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { describe, expect, it } from "vite-plus/test";
 import { ensureProjectFolder, protectProjectFolder } from "./ProjectFolder.ts";
 
 const execFile = NodeUtil.promisify(NodeChildProcess.execFile);
@@ -95,3 +96,38 @@ it("protects a nested project through the parent repository's exclude", async ()
   const exclude = await NodeFSP.readFile(NodePath.join(parent, ".git", "info", "exclude"), "utf8");
   expect(exclude.split("\n")).toContain(".bottega/");
 });
+
+it("reports verification failure instead of ignore failure when git is missing from PATH", async () => {
+  await using files = new AsyncDisposableStack();
+  const root = await makeRoot(files, true);
+  const emptyBin = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-empty-bin-"));
+  files.defer(() => NodeFSP.rm(emptyBin, { recursive: true, force: true }));
+
+  await expect(protectProjectFolder(root, { env: { PATH: emptyBin } })).rejects.toThrow(
+    "Could not verify that Git ignores .bottega/.",
+  );
+});
+
+describe.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+  "macOS Apple Git stub protection",
+  () => {
+    it("classifies an unavailable Apple git stub exit code 1 as a verification error instead of unignored .bottega/", async () => {
+      await using files = new AsyncDisposableStack();
+      const root = await makeRoot(files, true);
+      const excludePath = NodePath.join(root, ".git", "info", "exclude");
+      const excludeBefore = await NodeFSP.readFile(excludePath, "utf8");
+      const stubBin = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-stub-bin-"));
+      files.defer(() => NodeFSP.rm(stubBin, { recursive: true, force: true }));
+      await NodeFSP.writeFile(
+        NodePath.join(stubBin, "git"),
+        `#!/bin/sh\necho "xcode-select: note: No developer tools were found, requesting install." >&2\nexit 1\n`,
+        { mode: 0o755 },
+      );
+
+      await expect(protectProjectFolder(root, { env: { PATH: stubBin } })).rejects.toThrow(
+        "Could not verify that Git ignores .bottega/.",
+      );
+      expect(await NodeFSP.readFile(excludePath, "utf8")).toBe(excludeBefore);
+    });
+  },
+);

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
 import { ThreadId, TurnItemId, type EnvironmentId } from "@t3tools/contracts";
@@ -18,7 +19,14 @@ import { Menu } from "../../../components/ui/Menu";
 import { previewEnvironment, useThreadServerBrowserTabs } from "../../../state/preview";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { browserTabTitle, browserTabUrl, loopbackUrlForDevice } from "../../browser/browserTabs";
-import { closeSpaceArtifactPreviewTab, openSpaceArtifactStreamed } from "../space/spaceAdapter";
+import { SpaceMoveToFolderSheet } from "../space/SpaceMoveToFolderSheet";
+import {
+  closeSpaceArtifactPreviewTab,
+  openSpaceArtifactStreamed,
+  spaceArtifactsAtom,
+} from "../space/spaceAdapter";
+import { moveTargetFromSpaceItem } from "../space/spaceFolders.logic";
+import type { SpaceMoveTarget } from "../space/spaceTypes";
 import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
 import {
   artifactPreviewSessionKey,
@@ -68,6 +76,15 @@ export function useLocalPreviewArtifact(props: {
   const route = useRoute();
   const focused = useIsFocused();
   const [paneWidth, setPaneWidth] = useState<number | null>(null);
+  const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
+  const spaceArtifacts = useAtomValue(spaceArtifactsAtom);
+  const liveSpaceArtifact = props.spaceArtifact
+    ? (spaceArtifacts.find(
+        (entry) =>
+          entry.environmentId === props.environmentId &&
+          entry.artifactId === props.spaceArtifact?.artifact.artifactId,
+      ) ?? props.spaceArtifact.artifact)
+    : null;
   // Keep one token per pooled WebView sessionKey so pane maximize/collapse handoffs keep Shell and editor in sync.
   const [fallbackToken] = useState(() => getOrCreateArtifactBridgeToken(undefined));
   const bridgeToken = props.sessionKey
@@ -267,13 +284,64 @@ export function useLocalPreviewArtifact(props: {
   });
 
   const label = gt`Open in streamed browser`;
+  const moveOverlay = (
+    <SpaceMoveToFolderSheet
+      key={
+        moveTarget
+          ? moveTarget.kind === "folder"
+            ? moveTarget.folder.key
+            : moveTarget.itemKey
+          : "local-preview-move-closed"
+      }
+      target={moveTarget}
+      onClose={() => setMoveTarget(null)}
+    />
+  );
+
+  const combinedOverlay = (
+    <>
+      {collaboration.overlay}
+      {moveOverlay}
+    </>
+  );
 
   if (!props.artifact || panelThreadId === null) {
+    const spaceMenu = liveSpaceArtifact ? (
+      <Menu
+        accessible
+        accessibilityLabel={gt`Artifact preview options`}
+        accessibilityRole="button"
+        actions={[
+          { id: "move-to-folder", title: gt`Move to folder…`, image: "folder" },
+          { id: "open-in-streamed-browser", title: label, image: "globe" },
+        ]}
+        onPressAction={({ nativeEvent }) => {
+          if (nativeEvent.event === "move-to-folder") {
+            setMoveTarget(moveTargetFromSpaceItem(liveSpaceArtifact));
+            return;
+          }
+          if (nativeEvent.event === "open-in-streamed-browser") {
+            void openInStreamedBrowser(false);
+          }
+        }}
+      >
+        <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
+      </Menu>
+    ) : null;
+
     return {
       onLayout: undefined,
       showInlineBack,
-      trailing: collaboration.askAgentButton ?? undefined,
-      overlay: collaboration.overlay,
+      trailing:
+        collaboration.askAgentButton && spaceMenu ? (
+          <View className="flex-row items-center gap-1.5">
+            {collaboration.askAgentButton}
+            {spaceMenu}
+          </View>
+        ) : (
+          (collaboration.askAgentButton ?? spaceMenu ?? undefined)
+        ),
+      overlay: combinedOverlay,
       injectedJavaScript: webViewBridgeScript,
       bridgeAllowedOrigin,
       onPageMessage,
@@ -352,6 +420,9 @@ export function useLocalPreviewArtifact(props: {
           },
         ]
       : []),
+    ...(liveSpaceArtifact
+      ? [{ id: "move-to-folder", title: gt`Move to folder…`, image: "folder" }]
+      : []),
     { id: "open-in-streamed-browser", title: label, image: "globe" },
   ];
   const optionsMenu = (
@@ -363,6 +434,10 @@ export function useLocalPreviewArtifact(props: {
       onPressAction={({ nativeEvent }) => {
         if (nativeEvent.event === "pane:back") {
           props.onBack();
+          return;
+        }
+        if (nativeEvent.event === "move-to-folder" && liveSpaceArtifact) {
+          setMoveTarget(moveTargetFromSpaceItem(liveSpaceArtifact));
           return;
         }
         if (nativeEvent.event === "open-in-streamed-browser") {
@@ -389,7 +464,7 @@ export function useLocalPreviewArtifact(props: {
     ) : (
       optionsMenu
     ),
-    overlay: collaboration.overlay,
+    overlay: combinedOverlay,
     injectedJavaScript: webViewBridgeScript,
     bridgeAllowedOrigin,
     onPageMessage,

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Scoped projects, thread list items, collapsed folders, open thread/draft context, and pending tasks.
- * [OUTPUT]: Project headers with hidden counts and status dots, preferred checkout and new-thread target resolution, visible conversations in sidebar order, and pending-row selection.
+ * [INPUT]: Scoped projects, thread and single-row group list items, collapsed folders, open thread/draft context, and pending tasks.
+ * [OUTPUT]: Project headers with hidden counts and status dots, preferred checkout and new-thread target resolution, visible conversations and grouped workspaces in sidebar order, and pending-row selection.
  * [POS]: Shared list projection for the mobile Chats page and sidebar.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,6 +18,7 @@ import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
 import type { HomeProjectScope } from "../../home/homeThreadList";
 import {
   resolveProjectFolderDot,
+  type ThreadListGroupListItem,
   type ThreadListListItem,
   type ThreadListPendingListItem,
   type ThreadListThreadListItem,
@@ -96,7 +97,7 @@ export function buildProjectFolderRows(input: {
   readonly selectedThreadKey: string | null;
   readonly selectedPendingKey: string | null | undefined;
 }): ThreadListListItem[] {
-  type FolderChild = ThreadListThreadListItem | ThreadListPendingListItem;
+  type FolderChild = ThreadListThreadListItem | ThreadListPendingListItem | ThreadListGroupListItem;
   const scopes = [
     ...pickableProjectGroups(input.scopes),
     ...input.scopes.filter((scope) => scope.archived),
@@ -125,6 +126,14 @@ export function buildProjectFolderRows(input: {
           (row.item.thread.group != null && pinnedGroupIds.has(row.item.thread.group.id))))
     ) {
       result.push(row);
+    } else if (row.type === "group" && row.mobileGroup && row.mobileGroup.section === "active") {
+      // Single-project groups map to their project folder; cross-project groups map to their primary member's folder.
+      const { primaryProjectRef } = row.mobileGroup;
+      const folder = folderByProject.get(
+        scopedProjectKey(primaryProjectRef.environmentId, primaryProjectRef.projectId),
+      );
+      if (folder) folder.children.push(row);
+      else result.push(row);
     } else if (row.type === "pending" || (row.type === "thread" && row.item.variant === "card")) {
       const child = row.type === "thread" ? row.item.thread : row.pendingTask;
       const folder = folderByProject.get(scopedProjectKey(child.environmentId, child.projectId));
@@ -153,7 +162,21 @@ export function buildProjectFolderRows(input: {
         } else {
           hiddenCount += 1;
         }
-      } else {
+      } else if (row.type === "group" && row.mobileGroup) {
+        const groupSelected =
+          row.mobileGroup.isSelected ||
+          (input.selectedThreadKey !== null &&
+            row.mobileGroup.members.some(
+              (member) =>
+                scopedThreadKey(member.environmentId, member.id) === input.selectedThreadKey,
+            ));
+        if (expanded || groupSelected) {
+          visibleChildren.push({ ...row, inProjectFolder: true });
+        } else {
+          hiddenCount += 1;
+          hiddenThreads.push(...row.mobileGroup.activeMembers);
+        }
+      } else if (row.type === "thread") {
         const thread = row.item.thread;
         if (
           expanded ||

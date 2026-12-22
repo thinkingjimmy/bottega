@@ -27,7 +27,12 @@ const invoke = Effect.fn("OpenArtifactToolkit.invoke")(function* (
     Effect.mapError(
       (error) =>
         new OrchestratorMcpFailure({
-          code: "orchestration_error",
+          code:
+            error.reason === "plan_mode_readonly"
+              ? "capability_denied"
+              : error.reason === "invalid_folder" || error.reason === "folder_update_unsupported"
+                ? "invalid_request"
+                : "orchestration_error",
           message: error.message,
         }),
     ),

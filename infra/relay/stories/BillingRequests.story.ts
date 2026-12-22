@@ -14,99 +14,36 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as Billing from "../src/bottega/billing/Billing.ts";
 import * as RelaySchema from "../src/bottega/schema.ts";
-import * as BillingService from "../testkit/story/BillingService.ts";
-import * as Crypto from "../testkit/story/Crypto.ts";
+import {
+  A_YEAR_LATER,
+  BASIC,
+  billingOff,
+  betweenNextReadingAndItsDecision,
+  billingOn,
+  clientPost,
+  hostGetPlan,
+  liveTunnels,
+  linkNowOk,
+  linkWithoutTunnel,
+  postAccountChanged,
+  PRO,
+  service,
+  setAccount,
+  setDown,
+  SEVEN_DAYS_LATER,
+  TRIAL,
+} from "../testkit/story/BillingStory.ts";
 import * as Story from "../testkit/story/Story.ts";
 
-const START = "2026-12-21T12:00:00.000Z";
-const SEVEN_DAYS_LATER = "2026-12-28T12:00:00.000Z";
-const A_YEAR_LATER = "2027-12-21T12:00:00.000Z";
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-const encodeJson = (value: unknown) => JSON.stringify(value);
 const iso = (millis: number) => DateTime.formatIso(DateTime.makeUnsafe(millis));
 
-const service = (state: Story.StoryState) => state.ctx.http.billing;
-
-/** A story with billing on. It ends with the check that no request to the service came from inside a transaction. */
-const billingOn = (name: string): Story.StoryRunner => {
-  const story = Story.make({
-    name,
-    startTime: START,
-    config: { billing: BillingService.BILLING_ON },
-  });
-  return (...steps) =>
-    story(
-      ...steps,
-      Story.expect("no request to the billing service came from inside a transaction", (state) =>
-        expect(service(state).requests.filter((request) => request.insideTransaction)).toEqual([]),
-      ),
-    );
-};
-
-const bearer = (state: Story.StoryState, user: Story.UserRef) => ({
-  authorization: `Bearer ${state.ensureUser(user).sessionToken}`,
-});
-
-const clientPost = (user: Story.UserRef, path: string, body?: unknown): Story.StoryStep =>
-  Story.do(`${user.userId} posts ${path}`, (state) =>
-    Effect.asVoid(
-      state.http("POST", path, {
-        headers: { ...bearer(state, user), "content-type": "application/json" },
-        ...(body === undefined ? {} : { body: encodeJson(body) }),
-      }),
-    ),
-  );
-
-const hostGetPlan = (host: Story.HostRef): Story.StoryStep =>
-  Story.do(`${host.id} reads its plan`, (state) =>
-    Effect.asVoid(
-      state.http("GET", `/v1/environments/${host.id}/plan`, {
-        headers: { authorization: `Bearer ${state.getLinkedHost(host).environmentCredential}` },
-      }),
-    ),
-  );
-
-const linkWithoutTunnel = (user: Story.UserRef, host: Story.HostRef) =>
-  Story.User.link(user, host, { managedTunnelsEnabled: false, registerResponder: false });
-
-/** A link with a tunnel that names a pending swap: a challenge, the host's proof, and the link. */
+/** A link with a tunnel that names a pending swap. */
 const linkWithSwap = (user: Story.UserRef, host: Story.HostRef, swapId: () => string) =>
   Story.do(`${user.userId} links ${host.id} with its swap`, (state) =>
-    Effect.gen(function* () {
-      const capabilities = {
-        notificationsEnabled: true,
-        liveActivitiesEnabled: true,
-        managedTunnelsEnabled: true,
-      };
-      const headers = { ...bearer(state, user), "content-type": "application/json" };
-      const challenge = yield* state.http("POST", "/v1/client/environment-link-challenges", {
-        headers,
-        body: encodeJson(capabilities),
-      });
-      const proof = yield* Crypto.signLinkProof({
-        host: state.ensureHost(host),
-        challenge: (challenge.body as { readonly challenge: string }).challenge,
-        nowSeconds: yield* state.nowSeconds,
-        label: host.label,
-      });
-      const linked = yield* state.http("POST", "/v1/client/environment-links", {
-        headers,
-        body: encodeJson({ ...capabilities, proof, remoteControlSwapId: swapId() }),
-      });
-      expect(linked.status).toBe(200);
-      yield* state.recordLinkResponse(user, host, linked);
-    }),
-  );
-
-const setAccount = (
-  user: Story.UserRef,
-  account: BillingService.FakeBillingAccount,
-): Story.StoryStep =>
-  Story.do(
-    `the billing service answers ${account.status}/${account.limit} for ${user.userId}`,
-    (state) => service(state).setAccount(user.userId, account),
+    linkNowOk(state, user, host, { swapId: swapId() }),
   );
 
 /** The plan ended this long before the story's clock. An ended plan is never kept, so no notice is needed after the first. */
@@ -117,62 +54,19 @@ const endedFor = (user: Story.UserRef, seconds: number): Story.StoryStep =>
     ),
   );
 
-/** The notice names the account's version at the moment it is sent. */
-const postAccountChanged = (state: Story.StoryState, user: Story.UserRef) =>
-  Effect.suspend(() =>
-    state.http("POST", "/v1/internal/billing/account-changed", {
-      headers: {
-        authorization: `Bearer ${BillingService.TEST_BILLING_API_SECRET}`,
-        "content-type": "application/json",
-      },
-      body: encodeJson({ userId: user.userId, version: service(state).versionOf(user.userId) }),
-    }),
-  ).pipe(Effect.map((res) => expect(res.status).toBe(204)));
+/** The billing service's notice, which the relay must take. */
+const tellAccountChanged = (state: Story.StoryState, user: Story.UserRef) =>
+  Effect.map(postAccountChanged(state, user), (res) => expect(res.status).toBe(204));
 
 /** The billing service tells the relay that the account changed: what the relay kept is dropped. */
 const accountChanged = (user: Story.UserRef): Story.StoryStep =>
   Story.do(`the billing service says ${user.userId} changed`, (state) =>
-    postAccountChanged(state, user),
+    tellAccountChanged(state, user),
   );
 
 /** `act` runs once, after the service made its next plan answer and before the relay has it. */
 const whileThePlanIsLookedUp = (state: Story.StoryState, act: Effect.Effect<void>) =>
   service(state).betweenNextAnswerAndItsArrival(act);
-
-/** `act` runs once, after the relay has its next plan answer and before the transaction that decides with it. */
-const betweenNextReadingAndItsDecision = (state: Story.StoryState, act: Effect.Effect<void>) =>
-  service(state).betweenNextAnswerAndItsArrival(
-    Effect.sync(() => state.ctx.beforeNextTransaction(act)),
-  );
-
-const liveTunnels = (state: Story.StoryState) =>
-  Array.from(state.ctx.cloudflare.tunnels.values()).filter((tunnel) => tunnel.deletedAt === null);
-
-const setDown = (down: boolean): Story.StoryStep =>
-  Story.do(`the billing service is ${down ? "down" : "up"}`, (state) =>
-    service(state).setDown(down),
-  );
-
-const TRIAL: BillingService.FakeBillingAccount = {
-  status: "trial",
-  limit: 3,
-  trialEndsAt: SEVEN_DAYS_LATER,
-  nextChangeAt: SEVEN_DAYS_LATER,
-};
-const BASIC: BillingService.FakeBillingAccount = {
-  status: "paid",
-  plan: "basic",
-  limit: 1,
-  validUntil: A_YEAR_LATER,
-  nextChangeAt: A_YEAR_LATER,
-};
-const PRO: BillingService.FakeBillingAccount = {
-  status: "paid",
-  plan: "pro",
-  limit: 3,
-  validUntil: A_YEAR_LATER,
-  nextChangeAt: A_YEAR_LATER,
-};
 
 const expectError = (status: number, code: string) => (res: Story.StoryResponse) => {
   expect(res.status).toBe(status);
@@ -284,10 +178,10 @@ describe("Billing on: an ended plan and a device that connects", () => {
       setAccount(ending, TRIAL),
       Story.User.link(ending, endingHost),
       Story.do("the plan ends while it is looked up, and the notice arrives", (state) =>
-        Effect.map(postAccountChanged(state, ending), () =>
+        Effect.map(tellAccountChanged(state, ending), () =>
           whileThePlanIsLookedUp(
             state,
-            Effect.andThen(endNow(state, ending), postAccountChanged(state, ending)),
+            Effect.andThen(endNow(state, ending), tellAccountChanged(state, ending)),
           ),
         ),
       ),
@@ -307,7 +201,7 @@ describe("Billing on: an ended plan and a device that connects", () => {
             validUntil: endsAt,
             nextChangeAt: endsAt,
           });
-          yield* postAccountChanged(state, timed);
+          yield* tellAccountChanged(state, timed);
           whileThePlanIsLookedUp(
             state,
             Effect.gen(function* () {
@@ -336,7 +230,7 @@ describe("Billing on: an ended plan and a device that connects", () => {
           state,
           Effect.suspend(() => {
             service(state).setAccount(paying.userId, PRO);
-            return postAccountChanged(state, paying);
+            return tellAccountChanged(state, paying);
           }),
         ),
       ),
@@ -455,7 +349,7 @@ describe("Billing on: an ended plan and a computer that asks for its tunnel", ()
             limit: 0,
             expiredAt: yield* service(state).timeFromNow(0),
           });
-          yield* postAccountChanged(state, user);
+          yield* tellAccountChanged(state, user);
           yield* Deferred.succeed(cloudflareAnswers, undefined);
           yield* Fiber.join(recovery);
           state.ctx.cloudflare.onTunnelOp = undefined;
@@ -643,7 +537,7 @@ describe("Billing on: an ended plan and the account's computers", () => {
               limit: 0,
               expiredAt: yield* service(state).timeFromNow(0),
             });
-            yield* postAccountChanged(state, waiting);
+            yield* tellAccountChanged(state, waiting);
           }),
         ),
       ),
@@ -985,15 +879,11 @@ describe("The time a computer reads its plan again", () => {
       ),
       nobodyWasAsked,
     ];
-    const off = (name: string, startsAt: string | null) =>
-      Story.make({
-        name: `billing-requests-off-${name}`,
-        startTime: START,
-        ...(startsAt === null ? {} : { config: { billing: { service: null, startsAt } } }),
-      });
+    const off = (name: string, startsAt?: string) =>
+      billingOff(`billing-requests-off-${name}`, startsAt);
     return Effect.all(
       [
-        off("no-start", null)(...noTime),
+        off("no-start")(...noTime),
         off("past-start", "2026-12-21T11:59:59.000Z")(...noTime),
         off("ahead", "2027-01-15T00:00:00.000Z")(...aheadForAnOffComputer),
       ],

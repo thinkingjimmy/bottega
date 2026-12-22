@@ -1,4 +1,5 @@
-// bottega: App editing starts a normal thread with a targeted built-in skill.
+// bottega: App editing starts a normal thread with a targeted built-in skill; grouped drafts preserve their target ThreadGroup.
+import type { ThreadGroup } from "@t3tools/contracts";
 import type { AppEditIntent } from "../apps/composerSkills";
 
 export type NewTaskDraftRouteParams = {
@@ -12,6 +13,7 @@ export type NewTaskDraftRouteParams = {
   readonly draftId?: string | string[];
   readonly incomingShareId?: string | string[];
   readonly appEdit?: AppEditIntent | undefined;
+  readonly group?: ThreadGroup | undefined;
 };
 
 export function isDraftThreadRoute(
@@ -41,5 +43,7 @@ export function draftRouteIdentity(draft: NewTaskDraftRouteParams): string {
     draft.branch ?? null,
     draft.worktreePath ?? null,
     first(draft.incomingShareId),
+    // bottega: Distinguish drafts started inside different thread groups.
+    ...(draft.group ? [draft.group.id] : []),
   ]);
 }
