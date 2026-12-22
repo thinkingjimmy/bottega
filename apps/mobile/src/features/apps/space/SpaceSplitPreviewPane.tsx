@@ -534,6 +534,11 @@ function SpaceSplitSelectedWorkbench(props: {
         projectId: item.projectId,
         appId: BOTTEGA_BASE_APP_ID,
         route: activeBaseRoute ?? baseTableRoute(item.tableName),
+        ...(headerItem.kind === "base" && headerItem.tableId
+          ? { tableId: headerItem.tableId }
+          : {}),
+        tableName: headerItem.kind === "base" ? headerItem.tableName : item.tableName,
+        ...(item.projectName ? { projectName: item.projectName } : {}),
       });
       return;
     }

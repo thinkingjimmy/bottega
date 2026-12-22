@@ -785,6 +785,8 @@ export function SpaceScreen(
     readonly environmentId: EnvironmentId;
     readonly projectId: SpaceProjectOption["projectId"];
     readonly tableName: string;
+    readonly tableId?: string;
+    readonly projectName?: string;
     readonly itemKey?: string;
   }) => {
     openGuardRef.current.invalidate();
@@ -794,6 +796,9 @@ export function SpaceScreen(
       projectId: input.projectId,
       appId: BOTTEGA_BASE_APP_ID,
       route: baseTableRoute(input.tableName),
+      ...(input.tableId ? { tableId: input.tableId } : {}),
+      tableName: input.tableName,
+      ...(input.projectName ? { projectName: input.projectName } : {}),
     });
   };
 
@@ -889,6 +894,8 @@ export function SpaceScreen(
         environmentId: item.environmentId,
         projectId: item.projectId,
         tableName: item.tableName,
+        ...(item.tableId ? { tableId: item.tableId } : {}),
+        ...(item.projectName ? { projectName: item.projectName } : {}),
         itemKey: item.key,
       });
       return;

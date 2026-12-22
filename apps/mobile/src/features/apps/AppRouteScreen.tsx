@@ -1,7 +1,7 @@
 /**
- * [INPUT]: A project App route, paired host, provider inventory, and App permissions.
- * [OUTPUT]: Full-screen Apps, shortcuts, repair and dismissal actions, and per-App AI settings.
- * [POS]: Opens the same App and database for both direct and managed connections.
+ * [INPUT]: A project App route (with optional durable Base `tableId` and fallback notice), paired host, live project-move state, provider inventory, and App permissions.
+ * [OUTPUT]: Full-screen Apps, shortcuts, 3-state offline/moved-out relocation screens, read-only move lock notices, repair and dismissal actions, and per-App AI settings.
+ * [POS]: Opens the same App and database for both direct and managed connections, and relocates stale/offline entries safely after project moves.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -30,7 +30,7 @@ import { baseTargetFromRoute } from "@t3tools/contracts/baseRoutes";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import * as Schema from "effect/Schema";
 import { useGT, useMessages } from "gt-react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
@@ -38,6 +38,7 @@ import { AppBar } from "../../components/ui/AppBar";
 import type { AppBarAction } from "../../components/ui/AppBar.types";
 import { AppText } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
+import { Notice } from "../../components/ui/Notice";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { SelectionRow } from "../../components/ui/SelectionRow";
 import { useBarOverlap } from "../../components/ui/useBarInset";
@@ -49,7 +50,9 @@ import { fileRoutePathSegments } from "../files/filePath";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { openSettings } from "../settings/settings-navigation";
 import {
+  resolveActiveBaseTableId,
   resolveAppShortcutPin,
   resolveBaseAppBarState,
   resolveMobileBaseSideThread,
@@ -72,15 +75,42 @@ import { BaseRecordSearchSheet } from "./BaseRecordSearchSheet";
 import { resolveActiveBaseTableMenu } from "./baseTableMore.logic";
 import { BaseTableMoreSheet } from "./BaseTableMoreSheet";
 import { mobileApps } from "./mobileApps";
+import { classifyMobileRecoveryKind } from "./projectMove/mobileProjectMove.logic";
+import {
+  useIsMobileProjectWriteLockedByMove,
+  useMobileProjectMoveStatus,
+} from "./projectMove/mobileProjectMoveStore";
+import { removeRelocatedPersistedPinnedAppEntry } from "./projectMove/persistedPinnedShortcuts";
+import { MobileProjectMoveFallbackNotice } from "./projectMove/MobileProjectMoveFallbackNotice";
+import { MobileProjectMoveStatusView } from "./projectMove/MobileProjectMoveStatusView";
+import { useMobileMovedTargetResolution } from "./projectMove/useMobileMovedTargetResolution";
 import { SettingsAppBar } from "./settings/SettingsAppBar";
 import { SpaceMoveToFolderSheet } from "./space/SpaceMoveToFolderSheet";
 import { spaceBaseItemKey } from "./space/spaceScreen.logic";
 import type { SpaceMoveTarget } from "./space/spaceTypes";
 
+const FallbackNoticeParams = Schema.Struct({
+  reason: Schema.Literals([
+    "missing_table_id",
+    "table_deleted",
+    "table_lookup_failed",
+    "app_deleted",
+  ]),
+  targetEnvironmentLabel: Schema.String,
+  originalTableName: Schema.optionalKey(Schema.String),
+  originalAppName: Schema.optionalKey(Schema.String),
+});
+
 const RouteParams = Schema.Struct({
   environmentId: EnvironmentId,
   ...AppRef.fields,
   route: Schema.optionalKey(Schema.String),
+  tableId: Schema.optionalKey(Schema.String),
+  tableName: Schema.optionalKey(Schema.String),
+  projectName: Schema.optionalKey(Schema.String),
+  environmentName: Schema.optionalKey(Schema.String),
+  appName: Schema.optionalKey(Schema.String),
+  fallbackNotice: Schema.optionalKey(FallbackNoticeParams),
 });
 const isAppRoute = Schema.is(RouteParams);
 type Params = typeof RouteParams.Type;
@@ -104,7 +134,19 @@ export function AppRouteScreen({ route }: StaticScreenProps<Params>) {
   return <AppPage {...route.params} top={top} />;
 }
 
-function AppPage({ environmentId, projectId, appId, route, top }: Params & { top: number }) {
+function AppPage({
+  environmentId,
+  projectId,
+  appId,
+  route,
+  tableId: routeTableId,
+  tableName: routeTableName,
+  projectName: routeProjectName,
+  environmentName: routeEnvironmentName,
+  appName: routeAppName,
+  fallbackNotice,
+  top,
+}: Params & { top: number }) {
   const gt = useGT();
   const insets = useSafeAreaInsets();
   const windowMetrics = useNativeLayoutMetrics();
@@ -123,6 +165,22 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
   const isBase = appId === BOTTEGA_BASE_APP_ID;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [currentRoute, setCurrentRoute] = useState<string>();
+  const [fallbackDismissed, setFallbackDismissed] = useState(false);
+  const [rememberedTable, setRememberedTable] = useState<{
+    readonly tableName: string | undefined;
+    readonly tableId: string;
+  } | null>(() => {
+    const trimmedId = routeTableId?.trim();
+    if (!trimmedId) return null;
+    const initialTable = routeTableName?.trim() || (route ? baseTableFromRoute(route) : undefined);
+    return { tableName: initialTable, tableId: trimmedId };
+  });
+  const [rememberedProjectName, setRememberedProjectName] = useState<string | undefined>(
+    () => routeProjectName?.trim() || undefined,
+  );
+  const [rememberedAppName, setRememberedAppName] = useState<string | undefined>(
+    () => routeAppName?.trim() || undefined,
+  );
   const [visitedTableList, setVisitedTableList] = useState(() => {
     const initial = baseTargetFromRoute(route ?? "");
     return !initial.table && !initial.view && !initial.record;
@@ -162,8 +220,10 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
   const allowEdit = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canReadFiles = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
   const project = useProject(scopeProjectRef(environmentId, projectId));
+  const activeMove = useMobileProjectMoveStatus(environmentId, projectId);
+  const writeLockedByMove = useIsMobileProjectWriteLockedByMove(environmentId, projectId);
   const app = detail.data;
-  const editable = app && !app.builtIn && allowEdit;
+  const editable = app && !app.builtIn && allowEdit && !writeLockedByMove;
   const documentKey =
     app && origin
       ? JSON.stringify([environmentId, projectId, appId, app.snapshotId, origin])
@@ -175,10 +235,110 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
   const baseMenu =
     documentKey !== null && baseMenuState.key === documentKey ? baseMenuState.value : null;
   const effectiveRoute = currentRoute ?? route ?? "";
+  const initialBaseTable = isBase
+    ? routeTableName?.trim() || (route ? baseTableFromRoute(route) : undefined)
+    : undefined;
   const baseTarget = isBase ? baseTargetFromRoute(effectiveRoute) : undefined;
   const activeTable = baseTarget?.table;
+  const resolvedTableId = resolveActiveBaseTableId({
+    isBase,
+    activeTable,
+    initialTable: initialBaseTable,
+    hasNavigatedRoute: currentRoute !== undefined,
+    routeTableId,
+    rememberedTable,
+    baseTables: detail.data?.baseTables,
+  });
+  const resolvedProjectName =
+    project?.title?.trim() ||
+    app?.projectName?.trim() ||
+    rememberedProjectName ||
+    routeProjectName?.trim() ||
+    undefined;
+  const resolvedAppName =
+    app?.name?.trim() || rememberedAppName || routeAppName?.trim() || undefined;
+
+  // Retain the latest online tableId and display labels across renders so resuming after host shutdown can relocate precisely.
+  if (
+    resolvedTableId &&
+    (rememberedTable?.tableId !== resolvedTableId || rememberedTable.tableName !== activeTable)
+  ) {
+    setRememberedTable({ tableName: activeTable, tableId: resolvedTableId });
+  } else if (currentRoute !== undefined && !activeTable && rememberedTable !== null) {
+    setRememberedTable(null);
+  }
+  const liveProjectName = project?.title?.trim() || app?.projectName?.trim();
+  if (liveProjectName && liveProjectName !== rememberedProjectName) {
+    setRememberedProjectName(liveProjectName);
+  }
+  const liveAppName = app?.name?.trim();
+  if (liveAppName && liveAppName !== rememberedAppName) {
+    setRememberedAppName(liveAppName);
+  }
+
+  const {
+    checking: movedChecking,
+    resolution: movedResolution,
+    recheck: recheckMovedTarget,
+  } = useMobileMovedTargetResolution({
+    environmentId,
+    projectId,
+    appId,
+    route: effectiveRoute || undefined,
+    tableId: resolvedTableId,
+    tableName: activeTable ?? initialBaseTable,
+    projectName: resolvedProjectName,
+    appName: resolvedAppName,
+    fallbackSourceLabel: routeEnvironmentName,
+    hasLoadedApp: Boolean(app && origin),
+    detailError: detail.error,
+  });
+
+  const handledFallbackKeyRef = useRef<string | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- replaces a stale Base table route with the target project's live writable TableList plus dismissible fallback notice when tableId cannot be confirmed
+  useEffect(() => {
+    if (movedResolution?.kind !== "table_fallback") return;
+    const key = `${movedResolution.targetEnvironmentId}:${movedResolution.targetProjectId}:${movedResolution.reason}`;
+    if (handledFallbackKeyRef.current === key) return;
+    handledFallbackKeyRef.current = key;
+    removeRelocatedPersistedPinnedAppEntry({
+      environmentId,
+      projectId,
+      appId,
+      tableId: resolvedTableId,
+      route: effectiveRoute || undefined,
+    });
+    navigation.dispatch(
+      StackActions.replace("BottegaApp", {
+        environmentId: movedResolution.targetEnvironmentId,
+        projectId: movedResolution.targetProjectId,
+        appId: BOTTEGA_BASE_APP_ID,
+        projectName: movedResolution.targetProjectTitle,
+        environmentName: movedResolution.targetEnvironmentLabel,
+        fallbackNotice: {
+          reason: movedResolution.reason,
+          targetEnvironmentLabel: movedResolution.targetEnvironmentLabel,
+          ...(movedResolution.originalTableName
+            ? { originalTableName: movedResolution.originalTableName }
+            : {}),
+          ...(movedResolution.originalAppName
+            ? { originalAppName: movedResolution.originalAppName }
+            : {}),
+        },
+      }),
+    );
+  }, [
+    appId,
+    effectiveRoute,
+    environmentId,
+    movedResolution,
+    navigation,
+    projectId,
+    resolvedTableId,
+  ]);
+
   const unresolvedTarget = Boolean(!activeTable && (baseTarget?.view || baseTarget?.record));
-  const shortcutState = useAppShortcut(app, environmentId, effectiveRoute);
+  const shortcutState = useAppShortcut(app, environmentId, effectiveRoute, !writeLockedByMove);
   const baseBar = resolveBaseAppBarState({
     appName: app?.name,
     fallbackTitle: gt`Base`,
@@ -366,15 +526,27 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     );
   };
 
-  const useNativeBaseDock = isBase && baseBar.useMergedBar && !settingsOpen;
+  const showingMovedStatus =
+    movedResolution !== null &&
+    (movedResolution.kind === "matched" || movedResolution.kind === "unconfirmed");
+  const redirectingToFallback = movedResolution?.kind === "table_fallback";
+  const useNativeBaseDock =
+    isBase &&
+    baseBar.useMergedBar &&
+    !settingsOpen &&
+    !showingMovedStatus &&
+    !redirectingToFallback;
   // On iOS, screen-level safe area includes the visible UIToolbar and shifts when it hides.
   const windowBottomInset =
     Platform.OS === "ios" ? (windowMetrics?.safeArea.bottom ?? insets.bottom) : insets.bottom;
   const baseBottomInset = useNativeBaseDock ? Math.max(0, Math.round(windowBottomInset)) : 0;
-  useHardwareBack(isBase && baseBar.interceptsBack, () => {
-    triggerBaseBack();
-    return true;
-  });
+  useHardwareBack(
+    isBase && baseBar.interceptsBack && !showingMovedStatus && !redirectingToFallback,
+    () => {
+      triggerBaseBack();
+      return true;
+    },
+  );
   const threads = useThreadShells();
   const activeTableEntry =
     isBase && activeTable
@@ -431,7 +603,7 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
         }
       : null;
   const openMoveActiveBaseTable =
-    isBase && activeTable && allowEdit
+    isBase && activeTable && allowEdit && !writeLockedByMove
       ? (afterSheetDismiss: boolean) => {
           const target: SpaceMoveTarget = {
             kind: "base",
@@ -528,15 +700,88 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
       />
     ) : null;
 
+  const showFallbackNotice = Boolean(
+    isBase && fallbackNotice && !fallbackDismissed && !activeTable && !showingMovedStatus,
+  );
+  const fallbackSubtitle =
+    showFallbackNotice && fallbackNotice
+      ? [resolvedProjectName, fallbackNotice.targetEnvironmentLabel].filter(Boolean).join(" · ") ||
+        undefined
+      : undefined;
+
+  const activeMoveReadOnlyMessage = (() => {
+    if (!activeMove || showingMovedStatus || redirectingToFallback) return null;
+    const recoveryKind = classifyMobileRecoveryKind(activeMove);
+    if (recoveryKind === "cancelling") {
+      return gt`Cancelling transfer to ${{ target: activeMove.targetLabel }}. Editing is temporarily locked.`;
+    }
+    if (recoveryKind === "revoked") {
+      return gt`Connection to ${{ target: activeMove.targetLabel }} was turned off while verifying the move. Editing stays read-only until confirmed.`;
+    }
+    if (recoveryKind === "unknown") {
+      return gt`Checking whether ${{ target: activeMove.targetLabel }} received this project. Editing is temporarily locked.`;
+    }
+    return gt`Moving this project to ${{ target: activeMove.targetLabel }}. Editing is temporarily locked.`;
+  })();
+
+  const handleOpenMatchedTarget = () => {
+    if (movedResolution?.kind !== "matched") return;
+    removeRelocatedPersistedPinnedAppEntry({
+      environmentId,
+      projectId,
+      appId,
+      tableId: resolvedTableId,
+      route: effectiveRoute || undefined,
+    });
+    navigation.dispatch(
+      StackActions.replace("BottegaApp", {
+        environmentId: movedResolution.targetEnvironmentId,
+        projectId: movedResolution.targetProjectId,
+        appId: movedResolution.appId,
+        ...(movedResolution.route ? { route: movedResolution.route } : {}),
+        ...(movedResolution.tableId ? { tableId: movedResolution.tableId } : {}),
+        ...(movedResolution.tableName ? { tableName: movedResolution.tableName } : {}),
+        projectName: movedResolution.targetProjectTitle,
+        environmentName: movedResolution.targetEnvironmentLabel,
+        ...(movedResolution.appName ? { appName: movedResolution.appName } : {}),
+      }),
+    );
+  };
+
+  const handleChooseAnotherTargetTable = () => {
+    if (movedResolution?.kind !== "matched") return;
+    removeRelocatedPersistedPinnedAppEntry({
+      environmentId,
+      projectId,
+      appId,
+      tableId: resolvedTableId,
+      route: effectiveRoute || undefined,
+    });
+    navigation.dispatch(
+      StackActions.replace("BottegaApp", {
+        environmentId: movedResolution.targetEnvironmentId,
+        projectId: movedResolution.targetProjectId,
+        appId: BOTTEGA_BASE_APP_ID,
+        projectName: movedResolution.targetProjectTitle,
+        environmentName: movedResolution.targetEnvironmentLabel,
+      }),
+    );
+  };
+
   return (
     <View
       className="flex-1 bg-screen"
-      style={{ paddingTop: top, paddingBottom: useNativeBaseDock ? 0 : insets.bottom }}
+      style={{
+        paddingTop: top,
+        paddingBottom: useNativeBaseDock && !showingMovedStatus ? 0 : insets.bottom,
+      }}
     >
-      {isBase ? (
+      {showingMovedStatus || redirectingToFallback ? (
+        <SettingsAppBar title="" guardBack onBack={() => navigation.goBack()} />
+      ) : isBase ? (
         <SettingsAppBar
           title={baseBar.title}
-          subtitle={baseBar.subtitle}
+          subtitle={baseBar.subtitle ?? fallbackSubtitle}
           guardBack
           onBack={() => (baseBar.interceptsBack ? triggerBaseBack() : navigation.goBack())}
           actions={
@@ -561,42 +806,78 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
           actions={shortcutState.action && !settingsOpen ? [shortcutState.action] : []}
         />
       )}
-      {app && !app.builtIn && !settingsOpen ? (
-        <AppActions
-          environmentId={environmentId}
-          app={app}
-          onEdit={editable ? edit : undefined}
-          onShowSettings={() => setSettingsOpen(true)}
+      {showingMovedStatus && movedResolution ? (
+        <MobileProjectMoveStatusView
+          resolution={movedResolution}
+          checking={movedChecking}
+          onOpenTarget={handleOpenMatchedTarget}
+          onChooseAnotherTable={
+            movedResolution.kind === "matched" && movedResolution.entryKind === "base_table"
+              ? handleChooseAnotherTargetTable
+              : undefined
+          }
+          onOpenConnect={() => openSettings(navigation, "SettingsEnvironments")}
+          onCheckAgain={recheckMovedTarget}
         />
-      ) : null}
-      {appWebView ? (
-        <View className={settingsOpen ? "hidden" : "flex-1"}>
-          {isBase ? (
-            <BaseNativeDockHost
-              enabled={useNativeBaseDock}
-              dock={baseDock}
-              bottomInset={windowBottomInset}
-              onAction={triggerBaseDockAction}
-            >
-              {appWebView}
-            </BaseNativeDockHost>
-          ) : (
-            appWebView
-          )}
-        </View>
-      ) : detail.error || !origin ? (
-        <View className="flex-1 items-center justify-center gap-3 px-6">
-          <AppText className="text-center text-foreground">
-            {detail.error ?? gt`Connect to the App's computer and try again.`}
-          </AppText>
-          {origin ? <Button label={gt`Try again`} onPress={detail.refresh} /> : null}
-        </View>
-      ) : (
+      ) : redirectingToFallback ? (
         <View className="flex-1 items-center justify-center">
           <AppActivityIndicator />
         </View>
+      ) : (
+        <>
+          {activeMoveReadOnlyMessage ? (
+            <View className="px-4 pb-2" testID="project-move-app-readonly-notice">
+              <Notice icon="lock" message={activeMoveReadOnlyMessage} />
+            </View>
+          ) : null}
+          {showFallbackNotice && fallbackNotice ? (
+            <MobileProjectMoveFallbackNotice
+              info={fallbackNotice}
+              onDismiss={() => setFallbackDismissed(true)}
+            />
+          ) : null}
+          {app && !app.builtIn && !settingsOpen ? (
+            <AppActions
+              environmentId={environmentId}
+              app={app}
+              onEdit={editable ? edit : undefined}
+              onShowSettings={() => setSettingsOpen(true)}
+            />
+          ) : null}
+          {appWebView ? (
+            <View className={settingsOpen ? "hidden" : "flex-1"}>
+              {isBase ? (
+                <BaseNativeDockHost
+                  enabled={useNativeBaseDock}
+                  dock={baseDock}
+                  bottomInset={windowBottomInset}
+                  onAction={triggerBaseDockAction}
+                >
+                  {appWebView}
+                </BaseNativeDockHost>
+              ) : (
+                appWebView
+              )}
+            </View>
+          ) : movedChecking ? (
+            <View className="flex-1 items-center justify-center">
+              <AppActivityIndicator />
+            </View>
+          ) : detail.error || !origin ? (
+            <View className="flex-1 items-center justify-center gap-3 px-6">
+              <AppText className="text-center text-foreground">
+                {detail.error ?? gt`Connect to the App's computer and try again.`}
+              </AppText>
+              {origin ? <Button label={gt`Try again`} onPress={detail.refresh} /> : null}
+            </View>
+          ) : (
+            <View className="flex-1 items-center justify-center">
+              <AppActivityIndicator />
+            </View>
+          )}
+        </>
       )}
-      {baseSearch ? (
+      {!showingMovedStatus && !redirectingToFallback && baseSearch ? (
         <BaseRecordSearchSheet
           session={baseSearch}
           onChangeQuery={changeBaseSearchQuery}
@@ -608,7 +889,7 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
           onClose={closeBaseSearch}
         />
       ) : null}
-      {activeBaseMenu ? (
+      {!showingMovedStatus && !redirectingToFallback && activeBaseMenu ? (
         <BaseTableMoreSheet
           menu={activeBaseMenu}
           pin={{
@@ -637,17 +918,24 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
               : moveBaseTarget.itemKey
             : "base-move-closed"
         }
-        target={moveBaseTarget}
+        target={!showingMovedStatus && !redirectingToFallback ? moveBaseTarget : null}
         onClose={() => setMoveBaseTarget(null)}
       />
-      {settingsOpen && app ? <AppSettings app={app} environmentId={environmentId} /> : null}
+      {!showingMovedStatus && !redirectingToFallback && settingsOpen && app ? (
+        <AppSettings app={app} environmentId={environmentId} />
+      ) : null}
     </View>
   );
 }
 
-function useAppShortcut(app: AppDetail | null, environmentId: EnvironmentId, route?: string) {
+function useAppShortcut(
+  app: AppDetail | null,
+  environmentId: EnvironmentId,
+  route?: string,
+  allowWrite = true,
+) {
   const gt = useGT();
-  const allowed = useAtomValue(mobileApps.pinApp.permissionAtom(environmentId));
+  const allowed = useAtomValue(mobileApps.pinApp.permissionAtom(environmentId)) && allowWrite;
   const save = useAtomCommand(mobileApps.pinApp);
   const [saving, setSaving] = useState(false);
   const table = app?.builtIn && route ? baseTableFromRoute(route) : undefined;
@@ -841,7 +1129,11 @@ function AppSettings({ environmentId, app }: { environmentId: EnvironmentId; app
   );
 }
 
-function AiHistory({ environmentId, projectId, appId }: Omit<Params, "route" | "openedFrom">) {
+function AiHistory({
+  environmentId,
+  projectId,
+  appId,
+}: Pick<Params, "environmentId" | "projectId" | "appId">) {
   const gt = useGT();
   const messages = useMessages();
   const providers = useEnvironmentServerConfig(environmentId)?.providers ?? [];

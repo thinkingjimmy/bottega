@@ -1,0 +1,217 @@
+/**
+ * [INPUT]: An open App/Base route target (with optional stable `tableId`), live move notices, direct environment presentations, scopes, and foreground returns.
+ * [OUTPUT]: Reactive hook running `resolveMovedTarget` on source offline or `moved_out` states with cancellation guards and manual recheck support.
+ * [POS]: Bridges `resolveMovedTarget` to `AppRouteScreen` while enforcing Connect non-traversal and zero auto-reconnect.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { useAtomValue } from "@effect/atom-react";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import {
+  AuthOrchestrationReadScope,
+  resolveEnvironmentMachineKind,
+  type EnvironmentId,
+  type MovedOutProjectNotice,
+  type ProjectId,
+} from "@t3tools/contracts";
+import { useEffect, useEffectEvent, useState } from "react";
+
+import { appAtomRegistry } from "../../../state/atom-registry";
+import { useEnvironments } from "../../../state/environments";
+import { environmentProjects } from "../../../state/projects";
+import { useEnvironmentsWithScope } from "../../../state/session";
+import { foregroundReturnsAtom } from "../../../state/threads";
+import { mobileApps } from "../mobileApps";
+import {
+  extractMobileProjectMovedOutNotice,
+  isProjectMovedOutErrorLike,
+} from "./mobileProjectMove.logic";
+import { mobileProjectMoveListApps, mobileProjectMoveListOrigins } from "./mobileProjectMoveRpc";
+import { useMobileProjectMovedOutNotice } from "./mobileProjectMoveStore";
+import {
+  resolveMovedTarget,
+  selectOriginQueryEnvironments,
+  shouldProbeMovedTarget,
+  type MobileDirectEnvironment,
+  type MobileMovedTargetResolution,
+} from "./resolveMovedTarget";
+
+export function useMobileMovedTargetResolution(input: {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly appId: string;
+  readonly route?: string | undefined;
+  readonly tableId?: string | undefined;
+  readonly tableName?: string | undefined;
+  readonly projectName?: string | undefined;
+  readonly appName?: string | undefined;
+  readonly fallbackSourceLabel?: string | undefined;
+  readonly hasLoadedApp: boolean;
+  readonly detailError?: unknown;
+}) {
+  const { environments } = useEnvironments();
+  const readableEnvironmentIds = useEnvironmentsWithScope(environments, AuthOrchestrationReadScope);
+  const foregroundReturns = useAtomValue(foregroundReturnsAtom);
+  const storeMovedOutNotice = useMobileProjectMovedOutNotice(input.environmentId, input.projectId);
+  const errorMovedOutNotice = extractMobileProjectMovedOutNotice(input.detailError);
+  const knownMovedOutNotice: MovedOutProjectNotice | null =
+    storeMovedOutNotice ?? errorMovedOutNotice;
+  const sourceMovedOutError = isProjectMovedOutErrorLike(input.detailError);
+
+  const [recheckSeq, setRecheckSeq] = useState(0);
+  const [state, setState] = useState<{
+    readonly entryKey: string | null;
+    readonly probeKey: string | null;
+    readonly resolution: MobileMovedTargetResolution | null;
+  }>({ entryKey: null, probeKey: null, resolution: null });
+
+  const directEnvironments: readonly MobileDirectEnvironment[] = environments.map((env) => ({
+    environmentId: env.environmentId,
+    label: env.label,
+    enabled: env.entry.enabled,
+    connected: env.connection.phase === "connected",
+    canRead: readableEnvironmentIds.has(env.environmentId),
+    supportsProjectMove: env.serverConfig?.environment.capabilities.projectMove === true,
+    machine: resolveEnvironmentMachineKind(env.serverConfig),
+  }));
+
+  const sourceEnv = environments.find((env) => env.environmentId === input.environmentId);
+  const sourceConnected = sourceEnv?.connection.phase === "connected";
+  const sourceConnecting = sourceEnv?.connection.phase === "connecting";
+  const sourceEnabled = sourceEnv ? sourceEnv.entry.enabled : false;
+  const originCandidates = selectOriginQueryEnvironments(directEnvironments, input.environmentId);
+
+  const decision = shouldProbeMovedTarget({
+    sourceConnected,
+    sourceMovedOut: knownMovedOutNotice !== null,
+    sourceMovedOutError,
+    sourceConnecting,
+    sourceEnabled,
+    hasLoadedApp: input.hasLoadedApp,
+    hasOriginQueryCandidate: originCandidates.length > 0,
+  });
+
+  const envSignature = directEnvironments
+    .map(
+      (env) =>
+        `${env.environmentId}:${env.enabled ? 1 : 0}:${env.connected ? 1 : 0}:${env.canRead ? 1 : 0}:${env.supportsProjectMove ? 1 : 0}`,
+    )
+    .join("|");
+
+  const entryKey = JSON.stringify([
+    input.environmentId,
+    input.projectId,
+    input.appId,
+    input.route ?? "",
+    input.tableId ?? "",
+  ]);
+
+  const probeKey = decision.shouldProbe
+    ? JSON.stringify([
+        entryKey,
+        knownMovedOutNotice?.moveId ?? "",
+        sourceMovedOutError ? 1 : 0,
+        envSignature,
+        foregroundReturns,
+        recheckSeq,
+      ])
+    : null;
+
+  const readResolveSnapshot = useEffectEvent(() => ({
+    entry: {
+      environmentId: input.environmentId,
+      projectId: input.projectId,
+      appId: input.appId,
+      route: input.route,
+      tableId: input.tableId,
+      tableName: input.tableName,
+      projectName: input.projectName,
+      appName: input.appName,
+    },
+    directEnvironments,
+    knownMovedOutNotice,
+    fallbackSourceLabel: input.fallbackSourceLabel,
+  }));
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- probes directly connected online hosts for moved-project origins when source is offline or moved_out
+  useEffect(() => {
+    if (probeKey === null) return;
+    let cancelled = false;
+    const snapshot = readResolveSnapshot();
+    void resolveMovedTarget(
+      {
+        entry: snapshot.entry,
+        environments: snapshot.directEnvironments,
+        knownMovedOutNotice: snapshot.knownMovedOutNotice,
+        fallbackSourceLabel: snapshot.fallbackSourceLabel,
+      },
+      {
+        listOrigins: async (environmentId) => {
+          const result = await runAtomCommand(
+            appAtomRegistry,
+            mobileProjectMoveListOrigins,
+            { environmentId, input: {} },
+            { reportFailure: false, reportDefect: false },
+          );
+          return result._tag === "Success" ? result.value.origins : [];
+        },
+        listTables: async (environmentId, projectId) => {
+          const result = await runAtomCommand(
+            appAtomRegistry,
+            mobileApps.bridgeRpc.tables,
+            { environmentId, input: { projectId } },
+            { reportFailure: false, reportDefect: false },
+          );
+          if (result._tag !== "Success") {
+            throw new Error("Could not load target tables");
+          }
+          return result.value;
+        },
+        listApps: async (environmentId, projectId) => {
+          const result = await runAtomCommand(
+            appAtomRegistry,
+            mobileProjectMoveListApps,
+            { environmentId, input: {} },
+            { reportFailure: false, reportDefect: false },
+          );
+          if (result._tag !== "Success") {
+            throw new Error("Could not load target apps");
+          }
+          return result.value.filter((app) => app.projectId === projectId);
+        },
+        resolveProjectTitle: (environmentId, projectId) =>
+          appAtomRegistry.get(
+            environmentProjects.projectAtom(scopeProjectRef(environmentId, projectId)),
+          )?.title,
+      },
+    ).then((resolution) => {
+      if (cancelled) return;
+      setState({ entryKey, probeKey, resolution });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [entryKey, probeKey]);
+
+  const recheck = () => {
+    setRecheckSeq((seq) => seq + 1);
+  };
+
+  const rawResolution = probeKey !== null && state.entryKey === entryKey ? state.resolution : null;
+  const checking = probeKey !== null && state.probeKey !== probeKey;
+
+  // When an app was already loaded before a brief reconnect and no other computer matched,
+  // only replace the view with "unconfirmed" once source is no longer actively connecting.
+  const resolution =
+    rawResolution?.kind === "unconfirmed" && !decision.allowUnconfirmedFallback
+      ? null
+      : rawResolution;
+
+  return {
+    checking,
+    resolution,
+    recheck,
+  } as const;
+}

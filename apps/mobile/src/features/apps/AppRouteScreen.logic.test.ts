@@ -16,6 +16,7 @@ import {
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { expect, it } from "vite-plus/test";
 import {
+  resolveActiveBaseTableId,
   resolveAppShortcutPin,
   resolveBaseAppBarState,
   resolveMobileBaseSideThread,
@@ -328,4 +329,69 @@ it("resolves existing Base side threads on mobile prioritizing active pending ap
       threads: [settled, idleActive, approvalActive],
     }),
   ).toBeNull();
+});
+
+it("resolves durable Base tableId smoothly for current, offline, legacy, and switched tables", () => {
+  // Prefers live catalog tableId when available.
+  expect(
+    resolveActiveBaseTableId({
+      isBase: true,
+      activeTable: "Expenses",
+      initialTable: "Expenses",
+      hasNavigatedRoute: false,
+      routeTableId: "tbl-route",
+      rememberedTable: { tableName: "Expenses", tableId: "tbl-remembered" },
+      baseTables: [{ name: "Expenses", tableId: "tbl-live" }],
+    }),
+  ).toBe("tbl-live");
+
+  // Falls back to remembered/route tableId while source is offline for the initial table.
+  expect(
+    resolveActiveBaseTableId({
+      isBase: true,
+      activeTable: "Expenses",
+      initialTable: "Expenses",
+      hasNavigatedRoute: false,
+      routeTableId: "tbl-route",
+      rememberedTable: null,
+      baseTables: undefined,
+    }),
+  ).toBe("tbl-route");
+
+  // Gracefully returns undefined for legacy routes that had no tableId saved.
+  expect(
+    resolveActiveBaseTableId({
+      isBase: true,
+      activeTable: "Expenses",
+      initialTable: "Expenses",
+      hasNavigatedRoute: false,
+      routeTableId: undefined,
+      rememberedTable: null,
+      baseTables: undefined,
+    }),
+  ).toBeUndefined();
+
+  // Never leaks a stale tableId after switching to another table or returning to TableList.
+  expect(
+    resolveActiveBaseTableId({
+      isBase: true,
+      activeTable: "Income",
+      initialTable: "Expenses",
+      hasNavigatedRoute: true,
+      routeTableId: "tbl-route",
+      rememberedTable: { tableName: "Expenses", tableId: "tbl-remembered" },
+      baseTables: undefined,
+    }),
+  ).toBeUndefined();
+  expect(
+    resolveActiveBaseTableId({
+      isBase: true,
+      activeTable: undefined,
+      initialTable: "Expenses",
+      hasNavigatedRoute: true,
+      routeTableId: "tbl-route",
+      rememberedTable: { tableName: "Expenses", tableId: "tbl-remembered" },
+      baseTables: undefined,
+    }),
+  ).toBeUndefined();
 });

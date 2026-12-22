@@ -44,8 +44,17 @@ import { useReduceMotionEnabled } from "../../../lib/appState";
 import { useHardwareBack } from "../../../lib/backHandler";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../../native/native-glass";
 import { useNativeWorkspaceColumnsSupported } from "../../../native/NativeWorkspaceColumns";
+import { useEnvironments } from "../../../state/environments";
 import { useSavedEnvironmentLabels } from "../../../state/use-remote-environment-registry";
 import { workspaceListFilterIcon } from "../../layout/workspace/WorkspaceListHeader.types";
+import {
+  mergeOfflinePersistedPinnedCards,
+  mergePersistedPinnedAppEntries,
+} from "../projectMove/mobileProjectMove.logic";
+import {
+  persistedPinnedAppEntriesAtom,
+  savePersistedPinnedAppEntries,
+} from "../projectMove/persistedPinnedShortcuts";
 import { ThreadWorkspaceBrand } from "../workspace/ThreadHomeChrome";
 import {
   PINNED_IOS_NAV_ROW_HEIGHT,
@@ -412,6 +421,8 @@ export function PinnedSecondFloorBody(props: {
   const artifactCatalogState = useAtomValue(spaceArtifactsCatalogAtom);
   const openedAtByKey = useAtomValue(spaceOpenedAtAtom);
   const trashedKeys = useAtomValue(spaceOptimisticTrashedKeysAtom);
+  const persistedPinnedEntries = useAtomValue(persistedPinnedAppEntriesAtom);
+  const { environments } = useEnvironments();
   const environmentNames = useSavedEnvironmentLabels();
   const { surfaceWidth, parkedHeight, floorAnimatedStyle, openingKey, openError, openCard } = props;
 
@@ -442,7 +453,7 @@ export function PinnedSecondFloorBody(props: {
     () => mergeSpaceItems(baseItems, artifactCatalogState.items, trashedKeys),
     [artifactCatalogState.items, baseItems, trashedKeys],
   );
-  const cards = useMemo(
+  const liveCards = useMemo(
     () =>
       buildPinnedFloorCards({
         spaceItems,
@@ -452,6 +463,45 @@ export function PinnedSecondFloorBody(props: {
         labels,
       }),
     [baseCatalogState.catalogs, environmentNames, labels, openedAtByKey, spaceItems],
+  );
+  const loadedEnvironmentIds = useMemo(
+    () => new Set(baseCatalogState.byEnvironment.keys()),
+    [baseCatalogState.byEnvironment],
+  );
+  const knownEnvironmentIds = useMemo(
+    () => new Set(environments.map((env) => env.environmentId)),
+    [environments],
+  );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- caches pinned Base/App shortcuts (with tableId) for offline relocation after a host powers off
+  useEffect(() => {
+    if (loadedEnvironmentIds.size === 0) return;
+    const merged = mergePersistedPinnedAppEntries({
+      existing: persistedPinnedEntries,
+      liveCards,
+      loadedEnvironmentIds,
+      knownEnvironmentIds,
+      environmentNames,
+    });
+    savePersistedPinnedAppEntries(merged);
+  }, [
+    environmentNames,
+    knownEnvironmentIds,
+    liveCards,
+    loadedEnvironmentIds,
+    persistedPinnedEntries,
+  ]);
+
+  const cards = useMemo(
+    () =>
+      mergeOfflinePersistedPinnedCards({
+        liveCards,
+        persistedEntries: persistedPinnedEntries,
+        loadedEnvironmentIds,
+        environmentNames,
+        labels,
+      }),
+    [environmentNames, labels, liveCards, loadedEnvironmentIds, persistedPinnedEntries],
   );
   const loading = baseCatalogState.isPending || artifactCatalogState.isPending;
 

@@ -267,6 +267,72 @@ describe("buildPinnedFloorCards", () => {
     expect(cards).toHaveLength(1);
     expect(cards[0]?.subtitle).toBe("bottega · MacBook Pro");
   });
+
+  it("preserves durable tableId, tableName, projectName, and environmentName on Base table pinned targets while keeping legacy entries without tableId valid", () => {
+    const spaceItems: SpaceItem[] = [
+      {
+        key: "base:env-a:proj-finance:Expenses",
+        kind: "base",
+        creationKind: "base",
+        environmentId: envA,
+        projectId: projFinance,
+        projectKey: "env-a:proj-finance",
+        projectName: "Accounting",
+        tableId: "tbl-expenses-001",
+        tableName: "Expenses",
+        title: "Expenses",
+        pinned: true,
+        openedAt: 300,
+        updatedAt: 300,
+        createdAt: 100,
+      },
+      {
+        key: "base:env-a:proj-finance:LegacyTable",
+        kind: "base",
+        creationKind: "base",
+        environmentId: envA,
+        projectId: projFinance,
+        projectKey: "env-a:proj-finance",
+        projectName: "Accounting",
+        tableName: "LegacyTable",
+        title: "LegacyTable",
+        pinned: true,
+        openedAt: 200,
+        updatedAt: 200,
+        createdAt: 100,
+      },
+    ];
+
+    const cards = buildPinnedFloorCards({
+      spaceItems,
+      baseCatalogs: [],
+      environmentNames: new Map([[envA, "MacBook"]]),
+      labels: LABELS,
+    });
+
+    expect(cards).toHaveLength(2);
+    expect(cards[0]?.target).toEqual({
+      kind: "app",
+      environmentId: envA,
+      projectId: projFinance,
+      appId: BOTTEGA_BASE_APP_ID,
+      route: baseTableRoute("Expenses"),
+      tableId: "tbl-expenses-001",
+      tableName: "Expenses",
+      projectName: "Accounting",
+      environmentName: "MacBook",
+    });
+    expect(cards[1]?.target).toEqual({
+      kind: "app",
+      environmentId: envA,
+      projectId: projFinance,
+      appId: BOTTEGA_BASE_APP_ID,
+      route: baseTableRoute("LegacyTable"),
+      tableName: "LegacyTable",
+      projectName: "Accounting",
+      environmentName: "MacBook",
+    });
+  });
 });
 
 describe("pull-down and dismiss physics", () => {

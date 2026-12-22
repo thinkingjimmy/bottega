@@ -37,6 +37,11 @@ import { MOBILE_THEME_IDS, type MobileThemeId, type MobileThemeMode } from "../l
 import { ThreadSwipePreferences } from "../features/apps/settings/threadSwipeActions.logic";
 // bottega: Read the saved dismissals of the Connect screen's trial line.
 import { parseDismissedTrialNoticeAccounts } from "../features/apps/connect/connectTrialNotice.logic";
+// bottega: Persist pinned Base/App entries with stable tableId for offline project-move relocation.
+import {
+  parsePersistedPinnedAppEntries,
+  type PersistedPinnedAppEntry,
+} from "../features/apps/projectMove/mobileProjectMove.logic";
 import * as MobileDatabase from "./mobile-database";
 import * as MobileSecureStorage from "./mobile-secure-storage";
 import { MobileStorageDecodeError, MobileStorageEncodeError } from "./mobile-storage";
@@ -143,6 +148,8 @@ export interface Preferences {
   readonly sharedSlotTab?: "pullRequests" | "issues";
   // bottega: Persist manual pin state for Space from its App detail page.
   readonly spacePinned?: boolean;
+  // bottega: Persist pinned floor Base/App shortcuts (with tableId) for offline relocation after a project move.
+  readonly pinnedFloorAppEntries?: ReadonlyArray<PersistedPinnedAppEntry>;
   readonly pullRequestHideTestFiles?: boolean;
   readonly pullRequestHideViewedFiles?: boolean;
   /** Which hidden-by-default PR activity is shown: bot comments and resolved or dismissed ones. */
@@ -275,6 +282,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     hiddenNavigationTabs?: readonly string[];
     sharedSlotTab?: "pullRequests" | "issues";
     spacePinned?: boolean;
+    // bottega: Persist pinned floor Base/App shortcuts (with tableId) for offline relocation after a project move.
+    pinnedFloorAppEntries?: ReadonlyArray<PersistedPinnedAppEntry>;
     pullRequestHideTestFiles?: boolean;
     pullRequestHideViewedFiles?: boolean;
     pullRequestActivityVisibility?: PullRequestActivityVisibility;
@@ -361,6 +370,13 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   // bottega: Sanitize persisted Space sidebar pin state.
   if (typeof parsed.spacePinned === "boolean") {
     preferences.spacePinned = parsed.spacePinned;
+  }
+
+  // bottega: Sanitize persisted pinned floor shortcuts while smoothly supporting older records without tableId.
+  if (Array.isArray(parsed.pinnedFloorAppEntries)) {
+    preferences.pinnedFloorAppEntries = parsePersistedPinnedAppEntries(
+      parsed.pinnedFloorAppEntries,
+    );
   }
 
   if (typeof parsed.pullRequestHideTestFiles === "boolean") {

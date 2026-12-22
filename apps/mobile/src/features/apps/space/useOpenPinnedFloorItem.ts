@@ -140,6 +140,11 @@ export function useOpenPinnedFloorItem(active: boolean) {
           projectId: card.target.projectId,
           appId: card.target.appId,
           ...(card.target.route ? { route: card.target.route } : {}),
+          ...(card.target.tableId ? { tableId: card.target.tableId } : {}),
+          ...(card.target.tableName ? { tableName: card.target.tableName } : {}),
+          ...(card.target.projectName ? { projectName: card.target.projectName } : {}),
+          ...(card.target.environmentName ? { environmentName: card.target.environmentName } : {}),
+          ...(card.title ? { appName: card.title } : {}),
         });
         return;
       }

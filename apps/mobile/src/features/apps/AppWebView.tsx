@@ -57,6 +57,8 @@ import {
   type MobileAppDocumentStatus,
 } from "./AppWebView.logic";
 import { APP_ACCESS_REFRESH_LEAD_MS, mobileApps } from "./mobileApps";
+import { isMobileAppWriteAllowed } from "./projectMove/mobileProjectMove.logic";
+import { useIsMobileProjectWriteLockedByMove } from "./projectMove/mobileProjectMoveStore";
 
 export function AppWebView(props: {
   readonly app: AppDetail;
@@ -206,13 +208,14 @@ function AppDocument({
   const canSearchProjectFiles = useAtomValue(
     bridgeRpc.searchProjectFiles.permissionAtom(environmentId),
   );
+  const writeLockedByMove = useIsMobileProjectWriteLockedByMove(environmentId, app.projectId);
   const canOpenProjectFile = Boolean(onOpenProjectFile && canReadProjectFiles);
   const context = {
     surface: "page" as const,
     route,
     routeRevision: 0,
     locale,
-    canWrite: canExec && canMigrate && canUpload,
+    canWrite: isMobileAppWriteAllowed(canExec && canMigrate && canUpload, writeLockedByMove),
     ...(pin ? { pin } : {}),
     ...(typeof bottomInset === "number" ? { bottomInset } : {}),
   };

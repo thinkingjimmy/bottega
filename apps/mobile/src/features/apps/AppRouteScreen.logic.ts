@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The active App, selected Base table or unresolved target, host catalog, thread shells, write permission, and mobile Base header state.
- * [OUTPUT]: Pin decisions, unified single-bar Base navigation chrome state, and mobile Base side-thread resolution.
+ * [INPUT]: The active App, selected Base table or unresolved target, host catalog, thread shells, write permission, durable tableId inputs, and mobile Base header state.
+ * [OUTPUT]: Pin decisions, unified single-bar Base navigation chrome state, durable Base tableId resolution, and mobile Base side-thread resolution.
  * [POS]: Pure route-bar logic shared by AppRouteScreen and its unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -70,6 +70,58 @@ export function resolveBaseAppBarState(input: {
 
 function baseTableNameKey(name: string): string {
   return name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+}
+
+/**
+ * Resolves the durable `tableId` for the currently active Base table while remaining backward-
+ * compatible with legacy routes that omitted `tableId`, and clears stale IDs when navigating
+ * to a different table or back to the table list.
+ */
+export function resolveActiveBaseTableId(input: {
+  readonly isBase: boolean;
+  readonly activeTable: string | undefined;
+  readonly initialTable: string | undefined;
+  readonly hasNavigatedRoute: boolean;
+  readonly routeTableId?: string | undefined;
+  readonly rememberedTable?:
+    | { readonly tableName: string | undefined; readonly tableId: string }
+    | null
+    | undefined;
+  readonly baseTables?:
+    | ReadonlyArray<{ readonly name: string; readonly tableId?: string | undefined }>
+    | undefined;
+}): string | undefined {
+  if (!input.isBase) return undefined;
+
+  if (input.activeTable) {
+    const activeKey = baseTableNameKey(input.activeTable);
+    const catalogMatch = input.baseTables?.find(
+      (entry) => baseTableNameKey(entry.name) === activeKey,
+    );
+    const catalogId = catalogMatch?.tableId?.trim();
+    if (catalogId) return catalogId;
+
+    if (
+      input.rememberedTable?.tableName &&
+      baseTableNameKey(input.rememberedTable.tableName) === activeKey
+    ) {
+      return input.rememberedTable.tableId;
+    }
+
+    if (input.initialTable && baseTableNameKey(input.initialTable) === activeKey) {
+      const routeId = input.routeTableId?.trim();
+      if (routeId) return routeId;
+      if (input.rememberedTable && input.rememberedTable.tableName === undefined) {
+        return input.rememberedTable.tableId;
+      }
+    }
+    return undefined;
+  }
+
+  // Navigated back to the Base table list after opening: no specific table is active.
+  if (input.hasNavigatedRoute) return undefined;
+
+  return input.routeTableId?.trim() || input.rememberedTable?.tableId || undefined;
 }
 
 function isSettledShell(thread: Pick<EnvironmentThreadShell, "settledAt" | "settledOverride">) {

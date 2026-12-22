@@ -130,6 +130,8 @@ export function MobileAppsDirectoryScreen() {
                       environmentId: app.environmentId,
                       projectId: app.projectId,
                       appId: app.appId,
+                      projectName: app.projectName,
+                      appName: app.name,
                     })
                   }
                   className={

@@ -1,0 +1,615 @@
+/**
+ * [INPUT]: Project move stream events, statuses, moved-out notices, persisted pinned shortcut records, and thread timeline turn items.
+ * [OUTPUT]: Pure stream reducer, store snapshot merge and write-lock helpers, backward-compatible persisted pinned-card tableId helpers, and read-only thread/proposal classification for mobile.
+ * [POS]: Unit-tested domain logic shared by mobile project move RPC, store, Pinned floor offline cache, AppWebView, AppRouteScreen, and thread views.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import {
+  BOTTEGA_BASE_APP_ID,
+  EnvironmentId,
+  ProjectId,
+  baseTableFromRoute,
+  baseTableRoute,
+  type MovedOutProjectNotice,
+  type OrchestrationV2TurnItem,
+  type ProjectMovePhase,
+  type ProjectMoveStatus,
+  type ProjectMoveStreamEvent,
+} from "@t3tools/contracts";
+
+import type { PinnedFloorCard, PinnedFloorLabels } from "../space/pinnedFloor.logic";
+
+export type ProjectMoveRequestItem = Extract<
+  OrchestrationV2TurnItem,
+  { readonly type: "project_move_request" }
+>;
+
+export interface ReducedMobileEnvProjectMoveState {
+  readonly activeMovesByProject: Readonly<Record<string, ProjectMoveStatus>>;
+  readonly movedOutByProject: Readonly<Record<string, MovedOutProjectNotice>>;
+}
+
+export const EMPTY_REDUCED_MOBILE_ENV_PROJECT_MOVE_STATE: ReducedMobileEnvProjectMoveState = {
+  activeMovesByProject: {},
+  movedOutByProject: {},
+};
+
+export interface MobileProjectMoveStoreSnapshot {
+  readonly activeMovesByKey: Readonly<Record<string, ProjectMoveStatus>>;
+  readonly movedOutByKey: Readonly<Record<string, MovedOutProjectNotice>>;
+}
+
+export const EMPTY_MOBILE_PROJECT_MOVE_STORE_SNAPSHOT: MobileProjectMoveStoreSnapshot = {
+  activeMovesByKey: {},
+  movedOutByKey: {},
+};
+
+export function projectMoveScopeKey(environmentId: EnvironmentId, projectId: ProjectId): string {
+  return `${environmentId}:${projectId}`;
+}
+
+export function isActiveMovePhase(phase: ProjectMovePhase): boolean {
+  return (
+    phase === "fencing" ||
+    phase === "staging" ||
+    phase === "uploading" ||
+    phase === "commit_pending" ||
+    phase === "cancelling" ||
+    phase === "finalizing"
+  );
+}
+
+/**
+ * True when an active transfer has entered post-commit recovery (cancellation or verification error).
+ */
+export function isMoveInRecovery(
+  status: Pick<ProjectMoveStatus, "phase" | "cancelRequested" | "lastError" | "lastErrorCode">,
+): boolean {
+  if (status.phase === "cancelling") return true;
+  if (status.phase !== "commit_pending") return false;
+  return (
+    status.cancelRequested ||
+    status.lastErrorCode != null ||
+    (typeof status.lastError === "string" && status.lastError.trim().length > 0)
+  );
+}
+
+export type MobileProjectMoveRecoveryKind = "unknown" | "cancelling" | "revoked";
+
+export function classifyMobileRecoveryKind(
+  status: Pick<ProjectMoveStatus, "phase" | "cancelRequested" | "lastError" | "lastErrorCode">,
+): MobileProjectMoveRecoveryKind | null {
+  if (!isMoveInRecovery(status)) return null;
+  if (
+    status.lastErrorCode === "link_revoked" ||
+    status.lastErrorCode === "unauthorized" ||
+    status.lastErrorCode === "read_only_link"
+  ) {
+    return "revoked";
+  }
+  if (status.phase === "cancelling" || status.cancelRequested) {
+    return "cancelling";
+  }
+  return "unknown";
+}
+
+/**
+ * Reduces every `bottega.projectMove.subscribe` stream event inside Effect `Stream.scan`
+ * so synchronous multi-event batches (`status(completed)` + `moved_out`) never drop events.
+ */
+export function reduceMobileProjectMoveStreamEvent(
+  state: ReducedMobileEnvProjectMoveState,
+  event: ProjectMoveStreamEvent,
+): ReducedMobileEnvProjectMoveState {
+  if (event.kind === "snapshot") {
+    const activeMovesByProject: Record<string, ProjectMoveStatus> = {};
+    for (const move of event.moves) {
+      if (isActiveMovePhase(move.phase)) {
+        activeMovesByProject[move.projectId] = move;
+      }
+    }
+    const movedOutByProject: Record<string, MovedOutProjectNotice> = {};
+    for (const notice of event.movedOut) {
+      movedOutByProject[notice.projectId] = notice;
+      delete activeMovesByProject[notice.projectId];
+    }
+    return { activeMovesByProject, movedOutByProject };
+  }
+
+  if (event.kind === "status") {
+    const { status } = event;
+    const activeMovesByProject = { ...state.activeMovesByProject };
+    if (isActiveMovePhase(status.phase)) {
+      activeMovesByProject[status.projectId] = status;
+    } else {
+      delete activeMovesByProject[status.projectId];
+    }
+    return {
+      activeMovesByProject,
+      movedOutByProject: state.movedOutByProject,
+    };
+  }
+
+  // event.kind === "moved_out"
+  const { notice } = event;
+  const activeMovesByProject = { ...state.activeMovesByProject };
+  delete activeMovesByProject[notice.projectId];
+  return {
+    activeMovesByProject,
+    movedOutByProject: {
+      ...state.movedOutByProject,
+      [notice.projectId]: notice,
+    },
+  };
+}
+
+/**
+ * Replaces one environment's slice in the cross-environment store snapshot while keeping
+ * all other environments untouched.
+ */
+export function mergeReducedMobileEnvState(
+  snapshot: MobileProjectMoveStoreSnapshot,
+  environmentId: EnvironmentId,
+  reduced: ReducedMobileEnvProjectMoveState,
+): MobileProjectMoveStoreSnapshot {
+  const prefix = `${environmentId}:`;
+  const activeMovesByKey: Record<string, ProjectMoveStatus> = {};
+  const movedOutByKey: Record<string, MovedOutProjectNotice> = {};
+
+  for (const [key, move] of Object.entries(snapshot.activeMovesByKey)) {
+    if (!key.startsWith(prefix)) activeMovesByKey[key] = move;
+  }
+  for (const [key, notice] of Object.entries(snapshot.movedOutByKey)) {
+    if (!key.startsWith(prefix)) movedOutByKey[key] = notice;
+  }
+
+  for (const move of Object.values(reduced.activeMovesByProject)) {
+    if (!isActiveMovePhase(move.phase)) continue;
+    activeMovesByKey[projectMoveScopeKey(environmentId, move.projectId)] = move;
+  }
+  for (const notice of Object.values(reduced.movedOutByProject)) {
+    const key = projectMoveScopeKey(environmentId, notice.projectId);
+    movedOutByKey[key] = notice;
+    delete activeMovesByKey[key];
+  }
+
+  return { activeMovesByKey, movedOutByKey };
+}
+
+export function isProjectWriteLockedInSnapshot(
+  snapshot: MobileProjectMoveStoreSnapshot,
+  environmentId: EnvironmentId,
+  projectId: ProjectId,
+): boolean {
+  const key = projectMoveScopeKey(environmentId, projectId);
+  if (key in snapshot.movedOutByKey) return true;
+  const active = snapshot.activeMovesByKey[key];
+  return active !== undefined && isActiveMovePhase(active.phase);
+}
+
+/**
+ * Combines host write permissions with the live project-move fence so open AppWebViews
+ * immediately switch to read-only (`canWrite: false`) during a transfer or after move-out.
+ */
+export function isMobileAppWriteAllowed(
+  baseCanWrite: boolean,
+  writeLockedByMove: boolean,
+): boolean {
+  return baseCanWrite && !writeLockedByMove;
+}
+
+/**
+ * Extracts a structured `MovedOutProjectNotice` from an RPC/query failure when the server
+ * rejects an operation with `ProjectMovedOutError`.
+ */
+export function extractMobileProjectMovedOutNotice(error: unknown): MovedOutProjectNotice | null {
+  const visited = new Set<unknown>();
+  let current: unknown = error;
+  while (current !== null && current !== undefined && typeof current === "object") {
+    if (visited.has(current)) break;
+    visited.add(current);
+    const candidate = current as {
+      readonly _tag?: unknown;
+      readonly notice?: unknown;
+      readonly cause?: unknown;
+      readonly error?: unknown;
+    };
+    if (
+      candidate._tag === "ProjectMovedOutError" &&
+      candidate.notice !== null &&
+      typeof candidate.notice === "object"
+    ) {
+      const notice = candidate.notice as Partial<MovedOutProjectNotice>;
+      if (
+        typeof notice.projectId === "string" &&
+        typeof notice.workspaceRoot === "string" &&
+        typeof notice.moveId === "string" &&
+        typeof notice.targetEnvironmentId === "string" &&
+        typeof notice.targetLabel === "string" &&
+        typeof notice.targetProjectId === "string" &&
+        typeof notice.movedAt === "string"
+      ) {
+        return notice as MovedOutProjectNotice;
+      }
+    }
+    current = candidate.cause ?? candidate.error ?? null;
+  }
+  return null;
+}
+
+export function isProjectMovedOutErrorLike(error: unknown): boolean {
+  if (extractMobileProjectMovedOutNotice(error) !== null) return true;
+  if (typeof error === "string") {
+    return /project_moved_out|already moved to another computer/i.test(error);
+  }
+  const visited = new Set<unknown>();
+  let current: unknown = error;
+  while (current !== null && current !== undefined && typeof current === "object") {
+    if (visited.has(current)) break;
+    visited.add(current);
+    const candidate = current as {
+      readonly _tag?: unknown;
+      readonly code?: unknown;
+      readonly message?: unknown;
+      readonly cause?: unknown;
+      readonly error?: unknown;
+    };
+    if (candidate._tag === "ProjectMovedOutError" || candidate.code === "project_moved_out") {
+      return true;
+    }
+    if (
+      typeof candidate.message === "string" &&
+      /project_moved_out|already moved to another computer/i.test(candidate.message)
+    ) {
+      return true;
+    }
+    current = candidate.cause ?? candidate.error ?? null;
+  }
+  return false;
+}
+
+/**
+ * Persisted offline shortcut snapshot for pinned Base tables and project Apps.
+ * `tableId` is optional so records persisted before tableId tracking load smoothly.
+ */
+export interface PersistedPinnedAppEntry {
+  readonly key: string;
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly appId: string;
+  readonly route?: string | undefined;
+  readonly tableId?: string | undefined;
+  readonly tableName?: string | undefined;
+  readonly title: string;
+  readonly projectName: string;
+  readonly environmentName?: string | undefined;
+  readonly sortTimestamp: number;
+}
+
+const MAX_PERSISTED_PINNED_APP_ENTRIES = 64;
+
+function trimOptionalString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+export function parsePersistedPinnedAppEntries(
+  raw: unknown,
+): ReadonlyArray<PersistedPinnedAppEntry> {
+  if (!Array.isArray(raw)) return [];
+  const entries: PersistedPinnedAppEntry[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) continue;
+    const candidate = item as Record<string, unknown>;
+    const key = trimOptionalString(candidate.key);
+    const envRaw = trimOptionalString(candidate.environmentId);
+    const projectRaw = trimOptionalString(candidate.projectId);
+    const appId = trimOptionalString(candidate.appId);
+    const title = trimOptionalString(candidate.title);
+    if (!key || !envRaw || !projectRaw || !appId || !title || seen.has(key)) continue;
+    seen.add(key);
+    const route = trimOptionalString(candidate.route);
+    const tableId = trimOptionalString(candidate.tableId);
+    const tableName =
+      trimOptionalString(candidate.tableName) ??
+      (appId === BOTTEGA_BASE_APP_ID && route ? baseTableFromRoute(route) : undefined);
+    const projectName =
+      typeof candidate.projectName === "string" ? candidate.projectName.trim() : "";
+    const environmentName = trimOptionalString(candidate.environmentName);
+    const sortTimestamp =
+      typeof candidate.sortTimestamp === "number" && Number.isFinite(candidate.sortTimestamp)
+        ? candidate.sortTimestamp
+        : 0;
+    entries.push({
+      key,
+      environmentId: EnvironmentId.make(envRaw),
+      projectId: ProjectId.make(projectRaw),
+      appId,
+      ...(route ? { route } : {}),
+      ...(tableId ? { tableId } : {}),
+      ...(tableName ? { tableName } : {}),
+      title,
+      projectName,
+      ...(environmentName ? { environmentName } : {}),
+      sortTimestamp,
+    });
+    if (entries.length >= MAX_PERSISTED_PINNED_APP_ENTRIES) break;
+  }
+  return entries;
+}
+
+export function extractPersistedPinnedAppEntries(
+  cards: ReadonlyArray<PinnedFloorCard>,
+  environmentNames: ReadonlyMap<EnvironmentId, string>,
+): ReadonlyArray<PersistedPinnedAppEntry> {
+  const entries: PersistedPinnedAppEntry[] = [];
+  for (const card of cards) {
+    if (card.target.kind !== "app") continue;
+    const environmentName =
+      card.target.environmentName ??
+      environmentNames.get(card.target.environmentId)?.trim() ??
+      undefined;
+    const route = card.target.route?.trim() || undefined;
+    const tableId = card.target.tableId?.trim() || undefined;
+    const tableName =
+      card.target.tableName?.trim() ||
+      (card.target.appId === BOTTEGA_BASE_APP_ID && route ? baseTableFromRoute(route) : undefined);
+    entries.push({
+      key: card.key,
+      environmentId: card.target.environmentId,
+      projectId: card.target.projectId,
+      appId: card.target.appId,
+      ...(route ? { route } : {}),
+      ...(tableId ? { tableId } : {}),
+      ...(tableName ? { tableName } : {}),
+      title: card.title,
+      projectName: card.target.projectName ?? "",
+      ...(environmentName ? { environmentName } : {}),
+      sortTimestamp: card.sortTimestamp,
+    });
+  }
+  return entries.slice(0, MAX_PERSISTED_PINNED_APP_ENTRIES);
+}
+
+/**
+ * Updates persisted entries for environments whose live catalogs have loaded while preserving
+ * cached entries for currently offline/unloaded environments so pinned shortcuts remain tappable
+ * after a host powers off.
+ */
+export function mergePersistedPinnedAppEntries(input: {
+  readonly existing: ReadonlyArray<PersistedPinnedAppEntry>;
+  readonly liveCards: ReadonlyArray<PinnedFloorCard>;
+  readonly loadedEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly knownEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly environmentNames: ReadonlyMap<EnvironmentId, string>;
+}): ReadonlyArray<PersistedPinnedAppEntry> {
+  const liveEntries = extractPersistedPinnedAppEntries(input.liveCards, input.environmentNames);
+  const keptOffline = input.existing.filter(
+    (entry) =>
+      !input.loadedEnvironmentIds.has(entry.environmentId) &&
+      (input.knownEnvironmentIds.size === 0 || input.knownEnvironmentIds.has(entry.environmentId)),
+  );
+  const combined: PersistedPinnedAppEntry[] = [];
+  const seen = new Set<string>();
+  for (const entry of [...liveEntries, ...keptOffline]) {
+    if (seen.has(entry.key)) continue;
+    seen.add(entry.key);
+    combined.push(entry);
+    if (combined.length >= MAX_PERSISTED_PINNED_APP_ENTRIES) break;
+  }
+  return combined;
+}
+
+export function persistedPinnedEntriesEqual(
+  left: ReadonlyArray<PersistedPinnedAppEntry>,
+  right: ReadonlyArray<PersistedPinnedAppEntry>,
+): boolean {
+  if (left.length !== right.length) return false;
+  for (let i = 0; i < left.length; i += 1) {
+    const a = left[i]!;
+    const b = right[i]!;
+    if (
+      a.key !== b.key ||
+      a.environmentId !== b.environmentId ||
+      a.projectId !== b.projectId ||
+      a.appId !== b.appId ||
+      a.route !== b.route ||
+      a.tableId !== b.tableId ||
+      a.tableName !== b.tableName ||
+      a.title !== b.title ||
+      a.projectName !== b.projectName ||
+      a.environmentName !== b.environmentName ||
+      a.sortTimestamp !== b.sortTimestamp
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Removes a relocated source-host entry from the offline pinned cache once the user has opened
+ * the project on its new destination host.
+ */
+export function pruneRelocatedPersistedPinnedAppEntry(
+  existing: ReadonlyArray<PersistedPinnedAppEntry>,
+  source: {
+    readonly environmentId: EnvironmentId;
+    readonly projectId: ProjectId;
+    readonly appId?: string | undefined;
+    readonly tableId?: string | undefined;
+    readonly route?: string | undefined;
+  },
+): ReadonlyArray<PersistedPinnedAppEntry> {
+  return existing.filter((entry) => {
+    if (entry.environmentId !== source.environmentId || entry.projectId !== source.projectId) {
+      return true;
+    }
+    if (source.appId !== undefined && entry.appId !== source.appId) {
+      return true;
+    }
+    if (source.tableId !== undefined && entry.tableId !== undefined) {
+      return entry.tableId !== source.tableId;
+    }
+    if (source.route !== undefined && entry.route !== undefined) {
+      return entry.route !== source.route;
+    }
+    return false;
+  });
+}
+
+function formatOfflineCardSubtitle(input: {
+  readonly projectName: string;
+  readonly environmentName: string;
+  readonly multiHost: boolean;
+}): string {
+  const project = input.projectName.trim();
+  const host = input.environmentName.trim();
+  if (project.length > 0) {
+    return input.multiHost && host.length > 0 && host !== project
+      ? `${project} · ${host}`
+      : project;
+  }
+  return host;
+}
+
+/**
+ * Projects persisted pinned app/Base entries belonging to offline/unloaded hosts into Pinned floor
+ * cards so tapping them triggers offline relocation with their persisted `tableId`.
+ */
+export function mergeOfflinePersistedPinnedCards(input: {
+  readonly liveCards: ReadonlyArray<PinnedFloorCard>;
+  readonly persistedEntries: ReadonlyArray<PersistedPinnedAppEntry>;
+  readonly loadedEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly environmentNames: ReadonlyMap<EnvironmentId, string>;
+  readonly labels: PinnedFloorLabels;
+}): readonly PinnedFloorCard[] {
+  const offlineEntries = input.persistedEntries.filter(
+    (entry) => !input.loadedEnvironmentIds.has(entry.environmentId),
+  );
+  if (offlineEntries.length === 0) return input.liveCards;
+
+  const distinctHosts = new Set<EnvironmentId>();
+  for (const card of input.liveCards) distinctHosts.add(card.target.environmentId);
+  for (const entry of offlineEntries) distinctHosts.add(entry.environmentId);
+  const multiHost = distinctHosts.size > 1;
+
+  const seen = new Set(input.liveCards.map((card) => card.key));
+  const merged: PinnedFloorCard[] = [...input.liveCards];
+
+  for (const entry of offlineEntries) {
+    if (seen.has(entry.key)) continue;
+    seen.add(entry.key);
+    const isBase = entry.appId === BOTTEGA_BASE_APP_ID;
+    const tableName =
+      entry.tableName ?? (isBase && entry.route ? baseTableFromRoute(entry.route) : undefined);
+    const route = entry.route ?? (isBase && tableName ? baseTableRoute(tableName) : undefined);
+    const envLabel =
+      input.environmentNames.get(entry.environmentId)?.trim() || entry.environmentName || "";
+    merged.push({
+      key: entry.key,
+      title: entry.title,
+      subtitle: formatOfflineCardSubtitle({
+        projectName: entry.projectName,
+        environmentName: envLabel,
+        multiHost,
+      }),
+      kindLabel: isBase ? input.labels.kindLabel("base") : input.labels.app,
+      icon: isBase ? (tableName ? "tablecells" : "square.grid.2x2") : "macwindow",
+      tone: isBase ? "blue" : "purple",
+      target: {
+        kind: "app",
+        environmentId: entry.environmentId,
+        projectId: entry.projectId,
+        appId: entry.appId,
+        ...(route ? { route } : {}),
+        ...(entry.tableId ? { tableId: entry.tableId } : {}),
+        ...(tableName ? { tableName } : {}),
+        ...(entry.projectName ? { projectName: entry.projectName } : {}),
+        ...(envLabel ? { environmentName: envLabel } : {}),
+      },
+      sortTimestamp: entry.sortTimestamp,
+    });
+  }
+
+  return merged.sort((left, right) => {
+    if (left.sortTimestamp !== right.sortTimestamp) {
+      return right.sortTimestamp - left.sortTimestamp;
+    }
+    return left.title.localeCompare(right.title) || left.key.localeCompare(right.key);
+  });
+}
+
+export function isProjectMoveRequestActivityGroup(entry: {
+  readonly activities: ReadonlyArray<{
+    readonly projectedItem: { readonly item: OrchestrationV2TurnItem };
+  }>;
+}): boolean {
+  return (
+    entry.activities.length === 1 &&
+    entry.activities[0]?.projectedItem.item.type === "project_move_request"
+  );
+}
+
+export interface MobileProjectMoveProposalPresentation {
+  readonly status: ProjectMoveRequestItem["moveStatus"];
+  readonly projectTitle: string | null;
+  readonly targetLabel: string | null;
+}
+
+export function classifyMobileProjectMoveProposal(
+  item: ProjectMoveRequestItem,
+): MobileProjectMoveProposalPresentation {
+  const projectTitle = item.projectTitle?.trim() || null;
+  const targetLabel = (item.acceptedTargetLabel ?? item.targetLabel)?.trim() || null;
+  return {
+    status: item.moveStatus,
+    projectTitle,
+    targetLabel,
+  };
+}
+
+export type MobileThreadProjectMoveLock =
+  | {
+      readonly kind: "moved_out";
+      readonly notice: MovedOutProjectNotice;
+      readonly targetEnvironmentId: EnvironmentId;
+      readonly targetProjectId: ProjectId;
+      readonly targetLabel: string;
+    }
+  | {
+      readonly kind: "moving" | "recovery";
+      readonly status: ProjectMoveStatus;
+      readonly recoveryKind: MobileProjectMoveRecoveryKind | null;
+      readonly targetEnvironmentId: EnvironmentId;
+      readonly targetLabel: string;
+    };
+
+export function resolveMobileThreadProjectMoveLock(input: {
+  readonly activeMove: ProjectMoveStatus | null;
+  readonly movedOut: MovedOutProjectNotice | null;
+}): MobileThreadProjectMoveLock | null {
+  if (input.movedOut !== null) {
+    return {
+      kind: "moved_out",
+      notice: input.movedOut,
+      targetEnvironmentId: input.movedOut.targetEnvironmentId,
+      targetProjectId: input.movedOut.targetProjectId,
+      targetLabel: input.movedOut.targetLabel,
+    };
+  }
+  if (input.activeMove !== null && isActiveMovePhase(input.activeMove.phase)) {
+    const recoveryKind = classifyMobileRecoveryKind(input.activeMove);
+    return {
+      kind: recoveryKind !== null ? "recovery" : "moving",
+      status: input.activeMove,
+      recoveryKind,
+      targetEnvironmentId: input.activeMove.targetEnvironmentId,
+      targetLabel: input.activeMove.targetLabel,
+    };
+  }
+  return null;
+}

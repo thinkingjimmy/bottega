@@ -9,6 +9,8 @@ import { useAtomValue } from "@effect/atom-react";
 import { compactBeforeSendTokens } from "@t3tools/client-runtime/state/context-window";
 // bottega: The sheet and its trigger read the same active conversation.
 import { composerContextWindow } from "../features/apps/workspace/composerUsageRing.logic";
+// bottega: Pause sends while a project is locked by a move or has moved out.
+import { readIsMobileProjectWriteLockedByMove } from "../features/apps/projectMove/mobileProjectMoveStore";
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/shell";
 import {
   runStopRequested,
@@ -440,6 +442,15 @@ export function useThreadComposerState(input: {
     if (!selectedThreadShell) {
       return null;
     }
+    // bottega: Refuse sending messages to threads in a project that is actively moving or already moved out.
+    if (
+      readIsMobileProjectWriteLockedByMove(
+        selectedThreadShell.environmentId,
+        selectedThreadShell.projectId,
+      )
+    ) {
+      return null;
+    }
     return (
       resolveThreadWorkingStartedAt({
         latestRun: selectedThreadActivityRun,
@@ -663,6 +674,15 @@ export function useThreadComposerState(input: {
     )
       return null;
     if (!selectedThreadShell) {
+      return null;
+    }
+    // bottega: Refuse sending messages to threads in a project that is actively moving or already moved out.
+    if (
+      readIsMobileProjectWriteLockedByMove(
+        selectedThreadShell.environmentId,
+        selectedThreadShell.projectId,
+      )
+    ) {
       return null;
     }
     // Before thread creation succeeds, follow-ups could become orphaned and be dropped by the drain.
@@ -1018,6 +1038,11 @@ export function useThreadComposerState(input: {
     if (
       input.workspaceMissing ||
       !selectedThreadShell ||
+      // bottega: Refuse slash commands on threads in a moving or moved-out project.
+      readIsMobileProjectWriteLockedByMove(
+        selectedThreadShell.environmentId,
+        selectedThreadShell.projectId,
+      ) ||
       selectedThreadCreation !== null ||
       (selectedEnvironmentRuntime?.connectionState === "connected" &&
         !readEnvironmentScope(selectedThreadShell.environmentId, AuthOrchestrationOperateScope))
