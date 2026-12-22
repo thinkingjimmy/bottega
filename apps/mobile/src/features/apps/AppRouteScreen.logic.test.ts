@@ -19,6 +19,8 @@ import {
   resolveActiveBaseTableId,
   resolveAppShortcutPin,
   resolveBaseAppBarState,
+  resolveBaseWebViewMountRoute,
+  resolveCurrentBaseTableName,
   resolveMobileBaseSideThread,
 } from "./AppRouteScreen.logic";
 
@@ -434,4 +436,78 @@ it("preserves saved Base tableId against same-named replacements until the user 
       baseTables: undefined,
     }),
   ).toBeUndefined();
+});
+
+it("treats an explicitly navigated table list as an overview and restores the latest route on recovery remount", () => {
+  // Before the initial route resolves (e.g. opened offline), keep the initial table name.
+  expect(
+    resolveCurrentBaseTableName({
+      isBase: true,
+      activeTable: undefined,
+      initialTable: "Expenses",
+      currentRoute: undefined,
+    }),
+  ).toBe("Expenses");
+
+  // After navigating back to the Base table list, do NOT reuse the initial table name.
+  expect(
+    resolveCurrentBaseTableName({
+      isBase: true,
+      activeTable: undefined,
+      initialTable: "Expenses",
+      currentRoute: "",
+    }),
+  ).toBeUndefined();
+  expect(
+    resolveCurrentBaseTableName({
+      isBase: true,
+      activeTable: undefined,
+      initialTable: "Expenses",
+      currentRoute: "tables",
+    }),
+  ).toBeUndefined();
+
+  // Initial mount uses the entry tableId + view/record.
+  expect(
+    resolveBaseWebViewMountRoute({
+      isBase: true,
+      initialRoute: "table/Expenses/view/v-1",
+      currentRoute: undefined,
+      activeTableId: "tbl-a",
+      initialRouteTableId: "tbl-a",
+    }),
+  ).toBe("table-id/tbl-a/view/v-1");
+
+  // Recovery remount after switching to table B (with view + record) restores B, not A.
+  expect(
+    resolveBaseWebViewMountRoute({
+      isBase: true,
+      initialRoute: "table/Expenses",
+      currentRoute: "table/Income/view/v-2/record/rec-9",
+      activeTableId: "tbl-b",
+      initialRouteTableId: "tbl-a",
+    }),
+  ).toBe("table-id/tbl-b/view/v-2/record/rec-9");
+
+  // Recovery remount after navigating back to the table list restores the table list, not A.
+  expect(
+    resolveBaseWebViewMountRoute({
+      isBase: true,
+      initialRoute: "table/Expenses",
+      currentRoute: "",
+      activeTableId: undefined,
+      initialRouteTableId: "tbl-a",
+    }),
+  ).toBe("");
+
+  // Non-Base Apps preserve the latest route too.
+  expect(
+    resolveBaseWebViewMountRoute({
+      isBase: false,
+      initialRoute: "home",
+      currentRoute: "detail/42",
+      activeTableId: undefined,
+      initialRouteTableId: undefined,
+    }),
+  ).toBe("detail/42");
 });

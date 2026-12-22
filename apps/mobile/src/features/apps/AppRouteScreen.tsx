@@ -33,7 +33,7 @@ import {
   type BaseSearchState,
   type ModelSelection,
 } from "@t3tools/contracts";
-import { baseTargetFromRoute, baseTargetRoute } from "@t3tools/contracts/baseRoutes";
+import { baseTargetFromRoute } from "@t3tools/contracts/baseRoutes";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import * as Schema from "effect/Schema";
 import { useGT, useMessages } from "gt-react-native";
@@ -62,6 +62,8 @@ import {
   resolveActiveBaseTableId,
   resolveAppShortcutPin,
   resolveBaseAppBarState,
+  resolveBaseWebViewMountRoute,
+  resolveCurrentBaseTableName,
   resolveMobileBaseSideThread,
 } from "./AppRouteScreen.logic";
 import { AppWebView } from "./AppWebView";
@@ -182,6 +184,10 @@ function AppPage({
   const [hasChangedTable, setHasChangedTable] = useState(false);
   const [runtimeTableMissing, setRuntimeTableMissing] = useState(false);
   const [fallbackDismissed, setFallbackDismissed] = useState(false);
+  const [webViewMountRouteState, setWebViewMountRouteState] = useState<{
+    readonly mountKey: string | null;
+    readonly route: string | undefined;
+  }>({ mountKey: null, route: undefined });
   const [rememberedTable, setRememberedTable] = useState<{
     readonly tableName: string | undefined;
     readonly tableId: string;
@@ -256,6 +262,12 @@ function AppPage({
     : undefined;
   const baseTarget = isBase ? baseTargetFromRoute(effectiveRoute) : undefined;
   const activeTable = baseTarget?.table;
+  const currentBaseTableName = resolveCurrentBaseTableName({
+    isBase,
+    activeTable,
+    initialTable: initialBaseTable,
+    currentRoute,
+  });
   const resolvedTableId = resolveActiveBaseTableId({
     isBase,
     activeTable,
@@ -304,7 +316,7 @@ function AppPage({
     appId,
     route: effectiveRoute || undefined,
     tableId: resolvedTableId,
-    tableName: activeTable ?? initialBaseTable,
+    tableName: currentBaseTableName,
     projectName: resolvedProjectName,
     appName: resolvedAppName,
     fallbackSourceLabel: routeEnvironmentName,
@@ -343,7 +355,7 @@ function AppPage({
       projectId,
       appId,
       tableId: resolvedTableId,
-      tableName: activeTable ?? initialBaseTable,
+      tableName: currentBaseTableName,
       route: effectiveRoute || undefined,
     });
     navigation.dispatch(
@@ -367,11 +379,10 @@ function AppPage({
       }),
     );
   }, [
-    activeTable,
     appId,
+    currentBaseTableName,
     effectiveRoute,
     environmentId,
-    initialBaseTable,
     isFocused,
     movedResolution,
     navigation,
@@ -702,16 +713,28 @@ function AppPage({
     );
   };
 
-  const initialBaseTarget = isBase ? baseTargetFromRoute(route ?? "") : undefined;
   const confirmedRouteTableId = isBase ? routeTableId?.trim() || undefined : undefined;
-  const webViewInitialRoute =
-    confirmedRouteTableId !== undefined
-      ? baseTargetRoute({
-          tableId: confirmedRouteTableId,
-          ...(initialBaseTarget?.view ? { view: initialBaseTarget.view } : {}),
-          ...(initialBaseTarget?.record ? { record: initialBaseTarget.record } : {}),
-        })
-      : route;
+  const activeWebViewMountKey =
+    !showingMovedStatus && !redirectingToFallback && app && origin && documentKey !== null
+      ? documentKey
+      : null;
+  const nextWebViewMountRoute = resolveBaseWebViewMountRoute({
+    isBase,
+    initialRoute: route,
+    currentRoute,
+    activeTableId: resolvedTableId,
+    initialRouteTableId: routeTableId,
+  });
+  const webViewMountRoute =
+    activeWebViewMountKey !== null && webViewMountRouteState.mountKey === activeWebViewMountKey
+      ? webViewMountRouteState.route
+      : nextWebViewMountRoute;
+  if (webViewMountRouteState.mountKey !== activeWebViewMountKey) {
+    setWebViewMountRouteState({
+      mountKey: activeWebViewMountKey,
+      route: activeWebViewMountKey !== null ? nextWebViewMountRoute : undefined,
+    });
+  }
 
   const appWebView =
     app && origin && documentKey !== null ? (
@@ -720,7 +743,7 @@ function AppPage({
         app={app}
         environmentId={environmentId}
         origin={origin}
-        route={webViewInitialRoute}
+        route={webViewMountRoute}
         pin={isBase ? shortcutState.pinState : undefined}
         bottomInset={isBase ? baseBottomInset : undefined}
         openMenuSignal={isBase ? openMenuSignal : 0}
@@ -832,7 +855,7 @@ function AppPage({
       projectId,
       appId,
       tableId: resolvedTableId,
-      tableName: activeTable ?? initialBaseTable,
+      tableName: currentBaseTableName,
       route: effectiveRoute || undefined,
     });
 
@@ -881,7 +904,7 @@ function AppPage({
       projectId,
       appId,
       tableId: resolvedTableId,
-      tableName: activeTable ?? initialBaseTable,
+      tableName: currentBaseTableName,
       route: effectiveRoute || undefined,
     });
     navigation.dispatch(
