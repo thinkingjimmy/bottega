@@ -26,6 +26,18 @@
     "./openArtifactTypes": {
       "types": "./src/openArtifactTypes.ts",
       "import": "./src/openArtifactTypes.ts"
+    },
+    "./bottega": {
+      "types": "./src/bottega.ts",
+      "import": "./src/bottega.ts"
+    },
+    "./baseSchemas": {
+      "types": "./src/baseSchemas.ts",
+      "import": "./src/baseSchemas.ts"
+    },
+    "./environmentConnectHttp": {
+      "types": "./src/environmentConnectHttp.ts",
+      "import": "./src/environmentConnectHttp.ts"
     }
   },
   "scripts": {

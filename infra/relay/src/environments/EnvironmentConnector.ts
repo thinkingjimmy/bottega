@@ -1,11 +1,11 @@
 import {
+  EnvironmentConnectHttpClientApi,
   EnvironmentHttpBadRequestError,
   EnvironmentHttpConflictError,
   EnvironmentHttpForbiddenError,
   EnvironmentHttpInternalServerError,
   EnvironmentHttpUnauthorizedError,
-} from "@t3tools/contracts";
-import { makeEnvironmentHttpApiClient } from "@t3tools/client-runtime/rpc";
+} from "@t3tools/contracts/environmentConnectHttp";
 import {
   RelayCloudEnvironmentHealthProofPayload,
   RelayEnvironmentHealthResponse,
@@ -41,6 +41,7 @@ import * as Schema from "effect/Schema";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
+import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 // bottega: an account whose plan has ended gets no credential to connect.
 import type { PlanExpired } from "../bottega/billing/Billing.ts";
@@ -400,9 +401,9 @@ const make = Effect.gen(function* () {
   const refuseWhenPlanEnded = yield* PlanRequests.connectGate;
   const relayIssuer = normalizeRelayIssuer(settings.relayIssuer);
   const makeEnvironmentClient = (httpBaseUrl: string) =>
-    makeEnvironmentHttpApiClient(httpBaseUrl).pipe(
-      Effect.provideService(HttpClient.HttpClient, httpClient),
-    );
+    HttpApiClient.make(EnvironmentConnectHttpClientApi, {
+      baseUrl: new URL("/", httpBaseUrl).toString(),
+    }).pipe(Effect.provideService(HttpClient.HttpClient, httpClient));
   const resolveManagedEndpoint = Effect.fn("relay.environment_connector.resolve_managed_endpoint")(
     function* (input: {
       readonly operation: "connect" | "status";

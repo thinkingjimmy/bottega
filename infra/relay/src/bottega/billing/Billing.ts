@@ -11,7 +11,7 @@ import {
   RelayPlanFullError,
   type RelayPlanComputer,
   type RelayPlanPurchaseStatusResponse,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import {
   and,
   eq,

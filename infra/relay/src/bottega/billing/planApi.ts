@@ -13,7 +13,7 @@ import {
   RelayPlanComputerNotFoundError,
   type RelayPlanOrdersLinkRequest,
   type RelayPlanPurchaseLinkRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { RelayApi, RelayInternalError } from "@t3tools/contracts/relay";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import * as Clock from "effect/Clock";

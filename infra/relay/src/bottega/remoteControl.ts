@@ -4,10 +4,11 @@
  * [POS]: Bottega Connect remote control: another device of the account turns one computer's remote control off while its link and credential stay.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentConnectHttpClientApi } from "@t3tools/contracts/environmentConnectHttp";
 import { RelayCloudEnvironmentHealthProofPayload } from "@t3tools/contracts/relay";
 import { RELAY_HEALTH_REQUEST_TYP, type RelayJwtError } from "@t3tools/shared/relayJwt";
-import type { makeEnvironmentHttpApiClient } from "@t3tools/client-runtime/rpc";
+import type * as HttpApiClient from "effect/http-api/HttpApiClient";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -49,13 +50,8 @@ export const isRemoteControlOffLink = (input: {
   input.link.environmentPublicKey === input.environmentPublicKey &&
   input.link.endpoint.providerKind !== "cloudflare_tunnel";
 
-type MakeEnvironmentClientEffect = ReturnType<typeof makeEnvironmentHttpApiClient>;
-type EnvironmentApiClient =
-  MakeEnvironmentClientEffect extends Effect.Effect<infer Client, infer _E, infer _R>
-    ? Client
-    : never;
-type MakeEnvironmentClientError =
-  MakeEnvironmentClientEffect extends Effect.Effect<infer _A, infer E, infer _R> ? E : never;
+type EnvironmentApiClient = HttpApiClient.ForApi<typeof EnvironmentConnectHttpClientApi>;
+type MakeEnvironmentClientError = never;
 
 /**
  * The signed health request with the check-state scope: the computer re-reads its

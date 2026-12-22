@@ -4,7 +4,7 @@
  * [POS]: Bottega Connect remote control: only the first computer of an account turns remote control on at sign-in, also when two sign in at once. With billing on, an account whose plan has ended turns none on; the plan is read before the lock and checked under it.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { RelayRemoteControlReservationInvalidError } from "@t3tools/contracts";
+import { RelayRemoteControlReservationInvalidError } from "@t3tools/contracts/bottega";
 import {
   RelayEnvironmentLinkFailedError,
   type RelayEnvironmentLinkRequest,

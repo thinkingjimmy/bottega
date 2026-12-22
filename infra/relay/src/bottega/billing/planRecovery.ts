@@ -8,7 +8,7 @@ import {
   RelayPlanExpiredError,
   RelayPlanFullError,
   type RelayPlanComputer,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

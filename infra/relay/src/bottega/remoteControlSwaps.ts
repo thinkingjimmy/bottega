@@ -10,7 +10,7 @@ import {
   RelayRemoteControlSwapNotFullError,
   RelayRemoteControlSwapPendingError,
   RelayRemoteControlSwapReplacedNotOnError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { type RelayEnvironmentLinkRequest, RelayInternalError } from "@t3tools/contracts/relay";
 import { and, eq, inArray, isNotNull, isNull, lte, not } from "drizzle-orm";
 import * as Context from "effect/Context";
