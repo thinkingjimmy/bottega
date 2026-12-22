@@ -73,19 +73,22 @@ export function formatPlanDate(time: number): string {
 }
 
 /**
- * The check a screen sends for its opening, once. The computer's state and the plan arrive
- * after the screen: the opening is settled when one of them makes the check due, or when
- * both are in and it is not. A plan that changes under the open screen is not an opening:
- * the plan store tells the server of that change itself, so the screen does not ask again.
+ * The check a screen sends for its opening, once. It never settles before the computer's
+ * own state is read: until then the store's capability gate would drop the request silently.
+ * A plan that changes under the open screen is the store's to tell, not an opening's.
  */
 export function resolveHostPlanCheckOnOpen(input: {
   /** This opening was settled before. */
   readonly settled: boolean;
   /** This computer is paused, or the account's plan has ended. */
   readonly due: boolean;
-  /** Both readings are in: the computer's own state, and whether the relay bills. */
-  readonly known: boolean;
+  /** This computer's own state is read. */
+  readonly hostKnown: boolean;
+  /** Whether the relay bills is read. */
+  readonly billingKnown: boolean;
 }): { readonly check: boolean; readonly settled: boolean } {
   if (input.settled) return { check: false, settled: true };
-  return input.due ? { check: true, settled: true } : { check: false, settled: input.known };
+  if (!input.hostKnown) return { check: false, settled: false };
+  if (input.due) return { check: true, settled: true };
+  return { check: false, settled: input.billingKnown };
 }

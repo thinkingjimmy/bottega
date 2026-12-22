@@ -74,19 +74,9 @@ it.each<[string, Partial<RemoteControlRowInput>, Partial<typeof ordinary>]>([
     { refused: true, viewPlans: true },
   ],
   [
-    "off after a refused turn-on, before the plan was read",
-    { state: "off", refusedByPlan: true, plan: "unknown" },
-    { refused: true, viewPlans: true },
-  ],
-  [
     "off after a refused turn-on, while a payment waits",
     { state: "off", refusedByPlan: true, paymentWaits: true },
     { refused: true },
-  ],
-  [
-    "off after a refused turn-on, once a plan was bought",
-    { state: "off", refusedByPlan: true, plan: "not-ended" },
-    {},
   ],
   [
     "off while a turn-on runs after a refusal",

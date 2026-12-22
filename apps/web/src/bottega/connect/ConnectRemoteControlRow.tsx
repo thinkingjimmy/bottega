@@ -73,7 +73,7 @@ export function ConnectRemoteControlRow({
   // The operation's name comes only from the account's pending: inferring it from the state
   // would reverse it for a state that has not caught up.
   const busyOperation = busy && pending != null ? pending : null;
-  const { store, plan, billing, purchase } = useConnectPlanReading();
+  const { store, plan, purchase } = useConnectPlanReading();
   const planOpen = useConnectPlanOpen();
   const planText = useConnectPlanText();
   const { denied, paused, locked, withdraw, refused, viewPlans } = resolveRemoteControlRow({
@@ -85,7 +85,7 @@ export function ConnectRemoteControlRow({
     unavailableReason,
     canWithdraw: canWithdraw ?? unavailableReason === null,
     refusedByPlan,
-    plan: isConnectPlanPaused(plan) ? "ended" : billing === "unknown" ? "unknown" : "not-ended",
+    plan: isConnectPlanPaused(plan) ? "ended" : "not-ended",
     paymentWaits: purchase !== null,
   });
 

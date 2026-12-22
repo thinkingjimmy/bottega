@@ -19,8 +19,8 @@ export interface RemoteControlRowInput {
   readonly canWithdraw: boolean;
   /** The last turn-on of this computer was refused because the account's plan has ended. */
   readonly refusedByPlan: boolean;
-  /** The plan as this client last read it: ended, not ended, or not read. */
-  readonly plan: "ended" | "not-ended" | "unknown";
+  /** The plan as this client last read it. */
+  readonly plan: "ended" | "not-ended";
   /** A payment of the account waits for its confirmation. */
   readonly paymentWaits: boolean;
 }
@@ -50,14 +50,10 @@ export function resolveRemoteControlRow(input: RemoteControlRowInput): RemoteCon
   // may only do the first still says "paused" and offers it.
   const withdrawable = locked && input.canWithdraw;
   const denied = input.unavailableReason !== null && !withdrawable;
-  // The refusal is said only while the plan is still the reason, as far as this client knows.
+  // The refusal's life is decided where it is kept (useRemoteControlTurnOn.ts): here it is
+  // said while the computer is off and nothing else is in the way.
   const refused =
-    input.refusedByPlan &&
-    input.state === "off" &&
-    thisComputer &&
-    !input.busy &&
-    !denied &&
-    input.plan !== "not-ended";
+    input.refusedByPlan && input.state === "off" && thisComputer && !input.busy && !denied;
   return {
     denied,
     paused: input.state === "paused" || pausedByPlan,

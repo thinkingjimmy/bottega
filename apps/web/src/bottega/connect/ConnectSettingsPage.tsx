@@ -54,6 +54,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { useSharingAccount, type RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
 import { remoteControlStateOf } from "~/bottega/access/remoteControlState";
 import { useSharingAccess } from "~/bottega/access/useSharingAccess";
+import { useCloudLinkState } from "~/cloud/cloudLinkState";
 import { deregisterManagedRelayEnvironmentCommand } from "~/cloud/managedRelayState";
 import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
 import {
@@ -260,11 +261,15 @@ function ConnectSettingsPageContent() {
   // Only what the user reads tells paused from off: "on" that devices do not reach is paused.
   const hostRemoteControlPaused =
     hostRemoteControlOff && (account.remoteControlPaused === true || account.remoteControlOn);
+  // The same reading thisComputerKnowsPlans() makes: the link state of this computer was
+  // read. `host.account.loading` would not do — it is also false when the state cannot be
+  // read at all, and then the store's gate would drop the check silently.
+  const hostLinkState = useCloudLinkState(primaryId);
   // bottega: the server of a paused computer, or of one whose plan has ended, asks the relay
   // now when this page opens and when the window comes back, so it returns without its timer.
   useHostPlanCheck({
     thisComputerPaused: account.remoteControlPaused === true,
-    thisComputerKnown: !host.account.loading,
+    thisComputerKnown: hostLinkState.data !== null,
   });
 
   const { host: hostNode, peers: livePeers } = buildConnectDeviceList({

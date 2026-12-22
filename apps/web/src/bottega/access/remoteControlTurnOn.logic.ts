@@ -1,11 +1,15 @@
 /**
  * [INPUT]: What a "turn remote control on" control knows before it sends anything (the sign-in of now, the computer's own state, whether its server knows plans, the account's plan as the relay last answered it, whether the account reads full), the two ways to turn on (the ordinary link, and a paused computer's own request for its tunnel), and what each answers.
- * [OUTPUT]: runRemoteControlTurnOn: one turn-on from the click to its outcome (turning on, offer the switch from another computer, refused for the ended plan, failed, or abandoned because the sign-in changed), and turnOnOutcomeOf for a link made outside it. linkRemoteControlOn: the ordinary link with the relay's two plan refusals as answers. resumeAnswerAsLink and linkRefusedByEndedPlan read a paused computer's answer and the relay's refusal.
+ * [OUTPUT]: runRemoteControlTurnOn: one turn-on from the click to its outcome (turning on, offer the switch from another computer, refused for the ended plan, failed, or abandoned because the sign-in changed), and turnOnOutcomeOf for a link made outside it. linkRemoteControlOn: the ordinary link with the relay's two plan refusals as answers. resumeAnswerAsLink and linkRefusedByEndedPlan read a paused computer's answer and the relay's refusal. refusalShown: whether a refusal of an earlier turn-on still stands, given the plan the client had then and the plan it has now.
  * [POS]: Pure decisions of the one turn-on flow (useRemoteControlTurnOn.ts). An ended plan is an answer for the control to show, not an error; the relay's refusal of the link is the truth, and the plan read before it only saves the request.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { isConnectPlanPaused } from "@t3tools/client-runtime/bottega/connect-plan";
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
-import type { EnvironmentRemoteControlTurnOnResult } from "@t3tools/contracts";
+import type {
+  EnvironmentRemoteControlTurnOnResult,
+  RelayClientPlanResponse,
+} from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
 /**
@@ -94,6 +98,33 @@ export function turnOnOutcomeOf(
     case "failed":
       return "failed";
   }
+}
+
+/** The relay's answer says that the account's plan has ended. */
+export function planAnswerReadsEnded(plan: RelayClientPlanResponse | null): boolean {
+  return plan?.billing === "on" && isConnectPlanPaused(plan);
+}
+
+/**
+ * Whether the control still says that the plan refused its last turn-on. The refusal belongs
+ * to the sign-in that asked. It stands while the store's plan is the one that was captured
+ * with it (a read with equal content, or a failed one, keeps that object), and while no plan
+ * was read at all; a newer answer clears it, unless that answer says "ended" too.
+ */
+export function refusalShown(input: {
+  /** What the turn-on left: its sign-in, and the plan the store had before it read again. */
+  readonly refusal: {
+    readonly session: unknown;
+    readonly plan: RelayClientPlanResponse | null;
+  } | null;
+  /** The sign-in of now. */
+  readonly session: unknown;
+  /** The store's plan of now. */
+  readonly plan: RelayClientPlanResponse | null;
+}): boolean {
+  if (input.refusal === null || input.refusal.session !== input.session) return false;
+  if (input.plan === null || input.plan === input.refusal.plan) return true;
+  return planAnswerReadsEnded(input.plan);
 }
 
 export interface RemoteControlTurnOnPorts {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A computer's link target, link state and remote control reading, the account's usage, its plan as the relay last answered it, the sign-in of now, the caller's ordinary turn-on, and the app-wide pending switch.
- * [OUTPUT]: useRemoteControlTurnOn: the one flow behind every "turn remote control on" control. A full account gets the offer to switch from another computer; a computer that the account's plan paused asks for its tunnel itself; an ended plan is an answer the control shows (`refusedByPlan`), not an error; any other account links as it always did. A turn-on and its refusal belong to the sign-in that started it: neither reaches the next account.
+ * [OUTPUT]: useRemoteControlTurnOn: the one flow behind every "turn remote control on" control. A full account gets the offer to switch from another computer; a computer that the account's plan paused asks for its tunnel itself; an ended plan is an answer the control shows (`refusedByPlan`), not an error; any other account links as it always did. A turn-on and its refusal belong to the sign-in that started it: neither reaches the next account. The refusal stays until a plan read newer than it says the plan is not ended.
  * [POS]: Bottega Connect remote control: shared by the account of Settings and by the turn-on of "Use Bottega in another app", so both entry points treat a full account and an ended plan the same way.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,7 +8,7 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { isConnectPlanPaused } from "@t3tools/client-runtime/bottega/connect-plan";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import type { EnvironmentCloudLinkStateResult, EnvironmentId } from "@t3tools/contracts";
-import { use, useState } from "react";
+import { use, useState, useSyncExternalStore } from "react";
 
 import { ConnectPlanStoreContext } from "~/bottega/connect/useConnectPlan";
 import type { CloudLinkTarget } from "~/cloud/linkEnvironment";
@@ -20,6 +20,8 @@ import {
   startRemoteControlSwitch,
 } from "./remoteControlSwitchStore";
 import {
+  planAnswerReadsEnded,
+  refusalShown,
   type RemoteControlTurnOnLink,
   type RemoteControlTurnOnOutcome,
   runRemoteControlTurnOn,
@@ -55,8 +57,16 @@ export function useRemoteControlTurnOn(input: {
   // A new object for each sign-in, also of the same account.
   const session = useAtomValue(managedRelaySessionAtom);
   const [offered, setOffered] = useState(false);
-  // The sign-in whose turn-on the account's plan refused.
-  const [refusedIn, setRefusedIn] = useState<{ readonly session: unknown } | null>(null);
+  // The sign-in whose turn-on the account's plan refused, with the plan the store had then.
+  const [refusal, setRefusal] = useState<{
+    readonly session: unknown;
+    readonly plan: ReturnType<typeof planStore.getState>["plan"];
+  } | null>(null);
+  const planNow = useSyncExternalStore(
+    planStore.subscribe,
+    () => planStore.getState().plan,
+    () => planStore.getState().plan,
+  );
   const pending = useAtomValue(pendingRemoteControlSwitchAtom);
   const switching = environmentId !== null && pending?.target.environmentId === environmentId;
 
@@ -66,9 +76,11 @@ export function useRemoteControlTurnOn(input: {
   const settle = (outcome: RemoteControlTurnOnOutcome, startedIn: unknown) => {
     if (outcome === "offer-switch") setOffered(true);
     if (outcome === "refused-by-plan") {
-      setRefusedIn({ session: startedIn });
+      // Captured before the refresh: the refusal is newer than this answer, so a cached
+      // "active" or "trial" must not hide it, and only a newer read that is not ended clears it.
+      setRefusal({ session: startedIn, plan: planStore.getState().plan });
       // The plans are offered beside the refusal, also where no screen has read the plan yet.
-      void planStore.refresh();
+      void planStore.refresh({ force: true });
     }
     return outcome === "turning-on";
   };
@@ -84,21 +96,18 @@ export function useRemoteControlTurnOn(input: {
     offer,
     dismissOffer: () => setOffered(false),
     /** The last turn-on of this sign-in ended with "the account's plan has ended". */
-    refusedByPlan: refusedIn !== null && refusedIn.session === session && !active && !switching,
-    clearRefusal: () => setRefusedIn(null),
+    refusedByPlan: refusalShown({ refusal, session, plan: planNow }) && !active && !switching,
+    clearRefusal: () => setRefusal(null),
     /** True when a link was made, so the computer is turning on. */
     turnOn: async (): Promise<boolean> => {
       if (active || switching) return false;
-      setRefusedIn(null);
+      setRefusal(null);
       const startedIn = registry.get(managedRelaySessionAtom);
       const outcome = await runRemoteControlTurnOn({
         session: () => registry.get(managedRelaySessionAtom),
         paused,
         hostKnowsPlans: hostKnowsPlans(input.linkState),
-        planReadsEnded: () => {
-          const shown = planStore.getState().plan;
-          return shown?.billing === "on" && isConnectPlanPaused(shown);
-        },
+        planReadsEnded: () => planAnswerReadsEnded(planStore.getState().plan),
         planEndedNow: async () => isConnectPlanPaused(await planStore.refresh({ force: true })),
         accountReadsFull: sharingAccountReadsFull(tunnelLimit, usage),
         resume: () =>
@@ -112,12 +121,14 @@ export function useRemoteControlTurnOn(input: {
     /** True when the switch waits for its outcome, or the account had room and the link was made. */
     switchHere: async (replacedEnvironmentId: EnvironmentId): Promise<boolean> => {
       setOffered(false);
-      setRefusedIn(null);
+      setRefusal(null);
       if (target === null || active) return false;
       const startedIn = registry.get(managedRelaySessionAtom);
       const outcome = await startRemoteControlSwitch({ target, replacedEnvironmentId });
       if (outcome !== "not-full") return outcome === "started";
-      // A place was freed meanwhile, so nothing has to be replaced.
+      // A place was freed meanwhile, so nothing has to be replaced. A sign-in that changed
+      // meanwhile sends nothing: the link would belong to an account that did not ask for it.
+      if (registry.get(managedRelaySessionAtom) !== startedIn) return false;
       const link = await input.link();
       const sameSignIn = registry.get(managedRelaySessionAtom) === startedIn;
       return settle(sameSignIn ? turnOnOutcomeOf(link) : "abandoned", startedIn);

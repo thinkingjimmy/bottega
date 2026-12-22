@@ -96,7 +96,7 @@ export function useHostPlanCheck(input: {
   const { thisComputerPaused, thisComputerKnown } = input;
   const { store, plan, billing, accountId } = useConnectPlanReading();
   const due = isHostPlanCheckDue({ thisComputerPaused, plan });
-  const known = thisComputerKnown && billing !== "unknown";
+  const billingKnown = billing !== "unknown";
   // The opening that was settled: one for each account under the open screen.
   const opened = useRef<{ readonly store: unknown; readonly accountId: string | null } | null>(
     null,
@@ -104,10 +104,15 @@ export function useHostPlanCheck(input: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells this computer's server to check the plan once for the screen's opening, when the computer's state and the plan have arrived.
   useEffect(() => {
     const settled = opened.current?.store === store && opened.current.accountId === accountId;
-    const opening = resolveHostPlanCheckOnOpen({ settled, due, known });
+    const opening = resolveHostPlanCheckOnOpen({
+      settled,
+      due,
+      hostKnown: thisComputerKnown,
+      billingKnown,
+    });
     if (opening.settled) opened.current = { store, accountId };
     if (opening.check) store.checkHostPlan();
-  }, [store, accountId, due, known]);
+  }, [store, accountId, due, thisComputerKnown, billingKnown]);
 
   const checkIfDue = useEffectEvent(() => {
     const now = store.getState().plan;
@@ -117,8 +122,15 @@ export function useHostPlanCheck(input: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells this computer's server to check the plan each time the window returns to the foreground with a paused computer or an ended plan.
   useEffect(
     // The plan is read first: when it changed, the store has told the server already, and
-    // this check is not sent a second time for the same change.
-    () => subscribeDocumentReturn(() => void store.refresh().then(checkIfDue)),
+    // this check is not sent a second time for the same change. The account is captured
+    // before the read: a check that another sign-in would answer for is not this one's.
+    () =>
+      subscribeDocumentReturn(() => {
+        const returnedTo = store.getState().accountId;
+        void store.refresh().then(() => {
+          if (store.getState().accountId === returnedTo) checkIfDue();
+        });
+      }),
     [store],
   );
 }

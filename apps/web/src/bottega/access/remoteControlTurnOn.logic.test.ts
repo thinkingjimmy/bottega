@@ -1,15 +1,21 @@
 /**
  * [INPUT]: runRemoteControlTurnOn with ports the test answers (the sign-in, the plan as last read and as read now, the computer's resume and the ordinary link), a paused computer's answers, and the relay's refusals of a link.
- * [OUTPUT]: Checks one turn-on: a paused computer asks for its tunnel whatever else reads; the relay's refusal of the link for an ended plan is an answer; the plan is read before the link only for a server that knows plans and only when it last read "ended"; a turn-on whose sign-in changed while it waited ends without an outcome and sends nothing more.
+ * [OUTPUT]: Checks one turn-on: a paused computer asks for its tunnel whatever else reads; the relay's refusal of the link for an ended plan is an answer; the plan is read before the link only for a server that knows plans and only when it last read "ended"; a turn-on whose sign-in changed while it waited ends without an outcome and sends nothing more. And when a refusal of an ended plan still stands: a newer plan read that is not ended clears it, a read with equal content, a failed one, or none yet does not.
  * [POS]: Unit tests for remoteControlTurnOn.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
-import { EnvironmentId, RelayPlanExpiredError, RelayPlanFullError } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  type RelayClientPlanResponse,
+  RelayPlanExpiredError,
+  RelayPlanFullError,
+} from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
 
 import {
   linkRefusedByEndedPlan,
+  refusalShown,
   type RemoteControlTurnOnLink,
   resumeAnswerAsLink,
   runRemoteControlTurnOn,
@@ -175,3 +181,48 @@ it("reads the relay's refusal of a link for an ended plan, and no other failure,
   expect(linkRefusedByEndedPlan(refused(undefined))).toBe(false);
   expect(linkRefusedByEndedPlan(new Error("socket closed"))).toBe(false);
 });
+
+it.each([
+  ["a cached trial plan and a failed refresh (the same object)", "trial", "same", true, false],
+  ["a refreshed plan that is ended", "trial", "ended", true, false],
+  ["an ended plan, then a paid one", "ended", "paid", false, false],
+  ["no plan read yet", "trial", "none", true, false],
+  ["another sign-in", "trial", "paid", false, true],
+] as const)(
+  "the refusal of an ended plan stands: %s",
+  (_, captured, now, expected, otherSession) => {
+    const plan = (
+      status: "trial" | "paid" | "expired",
+      version: number,
+    ): RelayClientPlanResponse => ({
+      billing: "on",
+      status,
+      plan: status === "trial" ? null : "basic",
+      limit: 1,
+      trialEndsAt: null,
+      validUntil: null,
+      expiredAt: status === "expired" ? "2027-01-01T00:00:00Z" : null,
+      version,
+      computersOn: [],
+      offers: [],
+    });
+    const trial = plan("trial", 1);
+    const capturedPlan =
+      captured === "trial" ? trial : captured === "ended" ? plan("expired", 2) : null;
+    const session = { accountId: "account-1" };
+    const refusal = { session, plan: capturedPlan };
+    const nowPlan =
+      now === "same"
+        ? capturedPlan
+        : now === "none"
+          ? null
+          : plan(now === "ended" ? "expired" : "paid", 3);
+    expect(
+      refusalShown({
+        refusal,
+        session: otherSession ? { accountId: "account-2" } : session,
+        plan: nowPlan,
+      }),
+    ).toBe(expected);
+  },
+);
