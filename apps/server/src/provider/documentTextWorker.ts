@@ -3448,6 +3448,8 @@ function* rtfParts(
     inheritedHidden: false,
     inheritedDeleted: false,
     inTable: false,
+    // A note or text box in a cell stays in that cell after its own \pard.
+    storyInTable: false,
     uc: 1,
     font: 0,
     fontTable: false,
@@ -3536,6 +3538,7 @@ function* rtfParts(
         if (hidden() || footnoteDepth !== undefined) state.skip = true;
         else {
           footnoteDepth = stack.length;
+          state.storyInTable = state.inTable;
           yield RTF_NOTE_START;
         }
       }
@@ -3656,7 +3659,8 @@ function* rtfParts(
         if (control === "listtext" || control === "pntext") state.listText = true;
         // \intbl is a paragraph property, so it lasts until \pard resets the paragraph.
         if (control === "intbl") state.inTable = true;
-        else if (control === "pard") state.inTable = false;
+        else if (control === "pard") state.inTable = state.storyInTable;
+        else if (control === "shptxt") state.storyInTable = state.inTable;
         // Like Word and ODF runs, a raised or lowered run keeps its position only when it is a number.
         if (["super", "sub", "up", "dn"].includes(control))
           state.script =
