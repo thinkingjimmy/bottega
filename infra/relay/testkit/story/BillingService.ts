@@ -1,13 +1,15 @@
 /**
  * [INPUT]: The requests the relay's billing client sends through the story's fake HttpClient, and the story's clock.
- * [OUTPUT]: makeFakeBillingService: an in-memory billing service that answers the relay-facing requests the relay uses as the service's contract says, records each request, and lets a story set an account's answer, take the service or one kind of request down, refuse one account, or act between an answer and its arrival; and the test address, secrets and relay configuration for billing on.
+ * [OUTPUT]: makeFakeBillingService: an in-memory billing service that answers the relay-facing requests the relay uses as the service's contract says, records each request, and lets a story set an account's answer, take the service or one kind of request down, refuse one account, let every answer take time, or act between an answer and its arrival; and the test address, secrets and relay configuration for billing on.
  * [POS]: Story testkit. The one external boundary of Bottega Connect billing. Boundaries.ts routes the billing host here.
  * [PROTOCOL]: Update this header when making changes.
  */
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
+import * as TestClock from "effect/testing/TestClock";
 
 import type { BillingConfiguration } from "../../src/bottega/billing/config.ts";
 
@@ -44,6 +46,8 @@ export interface FakeBillingAccount {
   readonly validUntil?: string | null;
   readonly expiredAt?: string | null;
   readonly nextChangeAt?: string | null;
+  /** The computers to keep when more are on than `limit`, in order. */
+  readonly candidates?: ReadonlyArray<string>;
 }
 
 export interface RecordedBillingRequest {
@@ -71,7 +75,8 @@ export const makeFakeBillingService = () => {
   const refused = new Set<string>();
   let down = false;
   const downPaths = new Set<string>();
-  let afterNextEntitlement: Effect.Effect<void> | null = null;
+  const afterNext = new Map<string, Effect.Effect<void>>();
+  const answerTimes = new Map<string, Duration.Input>();
 
   const bumpVersion = (userId: string) => versions.set(userId, (versions.get(userId) ?? 0) + 1);
 
@@ -87,8 +92,7 @@ export const makeFakeBillingService = () => {
       expiredAt: account.expiredAt ?? null,
       nextChangeAt: account.nextChangeAt ?? null,
       version: versions.get(userId) ?? 0,
-      // The contract has it; the relay does not read it yet.
-      candidates: [],
+      candidates: account.candidates ?? [],
       offers: account.status === "paid" && account.plan === "pro" ? [] : FAKE_OFFERS,
     };
   };
@@ -138,6 +142,18 @@ export const makeFakeBillingService = () => {
       }
       return json(answerFor(userId));
     }
+    if (recorded.method === "POST" && path === "/v1/entitlements/batch") {
+      const userIds: ReadonlyArray<string> = body.userIds;
+      if (userIds.length > 100) {
+        return json({ error: "invalid_request", message: "At most 100 accounts" }, 400);
+      }
+      return json({
+        accounts: userIds.map((userId) => {
+          const { status, limit, expiredAt, nextChangeAt, version } = answerFor(userId);
+          return { userId, status, limit, expiredAt, nextChangeAt, version };
+        }),
+      });
+    }
     if (recorded.method === "GET" && path === "/v1/offers") {
       return json({ offers: FAKE_OFFERS });
     }
@@ -154,19 +170,26 @@ export const makeFakeBillingService = () => {
   };
 
   /**
-   * The answer is made first. What a story put in `afterNextEntitlement` runs then, before the
-   * relay receives the answer: this is how a story lets the account change while a question
-   * is on its way.
+   * The answer is made first. What a story put in `afterNext` for the request's path runs
+   * then, before the relay receives the answer: this is how a story lets the account change
+   * while a question is on its way.
    */
   const handle = (recorded: Parameters<typeof answer>[0]): Effect.Effect<Response> =>
     Effect.suspend(() => {
       const response = answer(recorded);
-      const between = afterNextEntitlement;
-      if (between === null || new URL(recorded.url).pathname !== "/v1/entitlement") {
-        return Effect.succeed(response);
-      }
-      afterNextEntitlement = null;
-      return Effect.as(between, response);
+      const path = new URL(recorded.url).pathname;
+      const between = afterNext.get(path);
+      afterNext.delete(path);
+      return Effect.as(
+        Effect.andThen(
+          Effect.suspend(() => {
+            const time = answerTimes.get(path) ?? answerTimes.get("*");
+            return time === undefined ? Effect.void : TestClock.adjust(time);
+          }),
+          between ?? Effect.void,
+        ),
+        response,
+      );
     });
 
   return {
@@ -191,7 +214,11 @@ export const makeFakeBillingService = () => {
     },
     /** Runs once, after the service made its next entitlement answer and before the relay has it. */
     betweenNextAnswerAndItsArrival: (effect: Effect.Effect<void>) => {
-      afterNextEntitlement = effect;
+      afterNext.set("/v1/entitlement", effect);
+    },
+    /** The same for the next batch answer: after the cron read the plans, before it acts. */
+    betweenNextBatchAnswerAndItsArrival: (effect: Effect.Effect<void>) => {
+      afterNext.set("/v1/entitlements/batch", effect);
     },
     setPurchase: (
       userId: string,
@@ -199,6 +226,14 @@ export const makeFakeBillingService = () => {
       status: { readonly state: string; readonly outcome?: string },
     ) => {
       purchases.set(`${userId}:${purchaseId}`, status);
+    },
+    /**
+     * Every answer, or every answer of one kind of request, takes this much of the story's
+     * clock, which moves on while the relay waits. Null takes the time away again.
+     */
+    setAnswerTime: (time: Duration.Input | null, path = "*") => {
+      if (time === null) answerTimes.delete(path);
+      else answerTimes.set(path, time);
     },
     setDown: (value: boolean) => {
       down = value;

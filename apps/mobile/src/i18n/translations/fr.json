@@ -3231,6 +3231,7 @@
   "38d3b175ee996092": "Utilisation du compte depuis Cursor",
   "38d68ba0b865e92e": ["Segment ", ["index"], ", ", ["account"], ", ", ["used"], " % utilisé"],
   "38d7dab5d4d934bd": "Associer directement",
+  "38d9cae7340b9982": "Hors ligne depuis un moment. Démarrez Bottega sur cet ordinateur pour vous y reconnecter.",
   "38e12614234123c2": "Il a peut-être déjà démarré. Votre modification est toujours dans la zone de saisie.",
   "38eeb45ad3f80152": [
     [
@@ -4738,6 +4739,7 @@
     ["owner"],
     " ou retirez-le du brouillon."
   ],
+  "532361ec1c2d026c": "Le contrôle à distance est en pause.",
   "532d9646ee667aa4": "Saisissez une adresse ou un lien d’association.",
   "5333882d6c788a59": "Les fichiers de thème doivent avoir un objet colors.",
   "5339ba60011cc1f8": "Description du ticket",
@@ -11027,7 +11029,6 @@
   "ba7bbbdfc8f0f5ed": "Fermée",
   "ba7d611583efec3f": ["Le CSS du thème doit être un texte de ", ["max"], " caractères maximum."],
   "ba8451a3828bc177": "Pièce jointe du brouillon",
-  "ba89a58d81ff14d9": "Hors ligne depuis un moment, son tunnel Bottega Connect a donc été supprimé. Lancez Bottega sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter.",
   "ba8ca8505f83237b": [
     "L’accès aux notifications a été accordé, mais cet appareil n’a pas pu être inscrit auprès de ",
     ["product"],

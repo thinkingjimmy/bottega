@@ -1,0 +1,92 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "6144b640-af99-4311-9a6c-e47b03237b91",
+  "prevIds": ["efb44f76-33b6-420b-8758-7c32ce7c94a9"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "relay_bottega_billing_purchase_starts"],
+      "writes": [
+        "s|tbl|public.relay_bottega_billing_purchase_starts",
+        "n|tbl|public.relay_bottega_billing_purchase_starts",
+        "e|tbl|public.relay_bottega_billing_purchase_starts",
+        "n|rel|public.relay_bottega_billing_purchase_starts",
+        "n|type|public.relay_bottega_billing_purchase_starts",
+        "n|rel|public.relay_bottega_billing_purchase_starts_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "relay_bottega_billing_purchase_starts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_purchase_starts",
+        "name": "user_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_purchase_starts",
+        "name": "environment_id",
+        "type": "varchar(191)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_purchase_starts",
+        "name": "started_at",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "relay_bottega_billing_purchase_starts",
+        "name": "relay_bottega_billing_purchase_starts_pkey",
+        "columns": ["user_id", "environment_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

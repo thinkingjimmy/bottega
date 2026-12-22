@@ -1,11 +1,19 @@
 /**
  * [INPUT]: drizzle-orm's Postgres table builders and the inherited relay schema.
- * [OUTPUT]: The relay's whole schema for migration generation: the inherited tables re-exported, plus Bottega's own tables (remote control reservations and swaps, and what the relay keeps for billing).
+ * [OUTPUT]: The relay's whole schema for migration generation: the inherited tables re-exported, plus Bottega's own tables (remote control reservations and swaps, and what the relay keeps for billing: an account's state, the deletions to tell, the computers a purchase was started on, the computers that wait for a plan notice, and where the plan pass goes on).
  * [POS]: Bottega-owned relay tables. db.ts names this file as the drizzle schema, so persistence/schema.ts stays as upstream wrote it.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { sql } from "drizzle-orm";
-import { index, integer, jsonb, pgTable, uniqueIndex, varchar } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  uniqueIndex,
+  varchar,
+} from "drizzle-orm/pg-core";
 
 // drizzle-kit reads one module: every table it does not find here is dropped by the next migration.
 export * from "../persistence/schema.ts";
@@ -84,3 +92,41 @@ export const relayBottegaBillingAccountDeletions = pgTable(
     attemptedAt: varchar("attempted_at", { length: 64 }),
   },
 );
+
+// A computer a purchase was started on, and when, written only while billing is on. For half
+// an hour that computer is told to ask for its tunnel again within seconds, so a payment
+// shows on it soon. A newer purchase on the same computer replaces the row, and the cron
+// removes a row that is older than that.
+export const relayBottegaBillingPurchaseStarts = pgTable(
+  "relay_bottega_billing_purchase_starts",
+  {
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    environmentId: varchar("environment_id", { length: 191 }).notNull(),
+    startedAt: varchar("started_at", { length: 64 }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.environmentId] })],
+);
+
+// A computer that is on and has not read its plan since `since`: it holds no time, or an old
+// one, at which to ask again. Written only while billing is on. The plan endpoint removes the
+// row when the computer reads; until then the cron tells the computer through its tunnel,
+// the one it told longest ago first (`toldAt`).
+export const relayBottegaBillingPendingNotices = pgTable(
+  "relay_bottega_billing_pending_notices",
+  {
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    environmentId: varchar("environment_id", { length: 191 }).notNull(),
+    since: varchar("since", { length: 64 }).notNull(),
+    toldAt: varchar("told_at", { length: 64 }),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.environmentId] })],
+);
+
+// Where the cron's plan pass goes on: the last account it is done with. The next pass begins
+// behind that account, so with the account that a run was at when it ran out of time or
+// stopped. One row at most; a pass that finished its round removes it, and so does the
+// deletion of the account it names.
+export const relayBottegaBillingPassCursor = pgTable("relay_bottega_billing_pass_cursor", {
+  scan: varchar("scan", { length: 32 }).primaryKey(),
+  userId: varchar("user_id", { length: 191 }).notNull(),
+});

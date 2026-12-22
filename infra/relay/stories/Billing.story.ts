@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, in-memory Postgres, and the in-memory billing service of the story testkit.
- * [OUTPUT]: Proves Bottega Connect billing in the relay. With billing off nothing changes, the billing service hears nothing and no billing row is written. With billing on: the plan decides the limit by the computers that are on (plan_full, plan_expired also at a link's commit, one question that starts after a refusal first showed, a reading that is no longer current under the lock is read again, the relay's own limit when the service cannot be asked); no request to the billing service is sent from inside a transaction; the cached answer, its change notice and its version; the trial's start after the response and by the cron; the plan endpoints and signed links; account deletion, told to the service by the cron a minute later, with its retry and its overlap with pending work; the cron's two passes, which do not wait for each other.
+ * [OUTPUT]: Proves Bottega Connect billing in the relay. With billing off nothing changes, the billing service hears nothing and no billing row is written, also not from the requests an ended plan would refuse; a planned start reaches each computer as a time of its own. With billing on: the plan decides the limit by the computers that are on (plan_full, plan_expired also at a link's commit, one question that starts after a refusal first showed, a reading that is no longer current under the lock is read again, the relay's own limit when the service cannot be asked); no request to the billing service is sent from inside a transaction; the cached answer, its change notice and its version; the trial's start after the response and by the cron; the plan endpoints and signed links; account deletion, told to the service by the cron a minute later, with its retry and its overlap with pending work; the cron's two passes, which do not wait for each other.
  * [POS]: Story coverage for infra/relay/src/bottega/billing.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,172 +14,39 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
 
+import * as Billing from "../src/bottega/billing/Billing.ts";
 import * as RelaySchema from "../src/bottega/schema.ts";
 import * as BillingService from "../testkit/story/BillingService.ts";
 import * as Crypto from "../testkit/story/Crypto.ts";
+import {
+  accountChanged,
+  BASIC,
+  billingOff,
+  betweenNextReadingAndItsDecision,
+  billingOn,
+  clientGet,
+  clientPost,
+  drainQueue,
+  encodeJson,
+  endedAt,
+  hostGetPlan,
+  liveTunnels,
+  linkNow,
+  linkWithoutTunnel,
+  postAccountChanged,
+  PRO,
+  service,
+  setAccount,
+  setDown,
+  SEVEN_DAYS_LATER,
+  START,
+  tryLink,
+} from "../testkit/story/BillingStory.ts";
 import * as Story from "../testkit/story/Story.ts";
 
-const START = "2026-12-21T12:00:00.000Z";
-const SEVEN_DAYS_LATER = "2026-12-28T12:00:00.000Z";
-const A_YEAR_LATER = "2027-12-21T12:00:00.000Z";
-const encodeJson = (value: unknown) => JSON.stringify(value);
-
-const service = (state: Story.StoryState) => state.ctx.http.billing;
-
-/**
- * A story with billing on. Every such story ends with the same check: the relay never asked
- * the billing service while it held a transaction, and so never while it held the account lock.
- */
-const billingOn = (name: string): Story.StoryRunner => {
-  const story = Story.make({
-    name,
-    startTime: START,
-    config: { billing: BillingService.BILLING_ON },
-  });
-  return (...steps) =>
-    story(
-      ...steps,
-      Story.expect("no request to the billing service came from inside a transaction", (state) =>
-        expect(service(state).requests.filter((request) => request.insideTransaction)).toEqual([]),
-      ),
-    );
-};
-
-const bearer = (state: Story.StoryState, user: Story.UserRef) => ({
-  authorization: `Bearer ${state.ensureUser(user).sessionToken}`,
-});
-
-const clientGet = (user: Story.UserRef, path: string): Story.StoryStep =>
-  Story.do(`${user.userId} reads ${path}`, (state) =>
-    Effect.asVoid(state.http("GET", path, { headers: bearer(state, user) })),
-  );
-
-const clientPost = (user: Story.UserRef, path: string, body?: unknown): Story.StoryStep =>
-  Story.do(`${user.userId} posts ${path}`, (state) =>
-    Effect.asVoid(
-      state.http("POST", path, {
-        headers: { ...bearer(state, user), "content-type": "application/json" },
-        ...(body === undefined ? {} : { body: encodeJson(body) }),
-      }),
-    ),
-  );
+const EXPIRED = endedAt(SEVEN_DAYS_LATER);
 
 const getPlan = (user: Story.UserRef) => clientGet(user, "/v1/client/plan");
-
-const hostGetPlan = (host: Story.HostRef): Story.StoryStep =>
-  Story.do(`${host.id} reads its plan`, (state) =>
-    Effect.asVoid(
-      state.http("GET", `/v1/environments/${host.id}/plan`, {
-        headers: { authorization: `Bearer ${state.getLinkedHost(host).environmentCredential}` },
-      }),
-    ),
-  );
-
-/** One link request with a tunnel: a challenge, the host's proof for it, and the link itself. */
-const linkNow = Effect.fn(function* (
-  state: Story.StoryState,
-  user: Story.UserRef,
-  host: Story.HostRef,
-  names?: { readonly swapId?: string; readonly reservationId?: string },
-) {
-  const capabilities = {
-    notificationsEnabled: true,
-    liveActivitiesEnabled: true,
-    managedTunnelsEnabled: true,
-  };
-  const headers = { ...bearer(state, user), "content-type": "application/json" };
-  const challenge = yield* state.http("POST", "/v1/client/environment-link-challenges", {
-    headers,
-    body: encodeJson(capabilities),
-  });
-  const proof = yield* Crypto.signLinkProof({
-    host: state.ensureHost(host),
-    challenge: (challenge.body as { readonly challenge: string }).challenge,
-    nowSeconds: yield* state.nowSeconds,
-    label: host.label,
-  });
-  const linked = yield* state.http("POST", "/v1/client/environment-links", {
-    headers,
-    body: encodeJson({
-      ...capabilities,
-      proof,
-      ...(names?.swapId === undefined ? {} : { remoteControlSwapId: names.swapId }),
-      ...(names?.reservationId === undefined
-        ? {}
-        : { remoteControlReservationId: names.reservationId }),
-    }),
-  });
-  if (linked.status === 200) yield* state.recordLinkResponse(user, host, linked);
-  return linked;
-});
-
-/** A link with a tunnel whose answer the next step reads; `Story.User.link` asserts success. */
-const tryLink = (user: Story.UserRef, host: Story.HostRef): Story.StoryStep =>
-  Story.do(`${user.userId} links ${host.id}`, (state) => Effect.asVoid(linkNow(state, user, host)));
-
-const linkWithoutTunnel = (user: Story.UserRef, host: Story.HostRef) =>
-  Story.User.link(user, host, { managedTunnelsEnabled: false, registerResponder: false });
-
-const postAccountChanged = (
-  state: Story.StoryState,
-  user: Story.UserRef,
-  options?: { readonly secret?: string; readonly version?: number },
-) =>
-  state.http("POST", "/v1/internal/billing/account-changed", {
-    headers: {
-      authorization: `Bearer ${options?.secret ?? BillingService.TEST_BILLING_API_SECRET}`,
-      "content-type": "application/json",
-    },
-    body: encodeJson({
-      userId: user.userId,
-      version: options?.version ?? service(state).versionOf(user.userId),
-    }),
-  });
-
-const accountChanged = (
-  user: Story.UserRef,
-  options?: { readonly secret?: string; readonly version?: number },
-): Story.StoryStep =>
-  Story.do(`the billing service says ${user.userId} changed`, (state) =>
-    Effect.asVoid(postAccountChanged(state, user, options)),
-  );
-
-const setAccount = (
-  user: Story.UserRef,
-  account: BillingService.FakeBillingAccount,
-): Story.StoryStep =>
-  Story.do(
-    `the billing service answers ${account.status}/${account.limit} for ${user.userId}`,
-    (state) => service(state).setAccount(user.userId, account),
-  );
-
-const BASIC: BillingService.FakeBillingAccount = {
-  status: "paid",
-  plan: "basic",
-  limit: 1,
-  validUntil: A_YEAR_LATER,
-};
-const PRO: BillingService.FakeBillingAccount = {
-  status: "paid",
-  plan: "pro",
-  limit: 3,
-  validUntil: A_YEAR_LATER,
-};
-const EXPIRED: BillingService.FakeBillingAccount = {
-  status: "expired",
-  limit: 0,
-  expiredAt: SEVEN_DAYS_LATER,
-};
-
-const setDown = (down: boolean): Story.StoryStep =>
-  Story.do(`the billing service is ${down ? "down" : "up"}`, (state) =>
-    service(state).setDown(down),
-  );
-
-/** The work the relay queued for after a response, run by the real queue consumer. */
-const drainQueue = Story.do("the queue runs what was left for after the response", (state) =>
-  Effect.asVoid(state.ctx.drainTunnelReleaseQueue()),
-);
 
 const expectRequests = (label: string, path: string, count: number): Story.StoryStep =>
   Story.expect(label, (state) => expect(service(state).requestsTo(path)).toHaveLength(count));
@@ -292,33 +159,37 @@ const linkWhile = Effect.fn(function* (
   return linked;
 });
 
-/**
- * `act` runs once, after the relay received its next plan answer and before the transaction
- * that decides with it: the moment a request waits for the account lock.
- */
-const betweenNextReadingAndItsDecision = (state: Story.StoryState, act: Effect.Effect<void>) =>
-  service(state).betweenNextAnswerAndItsArrival(
-    Effect.sync(() => state.ctx.beforeNextTransaction(act)),
-  );
-
-const liveTunnels = (state: Story.StoryState) =>
-  Array.from(state.ctx.cloudflare.tunnels.values()).filter((tunnel) => tunnel.deletedAt === null);
-
 describe("Billing off", () => {
   it.effect("the relay behaves as before, asks nobody and writes no billing row", () => {
     // The mode is off, so the planned start is all the relay knows about billing.
-    const story = Story.make({
-      name: "billing-off",
-      startTime: START,
-      config: { billing: { service: null, startsAt: "2027-01-15T00:00:00.000Z" } },
-    });
+    const story = billingOff("billing-off", "2027-01-15T00:00:00.000Z");
     const user = Story.User.ref("user_bill_off");
     const billedBefore = Story.User.ref("user_bill_off_before");
+    const signingIn = Story.User.ref("user_bill_off_signing_in");
     const hostA = Story.Host.ref("env-bill-off-a");
     const hostB = Story.Host.ref("env-bill-off-b");
+    const hostC = Story.Host.ref("env-bill-off-c");
+    const phone = Story.Device.android("android-bill-off");
+    const plannedStart = Date.parse("2027-01-15T00:00:00.000Z");
+    const nextCheck = { a: "", b: "" };
+    const nextCheckOf = (res: Story.StoryResponse) =>
+      (res.body as { readonly planNextCheckAt?: string | null }).planNextCheckAt;
+    /** The planned start plus a delay of at most ten minutes. */
+    const expectOwnTimeAfterStart = (res: Story.StoryResponse) => {
+      expect(res.status).toBe(200);
+      const delay = Date.parse(nextCheckOf(res) ?? "") - plannedStart;
+      expect(delay).toBeGreaterThanOrEqual(0);
+      expect(delay).toBeLessThanOrEqual(10 * 60 * 1_000);
+    };
 
     return story(
+      Story.User.registerDevice(user, phone),
+      Story.ok(),
       Story.User.link(user, hostA),
+      Story.response("the link tells A to read its plan soon after the planned start", (res) => {
+        expectOwnTimeAfterStart(res);
+        nextCheck.a = nextCheckOf(res)!;
+      }),
       getPlan(user),
       Story.ok({ billing: "off" }),
       Story.do("anybody reads the list prices", (state) =>
@@ -327,7 +198,57 @@ describe("Billing off", () => {
       Story.ok({ billing: "off", offers: [] }),
       hostGetPlan(hostA),
       Story.ok({ billing: "off", nextCheckAt: "2027-01-15T00:00:00.000Z" }),
-      clientPost(user, "/v1/client/plan/purchase-link", { offer: "pro", locale: "en" }),
+      Story.response("A's plan names the same time as its link did", (res) =>
+        expect(nextCheckOf(res)).toBe(nextCheck.a),
+      ),
+      Story.Host.registerRecovery(hostA),
+      Story.response("so does the recovery that provisions nothing", (res) => {
+        expect(res.status).toBe(200);
+        expect(nextCheckOf(res)).toBe(nextCheck.a);
+      }),
+      Story.Host.recoverTunnel(hostA),
+      Story.response("and the recovery that provisions", (res) => {
+        expect(res.status).toBe(200);
+        expect(nextCheckOf(res)).toBe(nextCheck.a);
+      }),
+
+      // What an ended plan refuses with billing on runs as before, and asks nobody.
+      Story.User.connect(user, hostA),
+      Story.response("a device gets its credential to connect", (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as any).credential).toEqual(expect.any(String));
+      }),
+      Story.User.listEnvironments(user),
+      Story.response("the listing says nothing of a pause", (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as any).environments).toHaveLength(1);
+        expect((res.body as any).environments[0]).not.toHaveProperty("remoteControlPaused");
+      }),
+      clientPost(signingIn, `/v1/client/environment-links/${hostC.id}/remote-control-reservation`),
+      Story.ok({ decision: "open" }),
+      // What the phone's registration queued is out of the way first.
+      Story.drainFcm(),
+      Story.External.clearRecorded("fcm"),
+      Story.Host.publishActivity(hostA, "thread-bill-off", { phase: "waiting_for_approval" }),
+      Story.ok(),
+      Story.drainFcm(),
+      Story.expect("the thread's activity reaches the account's phone", (state) =>
+        expect(
+          state.ctx.http.fcmRequests.filter((request) =>
+            request.bodyText.includes("thread-bill-off"),
+          ),
+        ).toHaveLength(1),
+      ),
+      Story.expect("the plans of many accounts are unavailable", (state) =>
+        Effect.map(state.ctx.run(Billing.plansOf([user.userId, billedBefore.userId])), (plans) =>
+          expect(plans).toBe("unavailable"),
+        ),
+      ),
+      clientPost(user, "/v1/client/plan/purchase-link", {
+        offer: "pro",
+        environmentId: hostA.id,
+        locale: "en",
+      }),
       Story.response("a purchase needs billing", expectBillingOff),
       clientPost(user, "/v1/client/plan/orders-link", { locale: "en" }),
       Story.response("so do the orders", expectBillingOff),
@@ -340,6 +261,11 @@ describe("Billing off", () => {
       // An account that the relay billed before the switch went off: it has a cached answer
       // and a trial start that was never reported.
       Story.User.link(billedBefore, hostB),
+      Story.response("B is told a time of its own", (res) => {
+        expectOwnTimeAfterStart(res);
+        nextCheck.b = nextCheckOf(res)!;
+        expect(nextCheck.b).not.toBe(nextCheck.a);
+      }),
       Story.do("the account has billing rows from a time billing was on", (state) =>
         Effect.promise(() =>
           state.ctx.db.insert(RelaySchema.relayBottegaBillingAccounts).values({
@@ -368,6 +294,11 @@ describe("Billing off", () => {
             expect(yield* accountRows(state, user)).toHaveLength(0);
             expect(yield* accountRows(state, billedBefore)).toHaveLength(0);
             expect(yield* deletionRows(state)).toHaveLength(0);
+            expect(
+              yield* Effect.promise(() =>
+                state.ctx.db.select().from(RelaySchema.relayBottegaBillingPurchaseStarts),
+              ),
+            ).toHaveLength(0);
           }),
       ),
     );

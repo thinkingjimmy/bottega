@@ -1,7 +1,7 @@
 /**
- * [INPUT]: The relay database, the account lock of ManagedTunnelLimits, the environment links, what an unconfirmed swap means for a link, and secure random ids.
+ * [INPUT]: The relay database, the account lock of ManagedTunnelLimits, the environment links, what an unconfirmed swap means for a link, the account's plan from Billing, and secure random ids.
  * [OUTPUT]: RemoteControlReservations: reserve, release, the check a sign-in link passes before provisioning and again when it commits, the prune of expired rows, and what the client endpoints answer.
- * [POS]: Bottega Connect remote control: only the first computer of an account turns remote control on at sign-in, also when two sign in at once.
+ * [POS]: Bottega Connect remote control: only the first computer of an account turns remote control on at sign-in, also when two sign in at once. With billing on, an account whose plan has ended turns none on; the plan is read before the lock and checked under it.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { RelayRemoteControlReservationInvalidError } from "@t3tools/contracts";
@@ -21,6 +21,7 @@ import * as Schema from "effect/Schema";
 import * as RelayDb from "../db.ts";
 import { accountLock } from "../environments/ManagedTunnelLimits.ts";
 import { relayEnvironmentLinks } from "../persistence/schema.ts";
+import * as Billing from "./billing/Billing.ts";
 import { awaitsSwapConfirmation } from "./remoteControlSwapPlaces.ts";
 import { relayBottegaRemoteControlReservations } from "./schema.ts";
 
@@ -74,7 +75,8 @@ export class RemoteControlReservations extends Context.Service<
     /**
      * "open" only when no other computer of the account has remote control on and none holds a
      * reservation. A still-valid reservation of the same computer is returned again. An account
-     * never has more than one reservation.
+     * never has more than one reservation. With billing on, an account whose plan has ended
+     * gets "closed": it turns nothing on by itself.
      */
     readonly reserve: (input: {
       readonly userId: string;
@@ -117,21 +119,21 @@ export class RemoteControlReservations extends Context.Service<
 const make = Effect.gen(function* () {
   const db = yield* RelayDb.RelayDb;
   const random = yield* SecureRandom.SecureRandom;
+  const billing = yield* Billing.Billing;
 
   const persistenceError =
     (operation: RemoteControlReservationPersistenceError["operation"]) => (cause: unknown) =>
       new RemoteControlReservationPersistenceError({ operation, cause });
 
   /**
-   * The account's state for one decision, under the account lock and without a write: expired
-   * reservations are left out and wait for the prune. Reservations are read before links, so
-   * a decision that misses a reservation its link just deleted sees that link.
+   * The account's state as it is now, without a write: expired reservations are left out and
+   * wait for the prune. Reservations are read before links, so a decision that misses a
+   * reservation its link just deleted sees that link.
    */
-  const readAccount = Effect.fnUntraced(function* (input: {
+  const readAccountNow = Effect.fnUntraced(function* (input: {
     readonly userId: string;
     readonly environmentId: string;
   }) {
-    yield* db.execute(accountLock(input.userId));
     const now = yield* DateTime.now;
     const nowIso = DateTime.formatIso(now);
     const reservations = yield* db
@@ -166,6 +168,19 @@ const make = Effect.gen(function* () {
     };
   });
 
+  /** The account's state for one decision, under the account lock. */
+  const readAccount = (input: { readonly userId: string; readonly environmentId: string }) =>
+    Effect.andThen(db.execute(accountLock(input.userId)), readAccountNow(input));
+
+  /**
+   * True when the computer gets "closed" whatever the plan says: it holds no reservation
+   * and the account is not free.
+   */
+  const closedWithoutPlan = (
+    account: Effect.Success<ReturnType<typeof readAccountNow>>,
+    environmentId: string,
+  ) => !account.free && !account.reservations.some((row) => row.environmentId === environmentId);
+
   /**
    * One rule for both checks of a link. The link passes when the id it names is this
    * computer's live reservation. An id that is not (expired, released, or an earlier one of
@@ -191,13 +206,27 @@ const make = Effect.gen(function* () {
 
   return RemoteControlReservations.of({
     reserve: Effect.fn("relay.bottega.remote_control_reservations.reserve")(function* (input) {
-      const decide = Effect.gen(function* () {
+      const closed = { decision: "closed" } as const;
+      const decide = Effect.fnUntraced(function* (plan: Billing.PlanReading | null) {
         const account = yield* readAccount(input);
+        if (closedWithoutPlan(account, input.environmentId)) return closed;
+        // The plan was read before the lock. As for a place: it decides only while it is
+        // still current, and its end closes only when a question that started after the
+        // end first showed confirmed it. Else the decision leaves its transaction.
+        if (plan?._tag === "answer") {
+          if (!(yield* billing.readingIsCurrent(plan.answer))) {
+            return yield* new Billing.PlanUnconfirmed({ reason: "stale" });
+          }
+          if (plan.answer.status === "expired") {
+            if (!plan.afterRefusal)
+              return yield* new Billing.PlanUnconfirmed({ reason: "refusal" });
+            return closed;
+          }
+        }
         const own = account.reservations.find((row) => row.environmentId === input.environmentId);
         if (own !== undefined) {
           return { decision: "open", requestId: own.requestId, expiresAt: own.expiresAt } as const;
         }
-        if (!account.free) return { decision: "closed" } as const;
         const requestId = `rcr_${Base64Url.encode(yield* random.randomBytes(16))}`;
         const expiresAt = DateTime.formatIso(
           DateTime.add(account.now, { minutes: RESERVATION_MINUTES }),
@@ -211,9 +240,26 @@ const make = Effect.gen(function* () {
         });
         return { decision: "open", requestId, expiresAt } as const;
       });
-      return yield* db.$client
-        .withTransaction(decide)
-        .pipe(Effect.mapError(persistenceError("reserve")));
+      // With billing on, an account that closes anyway is not worth a question to the
+      // billing service. The read takes no lock: the decision below reads again under it.
+      if (
+        billing.enabled &&
+        closedWithoutPlan(
+          yield* readAccountNow(input).pipe(Effect.mapError(persistenceError("reserve"))),
+          input.environmentId,
+        )
+      ) {
+        return closed;
+      }
+      return yield* billing.withPlan(input, (plan) =>
+        db.$client
+          .withTransaction(decide(plan))
+          .pipe(
+            Effect.mapError((cause) =>
+              Billing.isPlanUnconfirmed(cause) ? cause : persistenceError("reserve")(cause),
+            ),
+          ),
+      );
     }),
 
     release: Effect.fn("relay.bottega.remote_control_reservations.release")(function* (input) {

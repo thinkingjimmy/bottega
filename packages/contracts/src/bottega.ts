@@ -313,29 +313,56 @@ export const RelayPublicOffersResponse = Schema.Struct({
 export type RelayPublicOffersResponse = typeof RelayPublicOffersResponse.Type;
 
 /**
- * What a computer reads about its account's plan. `nextCheckAt` is when the computer asks
- * again: with billing off it is the planned start of billing, with billing on it is the next
- * moment the answer changes by time alone.
+ * When a computer reads its plan again by itself, also one whose remote control is off: the
+ * end of a trial or a paid plan, or, with billing off, the planned start of billing plus the
+ * computer's own delay of up to 10 minutes. Null when there is none; an older relay omits it.
+ */
+export const RelayPlanNextCheckAt = Schema.optionalKey(Schema.NullOr(IsoDateTime));
+
+/**
+ * What a computer reads about its account's plan. A computer sets its one timer to
+ * `planNextCheckAt`, the field the link and the tunnel recovery also carry. `nextCheckAt` is
+ * what that time is made from: the planned start of billing as it is configured, or the next
+ * moment the billing service's answer changes by time alone.
  */
 export const RelayEnvironmentPlanResponse = Schema.Union([
-  Schema.Struct({ billing: Schema.Literal("off"), nextCheckAt: Schema.NullOr(IsoDateTime) }),
-  Schema.Struct({ billing: Schema.Literal("on"), remoteControl: Schema.Literal("off") }),
+  Schema.Struct({
+    billing: Schema.Literal("off"),
+    nextCheckAt: Schema.NullOr(IsoDateTime),
+    planNextCheckAt: RelayPlanNextCheckAt,
+  }),
+  Schema.Struct({
+    billing: Schema.Literal("on"),
+    remoteControl: Schema.Literal("off"),
+    planNextCheckAt: RelayPlanNextCheckAt,
+  }),
   Schema.Struct({
     billing: Schema.Literal("on"),
     remoteControl: Schema.Literal("on"),
     status: BillingStatus,
     expiredAt: Schema.NullOr(IsoDateTime),
     nextCheckAt: Schema.NullOr(IsoDateTime),
+    planNextCheckAt: RelayPlanNextCheckAt,
   }),
 ]);
 export type RelayEnvironmentPlanResponse = typeof RelayEnvironmentPlanResponse.Type;
 
-/** The account's plan has ended: no computer may turn remote control on. */
+/**
+ * When a computer that the plan refused asks for its tunnel again. Only the tunnel recovery
+ * sends it: a link is asked for by a person, who decides when to try again.
+ */
+const RelayPlanRetryAt = Schema.optionalKey(IsoDateTime);
+
+/**
+ * The account's plan has ended: no computer may turn remote control on, and no device gets a
+ * credential to connect to one.
+ */
 export class RelayPlanExpiredError extends Schema.TaggedError<RelayPlanExpiredError>()(
   "RelayPlanExpiredError",
   {
     code: Schema.Literal("plan_expired"),
     expiredAt: Schema.NullOr(IsoDateTime),
+    retryAt: RelayPlanRetryAt,
     traceId: TrimmedNonEmptyString,
   },
   { httpApiStatus: 403 },
@@ -352,6 +379,7 @@ export class RelayPlanFullError extends Schema.TaggedError<RelayPlanFullError>()
     code: Schema.Literal("plan_full"),
     limit: NonNegativeInt,
     computersOn: Schema.Array(RelayPlanComputer),
+    retryAt: RelayPlanRetryAt,
     traceId: TrimmedNonEmptyString,
   },
   { httpApiStatus: 403 },
