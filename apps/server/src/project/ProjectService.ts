@@ -4,6 +4,8 @@ import {
   type OrchestrationProjectShell,
   PROJECT_TRACKED_FOLDERS_MAX,
   ProjectId,
+  ProjectMoveInProgressError,
+  ProjectMovedOutError,
   type Project,
   type ProjectCreatePayload,
   type ProjectTrackedFolder,
@@ -57,6 +59,11 @@ import {
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 // bottega: Initialize the project's local data folder at the common registration entry point.
 import { initializeProjectFolder } from "../projectDb/ProjectFolder.ts";
+// bottega: Fence moving/moved-out projects against edits, deletions, re-adds, and active listings.
+import {
+  filterActiveProjectShells,
+  ProjectMoveFence,
+} from "../bottega/projectMove/ProjectMoveFence.ts";
 
 export interface ProjectCreateInput extends ProjectCreatePayload {
   readonly commandId: CommandId;
@@ -151,6 +158,8 @@ export type ProjectServiceError =
   | ProjectConflictError
   | ProjectNotEmptyError
   | ProjectInvalidError
+  | ProjectMovedOutError
+  | ProjectMoveInProgressError
   | ProjectOperationError;
 
 export class ProjectService extends Context.Service<
@@ -224,6 +233,8 @@ export const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  // bottega: Optional project move fence hides moved-out projects from active lists and blocks writes.
+  const projectMoveFence = Option.getOrUndefined(yield* Effect.serviceOption(ProjectMoveFence));
   const isManagedWorktreePath = yield* makeIsManagedWorktreePath;
   const isWorktreeContainer = yield* makeIsWorktreeContainer.pipe(
     Effect.provide(ProcessRunner.layer),
@@ -652,6 +663,11 @@ export const make = Effect.gen(function* () {
         workspaceRoot: input.workspaceRoot,
         createIfMissing: input.createWorkspaceRootIfMissing ?? false,
       });
+      // bottega: Reject reopening a moved-out directory or racing an incoming move reservation.
+      if (projectMoveFence !== undefined) {
+        yield* projectMoveFence.assertWorkspaceAvailableForCreate(workspaceRoot, input.projectId);
+        yield* projectMoveFence.assertWritable(input.projectId);
+      }
       yield* rejectWorktreeContainer(input.projectId, workspaceRoot);
       const trackedFolders = yield* normalizeTrackedFolders(
         input.projectId,
@@ -671,7 +687,27 @@ export const make = Effect.gen(function* () {
           ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
           trackedFolders,
         },
-        undefined,
+        // bottega: Re-check moved-out and incoming workspace reservations under the workspace lock.
+        projectMoveFence === undefined
+          ? undefined
+          : () =>
+              projectMoveFence
+                .assertWorkspaceAvailableForCreate(workspaceRoot, input.projectId)
+                .pipe(
+                  Effect.andThen(projectMoveFence.assertWritable(input.projectId)),
+                  Effect.as({
+                    type: "project.create" as const,
+                    commandId: input.commandId,
+                    projectId: input.projectId,
+                    title: input.title,
+                    workspaceRoot,
+                    ...(input.defaultModelSelection === undefined
+                      ? {}
+                      : { defaultModelSelection: input.defaultModelSelection }),
+                    ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
+                    trackedFolders,
+                  }),
+                ),
         saveProjectSettings(input.projectId, {
           scripts: input.scripts,
           defaultModelSelection: input.defaultModelSelection,
@@ -687,110 +723,122 @@ export const make = Effect.gen(function* () {
 
   const update: ProjectService["Service"]["update"] = Effect.fn("ProjectService.update")(
     function* (input) {
-      const existing = yield* readRow(input.projectId);
-      if (Option.isNone(existing)) {
-        return yield* new ProjectNotFoundError({ projectId: input.projectId });
-      }
-      const previousRoot = existing.value.workspaceRoot;
-      if (input.workspaceRoot !== undefined && input.workspaceRoot !== previousRoot) {
-        yield* rejectWslSharePath(input.projectId, input.workspaceRoot);
-      }
-      const workspaceRoot =
-        input.workspaceRoot === undefined
-          ? previousRoot
-          : yield* normalizeWorkspaceRoot({
-              projectId: input.projectId,
-              workspaceRoot: input.workspaceRoot,
-            });
-      if (workspaceRoot !== previousRoot) {
-        yield* rejectWorktreeContainer(input.projectId, workspaceRoot);
-      }
-      const command = {
-        type: "project.meta.update",
-        commandId: input.commandId,
-        projectId: input.projectId,
-        ...(input.title === undefined ? {} : { title: input.title }),
-        ...(workspaceRoot === previousRoot ? {} : { workspaceRoot }),
-        ...(input.defaultModelSelection === undefined
-          ? {}
-          : { defaultModelSelection: input.defaultModelSelection }),
-        ...(input.autoPull === undefined ? {} : { autoPull: input.autoPull }),
-        ...(input.projectIcon === undefined ? {} : { projectIcon: input.projectIcon }),
-        ...(input.faviconPath === undefined ? {} : { faviconPath: input.faviconPath }),
-        ...(input.defaultThreadEnvMode === undefined
-          ? {}
-          : { defaultThreadEnvMode: input.defaultThreadEnvMode }),
-        ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
-        ...(input.pinned === undefined ? {} : { pinned: input.pinned }),
-        ...(input.archived === undefined ? {} : { archived: input.archived }),
-      } as const;
-      // Checked against the row under the lock: an update that ran meanwhile may have moved the
-      // project's folder or changed what it tracks.
-      yield* commit(
-        command,
-        Effect.fnUntraced(function* (current) {
-          if (current === undefined || current.deletedAt !== null) return command;
-          if (input.expectedMissingWorkspaceRoot !== undefined) {
-            const root = yield* fileSystem.stat(current.workspaceRoot).pipe(
-              Effect.map((stat) => (stat.type === "Directory" ? "present" : "missing")),
-              Effect.catch((error) =>
-                Effect.succeed(error.reason._tag === "NotFound" ? "missing" : "unreadable"),
-              ),
+      // bottega: Refuse metadata updates while a project move is active or completed.
+      const runUpdate = Effect.gen(function* () {
+        const existing = yield* readRow(input.projectId);
+        if (Option.isNone(existing)) {
+          return yield* new ProjectNotFoundError({ projectId: input.projectId });
+        }
+        const previousRoot = existing.value.workspaceRoot;
+        if (input.workspaceRoot !== undefined && input.workspaceRoot !== previousRoot) {
+          yield* rejectWslSharePath(input.projectId, input.workspaceRoot);
+        }
+        const workspaceRoot =
+          input.workspaceRoot === undefined
+            ? previousRoot
+            : yield* normalizeWorkspaceRoot({
+                projectId: input.projectId,
+                workspaceRoot: input.workspaceRoot,
+              });
+        if (workspaceRoot !== previousRoot) {
+          if (projectMoveFence !== undefined) {
+            yield* projectMoveFence.assertWorkspaceAvailableForCreate(
+              workspaceRoot,
+              input.projectId,
             );
-            if (root === "unreadable") {
-              return yield* new ProjectInvalidError({
-                projectId: input.projectId,
-                detail: `Could not check the project directory: ${current.workspaceRoot}`,
-              });
-            }
-            if (
-              current.workspaceRoot !== input.expectedMissingWorkspaceRoot ||
-              root === "present"
-            ) {
-              return yield* new ProjectInvalidError({
-                projectId: input.projectId,
-                detail: "The project directory is available. Reopen the thread and try again.",
-              });
-            }
           }
-          const root = command.workspaceRoot ?? current.workspaceRoot;
-          // Moving the project's folder re-checks the folders it keeps tracking.
-          const untracked = new Set(
-            (input.untrackFolders ?? []).map((entry) => path.resolve(entry)),
-          );
-          const tracking = input.trackFolders ?? [];
-          if (
-            input.trackedFolders === undefined &&
-            untracked.size === 0 &&
-            tracking.length === 0 &&
-            root === current.workspaceRoot
-          )
-            return command;
-          const listed: ReadonlyArray<ProjectTrackedFolder> =
-            input.trackedFolders ?? current.trackedFolders;
-          const kept = listed.filter(
-            (folder) => folder.discovered !== true && !untracked.has(path.resolve(folder.path)),
-          );
-          const trackedFolders = yield* normalizeTrackedFolders(
-            input.projectId,
-            root,
-            [
-              ...kept,
-              ...tracking.filter(
-                (folder) =>
-                  !kept.some((entry) => path.resolve(entry.path) === path.resolve(folder.path)),
-              ),
-            ],
-            current.trackedFolders,
-          );
-          return { ...command, trackedFolders };
-        }),
-        saveProjectSettings(input.projectId, input),
-      );
-      if (workspaceRoot !== previousRoot || input.faviconPath !== undefined) {
-        yield* projectEnrichment.invalidate([previousRoot, workspaceRoot]);
-      }
-      return yield* readCommitted(input.projectId);
+          yield* rejectWorktreeContainer(input.projectId, workspaceRoot);
+        }
+        const command = {
+          type: "project.meta.update",
+          commandId: input.commandId,
+          projectId: input.projectId,
+          ...(input.title === undefined ? {} : { title: input.title }),
+          ...(workspaceRoot === previousRoot ? {} : { workspaceRoot }),
+          ...(input.defaultModelSelection === undefined
+            ? {}
+            : { defaultModelSelection: input.defaultModelSelection }),
+          ...(input.autoPull === undefined ? {} : { autoPull: input.autoPull }),
+          ...(input.projectIcon === undefined ? {} : { projectIcon: input.projectIcon }),
+          ...(input.faviconPath === undefined ? {} : { faviconPath: input.faviconPath }),
+          ...(input.defaultThreadEnvMode === undefined
+            ? {}
+            : { defaultThreadEnvMode: input.defaultThreadEnvMode }),
+          ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
+          ...(input.pinned === undefined ? {} : { pinned: input.pinned }),
+          ...(input.archived === undefined ? {} : { archived: input.archived }),
+        } as const;
+        // Checked against the row under the lock: an update that ran meanwhile may have moved the
+        // project's folder or changed what it tracks.
+        yield* commit(
+          command,
+          Effect.fnUntraced(function* (current) {
+            if (current === undefined || current.deletedAt !== null) return command;
+            if (input.expectedMissingWorkspaceRoot !== undefined) {
+              const root = yield* fileSystem.stat(current.workspaceRoot).pipe(
+                Effect.map((stat) => (stat.type === "Directory" ? "present" : "missing")),
+                Effect.catch((error) =>
+                  Effect.succeed(error.reason._tag === "NotFound" ? "missing" : "unreadable"),
+                ),
+              );
+              if (root === "unreadable") {
+                return yield* new ProjectInvalidError({
+                  projectId: input.projectId,
+                  detail: `Could not check the project directory: ${current.workspaceRoot}`,
+                });
+              }
+              if (
+                current.workspaceRoot !== input.expectedMissingWorkspaceRoot ||
+                root === "present"
+              ) {
+                return yield* new ProjectInvalidError({
+                  projectId: input.projectId,
+                  detail: "The project directory is available. Reopen the thread and try again.",
+                });
+              }
+            }
+            const root = command.workspaceRoot ?? current.workspaceRoot;
+            // Moving the project's folder re-checks the folders it keeps tracking.
+            const untracked = new Set(
+              (input.untrackFolders ?? []).map((entry) => path.resolve(entry)),
+            );
+            const tracking = input.trackFolders ?? [];
+            if (
+              input.trackedFolders === undefined &&
+              untracked.size === 0 &&
+              tracking.length === 0 &&
+              root === current.workspaceRoot
+            )
+              return command;
+            const listed: ReadonlyArray<ProjectTrackedFolder> =
+              input.trackedFolders ?? current.trackedFolders;
+            const kept = listed.filter(
+              (folder) => folder.discovered !== true && !untracked.has(path.resolve(folder.path)),
+            );
+            const trackedFolders = yield* normalizeTrackedFolders(
+              input.projectId,
+              root,
+              [
+                ...kept,
+                ...tracking.filter(
+                  (folder) =>
+                    !kept.some((entry) => path.resolve(entry.path) === path.resolve(folder.path)),
+                ),
+              ],
+              current.trackedFolders,
+            );
+            return { ...command, trackedFolders };
+          }),
+          saveProjectSettings(input.projectId, input),
+        );
+        if (workspaceRoot !== previousRoot || input.faviconPath !== undefined) {
+          yield* projectEnrichment.invalidate([previousRoot, workspaceRoot]);
+        }
+        return yield* readCommitted(input.projectId);
+      });
+      return projectMoveFence === undefined
+        ? yield* runUpdate
+        : yield* projectMoveFence.trackWrite(input.projectId, runUpdate);
     },
   );
 
@@ -822,6 +870,15 @@ export const make = Effect.gen(function* () {
 
   const bootstrap: ProjectService["Service"]["bootstrap"] = Effect.fn("ProjectService.bootstrap")(
     function* (input) {
+      // bottega: Prevent auto-bootstrap from reactivating a moved-out or incoming-reserved directory.
+      if (projectMoveFence !== undefined) {
+        const normalized = yield* normalizeWorkspaceRoot({
+          projectId: input.projectId,
+          workspaceRoot: input.workspaceRoot,
+          createIfMissing: false,
+        });
+        yield* projectMoveFence.assertWorkspaceAvailableForCreate(normalized, input.projectId);
+      }
       const existing = yield* getByWorkspaceRoot(input.workspaceRoot);
       if (Option.isSome(existing)) return { project: existing.value, created: false };
       return { project: yield* create(input), created: true };
@@ -962,22 +1019,28 @@ export const make = Effect.gen(function* () {
   const deleteProject: ProjectService["Service"]["delete"] = Effect.fn("ProjectService.delete")(
     function* (input) {
       const { projectId } = input;
-      // Read deleted rows so retries replay receipts and other command ids fail as not found.
-      const existing = yield* readRow(projectId, { includeDeleted: true });
-      if (Option.isNone(existing)) {
-        return yield* new ProjectNotFoundError({ projectId });
-      }
+      const runDelete = Effect.gen(function* () {
+        // Read deleted rows so retries replay receipts and other command ids fail as not found.
+        const existing = yield* readRow(projectId, { includeDeleted: true });
+        if (Option.isNone(existing)) {
+          return yield* new ProjectNotFoundError({ projectId });
+        }
 
-      const isFirstDelete = existing.value.deletedAt === null;
-      if (isFirstDelete) {
-        yield* deleteChildThreads(input);
-      }
-      yield* commit({ type: "project.delete", commandId: input.commandId, projectId });
-      if (isFirstDelete) {
-        yield* clearProjectSettingsOverrides(projectId);
-      }
-      yield* projectEnrichment.invalidate([existing.value.workspaceRoot]);
-      return yield* readCommitted(projectId);
+        const isFirstDelete = existing.value.deletedAt === null;
+        if (isFirstDelete) {
+          yield* deleteChildThreads(input);
+        }
+        yield* commit({ type: "project.delete", commandId: input.commandId, projectId });
+        if (isFirstDelete) {
+          yield* clearProjectSettingsOverrides(projectId);
+        }
+        yield* projectEnrichment.invalidate([existing.value.workspaceRoot]);
+        return yield* readCommitted(projectId);
+      });
+      // bottega: Fence and track project deletion so active moves drain deletions before staging.
+      return yield* projectMoveFence === undefined
+        ? runDelete
+        : projectMoveFence.trackWrite(projectId, runDelete);
     },
   );
 
@@ -991,6 +1054,17 @@ export const make = Effect.gen(function* () {
 
   const getShell: ProjectService["Service"]["getShell"] = Effect.fn("ProjectService.getShell")(
     function* (projectId) {
+      // bottega: Hide moved-out projects from active project shells using durable moved-out state.
+      if (projectMoveFence !== undefined) {
+        const movedOut = yield* projectMoveFence
+          .isDurablyMovedOut(projectId)
+          .pipe(
+            Effect.mapError(
+              (cause) => new ProjectOperationError({ operation: "read-project", projectId, cause }),
+            ),
+          );
+        if (movedOut) return Option.none();
+      }
       const shell = yield* projects
         .getShell(projectId)
         .pipe(
@@ -1012,7 +1086,9 @@ export const make = Effect.gen(function* () {
           (cause) => new ProjectOperationError({ operation: "list-projects", cause }),
         ),
       );
-    return yield* Effect.forEach(shells, enrichShell, { concurrency: 16 });
+    // bottega: Filter moved-out projects from active shell listings while retaining historical threads.
+    const activeShells = filterActiveProjectShells(shells, projectMoveFence);
+    return yield* Effect.forEach(activeShells, enrichShell, { concurrency: 16 });
   });
 
   const listRows = projects
@@ -1022,7 +1098,12 @@ export const make = Effect.gen(function* () {
     );
 
   const snapshot = Effect.gen(function* () {
-    const rows = yield* listRows;
+    const allRows = yield* listRows;
+    // bottega: Hide moved-out projects from active project snapshots without deleting historical threads.
+    const rows =
+      projectMoveFence === undefined
+        ? allRows
+        : allRows.filter((row) => !projectMoveFence.isMovedOut(row.projectId));
     const hydrated = yield* Effect.forEach(rows, hydrate, { concurrency: 8 });
     return {
       projects: hydrated,
@@ -1032,7 +1113,10 @@ export const make = Effect.gen(function* () {
 
   const listPage: ProjectService["Service"]["listPage"] = Effect.fn("ProjectService.listPage")(
     function* ({ cursor, limit }) {
-      const rows = (yield* listRows).filter((project) => project.deletedAt === null);
+      const rows = (yield* listRows).filter(
+        (project) =>
+          project.deletedAt === null && projectMoveFence?.isMovedOut(project.projectId) !== true,
+      );
       const projects = yield* Effect.forEach(
         rows.slice(cursor, cursor + limit),
         (row) =>

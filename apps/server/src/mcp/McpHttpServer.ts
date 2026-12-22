@@ -111,6 +111,9 @@ import * as UiReviewHandlers from "./toolkits/uiReview/handlers.ts";
 // bottega: Deferred Space folder organization and default Design System tool.
 import { SpaceFoldersToolkit } from "./toolkits/spaceFolders/tools.ts";
 import * as SpaceFoldersHandlers from "./toolkits/spaceFolders/handlers.ts";
+// bottega: Deferred project move proposal tool (propose only; never starts a move).
+import { ProjectMoveToolkit } from "./toolkits/projectMove/tools.ts";
+import * as ProjectMoveHandlers from "./toolkits/projectMove/handlers.ts";
 import * as McpSessionRegistry from "./McpSessionRegistry.ts";
 import * as PreviewAutomationBroker from "./PreviewAutomationBroker.ts";
 import * as OrchestratorHandlers from "./toolkits/orchestrator/handlers.ts";
@@ -1552,6 +1555,8 @@ export const layerTools = Layer.mergeAll(
   toolkitRegistration(UiReviewToolkit, UiReviewHandlers.layer),
   // bottega: Register deferred Space folders and default Design System management.
   toolkitRegistration(SpaceFoldersToolkit, SpaceFoldersHandlers.layer),
+  // bottega: Register deferred project move proposal card tool (never exposes start/import).
+  toolkitRegistration(ProjectMoveToolkit, ProjectMoveHandlers.layer),
 );
 
 const enabledWhenFallbackClient = {

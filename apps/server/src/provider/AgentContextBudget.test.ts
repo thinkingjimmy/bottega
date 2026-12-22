@@ -17,6 +17,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { HandoffImport } from "../peer/handoff/HandoffImport.ts";
 import { ThreadHandoff } from "../peer/handoff/ThreadHandoff.ts";
+// bottega: Mock ProjectMoveCoordinator for the deferred project-move proposal tool budget check.
+import { ProjectMoveCoordinator } from "../bottega/projectMove/ProjectMoveCoordinator.ts";
 import { McpSchema, McpServer } from "effect/ai";
 
 import { AssetSigner } from "../assets/AssetSigner.ts";
@@ -153,6 +155,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(ThreadImportService)({}),
   Layer.mock(HandoffImport)({}),
   Layer.mock(ThreadHandoff)({}),
+  // bottega: Provide ProjectMoveCoordinator for ProjectMoveToolkit registration.
+  Layer.mock(ProjectMoveCoordinator)({}),
   Layer.mock(ThreadManagementService)({}),
   Layer.mock(ThreadSearch)({}),
   Layer.mock(VcsStatusBroadcaster)({}),

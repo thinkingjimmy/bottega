@@ -17,6 +17,14 @@ import { OpenArtifactUnavailableError } from "@t3tools/contracts";
 import { baseSideChatOrigin } from "./bottega/baseSideChatOrigin.ts";
 // bottega: Keep Space Base table CRUD and Open Artifact WS dispatchers out of inherited ws.ts.
 import { makeSpaceWsHandlers } from "./bottega/spaceWsHandlers.ts";
+// bottega: Keep project move WS dispatchers and fence filtering out of inherited ws.ts.
+import { makeProjectMoveWsHandlers } from "./bottega/projectMove/wsHandlers.ts";
+import { ProjectMoveCoordinator } from "./bottega/projectMove/ProjectMoveCoordinator.ts";
+import {
+  filterDurableActiveProjectShells,
+  ProjectMoveFence,
+} from "./bottega/projectMove/ProjectMoveFence.ts";
+import { ProjectMoveReceiver } from "./bottega/projectMove/ProjectMoveReceiver.ts";
 // bottega: Serve small immutable inline HTML renders directly over the compressed RPC socket.
 import { readInlineHtmlAttachment } from "./bottega/inlineHtmlRender.ts";
 import { OpenArtifact } from "./openArtifact/Adapter.ts";
@@ -1748,6 +1756,14 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
     const projects = yield* ProjectStore.ProjectStoreV2;
     const projectService = yield* ProjectService.ProjectService;
     const projectEnrichment = yield* ProjectEnrichmentService.ProjectEnrichmentService;
+    // bottega: Hide moved-out projects from active shell snapshots and emit removal when a move finishes.
+    const projectMoveFence = Option.getOrUndefined(yield* Effect.serviceOption(ProjectMoveFence));
+    const listActiveProjectShells = (options?: Parameters<typeof projects.listShells>[0]) =>
+      projects
+        .listShells(options)
+        .pipe(
+          Effect.flatMap((list) => filterDurableActiveProjectShells(sql, list, projectMoveFence)),
+        );
     let subagentThreadIds = new Set<string>();
     const filterSubagentTranscript = (stored: ApplicationStoredEvent) =>
       shouldPublishShellApplicationEvent(stored, subagentThreadIds);
@@ -1755,7 +1771,7 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
     const enrichmentChanges = yield* projectEnrichment.subscribeChanges;
     const loadProjectMetadataSnapshot = Effect.fn("ws.orchestrationV2.loadProjectMetadataSnapshot")(
       function* (snapshotSequence: number) {
-        const enriched = yield* enrichProjectShells(yield* projects.listShells());
+        const enriched = yield* enrichProjectShells(yield* listActiveProjectShells());
         return {
           snapshot: {
             schemaVersion: ORCHESTRATION_V2_PROJECTION_SCHEMA_VERSION,
@@ -1777,7 +1793,7 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
             location: "active",
             ...(threadIds === undefined ? {} : { threadIds }),
           }),
-        listProjects: projects.listShells(),
+        listProjects: listActiveProjectShells(),
         latestSequence: applicationEvents.latestApplicationSequence,
         options: {
           omitIdleSubagents: input.omitIdleSubagents === true,
@@ -1903,7 +1919,7 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
             ]),
           );
           const snapshotSequence = yield* applicationEvents.latestApplicationSequence;
-          const changedProjects = (yield* projects.listShells({
+          const changedProjects = (yield* listActiveProjectShells({
             workspaceRoots: [...identities.keys()],
           })).map((project) => ({
             ...project,
@@ -3253,6 +3269,9 @@ const layerWsRpc = (
   directFileAttachments?: ExecutionEnvironmentCapabilities["fileAttachments"],
   // bottega: The route passes the server-owned adapter into the socket layer.
   artifacts?: OpenArtifact["Service"],
+  // bottega: Optional project move services shared across all WebSocket sessions.
+  projectMoveCoordinator?: ProjectMoveCoordinator["Service"],
+  projectMoveReceiver?: ProjectMoveReceiver["Service"],
 ) =>
   Layer.mergeAll(
     layerServerConfigWsRpc({
@@ -4518,6 +4537,15 @@ const layerWsRpc = (
             git: gitVcs,
             currentSessionId,
           }),
+          // bottega: Dispatch project move RPCs with explicit session identity enforcement.
+          ...makeProjectMoveWsHandlers({
+            coordinator: projectMoveCoordinator,
+            receiver: projectMoveReceiver,
+            session: {
+              sessionId: currentSessionId,
+              subject: currentSession.subject,
+            },
+          }),
           [WS_METHODS.appsList]: apps.list,
           [WS_METHODS.appsGet]: apps.get,
           [WS_METHODS.appsPin]: apps.pin,
@@ -4641,16 +4669,19 @@ const layerWsRpc = (
             ),
           [WS_METHODS.projectsMutate]: (mutation) =>
             startup.enqueueCommand(mutateProject(mutation)).pipe(
-              Effect.mapError(
-                (cause) =>
-                  new ProjectMutationError({
-                    commandId: mutation.commandId,
-                    message:
-                      cause._tag === "ProjectNotEmptyError" || cause._tag === "ProjectInvalidError"
-                        ? cause.message
-                        : "Failed to mutate project.",
-                    cause,
-                  }),
+              Effect.mapError((cause) =>
+                // bottega: Surface structured project-move fence errors directly so clients can jump to the target host.
+                cause._tag === "ProjectMovedOutError" || cause._tag === "ProjectMoveInProgressError"
+                  ? cause
+                  : new ProjectMutationError({
+                      commandId: mutation.commandId,
+                      message:
+                        cause._tag === "ProjectNotEmptyError" ||
+                        cause._tag === "ProjectInvalidError"
+                          ? cause.message
+                          : "Failed to mutate project.",
+                      cause,
+                    }),
               ),
             ),
           [WS_METHODS.shellOpenInEditor]: (input) => externalLauncher.launchEditor(input),
@@ -5163,6 +5194,13 @@ export const layer = Layer.unwrap(
     const appAgent = yield* AppAgent;
     // bottega: Preserve the server-scoped daemon for this WebSocket route.
     const artifacts = Option.getOrUndefined(yield* Effect.serviceOption(OpenArtifact));
+    // bottega: Share project move services across sockets without requiring them in minimal ws tests.
+    const projectMoveCoordinator = Option.getOrUndefined(
+      yield* Effect.serviceOption(ProjectMoveCoordinator),
+    );
+    const projectMoveReceiver = Option.getOrUndefined(
+      yield* Effect.serviceOption(ProjectMoveReceiver),
+    );
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
@@ -5184,6 +5222,8 @@ export const layer = Layer.unwrap(
                   connection.directFileAttachments,
                   // bottega: Reopening a Design uses the same runtime as an agent-created preview.
                   artifacts,
+                  projectMoveCoordinator,
+                  projectMoveReceiver,
                 ),
               ),
             ).pipe(

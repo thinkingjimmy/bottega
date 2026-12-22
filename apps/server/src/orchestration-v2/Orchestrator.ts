@@ -27,6 +27,15 @@ import { isListedThreadLineage, sameThreadGroup, threadIssueKeysEqual } from "@t
 import { canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-definitions/registry";
 // bottega: Keep Base side-chat origin predicate outside inherited Orchestrator.ts.
 import { isBaseTableOrigin } from "../bottega/baseSideChatOrigin.ts";
+// bottega: Block new threads and messages on projects currently moving or moved to another computer.
+import {
+  formatProjectMoveFenceMessage,
+  ProjectMoveFence,
+} from "../bottega/projectMove/ProjectMoveFence.ts";
+import {
+  planExpireWaitingProjectMoveProposals,
+  planProjectMoveRequestRecordTransition,
+} from "../bottega/projectMove/proposalTransition.ts";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
 import {
   normalizeThreadPullRequestKey,
@@ -849,6 +858,8 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "link_request.record":
     case "feedback_request.record":
     case "handoff_request.record":
+    // bottega: Project move proposal cards belong to their thread.
+    case "project_move_request.record":
       return command.threadId;
     case "thread.fork":
     case "thread.merge_back":
@@ -1899,6 +1910,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   const commandReceipts = yield* CommandReceiptStoreV2;
   const idAllocator = yield* IdAllocator.IdAllocatorV2;
   const projects = yield* ProjectStore.ProjectStoreV2;
+  // bottega: Optional cross-service fence for projects moving or moved out.
+  const projectMoveFence = Option.getOrUndefined(yield* Effect.serviceOption(ProjectMoveFence));
   const taskFolderStore = yield* TaskFolderStore.TaskFolderStore;
   const worktreeSetupTracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
   const projectionStore = yield* ProjectionStoreV2;
@@ -4662,6 +4675,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       "orchestration_v2.thread_id": command.threadId,
       "orchestration_v2.driver": command.modelSelection.instanceId,
     });
+    // bottega: Block new thread creation for moving or moved-out projects at the shared boundary.
+    yield* refuseFencedProject(command, command.projectId);
 
     // Tombstones reserve their ids too; recreating one would overwrite its history.
     const existing = yield* findThread(command.threadId);
@@ -7009,6 +7024,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
     // Read under the source's lock; validate the modes copied here, not an earlier read.
     yield* refuseAboveDispatchModeLimit(command, command.sourceThreadId, sourceProjection.thread);
+    // bottega: Block thread forks on projects currently moving or moved out.
+    yield* refuseFencedProject(command, sourceProjection.thread.projectId);
     if (sourceProjection.thread.deletedAt !== null) {
       return yield* new OrchestratorDispatchError({
         commandId: command.commandId,
@@ -8272,6 +8289,45 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
   });
 
+  // bottega: Reject thread creation and message dispatch while a project is moving or moved out.
+  const refuseFencedProject = Effect.fnUntraced(function* (
+    command: { readonly commandId: CommandId; readonly type: OrchestrationV2Command["type"] },
+    projectId: ProjectId,
+  ) {
+    const entry = projectMoveFence?.get(projectId);
+    if (entry !== undefined) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: formatProjectMoveFenceMessage(entry),
+      });
+    }
+  });
+
+  // bottega: Expire waiting project move proposals whenever the user sends a new message in the thread.
+  const expireWaitingProjectMoveProposals = Effect.fnUntraced(function* (
+    command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>,
+    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+  ) {
+    if (command.createdBy !== "user") return;
+    const records = yield* projectionStore
+      .getThreadRecords(command.threadId, ["turnItems"], {
+        turnItemTypes: ["project_move_request"],
+        messageRoles: [],
+      })
+      .pipe(Effect.orElseSucceed(() => undefined));
+    if (records === undefined) return;
+    const expiredEvents = planExpireWaitingProjectMoveProposals({
+      command,
+      thread: records.thread,
+      turnItems: records.turnItems,
+      now: yield* DateTime.now,
+    });
+    for (const event of expiredEvents) {
+      yield* emit(events, command)(event);
+    }
+  });
+
   const dispatchMessage = Effect.fn("Orchestrator.dispatchMessage")(function* (
     command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>,
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
@@ -8307,6 +8363,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           }
         : undefined,
     );
+    // bottega: Block every message dispatch (including metadata continuations) on moving or moved-out projects.
+    yield* refuseFencedProject(command, projection.thread.projectId);
     if (command.steerFollowUpOfRunId !== undefined) {
       const source = projection.runs.find((run) => run.id === command.steerFollowUpOfRunId);
       if (
@@ -12866,6 +12924,48 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     },
   );
 
+  // bottega: Delegate project move proposal card transitions to Bottega's proposalTransition module.
+  const dispatchProjectMoveRequestRecord = Effect.fn(
+    "orchestrationV2.dispatch.projectMoveRequestRecord",
+  )(function* (
+    command: Extract<
+      OrchestrationV2InternalCommand,
+      { readonly type: "project_move_request.record" }
+    >,
+    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+  ) {
+    const projection = yield* projectionStore
+      .getThreadRecords(
+        command.threadId,
+        ["runs", "nodes", "turnItems", "attempts", "providerTurns"],
+        { turnItemTypes: ["project_move_request"], messageRoles: [] },
+      )
+      .pipe(
+        Effect.mapError(
+          (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
+        ),
+      );
+    const ordinal = yield* nextTurnItemOrdinal(projection);
+    const plan = planProjectMoveRequestRecordTransition({
+      command,
+      runs: projection.runs,
+      turnItems: projection.turnItems,
+      resolveProviderTurnId: (run) => providerTurnForRun(projection, run)?.id ?? null,
+      nextOrdinal: () => ordinal,
+      now: yield* DateTime.now,
+    });
+    if (plan.kind === "reject") {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: plan.reason,
+      });
+    }
+    if (plan.kind === "emit") {
+      yield* emit(events, command)(plan.event);
+    }
+  });
+
   /**
    * Records or updates the card for a link an agent asked the user to make.
    * The pairing code goes straight to the link and never through orchestration.
@@ -14540,6 +14640,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ["runs", "attempts", "nodes", "providerThreads", "turnItems"],
         { turnItemTypes: ["command_execution"], turnItemRunId: command.runId },
       );
+      // bottega: Block releasing a prepared run into a provider turn while the project is fenced.
+      yield* refuseFencedProject(command, projection.thread.projectId);
       const state = preparedRunState(command, projection);
       if (state === null) {
         return yield* new OrchestratorDispatchError({
@@ -14751,6 +14853,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         state: handoff.state,
       });
     }
+    // bottega: Block retrying a failed or interrupted prepared run while the project is fenced.
+    yield* refuseFencedProject(command, projection.thread.projectId);
     const state = preparedRunState(command, projection);
     const failureItem = projection.turnItems.find(
       (candidate): candidate is Extract<OrchestrationV2TurnItem, { readonly type: "error" }> =>
@@ -18566,6 +18670,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "message.dispatch": {
         const thread = yield* refuseNativeSubagentMessage(command);
         yield* refuseMovedThread(command, thread.handoff);
+        // bottega: Block message dispatch on moving or moved-out projects and expire waiting proposals on new user messages.
+        yield* refuseFencedProject(command, thread.projectId);
+        yield* expireWaitingProjectMoveProposals(command, events);
         const guestSend =
           command.guestMessageId === undefined
             ? undefined
@@ -18666,6 +18773,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             cause: `Thread ${command.threadId} is not active.`,
           });
         }
+        // bottega: Block starting or resuming queued runs while the project is moving or moved out.
+        yield* refuseFencedProject(command, thread.projectId);
         const queued = runs.filter((run) => run.status === "queued");
         const { messages } = yield* loadProjectionForCommand(command, ["messages"], {
           messageIds: queued.map((run) => run.userMessageId),
@@ -18864,6 +18973,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         break;
       case "handoff_request.record":
         yield* dispatchHandoffRequestRecord(command, events);
+        break;
+      // bottega: Record or transition project move proposal cards.
+      case "project_move_request.record":
+        yield* dispatchProjectMoveRequestRecord(command, events);
         break;
       case "link_request.record":
         yield* dispatchLinkRequestRecord(command, events, effects);

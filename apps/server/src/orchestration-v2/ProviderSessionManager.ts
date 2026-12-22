@@ -73,6 +73,9 @@ import {
 } from "../mcp/mcpEnvironmentReferences.ts";
 import { readLoginShellVariables } from "../os-jank.ts";
 import * as ServerSettings from "../serverSettings.ts";
+// bottega: Keep quarantined workspace-shared MCP servers disabled on target hosts until approved.
+import * as ServerConfig from "../config.ts";
+import { withQuarantinedAgentTools } from "../bottega/projectMove/sharedConfigQuarantine.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
@@ -525,6 +528,10 @@ export const layerWithOptions = (
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       /** Unreadable settings must preserve explicit browser-access opt-outs. */
       const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+      // bottega: Read baseDir optionally to apply project-move shared config quarantine without changing test layers.
+      const serverConfig = Option.getOrUndefined(
+        yield* Effect.serviceOption(ServerConfig.ServerConfig),
+      );
       const projectService = yield* Effect.serviceOption(ProjectService.ProjectService);
       const spawner = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
       const withEnvironmentReferences = Effect.fn(
@@ -638,7 +645,12 @@ export const layerWithOptions = (
                   // Project tool settings are keyed by id, so they apply without the project.
                   tools: yield* withEnvironmentReferences(
                     threadId,
-                    resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
+                    // bottega: Merge quarantined workspace-shared MCP server blocks for moved projects.
+                    withQuarantinedAgentTools(
+                      serverConfig?.baseDir,
+                      thread.projectId,
+                      resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
+                    ),
                   ),
                 };
             }
@@ -649,7 +661,12 @@ export const layerWithOptions = (
               device: settings.enableDeviceSupport && effective.enableAgentDeviceAccess,
               tools: yield* withEnvironmentReferences(
                 threadId,
-                resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
+                // bottega: Merge quarantined workspace-shared MCP server blocks for moved projects.
+                withQuarantinedAgentTools(
+                  serverConfig?.baseDir,
+                  thread.projectId,
+                  resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
+                ),
               ),
             };
           }).pipe(
@@ -668,19 +685,25 @@ export const layerWithOptions = (
                   settingsRead === undefined
                     ? lastTools?.disabledAgentMcpServers
                     : resolveAgentTools(settingsRead, null).disabledAgentMcpServers;
-                const threadOff = yield* projectionStore.getThread(threadId).pipe(
-                  Effect.map((thread) =>
-                    Object.entries(thread.toolOverrides?.skills ?? {}).flatMap(([name, on]) =>
-                      on ? [] : [name],
-                    ),
-                  ),
-                  Effect.orElseSucceed(() => []),
-                );
+                const fallbackThread = yield* projectionStore
+                  .getThread(threadId)
+                  .pipe(Effect.orElseSucceed(() => undefined));
+                const threadOff =
+                  fallbackThread === undefined
+                    ? []
+                    : Object.entries(fallbackThread.toolOverrides?.skills ?? {}).flatMap(
+                        ([name, on]) => (on ? [] : [name]),
+                      );
                 return {
                   browser: false,
                   device: false,
                   mcpProject: undefined,
-                  tools: agentTools([], [...lastKnown, ...threadOff], serversOff),
+                  // bottega: Preserve workspace-shared MCP quarantine even when settings lookup fails.
+                  tools: withQuarantinedAgentTools(
+                    serverConfig?.baseDir,
+                    fallbackThread?.projectId ?? null,
+                    agentTools([], [...lastKnown, ...threadOff], serversOff),
+                  ),
                 };
               }),
             ),

@@ -1390,6 +1390,11 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
           ? `${item.handoffStatus}.`
           : `${item.handoffStatus}, but the move failed: ${item.failure}`
       }`;
+    // bottega: Format project move proposal cards for MCP thread transcript reads.
+    case "project_move_request":
+      return `Proposed moving project "${item.projectTitle}"${item.targetLabel === undefined ? "" : ` to ${item.targetLabel}`}: ${
+        item.failure === undefined ? `${item.moveStatus}.` : `${item.moveStatus} (${item.failure})`
+      }`;
     case "link_request":
       return item.linkStatus === "linked"
         ? `Linked ${item.linkedLabel ?? item.url ?? "an environment"} (${item.linkedAccess}).`

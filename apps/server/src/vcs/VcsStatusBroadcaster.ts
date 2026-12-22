@@ -40,6 +40,8 @@ import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
+// bottega: Disable VCS auto-pull while a project is moving or moved out.
+import { ProjectMoveFence } from "../bottega/projectMove/ProjectMoveFence.ts";
 import type * as GitVcsDriver from "./GitVcsDriver.ts";
 import { VcsAutomaticFetchInterval } from "./VcsAutomaticFetchInterval.ts";
 
@@ -244,11 +246,16 @@ export const layerAutoPullPolicy = Layer.effect(
   Effect.gen(function* () {
     const projects = yield* ProjectStore.ProjectStoreV2;
     const serverSettings = yield* ServerSettings.ServerSettingsService;
+    // bottega: Optional cross-service fence for moving / moved-out projects.
+    const projectMoveFence = Option.getOrUndefined(yield* Effect.serviceOption(ProjectMoveFence));
     return {
       isEnabled: Effect.fn("VcsAutoPullPolicy.isEnabled")(
         function* (cwd: string) {
+          // bottega: Refuse auto-pull for moving or moved-out workspaces even if global auto-pull is on.
+          if (projectMoveFence?.isWorkspaceFenced(cwd)) return false;
           const project = yield* projects.findActiveByWorkspaceRoot(cwd);
           if (project._tag === "None") return false;
+          if (projectMoveFence?.isFenced(project.value.projectId)) return false;
           const settings = yield* serverSettings.getSettings;
           return resolveProjectSettings(settings, project.value.projectId).settings.defaultAutoPull;
         },

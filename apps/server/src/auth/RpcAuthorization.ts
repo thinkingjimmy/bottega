@@ -17,6 +17,7 @@ import {
   requiredScopesForServerSettingsPatch,
   requiredScopesForProjectMutation,
   ProjectMutation,
+  ProjectMoveExportReadOnlyArchiveInput,
   SecretRequestAnswerInput,
   AuthSettingsWriteScope,
   AuthProvidersManageScope,
@@ -243,6 +244,18 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.spaceFoldersMoveItems]: AuthOrchestrationOperateScope,
   [WS_METHODS.spaceFoldersResolveDefaultDesignSystem]: AuthOrchestrationReadScope,
   [WS_METHODS.spaceFoldersSubscribe]: AuthOrchestrationReadScope,
+  // bottega: Project move operations separate mutating commands from read-only status/origin queries.
+  [WS_METHODS.projectMovePreflight]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectMoveStart]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectMoveCancel]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectMoveRecheck]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectMoveGetStatus]: AuthOrchestrationReadScope,
+  [WS_METHODS.projectMoveSubscribe]: AuthOrchestrationReadScope,
+  [WS_METHODS.projectMoveListMovedOut]: AuthOrchestrationReadScope,
+  [WS_METHODS.projectMoveListOrigins]: AuthOrchestrationReadScope,
+  [WS_METHODS.projectMoveExportReadOnlyArchive]: AuthOrchestrationReadScope,
+  [WS_METHODS.projectMoveAcceptProposal]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectMoveDeclineProposal]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsList]: AuthOrchestrationReadScope,
   [WS_METHODS.appsGet]: AuthOrchestrationReadScope,
   [WS_METHODS.appsVersions]: AuthOrchestrationReadScope,
@@ -361,6 +374,9 @@ const requiredScopesForSettingsUpdate = (payload: unknown) => {
 };
 
 const decodeProjectMutation = Schema.decodeUnknownSync(ProjectMutation);
+const decodeProjectMoveExportReadOnlyArchive = Schema.decodeUnknownSync(
+  ProjectMoveExportReadOnlyArchiveInput,
+);
 const decodeAssetCreateUrlInput = Schema.decodeUnknownSync(AssetCreateUrlInput);
 const decodeSecretRequestAnswer = Schema.decodeUnknownSync(SecretRequestAnswerInput);
 
@@ -436,6 +452,12 @@ const requiredScopesForRpcCall = (
   }
   if (method === WS_METHODS.projectsMutate) {
     return requiredScopesForProjectMutation(decodeProjectMutation(payload));
+  }
+  // bottega: Writing a read-only project move export to a caller-selected host path requires filesystem:write.
+  if (method === WS_METHODS.projectMoveExportReadOnlyArchive) {
+    return decodeProjectMoveExportReadOnlyArchive(payload).destinationPath !== undefined
+      ? [AuthOrchestrationReadScope, AuthFilesystemWriteScope]
+      : [AuthOrchestrationReadScope];
   }
   const guarded = clientRpcRequiredScopes(method, payload);
   const scopes = guarded.length > 0 ? guarded : [requiredScopeForRpcMethod(method)];

@@ -251,6 +251,7 @@ export class OpenArtifact extends Context.Service<
       OpenArtifactLibraryError
     >;
     readonly subscribeLibrary: (sessionId?: string) => Stream.Stream<OpenArtifactChanged>;
+    readonly notifyLibrary: (id?: typeof OpenArtifactId.Type) => Effect.Effect<void>;
   }
 >()("bottega/openArtifact/Adapter/OpenArtifact") {}
 
@@ -2203,6 +2204,11 @@ const make = Effect.gen(function* () {
     listAuthorizedArtifactsForThread,
     listReadablePersonalDraftDesignSystems,
     subscribeLibrary,
+    notifyLibrary: Effect.fn("OpenArtifact.notifyLibrary")((id) =>
+      Effect.sync(() => {
+        notifyLibrary(id);
+      }),
+    ),
   });
 });
 

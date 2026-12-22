@@ -227,6 +227,31 @@ export function makeConnectionWorkers(
     return connection;
   }
 
+  async function queryReadOnly(
+    directory: string,
+    request: Operations["queryReadOnly"]["input"]["request"],
+    limit: number,
+  ): Promise<Operations["queryReadOnly"]["output"]> {
+    const worker = spawnWorker();
+    try {
+      return await worker.call("queryReadOnly", { directory, request }, limit);
+    } finally {
+      await worker.shutdownGracefully();
+    }
+  }
+
+  async function tablesReadOnly(
+    directory: string,
+    limit: number,
+  ): Promise<Operations["tablesReadOnly"]["output"]> {
+    const worker = spawnWorker();
+    try {
+      return await worker.call("tablesReadOnly", { directory }, limit);
+    } finally {
+      await worker.shutdownGracefully();
+    }
+  }
+
   async function vacuumSnapshotReadOnly(
     directory: string,
     tempPath: string,
@@ -255,6 +280,8 @@ export function makeConnectionWorkers(
 
   return {
     open,
+    queryReadOnly,
+    tablesReadOnly,
     vacuumSnapshotReadOnly,
     verifyAttachmentTargetReadOnly,
     closeAll: () => Promise.all([...connections].map((connection) => connection.close())),

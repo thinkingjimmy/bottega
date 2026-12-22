@@ -51,6 +51,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { inspectAttachment } from "../apps/AppFiles.ts";
+// bottega: Block ProjectDb writes while a project move is active or completed while keeping reads available.
+import { ProjectMoveFence } from "../bottega/projectMove/ProjectMoveFence.ts";
 import { SpaceFolderService } from "../bottega/spaceFolders/SpaceFolderService.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import { ProjectCloneTracker } from "../project/ProjectCloneTracker.ts";
@@ -91,6 +93,7 @@ interface ProjectDbOptions {
   readonly workers?: ReturnType<typeof makeConnectionWorkers>;
   readonly recordBaseTableCards?: RecordBaseTableCards;
   readonly spaceFolders?: SpaceFolderService["Service"] | undefined;
+  readonly projectMoveFence?: ProjectMoveFence["Service"] | undefined;
 }
 
 export class ProjectDb extends Context.Service<
@@ -223,10 +226,29 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     workers = makeConnectionWorkers(),
     recordBaseTableCards,
     spaceFolders: explicitSpaceFolders,
+    projectMoveFence: explicitProjectMoveFence,
   }: ProjectDbOptions = {},
 ) {
   const spaceFolders =
     explicitSpaceFolders ?? Option.getOrUndefined(yield* Effect.serviceOption(SpaceFolderService));
+  const projectMoveFence =
+    explicitProjectMoveFence ??
+    Option.getOrUndefined(yield* Effect.serviceOption(ProjectMoveFence));
+  const guardWrite = <A>(
+    projectId: ProjectId,
+    effect: Effect.Effect<A, ProjectDbError>,
+  ): Effect.Effect<A, ProjectDbError> =>
+    projectMoveFence === undefined
+      ? effect
+      : projectMoveFence
+          .trackWrite(projectId, effect)
+          .pipe(
+            Effect.mapError((error) =>
+              isDbError(error)
+                ? error
+                : new ProjectDbError({ code: "invalid_request", message: error.message }),
+            ),
+          );
   const limits = { ...defaultTimeLimits, ...timeLimits };
   const lock = yield* KeyedLock.make<string>();
   const connections = new Map<string, { projectId: ProjectId; connection: ConnectionWorker }>();
@@ -320,7 +342,9 @@ export const make = Effect.fn("ProjectDb.make")(function* (
           });
           cached = { projectId, connection };
           connections.set(root, cached);
-          yield* refreshIndex(root, connection, connection.recoveredTables);
+          if (projectMoveFence?.isFenced(projectId) !== true) {
+            yield* refreshIndex(root, connection, connection.recoveredTables);
+          }
         }
         return yield* use(cached.connection, root);
       }).pipe(Effect.ensuring(scheduleIdleClose(root)), Effect.uninterruptible),
@@ -348,36 +372,50 @@ export const make = Effect.fn("ProjectDb.make")(function* (
   });
 
   const exec = Effect.fn("ProjectDb.exec")(function* (input: ProjectDbExecInput) {
-    yield* checkSize(input.sql, input.params);
-    return yield* withProject(input.projectId, (connection, root) =>
+    return yield* guardWrite(
+      input.projectId,
       Effect.gen(function* () {
-        const { projectId, source, ...write } = input;
-        const { tables, ...result } = yield* Effect.tryPromise({
-          try: () => connection.call("exec", write, limits.exec),
-          catch: dbError,
-        });
-        if (result.rejected) return result;
-        yield* notifyTableWrite(projectId, root, tables, source);
-        return result;
+        yield* checkSize(input.sql, input.params);
+        return yield* withProject(input.projectId, (connection, root) =>
+          Effect.gen(function* () {
+            const { projectId, source, ...write } = input;
+            const { tables, ...result } = yield* Effect.tryPromise({
+              try: () => connection.call("exec", write, limits.exec),
+              catch: dbError,
+            });
+            if (result.rejected) return result;
+            yield* notifyTableWrite(projectId, root, tables, source);
+            return result;
+          }),
+        );
       }),
     );
   });
 
   const updateRow = Effect.fn("ProjectDb.updateRow")(function* (input: ProjectDbUpdateRowInput) {
-    yield* checkSize(
-      input.table,
-      input.columns.flatMap((column) => [column.column, column.expected.value, column.next.value]),
-    );
-    return yield* withProject(input.projectId, (connection, root) =>
+    return yield* guardWrite(
+      input.projectId,
       Effect.gen(function* () {
-        const { projectId, source, ...write } = input;
-        const { tables, ...result } = yield* Effect.tryPromise({
-          try: () => connection.call("updateRow", write, limits.exec),
-          catch: dbError,
-        });
-        if (result.status !== "updated" || tables.length === 0) return result;
-        yield* notifyTableWrite(projectId, root, tables, source);
-        return result;
+        yield* checkSize(
+          input.table,
+          input.columns.flatMap((column) => [
+            column.column,
+            column.expected.value,
+            column.next.value,
+          ]),
+        );
+        return yield* withProject(input.projectId, (connection, root) =>
+          Effect.gen(function* () {
+            const { projectId, source, ...write } = input;
+            const { tables, ...result } = yield* Effect.tryPromise({
+              try: () => connection.call("updateRow", write, limits.exec),
+              catch: dbError,
+            });
+            if (result.status !== "updated" || tables.length === 0) return result;
+            yield* notifyTableWrite(projectId, root, tables, source);
+            return result;
+          }),
+        );
       }),
     );
   });
@@ -385,33 +423,40 @@ export const make = Effect.fn("ProjectDb.make")(function* (
   const updateAttachments = Effect.fn("ProjectDb.updateAttachments")(function* (
     input: ProjectDbUpdateAttachmentsInput,
   ) {
-    yield* checkSize(input.table, [
-      input.column,
-      input.operationId,
-      ...(input.add ?? []).flatMap((item) => [item.id, item.name, item.type]),
-      ...(input.remove ?? []),
-    ]);
-    return yield* withProject(input.projectId, (connection, root) =>
+    return yield* guardWrite(
+      input.projectId,
       Effect.gen(function* () {
-        const { projectId, source, ...write } = input;
-        const verifiedFiles: Record<string, { readonly type: string; readonly size: number }> = {};
-        for (const item of write.add ?? []) {
-          if (Object.hasOwn(verifiedFiles, item.id)) continue;
-          const inspected = yield* Effect.tryPromise({
-            try: () => inspectAttachment(root, item.id),
-            catch: dbError,
-          });
-          if (inspected !== undefined) {
-            verifiedFiles[item.id] = inspected;
-          }
-        }
-        const { tables, ...result } = yield* Effect.tryPromise({
-          try: () => connection.call("updateAttachments", { ...write, verifiedFiles }, limits.exec),
-          catch: dbError,
-        });
-        if (result.status !== "updated" || tables.length === 0) return result;
-        yield* notifyTableWrite(projectId, root, tables, source);
-        return result;
+        yield* checkSize(input.table, [
+          input.column,
+          input.operationId,
+          ...(input.add ?? []).flatMap((item) => [item.id, item.name, item.type]),
+          ...(input.remove ?? []),
+        ]);
+        return yield* withProject(input.projectId, (connection, root) =>
+          Effect.gen(function* () {
+            const { projectId, source, ...write } = input;
+            const verifiedFiles: Record<string, { readonly type: string; readonly size: number }> =
+              {};
+            for (const item of write.add ?? []) {
+              if (Object.hasOwn(verifiedFiles, item.id)) continue;
+              const inspected = yield* Effect.tryPromise({
+                try: () => inspectAttachment(root, item.id),
+                catch: dbError,
+              });
+              if (inspected !== undefined) {
+                verifiedFiles[item.id] = inspected;
+              }
+            }
+            const { tables, ...result } = yield* Effect.tryPromise({
+              try: () =>
+                connection.call("updateAttachments", { ...write, verifiedFiles }, limits.exec),
+              catch: dbError,
+            });
+            if (result.status !== "updated" || tables.length === 0) return result;
+            yield* notifyTableWrite(projectId, root, tables, source);
+            return result;
+          }),
+        );
       }),
     );
   });
@@ -474,12 +519,60 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     };
   });
 
+  const withReadOnlyWhenFenced = Effect.fn("ProjectDb.withReadOnlyWhenFenced")(function* <A>(
+    projectId: ProjectId,
+    useOpen: (connection: ConnectionWorker, root: string) => Effect.Effect<A, ProjectDbError>,
+    useColdReadOnly: (dataDirectory: string) => Effect.Effect<A, ProjectDbError>,
+  ) {
+    if (projectMoveFence?.isFenced(projectId) !== true) {
+      return yield* withProject(projectId, useOpen);
+    }
+    const project = yield* findProject(projectId);
+    if (Option.isNone(project)) return yield* projectNotFound();
+    const root = project.value.workspaceRoot;
+    return yield* lock.withLock(
+      root,
+      Effect.gen(function* () {
+        yield* cancelIdleClose(root);
+        const current = yield* findProject(projectId);
+        if (Option.isNone(current) || current.value.workspaceRoot !== root) {
+          return yield* projectNotFound();
+        }
+        const cached = connections.get(root);
+        if (
+          cached !== undefined &&
+          cached.projectId === projectId &&
+          !cached.connection.isDiscarded()
+        ) {
+          return yield* useOpen(cached.connection, root);
+        }
+        if (cached !== undefined && cached.connection.isDiscarded()) {
+          connections.delete(root);
+        }
+        return yield* useColdReadOnly(projectDataDirectory(root));
+      }).pipe(Effect.ensuring(scheduleIdleClose(root))),
+    );
+  });
+
   const tables = Effect.fn("ProjectDb.tables")(({ projectId }: ProjectDbTablesInput) =>
-    withProject(projectId, (connection, root) =>
-      Effect.tryPromise({
-        try: () => connection.call("tables", null, limits.tables),
-        catch: dbError,
-      }).pipe(Effect.tap(() => refreshIndex(root, connection))),
+    withReadOnlyWhenFenced(
+      projectId,
+      (connection, root) =>
+        Effect.tryPromise({
+          try: () => connection.call("tables", null, limits.tables),
+          catch: dbError,
+        }).pipe(
+          Effect.tap(() =>
+            projectMoveFence?.isFenced(projectId) === true
+              ? Effect.void
+              : refreshIndex(root, connection),
+          ),
+        ),
+      (dataDirectory) =>
+        Effect.tryPromise({
+          try: () => workers.tablesReadOnly(dataDirectory, limits.tables),
+          catch: dbError,
+        }),
     ),
   );
 
@@ -507,11 +600,18 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     query: Effect.fn("ProjectDb.query")(({ projectId, ...input }: ProjectDbQueryInput) =>
       checkSize(input.sql, input.params).pipe(
         Effect.andThen(
-          withProject(projectId, (connection) =>
-            Effect.tryPromise({
-              try: () => connection.call("query", input, limits.query),
-              catch: dbError,
-            }),
+          withReadOnlyWhenFenced(
+            projectId,
+            (connection) =>
+              Effect.tryPromise({
+                try: () => connection.call("query", input, limits.query),
+                catch: dbError,
+              }),
+            (dataDirectory) =>
+              Effect.tryPromise({
+                try: () => workers.queryReadOnly(dataDirectory, input, limits.query),
+                catch: dbError,
+              }),
           ),
         ),
       ),
@@ -563,33 +663,39 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     }),
     createTable: Effect.fn("ProjectDb.createTable")(
       ({ projectId, threadId, runId, sql, ...table }: CreateTableInput) =>
-        withProject(projectId, (connection, root) =>
-          Effect.gen(function* () {
-            const name = table.name
-              .toLowerCase()
-              .replace(/[^a-z0-9_]+/g, "_")
-              .slice(0, 40);
-            return yield* applyMigration(
-              connection,
-              root,
-              {
-                projectId,
-                name: name || "create_table",
-                sql,
-                tables: [table],
-                source: "agent",
-                runId,
-                ...(threadId === undefined ? {} : { threadId }),
-              },
-              limits.createTable,
-              table.name,
-            );
-          }),
+        guardWrite(
+          projectId,
+          withProject(projectId, (connection, root) =>
+            Effect.gen(function* () {
+              const name = table.name
+                .toLowerCase()
+                .replace(/[^a-z0-9_]+/g, "_")
+                .slice(0, 40);
+              return yield* applyMigration(
+                connection,
+                root,
+                {
+                  projectId,
+                  name: name || "create_table",
+                  sql,
+                  tables: [table],
+                  source: "agent",
+                  runId,
+                  ...(threadId === undefined ? {} : { threadId }),
+                },
+                limits.createTable,
+                table.name,
+              );
+            }),
+          ),
         ),
     ),
     migrate: Effect.fn("ProjectDb.migrate")((input: MigrationInput) =>
-      withProject(input.projectId, (connection, root) =>
-        applyMigration(connection, root, input, limits.migrate),
+      guardWrite(
+        input.projectId,
+        withProject(input.projectId, (connection, root) =>
+          applyMigration(connection, root, input, limits.migrate),
+        ),
       ),
     ),
     tables,
@@ -599,35 +705,40 @@ export const make = Effect.fn("ProjectDb.make")(function* (
       description,
       pinToSidebar = false,
     }: ProjectDbCreateBlankTableInput) {
-      const tableName = yield* validateUserTableName(rawName);
-      const tableDescription = description?.trim() || tableName;
-      return yield* withProject(projectId, (connection, root) =>
+      return yield* guardWrite(
+        projectId,
         Effect.gen(function* () {
-          const sql = `CREATE TABLE ${quoteIdentifier(tableName)} (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL DEFAULT ''\n);`;
-          yield* applyMigration(
-            connection,
-            root,
-            {
-              projectId,
-              name: migrationSlug("create", tableName),
-              sql,
-              tables: [{ name: tableName, description: tableDescription }],
-              source: "user",
-            },
-            limits.createTable,
-            tableName,
+          const tableName = yield* validateUserTableName(rawName);
+          const tableDescription = description?.trim() || tableName;
+          return yield* withProject(projectId, (connection, root) =>
+            Effect.gen(function* () {
+              const sql = `CREATE TABLE ${quoteIdentifier(tableName)} (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL DEFAULT ''\n);`;
+              yield* applyMigration(
+                connection,
+                root,
+                {
+                  projectId,
+                  name: migrationSlug("create", tableName),
+                  sql,
+                  tables: [{ name: tableName, description: tableDescription }],
+                  source: "user",
+                },
+                limits.createTable,
+                tableName,
+              );
+              if (pinToSidebar) {
+                yield* Effect.tryPromise({
+                  try: () => setBaseTablePinned(root, tableName, true),
+                  catch: dbError,
+                });
+              }
+              return {
+                name: tableName,
+                route: baseTableRoute(tableName),
+                pinned: pinToSidebar,
+              };
+            }),
           );
-          if (pinToSidebar) {
-            yield* Effect.tryPromise({
-              try: () => setBaseTablePinned(root, tableName, true),
-              catch: dbError,
-            });
-          }
-          return {
-            name: tableName,
-            route: baseTableRoute(tableName),
-            pinned: pinToSidebar,
-          };
         }),
       );
     }),
@@ -636,26 +747,31 @@ export const make = Effect.fn("ProjectDb.make")(function* (
       from: rawFrom,
       to: rawTo,
     }: ProjectDbRenameTableInput) {
-      const from = yield* validateUserTableName(rawFrom);
-      const to = yield* validateUserTableName(rawTo);
-      if (from === to) {
-        return { name: to, route: baseTableRoute(to) };
-      }
-      return yield* withProject(projectId, (connection, root) =>
+      return yield* guardWrite(
+        projectId,
         Effect.gen(function* () {
-          const sql = `ALTER TABLE ${quoteIdentifier(from)} RENAME TO ${quoteIdentifier(to)};`;
-          yield* applyMigration(
-            connection,
-            root,
-            {
-              projectId,
-              name: migrationSlug("rename", to),
-              sql,
-              source: "user",
-            },
-            limits.migrate,
+          const from = yield* validateUserTableName(rawFrom);
+          const to = yield* validateUserTableName(rawTo);
+          if (from === to) {
+            return { name: to, route: baseTableRoute(to) };
+          }
+          return yield* withProject(projectId, (connection, root) =>
+            Effect.gen(function* () {
+              const sql = `ALTER TABLE ${quoteIdentifier(from)} RENAME TO ${quoteIdentifier(to)};`;
+              yield* applyMigration(
+                connection,
+                root,
+                {
+                  projectId,
+                  name: migrationSlug("rename", to),
+                  sql,
+                  source: "user",
+                },
+                limits.migrate,
+              );
+              return { name: to, route: baseTableRoute(to) };
+            }),
           );
-          return { name: to, route: baseTableRoute(to) };
         }),
       );
     }),
@@ -663,26 +779,31 @@ export const make = Effect.fn("ProjectDb.make")(function* (
       projectId,
       name: rawName,
     }: ProjectDbTrashTableInput) {
-      const tableName = yield* validateUserTableName(rawName);
-      return yield* withProject(projectId, (connection, root) =>
+      return yield* guardWrite(
+        projectId,
         Effect.gen(function* () {
-          const wasPinned = yield* Effect.tryPromise({
-            try: () => isBaseTablePinned(root, tableName),
-            catch: dbError,
-          });
-          const result = yield* Effect.tryPromise({
-            try: () =>
-              connection.call("trashTable", { name: tableName, wasPinned }, limits.migrate),
-            catch: dbError,
-          });
-          yield* refreshIndex(root, connection);
-          yield* changes.publish({
-            projectId,
-            tables: [result.name],
-            schemaChanged: true,
-            source: "user",
-          });
-          return result;
+          const tableName = yield* validateUserTableName(rawName);
+          return yield* withProject(projectId, (connection, root) =>
+            Effect.gen(function* () {
+              const wasPinned = yield* Effect.tryPromise({
+                try: () => isBaseTablePinned(root, tableName),
+                catch: dbError,
+              });
+              const result = yield* Effect.tryPromise({
+                try: () =>
+                  connection.call("trashTable", { name: tableName, wasPinned }, limits.migrate),
+                catch: dbError,
+              });
+              yield* refreshIndex(root, connection);
+              yield* changes.publish({
+                projectId,
+                tables: [result.name],
+                schemaChanged: true,
+                source: "user",
+              });
+              return result;
+            }),
+          );
         }),
       );
     }),
@@ -690,31 +811,34 @@ export const make = Effect.fn("ProjectDb.make")(function* (
       projectId,
       trashId,
     }: ProjectDbRestoreTableInput) {
-      return yield* withProject(projectId, (connection, root) =>
-        Effect.gen(function* () {
-          const result = yield* Effect.tryPromise({
-            try: () => connection.call("restoreTable", { trashId }, limits.migrate),
-            catch: dbError,
-          });
-          yield* refreshIndex(root, connection, [result.name]);
-          if (result.wasPinned) {
-            yield* Effect.tryPromise({
-              try: () => setBaseTablePinned(root, result.name, true),
+      return yield* guardWrite(
+        projectId,
+        withProject(projectId, (connection, root) =>
+          Effect.gen(function* () {
+            const result = yield* Effect.tryPromise({
+              try: () => connection.call("restoreTable", { trashId }, limits.migrate),
               catch: dbError,
             });
-          }
-          yield* changes.publish({
-            projectId,
-            tables: [result.name],
-            schemaChanged: true,
-            source: "user",
-          });
-          return {
-            name: result.name,
-            route: baseTableRoute(result.name),
-            pinned: result.wasPinned,
-          };
-        }),
+            yield* refreshIndex(root, connection, [result.name]);
+            if (result.wasPinned) {
+              yield* Effect.tryPromise({
+                try: () => setBaseTablePinned(root, result.name, true),
+                catch: dbError,
+              });
+            }
+            yield* changes.publish({
+              projectId,
+              tables: [result.name],
+              schemaChanged: true,
+              source: "user",
+            });
+            return {
+              name: result.name,
+              route: baseTableRoute(result.name),
+              pinned: result.wasPinned,
+            };
+          }),
+        ),
       );
     }),
     pinTable: Effect.fn("ProjectDb.pinTable")(function* (
@@ -722,15 +846,20 @@ export const make = Effect.fn("ProjectDb.make")(function* (
       table: string,
       pinned: boolean,
     ) {
-      const project = yield* findProject(projectId);
-      if (Option.isNone(project)) return yield* projectNotFound();
-      const root = project.value.workspaceRoot;
-      yield* lock.withLock(
-        root,
-        Effect.tryPromise({
-          try: () => setBaseTablePinned(root, table, pinned),
-          catch: dbError,
-        }).pipe(Effect.uninterruptible),
+      yield* guardWrite(
+        projectId,
+        Effect.gen(function* () {
+          const project = yield* findProject(projectId);
+          if (Option.isNone(project)) return yield* projectNotFound();
+          const root = project.value.workspaceRoot;
+          yield* lock.withLock(
+            root,
+            Effect.tryPromise({
+              try: () => setBaseTablePinned(root, table, pinned),
+              catch: dbError,
+            }).pipe(Effect.uninterruptible),
+          );
+        }),
       );
     }),
     vacuumSnapshot: Effect.fn("ProjectDb.vacuumSnapshot")(function* ({
@@ -857,11 +986,19 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     }),
     subscribe: (input) =>
       Stream.unwrap(
-        withProject(input.projectId, (connection) =>
-          Effect.tryPromise({
-            try: () => connection.call("check", null, limits.tables),
-            catch: dbError,
-          }).pipe(Effect.as(changes.subscribe(input))),
+        // bottega: Keep cold fenced subscriptions strictly read-only so they never create data.db or WAL sidecars.
+        withReadOnlyWhenFenced(
+          input.projectId,
+          (connection) =>
+            Effect.tryPromise({
+              try: () => connection.call("check", null, limits.tables),
+              catch: dbError,
+            }).pipe(Effect.as(changes.subscribe(input))),
+          (dataDirectory) =>
+            Effect.tryPromise({
+              try: () => workers.tablesReadOnly(dataDirectory, limits.tables),
+              catch: dbError,
+            }).pipe(Effect.as(changes.subscribe(input))),
         ),
       ),
   });

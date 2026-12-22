@@ -44,6 +44,8 @@ describe("projectMove filter", () => {
       JSON.stringify({ mcpServers: { demo: { command: "echo" } } }),
     );
     await writeFile(root, ".claude/settings.json", JSON.stringify({ permissions: {} }));
+    await writeFile(root, "opencode.jsonc", '{ /* comment */ "mcp": {} }');
+    await writeFile(root, ".opencode/opencode.jsonc", '{ "mcp": {} }');
     await writeFile(root, ".bottega/apps/ledger/index.html", "<html>ledger</html>");
     await writeFile(root, ".bottega/apps/target/index.html", "<html>target-app</html>");
     await writeFile(root, ".bottega/apps/venv/app.json", '{"id":"venv"}');
@@ -118,7 +120,12 @@ describe("projectMove filter", () => {
     expect(includedPaths).not.toContain(".git/refs/t3/checkpoints/legacy/turn/1");
     expect(includedPaths).not.toContain(".git/t3-checkpoint-indexes/deadbeef-1/meta.json");
 
-    expect(scan.sharedAgentConfigPaths).toEqual([".claude/settings.json", ".mcp.json"]);
+    expect(scan.sharedAgentConfigPaths).toEqual([
+      ".claude/settings.json",
+      ".mcp.json",
+      ".opencode/opencode.jsonc",
+      "opencode.jsonc",
+    ]);
 
     const skippedByPath = new Map(scan.skippedItems.map((item) => [item.path, item]));
     expect(skippedByPath.get("node_modules")).toMatchObject({ reason: "cache_directory" });

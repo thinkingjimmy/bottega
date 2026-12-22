@@ -46,6 +46,8 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as AssetSigner from "../assets/AssetSigner.ts";
 import { base64UrlDecodeUtf8, base64UrlEncode } from "../auth/utils.ts";
+// bottega: Block App writes while a project move is active or completed while keeping read-only listing/assets available.
+import { ProjectMoveFence } from "../bottega/projectMove/ProjectMoveFence.ts";
 import { ProjectStoreV2, type ProjectRow } from "../orchestration-v2/ProjectStore.ts";
 import { ServerConfig } from "../config.ts";
 import { ProjectDb } from "../projectDb/ProjectDb.ts";
@@ -92,6 +94,20 @@ const make = Effect.gen(function* () {
   const projects = yield* ProjectStoreV2;
   const db = yield* ProjectDb;
   const signer = yield* AssetSigner.AssetSigner;
+  const projectMoveFence = Option.getOrUndefined(yield* Effect.serviceOption(ProjectMoveFence));
+  const guardWrite = <A>(
+    projectId: ProjectId,
+    effect: Effect.Effect<A, ReturnType<typeof appError>>,
+  ): Effect.Effect<A, ReturnType<typeof appError>> =>
+    projectMoveFence === undefined
+      ? effect
+      : projectMoveFence
+          .trackWrite(projectId, effect)
+          .pipe(
+            Effect.mapError((error) =>
+              error._tag === "AppRuntimeError" ? error : appError(error.message),
+            ),
+          );
   const { staticDir } = yield* ServerConfig;
   const { apps: builtInApps, skipped } = yield* io(() => BuiltIn.loadBuiltInApps(staticDir)).pipe(
     Effect.orDie,
@@ -406,11 +422,14 @@ const make = Effect.gen(function* () {
     projectId: ProjectId,
     input: typeof AppCreate.Type,
   ) {
-    return yield* withApp({ projectId, appId: input.id }, (project) =>
-      io(async () => {
-        await ensureProjectFolder(project);
-        return Versions.createWorkingDirectory(project.workspaceRoot, input);
-      }),
+    return yield* guardWrite(
+      projectId,
+      withApp({ projectId, appId: input.id }, (project) =>
+        io(async () => {
+          await ensureProjectFolder(project);
+          return Versions.createWorkingDirectory(project.workspaceRoot, input);
+        }),
+      ),
     );
   });
 
@@ -418,19 +437,22 @@ const make = Effect.gen(function* () {
     ref: AppRef,
     checked?: { readonly fingerprint: string; readonly sourceThreadId: ThreadId },
   ) {
-    return yield* withApp(ref, (project) =>
-      Effect.gen(function* () {
-        if (BuiltIn.isBuiltInAppId(ref.appId))
-          return yield* appError("Built-in Apps cannot be published.");
-        yield* io(() => ensureProjectFolder(project));
-        const publishedAt = DateTime.formatIso(yield* DateTime.now);
-        const result = yield* io(() =>
-          Versions.publishVersion(project.workspaceRoot, ref.appId, publishedAt, checked),
-        );
-        histories.clear(ref);
-        registryChanged(ref);
-        return result;
-      }),
+    return yield* guardWrite(
+      ref.projectId,
+      withApp(ref, (project) =>
+        Effect.gen(function* () {
+          if (BuiltIn.isBuiltInAppId(ref.appId))
+            return yield* appError("Built-in Apps cannot be published.");
+          yield* io(() => ensureProjectFolder(project));
+          const publishedAt = DateTime.formatIso(yield* DateTime.now);
+          const result = yield* io(() =>
+            Versions.publishVersion(project.workspaceRoot, ref.appId, publishedAt, checked),
+          );
+          histories.clear(ref);
+          registryChanged(ref);
+          return result;
+        }),
+      ),
     );
   });
 
@@ -450,55 +472,66 @@ const make = Effect.gen(function* () {
   });
 
   const restore = Effect.fn("AppRegistry.restore")(function* (ref: typeof AppRestore.Type) {
-    return yield* withApp(ref, (project) =>
-      Effect.gen(function* () {
-        if (BuiltIn.isBuiltInAppId(ref.appId))
-          return yield* appError("Built-in Apps cannot be restored.");
-        const result = yield* io(() =>
-          Versions.restoreVersion(project.workspaceRoot, ref.appId, ref.snapshotId),
-        );
-        histories.clear(ref);
-        registryChanged({ projectId: ref.projectId, appId: ref.appId });
-        return result;
-      }),
+    return yield* guardWrite(
+      ref.projectId,
+      withApp(ref, (project) =>
+        Effect.gen(function* () {
+          if (BuiltIn.isBuiltInAppId(ref.appId))
+            return yield* appError("Built-in Apps cannot be restored.");
+          const result = yield* io(() =>
+            Versions.restoreVersion(project.workspaceRoot, ref.appId, ref.snapshotId),
+          );
+          histories.clear(ref);
+          registryChanged({ projectId: ref.projectId, appId: ref.appId });
+          return result;
+        }),
+      ),
     );
   });
 
   const pin = Effect.fn("AppRegistry.pin")(function* (ref: typeof AppPinInput.Type) {
-    if (ref.appId === BOTTEGA_BASE_APP_ID && ref.route !== undefined) {
-      const table = baseTableFromRoute(ref.route);
-      if (!table) return yield* appError("Choose a Base table to add to the sidebar.");
-      yield* db
-        .pinTable(ref.projectId, table, ref.pinned)
-        .pipe(Effect.mapError((error) => appError(error.message)));
-      registryChanged(ref);
-      return {};
-    }
-    if (ref.route !== undefined) return yield* appError("Only Base table pins use a route.");
-    return yield* withApp(ref, (project) =>
-      (BuiltIn.isBuiltInAppId(ref.appId)
-        ? io(async () => {
-            if (!builtInApps.has(ref.appId)) throw appError("This App is unavailable.");
-            if (ref.pinned) await ensureProjectFolder(project);
-            await BuiltIn.setBuiltInPinned(project.workspaceRoot, ref.appId, ref.pinned);
-            return {};
-          })
-        : io(() => Versions.setPinned(project.workspaceRoot, ref.appId, ref.pinned))
-      ).pipe(Effect.tap(() => Effect.sync(() => registryChanged(ref)))),
+    return yield* guardWrite(
+      ref.projectId,
+      Effect.gen(function* () {
+        if (ref.appId === BOTTEGA_BASE_APP_ID && ref.route !== undefined) {
+          const table = baseTableFromRoute(ref.route);
+          if (!table) return yield* appError("Choose a Base table to add to the sidebar.");
+          yield* db
+            .pinTable(ref.projectId, table, ref.pinned)
+            .pipe(Effect.mapError((error) => appError(error.message)));
+          registryChanged(ref);
+          return {};
+        }
+        if (ref.route !== undefined) return yield* appError("Only Base table pins use a route.");
+        return yield* withApp(ref, (project) =>
+          (BuiltIn.isBuiltInAppId(ref.appId)
+            ? io(async () => {
+                if (!builtInApps.has(ref.appId)) throw appError("This App is unavailable.");
+                if (ref.pinned) await ensureProjectFolder(project);
+                await BuiltIn.setBuiltInPinned(project.workspaceRoot, ref.appId, ref.pinned);
+                return {};
+              })
+            : io(() => Versions.setPinned(project.workspaceRoot, ref.appId, ref.pinned))
+          ).pipe(Effect.tap(() => Effect.sync(() => registryChanged(ref)))),
+        );
+      }),
     );
   });
 
   const remove = Effect.fn("AppRegistry.remove")((ref: AppRef) =>
-    withApp(ref, (project) =>
-      (BuiltIn.isBuiltInAppId(ref.appId)
-        ? Effect.fail(appError("Built-in Apps cannot be removed."))
-        : io(() => Versions.removeApp(project.workspaceRoot, ref.appId))
-      ).pipe(
-        Effect.tap(() =>
-          Effect.sync(() => {
-            histories.clear(ref);
-            registryChanged(ref);
-          }),
+    guardWrite(
+      ref.projectId,
+      withApp(ref, (project) =>
+        (BuiltIn.isBuiltInAppId(ref.appId)
+          ? Effect.fail(appError("Built-in Apps cannot be removed."))
+          : io(() => Versions.removeApp(project.workspaceRoot, ref.appId))
+        ).pipe(
+          Effect.tap(() =>
+            Effect.sync(() => {
+              histories.clear(ref);
+              registryChanged(ref);
+            }),
+          ),
         ),
       ),
     ),
@@ -559,9 +592,14 @@ const make = Effect.gen(function* () {
   });
 
   const putFile = Effect.fn("AppRegistry.putFile")(function* (input: typeof AppFilePutInput.Type) {
-    const project = yield* requireProject(input.projectId);
-    yield* io(() => ensureProjectFolder(project));
-    return yield* io(() => putAttachment(project.workspaceRoot, input));
+    return yield* guardWrite(
+      input.projectId,
+      Effect.gen(function* () {
+        const project = yield* requireProject(input.projectId);
+        yield* io(() => ensureProjectFolder(project));
+        return yield* io(() => putAttachment(project.workspaceRoot, input));
+      }),
+    );
   });
 
   const attachProjectFile = Effect.fn("AppRegistry.attachProjectFile")(function* (input: {
@@ -570,25 +608,30 @@ const make = Effect.gen(function* () {
     readonly name?: string | undefined;
     readonly worktreePath?: string | undefined;
   }) {
-    const project = yield* requireProject(input.projectId);
-    yield* io(() => ensureProjectFolder(project));
-    const allowedRoots = input.worktreePath
-      ? [input.worktreePath, project.workspaceRoot]
-      : [project.workspaceRoot];
-    const attached = yield* io(() =>
-      putAttachmentFromProjectFile(project.workspaceRoot, {
-        projectId: input.projectId,
-        path: input.path,
-        ...(input.name === undefined ? {} : { name: input.name }),
-        allowedRoots,
+    return yield* guardWrite(
+      input.projectId,
+      Effect.gen(function* () {
+        const project = yield* requireProject(input.projectId);
+        yield* io(() => ensureProjectFolder(project));
+        const allowedRoots = input.worktreePath
+          ? [input.worktreePath, project.workspaceRoot]
+          : [project.workspaceRoot];
+        const attached = yield* io(() =>
+          putAttachmentFromProjectFile(project.workspaceRoot, {
+            projectId: input.projectId,
+            path: input.path,
+            ...(input.name === undefined ? {} : { name: input.name }),
+            allowedRoots,
+          }),
+        );
+        return {
+          id: attached.id,
+          name: attached.name,
+          type: attached.type,
+          size: attached.size,
+        };
       }),
     );
-    return {
-      id: attached.id,
-      name: attached.name,
-      type: attached.type,
-      size: attached.size,
-    };
   });
 
   const attachment = Effect.fn("AppRegistry.attachment")(function* (

@@ -302,6 +302,8 @@ const STANDALONE_V2_ITEM_TYPES = new Set<OrchestrationV2ProjectedTurnItem["item"
   "secret_request",
   "feedback_request",
   "handoff_request",
+  // bottega: Treat project move proposal cards as standalone persistent cards.
+  "project_move_request",
   "link_request",
   "subagent",
 ]);
@@ -313,6 +315,8 @@ const PERSISTENT_RESOURCE_V2_ITEM_TYPES = new Set<OrchestrationV2TurnItem["type"
   "secret_request",
   "feedback_request",
   "handoff_request",
+  // bottega: Keep project move proposal cards actionable across steers.
+  "project_move_request",
   "link_request",
 ]);
 

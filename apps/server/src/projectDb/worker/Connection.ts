@@ -1,6 +1,6 @@
 /**
- * [INPUT]: node:sqlite, node:path, SHA-256 hashing, the SQL policy, and the file and failure services of the subprocess.
- * [OUTPUT]: makeConnection serves versioned reads, TEMP-trigger row identity, server-constructed updateRow, atomic updateAttachments, verified record references, guarded writes, consistent table catalogs, VACUUM INTO snapshots, and in-memory check copies.
+ * [INPUT]: node:sqlite, node:path, node:url pathToFileURL, SHA-256 hashing, the SQL policy, and the file and failure services of the subprocess.
+ * [OUTPUT]: makeConnection serves versioned reads, cold read-only queries/tables, TEMP-trigger row identity, server-constructed updateRow, atomic updateAttachments, verified record references, guarded writes, consistent table catalogs, VACUUM INTO snapshots, and in-memory check copies.
  * [POS]: Owns the SQLite connections of one project. Runs inside the subprocess beside Migrator.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Native SQLite opens the database and records timestamps in a subprocess without an Effect clock.
 import type * as NodePath from "node:path";
 import type * as NodeSqlite from "node:sqlite";
+import type * as NodeURL from "node:url";
 import type {
   BaseAttachmentItem,
   BaseRecordRef,
@@ -32,6 +33,7 @@ import type { SqlPolicy } from "./SqlPolicy.ts";
 interface ConnectionParts {
   readonly path: typeof NodePath;
   readonly sqlite: typeof NodeSqlite;
+  readonly pathToFileURL: typeof NodeURL.pathToFileURL;
   readonly policy: SqlPolicy;
   readonly files: Files;
   readonly failures: Failures;
@@ -106,6 +108,7 @@ export interface VacuumSnapshotResult {
 export function makeConnection({
   path,
   sqlite,
+  pathToFileURL,
   policy,
   files,
   failures: { fail, codeOf },
@@ -2413,32 +2416,147 @@ export function makeConnection({
     }
   }
 
+  function openReadOnlyDatabase(
+    directory: string,
+    options?: {
+      readonly immutableWhenClean?: boolean;
+      readonly isolateSidecarReads?: boolean;
+    },
+  ): { readonly db: NodeSqlite.DatabaseSync; readonly close: () => void } | null {
+    const filename = path.join(directory, "data.db");
+    const unavailable = () => fail("db_error", "The project database files could not be accessed.");
+    if (!files.statIfPresent(directory)?.isDirectory()) {
+      return null;
+    }
+    const dbStat = files.statIfPresent(filename);
+    if (dbStat === undefined) {
+      return null;
+    }
+    if (!dbStat.isFile()) throw unavailable();
+    let hasSidecar = false;
+    for (const suffix of ["-wal", "-shm", "-journal"]) {
+      const stat = files.statIfPresent(filename + suffix);
+      if (stat !== undefined) {
+        if (!stat.isFile()) throw unavailable();
+        if (suffix === "-wal" || suffix === "-journal") hasSidecar = true;
+      }
+    }
+    // When a WAL/journal exists on a cold fenced database, copy into a private temp dir so SQLite
+    // never creates `-shm` or modifies sidecar files inside the fenced workspace directory.
+    if (hasSidecar && options?.isolateSidecarReads === true && files.copyDatabaseForReadOnly) {
+      const isolated = files.copyDatabaseForReadOnly(directory);
+      try {
+        const db = new sqlite.DatabaseSync(isolated.filename, { readOnly: true });
+        return {
+          db,
+          close() {
+            try {
+              db.close();
+            } finally {
+              isolated.cleanup();
+            }
+          },
+        };
+      } catch (cause) {
+        isolated.cleanup();
+        throw cause;
+      }
+    }
+    // When no WAL/journal sidecar exists on a fenced project, `immutable=1` prevents SQLite from creating `-wal`/`-shm` sidecars on read.
+    const target =
+      options?.immutableWhenClean === true && !hasSidecar
+        ? `${pathToFileURL(filename).href}?mode=ro&immutable=1`
+        : filename;
+    const db = new sqlite.DatabaseSync(target, { readOnly: true });
+    return {
+      db,
+      close() {
+        db.close();
+      },
+    };
+  }
+
+  async function queryReadOnly(
+    directory: string,
+    input: QueryInput,
+  ): Promise<ProjectDbQueryResult> {
+    const opened = openReadOnlyDatabase(directory, {
+      immutableWhenClean: true,
+      isolateSidecarReads: true,
+    });
+    if (opened === null) {
+      throw fail("invalid_request", "The project database does not exist.");
+    }
+    const source = opened.db;
+    try {
+      await policy.retryBusy(() => {
+        source.exec(
+          "PRAGMA busy_timeout = 0; PRAGMA foreign_keys = ON; PRAGMA trusted_schema = OFF;",
+        );
+      });
+      return await policy.retryBusy(() => {
+        const version =
+          input.withTableVersion === undefined
+            ? undefined
+            : JSON.stringify([
+                newConnectionId(),
+                policy.nameKey(input.withTableVersion),
+                0,
+                source.prepare("PRAGMA main.data_version").get()?.data_version,
+                source.prepare("PRAGMA main.schema_version").get()?.schema_version,
+              ]);
+        const result = query(source, input);
+        return version === undefined ? result : { ...result, tableVersion: version };
+      });
+    } finally {
+      opened.close();
+    }
+  }
+
+  async function tablesReadOnly(directory: string): Promise<ProjectDbTablesResult> {
+    const opened = openReadOnlyDatabase(directory, {
+      immutableWhenClean: true,
+      isolateSidecarReads: true,
+    });
+    if (opened === null) {
+      return [];
+    }
+    const source = opened.db;
+    try {
+      await policy.retryBusy(() => {
+        source.exec("PRAGMA busy_timeout = 0; PRAGMA trusted_schema = OFF;");
+      });
+      return await policy.retryBusy(() => {
+        const hasCatalog =
+          source
+            .prepare(
+              "SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = '_bottega_tables'",
+            )
+            .get() !== undefined;
+        if (!hasCatalog) return [];
+        return listTables(source);
+      });
+    } finally {
+      opened.close();
+    }
+  }
+
   async function vacuumSnapshotReadOnly(
     directory: string,
     tempPath: string,
   ): Promise<VacuumSnapshotResult> {
-    const filename = path.join(directory, "data.db");
-    const unavailable = () => fail("db_error", "The project database files could not be accessed.");
-    if (!files.statIfPresent(directory)?.isDirectory()) {
+    const opened = openReadOnlyDatabase(directory, { immutableWhenClean: true });
+    if (opened === null) {
       throw fail("invalid_request", "The project database does not exist.");
     }
-    const dbStat = files.statIfPresent(filename);
-    if (dbStat === undefined) {
-      throw fail("invalid_request", "The project database does not exist.");
-    }
-    if (!dbStat.isFile()) throw unavailable();
-    for (const suffix of ["-wal", "-shm", "-journal"]) {
-      const stat = files.statIfPresent(filename + suffix);
-      if (stat !== undefined && !stat.isFile()) throw unavailable();
-    }
-    const source = new sqlite.DatabaseSync(filename, { readOnly: true });
+    const source = opened.db;
     try {
       await policy.retryBusy(() => {
         source.exec("PRAGMA busy_timeout = 0; PRAGMA trusted_schema = OFF;");
       });
       return await runVacuumInto(source, tempPath);
     } finally {
-      source.close();
+      opened.close();
     }
   }
 
@@ -2446,29 +2564,18 @@ export function makeConnection({
     directory: string,
     input: VerifyAttachmentTargetInput,
   ): Promise<VerifyAttachmentTargetResult> {
-    const filename = path.join(directory, "data.db");
-    const unavailable = () => fail("db_error", "The project database files could not be accessed.");
-    if (!files.statIfPresent(directory)?.isDirectory()) {
+    const opened = openReadOnlyDatabase(directory, {
+      immutableWhenClean: true,
+      isolateSidecarReads: true,
+    });
+    if (opened === null) {
       return {
         ok: false,
         code: "row_not_found",
         message: "The project database does not exist.",
       };
     }
-    const dbStat = files.statIfPresent(filename);
-    if (dbStat === undefined) {
-      return {
-        ok: false,
-        code: "row_not_found",
-        message: "The project database does not exist.",
-      };
-    }
-    if (!dbStat.isFile()) throw unavailable();
-    for (const suffix of ["-wal", "-shm", "-journal"]) {
-      const stat = files.statIfPresent(filename + suffix);
-      if (stat !== undefined && !stat.isFile()) throw unavailable();
-    }
-    const source = new sqlite.DatabaseSync(filename, { readOnly: true });
+    const source = opened.db;
     try {
       await policy.retryBusy(() => {
         source.exec("PRAGMA busy_timeout = 0; PRAGMA trusted_schema = OFF;");
@@ -2489,7 +2596,7 @@ export function makeConnection({
         return verifyAttachmentTarget(source, input);
       });
     } finally {
-      source.close();
+      opened.close();
     }
   }
 
@@ -2689,7 +2796,13 @@ export function makeConnection({
     }
   }
 
-  return { open, vacuumSnapshotReadOnly, verifyAttachmentTargetReadOnly };
+  return {
+    open,
+    queryReadOnly,
+    tablesReadOnly,
+    vacuumSnapshotReadOnly,
+    verifyAttachmentTargetReadOnly,
+  };
 }
 
 export type Connection = Awaited<ReturnType<ReturnType<typeof makeConnection>["open"]>>;
