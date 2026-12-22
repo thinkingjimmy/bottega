@@ -31,12 +31,14 @@ import { baseRouteForTool } from "../../../../packages/client-runtime/src/botteg
 import { McpSchema, McpServer } from "effect/ai";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Scope from "effect/Scope";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as Stream from "effect/Stream";
 import { AppRegistry } from "../apps/AppRegistry.ts";
 import { ASSET_ROUTE_PREFIX, issueAssetUrl, resolveAsset } from "../assets/AssetAccess.ts";
 import * as AssetSigner from "../assets/AssetSigner.ts";
@@ -72,11 +74,13 @@ import * as T3ProjectFileLoader from "../project/T3ProjectFileLoader.ts";
 import * as ProjectDbModule from "../projectDb/ProjectDb.ts";
 import { ProviderInstanceRegistry } from "../provider/ProviderInstanceRegistry.ts";
 import { ScheduledTaskService } from "../scheduledTasks/ScheduledTaskService.ts";
+import { ServerRuntimeStartup } from "../serverRuntimeStartup.ts";
 import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import { TerminalManager } from "../terminal/Manager.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import { onCodexImageGenerationStarted } from "./codexGeneratedMedia.ts";
 import {
+  layerStartup as threadGeneratedMediaLayerStartup,
   make as makeThreadGeneratedMedia,
   ThreadGeneratedMedia,
   type ThreadGeneratedMediaOptions,
@@ -310,6 +314,18 @@ const makeHarness = Effect.fn("threadGeneratedMedia.test.makeHarness")(function*
 });
 
 const baseTestLayer = SqlitePersistence.layerMemory.pipe(Layer.provide(NodeServices.layer));
+
+function makeEventSinkTestLayer() {
+  const db = SqlitePersistence.layerMemory.pipe(Layer.provide(NodeServices.layer));
+  const es = EventStore.layer.pipe(Layer.provideMerge(db));
+  const ps = ProjectionStore.layer.pipe(
+    Layer.provide(NodeCryptoLayer.layer),
+    Layer.provideMerge(db),
+  );
+  const pos = TurnItemPositionStore.layer.pipe(Layer.provideMerge(db));
+  const sink = EventSink.layer.pipe(Layer.provide(Layer.mergeAll(db, es, ps, pos)));
+  return Layer.mergeAll(db, es, ps, pos, sink);
+}
 
 it.effect(
   "handles all 5 multi-image pending writeback sequences without cross-writes or candidate leaks",
@@ -1826,22 +1842,7 @@ it.effect(
       expect(wb1!).toBeGreaterThan(img2Ordinal);
       expect(wb2!).toBeGreaterThan(wb1!);
       expect(fail3!).toBeGreaterThan(wb2!);
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(
-        (() => {
-          const db = SqlitePersistence.layerMemory.pipe(Layer.provide(NodeServices.layer));
-          const es = EventStore.layer.pipe(Layer.provideMerge(db));
-          const ps = ProjectionStore.layer.pipe(
-            Layer.provide(NodeCryptoLayer.layer),
-            Layer.provideMerge(db),
-          );
-          const pos = TurnItemPositionStore.layer.pipe(Layer.provideMerge(db));
-          const sink = EventSink.layer.pipe(Layer.provide(Layer.mergeAll(db, es, ps, pos)));
-          return Layer.mergeAll(db, es, ps, pos, sink);
-        })(),
-      ),
-    ),
+    }).pipe(Effect.scoped, Effect.provide(makeEventSinkTestLayer())),
 );
 
 it.effect(
@@ -3036,4 +3037,288 @@ it.effect(
         }),
       ).toBeUndefined();
     }).pipe(Effect.scoped, Effect.provide(baseTestLayer)),
+);
+
+it.live(
+  "orders startup recovery after ServerRuntimeStartup command readiness so provider reconciliation settles crashed runs first",
+  () =>
+    Effect.gen(function* () {
+      const realEventSink = yield* EventSinkV2;
+      const h = yield* makeHarness({ eventSink: realEventSink });
+      const nowIso = DateTime.formatIso(yield* DateTime.now);
+      const threadId = ThreadId.make("thread-startup-order");
+      const runId = RunId.make("run-startup-order");
+      const rev1 = (yield* h.readShot(1)).revision!;
+
+      // Simulate a crash mid-generation: bound writeback whose run and image item are still 'running'.
+      yield* h.media.armPendingWriteback({
+        projectId: h.projectId,
+        threadId,
+        runId,
+        table: "shots",
+        tableId: h.tableId,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: rev1,
+        column: "frames",
+        operationId: "op-startup-order",
+        onGeneratedImage: { name: "crashed.png" },
+      });
+      yield* h.media.onImageGenerationStarted({
+        threadId,
+        runId,
+        sourceItemId: "img-startup-running",
+        attribution: "exclusive_serial",
+      });
+      yield* h.sql`
+        INSERT INTO orchestration_v2_projection_runs
+          (run_id, thread_id, ordinal, provider, status, requested_at, completed_at, payload_json)
+        VALUES
+          (${runId}, ${threadId}, 0, 'codex', 'running', ${nowIso}, NULL, '{}')
+      `;
+      yield* h.sql`
+        INSERT INTO orchestration_v2_projection_turn_items
+          (turn_item_id, thread_id, run_id, node_id, ordinal, type, status, updated_at, payload_json)
+        VALUES
+          ('img-item-running', ${threadId}, ${runId}, NULL, 1, 'dynamic_tool', 'running', ${nowIso}, ${JSON.stringify(
+            {
+              type: "dynamic_tool",
+              id: TurnItemId.make("img-item-running"),
+              threadId,
+              runId,
+              nodeId: null,
+              providerThreadId: null,
+              providerTurnId: null,
+              nativeItemRef: {
+                driver: "codex",
+                nativeId: "img-startup-running",
+                strength: "strong",
+              },
+              parentItemId: null,
+              ordinal: 1,
+              status: "running",
+              toolName: "image_gen.imagegen",
+              title: "Generating image",
+              input: {},
+              output: {},
+              startedAt: nowIso,
+              completedAt: null,
+              updatedAt: nowIso,
+            },
+          )})
+      `;
+
+      const providerReconciled = yield* Deferred.make<void>();
+      const recoveryCompleted = yield* Deferred.make<void>();
+      let recoveredBeforeProviderReady = false;
+
+      const freshMedia = yield* h.rebuildMedia();
+      const observedMedia = ThreadGeneratedMedia.of({
+        ...freshMedia,
+        recoverPendingBaseWritebacks: () =>
+          Effect.gen(function* () {
+            if (!(yield* Deferred.isDone(providerReconciled))) {
+              recoveredBeforeProviderReady = true;
+            }
+            yield* freshMedia.recoverPendingBaseWritebacks();
+            yield* Deferred.succeed(recoveryCompleted, undefined);
+          }),
+      });
+
+      const startupLayer = threadGeneratedMediaLayerStartup.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            Layer.succeed(ThreadGeneratedMedia, observedMedia),
+            Layer.succeed(ProjectDbModule.ProjectDb, h.projectDb),
+            Layer.succeed(EventSinkV2, realEventSink),
+            Layer.succeed(
+              IdAllocatorV2,
+              IdAllocatorV2.of({
+                allocate: {
+                  event: () =>
+                    Effect.sync(() => EventId.make(`evt-order-${NodeCrypto.randomUUID()}`)),
+                },
+              } as never),
+            ),
+            Layer.succeed(
+              ServerRuntimeStartup,
+              ServerRuntimeStartup.of({
+                awaitCommandReady: Deferred.await(providerReconciled),
+                markHttpListening: Effect.void,
+                enqueueCommand: (effect) => effect,
+              }),
+            ),
+          ),
+        ),
+      );
+
+      yield* Layer.build(startupLayer);
+      yield* Effect.yieldNow;
+      expect(recoveredBeforeProviderReady).toBe(false);
+      expect((yield* freshMedia.getPendingWriteback("op-startup-order"))?.state).toBe("bound");
+
+      // Simulate providerRuntimeRecovery.recover settling the crashed run & image item before command readiness.
+      yield* h.sql`
+        UPDATE orchestration_v2_projection_runs
+        SET status = 'interrupted', completed_at = ${nowIso}
+        WHERE thread_id = ${threadId} AND run_id = ${runId}
+      `;
+      yield* h.sql`
+        UPDATE orchestration_v2_projection_turn_items
+        SET status = 'cancelled', updated_at = ${nowIso}
+        WHERE turn_item_id = 'img-item-running'
+      `;
+      yield* Deferred.succeed(providerReconciled, undefined);
+      const completedInTime = yield* Deferred.await(recoveryCompleted).pipe(
+        Effect.as(true),
+        Effect.timeoutOrElse({
+          duration: Duration.seconds(5),
+          orElse: () => Effect.succeed(false),
+        }),
+      );
+      expect(completedInTime).toBe(true);
+
+      expect(recoveredBeforeProviderReady).toBe(false);
+      expect((yield* freshMedia.getPendingWriteback("op-startup-order"))?.state).toBe("cancelled");
+    }).pipe(Effect.scoped, Effect.provide(makeEventSinkTestLayer())),
+);
+
+it.live(
+  "reconciles a backlogged armed MCP tool item as soon as it is projected after writeback completion",
+  () =>
+    Effect.gen(function* () {
+      const realEventSink = yield* EventSinkV2;
+      const h = yield* makeHarness({ eventSink: realEventSink });
+      const now = yield* DateTime.now;
+      const nowIso = DateTime.formatIso(now);
+      const threadId = ThreadId.make("thread-delayed-armed-item");
+      const runId = RunId.make("run-delayed-armed-item");
+      const rev1 = (yield* h.readShot(1)).revision!;
+
+      yield* h.sql`
+        INSERT INTO orchestration_v2_projection_threads
+          (thread_id, project_id, title, default_provider, runtime_mode, interaction_mode, created_at, updated_at, deleted_at, payload_json)
+        VALUES
+          (${threadId}, ${h.projectId}, 'Delayed Projection', 'codex', 'full-access', 'default', ${nowIso}, ${nowIso}, NULL, ${JSON.stringify({ id: threadId, projectId: h.projectId, title: "Delayed Projection", deletedAt: null })})
+      `;
+      yield* h.sql`
+        INSERT INTO orchestration_v2_projection_runs
+          (run_id, thread_id, ordinal, provider, status, requested_at, completed_at, payload_json)
+        VALUES
+          (${runId}, ${threadId}, 0, 'codex', 'running', ${nowIso}, NULL, '{}')
+      `;
+
+      const arm = yield* h.media.armPendingWriteback({
+        projectId: h.projectId,
+        threadId,
+        runId,
+        table: "shots",
+        tableId: h.tableId,
+        key: [{ column: "id", storage: "integer", value: 1 }],
+        recordRevision: rev1,
+        column: "frames",
+        operationId: "op-delayed-proj",
+        onGeneratedImage: { name: "delayed.png" },
+      });
+      yield* h.media.onImageGenerationStarted({
+        threadId,
+        runId,
+        sourceItemId: "img-delayed-proj",
+        attribution: "exclusive_serial",
+      });
+      const pngPath = yield* Effect.promise(() =>
+        writeTempPng(h.tempDir, "delayed-proj.png", "DELAYED-PROJ"),
+      );
+      const reg = yield* h.media.registerGeneratedImage({
+        threadId,
+        sourceItemId: "img-delayed-proj",
+        sourcePath: pngPath,
+      });
+
+      // Writeback completes BEFORE the original armed MCP tool item reaches projection.
+      yield* h.media.onImageGenerationCompleted({
+        threadId,
+        runId,
+        sourceItemId: "img-delayed-proj",
+        threadAttachmentId: reg.threadAttachmentId,
+      });
+      expect((yield* h.media.getPendingWriteback("op-delayed-proj"))?.state).toBe("completed");
+      expect((yield* h.readShot(1)).frames.map((item) => item.name)).toEqual(["delayed.png"]);
+
+      // Start listening for the reconciled update on the real EventSink stream, then project the
+      // backlogged original MCP tool result that still carries status: "armed".
+      const seqBeforeDelayed = yield* realEventSink.latestSequence({ threadId });
+      const armedItemId = TurnItemId.make("mcp-delayed-orig");
+      const waitReconciled = yield* Effect.forkChild(
+        realEventSink
+          .stream({
+            threadId,
+            afterSequence: seqBeforeDelayed,
+            eventType: "turn-item.updated",
+          })
+          .pipe(
+            Stream.filter(
+              (stored) =>
+                stored.event.type === "turn-item.updated" &&
+                stored.event.payload.id === armedItemId &&
+                stored.event.payload.type === "dynamic_tool" &&
+                typeof stored.event.payload.output === "object" &&
+                stored.event.payload.output !== null &&
+                (stored.event.payload.output as { readonly status?: unknown }).status ===
+                  "completed",
+            ),
+            Stream.runHead,
+            Effect.timeoutOrElse({
+              duration: Duration.seconds(2),
+              orElse: () => Effect.succeedNone,
+            }),
+          ),
+      );
+
+      yield* realEventSink.write({
+        events: [
+          {
+            id: EventId.make("evt-delayed-armed-item"),
+            type: "turn-item.updated",
+            threadId,
+            runId,
+            occurredAt: now,
+            payload: {
+              type: "dynamic_tool",
+              id: armedItemId,
+              threadId,
+              runId,
+              nodeId: null,
+              providerThreadId: null,
+              providerTurnId: null,
+              nativeItemRef: null,
+              parentItemId: null,
+              ordinal: 1,
+              status: "completed",
+              toolName: BOTTEGA_BASE_TOOLS.updateAttachments,
+              title: "Update Base",
+              input: { table: "shots", operationId: "op-delayed-proj", onGeneratedImage: {} },
+              output: {
+                status: "armed",
+                jobId: arm.jobId,
+                operationId: "op-delayed-proj",
+              },
+              startedAt: now,
+              completedAt: now,
+              updatedAt: now,
+            },
+          },
+        ],
+      });
+
+      const reconciled = yield* Fiber.join(waitReconciled);
+      expect(Option.isSome(reconciled)).toBe(true);
+
+      const projectedRows = yield* h.sql<{ readonly status: string | null }>`
+        SELECT json_extract(payload_json, '$.output.status') AS status
+        FROM orchestration_v2_projection_turn_items
+        WHERE turn_item_id = ${armedItemId}
+        LIMIT 1
+      `;
+      expect(projectedRows[0]?.status).toBe("completed");
+    }).pipe(Effect.scoped, Effect.provide(makeEventSinkTestLayer())),
 );

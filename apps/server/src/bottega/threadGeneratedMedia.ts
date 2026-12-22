@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Host SQLite pending writeback table, serverConfig.attachmentsDir, ProjectStoreV2, mediaSniff, AppFiles, and attached ProjectDb/EventSinkV2/IdAllocatorV2.
+ * [INPUT]: Host SQLite pending writeback table, serverConfig.attachmentsDir, ProjectStoreV2, mediaSniff, AppFiles, ServerRuntimeStartup, and attached ProjectDb/EventSinkV2/IdAllocatorV2.
  * [OUTPUT]: ThreadGeneratedMedia service managing thread-scoped generated image copies, explicit 1:1 pending Base writeback binding, pre-copy target checks, and three-window crash recovery.
  * [POS]: Coordinates generated media between provider adapters (e.g. CodexAdapter), Base MCP tools, and ProjectDb without leaking temporary images into projects prematurely.
  * [PROTOCOL]: Update this header when making changes.
@@ -24,6 +24,7 @@ import {
   type BasePendingWritebackState,
   type BaseUpdateAttachmentsOnGeneratedImage,
   type OrchestrationV2DomainEvent,
+  type OrchestrationV2TurnItem,
   type ProjectId,
   type RunId,
   type ThreadId,
@@ -36,11 +37,13 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as Stream from "effect/Stream";
 import { putAttachmentFromVerifiedFile, readUpTo, writeAll } from "../apps/AppFiles.ts";
 import {
   normalizeAttachmentRelativePath,
@@ -59,6 +62,7 @@ import { EventSinkV2 } from "../orchestration-v2/EventSink.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import { ProjectDb } from "../projectDb/ProjectDb.ts";
 import { ensureProjectFolder } from "../projectDb/ProjectFolder.ts";
+import { ServerRuntimeStartup } from "../serverRuntimeStartup.ts";
 import { sniffMediaType } from "./mediaSniff.ts";
 
 const STREAM_CHUNK_BYTES = 64 * 1024;
@@ -612,6 +616,15 @@ export const make = Effect.fn("ThreadGeneratedMedia.make")(function* (
   const inFlightJobsByThread = new Map<ThreadId, Set<string>>();
   const postCommitRetryByJob = new Map<string, number>();
   const cancelledThreads = new Set<ThreadId>();
+  interface PendingArmedReconciliation {
+    readonly job: Pick<PendingWritebackRecord, "id" | "threadId" | "runId" | "operationId">;
+    readonly settledState: BasePendingWritebackState;
+    readonly lastError?: string | null | undefined;
+    readonly afterSequence: number;
+  }
+  const pendingReconciliationByJobId = new Map<string, PendingArmedReconciliation>();
+  const pendingReconciliationByThread = new Map<ThreadId, Set<string>>();
+  const reconciliationWatcherByThread = new Map<ThreadId, Fiber.Fiber<void, never>>();
 
   const trackerFor = (threadId: ThreadId, runId: RunId): RunGenerationTracker => {
     const key = runScopeKey(threadId, runId);
@@ -674,6 +687,165 @@ export const make = Effect.fn("ThreadGeneratedMedia.make")(function* (
       Effect.orElseSucceed(() => false),
     );
 
+  const writeReconciledTurnItem = Effect.fn("ThreadGeneratedMedia.writeReconciledTurnItem")(
+    function* (
+      item: Extract<OrchestrationV2TurnItem, { readonly type: "dynamic_tool" }>,
+      job: Pick<PendingWritebackRecord, "id" | "threadId" | "runId" | "operationId">,
+      settledState: BasePendingWritebackState,
+      lastError?: string | null,
+    ) {
+      if (eventSink === undefined || idAllocator === undefined) return;
+      const now = yield* DateTime.now;
+      const eventId = yield* idAllocator.allocate.event({ threadId: job.threadId });
+      const updatedEvent: OrchestrationV2DomainEvent = {
+        id: eventId,
+        type: "turn-item.updated",
+        threadId: job.threadId,
+        runId: job.runId,
+        occurredAt: now,
+        payload: {
+          ...item,
+          output: {
+            status: settledState,
+            jobId: job.id,
+            operationId: job.operationId,
+            ...(lastError ? { lastError } : {}),
+          },
+          updatedAt: now,
+        },
+      };
+      yield* eventSink.write({ events: [updatedEvent] });
+    },
+  );
+
+  const clearPendingReconciliation = (jobId: string, threadId: ThreadId) => {
+    pendingReconciliationByJobId.delete(jobId);
+    const threadSet = pendingReconciliationByThread.get(threadId);
+    threadSet?.delete(jobId);
+    if (threadSet !== undefined && threadSet.size === 0) {
+      pendingReconciliationByThread.delete(threadId);
+    }
+  };
+
+  const queuePendingReconciliation = (entry: PendingArmedReconciliation) => {
+    pendingReconciliationByJobId.set(entry.job.id, entry);
+    let threadSet = pendingReconciliationByThread.get(entry.job.threadId);
+    if (threadSet === undefined) {
+      threadSet = new Set();
+      pendingReconciliationByThread.set(entry.job.threadId, threadSet);
+    }
+    threadSet.add(entry.job.id);
+  };
+
+  const watchPendingReconciliationForThread: (
+    threadId: ThreadId,
+    afterSequence: number,
+  ) => Effect.Effect<void> = Effect.fn("ThreadGeneratedMedia.watchPendingReconciliationForThread")(
+    function* (threadId: ThreadId, afterSequence: number) {
+      const activeSink = eventSink;
+      if (
+        activeSink === undefined ||
+        typeof activeSink.stream !== "function" ||
+        cancelledThreads.has(threadId) ||
+        reconciliationWatcherByThread.has(threadId)
+      ) {
+        return;
+      }
+      let tracked: Fiber.Fiber<void, never> | undefined;
+      const fiber = yield* activeSink
+        .stream({
+          threadId,
+          afterSequence,
+          eventType: "turn-item.updated",
+        })
+        .pipe(
+          Stream.takeUntilEffect((stored) =>
+            Effect.gen(function* () {
+              if (stored.event.type === "turn-item.updated") {
+                const item = stored.event.payload;
+                if (
+                  item.type === "dynamic_tool" &&
+                  item.status !== "failed" &&
+                  resolveT3McpToolId(item.toolName) === BOTTEGA_BASE_TOOLS.updateAttachments
+                ) {
+                  const parsed = extractPendingWritebackOutput(item.output);
+                  if (parsed !== undefined && PENDING_UNSETTLED_STATES.has(parsed.status)) {
+                    const pending = pendingReconciliationByJobId.get(parsed.jobId);
+                    if (
+                      pending !== undefined &&
+                      pending.job.threadId === threadId &&
+                      pending.job.runId === item.runId &&
+                      parsed.operationId === pending.job.operationId
+                    ) {
+                      const writeOutcome = yield* writeReconciledTurnItem(
+                        item,
+                        pending.job,
+                        pending.settledState,
+                        pending.lastError,
+                      ).pipe(Effect.result);
+                      if (writeOutcome._tag === "Success") {
+                        clearPendingReconciliation(pending.job.id, threadId);
+                      } else {
+                        yield* Effect.logWarning(
+                          "bottega.base-writeback-deferred-reconcile-failed",
+                          {
+                            threadId,
+                            operationId: pending.job.operationId,
+                            error: writeOutcome.failure,
+                          },
+                        );
+                      }
+                    }
+                  }
+                }
+              }
+              return (pendingReconciliationByThread.get(threadId)?.size ?? 0) === 0;
+            }),
+          ),
+          Stream.runDrain,
+          Effect.catchCause((cause) =>
+            Cause.hasInterruptsOnly(cause)
+              ? Effect.void
+              : Effect.logWarning("bottega.base-writeback-reconcile-watch-failed", {
+                  threadId,
+                  cause,
+                }),
+          ),
+          Effect.ensuring(
+            Effect.suspend(() => {
+              if (
+                tracked !== undefined &&
+                reconciliationWatcherByThread.get(threadId) === tracked
+              ) {
+                reconciliationWatcherByThread.delete(threadId);
+              }
+              const remaining = pendingReconciliationByThread.get(threadId);
+              if (
+                !cancelledThreads.has(threadId) &&
+                remaining !== undefined &&
+                remaining.size > 0
+              ) {
+                let earliestSeq = Number.MAX_SAFE_INTEGER;
+                for (const jobId of remaining) {
+                  const entry = pendingReconciliationByJobId.get(jobId);
+                  if (entry !== undefined && entry.afterSequence < earliestSeq) {
+                    earliestSeq = entry.afterSequence;
+                  }
+                }
+                if (earliestSeq < Number.MAX_SAFE_INTEGER) {
+                  return watchPendingReconciliationForThread(threadId, earliestSeq);
+                }
+              }
+              return Effect.void;
+            }),
+          ),
+          Effect.forkIn(scope),
+        );
+      tracked = fiber;
+      reconciliationWatcherByThread.set(threadId, fiber);
+    },
+  );
+
   const reconcileArmedToolItem = Effect.fn("ThreadGeneratedMedia.reconcileArmedToolItem")(
     function* (
       job: Pick<PendingWritebackRecord, "id" | "threadId" | "runId" | "operationId">,
@@ -681,6 +853,10 @@ export const make = Effect.fn("ThreadGeneratedMedia.make")(function* (
       lastError?: string | null,
     ) {
       if (eventSink === undefined || idAllocator === undefined) return;
+      const seqBeforeQuery =
+        typeof eventSink.latestSequence === "function"
+          ? yield* eventSink.latestSequence({ threadId: job.threadId })
+          : undefined;
       const syntheticId = TurnItemId.make(`base-writeback:${job.operationId}`);
       const rows = yield* sql<{ payload_json: string }>`
         SELECT payload_json
@@ -692,7 +868,7 @@ export const make = Effect.fn("ThreadGeneratedMedia.make")(function* (
           AND payload_json LIKE '%update_attachments%'
           AND payload_json LIKE ${`%${job.id}%`}
       `.pipe(Effect.mapError(toSqlError));
-      const now = yield* DateTime.now;
+      let resolvedCount = 0;
       for (const row of rows) {
         const decoded = yield* decodeTurnItemJson(row.payload_json).pipe(Effect.result);
         if (decoded._tag === "Failure") continue;
@@ -703,30 +879,36 @@ export const make = Effect.fn("ThreadGeneratedMedia.make")(function* (
         if (
           parsed === undefined ||
           parsed.jobId !== job.id ||
-          parsed.operationId !== job.operationId ||
-          !PENDING_UNSETTLED_STATES.has(parsed.status)
+          parsed.operationId !== job.operationId
         ) {
           continue;
         }
-        const eventId = yield* idAllocator.allocate.event({ threadId: job.threadId });
-        const updatedEvent: OrchestrationV2DomainEvent = {
-          id: eventId,
-          type: "turn-item.updated",
-          threadId: job.threadId,
-          runId: job.runId,
-          occurredAt: now,
-          payload: {
-            ...item,
-            output: {
-              status: settledState,
-              jobId: job.id,
-              operationId: job.operationId,
-              ...(lastError ? { lastError } : {}),
-            },
-            updatedAt: now,
-          },
-        };
-        yield* eventSink.write({ events: [updatedEvent] });
+        if (parsed.status === settledState) {
+          resolvedCount += 1;
+          continue;
+        }
+        if (!PENDING_UNSETTLED_STATES.has(parsed.status)) {
+          continue;
+        }
+        yield* writeReconciledTurnItem(item, job, settledState, lastError);
+        resolvedCount += 1;
+      }
+      if (resolvedCount > 0) {
+        clearPendingReconciliation(job.id, job.threadId);
+      } else if (
+        seqBeforeQuery !== undefined &&
+        typeof eventSink.stream === "function" &&
+        !cancelledThreads.has(job.threadId)
+      ) {
+        // Provider ingestion can project the original armed MCP tool result after writeback
+        // settlement. Watch this thread's EventSink stream from seqBeforeQuery until it arrives.
+        queuePendingReconciliation({
+          job,
+          settledState,
+          lastError,
+          afterSequence: seqBeforeQuery,
+        });
+        yield* watchPendingReconciliationForThread(job.threadId, seqBeforeQuery);
       }
     },
     (effect, job) =>
@@ -2435,6 +2617,18 @@ export const make = Effect.fn("ThreadGeneratedMedia.make")(function* (
   const cancelPendingForThread = Effect.fn("ThreadGeneratedMedia.cancelPendingForThread")(
     function* (threadId: ThreadId) {
       cancelledThreads.add(threadId);
+      const pendingJobs = pendingReconciliationByThread.get(threadId);
+      if (pendingJobs !== undefined) {
+        pendingReconciliationByThread.delete(threadId);
+        for (const jobId of pendingJobs) {
+          pendingReconciliationByJobId.delete(jobId);
+        }
+      }
+      const watchFiber = reconciliationWatcherByThread.get(threadId);
+      if (watchFiber !== undefined) {
+        reconciliationWatcherByThread.delete(threadId);
+        yield* Fiber.interrupt(watchFiber);
+      }
       const fibers = retryFibersByThread.get(threadId);
       if (fibers !== undefined) {
         retryFibersByThread.delete(threadId);
@@ -2567,8 +2761,15 @@ export const layerStartup = Layer.effectDiscard(
     const projectDb = yield* ProjectDb;
     const eventSink = yield* EventSinkV2;
     const idAllocator = yield* IdAllocatorV2;
+    const startup = yield* ServerRuntimeStartup;
     yield* media.attachRuntime({ projectDb, eventSink, idAllocator });
-    yield* media.recoverPendingBaseWritebacks().pipe(
+    yield* Effect.gen(function* () {
+      // Wait for serverRuntimeStartup's providerRuntimeRecovery.recover (and command readiness)
+      // so crashed runs and in-progress image items are reconciled before scanning bound jobs.
+      const ready = yield* Effect.exit(startup.awaitCommandReady);
+      if (Exit.isFailure(ready)) return;
+      yield* media.recoverPendingBaseWritebacks();
+    }).pipe(
       Effect.catchCause((cause) =>
         Cause.hasInterruptsOnly(cause)
           ? Effect.void
