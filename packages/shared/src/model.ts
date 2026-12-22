@@ -22,7 +22,6 @@ import { copySorted } from "./Array.ts";
 // bottega: Chats and App tasks share the same automatic provider selection.
 export {
   defaultProviderInstanceModel,
-  isProviderInstanceHealthy,
   providerInstanceModelEntry,
   resolveProjectDefaultProviderModelSelection,
   resolveSelectableProviderInstanceEntry,

@@ -37,7 +37,7 @@ export type ProviderInstanceModelEntry = Readonly<ReturnType<typeof providerInst
 const isSelectableProviderInstanceEntry = (entry: ProviderInstanceModelEntry): boolean =>
   entry.enabled && entry.isAvailable;
 
-export function isProviderInstanceHealthy(entry: ProviderInstanceModelEntry): boolean {
+function isProviderInstanceHealthy(entry: ProviderInstanceModelEntry): boolean {
   if (!isSelectableProviderInstanceEntry(entry)) return false;
   if (entry.status === "ready") return true;
   if (entry.status !== "warning") return false;

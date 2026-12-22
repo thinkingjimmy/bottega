@@ -15,6 +15,7 @@ import {
   type ServerSettings,
 } from "@t3tools/contracts";
 import {
+  isProviderSnapshotPickerReady,
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
   resolveProviderInstanceInitials,
@@ -23,7 +24,6 @@ import {
 // bottega: App tasks use the same provider selection rules as Web conversations.
 import {
   defaultProviderInstanceModel,
-  isProviderInstanceHealthy,
   providerInstanceModelEntry,
   resolveSelectableProviderInstanceEntry,
   sortProviderInstanceEntries,
@@ -54,18 +54,16 @@ export function hasInstanceBadge(entries: ReadonlyArray<ProviderInstanceEntry>):
   return entries.some((entry) => shouldShowInstanceBadge(entry, entries));
 }
 
-/** Also true after a check that only failed or ran late: an earlier check's models stay offered. */
+const readinessSnapshot = ({ installed, models, snapshot, status }: ProviderInstanceEntry) => ({
+  ...snapshot,
+  installed,
+  models,
+  status,
+});
+
 export function isProviderInstancePickerReady(entry: ProviderInstanceEntry): boolean {
-  if (isProviderInstanceHealthy(entry)) return true;
-  const { subProviders, auth, modelsRetained } = entry.snapshot;
-  if (!entry.enabled || !entry.isAvailable || subProviders !== undefined) return false;
-  if (modelsRetained === true) return true;
-  // The sign-in was confirmed, so the warning is about something else, such as a late catalog.
   return (
-    entry.status === "warning" &&
-    entry.installed &&
-    auth.status === "authenticated" &&
-    entry.models.length > 0
+    entry.enabled && entry.isAvailable && isProviderSnapshotPickerReady(readinessSnapshot(entry))
   );
 }
 
