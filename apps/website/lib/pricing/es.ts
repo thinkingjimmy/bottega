@@ -21,8 +21,7 @@ export const pricingEs: PricingCatalog = {
     {
       id: "free",
       name: "Free",
-      summary: "Todo el espacio de trabajo de Bottega en tu ordenador, sin suscripción.",
-      price: "$0",
+      summary: "Todo el espacio de trabajo de Bottega en tu ordenador, sin cuenta.",
       unit: "Gratis en local para siempre",
       features: [
         { text: "Todos los Agentes, Apps, Base y editores visuales", kind: "included" },
@@ -40,16 +39,15 @@ export const pricingEs: PricingCatalog = {
       name: "Basic",
       summary:
         "Para un ordenador principal al que quieras acceder desde tu móvil u otro dispositivo.",
-      price: "$30",
       unit: "/ año · Pagas una vez, lo usas un año",
       features: [
         { text: "Todo lo incluido en Free", kind: "included" },
-        { text: "1 cupo de ordenador disponible para conexiones remotas", kind: "highlight" },
+        { text: "Control remoto en 1 ordenador", kind: "highlight" },
         {
           text: "Móviles, tablets y otros ordenadores ilimitados para controlarlo",
           kind: "included",
         },
-        { text: "Mueve el cupo a un ordenador nuevo cuando quieras", kind: "included" },
+        { text: "Mueve el control remoto a un ordenador nuevo cuando quieras", kind: "included" },
         { text: "Sin cobro automático; Bottega te avisa antes del vencimiento", kind: "included" },
       ],
       cta: "Descargar app de escritorio",
@@ -59,11 +57,10 @@ export const pricingEs: PricingCatalog = {
       name: "Pro",
       badge: "Varios equipos",
       summary: "Para alternar entre casa, oficina y servidor de desarrollo con todos accesibles.",
-      price: "$50",
       unit: "/ año · Pagas una vez, lo usas un año",
       features: [
         { text: "Todo lo incluido en Free", kind: "included" },
-        { text: "3 cupos de ordenador disponibles para conexiones remotas", kind: "highlight" },
+        { text: "Control remoto en 3 ordenadores a la vez", kind: "highlight" },
       ],
       cta: "Descargar app de escritorio",
     },
@@ -74,36 +71,36 @@ export const pricingEs: PricingCatalog = {
     cta: "Leer «Por qué cobramos por Bottega»",
   },
   connect: {
-    title: "¿Qué significa un «cupo» de ordenador?",
+    title: "¿Qué ordenadores cuenta un plan?",
     description:
-      "Inicia sesión con la misma cuenta de Bottega en cada dispositivo. El cupo decide qué ordenadores aceptan conexiones entrantes; tu móvil y un segundo ordenador sin cupo siguen pudiendo iniciar sesión y usarlos.",
+      "Inicia sesión con la misma cuenta de Bottega en cada dispositivo. El plan fija cuántos ordenadores pueden tener el control remoto activado; tu móvil y un ordenador con el control remoto desactivado siguen pudiendo iniciar sesión y usarlos.",
     switcherLabel: "Cambiar el diagrama del plan Connect",
-    basicTab: "Basic · 1 cupo",
-    proTab: "Pro · 3 cupos",
-    clientsHeading: "Dispositivos de control (no consumen cupo)",
-    hostsHeadingBasic: "Ordenadores con cupo Connect (1 / 3)",
-    hostsHeadingPro: "Ordenadores con cupo Connect (3 / 3 activos)",
+    basicTab: "Basic · 1 ordenador",
+    proTab: "Pro · 3 ordenadores",
+    clientsHeading: "Dispositivos de control (no cuentan)",
+    hostsHeadingBasic: "Ordenadores con el control remoto activado (1 / 3)",
+    hostsHeadingPro: "Ordenadores con el control remoto activado (3 / 3)",
     arrowInLabel: "Dispositivos de control conectados mediante Bottega Connect",
-    arrowSlot1Label: "Bottega Connect hacia Mac Studio de casa (Cupo 1)",
-    arrowSlot2Label: "Bottega Connect hacia MacBook Pro de oficina (Cupo 2)",
-    arrowSlot3Label: "Bottega Connect hacia equipo Linux de desarrollo (Cupo 3)",
+    arrowSlot1Label: "Bottega Connect hacia Mac Studio de casa (ordenador 1)",
+    arrowSlot2Label: "Bottega Connect hacia MacBook Pro de oficina (ordenador 2)",
+    arrowSlot3Label: "Bottega Connect hacia equipo Linux de desarrollo (ordenador 3)",
     clientPhoneTitle: "Móvil / iPad",
     clientPhoneNote: "Inicia sesión en 5G o Wi‑Fi público para controlar",
     clientLaptopTitle: "Segundo portátil",
-    clientLaptopNote: "Sin cupo también puede controlar el equipo principal",
+    clientLaptopNote: "Control remoto desactivado; usa tu otro ordenador",
     hubTitle: "Bottega Connect",
     hubSubtitle: "Misma cuenta, enlace automático",
     hubCaption: "Sin VPN · Sin servidor propio · Funciona en cualquier red",
     slot1Title: "Casa · Mac Studio",
-    slot1Note: "Cupo 1 · Acepta conexiones y ejecuta Agentes en local",
-    slot2EmptyTitle: "Cupo 2 (libre)",
+    slot1Note: "Control remoto activado · Ejecuta Agentes en local",
+    slot2EmptyTitle: "Ordenador 2 (no incluido en Basic)",
     slot2EmptyNote: "Sube a Pro para conectar también un 2.º ordenador",
-    slot3EmptyTitle: "Cupo 3 (libre)",
+    slot3EmptyTitle: "Ordenador 3 (no incluido en Basic)",
     slot3EmptyNote: "Sube a Pro para conectar también un 3.er ordenador",
     slot2ActiveTitle: "Oficina · MacBook Pro",
-    slot2ActiveNote: "Cupo 2 · Acepta conexiones y traspaso de tareas",
+    slot2ActiveNote: "Control remoto activado · Acepta traspaso de tareas",
     slot3ActiveTitle: "Laboratorio · Equipo Linux",
-    slot3ActiveNote: "Cupo 3 · Acepta conexiones para compilaciones remotas",
+    slot3ActiveNote: "Control remoto activado · Ejecuta compilaciones remotas",
   },
   faq: {
     title: "Preguntas frecuentes sobre precios",
@@ -133,12 +130,12 @@ export const pricingEs: PricingCatalog = {
           {
             question: "¿Puedo cambiar mi plan a un ordenador nuevo?",
             answer:
-              "Sí. En Bottega asignas el cupo del plan al nuevo ordenador. El ordenador anterior mantiene la sesión abierta y sigue pudiendo usar el nuevo.",
+              "Sí. Activa el control remoto en el nuevo ordenador. Si tu plan está completo, Bottega lo pasa desde el ordenador anterior en un solo paso. El ordenador anterior mantiene la sesión abierta y sigue pudiendo usar el nuevo.",
           },
           {
             question: "¿Puedo conectarme por el Wi‑Fi de casa sin un plan?",
             answer:
-              "No. Cada conexión entre dispositivos requiere la prueba gratuita o un plan, en cualquier red.",
+              "No. El control remoto requiere la prueba gratuita o un plan en cualquier red, también en el mismo Wi‑Fi.",
           },
           {
             question: "Necesito más de 3 ordenadores.",
@@ -153,27 +150,27 @@ export const pricingEs: PricingCatalog = {
           {
             question: "¿Cuándo empieza la prueba gratuita?",
             answer:
-              "Empieza en el momento en que inicias sesión con tu cuenta de Bottega en un ordenador. Dura 7 días, incluye 3 ordenadores y no pide tarjeta. Iniciar sesión solo en el móvil no activa la prueba.",
+              "Empieza cuando el primer ordenador de tu cuenta activa el control remoto. Eso ocurre automáticamente la primera vez que inicias sesión con tu cuenta de Bottega en un ordenador. Dura 7 días, incluye 3 ordenadores y no pide tarjeta. Iniciar sesión solo en el móvil no activa la prueba.",
           },
           {
             question: "¿Qué ocurre cuando termina la prueba?",
             answer:
-              "Dos días antes de que termine, Bottega te avisa en el ordenador y en el móvil. Si al acabar no has comprado un plan, Connect se pausa: ningún dispositivo podrá conectarse a tus ordenadores en ninguna red. Bottega sigue funcionando con normalidad en cada ordenador y mantiene tu sesión.",
+              "Dos días antes de que termine, Bottega te avisa en el ordenador y en el móvil. Si al acabar no has comprado un plan, el control remoto se pausa: ningún dispositivo podrá conectarse a tus ordenadores en ninguna red. Bottega sigue funcionando con normalidad en cada ordenador y mantiene tu sesión.",
           },
           {
             question: "¿Qué ocurre después de comprar un plan?",
             answer:
-              "Connect se reanuda automáticamente sin volver a iniciar sesión. Si compras durante la prueba, el año empieza cuando la prueba termina para que no pierdas ningún día.",
+              "El control remoto se reanuda automáticamente sin volver a iniciar sesión. El año empieza en el momento del pago, también si compras durante la prueba.",
           },
           {
             question: "Si usé varios ordenadores en la prueba y luego compro Basic, ¿qué pasa?",
             answer:
-              "Eliges qué ordenador conserva el cupo. Los demás ordenadores mantienen la sesión abierta y siguen pudiendo usarlo.",
+              "Antes de pagar, eliges qué ordenador conserva el control remoto. Los demás ordenadores mantienen la sesión abierta y siguen pudiendo usarlo.",
           },
           {
             question: "¿Se me cobrará automáticamente el año que viene?",
             answer:
-              "No. Los planes son de pago único por un año. Bottega te avisa antes del vencimiento. Si no renuevas, Connect se pausa hasta que lo hagas.",
+              "No. Los planes son de pago único por un año. Bottega te avisa antes del vencimiento. Si no renuevas, el control remoto se pausa hasta que lo hagas.",
           },
         ],
       },
@@ -193,12 +190,12 @@ export const pricingEs: PricingCatalog = {
           {
             question: "¿El precio incluye impuestos? ¿Quién es el vendedor?",
             answer:
-              "Los precios no incluyen impuestos. En el pago se añade el impuesto según tu país o región. Waffo procesa el pedido como distribuidor online y vendedor oficial (Merchant of Record), y también envía el recibo.",
+              "Los precios no incluyen impuestos. En el pago se añade el impuesto según tu país o región. Waffo Pancake procesa el pago y es el vendedor oficial (seller of record) de la transacción; también envía el recibo.",
           },
           {
             question: "¿Puedo pedir un reembolso?",
             answer:
-              "No. Las compras no son reembolsables. Usa primero la prueba gratuita para decidir.",
+              "No. No hay reembolsos después de la compra, salvo cuando la ley lo exija. Usa primero la prueba gratuita para decidir.",
             refundLinkLabel: "Ver política de reembolso",
           },
         ],

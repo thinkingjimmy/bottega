@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * [INPUT]: Browser query params parsed by @t3tools/shared/bottega/desktopAuthReturn, server-assembled site chrome, shared SiteHeader/SiteFooterView, and website icons.
+ * [INPUT]: Browser query params parsed by @t3tools/shared/bottega/desktopAuthReturn, server-assembled site chrome, shared SiteHeader/SiteFooterView, BottegaMarkIcon, and website icons.
  * [OUTPUT]: Exports DesktopAuthChrome and DesktopAuthReturnPage — the non-modal return page for desktop OAuth callbacks aligned to the website's 1280px frame.
  * [POS]: Client page component rendered at /auth/desktop/ after Clerk finishes external browser sign-in for Bottega Desktop.
  * [PROTOCOL]: Update this header when making changes.
@@ -16,15 +16,11 @@ import {
   type DesktopAuthHandoff,
   type DesktopAuthReturnLocale,
 } from "@t3tools/shared/bottega/desktopAuthReturn";
-import {
-  BOTTEGA_MARK_ASPECT_RATIO,
-  BOTTEGA_MARK_PATH,
-  BOTTEGA_MARK_VIEWBOX,
-} from "@t3tools/shared/bottega/mark";
 import { useEffect, useState } from "react";
 
 import type { SiteCatalog } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locale";
+import { BottegaMarkIcon } from "../bottega-mark";
 import { D, Glyph, Stroke } from "../icons";
 import { SiteFooterView, type SiteFooterCopy } from "../site-footer-view";
 import { SiteHeader, type SiteHeaderFeature } from "../site-header";
@@ -106,24 +102,6 @@ const COPY: Record<DesktopAuthReturnLocale, DesktopAuthCopy> = {
     mobilePrompt: "Descarga la app móvil de Bottega para seguir a tus agentes en cualquier lugar",
   },
 };
-
-const ALERT_TRIANGLE_PATH =
-  "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01";
-
-function BottegaMarkIcon({ height = 15 }: { height?: number }) {
-  const width = Math.round(height * BOTTEGA_MARK_ASPECT_RATIO * 10) / 10;
-  return (
-    <svg
-      width={width}
-      height={height}
-      viewBox={BOTTEGA_MARK_VIEWBOX}
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d={BOTTEGA_MARK_PATH} fillRule="evenodd" />
-    </svg>
-  );
-}
 
 function GooglePlayLogo({ size = 14 }: { size?: number }) {
   return (
@@ -208,11 +186,7 @@ export function DesktopAuthReturnPage({
                   : "auth-return-status-icon"
               }
             >
-              <Stroke
-                d={handoff.failed ? ALERT_TRIANGLE_PATH : D.circleCheck}
-                size={26}
-                width={1.7}
-              />
+              <Stroke d={handoff.failed ? D.alertTriangle : D.circleCheck} size={26} width={1.7} />
             </span>
             <h1 className="auth-return-title">
               {handoff.failed ? copy.failedTitle : copy.signedInTitle}

@@ -226,7 +226,7 @@ export const compareEs = {
         },
         {
           label: "Control remoto desde el móvil",
-          bottega: "Sincronización con la web, iOS y Android",
+          bottega: "Bottega Connect en iOS y Android",
           other: "Opciones propias del proveedor",
         },
         {
@@ -316,7 +316,7 @@ export const compareEs = {
         },
         {
           label: "Sincronización y control remoto",
-          bottega: "Sincronización opcional y control remoto desde la web y el móvil",
+          bottega: "Control remoto opcional desde el móvil, con Bottega Connect",
           other: "Sincronizado con tu cuenta de Anthropic",
         },
         {
@@ -406,7 +406,7 @@ export const compareEs = {
         },
         {
           label: "Control remoto móvil",
-          bottega: "Sincronización con la web, iOS y Android",
+          bottega: "Bottega Connect en iOS y Android",
           other: "IDE de escritorio + agentes web en segundo plano",
         },
         {

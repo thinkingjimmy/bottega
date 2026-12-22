@@ -21,8 +21,7 @@ export const pricingEn: PricingCatalog = {
     {
       id: "free",
       name: "Free",
-      summary: "Full Bottega desktop workspace on your own computer, with no subscription.",
-      price: "$0",
+      summary: "Full Bottega desktop workspace on your own computer. No account needed.",
       unit: "Free locally forever",
       features: [
         { text: "All Agents, Apps, Base, and visual editors", kind: "included" },
@@ -36,16 +35,15 @@ export const pricingEn: PricingCatalog = {
       id: "basic",
       name: "Basic",
       summary: "For one primary computer you want to reach from your phone or another device.",
-      price: "$30",
       unit: "/ year · Pay once, use a year",
       features: [
         { text: "Everything in Free", kind: "included" },
-        { text: "1 computer slot open for remote connections", kind: "highlight" },
+        { text: "Remote control on 1 computer", kind: "highlight" },
         {
           text: "Unlimited phones, tablets, and other computers signed in to use it",
           kind: "included",
         },
-        { text: "Move your slot to a new computer anytime", kind: "included" },
+        { text: "Move remote control to a new computer anytime", kind: "included" },
         { text: "No auto-renewal; Bottega reminds you before expiry", kind: "included" },
       ],
       cta: "Download desktop to start",
@@ -55,11 +53,10 @@ export const pricingEn: PricingCatalog = {
       name: "Pro",
       badge: "Multi-computer",
       summary: "For moving between home, office, and dev machines with every computer reachable.",
-      price: "$50",
       unit: "/ year · Pay once, use a year",
       features: [
         { text: "Everything in Free", kind: "included" },
-        { text: "3 computer slots open for remote connections", kind: "highlight" },
+        { text: "Remote control on 3 computers at the same time", kind: "highlight" },
       ],
       cta: "Download desktop to start",
     },
@@ -70,36 +67,36 @@ export const pricingEn: PricingCatalog = {
     cta: "Read Why We Charge for Bottega",
   },
   connect: {
-    title: "What does a computer slot mean?",
+    title: "Which computers does a plan count?",
     description:
-      "Sign in with the same Bottega account and your devices connect across any network. A slot determines which computers accept incoming connections; phones and additional computers without a slot can still sign in and use them.",
+      "Sign in with the same Bottega account and your devices connect across any network. A plan sets how many computers can have remote control on; phones and computers with remote control off can still sign in and use them.",
     switcherLabel: "Switch Connect plan diagram",
-    basicTab: "Basic · 1 slot",
-    proTab: "Pro · 3 slots",
-    clientsHeading: "Controlling devices (no slot needed)",
-    hostsHeadingBasic: "Computers with a Connect slot (1 / 3)",
-    hostsHeadingPro: "Computers with a Connect slot (3 / 3 active)",
+    basicTab: "Basic · 1 computer",
+    proTab: "Pro · 3 computers",
+    clientsHeading: "Controlling devices (not counted)",
+    hostsHeadingBasic: "Computers with remote control on (1 / 3)",
+    hostsHeadingPro: "Computers with remote control on (3 / 3)",
     arrowInLabel: "Controlling devices connecting through Bottega Connect",
-    arrowSlot1Label: "Bottega Connect linking to Home Mac Studio (Slot 1)",
-    arrowSlot2Label: "Bottega Connect linking to Work MacBook Pro (Slot 2)",
-    arrowSlot3Label: "Bottega Connect linking to Linux Dev Machine (Slot 3)",
+    arrowSlot1Label: "Bottega Connect linking to Home Mac Studio (computer 1)",
+    arrowSlot2Label: "Bottega Connect linking to Work MacBook Pro (computer 2)",
+    arrowSlot3Label: "Bottega Connect linking to Linux Dev Machine (computer 3)",
     clientPhoneTitle: "Phone / iPad",
     clientPhoneNote: "Sign in on 5G or cafe Wi‑Fi to control",
     clientLaptopTitle: "Second laptop",
-    clientLaptopNote: "No slot needed to reach your host computer",
+    clientLaptopNote: "Not counted; uses your other computer",
     hubTitle: "Bottega Connect",
     hubSubtitle: "Same account, automatic link",
     hubCaption: "No VPN · No self-hosted server · Works on any network",
     slot1Title: "Home · Mac Studio",
-    slot1Note: "Slot 1 · Accepts connections, runs local Agents",
-    slot2EmptyTitle: "Slot 2 (unused)",
+    slot1Note: "Remote control on · Runs local Agents",
+    slot2EmptyTitle: "Computer 2 (not in Basic)",
     slot2EmptyNote: "Upgrade to Pro to reach a 2nd computer",
-    slot3EmptyTitle: "Slot 3 (unused)",
+    slot3EmptyTitle: "Computer 3 (not in Basic)",
     slot3EmptyNote: "Upgrade to Pro to reach a 3rd computer",
     slot2ActiveTitle: "Office · MacBook Pro",
-    slot2ActiveNote: "Slot 2 · Accepts connections and handoffs",
+    slot2ActiveNote: "Remote control on · Accepts handoffs",
     slot3ActiveTitle: "Lab · Linux Workstation",
-    slot3ActiveNote: "Slot 3 · Accepts connections for remote builds",
+    slot3ActiveNote: "Remote control on · Runs remote builds",
   },
   faq: {
     title: "Pricing FAQ",
@@ -129,12 +126,12 @@ export const pricingEn: PricingCatalog = {
           {
             question: "Can I move my plan to a new computer?",
             answer:
-              "Yes. Assign the slot in your plan to the new computer inside Bottega. Your old computer stays signed in and can still use the new one.",
+              "Yes. Turn remote control on at the new computer. If your plan is full, Bottega moves it from the old computer in one step. Your old computer stays signed in and can still use the new one.",
           },
           {
             question: "Can I connect over home Wi‑Fi without a plan?",
             answer:
-              "No. Every connection between devices requires either a free trial or a plan, on every network.",
+              "No. Remote control requires either the free trial or a plan on every network, also on the same Wi‑Fi.",
           },
           {
             question: "I need more than 3 computers.",
@@ -149,27 +146,27 @@ export const pricingEn: PricingCatalog = {
           {
             question: "When does the free trial start?",
             answer:
-              "It starts the moment you sign in to your Bottega account on a computer. The trial lasts 7 days, covers 3 computers, and requires no card. Signing in on mobile alone does not start the trial.",
+              "It starts when the first computer of your account turns remote control on. That happens by itself the first time you sign in to your Bottega account on a computer. The trial lasts 7 days, covers 3 computers, and requires no card. Signing in on mobile alone does not start the trial.",
           },
           {
             question: "What happens when the trial ends?",
             answer:
-              "Two days before it ends, Bottega reminds you on desktop and mobile. If you have not bought a plan when the trial ends, Connect pauses: no device can reach your computers on any network. Bottega keeps working locally on every computer and stays signed in.",
+              "Two days before it ends, Bottega reminds you on desktop and mobile. If you have not bought a plan when the trial ends, remote control pauses: no device can reach your computers on any network. Bottega keeps working locally on every computer and stays signed in.",
           },
           {
             question: "What happens after I buy a plan?",
             answer:
-              "Connect resumes automatically without signing in again. If you buy during the trial, your year starts when the trial ends, so you never lose trial days.",
+              "Remote control resumes automatically without signing in again. Your year starts at the moment of payment, also when you buy during the trial.",
           },
           {
             question: "What if I used multiple computers during the trial and then buy Basic?",
             answer:
-              "You choose which computer keeps the slot. Your other computers stay signed in and can still use it.",
+              "Before you pay, you choose which computer keeps remote control on. Your other computers stay signed in and can still use it.",
           },
           {
             question: "Will I be charged automatically next year?",
             answer:
-              "No. Plans are pay once, use for a year. Bottega reminds you before expiration. If you do not renew, Connect pauses until you do.",
+              "No. Plans are pay once, use for a year. Bottega reminds you before expiration. If you do not renew, remote control pauses until you do.",
           },
         ],
       },
@@ -189,12 +186,12 @@ export const pricingEn: PricingCatalog = {
           {
             question: "Are taxes included? Who is the seller?",
             answer:
-              "Prices exclude tax. Checkout adds tax based on your country or region. Orders are processed by Waffo, our online reseller and the Merchant of Record for the transaction. Receipts are sent by Waffo.",
+              "Prices exclude tax. Checkout adds tax based on your country or region. Payments are processed by Waffo Pancake, which is the seller of record for the transaction. Waffo Pancake sends your receipt.",
           },
           {
             question: "Can I get a refund?",
             answer:
-              "No. Purchases are non-refundable. Please use the free trial to decide before buying.",
+              "No. There are no refunds after purchase, except where the law requires one. Please use the free trial to decide before buying.",
             refundLinkLabel: "View refund policy",
           },
         ],

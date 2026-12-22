@@ -21,8 +21,7 @@ export const pricingFr: PricingCatalog = {
     {
       id: "free",
       name: "Free",
-      summary: "L’espace de travail complet en local sur votre ordinateur, sans abonnement.",
-      price: "$0",
+      summary: "L’espace de travail complet en local sur votre ordinateur, sans compte.",
       unit: "Gratuit en local à vie",
       features: [
         { text: "Tous les Agents, Apps, Base et éditeurs visuels", kind: "included" },
@@ -40,17 +39,16 @@ export const pricingFr: PricingCatalog = {
       name: "Basic",
       summary:
         "Pour un ordinateur principal accessible depuis votre téléphone ou un autre appareil.",
-      price: "$30",
       unit: "/ an · Payez une fois pour un an",
       features: [
         { text: "Tout ce qui est inclus dans Free", kind: "included" },
-        { text: "1 emplacement ordinateur accessible à distance", kind: "highlight" },
+        { text: "Contrôle à distance sur 1 ordinateur", kind: "highlight" },
         {
           text: "Nombre illimité de téléphones, tablettes et autres ordinateurs connectés pour l’utiliser",
           kind: "included",
         },
         {
-          text: "Transférez votre emplacement vers un nouvel ordinateur à tout moment",
+          text: "Transférez le contrôle à distance vers un nouvel ordinateur à tout moment",
           kind: "included",
         },
         { text: "Sans prélèvement automatique ; rappel avant expiration", kind: "included" },
@@ -63,11 +61,10 @@ export const pricingFr: PricingCatalog = {
       badge: "Multi-ordinateurs",
       summary:
         "Pour passer entre maison, bureau et machine de dev avec tous vos postes accessibles.",
-      price: "$50",
       unit: "/ an · Payez une fois pour un an",
       features: [
         { text: "Tout ce qui est inclus dans Free", kind: "included" },
-        { text: "3 emplacements ordinateur accessibles simultanément", kind: "highlight" },
+        { text: "Contrôle à distance sur 3 ordinateurs en même temps", kind: "highlight" },
       ],
       cta: "Télécharger l’app bureau",
     },
@@ -78,36 +75,36 @@ export const pricingFr: PricingCatalog = {
     cta: "Lire « Pourquoi nous proposons une offre payante »",
   },
   connect: {
-    title: "Que signifie un « emplacement » ordinateur ?",
+    title: "Quels ordinateurs une formule compte-t-elle ?",
     description:
-      "Connectez-vous au même compte Bottega sur chaque appareil. L’emplacement définit quels ordinateurs acceptent les connexions entrantes ; votre téléphone et un second ordinateur sans emplacement peuvent toujours se connecter pour les piloter.",
+      "Connectez-vous au même compte Bottega sur chaque appareil. La formule fixe le nombre d’ordinateurs qui peuvent avoir le contrôle à distance activé ; votre téléphone et un ordinateur dont le contrôle à distance est désactivé peuvent toujours se connecter pour les piloter.",
     switcherLabel: "Changer le schéma de formule Connect",
-    basicTab: "Basic · 1 emplacement",
-    proTab: "Pro · 3 emplacements",
-    clientsHeading: "Appareils pilotes (aucun emplacement requis)",
-    hostsHeadingBasic: "Ordinateurs avec emplacement (1 / 3)",
-    hostsHeadingPro: "Ordinateurs avec emplacement (3 / 3 actifs)",
+    basicTab: "Basic · 1 ordinateur",
+    proTab: "Pro · 3 ordinateurs",
+    clientsHeading: "Appareils pilotes (non comptés)",
+    hostsHeadingBasic: "Ordinateurs avec contrôle à distance activé (1 / 3)",
+    hostsHeadingPro: "Ordinateurs avec contrôle à distance activé (3 / 3)",
     arrowInLabel: "Appareils pilotes reliés via Bottega Connect",
-    arrowSlot1Label: "Bottega Connect vers Mac Studio maison (Emplacement 1)",
-    arrowSlot2Label: "Bottega Connect vers MacBook Pro bureau (Emplacement 2)",
-    arrowSlot3Label: "Bottega Connect vers station Linux (Emplacement 3)",
+    arrowSlot1Label: "Bottega Connect vers Mac Studio maison (ordinateur 1)",
+    arrowSlot2Label: "Bottega Connect vers MacBook Pro bureau (ordinateur 2)",
+    arrowSlot3Label: "Bottega Connect vers station Linux (ordinateur 3)",
     clientPhoneTitle: "Téléphone / iPad",
     clientPhoneNote: "Pilotez en 5G ou depuis un Wi‑Fi public",
     clientLaptopTitle: "Second ordinateur portable",
-    clientLaptopNote: "Pilote votre ordinateur hôte sans consommer d’emplacement",
+    clientLaptopNote: "Contrôle à distance désactivé ; pilote votre autre ordinateur",
     hubTitle: "Bottega Connect",
     hubSubtitle: "Même compte, lien automatique",
     hubCaption: "Sans VPN · Sans serveur dédié · Sur tout réseau",
     slot1Title: "Maison · Mac Studio",
-    slot1Note: "Emplacement 1 · Reçoit les connexions, exécute les Agents en local",
-    slot2EmptyTitle: "Emplacement 2 (libre)",
+    slot1Note: "Contrôle à distance activé · Exécute les Agents en local",
+    slot2EmptyTitle: "Ordinateur 2 (hors Basic)",
     slot2EmptyNote: "Passez à Pro pour rendre un 2e ordinateur joignable",
-    slot3EmptyTitle: "Emplacement 3 (libre)",
+    slot3EmptyTitle: "Ordinateur 3 (hors Basic)",
     slot3EmptyNote: "Passez à Pro pour rendre un 3e ordinateur joignable",
     slot2ActiveTitle: "Bureau · MacBook Pro",
-    slot2ActiveNote: "Emplacement 2 · Joignable à distance et relais entre postes",
+    slot2ActiveNote: "Contrôle à distance activé · Relais entre postes",
     slot3ActiveTitle: "Labo · Station Linux",
-    slot3ActiveNote: "Emplacement 3 · Joignable pour vos builds à distance",
+    slot3ActiveNote: "Contrôle à distance activé · Exécute vos builds à distance",
   },
   faq: {
     title: "Questions fréquentes sur les tarifs",
@@ -137,12 +134,12 @@ export const pricingFr: PricingCatalog = {
           {
             question: "Puis-je transférer ma formule sur un nouvel ordinateur ?",
             answer:
-              "Oui. Attribuez l’emplacement de votre formule au nouvel ordinateur dans Bottega. L’ancien reste connecté et peut toujours utiliser le nouveau.",
+              "Oui. Activez le contrôle à distance sur le nouvel ordinateur. Si votre formule est complète, Bottega le transfère depuis l’ancien en une seule étape. L’ancien reste connecté et peut toujours utiliser le nouveau.",
           },
           {
             question: "Puis-je me connecter sur mon Wi‑Fi domestique sans formule ?",
             answer:
-              "Non. Chaque connexion entre appareils nécessite un essai gratuit ou une formule, quel que soit le réseau.",
+              "Non. Le contrôle à distance nécessite l’essai gratuit ou une formule sur tous les réseaux, y compris sur le même Wi‑Fi.",
           },
           {
             question: "J’ai besoin de plus de 3 ordinateurs.",
@@ -158,27 +155,27 @@ export const pricingFr: PricingCatalog = {
           {
             question: "Quand l’essai gratuit commence-t-il ?",
             answer:
-              "Dès que vous vous connectez à votre compte Bottega sur un ordinateur. Il dure 7 jours, couvre 3 ordinateurs et ne demande aucune carte. Se connecter uniquement sur mobile ne lance pas l’essai.",
+              "Dès que le premier ordinateur de votre compte active le contrôle à distance. Cela se fait tout seul la première fois que vous vous connectez à votre compte Bottega sur un ordinateur. Il dure 7 jours, couvre 3 ordinateurs et ne demande aucune carte. Se connecter uniquement sur mobile ne lance pas l’essai.",
           },
           {
             question: "Que se passe-t-il à la fin de l’essai ?",
             answer:
-              "Deux jours avant la fin, Bottega vous le rappelle sur ordinateur et mobile. Sans formule à la fin de l’essai, Connect se met en pause : aucun appareil ne peut joindre vos ordinateurs, quel que soit le réseau. Bottega continue de fonctionner normalement en local et vous restez connecté.",
+              "Deux jours avant la fin, Bottega vous le rappelle sur ordinateur et mobile. Sans formule à la fin de l’essai, le contrôle à distance se met en pause : aucun appareil ne peut joindre vos ordinateurs, quel que soit le réseau. Bottega continue de fonctionner normalement en local et vous restez connecté.",
           },
           {
             question: "Que se passe-t-il après l’achat d’une formule ?",
             answer:
-              "Connect reprend automatiquement sans vous reconnecter. Si vous achetez pendant l’essai, votre année démarre à la fin de l’essai sans perdre un seul jour.",
+              "Le contrôle à distance reprend automatiquement sans vous reconnecter. Votre année commence au moment du paiement, même si vous achetez pendant l’essai.",
           },
           {
             question: "Si j’utilise plusieurs ordinateurs pendant l’essai puis achète Basic ?",
             answer:
-              "Vous choisissez quel ordinateur conserve l’emplacement. Les autres ordinateurs restent connectés et peuvent toujours l’utiliser.",
+              "Avant de payer, vous choisissez quel ordinateur conserve le contrôle à distance. Les autres ordinateurs restent connectés et peuvent toujours l’utiliser.",
           },
           {
             question: "Serai-je débité automatiquement l’année prochaine ?",
             answer:
-              "Non. Vous payez une fois pour un an. Bottega vous rappelle l’échéance. Sans renouvellement, Connect se met en pause jusqu’au prochain paiement.",
+              "Non. Vous payez une fois pour un an. Bottega vous rappelle l’échéance. Sans renouvellement, le contrôle à distance se met en pause jusqu’au prochain paiement.",
           },
         ],
       },
@@ -198,12 +195,12 @@ export const pricingFr: PricingCatalog = {
           {
             question: "Les taxes sont-elles incluses ? Qui est le vendeur ?",
             answer:
-              "Les prix sont hors taxes. La page de paiement ajoute les taxes selon votre pays ou région. Les commandes sont traitées par Waffo, notre revendeur en ligne et vendeur officiel (Merchant of Record). Le reçu est envoyé par Waffo.",
+              "Les prix sont hors taxes. La page de paiement ajoute les taxes selon votre pays ou région. Les paiements sont traités par Waffo Pancake, qui est le vendeur officiel (seller of record) de la transaction. Le reçu est envoyé par Waffo Pancake.",
           },
           {
             question: "Puis-je obtenir un remboursement ?",
             answer:
-              "Non. Les achats ne sont pas remboursables. Utilisez d’abord l’essai gratuit pour décider.",
+              "Non. Aucun remboursement n’est accordé après l’achat, sauf lorsque la loi l’exige. Utilisez d’abord l’essai gratuit pour décider.",
             refundLinkLabel: "Voir la politique de remboursement",
           },
         ],

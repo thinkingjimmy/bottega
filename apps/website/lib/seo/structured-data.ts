@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses resolved localized metadata, optional article metadata, locale paths, nullable release assets, and the current release URL and bundled component license disclosure
+ * [INPUT]: Uses resolved localized metadata, optional article metadata, locale paths, nullable release assets, the list prices, and the current release URL and bundled component license disclosure
  * [OUTPUT]: Exports the page JSON-LD graph builder including Organization, WebSite, WebPage, SoftwareApplication, BreadcrumbList, and BlogPosting entities
  * [POS]: Server-side semantic description of existing pages, blog articles, and the shipped desktop application
  * [PROTOCOL]: Update this header when making changes.
@@ -7,6 +7,7 @@
 
 import { LOCALES, localizedPath } from "../i18n/locale";
 import { resolvePageMetadata, type PageMetadataInput } from "../i18n/metadata";
+import { LIST_PRICES_USD } from "../pricing/prices";
 import { PLATFORMS, RELEASE, RELEASE_URL, REPO, type PlatformId } from "../release";
 import { absoluteUrl } from "./site";
 
@@ -164,7 +165,7 @@ export function buildStructuredData(input: PageMetadataInput) {
               isAccessibleForFree: true,
               offers: {
                 "@type": "Offer",
-                price: 0,
+                price: LIST_PRICES_USD.free,
                 priceCurrency: "USD",
                 url: RELEASE_URL,
               },

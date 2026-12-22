@@ -220,7 +220,7 @@ export const compareFr = {
         },
         {
           label: "Contrôle mobile à distance",
-          bottega: "Synchro sur le Web, iOS et Android",
+          bottega: "Bottega Connect sur iOS et Android",
           other: "Options propres à l’éditeur",
         },
         {
@@ -310,7 +310,7 @@ export const compareFr = {
         },
         {
           label: "Synchronisation et contrôle",
-          bottega: "Synchro facultative et contrôle à distance sur le Web et sur mobile",
+          bottega: "Contrôle à distance facultatif depuis votre téléphone, avec Bottega Connect",
           other: "Synchronisé via votre compte Anthropic",
         },
         {
@@ -400,7 +400,7 @@ export const compareFr = {
         },
         {
           label: "Contrôle mobile",
-          bottega: "Synchro sur le Web, iOS et Android",
+          bottega: "Bottega Connect sur iOS et Android",
           other: "IDE de bureau + agents web en arrière-plan",
         },
         {
