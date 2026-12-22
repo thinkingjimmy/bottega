@@ -1,6 +1,6 @@
 /**
  * [INPUT]: What a purchase needs of the world, as ports: the sign-in of now, a fresh reading of the account's plan and of its computers, whether the relay bills and whether a payment waits, the relay's link requests, and a place where the user is told why a purchase stopped. Each call brings what the screen knows: this computer, a way to take a page of the system browser, and the account's two ways to turn a computer off.
- * [OUTPUT]: createConnectPurchaseFlow: the one owner of a purchase from the click to the open checkout. It takes the browser page inside every click that can end in a checkout, reads the plan and the computers again, checks that the offer the user clicked is still the plan's, asks which computer to keep when Basic has more than one on, turns the others off, asks for the link and opens it. Before each step it checks that the sign-in is the one that started it, that the relay still bills and that no payment began to wait. It remembers the computers it turned off and names them when the purchase stops after that.
+ * [OUTPUT]: createConnectPurchaseFlow: the one owner of a purchase from the click to the open checkout. It takes the browser page inside every click that can end in a checkout, reads the plan and the computers again, checks that the offer the user clicked is still the plan's, asks which computer to keep when Basic has more than one on, turns the others off, asks for the link, says that the link was made, and opens it. Before each step it checks that the sign-in is the one that started it, that the relay still bills and that no payment began to wait. It remembers the computers it turned off and names them when the purchase stops after that.
  * [POS]: Bottega Connect billing: every Buy, Renew and Upgrade of a client goes through this flow, so one purchase runs at a time and none starts while a payment waits.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -107,6 +107,8 @@ export interface ConnectPurchaseFlowPorts {
   readonly paymentWaits: () => boolean;
   readonly createPurchaseLink: (payload: RelayPlanPurchaseLinkRequest) => Promise<string | null>;
   readonly createOrdersLink: (payload: RelayPlanOrdersLinkRequest) => Promise<string | null>;
+  /** The relay made the purchase link: from now on it answers this computer sooner. */
+  readonly purchaseLinkCreated?: () => void;
   /** The checkout is open in the browser. */
   readonly checkoutOpened: () => void;
   readonly report: (report: PurchaseFlowReport) => void;
@@ -343,6 +345,7 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     // payment that began to wait is not opened.
     if (!still()) return stop();
     if (url === null) return stop({ report: "page-failed" });
+    ports.purchaseLinkCreated?.();
     const opened = await page.open(url).then(
       () => true,
       () => false,
