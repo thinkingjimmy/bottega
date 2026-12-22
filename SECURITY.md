@@ -100,7 +100,13 @@ once it has one.
   that stays within the agent's mode is the provider's concern. One that lets
   it act above that mode is in scope (see 3).
 - A compromised relay signing key can mint for linked environments. That is
-  the stated trust assumption; device approval is the mitigation.
+  the stated trust assumption; device approval is the mitigation. An
+  environment trusts the key it pinned at link time, then the keys in the
+  newest key manifest it has followed, which must be signed by a key it already
+  trusts. A stolen key works until a new manifest from the relay drops it or
+  the environment relinks. It is a finding when a dropped key still verifies,
+  when an environment follows a manifest no trusted key signed, or when a
+  relink leaves keys from the earlier link trusted.
 - `BOTTEGA_DEV_AUTH_TOKEN` and dev startup URLs are administrative by design and
   ignored outside development servers.
 - A custom frontend explicitly selected in the native desktop menu is trusted
@@ -117,7 +123,7 @@ once it has one.
 - Guest links: [`guest/GuestShareService.ts`](apps/server/src/guest/GuestShareService.ts)
 - Files and assets: [`workspace/WorkspaceFileSystem.ts`](apps/server/src/workspace/WorkspaceFileSystem.ts), [`assets/AssetAccess.ts`](apps/server/src/assets/AssetAccess.ts)
 - Managed policy: [`apps/server/src/policy`](apps/server/src/policy)
-- Bottega Connect: [`cloud/CloudLink.ts`](apps/server/src/cloud/CloudLink.ts), [`EnvironmentConnector.ts`](infra/relay/src/environments/EnvironmentConnector.ts)
+- Bottega Connect: [`cloud/CloudLink.ts`](apps/server/src/cloud/CloudLink.ts), [`cloud/CloudMintKeys.ts`](apps/server/src/cloud/CloudMintKeys.ts), [`EnvironmentConnector.ts`](infra/relay/src/environments/EnvironmentConnector.ts)
 - Desktop preview isolation: [`preview/WebviewPreferences.ts`](apps/desktop/src/preview/WebviewPreferences.ts)
 - Managed artifact feedback and Sheets Excel imports: [`openArtifact/FeedbackAuthorization.ts`](apps/server/src/openArtifact/FeedbackAuthorization.ts) requires `preview:operate` and `orchestration:operate` before the managed editor reads the request body. The stream verifies the active card, the registered editor's origin, and the editor's owner role. The authenticated Harness accepts the daemon's receipts for delivery to the conversation.
 
