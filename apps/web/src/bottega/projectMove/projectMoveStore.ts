@@ -314,13 +314,32 @@ function reconcileDisconnectedMoves(input: {
   readonly nextDismissedRecovery: Record<string, true>;
   readonly nextInitiated: Record<string, InitiatedMoveTracking>;
 }): void {
+  const isSupersededOnProject = (scopeKey: string, moveId: ProjectMoveId): boolean => {
+    const active = input.nextActive[scopeKey];
+    if (active !== undefined) {
+      if (active.moveId !== moveId) input.nextAcknowledged[moveId] = true;
+      return true;
+    }
+    const recent = input.nextRecent[scopeKey];
+    if (recent !== undefined) {
+      if (recent.moveId !== moveId) input.nextAcknowledged[moveId] = true;
+      return true;
+    }
+    const movedOut = input.nextMovedOut[scopeKey];
+    if (movedOut !== undefined && movedOut.moveId !== moveId) {
+      input.nextAcknowledged[moveId] = true;
+      return true;
+    }
+    return false;
+  };
+
   // 1. Reconcile locally initiated moves against movedOut or a newer reconnect snapshot.
-  for (const [moveId, initiated] of Object.entries(input.nextInitiated)) {
+  for (const [rawMoveId, initiated] of Object.entries(input.nextInitiated)) {
+    const moveId = rawMoveId as ProjectMoveId;
     if (initiated.sourceEnvironmentId !== input.environmentId) continue;
     if (moveId in input.nextAcknowledged) continue;
     const scopeKey = projectMoveScopeKey(input.environmentId, initiated.projectId);
-    if (input.nextActive[scopeKey]?.moveId === moveId) continue;
-    if (input.nextRecent[scopeKey]?.moveId === moveId) continue;
+    if (isSupersededOnProject(scopeKey, moveId)) continue;
 
     const cancelRequested = moveId in input.nextCancelRequested;
     const movedOut = input.nextMovedOut[scopeKey];
@@ -340,14 +359,9 @@ function reconcileDisconnectedMoves(input: {
       continue;
     }
     if (input.snapshotToken > 0 && input.snapshotToken !== initiated.recordedAtSnapshotToken) {
-      retireSupersededRecentTerminal(
-        scopeKey,
-        moveId as ProjectMoveId,
-        input.nextRecent,
-        input.nextAcknowledged,
-      );
+      retireSupersededRecentTerminal(scopeKey, moveId, input.nextRecent, input.nextAcknowledged);
       input.nextRecent[scopeKey] = synthesizeEndedAfterReconnect(
-        moveId as ProjectMoveId,
+        moveId,
         initiated,
         cancelRequested,
       );
@@ -359,8 +373,7 @@ function reconcileDisconnectedMoves(input: {
   for (const [scopeKey, previousActive] of input.previousActiveForEnv) {
     const moveId = previousActive.moveId;
     if (moveId in input.nextAcknowledged) continue;
-    if (input.nextActive[scopeKey]?.moveId === moveId) continue;
-    if (input.nextRecent[scopeKey]?.moveId === moveId) continue;
+    if (isSupersededOnProject(scopeKey, moveId)) continue;
 
     const cancelRequested =
       previousActive.cancelRequested ||
@@ -382,7 +395,7 @@ function reconcileDisconnectedMoves(input: {
       delete input.nextDismissedRecovery[scopeKey];
       continue;
     }
-    if (input.isNewSnapshot && !(scopeKey in input.nextActive)) {
+    if (input.isNewSnapshot) {
       retireSupersededRecentTerminal(scopeKey, moveId, input.nextRecent, input.nextAcknowledged);
       input.nextRecent[scopeKey] = synthesizeEndedAfterReconnect(
         moveId,
@@ -451,7 +464,10 @@ export const useProjectMoveStore = create<ProjectMoveStoreState>((set) => ({
       const nextMovedOut = { ...state.movedOutByKey };
       const nextRecent = { ...state.recentTerminalByKey };
       const nextAcknowledged = { ...state.acknowledgedTerminalMoveIds };
-      const nextCancelRequested = { ...state.cancelRequestedByMoveId };
+      const nextCancelRequested = {
+        ...state.cancelRequestedByMoveId,
+        ...reduced.cancelRequestedByMoveId,
+      };
       const nextDismissedRecovery = { ...state.dismissedRecoveryToastKeys };
       const nextInitiated = { ...state.initiatedMoveById };
       const nextPending = { ...state.pendingProposalByKey };

@@ -447,6 +447,7 @@ export interface ReducedEnvironmentProjectMoveState {
   readonly activeMovesByProject: Record<string, ProjectMoveStatus>;
   readonly movedOutByProject: Record<string, MovedOutProjectNotice>;
   readonly terminalByMoveId: Record<string, ProjectMoveStatus>;
+  readonly cancelRequestedByMoveId: Record<string, true>;
   readonly snapshotToken: number;
 }
 
@@ -454,6 +455,7 @@ export const EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE: ReducedEnvironmentProjectMove
   activeMovesByProject: {},
   movedOutByProject: {},
   terminalByMoveId: {},
+  cancelRequestedByMoveId: {},
   snapshotToken: 0,
 };
 
@@ -465,7 +467,11 @@ export function reduceProjectMoveStreamEvent(
 ): ReducedEnvironmentProjectMoveState {
   if (event.kind === "snapshot") {
     const activeMovesByProject: Record<string, ProjectMoveStatus> = {};
+    const cancelRequestedByMoveId: Record<string, true> = { ...state.cancelRequestedByMoveId };
     for (const move of event.moves) {
+      if (move.cancelRequested || move.phase === "cancelling") {
+        cancelRequestedByMoveId[move.moveId] = true;
+      }
       if (isActiveMovePhase(move.phase)) {
         activeMovesByProject[move.projectId] = move;
       }
@@ -485,6 +491,7 @@ export function reduceProjectMoveStreamEvent(
       activeMovesByProject,
       movedOutByProject,
       terminalByMoveId,
+      cancelRequestedByMoveId,
       snapshotToken: nextSnapshotToken++,
     };
   }
@@ -504,10 +511,16 @@ export function reduceProjectMoveStreamEvent(
       delete activeMovesByProject[status.projectId];
       terminalByMoveId[status.moveId] = status;
     }
+    const cancelRequestedByMoveId =
+      (status.cancelRequested || status.phase === "cancelling") &&
+      !(status.moveId in state.cancelRequestedByMoveId)
+        ? { ...state.cancelRequestedByMoveId, [status.moveId]: true as const }
+        : state.cancelRequestedByMoveId;
     return {
       activeMovesByProject,
       movedOutByProject: state.movedOutByProject,
       terminalByMoveId,
+      cancelRequestedByMoveId,
       snapshotToken: state.snapshotToken,
     };
   }
@@ -529,6 +542,7 @@ export function reduceProjectMoveStreamEvent(
       [notice.projectId]: notice,
     },
     terminalByMoveId,
+    cancelRequestedByMoveId: state.cancelRequestedByMoveId,
     snapshotToken: state.snapshotToken,
   };
 }

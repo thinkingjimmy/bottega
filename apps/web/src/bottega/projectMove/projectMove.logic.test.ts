@@ -742,6 +742,119 @@ describe("stream reduction & reconnect snapshot reconciliation", () => {
           true,
         );
 
+        // Same-batch reduction: status(cancelling) + reconnect snapshot reduced BEFORE a single
+        // store sync preserves cancelRequested for both movedOut and empty snapshots.
+        const batchedCancelMoveId = ProjectMoveId.make("pm_batched_cancel_moved_out");
+        resetMoveStore();
+        useProjectMoveStore.getState().recordInitiatedMove({
+          moveId: batchedCancelMoveId,
+          sourceEnvironmentId: ENV_MACBOOK,
+          projectId: PROJECT_ACCOUNTING,
+          projectTitle: "Accounting",
+          sourceLabel: "MacBook",
+          targetEnvironmentId: ENV_MAC_MINI,
+          targetLabel: "Mac mini",
+        });
+        const batchedMovedOut = [
+          {
+            kind: "status" as const,
+            status: makeStatus({
+              moveId: batchedCancelMoveId,
+              phase: "cancelling",
+              cancelRequested: true,
+            }),
+          },
+          {
+            kind: "snapshot" as const,
+            moves: [],
+            movedOut: [{ ...notice, moveId: batchedCancelMoveId }],
+          },
+        ].reduce(reduceProjectMoveStreamEvent, EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE);
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, batchedMovedOut);
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.cancelRequested).toBe(
+          true,
+        );
+        expect(
+          classifyRecoveryKind(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]!),
+        ).toBe("committed");
+
+        const batchedCancelEmptyId = ProjectMoveId.make("pm_batched_cancel_empty");
+        resetMoveStore();
+        useProjectMoveStore.getState().recordInitiatedMove({
+          moveId: batchedCancelEmptyId,
+          sourceEnvironmentId: ENV_MACBOOK,
+          projectId: PROJECT_ACCOUNTING,
+          projectTitle: "Accounting",
+          sourceLabel: "MacBook",
+          targetEnvironmentId: ENV_MAC_MINI,
+          targetLabel: "Mac mini",
+        });
+        const batchedEmpty = [
+          {
+            kind: "status" as const,
+            status: makeStatus({
+              moveId: batchedCancelEmptyId,
+              phase: "cancelling",
+              cancelRequested: true,
+            }),
+          },
+          {
+            kind: "snapshot" as const,
+            moves: [],
+            movedOut: [],
+          },
+        ].reduce(reduceProjectMoveStreamEvent, EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE);
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, batchedEmpty);
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.phase).toBe(
+          "cancelled",
+        );
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.cancelRequested).toBe(
+          true,
+        );
+
+        // Previously observed M1 + reconnect batch completing newer M2 must NOT overwrite M2 with M1 failure.
+        const olderObservedId = ProjectMoveId.make("pm_older_observed_m1");
+        const newerCompletedId = ProjectMoveId.make("pm_newer_completed_m2");
+        resetMoveStore();
+        const olderActiveState = reduceProjectMoveStreamEvent(
+          EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE,
+          {
+            kind: "status",
+            status: makeStatus({ moveId: olderObservedId, phase: "uploading" }),
+          },
+        );
+        useProjectMoveStore.getState().syncEnvironmentStreamState(ENV_MACBOOK, olderActiveState);
+        const reconnectWithNewerM2 = [
+          {
+            kind: "snapshot" as const,
+            moves: [],
+            movedOut: [{ ...notice, moveId: newerCompletedId }],
+          },
+          {
+            kind: "status" as const,
+            status: makeStatus({
+              moveId: newerCompletedId,
+              phase: "completed",
+              targetProjectId: PROJECT_TARGET,
+            }),
+          },
+        ].reduce(reduceProjectMoveStreamEvent, olderActiveState);
+        useProjectMoveStore
+          .getState()
+          .syncEnvironmentStreamState(ENV_MACBOOK, reconnectWithNewerM2);
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.moveId).toBe(
+          newerCompletedId,
+        );
+        expect(useProjectMoveStore.getState().recentTerminalByKey[scopeKey]?.phase).toBe(
+          "completed",
+        );
+        expect(olderObservedId in useProjectMoveStore.getState().acknowledgedTerminalMoveIds).toBe(
+          true,
+        );
+        expect(newerCompletedId in useProjectMoveStore.getState().acknowledgedTerminalMoveIds).toBe(
+          false,
+        );
+
         // Retiring superseded terminal IDs: failed M1 -> retry M2 (without dismissing M1 toast) ->
         // M2 completes & clears -> unrelated stream update never resurrects M1.
         const failedId = ProjectMoveId.make("pm_failed_old");
