@@ -3013,7 +3013,7 @@ it("creates _base_fields metadata from createTable fields, rolls back invalid fi
     { column_name: "amount", kind: "number", label: "金额" },
   ]);
 
-  // An existing on-disk database with a 6-column _base_fields is auto-upgraded on open().
+  // An existing on-disk database with a 6-column _base_fields plus a pending legacy 6-value positional insert recovers cleanly and upgrades afterward.
   await using diskLegacy = await fixture();
   await diskLegacy.create();
   await diskLegacy.restart();
@@ -3029,11 +3029,44 @@ it("creates _base_fields metadata from createTable fields, rolls back invalid fi
       VALUES ('expenses', 'amount', 'number', 0);
     `);
   }
+  await NodeFSP.writeFile(
+    NodePath.join(diskLegacy.migrations, "0002_legacy_positional_insert.sql"),
+    `-- bottega: {"source":"agent"}\nINSERT INTO _base_fields VALUES ('expenses', 'id', 'number', NULL, 0, 1);\n`,
+    "utf8",
+  );
   await diskLegacy.exec(
     "UPDATE _base_fields SET label = ? WHERE table_name = 'expenses' AND column_name = 'amount'",
     ["消费金额"],
   );
-  expect((await diskLegacy.query("SELECT column_name, label FROM _base_fields")).rows).toEqual([
-    { column_name: "amount", label: "消费金额" },
+  expect(
+    (
+      await diskLegacy.query(
+        "SELECT column_name, hidden, label FROM _base_fields ORDER BY column_name",
+      )
+    ).rows,
+  ).toEqual([
+    { column_name: "amount", hidden: 0, label: "消费金额" },
+    { column_name: "id", hidden: 1, label: null },
   ]);
+
+  // A multi-file pending legacy sequence (creating 6-column _base_fields in file 1 and positional 6-value inserting in file 2) recovers cleanly and upgrades afterward.
+  await using multiFileLegacy = await fixture();
+  await NodeFSP.mkdir(multiFileLegacy.migrations, { recursive: true });
+  await NodeFSP.writeFile(
+    NodePath.join(multiFileLegacy.migrations, "0001_legacy_base_fields.sql"),
+    `-- bottega: {"source":"agent","tables":[{"name":"expenses","description":"Daily expenses"},{"name":"_base_fields","description":"Legacy Base field metadata"}]}\nCREATE TABLE expenses (id INTEGER PRIMARY KEY, amount INTEGER NOT NULL);\nCREATE TABLE _base_fields (\n  table_name TEXT NOT NULL, column_name TEXT NOT NULL, kind TEXT NOT NULL,\n  options TEXT, position INTEGER, hidden INTEGER NOT NULL DEFAULT 0,\n  PRIMARY KEY (table_name, column_name)\n) WITHOUT ROWID;\n`,
+    "utf8",
+  );
+  await NodeFSP.writeFile(
+    NodePath.join(multiFileLegacy.migrations, "0002_legacy_seed.sql"),
+    `-- bottega: {"source":"agent"}\nINSERT INTO _base_fields VALUES ('expenses', 'amount', 'number', NULL, 0, 0);\n`,
+    "utf8",
+  );
+  await multiFileLegacy.exec(
+    "UPDATE _base_fields SET label = ? WHERE table_name = 'expenses' AND column_name = 'amount'",
+    ["支出金额"],
+  );
+  expect(
+    (await multiFileLegacy.query("SELECT column_name, kind, label FROM _base_fields")).rows,
+  ).toEqual([{ column_name: "amount", kind: "number", label: "支出金额" }]);
 });
