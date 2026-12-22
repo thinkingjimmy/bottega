@@ -12,8 +12,8 @@ import { parseShardLog, shardWeights } from "./ci-shard-weights.ts";
 const stamp = "2026-12-06T12:30:06.4674953Z ";
 const fileLine = (file: string, tests: string, ms: number) =>
   `${stamp} \u001B[32m✓\u001B[39m ${file} \u001B[2m(\u001B[22m\u001B[2m${tests}\u001B[22m\u001B[2m)\u001B[22m\u001B[33m ${ms}\u001B[2mms\u001B[22m\u001B[39m`;
-const summary = (files: number) => [
-  `${stamp}\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m${files} passed\u001B[39m\u001B[22m\u001B[90m (${files})\u001B[39m`,
+const summary = (files: number, skipped = 0) => [
+  `${stamp}\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m${files} passed\u001B[39m\u001B[22m${skipped > 0 ? `\u001B[2m | \u001B[22m\u001B[33m${skipped} skipped\u001B[39m` : ""}\u001B[90m (${files + skipped})\u001B[39m`,
   `${stamp}\u001B[2m   Duration \u001B[22m 734.53s\u001B[2m (tests 77%, import 16%, transform 4%, setup 3%)\u001B[22m`,
 ];
 
@@ -24,7 +24,10 @@ it("reads the shard, each file's test time and the share of time in tests from a
     fileLine("src/vcs/GitVcsDriverCore.test.ts", "446 tests", 221396),
     fileLine("src/one.test.ts", "1 test", 17),
     fileLine("integration/skips.integration.test.ts", "3 tests | 1 skipped", 2500),
-    ...summary(3),
+    // A story has no `.test` in its name, and a file that skips every test has no time.
+    fileLine("stories/RunExecution.story.ts", "29 tests", 28277),
+    `${stamp} \u001B[2m\u001B[90m↓\u001B[39m\u001B[22m src/process/windowsOnly.test.ts \u001B[2m(1 test | 1 skipped)\u001B[22m`,
+    ...summary(4, 1),
   ].join("\n");
 
   expect(parseShardLog(log)).toEqual({
@@ -34,6 +37,7 @@ it("reads the shard, each file's test time and the share of time in tests from a
       ["src/vcs/GitVcsDriverCore.test.ts", 221.396],
       ["src/one.test.ts", 0.017],
       ["integration/skips.integration.test.ts", 2.5],
+      ["stories/RunExecution.story.ts", 28.277],
     ]),
     testShare: 0.77,
   });

@@ -76,6 +76,7 @@ export interface SpaceSortFilterMenuProps {
   readonly filters: SpaceFilterState;
   readonly activeFilterCount: number;
   readonly projectOptions: ReadonlyArray<SpaceProjectOption>;
+  readonly hideProjectFilter?: boolean;
   readonly onFiltersChange: Dispatch<SetStateAction<SpaceFilterState>>;
   readonly onClearFilters: () => void;
 }
@@ -84,6 +85,7 @@ export function SpaceSortFilterMenu({
   filters,
   activeFilterCount,
   projectOptions,
+  hideProjectFilter = false,
   onFiltersChange,
   onClearFilters,
 }: SpaceSortFilterMenuProps) {
@@ -261,52 +263,54 @@ export function SpaceSortFilterMenu({
             <T>Filter</T>
           </MenuGroupLabel>
 
-          {/* Project cascading submenu */}
-          <ProjectFilterSubmenu
-            searchable={showProjectSearch}
-            onOpenChange={(subOpen) => {
-              if (subOpen) {
-                setProjectSearchMode(showProjectSearch);
-              } else {
-                setProjectQuery("");
-                setProjectSearchMode(null);
-              }
-            }}
-          >
-            <MenuSubTrigger>
-              <FolderIcon aria-hidden />
-              <span className="min-w-0 flex-1 truncate">
-                <T>Project</T>
-              </span>
-              <span
-                className={cn(
-                  "max-w-24 shrink-0 truncate text-xs",
-                  filters.projectKey !== "all"
-                    ? "font-medium text-foreground"
-                    : "text-muted-foreground",
+          {/* Project cascading submenu (hidden inside a specific Project or Subfolder) */}
+          {!hideProjectFilter ? (
+            <ProjectFilterSubmenu
+              searchable={showProjectSearch}
+              onOpenChange={(subOpen) => {
+                if (subOpen) {
+                  setProjectSearchMode(showProjectSearch);
+                } else {
+                  setProjectQuery("");
+                  setProjectSearchMode(null);
+                }
+              }}
+            >
+              <MenuSubTrigger>
+                <FolderIcon aria-hidden />
+                <span className="min-w-0 flex-1 truncate">
+                  <T>Project</T>
+                </span>
+                <span
+                  className={cn(
+                    "max-w-24 shrink-0 truncate text-xs",
+                    filters.projectKey !== "all"
+                      ? "font-medium text-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {projectSummary}
+                </span>
+              </MenuSubTrigger>
+              <MenuSubPopup surface="solid" sideOffset={4} className="w-60">
+                {showProjectSearch ? (
+                  <>
+                    <MenuSearchInput
+                      autoFocus
+                      render={<MenuPrimitive.Input />}
+                      value={projectQuery}
+                      onChange={(event) => setProjectQuery(event.currentTarget.value)}
+                      placeholder={gt`Search projects`}
+                      aria-label={gt`Search projects`}
+                    />
+                    <MenuPrimitive.List>{projectChoices}</MenuPrimitive.List>
+                  </>
+                ) : (
+                  projectChoices
                 )}
-              >
-                {projectSummary}
-              </span>
-            </MenuSubTrigger>
-            <MenuSubPopup surface="solid" sideOffset={4} className="w-60">
-              {showProjectSearch ? (
-                <>
-                  <MenuSearchInput
-                    autoFocus
-                    render={<MenuPrimitive.Input />}
-                    value={projectQuery}
-                    onChange={(event) => setProjectQuery(event.currentTarget.value)}
-                    placeholder={gt`Search projects`}
-                    aria-label={gt`Search projects`}
-                  />
-                  <MenuPrimitive.List>{projectChoices}</MenuPrimitive.List>
-                </>
-              ) : (
-                projectChoices
-              )}
-            </MenuSubPopup>
-          </ProjectFilterSubmenu>
+              </MenuSubPopup>
+            </ProjectFilterSubmenu>
+          ) : null}
 
           {/* Type cascading submenu */}
           <MenuSub>

@@ -22,6 +22,8 @@ import * as AgentActivityRows from "./AgentActivityRows.ts";
 import * as LiveActivities from "./LiveActivities.ts";
 import * as FcmDeliveryQueueSender from "./FcmDeliveryQueueSender.ts";
 import * as FcmClient from "./FcmClient.ts";
+// bottega: an account whose plan has ended gets no push.
+import * as PlanRequests from "../bottega/billing/planRequests.ts";
 import { androidActivityData, androidRecipientData, fitFcmData } from "./fcmPayloads.ts";
 import { makeAggregateState, statusForPhase } from "./agentActivityAggregate.ts";
 import { isExpiredAgentActivityState, notificationForActivity } from "./agentActivityPayloads.ts";
@@ -163,6 +165,8 @@ const make = Effect.gen(function* () {
   const rows = yield* AgentActivityRows.AgentActivityRows;
   const links = yield* EnvironmentLinks.EnvironmentLinks;
   const db = yield* RelayDb.RelayDb;
+  // bottega: see process.
+  const pushAllowed = yield* PlanRequests.pushGate;
 
   return FcmDeliveries.of({
     enqueue: Effect.fn("relay.fcm.enqueue")(function* (input) {
@@ -203,6 +207,9 @@ const make = Effect.gen(function* () {
     process: Effect.fn("relay.fcm.process")(function* (job) {
       const now = yield* DateTime.now;
       if (now.epochMilliseconds - job.queuedAt > 5 * 60_000) return;
+      // bottega: with billing on, an account whose plan has ended gets nothing, also from a
+      // job that was queued before the end or by a replay.
+      if (!(yield* pushAllowed(job.userId))) return;
       const targets = yield* devices.listTargets({ userId: job.userId });
       const target = targets.find(
         (device) =>

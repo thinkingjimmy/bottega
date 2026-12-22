@@ -1,6 +1,6 @@
 /**
- * [INPUT]: RelayConfiguration's billing part, the relay database (Bottega's billing, reservation and swap tables, the link table and the account deletion record), an HttpClient for the billing client, and the identity provider for the account's email.
- * [OUTPUT]: Billing: the reading of an account's plan with its cache and change notice, the protocol that reads it outside every transaction (withPlan), the place decision of a link under the account lock (placeRefusal, withCapacity) with its own count and its check that the reading is still current, the trial's start and its job, the signed links, the offers, a purchase's status, the record of an account's deletion, and the cron, which reports the trial starts that are left and alone tells the service of a deleted account. Also what the link endpoints answer for the two refusals.
+ * [INPUT]: RelayConfiguration's billing part, the relay database (Bottega's billing, reservation and swap tables, the pending plan notices, the plan pass's cursor, the link table and the account deletion record), an HttpClient for the billing client, and the identity provider for the account's email.
+ * [OUTPUT]: Billing: the reading of an account's plan with its cache and change notice, the protocol that reads it outside every transaction (withPlan), the fresh reading of many accounts at once (plansOf) and of one for the cron (freshPlan), the check that a reading is still current (readingIsCurrent), the place decision of a link under the account lock (placeRefusal, withCapacity) with its own count and its check that the reading is still current, the trial's start and its job, with a plan notice for the account's computers that are on when the service accepts the start, the signed links (a purchase link also records the computer it was started on), the offers, a purchase's status, the record of an account's deletion, and the cron, which reports the trial starts that are left and alone tells the service of a deleted account. Also what the link endpoints answer for the two refusals.
  * [POS]: Bottega Connect billing in the relay. With billing off every method answers at once, asks nobody and writes no billing row. No request to the billing service runs inside a transaction.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -50,14 +50,19 @@ import {
 } from "../schema.ts";
 import type { BillingServiceSettings } from "./config.ts";
 import {
+  type BatchEntitlement,
   type BillingClient,
   BillingRequestFailed,
   billingUrl,
   Entitlement,
+  ENTITLEMENT_BATCH_SIZE,
   type LinkToken,
   makeBillingClient,
   signLinkToken,
 } from "./client.ts";
+import * as PlanNotices from "./planNotices.ts";
+import * as PlanPassCursor from "./planPassCursor.ts";
+import * as PurchaseStarts from "./purchaseStarts.ts";
 
 // An answer is used this long at most, and never past the moment it changes by time alone.
 const ENTITLEMENT_CACHE_SECONDS = 60;
@@ -223,6 +228,16 @@ export type PlanReading =
 
 const UNAVAILABLE: PlanReading = { _tag: "unavailable" };
 
+/**
+ * What the service says of one account now. "refused": the service refused this account, or
+ * its answers stayed older than what the relay already heard of; another account may be
+ * answered. "unavailable": the service could not be asked.
+ */
+export type FreshPlan =
+  | { readonly _tag: "answer"; readonly answer: Entitlement }
+  | { readonly _tag: "refused" }
+  | { readonly _tag: "unavailable" };
+
 /** The account's first turn-on is reported after the response; the job rides the tunnel release queue. */
 export const TrialStartJob = Schema.Struct({
   kind: Schema.Literal("billing_trial_start"),
@@ -255,6 +270,14 @@ export class Billing extends Context.Service<
       readonly uncached?: boolean | undefined;
     }) => Effect.Effect<PlanReading>;
     /**
+     * What the billing service says now about each of these accounts, asked in batches and
+     * neither read from the cache nor kept in it. "unavailable" when one batch got no
+     * answer, and with billing off, where nobody is asked. Never call it inside a transaction.
+     */
+    readonly plansOf: (
+      userIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<BatchEntitlement> | "unavailable">;
+    /**
      * Runs `decide` with the account's plan, read before `decide` opens its transaction.
      * When `decide` fails with PlanUnconfirmed, its transaction is over: the plan is read
      * again without the cache and `decide` runs again, twice at most; after that it runs
@@ -273,6 +296,19 @@ export class Billing extends Context.Service<
     readonly placeRefusal: (
       question: PlaceQuestion,
     ) => Effect.Effect<PlanRefusal | NoPlanLimit | null, PlanUnconfirmed | BillingPersistenceError>;
+    /**
+     * False when the relay heard of a newer version of the account's plan than this answer,
+     * or the answer has changed by time. A decision under the account lock checks it first.
+     */
+    readonly readingIsCurrent: (
+      answer: Pick<Entitlement, "userId" | "version" | "nextChangeAt">,
+    ) => Effect.Effect<boolean, BillingPersistenceError>;
+    /**
+     * The account's plan, asked of the service now and kept, for the cron: it tells a
+     * service that cannot be asked from one that refuses this account. Never call it inside
+     * a transaction.
+     */
+    readonly freshPlan: (userId: string) => Effect.Effect<FreshPlan>;
     /**
      * ManagedTunnelLimits.withCapacity with billing on: `reserve` runs in a transaction under
      * the account lock when the plan has a place. Null with billing off. `relay` gives the
@@ -323,6 +359,7 @@ export class Billing extends Context.Service<
     /**
      * A link the account's browser opens at the billing service's checkout, valid for 10
      * minutes. It carries the account's email. The computers it names must be the account's.
+     * The computer the purchase is started on is remembered, see PurchaseStarts.
      */
     readonly createPurchaseLink: (input: {
       readonly userId: string;
@@ -492,6 +529,21 @@ const make = Effect.gen(function* () {
     ),
   );
 
+  /** Asks the service, again while its answer is older than what the relay heard of, and keeps the answer. */
+  const askAndKeep = Effect.fnUntraced(function* (
+    service: BillingClient,
+    input: { readonly userId: string; readonly environmentId?: string | undefined },
+    now: DateTime.Utc,
+  ): Effect.fn.Return<FreshPlan> {
+    for (let fetches = 0; fetches <= SUPERSEDED_REFETCHES; fetches += 1) {
+      const asked = yield* askEntitlement(service, input);
+      if (asked._tag === "unavailable") return { _tag: "unavailable" };
+      if (asked._tag !== "answer") return { _tag: "refused" };
+      if ((yield* storeAnswer(asked.answer, now)) !== "superseded") return asked;
+    }
+    return { _tag: "refused" };
+  });
+
   const readPlan: Billing["Service"]["readPlan"] = Effect.fn("relay.bottega.billing.read_plan")(
     function* (input) {
       if (client === null) return UNAVAILABLE;
@@ -500,17 +552,43 @@ const make = Effect.gen(function* () {
         const cached = yield* readCache(input.userId, DateTime.formatIso(now));
         if (cached !== null) return { _tag: "answer", answer: cached, afterRefusal: false };
       }
-      for (let fetches = 0; fetches <= SUPERSEDED_REFETCHES; fetches += 1) {
-        const asked = yield* askEntitlement(client, {
-          userId: input.userId,
-          environmentId: input.environmentId,
-        });
-        if (asked._tag !== "answer") return UNAVAILABLE;
-        if ((yield* storeAnswer(asked.answer, now)) !== "superseded") {
-          return { _tag: "answer", answer: asked.answer, afterRefusal: false };
+      const fresh = yield* askAndKeep(
+        client,
+        { userId: input.userId, environmentId: input.environmentId },
+        now,
+      );
+      return fresh._tag === "answer" ? { ...fresh, afterRefusal: false } : UNAVAILABLE;
+    },
+  );
+
+  const plansOf: Billing["Service"]["plansOf"] = Effect.fn("relay.bottega.billing.plans_of")(
+    function* (userIds) {
+      if (client === null) return "unavailable";
+      const answers: Array<BatchEntitlement> = [];
+      for (let start = 0; start < userIds.length; start += ENTITLEMENT_BATCH_SIZE) {
+        if ((yield* Clock.currentTimeMillis) < instance.unreachableUntilMillis) {
+          return "unavailable";
         }
+        const batch = yield* client
+          .entitlements(userIds.slice(start, start + ENTITLEMENT_BATCH_SIZE))
+          .pipe(Effect.tapError(logRequestFailed), Effect.result);
+        if (batch._tag === "Failure") {
+          if (batch.failure.kind === "unavailable") {
+            instance.unreachableUntilMillis =
+              (yield* Clock.currentTimeMillis) + UNREACHABLE_MEMO_MILLIS;
+          }
+          return "unavailable";
+        }
+        answers.push(...batch.success);
       }
-      return UNAVAILABLE;
+      return answers;
+    },
+  );
+
+  const freshPlan: Billing["Service"]["freshPlan"] = Effect.fn("relay.bottega.billing.fresh_plan")(
+    function* (userId) {
+      if (client === null) return { _tag: "unavailable" };
+      return yield* askAndKeep(client, { userId }, yield* DateTime.now);
     },
   );
 
@@ -602,6 +680,23 @@ const make = Effect.gen(function* () {
     };
   });
 
+  /**
+   * A reading is taken before the lock. It decides only when it is still current under it:
+   * not older than a version the relay heard of since, and not past its next change.
+   */
+  const readingIsCurrent: Billing["Service"]["readingIsCurrent"] = Effect.fnUntraced(
+    function* (answer) {
+      const heardOf = yield* knownVersion(answer.userId);
+      const changesAt =
+        answer.nextChangeAt === null ? Option.none() : DateTime.make(answer.nextChangeAt);
+      const changed =
+        Option.isSome(changesAt) &&
+        DateTime.isGreaterThanOrEqualTo(yield* DateTime.now, changesAt.value);
+      return (heardOf ?? 0) <= answer.version && !changed;
+    },
+    Effect.mapError(persistenceError("count-places")),
+  );
+
   const placeRefusal: Billing["Service"]["placeRefusal"] = Effect.fn(
     "relay.bottega.billing.place_refusal",
   )(function* (question) {
@@ -610,21 +705,9 @@ const make = Effect.gen(function* () {
     const places = yield* countPlaces(question).pipe(
       Effect.mapError(persistenceError("count-places")),
     );
-    if (answer !== null) {
-      // The reading was taken before the lock. It decides only when it is still current now:
-      // not older than a version the relay heard of since, and not past its next change.
-      // This is the last read: nothing below it waits for anything.
-      const heardOf = yield* knownVersion(userId).pipe(
-        Effect.mapError(persistenceError("count-places")),
-      );
-      const changesAt =
-        answer.nextChangeAt === null ? Option.none() : DateTime.make(answer.nextChangeAt);
-      const changed =
-        Option.isSome(changesAt) &&
-        DateTime.isGreaterThanOrEqualTo(yield* DateTime.now, changesAt.value);
-      if ((heardOf ?? 0) > answer.version || changed) {
-        return yield* new PlanUnconfirmed({ reason: "stale" });
-      }
+    // This is the last read: nothing below it waits for anything.
+    if (answer !== null && !(yield* readingIsCurrent(answer))) {
+      return yield* new PlanUnconfirmed({ reason: "stale" });
     }
     const limit = answer?.limit ?? NO_PLAN_LIMIT;
     // Before the place a computer already holds: an ended plan turns nothing on.
@@ -703,12 +786,19 @@ const make = Effect.gen(function* () {
           .where(and(eq(account.userId, userId), unreportedTrial));
         return "rejected";
       }
+      // The computers that are on were answered before the service knew the trial: none
+      // holds the time it ends. The answer is kept first, so a computer that is told reads
+      // the trial. The notices come before the record of the report: when they fail, the
+      // start stays unreported and is reported again, by the queue or by the cron.
+      yield* storeAnswer(asked.answer, now);
+      if (asked.answer.status === "trial") {
+        yield* PlanNotices.queue(db, userId, DateTime.formatIso(now));
+      }
       // A row that went with the account's deletion is not written again.
       yield* db
         .update(account)
         .set({ trialReportedAt: DateTime.formatIso(now) })
         .where(and(eq(account.userId, userId), unreportedTrial));
-      yield* storeAnswer(asked.answer, now);
       return "reported";
     },
     // The service keeps the first start it is told, so a start that is told again is harmless.
@@ -743,7 +833,18 @@ const make = Effect.gen(function* () {
     return `${billingUrl(service, page)}?token=${encodeURIComponent(token)}`;
   });
 
-  const deleteRows = (userId: string) => db.delete(account).where(eq(account.userId, userId));
+  const deleteRows = (userId: string) =>
+    Effect.all(
+      [
+        db.delete(account).where(eq(account.userId, userId)),
+        // A plan notice names the account too, and so can the plan pass's cursor.
+        PlanNotices.forget(db, userId),
+        PlanPassCursor.forget(db, userId),
+        // The computers a purchase was started on name the account too.
+        PurchaseStarts.forget(db, userId),
+      ],
+      { discard: true },
+    );
 
   /**
    * One pass of the cron, with a budget and a failure of its own: the other pass runs
@@ -811,8 +912,11 @@ const make = Effect.gen(function* () {
     enabled: client !== null,
     startsAt: config.billing?.startsAt ?? null,
     readPlan,
+    plansOf,
     withPlan,
     placeRefusal,
+    readingIsCurrent,
+    freshPlan,
     computersOn,
     reportTrialStart,
 
@@ -923,7 +1027,7 @@ const make = Effect.gen(function* () {
           return yield* new PlanComputerNotFound({ userId, environmentId: missing });
         }
       }
-      return yield* signedLink(settings, "/buy", {
+      const url = yield* signedLink(settings, "/buy", {
         purpose: "buy",
         userId,
         email: yield* lookupEmail(userId),
@@ -933,6 +1037,14 @@ const make = Effect.gen(function* () {
         ...(input.keepEnvironmentId === undefined ? {} : { keep: input.keepEnvironmentId }),
         ...(input.seenVersion === undefined ? {} : { seenVersion: input.seenVersion }),
       });
+      if (input.environmentId !== undefined) {
+        // The link is what the user asked for: a start that is not kept only makes that
+        // computer ask again at the usual interval.
+        yield* PurchaseStarts.remember(db, { userId, environmentId: input.environmentId }).pipe(
+          Effect.catch(() => Effect.logWarning("Could not record where a purchase was started")),
+        );
+      }
+      return url;
     }),
 
     createOrdersLink: Effect.fn("relay.bottega.billing.create_orders_link")(function* (input) {
@@ -983,6 +1095,10 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(Billing, make);
+
+/** `Billing.plansOf`, for a caller that has the service in its context. */
+export const plansOf = (userIds: ReadonlyArray<string>) =>
+  Billing.use((billing) => billing.plansOf(userIds));
 
 /** What the link endpoints answer for the two refusals of a plan. */
 export const linkErrorCases = {

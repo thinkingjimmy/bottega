@@ -40,6 +40,7 @@ import * as AccountEmails from "../../src/accounts/AccountEmails.ts";
 import * as Billing from "../../src/bottega/billing/Billing.ts";
 // bottega: the list prices have their own rate limiter.
 import * as PlanApi from "../../src/bottega/billing/planApi.ts";
+import * as PlanRequests from "../../src/bottega/billing/planRequests.ts";
 import * as AgentActivityPublisher from "../../src/agentActivity/AgentActivityPublisher.ts";
 import * as ApnsDeliveries from "../../src/agentActivity/ApnsDeliveries.ts";
 import * as ApnsDeliveryQueue from "../../src/agentActivity/ApnsDeliveryQueue.ts";
@@ -102,6 +103,8 @@ export interface FakeCloudflareTunnel {
   status: string;
   createdAt: string;
   connsInactiveAt: string | null;
+  // bottega: when the tunnel last connected; a story sets it with `status`.
+  connsActiveAt?: string | null;
   deletedAt: string | null;
   connections: number;
   token: string;
@@ -233,6 +236,8 @@ const makeFakeCloudflare = (logBoundaryCall: (line: string) => void) => {
       status: tunnel.status,
       createdAt: tunnel.createdAt,
       connsInactiveAt: tunnel.connsInactiveAt,
+      // bottega: see FakeCloudflareTunnel.
+      connsActiveAt: tunnel.connsActiveAt ?? null,
       deletedAt: tunnel.deletedAt,
     });
 
@@ -890,6 +895,7 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
   EnvironmentCredentials.__resetCredentialCachesForTest();
   // bottega: what billing keeps for the life of a Worker instance.
   Billing.__resetBillingInstanceStateForTest();
+  PlanRequests.__resetPushGateForTest();
   ApnsProviderTokens.__resetApnsProviderTokenCacheForTest();
 
   const boundaryCalls: Array<string> = [];
@@ -1154,6 +1160,8 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     pg: pglite.pg,
     // bottega: a story acts once at the moment a request stands before its next transaction.
     beforeNextTransaction: pglite.beforeNextTransaction,
+    // bottega: a story lets a request arrive while a transaction holds the account lock.
+    whileNextTransactionHolds: pglite.whileNextTransactionHolds,
     identity,
     cloudflare: cloudflare.state,
     http,

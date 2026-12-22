@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Japanese website catalog
+ * [OUTPUT]: Exports the complete Japanese website catalog, including Design Notes
  * [POS]: Japanese translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,7 +23,42 @@ export const ja = {
     light: "ライト",
     dark: "ダーク",
   },
-  nav: { features: "機能", pricing: "料金", blog: "ブログ", changelog: "更新履歴" },
+  nav: {
+    menu: "サイトメニュー",
+    features: "機能",
+    pricing: "料金",
+    designNotes: "デザインノート",
+    blog: "ブログ",
+    changelog: "更新履歴",
+  },
+  designNotes: {
+    metaDescription:
+      "Bottega と T3 Code のモデル選択画面を比べながら、モデル、推論の強度、応答速度を縦に並べた理由を紹介します。",
+    introduction:
+      "Bottega は T3 Code から生まれました。ここでは、私がどんな理由でデザインを決めたのかを書いていきます。",
+    modelPicker: {
+      title: "モデル選択パネル",
+      rationale:
+        "T3 Code では、モデルを選んだあと、右を見て推論の強度を調整し、また左下に視線を戻して速度を選びます。そこで、視線を上から下に動かすだけで済むように、操作する順に縦一列に並べました。",
+      motion:
+        "推論の強度を変えると、スライダーの色も変わります。「高速」を選ぶと光の筋が流れ、「超高速」にすると光も速くなります。",
+      description:
+        "白い線が視線の動きを示します。T3 Code では左右に移動し、Bottega ではプロバイダー、モデル、推論の強度、応答速度の順に真下へ進みます。",
+    },
+    controls: {
+      play: "比較を再生",
+      pause: "比較を一時停止",
+      resume: "比較を再開",
+      replay: "もう一度",
+    },
+    teaser: {
+      topic: "デスクトップ · モデル選択",
+      title: "なぜ 3 列を 1 列にまとめたのか？",
+      description:
+        "2 つの画面を見比べながら、モデル一覧、推論の強度、応答速度の配置を変えた理由を紹介します。",
+      link: "デザインノートを読む",
+    },
+  },
   download: {
     short: "ダウンロード",
     viewRelease: "リリースを見る",

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses the public site origin, five locales, localized paths, features, comparisons, blog posts/pagination, changelog entries, and legal/compare dates
+ * [INPUT]: Uses the public site origin, five locales, localized paths, design notes, features, comparisons, blog posts/pagination, changelog entries, and legal/compare dates
  * [OUTPUT]: Exports a static sitemap containing all self-canonical localized pages with deterministic YYYY-MM-DD lastModified dates
  * [POS]: Search discovery map for the complete localized static site
  * [PROTOCOL]: Update this header when making changes.
@@ -22,6 +22,7 @@ const ISO_DATE_RE = /\b(\d{4}-\d{2}-\d{2})\b/;
 const STATIC_LAST_MODIFIED = {
   "/": "2026-12-20",
   "/pricing/": "2026-12-19",
+  "/design-notes/": "2026-12-21",
   "/thanks/": "2026-12-03",
 } as const;
 
@@ -71,6 +72,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const entries: Array<{ logicalPath: string; lastModified: (locale: Locale) => string }> = [
     { logicalPath: "/", lastModified: () => STATIC_LAST_MODIFIED["/"] },
     { logicalPath: "/pricing/", lastModified: () => STATIC_LAST_MODIFIED["/pricing/"] },
+    { logicalPath: "/design-notes/", lastModified: () => STATIC_LAST_MODIFIED["/design-notes/"] },
     {
       logicalPath: "/blog/",
       lastModified: (locale) => localeDates.get(locale)!.latestBlogDate,

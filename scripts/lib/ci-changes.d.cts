@@ -43,7 +43,6 @@ export function decideCi(
     docs_only: boolean;
     has_workspace_tests: boolean;
     workspace_suites: string;
-    package_filters: string;
     test_web: boolean;
     test_desktop: boolean;
     test_mobile: boolean;

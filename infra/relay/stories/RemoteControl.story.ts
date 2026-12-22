@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The real relay runtime, fake Cloudflare, and in-memory Postgres.
- * [OUTPUT]: Proves turning off one computer's remote control keeps its link and credential while its tunnel, DNS record and remote access go.
+ * [OUTPUT]: Proves turning off one computer's remote control keeps its link and credential while its tunnel, DNS record and remote access go, and that the account's place is free as soon as the link is off.
  * [POS]: Story coverage for Bottega Connect remote control (infra/relay/src/bottega/remoteControl.ts).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { and, eq } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as EnvironmentCredentials from "../src/environments/EnvironmentCredentials.ts";
 import * as RelaySchema from "../src/persistence/schema.ts";
@@ -705,4 +706,61 @@ describe("Remote control turned off from another device", () => {
       );
     },
   );
+
+  it.effect("a turn-off that waited for the account lock frees its place at once", () => {
+    const story = Story.make({
+      name: "remote-control-turn-off-waits",
+      startTime: START,
+      config: { managedEndpointCleanupMode: "enabled" },
+    });
+    const user = Story.User.ref("user_rc_waits");
+    const hostA = Story.Host.ref("env-rc-waits-a");
+    const hostB = Story.Host.ref("env-rc-waits-b");
+
+    return story(
+      Story.User.exists(user),
+      setLimit(user, 1),
+      link(user, hostA),
+      Story.Host.registerRecovery(hostA),
+      Story.response("A registers recovery", (res) => expect(res.status).toBe(200)),
+
+      // The turn-off waits for the account lock while A's recovery holds it and writes A's
+      // allocation. The link must go off with a time that is not before that write: else the
+      // allocation reads as one a later turn-on made, and it keeps the account's one place.
+      Story.do(
+        "A asks for its tunnel again at the moment its turn-off waits for the lock",
+        (state) =>
+          Effect.sync(() =>
+            state.ctx.beforeNextTransaction(
+              Effect.gen(function* () {
+                yield* TestClock.adjust("1 second");
+                yield* Story.Host.recoverTunnel(hostA).run(state);
+                expect(state.lastResponse?.status).toBe(200);
+              }).pipe(Effect.orDie),
+            ),
+          ),
+      ),
+      Story.User.turnOffRemoteControl(user, hostA),
+      Story.response("turn off A", (res) => {
+        expect(res.status).toBe(200);
+        expect((res.body as any).ok).toBe(true);
+      }),
+      inspectRows(
+        "the recovery wrote A's allocation, and the link went off after it",
+        user,
+        hostA,
+        (rows) => {
+          expect(rows.allocation.updatedAt).toBe("2026-08-25T12:00:01.000Z");
+          expect(rows.link.managedTunnelsEnabled).toBe(false);
+          expect(rows.link.updatedAt >= rows.allocation.updatedAt).toBe(true);
+        },
+      ),
+
+      // The teardown of A's tunnel is still on the queue.
+      link(user, hostB),
+      inspectRows("B took the place", user, hostB, (rows) => {
+        expect(rows.link.managedTunnelsEnabled).toBe(true);
+      }),
+    );
+  });
 });

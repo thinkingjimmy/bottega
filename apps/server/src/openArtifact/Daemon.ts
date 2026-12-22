@@ -124,6 +124,10 @@ export async function startDaemon(
         OPEN_ARTIFACT_BOTTEGA_TOOLBAR_HOVER: themeColorPair("toolbarControlHover"),
         OPEN_ARTIFACT_BOTTEGA_MUTED_ICON: themeColorPair("iconMuted"),
         OPEN_ARTIFACT_HOME: home,
+        OPEN_ARTIFACT_BOTTEGA_SPACE_ARTIFACTS_DIR: NodePath.join(
+          NodePath.dirname(home),
+          "space-artifacts",
+        ),
         OPEN_ARTIFACT_BUILTIN_TYPES: typeRoot,
         OPEN_ARTIFACT_HARNESS_PROFILES: NodePath.join(home, "harnesses"),
         OPEN_ARTIFACT_BROWSER: "off",

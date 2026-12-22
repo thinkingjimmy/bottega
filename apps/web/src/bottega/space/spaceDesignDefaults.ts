@@ -99,14 +99,16 @@ export function seedSpaceArtifactDesignDraft(input: {
   readonly threadId: ThreadId;
   readonly designOptions: BottegaDesignOptions;
   readonly chipLabel: string;
+  readonly skillId?: "design-options" | "open-artifact-create-slides" | undefined;
 }): boolean {
   const threadRef = scopeThreadRef(input.environmentId, input.threadId);
   const store = useComposerDraftStore.getState();
   const existing = store.getComposerDraft(threadRef);
   if (composerDraftHasUserContent(existing)) return false;
+  const skillId = input.skillId ?? "design-options";
   const reference = formatComposerContextReference({
     kind: "bottega-skill",
-    contextId: toKindScopedComposerContextId("bottega-skill", "design-options"),
+    contextId: toKindScopedComposerContextId("bottega-skill", skillId),
     label: input.chipLabel,
   });
   store.setPrompt(threadRef, `${reference} `);

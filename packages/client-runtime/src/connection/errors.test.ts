@@ -1,5 +1,9 @@
-import { EnvironmentAuthInvalidError } from "@t3tools/contracts";
-import { RelayEnvironmentConnectNotAuthorizedError } from "@t3tools/contracts/relay";
+import { EnvironmentAuthInvalidError, RelayPlanExpiredError } from "@t3tools/contracts";
+import {
+  RelayEnvironmentConnectNotAuthorizedError,
+  type RelayProtectedError,
+  RelayRemoteControlOffError,
+} from "@t3tools/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 
 import {
@@ -12,20 +16,22 @@ import { ManagedRelayRequestFailedError } from "../relay/managedRelay.ts";
 
 describe("mapManagedRelayError", () => {
   it("retries a tunnel that is still being set up, and blocks other refusals", () => {
-    const mapConnectRefusal = (reason: RelayEnvironmentConnectNotAuthorizedError["reason"]) => {
-      const relayError = new RelayEnvironmentConnectNotAuthorizedError({
-        code: "environment_connect_not_authorized",
-        reason,
-        traceId: "trace-connect-refused",
-      });
-      return mapManagedRelayError(
+    const mapRelayRefusal = (relayError: RelayProtectedError) =>
+      mapManagedRelayError(
         new ManagedRelayRequestFailedError({
           action: "connect relay environment",
           cause: relayError,
           relayError,
         }),
       );
-    };
+    const mapConnectRefusal = (reason: RelayEnvironmentConnectNotAuthorizedError["reason"]) =>
+      mapRelayRefusal(
+        new RelayEnvironmentConnectNotAuthorizedError({
+          code: "environment_connect_not_authorized",
+          reason,
+          traceId: "trace-connect-refused",
+        }),
+      );
 
     expect(mapConnectRefusal("managed_endpoint_allocation_not_ready")).toMatchObject({
       _tag: "ConnectionTransientError",
@@ -42,6 +48,25 @@ describe("mapManagedRelayError", () => {
     expect(mapConnectRefusal(undefined)).toMatchObject({
       _tag: "ConnectionBlockedError",
       reason: "permission",
+    });
+    // bottega: a plan that has ended blocks with its own words, and only that refusal does.
+    expect(
+      mapRelayRefusal(
+        new RelayPlanExpiredError({ code: "plan_expired", expiredAt: null, traceId: "trace-plan" }),
+      ),
+    ).toMatchObject({
+      _tag: "ConnectionBlockedError",
+      reason: "permission",
+      detail: "Remote control is paused.",
+    });
+    expect(
+      mapRelayRefusal(
+        new RelayRemoteControlOffError({ code: "remote_control_off", traceId: "trace-off" }),
+      ),
+    ).toMatchObject({
+      _tag: "ConnectionBlockedError",
+      reason: "permission",
+      detail: "Remote control is off for this computer.",
     });
   });
 });

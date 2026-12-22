@@ -1,0 +1,390 @@
+/**
+ * [INPUT]: MultiColumnTopShelf, MultiColumnGroupHeaderPill, MultiColumnGroupStatusChips, and real customSnoozeDialogStore / uiStateStore.
+ * [OUTPUT]: Zero-mock browser tests covering two-zone TopShelf layout, group header management menu, single vs aggregate status chips, and active/settled Popover actions.
+ * [POS]: Browser coverage for group-mode TopShelf components in apps/web/src/bottega/panel.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import "~/index.css";
+
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import {
+  EnvironmentId,
+  ProjectId,
+  ProviderInstanceId,
+  RunId,
+  ThreadId,
+  type ThreadGroup,
+} from "@t3tools/contracts";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+
+import { finishCustomSnooze, useCustomSnoozeRequest } from "~/components/customSnoozeDialogStore";
+import type { ThreadGroupDestination } from "~/components/Sidebar.logic";
+import { useUiStateStore } from "~/uiStateStore";
+import { render } from "../../../test/render";
+
+import {
+  EMPTY_MULTI_COLUMN_DECK,
+  type MultiColumnCard,
+  type MultiColumnDeck,
+} from "./multiColumnDeck.logic";
+import { MultiColumnGroupStatusChips } from "./MultiColumnGroupStatusChips";
+import type { MultiColumnGroupContext } from "./multiColumnGroupTypes";
+import { MultiColumnTopShelf } from "./MultiColumnTopShelf";
+
+const ENV_LOCAL = EnvironmentId.make("env-local");
+const ENV_REMOTE = EnvironmentId.make("env-remote");
+const PROJECT_A = ProjectId.make("project-a");
+const PROJECT_B = ProjectId.make("project-b");
+const PROVIDER_ID = ProviderInstanceId.make("provider-1");
+
+const TEST_GROUP: ThreadGroup = {
+  id: "group-1",
+  name: "Checkout Redesign",
+  icon: { kind: "emoji", emoji: "🚀" },
+};
+
+function setup() {
+  finishCustomSnooze(null);
+  useUiStateStore.setState({ threadLastVisitedAtById: {} });
+}
+
+function makeThread(
+  id: string,
+  overrides: Partial<EnvironmentThreadShell> = {},
+): EnvironmentThreadShell {
+  return {
+    environmentId: ENV_LOCAL,
+    id: ThreadId.make(id),
+    projectId: PROJECT_A,
+    title: `Thread ${id}`,
+    providerInstanceId: PROVIDER_ID,
+    modelSelection: { instanceId: PROVIDER_ID, model: "gpt-5" },
+    runtimeMode: "full-access",
+    interactionMode: "default",
+    branch: "main",
+    worktreePath: null,
+    lineage: { parentThreadId: null, sideChat: false },
+    forkedFrom: null,
+    linkOrigin: null,
+    delegatedFrom: null,
+    handoff: null,
+    workflowRun: null,
+    activeProviderThreadId: null,
+    latestRun: null,
+    runtime: null,
+    latestUserMessageAt: null,
+    hasPendingApprovals: false,
+    hasPendingUserInput: false,
+    pendingSubagentRequest: null,
+    pendingGuestMessageCount: 0,
+    hasActionableProposedPlan: false,
+    pendingBackgroundTasks: [],
+    providerInstanceHistory: [PROVIDER_ID],
+    goal: null,
+    itemCount: 1,
+    visibleItemCount: 1,
+    createdAt: "2026-12-20T00:00:00.000Z",
+    updatedAt: "2026-12-20T01:00:00.000Z",
+    archivedAt: null,
+    settledOverride: null,
+    settledAt: null,
+    unsettledAt: null,
+    snoozedUntil: null,
+    snoozedAt: null,
+    pinnedAt: null,
+    pinOrderKey: null,
+    activeOrderKey: null,
+    pullRequests: [],
+    lastVisitedAt: "2026-12-20T00:30:00.000Z",
+    deletedAt: null,
+    source: { pendingRuntimeRequest: null },
+    ...overrides,
+  } as unknown as EnvironmentThreadShell;
+}
+
+function makeRuntime(
+  status: NonNullable<EnvironmentThreadShell["runtime"]>["status"],
+): NonNullable<EnvironmentThreadShell["runtime"]> {
+  return {
+    status,
+    activeRunId: RunId.make("run-1"),
+    providerInstanceId: PROVIDER_ID,
+    providerName: "codex",
+    lastError: null,
+    updatedAt: "2026-12-20T02:00:00.000Z",
+  };
+}
+
+function makeGroupContext(
+  overrides: Partial<MultiColumnGroupContext> = {},
+): MultiColumnGroupContext {
+  const mainThread = makeThread("t-main", { title: "Main thread" });
+  return {
+    group: TEST_GROUP,
+    members: [mainThread],
+    visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, mainThread.id))]),
+    activeThreadRef: scopeThreadRef(ENV_LOCAL, mainThread.id),
+    canEdit: true,
+    canPin: true,
+    canSettle: true,
+    isPinned: false,
+    isSettled: false,
+    isSnoozed: false,
+    timestampFormat: "24-hour",
+    snoozeNow: "2026-12-21T08:00:00.000Z",
+    checkoutTargets: [],
+    newThreadDestinations: () =>
+      [
+        {
+          projectRef: { environmentId: ENV_LOCAL, projectId: PROJECT_A },
+          projectLabel: "Bottega Web",
+          environmentLabel: "Local",
+        },
+        {
+          projectRef: { environmentId: ENV_REMOTE, projectId: PROJECT_B },
+          projectLabel: "API Server",
+          environmentLabel: "Cloud VM",
+        },
+      ] satisfies readonly ThreadGroupDestination[],
+    onNewThread: vi.fn(),
+    onPinGroup: vi.fn(),
+    onSettleGroup: vi.fn(),
+    onSnoozeGroup: vi.fn(),
+    onWakeGroup: vi.fn(),
+    onEditGroup: vi.fn(),
+    onOpenGroupThread: vi.fn(),
+    onSettleGroupThread: vi.fn(),
+    onReopenGroupThread: vi.fn(),
+    onAddFilesForThread: vi.fn(),
+    onAddDiffForThread: vi.fn(),
+    onAddTerminalForThread: vi.fn(),
+    ...overrides,
+  };
+}
+
+function makeDeckWithMinimized(cards: readonly MultiColumnCard[]): MultiColumnDeck {
+  return {
+    ...EMPTY_MULTI_COLUMN_DECK,
+    minimizedCards: cards,
+    allMinimizedCards: cards,
+    allCards: cards,
+    retainedCount: cards.length,
+    shelfActive: true,
+  };
+}
+
+describe("MultiColumnTopShelf group mode", () => {
+  it("renders two-zone shelf, filters minimized group threads out of right dock, and wires group pill menu actions", async () => {
+    setup();
+    const mainThread = makeThread("t-main", { title: "Main chat" });
+    const memberThread = makeThread("t-member", { title: "Backend migration" });
+    const onNewThread = vi.fn();
+    const onPinGroup = vi.fn();
+    const onSettleGroup = vi.fn();
+    const onSnoozeGroup = vi.fn();
+    const onWakeGroup = vi.fn();
+    const onEditGroup = vi.fn();
+
+    const groupContext = makeGroupContext({
+      members: [mainThread, memberThread],
+      visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, mainThread.id))]),
+      onNewThread,
+      onPinGroup,
+      onSettleGroup,
+      onSnoozeGroup,
+      onWakeGroup,
+      onEditGroup,
+    });
+
+    const minimizedMemberCard: MultiColumnCard = {
+      id: `thread:${memberThread.id}`,
+      category: "chat",
+      surface: { id: `thread:${memberThread.id}`, kind: "thread", threadId: memberThread.id },
+      surfaces: [{ id: `thread:${memberThread.id}`, kind: "thread", threadId: memberThread.id }],
+      surfaceIds: [`thread:${memberThread.id}`],
+      container: false,
+    };
+    const minimizedBrowserCard: MultiColumnCard = {
+      id: "browser:tab-1",
+      category: "browser",
+      surface: { id: "browser:tab-1", kind: "preview", resourceId: "tab-1" },
+      surfaces: [{ id: "browser:tab-1", kind: "preview", resourceId: "tab-1" }],
+      surfaceIds: ["browser:tab-1"],
+      container: false,
+    };
+    const deck = makeDeckWithMinimized([minimizedMemberCard, minimizedBrowserCard]);
+
+    const renderShelf = (ctx: MultiColumnGroupContext | undefined) => (
+      <div className="h-11 w-[960px]">
+        <MultiColumnTopShelf
+          threadRef={scopeThreadRef(ENV_LOCAL, mainThread.id)}
+          deck={deck}
+          mainThreadTitle="Main chat"
+          previewSessions={{}}
+          desktopByTabId={{}}
+          terminalLabelsById={new Map()}
+          artifactThumbnailByArtifactId={new Map()}
+          onRestoreCard={vi.fn()}
+          onCloseCard={vi.fn()}
+          groupContext={ctx}
+        />
+      </div>
+    );
+
+    await using screen = await render(renderShelf(groupContext));
+
+    // Left zone shows group pill + off-canvas member chip; right dock excludes minimized member thread card.
+    await expect.element(screen.getByText("Checkout Redesign")).toBeVisible();
+    expect(document.querySelector('[data-multi-column-group-chip="other"]')).not.toBeNull();
+    expect(
+      document.querySelector(`[data-multi-column-minimized-chip="thread:${memberThread.id}"]`),
+    ).toBeNull();
+    expect(
+      document.querySelector('[data-multi-column-minimized-chip="browser:tab-1"]'),
+    ).not.toBeNull();
+
+    // Open group management menu -> New thread submenu -> pick second destination.
+    const pillButton = screen.getByRole("button", { name: "Group actions for Checkout Redesign" });
+    await userEvent.click(pillButton);
+    await userEvent.hover(page.getByRole("menuitem", { name: "New thread in group" }));
+    await expect.element(page.getByRole("menuitem", { name: /API Server/ })).toBeVisible();
+    await userEvent.click(page.getByRole("menuitem", { name: /API Server/ }));
+    expect(onNewThread).toHaveBeenCalledWith({ environmentId: ENV_REMOTE, projectId: PROJECT_B });
+
+    // Pin group
+    await userEvent.click(pillButton);
+    await userEvent.click(page.getByRole("menuitem", { name: "Pin group" }));
+    expect(onPinGroup).toHaveBeenCalledTimes(1);
+
+    // Settle group
+    await userEvent.click(pillButton);
+    await userEvent.click(page.getByRole("menuitem", { name: "Settle group" }));
+    expect(onSettleGroup).toHaveBeenCalledTimes(1);
+
+    // Custom snooze driven through the real customSnoozeDialogStore.
+    await userEvent.click(pillButton);
+    await userEvent.hover(page.getByRole("menuitem", { name: "Snooze group" }));
+    await expect.element(page.getByRole("menuitem", { name: "Custom…" })).toBeVisible();
+    await userEvent.click(page.getByRole("menuitem", { name: "Custom…" }));
+    await vi.waitFor(() => {
+      expect(useCustomSnoozeRequest.getState().request).not.toBeNull();
+    });
+    finishCustomSnooze({ snoozedUntil: "2026-12-25T09:00:00.000Z" });
+    await vi.waitFor(() => {
+      expect(onSnoozeGroup).toHaveBeenCalledWith({ snoozedUntil: "2026-12-25T09:00:00.000Z" });
+    });
+
+    // Rename & dissolve
+    await userEvent.click(pillButton);
+    await userEvent.click(page.getByRole("menuitem", { name: /Rename group|Edit group/ }));
+    expect(onEditGroup).toHaveBeenCalledWith("rename");
+
+    await userEvent.click(pillButton);
+    await userEvent.click(page.getByRole("menuitem", { name: "Ungroup threads" }));
+    expect(onEditGroup).toHaveBeenCalledWith("dissolve");
+
+    // Pinned + Settled + Snoozed labels
+    await screen.rerender(
+      renderShelf({
+        ...groupContext,
+        isPinned: true,
+        isSettled: true,
+        isSnoozed: true,
+      }),
+    );
+    await userEvent.click(pillButton);
+    await expect.element(page.getByRole("menuitem", { name: "Unpin group" })).toBeVisible();
+    await expect.element(page.getByRole("menuitem", { name: "Reopen group" })).toBeVisible();
+    await userEvent.click(page.getByRole("menuitem", { name: "Wake group" }));
+    expect(onWakeGroup).toHaveBeenCalledTimes(1);
+
+    // Without groupContext -> single-thread pill and all minimized cards remain in right dock.
+    await screen.rerender(renderShelf(undefined));
+    expect(document.querySelector("[data-multi-column-group-header-pill]")).toBeNull();
+    await expect.element(screen.getByText("Main chat")).toBeVisible();
+    expect(
+      document.querySelector(`[data-multi-column-minimized-chip="thread:${memberThread.id}"]`),
+    ).not.toBeNull();
+  });
+
+  it("renders single-display direct chips and aggregate popovers with active/settled sections", async () => {
+    setup();
+    const visibleMain = makeThread("t-main", { title: "Main thread" });
+    const approvalThread = makeThread("t-approval", {
+      title: "Approve schema",
+      hasPendingApprovals: true,
+    });
+    const workingA = makeThread("t-work-a", {
+      title: "Build server",
+      runtime: makeRuntime("running"),
+    });
+    const workingB = makeThread("t-work-b", {
+      title: "Prepare sandbox",
+      runtime: makeRuntime("preparing"),
+    });
+    const otherActive = makeThread("t-other-active", { title: "Release checklist" });
+    const otherSettled = makeThread("t-other-settled", {
+      title: "Initial RFC",
+      settledOverride: "settled",
+      settledAt: "2026-12-20T04:00:00.000Z",
+    });
+
+    const onOpenGroupThread = vi.fn();
+    const onSettleGroupThread = vi.fn();
+    const onReopenGroupThread = vi.fn();
+
+    const groupContext = makeGroupContext({
+      members: [visibleMain, otherSettled, workingB, otherActive, approvalThread, workingA],
+      visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, visibleMain.id))]),
+      onOpenGroupThread,
+      onSettleGroupThread,
+      onReopenGroupThread,
+    });
+
+    await using screen = await render(<MultiColumnGroupStatusChips groupContext={groupContext} />);
+
+    // Verify strict 3-bucket order and single vs aggregate modes.
+    const chips = [...document.querySelectorAll<HTMLElement>("[data-multi-column-group-chip]")];
+    expect(
+      chips.map((el) => [el.dataset.multiColumnGroupChip, el.dataset.multiColumnGroupChipMode]),
+    ).toEqual([
+      ["attention", "single"],
+      ["working", "aggregate"],
+      ["other", "aggregate"],
+    ]);
+
+    // Single attention chip opens directly in 1 click.
+    await userEvent.click(screen.getByRole("button", { name: "Approve schema" }));
+    expect(onOpenGroupThread).toHaveBeenCalledWith(approvalThread);
+
+    // Aggregate working chip opens popover -> quick settle action.
+    await userEvent.click(screen.getByRole("button", { name: "Working (2)" }));
+    await expect.element(page.getByText("Build server")).toBeVisible();
+    await expect.element(page.getByText("Prepare sandbox")).toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Settle Build server" }));
+    expect(onSettleGroupThread).toHaveBeenCalledWith(workingA);
+
+    // Aggregate other chip opens popover with Active section before Settled section.
+    await userEvent.click(screen.getByRole("button", { name: "Other threads (2)" }));
+    const popover = document.querySelector('[data-multi-column-group-chip-popover="other"]');
+    expect(popover).not.toBeNull();
+    const sections = [...popover!.querySelectorAll<HTMLElement>("[data-group-chip-section]")].map(
+      (node) => node.dataset.groupChipSection,
+    );
+    expect(sections).toEqual(["active", "settled"]);
+
+    // Reopen button on settled history row invokes onReopenGroupThread.
+    await userEvent.click(page.getByRole("button", { name: "Reopen Initial RFC" }));
+    expect(onReopenGroupThread).toHaveBeenCalledWith(otherSettled);
+
+    // Clicking active row opens thread and closes popover.
+    await userEvent.click(page.getByRole("button", { name: "Release checklist" }));
+    expect(onOpenGroupThread).toHaveBeenCalledWith(otherActive);
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-multi-column-group-chip-popover="other"]')).toBeNull();
+    });
+  });
+});

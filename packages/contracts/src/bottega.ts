@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Effect Schema, shared identifiers and schemas, and the Open Artifact type catalog.
- * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, artifacts, composer stashes, link previews, commands, context, the remote control turn-on result, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
+ * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, and Bottega project move contracts.
+ * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, project move, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
  * [POS]: Bottega contracts shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -39,6 +39,7 @@ import { ProviderInstanceId } from "./providerInstance.ts";
 
 export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactTypes.ts";
 export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
+export * from "./bottegaProjectMove.ts";
 
 export const ConnectPeerRefusalReason = Schema.Literals(["signed_out", "disconnected"]);
 export type ConnectPeerRefusalReason = typeof ConnectPeerRefusalReason.Type;
@@ -312,29 +313,56 @@ export const RelayPublicOffersResponse = Schema.Struct({
 export type RelayPublicOffersResponse = typeof RelayPublicOffersResponse.Type;
 
 /**
- * What a computer reads about its account's plan. `nextCheckAt` is when the computer asks
- * again: with billing off it is the planned start of billing, with billing on it is the next
- * moment the answer changes by time alone.
+ * When a computer reads its plan again by itself, also one whose remote control is off: the
+ * end of a trial or a paid plan, or, with billing off, the planned start of billing plus the
+ * computer's own delay of up to 10 minutes. Null when there is none; an older relay omits it.
+ */
+export const RelayPlanNextCheckAt = Schema.optionalKey(Schema.NullOr(IsoDateTime));
+
+/**
+ * What a computer reads about its account's plan. A computer sets its one timer to
+ * `planNextCheckAt`, the field the link and the tunnel recovery also carry. `nextCheckAt` is
+ * what that time is made from: the planned start of billing as it is configured, or the next
+ * moment the billing service's answer changes by time alone.
  */
 export const RelayEnvironmentPlanResponse = Schema.Union([
-  Schema.Struct({ billing: Schema.Literal("off"), nextCheckAt: Schema.NullOr(IsoDateTime) }),
-  Schema.Struct({ billing: Schema.Literal("on"), remoteControl: Schema.Literal("off") }),
+  Schema.Struct({
+    billing: Schema.Literal("off"),
+    nextCheckAt: Schema.NullOr(IsoDateTime),
+    planNextCheckAt: RelayPlanNextCheckAt,
+  }),
+  Schema.Struct({
+    billing: Schema.Literal("on"),
+    remoteControl: Schema.Literal("off"),
+    planNextCheckAt: RelayPlanNextCheckAt,
+  }),
   Schema.Struct({
     billing: Schema.Literal("on"),
     remoteControl: Schema.Literal("on"),
     status: BillingStatus,
     expiredAt: Schema.NullOr(IsoDateTime),
     nextCheckAt: Schema.NullOr(IsoDateTime),
+    planNextCheckAt: RelayPlanNextCheckAt,
   }),
 ]);
 export type RelayEnvironmentPlanResponse = typeof RelayEnvironmentPlanResponse.Type;
 
-/** The account's plan has ended: no computer may turn remote control on. */
+/**
+ * When a computer that the plan refused asks for its tunnel again. Only the tunnel recovery
+ * sends it: a link is asked for by a person, who decides when to try again.
+ */
+const RelayPlanRetryAt = Schema.optionalKey(IsoDateTime);
+
+/**
+ * The account's plan has ended: no computer may turn remote control on, and no device gets a
+ * credential to connect to one.
+ */
 export class RelayPlanExpiredError extends Schema.TaggedError<RelayPlanExpiredError>()(
   "RelayPlanExpiredError",
   {
     code: Schema.Literal("plan_expired"),
     expiredAt: Schema.NullOr(IsoDateTime),
+    retryAt: RelayPlanRetryAt,
     traceId: TrimmedNonEmptyString,
   },
   { httpApiStatus: 403 },
@@ -351,6 +379,7 @@ export class RelayPlanFullError extends Schema.TaggedError<RelayPlanFullError>()
     code: Schema.Literal("plan_full"),
     limit: NonNegativeInt,
     computersOn: Schema.Array(RelayPlanComputer),
+    retryAt: RelayPlanRetryAt,
     traceId: TrimmedNonEmptyString,
   },
   { httpApiStatus: 403 },
@@ -558,6 +587,10 @@ export const BOTTEGA_OPEN_ARTIFACT_TOOLS = {
   artifact: "bottega_open_artifact",
   data: "bottega_open_artifact_data",
   comments: "bottega_open_artifact_comments",
+} as const;
+
+export const BOTTEGA_SPACE_FOLDERS_TOOLS = {
+  folders: "bottega_space_folders",
 } as const;
 
 export const UI_REVIEW_ROUTE_PREFIX = "/api/ui-reviews";
@@ -1416,8 +1449,174 @@ export const BottegaDesignOptions = Schema.Struct({
   mode: Schema.optionalKey(BottegaDesignMode),
   style: Schema.optionalKey(BottegaDesignStyle),
   artifactId: Schema.optionalKey(OpenArtifactId),
+  designSystemId: Schema.optionalKey(OpenArtifactId),
 });
 export type BottegaDesignOptions = typeof BottegaDesignOptions.Type;
+
+export const SPACE_FOLDER_NAME_MAX_LENGTH = 80;
+export const SPACE_FOLDER_DESCRIPTION_MAX_LENGTH = 200;
+
+export const SpaceFolderId = Schema.String.check(
+  Schema.isPattern(/^sfld_[A-Za-z0-9_-]{4,64}$/u),
+).pipe(Schema.brand("SpaceFolderId"));
+export type SpaceFolderId = typeof SpaceFolderId.Type;
+
+export const SpaceFolderItemKind = Schema.Literals(["artifact", "base"]);
+export type SpaceFolderItemKind = typeof SpaceFolderItemKind.Type;
+
+export const SpaceFolderItemRef = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("artifact"),
+    artifactId: OpenArtifactId,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("base"),
+    projectId: ProjectId,
+    tableId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
+    tableName: Schema.optionalKey(
+      TrimmedNonEmptyString.check(Schema.isMaxLength(maxBaseTableNameLength)),
+    ),
+  }).check(
+    Schema.makeFilter((ref) => ref.tableId !== undefined || ref.tableName !== undefined, {
+      expected: "a Base tableId or tableName",
+    }),
+  ),
+]);
+export type SpaceFolderItemRef = typeof SpaceFolderItemRef.Type;
+
+export const SpaceFolderSummary = Schema.Struct({
+  id: SpaceFolderId,
+  projectId: Schema.NullOr(ProjectId),
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(SPACE_FOLDER_NAME_MAX_LENGTH)),
+  description: Schema.NullOr(
+    TrimmedString.check(Schema.isMaxLength(SPACE_FOLDER_DESCRIPTION_MAX_LENGTH)),
+  ),
+  parentId: Schema.NullOr(SpaceFolderId),
+  defaultDesignSystemId: Schema.NullOr(OpenArtifactId),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type SpaceFolderSummary = typeof SpaceFolderSummary.Type;
+
+export const SpaceFolderItemMembership = Schema.Struct({
+  kind: SpaceFolderItemKind,
+  itemKey: TrimmedNonEmptyString,
+  folderId: SpaceFolderId,
+  movedAt: IsoDateTime,
+});
+export type SpaceFolderItemMembership = typeof SpaceFolderItemMembership.Type;
+
+export function formatBaseSpaceFolderItemKey(projectId: ProjectId, tableId: string): string {
+  return `${encodeURIComponent(projectId)}:${encodeURIComponent(tableId.trim())}`;
+}
+
+export function parseBaseSpaceFolderItemKey(
+  itemKey: string,
+): { readonly projectId: ProjectId; readonly tableId: string } | null {
+  const separator = itemKey.indexOf(":");
+  if (
+    separator <= 0 ||
+    separator === itemKey.length - 1 ||
+    itemKey.indexOf(":", separator + 1) !== -1
+  ) {
+    return null;
+  }
+  let projectId: string;
+  let tableId: string;
+  try {
+    projectId = decodeURIComponent(itemKey.slice(0, separator));
+    tableId = decodeURIComponent(itemKey.slice(separator + 1));
+  } catch {
+    return null;
+  }
+  if (projectId.trim().length === 0 || tableId.trim().length === 0) return null;
+  return {
+    projectId: ProjectId.make(projectId),
+    tableId,
+  };
+}
+
+export const SpaceFolderCatalogSnapshot = Schema.Struct({
+  folders: Schema.Array(SpaceFolderSummary),
+  memberships: Schema.Array(SpaceFolderItemMembership),
+});
+export type SpaceFolderCatalogSnapshot = typeof SpaceFolderCatalogSnapshot.Type;
+
+export const ResolvedDefaultDesignSystem = Schema.NullOr(
+  Schema.Struct({
+    artifactId: OpenArtifactId,
+    source: Schema.Literals(["folder", "inherited"]),
+    sourceFolderId: SpaceFolderId,
+  }),
+);
+export type ResolvedDefaultDesignSystem = typeof ResolvedDefaultDesignSystem.Type;
+
+export const SpaceFolderChanged = Schema.Struct({
+  eventId: Schema.String,
+  reason: Schema.Literals(["folders", "memberships", "default_design_system"]),
+  folderId: Schema.optionalKey(Schema.NullOr(SpaceFolderId)),
+});
+export type SpaceFolderChanged = typeof SpaceFolderChanged.Type;
+
+export const SpaceFolderCreateInput = Schema.Struct({
+  projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(SPACE_FOLDER_NAME_MAX_LENGTH)),
+  description: Schema.optionalKey(
+    Schema.NullOr(TrimmedString.check(Schema.isMaxLength(SPACE_FOLDER_DESCRIPTION_MAX_LENGTH))),
+  ),
+  parentId: Schema.optionalKey(Schema.NullOr(SpaceFolderId)),
+  defaultDesignSystemId: Schema.optionalKey(Schema.NullOr(OpenArtifactId)),
+});
+export type SpaceFolderCreateInput = typeof SpaceFolderCreateInput.Type;
+
+export const SpaceFolderUpdateInput = Schema.Struct({
+  id: SpaceFolderId,
+  name: Schema.optionalKey(
+    TrimmedNonEmptyString.check(Schema.isMaxLength(SPACE_FOLDER_NAME_MAX_LENGTH)),
+  ),
+  description: Schema.optionalKey(
+    Schema.NullOr(TrimmedString.check(Schema.isMaxLength(SPACE_FOLDER_DESCRIPTION_MAX_LENGTH))),
+  ),
+  parentId: Schema.optionalKey(Schema.NullOr(SpaceFolderId)),
+  defaultDesignSystemId: Schema.optionalKey(Schema.NullOr(OpenArtifactId)),
+});
+export type SpaceFolderUpdateInput = typeof SpaceFolderUpdateInput.Type;
+
+export const SpaceFolderDeleteInput = Schema.Struct({
+  id: SpaceFolderId,
+});
+export type SpaceFolderDeleteInput = typeof SpaceFolderDeleteInput.Type;
+
+export const SpaceFolderDeleteResult = Schema.Struct({
+  deletedId: SpaceFolderId,
+  targetParentId: Schema.NullOr(SpaceFolderId),
+  movedFolderCount: NonNegativeInt,
+  movedItemCount: NonNegativeInt,
+});
+export type SpaceFolderDeleteResult = typeof SpaceFolderDeleteResult.Type;
+
+export const SpaceFolderMoveItemsInput = Schema.Struct({
+  items: Schema.Array(SpaceFolderItemRef).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+  folderId: Schema.NullOr(SpaceFolderId),
+});
+export type SpaceFolderMoveItemsInput = typeof SpaceFolderMoveItemsInput.Type;
+
+export const SpaceFolderMoveItemsResult = Schema.Struct({
+  folderId: Schema.NullOr(SpaceFolderId),
+  movedCount: NonNegativeInt,
+});
+export type SpaceFolderMoveItemsResult = typeof SpaceFolderMoveItemsResult.Type;
+
+export const SpaceFolderResolveDefaultDesignSystemInput = Schema.Struct({
+  folderId: Schema.optionalKey(Schema.NullOr(SpaceFolderId)),
+});
+export type SpaceFolderResolveDefaultDesignSystemInput =
+  typeof SpaceFolderResolveDefaultDesignSystemInput.Type;
+
+export class SpaceFolderError extends Schema.TaggedError<SpaceFolderError>()("SpaceFolderError", {
+  code: Schema.Literals(["invalid_request", "not_found", "unavailable"]),
+  message: Schema.String,
+}) {}
 
 export const OpenArtifactProjectDesignInput = Schema.Struct({
   projectId: ProjectId,
@@ -1437,6 +1636,8 @@ export const OpenArtifactCreateInput = Schema.Struct({
   title: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
   projectId: Schema.optionalKey(ProjectId),
   designOptions: Schema.optionalKey(BottegaDesignOptions),
+  folderId: Schema.optionalKey(Schema.NullOr(SpaceFolderId)),
+  designSystemId: Schema.optionalKey(Schema.NullOr(OpenArtifactId)),
 });
 export type OpenArtifactCreateInput = typeof OpenArtifactCreateInput.Type;
 

@@ -56,3 +56,17 @@ export function useReconciledThreadPullRequests(
         ),
   );
 }
+
+// bottega: Overlay live PR observations for multi-environment group inspector aggregation.
+export function usePullRequestObservationsReconciler(): (
+  environmentId: EnvironmentId,
+  links: ReadonlyArray<ThreadPullRequestLink>,
+) => ReadonlyArray<ThreadPullRequestLink> {
+  const observations = useAtomValue(pullRequestObservationsAtom);
+  return (environmentId, links) =>
+    observations.size === 0
+      ? links
+      : reconcileThreadPullRequestSnapshots(links, (link) =>
+          observations.get(observationKey(environmentId, link)),
+        );
+}

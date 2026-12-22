@@ -35,14 +35,18 @@ import {
   useNativeColumnLayoutMetrics,
   useNativeLayoutMetrics,
 } from "../../../native/native-layout-metrics";
-// bottega: Render Space as a split master-detail workspace tab and preserve its Create button under UIKit's vertical rail.
+// bottega: Render Space as a split master-detail workspace tab and delegate its native drill-down / Create header chrome.
 import { SpaceScreen } from "../../apps/space/SpaceScreen";
 import { SpaceSplitPreviewPane } from "../../apps/space/SpaceSplitPreviewPane";
 import {
   isIosJsSplitSpaceDetail,
   isIosSplitRootDrawerSurface,
 } from "../../apps/space/spaceSplitLayout";
-import { IosSpaceHeaderCreateAction } from "../../apps/workspace/IosSpaceHeaderCreateAction";
+import {
+  IosSpaceHeaderCreateAction,
+  IosSpaceHeaderTitle,
+  useIosSpaceDrilldownHeader,
+} from "../../apps/workspace/IosSpaceHeaderCreateAction";
 // bottega: Use the static Bottega wordmark in the iOS thread home header.
 import { ThreadWorkspaceBrand } from "../../apps/workspace/ThreadHomeChrome";
 import { HomeRouteScreen } from "../../home/HomeRouteScreen";
@@ -163,10 +167,18 @@ function WorkspaceRootContent() {
     usesSplitView: layout.usesSplitView,
     nativeWorkspace,
   });
+  // bottega: Delegate Space drill-down back header binding to Bottega's iOS Space header module.
+  const spaceDrilldown = useIosSpaceDrilldownHeader(spaceTab && !spaceSplitDetail);
   const renderHeaderTitle = () => (
-    <WorkspaceRootTitle
+    <IosSpaceHeaderTitle
+      drilldown={spaceDrilldown}
       columnWidth={width}
-      onOpenEnvironments={() => openSettings(navigation, "SettingsEnvironments")}
+      fallback={
+        <WorkspaceRootTitle
+          columnWidth={width}
+          onOpenEnvironments={() => openSettings(navigation, "SettingsEnvironments")}
+        />
+      }
     />
   );
   const bottomClearance =
@@ -212,13 +224,17 @@ function WorkspaceRootContent() {
             enabled.length,
             // bottega: Re-apply native header visibility when entering or leaving iPadOS 18-25 JS split Space detail.
             spaceSplitDetail,
+            // bottega: Re-apply native header items when drilling into or out of Space folders.
+            spaceDrilldown.optionsKey,
           ]}
           options={{
             title: settingsOpen
               ? gt`Settings`
-              : spaceTab || enabled.length
-                ? m(TAB_TITLES[state.selectedTab])
-                : gt({ context: "screen title when every navigation tab is hidden" })`Navigation`,
+              : spaceDrilldown.state
+                ? spaceDrilldown.state.backLabel
+                : spaceTab || enabled.length
+                  ? m(TAB_TITLES[state.selectedTab])
+                  : gt({ context: "screen title when every navigation tab is hidden" })`Navigation`,
             // bottega: SpaceSplitPreviewPane owns its workbench header on iPadOS 18-25 JS split.
             headerShown: !spaceSplitDetail,
             headerTransparent: NATIVE_LIQUID_GLASS_SUPPORTED,
@@ -226,16 +242,19 @@ function WorkspaceRootContent() {
               ? { backgroundColor: "transparent" }
               : undefined,
             contentStyle: undefined,
-            // bottega: Keep Space's header clean when the dock owns Create; let IosSpaceHeaderCreateAction own right items under the system vertical rail.
+            // bottega: Keep Space's header clean when the dock owns Create; let IosSpaceHeaderCreateAction own drill-down back, folder menu, and system-rail Create.
             ...(enabled.length === 0
               ? { headerSearchBarOptions: undefined, unstable_headerRightItems: () => [] }
               : spaceTab
                 ? {
                     headerSearchBarOptions: undefined,
-                    ...(!systemTabBar ? { unstable_headerRightItems: () => [] } : {}),
+                    ...(!systemTabBar && !spaceDrilldown.hasFolderMenu
+                      ? { unstable_headerRightItems: () => [] }
+                      : {}),
                   }
                 : {}),
-            unstable_headerLeftItems: () => [],
+            // bottega: Keep Space's native left back slot active while drilled into a folder.
+            ...(!spaceDrilldown.active ? { unstable_headerLeftItems: () => [] } : {}),
             // bottega: Settings uses its native title in both compact and split layouts.
             headerTitle:
               !settingsOpen &&
@@ -252,7 +271,7 @@ function WorkspaceRootContent() {
             spaceSplitDetail ? (
               <SpaceSplitPreviewPane />
             ) : (
-              <SpaceScreen sidebar={layout.usesSplitView} />
+              <SpaceScreen sidebar={layout.usesSplitView} nativeDrilldownHeader />
             )
           ) : enabled.length === 0 ? (
             <WorkspaceNoTabs />

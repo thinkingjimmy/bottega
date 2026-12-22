@@ -40,8 +40,12 @@ import { ServerEnvironmentIdentity } from "../environment/ServerEnvironment.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
-// bottega: On-demand design mode & style preset injection for design-options.
-import { renderDesignSkillBody } from "../bottega/designSkillInjection.ts";
+// bottega: On-demand design mode & style preset injection for design-options and Design System workspace authorization.
+import {
+  renderDesignSkillBody,
+  renderSlidesDesignOptionsBody,
+} from "../bottega/designSkillInjection.ts";
+import { sanitizeDesignOptionsForThreadWorkspace } from "../bottega/designSystemAccess.ts";
 import { resolveProjectDesignWorkspaceRoot } from "../bottega/projectDesignFile.ts";
 
 const bodyLimit = 16 * 1024;
@@ -68,7 +72,8 @@ export function needsThreadForProjection(
       (record) =>
         record.kind === "bottega-skill" &&
         (("target" in record && record.target !== undefined) ||
-          ("skillId" in record && record.skillId === "design-options")),
+          ("skillId" in record && record.skillId === "design-options") ||
+          ("designOptions" in record && record.designOptions?.designSystemId !== undefined)),
     ) ?? false
   );
 }
@@ -273,8 +278,12 @@ export const projectMessage = Effect.fn("ComposerSkills.projectMessage")(functio
   if (selected.size === 0)
     return projectComposerContextForProvider({ text: message.text, records });
 
-  const config = yield* Effect.serviceOption(ServerConfig.ServerConfig);
-  const staticDir = Option.getOrUndefined(config)?.staticDir;
+  const configOption = yield* Effect.serviceOption(ServerConfig.ServerConfig);
+  const serverConfig = Option.getOrUndefined(configOption);
+  const staticDir = serverConfig?.staticDir;
+  const projectStore = Option.getOrUndefined(
+    yield* Effect.serviceOption(ProjectStore.ProjectStoreV2),
+  );
   const roots = [
     ...(staticDir === undefined ? [] : [NodePath.join(NodePath.dirname(staticDir), "skills")]),
     NodePath.join(import.meta.dirname, "skills"),
@@ -295,13 +304,21 @@ export const projectMessage = Effect.fn("ComposerSkills.projectMessage")(functio
       yield* Effect.logWarning("Built-in skill could not be read", { skillId: record.skillId });
       continue;
     }
+    // bottega: Strip unauthorized Design Systems before injecting Design or Slides options.
+    const verifiedDesignOptions = yield* sanitizeDesignOptionsForThreadWorkspace(
+      record.designOptions,
+      thread,
+      projectStore,
+      serverConfig,
+    );
     let body = typeUrl ? contents.body.replaceAll("{{typeUrl}}", typeUrl) : contents.body;
+    // bottega: Apply target artifact and Design System prefixes for Slides skills.
+    if (record.skillId === "open-artifact-create-slides") {
+      body = renderSlidesDesignOptionsBody(body, verifiedDesignOptions);
+    }
     if (record.skillId === "design-options") {
       let workspaceRoot: string | undefined;
       if (thread) {
-        const projectStore = Option.getOrUndefined(
-          yield* Effect.serviceOption(ProjectStore.ProjectStoreV2),
-        );
         const knownWorkspaces = Option.getOrUndefined(
           yield* Effect.serviceOption(KnownWorkspaces.KnownWorkspaces),
         );
@@ -325,7 +342,7 @@ export const projectMessage = Effect.fn("ComposerSkills.projectMessage")(functio
           renderDesignSkillBody({
             body,
             skillDir: contents.path,
-            designOptions: record.designOptions,
+            designOptions: verifiedDesignOptions,
             workspaceRoot,
           }),
         catch: () => body,

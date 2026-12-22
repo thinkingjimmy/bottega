@@ -1,14 +1,11 @@
 /**
- * [INPUT]: Thread-associated Artifacts, Base tables, Subagents, and active Devices plus layout mode (compact sheet vs wide overview).
- * [OUTPUT]: Scheme 2 mobile sheet sections (horizontal artifact preview carousel + single-column grouped Base/Subagents/Devices) and wide tablet responsive 2-col/1-col sections.
+ * [INPUT]: Thread-associated (and group-aggregated) Artifacts, Pull Requests, Base tables, Subagents, and active Devices plus layout mode (compact sheet vs wide overview).
+ * [OUTPUT]: Scheme 2 mobile sheet sections (horizontal artifact preview carousel + single-column grouped Pull Requests/Base/Subagents/Devices) and wide tablet responsive 2-col/1-col sections.
  * [POS]: Shared visual resource sections for ThreadInspectorLauncherSheet and ThreadInspectorOverview.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type {
-  ThreadArtifactResource,
-  ThreadDeviceResource,
-} from "@t3tools/client-runtime/bottega/thread-panel-resources";
+import type { ThreadDeviceResource } from "@t3tools/client-runtime/bottega/thread-panel-resources";
 import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
@@ -38,12 +35,32 @@ import { cn } from "../../../../lib/cn";
 import { useEnvironmentServerConfig } from "../../../../state/entities";
 import type { useLinkedThreadReach } from "../../../../state/linkedThread";
 import { useAppearancePreferences } from "../../../settings/appearance/AppearancePreferencesProvider";
+import { PullRequestGlyph } from "../../../pull-requests/pullRequestGlyphs";
 import {
   resolveSubagentRowPresentation,
   type SubagentRowTone,
 } from "../../../threads/threadAgentsPresentation";
 import { IOS_SETTINGS_GROUP_RADIUS } from "../../settings/iosSettingsStyle";
+import type {
+  MobileInspectorArtifactResource,
+  MobileInspectorPullRequestResource,
+  MobileInspectorPullRequestState,
+} from "./groupInspectorResources.logic";
 import type { MobileThreadInspectorResources } from "./useThreadInspectorResources";
+
+const PR_STATE_SYMBOL: Record<MobileInspectorPullRequestState, AppSymbolName> = {
+  open: PullRequestGlyph.pullRequest,
+  draft: PullRequestGlyph.draft,
+  merged: PullRequestGlyph.merged,
+  closed: PullRequestGlyph.closed,
+};
+
+const PR_STATE_TINT_CLASS: Record<MobileInspectorPullRequestState, string> = {
+  open: "accent-adaptive-emerald-600-400",
+  draft: "accent-foreground-muted",
+  merged: "accent-adaptive-indigo-600-300",
+  closed: "accent-adaptive-rose-600-400",
+};
 
 const ARTIFACT_TYPE_SYMBOLS = {
   design: "rectangle.3.group",
@@ -549,7 +566,7 @@ export function CompactLauncherResourceSections(props: {
   readonly onOpenAllSubagents: () => void;
 }) {
   const gt = useGT();
-  const { artifacts, baseTables, subagentRows, subagentsTotalCount, devices, reach } =
+  const { artifacts, pullRequests, baseTables, subagentRows, subagentsTotalCount, devices, reach } =
     props.resources;
 
   return (
@@ -564,11 +581,15 @@ export function CompactLauncherResourceSections(props: {
             showsHorizontalScrollIndicator={false}
             contentContainerClassName="flex-row gap-2.5 px-4"
           >
-            {artifacts.map((artifact: ThreadArtifactResource) => (
+            {artifacts.map((artifact: MobileInspectorArtifactResource) => (
               <Pressable
                 key={artifact.key}
                 accessibilityRole="button"
-                accessibilityLabel={artifact.title}
+                accessibilityLabel={
+                  artifact.sourceThreadTitle
+                    ? `${artifact.title}, ${artifact.sourceThreadTitle}`
+                    : artifact.title
+                }
                 onPress={() => props.resources.openArtifact(artifact)}
                 className="w-[164px] overflow-hidden rounded-2xl bg-grouped-card active:opacity-80"
               >
@@ -583,16 +604,93 @@ export function CompactLauncherResourceSections(props: {
                     weight="medium"
                     tintColorClassName="accent-icon-muted"
                   />
-                  <AppText
-                    numberOfLines={1}
-                    className="min-w-0 flex-1 text-[13px] font-t3-medium text-foreground"
-                  >
-                    {artifact.title}
-                  </AppText>
+                  <View className="min-w-0 flex-1">
+                    <AppText
+                      numberOfLines={1}
+                      className="text-[13px] font-t3-medium text-foreground"
+                    >
+                      {artifact.title}
+                    </AppText>
+                    {artifact.sourceThreadTitle ? (
+                      <AppText numberOfLines={1} className="text-[11px] text-foreground-muted">
+                        {artifact.sourceThreadTitle}
+                      </AppText>
+                    ) : null}
+                  </View>
                 </View>
               </Pressable>
             ))}
           </ScrollView>
+        </View>
+      ) : null}
+
+      {/* Pull requests — aggregated across all threads in the group */}
+      {pullRequests.length > 0 ? (
+        <View className="gap-2 px-4">
+          <SectionHeaderRow title={gt`Pull requests`} />
+          <ListSection radius={IOS_SETTINGS_GROUP_RADIUS}>
+            {pullRequests.map((pr: MobileInspectorPullRequestResource, index) => {
+              const detail = [pr.numberLabel, pr.sourceThreadTitle]
+                .filter((value): value is string => Boolean(value))
+                .join(" · ");
+              return (
+                <View key={pr.key}>
+                  {index > 0 ? (
+                    <View
+                      pointerEvents="none"
+                      className="bg-foreground/10"
+                      style={{
+                        height: StyleSheet.hairlineWidth,
+                        marginStart: COMPACT_ROW_SEPARATOR_INSET,
+                      }}
+                    />
+                  ) : null}
+                  <RowPressable
+                    testID={`inspector-group-pr-${pr.link.number}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${pr.title}, ${detail}`}
+                    android_ripple={props.rippleColor ? { color: props.rippleColor } : undefined}
+                    unstable_pressDelay={Platform.OS === "android" ? 50 : undefined}
+                    className="bg-grouped-card"
+                    onPress={() => props.resources.openPullRequest(pr)}
+                  >
+                    <View className="min-h-[50px] flex-row items-center gap-3 px-4 py-2.5">
+                      <View
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                        className="h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-foreground/[0.07]"
+                      >
+                        <SymbolView
+                          name={PR_STATE_SYMBOL[pr.state]}
+                          size={15}
+                          type="monochrome"
+                          weight="medium"
+                          tintColorClassName={PR_STATE_TINT_CLASS[pr.state]}
+                        />
+                      </View>
+                      <View className="min-w-0 flex-1 gap-0.5">
+                        <AppText
+                          textRole="body"
+                          numberOfLines={1}
+                          className="font-t3-medium text-foreground"
+                        >
+                          {pr.title}
+                        </AppText>
+                        <AppText
+                          textRole="footnote"
+                          numberOfLines={1}
+                          className="text-foreground-muted"
+                        >
+                          {detail}
+                        </AppText>
+                      </View>
+                      <DisclosureChevron />
+                    </View>
+                  </RowPressable>
+                </View>
+              );
+            })}
+          </ListSection>
         </View>
       ) : null}
 
@@ -754,7 +852,7 @@ export function WideOverviewResourceSections(props: {
   readonly onOpenAllSubagents: () => void;
 }) {
   const gt = useGT();
-  const { artifacts, baseTables, subagentRows, subagentsTotalCount, devices, reach } =
+  const { artifacts, pullRequests, baseTables, subagentRows, subagentsTotalCount, devices, reach } =
     props.resources;
 
   return (
@@ -768,7 +866,11 @@ export function WideOverviewResourceSections(props: {
               <Pressable
                 key={artifact.key}
                 accessibilityRole="button"
-                accessibilityLabel={artifact.title}
+                accessibilityLabel={
+                  artifact.sourceThreadTitle
+                    ? `${artifact.title}, ${artifact.sourceThreadTitle}`
+                    : artifact.title
+                }
                 onPress={() => props.resources.openArtifact(artifact)}
                 style={props.twoColumn ? { width: "48.5%" } : { width: "100%" }}
                 className="overflow-hidden rounded-xl border border-border bg-screen active:opacity-80"
@@ -784,15 +886,63 @@ export function WideOverviewResourceSections(props: {
                     weight="medium"
                     tintColorClassName="accent-icon-muted"
                   />
-                  <AppText
-                    numberOfLines={1}
-                    className="min-w-0 flex-1 text-xs font-t3-medium text-foreground"
-                  >
-                    {artifact.title}
-                  </AppText>
+                  <View className="min-w-0 flex-1">
+                    <AppText numberOfLines={1} className="text-xs font-t3-medium text-foreground">
+                      {artifact.title}
+                    </AppText>
+                    {artifact.sourceThreadTitle ? (
+                      <AppText numberOfLines={1} className="text-[11px] text-foreground-muted">
+                        {artifact.sourceThreadTitle}
+                      </AppText>
+                    ) : null}
+                  </View>
                 </View>
               </Pressable>
             ))}
+          </View>
+        </View>
+      ) : null}
+
+      {/* Pull requests — aggregated across all threads in the group */}
+      {pullRequests.length > 0 ? (
+        <View className="gap-2">
+          <SectionHeaderRow title={gt`Pull requests`} horizontalPaddingClass="px-0.5" />
+          <View className="flex-row flex-wrap gap-2">
+            {pullRequests.map((pr) => {
+              const detail = [pr.numberLabel, pr.sourceThreadTitle]
+                .filter((value): value is string => Boolean(value))
+                .join(" · ");
+              return (
+                <Pressable
+                  key={pr.key}
+                  testID={`inspector-wide-group-pr-${pr.link.number}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${pr.title}, ${detail}`}
+                  onPress={() => props.resources.openPullRequest(pr)}
+                  style={props.twoColumn ? { width: "48.5%" } : { width: "100%" }}
+                  className="flex-row items-center gap-2.5 rounded-[11px] bg-subtle px-3 py-2.5 active:opacity-75"
+                >
+                  <SymbolView
+                    name={PR_STATE_SYMBOL[pr.state]}
+                    size={15}
+                    type="monochrome"
+                    weight="medium"
+                    tintColorClassName={PR_STATE_TINT_CLASS[pr.state]}
+                  />
+                  <View className="min-w-0 flex-1 gap-0.5">
+                    <AppText
+                      numberOfLines={1}
+                      className="text-[13px] font-t3-medium text-foreground"
+                    >
+                      {pr.title}
+                    </AppText>
+                    <AppText numberOfLines={1} className="text-[11px] text-foreground-muted">
+                      {detail}
+                    </AppText>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
       ) : null}

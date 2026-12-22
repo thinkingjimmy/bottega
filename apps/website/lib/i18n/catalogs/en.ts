@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Has no runtime dependencies
- * [OUTPUT]: Exports the complete English website copy baseline
+ * [OUTPUT]: Exports the complete English website copy baseline, including Design Notes
  * [POS]: Canonical catalog whose structure defines every translated catalog
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,10 +23,40 @@ export const en = {
     dark: "dark",
   },
   nav: {
+    menu: "Site menu",
     features: "Features",
     pricing: "Pricing",
+    designNotes: "Design notes",
     blog: "Blog",
     changelog: "Changelog",
+  },
+  designNotes: {
+    metaDescription:
+      "How Bottega’s model picker differs from T3 Code, and why I put model, reasoning effort, and response speed in one column.",
+    introduction:
+      "Bottega grew out of T3 Code. Here’s why I made some of the design choices along the way.",
+    modelPicker: {
+      title: "Model picker",
+      rationale:
+        "In T3 Code, I pick a model, look to the right to set reasoning effort, then look back down to the left to choose a speed. I put those controls in one column so my eyes can follow them straight down.",
+      motion:
+        "The slider changes color as I adjust reasoning effort. When I choose Fast, streaks of light cross the slider. On Ultrafast, they speed up.",
+      description:
+        "The white line traces a zigzag in T3 Code. In Bottega, it runs straight down from provider to model, reasoning effort, and speed.",
+    },
+    controls: {
+      play: "Play the comparison",
+      pause: "Pause the comparison",
+      resume: "Resume the comparison",
+      replay: "Replay",
+    },
+    teaser: {
+      topic: "Desktop · Model picker",
+      title: "Why did I turn three columns into one?",
+      description:
+        "See how I arranged the model list, reasoning effort, and speed in Bottega and compare it with T3 Code.",
+      link: "Read design notes",
+    },
   },
   download: {
     short: "Download",

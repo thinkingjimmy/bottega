@@ -27,6 +27,12 @@ import { useKnownTerminalSessions, useTerminalDrawerSessions } from "../state/te
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadTerminalActions } from "./terminal/useThreadTerminalActions";
 import { resolveTerminalWorktreePath } from "./ChatView.logic";
+// bottega: Separate panel ownership from terminal execution ownership and reconcile foreign checkout terminals in Multi-column group workspaces.
+import {
+  collectOwnedPanelTerminalIds,
+  ForeignPanelTerminalReconcilers,
+  useTargetedPanelTerminalActions,
+} from "~/bottega/panel/multiColumnTargetSurface";
 
 const loadThreadTerminalDrawer = () => import("./ThreadTerminalDrawer");
 
@@ -96,9 +102,8 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   const panelSurfaces = useRightPanelStore(
     (state) => selectThreadRightPanelState(state.byThreadKey, threadRef).surfaces,
   );
-  const panelTerminalIds = new Set(
-    panelSurfaces.flatMap((surface) => (surface.kind === "terminal" ? surface.terminalIds : [])),
-  );
+  // bottega: Exclude only host-owned panel terminals from the host drawer so foreign checkout terminals cannot shadow host sessions.
+  const panelTerminalIds = collectOwnedPanelTerminalIds(panelSurfaces, threadRef);
   const drawerTerminalSessions =
     knownTerminalSessions?.filter((session) => !panelTerminalIds.has(session.target.terminalId)) ??
     [];
@@ -293,29 +298,34 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
   closeShortcutLabel,
 }: PersistentThreadTerminalPanelProps) {
   const messages = useMessages();
-  const serverWorkspace = useThreadWorkspace(threadRef);
-  const draftThread = useComposerDraftStore((store) => store.getDraftThreadByRef(threadRef));
+  // bottega: Resolve workspace and terminal sessions from targetThreadRef when opened for another checkout in a group.
+  const effectiveThreadRef = surface.targetThreadRef ?? threadRef;
+  const effectiveLaunchContext = surface.targetThreadRef ? null : launchContext;
+  const serverWorkspace = useThreadWorkspace(effectiveThreadRef);
+  const draftThread = useComposerDraftStore((store) =>
+    store.getDraftThreadByRef(effectiveThreadRef),
+  );
   const projectRef = serverWorkspace
-    ? scopeProjectRef(threadRef.environmentId, serverWorkspace.projectId)
+    ? scopeProjectRef(effectiveThreadRef.environmentId, serverWorkspace.projectId)
     : draftThread
       ? scopeProjectRef(draftThread.environmentId, draftThread.projectId)
       : null;
   const project = useProject(projectRef);
   const knownTerminalSessions = useKnownTerminalSessions({
-    environmentId: threadRef.environmentId,
-    threadId: threadRef.threadId,
+    environmentId: effectiveThreadRef.environmentId,
+    threadId: effectiveThreadRef.threadId,
   });
   const threadWorktreePath = serverWorkspace?.worktreePath ?? draftThread?.worktreePath ?? null;
   const activeSummary =
     knownTerminalSessions?.find((session) => session.target.terminalId === surface.activeTerminalId)
       ?.state.summary ?? null;
   const worktreePath = resolveTerminalWorktreePath({
-    launchContext,
+    launchContext: effectiveLaunchContext,
     summary: activeSummary,
     threadWorktreePath,
   });
   const cwd =
-    launchContext?.cwd ??
+    effectiveLaunchContext?.cwd ??
     activeSummary?.cwd ??
     (project ? projectScriptCwd({ project: { cwd: project.workspaceRoot }, worktreePath }) : null);
   const runtimeEnv = project
@@ -329,14 +339,15 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
         .summary ?? null;
     terminalLabelsById.set(terminalId, resolveTerminalSessionLabel(terminalId, summary, messages));
     if (!project) continue;
+    // bottega: Resolve cwd and worktree from the execution thread's launch context when targeted.
     const terminalWorktreePath = resolveTerminalWorktreePath({
-      launchContext,
+      launchContext: effectiveLaunchContext,
       summary,
       threadWorktreePath,
     });
     terminalLaunchLocationsById.set(terminalId, {
       cwd:
-        launchContext?.cwd ??
+        effectiveLaunchContext?.cwd ??
         summary?.cwd ??
         projectScriptCwd({
           project: { cwd: project.workspaceRoot },
@@ -350,6 +361,21 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
     });
   }
 
+  // bottega: Separate panel ownership (threadRef) from terminal execution ownership (effectiveThreadRef).
+  const panelTerminalCallbacks = useTargetedPanelTerminalActions({
+    panelThreadRef: threadRef,
+    surface,
+    cwd,
+    worktreePath,
+    fallback: {
+      onSplitTerminal,
+      onSplitTerminalVertical,
+      onNewTerminal,
+      onActiveTerminalChange,
+      onCloseTerminal,
+    },
+  });
+
   if (!project || !cwd) return null;
 
   return (
@@ -357,8 +383,9 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
       <ThreadTerminalDrawer
         mode="panel"
         visible={visible}
-        threadRef={threadRef}
-        threadId={threadRef.threadId}
+        // bottega: Bind drawer execution and split/new/close actions to the terminal's execution thread.
+        threadRef={effectiveThreadRef}
+        threadId={effectiveThreadRef.threadId}
         cwd={cwd}
         worktreePath={worktreePath}
         runtimeEnv={runtimeEnv}
@@ -375,15 +402,16 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
           },
         ]}
         activeTerminalGroupId={surface.id}
-        onSplitTerminal={onSplitTerminal}
-        onSplitTerminalVertical={onSplitTerminalVertical}
-        onNewTerminal={onNewTerminal}
+        // bottega: Route panel terminal mutations through panel-vs-execution separated callbacks.
+        onSplitTerminal={panelTerminalCallbacks.onSplitTerminal}
+        onSplitTerminalVertical={panelTerminalCallbacks.onSplitTerminalVertical}
+        onNewTerminal={panelTerminalCallbacks.onNewTerminal}
         splitShortcutLabel={splitShortcutLabel}
         splitVerticalShortcutLabel={splitVerticalShortcutLabel}
         newShortcutLabel={newShortcutLabel}
         closeShortcutLabel={closeShortcutLabel}
-        onActiveTerminalChange={onActiveTerminalChange}
-        onCloseTerminal={onCloseTerminal}
+        onActiveTerminalChange={panelTerminalCallbacks.onActiveTerminalChange}
+        onCloseTerminal={panelTerminalCallbacks.onCloseTerminal}
         onHeightChange={() => undefined}
         onAddTerminalContext={onAddTerminalContext}
         terminalLabelsById={terminalLabelsById}
@@ -411,5 +439,6 @@ export function RightPanelTerminalReconciler({ threadRef }: { threadRef: ScopedT
     );
   }, [metadata, threadRef]);
 
-  return null;
+  // bottega: Reconcile panel terminals owned by foreign checkout threads in Multi-column groups.
+  return <ForeignPanelTerminalReconcilers panelThreadRef={threadRef} />;
 }

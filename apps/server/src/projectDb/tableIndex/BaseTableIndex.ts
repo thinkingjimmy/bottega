@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A project root, its catalog, and table names carried by migrations.
- * [OUTPUT]: The on-disk Base table catalog and per-table sidebar state.
+ * [OUTPUT]: The on-disk Base table catalog, its decoder and size limit, and per-table sidebar state.
  * [POS]: Shared by ProjectDb writers and AppRegistry readers. Reads never open SQLite.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,8 +23,8 @@ const BaseIndex = Schema.Struct({
   tables: Schema.Array(BaseTableIndexEntry),
 });
 type BaseIndex = typeof BaseIndex.Type;
-const decode = Schema.decodeUnknownSync(Schema.fromJsonString(BaseIndex));
-const maxIndexBytes = 2 * 1024 * 1024;
+export const decodeBaseIndex = Schema.decodeUnknownSync(Schema.fromJsonString(BaseIndex));
+export const baseIndexMaxBytes = 2 * 1024 * 1024;
 
 async function indexPath(root: string) {
   const directory = NodePath.join(root, ".bottega");
@@ -41,8 +41,8 @@ async function readIndex(root: string): Promise<BaseIndex | undefined> {
     );
     try {
       const stat = await file.stat();
-      if (!stat.isFile() || stat.size > maxIndexBytes) return;
-      return decode(await file.readFile("utf8"));
+      if (!stat.isFile() || stat.size > baseIndexMaxBytes) return;
+      return decodeBaseIndex(await file.readFile("utf8"));
     } finally {
       await file.close();
     }
@@ -66,7 +66,7 @@ async function save(root: string, index: BaseIndex) {
   const path = await indexPath(root);
   const temp = path + "." + NodeCrypto.randomUUID();
   const content = JSON.stringify(index) + "\n";
-  if (Buffer.byteLength(content) > maxIndexBytes) {
+  if (Buffer.byteLength(content) > baseIndexMaxBytes) {
     await NodeFSP.rm(path, { force: true });
     return;
   }

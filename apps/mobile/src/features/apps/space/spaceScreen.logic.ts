@@ -10,6 +10,7 @@ import type {
   EnvironmentId,
   OpenArtifactSummary,
   OpenArtifactTypeId,
+  ProjectIconOverride,
   ProjectId,
   ThreadId,
 } from "@t3tools/contracts";
@@ -236,6 +237,10 @@ export function buildBaseSpaceItems(
         const createdAt = parseTimestampMs("createdAt" in table ? table.createdAt : undefined);
         const updatedAt =
           parseTimestampMs("updatedAt" in table ? table.updatedAt : undefined) || createdAt;
+        const tableId =
+          "tableId" in table && typeof table.tableId === "string" && table.tableId.trim().length > 0
+            ? table.tableId.trim()
+            : undefined;
         items.push({
           key,
           kind: "base",
@@ -244,6 +249,7 @@ export function buildBaseSpaceItems(
           projectId: app.projectId,
           projectKey: projKey,
           projectName: app.projectName,
+          ...(tableId ? { tableId } : {}),
           tableName: table.name,
           title: table.name,
           ...(table.description.trim().length > 0 ? { description: table.description.trim() } : {}),
@@ -336,6 +342,9 @@ export function collectSpaceProjectOptions(
     readonly environmentId: EnvironmentId;
     readonly id: ProjectId;
     readonly title: string;
+    readonly workspaceRoot?: string | null;
+    readonly faviconPath?: string | null;
+    readonly projectIcon?: ProjectIconOverride | null;
   }>,
   items: readonly SpaceItem[],
 ): readonly SpaceProjectOption[] {
@@ -351,6 +360,9 @@ export function collectSpaceProjectOptions(
       environmentId: project.environmentId,
       projectId: project.id,
       title: project.title,
+      ...(project.workspaceRoot !== undefined ? { workspaceRoot: project.workspaceRoot } : {}),
+      ...(project.faviconPath !== undefined ? { faviconPath: project.faviconPath } : {}),
+      ...(project.projectIcon !== undefined ? { projectIcon: project.projectIcon } : {}),
     });
   }
 

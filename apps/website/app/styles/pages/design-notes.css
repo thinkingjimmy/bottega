@@ -1,0 +1,234 @@
+/**
+ * [INPUT]: Website tokens, the design notes page, and the model picker clips and posters.
+ * [OUTPUT]: Styles the long-form notes, responsive comparison, and accessible playback controls.
+ * [POS]: Shared presentation for the five localized design notes pages.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.design-notes {
+  --note-inset: clamp(16px, 3.4vw, 48px);
+  padding-bottom: 32px;
+}
+
+.design-notes-intro {
+  padding: clamp(26px, 2.4vw, 32px) var(--note-inset) 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.design-notes-intro h1 {
+  font-size: clamp(40px, 4.6vw, 60px);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+.design-notes p {
+  color: var(--ink-2);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.design-notes-intro p {
+  max-width: 40em;
+  margin-top: 10px;
+  font-size: clamp(15px, 1.2vw, 16px);
+}
+
+.design-note {
+  padding: 24px var(--note-inset) 0;
+}
+
+.design-note h2 {
+  margin-bottom: 8px;
+  font-size: clamp(21px, 2vw, 26px);
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+}
+
+.design-note p + p {
+  margin-top: 2px;
+}
+
+.picker-comparison {
+  --t3-background: #fcfcfc;
+  --poster: url("/design-notes/model-picker-light.webp");
+  --heading-height: 40px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 20px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--app-bg);
+}
+
+[data-theme="dark"] .picker-comparison {
+  --t3-background: #000;
+  --poster: url("/design-notes/model-picker-dark.webp");
+}
+
+.picker-comparison figcaption {
+  display: grid;
+  grid-template-columns: 638fr 546fr;
+  height: var(--heading-height);
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.picker-comparison figcaption span {
+  padding: 14px 0 2px;
+}
+
+.picker-comparison figcaption span:first-child {
+  background: var(--t3-background);
+}
+
+.picker-comparison::after {
+  position: absolute;
+  inset-block: 0;
+  left: calc(100% * 638 / 1184);
+  width: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.picker-media {
+  aspect-ratio: 1184 / 524;
+  background: var(--poster) center / 100% 100% no-repeat;
+}
+
+.picker-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.picker-media video[data-visible="true"] {
+  opacity: 1;
+}
+
+.picker-control {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.picker-control > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+}
+
+.picker-control[data-playback="ended"] > span {
+  width: auto;
+  padding-inline: 10px;
+  border-radius: 8px;
+}
+
+.picker-control:hover > span {
+  background: var(--ground-2);
+}
+
+.picker-control:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .picker-comparison:not(:hover) .picker-control[data-playback="playing"]:not(:focus-visible) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .picker-control,
+  .picker-media video {
+    transition: opacity 150ms ease-out;
+  }
+}
+
+@media (max-width: 780px) {
+  .design-notes {
+    --note-inset: clamp(16px, 4vw, 24px);
+    font-size: 15px;
+  }
+
+  .design-note p + p {
+    margin-top: 8px;
+  }
+
+  .picker-comparison {
+    --poster: url("/design-notes/model-picker-light-mobile.webp");
+  }
+
+  [data-theme="dark"] .picker-comparison {
+    --poster: url("/design-notes/model-picker-dark-mobile.webp");
+  }
+
+  .picker-comparison::after {
+    display: none;
+  }
+
+  .picker-comparison figcaption {
+    grid-template-columns: 1fr;
+  }
+
+  /* The portrait clip leaves a 96px label band after the 786px T3 view. */
+  .picker-comparison figcaption span + span {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    top: calc(var(--heading-height) + (100% - var(--heading-height)) * 786 / 1800);
+    height: calc((100% - var(--heading-height)) * 96 / 1800);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    background: var(--app-bg);
+    line-height: 1.2;
+  }
+
+  .picker-media {
+    aspect-ratio: 956 / 1800;
+  }
+}
+
+@media (max-width: 960px) {
+  .picker-control[data-playback="ended"] {
+    inset: auto 0 0 auto;
+    align-items: end;
+    padding: 0 5px 4px;
+  }
+
+  .picker-control[data-playback="ended"] > span {
+    gap: 4px;
+    height: 28px;
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .picker-control[data-playback="ended"] > span > span {
+    display: none;
+  }
+}

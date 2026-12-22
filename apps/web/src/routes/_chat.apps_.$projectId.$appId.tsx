@@ -9,6 +9,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { AppPage } from "../bottega/apps/AppPage";
+import {
+  returnParamsToSpaceSearch,
+  validateSpaceReturnParams,
+} from "../bottega/space/spaceReturnLocation";
 
 const isEnvironmentId = Schema.is(EnvironmentId);
 
@@ -19,16 +23,28 @@ export const Route = createFileRoute("/_chat/apps_/$projectId/$appId")({
       ? { route: value.route }
       : {}),
     ...(value.from === "space" ? { from: "space" as const } : {}),
+    ...validateSpaceReturnParams(value),
   }),
   component: () => {
     const { projectId, appId } = Route.useParams();
-    const { environmentId, route, from } = Route.useSearch();
+    const { environmentId, route, from, spaceEnv, spaceProjectId, spacePersonal, spaceFolderId } =
+      Route.useSearch();
     return (
       <AppPage
         app={{ projectId: ProjectId.make(projectId), appId }}
         environmentId={environmentId}
         route={route}
         fromSpace={from === "space"}
+        spaceReturnSearch={
+          from === "space"
+            ? returnParamsToSpaceSearch({
+                spaceEnv,
+                spaceProjectId,
+                spacePersonal,
+                spaceFolderId,
+              })
+            : undefined
+        }
       />
     );
   },

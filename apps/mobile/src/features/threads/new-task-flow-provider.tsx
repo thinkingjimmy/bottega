@@ -27,6 +27,7 @@ import type {
   ProviderOptionSelection,
   RuntimeMode,
   ServerProvider,
+  ThreadGroup,
 } from "@t3tools/contracts";
 import {
   CommandId,
@@ -234,6 +235,8 @@ type NewTaskFlowContextValue = {
     metadata: TurnCommandMetadata,
     options?: {
       readonly currentCheckoutBranch?: string | null;
+      // bottega: Optional thread group when drafting a new thread directly inside a group.
+      readonly group?: ThreadGroup | undefined;
     },
   ) => QueuedThreadMessage | null;
   readonly setPrompt: (value: string) => void;
@@ -851,7 +854,10 @@ export function NewTaskFlowProvider(
 
   const buildPendingTaskMessage = (
     metadata: TurnCommandMetadata,
-    options?: { readonly currentCheckoutBranch?: string | null },
+    options?: {
+      readonly currentCheckoutBranch?: string | null;
+      readonly group?: ThreadGroup | undefined;
+    },
   ): QueuedThreadMessage | null => {
     if (!selectedProject || !selectedProjectDraftKey) {
       return null;
@@ -920,6 +926,8 @@ export function NewTaskFlowProvider(
           ? { startFromOrigin: true }
           : {}),
         ...(mode === "worktree" ? worktreeCreation(workspaceSelection.repositories) : {}),
+        // bottega: Carry target group into queued thread creation so launchThread assigns membership on creation.
+        ...(options?.group ? { group: options.group } : {}),
       },
       createdAt: metadata.createdAt,
     };

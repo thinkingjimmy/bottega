@@ -24,6 +24,8 @@ import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 
+// bottega: Share macOS Apple Git stub detection with ProjectFolder and project move probing.
+import { isUnavailableAppleGit } from "../bottega/projectMove/gitAvailability.ts";
 import * as ServerConfig from "../config.ts";
 import * as GitWorkflow from "../git/GitWorkflowService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
@@ -81,12 +83,6 @@ const isMissingExecutable = (cause: unknown) =>
   cause.reason.method === "spawn";
 
 const isGitCommandError = Schema.is(GitCommandError);
-
-// bottega: Apple's Git launcher can start successfully before reporting missing developer tools.
-const isUnavailableAppleGit = (stderr: string) =>
-  /^xcode-select: (?:note|error): (?:no developer tools were found|unable to get active developer directory)\b|^xcrun: error: (?:invalid active developer path|missing DEVELOPER_DIR path)\b/im.test(
-    stderr,
-  );
 
 export class NamedProjectFolderError extends Schema.TaggedError<NamedProjectFolderError>()(
   "NamedProjectFolderError",

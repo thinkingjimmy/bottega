@@ -1,5 +1,7 @@
 // bottega: Keep App documents mounted while switching panel surfaces.
 import { AppPanelSurfaces } from "../../bottega/apps/AppPage";
+// bottega: Resolve cross-checkout workspace metadata when Files targets another thread in a group.
+import { useTargetedFileSurfaceProps } from "../../bottega/panel/multiColumnTargetSurface";
 import { useGT } from "gt-react";
 import type {
   EditorId,
@@ -14,6 +16,7 @@ import type {
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { lazy, Suspense } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
@@ -108,10 +111,11 @@ type RightPanelSurfaceContentProps = {
   readonly onOpenInMainView?:
     | ((surface: Extract<RightPanelSurface, { kind: "thread" | "linked-thread" }>) => void)
     | undefined;
-  // bottega: Multi-column card props forwarded to preview, side-chat, and app surfaces.
+  // bottega: Multi-column card props forwarded to preview, side-chat, app, and group linked-items surfaces.
   readonly cardEmbedded?: boolean;
   readonly layoutVersion?: string | number | undefined;
   readonly actionBusActive?: boolean;
+  readonly groupMembers?: ReadonlyArray<EnvironmentThreadShell> | undefined;
 };
 
 // bottega: App tabs own a document for the lifetime of their open tab.
@@ -136,6 +140,15 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   // bottega: Gate card-owned keyboard shortcuts on the active card while keeping all cards visible.
   const shortcutsActive = visible && (props.actionBusActive ?? true);
+  // bottega: Resolve optional cross-checkout targetThreadRef for Files surfaces in thread groups.
+  const targetedFile = useTargetedFileSurfaceProps({
+    hostThreadRef: threadRef,
+    defaultEnvironmentId: props.environmentId,
+    defaultComposerDraftTarget: props.composerDraftTarget,
+    defaultWorkspaceMutationId: props.workspaceMutationId,
+    defaultFiles: props.files,
+    surface,
+  });
   const gt = useGT();
   if (surface === null) return null;
   switch (surface.kind) {
@@ -146,7 +159,10 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
         <Suspense fallback={null}>
           <PreviewPanel
             mode="embedded"
-            threadRef={threadRef}
+            // bottega: Route cross-environment group artifact previews to their owning server threadRef.
+            threadRef={
+              (surface.resourceId !== null ? surface.targetThreadRef : undefined) ?? threadRef
+            }
             tabId={surface.resourceId}
             configuredUrls={getConfiguredPreviewUrls(props.previewScripts)}
             visible={visible}
@@ -167,19 +183,23 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
           surface={surface}
         />
       );
-    case "diff":
+    case "diff": {
+      // bottega: Allow Diff cards to inspect another checkout's threadRef in Multi-column thread groups.
+      const diffTargetRef = surface.targetThreadRef ?? props.serverThreadRef;
+      const diffKeyRef = surface.targetThreadRef ?? threadRef;
       return (
         <Suspense fallback={null}>
           <DiffPanel
-            key={scopedThreadKey(threadRef)}
+            key={scopedThreadKey(diffKeyRef)}
             mode="embedded"
-            threadRef={props.serverThreadRef}
-            composerDraftTarget={props.composerDraftTarget}
-            workspaceMutationId={props.workspaceRevision}
+            threadRef={diffTargetRef}
+            composerDraftTarget={surface.targetThreadRef ?? props.composerDraftTarget}
+            workspaceMutationId={surface.targetThreadRef ? null : props.workspaceRevision}
             visible={visible}
           />
         </Suspense>
       );
+    }
     case "pull-request": {
       const pullRequest = props.pullRequest;
       if (!pullRequest.capabilityKnown) return <PullRequestDetailGhost />;
@@ -296,7 +316,8 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
     case "pull-requests":
       return (
         <Suspense fallback={null}>
-          <ThreadPullRequestsPanel threadRef={threadRef} />
+          {/* bottega: Forward group members so Linked items aggregates PRs across the Multi-column group. */}
+          <ThreadPullRequestsPanel threadRef={threadRef} groupMembers={props.groupMembers} />
         </Suspense>
       );
     case "subagents":
@@ -352,21 +373,24 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
       );
     case "files":
     case "file": {
-      const files = props.files;
+      const files = targetedFile.files;
       const attachment = surface.kind === "file" ? surface.attachment : undefined;
       if (!attachment && (files.projectName === null || !files.workspaceRoot)) return null;
       return (
         <Suspense fallback={null}>
           <FilePreviewPanel
-            key={`${props.environmentId}:${
+            key={`${targetedFile.environmentId}:${
               attachment ? `attachment:${attachment.id}` : files.workspaceRoot
             }`}
-            environmentId={props.environmentId}
+            environmentId={targetedFile.environmentId}
             cwd={files.workspaceRoot ?? ""}
             projectName={files.projectName ?? ""}
             projectId={files.projectId}
-            threadRef={threadRef}
-            composerDraftTarget={props.composerDraftTarget}
+            threadRef={targetedFile.targetThreadRef}
+            // bottega: Pass host panelThreadRef and checkout surfaceTargetThreadRef so editing keeps scoped group previews.
+            panelThreadRef={threadRef}
+            surfaceTargetThreadRef={surface.targetThreadRef}
+            composerDraftTarget={targetedFile.composerDraftTarget}
             keybindings={props.keybindings}
             availableEditors={files.availableEditors}
             // bottega: Only the active card handles open-in-editor file shortcuts when multiple cards are visible.
@@ -385,7 +409,7 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
             folderTrail={surface.folderTrail}
             onPendingChange={files.onPendingChange}
             selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
-            workspaceMutationId={props.workspaceMutationId}
+            workspaceMutationId={targetedFile.workspaceMutationId}
           />
         </Suspense>
       );
