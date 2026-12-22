@@ -29,6 +29,8 @@ export function environmentAvailabilityLabel(
       return gt`Offline`;
     case "remoteControlOff":
       return gt`Remote control off`;
+    case "remoteControlPaused":
+      return gt`Remote control paused`;
   }
 }
 

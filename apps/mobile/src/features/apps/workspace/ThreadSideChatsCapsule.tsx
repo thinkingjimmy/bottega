@@ -6,6 +6,8 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import { normalizeConnectionRowStatus } from "@t3tools/client-runtime/bottega/environment-availability";
+import { remoteControlStatusText } from "../connect/remoteControlStatus";
 import { environmentAvailabilityByIdAtom } from "./environmentAvailabilityAtom";
 import { useFocusEffect } from "@react-navigation/native";
 import {
@@ -447,19 +449,21 @@ export function SideChatSheetRow(props: {
   );
   const title = item.title.length > 0 ? item.title : gt`Side chat`;
 
+  // The shared answer about the host: a computer that is off or paused is not on its way.
+  const status = normalizeConnectionRowStatus(item.status, hostAvailability);
+
   const subtitle =
-    item.status === "approval"
+    status === "approval"
       ? gt`Needs approval`
-      : item.status === "input"
+      : status === "input"
         ? gt`Needs input`
-        : item.status === "connecting"
+        : status === "connecting"
           ? gt({ context: "connection status" })`Connecting`
-          : item.status === "reconnecting"
+          : status === "reconnecting"
             ? gt({ context: "connection status" })`Reconnecting`
-            : item.status === "offline"
-              ? hostAvailability === "remoteControlOff"
-                ? gt({ context: "connection status" })`Remote control off`
-                : gt({ context: "connection status" })`Offline`
+            : status === "offline"
+              ? (remoteControlStatusText(hostAvailability, gt) ??
+                gt({ context: "connection status" })`Offline`)
               : item.status === "preparing"
                 ? gt`Starting…`
                 : item.status === "queued"

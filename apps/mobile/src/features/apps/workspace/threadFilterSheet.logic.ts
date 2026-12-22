@@ -35,7 +35,7 @@ export interface ThreadFilterEnvironment {
   readonly label: string;
   readonly connectionState: EnvironmentConnectionPhase;
   readonly kind?: EnvironmentMachineKind | undefined;
-  /** Host availability issue; the row label names remoteControlOff instead of offline. */
+  /** Host availability issue; the row label names remote control off or paused instead of offline. */
   readonly availability?: EnvironmentListIssue | undefined;
 }
 

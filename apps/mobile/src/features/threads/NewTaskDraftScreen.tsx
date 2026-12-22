@@ -26,8 +26,9 @@ import { Sheet } from "../../components/ui/Sheet";
 import { SelectionRow } from "../../components/ui/SelectionRow";
 // bottega: Draft destination pickers stay on top of the draft.
 import { measurePickerAnchor } from "../apps/workspace/AndroidPickerOverlay";
+// bottega: Host availability names a computer whose remote control is off or paused for VoiceOver.
 import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
-import { chooseEnvironmentAccessibilityLabel } from "../apps/connect/remoteControlOffStatus";
+import { chooseEnvironmentAccessibilityLabel } from "../apps/connect/remoteControlStatus";
 import { ThreadId, type ThreadGroup } from "@t3tools/contracts";
 
 import * as Dialog from "../../components/ui/Dialog";

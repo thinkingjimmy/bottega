@@ -33,6 +33,7 @@ import { useEnvironmentPresentation } from "../../../state/presentation";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import type { WorkspaceEnvironment } from "../../../state/workspaceModel";
 import { environmentAvailabilityByIdAtom } from "../../apps/workspace/environmentAvailabilityAtom";
+import { useRemoteControlPausedDetail } from "../../apps/connect/RemoteControlPausedDetail";
 import { SettingsSection } from "../../settings/components/SettingsSection";
 import { ConnectionDiagnosisDetails, useConnectionDiagnosis } from "../ConnectionDiagnosisDetails";
 import { useRetryEnvironment } from "../useRetryEnvironment";
@@ -72,8 +73,10 @@ export function FirstEnvironmentStatus(props: {
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   // bottega: The shared availability rule decides remote-control-off, so a listing that offers
   // the tunnel again falls through to the offline diagnosis with its Retry.
-  const remoteControlOff =
-    useAtomValue(environmentAvailabilityByIdAtom).get(environmentId) === "remoteControlOff";
+  const availability = useAtomValue(environmentAvailabilityByIdAtom).get(environmentId);
+  const remoteControlOff = availability === "remoteControlOff";
+  const remoteControlPaused = availability === "remoteControlPaused";
+  const pausedDetail = useRemoteControlPausedDetail(remoteControlPaused);
   const { diagnosis, state } = useConnectionDiagnosis(environmentId, presentation);
   const retry = useRetryEnvironment();
   const [diagOpen, setDiagOpen] = useState(false);
@@ -103,7 +106,9 @@ export function FirstEnvironmentStatus(props: {
   );
   const moreInfoUrl = diagnosis?.moreInfoUrl;
   const connected = presentation?.connection.phase === "connected";
-  if (connected || connecting) return <FirstConnectionLoading />;
+  // A pause that the listing confirms is shown at once: the loader would wait for a
+  // connection that the relay refuses.
+  if (!remoteControlPaused && (connected || connecting)) return <FirstConnectionLoading />;
 
   const handleRetry = () => {
     if (props.busy || retrying) return;
@@ -123,12 +128,24 @@ export function FirstEnvironmentStatus(props: {
     failure?.failureCause === "relay_error";
   // bottega: A computer that turned remote control off is not asleep: the guidance replaces the
   // wake-it diagnosis, and the automatic relist retry covers recovery, so there is no Retry.
-  if (remoteControlOff) {
-    const offMeta = [osLabel, gt`Remote control off`].filter(Boolean).join(" · ");
+  // A paused computer reads the same way, with its own words: the phone cannot end the pause.
+  if (remoteControlOff || remoteControlPaused) {
+    const status = remoteControlPaused
+      ? gt({ context: "connection status" })`Remote control paused`
+      : gt`Remote control off`;
+    const offMeta = [osLabel, status].filter(Boolean).join(" · ");
     return (
       <FirstEnvironmentScreen
-        title={gt`Remote control is off on ${{ computer: environmentLabel }}`}
-        detail={gt`Turn remote control on at that computer to use it from here.`}
+        title={
+          remoteControlPaused
+            ? status
+            : gt`Remote control is off on ${{ computer: environmentLabel }}`
+        }
+        detail={
+          remoteControlPaused
+            ? pausedDetail
+            : gt`Turn remote control on at that computer to use it from here.`
+        }
         busy={props.busy}
         footer={<>{props.accountFootnote}</>}
       >

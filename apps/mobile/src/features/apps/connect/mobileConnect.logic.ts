@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Mobile saved connections, relay-discovered account computers, catalog routing permissions, discovery error state, and persisted removed environment IDs.
- * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, connector line presentation, code hosting sharing rows, hero card summary, and discovery notice resolution.
+ * [INPUT]: Mobile saved connections, relay-discovered account computers with the time of their listing, catalog routing permissions, discovery error state, and persisted removed environment IDs.
+ * [OUTPUT]: Deduplicated mobile computer list of the account, each with the shared availability answer, the part of it that "My computers" shows (every computer but one whose remote control is off), connector line presentation, code hosting sharing rows, hero card summary, and discovery notice resolution.
  * [POS]: Pure domain model for mobile Connect screens.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,9 +15,10 @@ import {
   resolveDiagnosisServerVersion,
 } from "@t3tools/client-runtime/bottega/connect-refusal";
 import {
-  isRemoteControlOffEnvironment,
-  resolveEnvironmentListAvailability,
+  environmentListingOf,
   isOfflineLikeAvailability,
+  resolveEnvironmentAvailability,
+  type EnvironmentListAvailability,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import {
   type ConnectionAttemptError,
@@ -57,6 +58,7 @@ export type MobileComputerStatus =
   | "reconnecting"
   | "offline"
   | "remoteControlOff"
+  | "remoteControlPaused"
   | "incompatible"
   | "disconnected";
 
@@ -67,6 +69,11 @@ export interface MobileConnectComputer {
   readonly os: string | null;
   readonly version: string | null;
   readonly status: MobileComputerStatus;
+  /**
+   * The shared answer about the computer. `status` follows it, except for a computer that
+   * this phone disconnected or cannot talk to, which says that instead.
+   */
+  readonly availability: EnvironmentListAvailability;
   readonly online: boolean;
   readonly compatible: boolean;
   readonly incompatibility: ConnectIncompatibility | null;
@@ -93,6 +100,8 @@ function formatOsLabel(os: string | undefined | null): string | null {
 export function buildMobileComputerList(input: {
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
   readonly discoveredEnvironments: ReadonlyMap<string, Discovery.RelayDiscoveredEnvironment>;
+  /** When the listing behind `discoveredEnvironments` was asked for. Undefined: none is loaded. */
+  readonly listedAt?: number | undefined;
   readonly removedEnvironmentIds: ReadonlySet<EnvironmentId>;
 }): ReadonlyArray<MobileConnectComputer> {
   const byId = new Map<
@@ -139,36 +148,31 @@ export function buildMobileComputerList(input: {
     const enabled =
       !input.removedEnvironmentIds.has(environmentId) &&
       (env !== null ? env.entry.enabled : disc !== null);
-    const relayOnly = env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged);
-    const remoteControlOff = isRemoteControlOffEnvironment({
-      relayOnly,
-      listedProviderKind: disc?.environment.endpoint?.providerKind,
-      connectionFailureCause: env?.connection.failureCause,
-    });
-    const availability = resolveEnvironmentListAvailability({
+    const availability = resolveEnvironmentAvailability({
       connection: env?.connection ?? null,
-      discoveryAvailability: disc?.availability,
-      relayOnly,
-      remoteControlOff,
+      relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
+      listing: environmentListingOf(
+        {
+          environments: input.discoveredEnvironments,
+          listed: input.listedAt !== undefined,
+          listedAt: input.listedAt,
+        },
+        environmentId,
+      ),
     });
+    // For a computer that this phone has not saved, "online" also needs the relay's own check:
+    // the answer treats a check that failed as no objection.
     const online =
-      compatible &&
-      (env !== null ? env.connection.phase === "connected" : disc?.availability === "online");
-    const transitStatus: "connecting" | "reconnecting" | null =
-      compatible &&
-      enabled &&
-      !online &&
-      (availability === "connecting" || availability === "reconnecting")
-        ? availability
-        : null;
+      compatible && availability === "online" && (env !== null || disc?.availability === "online");
     const status: MobileComputerStatus = !compatible
       ? "incompatible"
       : !enabled
         ? "disconnected"
         : online
           ? "online"
-          : (transitStatus ??
-            (availability === "remoteControlOff" ? "remoteControlOff" : "offline"));
+          : availability === "online"
+            ? "offline"
+            : availability;
 
     const fallbackName = env?.label ?? disc?.environment.label ?? environmentId;
     const version =
@@ -189,6 +193,7 @@ export function buildMobileComputerList(input: {
       os: formatOsLabel(descriptor?.platform.os),
       version,
       status,
+      availability,
       online,
       compatible,
       incompatibility,
@@ -211,6 +216,18 @@ export function buildMobileComputerList(input: {
             ? 3
             : 4;
   return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+/**
+ * The computers "My computers" shows. A computer whose remote control is off cannot be used
+ * from the phone, and only the computer itself can turn it on, so the phone does not list it.
+ * Its cached conversations stay in the thread list: they come from the saved connection.
+ * The answer is the shared one, so a computer with a working connection is always listed.
+ */
+export function listedMobileComputers(
+  computers: ReadonlyArray<MobileConnectComputer>,
+): ReadonlyArray<MobileConnectComputer> {
+  return computers.filter((computer) => computer.availability !== "remoteControlOff");
 }
 
 export function onlineComputerNames(

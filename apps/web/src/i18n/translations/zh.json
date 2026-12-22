@@ -22777,6 +22777,7 @@
   ],
   "ecda9fcf706022e0": "添加项目并移动",
   "ecdd00d990af612d": ["启动 ", ["processStarts"], " 次 · 退出 ", ["processExits"], " 次"],
+  "ecdd79494090148e": "远程控制已暂停",
   "ecdd89d2fc0f7e4b": "草稿有新内容。",
   "ece098da718ddc46": [["first"], " 和 ", ["last"]],
   "ece0c712b49ca8c8": "每个智能体都从 Bottega 获取它。智能体自己的配置保持不变。",

@@ -9,7 +9,7 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 
 import { ConnectionStatusDot } from "../connection/ConnectionStatusDot";
 // bottega: Shared Bottega decision names remote-control-off for VoiceOver.
-import { chooseEnvironmentAccessibilityLabel } from "../apps/connect/remoteControlOffStatus";
+import { chooseEnvironmentAccessibilityLabel } from "../apps/connect/remoteControlStatus";
 
 export function DraftEnvironmentControl(props: {
   readonly label: string;

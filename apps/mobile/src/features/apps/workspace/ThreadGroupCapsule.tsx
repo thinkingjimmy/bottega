@@ -6,6 +6,7 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import { normalizeConnectionRowStatus } from "@t3tools/client-runtime/bottega/environment-availability";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { arrayElementsEqual } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
@@ -69,6 +70,7 @@ import { threadTitleDeadline, threadTitleSnoozes } from "../../threads/threadLis
 import { useThreadListNow } from "../../threads/use-thread-list-now";
 import { IOS_SETTINGS_GROUP_RADIUS, IosSettingsStyleContext } from "../settings/iosSettingsStyle";
 import { AndroidCenteredSheetHeader } from "./AndroidCenteredSheetHeader";
+import { remoteControlStatusText } from "../connect/remoteControlStatus";
 import { environmentAvailabilityByIdAtom } from "./environmentAvailabilityAtom";
 import { createSheetDismissCoordinator } from "./thread-details/threadDetailsSheet.logic";
 import {
@@ -443,33 +445,35 @@ function GroupMemberSheetRow(props: {
   );
   const title = member.title.length > 0 ? member.title : gt`New thread`;
 
+  // The shared answer about the host: a computer that is off or paused is not on its way.
+  const status = normalizeConnectionRowStatus(member.status, hostAvailability);
+
   const statusText = member.isSettled
     ? gt({ context: "thread status" })`Settled`
-    : member.status === "input"
+    : status === "input"
       ? gt`Needs input`
-      : member.status === "approval" || member.status === "action" || member.status === "request"
+      : status === "approval" || status === "action" || status === "request"
         ? gt`Needs approval`
-        : member.status === "limited"
+        : status === "limited"
           ? gt({ context: "thread status" })`Rate limited`
-          : member.status === "failed"
+          : status === "failed"
             ? gt({ context: "thread status" })`Failed`
-            : member.status === "connecting"
+            : status === "connecting"
               ? gt({ context: "connection status" })`Connecting`
-              : member.status === "reconnecting"
+              : status === "reconnecting"
                 ? gt({ context: "connection status" })`Reconnecting`
-                : member.status === "offline"
-                  ? hostAvailability === "remoteControlOff"
-                    ? gt({ context: "connection status" })`Remote control off`
-                    : gt({ context: "connection status" })`Offline`
-                  : member.status === "preparing"
+                : status === "offline"
+                  ? (remoteControlStatusText(hostAvailability, gt) ??
+                    gt({ context: "connection status" })`Offline`)
+                  : status === "preparing"
                     ? gt`Starting…`
-                    : member.status === "queued"
+                    : status === "queued"
                       ? gt({ context: "thread status" })`Queued`
-                      : member.status === "waiting"
+                      : status === "waiting"
                         ? gt({ context: "thread status" })`Waiting`
-                        : member.status === "working"
+                        : status === "working"
                           ? gt`Working`
-                          : member.status === "unread"
+                          : status === "unread"
                             ? gt({ context: "thread status" })`Completed`
                             : member.isSnoozed
                               ? gt({ context: "thread status" })`Snoozed`

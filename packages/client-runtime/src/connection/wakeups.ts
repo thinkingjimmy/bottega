@@ -7,6 +7,8 @@ export type ConnectionWakeup =
   | "application-active-probe"
   | "application-active-long"
   | "application-focused"
+  // bottega: A screen asks for the account's computers again, with no change in the app's state.
+  | "account-recheck"
   | "credentials-changed"
   | "network-changed";
 
@@ -33,13 +35,16 @@ export function shouldRelistAccountAfterWakeup(reason: ConnectionWakeup): boolea
   return (
     reason === "application-active" ||
     reason === "application-active-long" ||
-    reason === "application-focused"
+    reason === "application-focused" ||
+    // bottega: The recheck lists at once: it does not wait for the cooldown of a focused window.
+    reason === "account-recheck"
   );
 }
 
 // Focus fires on every window switch; any wakeup would arm a running probe's silent-socket check.
 export function reachesConnectionSupervisor(reason: ConnectionWakeup): boolean {
-  return reason !== "application-focused";
+  // bottega: A recheck of the account's computers is not a wakeup of the connections.
+  return reason !== "application-focused" && reason !== "account-recheck";
 }
 
 export class ConnectionWakeups extends Context.Service<

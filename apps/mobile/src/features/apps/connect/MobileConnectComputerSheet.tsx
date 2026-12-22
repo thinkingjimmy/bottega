@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Selected MobileConnectComputer, sibling computers, update availability, and toggle/retry/rename/update/sign-out handlers.
- * [OUTPUT]: Native mobile Settings sheet for managing a connected computer (online, cross-computer agent delegation, offline recovery, incompatible notice, disconnected toggle, rename/icon, update, sign out).
+ * [OUTPUT]: Native mobile Settings sheet for managing a connected computer (online, cross-computer agent delegation, offline recovery, paused explanation without a retry, incompatible notice, disconnected toggle, rename/icon, update, sign out).
  * [POS]: Presented when tapping a computer in the Mobile Connect tree.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -32,6 +32,7 @@ import { SettingsSection } from "../../settings/components/SettingsSection";
 import { SettingsSwitchRow } from "../../settings/components/SettingsSwitchRow";
 import { IosSettingsStyleContext } from "../settings/iosSettingsStyle";
 import { MobileConnectDelegationSection } from "./MobileConnectDelegationSection";
+import { RemoteControlPausedDetail } from "./RemoteControlPausedDetail";
 import type { MobileConnectComputer } from "./mobileConnect.logic";
 
 const PICKABLE_ICONS = [
@@ -134,7 +135,8 @@ export function MobileConnectComputerSheet({
   const isOnline = computer.status === "online";
   const isReconnecting = computer.status === "reconnecting";
   const isConnecting = computer.status === "connecting" || isReconnecting;
-  const isRemoteControlOff = computer.status === "remoteControlOff";
+  // The shared answer: while it says paused, nothing here retries, whatever was refused before.
+  const isPaused = computer.status === "remoteControlPaused";
   const isOffline = isOfflineLikeAvailability(computer.status);
   const isIncompatible = computer.status === "incompatible";
   const isBlockedError = computer.environment?.connection.phase === "error";
@@ -150,12 +152,12 @@ export function MobileConnectComputerSheet({
           ? gt`Update required`
           : computer.status === "disconnected"
             ? gt`Disconnected`
-            : computer.connectRefusal === "signed_out"
-              ? gt`Sign in again`
-              : computer.connectRefusal === "disconnected"
-                ? gt`Disconnected on computer`
-                : isRemoteControlOff
-                  ? gt({ context: "connection status" })`Remote control off`
+            : isPaused
+              ? gt({ context: "connection status" })`Remote control paused`
+              : computer.connectRefusal === "signed_out"
+                ? gt`Sign in again`
+                : computer.connectRefusal === "disconnected"
+                  ? gt`Disconnected on computer`
                   : gt`Offline`;
   const metaText = [computer.os, statusText, computer.version].filter(Boolean).join(" · ");
 
@@ -255,13 +257,14 @@ export function MobileConnectComputerSheet({
             {isOffline || isConnecting ? (
               <>
                 <View className="px-4 pb-3.5">
-                  <Text textRole="footnote" className="leading-5 text-foreground-muted">
-                    {computer.connectRefusal === "signed_out"
-                      ? gt`This device was signed out on ${{ computer: computer.name }}. Sign out of your account and sign in again on this device to reconnect.`
-                      : computer.connectRefusal === "disconnected"
-                        ? gt`${{ computer: computer.name }} disconnected this device. Open Connect settings on ${{ computer: computer.name }} to allow this device again.`
-                        : isRemoteControlOff
-                          ? gt`Turn remote control on at that computer to use it from here.`
+                  {isPaused ? (
+                    <RemoteControlPausedDetail textRole="footnote" className="leading-5" />
+                  ) : (
+                    <Text textRole="footnote" className="leading-5 text-foreground-muted">
+                      {computer.connectRefusal === "signed_out"
+                        ? gt`This device was signed out on ${{ computer: computer.name }}. Sign out of your account and sign in again on this device to reconnect.`
+                        : computer.connectRefusal === "disconnected"
+                          ? gt`${{ computer: computer.name }} disconnected this device. Open Connect settings on ${{ computer: computer.name }} to allow this device again.`
                           : isReconnecting
                             ? gt`Reconnecting…`
                             : isConnecting
@@ -269,9 +272,10 @@ export function MobileConnectComputerSheet({
                               : isBlockedError
                                 ? gt`Can’t connect to ${{ computer: computer.name }}. Automatic reconnect is paused. Open connection details to see what to try.`
                                 : gt`Can’t reach ${{ computer: computer.name }} right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available.`}
-                  </Text>
+                    </Text>
+                  )}
                 </View>
-                {computer.environment && !isRemoteControlOff ? (
+                {computer.environment && !isPaused ? (
                   <OfflineDiagnosisDisclosure
                     environmentId={computer.environmentId}
                     hostLabel={computer.name}
@@ -413,14 +417,12 @@ export function MobileConnectComputerSheet({
           </SettingsSection>
 
           {/* Offline / Connecting: native full-width Retry + Disconnect action group */}
-          {/* bottega: Disconnect needs a saved environment; a discovery-only computer has none,
-              and the section goes away entirely when no row inside it applies. */}
-          {(isOffline || isConnecting) &&
-          (computer.connectRefusal === "signed_out" ||
-            !isRemoteControlOff ||
-            computer.environment !== null) ? (
+          {/* Disconnect needs a saved environment; a discovery-only computer has none, and a
+              paused computer has no Retry: the phone cannot end a pause. The section goes away
+              entirely when no row inside it applies. */}
+          {(isOffline || isConnecting) && (!isPaused || computer.environment !== null) ? (
             <SettingsSection>
-              {computer.connectRefusal === "signed_out" ? (
+              {computer.connectRefusal === "signed_out" && !isPaused ? (
                 <ListActionRow
                   leading={
                     <SymbolView
@@ -435,7 +437,7 @@ export function MobileConnectComputerSheet({
                   onPress={onSignOutAccount}
                 />
               ) : null}
-              {isRemoteControlOff ? null : (
+              {isPaused ? null : (
                 <ListActionRow
                   leading={
                     <SymbolView
@@ -463,7 +465,7 @@ export function MobileConnectComputerSheet({
                     />
                   }
                   label={gt`Disconnect from this phone`}
-                  separated
+                  separated={!isPaused}
                   disabled={busy || retrying}
                   onPress={handleDisconnect}
                 />

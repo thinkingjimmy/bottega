@@ -277,6 +277,8 @@ import { useThreadQueuedCount } from "./ThreadQueueControl";
 import { ThreadGuestShareBar } from "./ThreadGuestShareBar";
 // bottega: Present group switcher and side chats through one unified FloatingWorkingControl capsule and native sheet.
 import { useThreadGroupWorkspaceCapsule } from "../apps/workspace/ThreadGroupCapsule";
+// bottega: A conversation of a paused computer says so in place of a failed connection.
+import { usePausedConnectionStatus } from "../apps/connect/RemoteControlPausedDetail";
 import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
 import type { ThreadContentPresentation } from "./threadContentPresentation";
 import { resolveThreadFeedSubmissionAnchor } from "./thread-feed-scroll-position";
@@ -1032,7 +1034,11 @@ function ThreadDetailBody(
     setGoalSheetThreadKey(null);
   }
   const goalSheetOpen = goalSheetThreadKey === selectedThreadKey && goalPresentation !== null;
+  // bottega: A paused computer reads as paused and opens Connect; the phone has nothing to retry.
+  const pausedConnectionStatus = usePausedConnectionStatus(props.environmentId);
   const floatingStatus = ((): FloatingWorkingStatus | null => {
+    // bottega: The pause is the answer about the computer, also while the connection still retries.
+    if (pausedConnectionStatus !== null && !props.draftMode) return pausedConnectionStatus;
     const connectionStatus = connectionFloatingStatus(
       {
         connectionError: props.connectionError,

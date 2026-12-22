@@ -101,6 +101,8 @@ export const ConnectionFailureCause = Schema.Literals([
   // bottega: Distinguish host-enforced Connect sign-outs and disconnects from generic auth failures.
   "device_signed_out",
   "device_disconnected",
+  // bottega: The relay gives no credential to connect while the account's plan has ended.
+  "remote_control_paused",
 ]);
 export type ConnectionFailureCause = typeof ConnectionFailureCause.Type;
 
@@ -143,6 +145,9 @@ export class ConnectionBlockedError extends Schema.TaggedError<ConnectionBlocked
     ...ConnectionFailureFields,
 
     serverUpdateRequired: Schema.optionalKey(Schema.Boolean),
+    // bottega: When the relay refused to connect for an ended plan (epoch ms), so a newer
+    // listing can end the pause.
+    refusedAt: Schema.optionalKey(Schema.Number),
   },
 ) {
   override get message(): string {

@@ -58,9 +58,10 @@ function ConfiguredMobileSettingsAccountCard() {
       buildMobileComputerList({
         environments,
         discoveredEnvironments: discovery.environments,
+        listedAt: discovery.listed ? discovery.listedAt : undefined,
         removedEnvironmentIds: removedIds,
       }),
-    [discovery.environments, environments, removedIds],
+    [discovery.environments, discovery.listed, discovery.listedAt, environments, removedIds],
   );
 
   const optimisticSignedIn = !isLoaded && cachedAccount !== null;
@@ -91,9 +92,11 @@ function ConfiguredMobileSettingsAccountCard() {
         ? gt`Reconnecting…`
         : connectingStatus === "connecting"
           ? gt`Connecting…`
-          : computers.length > 0
-            ? gt`No computers online`
-            : gt`Ready to connect`;
+          : computers.some((computer) => computer.status === "remoteControlPaused")
+            ? gt({ context: "connection status" })`Remote control paused`
+            : computers.length > 0
+              ? gt`No computers online`
+              : gt`Ready to connect`;
 
   const cardRadius = IOS_SETTINGS_GROUP_RADIUS;
   const inSidebar = sidebar !== null;

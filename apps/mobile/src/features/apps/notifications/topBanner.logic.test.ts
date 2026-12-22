@@ -179,6 +179,35 @@ describe("deriveWorkspaceConnectionBanner", () => {
       description: "Pairing credential expired",
     });
   });
+
+  it("announces no failure for a paused computer, and names the next computer that failed", () => {
+    const pausedEnv = environment({
+      environmentId: ENV_MINI,
+      connectionState: "error",
+      connectionError: "Remote control is paused.",
+    });
+    const failedEnv = environment({
+      environmentId: ENV_LAPTOP,
+      environmentLabel: "MacBook Pro",
+      connectionState: "error",
+      connectionError: "Pairing credential expired",
+    });
+    const state = workspaceState({
+      hasReadyEnvironment: false,
+      connectionState: "error",
+      connectionError: "Remote control is paused.",
+    });
+    const paused = new Map([[ENV_MINI, "remoteControlPaused" as const]]);
+
+    expect(deriveWorkspaceConnectionBanner(state, [pausedEnv], undefined, paused)).toBeNull();
+    expect(
+      deriveWorkspaceConnectionBanner(state, [pausedEnv, failedEnv], undefined, paused),
+    ).toEqual({
+      kind: "error",
+      title: "Could not connect to MacBook Pro",
+      description: "Pairing credential expired",
+    });
+  });
 });
 
 describe("deriveWorkspaceSyncBanner", () => {

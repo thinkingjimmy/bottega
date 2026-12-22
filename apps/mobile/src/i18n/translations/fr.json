@@ -5817,6 +5817,7 @@
   "685d0fc8abc6fe08": "Prompt issu d’un lien",
   "686e0a1bf23da03a": "Délai dépassé pour l’obtention du jeton de session Bottega Connect.",
   "686ff5c5493e3e5b": "Filtres de modèles",
+  "6880f3723b3dd852": "Vous voulez ajouter un autre ordinateur ? Sur cet ordinateur, ouvrez Bottega, connectez-vous et activez le contrôle à distance.",
   "688280f8a1e75025": "Désactiver",
   "688481c7d3782a33": "Nouveau worktree",
   "689e6589f69aad05": "Source",
@@ -6595,6 +6596,7 @@
   "744a9a7c84032115": "Annuler une exécution en file d’attente",
   "7464b878a45eda77": "Les plantages au démarrage ne sont enregistrés que dans les builds de l’App Store et de TestFlight.",
   "74676ac4a7cd9524": "Préfixe de branche",
+  "74705a91379492f2": "Votre essai se termine aujourd’hui.",
   "748868c96e771b99": "Sélectionnez un environnement pour voir les limites.",
   "7489306a36fff015": "Connectez cet environnement pour le gérer.",
   "748a0d26f36336fd": "Créer un rapport de données",
@@ -7296,6 +7298,7 @@
     ]
   ],
   "7f9082282b6178fe": "Avertissement",
+  "7f9ad16c5f8c4689": [["scope"], " · Contrôle à distance en pause"],
   "7f9ba1635ae9dda1": "Exécutions de workflow",
   "7fa6f1bae80a4005": "Sous-dossiers",
   "7fa8a4d836b4d075": "Cette machine n’a aucune machine associée. Associez-en une dans les Paramètres de l’app de bureau ou du web.",
@@ -7569,7 +7572,6 @@
       }
     ]
   ],
-  "847035ff01bdd831": "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
   "8470a9e904d9ecd6": [
     ["returnKey"],
     " envoie le message. ",
@@ -8522,6 +8524,7 @@
   "91a3756eb109ae50": "Tour arrêté",
   "91a3d2a095091f15": "Computer name",
   "91a95f78cd6ddb01": "Le dépôt reste suivi par le projet",
+  "91bf77afa0b01455": "Le contrôle à distance est en pause. Ouvrez Bottega sur votre ordinateur pour savoir pourquoi.",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -9429,6 +9432,7 @@
     ]
   ],
   "9d4dd7d1d3c2c1bf": "Tickets indisponibles",
+  "9d4f11b356a1759d": "Distant : en pause",
   "9d4f6d521e23b390": "Impossible de refuser la machine :",
   "9d66c6d090b00f0d": "L’accès à l’appareil photo a été refusé pour cette app. Ouvrez les Réglages pour l’activer.",
   "9d82ebf35bfb4043": "Rien ne s’est encore passé ici.",
@@ -9949,6 +9953,7 @@
   "a697d09d9d25dd04": "Prête",
   "a69a73702723349c": "Impossible de désinscrire l’appareil mobile du relais.",
   "a6a0b3a2fd82fcfe": "Balayage complet",
+  "a6a390d5b87621c6": "Sur cet ordinateur, ouvrez Bottega, connectez-vous et activez le contrôle à distance.",
   "a6acbdd310cb0a6e": "Associer une machine à cet environnement",
   "a6d75673728ca8b7": [
     [
@@ -13114,6 +13119,7 @@
     ". Si ce n’était pas vous, supprimez-les dans Paramètres → Accès de Bottega sur chaque ordinateur."
   ],
   "dd2d80a21f7be086": ["Utiliser ", ["provider"], " pour la dictée ?"],
+  "dd33308df222b2dc": "Votre essai se termine dans 2 jours.",
   "dd38bbcbd86d51eb": "Impossible de charger les tickets",
   "dd4665158847ac53": "Effacer la recherche de branches",
   "dd4c9171aa1932db": "Contexte transféré",
@@ -14599,6 +14605,7 @@
   "f540512317e4ec1a": "Ajoute les commits tels quels. La branche doit contenir la base.",
   "f5416717675d12c3": "Associé",
   "f547f83be0bbe900": "Créé sans premier commit",
+  "f558b82416c19422": ["Choisir l’environnement, ", ["label"], ", Contrôle à distance en pause"],
   "f55f6a29569a772d": "Enregistrement de l’image générée dans la table",
   "f5655e9e3559a718": "En cours",
   "f56657b4fb3399f3": "La compaction automatique va bientôt se déclencher. Compactez maintenant ou démarrez un nouveau fil.",
@@ -14876,6 +14883,7 @@
     ]
   ],
   "f9e808763f69d497": "Lire un projet",
+  "fa00ea24e56f7736": "Votre essai se termine demain.",
   "fa06965dfd9ea0d0": "Se connecter avec OpenRouter",
   "fa0ad46087381b40": "Jours",
   "fa14a558fc13996b": "Résumé de la revue",

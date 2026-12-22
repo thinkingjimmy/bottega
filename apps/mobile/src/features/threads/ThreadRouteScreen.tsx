@@ -80,6 +80,12 @@ import { useQuietThreadShell } from "../../state/entities";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 import { connectionTone } from "../connection/connectionTone";
 import { runtimeConnectionErrorText } from "../connection/environmentStatusText";
+// bottega: A thread of a paused computer shows why it cannot load.
+import {
+  usePausedThreadContent,
+  useRemoteControlPaused,
+  useRemoteControlPausedPage,
+} from "../apps/connect/RemoteControlPausedDetail";
 import { useRetryEnvironment } from "../connection/useRetryEnvironment";
 import { useEnvironmentPresentation } from "../../state/presentation";
 import { useRemoteEnvironmentRuntime } from "../../state/use-remote-environment-registry";
@@ -258,7 +264,7 @@ function ThreadRouteMessage(props: {
   readonly title: string;
   readonly detail: string;
   readonly subtitle?: string;
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 }) {
   // iOS draws the header over this view. Even padding keeps the block centered on the whole screen
   // while text too large to fit still starts below the header and scrolls.
@@ -280,9 +286,11 @@ function ThreadRouteMessage(props: {
             title={props.title}
             detail={props.detail}
             action={
-              <View className="flex-row flex-wrap items-center justify-center gap-3">
-                {props.children}
-              </View>
+              props.children === undefined ? undefined : (
+                <View className="flex-row flex-wrap items-center justify-center gap-3">
+                  {props.children}
+                </View>
+              )
             }
           />
         </View>
@@ -368,6 +376,15 @@ function ThreadUnavailableScreen(props: {
         onPress={props.onOpenConnections}
       />
     </ThreadRouteMessage>
+  );
+}
+
+// bottega: A thread of a paused computer says why through the same fallback as the other
+// connection states, so nothing of an earlier wait stays beside it. It offers no retry.
+function ThreadPausedScreen(props: { readonly environment: string }) {
+  const page = useRemoteControlPausedPage(true);
+  return (
+    <ThreadRouteMessage title={page.title} detail={page.detail} subtitle={props.environment} />
   );
 }
 
@@ -477,6 +494,8 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
   const threadIdRaw = firstRouteParam(params.threadId);
   const environmentId = environmentIdRaw ? EnvironmentId.make(environmentIdRaw) : null;
   const { presentation: routeEnvironmentPresentation } = useEnvironmentPresentation(environmentId);
+  // bottega: The shared availability says whether the thread's computer is paused.
+  const routeEnvironmentPaused = useRemoteControlPaused(environmentId);
   const routeEnvironmentRuntime = useRemoteEnvironmentRuntime(environmentId);
   const routeEnvironmentShellState = useEnvironmentShellReadiness(environmentId);
   const onReconnectEnvironment = useRetryEnvironment();
@@ -630,6 +649,14 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
 
   // Once an attempt has failed, later attempts show on the wait screen instead of the loading screen.
   if (connectionWait === "unreachable" || (connectionWait === "connecting" && waitedBefore)) {
+    // bottega: A paused computer explains itself; the phone has nothing to retry.
+    if (routeEnvironmentPaused) {
+      return withInspectorHeader(
+        <ThreadPausedScreen
+          environment={routeEnvironmentPresentation?.entry.target.label ?? environmentId}
+        />,
+      );
+    }
     return withInspectorHeader(
       <ThreadConnectionWaitScreen
         environment={routeEnvironmentPresentation?.entry.target.label ?? environmentId}
@@ -1486,6 +1513,8 @@ function ThreadRouteContent(
       serverOwned: false,
     };
   })();
+  // bottega: A thread of a paused computer whose messages are not on this phone says why.
+  const pausedThreadContent = usePausedThreadContent(environmentId, selectedThreadDetail !== null);
   // Queued creation displays its prompt before server creation; temporary not-found is expected.
   const contentPresentation =
     creationState !== null
@@ -1497,6 +1526,8 @@ function ThreadRouteContent(
             detailDeleted: props.detailStatus === "deleted",
             connectionState: routeConnectionState,
             resolve: m,
+            // bottega: See pausedThreadContent above.
+            paused: pausedThreadContent,
           },
           m,
         );

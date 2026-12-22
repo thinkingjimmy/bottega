@@ -58,6 +58,7 @@ describe("mapManagedRelayError", () => {
       _tag: "ConnectionBlockedError",
       reason: "permission",
       detail: "Remote control is paused.",
+      failureCause: "remote_control_paused",
     });
     expect(
       mapRelayRefusal(

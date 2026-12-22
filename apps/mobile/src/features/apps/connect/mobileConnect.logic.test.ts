@@ -32,6 +32,7 @@ import type { EnvironmentPresentation } from "../../../state/environments";
 import {
   buildMobileCodeHostingSharingRows,
   buildMobileComputerList,
+  listedMobileComputers,
   onlineComputerNames,
   resolveMobileConnectorLine,
   resolveMobileDiscoveryNotice,
@@ -92,12 +93,18 @@ function makeDiscovered(input: {
   readonly os?: string;
   readonly protocolVersion?: number;
   readonly serverVersion?: string;
+  readonly providerKind?: "cloudflare_tunnel" | "manual";
+  readonly remoteControlPaused?: boolean;
 }): Discovery.RelayDiscoveredEnvironment {
   const environmentId = EnvironmentId.make(input.id);
   return {
     environment: {
       environmentId,
       label: input.label,
+      ...(input.providerKind ? { endpoint: { providerKind: input.providerKind } } : {}),
+      ...(input.remoteControlPaused === undefined
+        ? {}
+        : { remoteControlPaused: input.remoteControlPaused }),
     },
     availability: input.availability ?? (input.online ? "online" : "offline"),
     status: Option.some({
@@ -356,6 +363,107 @@ describe("buildMobileComputerList", () => {
     expect(disabled?.connectRefusal).toBeNull();
   });
 
+  it("gives each computer the shared answer, and leaves only a computer that is off out of My computers", () => {
+    const onId = EnvironmentId.make("env-on");
+    const pausedId = EnvironmentId.make("env-paused");
+    const refusedId = EnvironmentId.make("env-refused");
+    const clearedId = EnvironmentId.make("env-cleared");
+    const offSavedId = EnvironmentId.make("env-off-saved");
+    const offNewId = EnvironmentId.make("env-off-new");
+    const offHiddenId = EnvironmentId.make("env-off-hidden");
+    const staleOffId = EnvironmentId.make("env-stale-off");
+    const refusal = { phase: "error", error: "Remote control is paused." } as const;
+    const withRefusal = (environment: EnvironmentPresentation, refusedAt: number) =>
+      ({
+        ...environment,
+        connection: {
+          ...environment.connection,
+          failureCause: "remote_control_paused",
+          refusedAt,
+        },
+      }) as EnvironmentPresentation;
+
+    const list = buildMobileComputerList({
+      listedAt: 30,
+      environments: [
+        makeEnvironment({ id: onId, label: "On", connected: true }),
+        // The relay refused the connection after the listing was read.
+        withRefusal(makeEnvironment({ id: refusedId, label: "Refused", ...refusal }), 40),
+        // The listing is newer than the refusal and no longer marks the computer.
+        withRefusal(makeEnvironment({ id: clearedId, label: "Cleared", ...refusal }), 20),
+        // Saved while it was on, so its cached conversations are on this phone.
+        makeEnvironment({ id: offSavedId, label: "Off saved", connected: false }),
+        makeEnvironment({ id: offHiddenId, label: "Off hidden", connected: false }),
+        // The listing says off, and the phone has a working connection all the same.
+        makeEnvironment({ id: staleOffId, label: "Stale off", connected: true }),
+      ],
+      discoveredEnvironments: new Map([
+        [onId, makeDiscovered({ id: onId, label: "On", online: true })],
+        [
+          pausedId,
+          // The relay's health check still answers for a computer that is paused.
+          makeDiscovered({
+            id: pausedId,
+            label: "Paused",
+            online: true,
+            providerKind: "cloudflare_tunnel",
+            remoteControlPaused: true,
+          }),
+        ],
+        [
+          clearedId,
+          makeDiscovered({
+            id: clearedId,
+            label: "Cleared",
+            providerKind: "cloudflare_tunnel",
+            remoteControlPaused: false,
+          }),
+        ],
+        [
+          offSavedId,
+          makeDiscovered({ id: offSavedId, label: "Off saved", providerKind: "manual" }),
+        ],
+        [
+          offNewId,
+          makeDiscovered({ id: offNewId, label: "Off new", online: true, providerKind: "manual" }),
+        ],
+        [
+          offHiddenId,
+          makeDiscovered({ id: offHiddenId, label: "Off hidden", providerKind: "manual" }),
+        ],
+        [
+          staleOffId,
+          makeDiscovered({ id: staleOffId, label: "Stale off", providerKind: "manual" }),
+        ],
+      ]),
+      // "Use it from this phone" is off: the status says so, and remote control is still off.
+      removedEnvironmentIds: new Set([offHiddenId]),
+    });
+
+    const read = (computers: ReturnType<typeof buildMobileComputerList>) =>
+      Object.fromEntries(
+        computers.map((computer) => [
+          computer.environmentId,
+          `${computer.status}/${computer.availability}`,
+        ]),
+      );
+    expect(read(list)).toEqual({
+      [onId]: "online/online",
+      [staleOffId]: "online/online",
+      [pausedId]: "remoteControlPaused/remoteControlPaused",
+      [refusedId]: "remoteControlPaused/remoteControlPaused",
+      [clearedId]: "offline/offline",
+      [offSavedId]: "remoteControlOff/remoteControlOff",
+      [offNewId]: "remoteControlOff/remoteControlOff",
+      [offHiddenId]: "disconnected/remoteControlOff",
+    });
+    expect(
+      listedMobileComputers(list)
+        .map((computer) => computer.environmentId)
+        .toSorted(),
+    ).toEqual([clearedId, onId, pausedId, refusedId, staleOffId].toSorted());
+  });
+
   it("enforces PRD §8.6 copy rules across mobile Connect strings", () => {
     const strings = [
       "Connect",
@@ -392,7 +500,6 @@ describe("buildMobileComputerList", () => {
       "Share PR access",
       "Share PR data and actions across computers signed in to the same code hosting account. Enable on both computers. PR actions require Read and act on both. Applies only to this phone.",
       "Next step: sign in on your computer",
-      "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
     ];
     for (const copy of strings) {
       expect(findForbiddenConnectTerms(copy), copy).toEqual([]);

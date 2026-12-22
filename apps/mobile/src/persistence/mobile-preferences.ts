@@ -35,6 +35,8 @@ import { isMicrophoneKind, type MicrophoneEntry } from "../lib/microphonePriorit
 import { MOBILE_THEME_IDS, type MobileThemeId, type MobileThemeMode } from "../lib/mobileTheme";
 // bottega: Persist customizable thread list swipe actions.
 import { ThreadSwipePreferences } from "../features/apps/settings/threadSwipeActions.logic";
+// bottega: Read the saved dismissals of the Connect screen's trial line.
+import { parseDismissedTrialNoticeAccounts } from "../features/apps/connect/connectTrialNotice.logic";
 import * as MobileDatabase from "./mobile-database";
 import * as MobileSecureStorage from "./mobile-secure-storage";
 import { MobileStorageDecodeError, MobileStorageEncodeError } from "./mobile-storage";
@@ -164,6 +166,8 @@ export interface Preferences {
   readonly usageLimitsShowUsed?: boolean;
   readonly mathRenderingEnabled?: boolean;
   readonly connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
+  // bottega: The accounts that dismissed the Connect screen's line about the trial's end.
+  readonly dismissedConnectTrialNoticeAccounts?: ReadonlyArray<string>;
   // bottega: Keep setup active if the app exits before its first connection is ready.
   readonly firstEnvironmentPending?: boolean;
   // bottega: Use the same client preference as desktop for project folders.
@@ -292,6 +296,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     usageLimitsShowUsed?: boolean;
     mathRenderingEnabled?: boolean;
     connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
+    // bottega: The Connect screen's line about the trial's end stays dismissed for its account.
+    dismissedConnectTrialNoticeAccounts?: ReadonlyArray<string>;
     // bottega: First-environment setup survives a restart.
     firstEnvironmentPending?: boolean;
     boringSidebarEnabled?: boolean;
@@ -434,6 +440,13 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     preferences.connectOnboardingOptOutAccounts = parsed.connectOnboardingOptOutAccounts.filter(
       (account): account is string => typeof account === "string",
     );
+  }
+  // bottega: A dismissed line about the trial's end stays dismissed for its account.
+  const dismissedTrialNotice = parseDismissedTrialNoticeAccounts(
+    parsed.dismissedConnectTrialNoticeAccounts,
+  );
+  if (dismissedTrialNotice !== undefined) {
+    preferences.dismissedConnectTrialNoticeAccounts = dismissedTrialNotice;
   }
   // bottega: Restore the sidebar layout together with its collapsed folders.
   if (typeof parsed.boringSidebarEnabled === "boolean") {

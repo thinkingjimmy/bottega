@@ -847,6 +847,8 @@ export function ReviewSheet(props: ReviewSheetProps) {
                 }
                 resource="review"
                 onRetry={handleRetryEnvironment}
+                // bottega: A paused computer shows its own notice.
+                environmentId={environmentId}
               />
             </View>
           ) : selectedSection &&

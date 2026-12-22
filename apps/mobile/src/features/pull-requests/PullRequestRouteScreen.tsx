@@ -113,8 +113,9 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 import { ScreenContent } from "../../components/ui/ScreenContent";
 import { RelativeTime } from "../../components/RelativeTime";
 import { usePullRequestConnected } from "./usePullRequestConnected";
+// bottega: Host availability names a computer whose remote control is off or paused in the subtitle.
 import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
-import { disconnectedScopeSubtitle } from "../apps/connect/remoteControlOffStatus";
+import { disconnectedScopeSubtitle } from "../apps/connect/remoteControlStatus";
 import { usePullRequestLiveChecks } from "./usePullRequestLiveChecks";
 import { pullRequestLabelColor } from "./pullRequestList";
 import { PullRequestReactions } from "./PullRequestReactions";

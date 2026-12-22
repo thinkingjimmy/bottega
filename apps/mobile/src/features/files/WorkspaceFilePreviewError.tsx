@@ -39,6 +39,8 @@ export function WorkspaceFilePreviewError(props: {
           }
           resource="preview"
           onRetry={retryConnection}
+          // bottega: A paused computer shows its own notice.
+          environmentId={environmentId}
         />
       </View>
     );

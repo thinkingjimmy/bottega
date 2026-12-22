@@ -32,6 +32,9 @@ export function threadRowConnectionLabel(
     // bottega: A computer whose remote control is off is not offline.
     case "remoteControlOff":
       return gt({ context: "connection status" })`Remote control off`;
+    // The account's doing, not the user's choice at the computer.
+    case "remoteControlPaused":
+      return gt({ context: "connection status" })`Remote control paused`;
   }
 }
 

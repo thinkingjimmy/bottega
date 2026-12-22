@@ -5797,6 +5797,7 @@
   "685d0fc8abc6fe08": "Prompt desde un enlace",
   "686e0a1bf23da03a": "Se agotó el tiempo al obtener el token de sesión de Bottega Connect.",
   "686ff5c5493e3e5b": "Filtros de modelos",
+  "6880f3723b3dd852": "¿Quieres añadir otro ordenador? En ese ordenador, abre Bottega, inicia sesión y activa el control remoto.",
   "688280f8a1e75025": "Desactivar",
   "688481c7d3782a33": "Nuevo worktree",
   "689e6589f69aad05": "Origen",
@@ -6571,6 +6572,7 @@
   "744a9a7c84032115": "Cancelar una ejecución en cola",
   "7464b878a45eda77": "Los registros de fallos al iniciar solo se guardan en las compilaciones de la tienda y de TestFlight.",
   "74676ac4a7cd9524": "Prefijo de rama",
+  "74705a91379492f2": "Tu prueba termina hoy.",
   "748868c96e771b99": "Selecciona un entorno para ver los límites.",
   "7489306a36fff015": "Conecta este entorno para gestionarlo.",
   "748a0d26f36336fd": "Crear un informe de datos",
@@ -7267,6 +7269,7 @@
     ]
   ],
   "7f9082282b6178fe": "Advertencia",
+  "7f9ad16c5f8c4689": [["scope"], " · Control remoto en pausa"],
   "7f9ba1635ae9dda1": "Ejecuciones de flujos de trabajo",
   "7fa6f1bae80a4005": "Subcarpetas",
   "7fa8a4d836b4d075": "Esta máquina no tiene máquinas vinculadas. Vincula una en Ajustes desde la app de escritorio o la web.",
@@ -7540,7 +7543,6 @@
       }
     ]
   ],
-  "847035ff01bdd831": "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
   "8470a9e904d9ecd6": [
     ["returnKey"],
     " envía el mensaje. ",
@@ -8497,6 +8499,7 @@
   "91a3756eb109ae50": "Turno detenido",
   "91a3d2a095091f15": "Computer name",
   "91a95f78cd6ddb01": "El proyecto sigue haciendo seguimiento del repositorio",
+  "91bf77afa0b01455": "El control remoto está en pausa. Abre Bottega en tu ordenador para ver por qué.",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -9404,6 +9407,7 @@
     ]
   ],
   "9d4dd7d1d3c2c1bf": "Issues no disponibles",
+  "9d4f11b356a1759d": "Remoto en pausa",
   "9d4f6d521e23b390": "No se pudo rechazar el equipo:",
   "9d66c6d090b00f0d": "Se denegó el acceso a la cámara para esta app. Abre Ajustes para activarlo.",
   "9d82ebf35bfb4043": "Aquí no ha pasado nada todavía.",
@@ -9925,6 +9929,7 @@
   "a697d09d9d25dd04": "Listo",
   "a69a73702723349c": "No se pudo dar de baja el dispositivo móvil en el relay.",
   "a6a0b3a2fd82fcfe": "Deslizar del todo",
+  "a6a390d5b87621c6": "En ese ordenador, abre Bottega, inicia sesión y activa el control remoto.",
   "a6acbdd310cb0a6e": "Vincular una máquina a este entorno",
   "a6d75673728ca8b7": [
     [
@@ -13097,6 +13102,7 @@
     ". Si no fuiste tú, quítalos en Ajustes → Acceso en Bottega en cada ordenador."
   ],
   "dd2d80a21f7be086": ["¿Usar ", ["provider"], " para el dictado?"],
+  "dd33308df222b2dc": "Tu prueba termina en 2 días.",
   "dd38bbcbd86d51eb": "No se pudieron cargar las issues",
   "dd4665158847ac53": "Borrar búsqueda de ramas",
   "dd4c9171aa1932db": "Contexto traspasado",
@@ -14577,6 +14583,7 @@
   "f540512317e4ec1a": "Añade los commits tal cual. Requiere que la rama contenga la base.",
   "f5416717675d12c3": "Vinculado",
   "f547f83be0bbe900": "Creado sin un primer commit",
+  "f558b82416c19422": ["Elegir entorno, ", ["label"], ", Control remoto en pausa"],
   "f55f6a29569a772d": "Guardando imagen generada en la tabla",
   "f5655e9e3559a718": "Trabajando",
   "f56657b4fb3399f3": "La compactación automática se activará pronto. Compacta ahora o inicia un nuevo hilo.",
@@ -14854,6 +14861,7 @@
     ]
   ],
   "f9e808763f69d497": "Leer un proyecto",
+  "fa00ea24e56f7736": "Tu prueba termina mañana.",
   "fa06965dfd9ea0d0": "Iniciar sesión con OpenRouter",
   "fa0ad46087381b40": "Días",
   "fa14a558fc13996b": "Resumen de la revisión",

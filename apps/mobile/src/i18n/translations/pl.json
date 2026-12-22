@@ -6055,6 +6055,7 @@
   "685d0fc8abc6fe08": "Prompt z linku",
   "686e0a1bf23da03a": "Przekroczono limit czasu uzyskiwania tokena sesji Bottega Connect.",
   "686ff5c5493e3e5b": "Filtry modeli",
+  "6880f3723b3dd852": "Chcesz dodać kolejny komputer? Na tamtym komputerze otwórz Bottega, zaloguj się i włącz zdalne sterowanie.",
   "688280f8a1e75025": "Wyłącz",
   "688481c7d3782a33": "Nowy worktree",
   "689e6589f69aad05": "Źródło",
@@ -6926,6 +6927,7 @@
   "744a9a7c84032115": "Anuluj uruchomienie w kolejce",
   "7464b878a45eda77": "Zapisy awarii przy uruchamianiu są przechowywane tylko w wersjach ze sklepu i TestFlight.",
   "74676ac4a7cd9524": "Prefiks gałęzi",
+  "74705a91379492f2": "Okres próbny kończy się dzisiaj.",
   "748868c96e771b99": "Wybierz środowisko, aby zobaczyć limity.",
   "7489306a36fff015": "Połącz to środowisko, aby nim zarządzać.",
   "748a0d26f36336fd": "Make a data report",
@@ -7697,6 +7699,7 @@
     ]
   ],
   "7f9082282b6178fe": "Warning",
+  "7f9ad16c5f8c4689": [["scope"], " · Zdalne sterowanie wstrzymane"],
   "7f9ba1635ae9dda1": "Uruchomienia workflow",
   "7fa6f1bae80a4005": "Podfoldery",
   "7fa8a4d836b4d075": "Ten komputer nie ma powiązanych komputerów. Powiąż jeden w Ustawieniach w aplikacji na komputer lub w przeglądarce.",
@@ -7984,7 +7987,6 @@
       }
     ]
   ],
-  "847035ff01bdd831": "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
   "8470a9e904d9ecd6": [
     ["returnKey"],
     " wysyła wiadomość. ",
@@ -9072,6 +9074,7 @@
   "91a3756eb109ae50": "Turn stopped",
   "91a3d2a095091f15": "Computer name",
   "91a95f78cd6ddb01": "Repozytorium pozostaje śledzone przez projekt",
+  "91bf77afa0b01455": "Zdalne sterowanie jest wstrzymane. Otwórz Bottega na komputerze, aby sprawdzić dlaczego.",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -10043,6 +10046,7 @@
     ]
   ],
   "9d4dd7d1d3c2c1bf": "Zgłoszenia niedostępne",
+  "9d4f11b356a1759d": "Zdalne: wstrzymane",
   "9d4f6d521e23b390": "Nie udało się odrzucić komputera:",
   "9d66c6d090b00f0d": "Dostęp do aparatu został odrzucony dla tej aplikacji. Otwórz Ustawienia, aby go włączyć.",
   "9d82ebf35bfb4043": "Nic się tu jeszcze nie wydarzyło.",
@@ -10586,6 +10590,7 @@
   "a697d09d9d25dd04": "Gotowy",
   "a69a73702723349c": "Nie udało się wyrejestrować urządzenia mobilnego z relaya.",
   "a6a0b3a2fd82fcfe": "Pełne przesunięcie",
+  "a6a390d5b87621c6": "Na tamtym komputerze otwórz Bottega, zaloguj się i włącz zdalne sterowanie.",
   "a6acbdd310cb0a6e": "Połącz maszynę z tym środowiskiem",
   "a6d75673728ca8b7": [
     [
@@ -14035,6 +14040,7 @@
     ". Jeśli to nie ty, usuń je w Ustawienia → Dostęp w Bottega na każdym komputerze."
   ],
   "dd2d80a21f7be086": ["Używać ", ["provider"], " do dyktowania?"],
+  "dd33308df222b2dc": "Okres próbny kończy się za 2 dni.",
   "dd38bbcbd86d51eb": "Nie udało się wczytać zgłoszeń",
   "dd4665158847ac53": "Wyczyść wyszukiwanie gałęzi",
   "dd4c9171aa1932db": "Kontekst przekazany",
@@ -15634,6 +15640,7 @@
   "f540512317e4ec1a": "Dodaj commity takimi, jakie są. Wymaga, aby gałąź zawierała bazę.",
   "f5416717675d12c3": "Połączono",
   "f547f83be0bbe900": "Utworzono bez pierwszego commita",
+  "f558b82416c19422": ["Wybierz środowisko, ", ["label"], ", Zdalne sterowanie wstrzymane"],
   "f55f6a29569a772d": "Zapisywanie wygenerowanego obrazu w tabeli",
   "f5655e9e3559a718": "Pracuje",
   "f56657b4fb3399f3": "Auto-compact will trigger soon. Compact now or start a new thread.",
@@ -15920,6 +15927,7 @@
     ]
   ],
   "f9e808763f69d497": "Przeczytaj projekt",
+  "fa00ea24e56f7736": "Okres próbny kończy się jutro.",
   "fa06965dfd9ea0d0": "Zaloguj się przez OpenRouter",
   "fa0ad46087381b40": "Dni",
   "fa14a558fc13996b": "Podsumowanie przeglądu",

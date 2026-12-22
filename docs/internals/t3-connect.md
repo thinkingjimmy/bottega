@@ -473,6 +473,32 @@ With billing on, these rules hold, and each is enforced in one place.
   `remoteControlPaused` from one reading of the plan. An ended plan is never
   cached, so each listing of an ended account with a computer on asks the
   service.
+- **One function answers for a computer, and the newer fact decides a pause.**
+  `resolveEnvironmentAvailability` reads the connection and the account's
+  listing and gives every screen the same answer. A working connection is
+  "online" whatever a listing says. Else the listing's mark and a connection
+  that the relay refused with `plan_expired` (failure cause
+  `remote_control_paused`) each carry a time, the listing the time its
+  request was sent, and the newer one decides between "paused" and not. A
+  listing that is newer than the refusal and has no mark ends the pause.
+- **The plan refusal ends an attempt of a relay-only computer.** A route that
+  the client learned through the relay can fail for an ordinary reason in
+  the same attempt; the refusal still wins, and the connection is blocked. A
+  computer with a route of its own (direct or SSH) keeps retrying on it.
+  Nothing tries a blocked connection again, so `retryUnpausedEnvironments`
+  does once when a newer listing has no mark, also for a computer that is
+  asleep: the connection then follows its normal course.
+- **The phone looks for the end of a pause, and sells nothing.** While an
+  explanation of a pause is visible on the focused screen and the app is in
+  the foreground, the phone sends the wakeup `account-recheck`: at once, and
+  each minute. Discovery lists at once for it, outside the cooldown of a
+  focused window, and keeps its list when nothing changed; a changed mark
+  replaces the listing. A full refresh would empty the list on screen each
+  minute. An ask of the last 5 seconds also answers an explanation that
+  appears again, so a listing and a refusal that disagree for a moment do
+  not make the phone ask as fast as the network answers. The phone shows no
+  price and no way to buy, and a test reads the strings and the link targets
+  of its Connect screens for them in every language.
 - **Off, then ended, then full, the same for both recovery requests.** A
   computer that asks for its tunnel reads `remote_control_off` first: a
   computer that was turned off does not wait for a plan. Then the place

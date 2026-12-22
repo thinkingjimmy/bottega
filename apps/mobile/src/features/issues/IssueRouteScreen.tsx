@@ -79,7 +79,7 @@ import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
 import { usePullRequestConnected } from "../pull-requests/usePullRequestConnected";
 // bottega: Host availability feeds the remote-control-off subtitle decision.
 import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
-import { disconnectedScopeSubtitle } from "../apps/connect/remoteControlOffStatus";
+import { disconnectedScopeSubtitle } from "../apps/connect/remoteControlStatus";
 import { IssueCommentComposer } from "./IssueCommentComposer";
 import { issueIdentity, issueParamsKey, issueTarget, type IssueParams } from "./issueParams";
 import {

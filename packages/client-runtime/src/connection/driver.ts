@@ -43,6 +43,8 @@ import {
   extractStructuredConnectRefusal,
   resolveMixedRouteConnectFailure,
 } from "../bottega/connectRefusal.ts";
+// bottega: The relay's plan refusal ends an attempt of a relay-only computer.
+import { pausedRelayRefusal } from "../bottega/remoteControlPause.ts";
 import * as Connectivity from "./connectivity.ts";
 
 export type ConnectionDriverProgress =
@@ -343,6 +345,8 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
   }
 
   return yield* (
+    // bottega: A plan refusal of the relay keeps a relay-only computer paused, whatever its learned routes failed with.
+    (yield* pausedRelayRefusal(entry, relayRefused)) ??
     // bottega: Retain explicit Connect refusals across mixed-route failures while keeping independent routes retryable.
     resolveMixedRouteConnectFailure({ connectRefusal, firstTransient }) ??
     transient ??

@@ -550,6 +550,42 @@ describe("RelayEnvironmentDiscovery", () => {
     }),
   );
 
+  // bottega: A plan that ends keeps the id and the kind, and marks the computer paused.
+  it.effect("replaces the listing when a foreground check reads a changed paused mark", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness();
+      const computer = environments[0]!;
+      yield* Ref.set(harness.listedEnvironments, [computer]);
+      yield* Effect.gen(function* () {
+        const discovery = yield* RelayEnvironmentDiscovery.RelayEnvironmentDiscovery;
+        const requests = yield* Ref.get(harness.statusRequests);
+        yield* Deferred.succeed(requests.get(computer.environmentId)!, status(computer, "online"));
+        yield* Effect.yieldNow;
+        yield* harness.wake("credentials-changed");
+        yield* SubscriptionRef.changes(discovery.state).pipe(
+          Stream.filter((state) => state.listed && !state.refreshing),
+          Stream.runHead,
+        );
+
+        // The paused computer's status check gets no answer, so only a new listing can carry
+        // the mark.
+        yield* harness.holdStatuses;
+        yield* Ref.set(harness.listedEnvironments, [{ ...computer, remoteControlPaused: true }]);
+        yield* harness.wake("application-active");
+        const replaced = yield* SubscriptionRef.changes(discovery.state).pipe(
+          Stream.filter(
+            (state) =>
+              state.environments.get(computer.environmentId)?.environment.remoteControlPaused ===
+              true,
+          ),
+          Stream.runHead,
+          Effect.map(Option.getOrThrow),
+        );
+        expect(replaced.listed).toBe(true);
+      }).pipe(Effect.provide(harness.layer), Effect.scoped);
+    }),
+  );
+
   it.effect("keeps listed rows when the foreground check cannot list the account", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness();
@@ -747,6 +783,32 @@ describe("RelayEnvironmentDiscovery", () => {
           expect(yield* Ref.get(harness.listCalls)).toBe(2);
         }).pipe(Effect.provide(harness.layer), Effect.scoped);
       }),
+    );
+
+    // bottega: A screen that asks for the account's computers does not wait for the focus cooldown.
+    it.effect(
+      "lists at once for a recheck inside the cooldown, and keeps the time of that list",
+      () =>
+        Effect.gen(function* () {
+          const harness = yield* makeHarness();
+          yield* Effect.gen(function* () {
+            const discovery = yield* settle(harness);
+            const listedFirst = (yield* SubscriptionRef.get(discovery.state)).listedAt;
+            expect(listedFirst).toBeDefined();
+
+            yield* TestClock.adjust("2 seconds");
+            yield* harness.wake("account-recheck");
+            yield* harness.awaitListCalls(2);
+            const relisted = yield* SubscriptionRef.changes(discovery.state).pipe(
+              Stream.filter((state) => state.listedAt !== listedFirst),
+              Stream.runHead,
+              Effect.map(Option.getOrThrow),
+            );
+            expect(relisted.listedAt).toBe(listedFirst! + 2_000);
+            // The unchanged list keeps its rows.
+            expect(relisted.environments.size).toBe(environments.length);
+          }).pipe(Effect.provide(harness.layer), Effect.scoped);
+        }),
     );
 
     it.effect("checks at once on activation, which also answers the focuses before it", () =>

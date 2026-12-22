@@ -5825,6 +5825,7 @@
   "685d0fc8abc6fe08": "Prompt aus einem Link",
   "686e0a1bf23da03a": "Zeitüberschreitung beim Abrufen des Sitzungstokens für Bottega Connect.",
   "686ff5c5493e3e5b": "Modellfilter",
+  "6880f3723b3dd852": "Möchtest du einen weiteren Computer hinzufügen? Öffne dort Bottega, melde dich an und schalte die Fernsteuerung ein.",
   "688280f8a1e75025": "Deaktivieren",
   "688481c7d3782a33": "Neuer Worktree",
   "689e6589f69aad05": "Quelle",
@@ -6600,6 +6601,7 @@
   "744a9a7c84032115": "Eingereihte Ausführung abbrechen",
   "7464b878a45eda77": "Aufzeichnungen über Abstürze beim Start werden nur in Store- und TestFlight-Builds gespeichert.",
   "74676ac4a7cd9524": "Branch-Präfix",
+  "74705a91379492f2": "Dein Testzeitraum endet heute.",
   "748868c96e771b99": "Wähle eine Umgebung, um Limits zu sehen.",
   "7489306a36fff015": "Verbinde diese Umgebung, um sie zu verwalten.",
   "748a0d26f36336fd": "Datenbericht erstellen",
@@ -7297,6 +7299,7 @@
     ]
   ],
   "7f9082282b6178fe": "Warnung",
+  "7f9ad16c5f8c4689": [["scope"], " · Fernsteuerung pausiert"],
   "7f9ba1635ae9dda1": "Workflow-Ausführungen",
   "7fa6f1bae80a4005": "Unterordner",
   "7fa8a4d836b4d075": "Dieser Rechner hat keine verknüpften Rechner. Verknüpfe einen in den Einstellungen der Desktop- oder Web-App.",
@@ -7565,7 +7568,6 @@
       }
     ]
   ],
-  "847035ff01bdd831": "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
   "8470a9e904d9ecd6": [
     ["returnKey"],
     " sendet die Nachricht. ",
@@ -8509,6 +8511,7 @@
   "91a3756eb109ae50": "Durchlauf gestoppt",
   "91a3d2a095091f15": "Computer name",
   "91a95f78cd6ddb01": "Das Repository wird weiterhin vom Projekt verfolgt",
+  "91bf77afa0b01455": "Die Fernsteuerung ist pausiert. Öffne Bottega auf deinem Computer, um den Grund zu sehen.",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -9410,6 +9413,7 @@
     ]
   ],
   "9d4dd7d1d3c2c1bf": "Issues nicht verfügbar",
+  "9d4f11b356a1759d": "Fernsteuerung pausiert",
   "9d4f6d521e23b390": "Der Rechner konnte nicht abgelehnt werden:",
   "9d66c6d090b00f0d": "Der Kamerazugriff wurde für diese App verweigert. Öffne die Einstellungen, um ihn zu aktivieren.",
   "9d82ebf35bfb4043": "Hier ist noch nichts passiert.",
@@ -9934,6 +9938,7 @@
   "a697d09d9d25dd04": "Bereit",
   "a69a73702723349c": "Das Mobilgerät konnte nicht vom Relay abgemeldet werden.",
   "a6a0b3a2fd82fcfe": "Ganz wischen",
+  "a6a390d5b87621c6": "Öffne Bottega auf dem anderen Computer, melde dich an und schalte die Fernsteuerung ein.",
   "a6acbdd310cb0a6e": "Einen Rechner mit dieser Umgebung verknüpfen",
   "a6d75673728ca8b7": [
     [
@@ -13131,6 +13136,7 @@
     " verbunden. Warst du das nicht, entferne sie in Bottega auf jedem Computer unter Einstellungen → Zugriff."
   ],
   "dd2d80a21f7be086": [["provider"], " zum Diktieren verwenden?"],
+  "dd33308df222b2dc": "Dein Testzeitraum endet in 2 Tagen.",
   "dd38bbcbd86d51eb": "Issues konnten nicht geladen werden",
   "dd4665158847ac53": "Branch-Suche leeren",
   "dd4c9171aa1932db": "Kontext übergeben",
@@ -14609,6 +14615,7 @@
   "f540512317e4ec1a": "Die Commits unverändert hinzufügen. Der Branch muss die Basis enthalten.",
   "f5416717675d12c3": "Verknüpft",
   "f547f83be0bbe900": "Ohne ersten Commit erstellt",
+  "f558b82416c19422": ["Umgebung wählen, ", ["label"], ", Fernsteuerung pausiert"],
   "f55f6a29569a772d": "Generiertes Bild wird in Tabelle gespeichert",
   "f5655e9e3559a718": "Arbeitet",
   "f56657b4fb3399f3": "Die automatische Komprimierung wird bald ausgelöst. Jetzt komprimieren oder einen neuen Thread starten.",
@@ -14887,6 +14894,7 @@
     ]
   ],
   "f9e808763f69d497": "Projekt lesen",
+  "fa00ea24e56f7736": "Dein Testzeitraum endet morgen.",
   "fa06965dfd9ea0d0": "Mit OpenRouter anmelden",
   "fa0ad46087381b40": "Tage",
   "fa14a558fc13996b": "Review-Zusammenfassung",

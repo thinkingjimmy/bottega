@@ -1,10 +1,11 @@
 /**
- * [INPUT]: Workspace connection state, environment summaries, delayed syncing environment IDs, server configs, active top notice registrations, and the message resolver.
+ * [INPUT]: Workspace connection state, environment summaries, host availability, delayed syncing environment IDs, server configs, active top notice registrations, and the message resolver.
  * [OUTPUT]: Pure connection and syncing banner derivations, slot-aware syncing banner anti-flicker state machine, and single-slot window-wide top notification priority arbitration.
  * [POS]: Decides what appears in the mobile top push notification slot without coupling to React views.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 import { resolveSteadyShellAlwaysOn } from "@t3tools/client-runtime/bottega/steady-shell-always-on";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { mSource, msg } from "gt-react-native";
@@ -76,6 +77,7 @@ export function deriveWorkspaceConnectionBanner(
   state: WorkspaceState,
   environments: ReadonlyArray<WorkspaceEnvironment> = [],
   resolve: MessageResolver = mSource,
+  availabilityById: ReadonlyMap<EnvironmentId, EnvironmentListIssue> = new Map(),
 ): WorkspaceConnectionBanner | null {
   if (state.isLoadingConnections || !state.hasConnections) return null;
 
@@ -91,10 +93,16 @@ export function deriveWorkspaceConnectionBanner(
   if (state.hasConnectingEnvironment || state.connectingEnvironments.length > 0) return null;
   if (state.hasPendingShellSnapshot) return null;
 
-  const failedEnvironment = environments.find(
+  const failedEnvironments = environments.filter(
     (environment) => environment.isEnabled && environment.connectionError !== null,
   );
-  const connectionError = runtimeConnectionErrorText(state, resolve);
+  // A paused computer is no failure to announce: its rows say so, and the phone cannot fix
+  // it. The banner names the next computer that failed, if any.
+  const failedEnvironment = failedEnvironments.find(
+    (environment) => availabilityById.get(environment.environmentId) !== "remoteControlPaused",
+  );
+  if (failedEnvironment === undefined && failedEnvironments.length > 0) return null;
+  const connectionError = runtimeConnectionErrorText(failedEnvironment ?? state, resolve);
   if (connectionError !== null) {
     return {
       kind: "error",

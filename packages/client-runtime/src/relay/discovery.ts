@@ -40,6 +40,9 @@ export interface RelayEnvironmentDiscoveryState {
   readonly environments: ReadonlyMap<string, RelayDiscoveredEnvironment>;
   // Only a loaded account list distinguishes a missing registration from an unknown one.
   readonly listed: boolean;
+  // bottega: When the request for the loaded list was sent (epoch ms). A refusal of the relay
+  // that is newer than the list says more than the list does.
+  readonly listedAt?: number;
   readonly refreshing: boolean;
   readonly offline: boolean;
   readonly error: Option.Option<ConnectionAttemptError>;
@@ -306,6 +309,7 @@ export const make = Effect.fn("RelayEnvironmentDiscovery.make")(function* () {
       yield* Ref.set(activeAccountId, accountId);
 
       yield* beginList;
+      const listedAt = yield* Clock.currentTimeMillis;
       const environments = yield* relay
         .listEnvironments({ clerkToken })
         .pipe(Effect.mapError(mapManagedRelayError));
@@ -325,6 +329,7 @@ export const make = Effect.fn("RelayEnvironmentDiscovery.make")(function* () {
         ...current,
         environments: next,
         listed: true,
+        listedAt,
       }));
 
       yield* Effect.forEach(
@@ -378,6 +383,7 @@ export const make = Effect.fn("RelayEnvironmentDiscovery.make")(function* () {
       const generation = yield* Ref.get(accountGeneration);
       const clerkToken = yield* session.clerkToken;
       yield* beginList;
+      const listedAt = yield* Clock.currentTimeMillis;
       const listed = yield* relay.listEnvironments({ clerkToken });
       if ((yield* Ref.get(accountGeneration)) !== generation) {
         return;
@@ -387,14 +393,18 @@ export const make = Effect.fn("RelayEnvironmentDiscovery.make")(function* () {
         listed.length === known.size &&
         listed.every((environment) => {
           const existing = known.get(environment.environmentId);
-          // bottega: A turn-off keeps the id but flips the provider kind, and a status failure
-          // preserves the old one — so the kind must match for the shortcut to hold.
+          // bottega: A turn-off keeps the id but flips the provider kind, and a plan that ends
+          // or returns flips the paused mark; a status failure preserves the old record — so
+          // both must match for the shortcut to hold.
           return (
             existing !== undefined &&
-            existing.environment.endpoint.providerKind === environment.endpoint.providerKind
+            existing.environment.endpoint.providerKind === environment.endpoint.providerKind &&
+            existing.environment.remoteControlPaused === environment.remoteControlPaused
           );
         })
       ) {
+        // bottega: The same list was read again, so what it says is this recent.
+        yield* SubscriptionRef.update(state, (current) => ({ ...current, listedAt }));
         // A refresh already holding the lock checks every status itself; one queued behind
         // this recheck publishes after it, so a late reply never overwrites newer state.
         return yield* refreshLock.withPermitsIfAvailable(1)(

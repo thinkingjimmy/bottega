@@ -22,6 +22,8 @@ import { AppState } from "react-native";
 
 // bottega: Connect metadata carries the real device name.
 import { connectClientMetadata } from "../features/apps/connect/currentDeviceLabel";
+// bottega: A paused computer's explanation asks for the account's computers again.
+import { accountRechecks } from "../features/apps/connect/remoteControlPausedRecheck";
 import * as Runtime from "../lib/runtime";
 import * as MobileStorage from "../persistence/mobile-storage";
 import { appAtomRegistry } from "../state/atom-registry";
@@ -66,6 +68,8 @@ const layerWakeups = Wakeups.layer({
         Stream.map(() => "credentials-changed" as const),
       ),
       networkPathChanges,
+      // bottega: While a paused computer's explanation is on screen, the phone looks for the end of the pause.
+      accountRechecks,
     ],
     { concurrency: "unbounded" },
   ),

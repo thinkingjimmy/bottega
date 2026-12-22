@@ -5747,6 +5747,7 @@
   "685d0fc8abc6fe08": "Prompt från en länk",
   "686e0a1bf23da03a": "Tidsgränsen nåddes när sessionstoken för Bottega Connect skulle hämtas.",
   "686ff5c5493e3e5b": "Modellfilter",
+  "6880f3723b3dd852": "Vill du lägga till en dator till? På den datorn öppnar du Bottega, loggar in och slår på fjärrstyrning.",
   "688280f8a1e75025": "Stäng av",
   "688481c7d3782a33": "Ny worktree",
   "689e6589f69aad05": "Källa",
@@ -6517,6 +6518,7 @@
   "744a9a7c84032115": "Avbryt en köad körning",
   "7464b878a45eda77": "Poster om krascher vid start sparas bara i App Store- och TestFlight-versioner.",
   "74676ac4a7cd9524": "Grenprefix",
+  "74705a91379492f2": "Din provperiod slutar i dag.",
   "748868c96e771b99": "Välj en miljö för att se gränser.",
   "7489306a36fff015": "Anslut miljön för att hantera den.",
   "748a0d26f36336fd": "Skapa en datarapport",
@@ -7207,6 +7209,7 @@
     ]
   ],
   "7f9082282b6178fe": "Varning",
+  "7f9ad16c5f8c4689": [["scope"], " · Fjärrstyrning pausad"],
   "7f9ba1635ae9dda1": "Arbetsflödeskörningar",
   "7fa6f1bae80a4005": "Undermappar",
   "7fa8a4d836b4d075": "Den här datorn har inga länkade datorer. Länka en i Inställningar på datorn eller webben.",
@@ -7480,7 +7483,6 @@
       }
     ]
   ],
-  "847035ff01bdd831": "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
   "8470a9e904d9ecd6": [
     ["returnKey"],
     " skickar meddelandet. ",
@@ -8430,6 +8432,7 @@
   "91a3756eb109ae50": "Omgången stoppad",
   "91a3d2a095091f15": "Computer name",
   "91a95f78cd6ddb01": "Repot spåras fortfarande av projektet",
+  "91bf77afa0b01455": "Fjärrstyrningen är pausad. Öppna Bottega på din dator för att se varför.",
   "91c217e0593dcac6": [
     [
       "kind",
@@ -9337,6 +9340,7 @@
     ]
   ],
   "9d4dd7d1d3c2c1bf": "Ärenden är inte tillgängliga",
+  "9d4f11b356a1759d": "Fjärrstyrning pausad",
   "9d4f6d521e23b390": "Det gick inte att avvisa datorn:",
   "9d66c6d090b00f0d": "Kameraåtkomst nekades för den här appen. Öppna Inställningar för att aktivera den.",
   "9d82ebf35bfb4043": "Inget har hänt här än.",
@@ -9855,6 +9859,7 @@
   "a697d09d9d25dd04": "Redo",
   "a69a73702723349c": "Kunde inte avregistrera mobil enhet hos reläet.",
   "a6a0b3a2fd82fcfe": "Svep hela vägen",
+  "a6a390d5b87621c6": "På den datorn öppnar du Bottega, loggar in och slår på fjärrstyrning.",
   "a6acbdd310cb0a6e": "Länka en dator till den här miljön",
   "a6d75673728ca8b7": [
     [
@@ -12991,6 +12996,7 @@
     ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i Bottega på varje dator."
   ],
   "dd2d80a21f7be086": ["Använda ", ["provider"], " för diktering?"],
+  "dd33308df222b2dc": "Din provperiod slutar om 2 dagar.",
   "dd38bbcbd86d51eb": "Kunde inte läsa in ärenden",
   "dd4665158847ac53": "Rensa grensökningen",
   "dd4c9171aa1932db": "Kontext överlämnad",
@@ -14438,6 +14444,7 @@
   "f540512317e4ec1a": "Lägg till commits som de är. Kräver att grenen innehåller basen.",
   "f5416717675d12c3": "Länkad",
   "f547f83be0bbe900": "Skapat utan en första commit",
+  "f558b82416c19422": ["Välj miljö, ", ["label"], ", Fjärrstyrning pausad"],
   "f55f6a29569a772d": "Sparar genererad bild i tabellen",
   "f5655e9e3559a718": "Arbetar",
   "f56657b4fb3399f3": "Automatisk komprimering sker snart. Komprimera nu eller starta en ny tråd.",
@@ -14703,6 +14710,7 @@
     ]
   ],
   "f9e808763f69d497": "Läs ett projekt",
+  "fa00ea24e56f7736": "Din provperiod slutar i morgon.",
   "fa06965dfd9ea0d0": "Logga in med OpenRouter",
   "fa0ad46087381b40": "Dagar",
   "fa14a558fc13996b": "Granskningssammanfattning",

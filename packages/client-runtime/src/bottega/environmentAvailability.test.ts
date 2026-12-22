@@ -24,11 +24,15 @@ import type {
 } from "../relay/discovery.ts";
 import type { EnvironmentCatalogState } from "../state/connections.ts";
 import {
+  NO_ENVIRONMENT_LISTING,
   createEnvironmentAvailabilityByIdAtom,
+  environmentListingOf,
+  isPauseLifted,
   normalizeConnectionRowStatus,
-  resolveEnvironmentListAvailability,
+  resolveEnvironmentAvailability,
   resolveFilterEnvironmentPhase,
   resolveRowAvailabilityIndicator,
+  type EnvironmentListing,
 } from "./environmentAvailability.ts";
 
 function makeRelayEntry(id: EnvironmentId, label: string): ConnectionCatalogEntry {
@@ -67,6 +71,7 @@ function makeDiscovered(
   environmentId: EnvironmentId,
   availability: RelayEnvironmentAvailability,
   providerKind: "manual" | "cloudflare_tunnel" | "t3_relay" = "cloudflare_tunnel",
+  remoteControlPaused?: boolean,
 ): RelayDiscoveredEnvironment {
   return {
     environment: {
@@ -78,6 +83,7 @@ function makeDiscovered(
         providerKind,
       },
       linkedAt: "2026-12-01T00:00:00.000Z",
+      ...(remoteControlPaused === undefined ? {} : { remoteControlPaused }),
     },
     availability,
     status: Option.none(),
@@ -85,86 +91,247 @@ function makeDiscovered(
   };
 }
 
-describe("resolveEnvironmentListAvailability", () => {
+const TUNNEL = { providerKind: "cloudflare_tunnel" };
+const MANUAL = { providerKind: "manual" };
+const PLAN_REFUSAL = {
+  phase: "error",
+  error: "Remote control is paused.",
+  failureCause: "remote_control_paused",
+} as const;
+
+describe("resolveEnvironmentAvailability", () => {
+  const resolve = (input: {
+    readonly connection: Parameters<typeof resolveEnvironmentAvailability>[0]["connection"];
+    readonly listing?: EnvironmentListing | undefined;
+    readonly relayOnly?: boolean | undefined;
+  }) =>
+    resolveEnvironmentAvailability({
+      connection: input.connection,
+      relayOnly: input.relayOnly ?? true,
+      listing: input.listing ?? NO_ENVIRONMENT_LISTING,
+    });
+
   it("reports offline for a sleeping/unreachable host in reconnecting backoff with a failure", () => {
     expect(
-      resolveEnvironmentListAvailability({
+      resolve({
         connection: { phase: "reconnecting", error: "Host tunnel is offline" },
-        discoveryAvailability: "online",
+        listing: { availability: "online" },
       }),
     ).toBe("offline");
-    expect(
-      resolveEnvironmentListAvailability({
-        connection: { phase: "reconnecting", error: "Connection refused" },
-      }),
-    ).toBe("offline");
+    expect(resolve({ connection: { phase: "reconnecting", error: "Connection refused" } })).toBe(
+      "offline",
+    );
   });
 
   it("distinguishes online, initial connecting, and active reconnecting states", () => {
     expect(
-      resolveEnvironmentListAvailability({
+      resolve({
         connection: { phase: "connected", error: null },
-        discoveryAvailability: "offline",
+        listing: { availability: "offline" },
       }),
     ).toBe("online");
     expect(
-      resolveEnvironmentListAvailability({
+      resolve({
         connection: { phase: "connecting", error: null },
-        discoveryAvailability: "checking",
+        listing: { availability: "checking" },
       }),
     ).toBe("connecting");
     expect(
-      resolveEnvironmentListAvailability({
+      resolve({
         connection: { phase: "reconnecting", error: null },
-        discoveryAvailability: "offline",
+        listing: { availability: "offline" },
       }),
     ).toBe("reconnecting");
     expect(
-      resolveEnvironmentListAvailability({
+      resolve({
         connection: {
           phase: "reconnecting",
           error: "Approve this device on your computer",
           awaitingApproval: true,
         },
-        discoveryAvailability: "online",
+        listing: { availability: "online" },
       }),
     ).toBe("connecting");
-    // The remote-control-off signal wins over connecting/reconnecting but never over connected.
+  });
+
+  it.each<{
+    readonly name: string;
+    readonly connection: Parameters<typeof resolveEnvironmentAvailability>[0]["connection"];
+    readonly listing?: EnvironmentListing;
+    readonly relayOnly?: boolean;
+    readonly expected: ReturnType<typeof resolveEnvironmentAvailability>;
+  }>([
+    {
+      name: "a working connection wins over a stale listing that says off",
+      connection: { phase: "connected", error: null },
+      listing: { listedAt: 10, record: { endpoint: MANUAL }, availability: "offline" },
+      expected: "online",
+    },
+    {
+      name: "a working connection wins over a listing that says paused",
+      connection: { phase: "connected", error: null },
+      listing: { listedAt: 10, record: { endpoint: TUNNEL, remoteControlPaused: true } },
+      expected: "online",
+    },
+    {
+      name: "off reads before the transit states",
+      connection: { phase: "reconnecting", error: null },
+      listing: { listedAt: 10, record: { endpoint: MANUAL }, availability: "online" },
+      expected: "remoteControlOff",
+    },
+    {
+      name: "off is read from the refusal while no listing is loaded",
+      connection: { phase: "error", error: "off", failureCause: "tunnel_not_enabled" },
+      expected: "remoteControlOff",
+    },
+    {
+      name: "a listing that offers the tunnel again ends a stored off refusal",
+      connection: { phase: "error", error: "off", failureCause: "tunnel_not_enabled" },
+      listing: { listedAt: 10, record: { endpoint: TUNNEL }, availability: "online" },
+      expected: "offline",
+    },
+    {
+      name: "a pause from the listing alone, for a computer this device never connected to",
+      connection: null,
+      // The relay's health check still answers for a while after the plan ends.
+      listing: {
+        listedAt: 10,
+        record: { endpoint: TUNNEL, remoteControlPaused: true },
+        availability: "online",
+      },
+      expected: "remoteControlPaused",
+    },
+    {
+      name: "a pause from the listing alone reads before a connection that still retries",
+      connection: { phase: "reconnecting", error: "Session renewal was refused" },
+      listing: { listedAt: 10, record: { endpoint: TUNNEL, remoteControlPaused: true } },
+      expected: "remoteControlPaused",
+    },
+    {
+      name: "a pause from the refusal alone, before any listing is loaded",
+      connection: { ...PLAN_REFUSAL, refusedAt: 20 },
+      expected: "remoteControlPaused",
+    },
+    {
+      name: "a refusal that is newer than a listing without the mark",
+      connection: { ...PLAN_REFUSAL, refusedAt: 20 },
+      listing: { listedAt: 10, record: { endpoint: TUNNEL, remoteControlPaused: false } },
+      expected: "remoteControlPaused",
+    },
+    {
+      name: "a newer listing that says not paused ends an older refusal, also for a computer that is asleep",
+      connection: { ...PLAN_REFUSAL, refusedAt: 20 },
+      listing: {
+        listedAt: 30,
+        record: { endpoint: TUNNEL, remoteControlPaused: false },
+        availability: "offline",
+      },
+      expected: "offline",
+    },
+    {
+      name: "a newer listing without any mark ends an older refusal: billing is off, or the plan cannot be read",
+      connection: { ...PLAN_REFUSAL, refusedAt: 20 },
+      listing: { listedAt: 30, record: { endpoint: TUNNEL } },
+      expected: "offline",
+    },
+    {
+      name: "a newer listing that does not have the computer ends an older refusal",
+      connection: { ...PLAN_REFUSAL, refusedAt: 20 },
+      listing: { listedAt: 30 },
+      expected: "offline",
+    },
+    {
+      name: "a newer listing that still says paused keeps the pause",
+      connection: { ...PLAN_REFUSAL, refusedAt: 20 },
+      listing: { listedAt: 30, record: { endpoint: TUNNEL, remoteControlPaused: true } },
+      expected: "remoteControlPaused",
+    },
+    {
+      name: "a listing with no known time does not end a refusal",
+      connection: { ...PLAN_REFUSAL, refusedAt: 20 },
+      listing: { record: { endpoint: TUNNEL, remoteControlPaused: false } },
+      expected: "remoteControlPaused",
+    },
+    {
+      name: "off reads before a pause",
+      connection: { ...PLAN_REFUSAL, refusedAt: 20 },
+      listing: { listedAt: 10, record: { endpoint: MANUAL, remoteControlPaused: true } },
+      expected: "remoteControlOff",
+    },
+    {
+      name: "a computer with a route of its own is not the account's to pause",
+      connection: { phase: "reconnecting", error: null },
+      listing: { listedAt: 10, record: { endpoint: TUNNEL, remoteControlPaused: true } },
+      relayOnly: false,
+      expected: "reconnecting",
+    },
+    {
+      name: "a computer with a route of its own is not turned off by the listing",
+      connection: { phase: "connecting", error: null },
+      listing: { listedAt: 10, record: { endpoint: MANUAL }, availability: "offline" },
+      relayOnly: false,
+      expected: "connecting",
+    },
+    {
+      name: "billing off: no mark and no refusal change nothing",
+      connection: { phase: "error", error: "Pairing credential expired" },
+      listing: { listedAt: 10, record: { endpoint: TUNNEL }, availability: "online" },
+      expected: "offline",
+    },
+  ])("$name", ({ connection, listing, relayOnly, expected }) => {
+    expect(resolve({ connection, listing, relayOnly })).toBe(expected);
+  });
+
+  it("says a blocked connection may be tried again only after a newer listing without the mark", () => {
+    const refusal = { failureCause: "remote_control_paused", refusedAt: 20 } as const;
+    const marked = { endpoint: TUNNEL, remoteControlPaused: true };
+    expect(isPauseLifted({ listedAt: 30, record: { endpoint: TUNNEL } }, refusal)).toBe(true);
+    expect(isPauseLifted({ listedAt: 30 }, refusal)).toBe(true);
+    expect(isPauseLifted({ listedAt: 30, record: marked }, refusal)).toBe(false);
+    expect(isPauseLifted({ listedAt: 10, record: { endpoint: TUNNEL } }, refusal)).toBe(false);
+    expect(isPauseLifted(NO_ENVIRONMENT_LISTING, refusal)).toBe(false);
+    // Another refusal is not a pause to end.
     expect(
-      resolveEnvironmentListAvailability({
-        connection: { phase: "reconnecting", error: null },
-        discoveryAvailability: "online",
-        remoteControlOff: true,
-      }),
-    ).toBe("remoteControlOff");
-    expect(
-      resolveEnvironmentListAvailability({
-        connection: { phase: "connecting", error: null },
-        discoveryAvailability: "offline",
-        relayOnly: true,
-        remoteControlOff: true,
-      }),
-    ).toBe("remoteControlOff");
-    expect(
-      resolveEnvironmentListAvailability({
-        connection: { phase: "connected", error: null },
-        remoteControlOff: true,
-      }),
-    ).toBe("online");
+      isPauseLifted({ listedAt: 30, record: { endpoint: TUNNEL } }, { failureCause: "timeout" }),
+    ).toBe(false);
+  });
+
+  it("reads the listing of one computer with the time of the loaded list", () => {
+    const listed = makeDiscovered(EnvironmentId.make("env-listed"), "offline");
+    const state = {
+      environments: new Map([[listed.environment.environmentId, listed]]),
+      listed: true,
+      listedAt: 30,
+    };
+    expect(environmentListingOf(state, "env-listed")).toEqual({
+      listedAt: 30,
+      record: listed.environment,
+      availability: "offline",
+    });
+    // A loaded list that does not have the computer still says something: it is not marked.
+    expect(environmentListingOf(state, "env-gone")).toEqual({
+      listedAt: 30,
+      record: undefined,
+      availability: undefined,
+    });
+    // While a list is being read again, nothing is known.
+    expect(environmentListingOf({ environments: new Map(), listed: false }, "env-listed")).toBe(
+      NO_ENVIRONMENT_LISTING,
+    );
   });
 
   it("uses relay discovery offline status during initial connect only for relay-only entries", () => {
     expect(
-      resolveEnvironmentListAvailability({
+      resolve({
         connection: { phase: "connecting", error: null },
-        discoveryAvailability: "offline",
+        listing: { availability: "offline" },
         relayOnly: true,
       }),
     ).toBe("offline");
     expect(
-      resolveEnvironmentListAvailability({
+      resolve({
         connection: { phase: "connecting", error: null },
-        discoveryAvailability: "offline",
+        listing: { availability: "offline" },
         relayOnly: false,
       }),
     ).toBe("connecting");
@@ -172,30 +339,11 @@ describe("resolveEnvironmentListAvailability", () => {
 
   it("reports offline for terminal/disconnected phases and falls back to discovery when unloaded", () => {
     for (const phase of ["offline", "available", "error", "unsupported"] as const) {
-      expect(
-        resolveEnvironmentListAvailability({
-          connection: { phase, error: null },
-        }),
-      ).toBe("offline");
+      expect(resolve({ connection: { phase, error: null } })).toBe("offline");
     }
-    expect(
-      resolveEnvironmentListAvailability({
-        connection: null,
-        discoveryAvailability: "offline",
-      }),
-    ).toBe("offline");
-    expect(
-      resolveEnvironmentListAvailability({
-        connection: null,
-        discoveryAvailability: "checking",
-      }),
-    ).toBe("connecting");
-    expect(
-      resolveEnvironmentListAvailability({
-        connection: null,
-        discoveryAvailability: "online",
-      }),
-    ).toBe("online");
+    expect(resolve({ connection: null, listing: { availability: "offline" } })).toBe("offline");
+    expect(resolve({ connection: null, listing: { availability: "checking" } })).toBe("connecting");
+    expect(resolve({ connection: null, listing: { availability: "online" } })).toBe("online");
   });
 });
 
@@ -212,6 +360,7 @@ describe("row and filter status helpers", () => {
     expect(normalizeConnectionRowStatus("ready", "offline")).toBe("ready");
     expect(normalizeConnectionRowStatus("failed", "connecting")).toBe("failed");
     expect(resolveFilterEnvironmentPhase("reconnecting", "remoteControlOff")).toBe("offline");
+    expect(resolveFilterEnvironmentPhase("reconnecting", "remoteControlPaused")).toBe("offline");
     expect(normalizeConnectionRowStatus("working", "remoteControlOff")).toBe("working");
   });
 
@@ -234,6 +383,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
   const macBook = EnvironmentId.make("env-macbook-pro");
   const lanServer = EnvironmentId.make("env-lan-server");
   const rcMini = EnvironmentId.make("env-rc-mini");
+  const pausedMini = EnvironmentId.make("env-paused-mini");
 
   it("tracks connecting, reconnecting, and offline environments reactively with reference stability", () => {
     const registry = AtomRegistry.make();
@@ -241,6 +391,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
     const mbpEntry = makeRelayEntry(macBook, "MacBook Pro");
     const lanEntry = makeDirectEntry(lanServer, "LAN Server");
     const rcEntry = makeRelayEntry(rcMini, "RC mini");
+    const pausedEntry = makeRelayEntry(pausedMini, "Paused mini");
 
     const catalogAtom = Atom.make<EnvironmentCatalogState>({
       isReady: true,
@@ -249,6 +400,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
         [macBook, mbpEntry],
         [lanServer, lanEntry],
         [rcMini, rcEntry],
+        [pausedMini, pausedEntry],
       ]),
     });
     const presentationById = new Map<EnvironmentId, Atom.Writable<EnvironmentPresentation | null>>([
@@ -281,12 +433,19 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
           }),
         ),
       ],
+      [
+        pausedMini,
+        Atom.make<EnvironmentPresentation | null>(
+          makePresentation(pausedEntry, { phase: "connecting", error: null, traceId: null }),
+        ),
+      ],
     ]);
     const discoveryAtom = Atom.make<RelayEnvironmentDiscoveryState>({
       environments: new Map([
         [macMini, makeDiscovered(macMini, "online")],
         [macBook, makeDiscovered(macBook, "offline")],
         [lanServer, makeDiscovered(lanServer, "offline")],
+        [pausedMini, makeDiscovered(pausedMini, "offline", "cloudflare_tunnel", true)],
       ]),
       listed: true,
       refreshing: false,
@@ -302,12 +461,14 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
 
     // Relay-only MacBook Pro is offline via discovery even while initial connect is in flight;
     // direct LAN Server stays connecting while attempting its direct route. RC mini is refused
-    // with tunnel_not_enabled and absent from the listing, so it reads remoteControlOff.
+    // with tunnel_not_enabled and absent from the listing, so it reads remoteControlOff. The
+    // listing marks Paused mini before its first connection is refused.
     const initial = registry.get(availabilityByIdAtom);
     expect([...initial.entries()]).toEqual([
       [macBook, "offline"],
       [lanServer, "connecting"],
       [rcMini, "remoteControlOff"],
+      [pausedMini, "remoteControlPaused"],
     ]);
 
     // When MacBook Pro moves into reconnecting backoff with an error, the map stays identical.
@@ -336,6 +497,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
         [macBook, "offline"],
         [lanServer, "connecting"],
         [rcMini, "remoteControlOff"],
+        [pausedMini, "remoteControlPaused"],
       ]),
     );
 
@@ -354,6 +516,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
         [macBook, "offline"],
         [lanServer, "offline"],
         [rcMini, "remoteControlOff"],
+        [pausedMini, "remoteControlPaused"],
       ]),
     );
 
@@ -369,6 +532,7 @@ describe("createEnvironmentAvailabilityByIdAtom", () => {
     expect([...registry.get(availabilityByIdAtom).entries()]).toEqual([
       [lanServer, "offline"],
       [rcMini, "remoteControlOff"],
+      [pausedMini, "remoteControlPaused"],
     ]);
 
     // A listing that agrees remote control is off keeps the reading; one that offers the

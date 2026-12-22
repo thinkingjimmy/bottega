@@ -12,6 +12,12 @@ import { View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import type { MessageResolver } from "../../i18n/messages";
+// bottega: A paused computer has its own notice.
+import {
+  RemoteControlPausedNotice,
+  useRemoteControlPaused,
+} from "../apps/connect/RemoteControlPausedDetail";
+import type { EnvironmentId } from "@t3tools/contracts";
 
 function noticeTitle(
   phase: EnvironmentConnectionPhase,
@@ -98,11 +104,18 @@ export function EnvironmentConnectionNotice(props: {
   readonly connection: EnvironmentConnectionPresentation;
   readonly resource: ConnectionNoticeResource;
   readonly onRetry: () => void;
+  // bottega: The computer, so the notice can read its shared availability.
+  readonly environmentId?: EnvironmentId | null;
 }) {
   const gt = useGT();
   const m = useMessages();
   const isRetrying =
     props.connection.phase === "connecting" || props.connection.phase === "reconnecting";
+
+  // bottega: The computer is paused; the phone cannot fix that, so no retry is offered.
+  if (useRemoteControlPaused(props.environmentId)) {
+    return <RemoteControlPausedNotice />;
+  }
 
   return (
     <View className="flex-1 items-center justify-center px-8">

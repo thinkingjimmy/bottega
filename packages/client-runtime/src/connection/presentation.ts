@@ -42,6 +42,8 @@ export interface EnvironmentConnectionPresentation {
   // bottega: The failure's structured cause, so availability can tell a remote-control-off
   // refusal (tunnel_not_enabled) apart without parsing message text.
   readonly failureCause?: ConnectionFailureCause;
+  // bottega: When the relay refused for an ended plan; a listing read after it can end the pause.
+  readonly refusedAt?: number;
 }
 
 /**
@@ -62,12 +64,18 @@ export interface EnvironmentPresentation {
 // bottega: Carry the failure's structured cause onto the presentation.
 function failureError(
   failure: SupervisorConnectionState["lastFailure"],
-): Pick<EnvironmentConnectionPresentation, "error" | "i18nError" | "traceId" | "failureCause"> {
+): Pick<
+  EnvironmentConnectionPresentation,
+  "error" | "i18nError" | "traceId" | "failureCause" | "refusedAt"
+> {
   return {
     error: failure?.message ?? null,
     ...(failure?.i18nMessage !== undefined ? { i18nError: failure.i18nMessage } : {}),
     traceId: failure?.traceId ?? null,
     ...(failure?.failureCause !== undefined ? { failureCause: failure.failureCause } : {}),
+    ...(failure?._tag === "ConnectionBlockedError" && failure.refusedAt !== undefined
+      ? { refusedAt: failure.refusedAt }
+      : {}),
   };
 }
 
