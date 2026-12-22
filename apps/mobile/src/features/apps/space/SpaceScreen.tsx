@@ -46,7 +46,10 @@ import {
 } from "../../layout/workspace/WorkspaceTabsContext";
 import { insertAppSkill, mobileComposerSkills } from "../composerSkills";
 import { isProjectWriteLockedInSnapshot } from "../projectMove/mobileProjectMove.logic";
-import { mobileProjectMoveStateAtom } from "../projectMove/mobileProjectMoveStore";
+import {
+  mobileProjectMoveStateAtom,
+  readIsMobileProjectWriteLockedByMove,
+} from "../projectMove/mobileProjectMoveStore";
 import {
   SpaceCreationIcon,
   SpaceCreationTileArtwork,
@@ -478,6 +481,9 @@ export function SpaceScreen(
   const writableProjectOptions = projectOptions.filter(
     (project) => !isProjectLockedByMove(project.environmentId, project.projectId),
   );
+  const writableProjectByKey = new Map<string, SpaceProjectOption>(
+    writableProjectOptions.map((project) => [project.key, project]),
+  );
   const operableProjectOptions = writableProjectOptions.filter((project) =>
     operableEnvironments.has(project.environmentId),
   );
@@ -490,19 +496,19 @@ export function SpaceScreen(
   const homeCreationProjectKey = resolveHomeCreationProjectKey({
     lastUsedProjectKey,
     filterProjectKey: filter.projectKey,
-    projects: projectOptions,
+    projects: writableProjectOptions,
     operableEnvironmentIds: operableEnvironments,
     allowPersonal: operablePersonalEnvironmentId !== undefined,
   });
 
   const preferredRealProject: SpaceProjectOption | undefined =
     (effectiveLocation.kind !== "home" && effectiveLocation.projectId !== null
-      ? projectByKey.get(effectiveLocation.projectKey)
+      ? writableProjectByKey.get(effectiveLocation.projectKey)
       : undefined) ??
-    projectByKey.get(homeCreationProjectKey) ??
-    projectOptions.find((p) => p.key === filter.projectKey) ??
-    projectOptions.find((p) => operableEnvironments.has(p.environmentId)) ??
-    projectOptions[0];
+    writableProjectByKey.get(homeCreationProjectKey) ??
+    writableProjectOptions.find((p) => p.key === filter.projectKey) ??
+    writableProjectOptions.find((p) => operableEnvironments.has(p.environmentId)) ??
+    writableProjectOptions[0];
 
   const resolvedFolderDs = activeFolder
     ? resolveFolderDefaultDesignSystem({
@@ -666,6 +672,9 @@ export function SpaceScreen(
     const targetLabel = formatDeleteTargetLabel(folder.parentId, plan.targetParentFolder);
 
     const executeDelete = () => {
+      if (readIsMobileProjectWriteLockedByMove(folder.environmentId, folder.projectId)) {
+        return;
+      }
       void deleteSpaceFolder({
         environmentId: folder.environmentId,
         id: folder.id,
@@ -950,8 +959,19 @@ export function SpaceScreen(
   };
 
   const startArtifactFromChat = (kind: OpenArtifactTypeId) => {
+    if (isCurrentLocationLocked) return;
     if (!preferredRealProject) {
-      Dialog.alert(gt`No project connected`, gt`Connect a host with a project to start a chat.`);
+      if (projectOptions.length === 0) {
+        Dialog.alert(gt`No project connected`, gt`Connect a host with a project to start a chat.`);
+      }
+      return;
+    }
+    if (
+      readIsMobileProjectWriteLockedByMove(
+        preferredRealProject.environmentId,
+        preferredRealProject.projectId,
+      )
+    ) {
       return;
     }
     const draftId = createNewTaskDraft({
@@ -990,8 +1010,10 @@ export function SpaceScreen(
       return;
     }
     if (kind === "design" || kind === "slides") {
-      if (!defaultPersonalEnvironmentId && projectOptions.length === 0) {
-        Dialog.alert(gt`No project connected`, gt`Connect a host with a project first.`);
+      if (!defaultPersonalEnvironmentId && writableProjectOptions.length === 0) {
+        if (projectOptions.length === 0) {
+          Dialog.alert(gt`No project connected`, gt`Connect a host with a project first.`);
+        }
         return;
       }
       setCreateArtifactError(null);
@@ -1004,7 +1026,7 @@ export function SpaceScreen(
       : effectiveLocation.kind === "project" && effectiveLocation.environmentId
         ? effectiveLocation.environmentId
         : effectiveLocation.kind === "home" && homeCreationProjectKey !== PERSONAL_PROJECT_KEY
-          ? (projectByKey.get(homeCreationProjectKey)?.environmentId ??
+          ? (writableProjectByKey.get(homeCreationProjectKey)?.environmentId ??
             preferredRealProject?.environmentId ??
             defaultPersonalEnvironmentId)
           : defaultPersonalEnvironmentId;
@@ -1014,7 +1036,7 @@ export function SpaceScreen(
         ? (effectiveLocation.projectId ?? undefined)
         : effectiveLocation.kind === "home" && homeCreationProjectKey === PERSONAL_PROJECT_KEY
           ? undefined
-          : (projectByKey.get(homeCreationProjectKey)?.projectId ??
+          : (writableProjectByKey.get(homeCreationProjectKey)?.projectId ??
             preferredRealProject?.projectId);
     const targetProjectKey = targetProjectId
       ? (projectOptions.find(
@@ -1219,6 +1241,14 @@ export function SpaceScreen(
         message: gt`"${{ name: createdTableName }}" was created in ${{ project: input.project.title }}, but could not be moved into "${{ folder: targetFolder.name }}".`,
         confirmText: gt`Retry move`,
         onConfirm: () => {
+          if (
+            readIsMobileProjectWriteLockedByMove(
+              input.project.environmentId,
+              input.project.projectId,
+            )
+          ) {
+            return;
+          }
           const retryToken = openGuardRef.current.begin(
             `retry-move-base:${input.project.key}:${createdTableName}`,
           );
@@ -1455,7 +1485,10 @@ export function SpaceScreen(
 
   const handleUndoTrash = async () => {
     const entry = pendingTrashRef.current;
-    if (!entry || isProjectLockedByMove(entry.item.environmentId, entry.item.projectId ?? null)) {
+    if (
+      !entry ||
+      readIsMobileProjectWriteLockedByMove(entry.item.environmentId, entry.item.projectId ?? null)
+    ) {
       return;
     }
     dismissTrashToast();
@@ -1795,7 +1828,7 @@ export function SpaceScreen(
                     accessibilityHint={isArtifact ? gt`Long press to start from chat` : undefined}
                     onPress={() => handleSelectCreateKind(kind)}
                     onLongPress={
-                      isArtifact
+                      isArtifact && preferredRealProject
                         ? () => {
                             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
                               () => undefined,

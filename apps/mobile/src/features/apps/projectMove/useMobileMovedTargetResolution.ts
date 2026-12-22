@@ -221,6 +221,7 @@ export function useMobileMovedTargetResolution(input: {
   return {
     checking: visible.checking,
     resolution: visible.resolution,
+    probeKey,
     recheck,
     confirmMatchedTarget,
   } as const;

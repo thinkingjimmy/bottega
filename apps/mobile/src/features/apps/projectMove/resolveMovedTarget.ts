@@ -214,6 +214,33 @@ export function selectMovedTargetResolutionState(input: {
   return { checking, resolution: null };
 }
 
+/**
+ * Keeps an interactive pre-open fallback (from tapping "Open on B") scoped to the active probe
+ * so connectivity or permission changes immediately clear it instead of overriding `unconfirmed`.
+ */
+export function selectScopedConfirmedFallback(input: {
+  readonly probeKey: string | null;
+  readonly checking: boolean;
+  readonly resolution: MobileMovedTargetResolution | null;
+  readonly confirmed: {
+    readonly probeKey: string;
+    readonly fallback: MobileMovedTargetTableFallback;
+  } | null;
+}): MobileMovedTargetTableFallback | null {
+  if (input.resolution?.kind === "table_fallback") {
+    return input.resolution;
+  }
+  if (
+    input.probeKey !== null &&
+    !input.checking &&
+    input.resolution?.kind === "matched" &&
+    input.confirmed?.probeKey === input.probeKey
+  ) {
+    return input.confirmed.fallback;
+  }
+  return null;
+}
+
 function unconfirmedReasonForTarget(
   targetEnv: MobileDirectEnvironment | undefined,
 ): MobileMovedTargetUnconfirmedReason {

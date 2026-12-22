@@ -437,9 +437,16 @@ export function PinnedSecondFloorBody(props: {
     [gt, kindLabel],
   );
 
+  const readyBaseCatalogs = useMemo(
+    () =>
+      baseCatalogState.catalogs.filter((catalog) =>
+        baseCatalogState.readyEnvironmentIds.has(catalog.environmentId),
+      ),
+    [baseCatalogState.catalogs, baseCatalogState.readyEnvironmentIds],
+  );
   const baseItems = useMemo(
-    () => buildBaseSpaceItems(baseCatalogState.catalogs, openedAtByKey),
-    [baseCatalogState.catalogs, openedAtByKey],
+    () => buildBaseSpaceItems(readyBaseCatalogs, openedAtByKey),
+    [openedAtByKey, readyBaseCatalogs],
   );
   const spaceItems = useMemo(
     () => mergeSpaceItems(baseItems, artifactCatalogState.items, trashedKeys),
@@ -449,16 +456,12 @@ export function PinnedSecondFloorBody(props: {
     () =>
       buildPinnedFloorCards({
         spaceItems,
-        baseCatalogs: baseCatalogState.catalogs,
+        baseCatalogs: readyBaseCatalogs,
         openedAtByKey,
         environmentNames,
         labels,
       }),
-    [baseCatalogState.catalogs, environmentNames, labels, openedAtByKey, spaceItems],
-  );
-  const loadedEnvironmentIds = useMemo(
-    () => new Set(baseCatalogState.byEnvironment.keys()),
-    [baseCatalogState.byEnvironment],
+    [environmentNames, labels, openedAtByKey, readyBaseCatalogs, spaceItems],
   );
 
   const cards = useMemo(
@@ -466,11 +469,17 @@ export function PinnedSecondFloorBody(props: {
       mergeOfflinePersistedPinnedCards({
         liveCards,
         persistedEntries: persistedPinnedEntries,
-        loadedEnvironmentIds,
+        loadedEnvironmentIds: baseCatalogState.readyEnvironmentIds,
         environmentNames,
         labels,
       }),
-    [environmentNames, labels, liveCards, loadedEnvironmentIds, persistedPinnedEntries],
+    [
+      baseCatalogState.readyEnvironmentIds,
+      environmentNames,
+      labels,
+      liveCards,
+      persistedPinnedEntries,
+    ],
   );
   const loading = baseCatalogState.isPending || artifactCatalogState.isPending;
 

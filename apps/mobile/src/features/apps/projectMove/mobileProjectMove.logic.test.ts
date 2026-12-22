@@ -306,6 +306,40 @@ describe("persisted pinned shortcut entries with tableId compatibility", () => {
     expect(upserted).toHaveLength(4);
     expect(upserted[0]?.sortTimestamp).toBe(2000);
 
+    // If connectivity drops right after pinning while a stale pre-pin catalog remains cached (envA not in readyEnvironmentIds),
+    // merging offline shortcuts against readyEnvironmentIds surfaces the newly persisted entry instead of hiding it.
+    const newlyPinnedEntry = {
+      key: "base:env-a:proj-1:FreshPin",
+      environmentId: envA,
+      projectId: proj1,
+      appId: BOTTEGA_BASE_APP_ID,
+      route: baseTableRoute("FreshPin"),
+      tableId: "tbl-fresh-pin",
+      tableName: "FreshPin",
+      title: "FreshPin",
+      projectName: "Accounting",
+      environmentName: "MacBook",
+      sortTimestamp: 3000,
+    };
+    const withFreshPin = upsertPersistedPinnedAppEntryInList(upserted, newlyPinnedEntry);
+    const cardsWhenDisconnectedBeforeRefresh = mergeOfflinePersistedPinnedCards({
+      liveCards: [],
+      persistedEntries: withFreshPin,
+      loadedEnvironmentIds: new Set([envB]),
+      environmentNames: new Map([[envA, "MacBook"]]),
+      labels: { kindLabel: () => "Base", app: "App" },
+    });
+    expect(
+      cardsWhenDisconnectedBeforeRefresh.find((card) => card.key === newlyPinnedEntry.key)?.target,
+    ).toMatchObject({
+      kind: "app",
+      environmentId: envA,
+      projectId: proj1,
+      appId: BOTTEGA_BASE_APP_ID,
+      tableId: "tbl-fresh-pin",
+      tableName: "FreshPin",
+    });
+
     // After cold start with A powered off and only B online, all 4 shortcuts from A remain preserved.
     const mergedAfterColdStart = mergePersistedPinnedAppEntriesFromCatalogs({
       existing: upserted,

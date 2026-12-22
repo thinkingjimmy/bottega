@@ -6,7 +6,12 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import {
+  StackActions,
+  useIsFocused,
+  useNavigation,
+  type StaticScreenProps,
+} from "@react-navigation/native";
 import { appAiModelOptions } from "@t3tools/client-runtime/bottega/app-rpc";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
@@ -28,7 +33,7 @@ import {
   type BaseSearchState,
   type ModelSelection,
 } from "@t3tools/contracts";
-import { baseTargetFromRoute } from "@t3tools/contracts/baseRoutes";
+import { baseTargetFromRoute, baseTargetRoute } from "@t3tools/contracts/baseRoutes";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import * as Schema from "effect/Schema";
 import { useGT, useMessages } from "gt-react-native";
@@ -116,6 +121,7 @@ const RouteParams = Schema.Struct({
   projectName: Schema.optionalKey(Schema.String),
   environmentName: Schema.optionalKey(Schema.String),
   appName: Schema.optionalKey(Schema.String),
+  relocatedFromMove: Schema.optionalKey(Schema.Boolean),
   fallbackNotice: Schema.optionalKey(FallbackNoticeParams),
 });
 const isAppRoute = Schema.is(RouteParams);
@@ -150,6 +156,7 @@ function AppPage({
   projectName: routeProjectName,
   environmentName: routeEnvironmentName,
   appName: routeAppName,
+  relocatedFromMove,
   fallbackNotice,
   top,
 }: Params & { top: number }) {
@@ -157,6 +164,7 @@ function AppPage({
   const insets = useSafeAreaInsets();
   const windowMetrics = useNativeLayoutMetrics();
   const navigation = useNavigation();
+  const isFocused = useIsFocused();
   const connection = usePreparedConnection(environmentId);
   const origin =
     connection._tag === "Some" ? new URL(connection.value.httpBaseUrl).origin : undefined;
@@ -172,7 +180,12 @@ function AppPage({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [currentRoute, setCurrentRoute] = useState<string>();
   const [hasChangedTable, setHasChangedTable] = useState(false);
-  const [openingMatchKey, setOpeningMatchKey] = useState<string | null>(null);
+  const [runtimeTableMissing, setRuntimeTableMissing] = useState(false);
+  const [pendingOpen, setPendingOpen] = useState<{
+    readonly requestSeq: number;
+    readonly probeKey: string;
+    readonly matchKey: string;
+  } | null>(null);
   const [fallbackDismissed, setFallbackDismissed] = useState(false);
   const [rememberedTable, setRememberedTable] = useState<{
     readonly tableName: string | undefined;
@@ -287,6 +300,7 @@ function AppPage({
   const {
     checking: movedChecking,
     resolution: movedResolution,
+    probeKey: movedProbeKey,
     recheck: recheckMovedTarget,
     confirmMatchedTarget,
   } = useMobileMovedTargetResolution({
@@ -306,10 +320,16 @@ function AppPage({
     movedResolution?.kind === "matched"
       ? `${movedResolution.targetEnvironmentId}:${movedResolution.targetProjectId}:${movedResolution.appId}:${movedResolution.tableId ?? ""}:${movedResolution.route}`
       : null;
-  const openingTarget = matchKey !== null && openingMatchKey === matchKey;
+  const openingTarget =
+    pendingOpen !== null &&
+    movedProbeKey !== null &&
+    matchKey !== null &&
+    pendingOpen.probeKey === movedProbeKey &&
+    pendingOpen.matchKey === matchKey;
   const mountedRef = useRef(true);
   const openRequestSeqRef = useRef(0);
   const latestMatchKeyRef = useRef<string | null>(null);
+  const latestProbeKeyRef = useRef<string | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks mount lifetime so in-flight pre-open table revalidation never navigates after unmount
   useEffect(() => {
     mountedRef.current = true;
@@ -321,8 +341,9 @@ function AppPage({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- invalidates in-flight pre-open confirmation if connectivity or permissions invalidate the matched target
   useEffect(() => {
     latestMatchKeyRef.current = matchKey;
+    latestProbeKeyRef.current = movedProbeKey;
     openRequestSeqRef.current += 1;
-  }, [matchKey]);
+  }, [matchKey, movedProbeKey]);
 
   const wasBlurredRef = useRef(false);
   const recheckOnFocus = useEffectEvent(() => {
@@ -345,9 +366,9 @@ function AppPage({
   }, [navigation]);
 
   const handledFallbackKeyRef = useRef<string | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- replaces a stale Base table route with the target project's live writable TableList plus dismissible fallback notice when tableId cannot be confirmed
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- replaces a stale Base table route with the target project's live writable TableList plus dismissible fallback notice once focused
   useEffect(() => {
-    if (movedResolution?.kind !== "table_fallback") return;
+    if (!isFocused || movedResolution?.kind !== "table_fallback") return;
     const key = `${movedResolution.targetEnvironmentId}:${movedResolution.targetProjectId}:${movedResolution.reason}`;
     if (handledFallbackKeyRef.current === key) return;
     handledFallbackKeyRef.current = key;
@@ -385,6 +406,7 @@ function AppPage({
     effectiveRoute,
     environmentId,
     initialBaseTable,
+    isFocused,
     movedResolution,
     navigation,
     projectId,
@@ -714,6 +736,17 @@ function AppPage({
     );
   };
 
+  const initialBaseTarget = isBase ? baseTargetFromRoute(route ?? "") : undefined;
+  const confirmedRouteTableId = isBase ? routeTableId?.trim() || undefined : undefined;
+  const webViewInitialRoute =
+    confirmedRouteTableId !== undefined
+      ? baseTargetRoute({
+          tableId: confirmedRouteTableId,
+          ...(initialBaseTarget?.view ? { view: initialBaseTarget.view } : {}),
+          ...(initialBaseTarget?.record ? { record: initialBaseTarget.record } : {}),
+        })
+      : route;
+
   const appWebView =
     app && origin && documentKey !== null ? (
       <AppWebView
@@ -721,7 +754,7 @@ function AppPage({
         app={app}
         environmentId={environmentId}
         origin={origin}
-        route={route}
+        route={webViewInitialRoute}
         pin={isBase ? shortcutState.pinState : undefined}
         bottomInset={isBase ? baseBottomInset : undefined}
         openMenuSignal={isBase ? openMenuSignal : 0}
@@ -750,16 +783,34 @@ function AppPage({
             : undefined
         }
         onRoute={(nextRoute) => {
+          const isInitialBaseRoute = currentRoute === undefined;
           setCurrentRoute(nextRoute);
           const nextTarget = baseTargetFromRoute(nextRoute);
           if (isBase) {
-            const changedFromInitial = initialBaseTable
-              ? nextTarget.table === undefined ||
-                nextTarget.table.replace(/[A-Z]/g, (letter) => letter.toLowerCase()) !==
-                  initialBaseTable.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
-              : nextTarget.table !== undefined;
-            if (changedFromInitial && !hasChangedTable) {
-              setHasChangedTable(true);
+            if (isInitialBaseRoute && confirmedRouteTableId !== undefined) {
+              if (nextRoute === BASE_TABLE_LIST_ROUTE) {
+                setHasChangedTable(true);
+                setRememberedTable(null);
+                if (relocatedFromMove) setRuntimeTableMissing(true);
+              } else if (nextTarget.table) {
+                setRememberedTable({ tableName: nextTarget.table, tableId: confirmedRouteTableId });
+                if (
+                  initialBaseTable &&
+                  nextTarget.table.replace(/[A-Z]/g, (letter) => letter.toLowerCase()) !==
+                    initialBaseTable.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+                ) {
+                  setHasChangedTable(true);
+                }
+              }
+            } else {
+              const changedFromInitial = initialBaseTable
+                ? nextTarget.table === undefined ||
+                  nextTarget.table.replace(/[A-Z]/g, (letter) => letter.toLowerCase()) !==
+                    initialBaseTable.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+                : nextTarget.table !== undefined;
+              if (changedFromInitial && !hasChangedTable) {
+                setHasChangedTable(true);
+              }
             }
           }
           if (isBase && !nextTarget.table && !nextTarget.view && !nextTarget.record) {
@@ -780,13 +831,30 @@ function AppPage({
       />
     ) : null;
 
+  const effectiveFallbackNotice =
+    fallbackNotice ??
+    (runtimeTableMissing
+      ? {
+          reason: "table_deleted" as const,
+          targetEnvironmentLabel:
+            routeEnvironmentName?.trim() ||
+            appAtomRegistry
+              .get(environmentCatalog.catalogValueAtom)
+              .entries.get(environmentId)
+              ?.target.label?.trim() ||
+            String(environmentId),
+          ...(initialBaseTable ? { originalTableName: initialBaseTable } : {}),
+        }
+      : undefined);
+
   const showFallbackNotice = Boolean(
-    isBase && fallbackNotice && !fallbackDismissed && !activeTable && !showingMovedStatus,
+    isBase && effectiveFallbackNotice && !fallbackDismissed && !activeTable && !showingMovedStatus,
   );
   const fallbackSubtitle =
-    showFallbackNotice && fallbackNotice
-      ? [resolvedProjectName, fallbackNotice.targetEnvironmentLabel].filter(Boolean).join(" · ") ||
-        undefined
+    showFallbackNotice && effectiveFallbackNotice
+      ? [resolvedProjectName, effectiveFallbackNotice.targetEnvironmentLabel]
+          .filter(Boolean)
+          .join(" · ") || undefined
       : undefined;
 
   const handleOpenMatchedTarget = async () => {
@@ -794,24 +862,30 @@ function AppPage({
       movedChecking ||
       openingTarget ||
       movedResolution?.kind !== "matched" ||
-      matchKey === null
+      matchKey === null ||
+      movedProbeKey === null
     ) {
       return;
     }
     const match = movedResolution;
     const currentMatchKey = matchKey;
+    const currentProbeKey = movedProbeKey;
     const requestSeq = openRequestSeqRef.current + 1;
     openRequestSeqRef.current = requestSeq;
-    setOpeningMatchKey(currentMatchKey);
-    const confirmed = await confirmMatchedTarget(match);
+    setPendingOpen({ requestSeq, probeKey: currentProbeKey, matchKey: currentMatchKey });
+    const confirmed = await confirmMatchedTarget(match).finally(() => {
+      if (mountedRef.current) {
+        setPendingOpen((current) => (current?.requestSeq === requestSeq ? null : current));
+      }
+    });
     if (
       !mountedRef.current ||
       openRequestSeqRef.current !== requestSeq ||
-      latestMatchKeyRef.current !== currentMatchKey
+      latestMatchKeyRef.current !== currentMatchKey ||
+      latestProbeKeyRef.current !== currentProbeKey
     ) {
       return;
     }
-    setOpeningMatchKey(null);
 
     if (confirmed.kind === "unconfirmed") {
       recheckMovedTarget();
@@ -860,6 +934,7 @@ function AppPage({
         projectName: confirmed.targetProjectTitle,
         environmentName: confirmed.targetEnvironmentLabel,
         ...(confirmed.appName ? { appName: confirmed.appName } : {}),
+        relocatedFromMove: true,
       }),
     );
   };
@@ -947,9 +1022,9 @@ function AppPage({
       ) : (
         <>
           <MobileProjectMoveReadOnlyBanner activeMove={activeMove} />
-          {showFallbackNotice && fallbackNotice ? (
+          {showFallbackNotice && effectiveFallbackNotice ? (
             <MobileProjectMoveFallbackNotice
-              info={fallbackNotice}
+              info={effectiveFallbackNotice}
               onDismiss={() => setFallbackDismissed(true)}
             />
           ) : null}

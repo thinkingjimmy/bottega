@@ -14,6 +14,7 @@ import {
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
   baseTableRoute,
+  baseTargetRoute,
 } from "@t3tools/contracts/baseRoutes";
 import * as Haptics from "expo-haptics";
 import { useGT } from "gt-react-native";
@@ -60,7 +61,10 @@ import {
   useMobileProjectMoveStatus,
 } from "../projectMove/mobileProjectMoveStore";
 import { removeRelocatedPersistedPinnedAppEntry } from "../projectMove/persistedPinnedShortcuts";
-import type { MobileMovedTargetTableFallback } from "../projectMove/resolveMovedTarget";
+import {
+  selectScopedConfirmedFallback,
+  type MobileMovedTargetTableFallback,
+} from "../projectMove/resolveMovedTarget";
 import { useMobileMovedTargetResolution } from "../projectMove/useMobileMovedTargetResolution";
 import { SpaceBrandIcon, SpaceCreationIcon } from "./SpaceArtwork";
 import { SpaceCardThumbnail } from "./SpaceCardThumbnail";
@@ -257,6 +261,7 @@ function SpaceSplitBasePreview(props: {
   const {
     checking: movedChecking,
     resolution: movedResolution,
+    probeKey: movedProbeKey,
     recheck: recheckMovedTarget,
     confirmMatchedTarget,
   } = useMobileMovedTargetResolution({
@@ -271,18 +276,29 @@ function SpaceSplitBasePreview(props: {
     enabled: props.live,
   });
 
-  const [confirmedFallback, setConfirmedFallback] = useState<MobileMovedTargetTableFallback | null>(
-    null,
-  );
-  const [openingMatchKey, setOpeningMatchKey] = useState<string | null>(null);
+  const [confirmedFallbackState, setConfirmedFallbackState] = useState<{
+    readonly probeKey: string;
+    readonly fallback: MobileMovedTargetTableFallback;
+  } | null>(null);
+  const [pendingOpen, setPendingOpen] = useState<{
+    readonly requestSeq: number;
+    readonly probeKey: string;
+    readonly matchKey: string;
+  } | null>(null);
   const matchKey =
     movedResolution?.kind === "matched"
       ? `${movedResolution.targetEnvironmentId}:${movedResolution.targetProjectId}:${movedResolution.appId}:${movedResolution.tableId ?? ""}:${movedResolution.route}`
       : null;
-  const openingTarget = matchKey !== null && openingMatchKey === matchKey;
+  const openingTarget =
+    pendingOpen !== null &&
+    movedProbeKey !== null &&
+    matchKey !== null &&
+    pendingOpen.probeKey === movedProbeKey &&
+    pendingOpen.matchKey === matchKey;
   const mountedRef = useRef(true);
   const openRequestSeqRef = useRef(0);
   const latestMatchKeyRef = useRef<string | null>(null);
+  const latestProbeKeyRef = useRef<string | null>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks mount lifetime so pre-open target revalidation never navigates after unmount
   useEffect(() => {
@@ -292,11 +308,12 @@ function SpaceSplitBasePreview(props: {
       openRequestSeqRef.current += 1;
     };
   }, []);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- invalidates in-flight pre-open confirmation if the resolved match changes
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- invalidates in-flight pre-open confirmation if the resolved match or probe changes
   useEffect(() => {
     latestMatchKeyRef.current = matchKey;
+    latestProbeKeyRef.current = movedProbeKey;
     openRequestSeqRef.current += 1;
-  }, [matchKey]);
+  }, [matchKey, movedProbeKey]);
 
   const wasBlurredRef = useRef(false);
   const recheckOnFocus = useEffectEvent(() => {
@@ -318,8 +335,12 @@ function SpaceSplitBasePreview(props: {
     };
   }, [navigation]);
 
-  const activeFallback =
-    movedResolution?.kind === "table_fallback" ? movedResolution : confirmedFallback;
+  const activeFallback = selectScopedConfirmedFallback({
+    probeKey: movedProbeKey,
+    checking: movedChecking,
+    resolution: movedResolution,
+    confirmed: confirmedFallbackState,
+  });
   const prunedFallbackKeyRef = useRef<string | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the relocated source shortcut once the split preview lands on the target project's TableList fallback
   useEffect(() => {
@@ -349,24 +370,30 @@ function SpaceSplitBasePreview(props: {
       movedChecking ||
       openingTarget ||
       movedResolution?.kind !== "matched" ||
-      matchKey === null
+      matchKey === null ||
+      movedProbeKey === null
     ) {
       return;
     }
     const match = movedResolution;
     const currentMatchKey = matchKey;
+    const currentProbeKey = movedProbeKey;
     const requestSeq = openRequestSeqRef.current + 1;
     openRequestSeqRef.current = requestSeq;
-    setOpeningMatchKey(currentMatchKey);
-    const confirmed = await confirmMatchedTarget(match);
+    setPendingOpen({ requestSeq, probeKey: currentProbeKey, matchKey: currentMatchKey });
+    const confirmed = await confirmMatchedTarget(match).finally(() => {
+      if (mountedRef.current) {
+        setPendingOpen((current) => (current?.requestSeq === requestSeq ? null : current));
+      }
+    });
     if (
       !mountedRef.current ||
       openRequestSeqRef.current !== requestSeq ||
-      latestMatchKeyRef.current !== currentMatchKey
+      latestMatchKeyRef.current !== currentMatchKey ||
+      latestProbeKeyRef.current !== currentProbeKey
     ) {
       return;
     }
-    setOpeningMatchKey(null);
 
     if (confirmed.kind === "unconfirmed") {
       recheckMovedTarget();
@@ -383,7 +410,7 @@ function SpaceSplitBasePreview(props: {
     });
 
     if (confirmed.kind === "table_fallback") {
-      setConfirmedFallback(confirmed);
+      setConfirmedFallbackState({ probeKey: currentProbeKey, fallback: confirmed });
       return;
     }
 
@@ -397,6 +424,7 @@ function SpaceSplitBasePreview(props: {
       projectName: confirmed.targetProjectTitle,
       environmentName: confirmed.targetEnvironmentLabel,
       ...(confirmed.appName ? { appName: confirmed.appName } : {}),
+      relocatedFromMove: true,
     });
   };
 
@@ -467,6 +495,11 @@ function SpaceSplitBasePreview(props: {
       props.item.key,
       props.selectionRevision,
     ]);
+    const initialItemRoute = baseTableRoute(props.item.tableName);
+    const initialWebViewRoute =
+      props.route === initialItemRoute && props.item.tableId?.trim()
+        ? baseTargetRoute({ tableId: props.item.tableId.trim() })
+        : props.route;
     return (
       <View className="flex-1 bg-screen">
         {activeMove ? (
@@ -479,7 +512,7 @@ function SpaceSplitBasePreview(props: {
           app={app}
           environmentId={props.item.environmentId}
           origin={origin}
-          route={props.route}
+          route={initialWebViewRoute}
           onRoute={props.onRouteChange}
           onOpenProjectFile={
             canReadFiles && project?.workspaceRoot
@@ -851,12 +884,18 @@ function SpaceSplitSelectedWorkbench(props: {
       : "";
   const effectiveBaseTableId =
     item.kind === "base"
-      ? routedBaseTable === undefined ||
-        routedBaseTable.toLowerCase() === item.tableName.toLowerCase()
-        ? (item.tableId ?? (headerItem.kind === "base" ? headerItem.tableId : undefined))
-        : headerItem.kind === "base"
-          ? headerItem.tableId
-          : undefined
+      ? routedBaseTable === undefined
+        ? undefined
+        : routedBaseTable.toLowerCase() === item.tableName.toLowerCase()
+          ? (item.tableId ??
+            (headerItem.kind === "base" &&
+            headerItem.tableName.toLowerCase() === routedBaseTable.toLowerCase()
+              ? headerItem.tableId
+              : undefined))
+          : headerItem.kind === "base" &&
+              headerItem.tableName.toLowerCase() === routedBaseTable.toLowerCase()
+            ? headerItem.tableId
+            : undefined
       : undefined;
   const typeText = kindLabel(headerItem.creationKind);
   const projectLabel = headerItem.projectName || gt`Personal drafts`;

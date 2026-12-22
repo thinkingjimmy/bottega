@@ -18,6 +18,7 @@ import {
   BaseHeaderPayload,
   BaseMenuPayload,
   BaseSearchStatePayload,
+  BASE_TABLE_LIST_ROUTE,
   maxBaseRouteLength,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
@@ -522,7 +523,7 @@ export function createAppBridge(input: AppBridgeOptions) {
           appId !== BOTTEGA_BASE_APP_ID ||
           typeof route !== "string" ||
           route.length > maxBaseRouteLength ||
-          (route !== "" && !baseTableFromRoute(route))
+          (route !== "" && route !== BASE_TABLE_LIST_ROUTE && !baseTableFromRoute(route))
         )
           throw failed("invalid_request", "Choose a valid Base route.");
         input.onRoute?.(route);

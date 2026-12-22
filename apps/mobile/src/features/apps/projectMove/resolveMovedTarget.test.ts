@@ -22,10 +22,12 @@ import {
   revalidateMatchedTargetForOpen,
   selectMovedTargetResolutionState,
   selectOriginQueryEnvironments,
+  selectScopedConfirmedFallback,
   shouldProbeMovedTarget,
   type MobileDirectEnvironment,
   type MobileMovedTableSummary,
   type MobileMovedTargetMatch,
+  type MobileMovedTargetTableFallback,
 } from "./resolveMovedTarget";
 
 const envMacBook = EnvironmentId.make("env-macbook");
@@ -744,6 +746,72 @@ describe("selectMovedTargetResolutionState", () => {
         allowUnconfirmedFallback: true,
       }),
     ).toEqual({ checking: true, resolution: unconfirmed });
+  });
+});
+
+describe("selectScopedConfirmedFallback", () => {
+  const matched: MobileMovedTargetMatch = {
+    kind: "matched",
+    entryKind: "base_table",
+    targetEnvironmentId: envMacMini,
+    targetEnvironmentLabel: "Mac mini",
+    targetMachine: "desktop",
+    targetProjectId: projNew,
+    targetProjectTitle: "Accounting",
+    sourceLabel: "MacBook",
+    appId: BOTTEGA_BASE_APP_ID,
+    route: baseTableRoute("Expenses"),
+    tableId: "tbl-orig",
+    tableName: "Expenses",
+  };
+  const confirmedFallback: MobileMovedTargetTableFallback = {
+    kind: "table_fallback",
+    reason: "table_deleted",
+    targetEnvironmentId: envMacMini,
+    targetEnvironmentLabel: "Mac mini",
+    targetMachine: "desktop",
+    targetProjectId: projNew,
+    targetProjectTitle: "Accounting",
+    sourceLabel: "MacBook",
+    appId: BOTTEGA_BASE_APP_ID,
+    route: BASE_TABLE_LIST_ROUTE,
+    originalTableName: "Expenses",
+  };
+
+  it("scopes an interactive pre-open fallback to the active probe and drops it when access or probe state changes", () => {
+    expect(
+      selectScopedConfirmedFallback({
+        probeKey: "probe-1",
+        checking: false,
+        resolution: matched,
+        confirmed: { probeKey: "probe-1", fallback: confirmedFallback },
+      }),
+    ).toBe(confirmedFallback);
+
+    // Probe invalidated by connectivity/permission change -> stale fallback must not override checking or unconfirmed.
+    expect(
+      selectScopedConfirmedFallback({
+        probeKey: "probe-2",
+        checking: false,
+        resolution: {
+          kind: "unconfirmed",
+          reason: "target_disconnected",
+          sourceLabel: "MacBook",
+          sourceMachine: "laptop",
+          projectTitle: "Accounting",
+        },
+        confirmed: { probeKey: "probe-1", fallback: confirmedFallback },
+      }),
+    ).toBeNull();
+
+    expect(
+      selectScopedConfirmedFallback({
+        probeKey: "probe-1",
+        checking: true,
+        resolution: matched,
+        confirmed: { probeKey: "probe-1", fallback: confirmedFallback },
+      }),
+    ).toBeNull();
   });
 });
 

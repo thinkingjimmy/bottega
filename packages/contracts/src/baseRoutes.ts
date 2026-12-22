@@ -7,6 +7,7 @@
 export * from "./projectFilePath.ts";
 export type BaseTarget = {
   table?: string;
+  tableId?: string;
   view?: string;
   record?: string;
   tableList?: boolean;
@@ -123,11 +124,19 @@ export const maxBaseTableNameLength = 512;
 export const maxBaseSearchTextLength = 200;
 export const maxBaseSearchItems = 100;
 export const baseTableRoute = (table: string) => `table/${encodeURIComponent(table)}`;
+export const baseTableIdRoute = (tableId: string) => `table-id/${encodeURIComponent(tableId)}`;
 export const baseRecordToken = (key: readonly Cell[]) =>
   JSON.stringify(key.map(({ column, storage, value }) => [column, storage, value]));
 
-export function baseTargetRoute({ table, view, record, tableList }: BaseTarget) {
+export function baseTargetRoute({ table, tableId, view, record, tableList }: BaseTarget) {
   if (!table) {
+    if (tableId) {
+      return (
+        baseTableIdRoute(tableId) +
+        (view ? "/view/" + encodeURIComponent(view) : "") +
+        (record ? "/record/" + encodeURIComponent(record) : "")
+      );
+    }
     if (view) return "view/" + encodeURIComponent(view);
     return tableList ? BASE_TABLE_LIST_ROUTE : "";
   }
@@ -140,8 +149,16 @@ export function baseTargetRoute({ table, view, record, tableList }: BaseTarget) 
 
 export function baseTargetFromRoute(route: string): BaseTarget {
   if (route === BASE_TABLE_LIST_ROUTE) return { tableList: true };
-  const match = /^table\/([^/]+)(?:\/view\/([^/]+))?(?:\/record\/([^/]+))?$/.exec(route);
   try {
+    const idMatch = /^table-id\/([^/]+)(?:\/view\/([^/]+))?(?:\/record\/([^/]+))?$/.exec(route);
+    if (idMatch?.[1]) {
+      return {
+        tableId: decodeURIComponent(idMatch[1]),
+        ...(idMatch[2] ? { view: decodeURIComponent(idMatch[2]) } : {}),
+        ...(idMatch[3] ? { record: decodeURIComponent(idMatch[3]) } : {}),
+      };
+    }
+    const match = /^table\/([^/]+)(?:\/view\/([^/]+))?(?:\/record\/([^/]+))?$/.exec(route);
     if (!match?.[1]) {
       const view = /^view\/([^/]+)$/.exec(route)?.[1];
       return view ? { view: decodeURIComponent(view) } : {};
