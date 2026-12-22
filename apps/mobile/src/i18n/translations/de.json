@@ -1561,6 +1561,7 @@
   "1cddd78588e82fc5": "Chats",
   "1ce4bd0145cb2a26": "Kontext öffnen",
   "1d14864a4e15c953": "Die Sprachaufnahme konnte nicht abgeschlossen werden.",
+  "1d17959ce5a2fd2a": "In Tabelle gespeichert",
   "1d1e6fb25d47cdb5": "Branch-Status wird geladen…",
   "1d27750e85c2b8dc": "Konto",
   "1d3665e2e7b7fb97": "Tabelle umbenennen",
@@ -2182,6 +2183,7 @@
     ]
   ],
   "25f9f18dceae075d": [["scope"], ": Nicht gewährt"],
+  "260b2d018086d4f0": "Bild-Rückschreiben abgeschlossen",
   "26118f792d73b87a": "Dieser Thread ist erledigt. Hebe den Status „Erledigt“ auf, um Feedback zu senden.",
   "261386581f512a13": "Sprachanbieter",
   "2616f2c36598d990": [
@@ -5369,6 +5371,7 @@
   "600bed28ef7a4e9a": "Diese Threads und alle archivierten Threads werden aus Bottega gelöscht. Anbietersitzungen bleiben erhalten.",
   "60170ec8d73e9796": "Wiedergabegeschwindigkeit",
   "602d54948e55dfc7": "Angehängte Bilder an der längsten Seite auf höchstens 2000px skalieren. Deaktivieren, um die Originalgröße bis 10 MB beizubehalten; manche Anbieter lehnen sehr große Bilder in langen Threads ab.",
+  "6047e80896d6a651": "In Base öffnen",
   "60558c23fb38674e": [
     ["environment"],
     " hat keinen ",
@@ -6633,6 +6636,7 @@
   "756cd5b9680a8ab3": "Ziel hat ein Nutzungslimit erreicht",
   "756d835d9b447145": "Benutzerdefinierte Agenten",
   "7575ab5ac39016f6": "authentifizierung",
+  "757e812a52ce13dd": "Bild-Rückschreiben fehlgeschlagen",
   "758c8f730c4e347f": "Archivierte Threads können keine Nachrichten empfangen. Hole den Thread aus dem Archiv, um dies zu senden.",
   "758efd84eae21704": [
     [
@@ -7096,6 +7100,7 @@
     ["environments"],
     "."
   ],
+  "7b6d73abb5191de2": "Bild für Tabelle wird generiert",
   "7b7048dd26546035": [
     [
       "count",
@@ -9429,6 +9434,7 @@
   "9dcd26f7ea2bd417": "Rechner & Projekte",
   "9dd213c5175c8eca": "Alles auswählen",
   "9de0dde24bbc51d1": ["Der Server hat HTTP ", ["statusCode"], " zurückgegeben."],
+  "9de2fe8b2a818ac1": "Bild generiert",
   "9de4e24c9273b496": "Diese Verbindung kann Ausführungen lesen, aber nicht beantworten.",
   "9de99270831274a7": "Cursor-Modelle",
   "9df6e76c54408bf3": "Warteschlange fortsetzen",
@@ -10853,6 +10859,7 @@
   "b68080a68e1a8229": "Zurück zu den Anbietern",
   "b6817d920f8ce6e6": "Der Thread wurde geöffnet, aber dein Kommentar konnte nicht zugestellt werden. Bitte sende ihn erneut.",
   "b68af0dcf56ec1c2": [["count"], " fehlgeschlagen"],
+  "b69219430257ae7e": "Warte auf generiertes Bild",
   "b6b3beb705eea636": "Richte deine Kamera auf den Kopplungs-QR-Code auf deinem Computer.",
   "b6bcd5a674924f68": "Pull Requests",
   "b6ce3d3b43671157": "Konto",
@@ -11051,6 +11058,7 @@
       }
     ]
   ],
+  "ba92b76ec2c60d12": [["title"], " in Base öffnen"],
   "bab82f0afb2e27af": "Erlaube den Nutzungszugriff, um die Limits dieses Agenten anzuzeigen.",
   "bac7725617e0f96f": "Review-Kommentar bearbeiten",
   "bad8d825cfbc6c4c": "Auto",
@@ -11134,6 +11142,7 @@
   ],
   "bc34dd4771eb7472": "Zugewiesene Personen konnten nicht geändert werden",
   "bc35c6ff2b81f3f4": "Sortierung",
+  "bc3c6d18eb50ddd2": "Bild-Rückschreiben abgelaufen",
   "bc42e2ddc6737108": "Dieses Gerät wurde auf jenem Computer getrennt. Verbinde es dort unter Einstellungen > Verbinden erneut.",
   "bc44114a4f75e6af": "Computer erneut verbinden",
   "bc4eccf8770f17b8": "Verbinde einen Computer, um seine Projekte zu sehen.",
@@ -13461,6 +13470,7 @@
   "e074b845dd506894": "Prüfe die Internetverbindung dieses Geräts.",
   "e07f393a93b63f8a": "Terminalzugriff nicht verfügbar",
   "e081de9587c0d7b0": "Die geteilten Inhalte konnten nicht gespeichert werden.",
+  "e0857d251127a9c5": "Bild-Rückschreiben abgebrochen",
   "e08a6f51e72ab50f": "Kosten",
   "e08b80d1dd34d864": "Refs konnten nicht geladen werden.",
   "e091394cd447e258": "Die Merge-Methoden haben sich geändert. Vor dem Mergen aktualisieren.",
@@ -14599,6 +14609,7 @@
   "f540512317e4ec1a": "Die Commits unverändert hinzufügen. Der Branch muss die Basis enthalten.",
   "f5416717675d12c3": "Verknüpft",
   "f547f83be0bbe900": "Ohne ersten Commit erstellt",
+  "f55f6a29569a772d": "Generiertes Bild wird in Tabelle gespeichert",
   "f5655e9e3559a718": "Arbeitet",
   "f56657b4fb3399f3": "Die automatische Komprimierung wird bald ausgelöst. Jetzt komprimieren oder einen neuen Thread starten.",
   "f574e91662aef3a8": "Ablehnen",

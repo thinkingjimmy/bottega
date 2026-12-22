@@ -1553,6 +1553,7 @@
   "1cddd78588e82fc5": "Chats",
   "1ce4bd0145cb2a26": "Abrir contexto",
   "1d14864a4e15c953": "Não foi possível concluir a gravação de voz.",
+  "1d17959ce5a2fd2a": "Salvo na tabela",
   "1d1e6fb25d47cdb5": "Carregando status do branch…",
   "1d27750e85c2b8dc": "Conta",
   "1d3665e2e7b7fb97": "Renomear tabela",
@@ -2179,6 +2180,7 @@
     ]
   ],
   "25f9f18dceae075d": [["scope"], ": não concedido"],
+  "260b2d018086d4f0": "Gravação da imagem concluída",
   "26118f792d73b87a": "Esta thread está concluída. Desmarque como concluída para enviar feedback.",
   "261386581f512a13": "Provedor de voz",
   "2616f2c36598d990": [
@@ -5344,6 +5346,7 @@
   "600bed28ef7a4e9a": "Essas threads e as threads arquivadas são excluídas do Bottega. As sessões do provedor são mantidas.",
   "60170ec8d73e9796": "Velocidade de reprodução",
   "602d54948e55dfc7": "Redimensiona imagens anexadas para no máximo 2000px no lado maior. Desative para manter as dimensões originais até 10 MB; alguns provedores rejeitam imagens grandes em threads longas.",
+  "6047e80896d6a651": "Abrir no Base",
   "60558c23fb38674e": [
     ["environment"],
     " não tem uma chave de API da ",
@@ -6602,6 +6605,7 @@
   "756cd5b9680a8ab3": "O objetivo atingiu um limite de uso",
   "756d835d9b447145": "Agentes personalizados",
   "7575ab5ac39016f6": "autenticação",
+  "757e812a52ce13dd": "Falha na gravação da imagem",
   "758c8f730c4e347f": "Threads arquivadas não podem receber mensagens. Desarquive a thread para enviar isto.",
   "758efd84eae21704": [
     [
@@ -7061,6 +7065,7 @@
     ["environments"],
     "."
   ],
+  "7b6d73abb5191de2": "Gerando imagem para a tabela",
   "7b7048dd26546035": [
     [
       "count",
@@ -9420,6 +9425,7 @@
   "9dcd26f7ea2bd417": "Máquinas e projetos",
   "9dd213c5175c8eca": "Selecionar tudo",
   "9de0dde24bbc51d1": ["O servidor retornou HTTP ", ["statusCode"], "."],
+  "9de2fe8b2a818ac1": "Imagem gerada",
   "9de4e24c9273b496": "Esta conexão pode ler execuções, mas não respondê-las.",
   "9de99270831274a7": "Modelos do Cursor",
   "9df6e76c54408bf3": "Retomar fila",
@@ -10832,6 +10838,7 @@
   "b68080a68e1a8229": "Voltar aos provedores",
   "b6817d920f8ce6e6": "A conversa foi aberta, mas seu comentário não pôde ser entregue. Envie-o novamente.",
   "b68af0dcf56ec1c2": [["count"], " com falha"],
+  "b69219430257ae7e": "Aguardando imagem gerada",
   "b6b3beb705eea636": "Aponte a câmera para o código QR de pareamento no computador.",
   "b6bcd5a674924f68": "Pull requests",
   "b6ce3d3b43671157": "Conta",
@@ -11025,6 +11032,7 @@
       }
     ]
   ],
+  "ba92b76ec2c60d12": ["Abrir ", ["title"], " no Base"],
   "bab82f0afb2e27af": "Permita o acesso ao uso para mostrar os limites deste agente.",
   "bac7725617e0f96f": "Editar comentário de revisão",
   "bad8d825cfbc6c4c": "Automático",
@@ -11108,6 +11116,7 @@
   ],
   "bc34dd4771eb7472": "Não foi possível alterar os responsáveis",
   "bc35c6ff2b81f3f4": "Ordenação",
+  "bc3c6d18eb50ddd2": "Gravação da imagem expirada",
   "bc42e2ddc6737108": "Este dispositivo foi desconectado naquele computador. Reconecte-o lá em Configurações > Conectar.",
   "bc44114a4f75e6af": "Reconectar seu computador",
   "bc4eccf8770f17b8": "Conecte um computador para ver os projetos dele.",
@@ -13416,6 +13425,7 @@
   "e074b845dd506894": "Verifique a conexão com a internet deste dispositivo.",
   "e07f393a93b63f8a": "Acesso ao terminal indisponível",
   "e081de9587c0d7b0": "Não foi possível salvar o conteúdo compartilhado.",
+  "e0857d251127a9c5": "Gravação da imagem cancelada",
   "e08a6f51e72ab50f": "Custo",
   "e08b80d1dd34d864": "Falha ao carregar as refs.",
   "e091394cd447e258": "Os métodos de mesclagem mudaram. Atualize antes de mesclar.",
@@ -14548,6 +14558,7 @@
   "f540512317e4ec1a": "Adiciona os commits como estão. Exige que o branch contenha a base.",
   "f5416717675d12c3": "Vinculado",
   "f547f83be0bbe900": "Criado sem um primeiro commit",
+  "f55f6a29569a772d": "Salvando imagem gerada na tabela",
   "f5655e9e3559a718": "Trabalhando",
   "f56657b4fb3399f3": "A compactação automática será acionada em breve. Compacte agora ou inicie uma nova conversa.",
   "f574e91662aef3a8": "Rejeitar",

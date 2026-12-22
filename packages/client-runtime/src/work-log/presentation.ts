@@ -341,10 +341,8 @@ export function resolveWorkEntryToolPresentation(
   fallbackStatus?: "inProgress" | "completed",
   resolve: M = mSource,
 ) {
-  const definition = resolveT3McpToolDefinition(
-    workEntryToolName(entry),
-    workEntryToolInput(entry),
-  );
+  const toolName = workEntryToolName(entry);
+  const definition = resolveT3McpToolDefinition(toolName, workEntryToolInput(entry));
   const output = workEntryToolOutput(entry);
   const failed = definition !== null && t3ToolResultIndicatesFailure(output);
   const status = entry.toolLifecycleStatus ?? fallbackStatus;
@@ -357,10 +355,12 @@ export function resolveWorkEntryToolPresentation(
   if (definition === null || presentation === null || failed || status !== "completed") {
     return presentation;
   }
+  // bottega: Pass toolName so Base attachment writebacks distinguish armed vs committed labels.
   const outcomeLabel = t3ToolOutcomeLabel(
     definition.summaryAction,
     { input: workEntryToolInput(entry), output, outcome: "completed" },
     resolve,
+    toolName,
   );
   return outcomeLabel === undefined ? presentation : { ...presentation, displayName: outcomeLabel };
 }

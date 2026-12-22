@@ -168,5 +168,32 @@ it("generates direct record links for bottega_base_update_attachments and botteg
     });
     expect(baseRouteForTool({ ...call, output: { status: "replayed" } })).toBe("table/shots");
   }
+  for (const status of [
+    "armed",
+    "bound",
+    "executing",
+    "completed",
+    "cancelled",
+    "failed",
+    "expired",
+  ] as const) {
+    const pendingWrite = {
+      ...attachmentWrite,
+      input: { table: "shots", tableId: "tbl-shots", column: "media", onGeneratedImage: {} },
+      output: { status, jobId: "bpw-1", operationId: "op-1" },
+    };
+    expect(baseRouteForTool(pendingWrite)).toBeUndefined();
+  }
+  const generatedImage = {
+    ...write,
+    toolName: "image_gen.imagegen",
+    title: "Image generated",
+    input: { prompt: "Shot 2" },
+    output: {
+      status: "completed",
+      threadAttachmentId: "thread-1-00000000-0000-4000-8000-000000000001",
+    },
+  };
+  expect(baseRouteForTool(generatedImage)).toBeUndefined();
   expect(baseRouteForTool(attachFileCall)).toBe("");
 });

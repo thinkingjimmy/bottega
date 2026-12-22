@@ -20,6 +20,16 @@ import {
 } from "../../provider/CodexThreadRevert.ts";
 // bottega: A command can start before Codex assigns its background terminal a process ID.
 import { findCodexBackgroundTerminal } from "../../provider/CodexBackgroundTerminals.ts";
+// bottega: Register thread-scoped generated images and coordinate pending Base attachment writebacks.
+// bottega: Delegate generated-image registration and Base writeback lifecycle to Bottega helpers.
+import {
+  clearCodexImageWork,
+  expireCodexResidualArmed,
+  onCodexImageGenerationStarted,
+  registerCodexCompletedImage,
+  settleCodexCompletedImage,
+} from "../../bottega/codexGeneratedMedia.ts";
+import { ThreadGeneratedMedia } from "../../bottega/threadGeneratedMedia.ts";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { historyResponseItems } from "@t3tools/provider-core/server/handoffBudget";
 import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts";
@@ -2382,6 +2392,8 @@ export interface CodexAdapterOptions {
   };
   /** Omitting this reports a command the user stopped as one that finished by itself. */
   readonly watchCommandStops?: PortScanner.PortDiscovery["Service"]["watchAgentCommandStops"];
+  // bottega: Optional generated-image copy registry and pending Base writeback service.
+  readonly threadGeneratedMedia?: ThreadGeneratedMedia["Service"] | undefined;
 }
 
 export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
@@ -2405,6 +2417,10 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
     threadId === null ? Effect.undefined : mcpSessions.read(threadId);
   const { clientFactory, digest, fileSystem, idAllocator, serverConfig } = adapterOptions;
   const continuationRequests = adapterOptions.continuationRequests;
+  // bottega: Resolve the shared generated-image coordinator when provided in runtime context or options.
+  const threadGeneratedMedia =
+    adapterOptions.threadGeneratedMedia ??
+    Option.getOrUndefined(yield* Effect.serviceOption(ThreadGeneratedMedia));
   return ProviderAdapter.ProviderAdapter.of({
     instanceId: adapterOptions.instanceId,
     driver: CODEX_PROVIDER,
@@ -3085,7 +3101,14 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
         const clearImageWork = Effect.fn("CodexAdapter.clearImageWork")(function* (
           context: ActiveCodexTurnContext,
         ) {
-          for (const [id, input] of imageTurns.get(context.nativeTurnId)?.running ?? []) {
+          const running = imageTurns.get(context.nativeTurnId)?.running ?? [];
+          // bottega: Cancel bound Base writebacks and expire residual armed jobs when image work clears.
+          yield* clearCodexImageWork(threadGeneratedMedia, {
+            threadId: context.projectionThreadId,
+            runId: context.projectionRunId ?? context.input.runId,
+            runningItemIds: Array.from(running, ([id]) => id),
+          });
+          for (const [id, input] of running) {
             yield* emitImageGenerationItem(
               context,
               {
@@ -5311,6 +5334,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               { type: "imageGeneration" }
             >,
             completed: boolean,
+            threadAttachmentId?: string,
           ) {
             const cancelled = completed && item.status === "cancelled";
             const failed = item.status === "failed" || item.failure != null;
@@ -5337,7 +5361,11 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               driver: CODEX_PROVIDER,
               turnItem: {
                 ...artifacts.turnItem,
-                title: "Generate image",
+                // bottega: Distinguish generated-image readiness from Base table writeback completion.
+                title:
+                  completed && !failed && !cancelled && threadAttachmentId !== undefined
+                    ? "Image generated"
+                    : "Generate image",
                 ...(cancelled ? { status: "cancelled" } : {}),
                 ...(completed
                   ? {
@@ -5345,6 +5373,8 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                         status: item.status,
                         ...(item.savedPath == null ? {} : { savedPath: item.savedPath }),
                         ...(item.failure == null ? {} : { failure: item.failure }),
+                        // bottega: Expose the thread-owned copy id so follow-up turns and GC track it.
+                        ...(threadAttachmentId === undefined ? {} : { threadAttachmentId }),
                       },
                     }
                   : {}),
@@ -6576,6 +6606,13 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   revisedPrompt: payload.item.revisedPrompt ?? null,
                   transparentBackground: payload.item.transparentBackground ?? null,
                 });
+                // bottega: Bind an unambiguously attributable armed Base writeback 1:1 on item.started.
+                yield* onCodexImageGenerationStarted(threadGeneratedMedia, {
+                  threadId: context.projectionThreadId,
+                  runId: context.projectionRunId ?? context.input.runId,
+                  sourceItemId: payload.item.id,
+                  isSubagent: context.subagent !== null,
+                });
                 yield* emitImageGenerationItem(context, payload.item, false);
                 yield* emitImageWorkState(context, true);
               }
@@ -6907,8 +6944,13 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
 
             if (payload.item.type === "imageGeneration") {
               if ((yield* Ref.get(interruptingNativeTurns)).has(payload.turnId)) return;
-              yield* emitImageGenerationItem(context, payload.item, true);
               const { id, savedPath, status, failure } = payload.item;
+              // bottega: Copy completed generated image into thread attachmentsDir (never touching <project>/ or Base).
+              const threadAttachmentId = yield* registerCodexCompletedImage(threadGeneratedMedia, {
+                threadId: context.projectionThreadId,
+                item: payload.item,
+              });
+              yield* emitImageGenerationItem(context, payload.item, true, threadAttachmentId);
               const state = imageTurn(payload.turnId);
               if (savedPath?.trim() && status === "completed" && failure == null) {
                 state.saved.set(id, savedPath);
@@ -6918,6 +6960,15 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 yield* projectGeneratedImages(context, payload.turnId);
               }
               state.running.delete(id);
+              // bottega: Route completion, cancellation, or failure strictly by sourceItemId.
+              yield* settleCodexCompletedImage(threadGeneratedMedia, {
+                threadId: context.projectionThreadId,
+                runId: context.projectionRunId ?? context.input.runId,
+                item: payload.item,
+                threadAttachmentId,
+                settled,
+                remainingRunningCount: state.running.size,
+              });
               yield* emitImageWorkState(context, state.running.size > 0 || state.saved.size > 0);
               if (settled) {
                 yield* releaseSettledTurnIfIdle(payload.turnId);
@@ -8212,6 +8263,12 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 if (images !== undefined) {
                   yield* emitImageWorkState(input.context, images.running.size > 0);
                 }
+                // bottega: Expire residual armed Base writebacks once no image items remain in flight.
+                yield* expireCodexResidualArmed(threadGeneratedMedia, {
+                  threadId: input.context.projectionThreadId,
+                  runId: input.context.projectionRunId ?? input.context.input.runId,
+                  hasRunningImages: images !== undefined && images.running.size > 0,
+                });
               }
               const activation =
                 nativeThreadId == null ? undefined : goalActivations.get(nativeThreadId);
