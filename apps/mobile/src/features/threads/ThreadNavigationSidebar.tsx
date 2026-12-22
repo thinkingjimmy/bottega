@@ -62,6 +62,7 @@ import { useSavedEnvironmentLabels } from "../../state/use-remote-environment-re
 import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
 import { useThreadList, useThreadListSnoozePresets } from "./useThreadList";
 import { useSidebarRowThreadKey } from "./useSidebarRowThreadKey";
+import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
 import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
 import { requestThreadMessageJump } from "./threadMessageJump";
 import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
@@ -526,8 +527,15 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     onScroll: onFabScroll,
     onScrollBeginDrag: handleScrollBeginDrag,
   });
+  const jumpHintByKey = useThreadJumpShortcuts(
+    listItems,
+    tabActive && props.visible,
+    handleSelectThread,
+    props.onOpenPendingTask,
+  );
   // Recycle equality needs project/search data for titles and favicons; keep reorder support on items and the snooze minute in rows to limit updates.
   const listExtraData = {
+    jumpHintByKey,
     snoozeMenuLocale,
     activeNewTask,
     selectedThreadKey: selectedThreadKey ?? "",
@@ -553,7 +561,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     // bottega: Re-render visible sidebar rows when customized thread swipe actions change.
     threadSwipes,
   };
-  useThreadJumpShortcuts(listItems, handleSelectThread);
   const sidebarItemsAreEqual = (previous: SidebarListItem, item: SidebarListItem): boolean => {
     if (isThreadListListItem(previous) && isThreadListListItem(item)) {
       return threadListListItemsAreEqual(previous, item);
@@ -564,6 +571,17 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     return false;
   };
   const renderListItem = ({ item }: { readonly item: SidebarListItem }) => {
+    // Pending rows place their own hint, below the section divider they may start with.
+    const jumpHint = item.type === "pending" ? undefined : jumpHintByKey?.get(item.key);
+    // Always a fragment, so the hint coming and going never remounts the row under it.
+    return (
+      <>
+        {renderListRow(item)}
+        {jumpHint ? <ThreadJumpHintBadge label={jumpHint} /> : null}
+      </>
+    );
+  };
+  const renderListRow = (item: SidebarListItem) => {
     switch (item.type) {
       // bottega: The sidebar uses the phone's folder disclosures and compact child rows.
       case "project-folder":
@@ -603,6 +621,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             )}
             pane="sidebar"
             showPendingDivider={item.showPendingDivider}
+            jumpHint={jumpHintByKey?.get(item.key)}
             onSelectPendingTask={props.onOpenPendingTask}
             onDeletePendingTask={confirmDeletePendingTask}
             fullSwipeWidth={props.width - 20}

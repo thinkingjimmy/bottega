@@ -21,6 +21,7 @@ import {
 import { RowPressable } from "../../components/ui/RowPressable";
 // bottega: Share one time and letter picker across swipe and long press.
 import { useMobileSnooze } from "../apps/workspace/MobileSnoozeSheet";
+import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
 import { threadEnvironment } from "../../state/threads";
@@ -909,6 +910,8 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
   readonly environmentAvailability?: EnvironmentListIssue | undefined;
   readonly pane?: "screen" | "sidebar";
   readonly showPendingDivider: boolean;
+  /** The thread jump shortcut, while its modifier is held. */
+  readonly jumpHint?: string | undefined;
   readonly showTrailingDivider?: boolean;
   readonly onSelectPendingTask: (pendingTask: PendingNewTask) => void;
   readonly onDeletePendingTask: (pendingTask: PendingNewTask) => void;
@@ -1100,83 +1103,87 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
           pane={props.pane}
         />
       ) : null}
-      <ThreadSwipeable
-        dormant={dormant}
-        threadKey={pendingTask.key}
-        backgroundColor={rowAppearance.swipeBackgroundColor}
-        containerStyle={rowAppearance.swipeContainerStyle}
-        enableTrackpadSwipe
-        fullSwipeAction="primary"
-        fullSwipeWidth={props.fullSwipeWidth ?? windowWidth - 32}
-        listAnimatesLayout
-        onDelete={handleDelete}
-        onSwipeableClose={props.onSwipeableClose}
-        onSwipeableWillOpen={props.onSwipeableWillOpen}
-        primaryAction={deleteAction}
-        secondaryAction={null}
-        resetKey={pendingTask.key}
-        simultaneousWith={props.simultaneousSwipeGesture}
-        threadTitle={pendingTask.title}
-      >
-        {() => (
-          <Menu
-            actions={(isDraft ? DRAFT_TASK_MENU_ACTIONS : PENDING_TASK_MENU_ACTIONS).map(
-              (action) => ({
-                ...action,
-                title: m(action.title),
-              }),
-            )}
-            onPressAction={handleMenuAction}
-            shouldOpenOnLongPress
-          >
-            <RowPressable
-              accessibilityHint={
-                isDraft
-                  ? gt`Opens the draft in the new task composer. Swipe left to discard.`
-                  : gt`Sends when the environment reconnects. Opens the task for editing. Swipe left to delete.`
-              }
-              // bottega: Include host connection availability in pending/draft accessible names.
-              accessibilityLabel={
-                pendingEnvironmentIndicator
-                  ? `${pendingTask.title}, ${threadRowConnectionLabel(pendingEnvironmentIndicator, gt)}`
-                  : pendingTask.title
-              }
-              accessibilityRole="button"
-              accessibilityState={{ selected: props.selected ?? false }}
-              key={pendingTask.key}
-              className={rowAppearance.className}
-              interactionClassName={rowAppearance.interactionClassName}
-              interactionOpacity={rowAppearance.interactionOpacity}
-              onPress={() => onSelectPendingTask(pendingTask)}
-              style={folderRow ? rowAppearance.style : rowAppearance.cardStyle}
+      {/* Wrapped so the hint lands on the task, below any section divider. */}
+      <View>
+        <ThreadSwipeable
+          dormant={dormant}
+          threadKey={pendingTask.key}
+          backgroundColor={rowAppearance.swipeBackgroundColor}
+          containerStyle={rowAppearance.swipeContainerStyle}
+          enableTrackpadSwipe
+          fullSwipeAction="primary"
+          fullSwipeWidth={props.fullSwipeWidth ?? windowWidth - 32}
+          listAnimatesLayout
+          onDelete={handleDelete}
+          onSwipeableClose={props.onSwipeableClose}
+          onSwipeableWillOpen={props.onSwipeableWillOpen}
+          primaryAction={deleteAction}
+          secondaryAction={null}
+          resetKey={pendingTask.key}
+          simultaneousWith={props.simultaneousSwipeGesture}
+          threadTitle={pendingTask.title}
+        >
+          {() => (
+            <Menu
+              actions={(isDraft ? DRAFT_TASK_MENU_ACTIONS : PENDING_TASK_MENU_ACTIONS).map(
+                (action) => ({
+                  ...action,
+                  title: m(action.title),
+                }),
+              )}
+              onPressAction={handleMenuAction}
+              shouldOpenOnLongPress
             >
-              {folderRow ? (
-                <View
-                  className={PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
-                  style={rowAppearance.projectFolderContentStyle}
-                >
-                  {rowContent}
-                </View>
-              ) : sidebarPane ? (
-                rowContent
-              ) : (
-                <View>
-                  {/* bottega: Apply shared phone horizontal insets so pending/draft icons align with project folders. */}
+              <RowPressable
+                accessibilityHint={
+                  isDraft
+                    ? gt`Opens the draft in the new task composer. Swipe left to discard.`
+                    : gt`Sends when the environment reconnects. Opens the task for editing. Swipe left to delete.`
+                }
+                // bottega: Include host connection availability in pending/draft accessible names.
+                accessibilityLabel={
+                  pendingEnvironmentIndicator
+                    ? `${pendingTask.title}, ${threadRowConnectionLabel(pendingEnvironmentIndicator, gt)}`
+                    : pendingTask.title
+                }
+                accessibilityRole="button"
+                accessibilityState={{ selected: props.selected ?? false }}
+                key={pendingTask.key}
+                className={rowAppearance.className}
+                interactionClassName={rowAppearance.interactionClassName}
+                interactionOpacity={rowAppearance.interactionOpacity}
+                onPress={() => onSelectPendingTask(pendingTask)}
+                style={folderRow ? rowAppearance.style : rowAppearance.cardStyle}
+              >
+                {folderRow ? (
                   <View
-                    className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}
-                    style={rowAppearance.contentStyle}
+                    className={PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
+                    style={rowAppearance.projectFolderContentStyle}
                   >
                     {rowContent}
                   </View>
-                  {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
-                    <View className="ml-5 h-px bg-border-subtle" />
-                  ) : null}
-                </View>
-              )}
-            </RowPressable>
-          </Menu>
-        )}
-      </ThreadSwipeable>
+                ) : sidebarPane ? (
+                  rowContent
+                ) : (
+                  <View>
+                    {/* bottega: Apply shared phone horizontal insets so pending/draft icons align with project folders. */}
+                    <View
+                      className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}
+                      style={rowAppearance.contentStyle}
+                    >
+                      {rowContent}
+                    </View>
+                    {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
+                      <View className="ml-5 h-px bg-border-subtle" />
+                    ) : null}
+                  </View>
+                )}
+              </RowPressable>
+            </Menu>
+          )}
+        </ThreadSwipeable>
+        {props.jumpHint ? <ThreadJumpHintBadge label={props.jumpHint} /> : null}
+      </View>
     </>
   );
 }, rowPropsEqual);

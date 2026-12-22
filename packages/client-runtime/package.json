@@ -1080,6 +1080,10 @@
     "./work-log/run-folds": {
       "types": "./src/work-log/runFolds.ts",
       "default": "./src/work-log/runFolds.ts"
+    },
+    "./thread-jump-hints": {
+      "types": "./src/threadJumpHints.ts",
+      "default": "./src/threadJumpHints.ts"
     }
   },
   "scripts": {
