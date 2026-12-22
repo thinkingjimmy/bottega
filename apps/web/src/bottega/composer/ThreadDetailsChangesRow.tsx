@@ -120,7 +120,9 @@ export function ThreadDetailsChangesRow({
         >
           <div className="flex flex-col gap-1.5">
             {changesBaseLabel ? (
-              <span className="text-xs text-muted-foreground">{changesBaseLabel}</span>
+              <span dir="ltr" className="text-xs text-muted-foreground">
+                {changesBaseLabel}
+              </span>
             ) : null}
             {changesBreakdown && hasCounts ? (
               <ChangeBreakdownGrid

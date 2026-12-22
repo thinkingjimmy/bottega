@@ -461,7 +461,7 @@ function TimelineMinimapDay({
                 >
                   {timeFormat.format(Date.parse(turn.createdAt))}
                 </time>
-                <span className="min-w-0 truncate">
+                <span dir="auto" className="min-w-0 truncate">
                   {resolveTimelineMinimapPreview(turn)?.userText ?? <T>User message</T>}
                 </span>
               </PopoverClose>

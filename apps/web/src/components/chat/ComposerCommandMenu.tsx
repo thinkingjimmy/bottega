@@ -422,6 +422,7 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
           </span>
           <span
             ref={descriptionRef}
+            dir={props.item.type === "path" ? "ltr" : "auto"}
             className="min-w-0 flex-1 truncate text-left text-secondary-label text-xs"
           >
             {props.item.description}
@@ -458,7 +459,9 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
       }}
     >
       {option}
-      <TooltipPopup anchor={descriptionRef}>{props.item.description}</TooltipPopup>
+      <TooltipPopup anchor={descriptionRef} dir={props.item.type === "path" ? "ltr" : undefined}>
+        {props.item.description}
+      </TooltipPopup>
     </Tooltip>
   );
 });
