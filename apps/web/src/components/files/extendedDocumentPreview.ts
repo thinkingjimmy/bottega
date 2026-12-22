@@ -9,6 +9,7 @@ import {
   rtfFontDecoder,
   closeRtfParagraph,
   isRtfTableParagraph,
+  rtfSymbolField,
   type RtfDecoder,
   type RtfParagraph,
 } from "@t3tools/shared/rtf";
@@ -1138,8 +1139,11 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
           decodeBytes();
           state.skip = false;
           i += button[0].length;
-        } else if (field && !field.skip && !field.deleted && !field.hiddenText)
+        } else if (field && !field.skip && !field.deleted && !field.hiddenText) {
           shownEntry = dropDownChoice(i);
+          const glyph = rtfSymbolField(source, i);
+          if (glyph) emit(glyph, false);
+        }
       } else if (word === "ffl" && i === shownEntry) {
         // A drop-down form field with no cached result shows the entry its instruction picks.
         decodeBytes();
