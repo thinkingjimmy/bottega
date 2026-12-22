@@ -5,6 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// oxlint-disable effecttsgo/node-builtin-import -- Reads the example skill SQL template and runs an isolated node:sqlite database in tests.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
 import { expect, it, vi } from "vite-plus/test";
 import { baseRecordToken } from "@t3tools/contracts/baseRoutes";
@@ -971,4 +974,92 @@ it("insertRow rejects opening fieldKinds that disagree with live column types be
     insertRow(liveTable, { media: "plain text" }, undefined, { media: "non_attachment" }),
   ).rejects.toMatchObject({ messageKey: "fieldTypeChanged" });
   expect(execSpy).not.toHaveBeenCalled();
+});
+
+it("parses the storyboard-base skill SQL metadata into valid rich-media table and gallery views", async () => {
+  const skillPath = NodePath.resolve(
+    import.meta.dirname,
+    "../../../../docs/bottega/examples/skills/storyboard-base/SKILL.md",
+  );
+  const skill = NodeFS.readFileSync(skillPath, "utf8");
+  const sql = /```sql\n([\s\S]+?)\n```/.exec(skill)?.[1];
+  expect(sql).toBeTruthy();
+
+  using database = new NodeSqlite.DatabaseSync(":memory:");
+  database.exec(sql!);
+
+  const tableInfo = database.prepare("PRAGMA table_info(storyboard_launch_video)").all() as Array<{
+    name: string;
+    type: string;
+    notnull: number;
+    pk: number;
+  }>;
+  expect(tableInfo.length).toBeGreaterThan(0);
+
+  using _query = mockQuery(database);
+  const storyboardSchema: TableSchema = {
+    name: "storyboard_launch_video",
+    tableId: "tbl:storyboard_launch_video",
+    description: "Storyboard for Launch Video",
+    rowCount: 0,
+    columns: tableInfo.map((info) => ({
+      ...column(info.name, info.type || "TEXT", info.pk > 0),
+      notNull: info.notnull > 0,
+    })),
+  };
+  const meta = ["_base_fields", "_base_views"].map((name) => ({
+    name,
+    description: "",
+    columns: [],
+    rowCount: 0,
+  }));
+  using _tables = vi.spyOn(sdk.db, "tables").mockResolvedValue([storyboardSchema, ...meta]);
+
+  const [table] = await readCatalog(undefined, true);
+  expect(table).toBeDefined();
+  expect(table!.columns.slice(0, 4).map((col) => [col.id, col.type])).toEqual([
+    ["frame", "attachment"],
+    ["category", "select"],
+    ["content", "text"],
+    ["duration_sec", "number"],
+  ]);
+  expect(table!.columns[1]?.options).toEqual([
+    { value: "A-ROLL", label: "A-ROLL", color: "blue" },
+    { value: "B-ROLL", label: "B-ROLL", color: "green" },
+  ]);
+  expect(table!.views).toEqual([
+    {
+      id: "storyboard_launch_video_table",
+      name: "Storyboard",
+      kind: "table",
+      config: {
+        rowHeight: "tall",
+        hiddenColumns: ["id", "position"],
+        sort: [{ column: "position", dir: "asc" }],
+      },
+    },
+    {
+      id: "storyboard_launch_video_gallery",
+      name: "Gallery",
+      kind: "gallery",
+      config: {
+        image: "frame",
+        title: "content",
+        fields: ["category", "method", "duration_sec"],
+        sort: [{ column: "position", dir: "asc" }],
+      },
+    },
+  ]);
+
+  const tableView = table!.views[0];
+  expect(tableView?.kind).toBe("table");
+  const visible = table!.columns.filter(
+    (col) =>
+      !col.hidden &&
+      !(tableView?.kind === "table" && tableView.config.hiddenColumns?.includes(col.id)),
+  );
+  // Only duration_sec stays a visible number column so the table summary sums total duration only.
+  expect(visible.filter((col) => col.type === "number").map((col) => col.id)).toEqual([
+    "duration_sec",
+  ]);
 });
