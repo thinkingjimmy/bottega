@@ -286,6 +286,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase und Merge",
   "04f223ebc4ae6502": "Swap second device",
+  "04f2e951064db98f": "Ordner werden geladen…",
   "0500510ef920a780": "Schriftgrößen für Code & Diffs sowie das Terminal unabhängig anpassen.",
   "050c92d7ab3abe95": [["provider"], " wird gestartet"],
   "0510d67033913b3f": "Diese ZIP-Datei konnte nicht durchsucht werden",
@@ -4893,6 +4894,7 @@
   "55da8e860c27f213": [["tokens"], " bis zur automatischen Komprimierung"],
   "55e1dbf06069a49a": "Tab-Reihenfolge",
   "55ea72d3bd6f2b84": ["Stopp erzwingen beendet die Prozesse von ", ["name"], " und dessen Turn."],
+  "55fda42ddcec535a": "Ordner konnten nicht geladen werden.",
   "5609160185fd6322": [
     "gefragt",
     " ",

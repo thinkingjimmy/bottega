@@ -283,6 +283,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
     readableEnvironmentIds,
     writableEnvironmentIds,
     environmentStatusById,
+    waitingEnvironmentIds,
     pending: foldersPending,
   } = useSpaceFolderCatalog();
 
@@ -319,17 +320,24 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
     rawLocation.kind === "folder"
       ? environmentStatusById.get(rawLocation.environmentId)
       : undefined;
+  const folderEnvWaiting =
+    rawLocation.kind === "folder" && waitingEnvironmentIds.has(rawLocation.environmentId);
   const matchedFolder =
     rawLocation.kind === "folder"
       ? getFolderById(folderIndex, rawLocation.environmentId, rawLocation.folderId)
       : null;
   const folderLookupConfirmedMissing =
-    rawLocation.kind === "folder" && matchedFolder === null && folderEnvStatus === "ready";
+    rawLocation.kind === "folder" &&
+    matchedFolder === null &&
+    folderEnvStatus === "ready" &&
+    !folderEnvWaiting;
   const unresolvedFolderStatus: "pending" | "failed" | null =
     rawLocation.kind === "folder" && matchedFolder === null && !folderLookupConfirmedMissing
-      ? folderEnvStatus === "failed" || (!foldersPending && folderEnvStatus === undefined)
-        ? "failed"
-        : "pending"
+      ? folderEnvWaiting
+        ? "pending"
+        : folderEnvStatus === "failed" || (!foldersPending && folderEnvStatus === undefined)
+          ? "failed"
+          : "pending"
       : null;
   const isUnresolvedFolder = unresolvedFolderStatus !== null;
 
@@ -353,23 +361,25 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
           : { kind: "home" }
       : rawLocation;
 
-  const syncCanonicalLocation = useEffectEvent((next: SpaceLocation) => {
-    onLocationChange(next, { replace: true });
+  const syncCanonicalLocation = useEffectEvent(() => {
+    onLocationChange(location, { replace: true });
   });
   const needsFolderProjectCanonicalization =
     rawLocation.kind === "folder" &&
     matchedFolder !== null &&
     rawLocation.projectId !== matchedFolder.projectId;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Canonicalizes mismatched or project-omitted folder URLs to the resolved folder's true project.
+  const canonicalLocationSyncKey = needsFolderProjectCanonicalization
+    ? `folder:${matchedFolder.environmentId}:${matchedFolder.projectId ?? ""}:${matchedFolder.id}`
+    : folderLookupConfirmedMissing
+      ? location.kind === "project"
+        ? `project:${location.environmentId}:${location.projectId ?? ""}`
+        : "home"
+      : null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Canonicalizes mismatched, project-omitted, or confirmed-missing folder URLs to the resolved location.
   useEffect(() => {
-    if (!needsFolderProjectCanonicalization || !matchedFolder) return;
-    syncCanonicalLocation({
-      kind: "folder",
-      environmentId: matchedFolder.environmentId,
-      projectId: matchedFolder.projectId,
-      folderId: matchedFolder.id,
-    });
-  }, [needsFolderProjectCanonicalization, matchedFolder]);
+    if (canonicalLocationSyncKey === null) return;
+    syncCanonicalLocation();
+  }, [canonicalLocationSyncKey]);
 
   const currentFolder = !isUnresolvedFolder ? matchedFolder : null;
   const isHome = !isUnresolvedFolder && location.kind === "home";
@@ -1414,7 +1424,6 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                           const canMove = writableEnvironmentIds.has(item.environmentId);
                           const isDesignSystemInCurrentFolder =
                             currentFolder !== null &&
-                            canMutateCurrentEnv &&
                             item.kind === "artifact" &&
                             item.type === "design-system" &&
                             item.environmentId === currentFolder.environmentId &&
@@ -1422,6 +1431,8 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                           const isCurrentFolderDefault =
                             isDesignSystemInCurrentFolder &&
                             currentFolder.defaultDesignSystemId === item.artifactId;
+                          const canToggleFolderDefault =
+                            canMutateCurrentEnv && isDesignSystemInCurrentFolder;
                           return (
                             <article
                               key={item.id}
@@ -1477,7 +1488,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                                   item={item}
                                   canMove={canMove}
                                   folderDefaultAction={
-                                    isDesignSystemInCurrentFolder
+                                    canToggleFolderDefault
                                       ? isCurrentFolderDefault
                                         ? "remove"
                                         : "set"
@@ -1486,7 +1497,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                                   onTogglePin={() => void handleTogglePin(item)}
                                   onMoveToFolder={() => openMoveItemDialog(item)}
                                   onToggleFolderDefault={
-                                    isDesignSystemInCurrentFolder && currentFolder
+                                    canToggleFolderDefault && currentFolder
                                       ? () =>
                                           void handleToggleItemFolderDefault(item, currentFolder)
                                       : undefined
@@ -1508,7 +1519,6 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                           const canMove = writableEnvironmentIds.has(item.environmentId);
                           const isDesignSystemInCurrentFolder =
                             currentFolder !== null &&
-                            canMutateCurrentEnv &&
                             item.kind === "artifact" &&
                             item.type === "design-system" &&
                             item.environmentId === currentFolder.environmentId &&
@@ -1516,6 +1526,8 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                           const isCurrentFolderDefault =
                             isDesignSystemInCurrentFolder &&
                             currentFolder.defaultDesignSystemId === item.artifactId;
+                          const canToggleFolderDefault =
+                            canMutateCurrentEnv && isDesignSystemInCurrentFolder;
                           return (
                             <li
                               key={item.id}
@@ -1568,7 +1580,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                                   item={item}
                                   canMove={canMove}
                                   folderDefaultAction={
-                                    isDesignSystemInCurrentFolder
+                                    canToggleFolderDefault
                                       ? isCurrentFolderDefault
                                         ? "remove"
                                         : "set"
@@ -1577,7 +1589,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                                   onTogglePin={() => void handleTogglePin(item)}
                                   onMoveToFolder={() => openMoveItemDialog(item)}
                                   onToggleFolderDefault={
-                                    isDesignSystemInCurrentFolder && currentFolder
+                                    canToggleFolderDefault && currentFolder
                                       ? () =>
                                           void handleToggleItemFolderDefault(item, currentFolder)
                                       : undefined

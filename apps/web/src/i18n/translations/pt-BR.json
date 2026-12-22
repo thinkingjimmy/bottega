@@ -6299,6 +6299,7 @@
   "3ec2048efef51b7b": "Unidade",
   "3ec25100b0f3be83": "Threads recentes",
   "3ec8b826fe5d5456": "Pré-visualização de imagem expandida",
+  "3ecec373c764f512": "Mover para pasta…",
   "3ed7fdcf0e3fb353": [["host"], " inicia emuladores Android na nuvem com o Expo Simulators."],
   "3ed9c97f8d57c3ee": "Detalhes da thread",
   "3edf35ec15da6fc2": [
@@ -21674,6 +21675,7 @@
   "d3df966d083d470a": ["Endereço ", ["address"]],
   "d3e7281c3d7f33f1": "Merge automático",
   "d3f2820b22c3cd5c": [["label"], " em dias"],
+  "d3f2f621f217b963": "Seguir o sistema de design selecionado",
   "d3f32dede5097df3": "Não foi possível carregar os vínculos",
   "d3f471b112c784d1": "Filtrar perguntas",
   "d3fcfd3978110b84": "Redefinir o agrupamento de projetos para o padrão",
@@ -25191,6 +25193,7 @@
   "f5e9ef7cbfee24ea": "De cabeça para baixo",
   "f5fb0b0689675a1d": "Backend pareado",
   "f5fc4bc69775b43d": "O ambiente conectado não informou nenhum projeto.",
+  "f5ff69682d9ccb95": "Seguir o sistema de design selecionado",
   "f6000f71c73b475d": "Sempre",
   "f604a0ac7b8d5637": "Caminho de um arquivo ou pasta de modelo que já está neste ambiente",
   "f605747d4ffbc063": "O servidor de cada ambiente selecionado reserva dispositivos do seu gateway Simlock com o próprio token de agente e os libera quando são fechados.",

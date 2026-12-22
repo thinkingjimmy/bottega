@@ -2191,8 +2191,11 @@ export function retargetNewTaskDraft(
         .filter((record) => record.kind === "bottega-skill" && "target" in record && record.target)
         .map((record) => record.contextId),
     );
-    // bottega: Clear project-relative Design style overrides when switching the draft's target project.
-    const normalizedRetainedContext = resetProjectRelativeDesignStyleInContext(retained.context);
+    // bottega: Clear project-relative Design style overrides and cross-environment Design System / artifact targets when switching the draft's target project or host.
+    const normalizedRetainedContext = resetProjectRelativeDesignStyleInContext(retained.context, {
+      stripEnvironmentScopedIds:
+        stamp !== undefined && stamp.environmentId !== project.environmentId,
+    });
     const text =
       appEditIds.size === 0
         ? retained.text

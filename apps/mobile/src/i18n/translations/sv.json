@@ -286,6 +286,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebasa och merga",
   "04f223ebc4ae6502": "Swap second device",
+  "04f2e951064db98f": "Läser in mappar…",
   "0500510ef920a780": "Justera teckenstorlekar separat för Kod och diffar samt terminalen.",
   "050c92d7ab3abe95": ["Startar ", ["provider"]],
   "0510d67033913b3f": "Kunde inte bläddra i ZIP-filen",
@@ -4825,6 +4826,7 @@
   "55da8e860c27f213": [["tokens"], " kvar till automatisk komprimering"],
   "55e1dbf06069a49a": "Flikordning",
   "55ea72d3bd6f2b84": ["Tvångsstopp avslutar processerna för ", ["name"], " och dess tur."],
+  "55fda42ddcec535a": "Det gick inte att läsa in mappar.",
   "5609160185fd6322": [
     "frågade",
     " ",

@@ -6347,6 +6347,7 @@
   "3ec2048efef51b7b": "Unité",
   "3ec25100b0f3be83": "Fils récents",
   "3ec8b826fe5d5456": "Aperçu d’image agrandi",
+  "3ecec373c764f512": "Déplacer dans un dossier…",
   "3ed7fdcf0e3fb353": [
     ["host"],
     " démarre des émulateurs Android dans le cloud avec Expo Simulators."
@@ -21763,6 +21764,7 @@
   "d3df966d083d470a": ["Adresse ", ["address"]],
   "d3e7281c3d7f33f1": "Fusion automatique",
   "d3f2820b22c3cd5c": [["label"], " en jours"],
+  "d3f2f621f217b963": "Suivre le système de design sélectionné",
   "d3f32dede5097df3": "Impossible de charger les associations",
   "d3f471b112c784d1": "Filtrer les questions",
   "d3fcfd3978110b84": "Réinitialiser le regroupement des projets à la valeur par défaut",
@@ -25300,6 +25302,7 @@
   "f5e9ef7cbfee24ea": "À l’envers",
   "f5fb0b0689675a1d": "Backend appairé",
   "f5fc4bc69775b43d": "L’environnement connecté n’a signalé aucun projet.",
+  "f5ff69682d9ccb95": "Suivre le système de design sélectionné",
   "f6000f71c73b475d": "Toujours",
   "f604a0ac7b8d5637": "Chemin d’un fichier ou dossier de modèle déjà présent dans cet environnement",
   "f605747d4ffbc063": "Le serveur de chaque environnement sélectionné loue des appareils à votre passerelle Simlock avec son propre jeton d’agent, et les libère à leur fermeture.",

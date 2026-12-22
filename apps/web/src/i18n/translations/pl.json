@@ -6641,6 +6641,7 @@
   "3ec2048efef51b7b": "Jednostka",
   "3ec25100b0f3be83": "Ostatnie wątki",
   "3ec8b826fe5d5456": "Rozwinięty podgląd obrazu",
+  "3ecec373c764f512": "Przenieś do folderu…",
   "3ed7fdcf0e3fb353": [
     ["host"],
     " uruchamia emulatory Android w chmurze za pomocą Expo Simulators."
@@ -23110,6 +23111,7 @@
   "d3df966d083d470a": ["Adres ", ["address"]],
   "d3e7281c3d7f33f1": "Automatyczne scalanie",
   "d3f2820b22c3cd5c": [["label"], " w dniach"],
+  "d3f2f621f217b963": "Użyj wybranego systemu projektowego",
   "d3f32dede5097df3": "Nie udało się wczytać powiązań",
   "d3f471b112c784d1": "Filtruj pytania",
   "d3fcfd3978110b84": "Zresetuj grupowanie projektów do domyślnego",
@@ -26782,6 +26784,7 @@
   "f5e9ef7cbfee24ea": "Do góry nogami",
   "f5fb0b0689675a1d": "Backend sparowany",
   "f5fc4bc69775b43d": "Połączone środowisko nie zgłosiło żadnych projektów.",
+  "f5ff69682d9ccb95": "Użyj wybranego systemu projektowego",
   "f6000f71c73b475d": "Zawsze",
   "f604a0ac7b8d5637": "Ścieżka do pliku lub folderu modelu już obecnego w tym środowisku",
   "f605747d4ffbc063": "Serwer każdego wybranego środowiska dzierżawi urządzenia z Twojej bramy Simlock na własny token agenta i zwalnia je po ich zamknięciu.",

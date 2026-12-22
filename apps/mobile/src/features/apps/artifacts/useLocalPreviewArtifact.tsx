@@ -8,7 +8,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
-import { ThreadId, TurnItemId, type EnvironmentId } from "@t3tools/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  ThreadId,
+  TurnItemId,
+  type EnvironmentId,
+} from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
@@ -17,6 +22,7 @@ import { resolveLocalPreviewBackPlacement } from "../workspace/browserBarChrome.
 import * as Dialog from "../../../components/ui/Dialog";
 import { Menu } from "../../../components/ui/Menu";
 import { previewEnvironment, useThreadServerBrowserTabs } from "../../../state/preview";
+import { useEnvironmentScope } from "../../../state/session";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { browserTabTitle, browserTabUrl, loopbackUrlForDevice } from "../../browser/browserTabs";
 import { SpaceMoveToFolderSheet } from "../space/SpaceMoveToFolderSheet";
@@ -77,6 +83,7 @@ export function useLocalPreviewArtifact(props: {
   const focused = useIsFocused();
   const [paneWidth, setPaneWidth] = useState<number | null>(null);
   const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
+  const canOperateSpace = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
   const spaceArtifacts = useAtomValue(spaceArtifactsAtom);
   const liveSpaceArtifact = props.spaceArtifact
     ? (spaceArtifacts.find(
@@ -312,11 +319,13 @@ export function useLocalPreviewArtifact(props: {
         accessibilityLabel={gt`Artifact preview options`}
         accessibilityRole="button"
         actions={[
-          { id: "move-to-folder", title: gt`Move to folder…`, image: "folder" },
+          ...(canOperateSpace
+            ? [{ id: "move-to-folder", title: gt`Move to folder…`, image: "folder" }]
+            : []),
           { id: "open-in-streamed-browser", title: label, image: "globe" },
         ]}
         onPressAction={({ nativeEvent }) => {
-          if (nativeEvent.event === "move-to-folder") {
+          if (nativeEvent.event === "move-to-folder" && canOperateSpace) {
             setMoveTarget(moveTargetFromSpaceItem(liveSpaceArtifact));
             return;
           }
@@ -420,7 +429,7 @@ export function useLocalPreviewArtifact(props: {
           },
         ]
       : []),
-    ...(liveSpaceArtifact
+    ...(liveSpaceArtifact && canOperateSpace
       ? [{ id: "move-to-folder", title: gt`Move to folder…`, image: "folder" }]
       : []),
     { id: "open-in-streamed-browser", title: label, image: "globe" },
@@ -436,7 +445,7 @@ export function useLocalPreviewArtifact(props: {
           props.onBack();
           return;
         }
-        if (nativeEvent.event === "move-to-folder" && liveSpaceArtifact) {
+        if (nativeEvent.event === "move-to-folder" && liveSpaceArtifact && canOperateSpace) {
           setMoveTarget(moveTargetFromSpaceItem(liveSpaceArtifact));
           return;
         }

@@ -7,6 +7,7 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import {
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
@@ -27,7 +28,7 @@ import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { NativeWorkspaceTabActivityContext } from "../../../native/v5-workspace-context";
 import { useEnvironmentPreviewTunnelOff } from "../../../state/entities";
 import { useEnvironmentQuery } from "../../../state/query";
-import { usePreparedConnection } from "../../../state/session";
+import { useEnvironmentScope, usePreparedConnection } from "../../../state/session";
 import { localPreviewUrlForDevice } from "../../browser/browserTabs";
 import { TunnelWebView } from "../../browser/TunnelWebView";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
@@ -462,6 +463,10 @@ function SpaceSplitSelectedWorkbench(props: {
   });
 
   const palette = spaceTilePalette(headerItem.creationKind, isDark);
+  const canOperateSpace = useEnvironmentScope(
+    headerItem.environmentId,
+    AuthOrchestrationOperateScope,
+  );
   const typeText = kindLabel(headerItem.creationKind);
   const projectLabel = headerItem.projectName || gt`Personal drafts`;
   const activeArtifactUrl =
@@ -605,7 +610,7 @@ function SpaceSplitSelectedWorkbench(props: {
           </View>
 
           <View className="flex-row items-center gap-2">
-            {!isBaseOverview ? (
+            {!isBaseOverview && canOperateSpace ? (
               <Pressable
                 testID="space-split-move-to-folder"
                 accessibilityRole="button"

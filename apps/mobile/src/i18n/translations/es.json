@@ -284,6 +284,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase y fusionar",
   "04f223ebc4ae6502": "Swap second device",
+  "04f2e951064db98f": "Cargando carpetas…",
   "0500510ef920a780": "Ajusta los tamaños de fuente de forma independiente para Código y diffs y la terminal.",
   "050c92d7ab3abe95": ["Iniciando ", ["provider"]],
   "0510d67033913b3f": "No se pudo explorar este ZIP",
@@ -4861,6 +4862,7 @@
   "55da8e860c27f213": [["tokens"], " hasta la compactación automática"],
   "55e1dbf06069a49a": "Orden de las pestañas",
   "55ea72d3bd6f2b84": ["Forzar la detención termina los procesos de ", ["name"], " y su turno."],
+  "55fda42ddcec535a": "No se pudieron cargar las carpetas.",
   "5609160185fd6322": [
     "preguntó",
     " ",

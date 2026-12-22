@@ -5,33 +5,21 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
-import { subscribe, type EnvironmentSubscriptionRpcTag } from "@t3tools/client-runtime/rpc";
 import {
   createEnvironmentRpcCommand,
   createEnvironmentRpcQueryAtomFamily,
-  createEnvironmentSubscriptionAtomFamily,
+  createEnvironmentRpcSubscriptionAtomFamily,
 } from "@t3tools/client-runtime/state/runtime";
-import { WS_METHODS, type EnvironmentId, type SpaceFolderChanged } from "@t3tools/contracts";
+import { WS_METHODS, type EnvironmentId } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
-import type * as Stream from "effect/Stream";
 
 import { connectionAtomRuntime } from "../../../connection/runtime";
 import { environmentProjects } from "../../../state/projects";
 
-const changes = createEnvironmentSubscriptionAtomFamily(connectionAtomRuntime, {
+const changes = createEnvironmentRpcSubscriptionAtomFamily(connectionAtomRuntime, {
   label: "bottega:space-folders:changes",
+  tag: WS_METHODS.spaceFoldersSubscribe,
   idleTtlMs: 0,
-  subscribe: (input: Record<string, never>) =>
-    // Cast locally because packages/client-runtime's EnvironmentSubscriptionRpcTag does not list spaceFolders.subscribe yet.
-    subscribe(
-      WS_METHODS.spaceFoldersSubscribe as EnvironmentSubscriptionRpcTag,
-      input as never,
-    ) as unknown as Stream.Stream<
-      SpaceFolderChanged,
-      unknown,
-      EnvironmentSupervisor.EnvironmentSupervisor
-    >,
 });
 
 const listTrigger = Atom.family((environmentId: EnvironmentId) => {
