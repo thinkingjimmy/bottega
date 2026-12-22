@@ -7,7 +7,6 @@
 
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as DatabaseMigrationProgress from "./persistence/DatabaseMigrationProgress.ts";
-import type { RelayManagedEndpointRuntimeConfig } from "@t3tools/contracts/relay";
 import * as Random from "effect/Random";
 import * as EnvironmentKeys from "./cloud/environmentKeys.ts";
 import * as AssetSigner from "./assets/AssetSigner.ts";
@@ -1364,8 +1363,10 @@ const layerMakeServer = Layer.unwrap(
               // bottega: A computer that waits for its account's plan asks at the relay's time.
               plan: cloudLink.planStartup.recoveryGate,
             });
-            const recoverManagedTunnel = (config: RelayManagedEndpointRuntimeConfig) =>
-              runManagedTunnelRecovery(config).pipe(
+            const recoverManagedTunnel = (
+              request: CloudManagedEndpointRuntime.CloudManagedEndpointRecoveryRequest,
+            ) =>
+              runManagedTunnelRecovery(request.config, request).pipe(
                 Effect.tap((recovered) =>
                   recovered
                     ? Effect.logInfo("Bottega Connect managed tunnel recovered")
@@ -1385,7 +1386,15 @@ const layerMakeServer = Layer.unwrap(
             );
             // bottega: The computer reads its account's plan now, and one that the plan paused
             // asks for its tunnel through the recovery above.
-            yield* cloudLink.planStartup.start(recoverManagedTunnel).pipe(Effect.forkScoped);
+            yield* cloudLink.planStartup
+              .start((config) =>
+                recoverManagedTunnel({
+                  config,
+                  tunnelRejected: false,
+                  nextRejection: Effect.never,
+                }),
+              )
+              .pipe(Effect.forkScoped);
             yield* watchManagedTunnelOrigin({
               localOrigin,
               readIngressOrigin: endpointRuntime.inspectConnector.pipe(

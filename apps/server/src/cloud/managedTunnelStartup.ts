@@ -9,6 +9,7 @@ import * as Semaphore from "effect/Semaphore";
 
 // bottega: A computer that waits for its account's plan asks at the relay's time.
 import { type PlanRecoveryGate, planRecoveryCooldown } from "../bottega/connectPlanTimers.ts";
+import type { CloudManagedEndpointRecoveryRequest } from "./ManagedEndpointRuntime.ts";
 import { isRelayUnavailable, relayRetryAfterMillis } from "./relayResponse.ts";
 
 // Relinking revoked environments is the user's choice; startup takes no action.
@@ -188,22 +189,49 @@ export const makeManagedTunnelRecovery = Effect.fn("ManagedTunnelRecovery.make")
   const lock = yield* Semaphore.make(1);
   let lastRecoveryAtMillis = Number.NEGATIVE_INFINITY;
   let cooldown = MANAGED_TUNNEL_RECOVERY_COOLDOWN;
-  let pendingCooldown = cooldown;
-  const waitForCooldown = Effect.gen(function* () {
+  // A rejection skips the backoff local failures built up. If the tunnel is still rejected
+  // after that, replacing it did not help, so further rejections back off like the rest.
+  let rejectionTried = false;
+  let currentRequest: CloudManagedEndpointRecoveryRequest | undefined;
+  let pendingCooldown: Duration.Duration | null = cooldown;
+  const waitForCooldown = Effect.fn("ManagedTunnelRecovery.waitForCooldown")(function* () {
+    const request = currentRequest;
     const elapsed = (yield* Clock.currentTimeMillis) - lastRecoveryAtMillis;
-    const nextCooldown = nextManagedTunnelRecoveryCooldown({
-      current: cooldown,
-      sinceLastRecovery: Duration.millis(elapsed),
-    });
+    const nextCooldown =
+      request?.tunnelRejected && !rejectionTried
+        ? MANAGED_TUNNEL_RECOVERY_COOLDOWN
+        : nextManagedTunnelRecoveryCooldown({
+            current: cooldown,
+            sinceLastRecovery: Duration.millis(elapsed),
+          });
     pendingCooldown = nextCooldown;
     const wait = Duration.toMillis(nextCooldown) - elapsed;
-    if (wait > 0) yield* Effect.sleep(Duration.millis(wait));
+    if (wait <= 0) return;
+    const sleep = Effect.sleep(Duration.millis(wait));
+    // Give way (`null`) to a queued rejection, which waits out only the base cooldown.
+    if (
+      request &&
+      !rejectionTried &&
+      Duration.isGreaterThan(nextCooldown, MANAGED_TUNNEL_RECOVERY_COOLDOWN)
+    ) {
+      pendingCooldown = yield* Effect.raceFirst(
+        sleep.pipe(Effect.as(nextCooldown)),
+        request.nextRejection.pipe(Effect.as(null)),
+      );
+      return;
+    }
+    yield* sleep;
   });
   // Measured from the end: a recovery that retried through a long relay
   // outage must not look settled the moment it finishes.
   const recordRecovery = Clock.currentTimeMillis.pipe(
     Effect.flatMap((now) =>
       Effect.sync(() => {
+        if (pendingCooldown === null) return;
+        // The base cooldown starts a new streak; a longer one continues the current streak.
+        if (Duration.equals(pendingCooldown, MANAGED_TUNNEL_RECOVERY_COOLDOWN)) {
+          rejectionTried = currentRequest?.tunnelRejected ?? false;
+        }
         cooldown = pendingCooldown;
         lastRecoveryAtMillis = now;
       }),
@@ -212,15 +240,23 @@ export const makeManagedTunnelRecovery = Effect.fn("ManagedTunnelRecovery.make")
   // bottega: A paused computer asks at the relay's time: it does not wait for the cool-down,
   // and an attempt that leaves it paused does not count toward it. The lock and the retry
   // while the relay is unavailable stay as they are (logic in bottega/connectPlanTimers.ts).
-  const gated = planRecoveryCooldown(options.plan, { waitForCooldown, recordRecovery });
-  return (config: RelayManagedEndpointRuntimeConfig) =>
+  const gated = planRecoveryCooldown(options.plan, {
+    waitForCooldown: waitForCooldown(),
+    recordRecovery,
+  });
+  return (
+    config: RelayManagedEndpointRuntimeConfig,
+    request?: CloudManagedEndpointRecoveryRequest,
+  ) =>
     lock.withPermits(1)(
       Effect.suspend(() => {
+        currentRequest = request;
         pendingCooldown = cooldown;
         return gated.waitForCooldown;
       }).pipe(
         Effect.andThen(
           Effect.suspend(() => {
+            if (pendingCooldown === null) return Effect.succeed(false);
             let contactedRelay = false;
             const onRelayRequest = Effect.sync(() => {
               contactedRelay = true;
