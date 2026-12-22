@@ -891,6 +891,10 @@
     "./turnFoldReplies": {
       "types": "./src/turnFoldReplies.ts",
       "import": "./src/turnFoldReplies.ts"
+    },
+    "./codexQuestionBlocks": {
+      "types": "./src/codexQuestionBlocks.ts",
+      "import": "./src/codexQuestionBlocks.ts"
     }
   },
   "scripts": {
