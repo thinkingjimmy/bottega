@@ -6,6 +6,7 @@
  */
 
 import { createRoot } from "react-dom/client";
+import { warmInitialCatalog } from "./data/live";
 import { sdk } from "./data/sdk";
 import { BaseApp } from "./ui/BaseApp";
 import { BaseLocaleProvider, baseLocale, initBaseLocale } from "./ui/i18n/translate";
@@ -13,6 +14,7 @@ import "./base.css";
 
 const root = createRoot(document.getElementById("root")!);
 const context = await sdk.init();
+warmInitialCatalog();
 document.documentElement.lang = baseLocale(context.locale);
 await initBaseLocale(context.locale);
 root.render(

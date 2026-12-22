@@ -1,5 +1,6 @@
-// bottega: Keep App documents mounted while switching panel surfaces.
+// bottega: Keep App documents mounted while switching panel surfaces and same-project threads.
 import { AppPanelSurfaces } from "../../bottega/apps/AppPage";
+import type { WarmPanelAppEntry } from "../../bottega/apps/appPanelKeepAlive.logic";
 // bottega: Resolve cross-checkout workspace metadata when Files targets another thread in a group.
 import { useTargetedFileSurfaceProps } from "../../bottega/panel/multiColumnTargetSurface";
 import { useGT } from "gt-react";
@@ -116,9 +117,13 @@ type RightPanelSurfaceContentProps = {
   readonly layoutVersion?: string | number | undefined;
   readonly actionBusActive?: boolean;
   readonly groupMembers?: ReadonlyArray<EnvironmentThreadShell> | undefined;
+  // bottega: Warm same-project App pool entries, host scope, and active state for parked cross-thread cards.
+  readonly warmAppEntries?: ReadonlyArray<WarmPanelAppEntry> | undefined;
+  readonly appSurfaceActive?: boolean | undefined;
+  readonly appHostScopeKey?: string | undefined;
 };
 
-// bottega: App tabs own a document for the lifetime of their open tab.
+// bottega: App tabs own a document for the lifetime of their open tab (and stay warm across same-project threads).
 export function RightPanelSurfaceContent(
   props: RightPanelSurfaceContentProps & { readonly surfaces: ReadonlyArray<RightPanelSurface> },
 ) {
@@ -127,7 +132,10 @@ export function RightPanelSurfaceContent(
       <RightPanelActiveSurface {...props} />
       <AppPanelSurfaces
         surfaces={props.surfaces}
+        warmEntries={props.warmAppEntries}
         activeSurfaceId={props.surface?.id ?? null}
+        appSurfaceActive={props.appSurfaceActive ?? true}
+        hostScopeKey={props.appHostScopeKey}
         threadRef={props.threadRef}
         // bottega: Omit duplicate inset border when rendered inside a Multi-column card.
         cardEmbedded={props.cardEmbedded === true}

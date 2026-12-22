@@ -2113,6 +2113,17 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         )}
         data-right-panel-surface-content
       >
+        {/* bottega: Keep children mounted in child slot 0 so parked same-project App iframes never detach when switching to a thread with an empty panel. */}
+        <div
+          hidden={props.activeSurfaceId === null}
+          className={
+            props.activeSurfaceId === null ? "hidden" : "flex min-h-0 min-w-0 flex-1 flex-col"
+          }
+        >
+          <PreviewMenuTarget.Provider value={previewMenuTarget}>
+            {props.children}
+          </PreviewMenuTarget.Provider>
+        </div>
         {props.activeSurfaceId === null ? (
           <RightPanelEmptyState
             open={props.open ?? true}
@@ -2138,11 +2149,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             sideChatAvailable={props.sideChatAvailable === true}
             sideChatDisabledReason={props.sideChatDisabledReason ?? null}
           />
-        ) : (
-          <PreviewMenuTarget.Provider value={previewMenuTarget}>
-            {props.children}
-          </PreviewMenuTarget.Provider>
-        )}
+        ) : null}
       </div>
     </PreviewPanelShell>
   );

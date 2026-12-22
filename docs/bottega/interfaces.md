@@ -697,9 +697,9 @@ sandbox allow-scripts allow-forms;
 
 `connect-src 'none'` 表示 App 不能自己发起网络请求。所有数据通过桥。
 
-App 的 HTML 允许同源 Web 外壳、Bottega 的 Electron 外壳和签名凭证指定的 Web 源嵌入。`apps.get` 为有读取权限的会话签发一小时有效的凭证，范围限定为指定 App 的当前快照及同一项目的附件。宿主在到期前和上传附件时续签，通过桥更新 App 的页面和附件地址。续签保留当前页面和页内路由。凭证只用于读取静态资源。普通文件地址仍需要有读取权限的会话。
+App 的 HTML 允许同源 Web 外壳、Bottega 的 Electron 外壳和签名凭证指定的 Web 源嵌入。`apps.get` 为有读取权限的会话签发有效期不超过一小时的凭证（按 30 分钟时间桶对齐，剩余有效时长为 30–60 分钟，以便同一窗口内重复打开复用相同的静态资源 URL 并命中浏览器私有缓存），范围限定为指定 App 的当前快照及同一项目的附件。宿主在到期前和上传附件时续签，通过桥更新 App 的页面和附件地址。续签保留当前页面和页内路由。凭证只用于读取静态资源。普通文件地址仍需要有读取权限的会话。
 
-App 在按需加载代码前可调用 `assets.renew()`。SDK 在每次文档连接时传入该文档实际加载的静态资源目录，宿主为 SDK 运行时和当前快照的非入口文件续签。服务端确认原签名属于同一项目、App、快照和嵌入来源。入口 HTML 和附件使用各自有效的签名。
+App 在按需加载代码前可调用 `assets.renew()`。SDK 在每次文档连接时传入该文档实际加载的静态资源目录，宿主为 SDK 运行时和当前快照的非入口文件续签。服务端确认原签名属于同一项目、App、快照和嵌入来源。入口 HTML 和附件使用各自有效的签名。所有 HTML 文档（包括入口 HTML 与次级 HTML）返回 `Cache-Control: no-store, no-transform` 以阻止远程中继代理向文档注入脚本；已签名的不可变非 HTML 快照资源、打包带版本号的签名运行时资源和内联展示的签名媒体附件（`image/*` / `audio/*` / `video/*`）不带 `no-transform`（允许经中继进行压缩传输），并返回有效期受凭证剩余时间限制的 `private, max-age=..., immutable` 与 `ETag`/`304`。非内联附件与 `?download=1` 仍返回 `no-store`。
 
 例外：内置 App 的清单里有 `network` 时，这些 origin 加入 `connect-src` 和 `img-src`。Base 用它加载地图瓦片：`"network": ["https://tiles.openfreemap.org"]`。
 
@@ -707,7 +707,7 @@ Base 的 MapLibre 使用 Vite 打包的经典 worker。MapLibre 先读取 `blob:
 
 已知的限制：这套策略阻止 App 发起请求、加载外部图片、打开新窗口和提交表单。它不能阻止 App 把自己的页面导航到一个外部地址（`location.href`，或 `<meta http-equiv="refresh">`），并把数据放在这个地址里带出去。浏览器没有提供限制这种导航的 CSP 指令。实测确认了这一点。发生时，宿主在 12 秒后显示"无法打开这个 App"。桌面端和手机端的外壳可以拦截这种导航，Web 端不能。项目里的 App 由用户自己的 agent 编写，所以首版接受这个限制；App 可以分发之前必须重新评估（规划仓库的 decisions.md D-40）。
 
-注入：静态文件路由在返回 `entry` 指向的 HTML 时，在 `<head>` 的最前面插入三行：设计令牌的样式表、SDK 脚本、UI 库的自动加载脚本。
+注入：静态文件路由在返回 `entry` 指向的 HTML 时，在 `<head>` 的最前面插入设计令牌的样式表和 SDK 脚本；普通 App 还会插入 UI 库的自动加载脚本，内置 Base 不使用 `@ui-sdk/web`，省略该脚本以减少冷启往返和 DOM 监听开销。
 
 附件由 `GET` / `HEAD /api/app-files/<projectId>/<id>` 提供（支持单段 RFC 9110 `Range` 返回 `206` / `416`，`HEAD` 忽略 `Range` 返回完整头和空体；媒体类型按共享双向 MIME 表解析，覆盖 `.flac` 等格式；带 `?download=1&name=...` 时清洗文件名并按 UTF-8 截断至 ≤ 255 字节，返回 `application/octet-stream`、RFC 5987 `Content-Disposition` 与 `Access-Control-Expose-Headers: content-disposition`）。SDK 用 `/api/app-files/<projectId>/~<签名凭证>/<id>` 生成显示地址，并通过 `sdk.files.accessExpiresAt` 暴露真实过期时间。手动上传 `files.put`（上限 25 MiB，RPC 以 Base64 传输）与 Agent 项目文件入库（上限 50 MiB，单遍流式写临时文件并原子硬链接去重，展示名不影响落盘后缀）共用 `mediaSniff.ts` 前 32 字节魔数优先嗅探，并返回服务端核实后的 `type` 与 `size`。版本、未知路径和文件类型的校验在服务端执行。
 

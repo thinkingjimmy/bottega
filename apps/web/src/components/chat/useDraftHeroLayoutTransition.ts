@@ -9,10 +9,13 @@ export function useDraftHeroLayoutTransition(
   isDraftHeroState: boolean,
   animationsActive: boolean,
   animationDurationMs: number,
+  // bottega: Gate hero FLIP animations to the same thread so unkeyed ChatView switches to/from a draft never replay the send animation backwards.
+  threadKey?: string | null,
 ) {
   const transitionGroupRef = useRef<HTMLDivElement | null>(null);
   const composerAnchorRef = useRef<HTMLDivElement | null>(null);
   const previousStateRef = useRef(isDraftHeroState);
+  const previousThreadKeyRef = useRef(threadKey);
   const previousComposerRectRef = useRef<DOMRect | null>(null);
   const animationRef = useRef<Animation | null>(null);
   const captureComposerRect = useStableCallback(() => {
@@ -23,7 +26,9 @@ export function useDraftHeroLayoutTransition(
   useLayoutEffect(() => {
     const transitionGroup = transitionGroupRef.current;
     const nextComposerRect = composerAnchorRef.current?.getBoundingClientRect() ?? null;
-    const stateChanged = previousStateRef.current !== isDraftHeroState;
+    // bottega: Skip hero FLIP transitions when unkeyed ChatView switches to another thread.
+    const sameThread = previousThreadKeyRef.current === threadKey;
+    const stateChanged = sameThread && previousStateRef.current !== isDraftHeroState;
     const mobileComposerTransitionActive =
       typeof document !== "undefined" &&
       document.documentElement.dataset.mobileComposerRouteTransition === "true";
@@ -62,9 +67,10 @@ export function useDraftHeroLayoutTransition(
           });
       }
     }
+    previousThreadKeyRef.current = threadKey;
     previousStateRef.current = isDraftHeroState;
     previousComposerRectRef.current = nextComposerRect;
-  }, [animationDurationMs, animationsActive, isDraftHeroState]);
+  }, [animationDurationMs, animationsActive, isDraftHeroState, threadKey]);
 
   return { transitionGroupRef, composerAnchorRef, captureComposerRect } as const;
 }

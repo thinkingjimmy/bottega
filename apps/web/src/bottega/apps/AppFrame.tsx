@@ -38,6 +38,8 @@ type FrameProps = {
   app: AppDetail;
   environmentId: EnvironmentId;
   surface: AppSurface;
+  /** False while parked hidden across same-project thread switches. */
+  active?: boolean | undefined;
   route?: string | undefined;
   routeRevision?: number | undefined;
   pin?: BasePinState | undefined;
@@ -97,6 +99,7 @@ function AppDocument({
   app,
   environmentId,
   surface,
+  active = true,
   httpBaseUrl,
   route = "",
   routeRevision = 0,
@@ -220,6 +223,7 @@ function AppDocument({
         ...(onHeader ? { onHeader: handleHeader } : {}),
         ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
         ...(onOpenInNewWindow ? { onOpenInNewWindow: handleOpenInNewWindow } : {}),
+        prefetchBaseCatalog: app.appId === BOTTEGA_BASE_APP_ID,
       }),
   );
 
@@ -294,6 +298,22 @@ function AppDocument({
       window.clearTimeout(timer);
     };
   }, [initialAccess]);
+
+  const wasActive = useRef(active);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Immediately renew a near-expiry grant when a parked App becomes active again (e.g. after system sleep or throttled hidden timers).
+  useEffect(() => {
+    const reactivated = active && !wasActive.current;
+    wasActive.current = active;
+    if (!reactivated) return;
+    const current = access.current;
+    if (
+      current &&
+      current.expiresAt > 0 &&
+      current.expiresAt <= Date.now() + grantRefreshLeadTime
+    ) {
+      void refreshInEffect();
+    }
+  }, [active]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Push the host theme into the isolated App document.
   useEffect(() => {

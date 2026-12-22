@@ -1,6 +1,6 @@
 /**
  * [INPUT]: ProjectStore, built-in builds, published snapshots, the host clock, and the asset signer.
- * [OUTPUT]: App discovery, working-folder and version operations, renewable signed resources, and changes.
+ * [OUTPUT]: App discovery, working-folder and version operations, bucketed renewable signed resources, and changes.
  * [POS]: Scope and lifecycle for published Apps shared by the HTTP and WebSocket routes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -62,6 +62,17 @@ import * as Versions from "./AppVersions.ts";
 import * as BuiltIn from "./builtIn/assets.ts";
 
 const isAppId = Schema.is(AppId);
+const APP_ASSET_GRANT_BUCKET_MS = 30 * 60 * 1_000;
+
+/**
+ * Quantizes App asset grant expiry into fixed buckets strictly bounded by
+ * `APP_ASSET_GRANT_TTL_MS` (30–60 minutes remaining), so repeated `apps.get` calls in the same
+ * window reuse identical signed URLs and hit the browser's private HTTP cache.
+ */
+export function appAssetGrantExpiresAt(nowMs: number): number {
+  return (Math.floor(nowMs / APP_ASSET_GRANT_BUCKET_MS) + 2) * APP_ASSET_GRANT_BUCKET_MS;
+}
+
 const io = <A>(read: () => Promise<A>) => Effect.tryPromise({ try: read, catch: mapAppError });
 const AssetGrant = Schema.Struct({
   ...AppRef.fields,
@@ -329,7 +340,7 @@ const make = Effect.gen(function* () {
 
   const get = Effect.fn("AppRegistry.get")(function* (input: typeof AppGetInput.Type) {
     const { project, app } = yield* requirePublished(input);
-    const expiresAt = (yield* Clock.currentTimeMillis) + APP_ASSET_GRANT_TTL_MS;
+    const expiresAt = appAssetGrantExpiresAt(yield* Clock.currentTimeMillis);
     const grant = {
       projectId: input.projectId,
       appId: input.appId,
