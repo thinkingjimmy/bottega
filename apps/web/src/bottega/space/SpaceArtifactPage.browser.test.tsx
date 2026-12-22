@@ -1347,16 +1347,24 @@ it("seeds Slides first Ask Agent draft with open-artifact-create-slides skill an
   ]);
 });
 
-function SettledNoticeHarness() {
-  const threadRef = scopeThreadRef(envId, settledThreadId);
+function SettledNoticeHarness({
+  viewingThreadId = settledThreadId,
+  artifactThreadId = viewingThreadId,
+  tabId = "tab-thread",
+}: {
+  readonly viewingThreadId?: ThreadId;
+  readonly artifactThreadId?: ThreadId;
+  readonly tabId?: string;
+}) {
+  const threadRef = scopeThreadRef(envId, viewingThreadId);
   useThreadArtifactSettledNotice({
     threadRef,
     snapshot: {
-      threadId: settledThreadId,
-      tabId: "tab-thread",
+      threadId: viewingThreadId,
+      tabId,
       runtime: "server",
       artifactItemId: TurnItemId.make("artifact-item"),
-      artifactThreadId: settledThreadId,
+      artifactThreadId,
       navStatus: {
         _tag: "Success",
         url: `http://127.0.0.1:9100/a/${primaryArtifactId}`,
@@ -1396,6 +1404,67 @@ it("shows a settled-thread toast when a Thread preview blocks Send to agent", as
   await expect
     .element(page.getByText("This conversation is settled. Unsettle it to send to agent."))
     .toBeVisible();
+});
+
+it("shows a linked-conversation settled toast for a cross-thread viewer matched by tabId even when snapshot.artifactThreadId is the settled owner", async () => {
+  resetMocks();
+  const registry = AtomRegistry.make();
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SettledNoticeHarness
+          viewingThreadId={activeThreadId}
+          artifactThreadId={settledThreadId}
+          tabId="tab-viewer"
+        />
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  // Events for a different preview tab are ignored.
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-settled-other-tab",
+      id: primaryArtifactId,
+      tabId: PreviewTabId.make("tab-other"),
+      reason: "settled_send_blocked",
+      threadId: settledThreadId,
+      threadState: "settled",
+      threadTitle: "Settled owner chat",
+    }),
+  );
+  await expect
+    .element(
+      page.getByText(
+        "The linked conversation for this artifact is settled. Unsettle it to send to agent.",
+      ),
+    )
+    .not.toBeInTheDocument();
+
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-settled-matching-tab",
+      id: primaryArtifactId,
+      tabId: PreviewTabId.make("tab-viewer"),
+      reason: "settled_send_blocked",
+      threadId: settledThreadId,
+      threadState: "settled",
+      threadTitle: "Settled owner chat",
+    }),
+  );
+
+  await expect
+    .element(
+      page.getByText(
+        "The linked conversation for this artifact is settled. Unsettle it to send to agent.",
+      ),
+    )
+    .toBeVisible();
+  await expect
+    .element(page.getByText("This conversation is settled. Unsettle it to send to agent."))
+    .not.toBeInTheDocument();
 });
 
 it("renders a blank-area Electron drag-region overlay for the merged Shell toolbar even when sidebar insets are zero", async () => {

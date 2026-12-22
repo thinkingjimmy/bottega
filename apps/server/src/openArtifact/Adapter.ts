@@ -69,6 +69,7 @@ import * as ServerConfig from "../config.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import * as OrchestrationEventStore from "../persistence/OrchestrationEventStore.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 import { ensureProjectFolder } from "../projectDb/ProjectFolder.ts";
 import { ProviderRegistry } from "../provider/ProviderRegistry.ts";
@@ -115,6 +116,7 @@ const ArtifactRecord = Schema.Struct({
   id: OpenArtifactId,
   type: OpenArtifactTypeIdSchema,
   root: Schema.optionalKey(Schema.String),
+  bottegaBoundaryWorkspace: Schema.optionalKey(Schema.NullOr(Schema.String)),
   owner: Schema.optionalKey(
     Schema.NullOr(
       Schema.Struct({
@@ -167,7 +169,7 @@ class ArtifactToolError extends Schema.TaggedError<ArtifactToolError>()("Artifac
   override get message() {
     switch (this.reason) {
       case "outside_thread":
-        return "This artifact does not belong to the current conversation.";
+        return "This artifact is not accessible from the current workspace.";
       case "outside_workspace":
         return "The asset must be inside the conversation workspace.";
       case "invalid_folder":
@@ -268,6 +270,9 @@ const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
   const http = yield* HttpClient.HttpClient;
   const events = yield* EventSink.EventSinkV2;
+  const applicationEvents = Option.getOrUndefined(
+    yield* Effect.serviceOption(OrchestrationEventStore.OrchestrationEventStore),
+  );
   const projects = yield* ProjectStore.ProjectStoreV2;
   const threads = yield* ThreadManagement.ThreadManagementService;
   const preview = yield* PreviewManager.PreviewManager;
@@ -316,6 +321,55 @@ const make = Effect.gen(function* () {
       },
     });
   const attachGate = yield* Semaphore.make(1);
+  const projectRootsSyncGate = yield* Semaphore.make(1);
+  let projectMutationCount = 0;
+  const syncProjectRootsToHarness = (harness: {
+    readonly call: (
+      method: string,
+      params: Record<string, unknown>,
+      signal?: AbortSignal,
+    ) => Promise<unknown>;
+    readonly alive: () => boolean;
+  }) =>
+    projectRootsSyncGate.withPermit(
+      Effect.gen(function* () {
+        const failClosed = () =>
+          Effect.tryPromise({
+            try: () =>
+              harness.call(
+                "bottega.projectRoots",
+                { projectRoots: null },
+                AbortSignal.timeout(1_000),
+              ),
+            catch: () => undefined,
+          }).pipe(
+            Effect.as("invalidated" as const),
+            Effect.orElseSucceed(() => "failed" as const),
+          );
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+          if (!harness.alive()) return "synced" as const;
+          const observedBeforeList = projectMutationCount;
+          const projectRoots = yield* projects.list().pipe(
+            Effect.map((list) => list.map((project) => project.workspaceRoot)),
+            Effect.orElseSucceed(() => null),
+          );
+          const synced = yield* Effect.tryPromise({
+            try: (signal) => harness.call("bottega.projectRoots", { projectRoots }, signal),
+            catch: () => undefined,
+          }).pipe(
+            Effect.as(true),
+            Effect.orElseSucceed(() => false),
+          );
+          if (!synced) {
+            return yield* failClosed();
+          }
+          if (projectMutationCount === observedBeforeList) {
+            return "synced" as const;
+          }
+        }
+        return yield* failClosed();
+      }),
+    );
   const artifactMutationLocks = new Map<string, Semaphore.Semaphore>();
   const withArtifactLock = <A, E, R>(
     artifactId: typeof OpenArtifactId.Type,
@@ -360,6 +414,10 @@ const make = Effect.gen(function* () {
         const listed = decodeToolList(await harness.call("tools.list", {}));
         const tools = new Set(listed.tools.map(({ name }) => name));
         const sessions = new Map<ThreadId, AttachedSession>();
+        const initialSync = await run(syncProjectRootsToHarness(harness));
+        if (initialSync !== "synced") {
+          throw new Error("Could not synchronize project boundaries with Open Artifact daemon.");
+        }
         return {
           daemon,
           harness,
@@ -471,12 +529,21 @@ const make = Effect.gen(function* () {
     args: Readonly<Record<string, unknown>>,
   ) {
     const { session, workspace } = caller;
+    const projectRoots = yield* projects.list().pipe(
+      Effect.map((list) => list.map((project) => project.workspaceRoot)),
+      Effect.mapError(unavailable),
+    );
     return yield* Effect.tryPromise({
       try: (signal) =>
         current.harness
           .call(
             "tools.call",
-            { name: tool, arguments: args, caller: { session, workspace } },
+            {
+              name: tool,
+              arguments: args,
+              caller: { session, workspace },
+              bottegaProjectRoots: projectRoots,
+            },
             signal,
           )
           .then(decodeToolResult),
@@ -711,13 +778,15 @@ const make = Effect.gen(function* () {
       if (!record.root) return yield* new OpenArtifactUnavailableError();
       const threadWorkspace = yield* resolveThreadWorkspace(threadId);
       if (!threadWorkspace) return yield* new OpenArtifactUnavailableError();
-      const projectList = yield* projects.list().pipe(Effect.orElseSucceed(() => []));
+      const projectList = yield* projects.list();
       const authorized = yield* Effect.promise(() =>
         isArtifactPathAuthorized({
           artifactRoot: record.root!,
           artifactOwnerWorkspace: record.owner?.workspace,
+          artifactBoundaryWorkspace: record.bottegaBoundaryWorkspace,
           threadWorkspace,
           allProjectRoots: projectList.map((project) => project.workspaceRoot),
+          spaceArtifactsDir,
         }),
       );
       if (authorized) return record.type;
@@ -826,6 +895,12 @@ const make = Effect.gen(function* () {
     Effect.orElseSucceed(() => false),
   );
 
+  // Capture the application event cursor BEFORE initial daemon connection / project snapshot so
+  // any project created or removed while connecting is replayed into syncDaemonProjectRoots (F3).
+  const initialApplicationSequence =
+    applicationEvents !== undefined
+      ? yield* applicationEvents.latestApplicationSequence.pipe(Effect.orElseSucceed(() => 0))
+      : undefined;
   yield* getConnection().pipe(
     Effect.catch(() => Effect.logWarning("Open Artifact could not start")),
   );
@@ -838,6 +913,46 @@ const make = Effect.gen(function* () {
     "thread.unsettled",
     "thread.metadata-updated",
   ]);
+  const dropStaleConnection = (stale: Connection) =>
+    SynchronizedRef.modifyEffect(connection, (previous) =>
+      previous === stale
+        ? Effect.promise(() => stale.close()).pipe(
+            Effect.ignore,
+            Effect.as([undefined, undefined] as const),
+          )
+        : Effect.succeed([undefined, previous] as const),
+    );
+  const syncDaemonProjectRoots = Effect.fn("OpenArtifact.syncDaemonProjectRoots")(function* () {
+    const current = yield* SynchronizedRef.get(connection);
+    if (!current?.harness.alive()) return;
+    const outcome = yield* syncProjectRootsToHarness(current.harness);
+    if (outcome === "failed") {
+      yield* dropStaleConnection(current);
+    }
+  });
+  const invalidateDaemonProjectRoots = Effect.fn("OpenArtifact.invalidateDaemonProjectRoots")(
+    function* () {
+      const current = yield* SynchronizedRef.get(connection);
+      if (!current?.harness.alive()) return;
+      const invalidated = yield* projectRootsSyncGate.withPermit(
+        Effect.tryPromise({
+          try: () =>
+            current.harness.call(
+              "bottega.projectRoots",
+              { projectRoots: null },
+              AbortSignal.timeout(1_000),
+            ),
+          catch: () => undefined,
+        }).pipe(
+          Effect.as(true),
+          Effect.orElseSucceed(() => false),
+        ),
+      );
+      if (!invalidated) {
+        yield* dropStaleConnection(current);
+      }
+    },
+  );
   const reconcileArtifactsForThread = Effect.fn("OpenArtifact.reconcileArtifactsForThread")(
     function* (threadId: ThreadId) {
       if (spaceFolders === undefined) return;
@@ -926,6 +1041,53 @@ const make = Effect.gen(function* () {
       ),
       Effect.forkScoped,
     );
+  if (applicationEvents !== undefined && initialApplicationSequence !== undefined) {
+    yield* Effect.gen(function* () {
+      let nextAfterSequence = initialApplicationSequence;
+      let retryDelayMs = 250;
+      while (true) {
+        const outcome = yield* applicationEvents
+          .streamApplicationEvents({
+            afterSequence: nextAfterSequence,
+          })
+          .pipe(
+            Stream.filter(
+              (event) =>
+                "type" in event &&
+                (event.type === "project.created" ||
+                  event.type === "project.meta-updated" ||
+                  event.type === "project.deleted"),
+            ),
+            Stream.runForEach(() => {
+              retryDelayMs = 250;
+              projectMutationCount += 1;
+              return syncDaemonProjectRoots().pipe(
+                Effect.tap(() => Effect.sync(() => notifyLibrary())),
+              );
+            }),
+            Effect.as("ended" as const),
+            Effect.orElseSucceed(() => "failed" as const),
+          );
+        // Fail closed on stream error/termination, back off briefly, then capture a fresh cursor
+        // BEFORE re-syncing project roots so no project change is missed during recovery (F3).
+        yield* invalidateDaemonProjectRoots();
+        if (outcome === "failed") {
+          yield* Effect.logWarning("Open Artifact could not follow project lifecycle; retrying");
+        }
+        yield* Effect.sleep(`${retryDelayMs} millis`);
+        retryDelayMs = Math.min(retryDelayMs * 2, 5_000);
+        const refreshedCursor = yield* applicationEvents.latestApplicationSequence.pipe(
+          Effect.asSome,
+          Effect.orElseSucceed(() => Option.none<number>()),
+        );
+        if (Option.isNone(refreshedCursor)) {
+          continue;
+        }
+        nextAfterSequence = refreshedCursor.value;
+        yield* syncDaemonProjectRoots();
+      }
+    }).pipe(Effect.forkScoped);
+  }
   const libraryUnavailable = (message = "Open Artifact is unavailable on this host.") =>
     new OpenArtifactLibraryError({ code: "unavailable", message });
 
@@ -980,20 +1142,22 @@ const make = Effect.gen(function* () {
       ownerThreadId = view.owner.session;
       threadProjectId = shell?.projectId ?? null;
     }
-    const project = matchProjectForArtifact(view, projectList, threadProjectId);
     const ownerWorkspace =
       view.owner?.harness === "bottega" ? (view.owner.workspace ?? null) : null;
+    const boundaryWorkspace = view.bottegaBoundaryWorkspace ?? null;
     const isPersonalSpaceDraft =
       view.owner == null &&
       ownerThreadId === null &&
       ownerWorkspace === null &&
-      project === undefined &&
       (yield* Effect.promise(() =>
         isPersonalSpaceDraftPath({
           artifactRoot: view.root,
           spaceArtifactsDir,
         }),
       ));
+    const project = isPersonalSpaceDraft
+      ? undefined
+      : matchProjectForArtifact(view, projectList, threadProjectId);
     return {
       id: view.id,
       title: view.title,
@@ -1001,6 +1165,7 @@ const make = Effect.gen(function* () {
       root: view.root,
       ownerThreadId,
       ownerWorkspace,
+      boundaryWorkspace,
       projectId: project?.projectId ?? null,
       isPersonalSpaceDraft,
     };
@@ -1044,13 +1209,19 @@ const make = Effect.gen(function* () {
     if (info.ownerThreadId === threadId) return true;
     const threadWorkspace = yield* resolveThreadWorkspace(threadId);
     if (!threadWorkspace) return false;
-    const projectList = yield* projects.list().pipe(Effect.orElseSucceed(() => []));
+    const projectList = yield* projects.list().pipe(
+      Effect.asSome,
+      Effect.orElseSucceed(() => Option.none<ReadonlyArray<ProjectStore.ProjectRow>>()),
+    );
+    if (Option.isNone(projectList)) return false;
     const workspaceAllowed = yield* Effect.promise(() =>
       isArtifactPathAuthorized({
         artifactRoot: info.root,
         artifactOwnerWorkspace: info.ownerWorkspace,
+        artifactBoundaryWorkspace: info.boundaryWorkspace,
         threadWorkspace,
-        allProjectRoots: projectList.map((project) => project.workspaceRoot),
+        allProjectRoots: projectList.value.map((project) => project.workspaceRoot),
+        spaceArtifactsDir,
       }),
     );
     if (workspaceAllowed) return true;
@@ -1092,7 +1263,7 @@ const make = Effect.gen(function* () {
           DaemonArtifactListResponse,
           { method: "GET" },
         ),
-        projects.list().pipe(Effect.orElseSucceed(() => [])),
+        projects.list().pipe(Effect.mapError(() => libraryUnavailable())),
       ]);
       const allProjectRoots = projectList.map((project) => project.workspaceRoot);
       const mapped = yield* Effect.forEach(
@@ -1107,8 +1278,10 @@ const make = Effect.gen(function* () {
                 isArtifactPathAuthorized({
                   artifactRoot: info.root,
                   artifactOwnerWorkspace: info.ownerWorkspace,
+                  artifactBoundaryWorkspace: info.boundaryWorkspace,
                   threadWorkspace,
                   allProjectRoots,
+                  spaceArtifactsDir,
                 }),
               ));
             if (!allowed) return null;
@@ -1251,8 +1424,10 @@ const make = Effect.gen(function* () {
         isArtifactPathAuthorized({
           artifactRoot: info.root,
           artifactOwnerWorkspace: info.ownerWorkspace,
+          artifactBoundaryWorkspace: info.boundaryWorkspace,
           threadWorkspace: targetProject.workspaceRoot,
           allProjectRoots: initialProjectRoots,
+          spaceArtifactsDir,
         }),
       );
     };
@@ -1665,10 +1840,31 @@ const make = Effect.gen(function* () {
         libraryUnavailable("Could not assign this artifact to the new conversation."),
       ),
     );
+    const existingBoundary =
+      typeof parsed.bottegaBoundaryWorkspace === "string" &&
+      parsed.bottegaBoundaryWorkspace.trim().length > 0
+        ? parsed.bottegaBoundaryWorkspace
+        : null;
+    const previousOwnerWorkspace =
+      typeof parsed.owner === "object" &&
+      parsed.owner !== null &&
+      "workspace" in parsed.owner &&
+      typeof parsed.owner.workspace === "string" &&
+      parsed.owner.workspace.trim().length > 0
+        ? parsed.owner.workspace
+        : null;
+    // Preserve the original narrower workspace boundary (e.g. a nested git worktree) across Space
+    // adoption so sibling main-workspace threads do not gain access to worktree artifacts.
+    const boundaryWorkspace =
+      existingBoundary ??
+      (previousOwnerWorkspace !== null && previousOwnerWorkspace !== owner.workspace
+        ? previousOwnerWorkspace
+        : null);
     const updatedAt = DateTime.formatIso(yield* DateTime.now);
     const encoded = yield* encodeArtifactRecordFile({
       ...parsed,
       owner,
+      ...(boundaryWorkspace !== null ? { bottegaBoundaryWorkspace: boundaryWorkspace } : {}),
       updatedAt,
     }).pipe(
       Effect.mapError(() =>
@@ -2035,10 +2231,53 @@ const make = Effect.gen(function* () {
         ),
       );
     },
-    inspectSend({ artifactId, mode, sourceThreadId, sessionId, holdPendingRequest }) {
+    checkOwnerThread({ threadId }) {
+      return run(
+        Effect.gen(function* () {
+          const shell = yield* threads
+            .getThreadShell(threadId)
+            .pipe(Effect.orElseSucceed(() => null));
+          if (!shell || shell.deletedAt != null) {
+            return {
+              action: "block" as const,
+              status: 409,
+              body: {
+                code: "no_owner_conversation",
+                message:
+                  "This artifact has no linked conversation to receive feedback. Open it in Space to start one.",
+              },
+            };
+          }
+          if (shell.archivedAt != null) {
+            return {
+              action: "block" as const,
+              status: 409,
+              body: {
+                code: "thread_archived",
+                message: "The artifact's linked conversation is archived.",
+              },
+            };
+          }
+          if (shell.settledAt != null || shell.settledOverride === "settled") {
+            return {
+              action: "block" as const,
+              status: 409,
+              body: {
+                code: "thread_settled",
+                message:
+                  "The artifact's linked conversation is settled. Unsettle it to send to agent.",
+              },
+            };
+          }
+          return { action: "forward" as const };
+        }),
+      );
+    },
+    inspectSend({ artifactId, mode, tabId, sourceThreadId, sessionId, holdPendingRequest }) {
       return run(
         Effect.gen(function* () {
           if (mode === "thread") {
+            const eventTabId = tabId !== undefined ? PreviewTabId.make(tabId) : undefined;
             if (sourceThreadId !== undefined) {
               const shell = yield* threads
                 .getThreadShell(sourceThreadId)
@@ -2062,6 +2301,7 @@ const make = Effect.gen(function* () {
                       threadId: sourceThreadId,
                       threadState: "settled",
                       threadTitle: shell.title,
+                      ...(eventTabId !== undefined ? { tabId: eventTabId } : {}),
                     },
                     sessionId,
                   );
@@ -2076,7 +2316,62 @@ const make = Effect.gen(function* () {
                 }
               }
             }
-            return { action: "forward" as const };
+            // Editor feedback currently delivers to the artifact's owning conversation.
+            // Check the artifact's owner state too so opening another thread's archived,
+            // settled, or unowned artifact in a 3rd column fails loudly instead of stalling.
+            const { current, summary } = yield* inspectArtifactSummary(artifactId);
+            if (!summary) {
+              return {
+                action: "block" as const,
+                status: 404,
+                body: { code: "not_found", message: "This artifact could not be found." },
+              };
+            }
+            if (summary.threadState === "active" && summary.threadId !== null) {
+              yield* attach(current, summary.threadId).pipe(Effect.ignore);
+              return { action: "forward" as const };
+            }
+            if (summary.threadState === "archived") {
+              return {
+                action: "block" as const,
+                status: 409,
+                body: {
+                  code: "thread_archived",
+                  message: "The artifact's linked conversation is archived.",
+                },
+              };
+            }
+            if (summary.threadState === "settled") {
+              publishChange(
+                {
+                  id: artifactId,
+                  reason: "settled_send_blocked",
+                  threadId: summary.threadId,
+                  threadState: "settled",
+                  threadTitle: summary.threadTitle,
+                  ...(eventTabId !== undefined ? { tabId: eventTabId } : {}),
+                },
+                sessionId,
+              );
+              return {
+                action: "block" as const,
+                status: 409,
+                body: {
+                  code: "thread_settled",
+                  message:
+                    "The artifact's linked conversation is settled. Unsettle it to send to agent.",
+                },
+              };
+            }
+            return {
+              action: "block" as const,
+              status: 409,
+              body: {
+                code: "no_owner_conversation",
+                message:
+                  "This artifact has no linked conversation to receive feedback. Open it in Space to start one.",
+              },
+            };
           }
 
           const { current, summary } = yield* inspectArtifactSummary(artifactId);

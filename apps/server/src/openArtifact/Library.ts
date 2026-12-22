@@ -41,6 +41,7 @@ export const DaemonArtifactView = Schema.Struct({
   root: Schema.String,
   folderMissing: Schema.optionalKey(Schema.Boolean),
   project: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  bottegaBoundaryWorkspace: Schema.optionalKey(Schema.NullOr(Schema.String)),
   owner: Schema.optionalKey(
     Schema.NullOr(
       Schema.Struct({
@@ -211,8 +212,10 @@ function isInsideRoot(candidate: string, root: string): boolean {
 export async function isArtifactPathAuthorized(input: {
   readonly artifactRoot: string;
   readonly artifactOwnerWorkspace?: string | null | undefined;
+  readonly artifactBoundaryWorkspace?: string | null | undefined;
   readonly threadWorkspace: string;
   readonly allProjectRoots: ReadonlyArray<string>;
+  readonly spaceArtifactsDir?: string | null | undefined;
 }): Promise<boolean> {
   let realRoot: string;
   let realWorkspace: string;
@@ -226,15 +229,29 @@ export async function isArtifactPathAuthorized(input: {
   }
   if (!isInsideRoot(realRoot, realWorkspace)) return false;
 
-  // If the artifact belongs to a narrower nested worktree inside threadWorkspace,
-  // keep the worktree boundary isolated from parent-workspace threads.
-  if (input.artifactOwnerWorkspace) {
+  // Exclude personal Space drafts even when a project's workspace root is an ancestor of
+  // `<baseDir>/space-artifacts/`; read-only personal Design System access is granted separately.
+  if (input.spaceArtifactsDir) {
     try {
-      const realOwnerWorkspace = await NodeFSP.realpath(input.artifactOwnerWorkspace);
+      const realSpaceDir = await NodeFSP.realpath(input.spaceArtifactsDir);
+      if (realRoot !== realSpaceDir && isInsideRoot(realRoot, realSpaceDir)) {
+        return false;
+      }
+    } catch {
+      // Ignore when the personal Space drafts directory has not been created yet.
+    }
+  }
+
+  // If the artifact belongs (or originally belonged, before Space adoption) to a narrower nested
+  // worktree inside threadWorkspace, keep that worktree boundary isolated from sibling threads.
+  for (const boundaryWorkspace of [input.artifactOwnerWorkspace, input.artifactBoundaryWorkspace]) {
+    if (!boundaryWorkspace) continue;
+    try {
+      const realBoundaryWorkspace = await NodeFSP.realpath(boundaryWorkspace);
       if (
-        realOwnerWorkspace !== realWorkspace &&
-        isInsideRoot(realOwnerWorkspace, realWorkspace) &&
-        isInsideRoot(realRoot, realOwnerWorkspace)
+        realBoundaryWorkspace !== realWorkspace &&
+        isInsideRoot(realBoundaryWorkspace, realWorkspace) &&
+        isInsideRoot(realRoot, realBoundaryWorkspace)
       ) {
         return false;
       }

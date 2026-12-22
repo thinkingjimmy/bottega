@@ -23,7 +23,11 @@ export const restartSteerPrompt = Effect.fn("ProviderTurnStartService.restartSte
     readonly session: ProviderAdapterSessionRuntime;
     // bottega: Keep Bottega's projected primary message text (including restored skills) and thread workspace scope for carried steers.
     readonly primaryMessageText?: string;
-    readonly thread?: Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> | undefined;
+    readonly thread?:
+      | (Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> & {
+          readonly id?: OrchestrationV2AppThread["id"] | undefined;
+        })
+      | undefined;
   }) {
     const { attempt, providerMessage } = input;
     const store = yield* ProjectionStore.ProjectionStoreV2;

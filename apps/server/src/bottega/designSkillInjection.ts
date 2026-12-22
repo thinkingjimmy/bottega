@@ -72,7 +72,7 @@ async function readBuiltInStylePreset(
 }
 
 function formatNoneStyleSection(): string {
-  return "Selected style: **None** (`none`). Do not impose a built-in brand preset. If an Open Artifact `design-system` artifact already exists in this conversation, reuse it; otherwise derive a cohesive visual direction directly from the user's brief and codebase context.";
+  return "Selected style: **None** (`none`). Do not impose a built-in brand preset. If an Open Artifact `design-system` artifact already exists in this project, reuse it; otherwise derive a cohesive visual direction directly from the user's brief and codebase context.";
 }
 
 function truncateUtf8ToBytes(
@@ -177,7 +177,7 @@ export async function renderDesignSkillBody(input: {
       styleSection = formatProjectStyleSection(loaded, remainingStyleBytes);
     } else if (requestedStyle === "project") {
       styleSection =
-        "Selected style: **Project preset** (`./DESIGN.md`), but no readable `./DESIGN.md` was found inside the current workspace root at send time. Reuse an existing Open Artifact `design-system` in this conversation if one exists; otherwise derive a cohesive visual direction freely from the user's brief and codebase context.";
+        "Selected style: **Project preset** (`./DESIGN.md`), but no readable `./DESIGN.md` was found inside the current workspace root at send time. Reuse an existing Open Artifact `design-system` in this project if one exists; otherwise derive a cohesive visual direction freely from the user's brief and codebase context.";
     } else {
       styleSection = formatNoneStyleSection();
     }

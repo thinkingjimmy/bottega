@@ -647,6 +647,68 @@ describe("ComposerSkills design-options injection", () => {
           ).pipe(Effect.provide(envLayer));
           expect(renderedSlides).not.toContain(forbiddenId);
         }
+
+        // 5. Adopted nested-worktree DS stays authorized for its adopting thread across both live
+        //    SpaceFolderService and on-disk fallback paths while remaining blocked for siblings (F9).
+        const adoptingThreadId = ThreadId.make("thread-adopting-wt-ds");
+        const siblingThreadId = ThreadId.make("thread-sibling-wt-ds");
+        const dsAdoptedWt = OpenArtifactId.make("art_adoptedwtds0001");
+        const nestedWorktree = NodePath.join(workspaceA, "worktrees", "adopted-feature");
+        const dsAdoptedWtRoot = NodePath.join(
+          nestedWorktree,
+          ".bottega",
+          "artifacts",
+          "ds-adopted",
+        );
+        const diskArtifactsDir = NodePath.join(baseDir, "open-artifact", "artifacts");
+        yield* Effect.promise(async () => {
+          await NodeFSP.mkdir(dsAdoptedWtRoot, { recursive: true });
+          await NodeFSP.mkdir(diskArtifactsDir, { recursive: true });
+          await NodeFSP.writeFile(
+            NodePath.join(diskArtifactsDir, `${dsAdoptedWt}.json`),
+            JSON.stringify({
+              id: dsAdoptedWt,
+              type: "design-system",
+              root: dsAdoptedWtRoot,
+              bottegaBoundaryWorkspace: nestedWorktree,
+              owner: {
+                harness: "bottega",
+                session: adoptingThreadId,
+                workspace: workspaceA,
+              },
+            }),
+            "utf8",
+          );
+        });
+        catalog.set(dsAdoptedWt, {
+          id: dsAdoptedWt,
+          title: "Adopted Nested Worktree DS",
+          type: "design-system",
+          root: dsAdoptedWtRoot,
+          ownerThreadId: adoptingThreadId,
+          ownerWorkspace: workspaceA,
+          boundaryWorkspace: nestedWorktree,
+          projectId: projA,
+          isPersonalSpaceDraft: false,
+        });
+
+        const diskFallbackLayer = Layer.mergeAll(
+          multiProjectStore,
+          ServerConfig.layerTest(process.cwd(), baseDir).pipe(Layer.provide(NodeServices.layer)),
+        );
+        for (const layerToTest of [envLayer, diskFallbackLayer]) {
+          const adopterRendered = yield* ComposerSkills.projectMessage(
+            makeMessage(makeDesignRecord({ designSystemId: dsAdoptedWt })),
+            { id: adoptingThreadId, projectId: projA, worktreePath: null },
+          ).pipe(Effect.provide(layerToTest));
+          expect(adopterRendered).toContain(`open-artifact://artifact/${dsAdoptedWt}`);
+
+          const siblingRendered = yield* ComposerSkills.projectMessage(
+            makeMessage(makeDesignRecord({ designSystemId: dsAdoptedWt })),
+            { id: siblingThreadId, projectId: projA, worktreePath: null },
+          ).pipe(Effect.provide(layerToTest));
+          expect(siblingRendered).not.toContain(dsAdoptedWt);
+        }
       }),
   );
 });

@@ -452,3 +452,108 @@ it("authenticates guest IPC events by senderFrame, Shell URL, and per-tab token 
   expect(hostSent).toHaveLength(0);
   detach();
 });
+
+it("emits settled_send_blocked when an active thread-mode editor fetch receives 409 thread_settled from the daemon", async () => {
+  const editorScripts: string[] = [];
+  const editorFrame = {
+    url: "http://127.0.0.1:9205/docs/0123456789abcdef0123456789abcdef/",
+    isDestroyed: () => false,
+    executeJavaScript: vi.fn(async (code: string) => {
+      editorScripts.push(code);
+    }),
+  };
+  const mainFrame = {
+    url: "http://127.0.0.1:9180/a/art_0123456789ab",
+    isDestroyed: () => false,
+    executeJavaScript: vi.fn(async () => undefined),
+    frames: [editorFrame],
+  };
+  const wc = {
+    isDestroyed: () => false,
+    mainFrame,
+  } as unknown as WebContents;
+
+  const token = "a".repeat(64);
+  applyDesktopArtifactBridgeToWebContents(
+    wc,
+    {
+      mode: "thread",
+      artifactId: null,
+      threadState: "active",
+      shellOrigin: "http://127.0.0.1:9180",
+    },
+    token,
+  );
+  expect(editorScripts).toHaveLength(1);
+
+  const postedMessages: Array<{ readonly payload: unknown; readonly targetOrigin: string }> = [];
+  const stateKey = Symbol.for("__bottegaArtifactBridgeState");
+  const fakeWindow = {
+    top: {
+      postMessage(payload: unknown, targetOrigin: string) {
+        postedMessages.push({ payload, targetOrigin });
+      },
+    },
+    fetch: vi.fn(
+      async (_input: unknown, _init?: unknown) =>
+        new Response(JSON.stringify({ code: "thread_settled" }), {
+          status: 409,
+          headers: { "content-type": "application/json" },
+        }),
+    ),
+  };
+  const fakeDocument = {
+    head: null,
+    documentElement: null,
+    body: null,
+    addEventListener: vi.fn(),
+  };
+  const fakeLocation = {
+    pathname: "/docs/0123456789abcdef0123456789abcdef/",
+  };
+  const fakeGlobal: Record<PropertyKey, unknown> = {};
+  function fakeDomCtor() {}
+  const runScript = new Function(
+    "window",
+    "document",
+    "location",
+    "globalThis",
+    "Element",
+    "Document",
+    "HTMLElement",
+    "MutationObserver",
+    editorScripts[0]!,
+  );
+  runScript(
+    fakeWindow,
+    fakeDocument,
+    fakeLocation,
+    fakeGlobal,
+    fakeDomCtor,
+    fakeDomCtor,
+    fakeDomCtor,
+    class {
+      observe() {}
+    },
+  );
+  expect(fakeGlobal[stateKey]).toBeDefined();
+
+  const response = await fakeWindow.fetch(
+    "http://127.0.0.1:9205/docs/0123456789abcdef0123456789abcdef/_api/comments/send",
+    { method: "POST" },
+  );
+  expect(response.status).toBe(409);
+  await vi.waitFor(() => {
+    expect(postedMessages).toEqual([
+      {
+        payload: {
+          __bottegaArtifactBridgeEvent: true,
+          token,
+          kind: "settled_send_blocked",
+          artifactId: null,
+        },
+        targetOrigin: "http://127.0.0.1:9180",
+      },
+    ]);
+  });
+});

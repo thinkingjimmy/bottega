@@ -26,6 +26,7 @@ const DiskDesignSystemRecord = Schema.Struct({
   type: Schema.String,
   root: Schema.String,
   folderMissing: Schema.optionalKey(Schema.Boolean),
+  bottegaBoundaryWorkspace: Schema.optionalKey(Schema.NullOr(Schema.String)),
   owner: Schema.optionalKey(
     Schema.NullOr(
       Schema.Struct({
@@ -41,11 +42,15 @@ const decodeDiskDesignSystemRecord = Schema.decodeUnknownOption(
   Schema.fromJsonString(DiskDesignSystemRecord),
 );
 
+type DesignSystemThreadContext = Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> & {
+  readonly id?: OrchestrationV2AppThread["id"] | undefined;
+};
+
 const isDesignSystemAuthorizedForThreadWorkspace = Effect.fn(
   "Bottega.isDesignSystemAuthorizedForThreadWorkspace",
 )(function* (
   designSystemId: typeof OpenArtifactId.Type,
-  thread: Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> | undefined,
+  thread: DesignSystemThreadContext | undefined,
   projectStore: ProjectStore.ProjectStoreV2["Service"] | undefined,
   config: Pick<ServerConfig.ServerConfig["Service"], "baseDir"> | undefined,
 ) {
@@ -55,9 +60,13 @@ const isDesignSystemAuthorizedForThreadWorkspace = Effect.fn(
   );
   const threadWorkspace = thread.worktreePath ?? project?.workspaceRoot;
   if (!threadWorkspace) return false;
-  const allProjectRoots = (yield* projectStore.list().pipe(Effect.orElseSucceed(() => []))).map(
-    (row) => row.workspaceRoot,
+  const projectList = yield* projectStore.list().pipe(
+    Effect.asSome,
+    Effect.orElseSucceed(() => Option.none<ReadonlyArray<ProjectStore.ProjectRow>>()),
   );
+  if (Option.isNone(projectList)) return false;
+  const allProjectRoots = projectList.value.map((row) => row.workspaceRoot);
+  const spaceArtifactsDir = config ? NodePath.join(config.baseDir, "space-artifacts") : undefined;
 
   const spaceFolders = Option.getOrUndefined(yield* Effect.serviceOption(SpaceFolderService));
   if (spaceFolders !== undefined) {
@@ -73,12 +82,15 @@ const isDesignSystemAuthorizedForThreadWorkspace = Effect.fn(
       const { info } = inspected;
       if (info === null || info.type !== "design-system") return false;
       if (info.isPersonalSpaceDraft) return true;
+      if (thread.id !== undefined && info.ownerThreadId === thread.id) return true;
       return yield* Effect.promise(() =>
         isArtifactPathAuthorized({
           artifactRoot: info.root,
           artifactOwnerWorkspace: info.ownerWorkspace,
+          artifactBoundaryWorkspace: info.boundaryWorkspace,
           threadWorkspace,
           allProjectRoots,
+          spaceArtifactsDir,
         }),
       );
     }
@@ -108,12 +120,21 @@ const isDesignSystemAuthorizedForThreadWorkspace = Effect.fn(
   ) {
     return false;
   }
+  if (
+    thread.id !== undefined &&
+    record.owner?.harness === "bottega" &&
+    record.owner.session === thread.id
+  ) {
+    return true;
+  }
   const workspaceAllowed = yield* Effect.promise(() =>
     isArtifactPathAuthorized({
       artifactRoot: record.root,
       artifactOwnerWorkspace: record.owner?.workspace,
+      artifactBoundaryWorkspace: record.bottegaBoundaryWorkspace,
       threadWorkspace,
       allProjectRoots,
+      spaceArtifactsDir,
     }),
   );
   if (workspaceAllowed) return true;
@@ -132,7 +153,7 @@ export const sanitizeDesignOptionsForThreadWorkspace = Effect.fn(
   "Bottega.sanitizeDesignOptionsForThreadWorkspace",
 )(function* (
   designOptions: BottegaDesignOptions | undefined,
-  thread: Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> | undefined,
+  thread: DesignSystemThreadContext | undefined,
   projectStore: ProjectStore.ProjectStoreV2["Service"] | undefined,
   config: Pick<ServerConfig.ServerConfig["Service"], "baseDir"> | undefined,
 ): Effect.fn.Return<BottegaDesignOptions | undefined> {

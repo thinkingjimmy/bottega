@@ -46,6 +46,7 @@ export interface SpaceDesignSystemInfo {
   readonly root: string;
   readonly ownerThreadId: ThreadId | null;
   readonly ownerWorkspace: string | null;
+  readonly boundaryWorkspace?: string | null | undefined;
   readonly projectId: ProjectId | null;
   readonly isPersonalSpaceDraft: boolean;
 }
@@ -69,6 +70,7 @@ export interface ResolvedDefaultDesignSystemDetail {
   readonly root: string;
   readonly ownerThreadId: ThreadId | null;
   readonly ownerWorkspace: string | null;
+  readonly boundaryWorkspace?: string | null | undefined;
   readonly projectId: ProjectId | null;
   readonly isPersonalSpaceDraft: boolean;
   readonly source: "folder" | "inherited";

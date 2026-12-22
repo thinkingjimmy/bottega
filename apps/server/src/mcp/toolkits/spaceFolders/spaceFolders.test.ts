@@ -278,6 +278,7 @@ describe("bottega_space_folders MCP toolkit", () => {
           close: () => {},
           async call(method, params) {
             if (method === "tools.list") return { tools: [] };
+            if (method === "bottega.projectRoots") return { ok: true };
             if (method === "session.attach") {
               return { key: `bottega:${(params as { session: string }).session}` };
             }

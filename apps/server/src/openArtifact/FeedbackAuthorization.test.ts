@@ -5,15 +5,21 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import * as NodeNet from "node:net";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import type { SpaceArtifactToolbarAction, SpaceArtifactToolbarConfig } from "@t3tools/contracts";
+import {
+  OpenArtifactId,
+  ThreadId,
+  type SpaceArtifactToolbarAction,
+  type SpaceArtifactToolbarConfig,
+} from "@t3tools/contracts";
 import { buildSpaceArtifactToolbarUpdateScript } from "@t3tools/shared/bottega/spaceArtifactToolbarScript";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
+import { FetchHttpClient, HttpBody, HttpClient, HttpClientResponse } from "effect/http";
 import { chromium, type Frame, type Page, type Route } from "playwright-core";
 import * as ServerConfig from "../config.ts";
 import {
@@ -1356,6 +1362,140 @@ it.live(
           NodeServices.layer,
           configLayer,
           layer.pipe(Layer.provide(configLayer), Layer.provide(httpLayer)),
+        ),
+      ),
+    );
+  },
+);
+
+it.live(
+  "enforces real owner thread state on POST /budget even when transport auth comes from a tunnel socket",
+  () => {
+    const artifact = OpenArtifactId.make("art_0123456789");
+    const settledOwner = ThreadId.make("thread-settled-owner");
+    const activeOwner = ThreadId.make("thread-active-owner");
+    const configLayer = ServerConfig.layerTest(process.cwd(), {
+      prefix: "artifact-tunnel-owner-check-",
+    }).pipe(Layer.provide(NodeServices.layer));
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const authorization = yield* FeedbackAuthorization;
+        const { OPEN_ARTIFACT_BOTTEGA_FEEDBACK_URL: url, OPEN_ARTIFACT_BOTTEGA_FEEDBACK_KEY: key } =
+          authorization.daemonEnv;
+        const checked: Array<{ readonly threadId: ThreadId; readonly artifactId?: string }> = [];
+        authorization.setBridge({
+          onAskAgent() {},
+          async inspectSend() {
+            return { action: "forward" };
+          },
+          async checkOwnerThread({ threadId, artifactId }) {
+            checked.push({
+              threadId,
+              ...(artifactId !== undefined ? { artifactId } : {}),
+            });
+            if (threadId === settledOwner) {
+              return {
+                action: "block",
+                status: 409,
+                body: { code: "thread_settled" },
+              };
+            }
+            return { action: "forward" };
+          },
+        });
+
+        let resolveAccepted!: (pair: {
+          readonly remotePort: number;
+          readonly localPort: number;
+        }) => void;
+        const acceptedPromise = new Promise<{
+          readonly remotePort: number;
+          readonly localPort: number;
+        }>((resolve) => {
+          resolveAccepted = resolve;
+        });
+        const peerSockets: NodeNet.Socket[] = [];
+        const peerServer = yield* Effect.acquireRelease(
+          Effect.callback<NodeNet.Server>((resume) => {
+            const server = NodeNet.createServer((socket) => {
+              peerSockets.push(socket);
+              resolveAccepted({
+                remotePort: socket.remotePort ?? 0,
+                localPort: socket.localPort ?? 0,
+              });
+            });
+            server.listen(0, "127.0.0.1", () => resume(Effect.succeed(server)));
+          }),
+          (server) =>
+            Effect.sync(() => {
+              for (const s of peerSockets) s.destroy();
+              server.close();
+            }),
+        );
+        const peerAddress = peerServer.address();
+        if (!peerAddress || typeof peerAddress === "string") {
+          throw new Error("Missing loopback peer port");
+        }
+
+        // Open a tunnel socket like remote desktop / mobile previews do (bypassing inspectSend).
+        const socket = yield* authorization.tunnelSocket(peerAddress.port, "5 seconds");
+        const _reader = yield* socket.reader;
+        const accepted = yield* Effect.promise(() => acceptedPromise);
+
+        const http = yield* HttpClient.HttpClient;
+        const tunnelAuthResponse = yield* http.post(
+          `${url}/${accepted.remotePort}/${accepted.localPort}`,
+          {
+            headers: { authorization: `Bearer ${key}` },
+          },
+        );
+        expect(tunnelAuthResponse.status).toBe(204);
+
+        // Before the daemon persists any receipt, POST /budget blocks a settled owner thread with 409.
+        const blockedBudget = yield* http.post(`${url}/budget`, {
+          headers: {
+            authorization: `Bearer ${key}`,
+          },
+          body: HttpBody.text(
+            JSON.stringify({
+              text: "Tighten spacing",
+              session: settledOwner,
+              artifactId: artifact,
+            }),
+            "application/json",
+          ),
+        });
+        expect(blockedBudget.status).toBe(409);
+        expect(yield* blockedBudget.json).toEqual({ code: "thread_settled" });
+
+        // Active owner thread passes POST /budget with 204.
+        const allowedBudget = yield* http.post(`${url}/budget`, {
+          headers: {
+            authorization: `Bearer ${key}`,
+          },
+          body: HttpBody.text(
+            JSON.stringify({
+              text: "Tighten spacing",
+              session: activeOwner,
+              artifactId: artifact,
+            }),
+            "application/json",
+          ),
+        });
+        expect(allowedBudget.status).toBe(204);
+        expect(checked).toEqual([
+          { threadId: settledOwner, artifactId: artifact },
+          { threadId: activeOwner, artifactId: artifact },
+        ]);
+      }),
+    ).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          NodeServices.layer,
+          FetchHttpClient.layer,
+          configLayer,
+          layer.pipe(Layer.provide(configLayer), Layer.provide(FetchHttpClient.layer)),
         ),
       ),
     );

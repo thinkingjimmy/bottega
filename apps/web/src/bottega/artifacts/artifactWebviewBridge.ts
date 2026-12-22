@@ -26,6 +26,7 @@ import { useGT } from "gt-react";
 import {
   useContext,
   useEffect,
+  useEffectEvent,
   useRef,
   useSyncExternalStore,
   type ContextType,
@@ -521,6 +522,14 @@ export function useThreadArtifactSettledNotice({
   const isThreadArtifact =
     snapshot?.artifactItemId !== undefined && !threadRef.threadId.startsWith("space-artifact-");
   const targetThreadId = snapshot?.artifactThreadId ?? threadRef.threadId;
+  const snapshotTabId = snapshot?.tabId;
+  const snapshotArtifactId = (() => {
+    if (!snapshot || !("url" in snapshot.navStatus)) return null;
+    const parsed = URL.parse(snapshot.navStatus.url);
+    return parsed?.pathname.startsWith("/a/")
+      ? parsed.pathname.slice("/a/".length).split("/")[0] || null
+      : null;
+  })();
   const changeStream = useAtomValue(
     isThreadArtifact
       ? openArtifactChanges({ environmentId: threadRef.environmentId, input: {} })
@@ -533,18 +542,38 @@ export function useThreadArtifactSettledNotice({
   useEffect(() => {
     if (!isThreadArtifact || !latestChange?.eventId) return;
     if (handledEventIdRef.current === latestChange.eventId) return;
-    if (
-      latestChange.reason !== "settled_send_blocked" ||
-      latestChange.threadId !== targetThreadId
-    ) {
+    if (latestChange.reason !== "settled_send_blocked") return;
+    const matchesTab = latestChange.tabId !== undefined && latestChange.tabId === snapshotTabId;
+    const matchesArtifact =
+      latestChange.tabId === undefined &&
+      latestChange.id !== undefined &&
+      snapshotArtifactId !== null &&
+      latestChange.id === snapshotArtifactId;
+    const matchesThread =
+      latestChange.tabId === undefined &&
+      latestChange.id === undefined &&
+      latestChange.threadId === targetThreadId;
+    if (!matchesTab && !matchesArtifact && !matchesThread) {
       return;
     }
     handledEventIdRef.current = latestChange.eventId;
+    const isLinkedOwnerConversation =
+      latestChange.threadId != null && latestChange.threadId !== threadRef.threadId;
     toastManager.add({
       type: "info",
-      title: gt`This conversation is settled. Unsettle it to send to agent.`,
+      title: isLinkedOwnerConversation
+        ? gt`The linked conversation for this artifact is settled. Unsettle it to send to agent.`
+        : gt`This conversation is settled. Unsettle it to send to agent.`,
     });
-  }, [gt, isThreadArtifact, latestChange, targetThreadId]);
+  }, [
+    gt,
+    isThreadArtifact,
+    latestChange,
+    snapshotArtifactId,
+    snapshotTabId,
+    targetThreadId,
+    threadRef.threadId,
+  ]);
 }
 
 export function useArtifactWebviewBridge({
@@ -597,6 +626,71 @@ export function useArtifactWebviewBridge({
       : (threadToolbarConfig ?? null)
     : undefined;
 
+  const handleBridgeEvent = useEffectEvent((event: DesktopPreviewArtifactBridgeEvent) => {
+    if (event.tabId !== runtimeTabId) return;
+    if (event.kind === "settled_send_blocked") {
+      toastManager.add({
+        type: "info",
+        title:
+          threadState === "settled"
+            ? gt`This conversation is settled. Unsettle it to send to agent.`
+            : gt`The linked conversation for this artifact is settled. Unsettle it to send to agent.`,
+      });
+    } else if (event.kind === "ask_agent" && event.artifactId) {
+      window.dispatchEvent(
+        new CustomEvent("bottega:space-ask-agent", {
+          detail: { artifactId: event.artifactId },
+        }),
+      );
+    } else if (event.kind === "comment_sent" && event.artifactId) {
+      window.dispatchEvent(
+        new CustomEvent("bottega:space-comment-sent", {
+          detail: { artifactId: event.artifactId },
+        }),
+      );
+    } else if (event.kind === "comment_needs_chat" && event.artifactId) {
+      const detail: SpaceDesktopCommentNeedsChatDetail = {
+        artifactId: event.artifactId,
+        tabId: runtimeTabId,
+        ...(event.replayId !== undefined ? { replayId: event.replayId } : {}),
+      };
+      window.dispatchEvent(new CustomEvent("bottega:space-comment-needs-chat", { detail }));
+    } else if (
+      (event.kind === "space_back" ||
+        event.kind === "space_toggle_pin" ||
+        event.kind === "space_move_to_folder" ||
+        event.kind === "space_rename" ||
+        event.kind === "space_delete") &&
+      event.artifactId
+    ) {
+      const detail: SpaceDesktopToolbarActionDetail = {
+        artifactId: event.artifactId,
+        tabId,
+        action: event.kind,
+      };
+      window.dispatchEvent(new CustomEvent("bottega:space-toolbar-action", { detail }));
+    } else if (event.kind === "space_toolbar_drag_region" && event.artifactId) {
+      const detail: SpaceDesktopToolbarDragRegionDetail = {
+        artifactId: event.artifactId,
+        tabId,
+        dragRegion: event.dragRegion ?? null,
+      };
+      window.dispatchEvent(new CustomEvent("bottega:space-toolbar-drag-region", { detail }));
+    } else if (event.kind === "space_toolbar_ready" && event.artifactId) {
+      const detail: SpaceDesktopToolbarReadyDetail = {
+        artifactId: event.artifactId,
+        tabId,
+      };
+      window.dispatchEvent(new CustomEvent("bottega:space-toolbar-ready", { detail }));
+    } else if (event.kind === "space_toolbar_error" && event.artifactId) {
+      const detail: SpaceDesktopToolbarErrorDetail = {
+        artifactId: event.artifactId,
+        tabId,
+      };
+      window.dispatchEvent(new CustomEvent("bottega:space-toolbar-error", { detail }));
+    }
+  });
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clears desktop main-process bridge state only when the artifact tab unmounts or switches tabs.
   useEffect(() => {
     if (!isArtifactTab) return;
@@ -613,68 +707,8 @@ export function useArtifactWebviewBridge({
     if (!isArtifactTab) return;
     const previewApi = window.desktopBridge?.preview;
     if (!previewApi?.onArtifactBridgeEvent) return;
-    return previewApi.onArtifactBridgeEvent((event: DesktopPreviewArtifactBridgeEvent) => {
-      if (event.tabId !== runtimeTabId) return;
-      if (event.kind === "settled_send_blocked") {
-        toastManager.add({
-          type: "info",
-          title: gt`This conversation is settled. Unsettle it to send to agent.`,
-        });
-      } else if (event.kind === "ask_agent" && event.artifactId) {
-        window.dispatchEvent(
-          new CustomEvent("bottega:space-ask-agent", {
-            detail: { artifactId: event.artifactId },
-          }),
-        );
-      } else if (event.kind === "comment_sent" && event.artifactId) {
-        window.dispatchEvent(
-          new CustomEvent("bottega:space-comment-sent", {
-            detail: { artifactId: event.artifactId },
-          }),
-        );
-      } else if (event.kind === "comment_needs_chat" && event.artifactId) {
-        const detail: SpaceDesktopCommentNeedsChatDetail = {
-          artifactId: event.artifactId,
-          tabId: runtimeTabId,
-          ...(event.replayId !== undefined ? { replayId: event.replayId } : {}),
-        };
-        window.dispatchEvent(new CustomEvent("bottega:space-comment-needs-chat", { detail }));
-      } else if (
-        (event.kind === "space_back" ||
-          event.kind === "space_toggle_pin" ||
-          event.kind === "space_move_to_folder" ||
-          event.kind === "space_rename" ||
-          event.kind === "space_delete") &&
-        event.artifactId
-      ) {
-        const detail: SpaceDesktopToolbarActionDetail = {
-          artifactId: event.artifactId,
-          tabId,
-          action: event.kind,
-        };
-        window.dispatchEvent(new CustomEvent("bottega:space-toolbar-action", { detail }));
-      } else if (event.kind === "space_toolbar_drag_region" && event.artifactId) {
-        const detail: SpaceDesktopToolbarDragRegionDetail = {
-          artifactId: event.artifactId,
-          tabId,
-          dragRegion: event.dragRegion ?? null,
-        };
-        window.dispatchEvent(new CustomEvent("bottega:space-toolbar-drag-region", { detail }));
-      } else if (event.kind === "space_toolbar_ready" && event.artifactId) {
-        const detail: SpaceDesktopToolbarReadyDetail = {
-          artifactId: event.artifactId,
-          tabId,
-        };
-        window.dispatchEvent(new CustomEvent("bottega:space-toolbar-ready", { detail }));
-      } else if (event.kind === "space_toolbar_error" && event.artifactId) {
-        const detail: SpaceDesktopToolbarErrorDetail = {
-          artifactId: event.artifactId,
-          tabId,
-        };
-        window.dispatchEvent(new CustomEvent("bottega:space-toolbar-error", { detail }));
-      }
-    });
-  }, [gt, isArtifactTab, runtimeTabId, tabId]);
+    return previewApi.onArtifactBridgeEvent(handleBridgeEvent);
+  }, [isArtifactTab]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Pushes updated Thread/Space Open Artifact rules to Electron main process without resetting pending replay state.
   useEffect(() => {
