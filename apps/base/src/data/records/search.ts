@@ -13,7 +13,7 @@ export function recordSearchPredicate(table: BaseTable, text: string) {
   const columns = table.columns.filter(
     (column) =>
       column.primaryKey ||
-      (!column.hidden && ["text", "number", "date", "url", "select"].includes(column.type)),
+      (!column.hidden && ["text", "number", "date", "url", "file", "select"].includes(column.type)),
   );
   const terms = columns.map(({ id }) => {
     const c = quote(id);

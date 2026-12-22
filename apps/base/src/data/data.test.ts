@@ -10,16 +10,17 @@ import { expect, it, vi } from "vite-plus/test";
 import { baseRecordToken } from "@t3tools/contracts/baseRoutes";
 import type { Attachment, SqlRow, SqlValue } from "../core/model/base-values";
 import { encodeDraft } from "../ui/editors/CellFields";
+import { columnCalculations } from "../core/model/views";
 import { mergeAttachmentDelta, parseAttachmentCellStrict, saveRowChanges } from "./attachments";
 import { readCatalog } from "./catalog";
-import { deleteRows, insertRow, saveField, updateRow } from "./mutations";
+import { addColumn, deleteRows, insertRow, saveField, updateRow } from "./mutations";
 import { mapRows, pageRows } from "./queries";
-import { findRecord } from "./records/search";
+import { findRecord, recordSearchPredicate } from "./records/search";
 import { sdk, type TableSchema, type UpdateRowInput, type UpdateRowResult } from "./sdk";
 
 vi.mock("./sdk", () => ({
   sdk: {
-    db: { tables: vi.fn(), query: vi.fn(), exec: vi.fn(), updateRow: vi.fn() },
+    db: { tables: vi.fn(), query: vi.fn(), exec: vi.fn(), updateRow: vi.fn(), migrate: vi.fn() },
     files: { put: vi.fn(), url: vi.fn((id: string) => `/files/${id}`) },
   },
 }));
@@ -1101,4 +1102,108 @@ it("readCatalog resolves _base_fields.label, defaults, and saveField saves or cl
   expect(
     database.prepare("SELECT position FROM _base_fields WHERE column_name = 'raw_content'").get(),
   ).toEqual({ position: 4 });
+});
+
+it("infers project file columns conservatively, preserves explicit text overrides, validates drafts, and includes file columns in search and stats", async () => {
+  using database = new NodeSqlite.DatabaseSync(":memory:");
+  database.exec(`
+    CREATE TABLE skills (
+      id INTEGER PRIMARY KEY,
+      skill_path TEXT,
+      file_path TEXT,
+      doc_path TEXT,
+      project_file TEXT,
+      api_path TEXT,
+      path TEXT
+    );
+    CREATE TABLE _base_fields (
+      table_name TEXT NOT NULL,
+      column_name TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      options TEXT,
+      position INTEGER,
+      hidden INTEGER NOT NULL DEFAULT 0,
+      label TEXT,
+      PRIMARY KEY (table_name, column_name)
+    ) WITHOUT ROWID;
+    CREATE TABLE _base_views (
+      id TEXT PRIMARY KEY,
+      table_name TEXT NOT NULL,
+      name TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      config TEXT NOT NULL,
+      position INTEGER NOT NULL
+    );
+  `);
+  const schemaFromDb = (): TableSchema[] => {
+    const tableNames = (
+      database
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        .all() as Array<{ name: string }>
+    ).map((row) => row.name);
+    return tableNames.map((name) => {
+      const cols = database.prepare(`PRAGMA table_info("${name}")`).all() as Array<{
+        name: string;
+        type: string;
+        notnull: number;
+        pk: number;
+      }>;
+      return {
+        name,
+        tableId: `tbl-${name}`,
+        description: name === "skills" ? "Project skills" : "",
+        rowCount: 0,
+        columns: cols.map((col) => ({
+          name: col.name,
+          type: col.type,
+          notNull: col.notnull === 1,
+          primaryKey: col.pk > 0,
+        })),
+      };
+    });
+  };
+  using _query = mockQuery(database);
+  using _tablesSpy = vi.spyOn(sdk.db, "tables").mockImplementation(async () => schemaFromDb());
+  using _migrateSpy = vi.spyOn(sdk.db, "migrate").mockImplementation(async ({ sql }) => {
+    database.exec(sql);
+    return { id: 1 };
+  });
+  using _execSpy = vi.spyOn(sdk.db, "exec").mockImplementation(async (sql, params = []) => ({
+    changes: Number(database.prepare(sql).run(...bindings(params)).changes),
+    lastInsertRowid: 1,
+  }));
+
+  const [skills] = await readCatalog(undefined, true);
+  expect(skills?.columns.map(({ id, type }) => [id, type])).toEqual([
+    ["id", "number"],
+    ["skill_path", "file"],
+    ["file_path", "file"],
+    ["doc_path", "file"],
+    ["project_file", "file"],
+    ["api_path", "text"],
+    ["path", "text"],
+  ]);
+
+  // Search and column statistics include project file columns.
+  const search = recordSearchPredicate(skills!, "SKILL.md");
+  expect(search.text).toContain('"skill_path"');
+  expect(columnCalculations("file")).toContain("mostCommon");
+
+  // Explicitly adding a text column named script_path stays text on catalog reread instead of inferring file.
+  await addColumn(skills!, "script_path", "text", []);
+  const [afterAdd] = await readCatalog(undefined, true);
+  expect(afterAdd?.columns.find((col) => col.id === "script_path")?.type).toBe("text");
+
+  // encodeDraft normalizes valid relative paths, clears blanks, and rejects escapes.
+  const fileColumn = skills!.columns.find((col) => col.id === "skill_path")!;
+  expect(
+    await encodeDraft(fileColumn, { value: "  ./.agents/skills/demo/SKILL.md  " }, "invalid"),
+  ).toBe(".agents/skills/demo/SKILL.md");
+  expect(await encodeDraft(fileColumn, { value: "   " }, "invalid")).toBeNull();
+  await expect(encodeDraft(fileColumn, { value: "../secret.md" }, "invalid")).rejects.toThrow(
+    "invalid",
+  );
+  await expect(encodeDraft(fileColumn, { value: "/etc/passwd" }, "invalid")).rejects.toThrow(
+    "invalid",
+  );
 });

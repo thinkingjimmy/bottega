@@ -13,6 +13,7 @@ import type { BaseTable } from "../../data/catalog";
 import { usePages } from "../../data/live";
 import { pageRows, type PageOptions } from "../../data/queries";
 import { OptionPills } from "../editors/table/OptionPills";
+import { ProjectFileChip } from "../fields/ProjectFileChip";
 import { useBaseText, useWriteErrorText } from "../i18n/translate";
 
 export type ViewProps<Kind extends View["kind"]> = {
@@ -128,6 +129,8 @@ export function RecordFields({
             <dd>
               {isChoice ? (
                 <OptionPills column={field} value={row.values[id]} />
+              ) : field.type === "file" ? (
+                <ProjectFileChip value={row.values[id]} />
               ) : (
                 baseCellText(field, row.values[id])
               )}

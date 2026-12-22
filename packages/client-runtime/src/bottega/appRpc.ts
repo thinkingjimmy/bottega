@@ -276,6 +276,14 @@ export function createAppRpc<R, E>(
     label: "bottega:apps:put-file",
     tag: WS_METHODS.filesPut,
   });
+  const resolveProjectFile = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:resolve-project-file",
+    tag: WS_METHODS.appsResolveProjectFile,
+  });
+  const searchProjectFiles = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:apps:search-project-files",
+    tag: WS_METHODS.appsSearchProjectFiles,
+  });
   const dbChanges = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
     label: "bottega:apps:db-changes",
     tag: WS_METHODS.projectDbSubscribe,
@@ -317,6 +325,8 @@ export function createAppRpc<R, E>(
       migrationWarnings,
       tables,
       put,
+      resolveProjectFile,
+      searchProjectFiles,
       dbChanges,
       aiCall,
       agentRun,

@@ -15,6 +15,7 @@ export const columnKind = z.enum([
   "select",
   "multiselect",
   "url",
+  "file",
   "attachment",
   "location",
 ]);
@@ -140,6 +141,11 @@ export function multiselectValue(value: SqlValue | undefined): string[] {
   return z.array(z.string()).safeParse(parseJson(value)).data ?? [];
 }
 
+export function projectFilePathValue(value: SqlValue | undefined): string {
+  if (typeof value !== "string") return "";
+  return value.trim();
+}
+
 export function isCheckboxChecked(value: SqlValue | undefined): boolean {
   return value === true || value === 1 || value === "1" || value === "true";
 }
@@ -165,6 +171,8 @@ export function baseCellText(column: BaseColumn, value: SqlValue | undefined): s
       const point = locationValue(value);
       return point ? point.label || `${point.lat}, ${point.lng}` : String(value);
     }
+    case "file":
+      return projectFilePathValue(value);
     default:
       return String(value);
   }

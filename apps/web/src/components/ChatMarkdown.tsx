@@ -7,6 +7,12 @@
 
 // bottega: Hover ordinary chat links to preview the destination.
 import { WebsiteHoverLink } from "../bottega/linkPreview/LinkHoverPreview";
+// bottega: Restrict standalone Markdown file links to verified files inside the owning workspace and share pane-wide cancellation.
+import {
+  resolveStandaloneWorkspaceFile,
+  StandaloneNavigationContext,
+  standaloneWorkspaceRelativePath,
+} from "../bottega/base/standaloneWorkspaceNavigation";
 import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -285,6 +291,8 @@ interface ChatMarkdownProps {
   threadRef?: ScopedThreadRef | undefined;
   pullRequestPanelRef?: ScopedThreadRef | undefined;
   environmentId?: EnvironmentId | undefined;
+  // bottega: Allow standalone workspace previews without a threadRef to open linked files in place.
+  onOpenFile?: ((relativePath: string) => void) | undefined;
   onTaskListChange?: ((input: { markerOffset: number; checked: boolean }) => void) | undefined;
   isStreaming?: boolean;
   /** Identifies a streaming reply across remounts, so text already shown does not fade in again. */
@@ -639,6 +647,8 @@ function useChatMarkdownState(
     threadRef,
     pullRequestPanelRef,
     environmentId: explicitEnvironmentId,
+    // bottega: Local navigation callback for standalone workspace previews without a threadRef.
+    onOpenFile,
     onTaskListChange,
     isStreaming = false,
     previewMarkdownFences = false,
@@ -693,6 +703,24 @@ function useChatMarkdownState(
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Leaving the scope invalidates media requests still loading for it.
     [mediaScopeKey],
   );
+  // bottega: Share the pane-wide request counter when rendered inside BaseFilePane, or fall back to a local counter.
+  const standaloneNavigation = use(StandaloneNavigationContext);
+  const standaloneNavigationRequestId = useRef(0);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- layout cleanup invalidates standalone file link lookups when leaving a document or closing its pane
+  useLayoutEffect(
+    () => () => {
+      standaloneNavigationRequestId.current += 1;
+    },
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Leaving the scope or document invalidates pending standalone navigation.
+    [mediaScopeKey, text],
+  );
+  // bottega: Restrict standalone image/audio open actions to paths inside the owning workspace.
+  const openStandaloneFile = onOpenFile
+    ? (candidatePath: string) => {
+        const normalized = standaloneWorkspaceRelativePath(candidatePath, cwd);
+        if (normalized !== null) onOpenFile(normalized);
+      }
+    : undefined;
   const createAssetUrl = useAtomQueryRunner(assetEnvironment.createUrl, {
     reportFailure: false,
     refresh: true,
@@ -734,9 +762,12 @@ function useChatMarkdownState(
         httpBaseUrl:
           environmentId === null ? undefined : readPreparedConnection(environmentId)?.httpBaseUrl,
         createAssetUrl,
-        onOpenFile: threadRef
-          ? (path) => useRightPanelStore.getState().openFile(threadRef, path)
-          : undefined,
+        // bottega: Prefer standalone workspace-bounded local navigation when provided.
+        onOpenFile:
+          openStandaloneFile ??
+          (threadRef
+            ? (path) => useRightPanelStore.getState().openFile(threadRef, path)
+            : undefined),
       });
     void resolvePreview().then(
       (preview) => {
@@ -1053,8 +1084,56 @@ function useChatMarkdownState(
       )?.workspaceRoot
     );
   };
+  // bottega: Resolve standalone Markdown links strictly within the owning workspace without searching other projects.
+  const resolveStandaloneMatch = (fileLinkMeta: MarkdownFileLinkMeta, panelPath: string) => {
+    if (!cwd || environmentId === null) return Promise.resolve(null);
+    return resolveStandaloneWorkspaceFile({
+      cwd,
+      panelPath,
+      workspaceLookupPath: fileLinkMeta.workspaceLookupPath,
+      canReadFilesystem: readEnvironmentScope(environmentId, AuthFilesystemReadScope),
+      getMetadata: async (path) => {
+        const metadata = await getFilesystemMetadata({
+          environmentId,
+          input: { paths: [path] },
+        });
+        return metadata._tag === "Success" ? (metadata.value.entries[0] ?? null) : null;
+      },
+      searchEntries: async (query) => {
+        const result = await searchProjectEntries({
+          environmentId,
+          input: {
+            cwd,
+            query,
+            limit: WORKSPACE_BASENAME_LOOKUP_LIMIT,
+            kind: "file",
+          },
+        });
+        return result._tag === "Success" ? result.value.entries : [];
+      },
+    });
+  };
   const openFileInPanel = (fileLinkMeta: MarkdownFileLinkMeta, panelPath: string) => {
-    if (!threadRef) return;
+    // bottega: Restrict standalone Markdown navigation to verified files inside the owning workspace and cancel stale lookups via one pane-wide token.
+    if (!threadRef) {
+      if ((!onOpenFile && !standaloneNavigation) || !cwd || environmentId === null) return;
+      const token = standaloneNavigation
+        ? standaloneNavigation.begin()
+        : ++standaloneNavigationRequestId.current;
+      void resolveStandaloneMatch(fileLinkMeta, panelPath).then((resolvedPath) => {
+        if (resolvedPath === null) return;
+        if (standaloneNavigation) {
+          if (standaloneNavigation.isCurrent(token)) {
+            standaloneNavigation.open(resolvedPath, token);
+          }
+          return;
+        }
+        if (standaloneNavigationRequestId.current === token) {
+          onOpenFile?.(resolvedPath);
+        }
+      });
+      return;
+    }
     // The panel reads relative paths from the thread's folder. A pull request body's `cwd` is the
     // checkout of its repository, which can be another folder.
     const panelRoot = threadPanelRoot(threadRef);
@@ -1136,12 +1215,8 @@ function useChatMarkdownState(
     // A link's own descriptive label, which then renders as the link instead of a chip.
     linkLabel?: ReactNode,
   ) => {
-    const resolveHostPath = () =>
-      resolveMarkdownFileHostPath({
-        meta: fileLinkMeta,
-        cwd,
-        findWorkspaceMatch: () => findWorkspaceFileMatch(fileLinkMeta),
-      });
+    // bottega: Restrict standalone Markdown links and host actions (editor, reveal, download, drag, copy) to the owning workspace.
+    const standaloneWorkspaceLink = threadRef === undefined && onOpenFile !== undefined;
     const isAppBundle = isMacOS && fileLinkMeta.filePath.endsWith(".app");
     const canOpenApp =
       environmentId !== null &&
@@ -1154,9 +1229,22 @@ function useChatMarkdownState(
       mediaMimeTypeFromExtension(
         fileLinkMeta.basename.slice(fileLinkMeta.basename.lastIndexOf(".")),
       ) !== null;
-    const panelPath =
-      fileLinkMeta.workspaceRelativePath ??
-      (!canPreviewMedia && isHostPath(fileLinkMeta.filePath) ? fileLinkMeta.filePath : null);
+    const panelPath = standaloneWorkspaceLink
+      ? standaloneWorkspaceRelativePath(fileLinkMeta.workspaceRelativePath, cwd)
+      : (fileLinkMeta.workspaceRelativePath ??
+        (!canPreviewMedia && isHostPath(fileLinkMeta.filePath) ? fileLinkMeta.filePath : null));
+    const standaloneLinkAllowed = !standaloneWorkspaceLink || panelPath !== null;
+    const resolveHostPath = () =>
+      resolveMarkdownFileHostPath({
+        meta: fileLinkMeta,
+        cwd,
+        findWorkspaceMatch: () =>
+          standaloneWorkspaceLink
+            ? panelPath
+              ? resolveStandaloneMatch(fileLinkMeta, panelPath)
+              : Promise.resolve(null)
+            : findWorkspaceFileMatch(fileLinkMeta),
+      });
 
     // bottega: A draft can resolve an image against its workspace before the thread exists.
     return (
@@ -1187,27 +1275,35 @@ function useChatMarkdownState(
         theme={resolvedTheme}
         cwd={cwd}
         threadRef={threadRef}
+        // bottega: Gate standalone editor, drag, reveal, and download actions to paths inside the owning workspace.
         onOpen={
-          canOpenApp
-            ? async () =>
-                openInEditor({
-                  environmentId,
-                  input: { cwd: (await resolveHostPath()).absolutePath, editor: "file-manager" },
-                })
-            : canUseShellActions
+          !standaloneLinkAllowed
+            ? undefined
+            : canOpenApp
               ? async () =>
-                  openInPreferredEditor(
-                    markdownFileEditorTarget(fileLinkMeta, await resolveHostPath()),
-                  )
-              : undefined
+                  openInEditor({
+                    environmentId,
+                    input: { cwd: (await resolveHostPath()).absolutePath, editor: "file-manager" },
+                  })
+              : canUseShellActions
+                ? async () =>
+                    openInPreferredEditor(
+                      markdownFileEditorTarget(fileLinkMeta, await resolveHostPath()),
+                    )
+                : undefined
         }
         resolveDragPath={async () =>
-          resolvePathLinkTarget((await resolveHostPath()).absolutePath, cwd ?? "")
+          standaloneLinkAllowed
+            ? resolvePathLinkTarget((await resolveHostPath()).absolutePath, cwd ?? "")
+            : ""
         }
         resolveCopyPaths={async () =>
           markdownFileCopyPaths(fileLinkMeta, await resolveHostPath(), cwd)
         }
-        onOpenInPanel={(path) => openFileInPanel(fileLinkMeta, path)}
+        // bottega: Enable panel link navigation only when a thread panel or standalone onOpenFile callback exists.
+        onOpenInPanel={
+          threadRef || onOpenFile ? (path) => openFileInPanel(fileLinkMeta, path) : undefined
+        }
         resolveOpenInDiff={() => resolveOpenInDiff(fileLinkMeta)}
         onOpenMedia={
           threadRef && canPreviewMedia
@@ -1216,13 +1312,13 @@ function useChatMarkdownState(
         }
         openInEditorMenuLabel={canOpenApp ? gt`Open app` : preferredEditorMenuLabel}
         onReveal={
-          canUseShellActions && revealInFileManagerLabel !== undefined
+          standaloneLinkAllowed && canUseShellActions && revealInFileManagerLabel !== undefined
             ? async () => revealFileInFileManager((await resolveHostPath()).absolutePath)
             : undefined
         }
         revealLabel={revealInFileManagerLabel}
         onDownload={
-          downloadFile && cwd && !isAppBundle
+          standaloneLinkAllowed && downloadFile && cwd && !isAppBundle
             ? () =>
                 downloadFile(
                   cwd,
@@ -1265,6 +1361,8 @@ function useChatMarkdownState(
     previewMarkdownFences,
     linkTargetPreference,
     markdownFileLinkMetaByHref,
+    // bottega: Forward workspace-bounded standalone file navigation into MarkdownImage audio previews.
+    onOpenFile: openStandaloneFile,
     onTaskListChange,
     onUseArtifactTemplate,
     onRunShellCommand,
@@ -1895,6 +1993,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
       imageBaseDir,
       mediaSizes,
       threadRef,
+      // bottega: Read standalone file navigation callback from markdown renderer context.
+      onOpenFile,
       workspaceMutationId,
       renderContextReference,
       fileLinkChip,
@@ -1928,7 +2028,9 @@ const CHAT_MARKDOWN_COMPONENTS = {
         (filePath ?? classifiedSrc.split(/[?#]/, 1)[0] ?? "").split(/[\\/]/).at(-1) ||
         altText ||
         "Audio";
-      if (imageSource._tag !== "Direct" && !(filePath && threadRef)) {
+      // bottega: Support workspace-scoped audio assets in standalone previews without a threadRef.
+      const workspaceAssetEnvId = threadRef?.environmentId ?? (cwd ? environmentId : null);
+      if (imageSource._tag !== "Direct" && !(filePath && workspaceAssetEnvId)) {
         return <ChatMarkdownImageFallback alt={altText} copyMarkdown={copyMarkdown} kind="audio" />;
       }
       return (
@@ -1936,15 +2038,26 @@ const CHAT_MARKDOWN_COMPONENTS = {
           key={classifiedSrc}
           name={name}
           copyMarkdown={copyMarkdown}
-          {...(filePath && threadRef
+          // bottega: Scope workspace audio previews through draft-workspace-file and local navigation in standalone mode.
+          {...(filePath && workspaceAssetEnvId
             ? {
-                environmentId: threadRef.environmentId,
-                resource: {
-                  _tag: "media-file" as const,
-                  threadId: threadRef.threadId,
-                  path: filePath,
-                },
-                onOpen: () => useRightPanelStore.getState().openFile(threadRef, filePath),
+                environmentId: workspaceAssetEnvId,
+                resource: threadRef
+                  ? {
+                      _tag: "media-file" as const,
+                      threadId: threadRef.threadId,
+                      path: filePath,
+                    }
+                  : {
+                      _tag: "draft-workspace-file" as const,
+                      cwd: cwd!,
+                      path: filePath,
+                    },
+                onOpen: onOpenFile
+                  ? () => onOpenFile(filePath)
+                  : threadRef
+                    ? () => useRightPanelStore.getState().openFile(threadRef, filePath)
+                    : undefined,
                 workspaceMutationId,
               }
             : imageSource._tag === "Direct"
@@ -2061,16 +2174,25 @@ const CHAT_MARKDOWN_COMPONENTS = {
         />
       );
     }
-    if (imageSource._tag === "WorkspaceFile" && threadRef) {
+    // bottega: Support workspace-scoped markdown images in standalone previews via draft-workspace-file.
+    if (imageSource._tag === "WorkspaceFile" && (threadRef || (environmentId && cwd))) {
       return (
         <ChatMarkdownAssetImage
-          environmentId={threadRef.environmentId}
-          resource={{
-            _tag: "media-file",
-            threadId: threadRef.threadId,
-            path: imageSource.path,
-            ...(imageSource.relative ? { hostOnly: true as const } : {}),
-          }}
+          environmentId={threadRef?.environmentId ?? environmentId!}
+          resource={
+            threadRef
+              ? {
+                  _tag: "media-file",
+                  threadId: threadRef.threadId,
+                  path: imageSource.path,
+                  ...(imageSource.relative ? { hostOnly: true as const } : {}),
+                }
+              : {
+                  _tag: "draft-workspace-file",
+                  cwd: cwd!,
+                  path: imageSource.path,
+                }
+          }
           alt={altText}
           kind={kind}
           copyMarkdown={copyMarkdown}

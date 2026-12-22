@@ -22,7 +22,13 @@ import { useTheme } from "../../hooks/useTheme";
 import { useEnvironmentHttpBaseUrl } from "../../state/environments";
 import { bridgeRpc } from "./appRpc";
 import { downloadAppAttachmentInBrowser } from "./appAttachmentDownload.logic";
-import { attachAppBridge, type AppAccess, type AppSurface } from "./appBridge";
+import {
+  attachAppBridge,
+  type AppAccess,
+  type AppOpenProjectFileStatus,
+  type AppProjectFileOpenRequest,
+  type AppSurface,
+} from "./appBridge";
 import { createAppAccessRenewal } from "./appAccessRenewal.logic";
 import { useAppReloadRequest } from "./AppProblem";
 import { AppTaskPane } from "./authoring/AppTaskPane";
@@ -47,6 +53,11 @@ type FrameProps = {
   onHeader?: ((header: BaseHeader) => void) | undefined;
   onTogglePin?: (() => Promise<void> | void) | undefined;
   onOpenInNewWindow?: (() => Promise<void> | void) | undefined;
+  onOpenProjectFile?:
+    | ((
+        request: AppProjectFileOpenRequest,
+      ) => Promise<AppOpenProjectFileStatus> | AppOpenProjectFileStatus)
+    | undefined;
   reportRoute?: ((route: string) => void) | undefined;
   onStatusChange?: ((status: AppFrameStatus) => void) | undefined;
   renewAccess: (assetMount?: string) => Promise<AppDetail | undefined>;
@@ -107,6 +118,7 @@ function AppDocument({
   onHeader,
   onTogglePin,
   onOpenInNewWindow,
+  onOpenProjectFile,
   reportRoute,
   onStatusChange,
   renewAccess,
@@ -117,6 +129,13 @@ function AppDocument({
   const canWriteRows = useAtomValue(bridgeRpc.exec.permissionAtom(environmentId));
   const canMigrate = useAtomValue(bridgeRpc.migrate.permissionAtom(environmentId));
   const canUpload = useAtomValue(bridgeRpc.put.permissionAtom(environmentId));
+  const canReadProjectFiles = useAtomValue(
+    bridgeRpc.resolveProjectFile.permissionAtom(environmentId),
+  );
+  const canSearchProjectFiles = useAtomValue(
+    bridgeRpc.searchProjectFiles.permissionAtom(environmentId),
+  );
+  const canOpenProjectFile = Boolean(onOpenProjectFile && canReadProjectFiles);
   const canWrite = canWriteRows && canMigrate && canUpload;
   const { resolvedTheme: theme } = useTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -195,6 +214,10 @@ function AppDocument({
   const handleOpenInNewWindow = useEffectEvent(async () => {
     await onOpenInNewWindow?.();
   });
+  const handleOpenProjectFile = useEffectEvent(
+    async (request: AppProjectFileOpenRequest): Promise<AppOpenProjectFileStatus> =>
+      (await onOpenProjectFile?.(request)) ?? "unavailable",
+  );
   const mount = useEffectEvent(
     (frame: HTMLIFrameElement, onReady: () => void, signal: AbortSignal) =>
       attachAppBridge({
@@ -220,6 +243,9 @@ function AppDocument({
         ...(onHeader ? { onHeader: handleHeader } : {}),
         ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
         ...(onOpenInNewWindow ? { onOpenInNewWindow: handleOpenInNewWindow } : {}),
+        onOpenProjectFile: handleOpenProjectFile,
+        canOpenProjectFile,
+        canSearchProjectFiles,
       }),
   );
 
@@ -299,6 +325,14 @@ function AppDocument({
   useEffect(() => {
     bridge.current?.setTheme(theme);
   }, [theme]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Propagate delayed project-file grants or project availability after mount.
+  useEffect(() => {
+    bridge.current?.updateCapabilities({
+      openProjectFile: canOpenProjectFile,
+      searchProjectFiles: canSearchProjectFiles,
+    });
+  }, [canOpenProjectFile, canSearchProjectFiles]);
 
   const pinCanToggle = pin?.canToggle;
   const pinPinned = pin?.pinned;

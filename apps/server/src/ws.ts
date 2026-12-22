@@ -17,6 +17,8 @@ import { OpenArtifactUnavailableError } from "@t3tools/contracts";
 import { baseSideChatOrigin } from "./bottega/baseSideChatOrigin.ts";
 // bottega: Keep Space Base table CRUD and Open Artifact WS dispatchers out of inherited ws.ts.
 import { makeSpaceWsHandlers } from "./bottega/spaceWsHandlers.ts";
+// bottega: Resolve and search workspace files for App/Base project file fields.
+import { makeAppProjectFileHandlers } from "./apps/AppProjectFileHandlers.ts";
 // bottega: Keep project move WS dispatchers and fence filtering out of inherited ws.ts.
 import { makeProjectMoveWsHandlers } from "./bottega/projectMove/wsHandlers.ts";
 import { ProjectMoveCoordinator } from "./bottega/projectMove/ProjectMoveCoordinator.ts";
@@ -4563,6 +4565,11 @@ const layerWsRpc = (
           [WS_METHODS.appsErrors]: apps.errors,
           [WS_METHODS.appsMigrationWarnings]: apps.previewMigration,
           [WS_METHODS.appsClearErrors]: apps.clearErrors,
+          // bottega: Resolve and search project-relative files for App/Base project file fields.
+          ...makeAppProjectFileHandlers({
+            projectStore,
+            workspaceEntries,
+          }),
           [WS_METHODS.filesPut]: apps.putFile,
           [WS_METHODS.projectsCreateNew]: (input) =>
             managedFolders

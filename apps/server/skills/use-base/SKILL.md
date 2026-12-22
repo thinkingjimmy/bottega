@@ -19,6 +19,9 @@ description: Record and organize structured project data in Base. Use when the u
 
 ## Attach media or files to a record
 
+- **Live project file reference (`kind = 'file'`)**: When a row should point to an existing file in the project workspace (such as `.agents/skills/<slug>/SKILL.md`, a script, doc, or source file) without copying it, store the normalized POSIX project-relative path as plain `TEXT` in a column with `kind = 'file'` in `_base_fields` (or a `TEXT` column named `file_path`, `skill_path`, `script_path`, `doc_path`, `source_path`, `note_path`, or `prompt_path`). Do not store absolute paths or `..` segments.
+- **Copied attachment (`kind = 'attachment'`)**: When saving uploaded media or generated images into `.bottega/files/`:
+
 1. Make sure the target column has `kind = 'attachment'` in `_base_fields`.
 2. Call `bottega_base_attach_file` with either a local project file `path` or a `threadAttachmentId` from an image generated in the current conversation (up to 50 MB), plus an optional display `name`. It sniffs the real media type and returns `{ id, name, type, size }`. Do not pass URLs, paths outside the project, or another conversation's `threadAttachmentId`.
 3. Call `bottega_base_update_attachments` with `table`, `tableId`, typed `key`, `recordRevision`, `column`, optional `position` (`"append"` or `"prepend"`), and a unique `operationId` per logical change:

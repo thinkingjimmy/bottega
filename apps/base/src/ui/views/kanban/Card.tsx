@@ -16,6 +16,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "../../../components/overlays/popover";
 import { Thumbnail } from "../../../components/feedback/thumbnail";
 import { OptionPills } from "../../editors/table/OptionPills";
+import { ProjectFileChip } from "../../fields/ProjectFileChip";
 import { useBaseText } from "../../i18n/translate";
 import { pickCoverAttachmentIndex } from "../../media/coverAttachment";
 import { optionTone, type cardFields, type RequestMove } from "./board";
@@ -94,6 +95,16 @@ export function CardFace({
             if (col.type === "multiselect") {
               return <OptionPills key={col.id} column={col} value={row.values[col.id]} />;
             }
+            if (col.type === "file") {
+              return (
+                <ProjectFileChip
+                  key={col.id}
+                  value={row.values[col.id]}
+                  compact
+                  interactive={!preview}
+                />
+              );
+            }
             const Icon = Object.hasOwn(icons, col.type)
               ? icons[col.type as keyof typeof icons]
               : undefined;
@@ -135,6 +146,8 @@ export function CardFace({
                         <dd>
                           {col.type === "select" || col.type === "multiselect" ? (
                             <OptionPills column={col} value={row.values[col.id]} />
+                          ) : col.type === "file" ? (
+                            <ProjectFileChip value={row.values[col.id]} compact />
                           ) : (
                             baseCellText(col, row.values[col.id])
                           )}

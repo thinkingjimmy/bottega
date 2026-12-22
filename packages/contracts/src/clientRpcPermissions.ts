@@ -9,6 +9,8 @@ import { GitPreparePullRequestThreadInput, GitRunStackedActionInput } from "./gi
 import {
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
+  // bottega: App project file RPCs require filesystem read scope.
+  AuthFilesystemReadScope,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthPreviewOperateScope,
@@ -103,6 +105,9 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.appsAgentRun]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsSetSettings]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsClearErrors]: AuthOrchestrationOperateScope,
+  // bottega: Opening or searching project files from Apps requires filesystem read access.
+  [WS_METHODS.appsResolveProjectFile]: AuthFilesystemReadScope,
+  [WS_METHODS.appsSearchProjectFiles]: AuthFilesystemReadScope,
   [WS_METHODS.filesPut]: AuthOrchestrationOperateScope,
   [WS_METHODS.sourceControlCloneRepository]: AuthSourceControlWriteScope,
   [WS_METHODS.sourceControlPublishRepository]: AuthSourceControlWriteScope,

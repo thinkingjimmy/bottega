@@ -291,6 +291,9 @@ const RPC_AGGREGATES = {
   [WS_METHODS.appsErrors]: "apps",
   [WS_METHODS.appsMigrationWarnings]: "apps",
   [WS_METHODS.appsClearErrors]: "apps",
+  // bottega: Group App/Base project file resolution and search under the apps aggregate.
+  [WS_METHODS.appsResolveProjectFile]: "apps",
+  [WS_METHODS.appsSearchProjectFiles]: "apps",
   [WS_METHODS.filesPut]: "apps",
   [WS_METHODS.projectsCreateFromThread]: "orchestration",
   [WS_METHODS.threadsMoveWorkspace]: "orchestration",

@@ -47,6 +47,7 @@ export function editorKind({ row, column }: Cell) {
       return column.type;
     case "location":
     case "multiselect":
+    case "file":
       return "fields";
     default:
       return "input";

@@ -16,7 +16,12 @@ import { mSource, msg, type M } from "gt-react";
 import { environmentThreadDetails } from "../../state/threads";
 import { bridgeRpc } from "./appRpc";
 
-export type { AppAccess, AppSurface } from "@t3tools/client-runtime/bottega/app-bridge";
+export type {
+  AppAccess,
+  AppOpenProjectFileStatus,
+  AppProjectFileOpenRequest,
+  AppSurface,
+} from "@t3tools/client-runtime/bottega/app-bridge";
 
 export function attachAppBridge(
   input: Omit<AppBridgeOptions, "rpc" | "messages" | "taskStatus"> & {

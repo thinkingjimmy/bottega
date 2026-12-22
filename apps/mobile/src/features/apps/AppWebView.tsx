@@ -10,6 +10,8 @@ import {
   createAppBridge,
   isAppBridgeRequest,
   type AppAccess,
+  type AppOpenProjectFileStatus,
+  type AppProjectFileOpenRequest,
 } from "@t3tools/client-runtime/bottega/app-bridge";
 import { runAppCommand } from "@t3tools/client-runtime/bottega/app-rpc";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -84,6 +86,11 @@ export function AppWebView(props: {
   readonly onMenu?: ((menu: BaseMenu | null) => void) | undefined;
   readonly onSearch?: ((state: BaseSearchState | null) => void) | undefined;
   readonly onTogglePin?: (() => Promise<void> | void) | undefined;
+  readonly onOpenProjectFile?:
+    | ((
+        request: AppProjectFileOpenRequest,
+      ) => Promise<AppOpenProjectFileStatus> | AppOpenProjectFileStatus)
+    | undefined;
 }) {
   const [active, setActive] = useState({ app: props.app, attempt: 0 });
   const { projectId, appId } = props.app;
@@ -120,6 +127,7 @@ function AppDocument({
   onMenu,
   onSearch,
   onTogglePin,
+  onOpenProjectFile,
   retry,
 }: Parameters<typeof AppWebView>[0] & { retry: () => Promise<void> }) {
   const m = useMessages();
@@ -129,6 +137,13 @@ function AppDocument({
   const canExec = useAtomValue(bridgeRpc.exec.permissionAtom(environmentId));
   const canMigrate = useAtomValue(bridgeRpc.migrate.permissionAtom(environmentId));
   const canUpload = useAtomValue(bridgeRpc.put.permissionAtom(environmentId));
+  const canReadProjectFiles = useAtomValue(
+    bridgeRpc.resolveProjectFile.permissionAtom(environmentId),
+  );
+  const canSearchProjectFiles = useAtomValue(
+    bridgeRpc.searchProjectFiles.permissionAtom(environmentId),
+  );
+  const canOpenProjectFile = Boolean(onOpenProjectFile && canReadProjectFiles);
   const context = {
     surface: "page" as const,
     route,
@@ -250,6 +265,10 @@ function AppDocument({
   const handleTogglePin = useEffectEvent(async () => {
     await onTogglePin?.();
   });
+  const handleOpenProjectFile = useEffectEvent(
+    async (request: AppProjectFileOpenRequest): Promise<AppOpenProjectFileStatus> =>
+      (await onOpenProjectFile?.(request)) ?? "unavailable",
+  );
 
   const makeBridge = useEffectEvent((signal: AbortSignal) =>
     createAppBridge({
@@ -286,6 +305,9 @@ function AppDocument({
       ...(onMenu ? { onMenu: handleMenu } : {}),
       ...(onSearch ? { onSearch: handleSearch } : {}),
       ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
+      onOpenProjectFile: handleOpenProjectFile,
+      canOpenProjectFile,
+      canSearchProjectFiles,
       taskStatus: (threadId) =>
         Atom.map(
           environmentThreadDetails.threadAtom(scopeThreadRef(environmentId, threadId)),
@@ -331,6 +353,13 @@ function AppDocument({
     bridge.current?.updateContext(context);
     if (previous.theme !== theme) bridge.current?.setTheme(theme);
   }, [context, theme]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Propagate delayed project-file grants or project availability after mount.
+  useEffect(() => {
+    bridge.current?.updateCapabilities({
+      openProjectFile: canOpenProjectFile,
+      searchProjectFiles: canSearchProjectFiles,
+    });
+  }, [canOpenProjectFile, canSearchProjectFiles]);
   const lastMenuSignal = useRef(openMenuSignal);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward native header More taps into the Base WebView.
   useEffect(() => {

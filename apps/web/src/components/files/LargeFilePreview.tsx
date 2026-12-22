@@ -1,4 +1,5 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+// bottega: Accept environmentId and onOpenFile for standalone workspace previews without a threadRef.
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { DEFAULT_TOKENIZE_MAX_LENGTH } from "@pierre/diffs";
 import type { FileOptions } from "@pierre/diffs/react";
 import { useGT } from "gt-react";
@@ -26,7 +27,10 @@ export default function LargeFilePreview(props: {
   readonly delimiter: "," | "\t" | null;
   /** Renders the file as Markdown resolving links against this workspace; null shows source. */
   readonly markdownCwd: string | null;
-  readonly threadRef: ScopedThreadRef;
+  // bottega: Allow standalone workspace previews without a threadRef.
+  readonly environmentId?: EnvironmentId | undefined;
+  readonly threadRef?: ScopedThreadRef | undefined;
+  readonly onOpenFile?: ((relativePath: string) => void) | undefined;
   readonly workspaceMutationId: string | null;
   readonly copyContents: RefObject<(() => Promise<string>) | null>;
   readonly onRetry: () => void;
@@ -87,7 +91,10 @@ function MarkdownText(
       loading={!props.file.done}
       cwd={props.markdownCwd}
       relativePath={props.name}
+      // bottega: Forward standalone preview environmentId and local file navigation.
+      environmentId={props.environmentId}
       threadRef={props.threadRef}
+      onOpenFile={props.onOpenFile}
       workspaceMutationId={props.workspaceMutationId}
     />
   );

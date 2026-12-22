@@ -66,7 +66,8 @@ interface MarkdownFileLinkProps {
   cwd?: string | undefined;
   threadRef?: ScopedThreadRef | undefined;
   onOpen?: (() => Promise<AtomCommandResult<unknown, unknown>>) | undefined;
-  onOpenInPanel: (panelPath: string, line: number | undefined) => void;
+  // bottega: Optional so standalone previews without a thread can still supply local file navigation.
+  onOpenInPanel?: ((panelPath: string, line: number | undefined) => void) | undefined;
   /** Opens the file in the thread's diff, or null when no turn changed it. */
   resolveOpenInDiff?: (() => (() => void) | null) | undefined;
   resolveDragPath: () => Promise<string>;
@@ -154,7 +155,8 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   };
 
   const handleOpenInFilePreview = () => {
-    if (threadRef && panelPath) {
+    // bottega: Allow standalone previews to navigate links via onOpenInPanel without a threadRef.
+    if (onOpenInPanel && panelPath) {
       onOpenInPanel(panelPath, line);
       return;
     }
@@ -360,7 +362,8 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
 
   const canOpenInEditor = onOpen !== undefined;
   const canOpenInBrowser = onOpenInBrowser !== undefined;
-  const canOpenInPanel = threadRef !== undefined && Boolean(panelPath);
+  // bottega: Enable panel navigation whenever a host handler (thread panel or standalone preview) is supplied.
+  const canOpenInPanel = onOpenInPanel !== undefined && Boolean(panelPath);
   const hasPrimaryAction = hasMarkdownFilePrimaryAction({
     canOpenInEditor,
     canOpenInBrowser,
