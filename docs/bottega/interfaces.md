@@ -996,7 +996,7 @@ CREATE TABLE _base_fields (
   table_name  TEXT NOT NULL,
   column_name TEXT NOT NULL,
   kind        TEXT NOT NULL,    -- text | number | checkbox | date | select | multiselect | url | attachment | location
-  options     TEXT,             -- JSON. For select: [{ "value": "food", "label": "餐饮", "color": "orange" }]
+  options     TEXT,             -- JSON. For select / multiselect: [{ "value": "food", "label": "餐饮", "color": "orange" }]
   position    INTEGER,
   hidden      INTEGER NOT NULL DEFAULT 0,
   label       TEXT,             -- Optional human-readable display name; physical column_name stays stable for SQL
@@ -1012,6 +1012,8 @@ CREATE TABLE _base_views (
   position   INTEGER NOT NULL
 );
 ```
+
+`select` 和 `multiselect` 选项的 `color` 使用 Base 共享的 9 色色板（`blue`、`amber`、`green`、`violet`、`red`、`teal`、`orange`、`pink`、`gray`，并兼容常见别名如 `sky`、`emerald`、`purple`、`rose`、`cyan`、`yellow`、`grey`、`slate`、`neutral`）；省略或无法识别时按选项索引自动分配稳定色板。表格（含只读模式）、画廊、列表、看板和记录详情共用同一套彩色胶囊渲染；`FieldEditor` 为每个选项提供「自动 + 9 色圆点」选色并实时同步各视图。
 
 这两张表在第一次需要写入它们时创建：用户修改列的展示名或类型，agent 建表/迁移时在表描述中传入列元数据 `fields`，或用户/agent 创建、修改视图。打开 Base 不创建它们。它们不存在时，Base 按第 10.2 节的默认规则显示，并且只读的会话也能使用 Base。已有 6 列 `_base_fields`（无 `label` 列）的旧库在打开写连接或通过迁移创建旧形态 `_base_fields` 时会自动补齐 `label TEXT` 列；冷只读路径缺失 `label` 列时按未配置处理。
 
@@ -1050,16 +1052,30 @@ type TableViewConfig = {
       | "max"
       | "range"
       | "stddev"
+      | "earliest"
+      | "latest"
+      | "dateRange"
+      | "checked"
+      | "unchecked"
+      | "percentChecked"
+      | "percentUnchecked"
       | "filled"
       | "empty"
+      | "percentFilled"
+      | "percentEmpty"
       | "unique"
+      | "mostCommon"
       | null;
   }>;
+  rowHeight?: "compact" | "medium" | "tall" | "extraTall"; // 默认 "compact"
+  // 以下两项为第 2 期预留透传键：views.ts 与 ViewEditor 解析并原样保留，第 1 期尚未开放对应界面能力
+  mediaAspect?: "auto" | "16:9" | "9:16" | "4:3" | "1:1";
+  orderColumn?: string;
 };
 type KanbanViewConfig = {
   groupBy: string; // Falls back to the first select column.
   cardTitle: string; // Falls back to the first visible text column.
-  cardFields?: string[]; // An empty selection previews up to four fields and the first image.
+  cardFields?: string[]; // An empty selection previews up to four fields and the first previewable cover.
   sort?: Array<{ column: string; dir: "asc" | "desc" }>; // Order within each group.
   filter?: Filter[];
 };
@@ -1094,24 +1110,27 @@ type Filter = {
 
 Agent 创建视图的方式：用 `bottega_base_exec` 向 `_base_views` 插入一行。表不存在时，agent 先用 `bottega_base_migrate` 按第 10.1 节的定义创建它。Skill 里给出这份定义和配置格式。
 
+表格视图支持四档行高 `rowHeight`：`compact`（默认，桌面 `40px` / 手机 `44px`，单行截断）、`medium`（`72px` / `76px`，最多 3 行）、`tall`（`120px` / `120px`，最多 5 行）与 `extraTall`（`180px` / `168px`，最多 8 行）。非 `compact` 档位采用全列顶对齐。桌面端在视图工具栏切换行高，手机端放入 `MobileActionDock` 的字段面板四格分段器；可写会话持久化到 `_base_views.config.rowHeight`，只读会话仅在当前会话生效。`ViewEditor` 修改视图名称、列显示或配置时保留表格的 `rowHeight`、预留键 `mediaAspect` / `orderColumn` 以及画廊的独立 `sort`。画廊视图支持独立的 `sort` 配置（桌面工具栏与手机 `MobileActionDock` 排序面板均可用），与表格排序互不干扰。
+
 表格视图的分组字段随视图保存。组内小计使用列底选择的计算方式，统计通过筛选的全部组员。所有视图都可用工具栏的「查找记录」搜索当前视图内的源记录。带完整主键的记录可以从链接重新打开。无主键的搜索结果可查看详情。
 
-在表头拖动列的右边缘可调整列宽，也可以聚焦边缘后按左右方向键。列宽按表格视图保存，范围为 80 至 640 像素。只读会话内的调整保留在当前页面。横向滚动时，选择框保持可见。首个可见数据列宽度不超过 240 像素时也会固定，表头、记录、小计与合计保持对齐。
+在表头拖动列的右边缘可调整列宽，也可以聚焦边缘后按左右方向键。列宽按表格视图保存，范围为 80 至 640 像素。未保存列宽时，常规或紧凑表格沿用原有默认列宽（桌面 `112 / 160px`、手机 `64–112px`）；仅在非紧凑且包含可见 `attachment` 列的富媒体表格视图中启用富媒体默认列宽（桌面 `attachment 196px` / `select 112px` / `text 268px`；手机 `<390px` 视口 `108 / 84 / 176px`，`≥390px` 视口 `112 / 86 / 186px`）。只读会话内的调整保留在当前页面。横向滚动时，选择框保持可见。首个可见数据列宽度不超过 240 像素时也会固定，表头、记录、小计与合计保持对齐。
 
 ### 10.4 写入规则
 
-| 用户的操作                 | Base 的调用                 |
-| -------------------------- | --------------------------- |
-| 修改单元格、增加行、删除行 | `db.exec`                   |
-| 增加列                     | `db.migrate`                |
-| 修改列的展示类型、单选选项 | `db.exec` 写 `_base_fields` |
-| 创建或修改视图             | `db.exec` 写 `_base_views`  |
+| 用户的操作                             | Base 的调用                 |
+| -------------------------------------- | --------------------------- |
+| 修改单元格与已有行（含附件增删与撤销） | `db.updateRow`              |
+| 增加行、删除行                         | `db.exec`                   |
+| 增加列                                 | `db.migrate`                |
+| 修改列的展示类型、单选选项与配色       | `db.exec` 写 `_base_fields` |
+| 创建或修改视图                         | `db.exec` 写 `_base_views`  |
 
-桥固定了写入的来源，App 不能自己指定：`db.exec` 记为 `app`，`db.migrate` 记为 `app:bottega.base`。
+桥固定了写入的来源，App 不能自己指定：`db.exec` 与 `db.updateRow` 记为 `app`，`db.migrate` 记为 `app:bottega.base`。
 
-Base 在更新或删除时匹配打开记录时的值和 SQLite 存储类型。删除还须匹配读取时的表版本。表有新写入时，Base 刷新数据并要求重新核对删除。普通编辑保留原有 BLOB 的二进制类型，看板移动保留目标分组的存储类型。
+全部可编辑查询路径（表格、分组表格、列表、画廊、看板各泳道、地图分页与「查找记录」）对有主键的表均携带 `withRecordIdentity` 并绑定每行的 `tableId` 与 `recordRevision`（地图两页查询若分页间 `tableVersion` 或 `tableId` 变化则整次重读）。修改已有行统一经 `db.updateRow` 按被改列的原值、存储类型、`recordRevision` 与 `_base_fields.kind` 做列级乐观并发校验，非改动列的并发写入互不拦截；仅附件列并发变化时按严格解析重套增量并最多重试 3 次，触发器改写附件、字段改型或记录身份变更时中止并保留草稿。格内连续编辑从上一笔成功响应的 `committed` 推进主键、版本与基线。删除仍匹配读取时的整行快照与表版本。普通编辑保留原有 BLOB 的二进制类型，看板移动保留目标分组的存储类型。
 
-在桌面表格中，点文本、数字、网址或日期即可在格内输入。Enter 或离开单元格保存，Esc 取消。Tab 和 Shift+Tab 保存并移至下一个或上一个可编辑单元格。复选框和单选在桌面、触屏上都可直接修改。多选、附件、位置和二进制值在桌面使用贴近单元格的编辑器。触屏上的输入和复合字段使用底部表单。
+在桌面表格中，点文本、数字、网址或日期即可在格内输入。非紧凑行高的文本列直接渲染多行 `<textarea>`（`Enter` 换行、`Cmd/Ctrl+Enter` 或离开单元格保存、`Esc` 取消，输入法组字期间不触发保存或跳转）；`compact` 行高对单行文本保持单行输入，但单元格已含换行符或粘贴含换行内容时自动展开浮层 `<textarea>` 以保留全部换行。Tab 和 Shift+Tab 保存并移至下一个或上一个可编辑单元格。复选框可直接切换，`select` 使用可搜索彩色胶囊菜单（`SelectCellMenu`）。多选、附件、位置和二进制值在桌面使用贴近单元格的编辑器。`RowEditor` 与触屏底部表单对非二进制文本列统一使用多行 `<textarea>`。
 
 SQLite 的默认值、自动行号或触发器可以填充主键。新增记录在触发器执行后回查主键，主键为空时整笔写入回滚。生成列在表格和行编辑器中只读。Base 在 `STRICT` 表里用 `REAL` 添加数字列。
 
@@ -1119,14 +1138,19 @@ SQLite 的默认值、自动行号或触发器可以填充主键。新增记录�
 
 ### 10.5 附件与位置
 
-| `kind`       | 列里存储的值                                                                                         | 说明                                                                                        |
-| ------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `attachment` | JSON 数组：`[{ "id": "<files.put 返回的 id>", "name": "a.png", "type": "image/png", "size": 1234 }]` | 文件本身在 `<project>/.bottega/files/`。缩略图由页面用 `files.url(id)` 加载并在浏览器里缩放 |
-| `location`   | JSON 对象：`{ "lat": 31.23, "lng": 121.47, "label": "上海" }`                                        | 地图视图读取它                                                                              |
+| `kind`       | 列里存储的值                                                                                         | 说明                                                                                                     |
+| ------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `attachment` | JSON 数组：`[{ "id": "<files.put 返回的 id>", "name": "a.png", "type": "image/png", "size": 1234 }]` | 文件本身在 `<project>/.bottega/files/`；手动上传采用服务端核实返回的 `type` / `size`，页面按媒体类型渲染 |
+| `location`   | JSON 对象：`{ "lat": 31.23, "lng": 121.47, "label": "上海" }`                                        | 地图视图读取它                                                                                           |
 
 这两种类型不能由默认规则推断。它们只在 `_base_fields` 里有记录时生效。
 
-画廊通过 `fileaccesschange` 更新待加载缩略图的签名地址。
+富媒体 `attachment` 单元格在可写与只读会话中使用同一展示路径（只读模式不再回退为纯文件名）：
+
+- **格内缩略图与视频抽帧缓存**：`image/*` 使用 `sdk.files.url(id)` 加载并响应 `fileaccesschange` 续期；`video/*` 通过共享的 `videoFrameCache`（LRU 上限 48、视口 `IntersectionObserver` 200px 懒入队、桌面 3 / 手机 2 并发上限、离屏 `<video crossOrigin="anonymous">` 在 `0.1s` 截取最高 320px JPEG `blob:` `<img>` 后立即释放解码器、挂载消费期间引用计数保活、5000ms 超时或解码失败降级为可点击视频占位卡、收到 `fileaccesschange` 清理失败项）呈现首帧、居中播放角标与时长；`audio/*` 与普通文件以芯片呈现。`compact` 行高显示 `28×28` 缩略图与 `+N`；非紧凑行高按列宽与行高自适应排布（桌面右侧轨显示 `+` / `+N`，手机窄列单图叠加右上角 `+N`）；可写空单元格常显虚线 `+` 按钮。
+- **跨视图封面规则**：画廊与看板通过 `pickCoverAttachmentIndex` 选取第一个可预览的 `image/*` 或 `video/*` 作封面（跳过排在前面的 `audio/*` 与普通文件）；仅含音频时回退为音频占位卡。画廊三态（桌面可写、手机可写、只读）点击封面以及看板点击独立封面预览按钮均可直接打开 Lightbox。
+- **Lightbox 预览、只读下载与移除撤销**：点击表格（含只读）、`RowDetails`、画廊或看板中的媒体缩略图可打开 Lightbox（桌面居中暗色模态，支持 `Esc` / `ArrowLeft` / `ArrowRight`；手机全屏避让安全区）。视频由 `ResilientVideo` 播放：`fileaccesschange` 仅更新最新前缀与 `accessExpiresAt`、不热替换正在播放的 `<video>.src`，并在 `seeking` 预判过期、`error` 续期重载与 `1200ms` 未缓冲卡顿看门狗三层恢复播放。下载统一调用 `sdk.ui.downloadAttachment`（只读与可写会话均可用，不触发沙箱 iframe 导航）；移除按钮仅在可写会话可见，通过 `db.updateRow` 即时移除单元格 JSON 引用（**不删除** `.bottega/files/<id>` 磁盘文件）并弹出 5 秒「撤销」条。
+- **第 1 期边界**：浏览器/手机手动上传 `files.put` 仍保持 25 MiB 上限（Agent 侧 `bottega_base_attach_file` 为 50 MiB，三端播放与下载支持 50 MiB 以内已入库媒体）；50 MiB 客户端流式上传、格内拖放与粘贴上传、格内附件排序、视图级 `mediaAspect` 画幅设置及基于 `orderColumn` 的手动行拖拽排序属于第 2 期规划，当前版本尚未上线。
 
 新建表需提供表名和用途说明。Base 的默认表有自增 `id`、`status`、`image` 和 `created_at`。
 CSV 的第一行是列名。Base 使用带双引号的文本、未加双引号的整数和小数、SQLite 十六进制字面量和空字段来区分存储类型。例如 `42` 是整数，`"42"` 是文本，`42.0` 是小数，`X'0102FF'` 是二进制值。Base 在导出的每一页和下载前核对表版本，版本变化时中止并提示重试。回导已有表时，由 SQLite 重算生成列。`insertBatch` 在同一事务里核对触发器执行后的主键，发现无效主键时回滚整批。导入新表把建表和插入放在同一个迁移事务。
