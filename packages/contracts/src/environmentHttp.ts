@@ -160,6 +160,9 @@ export const EnvironmentRequestInvalidReason = Schema.Literals([
   "scope_not_granted",
   "invalid_command",
   "project_not_empty",
+  // bottega: Distinguish moved-out and in-progress project moves on HTTP project mutations.
+  "project_moved_out",
+  "project_move_in_progress",
   "invalid_history_cursor",
   "thread_transcript_too_large",
   "invalid_audio",

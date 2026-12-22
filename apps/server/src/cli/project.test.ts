@@ -322,6 +322,33 @@ it.effect("tells the user to pass --force when a live server refuses a nonempty 
 
     assert.include(error.message, "not empty");
     assert.include(error.message, "--force");
+
+    // bottega: Live server move-fence 400 reasons surface plain guidance via the same declared error path.
+    for (const [reason, expectedPhrase] of [
+      ["project_moved_out", "moved to another computer"],
+      ["project_move_in_progress", "project move is in progress"],
+    ] as const) {
+      const moveFetch: typeof globalThis.fetch = async (_input, init) =>
+        init?.method === "POST"
+          ? Response.json(
+              {
+                _tag: "EnvironmentRequestInvalidError",
+                code: "invalid_request",
+                reason,
+                traceId: `trace-${reason}`,
+              },
+              { status: 400 },
+            )
+          : Response.json({ projects: [], updatedAt: "2026-01-01T00:00:00.000Z" });
+      const moveError = yield* runCli([
+        "project",
+        "add",
+        project.workspaceRoot,
+        "--base-dir",
+        baseDir,
+      ]).pipe(Effect.provideService(FetchHttpClient.Fetch, moveFetch), Effect.flip);
+      assert.include(moveError.message.toLowerCase(), expectedPhrase);
+    }
   }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 

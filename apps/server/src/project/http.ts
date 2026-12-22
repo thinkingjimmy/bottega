@@ -16,12 +16,19 @@ import * as ServerRuntimeStartup from "../serverRuntimeStartup.ts";
 import * as ProjectCloneTracker from "./ProjectCloneTracker.ts";
 import * as ProjectService from "./ProjectService.ts";
 import { mutateProjectWithClone } from "./ProjectMutation.ts";
+// bottega: Map project move fence rejections to HTTP 400 invalid_request reasons.
+import { projectMoveInvalidRequestReason } from "../bottega/projectMove/projectHttpErrors.ts";
 
 const failProjectMutation = Effect.fn("environment.projects.failMutation")(function* (
   cause: ProjectService.ProjectServiceError | ServerRuntimeStartup.ServerRuntimeStartupError,
 ) {
   if (cause._tag === "ProjectNotEmptyError") {
     return yield* failEnvironmentInvalidRequest("project_not_empty");
+  }
+  // bottega: Return HTTP 400 for moved-out and in-progress move fences instead of HTTP 500.
+  const moveReason = projectMoveInvalidRequestReason(cause);
+  if (moveReason !== null) {
+    return yield* failEnvironmentInvalidRequest(moveReason);
   }
   if (
     cause._tag === "ProjectNotFoundError" ||

@@ -42,6 +42,9 @@ import { discoverFolders, mergeProjectFolders } from "../workspace/WorkspaceFold
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import { type CliAuthLocationFlags, projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
 import * as RunningServer from "./runningServer.ts";
+// bottega: Enforce project move fences offline and surface move-blocked HTTP errors cleanly.
+import * as ProjectMoveFence from "../bottega/projectMove/ProjectMoveFence.ts";
+import { formatProjectMoveServerAnswerMessage } from "../bottega/projectMove/projectHttpErrors.ts";
 
 type ProjectMutationTarget = {
   readonly id: ProjectId;
@@ -77,7 +80,11 @@ export class ProjectLiveServerDeclaredResponseError extends Schema.TaggedError<P
   },
 ) {
   override get message(): string {
-    return `Server request failed (${this.code}, trace ${this.traceId}).`;
+    // bottega: Surface moved-out and in-progress move rejections with a plain message.
+    return (
+      formatProjectMoveServerAnswerMessage(this.cause) ??
+      `Server request failed (${this.code}, trace ${this.traceId}).`
+    );
   }
 }
 
@@ -263,6 +270,8 @@ const projectCommandUuid = SecureRandom.SecureRandom.pipe(
 
 const makeProjectCliRuntimeLayer = (layerProjectService: typeof RuntimeLayer.layerProjectService) =>
   layerProjectService.pipe(
+    // bottega: Enforce moved-out and in-progress project move fences during offline CLI mutations.
+    Layer.provide(ProjectMoveFence.layer),
     Layer.provideMerge(ProjectEnrichmentService.layer),
     Layer.provideMerge(RepositoryIdentityResolver.layer),
     Layer.provideMerge(

@@ -866,7 +866,7 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
         !projectMoveFence?.isMovedOut(row.projectId) &&
         row.title.trim().toLowerCase() === normalizedTarget,
     );
-    return hasCollision ? `${title}（来自 ${sourceLabel}）` : title;
+    return hasCollision ? `${title} (from ${sourceLabel})` : title;
   });
 
   const finalizeDirMoved = Effect.fn("ProjectMoveReceiver.finalizeDirMoved")(function* (input: {
