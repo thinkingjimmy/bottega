@@ -380,12 +380,14 @@ export function ConnectDeviceDetailPanel({
         readonly state: RemoteControlState;
         /** The last turn-on was refused because the account's plan has ended. */
         readonly refusedByPlan?: boolean | undefined;
+        /** This computer's own server reported the state. */
+        readonly stateFromHost?: boolean | undefined;
+        /** This client may turn a paused computer off. */
+        readonly canWithdraw?: boolean | undefined;
         readonly busy: boolean;
         readonly unavailableReason: string | null;
         readonly onTurnOn: () => void;
-        readonly onTurnOff: () => Promise<
-          { readonly ok: true } | { readonly ok: false; readonly reason: string | null }
-        >;
+        readonly onTurnOff: () => Promise<RemoteControlTurnOffResult>;
         readonly pending?: RemoteControlOperation | null | undefined;
       }
     | undefined;
@@ -1031,6 +1033,8 @@ export function ConnectDeviceDetailPanel({
           <ConnectRemoteControlRow
             state={remoteControl.state}
             refusedByPlan={remoteControl.refusedByPlan}
+            stateFromHost={remoteControl.stateFromHost}
+            canWithdraw={remoteControl.canWithdraw}
             busy={remoteControl.busy}
             unavailableReason={remoteControl.unavailableReason}
             onTurnOn={remoteControl.onTurnOn}

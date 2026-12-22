@@ -21,10 +21,11 @@ import type {
 } from "@t3tools/client-runtime/bottega/connect-purchase-flow";
 import type { BillingOffer, EnvironmentId } from "@t3tools/contracts";
 import { useLocale } from "gt-react";
-import { createContext, use, useEffect, useSyncExternalStore } from "react";
+import { createContext, use, useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
 
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
+import { resolveHostPlanCheckOnOpen } from "./connectPlan.logic";
 import { connectPlanStore } from "./connectPlanStore";
 import { reservePlanPage } from "./openPlanPage";
 
@@ -84,18 +85,42 @@ export function useConnectPlan(): ConnectPlanReading {
 
 /**
  * For the screen that shows this computer. While the computer is paused or the account's
- * plan has ended, its server is told to ask the relay now: when the screen opens, and each
- * time the window comes back. A paused computer then returns without its own timer.
+ * plan has ended, its server is told to ask the relay now: once when the screen opens, and
+ * each time the window comes back. A plan that changes under the screen is the store's to tell.
  */
-export function useHostPlanCheck(thisComputerPaused: boolean): void {
-  const { store, plan } = useConnectPlanReading();
+export function useHostPlanCheck(input: {
+  readonly thisComputerPaused: boolean;
+  /** The computer's own state is read. */
+  readonly thisComputerKnown: boolean;
+}): void {
+  const { thisComputerPaused, thisComputerKnown } = input;
+  const { store, plan, billing, accountId } = useConnectPlanReading();
   const due = isHostPlanCheckDue({ thisComputerPaused, plan });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells this computer's server to check the plan when the screen opens with a paused computer or an ended plan, when either becomes true under the open screen, and each time the window returns to the foreground.
+  const known = thisComputerKnown && billing !== "unknown";
+  // The opening that was settled: one for each account under the open screen.
+  const opened = useRef<{ readonly store: unknown; readonly accountId: string | null } | null>(
+    null,
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells this computer's server to check the plan once for the screen's opening, when the computer's state and the plan have arrived.
   useEffect(() => {
-    if (!due) return;
-    store.checkHostPlan();
-    return subscribeDocumentReturn(store.checkHostPlan);
-  }, [store, due]);
+    const settled = opened.current?.store === store && opened.current.accountId === accountId;
+    const opening = resolveHostPlanCheckOnOpen({ settled, due, known });
+    if (opening.settled) opened.current = { store, accountId };
+    if (opening.check) store.checkHostPlan();
+  }, [store, accountId, due, known]);
+
+  const checkIfDue = useEffectEvent(() => {
+    const now = store.getState().plan;
+    const planNow = now?.billing === "on" ? now : null;
+    if (isHostPlanCheckDue({ thisComputerPaused, plan: planNow })) store.checkHostPlan();
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells this computer's server to check the plan each time the window returns to the foreground with a paused computer or an ended plan.
+  useEffect(
+    // The plan is read first: when it changed, the store has told the server already, and
+    // this check is not sent a second time for the same change.
+    () => subscribeDocumentReturn(() => void store.refresh().then(checkIfDue)),
+    [store],
+  );
 }
 
 /**

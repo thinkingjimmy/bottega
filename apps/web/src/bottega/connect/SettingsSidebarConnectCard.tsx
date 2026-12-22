@@ -16,7 +16,10 @@ import * as Option from "effect/Option";
 import { useState } from "react";
 import skyDark from "../../../../mobile/assets/android-launch/sky-dark.png";
 import skyLight from "../../../../mobile/assets/android-launch/sky-light.png";
-import { isRemoteControlPaused } from "~/bottega/access/remoteControlState";
+import {
+  isRemoteControlPaused,
+  isRemoteControlReachable,
+} from "~/bottega/access/remoteControlState";
 import { usePrimaryCloudLinkState } from "~/cloud/cloudLinkState";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
@@ -129,12 +132,15 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
     ? discovery.environments.get(primaryId)?.environment.endpoint.providerKind
     : undefined;
   const hostActive = linkData ? isManagedTunnelActive(linkData, relayProviderKind) : false;
+  // Devices reach a computer only while it is on: a paused one holds no incoming connection,
+  // whatever tunnel config it still has.
+  const hostReachable = linkData ? isRemoteControlReachable(linkData, relayProviderKind) : false;
   const connectedCount = resolveSidebarConnectedDeviceCount({
     primaryEnvironmentId: primaryId,
     hostEnvironment: primaryEnvironment,
     hostControllerOnly: controllerOnly,
     // bottega: while this computer's remote control is off, no peer counts as incoming-connected.
-    hostRemoteControlOff: viewerSignedIn && hostLinked && !hostActive,
+    hostRemoteControlOff: viewerSignedIn && hostLinked && !hostReachable,
     environments,
     discoveredEnvironments: relayEnvs,
     accessSnapshot,

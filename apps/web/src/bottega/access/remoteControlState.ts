@@ -1,13 +1,16 @@
 /**
- * [INPUT]: A computer's link state as its own server reports it (`remoteControl` on a server that knows plans, `managedTunnelActive` on an older one), and what the account's switch asked for.
- * [OUTPUT]: hostRemoteControlState (on, off or paused, as the computer holds it), isRemoteControlPaused, resolveRemoteControlReading: the one reading of this computer's remote control that its screens show, and remoteControlStateOf, which names that reading for a screen.
- * [POS]: Bottega Connect remote control: the client's one source for "on / off / paused" of this computer. The computer is the truth about "paused"; the account's plan only says why.
+ * [INPUT]: A computer's link state as its own server reports it (`remoteControl` on a server that knows plans, `managedTunnelActive` on an older one), the relay's listing of the computer's endpoint, and what the account's switch asked for.
+ * [OUTPUT]: The client's one source for a computer's remote control. hostRemoteControlState (on, off or paused, as the computer holds it), isRemoteControlPaused, hostKnowsPlans (the server reports its state, so it knows plans and their requests), isRemoteControlReachable (devices can use the computer now), resolveRemoteControlReading (what this computer's switch shows, and apart from it whether devices reach the computer), and remoteControlStateOf, which names the reading for a screen.
+ * [POS]: Bottega Connect remote control. The computer is the truth about "paused"; the account's plan only says why. Progress of an operation is what the switch shows; it never makes a paused computer reachable.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type {
   EnvironmentCloudLinkStateResult,
   EnvironmentRemoteControlState,
 } from "@t3tools/contracts";
+import type { RelayManagedEndpointProviderKind } from "@t3tools/contracts/relay";
+
+import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
 
 export type RemoteControlState = EnvironmentRemoteControlState;
 
@@ -35,9 +38,31 @@ export function isRemoteControlPaused(linkState: HostLinkState | null): boolean 
 }
 
 /**
- * This computer's remote control as its screens read it. The operation the user asked for
- * wins over a state that has not caught up. Then the computer's "paused" wins over its
- * tunnel: a server that stopped half-way through a pause still holds the tunnel's config.
+ * True when the computer's server reports its remote control state. Such a server knows
+ * plans: it takes the plan check, and it is the truth about "paused" for its own row. An
+ * older server gets none of the plan's requests and keeps the behavior it always had.
+ */
+export function hostKnowsPlans(linkState: HostLinkState | null): boolean {
+  return linkState !== null && linkState.remoteControl !== undefined;
+}
+
+/**
+ * True when devices can use the computer now: it holds its tunnel, the relay's listing does
+ * not contradict it, and it is not paused. A paused computer refuses every device, also
+ * while it still holds a tunnel config that a stopped server left.
+ */
+export function isRemoteControlReachable(
+  linkState: EnvironmentCloudLinkStateResult,
+  relayProviderKind: RelayManagedEndpointProviderKind | undefined,
+): boolean {
+  return isManagedTunnelActive(linkState, relayProviderKind) && !isRemoteControlPaused(linkState);
+}
+
+/**
+ * This computer's remote control, as two separate answers. `state` is what the switch shows:
+ * the operation the user asked for wins over a state that has not caught up, then the
+ * computer's "paused" wins over its tunnel. `reachable` is whether devices can use the
+ * computer: never while the computer says "paused", whatever operation is in progress.
  */
 export function resolveRemoteControlReading(input: {
   /** What the computer says; false while its link state is not read. */
@@ -48,11 +73,18 @@ export function resolveRemoteControlReading(input: {
   readonly pending: "on" | "off" | null;
   /** A switch from another computer to this one waits for its outcome. */
   readonly switching: boolean;
-}): RemoteControlState {
-  if (input.switching || input.pending === "on") return "on";
-  if (input.pending === "off") return "off";
-  if (input.hostPaused) return "paused";
-  return input.tunnelOn ? "on" : "off";
+}): { readonly state: RemoteControlState; readonly reachable: boolean } {
+  const state: RemoteControlState =
+    input.switching || input.pending === "on"
+      ? "on"
+      : input.pending === "off"
+        ? "off"
+        : input.hostPaused
+          ? "paused"
+          : input.tunnelOn
+            ? "on"
+            : "off";
+  return { state, reachable: state === "on" && !input.hostPaused };
 }
 
 /**

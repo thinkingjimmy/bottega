@@ -253,14 +253,19 @@ function ConnectSettingsPageContent() {
   // flipping back on while the relay listing catches up.
   const [peerTurnedOffIds, setPeerTurnedOffIds] = useState<ReadonlySet<EnvironmentId>>(new Set());
 
-  // "Off" for everything that asks whether a device can reach this computer: a computer that
-  // the account's plan paused is not reached either. Only what the user reads tells them apart.
-  const hostRemoteControlOff =
-    account.signedIn && host.account.id !== null && !account.remoteControlOn;
-  const hostRemoteControlPaused = hostRemoteControlOff && account.remoteControlPaused === true;
+  // "Off" for everything that asks whether a device can reach this computer. A computer that
+  // the account's plan paused is not reached either, also while a turn-on is in progress.
+  const hostReachable = account.remoteControlReachable ?? account.remoteControlOn;
+  const hostRemoteControlOff = account.signedIn && host.account.id !== null && !hostReachable;
+  // Only what the user reads tells paused from off: "on" that devices do not reach is paused.
+  const hostRemoteControlPaused =
+    hostRemoteControlOff && (account.remoteControlPaused === true || account.remoteControlOn);
   // bottega: the server of a paused computer, or of one whose plan has ended, asks the relay
   // now when this page opens and when the window comes back, so it returns without its timer.
-  useHostPlanCheck(account.remoteControlPaused === true);
+  useHostPlanCheck({
+    thisComputerPaused: account.remoteControlPaused === true,
+    thisComputerKnown: !host.account.loading,
+  });
 
   const { host: hostNode, peers: livePeers } = buildConnectDeviceList({
     primaryEnvironmentId: primaryId,
@@ -1402,6 +1407,8 @@ function ConnectSettingsPageContent() {
                     ? {
                         state: remoteControlStateOf(account),
                         refusedByPlan: account.remoteControlRefusedByPlan,
+                        stateFromHost: account.remoteControlFromHost,
+                        canWithdraw: account.canWithdrawRemoteControl,
                         busy: account.remoteControlBusy,
                         unavailableReason: account.hostDenial,
                         onTurnOn: () => void account.turnOnRemoteControl(),

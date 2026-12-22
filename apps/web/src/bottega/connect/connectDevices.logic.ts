@@ -110,13 +110,15 @@ export interface ConnectDeviceItem {
 export function connectDevicePeerOfflineLabel(
   device: Pick<ConnectDeviceItem, "outgoingAvailability">,
   gt: ReturnType<typeof useGT>,
+  /** For a map node, which is too narrow for the full words in some languages. */
+  brief = false,
 ): string {
   switch (device.outgoingAvailability) {
     case "remoteControlOff":
       return gt`Remote control off`;
     // The account's plan has ended: the computer is not offline, and it comes back by itself.
     case "remoteControlPaused":
-      return gt`Remote control paused`;
+      return brief ? gt`Paused` : gt`Remote control paused`;
     default:
       return gt`Offline`;
   }

@@ -94,6 +94,12 @@ describe("resolveMcpGate", () => {
   it.each([
     ["no Bottega Connect sign-in", { ...open, signedIn: false }, "sign-in"],
     ["no tunnel", { ...open, linkState: { ...tunnel, managedTunnelActive: false } }, "turn-on"],
+    // bottega: the tunnel config of a paused computer is left over; nothing answers on it.
+    [
+      "a computer that its plan paused over a leftover tunnel",
+      { ...open, linkState: { ...tunnel, remoteControl: "paused" } },
+      "turn-on",
+    ],
     [
       "an offline tunnel",
       {

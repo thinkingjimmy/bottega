@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The remote control state (on, off, or paused by the account's plan), its busy and denial states, the row's subject, the on/off handlers, the guide's optional title and on-description, whether the last turn-on was refused for the ended plan, the account's plan, and the way to the plan dialogs.
- * [OUTPUT]: The Remote control switch row for this computer (no confirmation) and for another computer (with its turn-off confirmation), shared by the host card, peer cards, and the first step of the guide. This computer while paused: the switch stays on and locked, and one quiet "Turn off" withdraws the choice. A computer that still says "on" in an account whose plan has ended reads "Paused" too. A turn-on that the ended plan refused says so in the row, with "View plans".
+ * [INPUT]: The remote control state (on, off, or paused by the account's plan) and whether this computer's own server reported it, its busy and denial states, what this client may do, the row's subject, the on/off handlers, the guide's optional title and on-description, whether the last turn-on was refused for the ended plan, the account's plan, and the way to the plan dialogs.
+ * [OUTPUT]: The Remote control switch row for this computer (no confirmation) and for another computer (with its turn-off confirmation), shared by the host card, peer cards, and the first step of the guide. This computer while paused: the switch stays on and locked, and one quiet "Turn off" withdraws the choice. A turn-off is done only when the result says so. A turn-on that the ended plan refused says so in the row, with "View plans". ConnectRemoteControlRow.logic.ts decides which of these the row shows.
  * [POS]: Bottega Connect remote control switch row.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,6 +21,7 @@ import { toastManager } from "~/components/ui/toast";
 import { cn } from "~/lib/utils";
 import { useConnectPlanOpen } from "./ConnectPlanDialogs";
 import { useConnectPlanText } from "./connectPlanText";
+import { resolveRemoteControlRow } from "./ConnectRemoteControlRow.logic";
 import { useConnectPlanReading } from "./useConnectPlan";
 
 export function ConnectRemoteControlRow({
@@ -37,6 +38,8 @@ export function ConnectRemoteControlRow({
   title,
   onDescription,
   refusedByPlan = false,
+  stateFromHost = false,
+  canWithdraw,
 }: {
   /** "paused": the computer says that the account's plan paused it. Another computer is never read so. */
   readonly state: RemoteControlState;
@@ -59,6 +62,10 @@ export function ConnectRemoteControlRow({
   readonly onDescription?: ReactNode;
   /** The last turn-on of this computer was refused because the account's plan has ended. */
   readonly refusedByPlan?: boolean | undefined;
+  /** This computer's own server reported `state`, so the plan does not rename it. */
+  readonly stateFromHost?: boolean | undefined;
+  /** This client may turn a paused computer off. Without it, as far as it may turn it on. */
+  readonly canWithdraw?: boolean | undefined;
 }) {
   const gt = useGT();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -66,27 +73,25 @@ export function ConnectRemoteControlRow({
   // The operation's name comes only from the account's pending: inferring it from the state
   // would reverse it for a state that has not caught up.
   const busyOperation = busy && pending != null ? pending : null;
-  const { plan, purchase } = useConnectPlanReading();
+  const { store, plan, billing, purchase } = useConnectPlanReading();
   const planOpen = useConnectPlanOpen();
   const planText = useConnectPlanText();
-  const planEnded = isConnectPlanPaused(plan);
-  // The computer says "paused" itself. One that has not heard of the ended plan yet still
-  // says "on": the plan then says why nothing can use it. The user did not turn it off, so it
-  // does not read "off".
-  const paused = state === "paused" || (state === "on" && planEnded);
-  // The choice of a paused computer is still "on": the switch shows it and cannot move. The
-  // way out is to withdraw the choice.
-  const locked = state === "paused" && !otherComputer && !hostControllerOnly;
-  const canWithdraw = locked && !busy && unavailableReason === null;
-  // The refusal is said only while the plan is still the reason, as far as this client knows.
-  const refused =
-    refusedByPlan && state === "off" && !otherComputer && !busy && (plan === null || planEnded);
-  // The plans can be opened while the relay bills and no payment waits.
-  const canViewPlans = refused && plan !== null && purchase === null;
+  const { denied, paused, locked, withdraw, refused, viewPlans } = resolveRemoteControlRow({
+    state,
+    otherComputer,
+    hostControllerOnly,
+    stateFromHost,
+    busy,
+    unavailableReason,
+    canWithdraw: canWithdraw ?? unavailableReason === null,
+    refusedByPlan,
+    plan: isConnectPlanPaused(plan) ? "ended" : billing === "unknown" ? "unknown" : "not-ended",
+    paymentWaits: purchase !== null,
+  });
 
   const description = hostControllerOnly ? (
     <T>This computer only controls other computers.</T>
-  ) : unavailableReason !== null ? (
+  ) : denied ? (
     unavailableReason
   ) : busyOperation !== null ? (
     busyOperation === "off" ? (
@@ -169,12 +174,20 @@ export function ConnectRemoteControlRow({
             {description}
           </p>
         </div>
-        {canWithdraw ? (
+        {withdraw ? (
           <Button size="xs" variant="ghost-muted" onClick={handleSwitchOff}>
             {gt`Turn off`}
           </Button>
-        ) : canViewPlans ? (
-          <Button size="xs" variant="outline" onClick={() => planOpen.run("view-plans")}>
+        ) : viewPlans ? (
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => {
+              // The dialog opens with the plan, also when no screen has read it yet.
+              void store.refresh();
+              planOpen.run("view-plans");
+            }}
+          >
             {planText.action("view-plans")}
           </Button>
         ) : null}
@@ -185,11 +198,7 @@ export function ConnectRemoteControlRow({
             !hostControllerOnly
           }
           disabled={
-            hostControllerOnly ||
-            busy ||
-            locked ||
-            unavailableReason !== null ||
-            (otherComputer && state === "off")
+            hostControllerOnly || busy || locked || denied || (otherComputer && state === "off")
           }
           onCheckedChange={(next) => {
             if (next) {

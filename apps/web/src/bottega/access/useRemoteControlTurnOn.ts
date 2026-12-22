@@ -1,11 +1,12 @@
 /**
- * [INPUT]: A computer's link target, link state and remote control reading, the account's usage and its plan as the relay last answered it, the caller's ordinary turn-on, and the app-wide pending switch.
- * [OUTPUT]: useRemoteControlTurnOn: the one flow behind every "turn remote control on" control. A full account gets the offer to switch from another computer; a computer that the account's plan paused asks for its tunnel itself; an ended plan is an answer the control shows (`refusedByPlan`), not an error; any other account links as it always did.
+ * [INPUT]: A computer's link target, link state and remote control reading, the account's usage, its plan as the relay last answered it, the sign-in of now, the caller's ordinary turn-on, and the app-wide pending switch.
+ * [OUTPUT]: useRemoteControlTurnOn: the one flow behind every "turn remote control on" control. A full account gets the offer to switch from another computer; a computer that the account's plan paused asks for its tunnel itself; an ended plan is an answer the control shows (`refusedByPlan`), not an error; any other account links as it always did. A turn-on and its refusal belong to the sign-in that started it: neither reaches the next account.
  * [POS]: Bottega Connect remote control: shared by the account of Settings and by the turn-on of "Use Bottega in another app", so both entry points treat a full account and an ended plan the same way.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { useAtomValue } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { isConnectPlanPaused } from "@t3tools/client-runtime/bottega/connect-plan";
+import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import type { EnvironmentCloudLinkStateResult, EnvironmentId } from "@t3tools/contracts";
 import { use, useState } from "react";
 
@@ -13,12 +14,17 @@ import { ConnectPlanStoreContext } from "~/bottega/connect/useConnectPlan";
 import type { CloudLinkTarget } from "~/cloud/linkEnvironment";
 import { sharingAccountReadsFull } from "./AccessAccount.logic";
 import { resumePausedRemoteControl } from "./pausedRemoteControl";
-import { isRemoteControlPaused } from "./remoteControlState";
+import { hostKnowsPlans, isRemoteControlPaused } from "./remoteControlState";
 import {
   pendingRemoteControlSwitchAtom,
   startRemoteControlSwitch,
 } from "./remoteControlSwitchStore";
-import { nextTurnOnStep, type RemoteControlTurnOnLink } from "./remoteControlTurnOn.logic";
+import {
+  type RemoteControlTurnOnLink,
+  type RemoteControlTurnOnOutcome,
+  runRemoteControlTurnOn,
+  turnOnOutcomeOf,
+} from "./remoteControlTurnOn.logic";
 
 /** The user asked to turn remote control on and the account is full. `limit` is null when unknown. */
 export interface RemoteControlSwitchOffer {
@@ -31,37 +37,40 @@ export function useRemoteControlTurnOn(input: {
   readonly target: CloudLinkTarget | null;
   /** The computer's link state as its own server reports it; it says when the plan paused it. */
   readonly linkState: EnvironmentCloudLinkStateResult | null;
-  /** Remote control is on for this computer already. */
+  /** The computer holds its tunnel. A paused computer is not on, whatever config it still holds. */
   readonly active: boolean;
   /** The limit that the relay last refused a link with, or null. */
   readonly tunnelLimit: number | null;
   readonly usage: { readonly used: number | null; readonly limit: number | null };
-  /** The ordinary turn-on. "account-full": the relay refused the link for the account's limit. */
-  readonly link: () => Promise<"linked" | "account-full" | "failed">;
+  /** The ordinary turn-on, as linkRemoteControlOn answers it. */
+  readonly link: () => Promise<RemoteControlTurnOnLink>;
   /** The turn-on of a paused computer, for a caller that shows its progress. */
   readonly resume?: (target: CloudLinkTarget) => Promise<RemoteControlTurnOnLink>;
 }) {
-  const { environmentId, target, active, tunnelLimit, usage } = input;
+  const { environmentId, target, tunnelLimit, usage } = input;
   const paused = isRemoteControlPaused(input.linkState);
+  const active = input.active && !paused;
   const planStore = use(ConnectPlanStoreContext);
+  const registry = use(RegistryContext);
+  // A new object for each sign-in, also of the same account.
+  const session = useAtomValue(managedRelaySessionAtom);
   const [offered, setOffered] = useState(false);
-  const [refusedByPlan, setRefusedByPlan] = useState(false);
+  // The sign-in whose turn-on the account's plan refused.
+  const [refusedIn, setRefusedIn] = useState<{ readonly session: unknown } | null>(null);
   const pending = useAtomValue(pendingRemoteControlSwitchAtom);
   const switching = environmentId !== null && pending?.target.environmentId === environmentId;
 
   // A link that the relay refuses because the account is full is not a failure: the user is
-  // offered to switch remote control to this computer instead. Nor is a plan that still
-  // refuses the computer: the control says so where the user asked.
-  const settle = (result: RemoteControlTurnOnLink) => {
-    if (result === "account-full") setOffered(true);
-    if (result === "paused") setRefusedByPlan(true);
-    return result === "linked";
-  };
-
-  /** The relay's last answer says that the account's plan has ended. */
-  const planReadsEnded = () => {
-    const shown = planStore.getState().plan;
-    return shown?.billing === "on" && isConnectPlanPaused(shown);
+  // offered to switch remote control to this computer instead. Nor is a plan that refuses
+  // the computer: the control says so where the user asked.
+  const settle = (outcome: RemoteControlTurnOnOutcome, startedIn: unknown) => {
+    if (outcome === "offer-switch") setOffered(true);
+    if (outcome === "refused-by-plan") {
+      setRefusedIn({ session: startedIn });
+      // The plans are offered beside the refusal, also where no screen has read the plan yet.
+      void planStore.refresh();
+    }
+    return outcome === "turning-on";
   };
 
   const offer: RemoteControlSwitchOffer | null =
@@ -74,41 +83,44 @@ export function useRemoteControlTurnOn(input: {
     switching,
     offer,
     dismissOffer: () => setOffered(false),
-    /** The last turn-on ended with "the account's plan has ended". */
-    refusedByPlan: refusedByPlan && !active && !switching,
-    clearRefusal: () => setRefusedByPlan(false),
+    /** The last turn-on of this sign-in ended with "the account's plan has ended". */
+    refusedByPlan: refusedIn !== null && refusedIn.session === session && !active && !switching,
+    clearRefusal: () => setRefusedIn(null),
     /** True when a link was made, so the computer is turning on. */
     turnOn: async (): Promise<boolean> => {
       if (active || switching) return false;
-      setRefusedByPlan(false);
-      const step = nextTurnOnStep({
+      setRefusedIn(null);
+      const startedIn = registry.get(managedRelaySessionAtom);
+      const outcome = await runRemoteControlTurnOn({
+        session: () => registry.get(managedRelaySessionAtom),
         paused,
-        // The relay is asked again only when its last answer said "ended": a plan that was
-        // bought a moment ago must not refuse the turn-on, and a relay that does not bill is
-        // not asked at all.
-        planEnded:
-          !paused &&
-          planReadsEnded() &&
-          isConnectPlanPaused(await planStore.refresh({ force: true })),
+        hostKnowsPlans: hostKnowsPlans(input.linkState),
+        planReadsEnded: () => {
+          const shown = planStore.getState().plan;
+          return shown?.billing === "on" && isConnectPlanPaused(shown);
+        },
+        planEndedNow: async () => isConnectPlanPaused(await planStore.refresh({ force: true })),
         accountReadsFull: sharingAccountReadsFull(tunnelLimit, usage),
+        resume: () =>
+          target === null
+            ? Promise.resolve("failed")
+            : (input.resume ?? resumePausedRemoteControl)(target),
+        link: input.link,
       });
-      if (step === "refuse-for-plan") return settle("paused");
-      // The link would be refused: the user is asked first, and nothing is sent until then.
-      if (step === "offer-switch") return settle("account-full");
-      // A paused computer makes no link: it asks for its tunnel itself.
-      if (paused && target !== null) {
-        return settle(await (input.resume ?? resumePausedRemoteControl)(target));
-      }
-      return settle(await input.link());
+      return settle(outcome, startedIn);
     },
     /** True when the switch waits for its outcome, or the account had room and the link was made. */
     switchHere: async (replacedEnvironmentId: EnvironmentId): Promise<boolean> => {
       setOffered(false);
-      setRefusedByPlan(false);
+      setRefusedIn(null);
       if (target === null || active) return false;
+      const startedIn = registry.get(managedRelaySessionAtom);
       const outcome = await startRemoteControlSwitch({ target, replacedEnvironmentId });
+      if (outcome !== "not-full") return outcome === "started";
       // A place was freed meanwhile, so nothing has to be replaced.
-      return outcome === "not-full" ? settle(await input.link()) : outcome === "started";
+      const link = await input.link();
+      const sameSignIn = registry.get(managedRelaySessionAtom) === startedIn;
+      return settle(sameSignIn ? turnOnOutcomeOf(link) : "abandoned", startedIn);
     },
   };
 }

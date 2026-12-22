@@ -809,35 +809,57 @@ These rules span the client, the relay and the website:
   notice shows only while the relay bills, so the wording is not shown where
   computers do not pause.
 - **"Paused" for this computer is the computer's word.** The client reads
-  on, off or paused from `remoteControl` in the computer's link state, and
-  from its tunnel on a server that reports no state
-  ([reading](../../apps/web/src/bottega/access/remoteControlState.ts)). The
-  plan only says why: a computer that has not heard of an ended plan still
-  says "on", and the row then says "paused" from the plan. A paused computer
-  is on by the user's choice, so its switch shows "on" and cannot move. For
-  every question about what can reach the computer, paused reads as off.
-- **A turn-off of a paused computer never depends on the relay.** The client
-  asks the relay first and lets the computer sync, as for any turn-off. When
-  the sign-in gives no token, the relay gives no answer, or the computer still
-  says "paused" after its sync, the client calls `turn-off-paused`: the
-  computer would otherwise come back by itself
+  on, off or paused from `remoteControl` in the computer's link state
+  ([reading](../../apps/web/src/bottega/access/remoteControlState.ts)). A
+  server that reports that field knows plans: its row follows it alone, so a
+  computer that says "on" under an ended plan reads on, and the notice at the
+  top of the page says why nothing reaches it. A server without the field
+  reads from its tunnel, its row says "paused" from the plan, and it gets none
+  of the plan's requests. A paused computer is on by the user's choice, so
+  its switch shows "on" and cannot move.
+- **What the switch shows and what devices reach are two answers.** The
+  switch follows the operation the user asked for until the computer has
+  caught up. Devices never reach a computer that says "paused": not over a
+  tunnel config that a stopped server left, and not while a turn-on is in
+  progress. The device map, the sidebar's count and the gate of "Use Bottega
+  in another app" read that second answer from the same source.
+- **A turn-off has two facts, and each reader takes its own.** The relay
+  committed the change only when its answer says so; an answered request that
+  committed nothing is not a turn-off. This computer is off only when its own
+  state reads "off". The switch reports the second fact. A purchase that
+  turns computers off continues only on the first, for each computer: a
+  computer that is off by its own word still counts in the plan
   ([sequence](../../apps/web/src/bottega/access/remoteControlTurnOff.ts)).
+- **A turn-off of a paused computer never depends on the relay.** When the
+  sign-in gives no token, the relay gives no answer, or the computer still
+  says "paused" after its sync, the client calls `turn-off-paused`: the
+  computer would otherwise come back by itself. That needs the permission to
+  change the computer's Connect state, not the one to link it, so a client
+  that cannot turn the computer on can still turn it off.
 - **A turn-on that meets an ended plan is an answer, not an error.** A paused
   computer makes no link: the client calls the computer's own turn-on, which
-  asks for the tunnel and answers "paused" or "on". For a computer that is
-  off, the client reads the plan again when its last answer said "ended", and
-  sends no link while it still does. The control then says that remote
-  control is still paused, with the way to the plans. Without a plan answer
-  the link is sent and the relay decides, as before.
+  asks for the tunnel and answers "paused" or "on". Any other computer links,
+  and the relay's `plan_expired` is the truth: the control then says that
+  remote control is still paused, with the way to the plans, and shows no
+  error. For a server that knows plans the client first reads the plan again
+  when its last answer said "ended", only to save that link.
 - **The client tells its computer when the plan may have changed.** A paused
   computer asks the relay at the relay's pace, up to a day. The client calls
-  `POST /api/connect/plan/check` on its own computer when the Connect page
-  opens or the window returns while the computer is paused or the plan has
-  ended, when the plan's version or status changes, right after the relay
-  made a purchase link, and when the buyer returns. It sends at most one call
-  in 10 seconds, and a call inside them once at their end, because a payment
-  can land right after a check. It sends none once the relay said that it
-  does not bill ([check](../../packages/client-runtime/src/bottega/hostPlanCheck.ts)).
+  `POST /api/connect/plan/check` on its own computer when the plan's version
+  or status changes, right after the relay made a purchase link, and when the
+  buyer returns with a purchase that waits or is recorded. It also calls once
+  when the Connect page opens, and when the window returns, while the
+  computer is paused or the plan has ended; the window's return reads the
+  plan first, so one change sends one call. It sends at most one call in 10
+  seconds: a change inside them is sent once at their end, because a payment
+  can land right after a check, and a screen inside them is not sent. It
+  sends none once the relay said that it does not bill, and none to a server
+  that does not report `remoteControl`
+  ([check](../../packages/client-runtime/src/bottega/hostPlanCheck.ts)).
+- **What the client starts for a paused computer belongs to its sign-in.** A
+  check that waits, a turn-on that waits for the plan, and the refusal a
+  turn-on left are dropped when the sign-in changes, also to the same
+  account: none of them reaches the next one.
 - **A purchase has one owner.** The flow belongs to the sign-in that started
   it; a sign-out and a sign-in of the same account end it too. Before each
   turn-off, before the link request and before the page opens it checks that

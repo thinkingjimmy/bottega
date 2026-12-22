@@ -1,76 +1,92 @@
 /**
- * [INPUT]: What a turn-off needs of the world, as ports: the account's token for the relay, the relay's turn-off, and for this computer its own state, its sync and the withdrawal of a paused computer's choice.
- * [OUTPUT]: runRemoteControlTurnOff: the one turn-off of a computer's remote control. The relay first; this computer then converges now. A computer that its plan paused is turned off also when the relay cannot be told, or when the computer does not hear it: its choice is withdrawn on the computer itself.
- * [POS]: Bottega Connect remote control: the sequence behind every turn-off of AccessAccount.tsx (this computer, another computer, and the computers a purchase of Basic turns off).
+ * [INPUT]: What a turn-off needs of the world, as ports: the account's token for the relay, the relay's turn-off with what it answered, and for this computer its own state, its sync and the withdrawal of a paused computer's choice.
+ * [OUTPUT]: runRemoteControlTurnOff: the one turn-off of a computer's remote control, and its result as two separate facts: `relayTurnedOff` (the relay confirmed that it committed the change) and `hostOff` (this computer's own state reads "off"). The relay is asked first; this computer then converges now. A computer that its plan paused is turned off also when the relay cannot be told, or when the computer does not hear it: its choice is withdrawn on the computer itself, which is no confirmation of the relay.
+ * [POS]: Bottega Connect remote control: the sequence behind every turn-off of AccessAccount.tsx. The switch of this computer reads `ok`, which is `hostOff`. A purchase that turns computers off reads `relayTurnedOff`: a computer that is off only by its own word still counts in the plan.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { RemoteControlState } from "./remoteControlState";
 
+export interface RemoteControlTurnOffFacts {
+  /**
+   * True only when the relay confirmed that it committed the turn-off. False when it was
+   * not asked, or answered that it changed nothing. Absent when its answer was lost: it may
+   * have committed before that.
+   */
+  readonly relayTurnedOff?: boolean;
+  /**
+   * This computer only: true only when its own state reads "off" after the turn-off. Absent
+   * when the computer was not asked or gave no answer.
+   */
+  readonly hostOff?: boolean;
+}
+
+/**
+ * `ok` is what the switch says. For this computer it is `hostOff`: a computer that still
+ * reads on or paused is not turned off, whatever the relay did. For another computer it is
+ * `relayTurnedOff`: that computer hears the relay by itself.
+ */
 export type RemoteControlTurnOffResult =
-  | { readonly ok: true }
-  | {
-      readonly ok: false;
-      readonly reason: string | null;
-      /**
-       * Whether the relay took remote control from the computer all the same. Absent when
-       * the relay's request failed: it may have taken it before the answer was lost.
-       */
-      readonly relayTurnedOff?: boolean;
-    };
+  | ({ readonly ok: true } & RemoteControlTurnOffFacts)
+  | ({ readonly ok: false; readonly reason: string | null } & RemoteControlTurnOffFacts);
+
+/** What the relay said to a turn-off. `committed` is its own word, not that it answered. */
+export type RelayTurnOffAnswer =
+  | { readonly answered: true; readonly committed: boolean }
+  | { readonly answered: false; readonly reason: string | null };
 
 export interface RemoteControlTurnOffPorts {
   /** The account's token for the relay. Null when the sign-in gives none. */
   readonly relayToken: () => Promise<string | null>;
-  /** The relay's turn-off. `reason` is the line for the user, or null. */
-  readonly turnOffAtRelay: (
-    clerkToken: string,
-  ) => Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string | null }>;
+  readonly turnOffAtRelay: (clerkToken: string) => Promise<RelayTurnOffAnswer>;
   /** This computer's own part. Null for another computer: it hears the relay by itself. */
   readonly thisComputer: {
     /** The computer says that the account's plan paused it. */
     readonly paused: boolean;
     /** The computer reads its state from the relay now. Null when it gave no answer. */
     readonly sync: () => Promise<RemoteControlState | null>;
-    /** Withdraws the choice of a paused computer on the computer. True when it is off. */
+    /** Withdraws the choice of a paused computer on the computer. True when it reads "off". */
     readonly withdrawPaused: () => Promise<boolean>;
   } | null;
 }
 
-/**
- * `relayAnswered`: the relay took the turn-off, so the account's listing, its count of
- * computers and its plan are read again.
- */
-export async function runRemoteControlTurnOff(ports: RemoteControlTurnOffPorts): Promise<{
-  readonly result: RemoteControlTurnOffResult;
-  readonly relayAnswered: boolean;
-}> {
+export async function runRemoteControlTurnOff(
+  ports: RemoteControlTurnOffPorts,
+): Promise<RemoteControlTurnOffResult> {
   const here = ports.thisComputer;
-  // The user's choice wins over the plan: a paused computer is off when it says so itself.
-  const withdrawn = async () => here?.paused === true && (await here.withdrawPaused());
+  const result = (
+    facts: RemoteControlTurnOffFacts,
+    reason: string | null,
+  ): RemoteControlTurnOffResult => {
+    const ok = here === null ? facts.relayTurnedOff === true : facts.hostOff === true;
+    return ok ? { ok, ...facts } : { ok, reason, ...facts };
+  };
+  /**
+   * The relay does not take the turn-off. The user's choice still wins over the plan on a
+   * paused computer: it withdraws the choice itself, and would come back by itself otherwise.
+   */
+  const withoutRelay = async (facts: RemoteControlTurnOffFacts, reason: string | null) =>
+    here?.paused === true
+      ? result({ ...facts, hostOff: await here.withdrawPaused() }, reason)
+      : result(facts, reason);
 
   const clerkToken = await ports.relayToken();
-  if (clerkToken === null) {
-    if (await withdrawn()) return { result: { ok: true }, relayAnswered: false };
-    // Without a token the relay was not asked.
-    return { result: { ok: false, reason: null, relayTurnedOff: false }, relayAnswered: false };
-  }
+  // Without a token the relay was not asked.
+  if (clerkToken === null) return withoutRelay({ relayTurnedOff: false }, null);
   const relay = await ports.turnOffAtRelay(clerkToken);
-  if (!relay.ok) {
-    if (await withdrawn()) return { result: { ok: true }, relayAnswered: false };
-    return { result: { ok: false, reason: relay.reason }, relayAnswered: false };
-  }
-  if (here === null) return { result: { ok: true }, relayAnswered: true };
+  if (!relay.answered) return withoutRelay({}, relay.reason);
 
-  // The relay is already off, but until the computer syncs it may still serve same-network
-  // devices: the turn-off did not finish, so the user hears about it.
+  const relayTurnedOff = relay.committed;
+  if (here === null) return result({ relayTurnedOff }, null);
+  // The relay may be off already, but until the computer syncs it can still serve
+  // same-network devices: only the computer's own "off" finishes the turn-off.
   const state = await here.sync();
   // A paused computer that did not hear the relay would come back by itself.
-  const off =
-    state === "paused" || (state === null && here.paused)
-      ? await here.withdrawPaused()
-      : state !== null;
-  return {
-    result: off ? { ok: true } : { ok: false, reason: null, relayTurnedOff: true },
-    relayAnswered: true,
-  };
+  if (state === "paused" || (state === null && here.paused)) {
+    return result({ relayTurnedOff, hostOff: await here.withdrawPaused() }, null);
+  }
+  // No answer says nothing about the computer: `hostOff` stays unknown, and the turn-off is not done.
+  return result(
+    state === null ? { relayTurnedOff } : { relayTurnedOff, hostOff: state === "off" },
+    null,
+  );
 }

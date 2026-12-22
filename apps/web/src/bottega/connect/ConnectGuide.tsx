@@ -114,6 +114,8 @@ export function ConnectGuide() {
             onDescription={<T>Remote control is on.</T>}
             state={remoteControlStateOf(account)}
             refusedByPlan={account.remoteControlRefusedByPlan}
+            stateFromHost={account.remoteControlFromHost}
+            canWithdraw={account.canWithdrawRemoteControl}
             busy={account.remoteControlBusy}
             unavailableReason={account.hostDenial}
             onTurnOn={() => void account.turnOnRemoteControl()}

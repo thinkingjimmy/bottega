@@ -66,11 +66,13 @@ import { SHARING_OAUTH_CALLBACK, sharingConnectIntentKey } from "./accessState";
 import { SignInActions } from "./parts/SignInActions";
 import { resumePausedRemoteControl, withdrawPausedRemoteControl } from "./pausedRemoteControl";
 import {
+  hostKnowsPlans,
   hostRemoteControlState,
   isRemoteControlPaused,
   resolveRemoteControlReading,
 } from "./remoteControlState";
 import { type RemoteControlTurnOffResult, runRemoteControlTurnOff } from "./remoteControlTurnOff";
+import { linkRemoteControlOn } from "./remoteControlTurnOn.logic";
 import { type RemoteControlSwitchOffer, useRemoteControlTurnOn } from "./useRemoteControlTurnOn";
 
 export type { RemoteControlTurnOffResult } from "./remoteControlTurnOff";
@@ -147,7 +149,19 @@ interface SharingAccount {
    * nothing can use the computer, and it comes back by itself. Then `remoteControlOn` is false.
    */
   readonly remoteControlPaused: boolean;
-  /** The last turn-on ended with "the plan has ended", until the next turn-on or turn-off. */
+  /**
+   * Devices can use this computer now. Unlike `remoteControlOn` it never follows an
+   * operation that is in progress over a computer that says "paused".
+   */
+  readonly remoteControlReachable: boolean;
+  /** The computer's server reports its own state: it, and not the plan, says "paused". */
+  readonly remoteControlFromHost: boolean;
+  /**
+   * This client may turn a paused computer off: the computer asks only for the permission to
+   * change its Connect state, not for the one to link it that a turn-on needs.
+   */
+  readonly canWithdrawRemoteControl: boolean;
+  /** This sign-in's last turn-on ended with "the plan has ended", until its next turn-on or turn-off. */
   readonly remoteControlRefusedByPlan: boolean;
   /** The remote control operation the user asked for while it runs, surviving row remounts. */
   readonly remoteControlPending: RemoteControlOperation | null;
@@ -197,6 +211,9 @@ const SharingAccountContext = createContext<SharingAccount>({
   updatePreferences: async () => {},
   remoteControlOn: false,
   remoteControlPaused: false,
+  remoteControlReachable: false,
+  remoteControlFromHost: false,
+  canWithdrawRemoteControl: false,
   remoteControlRefusedByPlan: false,
   remoteControlPending: null,
   remoteControlBusy: false,
@@ -304,22 +321,15 @@ function ConfiguredSharingAccount({
   const linkWithRemoteControlOn = async () => {
     setMutating(true);
     setRemoteControlPending("on");
-    let accountFull = false;
     // The listing refresh is started but not awaited: the user reads "on" from the pending
     // operation until the listing catches up, instead of flickering back to off in between.
-    const linked = await cloud.reconcileCloudState(
-      { managedTunnel: true, publish: cloud.publishAgentActivity },
-      {
-        awaitRelayListing: false,
-        onAccountFull: () => {
-          accountFull = true;
-        },
-      },
-    );
+    const link = await linkRemoteControlOn(cloud.reconcileCloudState, cloud.publishAgentActivity, {
+      awaitRelayListing: false,
+    });
     setMutating(false);
-    if (!linked) setRemoteControlPending(null);
-    if (linked) planStore.remoteControlChanged();
-    return linked ? "linked" : accountFull ? "account-full" : "failed";
+    if (link !== "linked") setRemoteControlPending(null);
+    if (link === "linked") planStore.remoteControlChanged();
+    return link;
   };
   // The turn-on of a paused computer: it asks for its tunnel itself, and the row reads
   // "Turning on…" until it answers.
@@ -649,13 +659,18 @@ function ConfiguredSharingAccount({
     thisComputer: boolean,
   ): Promise<RemoteControlTurnOffResult> => {
     const target = thisComputer ? cloud.linkState.target : null;
-    const { result, relayAnswered } = await runRemoteControlTurnOff({
+    let relayAnswered = false;
+    const result = await runRemoteControlTurnOff({
       relayToken: relayClerkToken,
       turnOffAtRelay: async (clerkToken) => {
         const answer = await turnOffRelay({ clerkToken, environmentId: targetId });
-        if (answer._tag === "Success") return { ok: true };
+        if (answer._tag === "Success") {
+          relayAnswered = true;
+          // The relay answers `ok: false` when it committed nothing.
+          return { answered: true, committed: answer.value.ok };
+        }
         return {
-          ok: false,
+          answered: false,
           reason: isAtomCommandInterrupted(answer)
             ? null
             : relayFailureReason(squashAtomCommandFailure(answer), m),
@@ -668,8 +683,9 @@ function ConfiguredSharingAccount({
               paused: hostPaused,
               sync: async () => {
                 const synced = await syncRemote({ target });
-                if (synced._tag === "Failure") return null;
-                return synced.value === null ? "off" : hostRemoteControlState(synced.value);
+                // No state is no answer: only the computer's own "off" finishes the turn-off.
+                if (synced._tag === "Failure" || synced.value === null) return null;
+                return hostRemoteControlState(synced.value);
               },
               withdrawPaused: () => withdrawPausedRemoteControl(target),
             },
@@ -709,7 +725,7 @@ function ConfiguredSharingAccount({
     pending: remoteControlPending,
     switching,
   });
-  const remoteControlOn = remoteControlReading === "on";
+  const remoteControlOn = remoteControlReading.state === "on";
 
   const updatePreferences: SharingAccount["updatePreferences"] = async (patch) => {
     setMutating(true);
@@ -790,7 +806,11 @@ function ConfiguredSharingAccount({
         holdWebhooks: cloud.holdWebhooksWhileOffline,
         canChangePreferences: canManageRelay && linkLoaded && !cloud.linkRevoked && !mutating,
         remoteControlOn,
-        remoteControlPaused: remoteControlReading === "paused",
+        remoteControlPaused: remoteControlReading.state === "paused",
+        remoteControlReachable: remoteControlReading.reachable,
+        remoteControlFromHost: hostKnowsPlans(cloud.linkState.data),
+        // A policy that forbids Connect forbids this too; the relay is told with the account.
+        canWithdrawRemoteControl: canManageRelay && turnOn.kind !== "policy",
         remoteControlRefusedByPlan: remoteControl.refusedByPlan,
         remoteControlPending: switching ? "switch" : remoteControlPending,
         remoteControlBusy: mutating || remoteControlPending !== null || switching,

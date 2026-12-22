@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A computer's own Connect API (`/api/connect/plan/check`, `/remote-control/turn-off-paused`, `/remote-control/turn-on`), this client's session on it, and the toast manager.
- * [OUTPUT]: The three requests a client makes to a computer that its account's plan paused: checkThisComputersPlan (ask the relay now), withdrawPausedRemoteControl (the user's turn-off where the relay cannot be told), and resumePausedRemoteControl (the user's turn-on: the computer asks for its tunnel and says whether it is still paused). Each one reads the computer's link state again when it has an answer.
+ * [OUTPUT]: thisComputerKnowsPlans (its server reports its remote control state, so it takes these requests), and the three requests a client makes to a computer that its account's plan paused: checkThisComputersPlan (ask the relay now), withdrawPausedRemoteControl (the user's turn-off where the relay cannot be told), and resumePausedRemoteControl (the user's turn-on: the computer asks for its tunnel and says whether it is still paused). Each one reads the computer's link state again when it has an answer.
  * [POS]: Bottega Connect plans: the client's requests to a paused computer. The computer keeps the truth about "paused" (apps/server/src/bottega/remoteControl.ts); AccessAccount.tsx, useRemoteControlTurnOn.ts and the plan store decide when each request is sent.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,7 +17,7 @@ import { AuthRelayWriteScope } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import { getMessages, msg } from "gt-react";
 
-import { refreshCloudLinkState } from "~/cloud/cloudLinkState";
+import { readCachedCloudLinkState, refreshCloudLinkState } from "~/cloud/cloudLinkState";
 import type { CloudLinkTarget } from "~/cloud/linkEnvironment";
 import { refreshManagedTunnelUsage } from "~/cloud/managedRelayState";
 import { toastManager } from "~/components/ui/toast";
@@ -26,6 +26,7 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { relayEnvironmentDiscovery } from "~/state/relay";
 import { readEnvironmentScope } from "~/state/session";
+import { hostKnowsPlans } from "./remoteControlState";
 import { resumeAnswerAsLink, type RemoteControlTurnOnLink } from "./remoteControlTurnOn.logic";
 
 // The computer waits up to 10 seconds for the relay before it answers a check or a turn-off.
@@ -82,6 +83,15 @@ const turnOnPaused = createRuntimeCommand(connectionAtomRuntime, {
 });
 
 const quietly = { reportFailure: false } as const;
+
+/**
+ * True when this computer's server, as its link state was last read, reports its remote
+ * control state. Only such a server knows the plan check: an older one is sent nothing.
+ */
+export function thisComputerKnowsPlans(): boolean {
+  const environmentId = appAtomRegistry.get(primaryEnvironmentIdAtom);
+  return environmentId !== null && hostKnowsPlans(readCachedCloudLinkState({ environmentId }));
+}
 
 /**
  * Tells this computer's server to ask the relay about the account's plan now. A paused

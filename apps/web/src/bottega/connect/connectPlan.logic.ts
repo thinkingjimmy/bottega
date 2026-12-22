@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The account id, the purchase a buyer came back from, and the record this client keeps about plans.
- * [OUTPUT]: The stored record of the Connect page's plan state (the purchase each account waits for and the accounts that closed the trial notice), its updates, and the dates the plan's lines show.
+ * [OUTPUT]: The stored record of the Connect page's plan state (the purchase each account waits for and the accounts that closed the trial notice), its updates, the dates the plan's lines show, and resolveHostPlanCheckOnOpen: whether a screen that opens tells this computer's server to check the plan.
  * [POS]: Pure web-side model of Bottega Connect's plan: what local storage keeps and how a date reads. The plan's rules are in packages/client-runtime/src/bottega/connectPlan.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -70,4 +70,22 @@ export function formatPlanDate(time: number): string {
   const date = new Date(time);
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * The check a screen sends for its opening, once. The computer's state and the plan arrive
+ * after the screen: the opening is settled when one of them makes the check due, or when
+ * both are in and it is not. A plan that changes under the open screen is not an opening:
+ * the plan store tells the server of that change itself, so the screen does not ask again.
+ */
+export function resolveHostPlanCheckOnOpen(input: {
+  /** This opening was settled before. */
+  readonly settled: boolean;
+  /** This computer is paused, or the account's plan has ended. */
+  readonly due: boolean;
+  /** Both readings are in: the computer's own state, and whether the relay bills. */
+  readonly known: boolean;
+}): { readonly check: boolean; readonly settled: boolean } {
+  if (input.settled) return { check: false, settled: true };
+  return input.due ? { check: true, settled: true } : { check: false, settled: input.known };
 }

@@ -15,7 +15,10 @@ import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 import { getLocale, getMessages, msg } from "gt-react";
 
-import { checkThisComputersPlan } from "~/bottega/access/pausedRemoteControl";
+import {
+  checkThisComputersPlan,
+  thisComputerKnowsPlans,
+} from "~/bottega/access/pausedRemoteControl";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { toastManager } from "~/components/ui/toast";
 import {
@@ -159,6 +162,7 @@ export const connectPlanStore: ConnectPlanStore = createConnectPlanStore({
   rememberBilling: (on) =>
     writeLocalStorageValue(BILLING_SEEN_STORAGE_KEY, on, false, Schema.Boolean),
   checkHostPlan: checkThisComputersPlan,
+  hostKnowsPlans: thisComputerKnowsPlans,
 });
 
 // A sign-in, a sign-out and a change of account each start from nothing.
