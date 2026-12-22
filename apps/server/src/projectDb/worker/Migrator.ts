@@ -226,7 +226,15 @@ export function makeMigrator({
           }),
         );
       }
-      for (const key of ["title", "cardTitle", "groupBy", "x", "image", "location"]) {
+      for (const key of [
+        "title",
+        "cardTitle",
+        "groupBy",
+        "x",
+        "image",
+        "coverColumn",
+        "location",
+      ]) {
         if (typeof config[key] === "string") config[key] = remap(config[key]) ?? "";
       }
       for (const key of ["fields", "hiddenColumns", "cardFields"]) {

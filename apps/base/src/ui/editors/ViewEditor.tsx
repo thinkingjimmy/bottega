@@ -1,16 +1,23 @@
 /**
  * [INPUT]: The current Base table and a new or existing view.
- * [OUTPUT]: View configuration, including automatic board previews, grouping, and saved table widths and calculations.
+ * [OUTPUT]: View configuration, including optional gallery covers (attachment, text preview, or none), automatic board previews, grouping, and saved table widths and calculations.
  * [POS]: Used to create views, starting from the kind chosen in New view, and to change their name and presentation.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useId, useState } from "react";
 import { Input } from "../../components/controls/input";
-import { viewKinds, type View, type ViewKind } from "../../core/model/views";
+import {
+  galleryCoverModes,
+  viewKinds,
+  type GalleryCoverMode,
+  type View,
+  type ViewKind,
+} from "../../core/model/views";
 import type { BaseColumn } from "../../core/model/base-values";
 import type { BaseTable } from "../../data/catalog";
 import { useBaseText } from "../i18n/translate";
+import { defaultGalleryFields, initialGalleryCoverState } from "../views/galleryCover.logic";
 import { FormDialog } from "./FormDialog";
 
 type Chart = Extract<View, { kind: "chart" }>["config"];
@@ -73,19 +80,22 @@ export function ViewEditor({
   const first =
     columns.find(({ primaryKey, hidden }) => !primaryKey && !hidden)?.id ?? columns[0]?.id ?? "";
   const images = columns.filter(({ type }) => type === "attachment");
+  const textColumns = columns.filter(({ type }) => type === "text");
   const points = columns.filter(({ type }) => type === "location");
-  const [kind, setKind] = useState<ViewKind>(view?.kind ?? initialKind ?? "table");
-  const [name, setName] = useState(view?.name ?? "");
-  const [title, setTitle] = useState(
+  const resolvedInitialKind: ViewKind = view?.kind ?? initialKind ?? "table";
+  const initialTitle =
     config && "title" in config
       ? config.title
       : config && "cardTitle" in config
         ? config.cardTitle
-        : initialKind === "kanban"
+        : resolvedInitialKind === "kanban" || resolvedInitialKind === "gallery"
           ? (columns.find((col) => !col.hidden && col.type === "text" && !col.primaryKey)?.id ??
             first)
-          : first,
-  );
+          : first;
+  const initialCover = initialGalleryCoverState(columns, view, initialTitle);
+  const [kind, setKind] = useState<ViewKind>(resolvedInitialKind);
+  const [name, setName] = useState(view?.name ?? "");
+  const [title, setTitle] = useState(initialTitle);
   const [group, setGroup] = useState(
     view?.kind === "kanban"
       ? view.config.groupBy
@@ -103,22 +113,43 @@ export function ViewEditor({
   const [chart, setChart] = useState<Chart["chart"]>(
     view?.kind === "chart" ? view.config.chart : "bar",
   );
-  const [image, setImage] = useState(
-    view?.kind === "gallery" ? view.config.image : (images[0]?.id ?? ""),
-  );
+  const [coverMode, setCoverMode] = useState<GalleryCoverMode>(initialCover.mode);
+  const [attachmentCover, setAttachmentCover] = useState(initialCover.attachmentColumn);
+  const [textCover, setTextCover] = useState(initialCover.textColumn);
+  const [coverTouched, setCoverTouched] = useState(false);
   const [location, setLocation] = useState(
     view?.kind === "map" ? view.config.location : (points[0]?.id ?? ""),
   );
-  const [fields, setFields] = useState(
-    config && "fields" in config
-      ? (config.fields ?? [])
-      : view?.kind === "kanban"
-        ? (view.config.cardFields ?? [])
-        : [],
-  );
+  const [fields, setFields] = useState(() => {
+    if (config && "fields" in config) return config.fields ?? [];
+    if (view?.kind === "kanban") return view.config.cardFields ?? [];
+    if (!view && resolvedInitialKind === "gallery") {
+      const activeCover =
+        initialCover.mode === "attachment"
+          ? initialCover.attachmentColumn
+          : initialCover.mode === "text"
+            ? initialCover.textColumn
+            : "";
+      return defaultGalleryFields(columns, initialTitle, initialCover.mode, activeCover);
+    }
+    return [];
+  });
+  const [fieldsTouched, setFieldsTouched] = useState(false);
   const [hidden, setHidden] = useState(
     view?.kind === "table" ? (view.config.hiddenColumns ?? []) : [],
   );
+
+  function syncDefaultGalleryFields(
+    nextTitle: string,
+    nextMode: GalleryCoverMode,
+    nextAttachment: string,
+    nextText: string,
+  ) {
+    if (view || fieldsTouched) return;
+    const activeCover =
+      nextMode === "attachment" ? nextAttachment : nextMode === "text" ? nextText : "";
+    setFields(defaultGalleryFields(columns, nextTitle, nextMode, activeCover));
+  }
 
   async function save() {
     const record = { id: view?.id ?? "", name: name.trim() || t(kind) };
@@ -164,10 +195,33 @@ export function ViewEditor({
             config: { ...common, x, y: { column: y, aggregate }, chart },
           });
         break;
-      case "gallery":
-        if (valid(title) && images.some(({ id }) => id === image))
-          return onSave({ ...record, kind, config: { ...common, sort, image, title, fields } });
-        throw new Error(t("noAttachmentColumn"));
+      case "gallery": {
+        if (!valid(title)) break;
+        const coverColumn =
+          coverMode === "attachment"
+            ? attachmentCover
+            : coverMode === "text"
+              ? textCover
+              : undefined;
+        if (coverMode === "attachment" && !images.some(({ id }) => id === coverColumn)) {
+          throw new Error(t("noAttachmentColumn"));
+        }
+        if (coverMode === "text" && !textColumns.some(({ id }) => id === coverColumn)) {
+          throw new Error(t("noTextColumn"));
+        }
+        return onSave({
+          ...record,
+          kind,
+          config: {
+            ...common,
+            sort,
+            title,
+            fields,
+            coverMode,
+            ...(coverColumn !== undefined ? { coverColumn } : {}),
+          },
+        });
+      }
       case "map":
         if (valid(title) && points.some(({ id }) => id === location))
           return onSave({ ...record, kind, config: { ...common, location, title, fields } });
@@ -185,13 +239,21 @@ export function ViewEditor({
             id={id}
             value={kind}
             onChange={(event) => {
-              const selected = viewKinds.find((kind) => kind === event.target.value);
-              if (selected) setKind(selected);
+              const selected = viewKinds.find((entry) => entry === event.target.value);
+              if (!selected) return;
+              setKind(selected);
+              if (!view && !fieldsTouched) {
+                if (selected === "gallery") {
+                  syncDefaultGalleryFields(title, coverMode, attachmentCover, textCover);
+                } else {
+                  setFields([]);
+                }
+              }
             }}
           >
-            {viewKinds.map((kind) => (
-              <option key={kind} value={kind}>
-                {t(kind)}
+            {viewKinds.map((entry) => (
+              <option key={entry} value={entry}>
+                {t(entry)}
               </option>
             ))}
           </select>
@@ -212,7 +274,24 @@ export function ViewEditor({
           label={t("titleColumn")}
           columns={columns}
           value={title}
-          onChange={setTitle}
+          onChange={(nextTitle) => {
+            setTitle(nextTitle);
+            let nextMode = coverMode;
+            let nextAttachment = attachmentCover;
+            let nextText = textCover;
+            if (!view && !coverTouched) {
+              const nextCover = initialGalleryCoverState(columns, undefined, nextTitle);
+              nextMode = nextCover.mode;
+              nextAttachment = nextCover.attachmentColumn;
+              nextText = nextCover.textColumn;
+              setCoverMode(nextCover.mode);
+              setAttachmentCover(nextCover.attachmentColumn);
+              setTextCover(nextCover.textColumn);
+            }
+            if (kind === "gallery") {
+              syncDefaultGalleryFields(nextTitle, nextMode, nextAttachment, nextText);
+            }
+          }}
         />
       ) : null}
       {kind === "kanban" ? (
@@ -225,7 +304,53 @@ export function ViewEditor({
         />
       ) : null}
       {kind === "gallery" ? (
-        <ColumnPicker label={t("imageColumn")} columns={images} value={image} onChange={setImage} />
+        <div className={coverMode === "none" ? undefined : "form-grid"}>
+          <div className="form-field">
+            <label htmlFor={id + "-cover-mode"}>{t("cardCover")}</label>
+            <select
+              id={id + "-cover-mode"}
+              value={coverMode}
+              onChange={(event) => {
+                const selected = galleryCoverModes.find((mode) => mode === event.target.value);
+                if (!selected) return;
+                setCoverTouched(true);
+                setCoverMode(selected);
+                syncDefaultGalleryFields(title, selected, attachmentCover, textCover);
+              }}
+            >
+              <option value="attachment" disabled={images.length === 0}>
+                {t("coverAttachment")}
+              </option>
+              <option value="text" disabled={textColumns.length === 0}>
+                {t("coverText")}
+              </option>
+              <option value="none">{t("coverNone")}</option>
+            </select>
+          </div>
+          {coverMode === "attachment" ? (
+            <ColumnPicker
+              label={t("coverColumn")}
+              columns={images}
+              value={attachmentCover}
+              onChange={(nextCover) => {
+                setCoverTouched(true);
+                setAttachmentCover(nextCover);
+                syncDefaultGalleryFields(title, "attachment", nextCover, textCover);
+              }}
+            />
+          ) : coverMode === "text" ? (
+            <ColumnPicker
+              label={t("coverColumn")}
+              columns={textColumns}
+              value={textCover}
+              onChange={(nextCover) => {
+                setCoverTouched(true);
+                setTextCover(nextCover);
+                syncDefaultGalleryFields(title, "text", attachmentCover, nextCover);
+              }}
+            />
+          ) : null}
+        </div>
       ) : null}
       {kind === "map" ? (
         <ColumnPicker
@@ -292,10 +417,12 @@ export function ViewEditor({
                       setHidden((current) =>
                         checked ? current.filter((column) => column !== id) : [...current, id],
                       );
-                    else
+                    else {
+                      setFieldsTouched(true);
                       setFields((current) =>
                         checked ? [...current, id] : current.filter((column) => column !== id),
                       );
+                    }
                   }}
                 />
                 {name}

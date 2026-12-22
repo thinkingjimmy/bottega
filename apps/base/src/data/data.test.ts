@@ -276,7 +276,9 @@ it("drops malformed views, resolves missing board columns, and preserves tableId
       ('bad', 'line items', 'Bad', 'kanban', 'invalid', 0),
       ('board', 'line items', 'Board', 'kanban', '{"groupBy":"gone","cardTitle":"gone"}', 1),
       ('grid', 'line items', 'Grid', 'table', '{"rowHeight":"tall","mediaAspect":"16:9","orderColumn":"number"}', 2),
-      ('wall', 'line items', 'Wall', 'gallery', '{"image":"memo","title":"region","sort":[{"column":"number","dir":"asc"}]}', 3);
+      ('wall', 'line items', 'Wall', 'gallery', '{"image":"memo","title":"region","sort":[{"column":"number","dir":"asc"}]}', 3),
+      ('excerpt', 'line items', 'Excerpt', 'gallery', '{"title":"region","coverMode":"text","coverColumn":"memo"}', 4),
+      ('cards', 'line items', 'Cards', 'gallery', '{"title":"region"}', 5);
   `);
   using _query = mockQuery(database);
   const meta = ["_base_fields", "_base_views"].map((name) => ({
@@ -303,6 +305,16 @@ it("drops malformed views, resolves missing board columns, and preserves tableId
           kind: "gallery",
           config: { image: "memo", title: "region", sort: [{ column: "number", dir: "asc" }] },
         },
+        {
+          id: "excerpt",
+          kind: "gallery",
+          config: { title: "region", coverMode: "text", coverColumn: "memo" },
+        },
+        {
+          id: "cards",
+          kind: "gallery",
+          config: { title: "region" },
+        },
       ],
     },
   ]);
@@ -324,6 +336,8 @@ it("drops malformed views, resolves missing board columns, and preserves tableId
     { id: "board", config: { groupBy: "region", cardTitle: "title" } },
     { id: "grid", config: { rowHeight: "tall", mediaAspect: "16:9", orderColumn: "number" } },
     { id: "wall", config: { sort: [{ column: "number", dir: "asc" }] } },
+    { id: "excerpt", config: { coverMode: "text", coverColumn: "memo" } },
+    { id: "cards", config: { title: "region" } },
   ]);
 });
 

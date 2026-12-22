@@ -1071,7 +1071,15 @@ type ListViewConfig = {
   sort?: Array<{ column: string; dir: "asc" | "desc" }>;
   filter?: Filter[];
 };
-type GalleryViewConfig = { image: string; title: string; fields?: string[]; filter?: Filter[] }; // image: an attachment column
+type GalleryViewConfig = {
+  title: string;
+  coverMode?: "attachment" | "text" | "none"; // Optional; omitted falls back to legacy `image` or `"none"`.
+  coverColumn?: string; // Attachment or text column when coverMode is `"attachment"` or `"text"`.
+  image?: string; // Legacy attachment column alias when coverMode/coverColumn are omitted.
+  fields?: string[];
+  sort?: Array<{ column: string; dir: "asc" | "desc" }>;
+  filter?: Filter[];
+};
 type MapViewConfig = { location: string; title: string; fields?: string[]; filter?: Filter[] }; // location: a location column
 type Filter = {
   column: string;
