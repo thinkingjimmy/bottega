@@ -31,7 +31,7 @@ import {
   SpaceArtifactToolbarActionSchema,
   type SpaceArtifactToolbarAction,
   type SpaceArtifactToolbarConfig,
-  type ThreadId,
+  ThreadId,
 } from "@t3tools/contracts";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
 import {
@@ -53,6 +53,7 @@ const editorMountPath = /^\/([a-z-]+)\/[a-f0-9]{32}\//;
 const heldFeedbackTtlMs = 10 * 60 * 1_000;
 const heldFeedbackMaxEntries = 64;
 const isArtifactId = Schema.is(OpenArtifactId);
+const isThreadId = Schema.is(ThreadId);
 const isSpaceToolbarAction = Schema.is(SpaceArtifactToolbarActionSchema);
 const decodeEditorSession = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -120,6 +121,7 @@ export function isArtifactFeedbackOverBudget(text: string) {
 async function checkProviderBudget(
   request: NodeHttp.IncomingMessage,
   response: NodeHttp.ServerResponse,
+  bridge: ArtifactInteractionBridge | null,
 ) {
   const chunks: Buffer[] = [];
   let bytes = 0;
@@ -134,20 +136,52 @@ async function checkProviderBudget(
     }
     chunks.push(chunk);
   }
-  let text: unknown;
+  let parsed: unknown;
   try {
-    text = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
     response.writeHead(400).end();
     return;
   }
-  if (typeof text !== "string") {
+  let text: string;
+  let session: ThreadId | undefined;
+  let artifactId: typeof OpenArtifactId.Type | undefined;
+  if (typeof parsed === "string") {
+    text = parsed;
+  } else if (
+    typeof parsed === "object" &&
+    parsed !== null &&
+    "text" in parsed &&
+    typeof parsed.text === "string"
+  ) {
+    text = parsed.text;
+    const rawSession = "session" in parsed ? parsed.session : undefined;
+    if (typeof rawSession === "string" && rawSession.length > 0 && isThreadId(rawSession)) {
+      session = rawSession;
+    }
+    const rawArtifactId = "artifactId" in parsed ? parsed.artifactId : undefined;
+    if (typeof rawArtifactId === "string" && isArtifactId(rawArtifactId)) {
+      artifactId = rawArtifactId;
+    }
+  } else {
     response.writeHead(400).end();
     return;
   }
   if (isArtifactFeedbackOverBudget(text)) {
     respondOverBudget(response);
     return;
+  }
+  if (session !== undefined && bridge?.checkOwnerThread !== undefined) {
+    const decision = await bridge.checkOwnerThread({
+      threadId: session,
+      ...(artifactId !== undefined ? { artifactId } : {}),
+    });
+    if (decision.action === "block") {
+      response
+        .writeHead(decision.status, { "Content-Type": "application/json" })
+        .end(JSON.stringify(decision.body));
+      return;
+    }
   }
   response.writeHead(204).end();
 }
@@ -190,9 +224,14 @@ export interface ArtifactInteractionBridge {
   readonly inspectSend: (input: {
     readonly artifactId: typeof OpenArtifactId.Type;
     readonly mode: ArtifactPreviewSurfaceMode;
+    readonly tabId?: string | undefined;
     readonly sourceThreadId?: ThreadId | undefined;
     readonly sessionId: string | null;
     readonly holdPendingRequest: () => string;
+  }) => Promise<ArtifactSendDecision>;
+  readonly checkOwnerThread?: (input: {
+    readonly threadId: ThreadId;
+    readonly artifactId?: typeof OpenArtifactId.Type | undefined;
   }) => Promise<ArtifactSendDecision>;
 }
 
@@ -563,7 +602,7 @@ const make = Effect.gen(function* () {
           return;
         }
         if (request.url === "/budget") {
-          void checkProviderBudget(request, response).catch(() => response.destroy());
+          void checkProviderBudget(request, response, bridge).catch(() => response.destroy());
           return;
         }
         request.resume();
@@ -1112,6 +1151,7 @@ const make = Effect.gen(function* () {
               const decision = await bridge.inspectSend({
                 artifactId,
                 mode,
+                tabId: options?.tabId,
                 sourceThreadId: options?.sourceThreadId,
                 sessionId: authorized.sessionId,
                 holdPendingRequest: () => {

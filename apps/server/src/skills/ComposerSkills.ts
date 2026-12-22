@@ -236,7 +236,11 @@ async function readBody(roots: ReadonlyArray<string>, skillId: string) {
 
 export const projectMessage = Effect.fn("ComposerSkills.projectMessage")(function* (
   message: Pick<OrchestrationV2ConversationMessage, "text" | "context">,
-  thread: Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> | undefined,
+  thread:
+    | (Pick<OrchestrationV2AppThread, "projectId" | "worktreePath"> & {
+        readonly id?: OrchestrationV2AppThread["id"] | undefined;
+      })
+    | undefined,
   restored: ReadonlyArray<BottegaSkillContextRecord> = [],
 ) {
   const records = message.context?.records ?? [];

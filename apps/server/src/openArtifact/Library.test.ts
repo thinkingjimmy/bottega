@@ -265,6 +265,31 @@ it("enforces same-workspace, cross-project, and worktree boundaries via realpath
         allProjectRoots,
       }),
     ).toBe(false);
+
+    // F4: Preserved worktree boundary still blocks sibling main-workspace threads after adoption.
+    expect(
+      await isArtifactPathAuthorized({
+        artifactRoot: artNestedWt,
+        artifactOwnerWorkspace: projectA,
+        artifactBoundaryWorkspace: nestedWorktree,
+        threadWorkspace: projectA,
+        allProjectRoots,
+      }),
+    ).toBe(false);
+
+    // F2: Personal Space drafts remain excluded even when a project workspace is an ancestor.
+    const spaceDraftsDir = NodePath.join(projectA, "space-artifacts");
+    const personalDraftRoot = NodePath.join(spaceDraftsDir, "personal-draft");
+    await NodeFSP.mkdir(personalDraftRoot, { recursive: true });
+    expect(
+      await isArtifactPathAuthorized({
+        artifactRoot: personalDraftRoot,
+        artifactOwnerWorkspace: null,
+        threadWorkspace: projectA,
+        allProjectRoots,
+        spaceArtifactsDir: spaceDraftsDir,
+      }),
+    ).toBe(false);
   } finally {
     await NodeFSP.rm(tmp, { recursive: true, force: true });
   }

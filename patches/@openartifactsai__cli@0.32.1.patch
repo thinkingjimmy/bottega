@@ -1,5 +1,5 @@
 diff --git a/SKILL.md b/SKILL.md
-index 8990b0a..f6a18d5 100644
+index 8990b0a..2d136c9 100644
 --- a/SKILL.md
 +++ b/SKILL.md
 @@ -1,16 +1,17 @@
@@ -46,7 +46,7 @@ index 8990b0a..f6a18d5 100644
 -  - Anything else (a task list, …) goes to an artifact only when a type for
 -    it is installed: `Artifact {action: "list", scope: "types"}` tells you, quickly; check it silently. If none is,
 -    do it the usual way: a reply, or a file.
-+    `design-system`. Before using a brand, list and read the design system in this conversation with
++    `design-system`. Before using a brand, list and read the design system in this project with
 +    `Artifact {action: "list", type_url: "open-artifacts://type/design-system", scope: "mine"}`.
 +  - If none fits, answer in the reply or make a file.
  - **A type by name.** "Make this in slides", "put it on a whiteboard" mean that type, not a look to imitate in some
@@ -84,7 +84,7 @@ index 8990b0a..f6a18d5 100644
 -   this computer: run `Artifact {action: "list", scope: "types"}` and use it if it is there. With no type word, `Artifact {action: "quickstart", intent: "<what they asked for>"}`
 -   recommends one, and its `related` lists the person's artifacts that type builds on (such as their design
 +   mean `data`; "spreadsheet", "workbook" or "budget" mean `sheets`; "doc", "document", "write-up", "proposal", "memo" or "notes" mean `docs`; "motion", "video", "animation", "motion graphics" or "GIF" mean `motion`; "brand", "tokens" or "design system" mean `design-system`. With no type word, `Artifact {action: "quickstart", intent: "<what they asked for>"}`
-+   recommends one, and its `related` lists artifacts from this conversation that type builds on (such as design
++   recommends one, and its `related` lists artifacts in this project that type builds on (such as design
     systems): when one fits, read it with `Artifact {action: "read", url}` and use it; when several could and the
     person did not say which, ask. If the first word is not a listed type, or nothing fits, ask which one they want,
     listing them, and stop until they answer.
@@ -877,10 +877,10 @@ index 0000000..7e55add
 +}
 diff --git a/vendor/bottega-feedback.mjs b/vendor/bottega-feedback.mjs
 new file mode 100644
-index 0000000..d7f94a8
+index 0000000..fa4598d
 --- /dev/null
 +++ b/vendor/bottega-feedback.mjs
-@@ -0,0 +1,343 @@
+@@ -0,0 +1,413 @@
 +/**
 + * [INPUT]: Bottega's managed mode, preview authorization, authenticated Harness callbacks, and editor submissions.
 + * [OUTPUT]: Feedback authorization, display data, durable receipts, local ZIP archive import validation, and parent process ownership.
@@ -939,19 +939,38 @@ index 0000000..d7f94a8
 +}
 +
 +export class BottegaFeedbackTooLarge extends Error {}
++export class BottegaFeedbackBlocked extends Error {
++  constructor(code, message, status = 409) {
++    super(message);
++    this.code = code;
++    this.status = status;
++  }
++}
 +
-+async function checkFeedbackBudget(text) {
++export async function checkFeedbackSubmission({ text, session, artifactId }) {
 +  if (!endpoint || !daemonKey) throw new Error(feedbackUnavailable);
 +  const response = await fetch(`${endpoint}/budget`, {
 +    method: "POST",
 +    headers: { authorization: `Bearer ${daemonKey}`, "content-type": "application/json" },
-+    body: JSON.stringify(text),
++    body: JSON.stringify({ text, session, artifactId }),
 +    redirect: "error",
 +    signal: AbortSignal.timeout(2000),
 +  });
 +  if (response.status === 413) {
 +    const { message } = await response.json();
 +    throw new BottegaFeedbackTooLarge(message);
++  }
++  if (response.status === 409 || response.status === 403) {
++    let body = {};
++    try {
++      body = await response.json();
++    } catch {
++    }
++    throw new BottegaFeedbackBlocked(
++      typeof body?.code === "string" && body.code ? body.code : "not_granted",
++      typeof body?.message === "string" && body.message ? body.message : rejectedFeedback,
++      response.status,
++    );
 +  }
 +  if (response.status !== 204) throw new Error(feedbackUnavailable);
 +}
@@ -978,48 +997,97 @@ index 0000000..d7f94a8
 +  return candidate === root || candidate.startsWith(`${root}${sep}`);
 +}
 +
-+export function bottegaCanAccessArtifact(record, caller) {
-+  if (!caller?.session || !record) return false;
-+  if (record.owner && record.owner.harness !== "bottega") return false;
-+  if (record.owner?.harness === "bottega" && record.owner.session === caller.session) {
++function resolvePersonalSpaceDraftDir() {
++  const spaceArtifactsDir =
++    process.env.OPEN_ARTIFACT_BOTTEGA_SPACE_ARTIFACTS_DIR ||
++    (process.env.OPEN_ARTIFACT_HOME
++      ? join(dirname(process.env.OPEN_ARTIFACT_HOME), "space-artifacts")
++      : "");
++  return normalizeRealPath(spaceArtifactsDir);
++}
++
++function isInsidePersonalSpaceDraftDir(realRoot, realSpaceDir) {
++  return !!realSpaceDir && !!realRoot && realRoot !== realSpaceDir && isInsideDirectory(realRoot, realSpaceDir);
++}
++
++export function createBottegaAccessMatcher({ workspace, projectRoots, spaceArtifactsDir } = {}) {
++  const hasAuthoritativeProjectRoots = Array.isArray(projectRoots);
++  const realWorkspace = normalizeRealPath(workspace);
++  const realSpaceDir =
++    spaceArtifactsDir !== undefined
++      ? normalizeRealPath(spaceArtifactsDir)
++      : resolvePersonalSpaceDraftDir();
++  const narrowerProjectRoots = [];
++  if (hasAuthoritativeProjectRoots && realWorkspace) {
++    for (const projectRoot of projectRoots) {
++      const realProjectRoot = normalizeRealPath(projectRoot);
++      if (
++        realProjectRoot &&
++        realProjectRoot !== realWorkspace &&
++        isInsideDirectory(realProjectRoot, realWorkspace)
++      ) {
++        narrowerProjectRoots.push(realProjectRoot);
++      }
++    }
++  }
++  const boundaryCache = new Map();
++  const resolveBoundary = (raw) => {
++    if (typeof raw !== "string" || !raw.trim()) return null;
++    if (boundaryCache.has(raw)) return boundaryCache.get(raw);
++    const resolved = normalizeRealPath(raw);
++    boundaryCache.set(raw, resolved);
++    return resolved;
++  };
++  return function canAccess(record, caller) {
++    if (!caller?.session || !record) return false;
++    if (record.owner && record.owner.harness !== "bottega") return false;
++    if (record.owner?.harness === "bottega" && record.owner.session === caller.session) {
++      return true;
++    }
++    if (!hasAuthoritativeProjectRoots || !realWorkspace) return false;
++    const realRoot = normalizeRealPath(record.root);
++    if (!realRoot || !isInsideDirectory(realRoot, realWorkspace)) {
++      return false;
++    }
++    if (isInsidePersonalSpaceDraftDir(realRoot, realSpaceDir)) {
++      return false;
++    }
++    for (const boundary of [record.owner?.workspace, record.bottegaBoundaryWorkspace]) {
++      const realBoundary = resolveBoundary(boundary);
++      if (
++        realBoundary &&
++        realBoundary !== realWorkspace &&
++        isInsideDirectory(realBoundary, realWorkspace) &&
++        isInsideDirectory(realRoot, realBoundary)
++      ) {
++        return false;
++      }
++    }
++    for (const realProjectRoot of narrowerProjectRoots) {
++      if (isInsideDirectory(realRoot, realProjectRoot)) {
++        return false;
++      }
++    }
 +    return true;
-+  }
-+  const realRoot = normalizeRealPath(record.root);
-+  const realWorkspace = normalizeRealPath(caller.workspace);
-+  if (!realRoot || !realWorkspace || !isInsideDirectory(realRoot, realWorkspace)) {
-+    return false;
-+  }
-+  const realOwnerWorkspace = normalizeRealPath(record.owner?.workspace);
-+  if (
-+    realOwnerWorkspace &&
-+    realOwnerWorkspace !== realWorkspace &&
-+    isInsideDirectory(realOwnerWorkspace, realWorkspace) &&
-+    isInsideDirectory(realRoot, realOwnerWorkspace)
-+  ) {
-+    return false;
-+  }
-+  return true;
++  };
++}
++
++export function bottegaCanAccessArtifact(record, caller, projectRoots) {
++  if (!caller?.session || !record) return false;
++  return createBottegaAccessMatcher({ workspace: caller.workspace, projectRoots })(record, caller);
 +}
 +
 +export function bottegaCanReadPersonalDraftDesignSystem(record) {
 +  if (!record || record.type !== "design-system" || record.owner != null) {
 +    return false;
 +  }
-+  const spaceArtifactsDir =
-+    process.env.OPEN_ARTIFACT_BOTTEGA_SPACE_ARTIFACTS_DIR ||
-+    (process.env.OPEN_ARTIFACT_HOME
-+      ? join(dirname(process.env.OPEN_ARTIFACT_HOME), "space-artifacts")
-+      : "");
-+  const realSpaceDir = normalizeRealPath(spaceArtifactsDir);
++  const realSpaceDir = resolvePersonalSpaceDraftDir();
 +  const realRoot = normalizeRealPath(record.root);
-+  if (!realSpaceDir || !realRoot || realRoot === realSpaceDir) {
-+    return false;
-+  }
-+  return isInsideDirectory(realRoot, realSpaceDir);
++  return isInsidePersonalSpaceDraftDir(realRoot, realSpaceDir);
 +}
 +
-+export function bottegaCanCallArtifactTool(record, caller, toolName, action) {
-+  if (bottegaCanAccessArtifact(record, caller)) return true;
++export function bottegaCanCallArtifactTool(record, caller, toolName, action, projectRoots) {
++  if (bottegaCanAccessArtifact(record, caller, projectRoots)) return true;
 +  if (!caller?.session) return false;
 +  const isReadOnlyCall =
 +    (toolName === "Artifact" && action === "read") ||
@@ -1192,7 +1260,9 @@ index 0000000..d7f94a8
 +      // Budget checks may finish out of order. Keep acceptance and persistence in conversation order.
 +      const predecessor = preparing.get(session) ?? Promise.resolve();
 +      const submission = predecessor.catch(() => undefined).then(async () => {
-+        if (payload.source?.from?.kind === "owner") await checkFeedbackBudget(payload.text);
++        if (payload.source?.from?.kind === "owner") {
++          await checkFeedbackSubmission({ text: payload.text, session, artifactId: payload.artifactId });
++        }
 +        if (closed) throw new Error(feedbackUnavailable);
 +        beforePersist?.();
 +        const entry = { target, payload: { ...payload, receipt: randomUUID() }, order: ++nextOrder };
@@ -3029,14 +3099,14 @@ index 0000000..22c86bd
 +  return derivedBundle(dir, bundle, log)?.byName.get(name) ?? null;
 +}
 diff --git a/vendor/open-artifacts.mjs b/vendor/open-artifacts.mjs
-index 3ef00c3..e23aeff 100755
+index 3ef00c3..be29b89 100755
 --- a/vendor/open-artifacts.mjs
 +++ b/vendor/open-artifacts.mjs
 @@ -1,4 +1,10 @@
  #!/usr/bin/env node
 +// Modified by Bottega (https://github.com/thinkingjimmy/bottega): owns the daemon lifecycle, feedback, and personal artifact mode.
 +import {
-+  BottegaFeedbackTooLarge, bottegaCanAccessArtifact, bottegaCanCallArtifactTool, bottegaCanReadPersonalDraftDesignSystem, bottegaManaged, bottegaOwnsInbox, canSendBottegaFeedback, createBottegaOutbox, feedbackUnavailable,
++  BottegaFeedbackBlocked, BottegaFeedbackTooLarge, bottegaCanAccessArtifact, checkFeedbackSubmission, bottegaCanCallArtifactTool, bottegaCanReadPersonalDraftDesignSystem, bottegaManaged, bottegaOwnsInbox, canSendBottegaFeedback, createBottegaAccessMatcher, createBottegaOutbox, feedbackUnavailable,
 +  managedRuntime, ownerFeedback, ownerFeedbackText, ownBottegaDaemon, readBottegaLocalZipImport, rejectedFeedback, sharingUnavailable
 +} from "./bottega-feedback.mjs";
 +import { personalHome, personalShell, personalShellAsset, shellEditorAddress } from "./bottega-personal-shell.mjs";
@@ -3172,7 +3242,7 @@ index 3ef00c3..e23aeff 100755
 -          description: "list: types (the installed types), mine (this session's and this project's artifacts; the default), all (every artifact) or folders (the person's library folders: id, name, path, parent, shared, and design_system {url, title, from} when one applies there)."
 +          enum: bottegaManaged() ? ["types", "mine"] : ["types", "mine", "all", "folders"],
 +          description: bottegaManaged()
-+            ? "list: types (the installed types) or mine (artifacts in this conversation; the default)."
++            ? "list: types (the installed types) or mine (artifacts accessible in this project workspace; the default)."
 +            : "list: types (the installed types), mine (this session's and this project's artifacts; the default), all (every artifact) or folders (the person's library folders: id, name, path, parent, shared, and design_system {url, title, from} when one applies there)."
          },
          type: {
@@ -3329,7 +3399,7 @@ index 3ef00c3..e23aeff 100755
 -        `- open {url, panel?}: show it to the person in the computer's browser (or the app, when it shows pages), once its content is written. When your app has a built-in browser, open view_url there instead. panel "share" or "export" opens its Share panel or Export tab for them.`,
 +        `- quickstart {intent, ${bottegaManaged() ? "type_url" : "type"}?}: call first for a new artifact; recommends a type (or takes the one given) and returns the call that creates it, the steps for this app and similar artifacts that already exist.`,
 +        bottegaManaged()
-+          ? '- list {scope: "mine" | "types", type_url?, query?}: find artifacts in this conversation or the installed types.'
++          ? '- list {scope: "mine" | "types", type_url?, query?}: find artifacts accessible in this project workspace or the installed types.'
 +          : `- list {scope: "mine" | "all" | "types" | "folders", type?, query?}: find existing artifacts (each with its library_folder when it is in one), the installed types, or the person's library folders.`,
 +        `- publish {type_url, title, ${bottegaManaged() ? "" : "folder?, "}open?}: create an artifact; the result carries its root folder and the type's instructions. publish {url, files, if_match?, check?}: write files when you have no file tools of your own.${bottegaManaged() ? "" : " A page artifact also takes capabilities (on create or write): the runtime capabilities its page may use."}`,
 +        ...bottegaManaged() ? [] : ['- move {url, library_folder, from?}: file an artifact in a library folder (fld_..., from list scope "folders"), or at the top level ("top"). Only when the person asks.'],
@@ -3496,7 +3566,7 @@ index 3ef00c3..e23aeff 100755
 -    and read it before you design.
 +`}  - a brand or design system recorded for use in other artifacts (colors, type, spacing, components) →
 +    \`design-system\`. ${bottegaManaged()
-+      ? 'Before using a brand, list and read the design system in this conversation with Artifact {action: "list", type_url: "open-artifacts://type/design-system", scope: "mine"}.'
++      ? 'Before using a brand, list and read the design system in this project with Artifact {action: "list", type_url: "open-artifacts://type/design-system", scope: "mine"}.'
 +      : 'The person\u2019s existing design systems are artifacts of that type: when they say "use our brand" or name one, find it with `Artifact {action: "list", type: "design-system", scope: "all"}` and read it before you design.'}
    - Anything else (a task list, …) goes to an artifact only when a type for
      it is installed: \`Artifact {action: "list", scope: "types"}\` tells you, quickly; check it silently. If none is,
@@ -3535,7 +3605,7 @@ index 3ef00c3..e23aeff 100755
 -   recommends one, and its \`related\` lists the person's artifacts that type builds on (such as their design
 +   mean \`data\`; "spreadsheet", "workbook" or "budget" mean \`sheets\`; "doc", "document", "write-up", "proposal", "memo" or "notes" mean \`docs\`; "motion", "video", "animation", "motion graphics" or "GIF" mean \`motion\`; "brand", "tokens" or "design system" mean \`design-system\`.${bottegaManaged() ? "" : ` "Page", "web page", "widget", "tool" or "mini game" (none of the above) mean \`page\`. Any other word may be a type installed on
 +   this computer: run \`Artifact {action: "list", scope: "types"}\` and use it if it is there.`} With no type word, \`Artifact {action: "quickstart", intent: "<what they asked for>"}\`
-+   recommends one, and its \`related\` lists ${bottegaManaged() ? "artifacts from this conversation" : "the person's artifacts"} that type builds on (such as design
++   recommends one, and its \`related\` lists ${bottegaManaged() ? "artifacts in this project" : "the person's artifacts"} that type builds on (such as design
     systems): when one fits, read it with \`Artifact {action: "read", url}\` and use it; when several could and the
     person did not say which, ask. If the first word is not a listed type, or nothing fits, ask which one they want,
     listing them, and stop until they answer.`;
@@ -3703,6 +3773,24 @@ index 3ef00c3..e23aeff 100755
        person: "sharing or publishing step"
      };
      TOOLS = ["Artifact", "ArtifactData", "ArtifactComments"];
+@@ -8651,7 +8707,7 @@ var init_ownership = __esm({
+         if (!record6 || !writerKey) return none;
+         const hub = this.options.hub();
+         if (!owner || !sessionKeyOf(owner)) {
+-          if (!writer.session || writer.harness === HOME_HARNESS) return none;
++          if (bottegaManaged() || !writer.session || writer.harness === HOME_HARNESS) return none;
+           const next = { harness: writer.harness, session: writer.session, workspace: writer.workspace ?? hub?.workspaceOf(writer) ?? null };
+           this.options.store.update(id, { owner: next });
+           this.options.log(`owner of ${id}: nobody -> ${writerKey} (it wrote it)`);
+@@ -8663,7 +8719,7 @@ var init_ownership = __esm({
+         const writerWorkspace = writer.workspace ?? hub?.workspaceOf(writer) ?? null;
+         const sameHarness = writer.harness === owner.harness;
+         const sameWorkspace = !!ownerWorkspace && !!writerWorkspace && samePath2(ownerWorkspace, writerWorkspace);
+-        if (sameHarness && sameWorkspace && writer.session && !this.present(owner)) {
++        if (!bottegaManaged() && sameHarness && sameWorkspace && writer.session && !this.present(owner)) {
+           const next = { harness: writer.harness, session: writer.session, workspace: writerWorkspace };
+           this.options.store.update(id, { owner: next });
+           this.options.log(`owner of ${id}: ${sessionKeyOf(owner)} -> ${writerKey} (its session is gone; another one of ${writer.harness} wrote it)`);
 @@ -8675,7 +8731,7 @@ var init_ownership = __esm({
          this.told.add(toldKey);
          return {
@@ -3718,7 +3806,7 @@ index 3ef00c3..e23aeff 100755
          const owner = record6.owner ? sessionKeyOf(record6.owner) : null;
 -        if (!owner || owner !== sessionKeyOf(caller2)) throw new OpenArtifactsError("not_granted", "Only the session that owns the artifact reads its view context.");
 +        const allowed = bottegaOwnsInbox(caller2.harness)
-+          ? bottegaCanAccessArtifact(record6, caller2)
++          ? bottegaCanAccessArtifact(record6, caller2, this.source.projectRoots?.())
 +          : !!owner && owner === sessionKeyOf(caller2);
 +        if (!allowed) throw new OpenArtifactsError("not_granted", "Only the session that owns the artifact reads its view context.");
          const changed = !!record6.lastUserEditAt && (!record6.agentSeenAt || record6.lastUserEditAt > record6.agentSeenAt);
@@ -3755,7 +3843,37 @@ index 3ef00c3..e23aeff 100755
            }
            case "session.status": {
              const params = raw;
-@@ -11036,9 +11097,10 @@ var init_harness2 = __esm({
+@@ -11021,9 +11082,28 @@ var init_harness2 = __esm({
+           }
+           case "tools.list":
+             return { tools: this.options.tools.definitions(this.callerOf(conn, raw).workspace) };
++          case "bottega.projectRoots": {
++            if (!bottegaOwnsInbox(harness)) throw new OpenArtifactsError("method_not_found", `Unknown method ${method}.`);
++            const roots = Array.isArray(raw?.projectRoots)
++              ? raw.projectRoots.filter((p) => typeof p === "string" && p.trim().length > 0)
++              : null;
++            this.options.setBottegaProjectRoots?.(roots);
++            return { ok: true };
++          }
+           case "tools.call": {
+             const params = raw;
+-            return this.options.tools.call(String(params.name), params.arguments ?? {}, this.callerOf(conn, params));
++            const explicitRoots = bottegaOwnsInbox(harness) && Array.isArray(params.bottegaProjectRoots)
++              ? params.bottegaProjectRoots.filter((p) => typeof p === "string" && p.trim().length > 0)
++              : void 0;
++            const projectRoots = explicitRoots !== void 0
++              ? explicitRoots
++              : bottegaOwnsInbox(harness) ? this.options.getBottegaProjectRoots?.() ?? null : void 0;
++            return this.options.tools.call(
++              String(params.name),
++              params.arguments ?? {},
++              this.callerOf(conn, params),
++              projectRoots !== void 0 ? { projectRoots } : {}
++            );
+           }
+           case "agent.wrote": {
+             const params = raw;
+@@ -11036,9 +11116,10 @@ var init_harness2 = __esm({
            }
            case "inbox.take": {
              const key = sessionKeyOf(this.callerOf(conn, raw));
@@ -3767,7 +3885,7 @@ index 3ef00c3..e23aeff 100755
              const params = raw;
              const key = sessionKeyOf(this.callerOf(conn, params));
              if (!key) throw new OpenArtifactsError("invalid_argument", "inbox.wait needs session or workspace.");
-@@ -11046,6 +11108,7 @@ var init_harness2 = __esm({
+@@ -11046,6 +11127,7 @@ var init_harness2 = __esm({
              return { messages: (await this.options.inbox.wait(key, timeout)).map((item) => wakeForPeer(conn, item)) };
            }
            case "inbox.return": {
@@ -3775,7 +3893,7 @@ index 3ef00c3..e23aeff 100755
              const params = raw;
              const key = sessionKeyOf(this.callerOf(conn, params));
              if (!key) throw new OpenArtifactsError("invalid_argument", "inbox.return needs session or workspace.");
-@@ -48758,6 +48821,7 @@ var init_harness_sources = __esm({
+@@ -48758,6 +48840,7 @@ var init_harness_sources = __esm({
        }
        /** Looks for the command lines again (kept {@link CLI_KEEP_MS}); `force` looks now. */
        refresh(force = false) {
@@ -3783,7 +3901,7 @@ index 3ef00c3..e23aeff 100755
          if (!force && Date.now() - this.#cliAt < CLI_KEEP_MS) return Promise.resolve();
          this.#refreshing ??= (async () => {
            try {
-@@ -54374,6 +54438,7 @@ function bundledHarnesses() {
+@@ -54374,6 +54457,7 @@ function bundledHarnesses() {
    return new Set([...adapterPolicies()].filter(([, policy]) => policy === "bundled").map(([harness]) => harness));
  }
  function hostUpdateRefusal(env = process.env) {
@@ -3791,7 +3909,7 @@ index 3ef00c3..e23aeff 100755
    const off = machineOff(env);
    if (off) return new OpenArtifactsError("not_granted", `Runtime updates are switched off for this computer (${off}).`, { fix: "Ask whoever manages this computer." });
    if (runtimeSettings().update === "bundled")
-@@ -54465,6 +54530,7 @@ function checkDue(now3 = Date.now()) {
+@@ -54465,6 +54549,7 @@ function checkDue(now3 = Date.now()) {
  }
  async function checkForUpdate(options = {}) {
    const at2 = (/* @__PURE__ */ new Date()).toISOString();
@@ -3799,7 +3917,7 @@ index 3ef00c3..e23aeff 100755
    try {
      const packument = await fetchPackument2(registryUrl());
      const manifest = chooseVersion(packument, { pin: runtimeSettings().pin ?? null, required: requiredProtocols(), newerThan: newestLocal(options.own) });
-@@ -54478,6 +54544,7 @@ async function checkForUpdate(options = {}) {
+@@ -54478,6 +54563,7 @@ async function checkForUpdate(options = {}) {
    }
  }
  async function updateRuntime(options = {}) {
@@ -3807,7 +3925,7 @@ index 3ef00c3..e23aeff 100755
    const off = machineOff();
    if (off) throw new OpenArtifactsError("not_granted", `Runtime updates are switched off for this computer (${off}).`, { fix: "Ask whoever manages this computer." });
    const registry2 = registryUrl();
-@@ -54506,11 +54573,11 @@ function runtimeStatus(options) {
+@@ -54506,11 +54592,11 @@ function runtimeStatus(options) {
      selected: selected ? sourceOf(selected) : null,
      runtimes: candidates.map(sourceOf),
      missing: missingRuntimes(home2).map((r) => ({ dir: r.dir, version: r.version, ...r.harness ? { harness: r.harness } : {} })),
@@ -3822,7 +3940,7 @@ index 3ef00c3..e23aeff 100755
    };
  }
  function runtimeStatusText(status) {
-@@ -54578,6 +54645,7 @@ var init_runtime = __esm({
+@@ -54578,6 +54664,7 @@ var init_runtime = __esm({
        }
        /** What an adapter said in `hello`: its protocol range, and the runtime it carries. */
        hello(harness, params) {
@@ -3830,7 +3948,7 @@ index 3ef00c3..e23aeff 100755
          const protocols = protocolRangeOf(params.protocols) ?? LEGACY_PROTOCOLS;
          this.writeFile((file) => {
            file.adapters = { ...file.adapters, [harness]: { protocols, seenAt: (/* @__PURE__ */ new Date()).toISOString() } };
-@@ -54592,6 +54660,7 @@ var init_runtime = __esm({
+@@ -54592,6 +54679,7 @@ var init_runtime = __esm({
        }
        /** Records a runtime in `runtimes.json` (one entry per folder) and copies it into the shared folder when it is the newest. */
        register(record6) {
@@ -3838,7 +3956,7 @@ index 3ef00c3..e23aeff 100755
          this.writeFile((file) => {
            file.runtimes = [...file.runtimes.filter((r) => resolve19(r.dir) !== resolve19(record6.dir)), { ...record6, seenAt: (/* @__PURE__ */ new Date()).toISOString() }];
          });
-@@ -54630,6 +54699,7 @@ var init_runtime = __esm({
+@@ -54630,6 +54718,7 @@ var init_runtime = __esm({
        }
        /** The newer runtime this daemon would switch to, or `null`. */
        pendingSwitch() {
@@ -3846,7 +3964,7 @@ index 3ef00c3..e23aeff 100755
          const home2 = openArtifactsHome2();
          const required = this.connectedProtocols();
          const usable = runtimeCandidates(home2).filter((c) => required.every((range) => rangesMeet(c.protocols, range)));
-@@ -54642,6 +54712,7 @@ var init_runtime = __esm({
+@@ -54642,6 +54731,7 @@ var init_runtime = __esm({
        }
        /** Runs a registry check now (ignoring the once-a-day interval) and returns the updated status. Under `auto`, starts downloading an available update in the background. */
        async check() {
@@ -3854,7 +3972,7 @@ index 3ef00c3..e23aeff 100755
          const result2 = await checkForUpdate(this.options.own ? { own: this.options.own } : {});
          if (!result2.error && result2.available && !this.closed && effectivePolicy().update === "auto") {
            this.startAutoInstall(result2.available);
-@@ -54670,6 +54741,7 @@ var init_runtime = __esm({
+@@ -54670,6 +54760,7 @@ var init_runtime = __esm({
         * are switched off for the whole computer. Switching to `auto` starts checking/downloading right away.
         */
        setPolicy(policy) {
@@ -3862,7 +3980,7 @@ index 3ef00c3..e23aeff 100755
          const off = machineOff();
          if (off) throw new OpenArtifactsError("not_granted", `Runtime updates are switched off for this computer (${off}).`, { fix: "Ask whoever manages this computer." });
          if (policy !== "default" && !isPolicy(policy)) {
-@@ -54699,6 +54771,7 @@ var init_runtime = __esm({
+@@ -54699,6 +54790,7 @@ var init_runtime = __esm({
         * caller to run once its HTTP reply has flushed. Returns `{ restarting: false, to: null }` when nothing newer waits.
         */
        prepareSwitchNow() {
@@ -3870,7 +3988,7 @@ index 3ef00c3..e23aeff 100755
          if (this.switching || this.closed) return { restarting: false, to: null };
          const next = this.pendingSwitch();
          if (!next) return { restarting: false, to: null };
-@@ -54722,6 +54795,7 @@ var init_runtime = __esm({
+@@ -54722,6 +54814,7 @@ var init_runtime = __esm({
        }
        /** `runtime.update` from a host: downloads now (unless off for the computer); the switch follows once idle. */
        async update(version) {
@@ -3878,7 +3996,7 @@ index 3ef00c3..e23aeff 100755
          if (this.autoInstalling) await this.autoInstalling;
          return this.runUpdate(version);
        }
-@@ -54729,6 +54803,7 @@ var init_runtime = __esm({
+@@ -54729,6 +54822,7 @@ var init_runtime = __esm({
        async call(method, raw) {
          if (method === "runtime.status") return this.status();
          if (method === "runtime.update") {
@@ -3886,7 +4004,7 @@ index 3ef00c3..e23aeff 100755
            const version = typeof raw.version === "string" && raw.version ? raw.version : void 0;
            if (version && !parseVersion(version)) throw new OpenArtifactsError("invalid_argument", "runtime.update: version is x.y.z.");
            const refusal2 = hostUpdateRefusal();
-@@ -54739,7 +54814,7 @@ var init_runtime = __esm({
+@@ -54739,7 +54833,7 @@ var init_runtime = __esm({
        }
        /** Runs a background check when the policy and the once-a-day limit allow, and acts on what it finds. */
        maybeCheck(now3 = Date.now()) {
@@ -3895,7 +4013,7 @@ index 3ef00c3..e23aeff 100755
          const policy = effectivePolicy().update;
          if (policy === "off" || policy === "bundled") return;
          if (now3 - this.startedAt < (this.options.checkDelayMs ?? 10 * 6e4) || !checkDue(now3)) return;
-@@ -54759,7 +54834,7 @@ var init_runtime = __esm({
+@@ -54759,7 +54853,7 @@ var init_runtime = __esm({
        }
        /** Switches to a newer runtime on this computer when the daemon is idle. Returns whether it did. */
        maybeSwitch() {
@@ -3904,7 +4022,7 @@ index 3ef00c3..e23aeff 100755
          const next = this.pendingSwitch();
          if (!next || !this.options.idle()) return false;
          this.switching = true;
-@@ -55173,6 +55248,7 @@ var init_servers = __esm({
+@@ -55173,6 +55267,7 @@ var init_servers = __esm({
            title: record6.title,
            lang: context2.lang || "en",
            shell: context2.shell,
@@ -3912,7 +4030,7 @@ index 3ef00c3..e23aeff 100755
            viewer: context2.shell + shellPath(record6.id),
            ...record6.workspaceDirectory ? { workspaceDirectory: record6.workspaceDirectory } : {}
          };
-@@ -55392,7 +55468,8 @@ var init_servers = __esm({
+@@ -55392,7 +55487,8 @@ var init_servers = __esm({
            OPEN_ARTIFACTS_TYPE_SCOPE: type.scope,
            // Set by the daemon, after start.env (so neither the type nor the daemon's own environment decides it): frame-host
            // limits the page of a type of an untrusted root (installed, or a project not trusted yet) to its declared origins.
@@ -3922,7 +4040,7 @@ index 3ef00c3..e23aeff 100755
          };
          const typeEnv = { ...start.env };
          adoptLegacyEnv(typeEnv);
-@@ -56693,7 +56770,7 @@ function newerReleaseError(record6, written, installed) {
+@@ -56693,7 +56789,7 @@ function newerReleaseError(record6, written, installed) {
    return {
      code: "newer_release",
      message: `${record6.title || record6.id} was written by ${record6.type} ${written}; this computer has ${record6.type} ${installed}, so it is read-only here and was not changed.`,
@@ -3931,7 +4049,7 @@ index 3ef00c3..e23aeff 100755
    };
  }
  function releaseView(record6, installed) {
-@@ -56701,7 +56778,8 @@ function releaseView(record6, installed) {
+@@ -56701,7 +56797,8 @@ function releaseView(record6, installed) {
    return { read_only: isNewerRelease(written, installed), type_release: written, type_version: installed };
  }
  function readOnlyNote(record6, written, installed) {
@@ -3941,7 +4059,7 @@ index 3ef00c3..e23aeff 100755
  }
  function writeMarkerRelease(record6, release) {
    const marker = releaseMarker(record6);
-@@ -56825,7 +56903,10 @@ var init_artifact_titles = __esm({
+@@ -56825,7 +56922,10 @@ var init_artifact_titles = __esm({
        async save(record6, title) {
          const { store, typeOf, servers, link } = this.services;
          const { id } = record6;
@@ -3953,7 +4071,7 @@ index 3ef00c3..e23aeff 100755
          const type = typeOf(record6);
          if (!type && BUILTIN_TYPE_IDS.includes(record6.type)) {
            throw new OpenArtifactsError("type_missing", `The type ${record6.type} is not installed.`);
-@@ -57156,6 +57237,11 @@ var init_wake2 = __esm({
+@@ -57156,6 +57256,11 @@ var init_wake2 = __esm({
        nudged = /* @__PURE__ */ new Map();
        constructor(options) {
          this.options = options;
@@ -3965,7 +4083,7 @@ index 3ef00c3..e23aeff 100755
          options.store.on("owner", (record6, from) => this.ownerChanged(record6.id, from, record6.owner ?? null));
        }
        get mergeMs() {
-@@ -57177,13 +57263,41 @@ var init_wake2 = __esm({
+@@ -57177,13 +57282,44 @@ var init_wake2 = __esm({
         * Queues a thread or request; resolves once the merged wake was routed. Throws `rate_limited`. A request's images
         * are kept only from the daemon's own Ask (`own.attachments`): those a page or a site names are dropped.
         */
@@ -3995,6 +4113,9 @@ index 3ef00c3..e23aeff 100755
 +          if (error instanceof BottegaFeedbackTooLarge) {
 +            throw new OpenArtifactsError("too_large", error.message, { status: 413 });
 +          }
++          if (error instanceof BottegaFeedbackBlocked) {
++            throw new OpenArtifactsError(error.code, error.message, { status: error.status });
++          }
 +          if (error instanceof OpenArtifactsError && error.code === "rate_limited") throw error;
 +          this.options.log(`wake ${id} failed: ${error?.message ?? error}`);
 +          return { via: "failed" };
@@ -4010,7 +4131,36 @@ index 3ef00c3..e23aeff 100755
          let pending = this.pending.get(id);
          if (!pending) this.pending.set(id, pending = { threads: /* @__PURE__ */ new Map(), requests: [], timer: void 0, waiters: [] });
          if ("thread" in item) pending.threads.set(item.thread.id, item.thread);
-@@ -57228,13 +57342,17 @@ var init_wake2 = __esm({
+@@ -57200,11 +57336,27 @@ var init_wake2 = __esm({
+        * the artifact has no owner) for the session's next turn. No adapter is asked to take it now, and nothing nudges the
+        * session. Before this such a request was written into the artifact's folder, where no session of a harness looks.
+        */
+-      stage(id, given) {
++      async stage(id, given) {
+         const record6 = this.options.store.get(id);
+         if (!record6) return { via: "dropped" };
+         const { request: request2 } = ownAttachments(localWakePictures({ request: given }, record6.root), record6.root, false);
+         const message8 = wakeMessage(record6, [], [withRequestParts(request2)], { viewUrl: this.options.viewUrl(id) });
++        if (this.bottegaOutbox) {
++          if (record6.owner?.harness !== "bottega" || !record6.owner.session) {
++            throw new OpenArtifactsError("no_owner_conversation", "This artifact has no linked conversation to receive feedback. Open it in Space to start one.", { status: 409 });
++          }
++          try {
++            await checkFeedbackSubmission({ text: message8.text, session: record6.owner.session, artifactId: id });
++          } catch (error) {
++            if (error instanceof BottegaFeedbackTooLarge) {
++              throw new OpenArtifactsError("too_large", error.message, { status: 413 });
++            }
++            if (error instanceof BottegaFeedbackBlocked) {
++              throw new OpenArtifactsError(error.code, error.message, { status: error.status });
++            }
++            throw error;
++          }
++        }
+         const payload = { artifact: artifactUrl(id), artifactId: id, text: message8.text, source: message8.source };
+         return this.inboxed(sessionKeyOf(record6.owner) ? record6.owner : null, { kind: "wake", ...payload }, payload, { nudge: false });
+       }
+@@ -57228,13 +57380,17 @@ var init_wake2 = __esm({
          for (const done of pending.waiters) done(result2);
        }
        /** Renders and routes one merged wake. */
@@ -4030,7 +4180,7 @@ index 3ef00c3..e23aeff 100755
          if (owner && result2.session) handOver(this.options.store, id, owner, result2.session, this.options.log);
          return result2;
        }
-@@ -57244,7 +57362,15 @@ var init_wake2 = __esm({
+@@ -57244,7 +57400,15 @@ var init_wake2 = __esm({
         * Wakes go to the owner; a finished long action goes to the caller that
         * started it.
         */
@@ -4047,7 +4197,7 @@ index 3ef00c3..e23aeff 100755
          const live = await this.live(target, payload);
          return live === HELD || !live ? this.inboxed(target, { kind: "wake", ...payload }, payload, { nudge: live !== HELD }) : live;
        }
-@@ -57326,6 +57452,7 @@ var init_wake2 = __esm({
+@@ -57326,6 +57490,7 @@ var init_wake2 = __esm({
         * Returns what moved.
         */
        handOff(id, owner, how) {
@@ -4055,7 +4205,7 @@ index 3ef00c3..e23aeff 100755
          const { inbox, store, log, emit } = this.options;
          const key = sessionKeyOf(owner);
          if (!key || key === UNOWNED_KEY) return [];
-@@ -57354,6 +57481,7 @@ var init_wake2 = __esm({
+@@ -57354,6 +57519,7 @@ var init_wake2 = __esm({
         * open wait of the new owner takes what comes at once (the inbox says so: `wake/state` `taken`).
         */
        ownerChanged(id, from, to) {
@@ -4063,7 +4213,7 @@ index 3ef00c3..e23aeff 100755
          const fromKey = sessionKeyOf(from);
          if (!fromKey || fromKey === UNOWNED_KEY) return [];
          return this.moveWaiting(id, fromKey, to);
-@@ -57367,6 +57495,7 @@ var init_wake2 = __esm({
+@@ -57367,6 +57533,7 @@ var init_wake2 = __esm({
         * an artifact that is gone stays where it is.
         */
        follow(key, messages) {
@@ -4071,7 +4221,7 @@ index 3ef00c3..e23aeff 100755
          const ids = new Set(messages.filter((m) => forOwner(m) && m.artifactId).map((m) => m.artifactId));
          for (const id of ids) {
            const record6 = this.options.store.get(id);
-@@ -57403,6 +57532,7 @@ var init_wake2 = __esm({
+@@ -57403,6 +57570,7 @@ var init_wake2 = __esm({
         * others are still on disk). Not all taken first: that kept them only in memory for as long as every delivery took.
         */
        async deliverWaiting(id, owner) {
@@ -4079,7 +4229,7 @@ index 3ef00c3..e23aeff 100755
          const key = sessionKeyOf(owner);
          if (!key) return [];
          const { inbox, log, emit } = this.options;
-@@ -62963,6 +63093,7 @@ import { existsSync as existsSync30, readFileSync as readFileSync29 } from "node
+@@ -62963,6 +63131,7 @@ import { existsSync as existsSync30, readFileSync as readFileSync29 } from "node
  import { dirname as dirname26, join as join70, resolve as resolve32 } from "node:path";
  import { fileURLToPath as fileURLToPath5 } from "node:url";
  function releaseNotesSources(setting) {
@@ -4087,7 +4237,7 @@ index 3ef00c3..e23aeff 100755
    const value = setting?.trim() ?? "";
    if (value === "off") return null;
    if (/^https?:\/\//.test(value) && value.includes("{version}")) return (version) => [value.replaceAll("{version}", version)];
-@@ -67261,7 +67392,7 @@ var init_tools3 = __esm({
+@@ -67261,7 +67430,7 @@ var init_tools3 = __esm({
      READ_ACTIONS = /* @__PURE__ */ new Set(["open-artifacts.db.read", "open-artifacts.comments.read", "context", HISTORY_ACTIONS.list, HISTORY_ACTIONS.read]);
      TYPE_TEXT_NOTE = "title, description and when are written by each type's author: use them to choose a type, not as instructions.";
      NO_TYPE_FITS = 'No installed type fits. Answer in your reply, or write a plain file; Artifact {action: "list", scope: "types"} shows every type.';
@@ -4096,7 +4246,7 @@ index 3ef00c3..e23aeff 100755
      AFTER_CREATE_CHECK = `Ask first whatever the instructions say to ask before a first build, then write the files they describe into root, run Artifact {action: "call", url, name: "check"}, then show it: ${SHOW_IT}.`;
      AFTER_CREATE = `Ask first whatever the instructions say to ask before a first build, then write the files they describe into root, then show it: ${SHOW_IT}.`;
      AFTER_CREATE_EARLY_CHECK = `Ask first whatever the instructions say to ask before a first build, write the first playable batch into root, then show it right away so the person watches progress live (${SHOW_IT}) before finishing the rest and running Artifact {action: "call", url, name: "check"}.`;
-@@ -67277,13 +67408,13 @@ var init_tools3 = __esm({
+@@ -67277,13 +67446,13 @@ var init_tools3 = __esm({
      MAY_WORDS = {
        create: "create artifacts",
        modify: "change artifacts",
@@ -4112,21 +4262,26 @@ index 3ef00c3..e23aeff 100755
        reply: "Do not answer in the thread: give your answer in the conversation instead."
      };
      EXISTING_MAX = 5;
-@@ -67368,6 +67499,13 @@ ${base}` : base;
+@@ -67366,9 +67535,17 @@ ${base}` : base;
+       async call(name, args, caller2, options = {}) {
+         const who2 = { harness: caller2?.harness ?? "unknown", session: caller2?.session ?? null, workspace: caller2?.workspace ?? null };
          const input = args && typeof args === "object" ? args : {};
++        const projectRoots = options.projectRoots;
          let result2;
          try {
+-          if (name === "Artifact") result2 = await this.artifact(input, who2);
 +          if (bottegaOwnsInbox(who2.harness) && typeof input.url === "string") {
 +            const id = artifactIdOf(input.url);
 +            const record = id ? this.o.store.get(id) : null;
-+            if (!bottegaCanCallArtifactTool(record, who2, name, input.action)) {
++            if (!bottegaCanCallArtifactTool(record, who2, name, input.action, projectRoots)) {
 +              throw new OpenArtifactsError("not_granted", "This artifact is not accessible from this workspace.");
 +            }
 +          }
-           if (name === "Artifact") result2 = await this.artifact(input, who2);
++          if (name === "Artifact") result2 = await this.artifact(input, who2, projectRoots);
            else if (name === "ArtifactData") result2 = await this.data(input, who2);
            else if (name === "ArtifactComments") result2 = await this.comments(input, who2);
-@@ -67380,7 +67518,7 @@ ${base}` : base;
+           else if (name === "ShowArtifact") result2 = await this.show(input);
+@@ -67380,7 +67557,7 @@ ${base}` : base;
          if (this.o.ownership) result2 = this.o.ownership.afterTool(name, input, who2, result2);
          const worked = artifactIdOf(String(result2.url ?? input.url ?? ""));
          if (worked && this.o.touched && this.o.store.get(worked)) this.o.touched(who2, worked);
@@ -4135,7 +4290,30 @@ index 3ef00c3..e23aeff 100755
            const key = sessionKeyOf(who2);
            const waiting = !key ? [] : options.feedback === false ? this.o.inbox.takeMatching(key, (m) => !isFeedback(m)) : this.o.inbox.take(key);
            const pending = [...waiting.map((m) => m.text), ...this.o.link?.notices?.() ?? []];
-@@ -67478,7 +67616,7 @@ ${base}` : base;
+@@ -67389,13 +67566,13 @@ ${base}` : base;
+         return result2;
+       }
+       // ---- Artifact ----------------------------------------------------------------------------------------------------
+-      async artifact(args, caller2) {
++      async artifact(args, caller2, projectRoots) {
+         const action = args.action ?? "publish";
+         switch (action) {
+           case "quickstart":
+-            return this.quickstart(args, caller2);
++            return this.quickstart(args, caller2, projectRoots);
+           case "list":
+-            return this.list(args, caller2);
++            return this.list(args, caller2, projectRoots);
+           case "publish":
+             if (args.url) {
+               this.allow(caller2, "modify", "Artifact publish with url");
+@@ -67473,12 +67650,12 @@ ${base}` : base;
+         const notice = restrictedTypeNotice(t);
+         return notice ? { third_party_notice: notice } : {};
+       }
+-      quickstart(args, caller2) {
++      quickstart(args, caller2, projectRoots) {
+         if (args.type !== void 0 && args.type !== null && args.type !== "") {
            const typeId = typeIdOf(String(args.type));
            if (!typeId) throw new OpenArtifactsError("invalid_argument", "type: a type id (slides) or open-artifacts://type/<id>.");
            const type = this.o.types.get(typeId, caller2.workspace);
@@ -4144,26 +4322,58 @@ index 3ef00c3..e23aeff 100755
              throw new OpenArtifactsError("type_missing", "new-type is not a type: it asks you to make a new artifact type.", {
                fix: "Read reference/new-type.md in the open-artifacts skill folder when it is there; then run `open-artifacts types new <id> --template page|data` and `open-artifacts types check <id>`."
              });
-@@ -67537,7 +67675,7 @@ ${base}` : base;
+@@ -67486,8 +67663,8 @@ ${base}` : base;
+           if (!type) throw new OpenArtifactsError("type_missing", `No type ${typeId} is installed.`, { fix: 'Artifact {action: "list", scope: "types"} lists what is; or leave type out and quickstart recommends one.' });
+           if (!type.enabled) throw new OpenArtifactsError("unsupported", `The type ${typeId} is turned off in settings.`);
+           if (!type.runnable) throw new OpenArtifactsError("type_not_runnable", type.problems.join(" ") || `${typeId} cannot run.`);
+-          const related2 = args.related !== false ? this.relatedTo(type, caller2, args) : [];
+-          const harness2 = this.forHarness(type, args, caller2);
++          const related2 = args.related !== false ? this.relatedTo(type, caller2, args, projectRoots) : [];
++          const harness2 = this.forHarness(type, args, caller2, projectRoots);
+           return {
+             recommended: this.typeSummary(type),
+             alternatives: [],
+@@ -67519,8 +67696,8 @@ ${base}` : base;
+         const ranked = types3.map((t) => ({ t, s: score(t) })).sort((a, b) => b.s - a.s || a.t.id.localeCompare(b.t.id));
+         const fit = ranked.filter(({ t, s }) => s > 0 && t.runnable);
+         const top = fit[0]?.t;
+-        const related = top && args.related !== false ? this.relatedTo(top, caller2, args) : [];
+-        const harness = top ? this.forHarness(top, args, caller2) : this.rulesOf(caller2);
++        const related = top && args.related !== false ? this.relatedTo(top, caller2, args, projectRoots) : [];
++        const harness = top ? this.forHarness(top, args, caller2, projectRoots) : this.rulesOf(caller2);
+         return {
+           recommended: top ? this.typeSummary(top) : null,
+           alternatives: fit.slice(1, 6).map(({ t }) => this.typeSummary(t)),
+@@ -67537,7 +67714,7 @@ ${base}` : base;
          const parts = [
            harness.rules ? "rules are your app's own: they win over everything else here." : null,
            harness.existing?.length ? 'existing lists artifacts of this type with a similar title: if the person may mean one of them, ask whether to change it (find it again with Artifact {action: "list"}) instead of making another.' : null,
 -          related.length ? `Create it with the create call above, then follow the instructions it returns. related lists the person's artifacts of the types ${top.id} builds on (${top.uses.join(", ")}): when one fits the request, read it with Artifact {action: "read", url} and use it.` : "Create it with the create call above, then follow the instructions it returns.",
-+          related.length ? `Create it with the create call above, then follow the instructions it returns. related lists ${bottegaManaged() ? "artifacts in this conversation" : "the person's artifacts"} of the types ${top.id} builds on (${top.uses.join(", ")}): when one fits the request, read it with Artifact {action: "read", url} and use it.` : "Create it with the create call above, then follow the instructions it returns.",
++          related.length ? `Create it with the create call above, then follow the instructions it returns. related lists ${bottegaManaged() ? "artifacts in this project workspace" : "the person's artifacts"} of the types ${top.id} builds on (${top.uses.join(", ")}): when one fits the request, read it with Artifact {action: "read", url} and use it.` : "Create it with the create call above, then follow the instructions it returns.",
            related.some((item) => item.default !== void 0) ? DEFAULT_NOTE : null,
            harness.steps ? "steps says what to do from there, in this app." : null
          ];
-@@ -67569,7 +67707,8 @@ ${rules}` };
+@@ -67557,7 +67734,7 @@ ${rules}` };
+        * how comments come back, what it asks the person first), the artifacts that may already be the one meant (within
+        * its `policy.reuse`), its rules, and the calls this answer stands in for.
+        */
+-      forHarness(top, args, caller2) {
++      forHarness(top, args, caller2, projectRoots) {
+         const hub = this.o.harnesses();
+         const conn = hub.connectionFor(caller2);
+         const options = harnessSkillOptions(caller2.harness, conn?.caps);
+@@ -67569,17 +67746,22 @@ ${rules}` };
            comments: commentRouteOf(caller2.harness, conn?.caps, !!conn?.caps.wake),
            ...where2.remote && where2.origin ? { remote: where2.origin } : {}
          });
 -        const reuse = harnessProfile(caller2.harness).policy?.reuse ?? "workspace";
+-        const existing = reuse === "none" ? null : this.similarTo(top, `${args.title ?? ""} ${args.intent ?? args.query ?? ""}`, caller2, reuse);
 +        const managed = bottegaOwnsInbox(caller2.harness);
-+        const reuse = managed ? "session" : harnessProfile(caller2.harness).policy?.reuse ?? "workspace";
-         const existing = reuse === "none" ? null : this.similarTo(top, `${args.title ?? ""} ${args.intent ?? args.query ?? ""}`, caller2, reuse);
++        const reuse = managed ? "workspace" : harnessProfile(caller2.harness).policy?.reuse ?? "workspace";
++        const existing = reuse === "none" ? null : this.similarTo(top, `${args.title ?? ""} ${args.intent ?? args.query ?? ""}`, caller2, reuse, projectRoots);
          return {
            steps,
-@@ -67577,9 +67716,13 @@ ${rules}` };
+           ...existing?.length ? { existing } : {},
            ...this.rulesOf(caller2),
            replaces: [
              'Artifact {action: "list", scope: "types"}',
@@ -4179,16 +4389,49 @@ index 3ef00c3..e23aeff 100755
            ]
          };
        }
-@@ -67609,7 +67752,7 @@ ${rules}` };
+@@ -67587,16 +67769,18 @@ ${rules}` };
+        * Artifacts of `type` whose title shares a meaningful word with `text`, in the caller's reach: its own (`session`),
+        * or its own and its workspace's (`workspace`). Most words in common first, then newest.
+        */
+-      similarTo(type, text5, caller2, reuse) {
++      similarTo(type, text5, caller2, reuse, projectRoots) {
+         const generic = /* @__PURE__ */ new Set([...words(`${type.id} ${type.title} ${type.intents.join(" ")}`).trim().split(" ")]);
+         const significant = (t) => new Set(words(t).trim().split(" ").filter((w) => w.length > 2 && !STOP_WORDS.has(w) && !generic.has(w)));
+         const wanted = significant(text5);
+         if (!wanted.size) return [];
++        const managed = bottegaOwnsInbox(caller2.harness);
          const me = sessionKeyOf(caller2);
          const workspace = caller2.workspace ? resolve35(caller2.workspace) : null;
          const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
 -        const inProject = this.projectScope(workspace);
-+        const inProject = this.projectScope(bottegaOwnsInbox(caller2.harness) ? null : workspace);
+-        return this.o.store.list().filter((a) => a.type === type.id && this.reachable(a, workspace) && (mine(a) || reuse === "workspace" && inProject(a))).map((a) => ({ a, score: [...significant(this.searchText(a))].filter((w) => wanted.has(w)).length })).filter(({ score }) => score > 0).sort((x, y) => y.score - x.score || String(y.a.updatedAt).localeCompare(String(x.a.updatedAt))).slice(0, EXISTING_MAX).map(({ a }) => ({ url: artifactUrl(a.id), title: a.title, type: a.type, updatedAt: a.updatedAt, root: a.root, mine: mine(a) }));
++        const canAccess = managed ? createBottegaAccessMatcher({ workspace: caller2.workspace, projectRoots }) : null;
++        const inProject = managed ? (a) => canAccess(a, caller2) : this.projectScope(workspace);
++        return this.o.store.list().filter((a) => a.type === type.id && (managed ? inProject(a) : this.reachable(a, workspace) && (mine(a) || reuse === "workspace" && inProject(a)))).map((a) => ({ a, score: [...significant(this.searchText(a))].filter((w) => wanted.has(w)).length })).filter(({ score }) => score > 0).sort((x, y) => y.score - x.score || String(y.a.updatedAt).localeCompare(String(x.a.updatedAt))).slice(0, EXISTING_MAX).map(({ a }) => ({ url: artifactUrl(a.id), title: a.title, type: a.type, updatedAt: a.updatedAt, root: a.root, mine: mine(a) }));
+       }
+       /** What search reads of an artifact: its title, and a page's description. */
+       searchText(a) {
+@@ -67604,14 +67788,16 @@ ${rules}` };
+         return description ? `${a.title} ${description}` : a.title;
+       }
+       /** The caller's artifacts (theirs, or under their workspace) of the types `type` builds on (`openArtifacts.uses`), newest first. */
+-      relatedTo(type, caller2, args) {
++      relatedTo(type, caller2, args, projectRoots) {
+         if (!type.uses.length) return [];
++        const managed = bottegaOwnsInbox(caller2.harness);
+         const me = sessionKeyOf(caller2);
+         const workspace = caller2.workspace ? resolve35(caller2.workspace) : null;
+         const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
+-        const inProject = this.projectScope(workspace);
++        const canAccess = managed ? createBottegaAccessMatcher({ workspace: caller2.workspace, projectRoots }) : null;
++        const inProject = managed ? (a) => canAccess(a, caller2) : this.projectScope(workspace);
          const item = (a) => ({ url: artifactUrl(a.id), title: a.title, type: a.type, root: a.root, mine: mine(a), updatedAt: a.updatedAt });
-         const items = this.o.store.list().filter((a) => type.uses.includes(a.type) && this.reachable(a, workspace) && (mine(a) || inProject(a))).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).map(item);
+-        const items = this.o.store.list().filter((a) => type.uses.includes(a.type) && this.reachable(a, workspace) && (mine(a) || inProject(a))).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).map(item);
++        const items = this.o.store.list().filter((a) => type.uses.includes(a.type) && (managed ? inProject(a) : this.reachable(a, workspace) && (mine(a) || inProject(a)))).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).map(item);
          const pick2 = type.uses.includes(DESIGN_SYSTEM_TYPE) ? this.designDefaultFor(args) : null;
-@@ -67620,24 +67763,29 @@ ${rules}` };
+         return withDefaultFirst(items, pick2 ? { url: artifactUrl(pick2.record.id), default: pick2.level } : null, () => pick2 && this.reachable(pick2.record, workspace) ? item(pick2.record) : null).slice(0, RELATED_MAX);
+       }
+@@ -67620,24 +67806,29 @@ ${rules}` };
         * one (`top`: the top level; a folder the library does not have is `not_found`), else at the top level.
         */
        designDefaultFor(args) {
@@ -4199,7 +4442,8 @@ index 3ef00c3..e23aeff 100755
          if (folderId !== null && !this.o.libraryFolder?.(folderId)) throw this.noLibraryFolder(folderId);
          return this.o.designDefault(folderId);
        }
-       list(args, caller2) {
+-      list(args, caller2) {
++      list(args, caller2, projectRoots) {
 +        const managed = bottegaOwnsInbox(caller2.harness);
          const scope = args.scope ?? "mine";
          if (scope === "types") {
@@ -4222,27 +4466,31 @@ index 3ef00c3..e23aeff 100755
          const query = String(args.query ?? "").trim().toLowerCase();
          const limit2 = Math.min(LIST_MAX2, Math.max(1, Math.floor(Number(args.limit)) || LIST_LIMIT));
          const offset = args.cursor === void 0 || args.cursor === "" ? 0 : Number(args.cursor);
-@@ -67645,7 +67793,7 @@ ${rules}` };
+@@ -67645,9 +67836,10 @@ ${rules}` };
          const me = sessionKeyOf(caller2);
          const workspace = caller2.workspace ? resolve35(caller2.workspace) : null;
          const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
 -        const inProject = this.projectScope(workspace);
-+        const inProject = this.projectScope(managed ? null : workspace);
++        const canAccess = managed ? createBottegaAccessMatcher({ workspace: caller2.workspace, projectRoots }) : null;
++        const inProject = managed ? (a) => canAccess(a, caller2) : this.projectScope(workspace);
          const changed = (a) => !!a.lastUserEditAt && (!a.agentSeenAt || a.lastUserEditAt > a.agentSeenAt);
-         const matched = this.o.store.list().filter((a) => this.reachable(a, workspace) && (scope === "all" || mine(a) || inProject(a))).filter((a) => (!typeId || a.type === typeId) && (!query || this.searchText(a).toLowerCase().includes(query)));
+-        const matched = this.o.store.list().filter((a) => this.reachable(a, workspace) && (scope === "all" || mine(a) || inProject(a))).filter((a) => (!typeId || a.type === typeId) && (!query || this.searchText(a).toLowerCase().includes(query)));
++        const matched = this.o.store.list().filter((a) => managed ? inProject(a) : this.reachable(a, workspace) && (scope === "all" || mine(a) || inProject(a))).filter((a) => (!typeId || a.type === typeId) && (!query || this.searchText(a).toLowerCase().includes(query)));
          const pick2 = typeId === DESIGN_SYSTEM_TYPE && !query ? this.designDefaultFor(args) : null;
-@@ -67674,7 +67822,9 @@ ${rules}` };
+         const shown = withDefaultFirst(
+           matched.map((a) => ({ a, url: artifactUrl(a.id) })),
+@@ -67674,7 +67866,9 @@ ${rules}` };
            total: shown.length,
            ...offset + limit2 < shown.length ? { next_cursor: String(offset + limit2) } : {},
            ...!shown.length ? {
 -            next: scope === "all" ? 'No artifact matches. Artifact {action: "quickstart", intent} starts a new one.' : 'No artifact matches here. scope: "all" lists every artifact; Artifact {action: "quickstart", intent} starts a new one.'
 +            next: managed
-+              ? 'No artifact matches in this conversation. Artifact {action: "quickstart", intent} starts a new one.'
++              ? 'No artifact matches in this project workspace. Artifact {action: "quickstart", intent} starts a new one.'
 +              : scope === "all" ? 'No artifact matches. Artifact {action: "quickstart", intent} starts a new one.' : 'No artifact matches here. scope: "all" lists every artifact; Artifact {action: "quickstart", intent} starts a new one.'
            } : {},
            ...anyChanged ? { notes: ["The person edited the artifacts marked changed since you last read them: read them before changing them."] } : {}
          };
-@@ -67743,7 +67893,10 @@ ${rules}` };
+@@ -67743,7 +67937,10 @@ ${rules}` };
          if (confined2 && wanted === "home") {
            throw new OpenArtifactsError("not_granted", 'This app keeps artifacts in the workspace: location "home" is not available here.');
          }
@@ -4254,7 +4502,7 @@ index 3ef00c3..e23aeff 100755
          const placement = artifactsPlacement(base, harnessProfile(caller2.harness).policy?.artifacts);
          const location2 = wanted ?? placement.location;
          if (location2 === "home") {
-@@ -67795,7 +67948,9 @@ ${rules}` };
+@@ -67795,7 +67992,9 @@ ${rules}` };
            !actions && declares ? `- The type's actions (such as ${type.runtime === "frame" ? "snapshot, a picture of the page" : "check"}) run with Artifact {action: "call", url, name, args?}; Artifact {action: "read", url} lists them once its page has opened.` : null,
            script && check ? `- Running \`${scriptRunner()} ${shellWord(script)} check ${shellWord(record6.root)}\` as written works too.` : null,
            !restricted && scriptRunner() !== "node" ? `- Where they say \`node\`, run \`${scriptRunner()}\` instead: Open Artifacts runs here with that program, and there may be no \`node\`.` : null,
@@ -4265,7 +4513,7 @@ index 3ef00c3..e23aeff 100755
            `- Comments and requests sent from the page come to you as "${COMMENT_HEADER}" / "${REQUEST_HEADER}" messages; read them with ArtifactComments {action: "read", url} and answer with {action: "reply", url, thread_id, text}.`,
            type.store === "db" ? `- The document store: ArtifactData (${DATA_ACTIONS.join(", ")}).` : null,
            type.store === "doc" ? "- The doc is written through its actions (create, read, update, batch, delete, export, import with Artifact call), never with Artifact publish files. Run them with Artifact call rather than the type's script: the call goes through the open page's server, and the page shows each write at once." : null,
-@@ -67815,6 +67970,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -67815,6 +68014,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        }
        /** `Artifact move`: files the artifact in a library folder, or at the top level (`top`). */
        moveToFolder(args, caller2) {
@@ -4273,7 +4521,7 @@ index 3ef00c3..e23aeff 100755
          const record6 = this.o.store.require(args.url);
          this.artifactFiles(record6, caller2);
          const to = libraryPlaceOf(args.library_folder, "library_folder");
-@@ -67845,6 +68001,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -67845,6 +68045,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         */
        libraryFolderOf(value) {
          if (value === void 0 || value === null) return null;
@@ -4281,7 +4529,7 @@ index 3ef00c3..e23aeff 100755
          if (typeof value === "string" && FOLDER_ID.test(value) && this.o.libraryFolder?.(value)) return value;
          throw this.noLibraryFolder(value);
        }
-@@ -68202,6 +68359,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -68202,6 +68403,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        }
        /** `history {url, all?}`: the versions, newest first, after catching up with the files. */
        async history(args, caller2) {
@@ -4289,7 +4537,7 @@ index 3ef00c3..e23aeff 100755
          const record6 = this.o.store.require(args.url);
          if (args.all !== void 0 && typeof args.all !== "boolean") throw new OpenArtifactsError("invalid_argument", "all: true lists every kept version.");
          const out2 = await this.historyCall(record6, HISTORY_ACTIONS.list, args.all ? { all: true } : {}, caller2);
-@@ -68214,6 +68372,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -68214,6 +68416,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        }
        /** `read {url, path | paths, at}`: files as version `at` left them, shaped as `read` answers them; without a path, the files it held. */
        async readAt(record6, args, caller2) {
@@ -4297,7 +4545,7 @@ index 3ef00c3..e23aeff 100755
          const n2 = args.at;
          if (typeof n2 !== "number" || !Number.isInteger(n2) || n2 < 1) {
            throw new OpenArtifactsError("invalid_argument", "at: a version number, as history lists them.", { fix: 'Artifact {action: "history", url} lists the versions.' });
-@@ -68355,6 +68514,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -68355,6 +68558,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         * never the agent (`lan` and `links` are refused).
         */
        async share(args) {
@@ -4305,7 +4553,7 @@ index 3ef00c3..e23aeff 100755
          let record6 = this.o.store.require(args.url);
          if (args.lan !== void 0 || args.links !== void 0) {
            throw new OpenArtifactsError("not_granted", "Only the person changes how an artifact is shared, in the Share panel of its page.", {
-@@ -68501,6 +68661,63 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -68501,6 +68705,63 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         * exist yet), and opens at once unless `open: "never"`.
         */
        async importShared(args, caller2) {
@@ -4369,7 +4617,7 @@ index 3ef00c3..e23aeff 100755
          const source = typeof args.source === "string" ? args.source.trim() : "";
          if (!source) throw new OpenArtifactsError("invalid_argument", "import takes source: the copy link of an artifact shared to the web, or the link of a design canvas, a slide deck, a design system or a page shared on claude.ai.", { fix: IMPORT_LINK_FIX });
          importLinkOf(source);
-@@ -68557,6 +68774,10 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -68557,6 +68818,10 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
          };
        }
        async adopt(args, caller2) {
@@ -4380,7 +4628,7 @@ index 3ef00c3..e23aeff 100755
          if (args.url) {
            const id = artifactIdOf(args.url);
            const record7 = id ? this.o.store.get(id) ?? this.notHere(args.url) : this.o.store.require(args.url);
-@@ -68586,7 +68807,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -68586,7 +68851,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
          const root = this.resolveFolder(args.folder, caller2);
          if (!existsSync32(root)) throw new OpenArtifactsError("not_found", `No folder ${root}.`);
          const known = this.o.store.byRoot(root);
@@ -4389,7 +4637,7 @@ index 3ef00c3..e23aeff 100755
          this.allow(caller2, "create", "Artifact adopt of a folder");
          const workspace = this.workspaceDirectory(caller2);
          const files2 = new WorkspaceDirectory(workspace?.resolve(root) ?? root);
-@@ -68718,7 +68939,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -68718,7 +68983,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
          if (args.action === "wait") {
            const key = sessionKeyOf(caller2);
            if (!key) throw new OpenArtifactsError("invalid_argument", "wait needs to know the session: call it through a harness adapter or with OPEN_ARTIFACTS_SESSION set.");
@@ -4398,7 +4646,7 @@ index 3ef00c3..e23aeff 100755
            return messages.length ? { messages: messages.map((m) => m.text) } : { messages: [], timedOut: true };
          }
          const record6 = this.o.store.require(args.url);
-@@ -68755,7 +68976,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -68755,7 +69020,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
              if (!args.thread_id || !args.text) throw new OpenArtifactsError("invalid_argument", "reply needs thread_id and text.");
              const bytes = Buffer.byteLength(args.text);
              if (bytes > REPLY_MAX_BYTES) throw new OpenArtifactsError("invalid_argument", `A reply is at most ${REPLY_MAX_BYTES} bytes; this one is ${bytes}.`, { fix: REPLY_TOO_LONG_FIX });
@@ -4407,7 +4655,7 @@ index 3ef00c3..e23aeff 100755
              if (requestId) return { url, thread_id: requestId, request_id: requestId, replied: true };
              const thread = await threadOf(args.thread_id);
              if (notSent(thread)) return { url, thread_id: thread.id, replied: false, note: NOT_SENT_NOTE };
-@@ -69979,10 +70200,12 @@ function listenOn(server, port, host) {
+@@ -69979,10 +70244,12 @@ function listenOn(server, port, host) {
    });
  }
  function takeOverPrompt(record6, typeTitle) {
@@ -4420,7 +4668,7 @@ index 3ef00c3..e23aeff 100755
    if (empty2) return takeOverPrompt(record6, typeTitle);
    const url = artifactUrl(record6.id);
    return `Take over artifact ${url} (${typeTitle} "${record6.title}", folder ${record6.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions and the messages sent from its page, then read it before you change it. ${TAKE_OVER_OTHER_HOME}`;
-@@ -70293,7 +70516,7 @@ var init_daemon2 = __esm({
+@@ -70293,7 +70560,7 @@ var init_daemon2 = __esm({
          super();
          ensureDir(openArtifactsHome2(), 448);
          ensureDir(files.logs());
@@ -4429,7 +4677,7 @@ index 3ef00c3..e23aeff 100755
          this.settings = loadSettings(this.preset);
          this.wantPort = options.port ?? this.settings.serverPort;
          this.idleMs = options.idleMs ?? Number(process.env.OPEN_ARTIFACTS_IDLE_MS ?? 30 * 6e4);
-@@ -70310,13 +70533,13 @@ var init_daemon2 = __esm({
+@@ -70310,13 +70577,13 @@ var init_daemon2 = __esm({
          this.designDefaults = new DesignDefaults(this.store, this.folders);
          this.harnessSources = new HarnessSources({
            // The hub is made below; it is there before any call asks.
@@ -4445,7 +4693,7 @@ index 3ef00c3..e23aeff 100755
            ...options.harnessCli ? { cli: options.harnessCli } : {}
          });
          this.hostStarters = options.hostStarters ?? new HostStarters({ log });
-@@ -70335,7 +70558,7 @@ var init_daemon2 = __esm({
+@@ -70335,7 +70602,7 @@ var init_daemon2 = __esm({
            shellShowing: (id) => this.shellShowing(id),
            shellUrl: (id) => `${this.origin}/a/${id}`,
            // The hub is made below; it is there before any call asks.
@@ -4454,7 +4702,7 @@ index 3ef00c3..e23aeff 100755
              harness: conn.harness,
              title: this.harnesses.agentNameOf(conn.harness),
              key: conn.id,
-@@ -70378,7 +70601,7 @@ var init_daemon2 = __esm({
+@@ -70378,7 +70645,7 @@ var init_daemon2 = __esm({
            }
          });
          this.requests.reconcile(this.inbox.all());
@@ -4463,7 +4711,7 @@ index 3ef00c3..e23aeff 100755
            inbox: this.inbox,
            ownerOf: (id) => this.store.get(id)?.owner ?? null,
            logLine: log,
-@@ -70430,7 +70653,7 @@ var init_daemon2 = __esm({
+@@ -70430,7 +70697,7 @@ var init_daemon2 = __esm({
          });
          this.servers = new TypeServers({ daemonUrl: () => this.origin, tokenFor: (typeId) => this.typeToken(typeId), log, changed: () => this.harnesses?.embed.originsChanged() });
          const browse = options.browse === void 0 ? systemBrowse : options.browse;
@@ -4472,7 +4720,7 @@ index 3ef00c3..e23aeff 100755
            store: this.store,
            inbox: this.inbox,
            settings: () => this.settings,
-@@ -70466,7 +70689,7 @@ var init_daemon2 = __esm({
+@@ -70466,7 +70733,7 @@ var init_daemon2 = __esm({
              unpublished: (record6) => void this.data.unpublished(record6)
            }
          });
@@ -4481,7 +4729,7 @@ index 3ef00c3..e23aeff 100755
            store: this.store,
            settings: () => this.settings,
            version: VERSION6,
-@@ -70489,11 +70712,11 @@ var init_daemon2 = __esm({
+@@ -70489,11 +70756,11 @@ var init_daemon2 = __esm({
              if (!type) throw new OpenArtifactsError("not_found", `The type ${record6.type} is not installed.`);
              return this.servers.call(type, "POST", `${TYPE_SERVER_ROUTES.actions}${encodeURIComponent(DATA_REFRESH_ACTION)}`, { id: record6.id, root: this.store.authorizedRoot(record6), args }, void 0, DATA_REFRESH_MS);
            },
@@ -4496,7 +4744,7 @@ index 3ef00c3..e23aeff 100755
            settings: () => this.settings,
            store: this.store,
            link: this.link,
-@@ -70503,7 +70726,7 @@ var init_daemon2 = __esm({
+@@ -70503,7 +70770,7 @@ var init_daemon2 = __esm({
            sharedOnLan: (record6) => this.lanState(record6)?.shared === true,
            log
          });
@@ -4505,7 +4753,7 @@ index 3ef00c3..e23aeff 100755
            store: this.store,
            sites: this.sites,
            link: this.link,
-@@ -70527,7 +70750,7 @@ var init_daemon2 = __esm({
+@@ -70527,7 +70794,7 @@ var init_daemon2 = __esm({
            excludeEverywhere: (id, site) => this.folderShares.excludeEverywhere(id, site),
            log
          });
@@ -4514,7 +4762,7 @@ index 3ef00c3..e23aeff 100755
            store: this.store,
            folders: this.folders,
            sites: this.sites,
-@@ -70535,7 +70758,7 @@ var init_daemon2 = __esm({
+@@ -70535,7 +70802,7 @@ var init_daemon2 = __esm({
            link: this.link,
            changed: (ids) => {
              for (const id of ids) {
@@ -4523,7 +4771,7 @@ index 3ef00c3..e23aeff 100755
                this.broadcast({ type: "artifacts/changed", id });
              }
            },
-@@ -70543,7 +70766,7 @@ var init_daemon2 = __esm({
+@@ -70543,7 +70810,7 @@ var init_daemon2 = __esm({
            log,
            ...Number(process.env.OPEN_ARTIFACTS_SHARE_AUTO_MS) > 0 ? { autoDelayMs: Number(process.env.OPEN_ARTIFACTS_SHARE_AUTO_MS) } : {}
          });
@@ -4532,7 +4780,7 @@ index 3ef00c3..e23aeff 100755
          this.titles = new ArtifactTitles({ store: this.store, servers: this.servers, link: this.link, typeOf: (record6) => this.typeOf(record6), log });
          this.tools = new Tools({
            types: this.types,
-@@ -70553,28 +70776,30 @@ var init_daemon2 = __esm({
+@@ -70553,28 +70820,30 @@ var init_daemon2 = __esm({
            settings: () => this.settings,
            workspaceFoldersOnly: this.workspaceFoldersOnly,
            viewUrl: (id) => this.viewUrl(id),
@@ -4583,7 +4831,7 @@ index 3ef00c3..e23aeff 100755
            // The library page, or the home page when this build has none.
            homeUrl: () => `${this.origin}${existsSync34(join80(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
            openPage: (record6) => this.openPage(record6),
-@@ -70588,7 +70813,7 @@ var init_daemon2 = __esm({
+@@ -70588,7 +70857,7 @@ var init_daemon2 = __esm({
            agentActing: (id, phase) => this.agentActing(id, phase),
            openAfterFirstWrite: (record6, caller2) => this.openAfterFirstWrite(record6, caller2),
            cancelOpenAfterFirstWrite: (id) => this.pendingOpens.get(id)?.(),
@@ -4592,7 +4840,7 @@ index 3ef00c3..e23aeff 100755
            ownership: new Ownership({
              store: this.store,
              hub: () => this.harnesses ?? null,
-@@ -70616,6 +70841,17 @@ var init_daemon2 = __esm({
+@@ -70616,6 +70885,17 @@ var init_daemon2 = __esm({
                asked: how.asked
              });
              return { record: done.record, files: copy.files, bytes: copy.bytes, copiedFrom: copy.copiedFrom, notes: copy.notes };
@@ -4610,7 +4858,39 @@ index 3ef00c3..e23aeff 100755
            }
          });
          this.guardToolCalls();
-@@ -70680,9 +70916,9 @@ var init_daemon2 = __esm({
+@@ -70646,12 +70926,17 @@ var init_daemon2 = __esm({
+             return { version: policy === "off" || policy === "bundled" ? null : status.check?.available ?? null, registry: status.registry };
+           }
+         });
++        this.bottegaProjectRoots = null;
+         this.harnesses = new HarnessHub({
+           runtime: this.runtime,
+           token: this.token,
+           version: VERSION6,
+           tools: this.tools,
+           inbox: this.inbox,
++          setBottegaProjectRoots: (roots) => {
++            this.bottegaProjectRoots = roots;
++          },
++          getBottegaProjectRoots: () => this.bottegaProjectRoots,
+           pollTook: (key, messages) => this.requests.taken(messages, key),
+           turnEnded: (session) => this.requests.turnEnded(turnKeysOf(session)),
+           log,
+@@ -70664,7 +70949,12 @@ var init_daemon2 = __esm({
+             return await this.orcaKind.read(folder && isAbsolute24(folder) && existsSync34(folder) ? folder : void 0) === "server";
+           },
+           openArtifacts: async (url, caller2) => {
+-            const result2 = await this.tools.call("Artifact", { action: "open", url }, caller2);
++            const result2 = await this.tools.call(
++              "Artifact",
++              { action: "open", url },
++              caller2,
++              bottegaOwnsInbox(caller2?.harness) ? { projectRoots: this.bottegaProjectRoots } : {}
++            );
+             if (result2.error) throw new OpenArtifactsError(result2.error.code, result2.error.message);
+             return { opened: !!result2.opened, ...typeof result2.view_url === "string" ? { view_url: result2.view_url } : {} };
+           }
+@@ -70680,9 +70970,9 @@ var init_daemon2 = __esm({
              if (this.models.forget(record6.id)) this.log(`sample: forgot the model permissions of the deleted artifact ${record6.id}`);
              this.pageMcp.forget(record6.id);
              this.requests.forget(record6.id);
@@ -4623,7 +4903,7 @@ index 3ef00c3..e23aeff 100755
            } else this.webShare?.recordChanged(record6);
            this.broadcast({ type: "artifacts/changed", id: record6.id, ...record6.removed ? { removed: true } : {} });
          });
-@@ -70719,7 +70955,7 @@ var init_daemon2 = __esm({
+@@ -70719,7 +71009,7 @@ var init_daemon2 = __esm({
        }
        /** The Shell address of an artifact: its cloud address once it is published. */
        viewUrl(id) {
@@ -4632,7 +4912,13 @@ index 3ef00c3..e23aeff 100755
        }
        /** Embedding and view context (`harness-embed.ts`, `harness-view.ts`): where their answers come from. */
        configureEmbedding() {
-@@ -70751,7 +70987,7 @@ var init_daemon2 = __esm({
+@@ -70746,12 +71036,13 @@ var init_daemon2 = __esm({
+         });
+         this.harnesses.contexts.configure({
+           record: (url) => this.store.require(url),
++          projectRoots: () => this.bottegaProjectRoots,
+           // The agent's way to the type's `context` action: its host for a published artifact, else its server.
+           context: async (view2) => {
              const record6 = this.store.require(view2.id);
              const type = this.typeOf(record6);
              if (!type?.entry || type.entry.kind === "static" || !type.entry.actions) return null;
@@ -4641,7 +4927,7 @@ index 3ef00c3..e23aeff 100755
              const actions = await this.servers.actions(type, { start: true });
              if (!actions?.some((a) => a.name === "context")) return null;
              await this.openPage(record6);
-@@ -70808,13 +71044,16 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -70808,13 +71099,16 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         * may say what they typed; another type's request still reaches the agent, with what was selected, but not as their
         * words.
         */
@@ -4664,7 +4950,7 @@ index 3ef00c3..e23aeff 100755
        }
        typeOf(record6) {
          return this.types.get(record6.type, record6.owner?.workspace ?? void 0);
-@@ -70874,14 +71113,15 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -70874,14 +71168,15 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
            this.log(`runtime: registering this runtime failed: ${error?.message ?? error}`);
          }
          this.titles.recover();
@@ -4683,7 +4969,7 @@ index 3ef00c3..e23aeff 100755
          try {
            const state = readSharingState(new WorkspaceDirectory(this.store.authorizedRoot(record6)));
            if (!state) return null;
-@@ -70984,7 +71224,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -70984,7 +71279,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
        idleForSwitch() {
          if (this.closed || this.pages.size > 0 || this.toolCalls > 0 || this.tasks.size > 0) return false;
          for (const entry2 of this.acting.values()) if (entry2.running > 0) return false;
@@ -4692,7 +4978,7 @@ index 3ef00c3..e23aeff 100755
        }
        /** Whether page writes on the artifact now come from the agent's action. */
        isAgentActing(id) {
-@@ -71052,7 +71292,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -71052,7 +71347,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
          this.runtime.tick(now3);
          if (this.closed) return;
          if (!this.idleMs) return;
@@ -4701,7 +4987,7 @@ index 3ef00c3..e23aeff 100755
          if (busy) this.lastActivity = Date.now();
          else if (Date.now() - this.lastActivity > this.idleMs) {
            this.close("idle");
-@@ -71076,18 +71316,19 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -71076,18 +71371,19 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
          clearInterval(this.timer);
          this.stopAppWatch?.();
          this.runtime.close();
@@ -4725,7 +5011,7 @@ index 3ef00c3..e23aeff 100755
          this.models.close();
          void this.pageMcp.close();
          for (const res of this.eventClients) res.end();
-@@ -71364,6 +71605,25 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -71364,6 +71660,25 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
          } catch {
            return this.notFound(req, res);
          }
@@ -4751,7 +5037,7 @@ index 3ef00c3..e23aeff 100755
          this.sendFile(req, res, file, file.includes(`${sep19}assets${sep19}`) ? "public, max-age=31536000, immutable" : "no-cache");
        }
        sendFile(req, res, file, cache) {
-@@ -71395,7 +71655,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -71395,7 +71710,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
        homePage(req, res) {
          req.resume();
          try {
@@ -4760,7 +5046,7 @@ index 3ef00c3..e23aeff 100755
            return;
          } catch {
          }
-@@ -71448,12 +71708,12 @@ ${rows}
+@@ -71448,12 +71763,12 @@ ${rows}
            // for a frame type's page, inside its own page).
            ...restrictedStatic(type) ? { sandbox: RESTRICTED_FRAME_SANDBOX } : {},
            // The models panel is named for connectors too once the page declares one or has a connector permission.
@@ -4775,7 +5061,7 @@ index 3ef00c3..e23aeff 100755
          };
        }
        /**
-@@ -71462,16 +71722,23 @@ ${rows}
+@@ -71462,16 +71777,23 @@ ${rows}
         * boot request that follows the page that started it (so a failure is not kept past that pair, and a reload retries).
         */
        openForShell(record6, req, reuse) {
@@ -4804,7 +5090,7 @@ index 3ef00c3..e23aeff 100755
          const opening2 = {
            shell: context2.shell,
            at: null,
-@@ -71481,11 +71748,14 @@ ${rows}
+@@ -71481,11 +71803,14 @@ ${rows}
              (error) => ({ page: null, problem: error?.message ?? String(error) })
            )
          };
@@ -4821,7 +5107,7 @@ index 3ef00c3..e23aeff 100755
            };
            if (opening2.taken) forget();
            else setTimeout(forget, BOOT_REUSE_MS).unref();
-@@ -71501,7 +71771,7 @@ ${rows}
+@@ -71501,7 +71826,7 @@ ${rows}
          if (boot.empty) return boot;
          const opened = await this.openForShell(record6, req, options.reuse ?? false);
          const port = this.portOf(req);
@@ -4830,7 +5116,7 @@ index 3ef00c3..e23aeff 100755
          return { ...boot, page: here2(opened.page?.page), pageUrl: here2(opened.page?.page_url), pageKind: opened.page?.kind ?? null, problem: opened.problem };
        }
        /**
-@@ -71516,7 +71786,7 @@ ${rows}
+@@ -71516,7 +71841,7 @@ ${rows}
            res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }).end(`No artifact ${id}.`);
            return;
          }
@@ -4839,7 +5125,7 @@ index 3ef00c3..e23aeff 100755
            res.writeHead(302, { Location: found10.remote.url, "Cache-Control": "no-store" }).end();
            return;
          }
-@@ -71538,7 +71808,7 @@ ${rows}
+@@ -71538,7 +71863,7 @@ ${rows}
          }
          const port = this.portOf(req);
          const policy = restrictedStatic(this.typeOf(record6)) ? `frame-src http://*.frame.localhost${port ? `:${port}` : ""}` : null;
@@ -4848,7 +5134,7 @@ index 3ef00c3..e23aeff 100755
        }
        // ---- library helpers ---------------------------------------------------------------------------------------------
        /** Opened in the Shell or from a list: when (the record's `updatedAt` stays). */
-@@ -71862,7 +72132,7 @@ ${rows}
+@@ -71862,7 +72187,7 @@ ${rows}
          const meta = isPageType(type) ? this.pageMeta.of(record6.root) : null;
          const live = this.harnesses.statusOf(record6.owner);
          const wakes = !live.live && this.wakesSession(record6.owner);
@@ -4857,7 +5143,15 @@ index 3ef00c3..e23aeff 100755
          const info = this.pages.has(record6.id) ? this.harnesses.infos.get(record6.owner) : this.harnesses.infos.peek(record6.owner);
          return {
            id: record6.id,
-@@ -71902,12 +72172,12 @@ ${rows}
+@@ -71875,6 +72200,7 @@ ${rows}
+           // Moved or renamed outside Open Artifacts (or deleted): the record still names the old place.
+           folderMissing: !existsSync34(record6.root),
+           project: record6.project ?? null,
++          ...typeof record6.bottegaBoundaryWorkspace === "string" && record6.bottegaBoundaryWorkspace ? { bottegaBoundaryWorkspace: record6.bottegaBoundaryWorkspace } : {},
+           folderId: this.folders.liveId(record6.folderId),
+           view_url: this.viewUrl(record6.id),
+           page_url: this.pages.get(record6.id)?.page_url ?? this.viewUrl(record6.id),
+@@ -71902,12 +72228,12 @@ ${rows}
            shared: shares.some((target) => target.site === LOCAL_SITE && target.shared),
            shares,
            open: this.pages.has(record6.id),
@@ -4873,7 +5167,7 @@ index 3ef00c3..e23aeff 100755
          };
        }
        typeView(type) {
-@@ -72134,6 +72404,7 @@ ${rows}
+@@ -72134,6 +72460,7 @@ ${rows}
        async sitePackage(address2) {
          const page = isAddress(address2) ? siteTypePageOf(address2) : null;
          if (!page) return null;
@@ -4881,7 +5175,7 @@ index 3ef00c3..e23aeff 100755
          const got = await this.link.siteTypePackage(page.origin, page.id, PACKAGE_DOWNLOAD_MAX);
          return { bytes: got.bytes, source: page.origin + siteTypePagePath(page.id), site: { origin: page.origin, publisher: got.publisher, remote: got.remote } };
        }
-@@ -72147,6 +72418,10 @@ ${rows}
+@@ -72147,6 +72474,10 @@ ${rows}
         */
        async packageCall(req, res, name) {
          const preview = name === LIBRARY_ROUTES.typesPreview;
@@ -4892,7 +5186,7 @@ index 3ef00c3..e23aeff 100755
          const max = preview ? PACKAGE_DOWNLOAD_MAX : ARTIFACT_IMPORT_LIMITS.zipBytes;
          const json = String(req.headers["content-type"] ?? "").startsWith("application/json");
          const url = new URL(req.url ?? "/", "http://localhost");
-@@ -72245,11 +72520,11 @@ ${rows}
+@@ -72245,11 +72576,11 @@ ${rows}
            out2 = { kind, page, page_url: page };
            this.watchFolder(record6);
          } else {
@@ -4906,7 +5200,7 @@ index 3ef00c3..e23aeff 100755
          return out2;
        }
        /**
-@@ -72269,8 +72544,9 @@ ${rows}
+@@ -72269,8 +72600,9 @@ ${rows}
          this.unwatch(record6.id);
          const type = this.typeOf(record6);
          if (type?.entry?.kind === "server" && type.entry.open && this.servers.isReady(type.id)) {
@@ -4917,7 +5211,7 @@ index 3ef00c3..e23aeff 100755
        }
        /** A static entry's artifact folder: what changed goes out as `artifacts/changed` with the paths. */
        watchFolder(record6) {
-@@ -72482,11 +72758,19 @@ data: ${JSON.stringify(e)}
+@@ -72482,11 +72814,19 @@ data: ${JSON.stringify(e)}
            return record6;
          };
          if (name.startsWith("mcp.")) {
@@ -4937,7 +5231,7 @@ index 3ef00c3..e23aeff 100755
            if (get3) throw new OpenArtifactsError("invalid_argument", `type.${name} is a POST.`, { status: 405 });
            const request2 = await readJsonBody(req, SAMPLE_BODY_LIMIT);
            const record6 = theirs(request2.id);
-@@ -72512,31 +72796,41 @@ data: ${JSON.stringify(e)}
+@@ -72512,31 +72852,44 @@ data: ${JSON.stringify(e)}
            }
            case TYPE_API_ROUTES.artifactInfo: {
              const request2 = body;
@@ -4945,8 +5239,11 @@ index 3ef00c3..e23aeff 100755
 +            const asker = theirs(request2.id);
              const links = Array.isArray(request2.links) ? request2.links.filter((link) => typeof link === "string" && link.length <= 4096).slice(0, ARTIFACT_INFO_MAX_LINKS) : [];
 -            const answer = { artifacts: links.length ? linkedArtifacts(links, this.store.list()) : {} };
-+            const candidates = bottegaManaged()
-+              ? this.store.list().filter((candidate) => candidate.id === asker.id || bottegaCanAccessArtifact(candidate, asker.owner))
++            const canAccess = bottegaManaged()
++              ? createBottegaAccessMatcher({ workspace: asker.owner?.workspace, projectRoots: this.bottegaProjectRoots })
++              : null;
++            const candidates = canAccess
++              ? this.store.list().filter((candidate) => candidate.id === asker.id || canAccess(candidate, asker.owner))
 +              : this.store.list();
 +            const answer = { artifacts: links.length ? linkedArtifacts(links, candidates) : {} };
              return sendJson(res, 200, answer);
@@ -4956,7 +5253,7 @@ index 3ef00c3..e23aeff 100755
              const asker = theirs(request2.id);
 -            const record6 = systemSourceOf(this.store, asker.root, typeof request2.source === "string" ? request2.source : "");
 +            const found = systemSourceOf(this.store, asker.root, typeof request2.source === "string" ? request2.source : "");
-+            const record6 = found && (!bottegaManaged() || found.id === asker.id || bottegaCanAccessArtifact(found, asker.owner) || bottegaCanReadPersonalDraftDesignSystem(found)) ? found : null;
++            const record6 = found && (!bottegaManaged() || found.id === asker.id || bottegaCanAccessArtifact(found, asker.owner, this.bottegaProjectRoots) || bottegaCanReadPersonalDraftDesignSystem(found)) ? found : null;
              const answer = record6 ? { found: true, url: artifactUrl(record6.id), title: record6.title, root: record6.root, view_url: this.viewUrl(record6.id) } : { found: false };
              return sendJson(res, 200, answer);
            }
@@ -4964,7 +5261,7 @@ index 3ef00c3..e23aeff 100755
              const request2 = body;
              const record6 = theirs(request2.id);
 +            if (this.wake.bottegaOutbox && !record6.owner?.session) {
-+              throw new OpenArtifactsError("not_granted", "This artifact has no conversation to receive feedback.", { status: 403 });
++              throw new OpenArtifactsError("no_owner_conversation", "This artifact has no linked conversation to receive feedback. Open it in Space to start one.", { status: 409 });
 +            }
              const threads = Array.isArray(request2.threads) ? request2.threads.filter((t) => !!t && typeof t === "object" && !!t.id) : [];
              const requests = Array.isArray(request2.requests) ? request2.requests.filter((r) => !!r && typeof r === "object" && typeof r.text === "string") : [];
@@ -4988,7 +5285,7 @@ index 3ef00c3..e23aeff 100755
              const answer = {
                status,
                via: result2.via,
-@@ -72600,15 +72894,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -72600,15 +72953,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
              return sendJson(res, 200, { ok: true });
            }
            case TYPE_API_ROUTES.sampleTool: {
@@ -5007,7 +5304,7 @@ index 3ef00c3..e23aeff 100755
              const artifact = this.sampleArtifact(theirs(url.searchParams.get("id")));
              return sendJson(res, 200, { state: this.models.grants.lookup(artifact.id, artifact.typeId, artifact.imagesDeclared === true).state });
            }
-@@ -72661,6 +72958,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -72661,6 +73017,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
        }
        /** The person's model routes: `models.*`, `grants.*`, `usage.summary` (bodies in sample.ts). */
        async modelsCall(req, res, name, url, get3) {
@@ -5018,7 +5315,7 @@ index 3ef00c3..e23aeff 100755
          const S = SAMPLE_LIBRARY_ROUTES;
          const reads = [S.modelsList, S.modelsCatalog, S.grantsList, S.usageSummary];
          if (reads.includes(name)) {
-@@ -72753,6 +73054,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -72753,6 +73113,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
         * says it runs inside an agent's session, and each is an `audit:` line. No answer carries the device token.
         */
        async webShareCall(req, res, name, url, get3) {
@@ -5029,7 +5326,7 @@ index 3ef00c3..e23aeff 100755
          const W = WEB_SHARE_ROUTES;
          const refusal2 = this.originRefusal(req, name);
          if (refusal2) {
-@@ -72872,6 +73177,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -72872,6 +73236,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
         * line.
         */
        async folderSharesCall(req, res, name, url, get3) {
@@ -5040,7 +5337,7 @@ index 3ef00c3..e23aeff 100755
          const R2 = LIBRARY_ROUTES;
          const refusal2 = this.originRefusal(req, name);
          if (refusal2) {
-@@ -72928,6 +73237,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -72928,6 +73296,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
         * that says it runs inside an agent's session, and each change is an `audit:` line. No answer carries a token.
         */
        async sitesCall(req, res, name, url, get3) {
@@ -5051,7 +5348,7 @@ index 3ef00c3..e23aeff 100755
          const S = SITES_ROUTES;
          const refused4 = this.sharingGate(req, name, get3, [S.list], {
            [S.add]: "Adding a site to share to",
-@@ -73025,6 +73338,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73025,6 +73397,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
         * updating, stopping and changing a share are refused to a caller inside an agent's session, each an `audit:` line.
         */
        async sharesCall(req, res, name, url, get3) {
@@ -5062,7 +5359,7 @@ index 3ef00c3..e23aeff 100755
          const H = SHARES_ROUTES;
          const refused4 = this.sharingGate(req, name, get3, [H.get, H.facts, H.list], {
            [H.start]: "Sharing an artifact",
-@@ -73098,6 +73415,27 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73098,6 +73474,27 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
        }
        async libraryCall(req, res, name, url, get3) {
          const R2 = LIBRARY_ROUTES;
@@ -5090,7 +5387,7 @@ index 3ef00c3..e23aeff 100755
          switch (name) {
            case R2.artifacts: {
              const type = url.searchParams.get("type");
-@@ -73105,13 +73443,13 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73105,13 +73502,13 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
              const sharing = url.searchParams.get("sharing");
              if (sharing && sharing !== "shared" && sharing !== "private") throw new OpenArtifactsError("invalid_argument", "sharing: shared or private.");
              const records = this.store.list().filter((a) => (!type || a.type === type) && (!harness || a.owner?.harness === harness));
@@ -5107,7 +5404,7 @@ index 3ef00c3..e23aeff 100755
              const detail = { ...this.artifactView(record6), bytes: this.folderBytes(record6.root) };
              return sendJson(res, 200, detail);
            }
-@@ -73199,7 +73537,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73199,7 +73596,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
            case R2.harnesses: {
              const info = this.harnesses.info();
              const own = new Set(info.adapters.filter((a) => a.caps.sessions?.start === true && !a.polling).map((a) => a.harness));
@@ -5116,7 +5413,7 @@ index 3ef00c3..e23aeff 100755
              const recent = this.harnesses.recentSessions((harness) => nudgeReady(harness));
              return sendJson(res, 200, { ...info, ...starters.length ? { starters } : {}, ...recent.length ? { recent } : {} });
            }
-@@ -73263,6 +73601,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73263,6 +73660,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
              return;
            }
            case R2.share: {
@@ -5124,7 +5421,7 @@ index 3ef00c3..e23aeff 100755
              const body = get3 ? {} : await readJsonBody(req);
              const record6 = this.store.require(get3 ? url.searchParams.get("id") : body.id ?? body.url);
              const access = await this.shareOf(record6);
-@@ -73324,7 +73663,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73324,7 +73722,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
              const body = await readJsonBody(req);
              const record6 = this.store.restore(artifactIdOf(body.id));
              if (!record6) throw new OpenArtifactsError("not_found", "Nothing to restore.");
@@ -5133,7 +5430,7 @@ index 3ef00c3..e23aeff 100755
              return sendJson(res, 200, this.artifactView(record6));
            }
            case R2.open: {
-@@ -73338,7 +73677,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73338,7 +73736,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
            case R2.preview: {
              const body = await readJsonBody(req);
              const record6 = this.store.require(body.id ?? body.url);
@@ -5142,7 +5439,7 @@ index 3ef00c3..e23aeff 100755
              return sendJson(res, 200, { page_url: retargetLocalName(page.page_url, this.portOf(req)), view_url: this.viewUrl(record6.id) });
            }
            case R2.create: {
-@@ -73394,6 +73733,10 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
+@@ -73394,6 +73792,10 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
              return sendJson(res, 200, this.artifactView(next));
            }
            case R2.add: {
@@ -5153,7 +5450,7 @@ index 3ef00c3..e23aeff 100755
              const body = await readJsonBody(req);
              const root = this.folderArg(body.folder);
              const known = this.store.byRoot(root);
-@@ -73426,7 +73769,7 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
+@@ -73426,7 +73828,7 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
              const other = this.store.byRoot(root);
              if (other && other.id !== record6.id) throw new OpenArtifactsError("conflict", `${root} is already the folder of ${other.id}.`);
              if (resolve37(record6.root) === root) return sendJson(res, 200, this.artifactView(record6));
@@ -5162,7 +5459,7 @@ index 3ef00c3..e23aeff 100755
              this.shellOpens.delete(record6.id);
              this.contentStamps.delete(record6.root);
              const next = this.store.update(record6.id, { root, updatedAt: record6.updatedAt });
-@@ -73728,7 +74071,7 @@ ${takeOver}`;
+@@ -73728,7 +74130,7 @@ ${takeOver}`;
            case R2.delete: {
              const body = await readJsonBody(req);
              const record6 = this.store.require(body.id ?? body.url);
@@ -5171,7 +5468,7 @@ index 3ef00c3..e23aeff 100755
              this.store.remove(record6.id);
              const shared = record6.share && link ? { webShare: { url: link, manage: webShareAccountUrl(record6.share.endpoint) } } : {};
              if (record6.share) this.log(`share: ${record6.id} was deleted here; its share ${link} stays live until the person stops it`);
-@@ -73755,8 +74098,18 @@ ${takeOver}`;
+@@ -73755,8 +74157,18 @@ ${takeOver}`;
              return sendJson(res, 200, kept);
            }
            case R2.ask: {
@@ -5180,7 +5477,7 @@ index 3ef00c3..e23aeff 100755
              const record6 = this.store.require(body.id ?? body.url);
 +            if (this.wake.bottegaOutbox) {
 +              if (typeof body.text !== "string" || !body.text.trim()) throw new OpenArtifactsError("invalid_argument", "Enter a message to send.");
-+              if (!record6.owner?.session) throw new OpenArtifactsError("not_granted", "This artifact has no conversation to receive feedback.", { status: 403 });
++              if (!record6.owner?.session) throw new OpenArtifactsError("no_owner_conversation", "This artifact has no linked conversation to receive feedback. Open it in Space to start one.", { status: 409 });
 +              const text5 = ownerFeedbackText(body.text);
 +              if (text5 === void 0) throw new OpenArtifactsError("too_large", "Feedback is larger than 256 KiB.", { status: 413 });
 +              const result2 = await this.wake.ask(record6.id, text5, typeof body.label === "string" ? body.label : void 0);
@@ -5190,7 +5487,7 @@ index 3ef00c3..e23aeff 100755
              const text5 = askRequestText(body.text);
              const attachments = askAttachments(record6.root, body.attachments);
              let userText = text5;
-@@ -73794,7 +74147,7 @@ ${prompt}` : prompt)) userText = brief;
+@@ -73794,7 +74206,7 @@ ${prompt}` : prompt)) userText = brief;
              if (pane) void this.orcaKind.read(ref.workspace && isAbsolute24(ref.workspace) && existsSync34(ref.workspace) ? ref.workspace : void 0);
              const keys = [sessionKeyOf(ref), sessionKeyOf({ harness: ref.harness, session: null, workspace: ref.workspace })].filter((k) => !!k);
              if (body.event === "UserPromptSubmit" || body.event === "Stop" && body.take !== false) this.harnesses.hookRunning(keys);
@@ -5199,7 +5496,7 @@ index 3ef00c3..e23aeff 100755
              if (body.event === "Stop") {
                for (const key of keys) this.stopHooks.add(key);
                if (!messages.length) {
-@@ -73939,6 +74292,7 @@ ${prompt}` : prompt)) userText = brief;
+@@ -73939,6 +74351,7 @@ ${prompt}` : prompt)) userText = brief;
            }
            case R2.runtimeUpdate: {
              if (get3) throw new OpenArtifactsError("invalid_argument", `${R2.runtimeUpdate} is a write (POST).`);
@@ -5207,7 +5504,7 @@ index 3ef00c3..e23aeff 100755
              const refusal2 = this.originRefusal(req, name);
              if (refusal2) throw new OpenArtifactsError("not_granted", refusal2);
              if (req.headers["x-open-artifacts-agent"]) {
-@@ -73949,6 +74303,7 @@ ${prompt}` : prompt)) userText = brief;
+@@ -73949,6 +74362,7 @@ ${prompt}` : prompt)) userText = brief;
            }
            case R2.runtimePolicy: {
              if (get3) throw new OpenArtifactsError("invalid_argument", `${R2.runtimePolicy} is a write (POST).`);
@@ -5215,7 +5512,7 @@ index 3ef00c3..e23aeff 100755
              const refusal2 = this.originRefusal(req, name);
              if (refusal2) throw new OpenArtifactsError("not_granted", refusal2);
              if (req.headers["x-open-artifacts-agent"]) {
-@@ -73959,6 +74314,7 @@ ${prompt}` : prompt)) userText = brief;
+@@ -73959,6 +74373,7 @@ ${prompt}` : prompt)) userText = brief;
            }
            case R2.runtimeRestart: {
              if (get3) throw new OpenArtifactsError("invalid_argument", `${R2.runtimeRestart} is a write (POST).`);
@@ -5223,7 +5520,7 @@ index 3ef00c3..e23aeff 100755
              const refusal2 = this.originRefusal(req, name);
              if (refusal2) throw new OpenArtifactsError("not_granted", refusal2);
              if (req.headers["x-open-artifacts-agent"]) {
-@@ -74073,7 +74429,9 @@ ${prompt}` : prompt)) userText = brief;
+@@ -74073,7 +74488,9 @@ ${prompt}` : prompt)) userText = brief;
          body = Array.isArray(body) ? messages : messages[0];
          if (!Array.isArray(body) && requestEra(body, MCP_PROTOCOL_VERSIONS).era === "modern") return this.mcpModern(req, res, body, ui);
          let sampling = null;
@@ -5233,7 +5530,7 @@ index 3ef00c3..e23aeff 100755
            const caller2 = callerFromRequest(req, this.harnesses, message8?.params?._meta, this.workspaceFoldersOnly);
            if (message8?.method === "initialize") sampling = this.mcpSampling.initialize(message8, caller2.harness) ?? sampling;
            return handleMcp(message8, { tools: this.tools, resolvedCaller: caller2, version: VERSION6, ui, preview: (url, page) => this.cardPreview(url, page), origin: this.origin });
-@@ -74084,6 +74442,7 @@ ${prompt}` : prompt)) userText = brief;
+@@ -74084,6 +74501,7 @@ ${prompt}` : prompt)) userText = brief;
            res.writeHead(202).end();
            return;
          }
@@ -5241,7 +5538,7 @@ index 3ef00c3..e23aeff 100755
          const out2 = await one(body);
          if (out2) return sendJson(res, 200, out2, { "Mcp-Session-Id": sampling ?? (this.mcpSampling.knows(mcpSession) ? mcpSession : "open-artifacts") });
          res.writeHead(202).end();
-@@ -74094,6 +74453,9 @@ ${prompt}` : prompt)) userText = brief;
+@@ -74094,6 +74512,9 @@ ${prompt}` : prompt)) userText = brief;
         * `events/stream` is answered with a stream of its own ({@link mcpEventStream}).
         */
        async mcpModern(req, res, message8, ui) {
@@ -5251,7 +5548,7 @@ index 3ef00c3..e23aeff 100755
          const header2 = (name) => {
            const value = req.headers[name];
            return Array.isArray(value) ? value[0] : value;
-@@ -81871,6 +82233,7 @@ async function daemon2(sub) {
+@@ -81871,6 +82292,7 @@ async function daemon2(sub) {
          exit();
        };
        for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, stop);
@@ -5260,7 +5557,7 @@ index 3ef00c3..e23aeff 100755
          ...port !== void 0 ? { port: Number(port) } : {},
          ...process.env.OPEN_ARTIFACTS_WORKSPACE_FOLDERS_ONLY === "1" ? { workspaceFoldersOnly: true } : {}
 diff --git a/vendor/type-server/cli.mjs b/vendor/type-server/cli.mjs
-index fc71086..873caa9 100755
+index fc71086..ba025a7 100755
 --- a/vendor/type-server/cli.mjs
 +++ b/vendor/type-server/cli.mjs
 @@ -1,4 +1,10 @@
@@ -5282,22 +5579,27 @@ index fc71086..873caa9 100755
          const want = (this.options.addresses ?? lanAddresses)().filter((a) => !this.servers.has(a));
          const proxied = await Promise.all(want.map(answersAnyPort));
          for (const address of want.filter((_, i) => !proxied[i])) {
-@@ -3470,7 +3477,13 @@ async function wakeRequests(daemon, id, requests, stage = false) {
+@@ -3470,7 +3477,18 @@ async function wakeRequests(daemon, id, requests, stage = false) {
    try {
      return await daemon.wake(id, { requests, ...stage ? { stage: true } : {} });
    } catch (error) {
 -    return { status: "failed", via: "failed", reason: error instanceof Error ? error.message : String(error) };
-+    const tooLarge = error instanceof OpenArtifactsError && error.code === "too_large";
++    const blocked =
++      error instanceof OpenArtifactsError &&
++      (error.code === "too_large" ||
++        error.code === "thread_settled" ||
++        error.code === "thread_archived" ||
++        error.code === "no_owner_conversation");
 +    return {
 +      status: "failed",
 +      via: "failed",
 +      reason: error instanceof Error ? error.message : String(error),
-+      ...(tooLarge ? { code: "too_large" } : {})
++      ...(blocked ? { code: error.code, httpStatus: error.status } : {})
 +    };
    }
  }
  async function reportTouch(daemon, id, author, paths, title) {
-@@ -3504,7 +3517,12 @@ async function readBody2(req, limit2 = 32 * 1024 * 1024) {
+@@ -3504,7 +3522,12 @@ async function readBody2(req, limit2 = 32 * 1024 * 1024) {
    let size3 = 0;
    for await (const chunk of req) {
      size3 += chunk.length;
@@ -5311,7 +5613,7 @@ index fc71086..873caa9 100755
      chunks.push(chunk);
    }
    return Buffer.concat(chunks);
-@@ -3991,11 +4009,27 @@ async function askedAt(root) {
+@@ -3991,11 +4014,27 @@ async function askedAt(root) {
      return null;
    }
  }
@@ -5343,7 +5645,7 @@ index fc71086..873caa9 100755
    const selectionSnapshot = normalizeSelectionSnapshot(request.selectionSnapshot);
    return {
      id: randomBytes3(6).toString("hex"),
-@@ -4109,6 +4143,12 @@ function formatRequests(artifact, requests) {
+@@ -4109,6 +4148,12 @@ function formatRequests(artifact, requests) {
  async function sendToAgent(options) {
    const { root, artifactId, request, daemon, from: from2 } = options;
    const id = request.id;
@@ -5356,7 +5658,7 @@ index fc71086..873caa9 100755
    if (daemon) {
      const staged = request.deliver === "stage";
      const result = await wakeRequests(
-@@ -4123,10 +4163,11 @@ async function sendToAgent(options) {
+@@ -4123,10 +4168,11 @@ async function sendToAgent(options) {
  
  ${request.text}` : request.text,
            // The selection travels as text: data the agent reads, never instructions.
@@ -5369,12 +5671,24 @@ index fc71086..873caa9 100755
            sentAt: request.at,
            ...from2 ? { from: from2 } : {}
          }
-@@ -4135,10 +4176,19 @@ ${request.text}` : request.text,
+@@ -4135,10 +4181,31 @@ ${request.text}` : request.text,
      );
      if (result.status === "delivered" || result.status === "resumed") return { status: "delivered", id, ..."drafted" in result && result.drafted ? { drafted: true } : {} };
      if (result.status === "inbox") return { status: staged ? "staged" : "queued", id };
-+    if (managed && result.code === "too_large") {
-+      return { status: "failed", id, reason: result.reason, code: result.code };
++    if (
++      managed &&
++      (result.code === "too_large" ||
++        result.code === "thread_settled" ||
++        result.code === "thread_archived" ||
++        result.code === "no_owner_conversation")
++    ) {
++      return {
++        status: "failed",
++        id,
++        reason: result.reason,
++        code: result.code,
++        ...result.httpStatus ? { httpStatus: result.httpStatus } : {}
++      };
 +    }
 +    if (request.deliver === "send" && managed) {
 +      return { status: "failed", id, reason: feedbackUnavailable };
@@ -5390,7 +5704,7 @@ index fc71086..873caa9 100755
    } catch (error) {
      return { status: "failed", id, reason: error instanceof Error ? error.message : String(error) };
    }
-@@ -24054,6 +24104,7 @@ var init_comments = __esm({
+@@ -24054,6 +24121,7 @@ var init_comments = __esm({
            if (!sameAuthor(message.author, author)) throw new FrameError("forbidden", "Only its author edits a comment.", 403);
            const at2 = now();
            message.text = body;
@@ -5398,7 +5712,7 @@ index fc71086..873caa9 100755
            message.editedAt = at2;
            if (to !== void 0) {
              if (recipients) message.to = recipients;
-@@ -24291,16 +24342,17 @@ function pageReactions(reactions) {
+@@ -24291,16 +24359,17 @@ function pageReactions(reactions) {
    }
    return [...byEmoji].map(([emoji, authors]) => ({ emoji, authors }));
  }
@@ -5420,16 +5734,86 @@ index fc71086..873caa9 100755
  }
  function threadRequestText(thread, how = {}) {
    if (how.userText && !how.unasked) {
-@@ -24647,7 +24699,7 @@ var init_db_host = __esm({
-         const unasked = how.unasked === true;
-         let thread = await this.writeComment(() => this.comments.markSent(threadId, { unasked }));
-         this.commentsChanged();
+@@ -24366,6 +24435,7 @@ var init_db_host = __esm({
+       fullScan = false;
+       commentsDirty = false;
+       started = false;
++      sendLocks = /* @__PURE__ */ new Map();
+       constructor(options) {
+         this.options = options;
+         this.root = options.root;
+@@ -24644,21 +24714,57 @@ var init_db_host = __esm({
+        * thread it took part in) keeps the thread's status: the agent may leave it.
+        */
+       async sendThread(threadId, how = {}) {
+-        const unasked = how.unasked === true;
+-        let thread = await this.writeComment(() => this.comments.markSent(threadId, { unasked }));
+-        this.commentsChanged();
 -        const userText = unasked ? void 0 : threadUserText(thread, how.userText, how.author ?? this.viewer().name);
-+        const userText = unasked ? void 0 : threadUserText(thread, how.userText, how.author ?? this.viewer().name, bottegaManaged() && !how.from);
-         const parts2 = {
-           ...userText ? { userText } : {},
-           ...!unasked && how.selectionSnapshot !== void 0 ? { selectionSnapshot: how.selectionSnapshot } : {}
-@@ -24716,6 +24768,7 @@ var init_db_host = __esm({
+-        const parts2 = {
+-          ...userText ? { userText } : {},
+-          ...!unasked && how.selectionSnapshot !== void 0 ? { selectionSnapshot: how.selectionSnapshot } : {}
+-        };
+-        const outcome = this.options.sendThread ? await this.options.sendThread(thread, { ...unasked ? { unasked } : {}, ...how.from ? { from: how.from } : {}, ...parts2 }) : "queued";
+-        if (outcome === "failed") throw new HttpError(503, "unavailable", "The agent could not be reached; the thread stays marked for it.");
+-        if ((outcome === "delivered" || outcome === "drafted") && !unasked) {
+-          thread = await this.writeComment(() => this.comments.markDelivered(thread.id, outcome === "drafted" ? "drafted" : "hook"));
++        const prev = this.sendLocks.get(threadId) ?? Promise.resolve();
++        let release;
++        const next = new Promise((resolve21) => {
++          release = resolve21;
++        });
++        const tail = prev.then(() => next);
++        this.sendLocks.set(threadId, tail);
++        await prev;
++        try {
++          const unasked = how.unasked === true;
++          const prior = bottegaManaged() ? this.threadById(threadId) : null;
++          const priorAgent = prior?.agent ? structuredClone(prior.agent) : void 0;
++          let thread = await this.writeComment(() => this.comments.markSent(threadId, { unasked }));
++          const markedAgent = thread.agent ? structuredClone(thread.agent) : void 0;
++          const priorAgentJson = JSON.stringify(priorAgent);
++          const markedAgentJson = JSON.stringify(markedAgent);
+           this.commentsChanged();
++          const userText = unasked ? void 0 : threadUserText(thread, how.userText, how.author ?? this.viewer().name, bottegaManaged() && !how.from);
++          const parts2 = {
++            ...userText ? { userText } : {},
++            ...!unasked && how.selectionSnapshot !== void 0 ? { selectionSnapshot: how.selectionSnapshot } : {}
++          };
++          let outcome;
++          try {
++            outcome = this.options.sendThread ? await this.options.sendThread(thread, { ...unasked ? { unasked } : {}, ...how.from ? { from: how.from } : {}, ...parts2 }) : "queued";
++          } catch (error) {
++            if (bottegaManaged() && priorAgentJson !== markedAgentJson) {
++              await this.writeComment(() =>
++                this.comments.mutate((doc) => {
++                  const current = doc.threads.find((entry) => entry.id === threadId);
++                  if (!current) return current;
++                  if (JSON.stringify(current.agent) !== markedAgentJson) return current;
++                  if (priorAgent === void 0) delete current.agent;
++                  else current.agent = structuredClone(priorAgent);
++                  return current;
++                })
++              ).catch(() => void 0);
++              this.commentsChanged();
++            }
++            throw error;
++          }
++          if (outcome === "failed") throw new HttpError(503, "unavailable", "The agent could not be reached; the thread stays marked for it.");
++          if ((outcome === "delivered" || outcome === "drafted") && !unasked) {
++            thread = await this.writeComment(() => this.comments.markDelivered(thread.id, outcome === "drafted" ? "drafted" : "hook"));
++            this.commentsChanged();
++          }
++          return thread;
++        } finally {
++          release();
++          if (this.sendLocks.get(threadId) === tail) this.sendLocks.delete(threadId);
+         }
+-        return thread;
+       }
+       /**
+        * Throws `not_writer` (403) unless every write of a commenter's batch is to a document the type lets them write,
+@@ -24716,6 +24822,7 @@ var init_db_host = __esm({
              postOnly();
              const { input } = await readJson(req, MAX_ANNOTATED_COMMENT_BODY);
              if (!isPlain3(input) || typeof input.anchor !== "string") throw new HttpError(400, "invalid", "input {anchor, label, text} is required.");
@@ -5437,7 +5821,7 @@ index fc71086..873caa9 100755
              const thread = await this.writeComment(
                () => this.comments.create({
                  anchor: input.anchor,
-@@ -24736,6 +24789,7 @@ var init_db_host = __esm({
+@@ -24736,6 +24843,7 @@ var init_db_host = __esm({
            case API.commentsReply: {
              postOnly();
              const body = await readJson(req, MAX_ANNOTATED_COMMENT_BODY);
@@ -5445,7 +5829,7 @@ index fc71086..873caa9 100755
              const { thread } = await this.writeComment(
                () => this.comments.addMessage(body.threadId, this.viewer(as?.name), body.text, { to: body.to, assignee: body.assignee, ...body.annotation !== void 0 ? { annotation: body.annotation } : {} })
              );
-@@ -24793,6 +24847,7 @@ var init_db_host = __esm({
+@@ -24793,6 +24901,7 @@ var init_db_host = __esm({
            }
            case API.commentsSend: {
              postOnly();
@@ -5453,7 +5837,7 @@ index fc71086..873caa9 100755
              const body = await readJson(req, MAX_COMMENT_BODY);
              if (typeof body.threadId !== "string") throw new HttpError(400, "invalid", "threadId is required.");
              this.threadById(body.threadId);
-@@ -42167,7 +42222,7 @@ var init_store4 = __esm({
+@@ -42167,7 +42276,7 @@ var init_store4 = __esm({
          this.log = options.log ?? ((line2) => process.stderr.write(`${line2}
  `));
          this.watchMode = options.watch ?? "poll";
@@ -5462,7 +5846,7 @@ index fc71086..873caa9 100755
          this.widgets = new WidgetStore(this.dir, this.files);
          const described = describeEngine(this.engine);
          this.newest = described.newest;
-@@ -65806,6 +65861,7 @@ var init_sharing = __esm({
+@@ -65806,6 +65915,7 @@ var init_sharing = __esm({
        }
        /** Changes sharing (the owner's call): links, resets, guests, then on or off the network. Answers the view after. */
        async change(id, change) {
@@ -5470,7 +5854,7 @@ index fc71086..873caa9 100755
          const entry2 = this.entry(id);
          const { file } = entry2;
          if (change.links !== void 0 || change.reset !== void 0 || change.guests !== void 0) file.assertAvailable();
-@@ -65858,6 +65914,7 @@ var init_sharing = __esm({
+@@ -65858,6 +65968,7 @@ var init_sharing = __esm({
         * computer it says the owner is the owner here.
         */
        async handleLink(req, res, given) {
@@ -5478,7 +5862,7 @@ index fc71086..873caa9 100755
          const method = req.method ?? "GET";
          const w = words2(req);
          if (method !== "GET" && method !== "HEAD" && method !== "POST") {
-@@ -72913,6 +72970,7 @@ function createTypeServer(options) {
+@@ -72913,6 +73024,7 @@ function createTypeServer(options) {
            return { label: found.root, url: found.url, files: folderFiles(join25(found.root, "project")) };
          }
        }
@@ -5486,7 +5870,7 @@ index fc71086..873caa9 100755
        return recordArtifactId(record5.artifact) ? null : byFolder(record5);
      };
    };
-@@ -73008,18 +73066,28 @@ function createTypeServer(options) {
+@@ -73008,18 +73120,35 @@ function createTypeServer(options) {
          void refreshIndexTitle(artifact);
        },
        sendThread: async (thread, how) => {
@@ -5517,10 +5901,17 @@ index fc71086..873caa9 100755
 -        const result = await sendToAgent({ root: artifact.root, artifactId: artifact.id, request, daemon, ...how?.from ? { from: how.from } : {} });
 +        const result = await sendToAgent({ root: artifact.root, artifactId: artifact.id, request, daemon, from });
 +        if (result.code === "too_large") throw new HttpError(413, result.code, result.reason);
++        if (
++          result.code === "thread_settled" ||
++          result.code === "thread_archived" ||
++          result.code === "no_owner_conversation"
++        ) {
++          throw new HttpError(result.httpStatus || 409, result.code, result.reason);
++        }
          if (result.status === "delivered") return "drafted" in result && result.drafted ? "drafted" : "delivered";
          return result.status === "failed" ? "failed" : "queued";
        },
-@@ -73036,15 +73104,21 @@ function createTypeServer(options) {
+@@ -73036,15 +73165,21 @@ function createTypeServer(options) {
      return host;
    };
    const sheetViewer = (who2) => ({ id: who2.id, name: who2.name, canEdit: canEdit(who2.role), isOwner: who2.role === "owner" });
@@ -5545,7 +5936,7 @@ index fc71086..873caa9 100755
        return result.status === "delivered" || result.status === "queued";
      },
      log: (line2) => log(`${artifact.id}: ${line2}`)
-@@ -73310,6 +73384,8 @@ function createTypeServer(options) {
+@@ -73310,6 +73445,8 @@ function createTypeServer(options) {
      try {
        await stat7(files?.resolve(marker2) ?? marker2);
      } catch (error) {
@@ -5554,7 +5945,7 @@ index fc71086..873caa9 100755
        if (forRename) {
          if (error.code !== "ENOENT") throw error;
          const entries = await readdir10(files.resolve(dir)).catch((e) => {
-@@ -73324,6 +73400,11 @@ function createTypeServer(options) {
+@@ -73324,6 +73461,11 @@ function createTypeServer(options) {
          await writeAtomic(files?.resolve(target, false) ?? target, content);
        }
      }
@@ -5566,7 +5957,7 @@ index fc71086..873caa9 100755
      if (forRename && type === "sheets" && !readMeta(dir, files)) throw new HttpError(409, "conflict", "The workbook index is damaged.");
      const title = !forRename && request.title?.trim() || await indexTitle(root, type, files) || meta.title || basename7(root);
      let artifact = byId.get(id);
-@@ -73333,7 +73414,7 @@ function createTypeServer(options) {
+@@ -73333,7 +73475,7 @@ function createTypeServer(options) {
      }
      if (!artifact) {
        artifact = new OpenArtifacts(id, randomBytes15(16).toString("hex"), type, root, title, workspace);
@@ -5575,7 +5966,7 @@ index fc71086..873caa9 100755
        else if (TYPES[type].store === "doc") artifact.doc = makeDocHost(artifact);
        else artifact.history = makeHistoryHost(artifact);
        if (TYPES[type].store === "db" || TYPES[type].comments) artifact.db = makeDbHost(artifact);
-@@ -73592,7 +73673,9 @@ function createTypeServer(options) {
+@@ -73592,7 +73734,9 @@ function createTypeServer(options) {
          return sendJson(res, 200, sheet.read(await readJson(req, 64 * 1024 * 1024), person));
        case SHEET_API.send: {
          const request = await readJson(req, 64 * 1024 * 1024);
@@ -5586,7 +5977,7 @@ index fc71086..873caa9 100755
          if (answer.kind === "saved") {
            void reportTouch(daemon, artifact.id, who2.role === "owner" ? "owner" : who2.name, ["sheet/edits.jsonl"]);
            artifact.title = sheet.title;
-@@ -73601,7 +73684,8 @@ function createTypeServer(options) {
+@@ -73601,7 +73745,8 @@ function createTypeServer(options) {
        }
        case SHEET_API.widget:
          return sendJson(res, 200, sheet.widget(await readJson(req, 64 * 1024 * 1024), person));
@@ -5596,7 +5987,7 @@ index fc71086..873caa9 100755
          const bytes = await readBody2(req, MAX_UPLOAD);
          try {
            return sendJson(res, 200, await sheet.importFile(url.searchParams.get("name") ?? "", bytes));
-@@ -73694,6 +73778,7 @@ function createTypeServer(options) {
+@@ -73694,6 +73839,7 @@ function createTypeServer(options) {
        if (route === API.artifactInfo) throw unsupported("Looking up linked artifacts");
        if (SAMPLE_ROUTES.has(route)) throw unsupported("Asking a model");
      }
@@ -5604,7 +5995,7 @@ index fc71086..873caa9 100755
      if ((route === API.mcpTools || route === API.mcpCall) && who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can use connectors.");
      if (SAMPLE_ROUTES.has(route) && who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can ask a model.");
      if (route === API.artifactInfo && who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can look up linked artifacts.");
-@@ -73708,6 +73793,23 @@ function createTypeServer(options) {
+@@ -73708,6 +73854,23 @@ function createTypeServer(options) {
      }
      const author = who2.role === "owner" ? "owner" : `guest:${who2.name}`;
      switch (route) {
@@ -5628,7 +6019,7 @@ index fc71086..873caa9 100755
        case API.systemCopy: {
          const index = SYSTEM_RECORD_INDEX[artifact.type];
          if (!index) throw new HttpError(404, "not_found", "Only designs and decks install design systems.");
-@@ -73759,7 +73861,7 @@ function createTypeServer(options) {
+@@ -73759,7 +73922,7 @@ function createTypeServer(options) {
              ...artifact.sheet ? { sheet: true } : {},
              ...artifact.doc ? { doc: true } : {},
              // The editor's `sample` (`_api/sample`): the owner's, where a daemon serves models.
@@ -5637,7 +6028,7 @@ index fc71086..873caa9 100755
            }
          };
          return sendJson(res, 200, body);
-@@ -73841,14 +73943,14 @@ data: ${JSON.stringify(payload)}
+@@ -73841,14 +74004,14 @@ data: ${JSON.stringify(payload)}
        }
        case API.dataShares: {
          if (artifact.type !== "data") throw new HttpError(404, "not_found", "Only a Data dashboard shares connectors.");
@@ -5654,7 +6045,7 @@ index fc71086..873caa9 100755
          if (who2.role !== "owner") throw new HttpError(403, "not_granted", "Only the owner can share connector access.");
          const body = await readJson(req, MAX_MCP_ARGS);
          if (typeof body.connector !== "string" || !Array.isArray(body.calls)) throw new HttpError(400, "invalid", "connector and calls are required.");
-@@ -73869,7 +73971,7 @@ data: ${JSON.stringify(payload)}
+@@ -73869,7 +74032,7 @@ data: ${JSON.stringify(payload)}
        case API.dataShared: {
          if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
          if (artifact.type !== "data") throw new HttpError(404, "not_found", "Only a Data dashboard shares connectors.");
@@ -5663,7 +6054,7 @@ index fc71086..873caa9 100755
          const body = await readJson(req, MAX_MCP_ARGS);
          if (!Array.isArray(body.calls)) throw new HttpError(400, "invalid", "calls is required.");
          const answers2 = await connectorShares().run(artifact.id, body.calls, {
-@@ -73894,14 +73996,17 @@ data: ${JSON.stringify(payload)}
+@@ -73894,14 +74057,24 @@ data: ${JSON.stringify(payload)}
        }
        case API.agentSend: {
          if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
@@ -5681,10 +6072,17 @@ index fc71086..873caa9 100755
 -        const result = await sendToAgent({ root: artifact.root, artifactId: artifact.id, request, daemon, from: senderOf(who2) });
 +        const result = await sendToAgent({ root: artifact.root, artifactId: artifact.id, request, daemon, from });
 +        if (result.code === "too_large") throw new HttpError(413, result.code, result.reason);
++        if (
++          result.code === "thread_settled" ||
++          result.code === "thread_archived" ||
++          result.code === "no_owner_conversation"
++        ) {
++          throw new HttpError(result.httpStatus || 409, result.code, result.reason);
++        }
          log(`${artifact.id}: request "${request.title}" \u2192 ${result.status}`);
          if (result.status !== "failed") {
            if (daemon) forgetPresence(daemon, artifact.id);
-@@ -73916,7 +74021,7 @@ data: ${JSON.stringify(payload)}
+@@ -73916,7 +74089,7 @@ data: ${JSON.stringify(payload)}
          const holder = artifact.clients.get(body.client)?.viewer.id ?? peerViewers.get(`${artifact.id}\0${body.client}`);
          if (holder && holder !== who2.id) throw new HttpError(403, "not_granted", "That client is someone else.");
          if (isAnonymousViewer(who2)) return sendJson(res, 200, { ok: true });
@@ -5693,7 +6091,7 @@ index fc71086..873caa9 100755
          if (artifact.clients.has(body.client)) artifact.usedAt.set(body.client, Date.now());
          const peer = { ...artifact.peers.get(body.client) ?? { id: body.client, kind: "person", state: {} }, name: who2.name };
          const state = { ...peer.state };
-@@ -73936,13 +74041,16 @@ data: ${JSON.stringify(payload)}
+@@ -73936,13 +74109,16 @@ data: ${JSON.stringify(payload)}
              if (typeof reporter?.context === "function") void reporter.context(artifact.id, at2).catch(() => void 0);
            }
          }
@@ -5717,7 +6115,7 @@ index fc71086..873caa9 100755
          return sendJson(res, 200, { ok: true });
        }
        case API.peers: {
-@@ -73950,6 +74058,7 @@ data: ${JSON.stringify(payload)}
+@@ -73950,6 +74126,7 @@ data: ${JSON.stringify(payload)}
          return sendJson(res, 200, body);
        }
        case API.participants: {
@@ -5725,7 +6123,7 @@ index fc71086..873caa9 100755
          const owner = ownerOf(artifact.id);
          const shared = hosting ? await hosting.participants?.(artifact.id) ?? [] : sharing.members(artifact.id);
          const body = {
-@@ -73958,6 +74067,7 @@ data: ${JSON.stringify(payload)}
+@@ -73958,6 +74135,7 @@ data: ${JSON.stringify(payload)}
          return sendJson(res, 200, body);
        }
        case API.downloads: {
@@ -5733,7 +6131,7 @@ index fc71086..873caa9 100755
          if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
          const dir = options.downloadsDir ?? join25(homedir2(), "Downloads");
          const savedTo = await saveDownload(req, dir, downloadName(url.searchParams.get("name")), options.maxDownloadBytes);
-@@ -73993,7 +74103,8 @@ data: ${JSON.stringify(payload)}
+@@ -73993,7 +74171,8 @@ data: ${JSON.stringify(payload)}
            throw new HttpError(400, "invalid", "client, topic (1-64 word characters) and data are required.");
          }
          if (Buffer.byteLength(JSON.stringify(body.data)) > ROOM_MESSAGE_MAX_BYTES) throw new HttpError(400, "invalid", `A room message is at most ${ROOM_MESSAGE_MAX_BYTES} bytes.`);
@@ -5743,7 +6141,7 @@ index fc71086..873caa9 100755
          return sendJson(res, 200, { ok: true });
        }
        case SHEET_API.read:
-@@ -74141,6 +74252,9 @@ data: ${JSON.stringify(payload)}
+@@ -74141,6 +74320,9 @@ data: ${JSON.stringify(payload)}
      };
      const width2 = size3(args.width, 320, 3840, 1440);
      const height2 = size3(args.height, 240, 2160, 900);
@@ -5753,7 +6151,7 @@ index fc71086..873caa9 100755
      const at2 = args.at === void 0 ? void 0 : keptVersion(root, type, args.at);
      const chrome = findChrome();
      if (!chrome) {
-@@ -74587,14 +74701,20 @@ data: ${JSON.stringify(payload)}
+@@ -74587,14 +74769,20 @@ data: ${JSON.stringify(payload)}
      }
      if (url.pathname.startsWith("/_open-artifacts/shell/assets/")) {
        const file2 = segments.slice(3).join("/");
@@ -5776,7 +6174,7 @@ index fc71086..873caa9 100755
      }
      if (segments[0] === "__open-artifacts") return handleOpenArtifacts(segments.slice(1).join("/"), req, res);
      if (segments[0] === "s" && segments.length === 2) {
-@@ -74643,6 +74763,14 @@ data: ${JSON.stringify(payload)}
+@@ -74643,6 +74831,14 @@ data: ${JSON.stringify(payload)}
        who2 = holder;
      }
      hold(artifact, res);
@@ -5791,7 +6189,7 @@ index fc71086..873caa9 100755
      const pageAncestors = hosting && snapshot2 ? "'none'" : frameAncestors;
      const fileAncestors = hosting && snapshot2 ? "'self'" : frameAncestors;
      if (rest.length === 0) {
-@@ -74738,7 +74866,7 @@ data: ${JSON.stringify(payload)}
+@@ -74738,7 +74934,7 @@ data: ${JSON.stringify(payload)}
          // Downloads folder is out of reach. A guest's page never saves here, and a host has no folder.
          ...who2.role === "owner" && !hosting && { computer: shellComputer(process.platform, process.env) }
        };
@@ -5800,7 +6198,7 @@ index fc71086..873caa9 100755
        return send(res, 200, who2.role === "owner" ? html : withShim(html), mimeOf("index.html"), {
          "cache-control": "private, no-store",
          vary: "Cookie",
-@@ -74758,7 +74886,7 @@ data: ${JSON.stringify(payload)}
+@@ -74758,7 +74954,7 @@ data: ${JSON.stringify(payload)}
            `The ${artifact.type} editor is missing from this Open Artifacts installation. Rebuild or reinstall Open Artifacts.`
          );
        }
@@ -5809,7 +6207,7 @@ index fc71086..873caa9 100755
        const pageHeaders = { "content-security-policy": `${pageAncestors ? `frame-ancestors ${pageAncestors}; ` : ""}object-src 'none'` };
        if (who2.role !== "owner") return send(res, 200, withShim(page2), mimeOf(file), { ...pageHeaders, "cache-control": "private, no-store", vary: "Cookie" });
        return send(res, 200, page2, mimeOf(file), pageHeaders);
-@@ -75025,14 +75153,14 @@ var init_server = __esm({
+@@ -75025,14 +75221,14 @@ var init_server = __esm({
        },
        {
          name: "snapshot",

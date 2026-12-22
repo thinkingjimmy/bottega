@@ -36,7 +36,7 @@ export const OpenArtifactToolkit = Toolkit.make(
   Tool.make(BOTTEGA_OPEN_ARTIFACT_TOOLS.artifact, {
     ...shared,
     description:
-      "Create, read, update, validate, or open a private artifact in this conversation. Use quickstart with the selected type_url for its instructions.",
+      "Create, list, read, update, validate, or open private artifacts in this project. Use quickstart with the selected type_url for instructions.",
     parameters: Schema.Struct({
       action: Schema.Literals([
         "quickstart",
@@ -100,7 +100,7 @@ export const OpenArtifactToolkit = Toolkit.make(
     .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
   Tool.make(BOTTEGA_OPEN_ARTIFACT_TOOLS.data, {
     ...shared,
-    description: "Read or update structured content in an artifact owned by this conversation.",
+    description: "Read or update structured content in an artifact in this project.",
     parameters: Schema.Struct({
       action: Schema.Literals([
         "get",
@@ -146,7 +146,7 @@ export const OpenArtifactToolkit = Toolkit.make(
     .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
   Tool.make(BOTTEGA_OPEN_ARTIFACT_TOOLS.comments, {
     ...shared,
-    description: "Read or reply to feedback on an artifact owned by this conversation.",
+    description: "Read or reply to feedback on an artifact in this project.",
     parameters: Schema.Struct({
       action: Schema.Literals(["read", "reply", "resolve", "reopen"]),
       url: Schema.String,

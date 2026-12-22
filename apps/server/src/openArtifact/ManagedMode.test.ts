@@ -1550,8 +1550,10 @@ it.live(
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-oa-workspace-access-" });
         const home = path.join(root, "home");
         const workspaceA = path.join(root, "workspace-a");
+        const nestedSubproject = path.join(workspaceA, "packages", "nested-app");
         const nestedWorktree = path.join(workspaceA, "worktrees", "feature-1");
         const workspaceB = path.join(root, "workspace-b");
+        yield* fs.makeDirectory(nestedSubproject, { recursive: true });
         yield* fs.makeDirectory(nestedWorktree, { recursive: true });
         yield* fs.makeDirectory(workspaceB, { recursive: true });
 
@@ -1563,110 +1565,329 @@ it.live(
 
         const ownerSession = "thread-ws-a-1";
         const siblingSession = "thread-ws-a-2";
+        const adoptedSession = "thread-ws-a-adopted";
         const nestedSession = "thread-ws-nested";
+        const nestedSubSession = "thread-ws-nested-sub";
         const otherSession = "thread-ws-b-1";
+        const parentRootSession = "thread-parent-root";
 
-        yield* Effect.promise(() =>
-          harness.call("session.attach", {
-            session: ownerSession,
-            workspace: workspaceA,
-            title: "Owner Thread",
-          }),
-        );
-        yield* Effect.promise(() =>
-          harness.call("session.attach", {
-            session: siblingSession,
-            workspace: workspaceA,
-            title: "Sibling Thread",
-          }),
-        );
-        yield* Effect.promise(() =>
-          harness.call("session.attach", {
-            session: nestedSession,
-            workspace: nestedWorktree,
-            title: "Nested Worktree Thread",
-          }),
-        );
-        yield* Effect.promise(() =>
-          harness.call("session.attach", {
-            session: otherSession,
-            workspace: workspaceB,
-            title: "Other Workspace Thread",
-          }),
-        );
+        for (const [session, workspace, title] of [
+          [ownerSession, workspaceA, "Owner Thread"],
+          [siblingSession, workspaceA, "Sibling Thread"],
+          [adoptedSession, workspaceA, "Adopted Worktree Thread"],
+          [nestedSession, nestedWorktree, "Nested Worktree Thread"],
+          [nestedSubSession, nestedSubproject, "Nested Subproject Thread"],
+          [otherSession, workspaceB, "Other Workspace Thread"],
+          [parentRootSession, root, "Parent Root Thread"],
+        ] as const) {
+          yield* Effect.promise(() =>
+            harness.call("session.attach", { session, workspace, title }),
+          );
+        }
 
-        const published = (yield* Effect.promise(() =>
-          harness.call("tools.call", {
-            name: "Artifact",
-            arguments: {
-              action: "publish",
-              type_url: "open-artifact://type/docs",
-              title: "Shared Workspace Doc",
-            },
-            caller: { session: ownerSession, workspace: workspaceA },
-          }),
-        )) as { url?: string; error?: unknown };
+        const callTool = <T = { readonly error?: { readonly code?: string } }>(
+          name: "Artifact" | "ArtifactData" | "ArtifactComments",
+          args: Record<string, unknown>,
+          session: string,
+          workspace: string,
+        ) =>
+          Effect.promise(
+            () =>
+              harness.call("tools.call", {
+                name,
+                arguments: args,
+                caller: { session, workspace },
+              }) as Promise<T>,
+          );
+
+        const published = yield* callTool<{ url?: string; error?: unknown }>(
+          "Artifact",
+          {
+            action: "publish",
+            type_url: "open-artifact://type/docs",
+            title: "Shared Workspace Doc",
+          },
+          ownerSession,
+          workspaceA,
+        );
         expect(published.error).toBeUndefined();
         expect(published.url).toMatch(/^open-artifact:\/\/artifact\//);
 
-        // Same-workspace sibling thread can read and write the artifact.
-        const siblingRead = (yield* Effect.promise(() =>
+        // Before authoritative project boundaries are synced, non-owner access fails closed (F3).
+        expect(
+          (yield* callTool(
+            "Artifact",
+            { action: "read", url: published.url },
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toMatchObject({ code: "not_granted" });
+
+        // An explicit per-call `bottegaProjectRoots` only scopes that call and must NOT repopulate
+        // an invalidated shared daemon `bottegaProjectRoots` cache (F3).
+        const perCallScopedRead = (yield* Effect.promise(() =>
           harness.call("tools.call", {
             name: "Artifact",
             arguments: { action: "read", url: published.url },
             caller: { session: siblingSession, workspace: workspaceA },
+            bottegaProjectRoots: [workspaceA, nestedSubproject, workspaceB],
           }),
         )) as { error?: unknown; url?: string };
-        expect(siblingRead.error).toBeUndefined();
+        expect(perCallScopedRead.error).toBeUndefined();
+        expect(perCallScopedRead.url).toBe(published.url);
+        expect(
+          (yield* callTool(
+            "Artifact",
+            { action: "read", url: published.url },
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toMatchObject({ code: "not_granted" });
 
-        const siblingWrite = (yield* Effect.promise(() =>
-          harness.call("tools.call", {
-            name: "Artifact",
-            arguments: {
+        // Sync authoritative registered project roots once on the daemon connection.
+        yield* Effect.promise(() =>
+          harness.call("bottega.projectRoots", {
+            projectRoots: [workspaceA, nestedSubproject, workspaceB],
+          }),
+        );
+
+        // Same-workspace sibling thread can read and write the artifact with if_match concurrency checks.
+        expect(
+          (yield* callTool(
+            "Artifact",
+            { action: "read", url: published.url },
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toBeUndefined();
+
+        const siblingWrite = yield* callTool<{
+          error?: unknown;
+          written?: Array<{ path: string; sha256?: string }>;
+        }>(
+          "Artifact",
+          { action: "publish", url: published.url, files: { "notes.txt": "updated by sibling" } },
+          siblingSession,
+          workspaceA,
+        );
+        expect(siblingWrite.error).toBeUndefined();
+        const notesSha = siblingWrite.written?.find((entry) => entry.path === "notes.txt")?.sha256;
+        expect(notesSha).toMatch(/^[0-9a-f]{64}$/);
+        expect(
+          (yield* callTool(
+            "Artifact",
+            {
               action: "publish",
               url: published.url,
-              files: { "notes.txt": "updated by sibling" },
+              files: { "notes.txt": "stale overwrite" },
+              if_match: { "notes.txt": "0".repeat(64) },
             },
-            caller: { session: siblingSession, workspace: workspaceA },
-          }),
-        )) as { error?: unknown; written?: Array<{ path: string }> };
-        expect(siblingWrite.error).toBeUndefined();
-        expect(siblingWrite.written?.map((entry) => entry.path)).toContain("notes.txt");
-
-        // Different workspace thread is rejected by the real daemon.
-        const otherRead = (yield* Effect.promise(() =>
-          harness.call("tools.call", {
-            name: "Artifact",
-            arguments: { action: "read", url: published.url },
-            caller: { session: otherSession, workspace: workspaceB },
-          }),
-        )) as { error?: { code?: string } };
-        expect(otherRead.error).toMatchObject({ code: "not_granted" });
-
-        // Parent workspace thread cannot access an artifact owned by a narrower nested worktree.
-        const nestedPublished = (yield* Effect.promise(() =>
-          harness.call("tools.call", {
-            name: "Artifact",
-            arguments: {
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toMatchObject({ code: "conflict" });
+        expect(
+          (yield* callTool(
+            "Artifact",
+            {
               action: "publish",
-              type_url: "open-artifact://type/docs",
-              title: "Nested Worktree Doc",
+              url: published.url,
+              files: { "notes.txt": "matched overwrite" },
+              if_match: { "notes.txt": notesSha },
             },
-            caller: { session: nestedSession, workspace: nestedWorktree },
-          }),
-        )) as { url?: string; error?: unknown };
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toBeUndefined();
+
+        // Cross-conversation Whiteboard ArtifactData read/write with if_match, blocked cross-project.
+        const ownerBoard = yield* callTool<{ url: string; error?: unknown }>(
+          "Artifact",
+          {
+            action: "publish",
+            type_url: "open-artifact://type/whiteboard",
+            title: "Architecture Board",
+            open: "never",
+          },
+          ownerSession,
+          workspaceA,
+        );
+        expect(ownerBoard.error).toBeUndefined();
+        const ownerBoardId = ownerBoard.url.slice("open-artifact://artifact/".length);
+        yield* daemonJson(daemon, "artifacts.blank", {
+          method: "POST",
+          body: { id: ownerBoardId },
+        });
+        const boardSet = yield* callTool<{ writes?: Array<{ sha256?: string }>; error?: unknown }>(
+          "ArtifactData",
+          {
+            action: "set",
+            url: ownerBoard.url,
+            collection: "elements",
+            doc_id: "card-1",
+            data: { type: "sticky", text: "Kickoff", x: 100, y: 100, width: 200, height: 120 },
+            if_match: null,
+          },
+          siblingSession,
+          workspaceA,
+        );
+        expect(boardSet.error).toBeUndefined();
+        const cardSha = boardSet.writes?.[0]?.sha256;
+        expect(cardSha).toMatch(/^[0-9a-f]{64}$/);
+        expect(
+          (yield* callTool(
+            "ArtifactData",
+            {
+              action: "update",
+              url: ownerBoard.url,
+              collection: "elements",
+              doc_id: "card-1",
+              data: { text: "Stale" },
+              if_match: "0".repeat(64),
+            },
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toMatchObject({ code: "conflict" });
+        expect(
+          (yield* callTool(
+            "ArtifactData",
+            {
+              action: "update",
+              url: ownerBoard.url,
+              collection: "elements",
+              doc_id: "card-1",
+              data: { text: "Updated" },
+              if_match: cardSha,
+            },
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toBeUndefined();
+        expect(
+          (yield* callTool(
+            "ArtifactData",
+            { action: "get", url: ownerBoard.url, path: "elements/card-1" },
+            otherSession,
+            workspaceB,
+          )).error,
+        ).toMatchObject({ code: "not_granted" });
+
+        // Unowned Space artifacts in Workspace A are editable without claiming ownership,
+        // while unowned artifacts in the nested subproject remain isolated from Workspace A.
+        const spaceProjectCreated = yield* daemonJson(daemon, "artifacts.create", {
+          method: "POST",
+          body: {
+            type: "docs",
+            blank: true,
+            title: "Space Roadmap",
+            folder: path.join(workspaceA, ".bottega", "artifacts", "space-roadmap"),
+          },
+        });
+        expect(spaceProjectCreated.status).toBe(201);
+        const spaceProjectId = String(spaceProjectCreated.body.id);
+        const spaceProjectUrl = `open-artifact://artifact/${spaceProjectId}`;
+        expect(
+          (yield* callTool(
+            "Artifact",
+            {
+              action: "publish",
+              url: spaceProjectUrl,
+              files: { "summary.txt": "Updated by sibling" },
+            },
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toBeUndefined();
+        expect(
+          (yield* daemonJson(daemon, `artifact?id=${encodeURIComponent(spaceProjectId)}`)).body
+            .owner,
+        ).toBeNull();
+
+        const nestedSubDocCreated = yield* daemonJson(daemon, "artifacts.create", {
+          method: "POST",
+          body: {
+            type: "docs",
+            blank: true,
+            title: "Shared Workspace Doc Subproject",
+            folder: path.join(nestedSubproject, ".bottega", "artifacts", "nested-subproject-doc"),
+          },
+        });
+        expect(nestedSubDocCreated.status).toBe(201);
+        const nestedSubDocUrl = `open-artifact://artifact/${String(nestedSubDocCreated.body.id)}`;
+
+        const nestedSubDsFolder = path.join(
+          nestedSubproject,
+          ".bottega",
+          "artifacts",
+          "nested-subproject-ds",
+        );
+        const nestedSubDsCreated = yield* daemonJson(daemon, "artifacts.create", {
+          method: "POST",
+          body: {
+            type: "design-system",
+            blank: true,
+            title: "Nested Subproject System",
+            folder: nestedSubDsFolder,
+          },
+        });
+        expect(nestedSubDsCreated.status).toBe(201);
+        const nestedSubDsUrl = `open-artifact://artifact/${String(nestedSubDsCreated.body.id)}`;
+        yield* fs.makeDirectory(path.join(nestedSubDsFolder, "project"), { recursive: true });
+        yield* fs.writeFileString(
+          path.join(nestedSubDsFolder, "project", "tokens.css"),
+          "/* secret nested subproject */\n",
+        );
+
+        expect(
+          (yield* callTool(
+            "Artifact",
+            { action: "read", url: nestedSubDocUrl },
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toMatchObject({ code: "not_granted" });
+        expect(
+          (yield* callTool(
+            "Artifact",
+            { action: "read", url: published.url },
+            otherSession,
+            workspaceB,
+          )).error,
+        ).toMatchObject({ code: "not_granted" });
+
+        // Parent workspace thread cannot access an artifact owned by a narrower nested worktree,
+        // and the worktree thread cannot read main-workspace artifacts either.
+        const nestedPublished = yield* callTool<{ url?: string; error?: unknown }>(
+          "Artifact",
+          {
+            action: "publish",
+            type_url: "open-artifact://type/docs",
+            title: "Nested Worktree Doc",
+          },
+          nestedSession,
+          nestedWorktree,
+        );
         expect(nestedPublished.error).toBeUndefined();
+        expect(
+          (yield* callTool(
+            "Artifact",
+            { action: "read", url: nestedPublished.url },
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toMatchObject({ code: "not_granted" });
+        expect(
+          (yield* callTool(
+            "Artifact",
+            { action: "read", url: published.url },
+            nestedSession,
+            nestedWorktree,
+          )).error,
+        ).toMatchObject({ code: "not_granted" });
 
-        const parentReadNested = (yield* Effect.promise(() =>
-          harness.call("tools.call", {
-            name: "Artifact",
-            arguments: { action: "read", url: nestedPublished.url },
-            caller: { session: siblingSession, workspace: workspaceA },
-          }),
-        )) as { error?: { code?: string } };
-        expect(parentReadNested.error).toMatchObject({ code: "not_granted" });
-
-        // `_api/artifact-info` only resolves artifacts accessible to the requesting artifact's owner.
+        // `_api/artifact-info` only resolves artifacts accessible to the requesting artifact's owner,
+        // including filtering out unowned nested subproject artifacts via synced projectRoots (F3).
         const otherPublished = (yield* Effect.promise(() =>
           harness.call("tools.call", {
             name: "Artifact",
@@ -1689,13 +1910,16 @@ it.live(
         const publishedPage = new URL(String(publishedBoot.body.page));
         const artifactInfo = yield* httpJson(new URL("_api/artifact-info", publishedPage), {
           method: "POST",
-          body: { links: [published.url, otherPublished.url, nestedPublished.url] },
+          body: {
+            links: [published.url, otherPublished.url, nestedPublished.url, nestedSubDocUrl],
+          },
         });
         expect(artifactInfo.status).toBe(200);
         const infoMap = artifactInfo.body.artifacts as Record<string, unknown>;
         expect(infoMap[String(published.url)]).toMatchObject({ title: "Shared Workspace Doc" });
         expect(infoMap[String(otherPublished.url)]).toBeUndefined();
         expect(infoMap[String(nestedPublished.url)]).toBeUndefined();
+        expect(infoMap[nestedSubDocUrl]).toBeUndefined();
 
         // Folder-based design-system compare/sync must require an approved daemon lookup in managed
         // mode so Design/Slides cannot read or sync a design system from another workspace.
@@ -1757,6 +1981,9 @@ it.live(
         yield* fs.makeDirectory(path.join(designWsA.root, "project", "ds", "other"), {
           recursive: true,
         });
+        yield* fs.makeDirectory(path.join(designWsA.root, "project", "ds", "nested"), {
+          recursive: true,
+        });
         yield* fs.writeFileString(
           path.join(designWsA.root, "project", "ds", "same", "tokens.css"),
           "/* old A */\n",
@@ -1764,6 +1991,10 @@ it.live(
         yield* fs.writeFileString(
           path.join(designWsA.root, "project", "ds", "other", "tokens.css"),
           "/* old B */\n",
+        );
+        yield* fs.writeFileString(
+          path.join(designWsA.root, "project", "ds", "nested", "tokens.css"),
+          "/* old nested */\n",
         );
         yield* fs.writeFileString(
           path.join(designWsA.root, "project", "canvas.json"),
@@ -1776,6 +2007,7 @@ it.live(
             designSystems: [
               { namespace: "same", title: "Same", artifact: sameWsDs.root },
               { namespace: "other", title: "Other", artifact: otherWsDs.root },
+              { namespace: "nested", title: "Nested", artifact: nestedSubDsFolder },
             ],
           }),
         );
@@ -1823,6 +2055,25 @@ it.live(
             path.join(designWsA.root, "project", "ds", "other", "tokens.css"),
           ),
         ).toBe("/* old B */\n");
+
+        // Unowned Design System in a nested subproject must also be unavailable (F3).
+        const nestedSubStatus = yield* httpJson(new URL("_api/design/system-copy", designWsAPage), {
+          method: "POST",
+          body: { namespace: "nested", action: "status" },
+        });
+        expect(nestedSubStatus.status).toBe(200);
+        expect(nestedSubStatus.body).toMatchObject({ state: "unavailable" });
+        const nestedSubSync = yield* httpJson(new URL("_api/design/system-copy", designWsAPage), {
+          method: "POST",
+          body: { namespace: "nested", action: "sync" },
+        });
+        expect(nestedSubSync.status).toBe(200);
+        expect(nestedSubSync.body).toMatchObject({ state: "unavailable" });
+        expect(
+          yield* fs.readFileString(
+            path.join(designWsA.root, "project", "ds", "nested", "tokens.css"),
+          ),
+        ).toBe("/* old nested */\n");
 
         // Unowned personal Space draft Design Systems under space-artifacts/ are read-only
         // accessible across workspaces, while mutations, non-design-system drafts, and
@@ -1956,6 +2207,215 @@ it.live(
           }),
         )) as { error?: { code?: string } };
         expect(symlinkDsRead.error).toMatchObject({ code: "not_granted" });
+
+        // Cross-conversation `list` (`scope: "mine"`) and `quickstart` (`related` / `existing`)
+        // discover same-project artifacts while isolating nested subprojects, worktrees, other
+        // projects, and personal drafts.
+        type ListResponse = {
+          readonly artifacts?: ReadonlyArray<{
+            readonly url: string;
+            readonly mine: boolean;
+            readonly owner: string | null;
+          }>;
+          readonly total?: number;
+          readonly next_cursor?: string;
+          readonly error?: { readonly code?: string };
+        };
+        const siblingList = yield* callTool<ListResponse>(
+          "Artifact",
+          { action: "list", scope: "mine" },
+          siblingSession,
+          workspaceA,
+        );
+        expect(siblingList.error).toBeUndefined();
+        const expectedWorkspaceAUrls = new Set([
+          String(published.url),
+          ownerBoard.url,
+          spaceProjectUrl,
+          sameWsDs.url,
+          designWsA.url,
+        ]);
+        expect(siblingList.total).toBe(expectedWorkspaceAUrls.size);
+        expect(new Set(siblingList.artifacts?.map((a) => a.url))).toEqual(expectedWorkspaceAUrls);
+        expect(siblingList.artifacts?.every((a) => a.mine === false)).toBe(true);
+        expect(siblingList.artifacts?.find((a) => a.url === published.url)?.owner).toBe(
+          `bottega:${ownerSession}`,
+        );
+        expect(siblingList.artifacts?.find((a) => a.url === spaceProjectUrl)?.owner).toBeNull();
+
+        const siblingDocsOnly = yield* callTool<ListResponse>(
+          "Artifact",
+          { action: "list", scope: "mine", type_url: "open-artifact://type/docs" },
+          siblingSession,
+          workspaceA,
+        );
+        expect(new Set(siblingDocsOnly.artifacts?.map((a) => a.url))).toEqual(
+          new Set([String(published.url), spaceProjectUrl]),
+        );
+
+        const siblingQuery = yield* callTool<ListResponse>(
+          "Artifact",
+          { action: "list", scope: "mine", query: "Roadmap" },
+          siblingSession,
+          workspaceA,
+        );
+        expect(siblingQuery.artifacts?.map((a) => a.url)).toEqual([spaceProjectUrl]);
+
+        const page1 = yield* callTool<ListResponse>(
+          "Artifact",
+          { action: "list", scope: "mine", limit: 2 },
+          siblingSession,
+          workspaceA,
+        );
+        expect(page1.artifacts).toHaveLength(2);
+        expect(page1.next_cursor).toBe("2");
+        const page2 = yield* callTool<ListResponse>(
+          "Artifact",
+          { action: "list", scope: "mine", limit: 10, cursor: page1.next_cursor },
+          siblingSession,
+          workspaceA,
+        );
+        expect(page2.next_cursor).toBeUndefined();
+        expect(
+          new Set([...(page1.artifacts ?? []), ...(page2.artifacts ?? [])].map((a) => a.url)),
+        ).toEqual(expectedWorkspaceAUrls);
+        expect(
+          (yield* callTool<ListResponse>(
+            "Artifact",
+            { action: "list", scope: "all" },
+            siblingSession,
+            workspaceA,
+          )).error?.code,
+        ).toBe("invalid_argument");
+
+        const nestedSubList = yield* callTool<ListResponse>(
+          "Artifact",
+          { action: "list", scope: "mine" },
+          nestedSubSession,
+          nestedSubproject,
+        );
+        expect(new Set(nestedSubList.artifacts?.map((a) => a.url))).toEqual(
+          new Set([nestedSubDocUrl, nestedSubDsUrl]),
+        );
+
+        type QuickstartResponse = {
+          readonly related?: ReadonlyArray<{ readonly url: string; readonly mine: boolean }>;
+          readonly existing?: ReadonlyArray<{ readonly url: string; readonly mine: boolean }>;
+          readonly error?: unknown;
+        };
+        const siblingDesignQs = yield* callTool<QuickstartResponse>(
+          "Artifact",
+          { action: "quickstart", type: "open-artifact://type/design", title: "Checkout Flow" },
+          siblingSession,
+          workspaceA,
+        );
+        expect(siblingDesignQs.error).toBeUndefined();
+        expect(siblingDesignQs.related?.map((item) => item.url)).toEqual([sameWsDs.url]);
+        expect(siblingDesignQs.related?.[0]?.mine).toBe(false);
+
+        const siblingDocsQs = yield* callTool<QuickstartResponse>(
+          "Artifact",
+          {
+            action: "quickstart",
+            type: "open-artifact://type/docs",
+            title: "Shared Workspace Doc",
+          },
+          siblingSession,
+          workspaceA,
+        );
+        expect(siblingDocsQs.error).toBeUndefined();
+        expect(siblingDocsQs.existing?.map((item) => item.url)).toContain(published.url);
+        for (const forbidden of [
+          nestedSubDocUrl,
+          nestedPublished.url,
+          otherPublished.url,
+          personalDocUrl,
+        ]) {
+          expect(siblingDocsQs.existing?.map((item) => item.url)).not.toContain(forbidden);
+        }
+
+        // Adopting an archived nested worktree artifact onto a main-workspace thread preserves
+        // `bottegaBoundaryWorkspace` so only the adopting owner thread can access it (F4).
+        const nestedPublishedId = String(nestedPublished.url).slice(
+          "open-artifact://artifact/".length,
+        );
+        const nestedRecordPath = path.join(home, "artifacts", `${nestedPublishedId}.json`);
+        const nestedRecord = JSON.parse(yield* fs.readFileString(nestedRecordPath)) as Record<
+          string,
+          unknown
+        >;
+        nestedRecord.owner = { harness: "bottega", session: adoptedSession, workspace: workspaceA };
+        nestedRecord.bottegaBoundaryWorkspace = nestedWorktree;
+        yield* fs.writeFileString(nestedRecordPath, JSON.stringify(nestedRecord, null, 2));
+
+        expect(
+          yield* callTool<{ error?: unknown; url?: string }>(
+            "Artifact",
+            { action: "read", url: nestedPublished.url },
+            adoptedSession,
+            workspaceA,
+          ),
+        ).toMatchObject({ url: nestedPublished.url });
+        expect(
+          (yield* callTool(
+            "Artifact",
+            { action: "read", url: nestedPublished.url },
+            siblingSession,
+            workspaceA,
+          )).error,
+        ).toMatchObject({ code: "not_granted" });
+        expect(
+          (yield* callTool<ListResponse>(
+            "Artifact",
+            { action: "list", scope: "mine" },
+            siblingSession,
+            workspaceA,
+          )).artifacts?.map((a) => a.url),
+        ).not.toContain(nestedPublished.url);
+
+        // A project workspace that encloses `<baseDir>/space-artifacts/` must still exclude
+        // personal Space drafts from discovery and writes while keeping read-only DS access (F2).
+        yield* Effect.promise(() =>
+          harness.call("bottega.projectRoots", {
+            projectRoots: [root, workspaceA, nestedSubproject, workspaceB],
+          }),
+        );
+        const parentRootList = yield* callTool<ListResponse>(
+          "Artifact",
+          { action: "list", scope: "mine" },
+          parentRootSession,
+          root,
+        );
+        expect(parentRootList.artifacts?.map((a) => a.url)).not.toContain(personalDsUrl);
+        expect(parentRootList.artifacts?.map((a) => a.url)).not.toContain(personalDocUrl);
+        expect(
+          (yield* callTool(
+            "Artifact",
+            { action: "read", url: personalDocUrl },
+            parentRootSession,
+            root,
+          )).error,
+        ).toMatchObject({ code: "not_granted" });
+        expect(
+          (yield* callTool(
+            "Artifact",
+            {
+              action: "publish",
+              url: personalDsUrl,
+              files: { "project/tokens.css": "/* tampered */\n" },
+            },
+            parentRootSession,
+            root,
+          )).error,
+        ).toMatchObject({ code: "not_granted" });
+        expect(
+          yield* callTool<{ error?: unknown; url?: string }>(
+            "Artifact",
+            { action: "read", url: personalDsUrl },
+            parentRootSession,
+            root,
+          ),
+        ).toMatchObject({ url: personalDsUrl });
       }),
     ).pipe(Effect.provide(testLayer)),
 );
@@ -1971,10 +2431,15 @@ it.live(
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-oa-marks-" });
         const home = path.join(root, "home");
         const workspace = path.join(root, "workspace");
+        const otherWorkspace = path.join(root, "other-workspace");
         yield* fs.makeDirectory(workspace, { recursive: true });
+        yield* fs.makeDirectory(otherWorkspace, { recursive: true });
 
         const feedbackKey = "marks-daemon-key";
         const feedbackToken = "marks-feedback-token";
+        let ownerSettled = false;
+        let onNextBudget: (() => Promise<void>) | null = null;
+        const budgetPayloads: Array<Record<string, unknown>> = [];
         const authorizer = yield* Effect.acquireDisposable(
           Effect.callback<NodeHttp.Server>((resume) => {
             const server = NodeHttp.createServer((req, res) => {
@@ -1983,7 +2448,32 @@ it.live(
                 return;
               }
               if (req.url === "/budget") {
-                res.writeHead(204).end();
+                const chunks: Buffer[] = [];
+                req.on("data", (chunk: Buffer) => chunks.push(chunk));
+                req.on("end", () => {
+                  void (async () => {
+                    try {
+                      const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+                      if (parsed && typeof parsed === "object") {
+                        budgetPayloads.push(parsed as Record<string, unknown>);
+                      }
+                    } catch {
+                      // ignore malformed test payload
+                    }
+                    const hook = onNextBudget;
+                    onNextBudget = null;
+                    if (hook) {
+                      await hook();
+                    }
+                    if (ownerSettled) {
+                      res
+                        .writeHead(409, { "Content-Type": "application/json" })
+                        .end(JSON.stringify({ code: "thread_settled" }));
+                      return;
+                    }
+                    res.writeHead(204).end();
+                  })();
+                });
                 return;
               }
               if (req.headers["x-bottega-artifact-feedback"] === feedbackToken) {
@@ -2040,8 +2530,27 @@ it.live(
         );
 
         const session = "thread-marks-check";
+        const siblingSession = "thread-marks-sibling";
+        const otherSession = "thread-marks-other";
         yield* Effect.promise(() =>
           harness.call("session.attach", { session, workspace, title: "Marks Check" }),
+        );
+        yield* Effect.promise(() =>
+          harness.call("session.attach", {
+            session: siblingSession,
+            workspace,
+            title: "Marks Sibling",
+          }),
+        );
+        yield* Effect.promise(() =>
+          harness.call("session.attach", {
+            session: otherSession,
+            workspace: otherWorkspace,
+            title: "Marks Other Workspace",
+          }),
+        );
+        yield* Effect.promise(() =>
+          harness.call("bottega.projectRoots", { projectRoots: [workspace, otherWorkspace] }),
         );
         const published = (yield* Effect.promise(() =>
           harness.call("tools.call", {
@@ -2166,6 +2675,283 @@ it.live(
         expect(askWake.text).toContain("Refine card spacing");
         expect(askWake.text).not.toContain("att_1234567890");
         expect(askWake.source?.requests?.[0]?.attachments).toBeUndefined();
+
+        // Same-workspace sibling thread can read and reply to sent comment threads; another
+        // workspace is denied.
+        const siblingCommentsRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "ArtifactComments",
+            arguments: { action: "read", url: published.url },
+            caller: { session: siblingSession, workspace },
+          }),
+        )) as { threads?: ReadonlyArray<{ readonly id: string }>; error?: unknown };
+        expect(siblingCommentsRead.error).toBeUndefined();
+        expect(siblingCommentsRead.threads?.map((item) => item.id)).toContain(thread.id);
+
+        const siblingCommentReply = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "ArtifactComments",
+            arguments: {
+              action: "reply",
+              url: published.url,
+              thread_id: thread.id,
+              text: "Tightened card padding.",
+              resolve: true,
+            },
+            caller: { session: siblingSession, workspace },
+          }),
+        )) as { replied?: boolean; error?: unknown };
+        expect(siblingCommentReply.error).toBeUndefined();
+        expect(siblingCommentReply.replied).toBe(true);
+
+        const otherCommentsRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "ArtifactComments",
+            arguments: { action: "read", url: published.url },
+            caller: { session: otherSession, workspace: otherWorkspace },
+          }),
+        )) as { error?: { code?: string } };
+        expect(otherCommentsRead.error).toMatchObject({ code: "not_granted" });
+
+        // Once the owner conversation settles, the daemon blocks `_api/comments/send`, staged
+        // `_api/agent/send`, and `artifacts.ask` with 409 `thread_settled` before persisting any
+        // receipt, and rolls back the comment thread from `pending` (F1, F8).
+        const secondComment = yield* httpJson(new URL("_api/comments/create", page), {
+          method: "POST",
+          body: {
+            input: { anchor: "page", label: "Footer", text: "Align footer links" },
+          },
+        });
+        expect(secondComment.status).toBe(200);
+        const secondThreadId = String((secondComment.body.thread as { id: string }).id);
+        const listFeedbackFiles = Effect.gen(function* () {
+          const outboxDir = path.join(home, "bottega-feedback");
+          const inboxDir = path.join(home, "inbox");
+          const outboxFiles = (yield* fs.exists(outboxDir))
+            ? yield* fs.readDirectory(outboxDir)
+            : [];
+          const inboxFiles = (yield* fs.exists(inboxDir)) ? yield* fs.readDirectory(inboxDir) : [];
+          return { outboxFiles, inboxFiles };
+        });
+        ownerSettled = true;
+
+        // Two overlapping rejected sends against the same comment thread are serialized so the
+        // second send cannot snapshot the first send's `pending` state and leave it stuck (F8).
+        const [blockedCommentSend, overlappingCommentSend] = yield* Effect.all(
+          [
+            httpJson(new URL("_api/comments/send", page), {
+              method: "POST",
+              headers: { "x-bottega-artifact-feedback": feedbackToken },
+              body: { threadId: secondThreadId },
+            }),
+            httpJson(new URL("_api/comments/send", page), {
+              method: "POST",
+              headers: { "x-bottega-artifact-feedback": feedbackToken },
+              body: { threadId: secondThreadId },
+            }),
+          ],
+          { concurrency: "unbounded" },
+        );
+        expect(blockedCommentSend.status).toBe(409);
+        expect(blockedCommentSend.body).toMatchObject({ code: "thread_settled" });
+        expect(overlappingCommentSend.status).toBe(409);
+        expect(overlappingCommentSend.body).toMatchObject({ code: "thread_settled" });
+
+        // Rejected send must NOT leave the comment thread stuck in `agent.status = "pending"` (F8).
+        const commentsAfterBlock = yield* httpJson(new URL("_api/comments", page));
+        expect(commentsAfterBlock.status).toBe(200);
+        const storedSecond = (
+          commentsAfterBlock.body.threads as ReadonlyArray<{
+            readonly id: string;
+            readonly agent?: { readonly status?: string };
+          }>
+        ).find((entry) => entry.id === secondThreadId);
+        expect(storedSecond).toBeDefined();
+        expect(storedSecond?.agent).toBeUndefined();
+
+        // Rejected `unasked` sends must preserve concurrent agent replies both when `markSent`
+        // changed `unaskedAt` and when `markSent` made no change (F10).
+        onNextBudget = async () => {
+          await harness.call("tools.call", {
+            name: "ArtifactComments",
+            arguments: {
+              action: "reply",
+              url: published.url,
+              thread_id: thread.id,
+              text: "Concurrent reply during unasked send",
+            },
+            caller: { session: siblingSession, workspace },
+          });
+        };
+        const rejectedUnaskedReplied = yield* httpJson(new URL("_api/comments/send", page), {
+          method: "POST",
+          headers: { "x-bottega-artifact-feedback": feedbackToken },
+          body: { threadId: thread.id, unasked: true },
+        });
+        expect(rejectedUnaskedReplied.status).toBe(409);
+        expect(rejectedUnaskedReplied.body).toMatchObject({ code: "thread_settled" });
+        const commentsAfterUnaskedReplied = yield* httpJson(new URL("_api/comments", page));
+        const storedFirstAfterUnasked = (
+          commentsAfterUnaskedReplied.body.threads as ReadonlyArray<{
+            readonly id: string;
+            readonly agent?: { readonly status?: string; readonly unaskedAt?: string };
+            readonly messages: ReadonlyArray<{ readonly text: string }>;
+          }>
+        ).find((entry) => entry.id === thread.id);
+        expect(storedFirstAfterUnasked?.agent?.status).toBe("replied");
+        expect(storedFirstAfterUnasked?.messages.map((m) => m.text)).toContain(
+          "Concurrent reply during unasked send",
+        );
+
+        // Also cover rejected `unasked` send when `markSent` makes no change (`agent.status !== "replied"`):
+        // rollback must be skipped so a concurrent agent reply landing in flight is preserved (F10).
+        ownerSettled = false;
+        const thirdComment = yield* httpJson(new URL("_api/comments/create", page), {
+          method: "POST",
+          body: { input: { anchor: "page", label: "Sidebar", text: "Check nav spacing" } },
+        });
+        expect(thirdComment.status).toBe(200);
+        const thirdThreadId = String((thirdComment.body.thread as { id: string }).id);
+        const thirdWake = nextWake();
+        const thirdSent = yield* httpJson(new URL("_api/comments/send", page), {
+          method: "POST",
+          headers: { "x-bottega-artifact-feedback": feedbackToken },
+          body: { threadId: thirdThreadId },
+        });
+        expect(thirdSent.status).toBe(200);
+        yield* Effect.promise(() => thirdWake);
+        ownerSettled = true;
+        onNextBudget = async () => {
+          await harness.call("tools.call", {
+            name: "ArtifactComments",
+            arguments: {
+              action: "reply",
+              url: published.url,
+              thread_id: thirdThreadId,
+              text: "Concurrent reply while unasked made no change",
+            },
+            caller: { session: siblingSession, workspace },
+          });
+        };
+        const rejectedUnaskedNoOp = yield* httpJson(new URL("_api/comments/send", page), {
+          method: "POST",
+          headers: { "x-bottega-artifact-feedback": feedbackToken },
+          body: { threadId: thirdThreadId, unasked: true },
+        });
+        expect(rejectedUnaskedNoOp.status).toBe(409);
+        expect(rejectedUnaskedNoOp.body).toMatchObject({ code: "thread_settled" });
+        const commentsAfterUnaskedNoOp = yield* httpJson(new URL("_api/comments", page));
+        const storedThird = (
+          commentsAfterUnaskedNoOp.body.threads as ReadonlyArray<{
+            readonly id: string;
+            readonly agent?: { readonly status?: string };
+            readonly messages: ReadonlyArray<{ readonly text: string }>;
+          }>
+        ).find((entry) => entry.id === thirdThreadId);
+        expect(storedThird?.agent?.status).toBe("replied");
+        expect(storedThird?.messages.map((m) => m.text)).toContain(
+          "Concurrent reply while unasked made no change",
+        );
+
+        const filesBeforeUnownedAndStage = yield* listFeedbackFiles;
+        const wakesBeforeStage = wakes.length;
+
+        // Staged feedback (`deliver: "stage"`) must also enforce owner lifecycle before inbox staging (F1).
+        const blockedStagedSend = yield* httpJson(new URL("_api/agent/send", page), {
+          method: "POST",
+          headers: { "x-bottega-artifact-feedback": feedbackToken },
+          body: {
+            deliver: "stage",
+            request: { title: "Staged footer tweak", text: "Tighten footer spacing" },
+          },
+        });
+        expect(blockedStagedSend.status).toBe(409);
+        expect(blockedStagedSend.body).toMatchObject({ code: "thread_settled" });
+
+        const blockedAsk = yield* httpJson(`${daemon.origin}/api/open-artifact.artifacts.ask`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${daemon.token}`,
+            "x-bottega-artifact-feedback": feedbackToken,
+          },
+          body: { id, text: "Adjust footer contrast" },
+        });
+        expect(blockedAsk.status).toBe(409);
+        expect(blockedAsk.body).toMatchObject({ code: "thread_settled" });
+
+        expect(wakes).toHaveLength(wakesBeforeStage);
+        expect(yield* listFeedbackFiles).toEqual(filesBeforeUnownedAndStage);
+        expect(
+          budgetPayloads.some(
+            (payload) => payload.session === session && payload.artifactId === id,
+          ),
+        ).toBe(true);
+
+        // Unowned artifacts return 409 `no_owner_conversation` across comment send, staged send,
+        // and `artifacts.ask` without leaving comments stuck in `pending` (F1, F8).
+        const unownedCreated = yield* daemonJson(daemon, "artifacts.create", {
+          method: "POST",
+          body: {
+            type: "design",
+            blank: true,
+            title: "Unowned Design",
+            folder: path.join(workspace, ".bottega", "artifacts", "unowned-design"),
+          },
+        });
+        expect(unownedCreated.status).toBe(201);
+        const unownedId = String(unownedCreated.body.id);
+        const unownedBoot = yield* daemonJson(
+          daemon,
+          `artifacts.boot?id=${encodeURIComponent(unownedId)}`,
+        );
+        expect(unownedBoot.status).toBe(200);
+        const unownedPage = new URL(String(unownedBoot.body.page));
+
+        const unownedComment = yield* httpJson(new URL("_api/comments/create", unownedPage), {
+          method: "POST",
+          body: { input: { anchor: "page", label: "Header", text: "Refine title" } },
+        });
+        expect(unownedComment.status).toBe(200);
+        const unownedCommentId = String((unownedComment.body.thread as { id: string }).id);
+
+        const unownedCommentSend = yield* httpJson(new URL("_api/comments/send", unownedPage), {
+          method: "POST",
+          headers: { "x-bottega-artifact-feedback": feedbackToken },
+          body: { threadId: unownedCommentId },
+        });
+        expect(unownedCommentSend.status).toBe(409);
+        expect(unownedCommentSend.body).toMatchObject({ code: "no_owner_conversation" });
+        const unownedCommentsAfter = yield* httpJson(new URL("_api/comments", unownedPage));
+        const storedUnowned = (
+          unownedCommentsAfter.body.threads as ReadonlyArray<{
+            readonly id: string;
+            readonly agent?: { readonly status?: string };
+          }>
+        ).find((entry) => entry.id === unownedCommentId);
+        expect(storedUnowned?.agent).toBeUndefined();
+
+        const unownedStagedSend = yield* httpJson(new URL("_api/agent/send", unownedPage), {
+          method: "POST",
+          headers: { "x-bottega-artifact-feedback": feedbackToken },
+          body: {
+            deliver: "stage",
+            request: { title: "Unowned stage", text: "Stage note" },
+          },
+        });
+        expect(unownedStagedSend.status).toBe(409);
+        expect(unownedStagedSend.body).toMatchObject({ code: "no_owner_conversation" });
+
+        const unownedAsk = yield* httpJson(`${daemon.origin}/api/open-artifact.artifacts.ask`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${daemon.token}`,
+            "x-bottega-artifact-feedback": feedbackToken,
+          },
+          body: { id: unownedId, text: "Ask unowned" },
+        });
+        expect(unownedAsk.status).toBe(409);
+        expect(unownedAsk.body).toMatchObject({ code: "no_owner_conversation" });
+        expect(yield* listFeedbackFiles).toEqual(filesBeforeUnownedAndStage);
       }),
     ).pipe(Effect.provide(testLayer)),
 );

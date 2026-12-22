@@ -17,9 +17,11 @@ import {
 } from "@t3tools/contracts";
 import { useRef, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { applyPreviewServerSnapshot, resetPreviewStateForTests } from "~/previewStateStore";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { render, stubGlobal } from "../../../test/render";
+import { ToastProvider } from "../../components/ui/toast";
 import {
   clearThreadArtifactToolbarConfig,
   setSpaceArtifactBridgeState,
@@ -433,4 +435,84 @@ it("syncs merged Multi-column thread artifact insets to Desktop bridge and clear
       }),
     );
   });
+});
+
+it("shows the linked-conversation settled toast when a Desktop active thread tab receives settled_send_blocked", async () => {
+  const activeThreadRef = scopeThreadRef(envId, ThreadId.make("thread-active-viewer"));
+  const viewerTabId = "tab-active-viewer-1";
+  const viewerRuntimeTabId = "runtime-active-viewer-1";
+  let bridgeListener: ((event: DesktopPreviewArtifactBridgeEvent) => void) | null = null;
+  using _desktopBridge = stubGlobal("desktopBridge", {
+    preview: {
+      setArtifactBridge: vi.fn(async () => {}),
+      onArtifactBridgeEvent: (listener: (event: DesktopPreviewArtifactBridgeEvent) => void) => {
+        bridgeListener = listener;
+        return () => {
+          bridgeListener = null;
+        };
+      },
+    },
+  });
+  using _cleanup = {
+    [Symbol.dispose]() {
+      resetPreviewStateForTests();
+    },
+  };
+
+  applyPreviewServerSnapshot(activeThreadRef, {
+    threadId: activeThreadRef.threadId,
+    tabId: viewerTabId,
+    navStatus: {
+      _tag: "Success",
+      url: `http://127.0.0.1:41234/a/${artifactId}`,
+      title: "Cross-thread Deck",
+    },
+    canGoBack: false,
+    canGoForward: false,
+    viewport: { _tag: "fill" },
+    runtime: "desktop",
+    headless: false,
+    reveal: false,
+    artifactItemId: TurnItemId.make("item-cross-thread-artifact"),
+    updatedAt: "2026-12-15T00:00:00.000Z",
+  });
+
+  function ViewerBridgeHarness() {
+    const webviewRef = useRef<HTMLDivElement | null>(null);
+    useArtifactWebviewBridge({
+      webviewRef,
+      webviewReady: true,
+      threadRef: activeThreadRef,
+      tabId: viewerTabId,
+      runtimeTabId: viewerRuntimeTabId,
+      webviewGeneration: 0,
+    });
+    return <div ref={webviewRef} />;
+  }
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <ToastProvider>
+        <ViewerBridgeHarness />
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  await vi.waitFor(() => {
+    expect(bridgeListener).not.toBeNull();
+  });
+
+  bridgeListener!({
+    tabId: viewerRuntimeTabId,
+    kind: "settled_send_blocked",
+    artifactId: null,
+  });
+
+  await expect
+    .element(
+      page.getByText(
+        "The linked conversation for this artifact is settled. Unsettle it to send to agent.",
+      ),
+    )
+    .toBeVisible();
 });

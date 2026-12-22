@@ -50,6 +50,7 @@ import {
   type ThreadManagementSendResult,
 } from "../orchestration-v2/ThreadManagementService.ts";
 import Migration0005 from "../persistence/bottega/005_SpaceFolders.ts";
+import { OrchestrationEventStore } from "../persistence/OrchestrationEventStore.ts";
 import { PreviewManager } from "../preview/Manager.ts";
 import * as Adapter from "./Adapter.ts";
 import * as Daemon from "./Daemon.ts";
@@ -111,13 +112,20 @@ it.effect(
               return {
                 tools: ["Artifact", "ArtifactData", "ArtifactComments"].map((name) => ({ name })),
               };
+            case "bottega.projectRoots":
+              return { ok: true };
             case "session.attach":
               return { key: `bottega:${(params as { session: string }).session}` };
             case "session.detach":
               detachments.push(params);
               return {};
             case "tools.call":
-              return { document: artifact, caller: "caller" in params ? params.caller : undefined };
+              return {
+                document: artifact,
+                caller: "caller" in params ? params.caller : undefined,
+                bottegaProjectRoots:
+                  "bottegaProjectRoots" in params ? params.bottegaProjectRoots : undefined,
+              };
             default:
               throw new Error(`Unexpected harness call: ${method}`);
           }
@@ -281,6 +289,7 @@ it.effect(
         ).toMatchObject({
           document: artifact,
           caller: { session: sameWorkspaceNeighbor },
+          bottegaProjectRoots: [workspaceA, workspaceB],
         });
         // Cross-project and separate-worktree threads remain strictly isolated.
         for (const foreignThread of [otherProjectNeighbor, otherWorktreeNeighbor]) {
@@ -482,6 +491,7 @@ it.effect(
         close: () => {},
         async call(method, params) {
           if (method === "tools.list") return { tools: [] };
+          if (method === "bottega.projectRoots") return { ok: true };
           if (method === "session.attach") {
             return { key: `bottega:${(params as { session: string }).session}` };
           }
@@ -995,6 +1005,7 @@ it.effect(
               tools: ["Artifact", "ArtifactData", "ArtifactComments"].map((name) => ({ name })),
             };
           }
+          if (method === "bottega.projectRoots") return { ok: true };
           if (method === "session.attach") {
             return { key: `bottega:${(params as { session: string }).session}` };
           }
@@ -1810,5 +1821,669 @@ it.effect(
         ).toBeUndefined();
         yield* Fiber.interrupt(subscriptionFiber);
       }).pipe(Effect.provide(Adapter.layer.pipe(Layer.provideMerge(services))));
+    }),
+);
+
+it.effect(
+  "forwards bottegaProjectRoots, fails closed when projects.list fails, and guards cross-thread 3rd-column feedback",
+  () =>
+    Effect.gen(function* () {
+      const tmp = yield* Effect.promise(() =>
+        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "artifact-adapter-guard-")),
+      );
+      yield* Effect.addFinalizer(() =>
+        Effect.promise(() => NodeFSP.rm(tmp, { recursive: true, force: true })),
+      );
+      const workspaceA = NodePath.join(tmp, "project-a");
+      const nestedSubproject = NodePath.join(workspaceA, "apps", "nested");
+      const workspaceB = NodePath.join(tmp, "project-b");
+      const activeRoot = NodePath.join(workspaceA, ".bottega", "artifacts", "doc-active");
+      const archivedRoot = NodePath.join(workspaceA, ".bottega", "artifacts", "doc-archived");
+      const settledRoot = NodePath.join(workspaceA, ".bottega", "artifacts", "doc-settled");
+      const unownedRoot = NodePath.join(workspaceA, ".bottega", "artifacts", "doc-unowned");
+      yield* Effect.forEach(
+        [
+          workspaceA,
+          nestedSubproject,
+          workspaceB,
+          activeRoot,
+          archivedRoot,
+          settledRoot,
+          unownedRoot,
+        ],
+        (dir) => Effect.promise(() => NodeFSP.mkdir(dir, { recursive: true })),
+        { concurrency: "unbounded", discard: true },
+      );
+
+      const projA = ProjectId.make("proj-a");
+      const projNested = ProjectId.make("proj-nested");
+      const projB = ProjectId.make("proj-b");
+      const ownerActive = ThreadId.make("thread-active-owner");
+      const viewerSibling = ThreadId.make("thread-active-sibling");
+      const ownerArchived = ThreadId.make("thread-archived-owner");
+      const ownerSettled = ThreadId.make("thread-settled-owner");
+
+      const artActive = OpenArtifactId.make("art_active000001");
+      const artArchived = OpenArtifactId.make("art_archived0002");
+      const artSettled = OpenArtifactId.make("art_settled00003");
+      const artUnowned = OpenArtifactId.make("art_unowned00004");
+
+      const projectRows: ReadonlyArray<ProjectRow> = [
+        {
+          projectId: projA,
+          title: "Project A",
+          workspaceRoot: workspaceA,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        } as ProjectRow,
+        {
+          projectId: projNested,
+          title: "Nested App",
+          workspaceRoot: nestedSubproject,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        } as ProjectRow,
+        {
+          projectId: projB,
+          title: "Project B",
+          workspaceRoot: workspaceB,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        } as ProjectRow,
+      ];
+
+      const artifactRecords: Record<
+        string,
+        {
+          readonly id: typeof OpenArtifactId.Type;
+          readonly title: string;
+          readonly type: "docs";
+          readonly root: string;
+          readonly owner: {
+            readonly harness: "bottega";
+            readonly session: ThreadId;
+            readonly workspace: string;
+          } | null;
+          readonly createdAt: string;
+          readonly updatedAt: string;
+        }
+      > = {
+        [artActive]: {
+          id: artActive,
+          title: "Active Owner Doc",
+          type: "docs",
+          root: activeRoot,
+          owner: { harness: "bottega", session: ownerActive, workspace: workspaceA },
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        },
+        [artArchived]: {
+          id: artArchived,
+          title: "Archived Owner Doc",
+          type: "docs",
+          root: archivedRoot,
+          owner: { harness: "bottega", session: ownerArchived, workspace: workspaceA },
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        },
+        [artSettled]: {
+          id: artSettled,
+          title: "Settled Owner Doc",
+          type: "docs",
+          root: settledRoot,
+          owner: { harness: "bottega", session: ownerSettled, workspace: workspaceA },
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        },
+        [artUnowned]: {
+          id: artUnowned,
+          title: "Unowned Space Doc",
+          type: "docs",
+          root: unownedRoot,
+          owner: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        },
+      };
+
+      let failProjectList = false;
+      const attachedSessions: string[] = [];
+      const capturedToolCalls: Array<Record<string, unknown>> = [];
+      const syncedProjectRoots: Array<ReadonlyArray<string> | null> = [];
+      let capturedBridge: Parameters<FeedbackAuthorization["Service"]["setBridge"]>[0] = null;
+      const eventBus = yield* PubSub.unbounded<{
+        readonly sequence: number;
+        readonly event: { readonly type: string; readonly threadId?: ThreadId };
+      }>();
+      const projectEventBus = yield* PubSub.unbounded<
+        | { readonly kind: "event"; readonly sequence: number; readonly type: string }
+        | { readonly kind: "fail" }
+      >();
+      const worktreeNested = NodePath.join(workspaceA, "worktrees", "wt-archived");
+      const wtArtifactRoot = NodePath.join(worktreeNested, ".bottega", "artifacts", "wt-doc");
+      yield* Effect.promise(() => NodeFSP.mkdir(wtArtifactRoot, { recursive: true }));
+      const artWorktree = OpenArtifactId.make("art_worktree0005");
+      const ownerWorktreeArchived = ThreadId.make("thread-wt-archived");
+      const dynamicThreads = new Map<ThreadId, OrchestrationV2ThreadShell>();
+      let testBaseDir = "";
+      const startupOrder: string[] = [];
+      let currentAppSequence = 41;
+      const streamAfterSequences: Array<number | undefined> = [];
+      let projectRootsRpcMode: "ok" | "fail-non-null" | "fail-all" = "ok";
+      let daemonStarts = 0;
+      let daemonCloses = 0;
+      const initialProjectStreamReady = yield* Deferred.make<void>();
+      let onNextNullRoots: (() => void) | null = null;
+      let nextResubscribeDeferred: Deferred.Deferred<void> | null = null;
+
+      using _start = vi.spyOn(Daemon, "startDaemon").mockImplementation(async () => {
+        daemonStarts += 1;
+        let open = true;
+        return {
+          token: "unused",
+          origin: "http://127.0.0.1:9199",
+          alive: () => open,
+          close: async () => {
+            if (open) {
+              open = false;
+              daemonCloses += 1;
+            }
+          },
+        };
+      });
+      using _harness = vi.spyOn(Harness, "connectHarness").mockImplementation(async (daemon) => ({
+        alive: daemon.alive,
+        close: () => {},
+        async call(method, params) {
+          switch (method) {
+            case "tools.list":
+              return {
+                tools: ["Artifact", "ArtifactData", "ArtifactComments"].map((name) => ({ name })),
+              };
+            case "bottega.projectRoots": {
+              const roots = (params as { projectRoots: ReadonlyArray<string> | null }).projectRoots;
+              if (
+                projectRootsRpcMode === "fail-all" ||
+                (projectRootsRpcMode === "fail-non-null" && roots !== null)
+              ) {
+                throw new Error("simulated projectRoots RPC failure");
+              }
+              syncedProjectRoots.push(roots);
+              if (roots === null && onNextNullRoots) {
+                const notify = onNextNullRoots;
+                onNextNullRoots = null;
+                notify();
+              }
+              return { ok: true };
+            }
+            case "session.attach": {
+              const session = (params as { session: string }).session;
+              attachedSessions.push(session);
+              return { key: `bottega:${session}` };
+            }
+            case "session.detach":
+              return {};
+            case "tools.call":
+              capturedToolCalls.push(params as Record<string, unknown>);
+              return { ok: true };
+            default:
+              throw new Error(`Unexpected harness call: ${method}`);
+          }
+        },
+      }));
+
+      const services = Layer.mergeAll(
+        ServerConfig.layerTest(process.cwd(), { prefix: "artifact-adapter-guard-" }).pipe(
+          Layer.provide(NodeServices.layer),
+        ),
+        Layer.mock(EventSinkV2)({
+          latestSequence: () => Effect.succeed(0),
+          stream: () => Stream.fromPubSub(eventBus) as never,
+        }),
+        Layer.mock(OrchestrationEventStore)({
+          latestApplicationSequence: Effect.sync(() => {
+            startupOrder.push("latestApplicationSequence");
+            return currentAppSequence;
+          }),
+          streamApplicationEvents: (input) => {
+            streamAfterSequences.push(input?.afterSequence);
+            return Stream.unwrap(
+              Effect.gen(function* () {
+                const subscription = yield* PubSub.subscribe(projectEventBus);
+                if (streamAfterSequences.length === 1) {
+                  yield* Deferred.succeed(initialProjectStreamReady, undefined);
+                } else if (streamAfterSequences.length > 1 && nextResubscribeDeferred) {
+                  const ready = nextResubscribeDeferred;
+                  nextResubscribeDeferred = null;
+                  yield* Deferred.succeed(ready, undefined);
+                }
+                return Stream.fromSubscription(subscription).pipe(
+                  Stream.mapEffect((message) =>
+                    message.kind === "fail"
+                      ? Effect.fail(new Error("simulated project stream failure") as never)
+                      : Effect.succeed({ sequence: message.sequence, type: message.type }),
+                  ),
+                );
+              }),
+            ) as never;
+          },
+        }),
+        Layer.mock(ProjectStoreV2)({
+          list: () => {
+            startupOrder.push("projects.list");
+            return failProjectList
+              ? Effect.fail(new Error("project store offline") as never)
+              : Effect.succeed(projectRows);
+          },
+          get: (projectId) =>
+            Effect.succeed(
+              Option.fromNullishOr(projectRows.find((project) => project.projectId === projectId)),
+            ),
+        }),
+        Layer.mock(PreviewManager)({
+          registerBeforeClose: () => Effect.void,
+        }),
+        Layer.mock(FeedbackAuthorization)({
+          daemonEnv: {},
+          setBridge: (bridge) => {
+            capturedBridge = bridge;
+          },
+          registerSpaceToolbar: () => {},
+          registerThreadToolbar: () => {},
+          clearSpaceToolbar: () => {},
+          clearThreadToolbar: () => {},
+          syncThreadToolbarController: () => {},
+          setSpaceToolbar: () => Effect.void,
+          replayPendingRequest: () => Effect.succeed(false),
+          guardStream: async () => {},
+        }),
+        Layer.mock(ThreadManagementService)({
+          dispatch: (command: OrchestrationV2ServerCommand) =>
+            Effect.sync(() => {
+              if (command.type === "thread.create") {
+                dynamicThreads.set(command.threadId, {
+                  ...liveThreadShell(command.threadId),
+                  projectId: command.projectId,
+                  title: command.title,
+                  worktreePath: command.worktreePath ?? null,
+                });
+              }
+              return { sequence: 1 } as never;
+            }),
+          getThreadShell: (id) => {
+            const dynamic = dynamicThreads.get(id);
+            if (dynamic) return Effect.succeed(dynamic);
+            const base = {
+              ...liveThreadShell(id),
+              projectId: projA,
+              worktreePath: null,
+            };
+            if (id === ownerWorktreeArchived) {
+              return Effect.succeed({
+                ...base,
+                title: "Archived Worktree Owner",
+                worktreePath: worktreeNested,
+                archivedAt: DateTime.makeUnsafe("2026-01-02T00:00:00Z"),
+              });
+            }
+            if (id === ownerArchived) {
+              return Effect.succeed({
+                ...base,
+                title: "Archived Owner",
+                archivedAt: DateTime.makeUnsafe("2026-01-02T00:00:00Z"),
+              });
+            }
+            if (id === ownerSettled) {
+              return Effect.succeed({
+                ...base,
+                title: "Settled Owner",
+                settledAt: DateTime.makeUnsafe("2026-01-02T00:00:00Z"),
+              });
+            }
+            if (id === ThreadId.make("thread-deleted-owner")) {
+              return Effect.succeed(null);
+            }
+            return Effect.succeed(base);
+          },
+        }),
+        Layer.succeed(
+          HttpClient.HttpClient,
+          HttpClient.make((request, parsed) => {
+            if (
+              parsed.pathname === "/api/open-artifacts.artifacts" ||
+              parsed.pathname === "/api/open-artifact.artifacts"
+            ) {
+              return Effect.succeed(
+                HttpClientResponse.fromWeb(
+                  request,
+                  Response.json({ artifacts: Object.values(artifactRecords) }),
+                ),
+              );
+            }
+            const id = parsed.searchParams.get("id") ?? "";
+            return Effect.promise(async () => {
+              let record: unknown = artifactRecords[id];
+              if (testBaseDir && id === artWorktree) {
+                const diskPath = NodePath.join(
+                  testBaseDir,
+                  "open-artifact",
+                  "artifacts",
+                  `${id}.json`,
+                );
+                try {
+                  record = JSON.parse(await NodeFSP.readFile(diskPath, "utf8"));
+                } catch {
+                  // Fall back to in-memory record if not written yet.
+                }
+              }
+              return HttpClientResponse.fromWeb(
+                request,
+                record ? Response.json(record) : new Response("not found", { status: 404 }),
+              );
+            });
+          }),
+        ),
+        IdAllocator.layer,
+      );
+
+      yield* Effect.gen(function* () {
+        const config = yield* ServerConfig.ServerConfig;
+        testBaseDir = config.baseDir;
+        const adapter = yield* Adapter.OpenArtifact;
+
+        // 1. Authoritative projectRoots sync captures event cursor before the initial snapshot (F3).
+        yield* Deferred.await(initialProjectStreamReady);
+        expect(startupOrder.indexOf("latestApplicationSequence")).toBe(0);
+        expect(startupOrder.indexOf("projects.list")).toBeGreaterThan(0);
+        expect(streamAfterSequences).toEqual([41]);
+        expect(
+          yield* adapter.call(viewerSibling, "Artifact", { action: "list", scope: "mine" }),
+        ).toEqual({ ok: true });
+        expect(syncedProjectRoots[0]).toEqual([workspaceA, nestedSubproject, workspaceB]);
+        expect(capturedToolCalls.at(-1)).toMatchObject({
+          name: "Artifact",
+          arguments: { action: "list", scope: "mine" },
+          caller: { session: viewerSibling, workspace: workspaceA },
+          bottegaProjectRoots: [workspaceA, nestedSubproject, workspaceB],
+        });
+
+        // 2. When projects.list() fails, workspace-scoped authorization and daemon calls fail closed.
+        failProjectList = true;
+        expect(
+          yield* adapter
+            .call(viewerSibling, "Artifact", { action: "list", scope: "mine" })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "unavailable" });
+        expect(
+          yield* adapter
+            .call(viewerSibling, "Artifact", {
+              action: "read",
+              url: `open-artifact://artifact/${artActive}`,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "outside_thread" });
+        expect(
+          yield* adapter.isArtifactAuthorizedForThread({
+            threadId: viewerSibling,
+            artifactId: artActive,
+          }),
+        ).toBe(false);
+        expect(
+          yield* adapter.listAuthorizedArtifactsForThread(viewerSibling).pipe(Effect.flip),
+        ).toMatchObject({ code: "unavailable" });
+        failProjectList = false;
+
+        // 3. Cross-thread 3rd-column feedback inspects owner state and includes tabId; pre-persistence
+        //    checkOwnerThread enforces the same boundary for direct/tunnel previews (F1, F5).
+        expect(capturedBridge).not.toBeNull();
+        expect(
+          yield* Effect.promise(() =>
+            capturedBridge!.checkOwnerThread!({ threadId: ownerActive, artifactId: artActive }),
+          ),
+        ).toEqual({ action: "forward" });
+        expect(
+          yield* Effect.promise(() =>
+            capturedBridge!.checkOwnerThread!({ threadId: ownerSettled, artifactId: artSettled }),
+          ),
+        ).toMatchObject({ action: "block", status: 409, body: { code: "thread_settled" } });
+        expect(
+          yield* Effect.promise(() =>
+            capturedBridge!.checkOwnerThread!({ threadId: ownerArchived, artifactId: artArchived }),
+          ),
+        ).toMatchObject({ action: "block", status: 409, body: { code: "thread_archived" } });
+        expect(
+          yield* Effect.promise(() =>
+            capturedBridge!.checkOwnerThread!({
+              threadId: ThreadId.make("thread-deleted-owner"),
+              artifactId: artUnowned,
+            }),
+          ),
+        ).toMatchObject({ action: "block", status: 409, body: { code: "no_owner_conversation" } });
+
+        const sessionEvents = yield* Queue.unbounded<{
+          readonly reason: string;
+          readonly threadId?: ThreadId | null | undefined;
+          readonly tabId?: string | undefined;
+        }>();
+        const subscribed = yield* Deferred.make<void>();
+        const subscriptionFiber = yield* adapter.subscribeLibrary("viewer-session").pipe(
+          Stream.runForEach((event) =>
+            Effect.gen(function* () {
+              yield* Queue.offer(sessionEvents, {
+                reason: event.reason,
+                threadId: event.threadId,
+                tabId: event.tabId,
+              });
+              yield* Deferred.succeed(subscribed, undefined);
+            }),
+          ),
+          Effect.forkScoped,
+        );
+        yield* Deferred.await(subscribed);
+        expect(yield* Queue.take(sessionEvents)).toMatchObject({ reason: "library" });
+
+        // Project lifecycle event refreshes synced daemon projectRoots, and sync RPC failure
+        // invalidates to fail-closed `null` or drops the stale connection if invalidation fails (F3).
+        yield* PubSub.publish(projectEventBus, {
+          kind: "event",
+          sequence: 42,
+          type: "project.created",
+        });
+        expect(yield* Queue.take(sessionEvents)).toMatchObject({ reason: "library" });
+        expect(syncedProjectRoots.length).toBeGreaterThanOrEqual(2);
+
+        projectRootsRpcMode = "fail-non-null";
+        yield* PubSub.publish(projectEventBus, {
+          kind: "event",
+          sequence: 43,
+          type: "project.created",
+        });
+        expect(yield* Queue.take(sessionEvents)).toMatchObject({ reason: "library" });
+        expect(syncedProjectRoots.at(-1)).toBeNull();
+
+        const startsBeforeDrop = daemonStarts;
+        const closesBeforeDrop = daemonCloses;
+        projectRootsRpcMode = "fail-all";
+        yield* PubSub.publish(projectEventBus, {
+          kind: "event",
+          sequence: 44,
+          type: "project.deleted",
+        });
+        expect(yield* Queue.take(sessionEvents)).toMatchObject({ reason: "library" });
+        expect(daemonCloses).toBe(closesBeforeDrop + 1);
+
+        // Next call transparently reconnects to a fresh daemon and syncs fresh projectRoots.
+        projectRootsRpcMode = "ok";
+        expect(
+          yield* adapter.call(viewerSibling, "Artifact", { action: "list", scope: "mine" }),
+        ).toEqual({ ok: true });
+        expect(daemonStarts).toBe(startsBeforeDrop + 1);
+        expect(syncedProjectRoots.at(-1)).toEqual([workspaceA, nestedSubproject, workspaceB]);
+
+        // Project lifecycle stream failure invalidates daemon roots, backs off, captures a fresh
+        // cursor before re-syncing, resubscribes, and observes subsequent project events (F3).
+        currentAppSequence = 45;
+        startupOrder.length = 0;
+        const invalidatedAfterStreamError = new Promise<void>((resolve) => {
+          onNextNullRoots = resolve;
+        });
+        const resubscribedAfterStreamError = yield* Deferred.make<void>();
+        nextResubscribeDeferred = resubscribedAfterStreamError;
+
+        yield* PubSub.publish(projectEventBus, { kind: "fail" });
+        yield* Effect.promise(() => invalidatedAfterStreamError);
+        expect(syncedProjectRoots.at(-1)).toBeNull();
+
+        yield* TestClock.adjust("250 millis");
+        yield* Deferred.await(resubscribedAfterStreamError);
+        expect(streamAfterSequences).toEqual([41, 45]);
+        expect(startupOrder.indexOf("latestApplicationSequence")).toBe(0);
+        expect(startupOrder.indexOf("projects.list")).toBeGreaterThan(0);
+        expect(syncedProjectRoots.at(-1)).toEqual([workspaceA, nestedSubproject, workspaceB]);
+
+        const syncsBeforePostRecovery = syncedProjectRoots.length;
+        yield* PubSub.publish(projectEventBus, {
+          kind: "event",
+          sequence: 46,
+          type: "project.created",
+        });
+        expect(yield* Queue.take(sessionEvents)).toMatchObject({ reason: "library" });
+        expect(syncedProjectRoots.length).toBeGreaterThan(syncsBeforePostRecovery);
+
+        const activeDecision = yield* Effect.promise(() =>
+          capturedBridge!.inspectSend({
+            artifactId: artActive,
+            mode: "thread",
+            tabId: "tab-viewer-1",
+            sourceThreadId: viewerSibling,
+            sessionId: "viewer-session",
+            holdPendingRequest: () => "unused",
+          }),
+        );
+        expect(activeDecision).toEqual({ action: "forward" });
+        expect(attachedSessions).toContain(ownerActive);
+
+        const archivedDecision = yield* Effect.promise(() =>
+          capturedBridge!.inspectSend({
+            artifactId: artArchived,
+            mode: "thread",
+            tabId: "tab-viewer-1",
+            sourceThreadId: viewerSibling,
+            sessionId: "viewer-session",
+            holdPendingRequest: () => "unused",
+          }),
+        );
+        expect(archivedDecision).toMatchObject({
+          action: "block",
+          status: 409,
+          body: { code: "thread_archived" },
+        });
+
+        const settledDecision = yield* Effect.promise(() =>
+          capturedBridge!.inspectSend({
+            artifactId: artSettled,
+            mode: "thread",
+            tabId: "tab-viewer-1",
+            sourceThreadId: viewerSibling,
+            sessionId: "viewer-session",
+            holdPendingRequest: () => "unused",
+          }),
+        );
+        expect(settledDecision).toMatchObject({
+          action: "block",
+          status: 409,
+          body: { code: "thread_settled" },
+        });
+        expect(yield* Queue.take(sessionEvents)).toMatchObject({
+          reason: "settled_send_blocked",
+          threadId: ownerSettled,
+          tabId: "tab-viewer-1",
+        });
+
+        const unownedDecision = yield* Effect.promise(() =>
+          capturedBridge!.inspectSend({
+            artifactId: artUnowned,
+            mode: "thread",
+            tabId: "tab-viewer-1",
+            sourceThreadId: viewerSibling,
+            sessionId: "viewer-session",
+            holdPendingRequest: () => "unused",
+          }),
+        );
+        expect(unownedDecision).toMatchObject({
+          action: "block",
+          status: 409,
+          body: { code: "no_owner_conversation" },
+        });
+
+        // 4. Adopting an archived nested-worktree artifact via Space preserves bottegaBoundaryWorkspace
+        //    so the adopting thread can access it while sibling main-workspace threads remain blocked (F4).
+        const wtRecordPath = NodePath.join(
+          testBaseDir,
+          "open-artifact",
+          "artifacts",
+          `${artWorktree}.json`,
+        );
+        yield* Effect.promise(() =>
+          NodeFSP.mkdir(NodePath.dirname(wtRecordPath), { recursive: true }),
+        );
+        yield* Effect.promise(() =>
+          NodeFSP.writeFile(
+            wtRecordPath,
+            JSON.stringify({
+              id: artWorktree,
+              title: "Worktree Doc",
+              type: "docs",
+              root: wtArtifactRoot,
+              owner: {
+                harness: "bottega",
+                session: ownerWorktreeArchived,
+                workspace: worktreeNested,
+              },
+              createdAt: "2026-01-01T00:00:00.000Z",
+              updatedAt: "2026-01-01T00:00:00.000Z",
+            }),
+            "utf8",
+          ),
+        );
+        const adopted = yield* adapter.resolveChat({
+          id: artWorktree,
+          mode: "new",
+          projectId: projA,
+        });
+        const persistedAdopted = JSON.parse(
+          yield* Effect.promise(() => NodeFSP.readFile(wtRecordPath, "utf8")),
+        ) as {
+          readonly owner?: { readonly session?: string; readonly workspace?: string };
+          readonly bottegaBoundaryWorkspace?: string;
+        };
+        expect(persistedAdopted.owner).toMatchObject({
+          session: adopted.threadId,
+          workspace: workspaceA,
+        });
+        expect(persistedAdopted.bottegaBoundaryWorkspace).toBe(worktreeNested);
+
+        // Adopting thread retains access; sibling main-workspace thread stays isolated.
+        expect(
+          yield* adapter.call(adopted.threadId, "Artifact", {
+            action: "read",
+            url: `open-artifact://artifact/${artWorktree}`,
+          }),
+        ).toEqual({ ok: true });
+        expect(
+          yield* adapter
+            .call(viewerSibling, "Artifact", {
+              action: "read",
+              url: `open-artifact://artifact/${artWorktree}`,
+            })
+            .pipe(Effect.flip),
+        ).toMatchObject({ reason: "outside_thread" });
+
+        yield* Fiber.interrupt(subscriptionFiber);
+      }).pipe(
+        Effect.provide(
+          Adapter.layer.pipe(Layer.provideMerge(services), Layer.provide(NodeCrypto.layer)),
+        ),
+      );
     }),
 );

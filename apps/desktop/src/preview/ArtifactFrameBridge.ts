@@ -370,7 +370,20 @@ function buildDesktopArtifactFrameScript(
                 ),
               );
             }
-            return origFetch(input, init);
+            return origFetch(input, init).then((response) => {
+              if (response.status === 409) {
+                response
+                  .clone()
+                  .json()
+                  .then((body) => {
+                    if (body && body.code === "thread_settled") {
+                      sharedState.emitHostEvent("settled_send_blocked", resolvedId);
+                    }
+                  })
+                  .catch(() => {});
+              }
+              return response;
+            });
           }
           if (cfg.threadState === "active") {
             return origFetch(input, init).then((response) => {
