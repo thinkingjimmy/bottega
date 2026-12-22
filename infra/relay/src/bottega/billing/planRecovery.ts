@@ -111,8 +111,8 @@ export const admitRegistration = Effect.fnUntraced(function* (computer: Computer
 /**
  * For the recovery that provisions, after Cloudflare and before its success: the place
  * decision once more, because the plan can end while the tunnel is made. A refusal gives
- * back the tunnel this attempt made, by the release that is pinned to that tunnel and keeps
- * a tunnel that is connected; a tunnel the attempt only reused stays.
+ * back the tunnel this attempt made, by the release that is pinned to that tunnel and its
+ * allocation and keeps a tunnel that is connected; a tunnel the attempt only reused stays.
  */
 export const confirmRecovery = Effect.fnUntraced(function* (
   computer: Computer,
@@ -121,16 +121,22 @@ export const confirmRecovery = Effect.fnUntraced(function* (
   const billing = yield* Billing;
   if (!billing.enabled) return;
   const provider = yield* ManagedEndpointProvider.ManagedEndpointProvider;
-  const madeTunnelId = recovered.allocation === undefined ? undefined : recovered.runtime.tunnelId;
+  // The allocation as this attempt's provisioning left it; absent for a tunnel it reused.
+  const made = recovered.allocation;
+  const madeTunnelId = made === undefined ? undefined : recovered.runtime.tunnelId;
   yield* requirePlace(computer).pipe(
     Effect.tapError((refusal) =>
-      madeTunnelId === undefined || (refusal._tag !== "PlanExpired" && refusal._tag !== "PlanFull")
+      made === undefined ||
+      madeTunnelId === undefined ||
+      (refusal._tag !== "PlanExpired" && refusal._tag !== "PlanFull")
         ? Effect.void
         : provider
             .release({
               userId: computer.userId,
               environmentId: computer.environmentId,
               expectedTunnelId: madeTunnelId,
+              // A write since, such as the computer's next attempt, keeps its tunnel.
+              expected: { generation: made.generation, updatedAt: made.updatedAt },
             })
             .pipe(
               // The refusal is the answer. A tunnel that stays has no computer that was

@@ -27,23 +27,29 @@ describe("designOptions", () => {
     });
   });
 
-  it("preserves explicit None and artifactId on the wire independently of probe state", () => {
+  it("preserves explicit None, artifactId, and designSystemId on the wire independently of probe state", () => {
     const artifactId = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f1");
+    const designSystemId = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f2");
     expect(serializeBottegaDesignOptions(undefined)).toBeUndefined();
     expect(serializeBottegaDesignOptions({ mode: "auto" })).toBeUndefined();
     expect(serializeBottegaDesignOptions({ style: "none" })).toEqual({ style: "none" });
-    expect(serializeBottegaDesignOptions({ mode: "auto", style: "none", artifactId })).toEqual({
+    expect(
+      serializeBottegaDesignOptions({ mode: "auto", style: "none", artifactId, designSystemId }),
+    ).toEqual({
       style: "none",
       artifactId,
+      designSystemId,
     });
+    expect(serializeBottegaDesignOptions({ designSystemId })).toEqual({ designSystemId });
     expect(serializeBottegaDesignOptions({ mode: "options", style: "apple" })).toEqual({
       mode: "options",
       style: "apple",
     });
   });
 
-  it("updates mode and style while preserving explicit None and target artifactId", () => {
+  it("updates mode and style while preserving explicit None, target artifactId, and designSystemId", () => {
     const artifactId = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f1");
+    const designSystemId = OpenArtifactId.make("art_0mxoc39mfb10ace4f81d977f2");
     expect(updateBottegaDesignMode(undefined, "ui-journey", false)).toEqual({
       mode: "ui-journey",
     });
@@ -51,14 +57,23 @@ describe("designOptions", () => {
     expect(updateBottegaDesignStyle(undefined, "project", false)).toBeUndefined();
     expect(updateBottegaDesignStyle(undefined, "none", false)).toEqual({ style: "none" });
     expect(updateBottegaDesignStyle({ style: "linear" }, "project", true)).toBeUndefined();
-    expect(updateBottegaDesignMode({ style: "none", artifactId }, "options", false)).toEqual({
+    expect(
+      updateBottegaDesignMode({ style: "none", artifactId, designSystemId }, "options", false),
+    ).toEqual({
       mode: "options",
       style: "none",
       artifactId,
+      designSystemId,
     });
-    expect(updateBottegaDesignStyle({ mode: "ui-journey", artifactId }, "project", true)).toEqual({
+    expect(
+      updateBottegaDesignStyle({ mode: "ui-journey", artifactId, designSystemId }, "project", true),
+    ).toEqual({
       mode: "ui-journey",
       artifactId,
+      designSystemId,
+    });
+    expect(updateBottegaDesignMode({ designSystemId }, "auto", false)).toEqual({
+      designSystemId,
     });
   });
 });

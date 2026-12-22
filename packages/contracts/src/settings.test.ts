@@ -188,6 +188,20 @@ describe("ClientSettings quit confirmation", () => {
   });
 });
 
+// bottega: Verify multi-column cross-project group placement defaults and schema validation.
+describe("ClientSettings multi-column cross-project group placement", () => {
+  it("defaults to primary-project and accepts top-section", () => {
+    expect(decodeClientSettings({}).multiColumnCrossProjectGroupPlacement).toBe("primary-project");
+    expect(
+      decodeClientSettings({ multiColumnCrossProjectGroupPlacement: "top-section" })
+        .multiColumnCrossProjectGroupPlacement,
+    ).toBe("top-section");
+    expect(() =>
+      decodeClientSettings({ multiColumnCrossProjectGroupPlacement: "invalid" }),
+    ).toThrow();
+  });
+});
+
 describe("provider enabled defaults", () => {
   it("resolves instance enabled state with explicit false winning", () => {
     const cursor = ProviderDriverKind.make("cursor");

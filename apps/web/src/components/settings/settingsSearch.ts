@@ -635,6 +635,19 @@ export const SETTINGS_SEARCH_ITEMS = [
     scope: "environment-defaults",
     searchTerms: [msg("beta group related threads sidebar machines")],
   },
+  // bottega: Labs secondary setting controlling cross-project group placement in Project folders sidebar under Multi-column.
+  {
+    id: "multi-column-cross-project-groups",
+    title: msg("Cross-project groups"),
+    to: "/settings/labs",
+    // Shown only while Multi-column and Thread groups are both on, so search lands on Thread groups when hidden.
+    targetId: "thread-groups",
+    searchTerms: [
+      msg(
+        "beta multi column thread groups cross project folders primary project top section sidebar placement",
+      ),
+    ],
+  },
   {
     id: "thread-group-tint",
     title: msg("Group color background"),

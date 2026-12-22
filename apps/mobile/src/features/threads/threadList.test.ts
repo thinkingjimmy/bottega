@@ -524,20 +524,20 @@ describe("buildThreadListItems settled paging", () => {
         settledLimit,
         now: NOW,
         ...(selected ? { selectedThreadKey: `${environmentId}:${selected}` } : {}),
-        toggledGroupKeys: new Set(["settled:g"]),
       });
       return { layout, ids: layout.items.map((item) => item.thread.id) };
     };
 
-    // The group's 40 older members do not join the page or push "a" and "b" off it.
+    // Single-row settled group occupies 1 settled slot in groupHeadings alongside ungrouped "a" and "b".
     const first = page(3);
-    expect(first.ids).toEqual(["g-new", "a", "b"]);
-    expect(first.layout.hiddenSettledCount).toBe(40);
-    expect(first.layout.groupHeadings?.[0]?.heading).toMatchObject({ count: 1, partial: true });
-    // Show more adds threads in settled order; members gather under the one heading.
-    expect(page(5).ids).toEqual(["g-new", "g-39", "g-38", "a", "b"]);
-    // The open thread stays listed with its group when it is below the page.
-    expect(page(3, "g-0").ids).toEqual(["g-new", "g-0", "a", "b"]);
+    expect(first.ids).toEqual(["a", "b"]);
+    expect(first.layout.hiddenSettledCount).toBe(0);
+    expect(first.layout.groupHeadings?.[0]?.heading).toMatchObject({
+      count: 41,
+      partial: false,
+    });
+    // The open older member stays reachable via the group row when selected.
+    expect(page(2, "g-0").layout.groupHeadings?.[0]?.heading.mobileGroup?.isSelected).toBe(true);
   });
 
   it("lists only loaded settled rows and counts the threads the shell left out", () => {
@@ -853,8 +853,13 @@ describe("pending mobile thread moves", () => {
         assignments.find((a) => a.id === `${row.environmentId}:${row.id}`)?.orderKey ??
         row.pinOrderKey,
     }));
-    expect(layout(rows, pending)).toEqual(["B", "A", "C"]);
-    expect(layout(saved, null)).toEqual(["B", "A", "C"]);
+    expect(
+      getThreadListOrderedSection({ threads: saved, section: "pinned", now: NOW }).map(
+        (thread) => thread.id,
+      ),
+    ).toEqual(["B", "A", "C"]);
+    expect(layout(rows, pending)).toEqual(["C"]);
+    expect(layout(saved, null)).toEqual(["C"]);
   });
 
   it("moves an active group member down past a later member, then lists new members below", () => {
@@ -881,9 +886,20 @@ describe("pending mobile thread moves", () => {
       const moved = assignments.find((a) => a.id === `${row.environmentId}:${row.id}`);
       return moved ? { ...row, activeOrderKey: moved.orderKey, activeOrderAt: NOW } : row;
     });
-    expect(layout(saved, null)).toEqual(["A", "C", "B"]);
+    expect(
+      getThreadListOrderedSection({ threads: saved, section: "active", now: NOW }).map(
+        (thread) => thread.id,
+      ),
+    ).toEqual(["A", "C", "B"]);
     const later = { ...member("D", 4), createdAt: "2026-06-02T01:00:00.000Z" };
-    expect(layout([...saved, later], null)).toEqual(["A", "C", "B", "D"]);
+    expect(
+      getThreadListOrderedSection({
+        threads: [...saved, later],
+        section: "active",
+        now: NOW,
+      }).map((thread) => thread.id),
+    ).toEqual(["A", "C", "B", "D"]);
+    expect(layout([...saved, later], null)).toEqual([]);
   });
 
   it("lists a thread created after a move to the top of Active above the moved thread", () => {
@@ -1189,7 +1205,7 @@ describe("Working section beta", () => {
   const ids = (layout: ReturnType<typeof buildThreadListItems>) =>
     layout.items.map((item) => item.thread.id);
 
-  it("keeps a group and its rows in place while a member works and new members join", () => {
+  it("keeps a group as one stable row while a member works and new members join", () => {
     const group = { id: "g", name: "Group" };
     const modelSelection = makeRawThreadShell({}).modelSelection;
     const member = (id: string, createdAt: string, input: Partial<EnvironmentThreadShell> = {}) =>
@@ -1202,7 +1218,6 @@ describe("Working section beta", () => {
     const newer = makeThread({
       id: ThreadId.make("newer"),
       title: "newer",
-      // Created between the origin and its first child: the child must not lift the group past it.
       createdAt: "2026-06-01T09:30:00.000Z",
     });
     const older = makeThread({
@@ -1227,26 +1242,24 @@ describe("Working section beta", () => {
     for (const phase of phases) {
       const layout = build({ threads: [older, { ...child, ...phase }, newer, remote, origin] });
       expect(layout.workingCount).toBe(0);
-      expect(ids(layout)).toEqual(["origin", "child", "remote", "newer", "older"]);
+      expect(layout.groupHeadings).toHaveLength(1);
+      expect(layout.groupHeadings?.[0]?.heading.mobileGroup?.members).toHaveLength(3);
     }
     const listed = build({
       threads: [older, child, newer, remote, origin, member("latest", NOW)],
     });
-    expect(ids(listed)).toEqual(["origin", "child", "remote", "latest", "newer", "older"]);
-    expect(listed.items[0]?.outline?.differences).toMatchObject({ environment: true });
-    // A settled origin still holds the group's place.
+    expect(listed.groupHeadings?.[0]?.heading.mobileGroup?.members).toHaveLength(4);
+    expect(listed.groupHeadings?.[0]?.heading.mobileGroup?.environmentIds).toHaveLength(2);
+    // Settling origin leaves the group active as a single row with remaining active members.
     const settled = build({
       threads: [older, child, newer, remote, { ...origin, settledOverride: "settled" }],
     });
-    expect(ids(settled).slice(0, 4)).toEqual(["child", "remote", "newer", "older"]);
-    // A pin keeps the whole group in Pinned.
+    expect(settled.groupHeadings?.[0]?.heading.section).toBe("active");
+    expect(settled.settledCount).toBe(0);
+    // Pinning any active member lifts the whole single-row group into Pinned; ungrouped threads stay in items.
     const pinnedGroup = build({ threads: [older, child, newer, { ...origin, pinnedAt: NOW }] });
-    expect(pinnedGroup.items.map((item) => [item.thread.id, item.pinned])).toEqual([
-      ["origin", true],
-      ["child", false],
-      ["newer", false],
-      ["older", false],
-    ]);
+    expect(pinnedGroup.groupHeadings?.[0]?.heading.section).toBe("pinned");
+    expect(ids(pinnedGroup)).toEqual(["newer", "older"]);
   });
 
   it("folds unpinned working threads into a collapsed shelf", () => {

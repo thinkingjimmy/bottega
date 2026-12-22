@@ -51,6 +51,7 @@ import { mobileApps } from "../mobileApps";
 import { SpaceBrandIcon, SpaceCreationIcon } from "./SpaceArtwork";
 import { SpaceCardThumbnail } from "./SpaceCardThumbnail";
 import { useSpaceLabels } from "./SpaceLabels";
+import { SpaceMoveToFolderSheet } from "./SpaceMoveToFolderSheet";
 import {
   closeSpaceArtifactPreviewTab,
   openSpaceArtifact,
@@ -63,6 +64,7 @@ import {
   toggleSpaceItemPin,
 } from "./spaceAdapter";
 import { triggerSpaceCreate } from "./spaceCreateTrigger";
+import { moveTargetFromSpaceItem } from "./spaceFolders.logic";
 import {
   DEFAULT_SPACE_FILTER_STATE,
   buildBaseSpaceItems,
@@ -70,7 +72,6 @@ import {
   filterAndSortSpaceItems,
   mergeSpaceItems,
   spaceArtifactItemKey,
-  spaceBaseItemKey,
   spaceTilePalette,
   type SpaceOpenGuard,
 } from "./spaceScreen.logic";
@@ -87,9 +88,10 @@ import {
   isSpaceSplitPreviewLive,
   resolveSelectedSpaceSplitItem,
   resolveSpaceBaseRouteSync,
+  resolveSpaceSplitHeaderItem,
   settleSpaceSplitPreviewOpen,
 } from "./spaceSplitWorkbench.logic";
-import type { SpaceArtifactItem, SpaceBaseItem, SpaceItem } from "./spaceTypes";
+import type { SpaceArtifactItem, SpaceBaseItem, SpaceItem, SpaceMoveTarget } from "./spaceTypes";
 
 function SpaceSplitBasePreview(props: {
   readonly item: SpaceBaseItem;
@@ -410,6 +412,7 @@ function SpaceSplitSelectedWorkbench(props: {
   const urlCache = useAtomValue(spaceSplitArtifactUrlCacheAtom);
   const [artifactRetryCount, setArtifactRetryCount] = useState(0);
   const [pinning, setPinning] = useState(false);
+  const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
   const evaluateWebViewRef = useRef<((script: string) => void) | null>(null);
   const [openGuard] = useState(() => createSpaceOpenGuard(false));
 
@@ -435,21 +438,11 @@ function SpaceSplitSelectedWorkbench(props: {
     item.kind === "base" && activeBaseRoute !== undefined
       ? baseTableFromRoute(activeBaseRoute)
       : undefined;
-  const headerItem: SpaceItem = (() => {
-    if (item.kind !== "base" || !routedBaseTable || routedBaseTable === item.tableName) {
-      return item;
-    }
-    const routedKey = spaceBaseItemKey(item.environmentId, item.projectId, routedBaseTable);
-    const match = props.allItemsByKey.get(routedKey);
-    if (match?.kind === "base") return match;
-    return {
-      ...item,
-      key: routedKey,
-      tableName: routedBaseTable,
-      title: routedBaseTable,
-      pinned: false,
-    };
-  })();
+  const headerItem = resolveSpaceSplitHeaderItem({
+    item,
+    routedBaseTable,
+    allItemsByKey: props.allItemsByKey,
+  });
   const isBaseOverview = item.kind === "base" && routedBaseTable === undefined;
 
   const artifactItem = item.kind === "artifact" ? item : null;
@@ -614,6 +607,33 @@ function SpaceSplitSelectedWorkbench(props: {
           <View className="flex-row items-center gap-2">
             {!isBaseOverview ? (
               <Pressable
+                testID="space-split-move-to-folder"
+                accessibilityRole="button"
+                accessibilityLabel={gt`Move to folder…`}
+                onPress={() => setMoveTarget(moveTargetFromSpaceItem(headerItem))}
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 9,
+                  borderWidth: 1,
+                  borderColor: colors["--color-border"],
+                  backgroundColor: colors["--color-screen"],
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+                className="active:opacity-70"
+              >
+                <SymbolView
+                  name="folder"
+                  size={15}
+                  tintColor={colors["--color-foreground-muted"]}
+                  type="monochrome"
+                />
+              </Pressable>
+            ) : null}
+
+            {!isBaseOverview ? (
+              <Pressable
                 testID="space-split-pin-toggle"
                 accessibilityRole="button"
                 accessibilityLabel={headerItem.pinned ? gt`Unpin` : gt`Pin`}
@@ -754,6 +774,17 @@ function SpaceSplitSelectedWorkbench(props: {
       </View>
 
       {collaboration.overlay}
+      <SpaceMoveToFolderSheet
+        key={
+          moveTarget
+            ? moveTarget.kind === "folder"
+              ? moveTarget.folder.key
+              : moveTarget.itemKey
+            : "split-move-closed"
+        }
+        target={moveTarget}
+        onClose={() => setMoveTarget(null)}
+      />
     </View>
   );
 }

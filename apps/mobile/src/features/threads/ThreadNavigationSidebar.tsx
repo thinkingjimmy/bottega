@@ -9,7 +9,7 @@ import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thr
 import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { ThreadUndoNotice } from "../home/ThreadUndoNotice";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadGroup } from "@t3tools/contracts";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -133,6 +133,8 @@ import {
   formatThreadSearchScope,
 } from "../apps/workspace/threadSearchModal.logic";
 import { ProjectFolderRow } from "../apps/workspace/ProjectFolderRow";
+// bottega: Render single-row non-splitting mobile group workspaces in the sidebar.
+import { MobileThreadGroupRow } from "../apps/workspace/MobileThreadGroupRow";
 import { isSelectedPendingTask } from "../apps/workspace/projectFolderRows";
 // bottega: Share project folder '+' target lookup and press handling across mobile lists.
 import { useProjectFolderHeader } from "../apps/workspace/useProjectFolderHeader";
@@ -159,6 +161,8 @@ interface ThreadNavigationSidebarProps {
   readonly onOpenEnvironmentSettings: () => void;
   readonly onNewThreadOnBranch: (thread: EnvironmentThreadShell) => void;
   readonly onNewThreadInProject: (project: EnvironmentProject) => void;
+  // bottega: Optional group-scoped thread creation handler for single-row group menus.
+  readonly onNewThreadInGroup?: (project: EnvironmentProject, group: ThreadGroup) => void;
   readonly onOpenPendingTask: (pendingTask: PendingNewTask) => void;
   readonly onSearchQueryChange: (query: string) => void;
   readonly onSelectThread: (thread: EnvironmentThreadShell) => void;
@@ -467,7 +471,14 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     }
   };
   // Destructure callback props; capturing all props would invalidate these row-closing handlers on unrelated changes.
-  const { onSelectThread, onOpenThreadPullRequests, onNewThreadInProject } = props;
+  const { onSelectThread, onOpenThreadPullRequests, onNewThreadInProject, onNewThreadInGroup } =
+    props;
+  // bottega: Close any open swipe row and route group-scoped thread creation through the sidebar handler.
+  const handleNewThreadInGroup = (project: EnvironmentProject, group: ThreadGroup) => {
+    openSwipeableRef.current?.close();
+    if (onNewThreadInGroup) onNewThreadInGroup(project, group);
+    else onNewThreadInProject(project);
+  };
   // bottega: Resolve folder '+' targets from the active draft or open thread's own checkout.
   const projectFolderHeader = useProjectFolderHeader({
     enabled: projectFoldersEnabled,
@@ -690,6 +701,45 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         );
       }
       case "group":
+        // bottega: Render single-row non-splitting mobile group workspaces when mobileGroup metadata is present.
+        if (item.mobileGroup) {
+          const anchorEnvironmentId = item.mobileGroup.anchorThread.environmentId;
+          return (
+            <MobileThreadGroupRow
+              groupItem={item.mobileGroup}
+              inProjectFolder={item.inProjectFolder}
+              pane="sidebar"
+              showTrailingDivider={item.showTrailingDivider}
+              snoozePresetMinute={item.snoozePresetMinute}
+              resolvedSnoozePresets={
+                item.snoozePresetMinute === undefined
+                  ? undefined
+                  : resolvedSnoozePresets.get(anchorEnvironmentId)
+              }
+              snoozePresets={snoozePresetsByEnvironmentId.get(anchorEnvironmentId)}
+              threadSwipes={threadSwipes}
+              projectByKey={projectByKey}
+              projectTitleByKey={projectTitleByProjectKey}
+              environmentLabelsById={environmentLabelsById}
+              rowPermissionsByEnvironmentId={rowPermissionsByEnvironmentId}
+              settlementEnvironmentIds={settlementEnvironmentIds}
+              snoozeEnvironmentIds={snoozeEnvironmentIds}
+              pinningEnvironmentIds={pinningEnvironmentIds}
+              fullSwipeWidth={props.width - 20}
+              simultaneousSwipeGesture={sidebarScrollGesture}
+              onSwipeableClose={handleSwipeableClose}
+              onSwipeableWillOpen={handleSwipeableWillOpen}
+              onSelectThread={handleSelectThread}
+              onNewThreadInGroup={handleNewThreadInGroup}
+              onSettleThread={settleThread}
+              onUnsettleThread={unsettleThread}
+              onSnoozeThread={snoozeThread}
+              onUnsnoozeThread={unsnoozeThread}
+              onPinThread={pinThread}
+              onUnpinThread={unpinThread}
+            />
+          );
+        }
         return (
           <ThreadListGroupHeader
             heading={item.heading}

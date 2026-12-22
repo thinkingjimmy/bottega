@@ -10,10 +10,12 @@ import "~/index.css";
 import { RegistryContext } from "@effect/atom-react";
 import {
   AuthOrchestrationOperateScope,
+  BOTTEGA_BASE_APP_ID,
   EnvironmentId,
   OpenArtifactId,
   PreviewTabId,
   ProjectId,
+  SpaceFolderId,
   ThreadId,
   TurnItemId,
   type OpenArtifactChanged,
@@ -34,6 +36,7 @@ import { ToastProvider } from "../../components/ui/toast";
 import { useThreadArtifactSettledNotice } from "../artifacts/artifactWebviewBridge";
 import { ArtifactCard } from "../artifacts/ArtifactCard";
 import { BaseTableCard } from "../base/BaseToolAction";
+import { composerSkillRecords } from "../skills/composerSkills";
 import {
   consumePendingSpaceDesignOptions,
   savePendingSpaceDesignOptions,
@@ -43,6 +46,7 @@ import {
   rememberOpenArtifactSeed,
 } from "./spaceArtifactSummaryCache.logic";
 import type { SpaceStreamLifecycleState } from "./spaceStreamReadiness.logic";
+import { buildSpaceFolderIndex } from "./spaceFolders.logic";
 import { SpaceArtifactPage } from "./SpaceArtifactPage";
 
 const envId = EnvironmentId.make("env-1");
@@ -62,6 +66,7 @@ const mocks = vi.hoisted(() => ({
   canOperatePreview: true,
   canMutateArtifact: true,
   autoReadyPreview: true,
+  directoryFailed: false,
   onSpaceStreamState: null as ((state: SpaceStreamLifecycleState) => void) | null,
   changeAtom: null as Atom.Writable<
     AsyncResult.AsyncResult<OpenArtifactChanged, never>,
@@ -90,13 +95,15 @@ vi.mock("@tanstack/react-router", async () => {
     Link: ({
       children,
       to,
+      search,
       className,
     }: {
       children: React.ReactNode;
       to: string;
+      search?: Record<string, unknown>;
       className?: string;
     }) => (
-      <a href={to} className={className}>
+      <a href={to} data-search={search ? JSON.stringify(search) : undefined} className={className}>
         {children}
       </a>
     ),
@@ -199,9 +206,52 @@ vi.mock("../../components/preview/PreviewView", () => ({
 }));
 
 vi.mock("../apps/AppPage", () => ({
-  AppView: ({ route }: { route?: string }) => (
-    <div data-testid={`base-view-${route ?? ""}`}>Base {route}</div>
+  AppView: ({ route, onRoute }: { route?: string; onRoute?: (next: string) => void }) => (
+    <div data-testid={`base-view-${route ?? ""}`}>
+      Base {route}
+      <button type="button" onClick={() => onRoute?.("table/milestones")}>
+        Switch Base Table
+      </button>
+    </div>
   ),
+}));
+
+vi.mock("../directory/AppDirectory", () => ({
+  useDirectoryCatalog: () => ({
+    groups: [
+      {
+        environmentId: EnvironmentId.make("env-1"),
+        pending: false,
+        failed: mocks.directoryFailed,
+        publishedApps: [],
+        baseProjects: mocks.directoryFailed
+          ? []
+          : [
+              {
+                app: {
+                  projectId: ProjectId.make("proj-1"),
+                  projectName: "Bottega",
+                  appId: BOTTEGA_BASE_APP_ID,
+                  name: "Base",
+                  description: "",
+                  icon: "database",
+                  pinned: false,
+                  builtIn: true,
+                },
+                tables: [
+                  { name: "roadmap", tableId: "tbl_roadmap01", description: "", pinned: false },
+                  {
+                    name: "milestones",
+                    tableId: "tbl_milestones02",
+                    description: "",
+                    pinned: false,
+                  },
+                ],
+              },
+            ],
+      },
+    ],
+  }),
 }));
 
 vi.mock("../../components/ChatView", () => ({
@@ -234,6 +284,45 @@ vi.mock("../../components/ChatView", () => ({
     );
   },
 }));
+
+vi.mock("./spaceFolderRpc", async () => {
+  const { Atom: EffectAtom } = await import("effect/reactivity");
+  const cmd = (id: string) => ({ id, permissionAtom: () => EffectAtom.make(true) });
+  const targetFolderId = SpaceFolderId.make("sfld_topbar001");
+  return {
+    createSpaceFolder: cmd("createSpaceFolder"),
+    updateSpaceFolder: cmd("updateSpaceFolder"),
+    deleteSpaceFolder: cmd("deleteSpaceFolder"),
+    moveSpaceFolderItems: cmd("moveSpaceFolderItems"),
+    useSpaceFolderCatalog: () => ({
+      index: buildSpaceFolderIndex([
+        {
+          environmentId: EnvironmentId.make("env-1"),
+          snapshot: {
+            folders: [
+              {
+                id: targetFolderId,
+                projectId: ProjectId.make("proj-1"),
+                name: "Launch Deck Folder",
+                description: null,
+                parentId: null,
+                defaultDesignSystemId: null,
+                createdAt: "2026-12-01T10:00:00.000Z",
+                updatedAt: "2026-12-10T10:00:00.000Z",
+              },
+            ],
+            memberships: [],
+          },
+        },
+      ]),
+      readableEnvironmentIds: [EnvironmentId.make("env-1")],
+      writableEnvironmentIds: new Set([EnvironmentId.make("env-1")]),
+      environmentStatusById: new Map([[EnvironmentId.make("env-1"), "ready" as const]]),
+      pending: false,
+      failed: false,
+    }),
+  };
+});
 
 vi.mock("../apps/appRpc", async () => {
   const { Atom: EffectAtom } = await import("effect/reactivity");
@@ -302,6 +391,7 @@ function resetMocks() {
   mocks.canOperatePreview = true;
   mocks.canMutateArtifact = true;
   mocks.autoReadyPreview = true;
+  mocks.directoryFailed = false;
   mocks.onSpaceStreamState = null;
   clearCachedOpenArtifactSeeds();
   mocks.shells = {
@@ -367,6 +457,9 @@ it("expands 3rd-column Chat via canvas Ask agent without header duplication, sup
           artifact: makeSummary(),
           preview: makePreview("tab-primary"),
         };
+      }
+      if (command.id === "moveSpaceFolderItems") {
+        return { folderId: SpaceFolderId.make("sfld_topbar001"), movedCount: 1 };
       }
       return undefined;
     },
@@ -446,6 +539,27 @@ it("expands 3rd-column Chat via canvas Ask agent without header duplication, sup
       },
     }),
   );
+
+  // Opening More in the multi-tab artifact topbar exposes Move to folder… and dispatches moveSpaceFolderItems.
+  await userEvent.click(page.getByRole("button", { name: "More options for Secondary Deck" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Move to folder…" }));
+  const moveDialog = page.getByRole("dialog");
+  await expect.element(moveDialog.getByRole("heading", { name: "Move to folder" })).toBeVisible();
+  await userEvent.click(moveDialog.getByRole("option", { name: /Launch Deck Folder/ }));
+  await userEvent.click(moveDialog.getByRole("button", { name: "Move here" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      registry,
+      expect.objectContaining({ id: "moveSpaceFolderItems" }),
+      {
+        environmentId: envId,
+        input: {
+          items: [{ kind: "artifact", artifactId: secondaryArtifactId }],
+          folderId: SpaceFolderId.make("sfld_topbar001"),
+        },
+      },
+    );
+  });
 
   // Clicking a Base table card opens a Base tab in the middle area without disturbing the right Chat.
   await userEvent.click(page.getByRole("button", { name: "Open roadmap" }));
@@ -546,6 +660,9 @@ it("renders exactly one Popover without console errors when pinned, omits < Spac
           threadId: nextThreadId,
           projectId: projId,
         };
+      }
+      if (command.id === "moveSpaceFolderItems") {
+        return { folderId: SpaceFolderId.make("sfld_topbar001"), movedCount: 1 };
       }
       return undefined;
     },
@@ -681,6 +798,9 @@ it("routes merged Shell toolbar Back, Pin, Rename, and Delete actions from deskt
       if (command.id === "deleteOpenArtifact") {
         return { deleted: primaryArtifactId };
       }
+      if (command.id === "moveSpaceFolderItems") {
+        return { folderId: SpaceFolderId.make("sfld_topbar001"), movedCount: 1 };
+      }
       return undefined;
     },
   );
@@ -709,7 +829,7 @@ it("routes merged Shell toolbar Back, Pin, Rename, and Delete actions from deskt
       detail: { artifactId: primaryArtifactId, tabId: "tab-toolbar", action: "space_back" },
     }),
   );
-  expect(mocks.navigate).toHaveBeenCalledWith({ to: "/apps/space" });
+  expect(mocks.navigate).toHaveBeenCalledWith({ to: "/apps/space", search: {} });
 
   // Server toolbar Pin event toggles pin and syncs updated pinned=true to the Shell toolbar.
   registry.set(
@@ -758,7 +878,93 @@ it("routes merged Shell toolbar Back, Pin, Rename, and Delete actions from deskt
       ),
     )
     .toBe(true);
-  expect(mocks.navigate).toHaveBeenCalledWith({ to: "/apps/space", replace: true });
+  expect(mocks.navigate).toHaveBeenCalledWith({ to: "/apps/space", search: {}, replace: true });
+});
+
+it("tracks embedded Base tab route changes and exposes Move to folder with stable tableId in the multi-tab header", async () => {
+  resetMocks();
+  const registry = AtomRegistry.make();
+  mocks.runAppCommand.mockImplementation(async (_registry, command: { id: string }) => {
+    if (command.id === "openOpenArtifact") {
+      return {
+        artifact: makeSummary(),
+        preview: makePreview("tab-base-move"),
+      };
+    }
+    if (command.id === "moveSpaceFolderItems") {
+      return { folderId: SpaceFolderId.make("sfld_topbar001"), movedCount: 1 };
+    }
+    return undefined;
+  });
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  await expect.element(page.getByTestId("preview-tab-base-move")).toBeVisible();
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-ask-base-move",
+      id: primaryArtifactId,
+      reason: "ask_agent",
+      threadId: activeThreadId,
+      threadState: "active",
+      threadTitle: "Active design chat",
+    }),
+  );
+  await expect.element(page.getByTestId(`embedded-chat-${activeThreadId}`)).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Open roadmap" }));
+  await expect
+    .element(page.getByRole("tab", { name: "roadmap" }))
+    .toHaveAttribute("aria-selected", "true");
+
+  await userEvent.click(page.getByRole("button", { name: "Switch Base Table" }));
+  await expect
+    .element(page.getByRole("tab", { name: "milestones" }))
+    .toHaveAttribute("aria-selected", "true");
+
+  // Re-opening roadmap after switching the first Base tab to milestones opens a distinct roadmap tab rather than focusing milestones.
+  await userEvent.click(page.getByRole("button", { name: "Open roadmap" }));
+  await expect
+    .element(page.getByRole("tab", { name: "roadmap" }))
+    .toHaveAttribute("aria-selected", "true");
+  await expect.element(page.getByRole("tab", { name: "milestones" })).toBeVisible();
+  await userEvent.click(page.getByRole("tab", { name: "milestones" }));
+
+  await userEvent.click(page.getByRole("button", { name: "More options for milestones" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Move to folder…" }));
+  const baseMoveDialog = page.getByRole("dialog");
+  await userEvent.click(baseMoveDialog.getByRole("option", { name: /Launch Deck Folder/ }));
+  await userEvent.click(baseMoveDialog.getByRole("button", { name: "Move here" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      registry,
+      expect.objectContaining({ id: "moveSpaceFolderItems" }),
+      {
+        environmentId: envId,
+        input: {
+          items: [{ kind: "base", projectId: projId, tableId: "tbl_milestones02" }],
+          folderId: SpaceFolderId.make("sfld_topbar001"),
+        },
+      },
+    );
+  });
+
+  // When the directory catalog failed and tableId cannot be resolved, Move propagates the failure and disables Move here.
+  mocks.directoryFailed = true;
+  await userEvent.click(page.getByRole("button", { name: "More options for milestones" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Move to folder…" }));
+  const failedMoveDialog = page.getByRole("dialog");
+  await expect.element(failedMoveDialog.getByRole("alert")).toBeVisible();
+  await expect.element(failedMoveDialog.getByRole("button", { name: "Move here" })).toBeDisabled();
+  await userEvent.click(failedMoveDialog.getByRole("button", { name: "Cancel" }));
 });
 
 it("ignores stale space_back from a shared subscription on reopen and restores fallback header when Shell fails or leaves", async () => {
@@ -887,8 +1093,9 @@ it("hides mutation More actions for read-only preview viewers without orchestrat
 it("auto-creates a conversation when canvas Ask agent is triggered on an unowned blank Space artifact", async () => {
   resetMocks();
   const adoptedThreadRef = scopeThreadRef(envId, adoptedThreadId);
+  const designSystemId = OpenArtifactId.make("art_dsbrand00001");
   useComposerDraftStore.getState().clearComposerContent(adoptedThreadRef);
-  savePendingSpaceDesignOptions(envId, primaryArtifactId, {});
+  savePendingSpaceDesignOptions(envId, primaryArtifactId, { designSystemId });
   using _cleanup = {
     [Symbol.dispose]() {
       useComposerDraftStore.getState().clearComposerContent(adoptedThreadRef);
@@ -925,7 +1132,15 @@ it("auto-creates a conversation when canvas Ask agent is triggered on an unowned
     <RegistryContext.Provider value={registry}>
       <ToastProvider>
         <SidebarProvider>
-          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+          <SpaceArtifactPage
+            artifactId={primaryArtifactId}
+            environmentId={envId}
+            fromSpace
+            spaceReturnSearch={{
+              projectId: projId,
+              folderId: SpaceFolderId.make("sfld_topbar001"),
+            }}
+          />
         </SidebarProvider>
       </ToastProvider>
     </RegistryContext.Provider>,
@@ -954,8 +1169,35 @@ it("auto-creates a conversation when canvas Ask agent is triggered on an unowned
   );
   const seededDraft = useComposerDraftStore.getState().getComposerDraft(adoptedThreadRef);
   expect(seededDraft?.prompt).toContain("t3-context://v1/bottega-skill/");
-  expect(seededDraft?.designOptions).toEqual({ artifactId: primaryArtifactId });
+  expect(seededDraft?.designOptions).toEqual({
+    artifactId: primaryArtifactId,
+    designSystemId,
+  });
+  expect(
+    composerSkillRecords(seededDraft?.prompt ?? "", undefined, [], seededDraft?.designOptions),
+  ).toMatchObject([
+    {
+      kind: "bottega-skill",
+      skillId: "design-options",
+      designOptions: { artifactId: primaryArtifactId, designSystemId },
+    },
+  ]);
   expect(consumePendingSpaceDesignOptions(envId, primaryArtifactId)).toBeNull();
+
+  // Triggering space_back restores the originating Space folder route saved before opening.
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-toolbar-action", {
+      detail: {
+        artifactId: primaryArtifactId,
+        tabId: "tab-blank",
+        action: "space_back",
+      },
+    }),
+  );
+  expect(mocks.navigate).toHaveBeenCalledWith({
+    to: "/apps/space",
+    search: { projectId: projId, folderId: SpaceFolderId.make("sfld_topbar001") },
+  });
 
   // Desktop comment_sent consumes pending Space Design options so they cannot seed another conversation later.
   savePendingSpaceDesignOptions(envId, primaryArtifactId, {
@@ -968,6 +1210,89 @@ it("auto-creates a conversation when canvas Ask agent is triggered on an unowned
     }),
   );
   expect(consumePendingSpaceDesignOptions(envId, primaryArtifactId)).toBeNull();
+});
+
+it("seeds Slides first Ask Agent draft with open-artifact-create-slides skill and preserves designSystemId on outgoing skill records", async () => {
+  resetMocks();
+  const slidesThreadRef = scopeThreadRef(envId, adoptedThreadId);
+  const designSystemId = OpenArtifactId.make("art_dsbrand00001");
+  useComposerDraftStore.getState().clearComposerContent(slidesThreadRef);
+  savePendingSpaceDesignOptions(envId, secondaryArtifactId, { designSystemId });
+  using _cleanup = {
+    [Symbol.dispose]() {
+      useComposerDraftStore.getState().clearComposerContent(slidesThreadRef);
+      consumePendingSpaceDesignOptions(envId, secondaryArtifactId);
+    },
+  };
+  const registry = AtomRegistry.make();
+  mocks.runAppCommand.mockImplementation(async (_registry, command: { id: string }) => {
+    if (command.id === "openOpenArtifact") {
+      return {
+        artifact: makeSummary({
+          id: secondaryArtifactId,
+          title: "Launch Slides",
+          type: "slides",
+          threadId: null,
+          threadState: "none",
+          threadTitle: null,
+        }),
+        preview: makePreview("tab-slides-blank"),
+      };
+    }
+    if (command.id === "resolveOpenArtifactChat") {
+      return {
+        artifact: makeSummary({
+          id: secondaryArtifactId,
+          title: "Launch Slides",
+          type: "slides",
+          threadId: adoptedThreadId,
+          threadState: "active",
+          threadTitle: "Launch Slides",
+        }),
+        threadId: adoptedThreadId,
+        projectId: projId,
+      };
+    }
+    return undefined;
+  });
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage artifactId={secondaryArtifactId} environmentId={envId} fromSpace />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  await expect.element(page.getByTestId("preview-tab-slides-blank")).toBeVisible();
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-ask-slides",
+      id: secondaryArtifactId,
+      reason: "ask_agent",
+      threadId: null,
+      threadState: "none",
+      threadTitle: null,
+    }),
+  );
+  await expect.element(page.getByTestId(`embedded-chat-${adoptedThreadId}`)).toBeVisible();
+  const seededDraft = useComposerDraftStore.getState().getComposerDraft(slidesThreadRef);
+  expect(seededDraft?.designOptions).toEqual({
+    artifactId: secondaryArtifactId,
+    designSystemId,
+  });
+  expect(
+    composerSkillRecords(seededDraft?.prompt ?? "", undefined, [], seededDraft?.designOptions),
+  ).toMatchObject([
+    {
+      kind: "bottega-skill",
+      skillId: "open-artifact-create-slides",
+      designOptions: { artifactId: secondaryArtifactId, designSystemId },
+    },
+  ]);
 });
 
 function SettledNoticeHarness() {
@@ -1166,6 +1491,9 @@ it("shows the Space header and loading cover on Frame 0 until a remote Electron 
           promise,
         });
         return await promise;
+      }
+      if (command.id === "moveSpaceFolderItems") {
+        return { folderId: SpaceFolderId.make("sfld_topbar001"), movedCount: 1 };
       }
       return undefined;
     },

@@ -219,8 +219,9 @@ export function NewTaskDraftRouteScreen({ route }: StaticScreenProps<NewTaskDraf
               ? params.incomingShareId[0]
               : params.incomingShareId
           }
-          // bottega: Pass the App choice to the draft once its project has loaded.
+          // bottega: Pass the App choice and target thread group to the draft once its project has loaded.
           appEdit={params.appEdit}
+          group={params.group}
           draftId={draftId}
         />
       )}

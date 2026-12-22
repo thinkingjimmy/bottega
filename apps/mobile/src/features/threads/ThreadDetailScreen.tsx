@@ -275,8 +275,8 @@ import { useThreadHasSubagents } from "./ThreadAgentsSheet";
 import { ComposerQueuedEditBanner } from "./ComposerQueuedEdit";
 import { useThreadQueuedCount } from "./ThreadQueueControl";
 import { ThreadGuestShareBar } from "./ThreadGuestShareBar";
-// bottega: Present side chats in FloatingWorkingControl and a native sheet instead of an opaque strip above the composer.
-import { useThreadSideChatsCapsule } from "../apps/workspace/ThreadSideChatsCapsule";
+// bottega: Present group switcher and side chats through one unified FloatingWorkingControl capsule and native sheet.
+import { useThreadGroupWorkspaceCapsule } from "../apps/workspace/ThreadGroupCapsule";
 import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
 import type { ThreadContentPresentation } from "./threadContentPresentation";
 import { resolveThreadFeedSubmissionAnchor } from "./thread-feed-scroll-position";
@@ -1132,8 +1132,9 @@ function ThreadDetailBody(
     }
     return null;
   })();
-  // bottega: Merge side chats into FloatingWorkingControl's capsule and reserve bottom feed clearance.
-  const sideChatsCapsule = useThreadSideChatsCapsule({
+  // bottega: Unify thread-group switching and side chats into FloatingWorkingControl's capsule and reserve bottom feed clearance.
+  const workspaceCapsule = useThreadGroupWorkspaceCapsule({
+    selectedThread: props.selectedThread,
     threadRef: props.selectedThreadDetailRef,
     canDelete: props.canOperateThread,
     offersSideChat: props.offersSideChat,
@@ -1153,13 +1154,13 @@ function ThreadDetailBody(
       openLinkedThread({ environmentId: props.environmentId, threadId }),
   });
   const showWorkingControl = floatingStatus !== null;
-  // bottega: Reserve floating-control clearance while side chats are rendered in the capsule.
+  // bottega: Reserve floating-control clearance while group switcher or side chats are rendered in the capsule.
   const showFloatingStatus =
     showWorkingControl ||
     queuedCount > 0 ||
     devicePreviewCount > 0 ||
     browserTabCount > 0 ||
-    sideChatsCapsule.hasSideChats;
+    workspaceCapsule.hasCapsule;
   const selectedThreadFeed = props.selectedThreadFeed;
   const quietVisibleTurnItems = useQuietVisibleTurnItems(
     selectedThreadFeed === undefined ? props.selectedThreadDetailRef : null,
@@ -2072,8 +2073,9 @@ function ThreadDetailBody(
                       showScrollToEnd={showScrollToEndButton}
                       onScrollToEnd={handleScrollToEnd}
                       queuedCount={queuedCount}
-                      // bottega: Render side chats inside the shared floating Liquid Glass capsule.
-                      sideChats={sideChatsCapsule.controlProps}
+                      // bottega: Render the unified group switcher or side chats inside the shared floating Liquid Glass capsule.
+                      sideChats={workspaceCapsule.sideChatsControlProps}
+                      groupCapsule={workspaceCapsule.groupControlProps}
                       onOpenQueue={() => {
                         Keyboard.dismiss();
                         navigation.navigate("ThreadQueue", {
@@ -2451,8 +2453,8 @@ function ThreadDetailBody(
           {...(canClearGoal ? { onClear: () => void runGoalCommand("/goal clear") } : {})}
         />
       ) : null}
-      {/* bottega: Native sheet listing a thread's side chats when tapped from FloatingWorkingControl. */}
-      {sideChatsCapsule.sheet}
+      {/* bottega: Native sheet listing a group's threads and/or side chats when tapped from FloatingWorkingControl. */}
+      {workspaceCapsule.sheet}
     </View>
   );
 }

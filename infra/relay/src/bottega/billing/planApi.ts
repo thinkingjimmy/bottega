@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Billing, the relay database for a computer's own link, RelayConfiguration for the billing service's secret, and the relay's API contract.
+ * [INPUT]: Billing, the relay database for a computer's own link, the pending plan notice of a computer, RelayConfiguration for the billing service's secret, and the relay's API contract.
  * [OUTPUT]: What the plan endpoints answer: the account's plan, the two signed links and a purchase's status for a client; the plan for a computer; and layerApi with the public list prices (rate-limited by OffersRateLimiter) and the billing service's change notice.
  * [POS]: Bottega Connect billing: the HTTP side. http/Api.ts calls one function per endpoint of its own groups, and runtime.ts adds layerApi.
  * [PROTOCOL]: Update this header when making changes.
@@ -32,6 +32,7 @@ import * as RelayDb from "../../db.ts";
 import { relayEnvironmentLinks } from "../../persistence/schema.ts";
 import { awaitsSwapConfirmation } from "../remoteControlSwapPlaces.ts";
 import { Billing } from "./Billing.ts";
+import * as PlanNotices from "./planNotices.ts";
 import { nextCheckBeforeBilling, nextCheckOfPlan, planNextCheckAt } from "./planRequests.ts";
 
 /** One address may ask for the list prices this often. */
@@ -176,10 +177,12 @@ export const planForEnvironment = Effect.fnUntraced(function* (computer: {
             }),
     };
   }
-  const lookup = yield* billing.readPlan({
-    userId: on.userId,
-    environmentId: computer.environmentId,
-  });
+  const lookup = yield* billing
+    .readPlan({ userId: on.userId, environmentId: computer.environmentId })
+    .pipe(
+      // The computer has read its plan: the cron stops telling it to.
+      PlanNotices.clearedByReading({ userId: on.userId, environmentId: computer.environmentId }),
+    );
   // No answer changes nothing for the computer: it keeps its state and asks again.
   if (lookup._tag !== "answer") return yield* internalError("upstream_unavailable");
   const { status, expiredAt, nextChangeAt } = lookup.answer;

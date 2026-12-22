@@ -572,13 +572,11 @@ it("merges Base's Multi-column header with measured insets, keeps host menu when
     });
     observer.observe(screen.container, { childList: true, subtree: true });
 
-    // Opening a 3rd column collapses Minimize/Close into More and tightens measured right inset without detaching the iframe.
+    // Opening a 3rd column keeps the unified `[⋯] [×]` right inset stable without detaching the iframe.
     useRightPanelStore.getState().open(threadRef, "diff");
     await vi.waitFor(() => {
       expect(card.querySelector("[data-multi-column-card-more]")).not.toBeNull();
-      expect(mockState.readBaseFrameProps()?.headerInsets?.right ?? Infinity).toBeLessThan(
-        twoColInsets?.right ?? 0,
-      );
+      expect(mockState.readBaseFrameProps()?.headerInsets?.right).toBe(twoColInsets?.right);
     });
     expect(iframeDetached).toBe(false);
 

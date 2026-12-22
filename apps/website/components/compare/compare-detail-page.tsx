@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Locale, CompareSlug, SiteCatalog, CompareCatalog, FeatureSidebar, DownloadSection, icons, and site chrome
- * [OUTPUT]: Exports CompareDetailPageView rendering one localized Bottega vs Competitor page with right-rail TOC, verdict, matrix, differences, FAQ, and DownloadSection
+ * [OUTPUT]: Renders a localized comparison with a verdict, matrix, differences, FAQ, and a related design note for T3 Code
  * [POS]: Locale-neutral competitor comparison detail page
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,6 +18,7 @@ import { D, Stroke } from "../icons";
 import { PageStructuredData } from "../pages/structured-data";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
+import { DesignNotesLink } from "./design-notes-link";
 
 export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: string }) {
   const match = compareBySlug(locale, slug);
@@ -57,6 +58,8 @@ export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: 
             <span aria-hidden="true">·</span>
             <span>{ui.methodology}</span>
           </p>
+
+          {compareSlug === "t3-code" && <DesignNotesLink locale={locale} />}
 
           <section className="compare-section" id="summary">
             <h2>{ui.sectionSummary}</h2>

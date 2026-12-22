@@ -7,6 +7,7 @@
 
 import {
   DEFAULT_CLIENT_SETTINGS,
+  EnvironmentId,
   ProjectId,
   ThreadId,
   TurnItemId,
@@ -20,6 +21,7 @@ import type { RightPanelSurface } from "~/rightPanelStore";
 import {
   canRevealMultiColumnCard,
   deriveMultiColumnDeck,
+  reorderMultiColumnColumnIds,
   reorderMultiColumnSurfaces,
   resolveAddMenuState,
 } from "./multiColumnDeck.logic";
@@ -213,6 +215,26 @@ describe("multiColumnDeck.logic", () => {
       limit: 2,
       canAddNew: false,
     });
+
+    // An open PR detail card inside container:pull-requests must not mark Linked items as already open.
+    const prDetailOnlyDeck = deriveMultiColumnDeck({
+      surfaces: [
+        {
+          id: "pull-request:env-1:proj-1:github.com:acme/bottega#42",
+          kind: "pull-request",
+          projectId: "proj-1" as never,
+          repository: "acme/bottega",
+          number: 42,
+        },
+      ],
+      minimizedSurfaceIds: [],
+      activeSurfaceId: "pull-request:env-1:proj-1:github.com:acme/bottega#42",
+      previewSessions: {},
+    });
+    expect(resolveAddMenuState(prDetailOnlyDeck).pullRequests).toEqual({
+      state: "none",
+      card: null,
+    });
   });
 
   it("reorders visible cards accurately even when container children are interleaved", () => {
@@ -309,5 +331,56 @@ describe("multiColumnDeck.logic", () => {
     expect(menuWithoutQuotas.browser).toMatchObject({ limit: null, canAddNew: true });
     expect(menuWithoutQuotas.app).toMatchObject({ limit: null, canAddNew: true });
     expect(menuWithoutQuotas.device).toMatchObject({ limit: null, canAddNew: true });
+  });
+
+  it("keeps shelfActive always on in group mode, classifies group-thread cards separately, and reorders column IDs", () => {
+    const envId = EnvironmentId.make("env-1");
+    const emptyGroupDeck = deriveMultiColumnDeck({
+      surfaces: [],
+      minimizedSurfaceIds: [],
+      activeSurfaceId: null,
+      rightPanelOpen: false,
+      groupMode: true,
+      activeEnvironmentId: envId,
+      previewSessions: {},
+    });
+    expect(emptyGroupDeck.shelfActive).toBe(true);
+    expect(emptyGroupDeck.visibleCards).toEqual([]);
+    expect(emptyGroupDeck.minimizedCards).toEqual([]);
+
+    const groupDeck = deriveMultiColumnDeck({
+      surfaces: [
+        { id: "thread:peer-1", kind: "thread", threadId: ThreadId.make("peer-1"), groupPeer: true },
+        { id: "thread:side-1", kind: "thread", threadId: ThreadId.make("side-1") },
+        { id: "diff", kind: "diff" },
+      ],
+      minimizedSurfaceIds: ["thread:peer-1", "diff"],
+      activeSurfaceId: "thread:side-1",
+      rightPanelOpen: true,
+      groupMode: true,
+      groupMemberThreadKeys: new Set(["env-1:peer-1"]),
+      activeEnvironmentId: envId,
+      previewSessions: {},
+      sideChatThreadIds: new Set(["side-1"]),
+    });
+    expect(groupDeck.allCards.map((card) => [card.id, card.category])).toEqual([
+      ["thread:peer-1", "group-thread"],
+      ["thread:side-1", "chat"],
+      ["diff", "diff"],
+    ]);
+    // Group threads stay off the right-side minimized tool dock.
+    expect(groupDeck.minimizedCards.map((card) => card.id)).toEqual(["diff"]);
+    expect(canRevealMultiColumnCard(groupDeck, "group-thread")).toEqual({
+      allowed: true,
+      visibleCount: 0,
+      limit: null,
+    });
+
+    expect(reorderMultiColumnColumnIds(["chat", "thread:peer-1", "diff"], "chat", "diff")).toEqual([
+      "thread:peer-1",
+      "diff",
+      "chat",
+    ]);
+    expect(reorderMultiColumnColumnIds(["chat", "diff"], "chat", "chat")).toBeNull();
   });
 });

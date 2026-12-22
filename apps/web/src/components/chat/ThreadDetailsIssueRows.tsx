@@ -1,4 +1,9 @@
-import { threadIssueKeyOf, type ScopedThreadRef, type ThreadIssueLink } from "@t3tools/contracts";
+import {
+  threadIssueKeyOf,
+  type EnvironmentId,
+  type ScopedThreadRef,
+  type ThreadIssueLink,
+} from "@t3tools/contracts";
 import { useGT, useLocale, plural, part } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
 import type { MouseEvent } from "react";
@@ -31,12 +36,15 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 function LinkedIssueRow({
   link,
   threadRef,
+  // bottega: Resolve cross-environment group issue details and capabilities against the owning member's environment.
+  ownerEnvironmentId,
   compact,
   mountScope,
   onOpen,
 }: {
   link: ThreadIssueLink;
   threadRef: ScopedThreadRef;
+  ownerEnvironmentId?: EnvironmentId | undefined;
   compact: boolean;
   mountScope: "thread-details" | "linked-items" | "sidebar-tooltip";
   onOpen: (() => void) | undefined;
@@ -44,7 +52,8 @@ function LinkedIssueRow({
   const gt = useGT();
   const locale = useLocale();
   const configs = useServerConfigs();
-  const detail = useLinkedIssueDetail(threadRef.environmentId, link, mountScope);
+  const issueEnvironmentId = ownerEnvironmentId ?? threadRef.environmentId;
+  const detail = useLinkedIssueDetail(issueEnvironmentId, link, mountScope);
   const trackerPresentation = issueTrackerPresentation(link.tracker);
   const state = detail === null ? null : issueStatePresentation(detail.state);
   const Icon = state?.Icon ?? IssueGlyph.issue;
@@ -59,9 +68,14 @@ function LinkedIssueRow({
     onClick: (event: MouseEvent<HTMLElement>) => {
       event.stopPropagation();
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (configs.get(threadRef.environmentId)?.environment.capabilities.issues !== true) return;
+      if (configs.get(issueEnvironmentId)?.environment.capabilities.issues !== true) return;
       event.preventDefault();
-      useRightPanelStore.getState().openIssue(threadRef, link);
+      useRightPanelStore
+        .getState()
+        .openIssue(
+          threadRef,
+          ownerEnvironmentId !== undefined ? { ...link, environmentId: ownerEnvironmentId } : link,
+        );
       onOpen?.();
     },
   };
@@ -198,6 +212,8 @@ function LinkedIssueRow({
 export function ThreadDetailsIssueRows({
   links,
   threadRef,
+  // bottega: Optional per-issue owning environment map for cross-environment group Linked items.
+  ownerEnvironmentByIssueKey,
   compact = true,
   // bottega: Show every linked issue directly when hosted inside a collapsible Issues section.
   showAll = false,
@@ -206,6 +222,7 @@ export function ThreadDetailsIssueRows({
 }: {
   links: ReadonlyArray<ThreadIssueLink>;
   threadRef: ScopedThreadRef;
+  ownerEnvironmentByIssueKey?: ReadonlyMap<string, EnvironmentId> | undefined;
   compact?: boolean;
   showAll?: boolean;
   mountScope?: "thread-details" | "linked-items" | "sidebar-tooltip";
@@ -218,6 +235,7 @@ export function ThreadDetailsIssueRows({
       key={`${threadIssueKeyOf(link)}\u0000${link.key}`}
       link={link}
       threadRef={threadRef}
+      ownerEnvironmentId={ownerEnvironmentByIssueKey?.get(threadIssueKeyOf(link))}
       compact={compact}
       mountScope={mountScope}
       onOpen={onOpen}

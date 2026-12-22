@@ -25,6 +25,9 @@ export type BaseTableMoreNavigationRow =
       readonly loading: boolean;
     }
   | {
+      readonly kind: "move-to-folder";
+    }
+  | {
       readonly kind: "action";
       readonly action: "switch-table";
     };
@@ -73,6 +76,7 @@ export function resolveActiveBaseTableMenu(input: {
 export function resolveBaseTableMoreModel(
   menu: BaseTableMenu,
   pin: BaseTableMorePinState,
+  options?: { readonly canMoveToFolder?: boolean | undefined },
 ): BaseTableMoreModel {
   const description = menu.description?.trim() || null;
   const navigationRows: BaseTableMoreNavigationRow[] = [];
@@ -83,6 +87,9 @@ export function resolveBaseTableMoreModel(
       disabled: !pin.canToggle,
       loading: pin.saving,
     });
+  }
+  if (options?.canMoveToFolder) {
+    navigationRows.push({ kind: "move-to-folder" });
   }
   if (menu.canSwitchTable) {
     navigationRows.push({ kind: "action", action: "switch-table" });

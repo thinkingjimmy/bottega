@@ -1,6 +1,6 @@
 /**
  * [INPUT]: node:sqlite, node:path, SHA-256 hashing, the SQL policy, and the file and failure services of the subprocess.
- * [OUTPUT]: makeConnection serves versioned reads, TEMP-trigger row identity, server-constructed updateRow, atomic updateAttachments, verified record references, guarded writes, consistent table catalogs, and in-memory check copies.
+ * [OUTPUT]: makeConnection serves versioned reads, TEMP-trigger row identity, server-constructed updateRow, atomic updateAttachments, verified record references, guarded writes, consistent table catalogs, VACUUM INTO snapshots, and in-memory check copies.
  * [POS]: Owns the SQLite connections of one project. Runs inside the subprocess beside Migrator.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -88,6 +88,14 @@ export interface RestoreTableInput {
 export interface RestoreTableResult {
   readonly name: string;
   readonly wasPinned: boolean;
+}
+
+export interface VacuumSnapshotInput {
+  readonly tempPath: string;
+}
+
+export interface VacuumSnapshotResult {
+  readonly sizeBytes: number;
 }
 
 // Host.ts sends this function to the worker as source text. Use only its parameters and globals.
@@ -2239,6 +2247,72 @@ export function makeConnection({
     }
   }
 
+  async function runVacuumInto(
+    db: NodeSqlite.DatabaseSync,
+    tempPath: string,
+    verifySource?: () => void,
+  ): Promise<VacuumSnapshotResult> {
+    if (!tempPath || tempPath.includes("\0") || !path.isAbsolute(tempPath)) {
+      throw fail("invalid_request", "Snapshot temporary path must be an absolute path.");
+    }
+    if (!files.statDirectoryIfPresent(path.dirname(tempPath))?.isDirectory()) {
+      throw fail("invalid_request", "Snapshot destination directory does not exist.");
+    }
+    if (files.statIfPresent(tempPath) !== undefined) {
+      throw fail("invalid_request", "Snapshot temporary path already exists.");
+    }
+    const cleanupTemp = () => {
+      files.removeIfPresent(tempPath);
+      files.removeIfPresent(`${tempPath}-journal`);
+      files.removeIfPresent(`${tempPath}-wal`);
+      files.removeIfPresent(`${tempPath}-shm`);
+    };
+    try {
+      await policy.retryBusy(() => {
+        verifySource?.();
+        cleanupTemp();
+        db.prepare("VACUUM INTO ?").run(tempPath);
+      });
+      const stat = files.statIfPresent(tempPath);
+      if (!stat?.isFile()) {
+        throw fail("db_error", "Could not verify the database snapshot.");
+      }
+      return { sizeBytes: stat.size };
+    } catch (cause) {
+      cleanupTemp();
+      throw cause;
+    }
+  }
+
+  async function vacuumSnapshotReadOnly(
+    directory: string,
+    tempPath: string,
+  ): Promise<VacuumSnapshotResult> {
+    const filename = path.join(directory, "data.db");
+    const unavailable = () => fail("db_error", "The project database files could not be accessed.");
+    if (!files.statIfPresent(directory)?.isDirectory()) {
+      throw fail("invalid_request", "The project database does not exist.");
+    }
+    const dbStat = files.statIfPresent(filename);
+    if (dbStat === undefined) {
+      throw fail("invalid_request", "The project database does not exist.");
+    }
+    if (!dbStat.isFile()) throw unavailable();
+    for (const suffix of ["-wal", "-shm", "-journal"]) {
+      const stat = files.statIfPresent(filename + suffix);
+      if (stat !== undefined && !stat.isFile()) throw unavailable();
+    }
+    const source = new sqlite.DatabaseSync(filename, { readOnly: true });
+    try {
+      await policy.retryBusy(() => {
+        source.exec("PRAGMA busy_timeout = 0; PRAGMA trusted_schema = OFF;");
+      });
+      return await runVacuumInto(source, tempPath);
+    } finally {
+      source.close();
+    }
+  }
+
   async function open(directory: string, check?: { readonly empty: boolean }) {
     const filename = path.join(directory, "data.db");
     const unavailable = () => fail("db_error", "The project database files could not be accessed.");
@@ -2419,6 +2493,8 @@ export function makeConnection({
             recordWrites([result.name]);
             return result;
           }),
+        vacuumSnapshot: (input: VacuumSnapshotInput) =>
+          runVacuumInto(readConnection, input.tempPath, assertPresent),
         close() {
           readConnection.close();
           writer.close();
@@ -2431,7 +2507,7 @@ export function makeConnection({
     }
   }
 
-  return { open };
+  return { open, vacuumSnapshotReadOnly };
 }
 
 export type Connection = Awaited<ReturnType<ReturnType<typeof makeConnection>["open"]>>;

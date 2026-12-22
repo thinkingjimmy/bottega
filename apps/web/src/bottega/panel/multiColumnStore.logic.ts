@@ -1,11 +1,17 @@
 /**
- * [INPUT]: ThreadRightPanelState snapshots, thread keys, surface IDs, and per-thread effective Multi-column quota host registrations.
- * [OUTPUT]: Pure minimize, restore, reorder, persistence sanitization, sticky container fallback, and effective-layout Multi-column quota helpers for rightPanelStore.
- * [POS]: Bottega leaf store helper module isolating Multi-column state transitions from inherited rightPanelStore.ts without pulling settings or preview stores into the store graph.
+ * [INPUT]: ThreadRightPanelState snapshots, thread keys, surface IDs, checkout targets, and per-thread effective Multi-column quota host registrations.
+ * [OUTPUT]: Pure minimize, restore, reorder, persistence sanitization, checkout-scoped file/files IDs, cross-checkout targeting, silent group workspace surface sync, sticky container fallback, and effective-layout Multi-column quota helpers for rightPanelStore.
+ * [POS]: Bottega leaf store helper module isolating Multi-column and group workspace state transitions from inherited rightPanelStore.ts without pulling settings or preview stores into the store graph.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { PreviewSessionSnapshot } from "@t3tools/contracts";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  EnvironmentId,
+  ThreadId,
+  type PreviewSessionSnapshot,
+  type ScopedThreadRef,
+} from "@t3tools/contracts";
 
 import type { RightPanelSurface, ThreadRightPanelState } from "~/rightPanelStore";
 
@@ -27,6 +33,37 @@ const activeMultiColumnHostsByThreadKey = new Map<string, MultiColumnQuotaHost>(
  * only while the card layout is actually active (never on narrow-screen sheets, pop-outs,
  * or non-multi-column layouts).
  */
+function isGroupPeerThreadSurface(surface: RightPanelSurface): boolean {
+  return surface.kind === "thread" && surface.groupPeer === true;
+}
+
+/**
+ * Strips persisted Multi-column `groupPeer` thread surfaces from a rendered right-panel snapshot
+ * whenever Multi-column cards are inactive, keeping ordinary right-panel tabs untouched.
+ */
+export function filterInactiveGroupPeerPanelState(
+  state: ThreadRightPanelState | null,
+  cardsActive: boolean,
+): ThreadRightPanelState | null {
+  if (state === null || cardsActive) return state;
+  const filtered = state.surfaces.filter((surface) => !isGroupPeerThreadSurface(surface));
+  if (filtered.length === state.surfaces.length) return state;
+  const activeStillExists = filtered.some((surface) => surface.id === state.activeSurfaceId);
+  return {
+    ...state,
+    isOpen: filtered.length > 0 && state.isOpen,
+    surfaces: filtered,
+    activeSurfaceId: activeStillExists ? state.activeSurfaceId : (filtered.at(-1)?.id ?? null),
+  };
+}
+
+export function filterInactiveGroupPeerSurfaces(
+  surfaces: ReadonlyArray<RightPanelSurface>,
+  cardsActive: boolean,
+): ReadonlyArray<RightPanelSurface> {
+  return cardsActive ? surfaces : surfaces.filter((surface) => !isGroupPeerThreadSurface(surface));
+}
+
 export function registerMultiColumnQuotaHost(
   threadKey: string,
   host: MultiColumnQuotaHost,
@@ -523,5 +560,189 @@ export function applyMultiColumnQuotaTrim(
   return withOptionalMinimizedIds(
     { ...current, activeSurfaceId: adjusted.activeSurfaceId },
     adjusted.minimized,
+  );
+}
+
+/**
+ * Builds the right-panel surface ID for a workspace file, scoping by checkout `targetThreadRef`
+ * whenever present so identically named files from two group checkouts never collide.
+ */
+export function checkoutFileSurfaceId(
+  relativePath: string,
+  targetThreadRef?: ScopedThreadRef,
+): `file:${string}` {
+  return targetThreadRef === undefined
+    ? `file:${relativePath}`
+    : `file:${scopedThreadKey(targetThreadRef)}:${relativePath}`;
+}
+
+/**
+ * Builds the right-panel surface ID for a workspace folder explorer root, scoping by checkout
+ * `targetThreadRef` whenever present so root navigation stays within its own checkout.
+ */
+export function checkoutFilesSurfaceId(
+  targetThreadRef?: ScopedThreadRef,
+): "files" | `files:${string}` {
+  return targetThreadRef === undefined ? "files" : `files:${scopedThreadKey(targetThreadRef)}`;
+}
+
+/**
+ * Returns whether two optional checkout targets resolve to the same owning thread checkout.
+ */
+export function sameCheckoutTarget(
+  left: ScopedThreadRef | undefined,
+  right: ScopedThreadRef | undefined,
+  hostRef: ScopedThreadRef,
+): boolean {
+  return scopedThreadKey(left ?? hostRef) === scopedThreadKey(right ?? hostRef);
+}
+
+export function sanitizePersistedTargetThreadRef(raw: unknown): {
+  targetThreadRef?: ScopedThreadRef;
+} {
+  if (!raw || typeof raw !== "object") return {};
+  const candidate = raw as { environmentId?: unknown; threadId?: unknown };
+  if (
+    typeof candidate.environmentId !== "string" ||
+    candidate.environmentId.length === 0 ||
+    typeof candidate.threadId !== "string" ||
+    candidate.threadId.length === 0
+  ) {
+    return {};
+  }
+  return {
+    targetThreadRef: scopeThreadRef(
+      EnvironmentId.make(candidate.environmentId),
+      ThreadId.make(candidate.threadId),
+    ),
+  };
+}
+
+/**
+ * Replaces an existing singleton surface (such as `diff` or `files`) in place when switching
+ * its checkout `targetThreadRef`, or inserts it when absent.
+ */
+export function upsertTargetedSingletonSurface(
+  current: ThreadRightPanelState,
+  surface: RightPanelSurface,
+): ThreadRightPanelState {
+  const exists = current.surfaces.some((entry) => entry.id === surface.id);
+  const nextSurfaces = exists
+    ? current.surfaces.map((entry) => (entry.id === surface.id ? surface : entry))
+    : [...current.surfaces, surface];
+  return unminimizePanelSurface(
+    {
+      ...current,
+      isOpen: true,
+      surfaces: nextSurfaces,
+      activeSurfaceId: surface.id,
+    },
+    surface.id,
+  );
+}
+
+export interface SyncGroupWorkspaceSurfacesInput {
+  /** Peer thread or portable tool surfaces that must exist in the host panel. */
+  readonly addSurfaces?: readonly RightPanelSurface[] | undefined;
+  /** Surface IDs to remove silently (without recording in closed-tab history). */
+  readonly removeSurfaceIds?: readonly string[] | undefined;
+  /** Surface IDs that should be unminimized. */
+  readonly restoreSurfaceIds?: readonly string[] | undefined;
+  /** Surface IDs that should be marked minimized (e.g. portable minimized tools hydrated from group layout). */
+  readonly minimizeSurfaceIds?: readonly string[] | undefined;
+  /** Optional surface ID to activate when present. */
+  readonly activateSurfaceId?: string | null | undefined;
+  /** When true, opens the panel if any non-minimized surfaces remain after sync. */
+  readonly openIfVisibleSurfaces?: boolean | undefined;
+}
+
+/**
+ * Silently synchronizes group peer thread cards and portable tool surfaces into a thread's
+ * rightPanelStore without pushing synthetic entries into closed-view history.
+ */
+export function applySyncGroupWorkspaceSurfaces(
+  current: ThreadRightPanelState,
+  input: SyncGroupWorkspaceSurfacesInput,
+): ThreadRightPanelState {
+  const removeSet = new Set(input.removeSurfaceIds ?? []);
+  const restoreSet = new Set(input.restoreSurfaceIds ?? []);
+  const minimizeSet = new Set(input.minimizeSurfaceIds ?? []);
+
+  let surfaces =
+    removeSet.size > 0
+      ? current.surfaces.filter((surface) => !removeSet.has(surface.id))
+      : [...current.surfaces];
+
+  const existingIds = new Set<string>(surfaces.map((surface) => surface.id));
+  for (const surface of input.addSurfaces ?? []) {
+    if (removeSet.has(surface.id)) continue;
+    if (existingIds.has(surface.id)) {
+      surfaces = surfaces.map((entry) => (entry.id === surface.id ? surface : entry));
+    } else {
+      surfaces.push(surface);
+      existingIds.add(surface.id);
+    }
+  }
+
+  const nextMinimized = [
+    ...new Set([
+      ...(current.minimizedSurfaceIds ?? []).filter(
+        (id) => existingIds.has(id) && !removeSet.has(id) && !restoreSet.has(id),
+      ),
+      ...[...minimizeSet].filter((id) => existingIds.has(id) && !restoreSet.has(id)),
+    ]),
+  ];
+  const nextMinimizedSet = new Set(nextMinimized);
+  const hasVisibleSurface = surfaces.some((surface) => !nextMinimizedSet.has(surface.id));
+
+  let nextActiveSurfaceId = current.activeSurfaceId;
+  if (
+    input.activateSurfaceId !== undefined &&
+    input.activateSurfaceId !== null &&
+    existingIds.has(input.activateSurfaceId) &&
+    !nextMinimizedSet.has(input.activateSurfaceId)
+  ) {
+    nextActiveSurfaceId = input.activateSurfaceId;
+  } else if (
+    nextActiveSurfaceId !== null &&
+    (!existingIds.has(nextActiveSurfaceId) || nextMinimizedSet.has(nextActiveSurfaceId))
+  ) {
+    nextActiveSurfaceId = surfaces.find((surface) => !nextMinimizedSet.has(surface.id))?.id ?? null;
+  } else if (nextActiveSurfaceId === null && hasVisibleSurface && input.openIfVisibleSurfaces) {
+    nextActiveSurfaceId = surfaces.find((surface) => !nextMinimizedSet.has(surface.id))?.id ?? null;
+  }
+
+  const nextIsOpen =
+    surfaces.length === 0
+      ? false
+      : input.openIfVisibleSurfaces && hasVisibleSurface
+        ? true
+        : current.isOpen;
+
+  const sameSurfaces =
+    surfaces.length === current.surfaces.length &&
+    surfaces.every((surface, index) => surface === current.surfaces[index]);
+  const prevMinimized = current.minimizedSurfaceIds ?? [];
+  const sameMinimized =
+    nextMinimized.length === prevMinimized.length &&
+    nextMinimized.every((id, index) => id === prevMinimized[index]);
+
+  if (
+    sameSurfaces &&
+    sameMinimized &&
+    nextIsOpen === current.isOpen &&
+    nextActiveSurfaceId === current.activeSurfaceId
+  ) {
+    return current;
+  }
+
+  return withOptionalMinimizedIds(
+    {
+      ...current,
+      isOpen: nextIsOpen,
+      surfaces,
+      activeSurfaceId: nextActiveSurfaceId,
+    },
+    nextMinimized,
   );
 }

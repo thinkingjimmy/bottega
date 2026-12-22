@@ -22,10 +22,14 @@ class PendingDesignOptionsStoreError extends Schema.TaggedError<PendingDesignOpt
 
 const MAX_PENDING_DESIGN_ENTRIES = 500;
 
+const PendingDesignArtifactTypeSchema = Schema.Literals(["design", "slides"]);
+type PendingDesignArtifactType = typeof PendingDesignArtifactTypeSchema.Type;
+
 const PendingDesignEntrySchema = Schema.Struct({
   id: OpenArtifactId,
   options: BottegaDesignOptions,
   threadId: Schema.NullOr(ThreadId),
+  artifactType: Schema.optionalKey(PendingDesignArtifactTypeSchema),
 });
 type PendingDesignEntry = typeof PendingDesignEntrySchema.Type;
 
@@ -41,15 +45,22 @@ export interface PendingDesignOptionsStore {
   readonly save: (
     id: typeof OpenArtifactId.Type,
     options: BottegaDesignOptions,
+    artifactType?: PendingDesignArtifactType,
   ) => Effect.Effect<void>;
   readonly bindOrInvalidate: (
     id: typeof OpenArtifactId.Type,
     threadId: ThreadId,
   ) => Effect.Effect<void>;
-  readonly peek: (
+  readonly peekEntry: (
     id: typeof OpenArtifactId.Type,
     threadId: ThreadId,
-  ) => Effect.Effect<BottegaDesignOptions | undefined>;
+  ) => Effect.Effect<
+    | {
+        readonly options: BottegaDesignOptions;
+        readonly artifactType: PendingDesignArtifactType;
+      }
+    | undefined
+  >;
   readonly consume: (id: typeof OpenArtifactId.Type) => Effect.Effect<void>;
 }
 
@@ -119,14 +130,19 @@ export const makePendingDesignOptionsStore = Effect.fn("PendingDesignOptionsStor
     ),
   );
 
-  const save: PendingDesignOptionsStore["save"] = (id, options) =>
+  const save: PendingDesignOptionsStore["save"] = (id, options, artifactType) =>
     gate.withPermit(
       Effect.suspend(() => {
         if (entries.size >= MAX_PENDING_DESIGN_ENTRIES && !entries.has(id)) {
           const oldest = entries.keys().next().value;
           if (oldest !== undefined) entries.delete(oldest);
         }
-        entries.set(id, { id, options, threadId: null });
+        entries.set(id, {
+          id,
+          options,
+          threadId: null,
+          ...(artifactType !== undefined && artifactType !== "design" ? { artifactType } : {}),
+        });
         return persist;
       }),
     );
@@ -148,7 +164,7 @@ export const makePendingDesignOptionsStore = Effect.fn("PendingDesignOptionsStor
       }),
     );
 
-  const peek: PendingDesignOptionsStore["peek"] = (id, threadId) =>
+  const peekEntry: PendingDesignOptionsStore["peekEntry"] = (id, threadId) =>
     gate.withPermit(
       Effect.suspend(() => {
         const current = entries.get(id);
@@ -157,7 +173,10 @@ export const makePendingDesignOptionsStore = Effect.fn("PendingDesignOptionsStor
           entries.delete(id);
           return persist.pipe(Effect.as(undefined));
         }
-        return Effect.succeed(current.options);
+        return Effect.succeed({
+          options: current.options,
+          artifactType: current.artifactType ?? "design",
+        });
       }),
     );
 
@@ -172,7 +191,7 @@ export const makePendingDesignOptionsStore = Effect.fn("PendingDesignOptionsStor
   return {
     save,
     bindOrInvalidate,
-    peek,
+    peekEntry,
     consume,
   };
 });

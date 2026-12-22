@@ -5,10 +5,17 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { baseTableFromRoute } from "@t3tools/contracts/baseRoutes";
 
 import { ALL_PROJECTS_KEY, spaceBaseItemKey, type SpaceOpenGuard } from "./spaceScreen.logic";
-import type { SpaceBaseItem, SpaceCreationKind, SpaceFilterState, SpaceItem } from "./spaceTypes";
+import type {
+  SpaceBaseItem,
+  SpaceCreationKind,
+  SpaceFilterState,
+  SpaceItem,
+  SpaceLocation,
+} from "./spaceTypes";
 
 /**
  * Resolves which Space item should be active in the right preview workbench:
@@ -93,6 +100,35 @@ export function revealCreatedSpaceItemFilters(
 }
 
 /**
+ * Returns the destination project root location to navigate to before revealing a newly
+ * created Base table in the split sidebar when the active Space location cannot display
+ * that table (for example, creating a real-project Base table from Personal drafts or one
+ * of its subfolders, or when filing into a folder failed).
+ */
+export function resolveCreatedBaseSidebarLocation(input: {
+  readonly location: SpaceLocation;
+  readonly targetProject: {
+    readonly key: string;
+    readonly environmentId: EnvironmentId;
+    readonly projectId: ProjectId;
+  };
+  readonly filedInTargetFolder: boolean;
+}): SpaceLocation | null {
+  if (input.location.kind === "home" || input.filedInTargetFolder) {
+    return null;
+  }
+  if (input.location.kind === "project" && input.location.projectKey === input.targetProject.key) {
+    return null;
+  }
+  return {
+    kind: "project",
+    projectKey: input.targetProject.key,
+    environmentId: input.targetProject.environmentId,
+    projectId: input.targetProject.projectId,
+  };
+}
+
+/**
  * Projects a Base WebView `onRoute` update onto the split workbench's selection and
  * header target. Syncs sidebar selection when the navigated table is visible in the
  * sidebar; preserves an in-pane route override when switching to a filtered-out table
@@ -131,6 +167,33 @@ export function resolveSpaceBaseRouteSync(input: {
     routeOwnerKey: input.currentItem.key,
     selectSidebarKey: null,
     tableName,
+  };
+}
+
+/**
+ * Resolves the active SpaceItem shown in the split workbench header when a Base WebView
+ * navigates to another table. Uses the catalogued item when present; otherwise constructs a
+ * fallback item with `tableId` cleared so Move never inherits the previous table's ID.
+ */
+export function resolveSpaceSplitHeaderItem(input: {
+  readonly item: SpaceItem;
+  readonly routedBaseTable: string | undefined;
+  readonly allItemsByKey: ReadonlyMap<string, SpaceItem>;
+}): SpaceItem {
+  const { item, routedBaseTable, allItemsByKey } = input;
+  if (item.kind !== "base" || !routedBaseTable || routedBaseTable === item.tableName) {
+    return item;
+  }
+  const routedKey = spaceBaseItemKey(item.environmentId, item.projectId, routedBaseTable);
+  const match = allItemsByKey.get(routedKey);
+  if (match?.kind === "base") return match;
+  const { tableId: _staleTableId, ...baseWithoutId } = item;
+  return {
+    ...baseWithoutId,
+    key: routedKey,
+    tableName: routedBaseTable,
+    title: routedBaseTable,
+    pinned: false,
   };
 }
 

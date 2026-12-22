@@ -228,9 +228,10 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().openFile(activeThreadRef, relativePath, undefined, tabMode);
   };
   const openFileSurfaceStable = useStableCallback(openFileSurface);
-  const keepFileSurface = (relativePath: string) => {
+  // bottega: Forward optional checkout owner when keeping a preview file scoped to a group checkout.
+  const keepFileSurface = (relativePath: string, targetThreadRef?: ScopedThreadRef) => {
     if (!activeThreadRef) return;
-    useRightPanelStore.getState().keepFile(activeThreadRef, relativePath);
+    useRightPanelStore.getState().keepFile(activeThreadRef, relativePath, targetThreadRef);
   };
   const keepFileSurfaceStable = useStableCallback(keepFileSurface);
   const closePreviewPanel = () => {

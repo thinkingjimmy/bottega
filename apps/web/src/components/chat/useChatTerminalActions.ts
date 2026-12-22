@@ -1,3 +1,5 @@
+// bottega: Compare terminal panel host and execution thread refs for group terminal shortcuts.
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
@@ -56,6 +58,8 @@ import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { previewEnvironment } from "../../state/preview";
 import { readEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
+// bottega: Launch split/new right-panel terminals on their true execution checkout when targeting another group member.
+import { useLaunchTargetedPanelTerminal } from "~/bottega/panel/multiColumnTargetSurface";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
 const SCRIPT_TERMINAL_COLS = 120;
 const SCRIPT_TERMINAL_ROWS = 30;
@@ -126,6 +130,8 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   const storeNewTerminal = useTerminalUiStateStore((s) => s.newTerminal);
   const storeCloseTerminal = useTerminalUiStateStore((s) => s.closeTerminal);
   const terminalActions = useThreadTerminalActions(activeThreadRef);
+  // bottega: Launch split/new right-panel terminals on their true execution checkout in group workspaces.
+  const launchTargetedPanelTerminal = useLaunchTargetedPanelTerminal();
 
   const activeTerminalGroup =
     terminalUiState.terminalGroups.find(
@@ -358,6 +364,16 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
       return;
     }
     const surfaceId = activeRightPanelSurface.id;
+    // bottega: Execute panel terminal splits on targetThreadRef when the active terminal card belongs to another group checkout.
+    const executionRef = activeRightPanelSurface.targetThreadRef ?? activeThreadRef;
+    if (scopedThreadKey(executionRef) !== scopedThreadKey(activeThreadRef)) {
+      launchTargetedPanelTerminal(activeThreadRef, executionRef, (terminalId) =>
+        useRightPanelStore
+          .getState()
+          .splitTerminal(activeThreadRef, surfaceId, terminalId, direction),
+      );
+      return;
+    }
     const launched = terminalActions.launchTerminal({
       place: (terminalId) =>
         useRightPanelStore
@@ -378,18 +394,22 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     useRightPanelStore
       .getState()
       .activateTerminal(activeThreadRef, activeRightPanelSurface.id, terminalId);
-    focusTerminal(activeThreadRef, terminalId);
+    // bottega: Focus the terminal's execution owner when activating a cross-checkout terminal split.
+    focusTerminal(activeRightPanelSurface.targetThreadRef ?? activeThreadRef, terminalId);
   };
   const activatePanelTerminalStable = useStableCallback(activatePanelTerminal);
   const closePanelTerminal = (terminalId: string, target = activeThreadRef) => {
-    if (!target || !readEnvironmentScope(target.environmentId, AuthTerminalOperateScope)) return;
+    if (!target) return;
     const store = useRightPanelStore.getState();
     const surface = selectThreadRightPanelState(store.byThreadKey, target).surfaces.find(
       (entry) => entry.kind === "terminal" && entry.terminalIds.includes(terminalId),
     );
-    if (!surface) return;
-    terminalActions.closeTerminalSession(terminalId, target);
-    storeCloseTerminal(target, terminalId);
+    if (!surface || surface.kind !== "terminal") return;
+    // bottega: Separate panel ownership (`target`) from execution ownership (`executionRef`) on close.
+    const executionRef = surface.targetThreadRef ?? target;
+    if (!readEnvironmentScope(executionRef.environmentId, AuthTerminalOperateScope)) return;
+    terminalActions.closeTerminalSession(terminalId, executionRef);
+    storeCloseTerminal(executionRef, terminalId);
     store.closeTerminal(target, surface.id, terminalId);
     focusActivePanelTerminal(target);
   };
@@ -405,10 +425,23 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   };
   const requestCloseTerminalStable = useStableCallback(requestCloseTerminal);
   const requestClosePanelTerminal = (terminalId: string) => {
-    if (!hasTerminalWriteAccess()) return;
+    const surface = activeThreadRef
+      ? selectThreadRightPanelState(
+          useRightPanelStore.getState().byThreadKey,
+          activeThreadRef,
+        ).surfaces.find(
+          (entry) => entry.kind === "terminal" && entry.terminalIds.includes(terminalId),
+        )
+      : undefined;
+    // bottega: Check write scope on the terminal's execution owner when closing via keyboard shortcut.
+    const executionEnvId =
+      surface?.kind === "terminal" && surface.targetThreadRef
+        ? surface.targetThreadRef.environmentId
+        : environmentId;
+    if (!readEnvironmentScope(executionEnvId, AuthTerminalOperateScope)) return;
     const label = activeTerminalLabelsById.get(terminalId) ?? getTerminalLabel(terminalId, m);
     void confirmTerminalClose([label], view).then((confirmed) => {
-      if (confirmed && readEnvironmentScope(environmentId, AuthTerminalOperateScope)) {
+      if (confirmed && readEnvironmentScope(executionEnvId, AuthTerminalOperateScope)) {
         closePanelTerminal(terminalId);
       }
     });
@@ -416,6 +449,14 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   const requestClosePanelTerminalStable = useStableCallback(requestClosePanelTerminal);
   const openTerminalIfClosed = () => {
     if (!terminalUiState.terminalOpen) setTerminalOpen(true);
+  };
+  // bottega: Check write scope on the active right-panel terminal's execution owner when focused.
+  const hasRightPanelTerminalWriteAccess = () => {
+    const targetEnvId =
+      activeRightPanelSurface?.kind === "terminal" && activeRightPanelSurface.targetThreadRef
+        ? activeRightPanelSurface.targetThreadRef.environmentId
+        : environmentId;
+    return readEnvironmentScope(targetEnvId, AuthTerminalOperateScope);
   };
   // A focused right-panel terminal takes the split/new/close chords; otherwise they act on the drawer.
   const shortcuts = {
@@ -436,29 +477,54 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
       if (!activeThreadRef || !terminalFocusOwner) return false;
       return cycleThreadTerminal(activeThreadRef, terminalFocusOwner, "next");
     },
+    // bottega: Check right-panel terminal write scope against the active panel terminal's execution owner.
     "terminal.split": ({ terminalFocusOwner }) => {
+      if (terminalFocusOwner === "right-panel") {
+        if (!hasRightPanelTerminalWriteAccess()) return false;
+        return void splitPanelTerminal();
+      }
       if (!hasTerminalWriteAccess()) return false;
-      if (terminalFocusOwner === "right-panel") return void splitPanelTerminal();
       openTerminalIfClosed();
       splitTerminal();
     },
     "terminal.splitVertical": ({ terminalFocusOwner }) => {
+      if (terminalFocusOwner === "right-panel") {
+        if (!hasRightPanelTerminalWriteAccess()) return false;
+        return void splitPanelTerminal("vertical");
+      }
       if (!hasTerminalWriteAccess()) return false;
-      if (terminalFocusOwner === "right-panel") return void splitPanelTerminal("vertical");
       openTerminalIfClosed();
       splitTerminal("vertical");
     },
     "terminal.close": ({ terminalFocusOwner }) => {
-      if (!hasTerminalWriteAccess()) return false;
       if (terminalFocusOwner === "right-panel" && activeRightPanelSurface?.kind === "terminal") {
+        if (!hasRightPanelTerminalWriteAccess()) return false;
         requestClosePanelTerminal(activeRightPanelSurface.activeTerminalId);
         return;
       }
+      if (!hasTerminalWriteAccess()) return false;
       if (terminalUiState.terminalOpen) requestCloseTerminal(terminalUiState.activeTerminalId);
     },
     "terminal.new": ({ terminalFocusOwner }) => {
+      if (terminalFocusOwner === "right-panel") {
+        if (
+          activeRightPanelSurface?.kind === "terminal" &&
+          activeRightPanelSurface.targetThreadRef
+        ) {
+          if (!hasRightPanelTerminalWriteAccess()) return false;
+          if (!activeThreadRef) return false;
+          const executionRef = activeRightPanelSurface.targetThreadRef;
+          if (scopedThreadKey(executionRef) !== scopedThreadKey(activeThreadRef)) {
+            launchTargetedPanelTerminal(activeThreadRef, executionRef, (terminalId) =>
+              useRightPanelStore.getState().openTerminal(activeThreadRef, terminalId, executionRef),
+            );
+            return;
+          }
+        }
+        if (!hasTerminalWriteAccess()) return false;
+        return void addTerminalSurface();
+      }
       if (!hasTerminalWriteAccess()) return false;
-      if (terminalFocusOwner === "right-panel") return void addTerminalSurface();
       openTerminalIfClosed();
       createNewTerminal();
     },

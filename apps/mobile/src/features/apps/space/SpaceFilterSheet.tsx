@@ -76,6 +76,7 @@ export function SpaceFilterSheet(props: {
   readonly open: boolean;
   readonly filter: SpaceFilterState;
   readonly projects: readonly SpaceProjectOption[];
+  readonly hideProjectFilter?: boolean;
   readonly onChange: (next: SpaceFilterState) => void;
   readonly onClose: () => void;
 }) {
@@ -87,7 +88,9 @@ export function SpaceFilterSheet(props: {
   if (!props.open) return null;
 
   const { filter } = props;
-  const activeCount = countActiveSpaceFilters(filter);
+  const activeCount = countActiveSpaceFilters(
+    props.hideProjectFilter ? { ...filter, projectKey: ALL_PROJECTS_KEY } : filter,
+  );
   const borderColor = colors["--color-border"];
   const subtleBg = colors["--color-subtle"];
 
@@ -141,32 +144,34 @@ export function SpaceFilterSheet(props: {
         </View>
 
         {/* Project */}
-        <View className="gap-2">
-          <AppText className="text-xs font-t3-medium text-foreground-muted">{gt`Project`}</AppText>
-          <View className="flex-row flex-wrap gap-1.5">
-            <FilterChip
-              testID="space-filter-project-all"
-              label={gt`All projects`}
-              active={filter.projectKey === ALL_PROJECTS_KEY}
-              isDark={isDark}
-              borderColor={borderColor}
-              subtleBg={subtleBg}
-              onPress={() => props.onChange({ ...filter, projectKey: ALL_PROJECTS_KEY })}
-            />
-            {props.projects.map((project) => (
+        {!props.hideProjectFilter ? (
+          <View className="gap-2">
+            <AppText className="text-xs font-t3-medium text-foreground-muted">{gt`Project`}</AppText>
+            <View className="flex-row flex-wrap gap-1.5">
               <FilterChip
-                key={project.key}
-                testID={`space-filter-project-${project.projectId}`}
-                label={project.title}
-                active={filter.projectKey === project.key}
+                testID="space-filter-project-all"
+                label={gt`All projects`}
+                active={filter.projectKey === ALL_PROJECTS_KEY}
                 isDark={isDark}
                 borderColor={borderColor}
                 subtleBg={subtleBg}
-                onPress={() => props.onChange({ ...filter, projectKey: project.key })}
+                onPress={() => props.onChange({ ...filter, projectKey: ALL_PROJECTS_KEY })}
               />
-            ))}
+              {props.projects.map((project) => (
+                <FilterChip
+                  key={project.key}
+                  testID={`space-filter-project-${project.projectId}`}
+                  label={project.title}
+                  active={filter.projectKey === project.key}
+                  isDark={isDark}
+                  borderColor={borderColor}
+                  subtleBg={subtleBg}
+                  onPress={() => props.onChange({ ...filter, projectKey: project.key })}
+                />
+              ))}
+            </View>
           </View>
-        </View>
+        ) : null}
 
         {/* Type */}
         <View className="gap-2">

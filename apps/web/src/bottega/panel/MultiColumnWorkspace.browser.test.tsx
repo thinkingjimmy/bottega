@@ -209,7 +209,7 @@ describe("MultiColumnWorkspaceShell", () => {
     // Idle single-column state: no top shelf, + Add is in header.
     expect(document.querySelector("[data-multi-column-top-shelf]")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Chat" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Side chat" }));
 
     // Top shelf appears, card header has drag handle + workspace/preview boundaries.
     await expect.element(screen.getByText("Surface: thread:side-chat-1")).toBeVisible();
@@ -220,15 +220,22 @@ describe("MultiColumnWorkspaceShell", () => {
     expect(
       document.querySelector('[data-multi-column-drag-handle="thread:side-chat-1"]'),
     ).not.toBeNull();
-    // 2 columns total (main + side chat) -> inline Minimize and Close buttons, no More menu.
+    // Unified `[⋯] [×]` window controls on tool cards: More menu (Maximize/Minimize) + inline Close button.
+    expect(
+      document.querySelector('[data-multi-column-card-more="thread:side-chat-1"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector(
+        '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Close"]',
+      ),
+    ).not.toBeNull();
     expect(
       document.querySelector(
         '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Minimize"]',
       ),
-    ).not.toBeNull();
-    expect(document.querySelector('[data-multi-column-card-more="thread:side-chat-1"]')).toBeNull();
+    ).toBeNull();
 
-    // Add 2 browsers -> >= 3 columns collapses Minimize and Close into a More menu on all cards.
+    // Add 2 browsers -> all cards keep the same unified `[⋯] [×]` window controls.
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
     await userEvent.click(screen.getByRole("menuitem", { name: /Browser/ }));
     await expect.element(screen.getByText("Surface: browser:web-1")).toBeVisible();
@@ -237,9 +244,9 @@ describe("MultiColumnWorkspaceShell", () => {
     await expect.element(screen.getByText("Surface: browser:web-2")).toBeVisible();
     expect(
       document.querySelector(
-        '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Minimize"]',
+        '[data-multi-column-card="thread:side-chat-1"] button[aria-label^="Close"]',
       ),
-    ).toBeNull();
+    ).not.toBeNull();
     expect(
       document.querySelector('[data-multi-column-card-more="thread:side-chat-1"]'),
     ).not.toBeNull();
@@ -265,12 +272,11 @@ describe("MultiColumnWorkspaceShell", () => {
     expect(blockedRestoreWeb1?.disabled).toBe(true);
     expect(document.querySelectorAll('[data-multi-column-card^="browser:"]').length).toBe(2);
 
-    // Close web-3 via its More dropdown -> web-1 chip re-enables and restores cleanly.
-    const moreWeb3 = document.querySelector<HTMLButtonElement>(
-      '[data-multi-column-card-more="browser:web-3"]',
+    // Close web-3 via its inline Close button -> web-1 chip re-enables and restores cleanly.
+    const closeWeb3 = document.querySelector<HTMLButtonElement>(
+      '[data-multi-column-card="browser:web-3"] button[aria-label^="Close"]',
     );
-    await userEvent.click(moreWeb3!);
-    await userEvent.click(screen.getByRole("menuitem", { name: "Close" }));
+    await userEvent.click(closeWeb3!);
     await vi.waitFor(() => {
       const restoreBtn = document.querySelector<HTMLButtonElement>(
         '[data-multi-column-minimized-chip="browser:web-1"] button[aria-label^="Restore"]',
@@ -496,7 +502,7 @@ describe("MultiColumnWorkspaceShell", () => {
     // 1 column -> 2 columns: main column shrinks horizontally and moves down for the top shelf,
     // while + Add does not run a transition animation.
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Chat" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Side chat" }));
 
     await vi.waitFor(() => {
       expect(shellOf().getAttribute("data-multi-column-workspace")).toBe("active");

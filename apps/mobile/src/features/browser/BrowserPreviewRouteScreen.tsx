@@ -269,8 +269,11 @@ export function BrowserPreviewScreen({
                   streaming={streaming}
                   onPaste={ready ? () => streamRef.current?.paste() : undefined}
                   onReleaseControl={ready ? () => command({ type: "releaseControl" }) : undefined}
-                  extraActions={paneMenu.extraActions}
-                  onExtraAction={paneMenu.onExtraAction}
+                  // bottega: Surface Move to folder… alongside narrow inspector actions for streamed Space artifacts.
+                  extraActions={[...streamedSpace.extraActions, ...(paneMenu.extraActions ?? [])]}
+                  onExtraAction={(id) =>
+                    streamedSpace.onExtraAction(id) || (paneMenu.onExtraAction?.(id) ?? false)
+                  }
                 />
               ) : null}
             </>

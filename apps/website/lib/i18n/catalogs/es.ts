@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Spanish website catalog
+ * [OUTPUT]: Exports the complete Spanish website catalog, including Design Notes
  * [POS]: Spanish translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,7 +23,41 @@ export const es = {
     light: "claro",
     dark: "oscuro",
   },
-  nav: { features: "Funciones", pricing: "Precios", blog: "Blog", changelog: "Novedades" },
+  nav: {
+    menu: "Menú del sitio",
+    features: "Funciones",
+    pricing: "Precios",
+    designNotes: "Notas de diseño",
+    blog: "Blog",
+    changelog: "Novedades",
+  },
+  designNotes: {
+    metaDescription:
+      "Compara los selectores de modelos de Bottega y T3 Code y descubre por qué agrupé el modelo, el esfuerzo de razonamiento y la velocidad en una columna.",
+    introduction: "Bottega nació de T3 Code. Aquí cuento por qué tomé estas decisiones de diseño.",
+    modelPicker: {
+      title: "Selector de modelos",
+      rationale:
+        "En T3 Code, elijo un modelo, miro a la derecha para ajustar el esfuerzo de razonamiento y vuelvo a mirar abajo a la izquierda para elegir la velocidad. Puse los controles en una sola columna para que la mirada vaya de arriba abajo.",
+      motion:
+        "El control deslizante cambia de color al ajustar el esfuerzo de razonamiento. Con la opción rápida, unas líneas de luz recorren la barra. Con la ultrarrápida, la luz también se acelera.",
+      description:
+        "La línea blanca muestra el recorrido de la mirada. En T3 Code va en zigzag. En Bottega baja del proveedor al modelo, al esfuerzo de razonamiento y a la velocidad.",
+    },
+    controls: {
+      play: "Reproducir la comparación",
+      pause: "Pausar la comparación",
+      resume: "Continuar la comparación",
+      replay: "Repetir",
+    },
+    teaser: {
+      topic: "Escritorio · Selección de modelo",
+      title: "¿Por qué pasé de tres columnas a una?",
+      description:
+        "Compara ambas interfaces y descubre cómo reorganicé la lista de modelos, el esfuerzo de razonamiento y la velocidad de respuesta.",
+      link: "Leer las notas de diseño",
+    },
+  },
   download: {
     short: "Descargar",
     viewRelease: "Ver versión",

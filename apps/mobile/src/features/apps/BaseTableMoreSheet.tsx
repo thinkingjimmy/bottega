@@ -32,6 +32,7 @@ export interface BaseTableMoreSheetProps {
   readonly menu: BaseTableMenu;
   readonly pin: BaseTableMorePinState;
   readonly onTogglePin?: (() => void) | undefined;
+  readonly onMoveToFolder?: (() => void) | undefined;
   readonly onAction: (action: BaseMenuAction) => void;
   readonly onClose: () => void;
 }
@@ -46,8 +47,10 @@ const TABLE_ACTION_ICON: Readonly<Record<BaseTableMoreActionRow["action"], AppSy
 export function BaseTableMoreSheet(props: BaseTableMoreSheetProps) {
   const gt = useGT();
   const insets = useSafeAreaInsets();
-  const { onClose, onAction, onTogglePin } = props;
-  const model = resolveBaseTableMoreModel(props.menu, props.pin);
+  const { onClose, onAction, onTogglePin, onMoveToFolder } = props;
+  const model = resolveBaseTableMoreModel(props.menu, props.pin, {
+    canMoveToFolder: Boolean(onMoveToFolder),
+  });
 
   const navigation = useNavigation();
   const [sheetOpen, setSheetOpen] = useState(true);
@@ -125,6 +128,17 @@ export function BaseTableMoreSheet(props: BaseTableMoreSheetProps) {
                     disabled={row.disabled || !onTogglePin}
                     onPress={() => {
                       if (onTogglePin) select(onTogglePin);
+                    }}
+                  />
+                ) : row.kind === "move-to-folder" ? (
+                  <ListActionRow
+                    key="move-to-folder"
+                    icon="folder"
+                    label={gt`Move to folder…`}
+                    separated={index > 0}
+                    disabled={!onMoveToFolder}
+                    onPress={() => {
+                      if (onMoveToFolder) select(onMoveToFolder);
                     }}
                   />
                 ) : (

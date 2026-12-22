@@ -880,7 +880,7 @@ new file mode 100644
 index 0000000..d7f94a8
 --- /dev/null
 +++ b/vendor/bottega-feedback.mjs
-@@ -0,0 +1,317 @@
+@@ -0,0 +1,343 @@
 +/**
 + * [INPUT]: Bottega's managed mode, preview authorization, authenticated Harness callbacks, and editor submissions.
 + * [OUTPUT]: Feedback authorization, display data, durable receipts, local ZIP archive import validation, and parent process ownership.
@@ -892,7 +892,7 @@ index 0000000..d7f94a8
 + */
 +import { randomUUID } from "node:crypto";
 +import { mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-+import { basename, isAbsolute, join, resolve, sep } from "node:path";
++import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 +
 +const endpoint = process.env.OPEN_ARTIFACT_BOTTEGA_FEEDBACK_URL;
 +const daemonKey = process.env.OPEN_ARTIFACT_BOTTEGA_FEEDBACK_KEY;
@@ -999,6 +999,32 @@ index 0000000..d7f94a8
 +    return false;
 +  }
 +  return true;
++}
++
++export function bottegaCanReadPersonalDraftDesignSystem(record) {
++  if (!record || record.type !== "design-system" || record.owner != null) {
++    return false;
++  }
++  const spaceArtifactsDir =
++    process.env.OPEN_ARTIFACT_BOTTEGA_SPACE_ARTIFACTS_DIR ||
++    (process.env.OPEN_ARTIFACT_HOME
++      ? join(dirname(process.env.OPEN_ARTIFACT_HOME), "space-artifacts")
++      : "");
++  const realSpaceDir = normalizeRealPath(spaceArtifactsDir);
++  const realRoot = normalizeRealPath(record.root);
++  if (!realSpaceDir || !realRoot || realRoot === realSpaceDir) {
++    return false;
++  }
++  return isInsideDirectory(realRoot, realSpaceDir);
++}
++
++export function bottegaCanCallArtifactTool(record, caller, toolName, action) {
++  if (bottegaCanAccessArtifact(record, caller)) return true;
++  if (!caller?.session) return false;
++  const isReadOnlyCall =
++    (toolName === "Artifact" && action === "read") ||
++    (toolName === "ArtifactData" && (action === "get" || action === "list" || action === "query"));
++  return isReadOnlyCall && bottegaCanReadPersonalDraftDesignSystem(record);
 +}
 +
 +export async function canSendBottegaFeedback(request) {
@@ -3010,7 +3036,7 @@ index 3ef00c3..e23aeff 100755
  #!/usr/bin/env node
 +// Modified by Bottega (https://github.com/thinkingjimmy/bottega): owns the daemon lifecycle, feedback, and personal artifact mode.
 +import {
-+  BottegaFeedbackTooLarge, bottegaCanAccessArtifact, bottegaManaged, bottegaOwnsInbox, canSendBottegaFeedback, createBottegaOutbox, feedbackUnavailable,
++  BottegaFeedbackTooLarge, bottegaCanAccessArtifact, bottegaCanCallArtifactTool, bottegaCanReadPersonalDraftDesignSystem, bottegaManaged, bottegaOwnsInbox, canSendBottegaFeedback, createBottegaOutbox, feedbackUnavailable,
 +  managedRuntime, ownerFeedback, ownerFeedbackText, ownBottegaDaemon, readBottegaLocalZipImport, rejectedFeedback, sharingUnavailable
 +} from "./bottega-feedback.mjs";
 +import { personalHome, personalShell, personalShellAsset, shellEditorAddress } from "./bottega-personal-shell.mjs";
@@ -4093,7 +4119,7 @@ index 3ef00c3..e23aeff 100755
 +          if (bottegaOwnsInbox(who2.harness) && typeof input.url === "string") {
 +            const id = artifactIdOf(input.url);
 +            const record = id ? this.o.store.get(id) : null;
-+            if (!bottegaCanAccessArtifact(record, who2)) {
++            if (!bottegaCanCallArtifactTool(record, who2, name, input.action)) {
 +              throw new OpenArtifactsError("not_granted", "This artifact is not accessible from this workspace.");
 +            }
 +          }
@@ -4930,7 +4956,7 @@ index 3ef00c3..e23aeff 100755
              const asker = theirs(request2.id);
 -            const record6 = systemSourceOf(this.store, asker.root, typeof request2.source === "string" ? request2.source : "");
 +            const found = systemSourceOf(this.store, asker.root, typeof request2.source === "string" ? request2.source : "");
-+            const record6 = found && (!bottegaManaged() || found.id === asker.id || bottegaCanAccessArtifact(found, asker.owner)) ? found : null;
++            const record6 = found && (!bottegaManaged() || found.id === asker.id || bottegaCanAccessArtifact(found, asker.owner) || bottegaCanReadPersonalDraftDesignSystem(found)) ? found : null;
              const answer = record6 ? { found: true, url: artifactUrl(record6.id), title: record6.title, root: record6.root, view_url: this.viewUrl(record6.id) } : { found: false };
              return sendJson(res, 200, answer);
            }

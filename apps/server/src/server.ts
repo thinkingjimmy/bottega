@@ -179,6 +179,8 @@ import * as AppAgent from "./apps/ai/AppAgent.ts";
 // bottega: Build and serve sandboxed offline UI Journey review bundles.
 import * as UiReviewAssets from "./bottega/uiReview/UiReviewAssets.ts";
 import * as UiReviewService from "./bottega/uiReview/UiReviewService.ts";
+// bottega: Space folders and default Design System shared by WS, OpenArtifact, and MCP.
+import * as SpaceFolderService from "./bottega/spaceFolders/SpaceFolderService.ts";
 import * as NativeAppIconResolver from "./assets/NativeAppIconResolver.ts";
 import * as AntigravityInstallation from "./provider/AntigravityInstallation.ts";
 import * as ProviderInstallation from "./provider/providerInstallation.ts";
@@ -902,7 +904,10 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   Layer.provideMerge(SecretCheck.layer),
   Layer.provideMerge(SecretResolver.layer),
   // Above the settings it writes when a theme is applied.
-  Layer.provideMerge(Layer.merge(EnvironmentTheme.layer, HomeWidgets.layer)),
+  // bottega: Share SpaceFolderService across orchestration prompt projection, OpenArtifact, WS, and MCP.
+  Layer.provideMerge(
+    Layer.mergeAll(EnvironmentTheme.layer, HomeWidgets.layer, SpaceFolderService.layer),
+  ),
   Layer.provideMerge(layerServerSettings),
   Layer.provideMerge(layerSourceControlProviderRegistry),
   Layer.provideMerge(layerGit),
