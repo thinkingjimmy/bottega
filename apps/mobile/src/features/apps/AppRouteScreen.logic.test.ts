@@ -331,8 +331,24 @@ it("resolves existing Base side threads on mobile prioritizing active pending ap
   ).toBeNull();
 });
 
-it("resolves durable Base tableId smoothly for current, offline, legacy, and switched tables", () => {
-  // Prefers live catalog tableId when available.
+it("preserves saved Base tableId against same-named replacements until the user explicitly changes tables", () => {
+  // Original table renamed to Archive and replaced by a new Expenses table: preserve saved identity.
+  expect(
+    resolveActiveBaseTableId({
+      isBase: true,
+      activeTable: "Expenses",
+      initialTable: "Expenses",
+      hasNavigatedRoute: false,
+      routeTableId: "tbl-orig",
+      rememberedTable: { tableName: "Expenses", tableId: "tbl-orig" },
+      baseTables: [
+        { name: "Archive", tableId: "tbl-orig" },
+        { name: "Expenses", tableId: "tbl-replacement" },
+      ],
+    }),
+  ).toBe("tbl-orig");
+
+  // Preserves routeTableId even before rememberedTable is populated.
   expect(
     resolveActiveBaseTableId({
       isBase: true,
@@ -340,12 +356,25 @@ it("resolves durable Base tableId smoothly for current, offline, legacy, and swi
       initialTable: "Expenses",
       hasNavigatedRoute: false,
       routeTableId: "tbl-route",
-      rememberedTable: { tableName: "Expenses", tableId: "tbl-remembered" },
+      rememberedTable: null,
+      baseTables: [{ name: "Expenses", tableId: "tbl-replacement" }],
+    }),
+  ).toBe("tbl-route");
+
+  // Adopts live catalog tableId when opening a legacy route with no saved tableId.
+  expect(
+    resolveActiveBaseTableId({
+      isBase: true,
+      activeTable: "Expenses",
+      initialTable: "Expenses",
+      hasNavigatedRoute: false,
+      routeTableId: undefined,
+      rememberedTable: null,
       baseTables: [{ name: "Expenses", tableId: "tbl-live" }],
     }),
   ).toBe("tbl-live");
 
-  // Falls back to remembered/route tableId while source is offline for the initial table.
+  // Falls back to routeTableId while source is offline for the initial table.
   expect(
     resolveActiveBaseTableId({
       isBase: true,
@@ -371,7 +400,18 @@ it("resolves durable Base tableId smoothly for current, offline, legacy, and swi
     }),
   ).toBeUndefined();
 
-  // Never leaks a stale tableId after switching to another table or returning to TableList.
+  // Adopts the target table's catalog ID after explicitly switching to another table, and never leaks stale IDs.
+  expect(
+    resolveActiveBaseTableId({
+      isBase: true,
+      activeTable: "Income",
+      initialTable: "Expenses",
+      hasNavigatedRoute: true,
+      routeTableId: "tbl-route",
+      rememberedTable: { tableName: "Expenses", tableId: "tbl-remembered" },
+      baseTables: [{ name: "Income", tableId: "tbl-income" }],
+    }),
+  ).toBe("tbl-income");
   expect(
     resolveActiveBaseTableId({
       isBase: true,

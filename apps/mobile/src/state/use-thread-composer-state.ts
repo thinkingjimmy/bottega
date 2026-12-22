@@ -442,15 +442,6 @@ export function useThreadComposerState(input: {
     if (!selectedThreadShell) {
       return null;
     }
-    // bottega: Refuse sending messages to threads in a project that is actively moving or already moved out.
-    if (
-      readIsMobileProjectWriteLockedByMove(
-        selectedThreadShell.environmentId,
-        selectedThreadShell.projectId,
-      )
-    ) {
-      return null;
-    }
     return (
       resolveThreadWorkingStartedAt({
         latestRun: selectedThreadActivityRun,

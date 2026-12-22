@@ -237,9 +237,12 @@ export function buildBaseSpaceItems(
         const createdAt = parseTimestampMs("createdAt" in table ? table.createdAt : undefined);
         const updatedAt =
           parseTimestampMs("updatedAt" in table ? table.updatedAt : undefined) || createdAt;
+        const rawTableId =
+          ("tableId" in table && typeof table.tableId === "string" ? table.tableId : undefined) ??
+          app.baseTablePinIds?.[table.name];
         const tableId =
-          "tableId" in table && typeof table.tableId === "string" && table.tableId.trim().length > 0
-            ? table.tableId.trim()
+          typeof rawTableId === "string" && rawTableId.trim().length > 0
+            ? rawTableId.trim()
             : undefined;
         items.push({
           key,

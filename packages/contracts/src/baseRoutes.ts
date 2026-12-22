@@ -5,7 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 export * from "./projectFilePath.ts";
-export type BaseTarget = { table?: string; view?: string; record?: string };
+export type BaseTarget = {
+  table?: string;
+  view?: string;
+  record?: string;
+  tableList?: boolean;
+};
 export type BasePinState = { canToggle: boolean; pinned: boolean };
 export type BaseHeaderInsets = {
   readonly left: number;
@@ -110,6 +115,7 @@ export type BaseRecordField = {
 };
 
 export const BOTTEGA_BASE_APP_ID = "bottega.base";
+export const BASE_TABLE_LIST_ROUTE = "tables";
 export const maxBaseRouteLength = 2_000;
 export const maxBaseHeaderTextLength = 200;
 export const maxBaseMenuDescriptionLength = 2_000;
@@ -120,8 +126,11 @@ export const baseTableRoute = (table: string) => `table/${encodeURIComponent(tab
 export const baseRecordToken = (key: readonly Cell[]) =>
   JSON.stringify(key.map(({ column, storage, value }) => [column, storage, value]));
 
-export function baseTargetRoute({ table, view, record }: BaseTarget) {
-  if (!table) return view ? "view/" + encodeURIComponent(view) : "";
+export function baseTargetRoute({ table, view, record, tableList }: BaseTarget) {
+  if (!table) {
+    if (view) return "view/" + encodeURIComponent(view);
+    return tableList ? BASE_TABLE_LIST_ROUTE : "";
+  }
   return (
     baseTableRoute(table) +
     (view ? "/view/" + encodeURIComponent(view) : "") +
@@ -130,6 +139,7 @@ export function baseTargetRoute({ table, view, record }: BaseTarget) {
 }
 
 export function baseTargetFromRoute(route: string): BaseTarget {
+  if (route === BASE_TABLE_LIST_ROUTE) return { tableList: true };
   const match = /^table\/([^/]+)(?:\/view\/([^/]+))?(?:\/record\/([^/]+))?$/.exec(route);
   try {
     if (!match?.[1]) {

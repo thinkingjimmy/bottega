@@ -6,6 +6,7 @@
  */
 
 import {
+  BASE_TABLE_LIST_ROUTE,
   BOTTEGA_BASE_APP_ID,
   EnvironmentId,
   ProjectId,
@@ -18,10 +19,13 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   resolveMovedTarget,
+  revalidateMatchedTargetForOpen,
+  selectMovedTargetResolutionState,
   selectOriginQueryEnvironments,
   shouldProbeMovedTarget,
   type MobileDirectEnvironment,
   type MobileMovedTableSummary,
+  type MobileMovedTargetMatch,
 } from "./resolveMovedTarget";
 
 const envMacBook = EnvironmentId.make("env-macbook");
@@ -173,7 +177,7 @@ describe("resolveMovedTarget", () => {
       targetProjectTitle: "Accounting (from MacBook)",
       sourceLabel: "MacBook",
       appId: BOTTEGA_BASE_APP_ID,
-      route: "",
+      route: BASE_TABLE_LIST_ROUTE,
       originalTableName: "Expenses",
     });
   });
@@ -216,7 +220,7 @@ describe("resolveMovedTarget", () => {
       targetProjectTitle: "Accounting",
       sourceLabel: "MacBook",
       appId: BOTTEGA_BASE_APP_ID,
-      route: "",
+      route: BASE_TABLE_LIST_ROUTE,
       originalTableName: "Expenses",
     });
   });
@@ -248,7 +252,7 @@ describe("resolveMovedTarget", () => {
     expect(result.kind).toBe("table_fallback");
     if (result.kind === "table_fallback") {
       expect(result.reason).toBe("table_lookup_failed");
-      expect(result.route).toBe("");
+      expect(result.route).toBe(BASE_TABLE_LIST_ROUTE);
       expect(result.originalTableName).toBe("Expenses");
     }
   });
@@ -318,7 +322,7 @@ describe("resolveMovedTarget", () => {
       kind: "table_fallback",
       reason: "app_deleted",
       appId: BOTTEGA_BASE_APP_ID,
-      route: "",
+      route: BASE_TABLE_LIST_ROUTE,
       originalAppName: "Old Dashboard",
     });
   });
@@ -604,13 +608,151 @@ describe("resolveMovedTarget", () => {
   });
 });
 
+describe("revalidateMatchedTargetForOpen", () => {
+  const baseMatch: MobileMovedTargetMatch = {
+    kind: "matched",
+    entryKind: "base_table",
+    targetEnvironmentId: envMacMini,
+    targetEnvironmentLabel: "Mac mini",
+    targetMachine: "desktop",
+    targetProjectId: projNew,
+    sourceProjectTitle: "Accounting",
+    targetProjectTitle: "Accounting (from MacBook)",
+    sourceLabel: "MacBook",
+    appId: BOTTEGA_BASE_APP_ID,
+    route: baseTableRoute("2026 Archived Expenses"),
+    tableId: "tbl-orig-expenses",
+    tableName: "2026 Archived Expenses",
+    previousTableName: "Expenses",
+    tableRowCount: 517,
+  };
+
+  it("re-resolves the current table name by tableId immediately before opening and falls back if deleted", async () => {
+    const envs = [
+      makeEnv({ environmentId: envMacBook, label: "MacBook", connected: false, machine: "laptop" }),
+      makeEnv({ environmentId: envMacMini, label: "Mac mini", connected: true }),
+    ];
+
+    const renamedAgain = await revalidateMatchedTargetForOpen(
+      { match: baseMatch, environments: envs, sourceEnvironmentId: envMacBook },
+      {
+        listTables: async () => [
+          { name: "2026 Archived Expenses", tableId: "tbl-replacement", rowCount: 3 },
+          { name: "2026 Final Ledger", tableId: "tbl-orig-expenses", rowCount: 520 },
+        ],
+      },
+    );
+    expect(renamedAgain).toMatchObject({
+      kind: "matched",
+      route: baseTableRoute("2026 Final Ledger"),
+      tableId: "tbl-orig-expenses",
+      tableName: "2026 Final Ledger",
+      tableRowCount: 520,
+    });
+
+    const deletedWithReplacement = await revalidateMatchedTargetForOpen(
+      { match: baseMatch, environments: envs, sourceEnvironmentId: envMacBook },
+      {
+        listTables: async () => [
+          { name: "2026 Archived Expenses", tableId: "tbl-replacement", rowCount: 3 },
+          { name: "Expenses", tableId: "tbl-replacement-2", rowCount: 4 },
+        ],
+      },
+    );
+    expect(deletedWithReplacement).toMatchObject({
+      kind: "table_fallback",
+      reason: "table_deleted",
+      route: BASE_TABLE_LIST_ROUTE,
+      originalTableName: "Expenses",
+    });
+
+    let listCalled = false;
+    const revoked = await revalidateMatchedTargetForOpen(
+      {
+        match: baseMatch,
+        environments: [
+          makeEnv({ environmentId: envMacBook, label: "MacBook", connected: false }),
+          makeEnv({
+            environmentId: envMacMini,
+            label: "Mac mini",
+            connected: true,
+            canRead: false,
+          }),
+        ],
+        sourceEnvironmentId: envMacBook,
+      },
+      {
+        listTables: async () => {
+          listCalled = true;
+          return [];
+        },
+      },
+    );
+    expect(listCalled).toBe(false);
+    expect(revoked).toMatchObject({
+      kind: "unconfirmed",
+      reason: "target_unauthorized",
+    });
+  });
+});
+
+describe("selectMovedTargetResolutionState", () => {
+  const matched: MobileMovedTargetMatch = {
+    kind: "matched",
+    entryKind: "base_overview",
+    targetEnvironmentId: envMacMini,
+    targetEnvironmentLabel: "Mac mini",
+    targetMachine: "desktop",
+    targetProjectId: projNew,
+    targetProjectTitle: "Accounting",
+    sourceLabel: "MacBook",
+    appId: BOTTEGA_BASE_APP_ID,
+    route: "",
+  };
+
+  it("withholds stale matched or fallback resolutions while a new probe is checking and exposes them once probeKey matches", () => {
+    expect(
+      selectMovedTargetResolutionState({
+        probeKey: "probe-2",
+        entryKey: "entry-1",
+        state: { entryKey: "entry-1", probeKey: "probe-1", resolution: matched },
+        allowUnconfirmedFallback: true,
+      }),
+    ).toEqual({ checking: true, resolution: null });
+
+    expect(
+      selectMovedTargetResolutionState({
+        probeKey: "probe-2",
+        entryKey: "entry-1",
+        state: { entryKey: "entry-1", probeKey: "probe-2", resolution: matched },
+        allowUnconfirmedFallback: true,
+      }),
+    ).toEqual({ checking: false, resolution: matched });
+
+    const unconfirmed = {
+      kind: "unconfirmed" as const,
+      reason: "no_origin_match" as const,
+      sourceLabel: "MacBook",
+      sourceMachine: "laptop" as const,
+      projectTitle: "Accounting",
+    };
+    expect(
+      selectMovedTargetResolutionState({
+        probeKey: "probe-2",
+        entryKey: "entry-1",
+        state: { entryKey: "entry-1", probeKey: "probe-1", resolution: unconfirmed },
+        allowUnconfirmedFallback: true,
+      }),
+    ).toEqual({ checking: true, resolution: unconfirmed });
+  });
+});
+
 describe("shouldProbeMovedTarget", () => {
   it("triggers probing on moved_out, disconnected, and offline states while suppressing unconfirmed fallback during transient reconnect", () => {
     expect(
       shouldProbeMovedTarget({
         sourceConnected: true,
         sourceMovedOut: false,
-        sourceMovedOutError: false,
         sourceConnecting: false,
         sourceEnabled: true,
         hasLoadedApp: true,
@@ -622,7 +764,6 @@ describe("shouldProbeMovedTarget", () => {
       shouldProbeMovedTarget({
         sourceConnected: true,
         sourceMovedOut: true,
-        sourceMovedOutError: false,
         sourceConnecting: false,
         sourceEnabled: true,
         hasLoadedApp: true,
@@ -634,7 +775,6 @@ describe("shouldProbeMovedTarget", () => {
       shouldProbeMovedTarget({
         sourceConnected: false,
         sourceMovedOut: false,
-        sourceMovedOutError: false,
         sourceConnecting: true,
         sourceEnabled: true,
         hasLoadedApp: true,
@@ -646,7 +786,6 @@ describe("shouldProbeMovedTarget", () => {
       shouldProbeMovedTarget({
         sourceConnected: false,
         sourceMovedOut: false,
-        sourceMovedOutError: false,
         sourceConnecting: false,
         sourceEnabled: false,
         hasLoadedApp: false,

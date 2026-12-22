@@ -18,7 +18,9 @@ import {
   type ProjectMoveStreamEvent,
 } from "@t3tools/contracts";
 
+import { collectPublishedDirectoryApps } from "../space/mobileAppsDirectory.logic";
 import type { PinnedFloorCard, PinnedFloorLabels } from "../space/pinnedFloor.logic";
+import { buildBaseSpaceItems, type HostBaseCatalogSnapshot } from "../space/spaceScreen.logic";
 
 export type ProjectMoveRequestItem = Extract<
   OrchestrationV2TurnItem,
@@ -27,21 +29,25 @@ export type ProjectMoveRequestItem = Extract<
 
 export interface ReducedMobileEnvProjectMoveState {
   readonly activeMovesByProject: Readonly<Record<string, ProjectMoveStatus>>;
+  readonly completedPendingMovedOutByProject: Readonly<Record<string, ProjectMoveStatus>>;
   readonly movedOutByProject: Readonly<Record<string, MovedOutProjectNotice>>;
 }
 
 export const EMPTY_REDUCED_MOBILE_ENV_PROJECT_MOVE_STATE: ReducedMobileEnvProjectMoveState = {
   activeMovesByProject: {},
+  completedPendingMovedOutByProject: {},
   movedOutByProject: {},
 };
 
 export interface MobileProjectMoveStoreSnapshot {
   readonly activeMovesByKey: Readonly<Record<string, ProjectMoveStatus>>;
+  readonly completedPendingMovedOutByKey: Readonly<Record<string, ProjectMoveStatus>>;
   readonly movedOutByKey: Readonly<Record<string, MovedOutProjectNotice>>;
 }
 
 export const EMPTY_MOBILE_PROJECT_MOVE_STORE_SNAPSHOT: MobileProjectMoveStoreSnapshot = {
   activeMovesByKey: {},
+  completedPendingMovedOutByKey: {},
   movedOutByKey: {},
 };
 
@@ -114,19 +120,32 @@ export function reduceMobileProjectMoveStreamEvent(
       movedOutByProject[notice.projectId] = notice;
       delete activeMovesByProject[notice.projectId];
     }
-    return { activeMovesByProject, movedOutByProject };
+    return {
+      activeMovesByProject,
+      completedPendingMovedOutByProject: {},
+      movedOutByProject,
+    };
   }
 
   if (event.kind === "status") {
     const { status } = event;
     const activeMovesByProject = { ...state.activeMovesByProject };
+    const completedPendingMovedOutByProject = { ...state.completedPendingMovedOutByProject };
     if (isActiveMovePhase(status.phase)) {
       activeMovesByProject[status.projectId] = status;
+      delete completedPendingMovedOutByProject[status.projectId];
+    } else if (status.phase === "completed") {
+      delete activeMovesByProject[status.projectId];
+      if (!(status.projectId in state.movedOutByProject)) {
+        completedPendingMovedOutByProject[status.projectId] = status;
+      }
     } else {
       delete activeMovesByProject[status.projectId];
+      delete completedPendingMovedOutByProject[status.projectId];
     }
     return {
       activeMovesByProject,
+      completedPendingMovedOutByProject,
       movedOutByProject: state.movedOutByProject,
     };
   }
@@ -134,9 +153,12 @@ export function reduceMobileProjectMoveStreamEvent(
   // event.kind === "moved_out"
   const { notice } = event;
   const activeMovesByProject = { ...state.activeMovesByProject };
+  const completedPendingMovedOutByProject = { ...state.completedPendingMovedOutByProject };
   delete activeMovesByProject[notice.projectId];
+  delete completedPendingMovedOutByProject[notice.projectId];
   return {
     activeMovesByProject,
+    completedPendingMovedOutByProject,
     movedOutByProject: {
       ...state.movedOutByProject,
       [notice.projectId]: notice,
@@ -155,10 +177,14 @@ export function mergeReducedMobileEnvState(
 ): MobileProjectMoveStoreSnapshot {
   const prefix = `${environmentId}:`;
   const activeMovesByKey: Record<string, ProjectMoveStatus> = {};
+  const completedPendingMovedOutByKey: Record<string, ProjectMoveStatus> = {};
   const movedOutByKey: Record<string, MovedOutProjectNotice> = {};
 
   for (const [key, move] of Object.entries(snapshot.activeMovesByKey)) {
     if (!key.startsWith(prefix)) activeMovesByKey[key] = move;
+  }
+  for (const [key, move] of Object.entries(snapshot.completedPendingMovedOutByKey)) {
+    if (!key.startsWith(prefix)) completedPendingMovedOutByKey[key] = move;
   }
   for (const [key, notice] of Object.entries(snapshot.movedOutByKey)) {
     if (!key.startsWith(prefix)) movedOutByKey[key] = notice;
@@ -168,13 +194,17 @@ export function mergeReducedMobileEnvState(
     if (!isActiveMovePhase(move.phase)) continue;
     activeMovesByKey[projectMoveScopeKey(environmentId, move.projectId)] = move;
   }
+  for (const move of Object.values(reduced.completedPendingMovedOutByProject)) {
+    completedPendingMovedOutByKey[projectMoveScopeKey(environmentId, move.projectId)] = move;
+  }
   for (const notice of Object.values(reduced.movedOutByProject)) {
     const key = projectMoveScopeKey(environmentId, notice.projectId);
     movedOutByKey[key] = notice;
     delete activeMovesByKey[key];
+    delete completedPendingMovedOutByKey[key];
   }
 
-  return { activeMovesByKey, movedOutByKey };
+  return { activeMovesByKey, completedPendingMovedOutByKey, movedOutByKey };
 }
 
 export function isProjectWriteLockedInSnapshot(
@@ -184,6 +214,7 @@ export function isProjectWriteLockedInSnapshot(
 ): boolean {
   const key = projectMoveScopeKey(environmentId, projectId);
   if (key in snapshot.movedOutByKey) return true;
+  if (key in snapshot.completedPendingMovedOutByKey) return true;
   const active = snapshot.activeMovesByKey[key];
   return active !== undefined && isActiveMovePhase(active.phase);
 }
@@ -197,76 +228,6 @@ export function isMobileAppWriteAllowed(
   writeLockedByMove: boolean,
 ): boolean {
   return baseCanWrite && !writeLockedByMove;
-}
-
-/**
- * Extracts a structured `MovedOutProjectNotice` from an RPC/query failure when the server
- * rejects an operation with `ProjectMovedOutError`.
- */
-export function extractMobileProjectMovedOutNotice(error: unknown): MovedOutProjectNotice | null {
-  const visited = new Set<unknown>();
-  let current: unknown = error;
-  while (current !== null && current !== undefined && typeof current === "object") {
-    if (visited.has(current)) break;
-    visited.add(current);
-    const candidate = current as {
-      readonly _tag?: unknown;
-      readonly notice?: unknown;
-      readonly cause?: unknown;
-      readonly error?: unknown;
-    };
-    if (
-      candidate._tag === "ProjectMovedOutError" &&
-      candidate.notice !== null &&
-      typeof candidate.notice === "object"
-    ) {
-      const notice = candidate.notice as Partial<MovedOutProjectNotice>;
-      if (
-        typeof notice.projectId === "string" &&
-        typeof notice.workspaceRoot === "string" &&
-        typeof notice.moveId === "string" &&
-        typeof notice.targetEnvironmentId === "string" &&
-        typeof notice.targetLabel === "string" &&
-        typeof notice.targetProjectId === "string" &&
-        typeof notice.movedAt === "string"
-      ) {
-        return notice as MovedOutProjectNotice;
-      }
-    }
-    current = candidate.cause ?? candidate.error ?? null;
-  }
-  return null;
-}
-
-export function isProjectMovedOutErrorLike(error: unknown): boolean {
-  if (extractMobileProjectMovedOutNotice(error) !== null) return true;
-  if (typeof error === "string") {
-    return /project_moved_out|already moved to another computer/i.test(error);
-  }
-  const visited = new Set<unknown>();
-  let current: unknown = error;
-  while (current !== null && current !== undefined && typeof current === "object") {
-    if (visited.has(current)) break;
-    visited.add(current);
-    const candidate = current as {
-      readonly _tag?: unknown;
-      readonly code?: unknown;
-      readonly message?: unknown;
-      readonly cause?: unknown;
-      readonly error?: unknown;
-    };
-    if (candidate._tag === "ProjectMovedOutError" || candidate.code === "project_moved_out") {
-      return true;
-    }
-    if (
-      typeof candidate.message === "string" &&
-      /project_moved_out|already moved to another computer/i.test(candidate.message)
-    ) {
-      return true;
-    }
-    current = candidate.cause ?? candidate.error ?? null;
-  }
-  return false;
 }
 
 /**
@@ -341,55 +302,104 @@ export function parsePersistedPinnedAppEntries(
   return entries;
 }
 
-export function extractPersistedPinnedAppEntries(
-  cards: ReadonlyArray<PinnedFloorCard>,
-  environmentNames: ReadonlyMap<EnvironmentId, string>,
-): ReadonlyArray<PersistedPinnedAppEntry> {
+/**
+ * Extracts persisted pinned Base table, Base overview, and custom App entries directly from host
+ * Base catalogs so shortcut persistence stays independent of Pinned overlay visibility.
+ */
+export function extractPersistedPinnedAppEntriesFromCatalogs(input: {
+  readonly catalogs: ReadonlyArray<HostBaseCatalogSnapshot>;
+  readonly environmentNames: ReadonlyMap<EnvironmentId, string>;
+  readonly openedAtByKey?: ReadonlyMap<string, number> | undefined;
+}): ReadonlyArray<PersistedPinnedAppEntry> {
   const entries: PersistedPinnedAppEntry[] = [];
-  for (const card of cards) {
-    if (card.target.kind !== "app") continue;
-    const environmentName =
-      card.target.environmentName ??
-      environmentNames.get(card.target.environmentId)?.trim() ??
-      undefined;
-    const route = card.target.route?.trim() || undefined;
-    const tableId = card.target.tableId?.trim() || undefined;
-    const tableName =
-      card.target.tableName?.trim() ||
-      (card.target.appId === BOTTEGA_BASE_APP_ID && route ? baseTableFromRoute(route) : undefined);
+  const seen = new Set<string>();
+  const hostLabel = (environmentId: EnvironmentId) =>
+    input.environmentNames.get(environmentId)?.trim() || undefined;
+
+  for (const item of buildBaseSpaceItems(input.catalogs, input.openedAtByKey)) {
+    if (!item.pinned || seen.has(item.key)) continue;
+    seen.add(item.key);
+    const environmentName = hostLabel(item.environmentId);
+    const tableId = item.tableId?.trim() || undefined;
     entries.push({
-      key: card.key,
-      environmentId: card.target.environmentId,
-      projectId: card.target.projectId,
-      appId: card.target.appId,
-      ...(route ? { route } : {}),
+      key: item.key,
+      environmentId: item.environmentId,
+      projectId: item.projectId,
+      appId: BOTTEGA_BASE_APP_ID,
+      route: baseTableRoute(item.tableName),
       ...(tableId ? { tableId } : {}),
-      ...(tableName ? { tableName } : {}),
-      title: card.title,
-      projectName: card.target.projectName ?? "",
+      tableName: item.tableName,
+      title: item.title,
+      projectName: item.projectName,
       ...(environmentName ? { environmentName } : {}),
-      sortTimestamp: card.sortTimestamp,
+      sortTimestamp: Math.max(item.openedAt, item.updatedAt, item.createdAt),
     });
   }
+
+  for (const { environmentId, apps } of input.catalogs) {
+    const environmentName = hostLabel(environmentId);
+    for (const app of apps) {
+      if (app.appId !== BOTTEGA_BASE_APP_ID || !app.pinned) continue;
+      const key = `base-app:${environmentId}:${app.projectId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      entries.push({
+        key,
+        environmentId,
+        projectId: app.projectId,
+        appId: BOTTEGA_BASE_APP_ID,
+        title: app.name.trim() || BOTTEGA_BASE_APP_ID,
+        projectName: app.projectName,
+        ...(environmentName ? { environmentName } : {}),
+        sortTimestamp: input.openedAtByKey?.get(key) ?? 0,
+      });
+    }
+  }
+
+  for (const app of collectPublishedDirectoryApps(input.catalogs)) {
+    if (!app.pinned) continue;
+    const key = `app:${app.key}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const environmentName = hostLabel(app.environmentId);
+    entries.push({
+      key,
+      environmentId: app.environmentId,
+      projectId: app.projectId,
+      appId: app.appId,
+      title: app.name,
+      projectName: app.projectName,
+      ...(environmentName ? { environmentName } : {}),
+      sortTimestamp: input.openedAtByKey?.get(key) ?? 0,
+    });
+  }
+
   return entries.slice(0, MAX_PERSISTED_PINNED_APP_ENTRIES);
 }
 
 /**
- * Updates persisted entries for environments whose live catalogs have loaded while preserving
- * cached entries for currently offline/unloaded environments so pinned shortcuts remain tappable
- * after a host powers off.
+ * Updates persisted entries for environments whose live catalogs are settled while preserving
+ * cached entries for offline or currently refreshing environments.
  */
-export function mergePersistedPinnedAppEntries(input: {
+export function mergePersistedPinnedAppEntriesFromCatalogs(input: {
   readonly existing: ReadonlyArray<PersistedPinnedAppEntry>;
-  readonly liveCards: ReadonlyArray<PinnedFloorCard>;
-  readonly loadedEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly catalogs: ReadonlyArray<HostBaseCatalogSnapshot>;
+  readonly readyEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly knownEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly environmentNames: ReadonlyMap<EnvironmentId, string>;
+  readonly openedAtByKey?: ReadonlyMap<string, number> | undefined;
 }): ReadonlyArray<PersistedPinnedAppEntry> {
-  const liveEntries = extractPersistedPinnedAppEntries(input.liveCards, input.environmentNames);
+  const readyCatalogs = input.catalogs.filter((catalog) =>
+    input.readyEnvironmentIds.has(catalog.environmentId),
+  );
+  const liveEntries = extractPersistedPinnedAppEntriesFromCatalogs({
+    catalogs: readyCatalogs,
+    environmentNames: input.environmentNames,
+    openedAtByKey: input.openedAtByKey,
+  });
   const keptOffline = input.existing.filter(
     (entry) =>
-      !input.loadedEnvironmentIds.has(entry.environmentId) &&
+      !input.readyEnvironmentIds.has(entry.environmentId) &&
       (input.knownEnvironmentIds.size === 0 || input.knownEnvironmentIds.has(entry.environmentId)),
   );
   const combined: PersistedPinnedAppEntry[] = [];
@@ -401,6 +411,14 @@ export function mergePersistedPinnedAppEntries(input: {
     if (combined.length >= MAX_PERSISTED_PINNED_APP_ENTRIES) break;
   }
   return combined;
+}
+
+export function upsertPersistedPinnedAppEntryInList(
+  existing: ReadonlyArray<PersistedPinnedAppEntry>,
+  entry: PersistedPinnedAppEntry,
+): ReadonlyArray<PersistedPinnedAppEntry> {
+  const next = [entry, ...existing.filter((candidate) => candidate.key !== entry.key)];
+  return next.slice(0, MAX_PERSISTED_PINNED_APP_ENTRIES);
 }
 
 export function persistedPinnedEntriesEqual(
@@ -430,35 +448,67 @@ export function persistedPinnedEntriesEqual(
   return true;
 }
 
+export interface PersistedPinnedAppShortcutMatch {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly appId: string;
+  readonly tableId?: string | undefined;
+  readonly tableName?: string | undefined;
+  readonly route?: string | undefined;
+}
+
+function matchesPersistedPinnedAppShortcut(
+  entry: PersistedPinnedAppEntry,
+  target: PersistedPinnedAppShortcutMatch,
+): boolean {
+  if (
+    entry.environmentId !== target.environmentId ||
+    entry.projectId !== target.projectId ||
+    entry.appId !== target.appId
+  ) {
+    return false;
+  }
+
+  if (entry.appId === BOTTEGA_BASE_APP_ID) {
+    const entryTableId = entry.tableId?.trim() || undefined;
+    const entryTableName =
+      entry.tableName?.trim() || (entry.route ? baseTableFromRoute(entry.route) : undefined);
+    const entryIsTable = entryTableId !== undefined || entryTableName !== undefined;
+
+    const targetTableId = target.tableId?.trim() || undefined;
+    const targetTableName =
+      target.tableName?.trim() || (target.route ? baseTableFromRoute(target.route) : undefined);
+    const targetIsTable = targetTableId !== undefined || targetTableName !== undefined;
+
+    if (entryIsTable !== targetIsTable) return false;
+    if (!entryIsTable && !targetIsTable) return true;
+
+    if (entryTableId !== undefined && targetTableId !== undefined) {
+      return entryTableId === targetTableId;
+    }
+    if (entryTableName !== undefined && targetTableName !== undefined) {
+      return entryTableName === targetTableName;
+    }
+    return false;
+  }
+
+  const entryRoute = entry.route?.trim() || undefined;
+  const targetRoute = target.route?.trim() || undefined;
+  if (entryRoute !== undefined && targetRoute !== undefined) {
+    return entryRoute === targetRoute;
+  }
+  return entryRoute === undefined;
+}
+
 /**
- * Removes a relocated source-host entry from the offline pinned cache once the user has opened
- * the project on its new destination host.
+ * Removes one relocated or unpinned shortcut from the offline pinned cache by exact shortcut
+ * identity, keeping sibling Base tables, Base overviews, and other project Apps intact.
  */
 export function pruneRelocatedPersistedPinnedAppEntry(
   existing: ReadonlyArray<PersistedPinnedAppEntry>,
-  source: {
-    readonly environmentId: EnvironmentId;
-    readonly projectId: ProjectId;
-    readonly appId?: string | undefined;
-    readonly tableId?: string | undefined;
-    readonly route?: string | undefined;
-  },
+  source: PersistedPinnedAppShortcutMatch,
 ): ReadonlyArray<PersistedPinnedAppEntry> {
-  return existing.filter((entry) => {
-    if (entry.environmentId !== source.environmentId || entry.projectId !== source.projectId) {
-      return true;
-    }
-    if (source.appId !== undefined && entry.appId !== source.appId) {
-      return true;
-    }
-    if (source.tableId !== undefined && entry.tableId !== undefined) {
-      return entry.tableId !== source.tableId;
-    }
-    if (source.route !== undefined && entry.route !== undefined) {
-      return entry.route !== source.route;
-    }
-    return false;
-  });
+  return existing.filter((entry) => !matchesPersistedPinnedAppShortcut(entry, source));
 }
 
 function formatOfflineCardSubtitle(input: {
@@ -511,7 +561,7 @@ export function mergeOfflinePersistedPinnedCards(input: {
       input.environmentNames.get(entry.environmentId)?.trim() || entry.environmentName || "";
     merged.push({
       key: entry.key,
-      title: entry.title,
+      title: isBase && !tableName ? input.labels.kindLabel("base") : entry.title,
       subtitle: formatOfflineCardSubtitle({
         projectName: entry.projectName,
         environmentName: envLabel,

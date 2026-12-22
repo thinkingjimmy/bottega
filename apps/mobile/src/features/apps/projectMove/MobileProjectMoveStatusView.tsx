@@ -79,6 +79,7 @@ function StatusActionButton(props: {
 export function MobileProjectMoveStatusView(props: {
   readonly resolution: MobileMovedTargetMatch | MobileMovedTargetUnconfirmed;
   readonly checking?: boolean | undefined;
+  readonly opening?: boolean | undefined;
   readonly onOpenTarget?: (() => void) | undefined;
   readonly onChooseAnotherTable?: (() => void) | undefined;
   readonly onOpenConnect?: (() => void) | undefined;
@@ -175,6 +176,8 @@ export function MobileProjectMoveStatusView(props: {
             testID="project-move-open-target-button"
             tone="primary"
             label={gt`Open on ${{ target: resolution.targetEnvironmentLabel }}`}
+            loading={Boolean(props.opening || props.checking)}
+            disabled={Boolean(props.checking || props.opening)}
             onPress={() => props.onOpenTarget?.()}
           />
           {resolution.entryKind === "base_table" && props.onChooseAnotherTable ? (
@@ -182,6 +185,7 @@ export function MobileProjectMoveStatusView(props: {
               testID="project-move-choose-table-button"
               tone="secondary"
               label={gt`Choose another table`}
+              disabled={Boolean(props.checking || props.opening)}
               onPress={props.onChooseAnotherTable}
             />
           ) : null}

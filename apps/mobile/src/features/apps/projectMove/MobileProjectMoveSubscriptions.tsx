@@ -1,19 +1,28 @@
 /**
- * [INPUT]: Connected mobile environments advertising `capabilities.projectMove` with direct read permission.
- * [OUTPUT]: Background subscription coordinator syncing live project move fences and moved-out notices into mobileProjectMoveStore.
- * [POS]: Mounted once in `apps/mobile/src/App.tsx` so already-open AppWebViews and thread screens react immediately to moves.
+ * [INPUT]: Connected mobile environments advertising `capabilities.projectMove`, readable Base/App catalogs, and saved environment labels.
+ * [OUTPUT]: Background coordinator syncing live project move fences/moved-out notices and persisting pinned Base/App shortcuts independently of Pinned overlay visibility.
+ * [POS]: Mounted once in `apps/mobile/src/App.tsx` so open WebViews/threads react immediately and pinned shortcuts survive cold starts when a host powers off.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationReadScope, type EnvironmentId } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
+import { appAtomRegistry } from "../../../state/atom-registry";
 import { useEnvironments } from "../../../state/environments";
 import { useEnvironmentsWithScope } from "../../../state/session";
+import { useSavedEnvironmentLabels } from "../../../state/use-remote-environment-registry";
+import { spaceBaseCatalogAtom, spaceOpenedAtAtom } from "../space/spaceAdapter";
+import { mergePersistedPinnedAppEntriesFromCatalogs } from "./mobileProjectMove.logic";
 import { mobileProjectMoveSubscribe } from "./mobileProjectMoveRpc";
 import { syncMobileEnvironmentProjectMoveState } from "./mobileProjectMoveStore";
+import {
+  persistedPinnedAppEntriesAtom,
+  persistedPinnedAppEntriesReadyAtom,
+  savePersistedPinnedAppEntries,
+} from "./persistedPinnedShortcuts";
 
 function EnvironmentMobileProjectMoveSubscriber({
   environmentId,
@@ -34,9 +43,46 @@ function EnvironmentMobileProjectMoveSubscriber({
   return null;
 }
 
+function PinnedShortcutsPersistenceSync() {
+  const { environments } = useEnvironments();
+  const environmentNames = useSavedEnvironmentLabels();
+  const baseCatalogState = useAtomValue(spaceBaseCatalogAtom);
+  const openedAtByKey = useAtomValue(spaceOpenedAtAtom);
+  const preferencesReady = useAtomValue(persistedPinnedAppEntriesReadyAtom);
+
+  const knownEnvironmentIds = useMemo(
+    () => new Set(environments.map((env) => env.environmentId)),
+    [environments],
+  );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- persists pinned Base/App shortcuts (with tableId) across online hosts independently of Pinned overlay visibility
+  useEffect(() => {
+    if (!preferencesReady || baseCatalogState.readyEnvironmentIds.size === 0) return;
+    const existing = appAtomRegistry.get(persistedPinnedAppEntriesAtom);
+    const merged = mergePersistedPinnedAppEntriesFromCatalogs({
+      existing,
+      catalogs: baseCatalogState.catalogs,
+      readyEnvironmentIds: baseCatalogState.readyEnvironmentIds,
+      knownEnvironmentIds,
+      environmentNames,
+      openedAtByKey,
+    });
+    savePersistedPinnedAppEntries(merged);
+  }, [
+    baseCatalogState.catalogs,
+    baseCatalogState.readyEnvironmentIds,
+    environmentNames,
+    knownEnvironmentIds,
+    openedAtByKey,
+    preferencesReady,
+  ]);
+
+  return null;
+}
+
 /**
  * Subscribes to `bottega.projectMove.subscribe` on every directly connected online computer
- * supporting project moves so open Base/App WebViews lock writes and threads show read-only state immediately.
+ * supporting project moves and keeps offline pinned shortcuts persisted in the background.
  */
 export function MobileProjectMoveSubscriptions() {
   const { environments } = useEnvironments();
@@ -54,6 +100,7 @@ export function MobileProjectMoveSubscriptions() {
 
   return (
     <>
+      <PinnedShortcutsPersistenceSync />
       {subscribedEnvironmentIds.map((environmentId) => (
         <EnvironmentMobileProjectMoveSubscriber key={environmentId} environmentId={environmentId} />
       ))}

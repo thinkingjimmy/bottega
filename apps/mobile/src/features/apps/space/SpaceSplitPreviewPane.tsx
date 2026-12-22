@@ -10,13 +10,14 @@ import { StackActions, useIsFocused, useNavigation } from "@react-navigation/nat
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import {
+  BASE_TABLE_LIST_ROUTE,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
   baseTableRoute,
 } from "@t3tools/contracts/baseRoutes";
 import * as Haptics from "expo-haptics";
 import { useGT } from "gt-react-native";
-import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -51,6 +52,16 @@ import {
 import { disposePreviewTunnelSession } from "../artifacts/previewTunnelBridge";
 import { useArtifactCollaboration } from "../artifacts/useArtifactCollaboration";
 import { mobileApps } from "../mobileApps";
+import { MobileProjectMoveFallbackNotice } from "../projectMove/MobileProjectMoveFallbackNotice";
+import { MobileProjectMoveReadOnlyBanner } from "../projectMove/MobileProjectMoveReadOnlyBanner";
+import { MobileProjectMoveStatusView } from "../projectMove/MobileProjectMoveStatusView";
+import {
+  useIsMobileProjectWriteLockedByMove,
+  useMobileProjectMoveStatus,
+} from "../projectMove/mobileProjectMoveStore";
+import { removeRelocatedPersistedPinnedAppEntry } from "../projectMove/persistedPinnedShortcuts";
+import type { MobileMovedTargetTableFallback } from "../projectMove/resolveMovedTarget";
+import { useMobileMovedTargetResolution } from "../projectMove/useMobileMovedTargetResolution";
 import { SpaceBrandIcon, SpaceCreationIcon } from "./SpaceArtwork";
 import { SpaceCardThumbnail } from "./SpaceCardThumbnail";
 import { useSpaceLabels } from "./SpaceLabels";
@@ -96,9 +107,127 @@ import {
 } from "./spaceSplitWorkbench.logic";
 import type { SpaceArtifactItem, SpaceBaseItem, SpaceItem, SpaceMoveTarget } from "./spaceTypes";
 
+function SpaceSplitFallbackBasePreview(props: {
+  readonly fallback: MobileMovedTargetTableFallback;
+  readonly live: boolean;
+}) {
+  const gt = useGT();
+  const navigation = useNavigation();
+  const connection = usePreparedConnection(props.fallback.targetEnvironmentId);
+  const canReadFiles = useEnvironmentScope(
+    props.fallback.targetEnvironmentId,
+    AuthFilesystemReadScope,
+  );
+  const project = useProject(
+    scopeProjectRef(props.fallback.targetEnvironmentId, props.fallback.targetProjectId),
+  );
+  const origin =
+    connection._tag === "Some" ? new URL(connection.value.httpBaseUrl).origin : undefined;
+  const detail = useEnvironmentQuery(
+    props.live && origin
+      ? mobileApps.appDetail({
+          environmentId: props.fallback.targetEnvironmentId,
+          input: {
+            projectId: props.fallback.targetProjectId,
+            appId: BOTTEGA_BASE_APP_ID,
+            embedOrigin: origin,
+          },
+        })
+      : null,
+  );
+  const [fallbackRoute, setFallbackRoute] = useState<string>(props.fallback.route);
+  const [dismissed, setDismissed] = useState(false);
+  const activeTable = baseTableFromRoute(fallbackRoute);
+  const app = detail.data;
+
+  if (!props.live) {
+    return <View className="flex-1 bg-screen" />;
+  }
+
+  return (
+    <View className="flex-1 bg-screen">
+      {!dismissed && !activeTable ? (
+        <View className="pt-2">
+          <MobileProjectMoveFallbackNotice
+            info={{
+              reason: props.fallback.reason,
+              targetEnvironmentLabel: props.fallback.targetEnvironmentLabel,
+              ...(props.fallback.originalTableName
+                ? { originalTableName: props.fallback.originalTableName }
+                : {}),
+              ...(props.fallback.originalAppName
+                ? { originalAppName: props.fallback.originalAppName }
+                : {}),
+            }}
+            onDismiss={() => setDismissed(true)}
+          />
+        </View>
+      ) : null}
+      {app && origin ? (
+        <AppWebView
+          key={JSON.stringify([
+            props.fallback.targetEnvironmentId,
+            props.fallback.targetProjectId,
+            BOTTEGA_BASE_APP_ID,
+            app.snapshotId,
+            origin,
+            props.fallback.reason,
+          ])}
+          app={app}
+          environmentId={props.fallback.targetEnvironmentId}
+          origin={origin}
+          route={props.fallback.route}
+          onRoute={setFallbackRoute}
+          onOpenProjectFile={
+            canReadFiles && project?.workspaceRoot
+              ? ({ relativePath }) => {
+                  navigation.dispatch(
+                    StackActions.push("NewTaskFile", {
+                      environmentId: String(props.fallback.targetEnvironmentId),
+                      cwd: project.workspaceRoot,
+                      projectName: project.title,
+                      path: fileRoutePathSegments(relativePath),
+                    }),
+                  );
+                  return "opened" as const;
+                }
+              : undefined
+          }
+          onTask={(threadId) =>
+            navigation.dispatch(
+              StackActions.push("Thread", {
+                environmentId: props.fallback.targetEnvironmentId,
+                threadId,
+              }),
+            )
+          }
+        />
+      ) : detail.error || !origin ? (
+        <View className="flex-1 items-center justify-center px-6">
+          <View className="w-full max-w-sm">
+            <EmptyState
+              variant="plain"
+              title={gt`Could not load table preview`}
+              detail={detail.error ?? gt`Connect to the host computer and try again.`}
+              actionLabel={origin ? gt`Try again` : undefined}
+              onAction={origin ? detail.refresh : undefined}
+            />
+          </View>
+        </View>
+      ) : (
+        <View className="flex-1 items-center justify-center bg-screen">
+          <AppActivityIndicator />
+        </View>
+      )}
+    </View>
+  );
+}
+
 function SpaceSplitBasePreview(props: {
   readonly item: SpaceBaseItem;
   readonly route: string;
+  readonly tableId?: string | undefined;
+  readonly tableName: string;
   readonly selectionRevision: number;
   readonly live: boolean;
   readonly onRouteChange: (nextRoute: string) => void;
@@ -109,6 +238,7 @@ function SpaceSplitBasePreview(props: {
   const connection = usePreparedConnection(props.item.environmentId);
   const canReadFiles = useEnvironmentScope(props.item.environmentId, AuthFilesystemReadScope);
   const project = useProject(scopeProjectRef(props.item.environmentId, props.item.projectId));
+  const activeMove = useMobileProjectMoveStatus(props.item.environmentId, props.item.projectId);
   const origin =
     connection._tag === "Some" ? new URL(connection.value.httpBaseUrl).origin : undefined;
   const detail = useEnvironmentQuery(
@@ -124,9 +254,207 @@ function SpaceSplitBasePreview(props: {
       : null,
   );
   const app = detail.data;
+  const {
+    checking: movedChecking,
+    resolution: movedResolution,
+    recheck: recheckMovedTarget,
+    confirmMatchedTarget,
+  } = useMobileMovedTargetResolution({
+    environmentId: props.item.environmentId,
+    projectId: props.item.projectId,
+    appId: BOTTEGA_BASE_APP_ID,
+    route: props.route || undefined,
+    tableId: props.tableId,
+    tableName: props.tableName,
+    projectName: project?.title?.trim() || props.item.projectName,
+    hasLoadedApp: Boolean(app && origin),
+    enabled: props.live,
+  });
+
+  const [confirmedFallback, setConfirmedFallback] = useState<MobileMovedTargetTableFallback | null>(
+    null,
+  );
+  const [openingMatchKey, setOpeningMatchKey] = useState<string | null>(null);
+  const matchKey =
+    movedResolution?.kind === "matched"
+      ? `${movedResolution.targetEnvironmentId}:${movedResolution.targetProjectId}:${movedResolution.appId}:${movedResolution.tableId ?? ""}:${movedResolution.route}`
+      : null;
+  const openingTarget = matchKey !== null && openingMatchKey === matchKey;
+  const mountedRef = useRef(true);
+  const openRequestSeqRef = useRef(0);
+  const latestMatchKeyRef = useRef<string | null>(null);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks mount lifetime so pre-open target revalidation never navigates after unmount
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      openRequestSeqRef.current += 1;
+    };
+  }, []);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- invalidates in-flight pre-open confirmation if the resolved match changes
+  useEffect(() => {
+    latestMatchKeyRef.current = matchKey;
+    openRequestSeqRef.current += 1;
+  }, [matchKey]);
+
+  const wasBlurredRef = useRef(false);
+  const recheckOnFocus = useEffectEvent(() => {
+    recheckMovedTarget();
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- re-probes moved target when returning from pushed Connect settings
+  useEffect(() => {
+    const unsubscribeBlur = navigation.addListener("blur", () => {
+      wasBlurredRef.current = true;
+    });
+    const unsubscribeFocus = navigation.addListener("focus", () => {
+      if (!wasBlurredRef.current) return;
+      wasBlurredRef.current = false;
+      recheckOnFocus();
+    });
+    return () => {
+      unsubscribeBlur();
+      unsubscribeFocus();
+    };
+  }, [navigation]);
+
+  const activeFallback =
+    movedResolution?.kind === "table_fallback" ? movedResolution : confirmedFallback;
+  const prunedFallbackKeyRef = useRef<string | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the relocated source shortcut once the split preview lands on the target project's TableList fallback
+  useEffect(() => {
+    if (!activeFallback) return;
+    const key = `${activeFallback.targetEnvironmentId}:${activeFallback.targetProjectId}:${activeFallback.reason}`;
+    if (prunedFallbackKeyRef.current === key) return;
+    prunedFallbackKeyRef.current = key;
+    removeRelocatedPersistedPinnedAppEntry({
+      environmentId: props.item.environmentId,
+      projectId: props.item.projectId,
+      appId: BOTTEGA_BASE_APP_ID,
+      tableId: props.tableId,
+      tableName: props.tableName,
+      route: props.route || undefined,
+    });
+  }, [
+    activeFallback,
+    props.item.environmentId,
+    props.item.projectId,
+    props.route,
+    props.tableId,
+    props.tableName,
+  ]);
+
+  const handleOpenMatchedTarget = async () => {
+    if (
+      movedChecking ||
+      openingTarget ||
+      movedResolution?.kind !== "matched" ||
+      matchKey === null
+    ) {
+      return;
+    }
+    const match = movedResolution;
+    const currentMatchKey = matchKey;
+    const requestSeq = openRequestSeqRef.current + 1;
+    openRequestSeqRef.current = requestSeq;
+    setOpeningMatchKey(currentMatchKey);
+    const confirmed = await confirmMatchedTarget(match);
+    if (
+      !mountedRef.current ||
+      openRequestSeqRef.current !== requestSeq ||
+      latestMatchKeyRef.current !== currentMatchKey
+    ) {
+      return;
+    }
+    setOpeningMatchKey(null);
+
+    if (confirmed.kind === "unconfirmed") {
+      recheckMovedTarget();
+      return;
+    }
+
+    removeRelocatedPersistedPinnedAppEntry({
+      environmentId: props.item.environmentId,
+      projectId: props.item.projectId,
+      appId: BOTTEGA_BASE_APP_ID,
+      tableId: props.tableId,
+      tableName: props.tableName,
+      route: props.route || undefined,
+    });
+
+    if (confirmed.kind === "table_fallback") {
+      setConfirmedFallback(confirmed);
+      return;
+    }
+
+    navigation.navigate("BottegaApp", {
+      environmentId: confirmed.targetEnvironmentId,
+      projectId: confirmed.targetProjectId,
+      appId: confirmed.appId,
+      ...(confirmed.route ? { route: confirmed.route } : {}),
+      ...(confirmed.tableId ? { tableId: confirmed.tableId } : {}),
+      ...(confirmed.tableName ? { tableName: confirmed.tableName } : {}),
+      projectName: confirmed.targetProjectTitle,
+      environmentName: confirmed.targetEnvironmentLabel,
+      ...(confirmed.appName ? { appName: confirmed.appName } : {}),
+    });
+  };
+
+  const handleChooseAnotherTargetTable = () => {
+    if (movedChecking || openingTarget || movedResolution?.kind !== "matched") return;
+    removeRelocatedPersistedPinnedAppEntry({
+      environmentId: props.item.environmentId,
+      projectId: props.item.projectId,
+      appId: BOTTEGA_BASE_APP_ID,
+      tableId: props.tableId,
+      tableName: props.tableName,
+      route: props.route || undefined,
+    });
+    navigation.navigate("BottegaApp", {
+      environmentId: movedResolution.targetEnvironmentId,
+      projectId: movedResolution.targetProjectId,
+      appId: BOTTEGA_BASE_APP_ID,
+      route: BASE_TABLE_LIST_ROUTE,
+      projectName: movedResolution.targetProjectTitle,
+      environmentName: movedResolution.targetEnvironmentLabel,
+    });
+  };
 
   if (!props.live) {
     return <View className="flex-1 bg-screen" />;
+  }
+
+  if (activeFallback) {
+    return (
+      <SpaceSplitFallbackBasePreview
+        key={`${activeFallback.targetEnvironmentId}:${activeFallback.targetProjectId}:${activeFallback.reason}`}
+        fallback={activeFallback}
+        live={props.live}
+      />
+    );
+  }
+
+  if (
+    movedResolution !== null &&
+    (movedResolution.kind === "matched" || movedResolution.kind === "unconfirmed")
+  ) {
+    return (
+      <MobileProjectMoveStatusView
+        resolution={movedResolution}
+        checking={movedChecking}
+        opening={openingTarget}
+        onOpenTarget={() => {
+          void handleOpenMatchedTarget();
+        }}
+        onChooseAnotherTable={
+          movedResolution.kind === "matched" && movedResolution.entryKind === "base_table"
+            ? handleChooseAnotherTargetTable
+            : undefined
+        }
+        onOpenConnect={() => navigation.dispatch(StackActions.push("SettingsEnvironments"))}
+        onCheckAgain={recheckMovedTarget}
+      />
+    );
   }
 
   if (app && origin) {
@@ -141,6 +469,11 @@ function SpaceSplitBasePreview(props: {
     ]);
     return (
       <View className="flex-1 bg-screen">
+        {activeMove ? (
+          <View className="pt-2">
+            <MobileProjectMoveReadOnlyBanner activeMove={activeMove} />
+          </View>
+        ) : null}
         <AppWebView
           key={documentKey}
           app={app}
@@ -172,6 +505,14 @@ function SpaceSplitBasePreview(props: {
             )
           }
         />
+      </View>
+    );
+  }
+
+  if (movedChecking) {
+    return (
+      <View className="flex-1 items-center justify-center bg-screen">
+        <AppActivityIndicator />
       </View>
     );
   }
@@ -486,6 +827,37 @@ function SpaceSplitSelectedWorkbench(props: {
     headerItem.environmentId,
     AuthOrchestrationOperateScope,
   );
+  const writeLockedByMove = useIsMobileProjectWriteLockedByMove(
+    headerItem.environmentId,
+    headerItem.projectId ?? null,
+  );
+  const moveTargetLocked = useIsMobileProjectWriteLockedByMove(
+    moveTarget
+      ? moveTarget.kind === "folder"
+        ? moveTarget.folder.environmentId
+        : moveTarget.environmentId
+      : null,
+    moveTarget
+      ? moveTarget.kind === "folder"
+        ? moveTarget.folder.projectId
+        : moveTarget.projectId
+      : null,
+  );
+  const effectiveBaseTableName =
+    item.kind === "base"
+      ? headerItem.kind === "base"
+        ? headerItem.tableName
+        : item.tableName
+      : "";
+  const effectiveBaseTableId =
+    item.kind === "base"
+      ? routedBaseTable === undefined ||
+        routedBaseTable.toLowerCase() === item.tableName.toLowerCase()
+        ? (item.tableId ?? (headerItem.kind === "base" ? headerItem.tableId : undefined))
+        : headerItem.kind === "base"
+          ? headerItem.tableId
+          : undefined
+      : undefined;
   const typeText = kindLabel(headerItem.creationKind);
   const projectLabel = headerItem.projectName || gt`Personal drafts`;
   const activeArtifactUrl =
@@ -512,7 +884,7 @@ function SpaceSplitSelectedWorkbench(props: {
   };
 
   const handleTogglePin = async () => {
-    if (pinning || isBaseOverview) return;
+    if (pinning || isBaseOverview || writeLockedByMove) return;
     void Haptics.selectionAsync().catch(() => undefined);
     setPinning(true);
     const result = await toggleSpaceItemPin(headerItem);
@@ -534,10 +906,8 @@ function SpaceSplitSelectedWorkbench(props: {
         projectId: item.projectId,
         appId: BOTTEGA_BASE_APP_ID,
         route: activeBaseRoute ?? baseTableRoute(item.tableName),
-        ...(headerItem.kind === "base" && headerItem.tableId
-          ? { tableId: headerItem.tableId }
-          : {}),
-        tableName: headerItem.kind === "base" ? headerItem.tableName : item.tableName,
+        ...(effectiveBaseTableId ? { tableId: effectiveBaseTableId } : {}),
+        tableName: effectiveBaseTableName,
         ...(item.projectName ? { projectName: item.projectName } : {}),
       });
       return;
@@ -634,7 +1004,7 @@ function SpaceSplitSelectedWorkbench(props: {
           </View>
 
           <View className="flex-row items-center gap-2">
-            {!isBaseOverview && canOperateSpace ? (
+            {!isBaseOverview && canOperateSpace && !writeLockedByMove ? (
               <Pressable
                 testID="space-split-move-to-folder"
                 accessibilityRole="button"
@@ -661,7 +1031,7 @@ function SpaceSplitSelectedWorkbench(props: {
               </Pressable>
             ) : null}
 
-            {!isBaseOverview ? (
+            {!isBaseOverview && !writeLockedByMove ? (
               <Pressable
                 testID="space-split-pin-toggle"
                 accessibilityRole="button"
@@ -702,7 +1072,7 @@ function SpaceSplitSelectedWorkbench(props: {
               </Pressable>
             ) : null}
 
-            {artifactItem && collaboration.showAskAgent ? (
+            {artifactItem && collaboration.showAskAgent && !writeLockedByMove ? (
               <Pressable
                 testID="space-split-ask-agent"
                 accessibilityRole="button"
@@ -776,6 +1146,8 @@ function SpaceSplitSelectedWorkbench(props: {
             key={item.key}
             item={item}
             route={activeBaseRoute ?? baseTableRoute(item.tableName)}
+            tableId={effectiveBaseTableId}
+            tableName={effectiveBaseTableName}
             selectionRevision={props.selectionRevision}
             live={props.live}
             onRouteChange={handleBaseRouteChange}
@@ -811,7 +1183,7 @@ function SpaceSplitSelectedWorkbench(props: {
               : moveTarget.itemKey
             : "split-move-closed"
         }
-        target={moveTarget}
+        target={moveTarget && !moveTargetLocked ? moveTarget : null}
         onClose={() => setMoveTarget(null)}
       />
     </View>

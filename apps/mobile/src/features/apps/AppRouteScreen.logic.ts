@@ -73,9 +73,8 @@ function baseTableNameKey(name: string): string {
 }
 
 /**
- * Resolves the durable `tableId` for the currently active Base table while remaining backward-
- * compatible with legacy routes that omitted `tableId`, and clears stale IDs when navigating
- * to a different table or back to the table list.
+ * Resolves the durable `tableId` for the active Base table while preserving the saved table
+ * identity until the user explicitly switches tables, and clearing stale IDs on navigation.
  */
 export function resolveActiveBaseTableId(input: {
   readonly isBase: boolean;
@@ -95,12 +94,6 @@ export function resolveActiveBaseTableId(input: {
 
   if (input.activeTable) {
     const activeKey = baseTableNameKey(input.activeTable);
-    const catalogMatch = input.baseTables?.find(
-      (entry) => baseTableNameKey(entry.name) === activeKey,
-    );
-    const catalogId = catalogMatch?.tableId?.trim();
-    if (catalogId) return catalogId;
-
     if (
       input.rememberedTable?.tableName &&
       baseTableNameKey(input.rememberedTable.tableName) === activeKey
@@ -108,14 +101,23 @@ export function resolveActiveBaseTableId(input: {
       return input.rememberedTable.tableId;
     }
 
-    if (input.initialTable && baseTableNameKey(input.initialTable) === activeKey) {
+    if (
+      !input.hasNavigatedRoute &&
+      input.initialTable &&
+      baseTableNameKey(input.initialTable) === activeKey
+    ) {
       const routeId = input.routeTableId?.trim();
       if (routeId) return routeId;
       if (input.rememberedTable && input.rememberedTable.tableName === undefined) {
         return input.rememberedTable.tableId;
       }
     }
-    return undefined;
+
+    const catalogMatch = input.baseTables?.find(
+      (entry) => baseTableNameKey(entry.name) === activeKey,
+    );
+    const catalogId = catalogMatch?.tableId?.trim();
+    return catalogId || undefined;
   }
 
   // Navigated back to the Base table list after opening: no specific table is active.

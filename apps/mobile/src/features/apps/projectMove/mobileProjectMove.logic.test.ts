@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Synthetic project move stream events, moved-out errors, persisted pinned shortcut records, and thread turn items.
- * [OUTPUT]: Unit test coverage for Effect `Stream.scan` reduction, AppWebView write-lock toggling via mobileProjectMoveStore, offline pinned shortcut tableId compatibility, and read-only thread/proposal classification.
+ * [INPUT]: Synthetic project move stream events, host Base catalogs, persisted pinned shortcut records, and thread lock inputs.
+ * [OUTPUT]: Unit test coverage for Effect `Stream.scan` reduction, AppWebView write-lock transitions through completion, overlay-independent shortcut persistence, exact shortcut pruning, and thread lock priority.
  * [POS]: Prevents regressions in mobile real-time fence synchronization and offline shortcut persistence without native runtime mocks.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,8 +12,8 @@ import {
   ProjectId,
   ProjectMoveId,
   baseTableRoute,
+  type AppSummary,
   type MovedOutProjectNotice,
-  type OrchestrationV2TurnItem,
   type ProjectMoveStatus,
   type ProjectMoveStreamEvent,
 } from "@t3tools/contracts";
@@ -23,20 +23,14 @@ import { afterEach } from "vite-plus/test";
 
 import {
   EMPTY_REDUCED_MOBILE_ENV_PROJECT_MOVE_STATE,
-  classifyMobileProjectMoveProposal,
-  classifyMobileRecoveryKind,
-  extractMobileProjectMovedOutNotice,
   isMobileAppWriteAllowed,
-  isProjectMoveRequestActivityGroup,
-  isProjectMovedOutErrorLike,
   mergeOfflinePersistedPinnedCards,
-  mergePersistedPinnedAppEntries,
+  mergePersistedPinnedAppEntriesFromCatalogs,
   parsePersistedPinnedAppEntries,
   pruneRelocatedPersistedPinnedAppEntry,
   reduceMobileProjectMoveStreamEvent,
   resolveMobileThreadProjectMoveLock,
-  type PersistedPinnedAppEntry,
-  type ProjectMoveRequestItem,
+  upsertPersistedPinnedAppEntryInList,
 } from "./mobileProjectMove.logic";
 import {
   readIsMobileProjectWriteLockedByMove,
@@ -94,7 +88,7 @@ afterEach(() => {
 
 describe("mobile project move stream reducer and write-lock store", () => {
   it.effect(
-    "reduces synchronous multi-event Effect streams without dropping completed/moved_out bursts and immediately toggles AppWebView canWrite",
+    "keeps source write-locked across completed until moved_out or authoritative snapshot arrives and immediately toggles AppWebView canWrite",
     () =>
       Effect.gen(function* () {
         const events: ReadonlyArray<ProjectMoveStreamEvent> = [
@@ -107,7 +101,7 @@ describe("mobile project move stream reducer and write-lock store", () => {
             kind: "status",
             status: makeMoveStatus({ phase: "uploading" }),
           },
-          // Synchronous burst: completed clears activeMoves while moved_out sets the permanent read-only fence.
+          // Synchronous burst: completed keeps source locked until moved_out arrives.
           {
             kind: "status",
             status: makeMoveStatus({
@@ -149,14 +143,33 @@ describe("mobile project move stream reducer and write-lock store", () => {
         // Unrelated project on another environment stays writable.
         expect(readIsMobileProjectWriteLockedByMove(envB, proj2)).toBe(false);
 
-        // Step 4: Final state after burst -> activeMove cleared, moved_out keeps lock active
+        // Step 3: Intermediate state after completed alone -> source stays write-locked awaiting moved_out
+        syncMobileEnvironmentProjectMoveState(envA, reducedStates[2]!);
+        expect(reducedStates[2]!.activeMovesByProject[proj1]).toBeUndefined();
+        expect(reducedStates[2]!.completedPendingMovedOutByProject[proj1]?.phase).toBe("completed");
+        expect(readIsMobileProjectWriteLockedByMove(envA, proj1)).toBe(true);
+        expect(
+          isMobileAppWriteAllowed(true, readIsMobileProjectWriteLockedByMove(envA, proj1)),
+        ).toBe(false);
+
+        // Step 4: Final state after burst -> pending cleared, moved_out keeps lock active
         syncMobileEnvironmentProjectMoveState(envA, reducedStates[3]!);
         expect(reducedStates[3]!.activeMovesByProject[proj1]).toBeUndefined();
+        expect(reducedStates[3]!.completedPendingMovedOutByProject[proj1]).toBeUndefined();
         expect(reducedStates[3]!.movedOutByProject[proj1]?.targetEnvironmentId).toBe(envB);
         expect(readIsMobileProjectWriteLockedByMove(envA, proj1)).toBe(true);
         expect(
           isMobileAppWriteAllowed(true, readIsMobileProjectWriteLockedByMove(envA, proj1)),
         ).toBe(false);
+
+        // Authoritative snapshot without active or moved_out entries releases the lock.
+        const clearedBySnapshot = reduceMobileProjectMoveStreamEvent(reducedStates[2]!, {
+          kind: "snapshot",
+          moves: [],
+          movedOut: [],
+        });
+        syncMobileEnvironmentProjectMoveState(envA, clearedBySnapshot);
+        expect(readIsMobileProjectWriteLockedByMove(envA, proj1)).toBe(false);
       }),
   );
 
@@ -186,48 +199,20 @@ describe("mobile project move stream reducer and write-lock store", () => {
     );
   });
 
-  it("keeps write lock active during recovery phases and classifies recovery states cleanly", () => {
-    const cancellingStatus = makeMoveStatus({ phase: "cancelling", cancelRequested: true });
-    const unknownStatus = makeMoveStatus({
-      phase: "commit_pending",
-      lastErrorCode: "target_unreachable",
-      lastError: "Target computer offline",
-    });
-    const revokedStatus = makeMoveStatus({
-      phase: "commit_pending",
-      lastErrorCode: "link_revoked",
-      lastError: "Connection turned off",
-    });
-
-    expect(classifyMobileRecoveryKind(makeMoveStatus({ phase: "uploading" }))).toBeNull();
-    expect(classifyMobileRecoveryKind(cancellingStatus)).toBe("cancelling");
-    expect(classifyMobileRecoveryKind(unknownStatus)).toBe("unknown");
-    expect(classifyMobileRecoveryKind(revokedStatus)).toBe("revoked");
-
+  it("keeps write lock active during commit_pending recovery until terminal resolution", () => {
     const reduced = reduceMobileProjectMoveStreamEvent(
       EMPTY_REDUCED_MOBILE_ENV_PROJECT_MOVE_STATE,
       {
         kind: "status",
-        status: revokedStatus,
+        status: makeMoveStatus({
+          phase: "commit_pending",
+          lastErrorCode: "link_revoked",
+          lastError: "Connection turned off",
+        }),
       },
     );
     syncMobileEnvironmentProjectMoveState(envA, reduced);
     expect(readIsMobileProjectWriteLockedByMove(envA, proj1)).toBe(true);
-  });
-});
-
-describe("moved-out error extraction", () => {
-  it("extracts structured ProjectMovedOutError notices and detects plain project_moved_out errors", () => {
-    const notice = extractMobileProjectMovedOutNotice({
-      cause: {
-        _tag: "ProjectMovedOutError",
-        notice: makeMovedOutNotice(),
-      },
-    });
-    expect(notice).toEqual(makeMovedOutNotice());
-    expect(isProjectMovedOutErrorLike(new Error("project_moved_out: read-only"))).toBe(true);
-    expect(isProjectMovedOutErrorLike({ code: "project_moved_out" })).toBe(true);
-    expect(isProjectMovedOutErrorLike(new Error("Network error"))).toBe(false);
   });
 });
 
@@ -266,42 +251,82 @@ describe("persisted pinned shortcut entries with tableId compatibility", () => {
     expect(parsed[1]?.tableId).toBeUndefined();
   });
 
-  it("retains offline hosts' shortcuts while refreshing loaded hosts and prunes relocated entries", () => {
-    const offlineEntry: PersistedPinnedAppEntry = {
-      key: "base:env-a:proj-1:Expenses",
-      environmentId: envA,
+  it("syncs shortcuts from Base catalogs independently of overlay visibility, preserves offline entries, and prunes only exact shortcut identities", () => {
+    const baseAppOnA: AppSummary = {
       projectId: proj1,
       appId: BOTTEGA_BASE_APP_ID,
-      route: baseTableRoute("Expenses"),
-      tableId: "tbl-expenses",
-      tableName: "Expenses",
-      title: "Expenses",
       projectName: "Accounting",
-      environmentName: "MacBook",
-      sortTimestamp: 500,
+      name: "Base",
+      description: "",
+      icon: "table",
+      pinned: true,
+      builtIn: true,
+      baseTablePins: ["Expenses", "Income"],
+      baseTablePinIds: {
+        Expenses: "tbl-expenses",
+        Income: "tbl-income",
+      },
+    };
+    const customAppOnA: AppSummary = {
+      projectId: proj1,
+      appId: "budget",
+      projectName: "Accounting",
+      name: "Budget",
+      description: "",
+      icon: "doc",
+      pinned: true,
+      builtIn: false,
     };
 
-    const merged = mergePersistedPinnedAppEntries({
-      existing: [offlineEntry],
-      liveCards: [],
-      loadedEnvironmentIds: new Set([envB]),
+    // Catalog sync on A persists overview, both pinned Base tables (with tableIds), and custom App.
+    const syncedOnA = mergePersistedPinnedAppEntriesFromCatalogs({
+      existing: [],
+      catalogs: [{ environmentId: envA, apps: [baseAppOnA, customAppOnA] }],
+      readyEnvironmentIds: new Set([envA]),
       knownEnvironmentIds: new Set([envA, envB]),
       environmentNames: new Map([
         [envA, "MacBook"],
         [envB, "Mac mini"],
       ]),
     });
-    expect(merged).toEqual([offlineEntry]);
+    expect(syncedOnA.map((entry) => entry.key)).toEqual([
+      "base:env-a:proj-1:Expenses",
+      "base:env-a:proj-1:Income",
+      "base-app:env-a:proj-1",
+      "app:env-a:proj-1:budget",
+    ]);
+    expect(syncedOnA[0]?.tableId).toBe("tbl-expenses");
+    expect(syncedOnA[1]?.tableId).toBe("tbl-income");
+
+    // Immediate pin upsert updates an entry before catalog refresh settles.
+    const upserted = upsertPersistedPinnedAppEntryInList(syncedOnA, {
+      ...syncedOnA[0]!,
+      sortTimestamp: 2000,
+    });
+    expect(upserted).toHaveLength(4);
+    expect(upserted[0]?.sortTimestamp).toBe(2000);
+
+    // After cold start with A powered off and only B online, all 4 shortcuts from A remain preserved.
+    const mergedAfterColdStart = mergePersistedPinnedAppEntriesFromCatalogs({
+      existing: upserted,
+      catalogs: [{ environmentId: envB, apps: [] }],
+      readyEnvironmentIds: new Set([envB]),
+      knownEnvironmentIds: new Set([envA, envB]),
+      environmentNames: new Map([
+        [envA, "MacBook"],
+        [envB, "Mac mini"],
+      ]),
+    });
+    expect(mergedAfterColdStart).toEqual(upserted);
 
     const cards = mergeOfflinePersistedPinnedCards({
       liveCards: [],
-      persistedEntries: merged,
+      persistedEntries: mergedAfterColdStart,
       loadedEnvironmentIds: new Set([envB]),
       environmentNames: new Map([[envA, "MacBook"]]),
       labels: { kindLabel: () => "Base", app: "App" },
     });
-    expect(cards).toHaveLength(1);
-    expect(cards[0]?.target).toMatchObject({
+    expect(cards.find((card) => card.key === "base:env-a:proj-1:Expenses")?.target).toMatchObject({
       kind: "app",
       environmentId: envA,
       projectId: proj1,
@@ -311,53 +336,36 @@ describe("persisted pinned shortcut entries with tableId compatibility", () => {
       tableName: "Expenses",
     });
 
-    const pruned = pruneRelocatedPersistedPinnedAppEntry(merged, {
+    // Opening relocated Base overview deletes ONLY the Base overview, keeping sibling tables and custom Apps.
+    const afterOverview = pruneRelocatedPersistedPinnedAppEntry(mergedAfterColdStart, {
+      environmentId: envA,
+      projectId: proj1,
+      appId: BOTTEGA_BASE_APP_ID,
+    });
+    expect(afterOverview.map((entry) => entry.key)).toEqual([
+      "base:env-a:proj-1:Expenses",
+      "base:env-a:proj-1:Income",
+      "app:env-a:proj-1:budget",
+    ]);
+
+    // Opening one relocated Base table deletes ONLY that table, keeping the overview, sibling table, and custom App.
+    const afterOneTable = pruneRelocatedPersistedPinnedAppEntry(mergedAfterColdStart, {
       environmentId: envA,
       projectId: proj1,
       appId: BOTTEGA_BASE_APP_ID,
       tableId: "tbl-expenses",
+      tableName: "Expenses",
+      route: baseTableRoute("Expenses"),
     });
-    expect(pruned).toEqual([]);
+    expect(afterOneTable.map((entry) => entry.key)).toEqual([
+      "base:env-a:proj-1:Income",
+      "base-app:env-a:proj-1",
+      "app:env-a:proj-1:budget",
+    ]);
   });
 });
 
-describe("thread read-only lock and project_move_request proposal classification", () => {
-  it("detects single-item project_move_request activity groups and classifies their status", () => {
-    const moveItem: ProjectMoveRequestItem = {
-      id: "item-1",
-      type: "project_move_request",
-      projectId: proj1,
-      projectTitle: "Accounting",
-      targetEnvironmentId: envB,
-      targetLabel: "Mac mini",
-      moveStatus: "pending",
-    } as unknown as ProjectMoveRequestItem;
-
-    expect(
-      isProjectMoveRequestActivityGroup({
-        activities: [{ projectedItem: { item: moveItem } }],
-      }),
-    ).toBe(true);
-
-    expect(
-      isProjectMoveRequestActivityGroup({
-        activities: [
-          {
-            projectedItem: {
-              item: { id: "item-2", type: "text" } as unknown as OrchestrationV2TurnItem,
-            },
-          },
-        ],
-      }),
-    ).toBe(false);
-
-    expect(classifyMobileProjectMoveProposal(moveItem)).toEqual({
-      status: "pending",
-      projectTitle: "Accounting",
-      targetLabel: "Mac mini",
-    });
-  });
-
+describe("thread read-only lock priority", () => {
   it("prioritizes moved_out over active move when resolving thread read-only lock state", () => {
     const notice = makeMovedOutNotice();
     const moving = makeMoveStatus({ phase: "uploading" });

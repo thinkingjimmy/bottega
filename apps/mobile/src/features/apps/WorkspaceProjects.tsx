@@ -260,11 +260,6 @@ function ProjectApps({
     });
   const baseApp = apps.find((app) => app.appId === BOTTEGA_BASE_APP_ID);
   const pinnedTables = baseApp?.baseTablePins;
-  const baseTableIdByName = new Map(
-    (baseApp?.baseTables ?? []).flatMap((entry) =>
-      entry.tableId ? [[entry.name, entry.tableId] as const] : [],
-    ),
-  );
   const projectApps = apps.filter((app) => !app.builtIn);
 
   return (
@@ -297,7 +292,7 @@ function ProjectApps({
             onPress={() => open(BOTTEGA_BASE_APP_ID)}
           />
           {pinnedTables?.map((table) => {
-            const tableId = baseTableIdByName.get(table);
+            const tableId = baseApp?.baseTablePinIds?.[table];
             return (
               <AppRow
                 key={table}

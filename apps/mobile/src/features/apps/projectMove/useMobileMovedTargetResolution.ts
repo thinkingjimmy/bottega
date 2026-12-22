@@ -12,7 +12,6 @@ import {
   AuthOrchestrationReadScope,
   resolveEnvironmentMachineKind,
   type EnvironmentId,
-  type MovedOutProjectNotice,
   type ProjectId,
 } from "@t3tools/contracts";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -23,19 +22,44 @@ import { environmentProjects } from "../../../state/projects";
 import { useEnvironmentsWithScope } from "../../../state/session";
 import { foregroundReturnsAtom } from "../../../state/threads";
 import { mobileApps } from "../mobileApps";
-import {
-  extractMobileProjectMovedOutNotice,
-  isProjectMovedOutErrorLike,
-} from "./mobileProjectMove.logic";
 import { mobileProjectMoveListApps, mobileProjectMoveListOrigins } from "./mobileProjectMoveRpc";
 import { useMobileProjectMovedOutNotice } from "./mobileProjectMoveStore";
 import {
   resolveMovedTarget,
+  revalidateMatchedTargetForOpen,
+  selectMovedTargetResolutionState,
   selectOriginQueryEnvironments,
   shouldProbeMovedTarget,
   type MobileDirectEnvironment,
+  type MobileMovedTargetMatch,
   type MobileMovedTargetResolution,
 } from "./resolveMovedTarget";
+
+async function listTargetTables(environmentId: EnvironmentId, projectId: ProjectId) {
+  const result = await runAtomCommand(
+    appAtomRegistry,
+    mobileApps.bridgeRpc.tables,
+    { environmentId, input: { projectId } },
+    { reportFailure: false, reportDefect: false },
+  );
+  if (result._tag !== "Success") {
+    throw new Error("Could not load target tables");
+  }
+  return result.value;
+}
+
+async function listTargetApps(environmentId: EnvironmentId, projectId: ProjectId) {
+  const result = await runAtomCommand(
+    appAtomRegistry,
+    mobileProjectMoveListApps,
+    { environmentId, input: {} },
+    { reportFailure: false, reportDefect: false },
+  );
+  if (result._tag !== "Success") {
+    throw new Error("Could not load target apps");
+  }
+  return result.value.filter((app) => app.projectId === projectId);
+}
 
 export function useMobileMovedTargetResolution(input: {
   readonly environmentId: EnvironmentId;
@@ -48,16 +72,13 @@ export function useMobileMovedTargetResolution(input: {
   readonly appName?: string | undefined;
   readonly fallbackSourceLabel?: string | undefined;
   readonly hasLoadedApp: boolean;
-  readonly detailError?: unknown;
+  readonly enabled?: boolean | undefined;
 }) {
+  const enabled = input.enabled !== false;
   const { environments } = useEnvironments();
   const readableEnvironmentIds = useEnvironmentsWithScope(environments, AuthOrchestrationReadScope);
   const foregroundReturns = useAtomValue(foregroundReturnsAtom);
-  const storeMovedOutNotice = useMobileProjectMovedOutNotice(input.environmentId, input.projectId);
-  const errorMovedOutNotice = extractMobileProjectMovedOutNotice(input.detailError);
-  const knownMovedOutNotice: MovedOutProjectNotice | null =
-    storeMovedOutNotice ?? errorMovedOutNotice;
-  const sourceMovedOutError = isProjectMovedOutErrorLike(input.detailError);
+  const knownMovedOutNotice = useMobileProjectMovedOutNotice(input.environmentId, input.projectId);
 
   const [recheckSeq, setRecheckSeq] = useState(0);
   const [state, setState] = useState<{
@@ -82,15 +103,16 @@ export function useMobileMovedTargetResolution(input: {
   const sourceEnabled = sourceEnv ? sourceEnv.entry.enabled : false;
   const originCandidates = selectOriginQueryEnvironments(directEnvironments, input.environmentId);
 
-  const decision = shouldProbeMovedTarget({
-    sourceConnected,
-    sourceMovedOut: knownMovedOutNotice !== null,
-    sourceMovedOutError,
-    sourceConnecting,
-    sourceEnabled,
-    hasLoadedApp: input.hasLoadedApp,
-    hasOriginQueryCandidate: originCandidates.length > 0,
-  });
+  const decision = enabled
+    ? shouldProbeMovedTarget({
+        sourceConnected,
+        sourceMovedOut: knownMovedOutNotice !== null,
+        sourceConnecting,
+        sourceEnabled,
+        hasLoadedApp: input.hasLoadedApp,
+        hasOriginQueryCandidate: originCandidates.length > 0,
+      })
+    : { shouldProbe: false, allowUnconfirmedFallback: false };
 
   const envSignature = directEnvironments
     .map(
@@ -111,7 +133,6 @@ export function useMobileMovedTargetResolution(input: {
     ? JSON.stringify([
         entryKey,
         knownMovedOutNotice?.moveId ?? "",
-        sourceMovedOutError ? 1 : 0,
         envSignature,
         foregroundReturns,
         recheckSeq,
@@ -156,30 +177,8 @@ export function useMobileMovedTargetResolution(input: {
           );
           return result._tag === "Success" ? result.value.origins : [];
         },
-        listTables: async (environmentId, projectId) => {
-          const result = await runAtomCommand(
-            appAtomRegistry,
-            mobileApps.bridgeRpc.tables,
-            { environmentId, input: { projectId } },
-            { reportFailure: false, reportDefect: false },
-          );
-          if (result._tag !== "Success") {
-            throw new Error("Could not load target tables");
-          }
-          return result.value;
-        },
-        listApps: async (environmentId, projectId) => {
-          const result = await runAtomCommand(
-            appAtomRegistry,
-            mobileProjectMoveListApps,
-            { environmentId, input: {} },
-            { reportFailure: false, reportDefect: false },
-          );
-          if (result._tag !== "Success") {
-            throw new Error("Could not load target apps");
-          }
-          return result.value.filter((app) => app.projectId === projectId);
-        },
+        listTables: listTargetTables,
+        listApps: listTargetApps,
         resolveProjectTitle: (environmentId, projectId) =>
           appAtomRegistry.get(
             environmentProjects.projectAtom(scopeProjectRef(environmentId, projectId)),
@@ -199,19 +198,30 @@ export function useMobileMovedTargetResolution(input: {
     setRecheckSeq((seq) => seq + 1);
   };
 
-  const rawResolution = probeKey !== null && state.entryKey === entryKey ? state.resolution : null;
-  const checking = probeKey !== null && state.probeKey !== probeKey;
+  const confirmMatchedTarget = (match: MobileMovedTargetMatch) =>
+    revalidateMatchedTargetForOpen(
+      {
+        match,
+        environments: directEnvironments,
+        sourceEnvironmentId: input.environmentId,
+      },
+      {
+        listTables: listTargetTables,
+        listApps: listTargetApps,
+      },
+    );
 
-  // When an app was already loaded before a brief reconnect and no other computer matched,
-  // only replace the view with "unconfirmed" once source is no longer actively connecting.
-  const resolution =
-    rawResolution?.kind === "unconfirmed" && !decision.allowUnconfirmedFallback
-      ? null
-      : rawResolution;
+  const visible = selectMovedTargetResolutionState({
+    probeKey,
+    entryKey,
+    state,
+    allowUnconfirmedFallback: decision.allowUnconfirmedFallback,
+  });
 
   return {
-    checking,
-    resolution,
+    checking: visible.checking,
+    resolution: visible.resolution,
     recheck,
+    confirmMatchedTarget,
   } as const;
 }

@@ -5,7 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { savePreferencesPatch } from "../../../persistence/imperative";
@@ -14,13 +13,20 @@ import { mobilePreferencesAtom } from "../../../state/preferences";
 import {
   persistedPinnedEntriesEqual,
   pruneRelocatedPersistedPinnedAppEntry,
+  upsertPersistedPinnedAppEntryInList,
   type PersistedPinnedAppEntry,
+  type PersistedPinnedAppShortcutMatch,
 } from "./mobileProjectMove.logic";
 
 // Local override so updates to offline pinned entries reflect immediately before preferences reload.
 const persistedPinnedOverrideAtom = Atom.make<ReadonlyArray<PersistedPinnedAppEntry> | null>(
   null,
 ).pipe(Atom.keepAlive, Atom.withLabel("mobile:bottega:project-move:persisted-pinned-override"));
+
+export const persistedPinnedAppEntriesReadyAtom = Atom.make<boolean>((get) => {
+  if (get(persistedPinnedOverrideAtom) !== null) return true;
+  return AsyncResult.isSuccess(get(mobilePreferencesAtom));
+}).pipe(Atom.keepAlive, Atom.withLabel("mobile:bottega:project-move:persisted-pinned-ready"));
 
 export const persistedPinnedAppEntriesAtom = Atom.make<ReadonlyArray<PersistedPinnedAppEntry>>(
   (get) => {
@@ -44,13 +50,14 @@ export function savePersistedPinnedAppEntries(
     .catch(() => undefined);
 }
 
-export function removeRelocatedPersistedPinnedAppEntry(source: {
-  readonly environmentId: EnvironmentId;
-  readonly projectId: ProjectId;
-  readonly appId?: string | undefined;
-  readonly tableId?: string | undefined;
-  readonly route?: string | undefined;
-}): void {
+export function upsertPersistedPinnedAppEntry(entry: PersistedPinnedAppEntry): void {
+  const current = appAtomRegistry.get(persistedPinnedAppEntriesAtom);
+  savePersistedPinnedAppEntries(upsertPersistedPinnedAppEntryInList(current, entry));
+}
+
+export function removeRelocatedPersistedPinnedAppEntry(
+  source: PersistedPinnedAppShortcutMatch,
+): void {
   const current = appAtomRegistry.get(persistedPinnedAppEntriesAtom);
   const next = pruneRelocatedPersistedPinnedAppEntry(current, source);
   if (next.length === current.length) return;

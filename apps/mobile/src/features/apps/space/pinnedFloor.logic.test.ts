@@ -79,11 +79,27 @@ describe("buildPinnedFloorCards", () => {
         projectId: projBottega,
         projectKey: "env-a:proj-bottega",
         projectName: "bottega",
+        tableId: "tbl-tasks-001",
         tableName: "Tasks",
         title: "Tasks",
         pinned: true,
         openedAt: 200,
         updatedAt: 200,
+        createdAt: 100,
+      },
+      {
+        key: "base:env-a:proj-bottega:LegacyTable",
+        kind: "base",
+        creationKind: "base",
+        environmentId: envA,
+        projectId: projBottega,
+        projectKey: "env-a:proj-bottega",
+        projectName: "bottega",
+        tableName: "LegacyTable",
+        title: "LegacyTable",
+        pinned: true,
+        openedAt: 175,
+        updatedAt: 175,
         createdAt: 100,
       },
       {
@@ -172,6 +188,7 @@ describe("buildPinnedFloorCards", () => {
       "artifact:env-a:art_0000000001",
       "app:env-a:proj-finance:budget",
       "base:env-a:proj-bottega:Tasks",
+      "base:env-a:proj-bottega:LegacyTable",
       "artifact:env-a:art_0000000002",
       "base-app:env-a:proj-bottega",
     ]);
@@ -202,17 +219,31 @@ describe("buildPinnedFloorCards", () => {
         projectId: projBottega,
         appId: BOTTEGA_BASE_APP_ID,
         route: baseTableRoute("Tasks"),
+        tableId: "tbl-tasks-001",
+        tableName: "Tasks",
+        projectName: "bottega",
+        environmentName: "Mac mini",
       },
     });
+    expect(cards[3]?.target).toEqual({
+      kind: "app",
+      environmentId: envA,
+      projectId: projBottega,
+      appId: BOTTEGA_BASE_APP_ID,
+      route: baseTableRoute("LegacyTable"),
+      tableName: "LegacyTable",
+      projectName: "bottega",
+      environmentName: "Mac mini",
+    });
     // Standalone Open Artifacts without a project show the host name instead of duplicating kindLabel.
-    expect(cards[3]).toMatchObject({
+    expect(cards[4]).toMatchObject({
       title: "Space Mockup",
       subtitle: "Mac mini",
       kindLabel: "Design",
       tone: "teal",
       icon: "paintbrush.pointed",
     });
-    expect(cards[4]).toMatchObject({
+    expect(cards[5]).toMatchObject({
       title: "Base",
       subtitle: "bottega",
       kindLabel: "Base",
@@ -266,72 +297,6 @@ describe("buildPinnedFloorCards", () => {
     });
     expect(cards).toHaveLength(1);
     expect(cards[0]?.subtitle).toBe("bottega · MacBook Pro");
-  });
-
-  it("preserves durable tableId, tableName, projectName, and environmentName on Base table pinned targets while keeping legacy entries without tableId valid", () => {
-    const spaceItems: SpaceItem[] = [
-      {
-        key: "base:env-a:proj-finance:Expenses",
-        kind: "base",
-        creationKind: "base",
-        environmentId: envA,
-        projectId: projFinance,
-        projectKey: "env-a:proj-finance",
-        projectName: "Accounting",
-        tableId: "tbl-expenses-001",
-        tableName: "Expenses",
-        title: "Expenses",
-        pinned: true,
-        openedAt: 300,
-        updatedAt: 300,
-        createdAt: 100,
-      },
-      {
-        key: "base:env-a:proj-finance:LegacyTable",
-        kind: "base",
-        creationKind: "base",
-        environmentId: envA,
-        projectId: projFinance,
-        projectKey: "env-a:proj-finance",
-        projectName: "Accounting",
-        tableName: "LegacyTable",
-        title: "LegacyTable",
-        pinned: true,
-        openedAt: 200,
-        updatedAt: 200,
-        createdAt: 100,
-      },
-    ];
-
-    const cards = buildPinnedFloorCards({
-      spaceItems,
-      baseCatalogs: [],
-      environmentNames: new Map([[envA, "MacBook"]]),
-      labels: LABELS,
-    });
-
-    expect(cards).toHaveLength(2);
-    expect(cards[0]?.target).toEqual({
-      kind: "app",
-      environmentId: envA,
-      projectId: projFinance,
-      appId: BOTTEGA_BASE_APP_ID,
-      route: baseTableRoute("Expenses"),
-      tableId: "tbl-expenses-001",
-      tableName: "Expenses",
-      projectName: "Accounting",
-      environmentName: "MacBook",
-    });
-    expect(cards[1]?.target).toEqual({
-      kind: "app",
-      environmentId: envA,
-      projectId: projFinance,
-      appId: BOTTEGA_BASE_APP_ID,
-      route: baseTableRoute("LegacyTable"),
-      tableName: "LegacyTable",
-      projectName: "Accounting",
-      environmentName: "MacBook",
-    });
   });
 });
 

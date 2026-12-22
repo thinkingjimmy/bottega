@@ -6,6 +6,7 @@
  */
 
 import {
+  BASE_TABLE_LIST_ROUTE,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
   baseTableRoute,
@@ -79,7 +80,7 @@ export type MobileMovedTargetTableFallback = {
   readonly targetProjectTitle: string;
   readonly sourceLabel: string;
   readonly appId: typeof BOTTEGA_BASE_APP_ID;
-  readonly route: "";
+  readonly route: typeof BASE_TABLE_LIST_ROUTE;
   readonly originalTableName?: string | undefined;
   readonly originalAppName?: string | undefined;
 };
@@ -146,7 +147,6 @@ export function selectOriginQueryEnvironments(
 export function shouldProbeMovedTarget(input: {
   readonly sourceConnected: boolean;
   readonly sourceMovedOut: boolean;
-  readonly sourceMovedOutError: boolean;
   readonly sourceConnecting: boolean;
   readonly sourceEnabled: boolean;
   readonly hasLoadedApp: boolean;
@@ -155,7 +155,7 @@ export function shouldProbeMovedTarget(input: {
   readonly shouldProbe: boolean;
   readonly allowUnconfirmedFallback: boolean;
 } {
-  if (input.sourceMovedOut || input.sourceMovedOutError) {
+  if (input.sourceMovedOut) {
     return { shouldProbe: true, allowUnconfirmedFallback: true };
   }
   if (input.sourceConnected) {
@@ -171,6 +171,47 @@ export function shouldProbeMovedTarget(input: {
     shouldProbe: input.hasOriginQueryCandidate || !input.hasLoadedApp || !input.sourceConnecting,
     allowUnconfirmedFallback: !input.sourceConnecting,
   };
+}
+
+/**
+ * Requires the current `probeKey` before exposing an actionable `matched` or `table_fallback`
+ * resolution so stale matches cannot remain clickable while permissions or connectivity revalidate.
+ */
+export function selectMovedTargetResolutionState(input: {
+  readonly probeKey: string | null;
+  readonly entryKey: string;
+  readonly state: {
+    readonly entryKey: string | null;
+    readonly probeKey: string | null;
+    readonly resolution: MobileMovedTargetResolution | null;
+  };
+  readonly allowUnconfirmedFallback: boolean;
+}): {
+  readonly checking: boolean;
+  readonly resolution: MobileMovedTargetResolution | null;
+} {
+  if (input.probeKey === null) {
+    return { checking: false, resolution: null };
+  }
+  const hasFreshResolution =
+    input.state.entryKey === input.entryKey && input.state.probeKey === input.probeKey;
+  const checking = !hasFreshResolution;
+  if (hasFreshResolution) {
+    const resolution =
+      input.state.resolution?.kind === "unconfirmed" && !input.allowUnconfirmedFallback
+        ? null
+        : input.state.resolution;
+    return { checking: false, resolution };
+  }
+  // Keep an existing unconfirmed screen mounted while "Check again" is re-probing.
+  if (
+    input.state.entryKey === input.entryKey &&
+    input.state.resolution?.kind === "unconfirmed" &&
+    input.allowUnconfirmedFallback
+  ) {
+    return { checking: true, resolution: input.state.resolution };
+  }
+  return { checking, resolution: null };
 }
 
 function unconfirmedReasonForTarget(
@@ -344,7 +385,7 @@ export async function resolveMovedTarget(
         targetProjectTitle,
         sourceLabel: resolvedSourceLabel,
         appId: BOTTEGA_BASE_APP_ID,
-        route: "",
+        route: BASE_TABLE_LIST_ROUTE,
         ...(requestedTableName ? { originalTableName: requestedTableName } : {}),
       };
     }
@@ -363,7 +404,7 @@ export async function resolveMovedTarget(
         targetProjectTitle,
         sourceLabel: resolvedSourceLabel,
         appId: BOTTEGA_BASE_APP_ID,
-        route: "",
+        route: BASE_TABLE_LIST_ROUTE,
         ...(requestedTableName ? { originalTableName: requestedTableName } : {}),
       };
     }
@@ -381,7 +422,7 @@ export async function resolveMovedTarget(
         targetProjectTitle,
         sourceLabel: resolvedSourceLabel,
         appId: BOTTEGA_BASE_APP_ID,
-        route: "",
+        route: BASE_TABLE_LIST_ROUTE,
         ...(requestedTableName ? { originalTableName: requestedTableName } : {}),
       };
     }
@@ -438,7 +479,7 @@ export async function resolveMovedTarget(
         targetProjectTitle,
         sourceLabel: resolvedSourceLabel,
         appId: BOTTEGA_BASE_APP_ID,
-        route: "",
+        route: BASE_TABLE_LIST_ROUTE,
         ...(entry.appName?.trim() ? { originalAppName: entry.appName.trim() } : {}),
       };
     }
@@ -472,4 +513,143 @@ export async function resolveMovedTarget(
     ...(entry.appName?.trim() ? { appName: entry.appName.trim() } : {}),
     route: entry.route ?? "",
   };
+}
+
+/**
+ * Re-verifies direct target access and resolves the current Base table name by `tableId` (or
+ * custom App existence) immediately before opening so renames or deletions after the initial
+ * probe never open the wrong table.
+ */
+export async function revalidateMatchedTargetForOpen(
+  input: {
+    readonly match: MobileMovedTargetMatch;
+    readonly environments: ReadonlyArray<MobileDirectEnvironment>;
+    readonly sourceEnvironmentId: EnvironmentId;
+  },
+  deps: Pick<ResolveMovedTargetDeps, "listTables" | "listApps">,
+): Promise<MobileMovedTargetResolution> {
+  const { match, environments, sourceEnvironmentId } = input;
+  const envById = new Map(environments.map((env) => [env.environmentId, env] as const));
+  const sourceEnv = envById.get(sourceEnvironmentId);
+  const sourceMachine: EnvironmentMachineKind = sourceEnv?.machine ?? "laptop";
+  const targetEnv = envById.get(match.targetEnvironmentId);
+
+  if (!hasDirectOnlineReadAccess(targetEnv)) {
+    return {
+      kind: "unconfirmed",
+      reason: unconfirmedReasonForTarget(targetEnv),
+      sourceLabel: match.sourceLabel,
+      sourceMachine,
+      projectTitle: match.sourceProjectTitle ?? match.targetProjectTitle,
+      knownTargetEnvironmentId: match.targetEnvironmentId,
+      knownTargetLabel: match.targetEnvironmentLabel,
+    };
+  }
+
+  if (match.entryKind === "base_table") {
+    const savedTableId = match.tableId?.trim() || undefined;
+    const originalTableName = match.previousTableName ?? match.tableName;
+    if (!savedTableId) {
+      return {
+        kind: "table_fallback",
+        reason: "missing_table_id",
+        targetEnvironmentId: match.targetEnvironmentId,
+        targetEnvironmentLabel: match.targetEnvironmentLabel,
+        targetMachine: match.targetMachine,
+        targetProjectId: match.targetProjectId,
+        targetProjectTitle: match.targetProjectTitle,
+        sourceLabel: match.sourceLabel,
+        appId: BOTTEGA_BASE_APP_ID,
+        route: BASE_TABLE_LIST_ROUTE,
+        ...(originalTableName ? { originalTableName } : {}),
+      };
+    }
+
+    let targetTables: ReadonlyArray<MobileMovedTableSummary>;
+    try {
+      targetTables = await deps.listTables(match.targetEnvironmentId, match.targetProjectId);
+    } catch {
+      return {
+        kind: "table_fallback",
+        reason: "table_lookup_failed",
+        targetEnvironmentId: match.targetEnvironmentId,
+        targetEnvironmentLabel: match.targetEnvironmentLabel,
+        targetMachine: match.targetMachine,
+        targetProjectId: match.targetProjectId,
+        targetProjectTitle: match.targetProjectTitle,
+        sourceLabel: match.sourceLabel,
+        appId: BOTTEGA_BASE_APP_ID,
+        route: BASE_TABLE_LIST_ROUTE,
+        ...(originalTableName ? { originalTableName } : {}),
+      };
+    }
+
+    const matchedTable = targetTables.find((table) => table.tableId?.trim() === savedTableId);
+    if (!matchedTable) {
+      return {
+        kind: "table_fallback",
+        reason: "table_deleted",
+        targetEnvironmentId: match.targetEnvironmentId,
+        targetEnvironmentLabel: match.targetEnvironmentLabel,
+        targetMachine: match.targetMachine,
+        targetProjectId: match.targetProjectId,
+        targetProjectTitle: match.targetProjectTitle,
+        sourceLabel: match.sourceLabel,
+        appId: BOTTEGA_BASE_APP_ID,
+        route: BASE_TABLE_LIST_ROUTE,
+        ...(originalTableName ? { originalTableName } : {}),
+      };
+    }
+
+    return {
+      ...match,
+      route: baseTableRoute(matchedTable.name),
+      tableId: savedTableId,
+      tableName: matchedTable.name,
+      ...(typeof matchedTable.rowCount === "number"
+        ? { tableRowCount: matchedTable.rowCount }
+        : {}),
+    };
+  }
+
+  if (match.entryKind === "app" && deps.listApps) {
+    let targetApps: ReadonlyArray<Pick<AppSummary, "projectId" | "appId" | "name">>;
+    try {
+      targetApps = await deps.listApps(match.targetEnvironmentId, match.targetProjectId);
+    } catch {
+      return {
+        kind: "unconfirmed",
+        reason: "target_unreachable",
+        sourceLabel: match.sourceLabel,
+        sourceMachine,
+        projectTitle: match.sourceProjectTitle ?? match.targetProjectTitle,
+        knownTargetEnvironmentId: match.targetEnvironmentId,
+        knownTargetLabel: match.targetEnvironmentLabel,
+      };
+    }
+    const matchedApp = targetApps.find(
+      (app) => app.projectId === match.targetProjectId && app.appId === match.appId,
+    );
+    if (!matchedApp) {
+      return {
+        kind: "table_fallback",
+        reason: "app_deleted",
+        targetEnvironmentId: match.targetEnvironmentId,
+        targetEnvironmentLabel: match.targetEnvironmentLabel,
+        targetMachine: match.targetMachine,
+        targetProjectId: match.targetProjectId,
+        targetProjectTitle: match.targetProjectTitle,
+        sourceLabel: match.sourceLabel,
+        appId: BOTTEGA_BASE_APP_ID,
+        route: BASE_TABLE_LIST_ROUTE,
+        ...(match.appName ? { originalAppName: match.appName } : {}),
+      };
+    }
+    return {
+      ...match,
+      appName: matchedApp.name,
+    };
+  }
+
+  return match;
 }

@@ -24,6 +24,7 @@ import { Sheet } from "../../../components/ui/Sheet";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useProjects } from "../../../state/entities";
 import { useEnvironmentScope } from "../../../state/session";
+import { useIsMobileProjectWriteLockedByMove } from "../projectMove/mobileProjectMoveStore";
 import { SpacePersonalDraftsIcon } from "./SpaceArtwork";
 import {
   createSpaceFolder,
@@ -57,7 +58,16 @@ export function SpaceMoveToFolderSheet(props: {
       ? props.target.folder.environmentId
       : props.target.environmentId
     : null;
+  const targetProjectId = props.target
+    ? props.target.kind === "folder"
+      ? props.target.folder.projectId
+      : props.target.projectId
+    : null;
   const canOperate = useEnvironmentScope(targetEnvironmentId, AuthOrchestrationOperateScope);
+  const writeLockedByMove = useIsMobileProjectWriteLockedByMove(
+    targetEnvironmentId,
+    targetProjectId,
+  );
 
   const [pickedDest, setPickedDest] = useState<SpaceFolderId | null | undefined>(undefined);
   const [filterQuery, setFilterQuery] = useState("");
@@ -87,7 +97,7 @@ export function SpaceMoveToFolderSheet(props: {
   const catalogLoading = catalogStatus === "loading";
   const catalogFailed = catalogStatus === "failed";
   const catalogUnavailable = catalogLoading || catalogFailed;
-  const actionsDisabled = catalogUnavailable || !canOperate;
+  const actionsDisabled = catalogUnavailable || !canOperate || writeLockedByMove;
 
   const mergedCatalog = mergeInlineCreatedFolders({
     folders: foldersCatalog.folders,
