@@ -68,6 +68,8 @@ import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import * as OpenCode2Client from "./OpenCode2Client.ts";
 import * as OpenCode2Server from "./OpenCode2Server.ts";
 import * as OpenCodeRuntime from "../OpenCodeRuntime.ts";
+// bottega: Enforce workspace-shared MCP server quarantine in OpenCode v2 session rules.
+import { openCodeV2DisabledMcpRules } from "../bottegaMcpQuarantine.ts";
 import { readableProviderErrorMessage } from "../providerErrorMessage.ts";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
@@ -421,6 +423,8 @@ interface UserToolRules {
   /** Registered names OpenCode may still hold that settings no longer give the thread. */
   readonly staleMcpServers: ReadonlyArray<string>;
   readonly disabledSkills: ReadonlyArray<string>;
+  // bottega: Quarantined or disabled workspace-declared agent MCP servers.
+  readonly disabledAgentMcpServers?: ReadonlyArray<string>;
 }
 
 const sessionRules = (
@@ -457,6 +461,8 @@ const sessionRules = (
     resource: name,
     effect: "deny",
   })),
+  // bottega: Deny quarantined workspace-declared MCP tools after all allow rules.
+  ...openCodeV2DisabledMcpRules(userTools.disabledAgentMcpServers),
 ];
 
 const sameRules = (left: ReadonlyArray<Rule> | undefined, right: ReadonlyArray<Rule>) =>
@@ -4491,6 +4497,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
             .map((mcp) => mcp.name)
             .filter((name) => !mcpServers.includes(name)),
           disabledSkills: tools?.disabledSkills ?? [],
+          // bottega: Propagate quarantined workspace MCP server denials into OpenCode v2 session rules.
+          disabledAgentMcpServers: tools?.disabledAgentMcpServers ?? [],
         },
       );
     });
@@ -4859,6 +4867,15 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       // Unlike Bottega's own endpoint, the user's servers do not depend on reaching
       // Bottega, so an external OpenCode server gets them too.
       const servers = mcpSession?.tools?.servers ?? [];
+      // bottega: Disconnect any quarantined workspace-declared MCP servers on this directory.
+      const disabledAgentMcpServers = mcpSession?.tools?.disabledAgentMcpServers ?? [];
+      if (disabledAgentMcpServers.length > 0) {
+        yield* Effect.forEach(
+          disabledAgentMcpServers.filter((name) => !name.startsWith("bottega-")),
+          (name) => removeMcp({ name, directory }),
+          { concurrency: 8, discard: true },
+        );
+      }
       if (servers.length === 0 && state.userMcp.length === 0) return;
       const prefix = yield* userMcpPrefixFor(threadId);
       const wanted = new Set(servers.map((server) => `${prefix}-${server.name}`));

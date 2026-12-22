@@ -72,6 +72,8 @@ export interface TargetFixtureArgs {
   readonly token: string;
   readonly commitLogPath: string;
   readonly killAtStage?: ProjectMoveCommitStage | undefined;
+  /** Accepts `POST /commit` and forks commit work, emits `commit_accepted`, then withholds the HTTP response. */
+  readonly holdCommitResponseAfterAccept?: boolean | undefined;
 }
 
 export interface SourceFixtureArgs {
@@ -202,15 +204,28 @@ async function runTargetHost(args: TargetFixtureArgs): Promise<void> {
 
   const receiverLayer = Layer.effect(
     ProjectMoveReceiver,
-    makeProjectMoveReceiver({
-      probeGitAvailable: () => Promise.resolve(true),
-      onCommitStage: (stage, moveId) =>
-        Effect.sync(() => {
-          if (args.killAtStage === stage) {
-            emitSync({ event: "killing", role: "target", stage, moveId });
-            process.kill(process.pid, "SIGKILL");
-          }
+    Effect.gen(function* () {
+      const baseReceiver = yield* makeProjectMoveReceiver({
+        probeGitAvailable: () => Promise.resolve(true),
+        onCommitStage: (stage, moveId) =>
+          Effect.sync(() => {
+            if (args.killAtStage === stage) {
+              emitSync({ event: "killing", role: "target", stage, moveId });
+              process.kill(process.pid, "SIGKILL");
+            }
+          }),
+      });
+      if (!args.holdCommitResponseAfterAccept) {
+        return baseReceiver;
+      }
+      return {
+        ...baseReceiver,
+        commit: Effect.fn("RuntimeFixture.ProjectMoveReceiver.commit")(function* (moveId) {
+          const outcome = yield* baseReceiver.commit(moveId);
+          emitSync({ event: "commit_accepted", moveId, httpStatus: outcome.httpStatus });
+          return yield* Effect.never;
         }),
+      };
     }),
   ).pipe(Layer.provide(common));
 

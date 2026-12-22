@@ -135,6 +135,8 @@ export const ProjectMoveBlockerCode = Schema.Literals([
   "external_open_artifact",
   "too_large",
   "too_many_entries",
+  "unsafe_paths",
+  "case_collision",
   "target_insufficient_space",
   "workspace_not_found",
 ]);

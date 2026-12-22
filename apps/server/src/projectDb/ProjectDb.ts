@@ -519,18 +519,60 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     };
   });
 
+  const withReadOnlyWhenFenced = Effect.fn("ProjectDb.withReadOnlyWhenFenced")(function* <A>(
+    projectId: ProjectId,
+    useOpen: (connection: ConnectionWorker, root: string) => Effect.Effect<A, ProjectDbError>,
+    useColdReadOnly: (dataDirectory: string) => Effect.Effect<A, ProjectDbError>,
+  ) {
+    if (projectMoveFence?.isFenced(projectId) !== true) {
+      return yield* withProject(projectId, useOpen);
+    }
+    const project = yield* findProject(projectId);
+    if (Option.isNone(project)) return yield* projectNotFound();
+    const root = project.value.workspaceRoot;
+    return yield* lock.withLock(
+      root,
+      Effect.gen(function* () {
+        yield* cancelIdleClose(root);
+        const current = yield* findProject(projectId);
+        if (Option.isNone(current) || current.value.workspaceRoot !== root) {
+          return yield* projectNotFound();
+        }
+        const cached = connections.get(root);
+        if (
+          cached !== undefined &&
+          cached.projectId === projectId &&
+          !cached.connection.isDiscarded()
+        ) {
+          return yield* useOpen(cached.connection, root);
+        }
+        if (cached !== undefined && cached.connection.isDiscarded()) {
+          connections.delete(root);
+        }
+        return yield* useColdReadOnly(projectDataDirectory(root));
+      }).pipe(Effect.ensuring(scheduleIdleClose(root))),
+    );
+  });
+
   const tables = Effect.fn("ProjectDb.tables")(({ projectId }: ProjectDbTablesInput) =>
-    withProject(projectId, (connection, root) =>
-      Effect.tryPromise({
-        try: () => connection.call("tables", null, limits.tables),
-        catch: dbError,
-      }).pipe(
-        Effect.tap(() =>
-          projectMoveFence?.isFenced(projectId) === true
-            ? Effect.void
-            : refreshIndex(root, connection),
+    withReadOnlyWhenFenced(
+      projectId,
+      (connection, root) =>
+        Effect.tryPromise({
+          try: () => connection.call("tables", null, limits.tables),
+          catch: dbError,
+        }).pipe(
+          Effect.tap(() =>
+            projectMoveFence?.isFenced(projectId) === true
+              ? Effect.void
+              : refreshIndex(root, connection),
+          ),
         ),
-      ),
+      (dataDirectory) =>
+        Effect.tryPromise({
+          try: () => workers.tablesReadOnly(dataDirectory, limits.tables),
+          catch: dbError,
+        }),
     ),
   );
 
@@ -558,11 +600,18 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     query: Effect.fn("ProjectDb.query")(({ projectId, ...input }: ProjectDbQueryInput) =>
       checkSize(input.sql, input.params).pipe(
         Effect.andThen(
-          withProject(projectId, (connection) =>
-            Effect.tryPromise({
-              try: () => connection.call("query", input, limits.query),
-              catch: dbError,
-            }),
+          withReadOnlyWhenFenced(
+            projectId,
+            (connection) =>
+              Effect.tryPromise({
+                try: () => connection.call("query", input, limits.query),
+                catch: dbError,
+              }),
+            (dataDirectory) =>
+              Effect.tryPromise({
+                try: () => workers.queryReadOnly(dataDirectory, input, limits.query),
+                catch: dbError,
+              }),
           ),
         ),
       ),

@@ -113,6 +113,10 @@ class RunningHost {
     }
   }
 
+  kill(signal: NodeJS.Signals): void {
+    this.child.kill(signal);
+  }
+
   async stop(): Promise<void> {
     this.child.stdin.end();
     if (this.child.exitCode === null && this.child.signalCode === null) {
@@ -513,7 +517,7 @@ it.live(
 );
 
 it.live(
-  "Scenario 6: A SIGKILL after sending /commit before receipt -> A restart polls /status and converges to moved_out",
+  "Scenario 6: A SIGKILL after target accepts /commit while HTTP response is withheld -> A restart polls /status and converges to moved_out",
   () =>
     Effect.promise(async () => {
       const env = await createScenarioDirs("bottega-pm-s6-");
@@ -523,6 +527,7 @@ it.live(
         dbPath: env.dbPathB,
         token: TOKEN,
         commitLogPath: env.commitLogPath,
+        holdCommitResponseAfterAccept: true,
       });
       try {
         const ready = await target.waitForEvent("ready");
@@ -537,9 +542,10 @@ it.live(
           projectId: "project:s6",
           targetUrl,
           targetToken: TOKEN,
-          killAtStage: "after_commit_sent",
         });
-        await source1.waitForEvent("killing");
+        // Target accepted /commit and is withholding the HTTP response -> kill A before any receipt arrives.
+        await target.waitForEvent("commit_accepted");
+        source1.kill("SIGKILL");
         const [, signal] = await source1.exited;
         expect(signal).toBe("SIGKILL");
 
@@ -628,17 +634,28 @@ it.live(
           expect(putRes.status).toBe(200);
         };
 
-        // 7a: Concurrent /commit and /abort on a fully uploaded move — exactly one state wins cleanly.
+        // 7a: Concurrent /commit and /abort on a fully uploaded move — verify mutually consistent terminal states.
         await uploadSample("pm_s7a_race");
         const [commitRes, abortRes] = await Promise.all([
           httpRequest(api("/pm_s7a_race/commit"), { method: "POST", headers: authHeader }),
           httpRequest(api("/pm_s7a_race/abort"), { method: "POST", headers: authHeader }),
         ]);
+        const commitBody = commitRes.json() as { state?: string; error?: string };
+        const abortBody = abortRes.json() as { state?: string; error?: string };
         const commitWon = commitRes.status === 202 || commitRes.status === 200;
         const abortWon = abortRes.status === 200 && commitRes.status === 409;
         expect(commitWon || abortWon).toBe(true);
         if (commitWon) {
-          expect([409, 200]).toContain(abortRes.status);
+          expect(["committing", "committed"]).toContain(commitBody.state);
+          if (abortRes.status === 409) {
+            expect(abortBody.error).toBe("commit_in_progress");
+          } else {
+            expect(abortRes.status).toBe(200);
+            expect(abortBody.state).toBe("committed");
+          }
+        } else {
+          expect(commitBody.error).toBe("move_tombstoned");
+          expect(abortBody.state).toBe("aborted");
         }
 
         // 7b: Explicit abort first -> /commit MUST fail with 409 move_tombstoned!

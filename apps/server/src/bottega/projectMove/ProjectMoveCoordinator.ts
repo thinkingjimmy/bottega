@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Host SQLite client, ServerConfig, ServerEnvironment, ServerSettingsService, ProjectStoreV2, ManagedProjectFolders, RepositoryIdentityResolver, ThreadManagementService, ProjectDb, AppRegistry, ScheduledTaskService, PeerLinks, HttpClient, ProjectMoveFence, and PR 1/PR 2 preflight/git/archive/OpenArtifact helpers.
+ * [INPUT]: Host SQLite client, ServerConfig, ServerEnvironment, ServerSettingsService, ProjectStoreV2, ManagedProjectFolders, RepositoryIdentityResolver, ThreadManagementService, optional OrchestrationEventStore, ProjectDb, AppRegistry, ScheduledTaskService, PeerLinks, HttpClient, ProjectMoveFence, and PR 1/PR 2 preflight/git/archive/OpenArtifact helpers.
  * [OUTPUT]: `ProjectMoveCoordinator` Effect service implementing source-side preflight, lease-fenced start, chunked upload, `commit_pending`/`cancelling` crash-safe convergence, startup recovery, read-only archive export, progress streaming, and agent proposal `waiting_turn_end` lifecycle.
  * [POS]: Source-host A orchestrator for Bottega project move. Guarantees single active move per project, hard-forbids MCP/agent calls to `start`, and never re-sends `/commit` once `cancel_requested = 1` is persisted.
  * [PROTOCOL]: Update this header when making changes.
@@ -10,9 +10,11 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import * as NodeSqlite from "node:sqlite";
 import {
   CommandId,
   EnvironmentId,
+  EventId,
   IsoDateTime,
   MovedOutProjectNotice,
   ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES,
@@ -84,6 +86,7 @@ import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
 import * as McpInvocationContext from "../../mcp/McpInvocationContext.ts";
 import * as ProjectStore from "../../orchestration-v2/ProjectStore.ts";
 import * as ThreadManagement from "../../orchestration-v2/ThreadManagementService.ts";
+import * as OrchestrationEventStore from "../../persistence/OrchestrationEventStore.ts";
 import * as PeerLinks from "../../peer/PeerLinks.ts";
 import * as ManagedProjectFolders from "../../project/ManagedProjectFolders.ts";
 import * as RepositoryIdentityResolver from "../../project/RepositoryIdentityResolver.ts";
@@ -269,6 +272,44 @@ function isPrimaryKeyConflict(cause: unknown): boolean {
   return false;
 }
 
+function isNonRetryableTaskRestoreError(cause: unknown): boolean {
+  const text = cause instanceof Error ? cause.message : String(cause);
+  return /not found|future time|disabled by policy|managed policy/i.test(text);
+}
+
+/**
+ * Reads `_bottega_tables` (`name -> table_id`) directly from the isolated `VACUUM INTO` snapshot
+ * file so staging never opens a cold writable ProjectDb connection on the source workspace.
+ */
+function readSnapshotTableIds(snapshotPath: string): ReadonlyMap<string, string> {
+  const db = new NodeSqlite.DatabaseSync(snapshotPath, { readOnly: true });
+  try {
+    const hasCatalog =
+      db
+        .prepare(
+          "SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = '_bottega_tables'",
+        )
+        .get() !== undefined;
+    if (!hasCatalog) return new Map();
+    const rows = db
+      .prepare("SELECT name, table_id FROM _bottega_tables WHERE table_id IS NOT NULL")
+      .all() as Array<{ readonly name: unknown; readonly table_id: unknown }>;
+    const map = new Map<string, string>();
+    for (const row of rows) {
+      if (
+        typeof row.name === "string" &&
+        typeof row.table_id === "string" &&
+        row.table_id.length > 0
+      ) {
+        map.set(row.name.toLowerCase(), row.table_id);
+      }
+    }
+    return map;
+  } finally {
+    db.close();
+  }
+}
+
 function parseSavedTaskIds(raw: string): ScheduledTaskId[] {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -407,6 +448,9 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
   const repoIdentityResolver = Option.getOrUndefined(
     yield* Effect.serviceOption(RepositoryIdentityResolver.RepositoryIdentityResolver),
   );
+  const eventStore = Option.getOrUndefined(
+    yield* Effect.serviceOption(OrchestrationEventStore.OrchestrationEventStore),
+  );
 
   const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
   const maxReconcilePolls = options.maxReconcilePolls ?? DEFAULT_MAX_RECONCILE_POLLS;
@@ -415,6 +459,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
   const openArtifactHome = NodePath.join(config.baseDir, "open-artifact");
 
   const stateLock = yield* Semaphore.make(1);
+  const proposalLock = yield* Semaphore.make(1);
   const statusPubSub = yield* PubSub.sliding<ProjectMoveStreamEvent>(256);
   const activeFibers = new Map<string, Fiber.Fiber<void, never>>();
 
@@ -556,19 +601,20 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
     return resolved;
   });
 
-  const executePeerRequest = Effect.fn("ProjectMoveCoordinator.executePeerRequest")(function* <
-    A,
-  >(input: {
-    readonly targetEnvironmentId: EnvironmentId;
-    readonly requiredAccess: "read" | "write";
-    readonly method: "GET" | "POST" | "PUT";
-    readonly path: string;
-    readonly body?: HttpBody.HttpBody | undefined;
-    readonly extraHeaders?: Readonly<Record<string, string>> | undefined;
-    readonly decode: (raw: unknown) => Effect.Effect<A, Schema.SchemaError>;
-    readonly moveId?: ProjectMoveId | undefined;
-  }) {
-    const resolved = yield* resolvePeerForMove(input.targetEnvironmentId, input.requiredAccess);
+  const sendPeerRequestWithResolved = Effect.fn(
+    "ProjectMoveCoordinator.sendPeerRequestWithResolved",
+  )(function* <A>(
+    resolved: Effect.Success<ReturnType<typeof resolvePeerForMove>>,
+    input: {
+      readonly targetEnvironmentId: EnvironmentId;
+      readonly method: "GET" | "POST" | "PUT";
+      readonly path: string;
+      readonly body?: HttpBody.HttpBody | undefined;
+      readonly extraHeaders?: Readonly<Record<string, string>> | undefined;
+      readonly decode: (raw: unknown) => Effect.Effect<A, Schema.SchemaError>;
+      readonly moveId?: ProjectMoveId | undefined;
+    },
+  ) {
     const url = `${resolved.url.replace(/\/+$/, "")}${PEER_LINK_PROJECT_MOVE_ROUTE_PREFIX}${input.path}`;
     let req: HttpClientRequest.HttpClientRequest;
     if (input.method === "GET") req = HttpClientRequest.get(url);
@@ -623,6 +669,22 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
     return { status: response.status, data };
   });
 
+  const executePeerRequest = Effect.fn("ProjectMoveCoordinator.executePeerRequest")(function* <
+    A,
+  >(input: {
+    readonly targetEnvironmentId: EnvironmentId;
+    readonly requiredAccess: "read" | "write";
+    readonly method: "GET" | "POST" | "PUT";
+    readonly path: string;
+    readonly body?: HttpBody.HttpBody | undefined;
+    readonly extraHeaders?: Readonly<Record<string, string>> | undefined;
+    readonly decode: (raw: unknown) => Effect.Effect<A, Schema.SchemaError>;
+    readonly moveId?: ProjectMoveId | undefined;
+  }) {
+    const resolved = yield* resolvePeerForMove(input.targetEnvironmentId, input.requiredAccess);
+    return yield* sendPeerRequestWithResolved(resolved, input);
+  });
+
   const queryActiveProjectRuns = (projectId: ProjectId, ignoreRunId?: RunId) =>
     sql<{ run_id: string; thread_id: string; status: string }>`
       SELECT r.run_id, r.thread_id, r.status
@@ -636,8 +698,8 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       Effect.map((rows) =>
         ignoreRunId === undefined ? rows : rows.filter((row) => row.run_id !== ignoreRunId),
       ),
-      Effect.orElseSucceed(
-        () => [] as ReadonlyArray<{ run_id: string; thread_id: string; status: string }>,
+      Effect.mapError((cause) =>
+        asMoveError(cause, "internal_error", "Could not inspect active project runs"),
       ),
     );
 
@@ -788,6 +850,21 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           code: "nested_bottega_project",
           message: "Nested Bottega project directories (.bottega) are not supported for move.",
           paths: [...scan.nestedBottegaProjectPaths],
+        });
+      }
+      if (scan.unsafePaths.length > 0) {
+        blockers.push({
+          code: "unsafe_paths",
+          message: "Project contains paths that cannot be safely transferred across computers.",
+          paths: [...scan.unsafePaths],
+        });
+      }
+      if (scan.caseCollisions.length > 0) {
+        blockers.push({
+          code: "case_collision",
+          message:
+            "Project contains paths that differ only by letter case and would collide on case-insensitive filesystems.",
+          paths: scan.caseCollisions.flatMap((collision) => [...collision.paths]),
         });
       }
       if (scan.estimatedBytes > PROJECT_MOVE_MAX_BYTES) {
@@ -1009,25 +1086,29 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
   const preflight: ProjectMoveCoordinator["Service"]["preflight"] = (input) =>
     runPreflightInternal(input).pipe(Effect.map((out) => out.result));
 
-  const restoreSavedSettingsAndTasks = Effect.fn(
-    "ProjectMoveCoordinator.restoreSavedSettingsAndTasks",
-  )(function* (row: OutgoingRow) {
-    const projectId = ProjectId.make(row.project_id);
+  const restoreSavedTasks = Effect.fn("ProjectMoveCoordinator.restoreSavedTasks")(function* (
+    row: OutgoingRow,
+  ) {
     const taskIds = parseSavedTaskIds(row.saved_enabled_task_ids_json);
-    if (scheduledTasks !== undefined) {
-      for (const taskId of taskIds) {
-        yield* scheduledTasks.setEnabled({ id: taskId, enabled: true }).pipe(Effect.ignore);
-      }
+    if (scheduledTasks === undefined || taskIds.length === 0) return;
+    const moveId = ProjectMoveId.make(row.move_id);
+    for (const taskId of taskIds) {
+      yield* scheduledTasks.setEnabled({ id: taskId, enabled: true }).pipe(
+        Effect.catch((cause) => {
+          if (isNonRetryableTaskRestoreError(cause)) {
+            return Effect.void;
+          }
+          return Effect.fail(
+            asMoveError(
+              cause,
+              "internal_error",
+              `Could not restore scheduled task ${taskId} during move rollback`,
+              moveId,
+            ),
+          );
+        }),
+      );
     }
-    yield* serverSettings
-      .updateSettings({
-        projectSettingsOverrides: {
-          [projectId]: {
-            defaultAutoPull: row.saved_auto_pull === 1,
-          },
-        },
-      })
-      .pipe(Effect.ignore);
   });
 
   const unlockAfterAbortOrFailure = Effect.fn("ProjectMoveCoordinator.unlockAfterAbortOrFailure")(
@@ -1045,13 +1126,27 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
         last_error: input.errorMessage ?? input.row.last_error,
         updated_at: nowIso,
       };
+      // Keep the outgoing lease durable until repeatable task restoration succeeds so crashes retry rollback.
+      yield* restoreSavedTasks(input.row).pipe(
+        Effect.tapError((error) =>
+          sql`
+            UPDATE bottega_project_move_outgoing
+            SET last_error = ${error.message},
+                updated_at = ${nowIso}
+            WHERE project_id = ${projectId} AND move_id = ${moveId}
+          `.pipe(Effect.ignore),
+        ),
+      );
       yield* removeDirectoryQuietly(input.row.staging_dir);
       yield* sql`
-      DELETE FROM bottega_project_move_outgoing
-      WHERE project_id = ${projectId} AND move_id = ${moveId}
-    `.pipe(Effect.ignore);
+        DELETE FROM bottega_project_move_outgoing
+        WHERE project_id = ${projectId} AND move_id = ${moveId}
+      `.pipe(
+        Effect.mapError((cause) =>
+          asMoveError(cause, "internal_error", "Could not release outgoing move lease", moveId),
+        ),
+      );
       yield* fence.clearMoving(projectId, moveId);
-      yield* restoreSavedSettingsAndTasks(input.row);
       const status = yield* rowToStatus(terminalRow, input.terminalPhase, input.errorCode ?? null);
       emitEvent({ kind: "status", status });
       return status;
@@ -1098,9 +1193,14 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       movedAt: IsoDateTime.make(nowIso),
     };
 
-    yield* sql
+    const appendedProjectEvent = yield* sql
       .withTransaction(
         Effect.gen(function* () {
+          const existingMovedOut = yield* sql<{ move_id: string }>`
+            SELECT move_id
+            FROM bottega_project_move_moved_out
+            WHERE project_id = ${notice.projectId} AND move_id = ${notice.moveId}
+          `;
           yield* sql`
             INSERT OR REPLACE INTO bottega_project_move_moved_out (
               project_id, workspace_root, move_id, target_environment_id,
@@ -1123,6 +1223,24 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
             DELETE FROM bottega_project_move_outgoing
             WHERE project_id = ${notice.projectId}
           `;
+          if (eventStore !== undefined && existingMovedOut.length === 0) {
+            return yield* eventStore.appendProjectEvent({
+              eventId: EventId.make(`project-move-out:${notice.moveId}`),
+              aggregateKind: "project",
+              aggregateId: notice.projectId,
+              type: "project.meta-updated",
+              occurredAt: notice.movedAt,
+              commandId: null,
+              causationEventId: null,
+              correlationId: null,
+              payload: {
+                projectId: notice.projectId,
+                updatedAt: notice.movedAt,
+              },
+              metadata: {},
+            });
+          }
+          return undefined;
         }),
       )
       .pipe(
@@ -1136,14 +1254,23 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
         ),
       );
 
-    yield* serverSettings
-      .updateSettings({
-        projectSettingsOverrides: {
-          [projectId]: { defaultAutoPull: false },
-        },
-      })
-      .pipe(Effect.ignore);
+    yield* serverSettings.getSettings.pipe(
+      Effect.flatMap((currentSettings) =>
+        serverSettings.updateSettings({
+          projectSettingsOverrides: {
+            [projectId]: {
+              ...currentSettings.projectSettingsOverrides[projectId],
+              defaultAutoPull: false,
+            },
+          },
+        }),
+      ),
+      Effect.ignore,
+    );
     yield* fence.setMovedOut(notice);
+    if (appendedProjectEvent !== undefined && eventStore !== undefined) {
+      yield* eventStore.publishCommitted([appendedProjectEvent]);
+    }
 
     const completedStatus = yield* rowToStatus(
       {
@@ -1371,12 +1498,31 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
             total_chunks = ${nextRow.total_chunks},
             last_error = ${nextRow.last_error},
             updated_at = ${nextRow.updated_at}
-        WHERE project_id = ${projectId} AND move_id = ${moveId}
+        WHERE project_id = ${projectId} AND move_id = ${moveId} AND cancel_requested = 0
       `;
       currentRow = nextRow;
       const status = yield* rowToStatus(nextRow);
       emitEvent({ kind: "status", status });
       return nextRow;
+    });
+
+    const updateLastErrorOnly = Effect.fn("ProjectMoveCoordinator.updateLastErrorOnly")(function* (
+      message: string,
+      errorCode?: ProjectMoveErrorCode,
+    ) {
+      const nowIso = DateTime.formatIso(yield* DateTime.now);
+      yield* sql`
+        UPDATE bottega_project_move_outgoing
+        SET last_error = ${message},
+            updated_at = ${nowIso}
+        WHERE project_id = ${projectId} AND move_id = ${moveId}
+      `;
+      const persisted = yield* readOutgoingRow(projectId).pipe(Effect.orElseSucceed(() => null));
+      if (persisted !== null && persisted.move_id === moveId) {
+        currentRow = persisted;
+        const status = yield* rowToStatus(persisted, undefined, errorCode);
+        emitEvent({ kind: "status", status });
+      }
     });
 
     const run = Effect.gen(function* () {
@@ -1391,6 +1537,37 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       }
       if (yield* isCancelRequested()) return;
 
+      // Re-read the project after draining in-flight writes so a racing edit/delete cannot split root vs DB.
+      const freshProjectOpt = yield* projectStore
+        .get(projectId, { includeDeleted: true })
+        .pipe(
+          Effect.mapError((cause) =>
+            asMoveError(
+              cause,
+              "internal_error",
+              "Could not re-read project after draining writes",
+              moveId,
+            ),
+          ),
+        );
+      if (Option.isNone(freshProjectOpt) || freshProjectOpt.value.deletedAt !== null) {
+        return yield* new ProjectMoveError({
+          code: "project_not_found",
+          message: "Project was deleted before staging began.",
+          moveId,
+        });
+      }
+      const liveProject = freshProjectOpt.value;
+      if (
+        normalizePathSafe(liveProject.workspaceRoot) !== normalizePathSafe(project.workspaceRoot)
+      ) {
+        return yield* new ProjectMoveError({
+          code: "preflight_stale",
+          message: "Project workspace directory changed after preflight; please re-run preflight.",
+          moveId,
+        });
+      }
+
       const stagingDir = NodePath.join(outgoingStagingRoot, moveId);
       yield* updateRow({ phase: "staging", stagingDir });
 
@@ -1404,7 +1581,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       }
 
       const dbPreflight = yield* Effect.promise(() =>
-        preflightProjectDbReadOnly(project.workspaceRoot),
+        preflightProjectDbReadOnly(liveProject.workspaceRoot),
       );
       if (dbPreflight.status === "blocked_missing_db") {
         return yield* new ProjectMoveError({
@@ -1415,14 +1592,39 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       }
 
       const freshScan = yield* Effect.tryPromise({
-        try: () => scanProjectWorkspace(project.workspaceRoot, { stripGit }),
+        try: () => scanProjectWorkspace(liveProject.workspaceRoot, { stripGit }),
         catch: (cause) =>
           asMoveError(cause, "internal_error", "Could not re-scan project workspace", moveId),
       });
+      if (
+        preflightData.scan !== null &&
+        freshScan.workspaceFingerprint !== preflightData.scan.workspaceFingerprint
+      ) {
+        return yield* new ProjectMoveError({
+          code: "workspace_modified",
+          message:
+            "Files in the project workspace changed since preflight; please re-run preflight.",
+          moveId,
+        });
+      }
       if (freshScan.nestedBottegaProjectPaths.length > 0) {
         return yield* new ProjectMoveError({
           code: "preflight_blocked",
           message: "Nested Bottega project detected during staging.",
+          moveId,
+        });
+      }
+      if (freshScan.unsafePaths.length > 0) {
+        return yield* new ProjectMoveError({
+          code: "preflight_blocked",
+          message: "Project contains unsafe paths that cannot be transferred.",
+          moveId,
+        });
+      }
+      if (freshScan.caseCollisions.length > 0) {
+        return yield* new ProjectMoveError({
+          code: "preflight_blocked",
+          message: "Project contains case-colliding paths that cannot be transferred.",
           moveId,
         });
       }
@@ -1433,9 +1635,16 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           moveId,
         });
       }
+      if (freshScan.entryCount > PROJECT_MOVE_MAX_ENTRIES) {
+        return yield* new ProjectMoveError({
+          code: "preflight_blocked",
+          message: `Project exceeded the ${PROJECT_MOVE_MAX_ENTRIES} entry limit during staging.`,
+          moveId,
+        });
+      }
 
       const gitPreflight = yield* Effect.promise(() =>
-        preflightProjectGit(project.workspaceRoot, { stripGit }),
+        preflightProjectGit(liveProject.workspaceRoot, { stripGit }),
       );
       if (gitPreflight.blockers.length > 0) {
         return yield* new ProjectMoveError({
@@ -1469,14 +1678,18 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
             ),
           );
         const baseIndex = yield* Effect.promise(() =>
-          readBaseIndex(project.workspaceRoot).catch(() => undefined),
+          readBaseIndex(liveProject.workspaceRoot).catch(() => undefined),
         );
-        const tableList = yield* projectDb
-          .tables({ projectId })
-          .pipe(Effect.orElseSucceed(() => []));
-        const tableIdByName = new Map(
-          tableList.map((table) => [table.name.toLowerCase(), table.tableId] as const),
-        );
+        const tableIdByName = yield* Effect.try({
+          try: () => readSnapshotTableIds(snapshotPath!),
+          catch: (cause) =>
+            asMoveError(
+              cause,
+              "internal_error",
+              "Could not read table metadata from database snapshot",
+              moveId,
+            ),
+        });
         pinnedTables = (baseIndex ?? [])
           .filter((entry) => entry.pinned)
           .map((entry) => {
@@ -1491,7 +1704,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       const stagedGit = yield* Effect.tryPromise({
         try: () =>
           stageCleanGitDirectory({
-            workspaceRoot: project.workspaceRoot,
+            workspaceRoot: liveProject.workspaceRoot,
             stagingGitDir: NodePath.join(stagingDir, "git-clean"),
             stripGit,
           }),
@@ -1507,7 +1720,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       const oaScan = yield* Effect.promise(() =>
         scanProjectOpenArtifacts({
           openArtifactHome,
-          workspaceRoot: project.workspaceRoot,
+          workspaceRoot: liveProject.workspaceRoot,
           projectThreadIds: threadIds,
           worktreeRoots,
           otherProjectRoots,
@@ -1531,17 +1744,17 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       const packed = yield* Effect.tryPromise({
         try: () =>
           packProjectArchive({
-            workspaceRoot: project.workspaceRoot,
+            workspaceRoot: liveProject.workspaceRoot,
             outputTarPath: archivePath,
             moveId,
             sourceEnvironmentId: source.environmentId,
             sourceLabel: source.label,
             sourceProjectId: projectId,
             project: {
-              title: project.title,
-              hasCustomTitle: project.hasCustomTitle,
-              projectIcon: project.projectIcon,
-              pinnedAt: project.pinnedAt,
+              title: liveProject.title,
+              hasCustomTitle: liveProject.hasCustomTitle,
+              projectIcon: liveProject.projectIcon,
+              pinnedAt: liveProject.pinnedAt,
             },
             database: {
               hasDatabase: dbPreflight.status === "has_db",
@@ -1678,7 +1891,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       }
 
       const latestFingerprint = yield* Effect.tryPromise({
-        try: () => computeProjectWorkspaceFingerprint(project.workspaceRoot, { stripGit }),
+        try: () => computeProjectWorkspaceFingerprint(liveProject.workspaceRoot, { stripGit }),
         catch: (cause) =>
           asMoveError(cause, "internal_error", "Could not re-verify workspace fingerprint", moveId),
       });
@@ -1690,6 +1903,10 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           moveId,
         });
       }
+
+      // Resolve the target peer BEFORE entering `commit_pending` so a cancellation arriving during peer resolution never races with `/commit`.
+      if (yield* isCancelRequested()) return;
+      const commitPeer = yield* resolvePeerForMove(targetEnvId, "write");
 
       const committedToSend = yield* stateLock.withPermit(
         Effect.gen(function* () {
@@ -1708,19 +1925,37 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
         yield* options.onOutgoingStage("after_commit_pending_persisted", moveId);
       }
 
-      if (yield* isCancelRequested()) {
+      // Serialize the final `/commit` dispatch decision with `cancel()` under `stateLock` using the already-resolved peer.
+      const commitFiber = yield* stateLock.withPermit(
+        Effect.gen(function* () {
+          const latest = yield* readOutgoingRow(projectId);
+          if (
+            latest === null ||
+            latest.move_id !== moveId ||
+            latest.cancel_requested === 1 ||
+            latest.phase !== "commit_pending"
+          ) {
+            return null;
+          }
+          return yield* Effect.forkIn(
+            sendPeerRequestWithResolved(commitPeer, {
+              targetEnvironmentId: targetEnvId,
+              method: "POST",
+              path: `/${encodeURIComponent(moveId)}/commit`,
+              decode: decodeCommitResponse,
+              moveId,
+            }).pipe(Effect.result),
+            serviceScope,
+            { startImmediately: true },
+          );
+        }),
+      );
+      if (commitFiber === null) {
         yield* reconcileUncertainMove(projectId);
         return;
       }
 
-      const commitRes = yield* executePeerRequest({
-        targetEnvironmentId: targetEnvId,
-        requiredAccess: "write",
-        method: "POST",
-        path: `/${encodeURIComponent(moveId)}/commit`,
-        decode: decodeCommitResponse,
-        moveId,
-      }).pipe(Effect.result);
+      const commitRes = yield* Fiber.join(commitFiber);
 
       if (options.onOutgoingStage !== undefined) {
         yield* options.onOutgoingStage("after_commit_sent", moveId);
@@ -1739,16 +1974,21 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       }
 
       if (commitRes.failure.code === "move_tombstoned") {
-        yield* unlockAfterAbortOrFailure({
-          row: currentRow,
-          terminalPhase: currentRow.cancel_requested === 1 ? "cancelled" : "failed",
-          errorCode: "move_tombstoned",
-          errorMessage: commitRes.failure.message,
-        });
+        const latest = yield* readOutgoingRow(projectId).pipe(
+          Effect.orElseSucceed(() => currentRow),
+        );
+        if (latest !== null && latest.move_id === moveId) {
+          yield* unlockAfterAbortOrFailure({
+            row: latest,
+            terminalPhase: latest.cancel_requested === 1 ? "cancelled" : "failed",
+            errorCode: "move_tombstoned",
+            errorMessage: commitRes.failure.message,
+          });
+        }
         return;
       }
 
-      yield* updateRow({ lastError: commitRes.failure.message });
+      yield* updateLastErrorOnly(commitRes.failure.message, commitRes.failure.code);
     });
 
     yield* run.pipe(
@@ -1756,7 +1996,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
         Effect.gen(function* () {
           const err = asMoveError(cause, "internal_error", "Project move failed", moveId);
           if (reachedCommitPending) {
-            yield* updateRow({ lastError: err.message }).pipe(Effect.ignore);
+            yield* updateLastErrorOnly(err.message, err.code).pipe(Effect.ignore);
             return;
           }
           yield* bestEffortAbortPeer(targetEnvId, moveId);
@@ -1767,7 +2007,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
               terminalPhase: latest.cancel_requested === 1 ? "cancelled" : "failed",
               errorCode: err.code,
               errorMessage: err.message,
-            });
+            }).pipe(Effect.ignore);
           }
         }),
       ),
@@ -1779,9 +2019,13 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
     );
   });
 
-  const start: ProjectMoveCoordinator["Service"]["start"] = Effect.fn(
-    "ProjectMoveCoordinator.start",
-  )(function* (input, caller) {
+  const acquireAndStartFromPreflight = Effect.fn(
+    "ProjectMoveCoordinator.acquireAndStartFromPreflight",
+  )(function* (
+    input: ProjectMoveStartInput,
+    preflightData: Effect.Success<ReturnType<typeof runPreflightInternal>>,
+    caller: ProjectMoveCaller,
+  ) {
     const mcpCtx = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
     if (Option.isSome(mcpCtx) || isMcpCaller(caller)) {
       return yield* new ProjectMoveError({
@@ -1790,12 +2034,6 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           "Agents and MCP sessions cannot start a project move; use bottega_project_move_propose instead.",
       });
     }
-
-    const preflightData = yield* runPreflightInternal({
-      projectId: input.projectId,
-      targetEnvironmentId: input.targetEnvironmentId,
-      ...(input.stripGit === undefined ? {} : { stripGit: input.stripGit }),
-    });
 
     if (preflightData.result.activeMove !== undefined) {
       return yield* new ProjectMoveInProgressError({
@@ -1918,6 +2156,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       );
     }
 
+    // Fence suspends auto-pull while `moving` without mutating `projectSettingsOverrides`.
     yield* fence.setMoving({
       projectId: input.projectId,
       workspaceRoot: preflightData.project.workspaceRoot,
@@ -1926,17 +2165,36 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       targetLabel: outgoingRow.target_label,
     });
 
-    yield* serverSettings
-      .updateSettings({
-        projectSettingsOverrides: {
-          [input.projectId]: { defaultAutoPull: false },
-        },
-      })
-      .pipe(Effect.ignore);
-
     if (scheduledTasks !== undefined) {
-      for (const taskId of preflightData.enabledTaskIds) {
-        yield* scheduledTasks.setEnabled({ id: taskId, enabled: false }).pipe(Effect.ignore);
+      const pauseResult = yield* Effect.forEach(
+        preflightData.enabledTaskIds,
+        (taskId) =>
+          scheduledTasks
+            .setEnabled({ id: taskId, enabled: false })
+            .pipe(
+              Effect.catch((cause) =>
+                isNonRetryableTaskRestoreError(cause)
+                  ? Effect.void
+                  : Effect.fail(
+                      asMoveError(
+                        cause,
+                        "internal_error",
+                        `Could not pause scheduled task ${taskId} before move`,
+                        moveId,
+                      ),
+                    ),
+              ),
+            ),
+        { discard: true },
+      ).pipe(Effect.result);
+      if (pauseResult._tag === "Failure") {
+        yield* unlockAfterAbortOrFailure({
+          row: outgoingRow,
+          terminalPhase: "failed",
+          errorCode: pauseResult.failure.code,
+          errorMessage: pauseResult.failure.message,
+        }).pipe(Effect.ignore);
+        return yield* pauseResult.failure;
       }
     }
 
@@ -1950,6 +2208,27 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
     activeFibers.set(input.projectId, fiber);
 
     return initialStatus;
+  });
+
+  const start: ProjectMoveCoordinator["Service"]["start"] = Effect.fn(
+    "ProjectMoveCoordinator.start",
+  )(function* (input, caller) {
+    const mcpCtx = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
+    if (Option.isSome(mcpCtx) || isMcpCaller(caller)) {
+      return yield* new ProjectMoveError({
+        code: "mcp_forbidden",
+        message:
+          "Agents and MCP sessions cannot start a project move; use bottega_project_move_propose instead.",
+      });
+    }
+
+    const preflightData = yield* runPreflightInternal({
+      projectId: input.projectId,
+      targetEnvironmentId: input.targetEnvironmentId,
+      ...(input.stripGit === undefined ? {} : { stripGit: input.stripGit }),
+    });
+
+    return yield* acquireAndStartFromPreflight(input, preflightData, caller);
   });
 
   const cancel: ProjectMoveCoordinator["Service"]["cancel"] = Effect.fn(
@@ -2132,6 +2411,8 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
   const subscribe: ProjectMoveCoordinator["Service"]["subscribe"] = () =>
     Stream.unwrap(
       Effect.gen(function* () {
+        // Subscribe BEFORE reading the snapshot so terminal events during the read are buffered, never lost.
+        const subscription = yield* PubSub.subscribe(statusPubSub);
         const rows = yield* readAllOutgoingRows().pipe(Effect.orElseSucceed(() => []));
         const moves = yield* Effect.forEach(rows, (row) => rowToStatus(row));
         const movedOut = yield* listMovedOut.pipe(Effect.orElseSucceed(() => []));
@@ -2140,7 +2421,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           moves,
           movedOut: [...movedOut],
         };
-        return Stream.fromPubSub(statusPubSub).pipe(Stream.prepend([snapshot]));
+        return Stream.concat(Stream.make(snapshot), Stream.fromSubscription(subscription));
       }),
     );
 
@@ -2552,14 +2833,20 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
     const targetEnvironmentId =
       waitingCard.acceptedTargetEnvironmentId ?? waitingCard.targetEnvironmentId;
     if (targetEnvironmentId === undefined) {
-      yield* recordProposal({
-        ...waitingCard,
-        turnItemId: waitingCard.id,
-        runId: waitingCard.runId!,
-        nodeId: waitingCard.nodeId!,
-        moveStatus: "expired",
-        failure: "No target computer was selected.",
-      }).pipe(Effect.ignore);
+      yield* proposalLock.withPermit(
+        Effect.gen(function* () {
+          const latest = (yield* proposalCards(threadId).pipe(Effect.orElseSucceed(() => []))).find(
+            (candidate) => candidate.id === waitingCard.id,
+          );
+          if (latest?.moveStatus !== "waiting_turn_end") return;
+          yield* recordProposal({
+            ...latest,
+            turnItemId: latest.id,
+            moveStatus: "expired",
+            failure: "No target computer was selected.",
+          }).pipe(Effect.ignore);
+        }),
+      );
       return;
     }
 
@@ -2570,75 +2857,106 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       stripGit,
     }).pipe(Effect.result);
 
-    if (fresh._tag === "Failure") {
-      yield* recordProposal({
-        ...waitingCard,
-        turnItemId: waitingCard.id,
-        runId: waitingCard.runId!,
-        nodeId: waitingCard.nodeId!,
-        moveStatus: "expired",
-        failure: fresh.failure.message,
-      }).pipe(Effect.ignore);
-      return;
-    }
+    // Atomically re-check the card under `proposalLock` so a decline/expiry during async preflight wins cleanly.
+    yield* proposalLock.withPermit(
+      Effect.gen(function* () {
+        const latestRecords = yield* tm
+          .getThreadRecords(threadId, ["runs", "turnItems"], {
+            turnItemTypes: ["project_move_request"],
+            messageRoles: [],
+          })
+          .pipe(Effect.orElseSucceed(() => null));
+        if (latestRecords === null) return;
+        const latestCard = latestRecords.turnItems.find(
+          (item) =>
+            item.type === "project_move_request" &&
+            item.id === waitingCard.id &&
+            item.runId !== null &&
+            item.nodeId !== null,
+        );
+        if (
+          latestCard === undefined ||
+          latestCard.type !== "project_move_request" ||
+          latestCard.moveStatus !== "waiting_turn_end"
+        ) {
+          return;
+        }
+        if (latestRecords.runs.some((run) => ACTIVE_RUN_STATUS_SET.has(run.status))) {
+          return;
+        }
 
-    if (
-      !fresh.success.result.canProceed ||
-      fresh.success.result.requiresGitChoice ||
-      (waitingCard.preflightFingerprint !== undefined &&
-        fresh.success.result.preflightFingerprint !== waitingCard.preflightFingerprint)
-    ) {
-      const failureReason = !fresh.success.result.canProceed
-        ? (fresh.success.result.blockers[0]?.message ??
-          "Preflight checks failed when the turn ended.")
-        : fresh.success.result.requiresGitChoice
-          ? "Target computer does not have Git installed; please re-confirm."
-          : "Project files changed before the turn ended; please re-confirm the move.";
-      yield* recordProposal({
-        ...waitingCard,
-        turnItemId: waitingCard.id,
-        runId: waitingCard.runId!,
-        nodeId: waitingCard.nodeId!,
-        moveStatus: "expired",
-        failure: failureReason,
-      }).pipe(Effect.ignore);
-      return;
-    }
+        if (fresh._tag === "Failure") {
+          yield* recordProposal({
+            ...latestCard,
+            turnItemId: latestCard.id,
+            runId: latestCard.runId!,
+            nodeId: latestCard.nodeId!,
+            moveStatus: "expired",
+            failure: fresh.failure.message,
+          }).pipe(Effect.ignore);
+          return;
+        }
 
-    const started = yield* start(
-      {
-        projectId: waitingCard.projectId,
-        targetEnvironmentId,
-        stripGit,
-        preflightFingerprint: fresh.success.result.preflightFingerprint,
-      },
-      {
-        kind: "proposal_settlement",
-        sessionId: "proposal-settlement",
-        subject: "human-client",
-      },
-    ).pipe(Effect.result);
+        if (
+          !fresh.success.result.canProceed ||
+          fresh.success.result.requiresGitChoice ||
+          (latestCard.preflightFingerprint !== undefined &&
+            fresh.success.result.preflightFingerprint !== latestCard.preflightFingerprint)
+        ) {
+          const failureReason = !fresh.success.result.canProceed
+            ? (fresh.success.result.blockers[0]?.message ??
+              "Preflight checks failed when the turn ended.")
+            : fresh.success.result.requiresGitChoice
+              ? "Target computer does not have Git installed; please re-confirm."
+              : "Project files changed before the turn ended; please re-confirm the move.";
+          yield* recordProposal({
+            ...latestCard,
+            turnItemId: latestCard.id,
+            runId: latestCard.runId!,
+            nodeId: latestCard.nodeId!,
+            moveStatus: "expired",
+            failure: failureReason,
+          }).pipe(Effect.ignore);
+          return;
+        }
 
-    if (started._tag === "Failure") {
-      yield* recordProposal({
-        ...waitingCard,
-        turnItemId: waitingCard.id,
-        runId: waitingCard.runId!,
-        nodeId: waitingCard.nodeId!,
-        moveStatus: "expired",
-        failure: started.failure.message,
-      }).pipe(Effect.ignore);
-      return;
-    }
+        const started = yield* acquireAndStartFromPreflight(
+          {
+            projectId: latestCard.projectId,
+            targetEnvironmentId,
+            stripGit,
+            preflightFingerprint: fresh.success.result.preflightFingerprint,
+          },
+          fresh.success,
+          {
+            kind: "proposal_settlement",
+            sessionId: "proposal-settlement",
+            subject: "human-client",
+          },
+        ).pipe(Effect.result);
 
-    yield* recordProposal({
-      ...waitingCard,
-      turnItemId: waitingCard.id,
-      runId: waitingCard.runId!,
-      nodeId: waitingCard.nodeId!,
-      moveStatus: "started",
-      moveId: started.success.moveId,
-    }).pipe(Effect.ignore);
+        if (started._tag === "Failure") {
+          yield* recordProposal({
+            ...latestCard,
+            turnItemId: latestCard.id,
+            runId: latestCard.runId!,
+            nodeId: latestCard.nodeId!,
+            moveStatus: "expired",
+            failure: started.failure.message,
+          }).pipe(Effect.ignore);
+          return;
+        }
+
+        yield* recordProposal({
+          ...latestCard,
+          turnItemId: latestCard.id,
+          runId: latestCard.runId!,
+          nodeId: latestCard.nodeId!,
+          moveStatus: "started",
+          moveId: started.success.moveId,
+        }).pipe(Effect.ignore);
+      }),
+    );
   });
 
   const acceptProposal: ProjectMoveCoordinator["Service"]["acceptProposal"] = Effect.fn(
@@ -2731,17 +3049,28 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
         });
       }
 
-      yield* recordProposal({
-        ...card,
-        turnItemId: card.id,
-        runId: card.runId!,
-        nodeId: card.nodeId!,
-        moveStatus: "waiting_turn_end",
-        preflightFingerprint: preflightIgnoringOwnRun.result.preflightFingerprint,
-        acceptedTargetEnvironmentId: targetEnvironmentId,
-        acceptedTargetLabel: preflightIgnoringOwnRun.result.targetLabel,
-        acceptedStripGit: stripGit,
-      });
+      yield* proposalLock.withPermit(
+        Effect.gen(function* () {
+          const latest = (yield* proposalCards(input.threadId)).find(
+            (candidate) => candidate.id === input.turnItemId,
+          );
+          if (latest === undefined || latest.moveStatus !== "pending") {
+            return yield* new ProjectMoveError({
+              code: "invalid_state",
+              message: `This project move proposal is already ${latest?.moveStatus ?? "missing"}.`,
+            });
+          }
+          yield* recordProposal({
+            ...latest,
+            turnItemId: latest.id,
+            moveStatus: "waiting_turn_end",
+            preflightFingerprint: preflightIgnoringOwnRun.result.preflightFingerprint,
+            acceptedTargetEnvironmentId: targetEnvironmentId,
+            acceptedTargetLabel: preflightIgnoringOwnRun.result.targetLabel,
+            acceptedStripGit: stripGit,
+          });
+        }),
+      );
 
       yield* settleProposal(input.threadId);
       const refreshed = (yield* proposalCards(input.threadId)).find(
@@ -2768,80 +3097,104 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       targetEnvironmentId,
       stripGit,
     });
-    if (
-      card.targetEnvironmentId === targetEnvironmentId &&
-      !stripGit &&
-      card.preflightFingerprint !== undefined &&
-      fresh.result.preflightFingerprint !== card.preflightFingerprint
-    ) {
-      yield* recordProposal({
-        ...card,
-        turnItemId: card.id,
-        runId: card.runId!,
-        nodeId: card.nodeId!,
-        moveStatus: "expired",
-        failure: "Project state changed since the proposal was created; please confirm again.",
-      }).pipe(Effect.ignore);
-      return yield* new ProjectMoveError({
-        code: "preflight_stale",
-        message: "Project state changed since the proposal was created; please confirm again.",
-      });
-    }
+    return yield* proposalLock.withPermit(
+      Effect.gen(function* () {
+        const latest = (yield* proposalCards(input.threadId)).find(
+          (candidate) => candidate.id === input.turnItemId,
+        );
+        if (latest === undefined || latest.moveStatus !== "pending") {
+          return yield* new ProjectMoveError({
+            code: "invalid_state",
+            message: `This project move proposal is already ${latest?.moveStatus ?? "missing"}.`,
+          });
+        }
+        if (
+          latest.targetEnvironmentId === targetEnvironmentId &&
+          !stripGit &&
+          latest.preflightFingerprint !== undefined &&
+          fresh.result.preflightFingerprint !== latest.preflightFingerprint
+        ) {
+          yield* recordProposal({
+            ...latest,
+            turnItemId: latest.id,
+            moveStatus: "expired",
+            failure: "Project state changed since the proposal was created; please confirm again.",
+          }).pipe(Effect.ignore);
+          return yield* new ProjectMoveError({
+            code: "preflight_stale",
+            message: "Project state changed since the proposal was created; please confirm again.",
+          });
+        }
 
-    const move = yield* start(
-      {
-        projectId: card.projectId,
-        targetEnvironmentId,
-        stripGit,
-        preflightFingerprint: fresh.result.preflightFingerprint,
-      },
-      caller,
+        const move = yield* acquireAndStartFromPreflight(
+          {
+            projectId: latest.projectId,
+            targetEnvironmentId,
+            stripGit,
+            preflightFingerprint: fresh.result.preflightFingerprint,
+          },
+          fresh,
+          caller,
+        );
+
+        yield* recordProposal({
+          ...latest,
+          turnItemId: latest.id,
+          moveStatus: "started",
+          acceptedTargetEnvironmentId: targetEnvironmentId,
+          acceptedTargetLabel: fresh.result.targetLabel,
+          acceptedStripGit: stripGit,
+          moveId: move.moveId,
+        }).pipe(Effect.ignore);
+
+        return { status: "started", move } satisfies ProjectMoveAcceptProposalResult;
+      }),
     );
-
-    yield* recordProposal({
-      ...card,
-      turnItemId: card.id,
-      runId: card.runId!,
-      nodeId: card.nodeId!,
-      moveStatus: "started",
-      acceptedTargetEnvironmentId: targetEnvironmentId,
-      acceptedTargetLabel: fresh.result.targetLabel,
-      acceptedStripGit: stripGit,
-      moveId: move.moveId,
-    }).pipe(Effect.ignore);
-
-    return { status: "started", move } satisfies ProjectMoveAcceptProposalResult;
   });
 
   const declineProposal: ProjectMoveCoordinator["Service"]["declineProposal"] = Effect.fn(
     "ProjectMoveCoordinator.declineProposal",
   )(function* (input) {
-    const card = (yield* proposalCards(input.threadId)).find(
-      (candidate) => candidate.id === input.turnItemId,
+    yield* proposalLock.withPermit(
+      Effect.gen(function* () {
+        const card = (yield* proposalCards(input.threadId)).find(
+          (candidate) => candidate.id === input.turnItemId,
+        );
+        if (card === undefined) {
+          return yield* new ProjectMoveError({
+            code: "not_found",
+            message: "Project move proposal card was not found.",
+          });
+        }
+        if (card.moveStatus !== "pending" && card.moveStatus !== "waiting_turn_end") {
+          return yield* new ProjectMoveError({
+            code: "invalid_state",
+            message: `This project move proposal is already ${card.moveStatus}.`,
+          });
+        }
+        yield* recordProposal({
+          ...card,
+          turnItemId: card.id,
+          moveStatus: "declined",
+        });
+      }),
     );
-    if (card === undefined) {
-      return yield* new ProjectMoveError({
-        code: "not_found",
-        message: "Project move proposal card was not found.",
-      });
-    }
-    if (card.moveStatus !== "pending" && card.moveStatus !== "waiting_turn_end") {
-      return yield* new ProjectMoveError({
-        code: "invalid_state",
-        message: `This project move proposal is already ${card.moveStatus}.`,
-      });
-    }
-    yield* recordProposal({
-      ...card,
-      turnItemId: card.id,
-      moveStatus: "declined",
-    });
   });
 
   const recoverOutgoingOnStartup: ProjectMoveCoordinator["Service"]["recoverOutgoingOnStartup"] =
     Effect.gen(function* () {
-      yield* fence.reload.pipe(Effect.ignore);
-      const rows = yield* readAllOutgoingRows().pipe(Effect.orElseSucceed(() => []));
+      yield* fence.reload.pipe(
+        Effect.catch((cause) =>
+          Effect.logWarning("Failed to reload ProjectMoveFence during startup recovery", { cause }),
+        ),
+      );
+      const rows = yield* readAllOutgoingRows().pipe(
+        Effect.catch((cause) =>
+          Effect.logWarning("Failed to read outgoing moves during startup recovery", {
+            cause,
+          }).pipe(Effect.as([] as ReadonlyArray<OutgoingRow>)),
+        ),
+      );
       for (const row of rows) {
         const projectId = ProjectId.make(row.project_id);
         const moveId = ProjectMoveId.make(row.move_id);
@@ -2853,12 +3206,28 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
             row,
             terminalPhase: row.cancel_requested === 1 ? "cancelled" : "failed",
             errorMessage: "Interrupted before commit by server restart; rolled back safely.",
-          }).pipe(Effect.ignore);
+          }).pipe(
+            Effect.catch((error) =>
+              Effect.logWarning("Failed to complete interrupted move rollback on startup", {
+                projectId,
+                moveId,
+                error,
+              }),
+            ),
+          );
           continue;
         }
 
         if (row.phase === "finalizing" && row.target_project_id !== null) {
-          yield* finalizeMovedOut(row, ProjectId.make(row.target_project_id)).pipe(Effect.ignore);
+          yield* finalizeMovedOut(row, ProjectId.make(row.target_project_id)).pipe(
+            Effect.catch((error) =>
+              Effect.logWarning("Failed to finalize moved-out project on startup", {
+                projectId,
+                moveId,
+                error,
+              }),
+            ),
+          );
           continue;
         }
 

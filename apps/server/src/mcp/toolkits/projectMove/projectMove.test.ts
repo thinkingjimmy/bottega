@@ -25,10 +25,13 @@ import {
   ProviderThreadId,
   RunId,
   ThreadId,
+  WS_METHODS,
 } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as HttpClient from "effect/http/HttpClient";
@@ -48,6 +51,7 @@ import {
   ProjectMoveFence,
   layer as fenceLayer,
 } from "../../../bottega/projectMove/ProjectMoveFence.ts";
+import { makeProjectMoveWsHandlers } from "../../../bottega/projectMove/wsHandlers.ts";
 import * as ServerConfig from "../../../config.ts";
 import * as ServerEnvironment from "../../../environment/ServerEnvironment.ts";
 import * as EventSink from "../../../orchestration-v2/EventSink.ts";
@@ -86,11 +90,16 @@ const humanCaller = {
   subject: "user",
 };
 
-const makeMockPeerHttpClient = (): HttpClient.HttpClient =>
+const makeMockPeerHttpClient = (options?: {
+  readonly onCapabilities?: () => Effect.Effect<void>;
+}): HttpClient.HttpClient =>
   HttpClient.make((request) =>
-    Effect.sync(() => {
+    Effect.gen(function* () {
       const url = new URL(request.url);
       if (url.pathname.endsWith("/capabilities")) {
+        if (options?.onCapabilities !== undefined) {
+          yield* options.onCapabilities();
+        }
         return HttpClientResponse.fromWeb(
           request,
           new Response(
@@ -151,7 +160,10 @@ const makeMockPeerHttpClient = (): HttpClient.HttpClient =>
 
 const makeProposalTestLayer = (
   baseDir: string,
-  options?: { readonly scratchProjectId?: ProjectId },
+  options?: {
+    readonly scratchProjectId?: ProjectId;
+    readonly onCapabilities?: () => Effect.Effect<void>;
+  },
 ) => {
   const deps = makeScheduledTaskDepsLayer();
   const config = ServerConfig.layerTest(baseDir, baseDir).pipe(Layer.provide(NodeServices.layer));
@@ -227,7 +239,14 @@ const makeProposalTestLayer = (
         serverEnv,
         peerLinks,
         NodeServices.layer,
-        Layer.succeed(HttpClient.HttpClient, makeMockPeerHttpClient()),
+        Layer.succeed(
+          HttpClient.HttpClient,
+          makeMockPeerHttpClient(
+            options?.onCapabilities === undefined
+              ? undefined
+              : { onCapabilities: options.onCapabilities },
+          ),
+        ),
       ),
     ),
   );
@@ -567,6 +586,33 @@ it.live(
 
         const proposed3 = yield* callPropose(mainScope, { targetEnvironmentId: targetEnvId });
         const turnItemId3 = (proposed3.structuredContent as { turnItemId: string }).turnItemId;
+
+        // 8a. Real WS handler + real ProjectMoveCoordinator hard-rejects MCP callers on BOTH start and acceptProposal.
+        const mcpWsHandlers = makeProjectMoveWsHandlers({
+          coordinator,
+          receiver: undefined,
+          session: { sessionId: "sess-mcp-real", subject: "mcp-client" },
+        });
+        const mcpStartErr = yield* mcpWsHandlers[WS_METHODS.projectMoveStart]({
+          projectId: project.id,
+          targetEnvironmentId: targetEnvId,
+          preflightFingerprint: "any-fingerprint",
+        }).pipe(Effect.flip);
+        expect(mcpStartErr._tag).toBe("ProjectMoveError");
+        if (mcpStartErr._tag === "ProjectMoveError") {
+          expect(mcpStartErr.code).toBe("mcp_forbidden");
+        }
+        const mcpAcceptErr = yield* mcpWsHandlers[WS_METHODS.projectMoveAcceptProposal]({
+          threadId: mainThread,
+          turnItemId: turnItemId3 as never,
+          targetEnvironmentId: targetEnvId,
+        }).pipe(Effect.flip);
+        expect(mcpAcceptErr._tag).toBe("ProjectMoveError");
+        if (mcpAcceptErr._tag === "ProjectMoveError") {
+          expect(mcpAcceptErr.code).toBe("mcp_forbidden");
+        }
+        expect(fence.isFenced(project.id)).toBe(false);
+
         const accepted3 = yield* coordinator.acceptProposal(
           {
             threadId: mainThread,
@@ -588,6 +634,136 @@ it.live(
         const card3 = afterStart.turnItems.find((i) => i.id === turnItemId3);
         expect(card3?.type === "project_move_request" && card3.moveStatus).toBe("started");
         expect(fence.isMovedOut(project.id)).toBe(true);
+      }).pipe(Effect.provide(testLayer));
+    }),
+);
+
+it.live(
+  "declining a waiting_turn_end proposal during settleProposal async preflight prevents starting the move",
+  () =>
+    Effect.gen(function* () {
+      const wsDir = yield* makeTempDir("bottega-pm-decline-race-");
+      const baseDir = yield* makeTempDir("bottega-pm-decline-base-");
+      yield* Effect.promise(() =>
+        NodeFSP.writeFile(NodePath.join(wsDir, "app.ts"), "export const x = 1;\n"),
+      );
+
+      let gateNextCapabilities = false;
+      const enteredCapabilities = yield* Deferred.make<void>();
+      const releaseCapabilities = yield* Deferred.make<void>();
+
+      const testLayer = makeProposalTestLayer(baseDir, {
+        onCapabilities: () =>
+          Effect.gen(function* () {
+            if (!gateNextCapabilities) return;
+            gateNextCapabilities = false;
+            yield* Deferred.succeed(enteredCapabilities, undefined);
+            yield* Deferred.await(releaseCapabilities);
+          }),
+      });
+
+      yield* Effect.gen(function* () {
+        const projectService = yield* ProjectService.ProjectService;
+        const eventSink = yield* EventSink.EventSinkV2;
+        const threads = yield* ThreadManagementService.ThreadManagementService;
+        const coordinator = yield* ProjectMoveCoordinator;
+        const fenceSvc = yield* ProjectMoveFence;
+
+        const project = yield* projectService.create({
+          commandId: CommandId.make("cmd:decline-race-proj"),
+          projectId: ProjectId.make("project:decline-race"),
+          title: "Decline Race",
+          workspaceRoot: wsDir,
+        });
+        const threadId = ThreadId.make("thread:decline-race");
+        const runId = RunId.make("run:decline-race-1");
+        const now = DateTime.makeUnsafe("2026-12-21T00:00:00.000Z");
+        yield* eventSink.write({
+          events: [
+            {
+              id: EventId.make("evt:dr:t"),
+              type: "thread.created",
+              threadId,
+              occurredAt: now,
+              payload: makeThread(threadId, now, { projectId: project.id }),
+            },
+            {
+              id: EventId.make("evt:dr:pt"),
+              type: "provider-thread.updated",
+              threadId,
+              occurredAt: now,
+              payload: makeProviderThread(threadId, ProviderThreadId.make("pt:dr"), now, {
+                providerInstanceId,
+              }),
+            },
+            {
+              id: EventId.make("evt:dr:r"),
+              type: "run.created",
+              threadId,
+              runId,
+              occurredAt: now,
+              payload: makeRun(threadId, runId, now, {
+                status: "running",
+                providerInstanceId,
+                rootNodeId: NodeId.make("node:dr:1"),
+              }),
+            },
+          ],
+        });
+
+        const proposed = yield* coordinator.propose(
+          {
+            environmentId: EnvironmentId.make("env:source-a"),
+            requestNamespace: "test",
+            thread: { threadId, providerSessionId: "ps:dr", providerInstanceId },
+            client: undefined,
+            capabilities: new Set(["orchestration"]),
+            issuedAt: 0,
+          },
+          { targetEnvironmentId: targetEnvId },
+        );
+
+        const accepted = yield* coordinator.acceptProposal(
+          { threadId, turnItemId: proposed.turnItemId, targetEnvironmentId: targetEnvId },
+          humanCaller,
+        );
+        expect(accepted.status).toBe("waiting_turn_end");
+
+        // End the run so settleProposal enters async preflight.
+        const run = (yield* threads.getThreadRecords(threadId, ["runs"], { messageRoles: [] }))
+          .runs[0]!;
+        yield* eventSink.write({
+          events: [
+            {
+              id: EventId.make("evt:dr:done"),
+              type: "run.updated",
+              threadId,
+              runId,
+              occurredAt: now,
+              payload: { ...run, status: "completed", completedAt: now },
+            },
+          ],
+        });
+
+        gateNextCapabilities = true;
+        const settleFiber = yield* coordinator.settleProposal(threadId).pipe(Effect.forkChild);
+        yield* Deferred.await(enteredCapabilities);
+
+        // User declines while settleProposal is awaiting async preflight.
+        yield* coordinator.declineProposal({ threadId, turnItemId: proposed.turnItemId });
+
+        // Resume preflight and let settleProposal finish.
+        yield* Deferred.succeed(releaseCapabilities, undefined);
+        yield* Fiber.join(settleFiber);
+
+        const records = yield* threads.getThreadRecords(threadId, ["turnItems"], {
+          turnItemTypes: ["project_move_request"],
+          messageRoles: [],
+        });
+        const card = records.turnItems.find((i) => i.id === proposed.turnItemId);
+        expect(card?.type === "project_move_request" && card.moveStatus).toBe("declined");
+        expect(fenceSvc.isFenced(project.id)).toBe(false);
+        expect(yield* coordinator.getStatus({ projectId: project.id })).toBeNull();
       }).pipe(Effect.provide(testLayer));
     }),
 );

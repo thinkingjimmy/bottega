@@ -685,19 +685,25 @@ export const layerWithOptions = (
                   settingsRead === undefined
                     ? lastTools?.disabledAgentMcpServers
                     : resolveAgentTools(settingsRead, null).disabledAgentMcpServers;
-                const threadOff = yield* projectionStore.getThread(threadId).pipe(
-                  Effect.map((thread) =>
-                    Object.entries(thread.toolOverrides?.skills ?? {}).flatMap(([name, on]) =>
-                      on ? [] : [name],
-                    ),
-                  ),
-                  Effect.orElseSucceed(() => []),
-                );
+                const fallbackThread = yield* projectionStore
+                  .getThread(threadId)
+                  .pipe(Effect.orElseSucceed(() => undefined));
+                const threadOff =
+                  fallbackThread === undefined
+                    ? []
+                    : Object.entries(fallbackThread.toolOverrides?.skills ?? {}).flatMap(
+                        ([name, on]) => (on ? [] : [name]),
+                      );
                 return {
                   browser: false,
                   device: false,
                   mcpProject: undefined,
-                  tools: agentTools([], [...lastKnown, ...threadOff], serversOff),
+                  // bottega: Preserve workspace-shared MCP quarantine even when settings lookup fails.
+                  tools: withQuarantinedAgentTools(
+                    serverConfig?.baseDir,
+                    fallbackThread?.projectId ?? null,
+                    agentTools([], [...lastKnown, ...threadOff], serversOff),
+                  ),
                 };
               }),
             ),

@@ -20,7 +20,10 @@ import { makeSpaceWsHandlers } from "./bottega/spaceWsHandlers.ts";
 // bottega: Keep project move WS dispatchers and fence filtering out of inherited ws.ts.
 import { makeProjectMoveWsHandlers } from "./bottega/projectMove/wsHandlers.ts";
 import { ProjectMoveCoordinator } from "./bottega/projectMove/ProjectMoveCoordinator.ts";
-import { ProjectMoveFence } from "./bottega/projectMove/ProjectMoveFence.ts";
+import {
+  filterActiveProjectShells,
+  ProjectMoveFence,
+} from "./bottega/projectMove/ProjectMoveFence.ts";
 import { ProjectMoveReceiver } from "./bottega/projectMove/ProjectMoveReceiver.ts";
 // bottega: Serve small immutable inline HTML renders directly over the compressed RPC socket.
 import { readInlineHtmlAttachment } from "./bottega/inlineHtmlRender.ts";
@@ -1758,13 +1761,7 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
     const listActiveProjectShells = (options?: Parameters<typeof projects.listShells>[0]) =>
       projects
         .listShells(options)
-        .pipe(
-          Effect.map((list) =>
-            projectMoveFence === undefined
-              ? list
-              : list.filter((project) => !projectMoveFence.isMovedOut(project.id)),
-          ),
-        );
+        .pipe(Effect.map((list) => filterActiveProjectShells(list, projectMoveFence)));
     let subagentThreadIds = new Set<string>();
     const filterSubagentTranscript = (stored: ApplicationStoredEvent) =>
       shouldPublishShellApplicationEvent(stored, subagentThreadIds);
@@ -1897,34 +1894,15 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
         Stream.flatMap(Stream.fromIterable),
       );
 
-    const movedOutRemovals: Stream.Stream<OrchestrationV2ShellStreamItem> =
-      projectMoveFence === undefined
-        ? Stream.empty
-        : projectMoveFence.subscribeMovedOutChanges.pipe(
-            Stream.mapEffect((notice) =>
-              applicationEvents.latestApplicationSequence.pipe(
-                Effect.orElseSucceed(() => 0),
-                Effect.map((sequence) => ({
-                  kind: "project.removed" as const,
-                  sequence,
-                  projectId: notice.projectId,
-                })),
-              ),
-            ),
-          );
-
     const liveFrom = (afterSequence: number) =>
-      Stream.merge(
-        bufferShellLiveStream(
-          toShellStream(
-            applicationEvents.streamProjectedApplicationEvents({
-              afterSequence,
-              project: projectLiveShellEvent,
-              filter: filterSubagentTranscript,
-            }),
-          ),
+      bufferShellLiveStream(
+        toShellStream(
+          applicationEvents.streamProjectedApplicationEvents({
+            afterSequence,
+            project: projectLiveShellEvent,
+            filter: filterSubagentTranscript,
+          }),
         ),
-        movedOutRemovals,
       );
 
     const enrichmentRefreshes = Stream.fromSubscription(enrichmentChanges).pipe(

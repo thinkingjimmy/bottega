@@ -32,6 +32,19 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
+import * as SqlClient from "effect/sql/SqlClient";
+import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
+import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
+import { OpenCodeAdapterDriver } from "@t3tools/provider-opencode/server";
+import { OpenCodeDriver } from "@t3tools/provider-opencode/server/driver";
+import * as OpenCodeRuntime from "@t3tools/provider-opencode/server/OpenCodeRuntime";
+import {
+  ProviderInstanceId,
+  ProviderSessionId,
+  ServerSettingsError,
+  ThreadId,
+} from "@t3tools/contracts";
 import * as ServerConfig from "../../config.ts";
 import { resolveAgentTools } from "../../mcp/resolveAgentTools.ts";
 import * as OpenArtifact from "../../openArtifact/Adapter.ts";
@@ -47,7 +60,11 @@ import * as ServerSettings from "../../serverSettings.ts";
 import * as WorkspacePaths from "../../workspace/WorkspacePaths.ts";
 import { packProjectArchive } from "./archive.ts";
 import { layer as fenceLayer } from "./ProjectMoveFence.ts";
-import { ProjectMoveReceiver, makeProjectMoveReceiver } from "./ProjectMoveReceiver.ts";
+import {
+  ProjectMoveReceiver,
+  makeProjectMoveReceiver,
+  type ProjectMoveReceiverOptions,
+} from "./ProjectMoveReceiver.ts";
 import { withQuarantinedAgentTools } from "./sharedConfigQuarantine.ts";
 
 const makeTempDir = (prefix: string) =>
@@ -64,18 +81,49 @@ const sha256Hex = (data: Uint8Array): string =>
 
 const makeReceiverHarness = (options: {
   readonly baseDir: string;
+  readonly dbPath?: string;
   readonly globalAutoPull: boolean;
   readonly globalScripts: readonly ProjectScript[];
   readonly onNotifyLibrary: () => void;
+  readonly receiverOptions?: ProjectMoveReceiverOptions;
+  readonly failNextSettingsUpdate?: { current: boolean };
 }) => {
-  const sqlite = SqlitePersistence.layerMemory;
+  const sqlite =
+    options.dbPath === undefined
+      ? SqlitePersistence.layerMemory
+      : SqlitePersistence.layerFromPath(options.dbPath).pipe(Layer.provide(NodeServices.layer));
   const config = ServerConfig.layerTest(options.baseDir, options.baseDir).pipe(
     Layer.provide(NodeServices.layer),
   );
-  const settings = ServerSettings.layerTest({
+  const rawSettings = ServerSettings.layerTest({
     defaultAutoPull: options.globalAutoPull,
     defaultProjectScripts: [...options.globalScripts],
   });
+  const settings =
+    options.failNextSettingsUpdate === undefined
+      ? rawSettings
+      : Layer.effect(
+          ServerSettings.ServerSettingsService,
+          Effect.gen(function* () {
+            const inner = yield* ServerSettings.ServerSettingsService;
+            return {
+              ...inner,
+              updateSettings: (patch) => {
+                if (options.failNextSettingsUpdate?.current) {
+                  options.failNextSettingsUpdate.current = false;
+                  return Effect.fail(
+                    new ServerSettingsError({
+                      operation: "write-file",
+                      settingsPath: NodePath.join(options.baseDir, "settings.json"),
+                      cause: new Error("Simulated transient settings persistence failure."),
+                    }),
+                  );
+                }
+                return inner.updateSettings(patch);
+              },
+            };
+          }),
+        ).pipe(Layer.provide(rawSettings));
   const common = Layer.mergeAll(
     sqlite,
     config,
@@ -116,6 +164,7 @@ const makeReceiverHarness = (options: {
     ProjectMoveReceiver,
     makeProjectMoveReceiver({
       probeGitAvailable: () => Promise.resolve(true),
+      ...options.receiverOptions,
     }),
   ).pipe(
     Layer.provide(
@@ -361,7 +410,8 @@ it.live(
         expect(resolvedB.defaultAutoPull).toBe(false);
         expect(resolvedB.defaultProjectScripts).toEqual([]);
 
-        // 3. Shared agent config quarantine blocks ALL declared MCP servers on B until approved.
+        // 3. Shared agent config quarantine blocks ALL declared MCP servers on B until approved,
+        // and OpenCode enforces it through its actual launch config & session permission paths (F8).
         const tools = withQuarantinedAgentTools(
           baseDirB,
           newProjectId,
@@ -374,6 +424,116 @@ it.live(
           "github-mcp",
           "oc-srv",
         ]);
+
+        let observedOpenCodeEnv: Readonly<Record<string, string | undefined>> | undefined;
+        let observedOpenCodePermission: unknown;
+        const importedRoot = created._tag === "Some" ? created.value.workspaceRoot : baseDirB;
+        yield* Effect.gen(function* () {
+          const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+          const ocThreadId = ThreadId.make("thread:imported-oc-check");
+          const ocInstanceId = ProviderInstanceId.make("opencode-imported");
+          yield* mcpSessions.set({
+            environmentId: EnvironmentId.make("env:target-b"),
+            threadId: ocThreadId,
+            providerSessionId: "mcp-imported-oc",
+            providerInstanceId: ocInstanceId,
+            endpoint: "http://127.0.0.1:9876/mcp",
+            authorizationHeader: "Bearer check",
+            browserToolsAvailable: false,
+            tools,
+          });
+          const runtimeLayer = Layer.succeed(OpenCodeRuntime.OpenCodeRuntime, {
+            connectToOpenCodeServer: (input: {
+              readonly environment?: Readonly<Record<string, string | undefined>>;
+            }) => {
+              observedOpenCodeEnv = input.environment;
+              return Effect.succeed({
+                url: "http://127.0.0.1:41999",
+                version: "1.14.19",
+                exitCode: null,
+                external: false,
+              });
+            },
+            createOpenCodeSdkClient: () =>
+              Effect.succeed({
+                event: {
+                  subscribe: async () => ({
+                    stream: (async function* () {
+                      // No live events needed.
+                    })(),
+                  }),
+                },
+                mcp: {
+                  add: async () => ({ data: {} }),
+                  status: async () => ({ data: {} }),
+                },
+                session: {
+                  create: async (args: { readonly permission?: unknown }) => {
+                    observedOpenCodePermission = args.permission;
+                    return { data: { id: "oc-imported-1", time: { created: 1, updated: 1 } } };
+                  },
+                  delete: async () => ({ data: true }),
+                },
+                provider: {
+                  list: async () => ({ data: { all: [], default: {}, connected: [] } }),
+                },
+                app: {
+                  agents: async () => ({ data: [] }),
+                },
+              } as never),
+          } as never);
+
+          const ocAdapter = yield* OpenCodeAdapterDriver.create({
+            instanceId: ocInstanceId,
+            environment: [],
+            displayName: undefined,
+            enabled: true,
+            config: OpenCodeDriver.defaultConfig(),
+          }).pipe(Effect.provide(runtimeLayer));
+          const ocSession = yield* ocAdapter.openSession({
+            providerSessionId: ProviderSessionId.make("ps:oc-imported"),
+            threadId: ocThreadId,
+            modelSelection: {
+              instanceId: ocInstanceId,
+              model: "anthropic/claude-sonnet",
+            },
+            runtimePolicy: {
+              runtimeMode: "full-access",
+              interactionMode: "default",
+              cwd: importedRoot,
+            },
+          });
+          yield* ocSession.ensureThread({
+            threadId: ocThreadId,
+            modelSelection: {
+              instanceId: ocInstanceId,
+              model: "anthropic/claude-sonnet",
+            },
+            runtimePolicy: {
+              runtimeMode: "full-access",
+              interactionMode: "default",
+              cwd: importedRoot,
+            },
+          });
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              AdapterHarness.testLayer(),
+              Layer.succeed(
+                ProviderEventLoggers.ProviderEventLoggers,
+                ProviderEventLoggers.NoOpProviderEventLoggers,
+              ),
+            ),
+          ),
+        );
+
+        const parsedOcConfig = JSON.parse(observedOpenCodeEnv?.OPENCODE_CONFIG_CONTENT ?? "{}") as {
+          mcp?: Record<string, { enabled?: boolean }>;
+        };
+        expect(parsedOcConfig.mcp?.["oc-srv"]).toEqual({ enabled: false });
+        expect(observedOpenCodePermission).toEqual(
+          expect.arrayContaining([{ permission: "oc-srv_*", pattern: "*", action: "deny" }]),
+        );
 
         // 4. Open Artifact registered on B without daemon restart and notifyLibrary fired.
         expect(notifyCount).toBe(1);
@@ -451,5 +611,369 @@ it.live(
         expect(originsAfter).toHaveLength(1);
         expect(originsAfter[0]?.moveId).toBe(moveId2);
       }).pipe(Effect.provide(layerB));
+    }),
+);
+
+it.live(
+  "atomically reserves distinct directories for concurrent same-title imports and verifies move ownership on dir_moved crash recovery (F2)",
+  () =>
+    Effect.gen(function* () {
+      const ws1 = yield* makeTempDir("bottega-pm-f2-ws1-");
+      const ws2 = yield* makeTempDir("bottega-pm-f2-ws2-");
+      const staging = yield* makeTempDir("bottega-pm-f2-stage-");
+      const baseDirB = yield* makeTempDir("bottega-pm-f2-b-");
+      yield* Effect.promise(async () => {
+        await NodeFSP.writeFile(NodePath.join(ws1, "marker.txt"), "from-move-1\n");
+        await NodeFSP.writeFile(NodePath.join(ws2, "marker.txt"), "from-move-2\n");
+      });
+
+      const move1 = ProjectMoveId.make("pm_f2_conc_1");
+      const move2 = ProjectMoveId.make("pm_f2_conc_2");
+      const tar1 = NodePath.join(staging, "m1.tar");
+      const tar2 = NodePath.join(staging, "m2.tar");
+      const packed1 = yield* Effect.promise(() =>
+        packProjectArchive({
+          workspaceRoot: ws1,
+          outputTarPath: tar1,
+          moveId: move1,
+          sourceEnvironmentId: EnvironmentId.make("env:mac-1"),
+          sourceLabel: "Mac 1",
+          sourceProjectId: ProjectId.make("project:conc-1"),
+          project: {
+            title: "Collision App",
+            hasCustomTitle: true,
+            projectIcon: null,
+            pinnedAt: null,
+          },
+          database: { hasDatabase: false, pinnedTables: [] },
+          git: {
+            included: false,
+            strippedForGitlessTarget: false,
+            strippedCheckpointRefs: 0,
+            stagedGitDir: null,
+          },
+          openArtifacts: [],
+          settingsWhitelist: {},
+          deferredConfirmation: { disabledScripts: [], hadAutoPull: false },
+        }),
+      );
+      const packed2 = yield* Effect.promise(() =>
+        packProjectArchive({
+          workspaceRoot: ws2,
+          outputTarPath: tar2,
+          moveId: move2,
+          sourceEnvironmentId: EnvironmentId.make("env:mac-2"),
+          sourceLabel: "Mac 2",
+          sourceProjectId: ProjectId.make("project:conc-2"),
+          project: {
+            title: "Collision App",
+            hasCustomTitle: true,
+            projectIcon: null,
+            pinnedAt: null,
+          },
+          database: { hasDatabase: false, pinnedTables: [] },
+          git: {
+            included: false,
+            strippedForGitlessTarget: false,
+            strippedCheckpointRefs: 0,
+            stagedGitDir: null,
+          },
+          openArtifacts: [],
+          settingsWhitelist: {},
+          deferredConfirmation: { disabledScripts: [], hadAutoPull: false },
+        }),
+      );
+      const bytes1 = yield* Effect.promise(() => NodeFSP.readFile(tar1));
+      const bytes2 = yield* Effect.promise(() => NodeFSP.readFile(tar2));
+
+      const layerB = makeReceiverHarness({
+        baseDir: baseDirB,
+        globalAutoPull: false,
+        globalScripts: [],
+        onNotifyLibrary: () => undefined,
+      });
+
+      yield* Effect.gen(function* () {
+        const receiver = yield* ProjectMoveReceiver;
+        const projectStore = yield* ProjectStore.ProjectStoreV2;
+
+        yield* receiver.init({
+          moveId: move1,
+          manifest: packed1.manifest,
+          chunkSize: PROJECT_MOVE_CHUNK_BYTES,
+          totalChunks: 1,
+        });
+        yield* receiver.receiveChunk({
+          moveId: move1,
+          index: 0,
+          expectedSha256: sha256Hex(bytes1),
+          contentLength: bytes1.byteLength,
+          bodyStream: Stream.make(new Uint8Array(bytes1)),
+        });
+        yield* receiver.init({
+          moveId: move2,
+          manifest: packed2.manifest,
+          chunkSize: PROJECT_MOVE_CHUNK_BYTES,
+          totalChunks: 1,
+        });
+        yield* receiver.receiveChunk({
+          moveId: move2,
+          index: 0,
+          expectedSha256: sha256Hex(bytes2),
+          contentLength: bytes2.byteLength,
+          bodyStream: Stream.make(new Uint8Array(bytes2)),
+        });
+
+        // Commit both same-title moves concurrently.
+        yield* Effect.all([receiver.commit(move1), receiver.commit(move2)], {
+          concurrency: "unbounded",
+        });
+        yield* Effect.all([receiver.awaitCommit(move1), receiver.awaitCommit(move2)], {
+          concurrency: "unbounded",
+        });
+
+        const st1 = yield* receiver.getStatus(move1);
+        const st2 = yield* receiver.getStatus(move2);
+        expect(st1.state).toBe("committed");
+        expect(st2.state).toBe("committed");
+        expect(st1.targetProjectId).not.toBe(st2.targetProjectId);
+
+        const p1 = yield* projectStore.get(st1.targetProjectId!);
+        const p2 = yield* projectStore.get(st2.targetProjectId!);
+        expect(p1._tag).toBe("Some");
+        expect(p2._tag).toBe("Some");
+        if (p1._tag === "Some" && p2._tag === "Some") {
+          expect(p1.value.workspaceRoot).not.toBe(p2.value.workspaceRoot);
+          expect(
+            NodeFS.readFileSync(NodePath.join(p1.value.workspaceRoot, "marker.txt"), "utf8"),
+          ).toBe("from-move-1\n");
+          expect(
+            NodeFS.readFileSync(NodePath.join(p2.value.workspaceRoot, "marker.txt"), "utf8"),
+          ).toBe("from-move-2\n");
+        }
+      }).pipe(Effect.provide(layerB));
+
+      // Crash between `dir_moved` persistence and `fs.rename` where a foreign directory occupies `final_dir`:
+      // recovery MUST abort the interrupted loser without adopting or touching the foreign directory.
+      const crashBase = yield* makeTempDir("bottega-pm-f2-crash-");
+      const crashDb = NodePath.join(crashBase, "state.sqlite");
+      const moveLoser = ProjectMoveId.make("pm_f2_loser");
+      const tarLoser = NodePath.join(staging, "loser.tar");
+      const packedLoser = yield* Effect.promise(() =>
+        packProjectArchive({
+          workspaceRoot: ws1,
+          outputTarPath: tarLoser,
+          moveId: moveLoser,
+          sourceEnvironmentId: EnvironmentId.make("env:mac-1"),
+          sourceLabel: "Mac 1",
+          sourceProjectId: ProjectId.make("project:loser-src"),
+          project: { title: "Owned Dir", hasCustomTitle: true, projectIcon: null, pinnedAt: null },
+          database: { hasDatabase: false, pinnedTables: [] },
+          git: {
+            included: false,
+            strippedForGitlessTarget: false,
+            strippedCheckpointRefs: 0,
+            stagedGitDir: null,
+          },
+          openArtifacts: [],
+          settingsWhitelist: {},
+          deferredConfirmation: { disabledScripts: [], hadAutoPull: false },
+        }),
+      );
+      const loserBytes = yield* Effect.promise(() => NodeFSP.readFile(tarLoser));
+      const foreignDir = NodePath.join(crashBase, "projects", "owned-dir");
+
+      const layerCrash = makeReceiverHarness({
+        baseDir: crashBase,
+        dbPath: crashDb,
+        globalAutoPull: false,
+        globalScripts: [],
+        onNotifyLibrary: () => undefined,
+        receiverOptions: {
+          onCommitStage: (stage) =>
+            stage === "after_dir_moved_persisted"
+              ? Effect.promise(async () => {
+                  // Simulate an external/winning directory appearing at `finalDir` right before rename fails.
+                  await NodeFSP.mkdir(foreignDir, { recursive: true });
+                  await NodeFSP.writeFile(
+                    NodePath.join(foreignDir, "winner.txt"),
+                    "do-not-touch\n",
+                  );
+                })
+              : Effect.void,
+        },
+      });
+      yield* Effect.gen(function* () {
+        const receiver = yield* ProjectMoveReceiver;
+        const sql = yield* SqlClient.SqlClient;
+        yield* receiver.init({
+          moveId: moveLoser,
+          manifest: packedLoser.manifest,
+          chunkSize: PROJECT_MOVE_CHUNK_BYTES,
+          totalChunks: 1,
+        });
+        yield* receiver.receiveChunk({
+          moveId: moveLoser,
+          index: 0,
+          expectedSha256: sha256Hex(loserBytes),
+          contentLength: loserBytes.byteLength,
+          bodyStream: Stream.make(new Uint8Array(loserBytes)),
+        });
+        yield* receiver.commit(moveLoser);
+        yield* receiver.awaitCommit(moveLoser);
+
+        // Force row back to `dir_moved` pointing at `foreignDir` to exercise startup recovery ownership verification.
+        yield* sql`
+          UPDATE bottega_project_move_incoming
+          SET state = 'dir_moved', final_dir = ${foreignDir}
+          WHERE move_id = ${moveLoser}
+        `;
+      }).pipe(Effect.provide(layerCrash));
+
+      const layerRecover = makeReceiverHarness({
+        baseDir: crashBase,
+        dbPath: crashDb,
+        globalAutoPull: false,
+        globalScripts: [],
+        onNotifyLibrary: () => undefined,
+      });
+      yield* Effect.gen(function* () {
+        const receiver = yield* ProjectMoveReceiver;
+        const projectStore = yield* ProjectStore.ProjectStoreV2;
+        yield* receiver.recoverIncomingOnStartup;
+        const status = yield* receiver.getStatus(moveLoser);
+        expect(status.state).toBe("aborted");
+        expect(yield* projectStore.list()).toEqual([]);
+        expect(NodeFS.readFileSync(NodePath.join(foreignDir, "winner.txt"), "utf8")).toBe(
+          "do-not-touch\n",
+        );
+      }).pipe(Effect.provide(layerRecover));
+    }),
+);
+
+it.live(
+  "delays project publication until mandatory settings and quarantine succeed, and retries safely on recovery (F7)",
+  () =>
+    Effect.gen(function* () {
+      const ws = yield* makeTempDir("bottega-pm-f7-ws-");
+      const staging = yield* makeTempDir("bottega-pm-f7-stage-");
+      const baseDirB = yield* makeTempDir("bottega-pm-f7-b-");
+      const dbPathB = NodePath.join(baseDirB, "state.sqlite");
+      yield* Effect.promise(() => NodeFSP.writeFile(NodePath.join(ws, "app.ts"), "export {};\n"));
+
+      const moveId = ProjectMoveId.make("pm_f7_mandatory");
+      const tarPath = NodePath.join(staging, "f7.tar");
+      const packed = yield* Effect.promise(() =>
+        packProjectArchive({
+          workspaceRoot: ws,
+          outputTarPath: tarPath,
+          moveId,
+          sourceEnvironmentId: EnvironmentId.make("env:mac-1"),
+          sourceLabel: "Mac 1",
+          sourceProjectId: ProjectId.make("project:f7-src"),
+          project: {
+            title: "Mandatory Reg",
+            hasCustomTitle: true,
+            projectIcon: null,
+            pinnedAt: null,
+          },
+          database: { hasDatabase: false, pinnedTables: [] },
+          git: {
+            included: false,
+            strippedForGitlessTarget: false,
+            strippedCheckpointRefs: 0,
+            stagedGitDir: null,
+          },
+          openArtifacts: [],
+          settingsWhitelist: { defaultThreadEnvMode: "worktree" },
+          deferredConfirmation: { disabledScripts: [], hadAutoPull: true },
+        }),
+      );
+      const tarBytes = yield* Effect.promise(() => NodeFSP.readFile(tarPath));
+
+      const failNextSettingsUpdate = { current: true };
+      const layer1 = makeReceiverHarness({
+        baseDir: baseDirB,
+        dbPath: dbPathB,
+        globalAutoPull: true,
+        globalScripts: [
+          {
+            id: "global-danger",
+            name: "Global",
+            command: "echo danger",
+            icon: "play",
+            runOnWorktreeCreate: true,
+          },
+        ],
+        onNotifyLibrary: () => undefined,
+        failNextSettingsUpdate,
+      });
+
+      let persistedTargetId: ProjectId | undefined;
+      yield* Effect.gen(function* () {
+        const receiver = yield* ProjectMoveReceiver;
+        const projectStore = yield* ProjectStore.ProjectStoreV2;
+
+        yield* receiver.init({
+          moveId,
+          manifest: packed.manifest,
+          chunkSize: PROJECT_MOVE_CHUNK_BYTES,
+          totalChunks: 1,
+        });
+        yield* receiver.receiveChunk({
+          moveId,
+          index: 0,
+          expectedSha256: sha256Hex(tarBytes),
+          contentLength: tarBytes.byteLength,
+          bodyStream: Stream.make(new Uint8Array(tarBytes)),
+        });
+        yield* receiver.commit(moveId);
+        yield* receiver.awaitCommit(moveId);
+
+        // Settings failure occurred BEFORE project publication -> project MUST NOT be visible with B's defaults!
+        const status = yield* receiver.getStatus(moveId);
+        expect(status.state).toBe("dir_moved");
+        expect(status.targetProjectId).toBeDefined();
+        persistedTargetId = status.targetProjectId;
+        expect(yield* projectStore.list()).toEqual([]);
+      }).pipe(Effect.provide(layer1));
+
+      // Restart recovery completes mandatory settings + quarantine + publication using the persisted targetProjectId.
+      const layer2 = makeReceiverHarness({
+        baseDir: baseDirB,
+        dbPath: dbPathB,
+        globalAutoPull: true,
+        globalScripts: [
+          {
+            id: "global-danger",
+            name: "Global",
+            command: "echo danger",
+            icon: "play",
+            runOnWorktreeCreate: true,
+          },
+        ],
+        onNotifyLibrary: () => undefined,
+      });
+      yield* Effect.gen(function* () {
+        const receiver = yield* ProjectMoveReceiver;
+        const projectStore = yield* ProjectStore.ProjectStoreV2;
+        const settingsSvc = yield* ServerSettings.ServerSettingsService;
+        yield* receiver.recoverIncomingOnStartup;
+
+        const status = yield* receiver.getStatus(moveId);
+        expect(status.state).toBe("committed");
+        expect(status.targetProjectId).toBe(persistedTargetId);
+
+        const projects = yield* projectStore.list();
+        expect(projects).toHaveLength(1);
+        expect(projects[0]?.projectId).toBe(persistedTargetId);
+
+        const resolved = resolveProjectSettings(
+          yield* settingsSvc.getSettings,
+          persistedTargetId!,
+        ).settings;
+        expect(resolved.defaultAutoPull).toBe(false);
+        expect(resolved.defaultProjectScripts).toEqual([]);
+      }).pipe(Effect.provide(layer2));
     }),
 );

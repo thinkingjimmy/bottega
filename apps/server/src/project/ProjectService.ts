@@ -60,7 +60,10 @@ import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 // bottega: Initialize the project's local data folder at the common registration entry point.
 import { initializeProjectFolder } from "../projectDb/ProjectFolder.ts";
 // bottega: Fence moving/moved-out projects against edits, deletions, re-adds, and active listings.
-import { ProjectMoveFence } from "../bottega/projectMove/ProjectMoveFence.ts";
+import {
+  filterActiveProjectShells,
+  ProjectMoveFence,
+} from "../bottega/projectMove/ProjectMoveFence.ts";
 
 export interface ProjectCreateInput extends ProjectCreatePayload {
   readonly commandId: CommandId;
@@ -993,26 +996,28 @@ export const make = Effect.gen(function* () {
   const deleteProject: ProjectService["Service"]["delete"] = Effect.fn("ProjectService.delete")(
     function* (input) {
       const { projectId } = input;
-      // bottega: Never delete moving or moved-out projects so historical threads stay intact on disk.
-      if (projectMoveFence !== undefined) {
-        yield* projectMoveFence.assertWritable(projectId);
-      }
-      // Read deleted rows so retries replay receipts and other command ids fail as not found.
-      const existing = yield* readRow(projectId, { includeDeleted: true });
-      if (Option.isNone(existing)) {
-        return yield* new ProjectNotFoundError({ projectId });
-      }
+      const runDelete = Effect.gen(function* () {
+        // Read deleted rows so retries replay receipts and other command ids fail as not found.
+        const existing = yield* readRow(projectId, { includeDeleted: true });
+        if (Option.isNone(existing)) {
+          return yield* new ProjectNotFoundError({ projectId });
+        }
 
-      const isFirstDelete = existing.value.deletedAt === null;
-      if (isFirstDelete) {
-        yield* deleteChildThreads(input);
-      }
-      yield* commit({ type: "project.delete", commandId: input.commandId, projectId });
-      if (isFirstDelete) {
-        yield* clearProjectSettingsOverrides(projectId);
-      }
-      yield* projectEnrichment.invalidate([existing.value.workspaceRoot]);
-      return yield* readCommitted(projectId);
+        const isFirstDelete = existing.value.deletedAt === null;
+        if (isFirstDelete) {
+          yield* deleteChildThreads(input);
+        }
+        yield* commit({ type: "project.delete", commandId: input.commandId, projectId });
+        if (isFirstDelete) {
+          yield* clearProjectSettingsOverrides(projectId);
+        }
+        yield* projectEnrichment.invalidate([existing.value.workspaceRoot]);
+        return yield* readCommitted(projectId);
+      });
+      // bottega: Fence and track project deletion so active moves drain deletions before staging.
+      return yield* projectMoveFence === undefined
+        ? runDelete
+        : projectMoveFence.trackWrite(projectId, runDelete);
     },
   );
 
@@ -1050,10 +1055,7 @@ export const make = Effect.gen(function* () {
         ),
       );
     // bottega: Filter moved-out projects from active shell listings while retaining historical threads.
-    const activeShells =
-      projectMoveFence === undefined
-        ? shells
-        : shells.filter((shell) => !projectMoveFence.isMovedOut(shell.id));
+    const activeShells = filterActiveProjectShells(shells, projectMoveFence);
     return yield* Effect.forEach(activeShells, enrichShell, { concurrency: 16 });
   });
 

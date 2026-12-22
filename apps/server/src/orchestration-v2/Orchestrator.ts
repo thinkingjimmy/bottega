@@ -32,6 +32,10 @@ import {
   formatProjectMoveFenceMessage,
   ProjectMoveFence,
 } from "../bottega/projectMove/ProjectMoveFence.ts";
+import {
+  planExpireWaitingProjectMoveProposals,
+  planProjectMoveRequestRecordTransition,
+} from "../bottega/projectMove/proposalTransition.ts";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
 import {
   normalizeThreadPullRequestKey,
@@ -4671,6 +4675,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       "orchestration_v2.thread_id": command.threadId,
       "orchestration_v2.driver": command.modelSelection.instanceId,
     });
+    // bottega: Block new thread creation for moving or moved-out projects at the shared boundary.
+    yield* refuseFencedProject(command, command.projectId);
 
     // Tombstones reserve their ids too; recreating one would overwrite its history.
     const existing = yield* findThread(command.threadId);
@@ -7018,6 +7024,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
     // Read under the source's lock; validate the modes copied here, not an earlier read.
     yield* refuseAboveDispatchModeLimit(command, command.sourceThreadId, sourceProjection.thread);
+    // bottega: Block thread forks on projects currently moving or moved out.
+    yield* refuseFencedProject(command, sourceProjection.thread.projectId);
     if (sourceProjection.thread.deletedAt !== null) {
       return yield* new OrchestratorDispatchError({
         commandId: command.commandId,
@@ -8309,32 +8317,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       })
       .pipe(Effect.orElseSucceed(() => undefined));
     if (records === undefined) return;
-    const waiting = records.turnItems.filter(
-      (item): item is Extract<OrchestrationV2TurnItem, { readonly type: "project_move_request" }> =>
-        item.type === "project_move_request" && item.moveStatus === "waiting_turn_end",
-    );
-    if (waiting.length === 0) return;
-    const now = yield* DateTime.now;
-    for (const item of waiting) {
-      yield* emit(
-        events,
-        command,
-      )({
-        type: "turn-item.updated",
-        threadId: command.threadId,
-        ...(item.runId === null ? {} : { runId: item.runId }),
-        ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
-        providerInstanceId: records.thread.providerInstanceId,
-        occurredAt: now,
-        payload: {
-          ...item,
-          status: "cancelled",
-          completedAt: now,
-          updatedAt: now,
-          moveStatus: "expired",
-          failure: "Cancelled because a new message was sent while waiting for the turn to finish.",
-        },
-      });
+    const expiredEvents = planExpireWaitingProjectMoveProposals({
+      command,
+      thread: records.thread,
+      turnItems: records.turnItems,
+      now: yield* DateTime.now,
+    });
+    for (const event of expiredEvents) {
+      yield* emit(events, command)(event);
     }
   });
 
@@ -8373,6 +8363,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           }
         : undefined,
     );
+    // bottega: Block every message dispatch (including metadata continuations) on moving or moved-out projects.
+    yield* refuseFencedProject(command, projection.thread.projectId);
     if (command.steerFollowUpOfRunId !== undefined) {
       const source = projection.runs.find((run) => run.id === command.steerFollowUpOfRunId);
       if (
@@ -12932,7 +12924,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     },
   );
 
-  // bottega: Records or updates a project move proposal card authored by an agent in the active turn.
+  // bottega: Delegate project move proposal card transitions to Bottega's proposalTransition module.
   const dispatchProjectMoveRequestRecord = Effect.fn(
     "orchestrationV2.dispatch.projectMoveRequestRecord",
   )(function* (
@@ -12953,124 +12945,25 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
         ),
       );
-    const fail = (cause: string) =>
-      new OrchestratorDispatchError({
+    const ordinal = yield* nextTurnItemOrdinal(projection);
+    const plan = planProjectMoveRequestRecordTransition({
+      command,
+      runs: projection.runs,
+      turnItems: projection.turnItems,
+      resolveProviderTurnId: (run) => providerTurnForRun(projection, run)?.id ?? null,
+      nextOrdinal: () => ordinal,
+      now: yield* DateTime.now,
+    });
+    if (plan.kind === "reject") {
+      return yield* new OrchestratorDispatchError({
         commandId: command.commandId,
         commandType: command.type,
-        cause,
+        cause: plan.reason,
       });
-    const run = projection.runs.find((candidate) => candidate.id === command.runId);
-    const existing = projection.turnItems.find((item) => item.id === command.turnItemId);
-    if (
-      existing !== undefined &&
-      (existing.type !== "project_move_request" || existing.runId !== command.runId)
-    ) {
-      return yield* fail(
-        `Turn item ${command.turnItemId} is not a project move proposal of run ${command.runId}.`,
-      );
     }
-    if (
-      existing !== undefined &&
-      existing.moveStatus !== "pending" &&
-      existing.moveStatus !== "waiting_turn_end"
-    ) {
-      if (command.moveStatus === "declined" || command.moveStatus === "waiting_turn_end") {
-        return yield* fail("This project move proposal was already settled.");
-      }
-      return;
+    if (plan.kind === "emit") {
+      yield* emit(events, command)(plan.event);
     }
-    if (existing !== undefined && command.moveStatus === "pending") return;
-    if (run === undefined) return yield* fail(`Run ${command.runId} does not exist.`);
-    if (existing === undefined && run.rootNodeId !== command.nodeId) {
-      return yield* fail(`Node ${command.nodeId} is not the root of run ${command.runId}.`);
-    }
-    const nodeId = existing?.nodeId ?? command.nodeId;
-    const now = yield* DateTime.now;
-    const active = command.moveStatus === "pending" || command.moveStatus === "waiting_turn_end";
-    yield* emit(
-      events,
-      command,
-    )({
-      type: "turn-item.updated",
-      threadId: command.threadId,
-      runId: command.runId,
-      ...(nodeId === null ? {} : { nodeId }),
-      providerInstanceId: run.providerInstanceId,
-      occurredAt: now,
-      payload: {
-        id: command.turnItemId,
-        threadId: command.threadId,
-        runId: command.runId,
-        nodeId,
-        providerThreadId: existing?.providerThreadId ?? run.providerThreadId,
-        providerTurnId:
-          existing === undefined
-            ? (providerTurnForRun(projection, run)?.id ?? null)
-            : existing.providerTurnId,
-        nativeItemRef: null,
-        parentItemId: null,
-        ordinal: existing?.ordinal ?? (yield* nextTurnItemOrdinal(projection)),
-        status: active ? "waiting" : command.moveStatus === "started" ? "completed" : "cancelled",
-        title: "Move this project",
-        startedAt: existing?.startedAt ?? now,
-        completedAt: active ? null : now,
-        updatedAt: now,
-        type: "project_move_request",
-        requestId: existing?.requestId ?? command.requestId,
-        projectId: existing?.projectId ?? command.projectId,
-        ...(command.projectTitle !== undefined
-          ? { projectTitle: command.projectTitle }
-          : existing?.projectTitle !== undefined
-            ? { projectTitle: existing.projectTitle }
-            : {}),
-        ...(command.targetEnvironmentId !== undefined
-          ? { targetEnvironmentId: command.targetEnvironmentId }
-          : existing?.targetEnvironmentId !== undefined
-            ? { targetEnvironmentId: existing.targetEnvironmentId }
-            : {}),
-        ...(command.targetLabel !== undefined
-          ? { targetLabel: command.targetLabel }
-          : existing?.targetLabel !== undefined
-            ? { targetLabel: existing.targetLabel }
-            : {}),
-        ...(command.reason !== undefined
-          ? { reason: command.reason }
-          : existing?.reason !== undefined
-            ? { reason: existing.reason }
-            : {}),
-        ...(command.preflightFingerprint !== undefined
-          ? { preflightFingerprint: command.preflightFingerprint }
-          : existing?.preflightFingerprint !== undefined
-            ? { preflightFingerprint: existing.preflightFingerprint }
-            : {}),
-        moveStatus: command.moveStatus,
-        ...(command.acceptedTargetEnvironmentId !== undefined
-          ? { acceptedTargetEnvironmentId: command.acceptedTargetEnvironmentId }
-          : existing?.acceptedTargetEnvironmentId !== undefined
-            ? { acceptedTargetEnvironmentId: existing.acceptedTargetEnvironmentId }
-            : {}),
-        ...(command.acceptedTargetLabel !== undefined
-          ? { acceptedTargetLabel: command.acceptedTargetLabel }
-          : existing?.acceptedTargetLabel !== undefined
-            ? { acceptedTargetLabel: existing.acceptedTargetLabel }
-            : {}),
-        ...(command.acceptedStripGit !== undefined
-          ? { acceptedStripGit: command.acceptedStripGit }
-          : existing?.acceptedStripGit !== undefined
-            ? { acceptedStripGit: existing.acceptedStripGit }
-            : {}),
-        ...(command.moveId !== undefined
-          ? { moveId: command.moveId }
-          : existing?.moveId !== undefined
-            ? { moveId: existing.moveId }
-            : {}),
-        ...(command.failure !== undefined
-          ? { failure: command.failure }
-          : existing?.failure !== undefined
-            ? { failure: existing.failure }
-            : {}),
-      },
-    });
   });
 
   /**
@@ -18434,8 +18327,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     let updateDelegatedCompletionOnlyRunId: RunId | undefined;
     switch (command.type) {
       case "thread.create": {
-        // bottega: Block new thread creation for moving or moved-out projects.
-        yield* refuseFencedProject(command, command.projectId);
         yield* dispatchThreadCreate(command, events);
         const initialMessage = threadCreateInitialMessage(command);
         if (initialMessage !== undefined) {
@@ -18878,6 +18769,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             cause: `Thread ${command.threadId} is not active.`,
           });
         }
+        // bottega: Block starting or resuming queued runs while the project is moving or moved out.
+        yield* refuseFencedProject(command, thread.projectId);
         const queued = runs.filter((run) => run.status === "queued");
         const { messages } = yield* loadProjectionForCommand(command, ["messages"], {
           messageIds: queued.map((run) => run.userMessageId),

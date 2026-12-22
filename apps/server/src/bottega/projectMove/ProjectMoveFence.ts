@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Host SqlClient (`bottega_project_move_outgoing`, `bottega_project_move_moved_out`, `projection_projects`) and Bottega project move contracts.
- * [OUTPUT]: `ProjectMoveFence` service, `makeProjectMoveFence`, `normalizeFenceWorkspaceKey`, and `layer` providing unified cross-service write fencing, in-flight write draining, and moved-out workspace indexing.
+ * [OUTPUT]: `ProjectMoveFence` service, `filterActiveProjectShells`, `formatProjectMoveFenceMessage`, and `layer` providing unified cross-service write fencing, in-flight write draining, and moved-out workspace indexing.
  * [POS]: Single source of truth for blocking writes, scheduled tasks, auto-pull, and folder re-adds on moving or moved-out projects across ProjectDb, AppRegistry, ProjectService, Orchestrator, ScheduledTaskService, and VCS auto-pull.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,9 +23,8 @@ import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as PubSub from "effect/PubSub";
-import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
+import type * as SqlError from "effect/sql/SqlError";
 
 export interface MovingFenceEntry {
   readonly kind: "moving";
@@ -72,6 +71,13 @@ function normalizeFenceWorkspaceKey(workspaceRoot: string): string {
   } catch {
     return normalizeProjectPathForComparison(resolved);
   }
+}
+
+export function filterActiveProjectShells<T extends { readonly id: ProjectId }>(
+  shells: ReadonlyArray<T>,
+  fence: ProjectMoveFence["Service"] | undefined,
+): ReadonlyArray<T> {
+  return fence === undefined ? shells : shells.filter((shell) => !fence.isMovedOut(shell.id));
 }
 
 export function formatProjectMoveFenceMessage(entry: ProjectMoveFenceEntry): string {
@@ -141,8 +147,7 @@ export class ProjectMoveFence extends Context.Service<
     ) => Effect.Effect<void>;
     readonly setMovedOut: (notice: MovedOutProjectNotice) => Effect.Effect<void>;
     readonly clearMovedOutByWorkspaceRoot: (workspaceRoot: string) => Effect.Effect<void>;
-    readonly reload: Effect.Effect<void>;
-    readonly subscribeMovedOutChanges: Stream.Stream<MovedOutProjectNotice>;
+    readonly reload: Effect.Effect<void, SqlError.SqlError>;
   }
 >()("bottega/bottega/projectMove/ProjectMoveFence") {}
 
@@ -155,7 +160,6 @@ const makeProjectMoveFence = Effect.gen(function* () {
   const movingRootKeysByProjectId = new Map<ProjectId, ReadonlyArray<string>>();
   const inFlightWrites = new Map<ProjectId, number>();
   const drainWaiters = new Map<ProjectId, Array<Deferred.Deferred<void>>>();
-  const movedOutChanges = yield* PubSub.sliding<MovedOutProjectNotice>(128);
 
   const rootKeysFor = (workspaceRoot: string): ReadonlyArray<string> => {
     const resolvedKey = normalizeProjectPathForComparison(NodePath.resolve(workspaceRoot.trim()));
@@ -218,7 +222,7 @@ const makeProjectMoveFence = Effect.gen(function* () {
     byProjectId.set(notice.projectId, { kind: "moved_out", notice });
   };
 
-  const reload: Effect.Effect<void> = Effect.gen(function* () {
+  const reload: Effect.Effect<void, SqlError.SqlError> = Effect.gen(function* () {
     const [outgoingRows, movedOutRows] = yield* Effect.all([
       sql<OutgoingHydrationRow>`
         SELECT
@@ -242,10 +246,7 @@ const makeProjectMoveFence = Effect.gen(function* () {
         FROM bottega_project_move_moved_out
         ORDER BY moved_at DESC, project_id ASC
       `.pipe(NodeSqliteClient.readOnly),
-    ]).pipe(
-      // Tolerate unmigrated synthetic in-memory test databases that only exercise unrelated slices.
-      Effect.orElseSucceed(() => [[], []] as const),
-    );
+    ]);
 
     byProjectId.clear();
     movingByRoot.clear();
@@ -429,7 +430,6 @@ const makeProjectMoveFence = Effect.gen(function* () {
     setMovedOut: Effect.fn("ProjectMoveFence.setMovedOut")((notice) =>
       Effect.sync(() => {
         putMovedOut(notice);
-        PubSub.publishUnsafe(movedOutChanges, notice);
       }),
     ),
     clearMovedOutByWorkspaceRoot: Effect.fn("ProjectMoveFence.clearMovedOutByWorkspaceRoot")(
@@ -447,7 +447,6 @@ const makeProjectMoveFence = Effect.gen(function* () {
         }),
     ),
     reload,
-    subscribeMovedOutChanges: Stream.fromPubSub(movedOutChanges),
   });
 });
 

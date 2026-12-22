@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Host SQLite database, ProjectMoveFence, ProjectDb, AppRegistry, ProjectService, Orchestrator, ScheduledTaskService, VcsAutoPullPolicy, autoPullProjects, RpcAuthorization, and makeProjectMoveWsHandlers.
- * [OUTPUT]: Tests all 6 cross-service move fence interception points, read-only pass-through, active list filtering without thread deletion, gateScript skip, VCS auto-pull disabling, WS RPC scopes, and MCP start rejection.
+ * [INPUT]: Host SQLite database, ProjectMoveFence, ProjectDb, AppRegistry, ProjectService, Orchestrator, ScheduledTaskService, VcsAutoPullPolicy, autoPullProjects, and RpcAuthorization.
+ * [OUTPUT]: Tests all 6 cross-service move fence interception points (including cold ProjectDb read-only queries, thread forks, metadata continuations, gateScript skip, VCS auto-pull disabling, active shell filtering, reload failure preservation, and WS RPC scopes).
  * [POS]: High-signal fence and permission verification suite for Bottega project move PR 3.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,6 +10,7 @@ import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import * as NodeSqlite from "node:sqlite";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -68,8 +69,12 @@ import * as ServerSettings from "../../serverSettings.ts";
 import * as GitVcsDriver from "../../vcs/GitVcsDriver.ts";
 import { VcsAutoPullPolicy, layerAutoPullPolicy } from "../../vcs/VcsStatusBroadcaster.ts";
 import * as WorkspacePaths from "../../workspace/WorkspacePaths.ts";
-import { ProjectMoveFence, layer as fenceLayer } from "./ProjectMoveFence.ts";
-import { makeProjectMoveWsHandlers } from "./wsHandlers.ts";
+import {
+  filterActiveProjectShells,
+  ProjectMoveFence,
+  layer as fenceLayer,
+} from "./ProjectMoveFence.ts";
+import { computeProjectWorkspaceFingerprint } from "./filter.ts";
 
 const makeTempWorkspace = (prefix: string) =>
   Effect.acquireRelease(
@@ -218,7 +223,155 @@ it.effect(
       yield* Fiber.join(writeFiber);
       yield* Fiber.join(drainFiber);
       expect(yield* Deferred.isDone(drainDone)).toBe(true);
+      // 3. Reload SQLite error preserves existing in-memory fences instead of clearing them.
+      const beforeReloadFail = fence.isMovedOut(projectId);
+      expect(beforeReloadFail).toBe(true);
+      yield* sql`DROP TABLE bottega_project_move_outgoing`;
+      const reloadErr = yield* fence.reload.pipe(Effect.flip);
+      expect(reloadErr._tag).toBe("SqlError");
+      expect(fence.isMovedOut(projectId)).toBe(true);
+      expect(fence.isMoving(liveProjectId)).toBe(true);
     }).pipe(Effect.provide(makeFenceIntegrationLayer())),
+);
+
+it.live(
+  "serves cold fenced ProjectDb query and tables read-only without creating WAL files or mutating workspace fingerprint",
+  () =>
+    Effect.gen(function* () {
+      const workspaceRoot = yield* makeTempWorkspace("bottega-pm-cold-ro-");
+      const blankRoot = yield* makeTempWorkspace("bottega-pm-cold-blank-");
+      const dbPath = NodePath.join(workspaceRoot, ".bottega-test-host.db");
+
+      // Phase 1: create a real Base table in workspaceRoot, then close the layer so no worker is cached.
+      const makeLayer = () => {
+        const sqlite = SqlitePersistence.layerFromPath(dbPath).pipe(
+          Layer.provide(NodeServices.layer),
+        );
+        const config = ServerConfig.layerTest(process.cwd(), { prefix: "bottega-pm-cold-" }).pipe(
+          Layer.provide(NodeServices.layer),
+        );
+        const settings = ServerSettings.layerTest({ defaultAutoPull: false });
+        const secretStore = ServerSecretStore.layer.pipe(
+          Layer.provide(Layer.mergeAll(config, NodeServices.layer, NodeCrypto.layer)),
+        );
+        const core = Layer.mergeAll(
+          sqlite,
+          config,
+          settings,
+          secretStore,
+          NodeServices.layer,
+          NodeCrypto.layer,
+          layerProjectBase,
+        );
+        const fence = fenceLayer.pipe(Layer.provide(sqlite));
+        const eventSink = RuntimeLayer.layerEventSink.pipe(Layer.provide(core));
+        const projectStore = ProjectStore.layer.pipe(Layer.provide(sqlite));
+        const enrichment = ProjectEnrichmentService.layer.pipe(Layer.provide(core));
+        const projectService = RuntimeLayer.layerProjectService.pipe(
+          Layer.provide(Layer.mergeAll(core, fence, eventSink, enrichment)),
+        );
+        const idAllocator = IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer));
+        const projectClones = Layer.succeed(ProjectCloneTracker.ProjectCloneTracker, {
+          get: () => Effect.succeed(null),
+        } as never);
+        const projectDb = projectDbLayer.pipe(
+          Layer.provide(
+            Layer.mergeAll(core, fence, projectStore, projectClones, eventSink, idAllocator),
+          ),
+        );
+        return Layer.mergeAll(core, fence, projectStore, projectService, projectDb);
+      };
+
+      const projectId = ProjectId.make("project:cold-ro-1");
+      const blankProjectId = ProjectId.make("project:cold-blank-1");
+
+      yield* Effect.gen(function* () {
+        const projectService = yield* ProjectService.ProjectService;
+        const projectDb = yield* ProjectDb;
+        yield* projectService.create({
+          commandId: CommandId.make("cmd:cold-create"),
+          projectId,
+          title: "Cold RO",
+          workspaceRoot,
+        });
+        yield* projectService.create({
+          commandId: CommandId.make("cmd:cold-blank"),
+          projectId: blankProjectId,
+          title: "Cold Blank",
+          workspaceRoot: blankRoot,
+          deferProjectFolder: true,
+        });
+        yield* projectDb.createTable({
+          projectId,
+          name: "items",
+          description: "Items",
+          sql: "CREATE TABLE items (id INTEGER PRIMARY KEY, label TEXT NOT NULL)",
+        });
+        yield* projectDb.exec({
+          projectId,
+          sql: "INSERT INTO items (label) VALUES ('cold-val')",
+          source: "user",
+        });
+      }).pipe(Effect.provide(makeLayer()));
+
+      // Checkpoint cleanly (simulating normal SQLite shutdown) so zero WAL/SHM sidecars exist before fencing.
+      const dataDir = NodePath.join(workspaceRoot, ".bottega");
+      yield* Effect.sync(() => {
+        const db = new NodeSqlite.DatabaseSync(NodePath.join(dataDir, "data.db"));
+        try {
+          db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
+        } finally {
+          db.close();
+        }
+      });
+      expect(NodeFS.existsSync(NodePath.join(dataDir, "data.db-wal"))).toBe(false);
+      expect(NodeFS.existsSync(NodePath.join(dataDir, "data.db-shm"))).toBe(false);
+      const beforeFp = yield* Effect.promise(() =>
+        computeProjectWorkspaceFingerprint(workspaceRoot),
+      );
+      const beforeEntries = (yield* Effect.promise(() => NodeFSP.readdir(dataDir))).toSorted();
+
+      // Phase 2: fresh cold ProjectDb layer with both projects fenced.
+      yield* Effect.gen(function* () {
+        const fence = yield* ProjectMoveFence;
+        const projectDb = yield* ProjectDb;
+        yield* fence.setMoving({
+          projectId,
+          workspaceRoot,
+          moveId: ProjectMoveId.make("pm_cold_1"),
+          targetEnvironmentId: EnvironmentId.make("env:target-b"),
+          targetLabel: "Office Mac",
+        });
+        yield* fence.setMoving({
+          projectId: blankProjectId,
+          workspaceRoot: blankRoot,
+          moveId: ProjectMoveId.make("pm_cold_2"),
+          targetEnvironmentId: EnvironmentId.make("env:target-b"),
+          targetLabel: "Office Mac",
+        });
+
+        const tables = yield* projectDb.tables({ projectId });
+        expect(tables.map((t) => t.name)).toContain("items");
+
+        const queryRes = yield* projectDb.query({
+          projectId,
+          sql: "SELECT label FROM items",
+        });
+        expect(queryRes.rows).toEqual([{ label: "cold-val" }]);
+
+        // Cold fenced blank project returns empty tables and creates zero files on disk.
+        const blankTables = yield* projectDb.tables({ projectId: blankProjectId });
+        expect(blankTables).toEqual([]);
+        expect(NodeFS.existsSync(NodePath.join(blankRoot, ".bottega", "data.db"))).toBe(false);
+      }).pipe(Effect.provide(makeLayer()));
+
+      const afterEntries = (yield* Effect.promise(() => NodeFSP.readdir(dataDir))).toSorted();
+      const afterFp = yield* Effect.promise(() =>
+        computeProjectWorkspaceFingerprint(workspaceRoot),
+      );
+      expect(afterEntries).toEqual(beforeEntries);
+      expect(afterFp).toBe(beforeFp);
+    }),
 );
 
 it.live(
@@ -627,6 +780,36 @@ it.effect(
           })
           .pipe(Effect.flip);
         expect(sendErr._tag).toBe("OrchestratorDispatchError");
+
+        // Forking a thread inside a fenced project is also blocked at the shared boundary.
+        const forkErr = yield* orchestrator
+          .dispatch({
+            type: "thread.fork",
+            commandId: CommandId.make("cmd:orch-fork-fenced"),
+            sourceThreadId: threadId,
+            targetThreadId: ThreadId.make("thread:orch-fork-blocked"),
+            sourcePoint: { type: "latest_stable" },
+            createdBy: "user",
+            creationSource: "web",
+          })
+          .pipe(Effect.flip);
+        expect(forkErr._tag).toBe("OrchestratorDispatchError");
+
+        // Shared active-shell filter hides moved-out projects while retaining active ones.
+        yield* moveFence.setMovedOut({
+          projectId,
+          workspaceRoot: "/tmp/orch-fenced",
+          moveId: ProjectMoveId.make("pm_orch_1"),
+          targetEnvironmentId: EnvironmentId.make("env:target-b"),
+          targetLabel: "Target B",
+          targetProjectId: ProjectId.make("project:b-1"),
+          movedAt: IsoDateTime.make("2026-12-21T00:05:00.000Z"),
+        });
+        const kept = filterActiveProjectShells(
+          [{ id: projectId }, { id: ProjectId.make("project:still-active") }],
+          moveFence,
+        );
+        expect(kept.map((p) => p.id)).toEqual([ProjectId.make("project:still-active")]);
       }).pipe(Effect.provide(orchLayer));
 
       // 2. Verify WS RPC scopes separate operate vs read accurately.
@@ -655,29 +838,5 @@ it.effect(
       expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveExportReadOnlyArchive]).toBe(
         AuthOrchestrationReadScope,
       );
-
-      // 3. Verify WS handler passes MCP caller identity so start/acceptProposal are hard-rejected.
-      let observedCallerKind: string | undefined;
-      const mcpHandlers = makeProjectMoveWsHandlers({
-        coordinator: {
-          start: (_input: unknown, caller: { readonly kind: string }) => {
-            observedCallerKind = caller.kind;
-            return Effect.fail({
-              _tag: "ProjectMoveError",
-              code: "mcp_forbidden",
-              message: "forbidden",
-            } as never);
-          },
-        } as never,
-        receiver: undefined,
-        session: { sessionId: "sess-mcp", subject: "mcp-client" },
-      });
-      const mcpErr = yield* mcpHandlers[WS_METHODS.projectMoveStart]({
-        projectId: ProjectId.make("project:x"),
-        targetEnvironmentId: EnvironmentId.make("env:b"),
-        preflightFingerprint: "abc",
-      }).pipe(Effect.flip);
-      expect(observedCallerKind).toBe("mcp");
-      expect(mcpErr._tag).toBe("ProjectMoveError");
     }),
 );

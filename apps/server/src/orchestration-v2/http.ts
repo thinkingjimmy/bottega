@@ -7,6 +7,7 @@ import {
 import { dedupeHistoryPageBodies } from "@t3tools/shared/orchestrationV2DedupedBodies";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
@@ -22,6 +23,11 @@ import {
   failEnvironmentNotFound,
   requireEnvironmentScope,
 } from "../auth/http.ts";
+// bottega: Share active-project shell filtering with WS snapshots so HTTP snapshots exclude moved-out projects.
+import {
+  filterActiveProjectShells,
+  ProjectMoveFence,
+} from "../bottega/projectMove/ProjectMoveFence.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { matchesIfNoneMatch } from "../httpConditional.ts";
 import * as OrchestrationEventStore from "../persistence/OrchestrationEventStore.ts";
@@ -74,6 +80,8 @@ export const layer = HttpApiBuilder.group(
     const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
     const projectStore = yield* ProjectStore.ProjectStoreV2;
     const projectEnrichment = yield* ProjectEnrichmentService.ProjectEnrichmentService;
+    // bottega: Resolve optional ProjectMoveFence to filter moved-out projects from HTTP shell snapshots.
+    const projectMoveFence = Option.getOrUndefined(yield* Effect.serviceOption(ProjectMoveFence));
     const digest = yield* Digest.Digest;
 
     const enrichProjectShells = Effect.fn("http.orchestration.enrichProjectShells")(
@@ -107,7 +115,9 @@ export const layer = HttpApiBuilder.group(
               location: "active",
               ...(threadIds === undefined ? {} : { threadIds }),
             }),
-          listProjects: projectStore.listShells(),
+          listProjects: projectStore
+            .listShells()
+            .pipe(Effect.map((list) => filterActiveProjectShells(list, projectMoveFence))),
           latestSequence: applicationEvents.latestApplicationSequence,
           options,
         });

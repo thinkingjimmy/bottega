@@ -72,6 +72,11 @@ import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/
 import { t3OrchestrationSystemPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import * as OpenCodeRuntime from "./OpenCodeRuntime.ts";
+// bottega: Enforce workspace-shared MCP server quarantine in OpenCode v1 config and permission rules.
+import {
+  openCodeV1DisabledMcpPermissionRules,
+  withDisabledOpenCodeMcpEnvironment,
+} from "./bottegaMcpQuarantine.ts";
 import { readableProviderErrorMessage } from "./providerErrorMessage.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
@@ -727,6 +732,7 @@ const OPENCODE_RESTRICTED_PERMISSIONS = [
 export function openCodePermissionRules(
   runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy,
   disabledSkills: ReadonlyArray<string> = [],
+  disabledAgentMcpServers: ReadonlyArray<string> = [],
 ): PermissionRuleset {
   // Skills the user switched off; the last matching rule wins, so
   // these follow every allow below.
@@ -735,7 +741,9 @@ export function openCodePermissionRules(
     pattern: name,
     action: "deny" as const,
   }));
-  return [...openCodeRuntimePermissionRules(runtimePolicy), ...skillRules];
+  // bottega: Deny quarantined workspace-declared MCP tools after all allow rules.
+  const disabledMcpRules = openCodeV1DisabledMcpPermissionRules(disabledAgentMcpServers);
+  return [...openCodeRuntimePermissionRules(runtimePolicy), ...skillRules, ...disabledMcpRules];
 }
 
 function openCodeRuntimePermissionRules(
@@ -1177,7 +1185,8 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
     while (root.parentSubagent !== null) root = root.parentSubagent.parentState;
     const appThreadId = root.providerThread.appThreadId;
     const tools = appThreadId === null ? undefined : (yield* mcpSessions.read(appThreadId))?.tools;
-    return openCodePermissionRules(policy, tools?.disabledSkills);
+    // bottega: Propagate quarantined workspace MCP server blocks into OpenCode v1 permission rules.
+    return openCodePermissionRules(policy, tools?.disabledSkills, tools?.disabledAgentMcpServers);
   });
 
   return ProviderAdapter.ProviderAdapter.of({
@@ -1195,6 +1204,15 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
         const scope = yield* Effect.scope;
         const cwd = input.runtimePolicy.cwd ?? host.paths.cwd;
         const backgroundCompactionEnabled = input.backgroundCompaction ?? Effect.succeed(false);
+        const mcpSession = yield* mcpSessions.read(input.threadId);
+        // bottega: Disable quarantined workspace MCP servers via OPENCODE_CONFIG_CONTENT before server launch.
+        const serverEnvironment = withDisabledOpenCodeMcpEnvironment(
+          {
+            ...options.environment,
+            ...ProviderAdapter.runtimePolicyEnvironment(input.runtimePolicy),
+          },
+          mcpSession?.tools?.disabledAgentMcpServers,
+        );
         const connection = yield* runtime.connectToOpenCodeServer({
           binaryPath: options.settings.binaryPath,
           directory: cwd,
@@ -1203,10 +1221,7 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
             ? { serverPassword: settingsSecretLiteral(options.settings.serverPassword) }
             : {}),
           // An external server keeps the environment it was started with.
-          environment: {
-            ...options.environment,
-            ...ProviderAdapter.runtimePolicyEnvironment(input.runtimePolicy),
-          },
+          environment: serverEnvironment,
         });
         const broken = brokenVersionDetail({
           name: "OpenCode",
@@ -1228,7 +1243,6 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
             : {}),
         });
 
-        const mcpSession = yield* mcpSessions.read(input.threadId);
         const hasT3Mcp = mcpSession !== undefined && !connection.external;
         const orchestrationSystemPrompt = t3OrchestrationSystemPrompt(
           hasT3Mcp,
@@ -4511,9 +4525,14 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
                   providerThread: threadInput.existingProviderThread,
                 });
               }
-              const disabledSkills =
-                (yield* mcpSessions.read(threadInput.threadId))?.tools?.disabledSkills ?? [];
-              const permission = openCodePermissionRules(threadInput.runtimePolicy, disabledSkills);
+              const tools = (yield* mcpSessions.read(threadInput.threadId))?.tools;
+              const disabledSkills = tools?.disabledSkills ?? [];
+              // bottega: Carry quarantined workspace MCP server denials into newly created OpenCode v1 sessions.
+              const permission = openCodePermissionRules(
+                threadInput.runtimePolicy,
+                disabledSkills,
+                tools?.disabledAgentMcpServers,
+              );
               // OpenCode generates a title only when session.create leaves it unset.
               const response = yield* sdkCall("session.create", { permission }, () =>
                 client.session.create({ permission }),
@@ -5251,14 +5270,18 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
                 const fork = yield* forkAtBoundary(sessionId, boundaryMessageId, messages);
                 // The fork replaces the session, so it needs the skill rules too.
                 const appThreadId = rollbackInput.providerThread.appThreadId;
-                const disabledSkills =
-                  appThreadId === null
-                    ? []
-                    : ((yield* mcpSessions.read(appThreadId))?.tools?.disabledSkills ?? []);
+                const tools =
+                  appThreadId === null ? undefined : (yield* mcpSessions.read(appThreadId))?.tools;
+                const disabledSkills = tools?.disabledSkills ?? [];
                 yield* sdkCall("session.update", { sessionID: fork.id }, () =>
                   client.session.update({
                     sessionID: fork.id,
-                    permission: openCodePermissionRules(input.runtimePolicy, disabledSkills),
+                    // bottega: Preserve quarantined workspace MCP server denials across rollback forks.
+                    permission: openCodePermissionRules(
+                      input.runtimePolicy,
+                      disabledSkills,
+                      tools?.disabledAgentMcpServers,
+                    ),
                   }),
                 );
                 retainedThread = {

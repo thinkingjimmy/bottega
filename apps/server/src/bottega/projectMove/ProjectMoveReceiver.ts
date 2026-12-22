@@ -66,9 +66,11 @@ import {
 } from "./sharedConfigQuarantine.ts";
 
 const INCOMING_STAGING_DIR_NAME = "project-move-staging";
+const MOVE_OWNER_MARKER_FILE = ".bottega-move-owner";
 const MIN_FREE_SPACE_BUFFER_BYTES = 256 * 1024 * 1024;
 const MAX_FOLDER_COLLISION_ATTEMPTS = 200;
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
+const READ_ONLY_NOFOLLOW_FLAGS = NodeFS.constants.O_RDONLY | (NodeFS.constants.O_NOFOLLOW ?? 0);
 
 const decodeManifest = Schema.decodeUnknownSync(ProjectMoveManifest);
 const isProjectMoveError = Schema.is(ProjectMoveError);
@@ -113,6 +115,7 @@ interface OriginRow {
 
 export type ProjectMoveCommitStage =
   | "before_dir_moved"
+  | "after_dir_moved_persisted"
   | "after_dir_moved"
   | "after_registered"
   | "after_committed";
@@ -205,6 +208,37 @@ function normalizePathSafe(target: string): string {
   } catch {
     return normalizeProjectPathForComparison(NodePath.resolve(target));
   }
+}
+
+async function writeMoveOwnerMarker(dir: string, moveId: ProjectMoveId): Promise<void> {
+  const markerPath = NodePath.join(dir, MOVE_OWNER_MARKER_FILE);
+  await NodeFSP.writeFile(markerPath, `${moveId}\n`, { encoding: "utf8", mode: 0o600 });
+}
+
+function isDirectoryOwnedByMoveSync(dir: string, moveId: ProjectMoveId): boolean {
+  const markerPath = NodePath.join(dir, MOVE_OWNER_MARKER_FILE);
+  let fd: number | undefined;
+  try {
+    fd = NodeFS.openSync(markerPath, READ_ONLY_NOFOLLOW_FLAGS);
+    const stat = NodeFS.fstatSync(fd);
+    if (!stat.isFile() || stat.size > 256) return false;
+    const content = NodeFS.readFileSync(fd, "utf8").trim();
+    return content === moveId;
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) {
+      try {
+        NodeFS.closeSync(fd);
+      } catch {
+        // Ignore close failure on read-only fd.
+      }
+    }
+  }
+}
+
+async function removeMoveOwnerMarkerQuietly(dir: string): Promise<void> {
+  await NodeFSP.unlink(NodePath.join(dir, MOVE_OWNER_MARKER_FILE)).catch(() => undefined);
 }
 
 export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(function* (
@@ -688,51 +722,106 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
     } satisfies ProjectMovePeerChunkResponse;
   });
 
-  const allocateFinalDir = Effect.fn("ProjectMoveReceiver.allocateFinalDir")(function* (
+  /**
+   * Atomically reserves a unique `finalDir` and stable `targetProjectId` inside `withIncomingTx`,
+   * transitioning the move from `committing` to `dir_moved` so concurrent same-title imports can
+   * never claim the same directory.
+   */
+  const reserveDirMovedInTx = Effect.fn("ProjectMoveReceiver.reserveDirMovedInTx")(function* (
+    moveId: ProjectMoveId,
     title: string,
   ) {
     yield* Effect.tryPromise({
       try: () => NodeFSP.mkdir(managedFolders.namedProjectsRoot, { recursive: true }),
       catch: (cause) =>
-        asProjectMoveError(cause, "internal_error", "Could not create named projects root"),
+        asProjectMoveError(cause, "internal_error", "Could not create named projects root", moveId),
     });
 
-    const activeProjects = yield* projectStore
-      .list()
-      .pipe(
-        Effect.mapError((cause) =>
-          asProjectMoveError(cause, "internal_error", "Could not inspect existing projects"),
-        ),
-      );
-    const reservedRoots = new Set<string>(
-      activeProjects.map((project) => normalizePathSafe(project.workspaceRoot)),
-    );
-    const incomingFinalDirs = yield* sql<{ final_dir: string | null }>`
-      SELECT final_dir FROM bottega_project_move_incoming
-      WHERE final_dir IS NOT NULL AND state IN ('committing', 'dir_moved')
-    `.pipe(
-      NodeSqliteClient.readOnly,
-      Effect.orElseSucceed(() => [] as ReadonlyArray<{ final_dir: string | null }>),
-    );
-    for (const entry of incomingFinalDirs) {
-      if (entry.final_dir !== null) {
-        reservedRoots.add(normalizePathSafe(entry.final_dir));
-      }
-    }
+    const dirMovedAt = DateTime.formatIso(yield* DateTime.now);
+    return yield* withIncomingTx(
+      Effect.gen(function* () {
+        const current = yield* readIncomingRow(moveId);
+        if (current === null || current.state !== "committing") {
+          return yield* new ProjectMoveError({
+            code: "invalid_state",
+            message: `Move ${moveId} is no longer committing.`,
+            moveId,
+          });
+        }
+        const activeProjects = yield* projectStore
+          .list()
+          .pipe(
+            Effect.mapError((cause) =>
+              asProjectMoveError(
+                cause,
+                "internal_error",
+                "Could not inspect existing projects",
+                moveId,
+              ),
+            ),
+          );
+        const reservedRoots = new Set<string>(
+          activeProjects.map((project) => normalizePathSafe(project.workspaceRoot)),
+        );
+        const incomingFinalDirs = yield* sql<{ final_dir: string | null }>`
+          SELECT final_dir FROM bottega_project_move_incoming
+          WHERE final_dir IS NOT NULL
+            AND move_id <> ${moveId}
+            AND state IN ('committing', 'dir_moved', 'committed')
+        `;
+        for (const entry of incomingFinalDirs) {
+          if (entry.final_dir !== null) {
+            reservedRoots.add(normalizePathSafe(entry.final_dir));
+          }
+        }
 
-    const baseSlug = newProjectFolderName(title);
-    for (let attempt = 1; attempt <= MAX_FOLDER_COLLISION_ATTEMPTS; attempt += 1) {
-      const folderName = attempt === 1 ? baseSlug : `${baseSlug}-${attempt}`;
-      const candidate = NodePath.join(managedFolders.namedProjectsRoot, folderName);
-      const normalized = normalizePathSafe(candidate);
-      if (reservedRoots.has(normalized)) continue;
-      if (projectMoveFence?.getMovedOutByWorkspaceRoot(candidate) !== undefined) continue;
-      if (NodeFS.existsSync(candidate)) continue;
-      return candidate;
-    }
+        const baseSlug = newProjectFolderName(title);
+        let finalDir: string | undefined;
+        for (let attempt = 1; attempt <= MAX_FOLDER_COLLISION_ATTEMPTS; attempt += 1) {
+          const folderName = attempt === 1 ? baseSlug : `${baseSlug}-${attempt}`;
+          const candidate = NodePath.join(managedFolders.namedProjectsRoot, folderName);
+          const normalized = normalizePathSafe(candidate);
+          if (reservedRoots.has(normalized)) continue;
+          if (projectMoveFence?.getMovedOutByWorkspaceRoot(candidate) !== undefined) continue;
+          if (NodeFS.existsSync(candidate)) continue;
+          finalDir = candidate;
+          break;
+        }
+        if (finalDir === undefined) {
+          const suffix = (yield* nextNonce()).slice(0, 8);
+          finalDir = NodePath.join(managedFolders.namedProjectsRoot, `${baseSlug}-${suffix}`);
+        }
 
-    const suffix = (yield* nextNonce()).slice(0, 8);
-    return NodePath.join(managedFolders.namedProjectsRoot, `${baseSlug}-${suffix}`);
+        const targetProjectId =
+          current.target_project_id !== null
+            ? ProjectId.make(current.target_project_id)
+            : ProjectId.make(
+                yield* random
+                  .uuidV4()
+                  .pipe(
+                    Effect.mapError((cause) =>
+                      asProjectMoveError(
+                        cause,
+                        "internal_error",
+                        "Could not generate target project ID",
+                        moveId,
+                      ),
+                    ),
+                  ),
+              );
+
+        yield* sql`
+          UPDATE bottega_project_move_incoming
+          SET state = 'dir_moved',
+              final_dir = ${finalDir},
+              target_project_id = ${targetProjectId},
+              updated_at = ${dirMovedAt}
+          WHERE move_id = ${moveId} AND state = 'committing'
+        `;
+        return { finalDir, targetProjectId };
+      }),
+      moveId,
+    );
   });
 
   const resolveDisplayTitle = Effect.fn("ProjectMoveReceiver.resolveDisplayTitle")(function* (
@@ -758,6 +847,7 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
   const finalizeDirMoved = Effect.fn("ProjectMoveReceiver.finalizeDirMoved")(function* (input: {
     readonly moveId: ProjectMoveId;
     readonly finalDir: string;
+    readonly targetProjectId: ProjectId | null;
     readonly manifest: ProjectMoveManifest;
     readonly stagingDir: string | null;
   }) {
@@ -790,12 +880,10 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
     let newProjectId: ProjectId;
     if (alreadyRegistered !== undefined) {
       newProjectId = alreadyRegistered.projectId;
+    } else if (input.targetProjectId !== null) {
+      newProjectId = input.targetProjectId;
     } else {
-      const displayTitle = yield* resolveDisplayTitle(
-        input.manifest.project.title,
-        input.manifest.sourceLabel,
-      );
-      const candidateId = ProjectId.make(
+      newProjectId = ProjectId.make(
         yield* random
           .uuidV4()
           .pipe(
@@ -809,44 +897,19 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
             ),
           ),
       );
-      newProjectId = yield* projectService
-        .create({
-          commandId: CommandId.make(`project-move-import:${input.moveId}`),
-          projectId: candidateId,
-          title: displayTitle,
-          workspaceRoot: input.finalDir,
-          deferProjectFolder: true,
-        })
-        .pipe(
-          Effect.map((project) => project.id),
-          Effect.catchTags({
-            ProjectConflictError: (conflict) => Effect.succeed(conflict.conflictingProjectId),
-          }),
-          Effect.mapError((cause) =>
-            asProjectMoveError(
-              cause,
-              "internal_error",
-              "Could not register moved project on target",
-              input.moveId,
-            ),
-          ),
-        );
-
-      if (input.manifest.project.projectIcon !== null || input.manifest.project.pinnedAt !== null) {
-        yield* projectService
-          .update({
-            commandId: CommandId.make(`project-move-import-meta:${input.moveId}`),
-            projectId: newProjectId,
-            ...(input.manifest.project.projectIcon === null
-              ? {}
-              : { projectIcon: input.manifest.project.projectIcon }),
-            ...(input.manifest.project.pinnedAt === null ? {} : { pinned: true }),
-          })
-          .pipe(Effect.ignore);
-      }
+      const idRecordedAt = DateTime.formatIso(yield* DateTime.now);
+      yield* withIncomingTx(
+        sql`
+          UPDATE bottega_project_move_incoming
+          SET target_project_id = ${newProjectId},
+              updated_at = ${idRecordedAt}
+          WHERE move_id = ${input.moveId} AND target_project_id IS NULL
+        `,
+        input.moveId,
+      );
     }
 
-    // Closed settings whitelist + explicit forced disable overrides so B never inherits global autoPull/scripts.
+    // Apply mandatory settings, forced disables, quarantine, and Open Artifact registration BEFORE publishing the project.
     const whitelistedSettings = pickProjectMoveSettingsWhitelist(input.manifest.settingsWhitelist);
     yield* serverSettings
       .updateSettings({
@@ -907,6 +970,89 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
       });
     }
 
+    if (alreadyRegistered === undefined) {
+      const displayTitle = yield* resolveDisplayTitle(
+        input.manifest.project.title,
+        input.manifest.sourceLabel,
+      );
+      const createdId = yield* projectService
+        .create({
+          commandId: CommandId.make(`project-move-import:${input.moveId}`),
+          projectId: newProjectId,
+          title: displayTitle,
+          workspaceRoot: input.finalDir,
+          deferProjectFolder: true,
+        })
+        .pipe(
+          Effect.map((project) => project.id),
+          Effect.catchTags({
+            ProjectConflictError: (conflict) => Effect.succeed(conflict.conflictingProjectId),
+          }),
+          Effect.mapError((cause) =>
+            asProjectMoveError(
+              cause,
+              "internal_error",
+              "Could not register moved project on target",
+              input.moveId,
+            ),
+          ),
+        );
+      if (createdId !== newProjectId) {
+        newProjectId = createdId;
+        yield* serverSettings
+          .updateSettings({
+            projectSettingsOverrides: {
+              [newProjectId]: {
+                ...whitelistedSettings,
+                defaultAutoPull: false,
+                defaultProjectScripts: [],
+              },
+            },
+          })
+          .pipe(
+            Effect.mapError((cause) =>
+              asProjectMoveError(
+                cause,
+                "internal_error",
+                "Could not apply moved project settings whitelist",
+                input.moveId,
+              ),
+            ),
+          );
+        yield* Effect.tryPromise({
+          try: () =>
+            writeProjectMoveQuarantine({
+              baseDir: config.baseDir,
+              projectId: newProjectId,
+              moveId: input.moveId,
+              finalDir: input.finalDir,
+              deferredConfirmation: input.manifest.deferredConfirmation,
+              createdAt: nowIso,
+            }),
+          catch: (cause) =>
+            asProjectMoveError(
+              cause,
+              "internal_error",
+              "Could not persist shared agent config quarantine record",
+              input.moveId,
+            ),
+        });
+      }
+
+      if (input.manifest.project.projectIcon !== null || input.manifest.project.pinnedAt !== null) {
+        yield* projectService
+          .update({
+            commandId: CommandId.make(`project-move-import-meta:${input.moveId}`),
+            projectId: newProjectId,
+            ...(input.manifest.project.projectIcon === null
+              ? {}
+              : { projectIcon: input.manifest.project.projectIcon }),
+            ...(input.manifest.project.pinnedAt === null ? {} : { pinned: true }),
+          })
+          .pipe(Effect.ignore);
+      }
+    }
+
     if (options.onCommitStage !== undefined) {
       yield* options.onCommitStage("after_registered", input.moveId);
     }
@@ -947,6 +1093,8 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
       input.moveId,
     );
 
+    yield* Effect.promise(() => removeMoveOwnerMarkerQuietly(input.finalDir));
+
     if (options.onCommitStage !== undefined) {
       yield* options.onCommitStage("after_committed", input.moveId);
     }
@@ -962,7 +1110,7 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
     row: IncomingRow,
   ) {
     const moveId = ProjectMoveId.make(row.move_id);
-    let reachedDirMoved = false;
+    let reachedRenamedDir = false;
     const run = Effect.gen(function* () {
       const manifest = yield* Effect.try({
         try: () => parseManifestJson(row.manifest_json),
@@ -1004,27 +1152,43 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
       });
 
       if (manifest.git.included) {
-        yield* Effect.promise(() => protectProjectFolder(unpackedDir).catch(() => undefined));
+        yield* Effect.tryPromise({
+          try: () => protectProjectFolder(unpackedDir),
+          catch: (cause) =>
+            asProjectMoveError(
+              cause,
+              "internal_error",
+              "Could not protect moved project metadata folder",
+              moveId,
+            ),
+        });
       }
 
-      const finalDir = yield* allocateFinalDir(manifest.project.title);
+      // Stamp ownership inside `unpackedDir` before reserving `finalDir` so crash recovery never adopts a foreign directory.
+      yield* Effect.tryPromise({
+        try: () => writeMoveOwnerMarker(unpackedDir, moveId),
+        catch: (cause) =>
+          asProjectMoveError(
+            cause,
+            "internal_error",
+            "Could not write move ownership marker",
+            moveId,
+          ),
+      });
+
       if (options.onCommitStage !== undefined) {
         yield* options.onCommitStage("before_dir_moved", moveId);
       }
 
-      // Phase 1 of two-phase atomic commit: persist `dir_moved` + `final_dir` before renaming the directory.
-      const dirMovedAt = DateTime.formatIso(yield* DateTime.now);
-      yield* withIncomingTx(
-        sql`
-          UPDATE bottega_project_move_incoming
-          SET state = 'dir_moved',
-              final_dir = ${finalDir},
-              updated_at = ${dirMovedAt}
-          WHERE move_id = ${moveId} AND state = 'committing'
-        `,
+      // Phase 1 of two-phase atomic commit: reserve `final_dir` + `target_project_id` and persist `dir_moved` inside one tx.
+      const { finalDir, targetProjectId } = yield* reserveDirMovedInTx(
         moveId,
+        manifest.project.title,
       );
-      reachedDirMoved = true;
+
+      if (options.onCommitStage !== undefined) {
+        yield* options.onCommitStage("after_dir_moved_persisted", moveId);
+      }
 
       yield* Effect.tryPromise({
         try: async () => {
@@ -1039,6 +1203,7 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
             moveId,
           ),
       });
+      reachedRenamedDir = true;
 
       if (options.onCommitStage !== undefined) {
         yield* options.onCommitStage("after_dir_moved", moveId);
@@ -1047,6 +1212,7 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
       yield* finalizeDirMoved({
         moveId,
         finalDir,
+        targetProjectId,
         manifest,
         stagingDir: row.staging_dir,
       });
@@ -1065,9 +1231,9 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
             moveId,
             code: moveError.code,
             message: moveError.message,
-            reachedDirMoved,
+            reachedRenamedDir,
           });
-          if (!reachedDirMoved) {
+          if (!reachedRenamedDir) {
             const failedAt = DateTime.formatIso(yield* DateTime.now);
             yield* withIncomingTx(
               sql`
@@ -1076,7 +1242,7 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
                     error_code = ${moveError.code},
                     error_message = ${moveError.message},
                     updated_at = ${failedAt}
-                WHERE move_id = ${moveId} AND state IN ('receiving', 'committing')
+                WHERE move_id = ${moveId} AND state IN ('receiving', 'committing', 'dir_moved')
               `,
               moveId,
             ).pipe(Effect.ignore);
@@ -1299,26 +1465,42 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
         }
 
         if (row.final_dir !== null && NodeFS.existsSync(row.final_dir)) {
-          const manifest = yield* Effect.try({
-            try: () => parseManifestJson(row.manifest_json),
-            catch: () => null,
-          }).pipe(Effect.orElseSucceed(() => null));
-          if (manifest !== null) {
-            yield* finalizeDirMoved({
-              moveId,
-              finalDir: row.final_dir,
-              manifest,
-              stagingDir: row.staging_dir,
-            }).pipe(
-              Effect.catch((error) =>
-                Effect.logWarning("Failed to recover dir_moved project move on startup", {
-                  moveId,
-                  finalDir: row.final_dir,
-                  error,
-                }),
+          const normalizedFinalDir = normalizePathSafe(row.final_dir);
+          const ownedByMarker = isDirectoryOwnedByMoveSync(row.final_dir, moveId);
+          const ownedByRegisteredProject =
+            row.target_project_id !== null &&
+            (yield* projectStore.get(ProjectId.make(row.target_project_id)).pipe(
+              Effect.map(
+                (opt) =>
+                  Option.isSome(opt) &&
+                  normalizePathSafe(opt.value.workspaceRoot) === normalizedFinalDir,
               ),
-            );
-            continue;
+              Effect.orElseSucceed(() => false),
+            ));
+          if (ownedByMarker || ownedByRegisteredProject) {
+            const manifest = yield* Effect.try({
+              try: () => parseManifestJson(row.manifest_json),
+              catch: () => null,
+            }).pipe(Effect.orElseSucceed(() => null));
+            if (manifest !== null) {
+              yield* finalizeDirMoved({
+                moveId,
+                finalDir: row.final_dir,
+                targetProjectId:
+                  row.target_project_id === null ? null : ProjectId.make(row.target_project_id),
+                manifest,
+                stagingDir: row.staging_dir,
+              }).pipe(
+                Effect.catch((error) =>
+                  Effect.logWarning("Failed to recover dir_moved project move on startup", {
+                    moveId,
+                    finalDir: row.final_dir,
+                    error,
+                  }),
+                ),
+              );
+              continue;
+            }
           }
         }
 
@@ -1328,7 +1510,7 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
             UPDATE bottega_project_move_incoming
             SET state = 'aborted',
                 error_code = 'invalid_state',
-                error_message = 'Moved directory missing on startup recovery.',
+                error_message = 'Moved directory missing or unowned on startup recovery.',
                 updated_at = ${nowIso}
             WHERE move_id = ${moveId} AND state = 'dir_moved'
           `,
