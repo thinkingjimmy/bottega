@@ -1,6 +1,6 @@
 /**
  * [INPUT]: createConnectPurchaseFlow with ports the test controls: a sign-in that can end and begin again, a plan and a listing of computers that the relay answers anew, billing that can go off, a payment that can begin to wait, a relay whose link can wait or fail, a browser that can refuse a page, and computers whose turn-off can fail in each way.
- * [OUTPUT]: Checks the rules of one purchase: every click that can end in a checkout takes the page before anything else, and the page is closed when the purchase stops; the plan and the listing of now decide the offer, the keep step, the computers and whether this computer is named; a keep step that would do more than it said is shown again; a purchase that stops after a turn-off names the computers that are off or may be off; one purchase runs at a time; and nothing is turned off or opened for a sign-in that ended, for billing that went off, or beside a payment that waits.
+ * [OUTPUT]: Checks the rules of one purchase: every click that can end in a checkout takes the page before anything else, and the page is closed when the purchase stops; the plan and the listing of now decide the offer, the keep step, the computers and whether this computer is named; a keep step that would do more than it said is shown again; a purchase that stops after a turn-off names the computers that are off or may be off; the checkout opens only when the relay confirmed each turn-off; one purchase runs at a time; and nothing is turned off or opened for a sign-in that ended, for billing that went off, or beside a payment that waits.
  * [POS]: Unit tests for connectPurchaseFlow.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -68,9 +68,9 @@ function world(known: ConnectPlan | null = plan()) {
   const linkAsked = Promise.withResolvers<void>();
   const turnOff = (how: string) => async (environmentId: EnvironmentId) => {
     state.log.push({ [how]: environmentId });
-    const result = state.turnOffs.get(environmentId) ?? { ok: true };
+    const result = state.turnOffs.get(environmentId) ?? { relayTurnedOff: true };
     // The relay's listing follows a turn-off that the relay took.
-    if ((result.ok || result.relayTurnedOff === true) && state.fresh !== null) {
+    if (result.relayTurnedOff === true && state.fresh !== null) {
       state.fresh = {
         ...state.fresh,
         computersOn: state.fresh.computersOn.filter(
@@ -384,13 +384,13 @@ it("names the computers that are off when the purchase stops after a turn-off", 
   happened();
 
   // The first turn-off fails before the relay was asked: nothing is off, and the step names the computer.
-  state.turnOffs.set(HERE, { ok: false, relayTurnedOff: false });
+  state.turnOffs.set(HERE, { relayTurnedOff: false });
   expect(await flow.keep(MINI, surroundings)).toBe(false);
   expect(happened()).toEqual(["page taken", "plan read", { thisTurnedOff: HERE }, "page closed"]);
   expect(flow.getState()).toMatchObject({ opening: null, failedComputer: "MacBook Pro" });
 
   // A later turn-off fails: the first computer stays off, and the user is told which.
-  state.turnOffs = new Map([[STUDIO, { ok: false, relayTurnedOff: false }]]);
+  state.turnOffs = new Map([[STUDIO, { relayTurnedOff: false }]]);
   expect(await flow.keep(MINI, surroundings)).toBe(false);
   expect(happened()).toEqual([
     "page taken",
@@ -433,28 +433,35 @@ it("names the computers that are off when the purchase stops after a turn-off", 
   ]);
 });
 
-it("counts a computer as off when the relay took it and only this computer's own part failed", async () => {
-  const { state, flow, surroundings, happened } = world(
-    plan({ computersOn: [here, studio, mini] }),
-  );
-  await flow.buy("basic", surroundings);
-  happened();
-  // The relay turned this computer off; the host did not confirm that it stopped serving.
-  state.turnOffs.set(HERE, { ok: false, relayTurnedOff: true });
-  expect(await flow.keep(MINI, surroundings)).toBe(false);
-  expect(happened()).toEqual([
-    "page taken",
-    "plan read",
-    { thisTurnedOff: HERE },
-    "page closed",
-    "plan read",
-    { report: { kind: "computers-off", computers: ["MacBook Pro"], maybeOff: [] } },
-  ]);
-  expect(flow.getState()).toMatchObject({
-    failedComputer: null,
-    keepStep: { choices: [studio, mini] },
-  });
-});
+it.each<[string, PurchaseTurnOffResult, ReadonlyArray<unknown>]>([
+  // The computer is named only as the failed one: nothing the relay released is reported.
+  [
+    "the relay was not told",
+    { relayTurnedOff: false },
+    ["page taken", "plan read", { thisTurnedOff: HERE }, "page closed"],
+  ],
+  // The plan of now still lists the computer, so the lost answer settles to nothing off.
+  [
+    "the relay's answer was lost",
+    {},
+    ["page taken", "plan read", { thisTurnedOff: HERE }, "page closed", "plan read"],
+  ],
+])(
+  "opens no checkout for a computer that is off only by its own word: %s",
+  async (_, withdrawn, expected) => {
+    const { state, flow, surroundings, happened } = world(
+      plan({ computersOn: [here, studio, mini] }),
+    );
+    await flow.buy("basic", surroundings);
+    happened();
+    // A paused computer withdrew its choice itself; the relay still counts it in the plan.
+    state.turnOffs.set(HERE, withdrawn);
+    expect(await flow.keep(MINI, surroundings)).toBe(false);
+    // No further computer is turned off and no link is asked for.
+    expect(happened()).toEqual(expected);
+    expect(flow.getState()).toMatchObject({ failedComputer: "MacBook Pro" });
+  },
+);
 
 it("settles a turn-off that nobody can speak for by the plan of now, or says that the computer may be off", async () => {
   // The relay's answer was lost. The plan of now does not list the computer: it is off.
@@ -462,7 +469,7 @@ it("settles a turn-off that nobody can speak for by the plan of now, or says tha
   await took.flow.buy("basic", took.surroundings);
   const lost = async () => {
     took.state.fresh = plan({ computersOn: [studio, mini] });
-    return { ok: false };
+    return {};
   };
   took.happened();
   await took.flow.keep(MINI, { ...took.surroundings, turnOffThisComputer: lost });
@@ -473,7 +480,7 @@ it("settles a turn-off that nobody can speak for by the plan of now, or says tha
   // The plan of now still lists the computer: nothing is off, and the step names the failure.
   const kept = world(plan({ computersOn: [here, studio, mini] }));
   await kept.flow.buy("basic", kept.surroundings);
-  kept.state.turnOffs.set(HERE, { ok: false });
+  kept.state.turnOffs.set(HERE, {});
   kept.happened();
   await kept.flow.keep(MINI, kept.surroundings);
   expect(kept.happened()).toEqual([
@@ -494,7 +501,7 @@ it("settles a turn-off that nobody can speak for by the plan of now, or says tha
   unknown.happened();
   const failing = async () => {
     unknown.state.fresh = null;
-    return { ok: false };
+    return {};
   };
   await unknown.flow.keep(MINI, { ...unknown.surroundings, turnOffThisComputer: failing });
   expect(unknown.happened()).toContainEqual({

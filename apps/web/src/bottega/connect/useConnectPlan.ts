@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The app's plan store (or one a caller provides), the minute clock, the app's language, and a way to take a page of the system browser.
- * [OUTPUT]: useConnectPlan (reads the plan from the relay when a screen opens and when the window returns), useConnectPlanReading (the shared plan without a request), useConnectBillingOn (the store's decision whether the relay bills), useConnectCheckout (the store's one purchase flow with what this screen knows), and the two contexts a test or a preview replaces.
+ * [OUTPUT]: useConnectPlan (reads the plan from the relay when a screen opens and when the window returns), useConnectPlanReading (the shared plan without a request), useHostPlanCheck (tells this computer's server to check the plan while it is paused or the plan has ended), useConnectBillingOn (the store's decision whether the relay bills), useConnectCheckout (the store's one purchase flow with what this screen knows), and the two contexts a test or a preview replaces.
  * [POS]: Bottega Connect billing: the React side of the one plan source. The Connect page and the settings sidebar's account card ask; rows and dialogs below them only read.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@ import {
   type ConnectPlan,
   type ConnectPlanNotice,
   type ConnectPlanSummary,
+  isHostPlanCheckDue,
   type PendingPlanPurchase,
   resolveConnectPlanNotice,
   resolveConnectPlanSummary,
@@ -20,10 +21,11 @@ import type {
 } from "@t3tools/client-runtime/bottega/connect-purchase-flow";
 import type { BillingOffer, EnvironmentId } from "@t3tools/contracts";
 import { useLocale } from "gt-react";
-import { createContext, use, useEffect, useSyncExternalStore } from "react";
+import { createContext, use, useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
 
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
+import { resolveHostPlanCheckOnOpen } from "./connectPlan.logic";
 import { connectPlanStore } from "./connectPlanStore";
 import { reservePlanPage } from "./openPlanPage";
 
@@ -79,6 +81,58 @@ export function useConnectPlan(): ConnectPlanReading {
     return subscribeDocumentReturn(() => void store.refresh());
   }, [store]);
   return reading;
+}
+
+/**
+ * For the screen that shows this computer. While the computer is paused or the account's
+ * plan has ended, its server is told to ask the relay now: once when the screen opens, and
+ * each time the window comes back. A plan that changes under the screen is the store's to tell.
+ */
+export function useHostPlanCheck(input: {
+  readonly thisComputerPaused: boolean;
+  /** The computer's own state is read. */
+  readonly thisComputerKnown: boolean;
+}): void {
+  const { thisComputerPaused, thisComputerKnown } = input;
+  const { store, plan, billing, accountId } = useConnectPlanReading();
+  const due = isHostPlanCheckDue({ thisComputerPaused, plan });
+  const billingKnown = billing !== "unknown";
+  // The opening that was settled: one for each account under the open screen.
+  const opened = useRef<{ readonly store: unknown; readonly accountId: string | null } | null>(
+    null,
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells this computer's server to check the plan once for the screen's opening, when the computer's state and the plan have arrived.
+  useEffect(() => {
+    const settled = opened.current?.store === store && opened.current.accountId === accountId;
+    const opening = resolveHostPlanCheckOnOpen({
+      settled,
+      due,
+      hostKnown: thisComputerKnown,
+      billingKnown,
+    });
+    if (opening.settled) opened.current = { store, accountId };
+    if (opening.check) store.checkHostPlan();
+  }, [store, accountId, due, thisComputerKnown, billingKnown]);
+
+  const checkIfDue = useEffectEvent(() => {
+    const now = store.getState().plan;
+    const planNow = now?.billing === "on" ? now : null;
+    if (isHostPlanCheckDue({ thisComputerPaused, plan: planNow })) store.checkHostPlan();
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells this computer's server to check the plan each time the window returns to the foreground with a paused computer or an ended plan.
+  useEffect(
+    // The plan is read first: when it changed, the store has told the server already, and
+    // this check is not sent a second time for the same change. The account is captured
+    // before the read: a check that another sign-in would answer for is not this one's.
+    () =>
+      subscribeDocumentReturn(() => {
+        const returnedTo = store.getState().accountId;
+        void store.refresh().then(() => {
+          if (store.getState().accountId === returnedTo) checkIfDue();
+        });
+      }),
+    [store],
+  );
 }
 
 /**

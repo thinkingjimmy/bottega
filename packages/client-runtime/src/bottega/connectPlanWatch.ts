@@ -1,6 +1,6 @@
 /**
  * [INPUT]: What reading a plan needs of the world, as ports: the signed-in account, the relay's plan and purchase-status requests, the record of the purchase this client waits for, and a clock.
- * [OUTPUT]: createConnectPlanWatch: the one source of an account's plan in a client. It reads the plan when asked, at the moment the plan ends, and every 5 seconds while a change is expected (after a checkout was opened, after remote control changed for an account without a plan). It follows a purchase the buyer came back from until the relay has recorded it, and keeps a purchase that the relay holds for a check.
+ * [OUTPUT]: createConnectPlanWatch: the one source of an account's plan in a client. It reads the plan when asked, at the moment the plan ends, and every 5 seconds while a change is expected (after a checkout was opened, after remote control changed for an account without a plan). It follows a purchase the buyer came back from until the relay has recorded it, and keeps a purchase that the relay holds for a check. It says when an answer has another version or status than the one before it.
  * [POS]: Bottega Connect billing: the client's plan state. Every screen reads this one source, so they agree. The web client connects it to the relay in apps/web/src/bottega/connect/connectPlanStore.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -55,6 +55,8 @@ export interface ConnectPlanWatchPorts {
   readonly clearPurchase: (accountId: string, purchaseId: string) => void;
   /** Reports each change of the record, also one that another window made. */
   readonly subscribePurchases?: (listener: () => void) => () => void;
+  /** The account's plan has another version or status than the last answer had. */
+  readonly planChanged?: () => void;
 }
 
 export interface ConnectPlanWatch {
@@ -213,8 +215,17 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
       expectations = [];
       returned = null;
     }
+    const previous = billedPlan();
     // A poll that finds nothing new does not make the screens draw again.
     if (JSON.stringify(plan) !== JSON.stringify(state.plan)) show({ ...state, plan });
+    // A first answer is no change: nobody knows what the plan was before it.
+    if (
+      previous !== null &&
+      plan.billing === "on" &&
+      (plan.version !== previous.version || plan.status !== previous.status)
+    ) {
+      ports.planChanged?.();
+    }
     const { accountId, purchase } = state;
     if (accountId !== null && purchase?.review !== undefined && plan.billing === "on") {
       if (purchase.review.atVersion === null) {

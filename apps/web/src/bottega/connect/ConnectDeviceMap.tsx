@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Unified Connect devices, active view mode, selection state, and account email.
- * [OUTPUT]: "My devices" header with anchored "+ Add device" QR popover and upper map/list stage.
+ * [OUTPUT]: "My devices" header with anchored "+ Add device" QR popover and upper map/list stage. This computer's node reads "Remote control paused" while the account's plan pauses it.
  * [POS]: Upper half of the finalized unified 14px Connect container (no tracking caret).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -29,6 +29,7 @@ import {
   computeConnectMapLayout,
   isConnectPeerActive,
   connectDevicePeerOfflineLabel,
+  connectHostRemoteControlOffLabel,
   showsRemoteControlOff,
 } from "./connectDevices.logic";
 
@@ -116,11 +117,16 @@ function directionPillMeta(
   }
 }
 
-function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof useGT>): string {
+function deviceStatusSubtitle(
+  device: ConnectDeviceItem,
+  gt: ReturnType<typeof useGT>,
+  /** For a peer's map node: the short words of a status that does not fit it. */
+  brief = false,
+): string {
   if (device.role === "host") {
     if (device.controllerOnly) return gt`Controller only`;
     // bottega: remote control is the host's reachability state once known.
-    if (device.remoteControl === "off") return gt`Remote control off`;
+    if (device.remoteControl === "off") return connectHostRemoteControlOffLabel(device, gt);
     if (device.remoteControl === "on") return gt`Remote control on`;
     return gt`Online`;
   }
@@ -135,7 +141,7 @@ function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof u
   if (device.status === "reconnecting") return gt`Reconnecting…`;
   if (device.connectRefusal === "signed_out") return gt`Sign in again`;
   if (device.connectRefusal === "disconnected") return gt`Disconnected there`;
-  if (!device.online) return connectDevicePeerOfflineLabel(device, gt);
+  if (!device.online) return connectDevicePeerOfflineLabel(device, gt, brief);
   // bottega: A reachable computer whose remote control is on says so.
   if (device.remoteControl === "on") return gt`Remote control on`;
   return gt`Online`;
@@ -618,7 +624,8 @@ export function ConnectDeviceStage({
                 peer.status === "host-controller-only");
             const isWarningBorder =
               peer.status === "pending-approval" || !peer.compatible || peer.connectRefusal != null;
-            // bottega: the subtitle carries a title so a truncating locale still reads in full.
+            // bottega: the subtitle carries a tooltip so a truncating locale still reads in full,
+            // and so does a status that the node says in short.
             const subtitle = deviceStatusSubtitle(peer, gt);
 
             return (
@@ -663,7 +670,7 @@ export function ConnectDeviceStage({
                     <DeviceStatusDot variant={dotVariant} />
                     <Tooltip>
                       <TooltipTrigger render={<span className="truncate" />}>
-                        {subtitle}
+                        {deviceStatusSubtitle(peer, gt, true)}
                       </TooltipTrigger>
                       <TooltipPopup>{subtitle}</TooltipPopup>
                     </Tooltip>

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The plan parts of the Connect page (account line and button, notice, dialogs, sign-in line, the return from the checkout) over a plan store whose relay the test answers.
- * [OUTPUT]: Browser tests of the purchase interactions: Buy opens the checkout with this computer, the language and the plan's version; Basic with three computers on asks which one to keep, turns the others off and only then asks for the checkout, and says which computers are off when the checkout does not open; a buyer who comes back sees the payment being confirmed until the relay recorded it; and nothing of it shows, and nothing more is asked, while the relay does not bill.
+ * [INPUT]: The plan parts of the Connect page (account line and button, notice, dialogs, sign-in line, the return from the checkout, and this computer's Remote control row) over a plan store whose relay and whose computer the test answers.
+ * [OUTPUT]: Browser tests of the purchase interactions: Buy opens the checkout with this computer, the language and the plan's version; Basic with three computers on asks which one to keep, turns the others off and only then asks for the checkout, and says which computers are off when the checkout does not open; a buyer who comes back sees the payment being confirmed until the relay recorded it; and nothing of it shows, and nothing more is asked, while the relay does not bill. And of a computer that the plan paused: its switch is on and locked until "Turn off" withdraws the choice, and its server is told to check the plan when the page opens, never while the relay does not bill.
  * [POS]: Component browser test for Bottega Connect's plan screens.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,15 +14,23 @@ import {
   type RelayPlanPurchaseStatusResponse,
   type RelayPublicOffersResponse,
 } from "@t3tools/contracts";
+import { useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { act, fakeTimers, render } from "../../../test/render";
+import type { RemoteControlState } from "~/bottega/access/remoteControlState";
 import { ConnectAccountPlanButton, ConnectAccountPlanLine } from "./ConnectAccountPlan";
 import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
 import { ConnectPlanNotice } from "./ConnectPlanNotice";
+import { ConnectRemoteControlRow } from "./ConnectRemoteControlRow";
 import { ConnectSignInPlanLine } from "./ConnectSignInPlanLine";
-import { ConnectPlanStoreContext, PlanPageContext, useConnectPlan } from "./useConnectPlan";
+import {
+  ConnectPlanStoreContext,
+  PlanPageContext,
+  useConnectPlan,
+  useHostPlanCheck,
+} from "./useConnectPlan";
 import { useConnectPurchaseReturn } from "./useConnectPurchaseReturn";
 
 const HERE = EnvironmentId.make("here");
@@ -59,8 +67,16 @@ const trial = (overrides: Partial<Plan> = {}): Plan => ({
   ...overrides,
 });
 
-/** The relay, the system browser and the account's computers, as the page sees them. */
-function world(plan: RelayClientPlanResponse) {
+/** A plan that has ended: the relay pauses the account's computers. */
+const ended = (): Plan =>
+  trial({ status: "expired", trialEndsAt: new Date(NOW - DAY_MS).toISOString(), version: 9 });
+
+/**
+ * The relay, the system browser and the account's computers, as the page sees them. With
+ * `thisComputer` the page also shows this computer's Remote control row, in the state its
+ * own server reports, and the test sees each request to that server.
+ */
+function world(plan: RelayClientPlanResponse, thisComputer?: RemoteControlState) {
   const state = {
     plan,
     purchase: { state: "pending" } as RelayPlanPurchaseStatusResponse,
@@ -103,6 +119,9 @@ function world(plan: RelayClientPlanResponse) {
     },
     billingWasOn: () => false,
     rememberBilling: () => undefined,
+    ...(thisComputer === undefined
+      ? {}
+      : { checkHostPlan: async () => void state.log.push("host plan check") }),
   });
   const reservePage = () => {
     state.log.push("page taken");
@@ -122,9 +141,27 @@ function world(plan: RelayClientPlanResponse) {
         ),
       };
     }
-    return { ok: true };
+    // The relay confirmed that it released the computer.
+    return { ok: true, relayTurnedOff: true };
   };
 
+  /** This computer's row. A turn-off is what the account does: the computer then says "off". */
+  function ThisComputer({ reported }: { readonly reported: RemoteControlState }) {
+    const [remoteControl, setRemoteControl] = useState(reported);
+    useHostPlanCheck({ thisComputerPaused: remoteControl === "paused", thisComputerKnown: true });
+    return (
+      <ConnectRemoteControlRow
+        state={remoteControl}
+        busy={false}
+        unavailableReason={null}
+        onTurnOn={() => setRemoteControl("on")}
+        onTurnOff={async () => {
+          setRemoteControl("off");
+          return { ok: true };
+        }}
+      />
+    );
+  }
   function Page() {
     useConnectPlan();
     useConnectPurchaseReturn();
@@ -133,6 +170,7 @@ function world(plan: RelayClientPlanResponse) {
         <ConnectPlanNotice />
         <ConnectAccountPlanLine fallback="Bottega account" />
         <ConnectAccountPlanButton />
+        {thisComputer === undefined ? null : <ThisComputer reported={thisComputer} />}
       </>
     );
   }
@@ -256,15 +294,22 @@ it("a buyer who comes back sees the payment being confirmed until the relay reco
 });
 
 it("shows nothing about plans, and asks nothing more, once the relay said that it does not bill", async () => {
-  const { state, store, ui } = world({ billing: "off" });
+  const { state, store, ui } = world({ billing: "off" }, "on");
   // A return from a checkout cannot happen then; if the address has one, it changes nothing.
   await using screen = await render(ui, { router: `/settings/access?purchase=${PURCHASE}` });
 
   await vi.waitFor(() => expect(state.planReads).toBe(1));
   // The card keeps its own line, and there is no button or notice.
   await expect.element(screen.getByText("Bottega account")).toBeVisible();
-  expect(screen.container.querySelectorAll("button")).toHaveLength(0);
+  expect(screen.container.querySelectorAll("button:not([role=switch])")).toHaveLength(0);
   expect(screen.container.querySelector('[role="status"]')).toBeNull();
+  // This computer's row is the ordinary one: on, and free to move.
+  const remoteControl = screen.getByRole("switch", { name: "Remote control" });
+  await expect.element(remoteControl).toBeChecked();
+  await expect.element(remoteControl).toBeEnabled();
+  await expect
+    .element(screen.getByText("Your phone, tablet, and other computers can use this computer."))
+    .toBeVisible();
 
   // The window comes back much later: the relay's answer for this session stands.
   state.now += 60 * 60_000;
@@ -280,5 +325,34 @@ it("shows nothing about plans, and asks nothing more, once the relay said that i
   expect(signIn.container.textContent).toBe("");
   expect(state.planReads).toBe(1);
   expect(state.offerReads).toBe(0);
+  // Nothing was asked of the relay, and nothing of this computer's server.
   expect(state.log).toEqual([]);
+});
+
+it("a paused computer keeps its switch on and locked, and Turn off makes it an ordinary off computer", async () => {
+  const { state, ui } = world(ended(), "paused");
+  using _date = atFixedDate();
+  await using screen = await render(ui);
+
+  const remoteControl = screen.getByRole("switch", { name: "Remote control" });
+  // The user's choice is still "on", and the switch cannot move.
+  await expect.element(remoteControl).toBeChecked();
+  await expect.element(remoteControl).toBeDisabled();
+  await expect
+    .element(screen.getByText("Paused. It comes back by itself after you buy a plan."))
+    .toBeVisible();
+  // The page opened with a paused computer: its server asks the relay now, once.
+  await vi.waitFor(() => expect(state.log).toEqual(["host plan check"]));
+
+  await screen.getByRole("button", { name: "Turn off" }).click();
+
+  // The choice is withdrawn: the row is the one of a computer that is off.
+  await expect.element(remoteControl).not.toBeChecked();
+  await expect.element(remoteControl).toBeEnabled();
+  await expect
+    .element(
+      screen.getByText("When on, your phone, tablet, and other computers can use this computer."),
+    )
+    .toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Turn off" })).not.toBeInTheDocument();
 });

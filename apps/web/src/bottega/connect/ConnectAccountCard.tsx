@@ -67,7 +67,9 @@ export function ConnectAccountCard({
     viewerSignedIn: account.signedIn,
     viewerUserIdKnown: account.userId !== null,
     hostLinked: linked.id !== null,
-    hostActive: linked.active,
+    // A computer that the account's plan paused is still on by the user's choice: the hint
+    // that it has to be turned on at its own keyboard is not for it.
+    hostActive: linked.active || account.remoteControlPaused === true,
     hostLoading: linked.loading,
     viewerMatchesHost: linked.viewerMatches,
     hostDenial: account.hostDenial,

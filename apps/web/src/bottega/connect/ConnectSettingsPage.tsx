@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SharingHost, SharingAccount, EnvironmentCatalog, relay discovery, PeerLink state, update checks, client settings, and the account's plan while the relay bills.
- * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 three-step guide, Stage 3 one-time onboarding hint + Unified Map/List + Detail + Cross-Computer Delegation + Advanced), with the plan's notice at its top, the plan dialogs, and the return from the checkout.
+ * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 three-step guide, Stage 3 one-time onboarding hint + Unified Map/List + Detail + Cross-Computer Delegation + Advanced), with the plan's notice at its top, the plan dialogs, and the return from the checkout. While the account's plan pauses this computer, its own node and its switch say "paused", and the page tells the computer's server to check the plan when it opens and when the window comes back.
  * [POS]: Single unified Connect settings screen replacing both Environments and Sharing & access.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -52,7 +52,9 @@ import { LockIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { useSharingAccount, type RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
+import { remoteControlStateOf } from "~/bottega/access/remoteControlState";
 import { useSharingAccess } from "~/bottega/access/useSharingAccess";
+import { useCloudLinkState } from "~/cloud/cloudLinkState";
 import { deregisterManagedRelayEnvironmentCommand } from "~/cloud/managedRelayState";
 import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
 import {
@@ -114,7 +116,7 @@ import { ConnectOnboardingNotice } from "./ConnectOnboardingNotice";
 import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
 import { ConnectPlanNotice } from "./ConnectPlanNotice";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
-import { useConnectPlan } from "./useConnectPlan";
+import { useConnectPlan, useHostPlanCheck } from "./useConnectPlan";
 import { useConnectPurchaseReturn } from "./useConnectPurchaseReturn";
 import { sharingClientMetadata } from "~/bottega/access/accessState";
 import {
@@ -252,8 +254,23 @@ function ConnectSettingsPageContent() {
   // flipping back on while the relay listing catches up.
   const [peerTurnedOffIds, setPeerTurnedOffIds] = useState<ReadonlySet<EnvironmentId>>(new Set());
 
-  const hostRemoteControlOff =
-    account.signedIn && host.account.id !== null && !account.remoteControlOn;
+  // "Off" for everything that asks whether a device can reach this computer. A computer that
+  // the account's plan paused is not reached either, also while a turn-on is in progress.
+  const hostReachable = account.remoteControlReachable ?? account.remoteControlOn;
+  const hostRemoteControlOff = account.signedIn && host.account.id !== null && !hostReachable;
+  // Only what the user reads tells paused from off: "on" that devices do not reach is paused.
+  const hostRemoteControlPaused =
+    hostRemoteControlOff && (account.remoteControlPaused === true || account.remoteControlOn);
+  // The same reading thisComputerKnowsPlans() makes: the link state of this computer was
+  // read. `host.account.loading` would not do — it is also false when the state cannot be
+  // read at all, and then the store's gate would drop the check silently.
+  const hostLinkState = useCloudLinkState(primaryId);
+  // bottega: the server of a paused computer, or of one whose plan has ended, asks the relay
+  // now when this page opens and when the window comes back, so it returns without its timer.
+  useHostPlanCheck({
+    thisComputerPaused: account.remoteControlPaused === true,
+    thisComputerKnown: hostLinkState.data !== null,
+  });
 
   const { host: hostNode, peers: livePeers } = buildConnectDeviceList({
     primaryEnvironmentId: primaryId,
@@ -261,6 +278,7 @@ function ConnectSettingsPageContent() {
     hostConfig,
     hostControllerOnly: controllerOnly,
     hostRemoteControlOff,
+    hostRemoteControlPaused,
     hostUpdateVersion: hostMismatch?.clientVersion ?? null,
     environments,
     discoveredEnvironments,
@@ -1308,9 +1326,12 @@ function ConnectSettingsPageContent() {
           <ConnectOnboardingNotice
             accountId={viewerComputer ? account.userId : null}
             // A hint is recorded once it shows, so it reads the settled state: not the reading
-            // asked for while an operation runs, and not a link state that has not loaded.
+            // asked for while an operation runs, and not a link state that has not loaded. A
+            // paused computer is neither on nor off by the user's choice, so no hint is due.
             remoteControl={
-              account.remoteControlPending !== null || host.account.loading
+              account.remoteControlPending !== null ||
+              host.account.loading ||
+              account.remoteControlPaused === true
                 ? null
                 : account.remoteControlOn
                   ? "on"
@@ -1385,10 +1406,14 @@ function ConnectSettingsPageContent() {
                 canRename={selectedDeviceCanRename}
                 signOutResolvable={selectedDevice !== null && canResolveSignOut(selectedDevice)}
                 hostRemoteControlOff={hostRemoteControlOff}
+                hostRemoteControlPaused={hostRemoteControlPaused}
                 remoteControl={
                   account.signedIn && (host.account.id === null || host.account.viewerMatches)
                     ? {
-                        state: account.remoteControlOn ? "on" : "off",
+                        state: remoteControlStateOf(account),
+                        refusedByPlan: account.remoteControlRefusedByPlan,
+                        stateFromHost: account.remoteControlFromHost,
+                        canWithdraw: account.canWithdrawRemoteControl,
                         busy: account.remoteControlBusy,
                         unavailableReason: account.hostDenial,
                         onTurnOn: () => void account.turnOnRemoteControl(),

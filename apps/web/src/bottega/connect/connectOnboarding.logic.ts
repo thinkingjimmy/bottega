@@ -1,6 +1,6 @@
 /**
  * [INPUT]: This computer's host and remote control readings, the Connect device list, the computers that can be opened, the account id, and the record of hints this client already showed.
- * [OUTPUT]: Whether this computer is the viewer's to share, the state of the guide's first step, whether a computer can be opened from here, the one-time hint that is due and whether it still applies, and the stored record of shown hints.
+ * [OUTPUT]: Whether this computer is the viewer's to share, the state of the guide's first step (ready, turning on, off, or paused by the account's plan), whether a computer can be opened from here, the one-time hint that is due and whether it still applies, and the stored record of shown hints.
  * [POS]: Pure onboarding model of the Connect page: the three-step guide and its two one-time hints.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -37,18 +37,20 @@ export function isViewerComputer(input: {
 /**
  * "ready": remote control is on, so the step is done and the phone steps are next.
  * "turning-on": the user asked for it and the confirmation is pending.
- * "off": turning it on is the thing to do; the phone steps wait.
+ * "off", "paused": the phone steps wait. Off is the user's to turn on; paused waits for a plan.
  */
-export type ConnectGuideFirstStep = "ready" | "turning-on" | "off";
+export type ConnectGuideFirstStep = "ready" | "turning-on" | "off" | "paused";
 
 export function resolveConnectGuideFirstStep(input: {
   readonly remoteControlOn: boolean;
+  readonly remoteControlPaused?: boolean | undefined;
   readonly remoteControlPending: "on" | "off" | "switch" | null;
 }): ConnectGuideFirstStep {
   // A switch from another computer also ends with this computer on.
   if (input.remoteControlPending === "on" || input.remoteControlPending === "switch")
     return "turning-on";
-  return input.remoteControlOn ? "ready" : "off";
+  if (input.remoteControlOn) return "ready";
+  return input.remoteControlPaused === true ? "paused" : "off";
 }
 
 /**

@@ -14,6 +14,8 @@ import { useMessages, msg } from "gt-react";
 
 // bottega: see tunnelLimitFromLinkFailure.
 import { accountFullLimit } from "../bottega/connect/ConnectAccountFullDialog.logic";
+// bottega: the relay's refusal of a link for an ended plan is an answer, not an error.
+import { linkRefusedByEndedPlan } from "../bottega/access/remoteControlTurnOn.logic";
 import { toastManager } from "../components/ui/toast";
 
 import { stackedThreadToast } from "../components/ui/toastHelpers";
@@ -134,6 +136,8 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
       readonly atSignIn?: (remoteControl: "on" | "off") => void;
       // bottega: hears that the relay refused the link because the account is full.
       readonly onAccountFull?: () => void;
+      // bottega: hears that the relay refused the link because the account's plan has ended.
+      readonly onPlanEnded?: () => void;
     },
   ): Promise<boolean> => {
     setOperationError(null);
@@ -253,7 +257,10 @@ export function useCloudLinkController(environmentId: EnvironmentId | null) {
             const cause = squashAtomCommandFailure(linkResult);
             // The caller shows an upgrade prompt instead of an error.
             const limit = tunnelLimitFromLinkFailure(cause);
-            if (limit === null) reportUpdateFailure(cause);
+            // bottega: the caller says an ended plan where the user asked; it gets no error toast.
+            if (limit === null && options?.onPlanEnded && linkRefusedByEndedPlan(cause)) {
+              options.onPlanEnded();
+            } else if (limit === null) reportUpdateFailure(cause);
             else {
               setTunnelLimit(limit);
               // bottega: the caller offers to switch remote control to this computer.

@@ -7,7 +7,9 @@ import type { RelayManagedEndpoint } from "@t3tools/contracts/relay";
 
 import { mSource, msg } from "gt-react";
 
-import { isManagedTunnelActive, t3ConnectMcpUrl } from "~/cloud/t3ConnectState";
+// bottega: "Devices can use the computer now" has one source, which knows a paused computer.
+import { isRemoteControlReachable } from "~/bottega/access/remoteControlState";
+import { t3ConnectMcpUrl } from "~/cloud/t3ConnectState";
 import type { MessageResolver } from "~/i18n/messages";
 
 type Unreachable = Extract<EnvironmentConnectReachability, { readonly status: "unreachable" }>;
@@ -81,7 +83,8 @@ export function resolveMcpGate(
   if (linkState === null) return { kind: "checking" };
   // This machine reports its own tunnel and the probe proves it; the list speaks for saved ones.
   const endpoint = !input.thisMachine && relay.status === "listed" ? relay.endpoint : undefined;
-  if (!isManagedTunnelActive(linkState, endpoint?.providerKind)) return { kind: "turn-on" };
+  // bottega: a paused computer offers the turn-on, whatever tunnel config it still holds.
+  if (!isRemoteControlReachable(linkState, endpoint?.providerKind)) return { kind: "turn-on" };
   if (!input.thisMachine) {
     if (relay.status === "loading") return { kind: "checking" };
     if (relay.status === "failed")

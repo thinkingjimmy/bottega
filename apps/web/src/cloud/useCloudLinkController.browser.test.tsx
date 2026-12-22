@@ -4,7 +4,8 @@ import {
   AuthAdministrativeClientScopes,
   AuthRelayConfigureScope,
   EnvironmentId,
-  // bottega: the refusal of a full plan.
+  // bottega: the refusals of an ended plan and of a full plan.
+  RelayPlanExpiredError,
   RelayPlanFullError,
   type EnvironmentCloudLinkStateResult,
 } from "@t3tools/contracts";
@@ -277,6 +278,42 @@ describe("useCloudLinkController", () => {
     expect(onAccountFull).toHaveBeenCalledOnce();
     expect(screen.controller()?.operationError).toBeNull();
     expect(testState.toast).not.toHaveBeenCalled();
+  });
+  // bottega: an ended plan is an answer for the turn-on that asked: the row says it, with the
+  // way to the plans. A caller that does not take it keeps the error.
+  it("hands the relay's refusal for an ended plan to the caller that takes it, and reports no error then", async () => {
+    using _setup = setup();
+    testState.snapshot = { ...linkedState, linked: false, managedTunnelActive: false };
+    testState.link.mockResolvedValue(
+      AsyncResult.failure(
+        Cause.fail(
+          new CloudEnvironmentLinkError({
+            message: "environment-links failed",
+            cause: new ManagedRelay.ManagedRelayRequestFailedError({
+              action: "link relay environment",
+              cause: null,
+              relayError: new RelayPlanExpiredError({
+                code: "plan_expired",
+                expiredAt: null,
+                traceId: "trace-1",
+              }),
+            }),
+          }),
+        ),
+      ),
+    );
+    await using screen = await mountController();
+    const onPlanEnded = vi.fn();
+    const turnOn = { managedTunnel: true, publish: false };
+
+    expect(await screen.reconcile(turnOn, { onPlanEnded })).toBe(false);
+    expect(onPlanEnded).toHaveBeenCalledOnce();
+    expect(screen.controller()?.operationError).toBeNull();
+    expect(screen.controller()?.tunnelLimit).toBeNull();
+    expect(testState.toast).not.toHaveBeenCalled();
+
+    expect(await screen.reconcile(turnOn)).toBe(false);
+    expect(testState.toast).toHaveBeenCalledOnce();
   });
   // bottega: the sign-in link must not start from a link state that went stale during the
   // token wait.

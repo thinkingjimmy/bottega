@@ -1,13 +1,14 @@
 /**
  * [INPUT]: Desktop window focus and the results of browser sign-in attempts.
- * [OUTPUT]: Checks that a user can retry sign-in and still connect the computer, how the remote control reading follows each operation, and that a full account offers to switch to this computer and reads that switch the same after Settings was left and reopened.
+ * [OUTPUT]: Checks that a user can retry sign-in and still connect the computer, how the remote control reading follows each operation, that a full account offers to switch to this computer and reads that switch the same after Settings was left and reopened, that a computer which its plan paused reads paused and is turned off on the computer itself when the relay cannot be told, that a turn-off is done only when the computer's own state reads off, and that a turn-on which the relay refuses for an ended plan is an answer for the sign-in that asked, not an error.
  * [POS]: Browser regression tests for the Sharing & access account step.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { EnvironmentId } from "@t3tools/contracts";
-import { ManagedRelay } from "@t3tools/client-runtime/relay";
+import { ManagedRelay, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import * as Cause from "effect/Cause";
+import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vite-plus/test";
 
 import { useLayoutEffect } from "react";
@@ -22,7 +23,12 @@ const account = vi.hoisted(() => ({
   redirect: vi.fn<() => Promise<void>>(),
   openSignIn: vi.fn(),
   connect:
-    vi.fn<(desired?: unknown, options?: { onAccountFull?: () => void }) => Promise<boolean>>(),
+    vi.fn<
+      (
+        desired?: unknown,
+        options?: { onAccountFull?: () => void; onPlanEnded?: () => void },
+      ) => Promise<boolean>
+    >(),
   signedIn: false,
   managedTunnelActive: false,
   listedTunnelActive: false,
@@ -51,6 +57,8 @@ const account = vi.hoisted(() => ({
   refreshListing: vi.fn(),
   // What this client may do for the computer; "here" turns it on from this screen.
   turnOnKind: "here" as "here" | "on-host",
+  // The computer's own withdrawal of a paused choice.
+  withdrawPaused: vi.fn<() => Promise<boolean>>(),
 }));
 
 vi.mock("@clerk/react", () => ({
@@ -116,6 +124,11 @@ vi.mock("~/cloud/linkEnvironmentAtoms", () => ({
   syncRemoteControl: account.sync,
   switchRemoteControl: account.switchLink,
   withdrawRemoteControlSwitch: account.withdrawSwitch,
+}));
+vi.mock("./pausedRemoteControl", () => ({
+  withdrawPausedRemoteControl: account.withdrawPaused,
+  resumePausedRemoteControl: vi.fn(),
+  checkThisComputersPlan: vi.fn(async () => {}),
 }));
 vi.mock("~/state/use-atom-command", () => ({
   useAtomCommand: (command: unknown) => command,
@@ -233,8 +246,11 @@ function resetRemoteControlAccount() {
   });
   account.sync.mockReset().mockImplementation(async () => {
     account.events.push("sync");
-    return { _tag: "Success", value: null };
+    // The computer converged: its own state reads "off".
+    return { _tag: "Success", value: { linked: true, managedTunnelActive: false } };
   });
+  account.withdrawPaused.mockReset().mockResolvedValue(true);
+  appAtomRegistry.set(managedRelaySessionAtom, null);
   account.refreshDiscovery.mockReset().mockImplementation(async () => {
     account.events.push("refresh-discovery");
     return { _tag: "Success" };
@@ -296,7 +312,7 @@ it("turnOffRemoteControl answers after the host sync while the discovery refresh
 
   const result = await view().turnOffRemoteControl();
 
-  expect(result).toEqual({ ok: true });
+  expect(result).toEqual({ ok: true, relayTurnedOff: true, hostOff: true });
   expect(account.turnOff).toHaveBeenCalledWith({
     clerkToken: "clerk-token",
     environmentId: EnvironmentId.make("desktop"),
@@ -405,7 +421,11 @@ it("a turn-on right after the off confirmation runs the link", async () => {
   await act(() => view().turnOnRemoteControl());
   expect(account.connect).toHaveBeenCalledWith(
     { managedTunnel: true, publish: true },
-    { awaitRelayListing: false, onAccountFull: expect.any(Function) },
+    {
+      awaitRelayListing: false,
+      onAccountFull: expect.any(Function),
+      onPlanEnded: expect.any(Function),
+    },
   );
   expect(view().remoteControlOn).toBe(true);
   account.signedIn = false;
@@ -424,7 +444,7 @@ it("turnOffRemoteControl keeps the off reading while the link-state refresh is s
 
   const result = await act(() => view().turnOffRemoteControl());
 
-  expect(result).toEqual({ ok: true });
+  expect(result).toEqual({ ok: true, relayTurnedOff: true, hostOff: true });
   expect(view().remoteControlOn).toBe(false);
   expect(view().remoteControlPending).toBe("off");
   // The row reads busy from this: the switch is disabled until the confirmation lands.
@@ -447,7 +467,11 @@ it("turnOnRemoteControl reads on once the link is written, before the listing ar
   // of flickering back to off.
   expect(account.connect).toHaveBeenCalledWith(
     { managedTunnel: true, publish: true },
-    { awaitRelayListing: false, onAccountFull: expect.any(Function) },
+    {
+      awaitRelayListing: false,
+      onAccountFull: expect.any(Function),
+      onPlanEnded: expect.any(Function),
+    },
   );
   expect(view().busy).toBe(false);
   expect(view().remoteControlOn).toBe(true);
@@ -476,6 +500,97 @@ it("turnOnRemoteControl drops the on reading when the link fails", async () => {
 
   expect(view().remoteControlOn).toBe(false);
   expect(view().remoteControlPending).toBeNull();
+  account.signedIn = false;
+});
+
+it("a turn-on that the relay refuses for an ended plan is an answer for the sign-in that asked, not an error", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  const signIn = (accountId: string) =>
+    ({ accountId, readClerkToken: () => Effect.succeed(null) }) as never;
+  appAtomRegistry.set(managedRelaySessionAtom, signIn("account-1"));
+  // The link controller hears the relay's `plan_expired`, calls back, and reports no error.
+  account.connect.mockImplementation(async (_desired, options) => {
+    options?.onPlanEnded?.();
+    return false;
+  });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  await act(() => view().turnOnRemoteControl());
+
+  // The row says "still paused" and is free again: nothing waits, and nothing failed.
+  expect(view()).toMatchObject({
+    remoteControlRefusedByPlan: true,
+    remoteControlOn: false,
+    remoteControlPending: null,
+    remoteControlBusy: false,
+    error: null,
+  });
+
+  // Another account signs in on this computer: the refusal was not its own.
+  await act(() => appAtomRegistry.set(managedRelaySessionAtom, signIn("account-2")));
+  await screen.rerender(remoteControlGuide(capture));
+  expect(view().remoteControlRefusedByPlan).toBe(false);
+  appAtomRegistry.set(managedRelaySessionAtom, null);
+  account.signedIn = false;
+});
+
+it("does not call a turn-off done while this computer's own state still reads on", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  account.managedTunnelActive = true;
+  // The relay answers (its `ok: false` says the computer was off there already), and the
+  // computer keeps its tunnel.
+  account.turnOff.mockImplementation(async () => ({ _tag: "Success", value: { ok: false } }));
+  account.sync.mockImplementation(async () => ({
+    _tag: "Success",
+    value: { linked: true, managedTunnelActive: true },
+  }));
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using _screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  const result = await act(() => view().turnOffRemoteControl());
+
+  expect(result).toEqual({ ok: false, reason: null, relayTurnedOff: true, hostOff: false });
+  // The switch goes back to what the computer says.
+  expect(view()).toMatchObject({ remoteControlOn: true, remoteControlPending: null });
+  account.signedIn = false;
+});
+
+it("reads a computer that its plan paused as paused, and turns it off on the computer when the relay cannot be told", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  const paused = { linked: true, cloudUserId: "account-1", managedTunnelActive: false };
+  account.linkStateData = { ...paused, remoteControl: "paused" };
+  // The sign-in gives no token for the relay.
+  account.getToken.mockResolvedValue(null);
+  account.withdrawPaused.mockReset().mockImplementation(async () => {
+    account.events.push("withdraw");
+    account.linkStateData = { ...paused, remoteControl: "off" };
+    return true;
+  });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  // Paused is the computer's word: it is neither on nor off by the user's choice.
+  expect(view()).toMatchObject({ remoteControlOn: false, remoteControlPaused: true });
+
+  const result = await act(() => view().turnOffRemoteControl());
+
+  // Off for the user, and not a turn-off that the relay confirmed.
+  expect(result).toEqual({ ok: true, relayTurnedOff: false, hostOff: true });
+  expect(account.events).toEqual(["withdraw"]);
+  // The computer says "off" now: the reading is the ordinary off one, and nothing waits.
+  await screen.rerender(remoteControlGuide(capture));
+  expect(view()).toMatchObject({
+    remoteControlOn: false,
+    remoteControlPaused: false,
+    remoteControlPending: null,
+  });
   account.signedIn = false;
 });
 
@@ -1051,7 +1166,11 @@ it("a place that was freed meanwhile turns remote control on the ordinary way", 
 
   expect(account.connect).toHaveBeenCalledWith(
     { managedTunnel: true, publish: true },
-    { awaitRelayListing: false, onAccountFull: expect.any(Function) },
+    {
+      awaitRelayListing: false,
+      onAccountFull: expect.any(Function),
+      onPlanEnded: expect.any(Function),
+    },
   );
   expect(view().remoteControlPending).toBe("on");
   account.signedIn = false;

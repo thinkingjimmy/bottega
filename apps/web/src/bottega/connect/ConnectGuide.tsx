@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The account's remote control state and handlers, and the account's email.
- * [OUTPUT]: The three-step guide of the no-devices stage: this computer is ready (the Remote control switch), get the app from the QR code, sign in with the same email.
+ * [OUTPUT]: The three-step guide of the no-devices stage: this computer is ready (the Remote control switch), get the app from the QR code, sign in with the same email. While the account's plan pauses this computer, the first step is the locked switch and the phone steps wait, as when it is off.
  * [POS]: Bottega Connect onboarding guide; the device map replaces it when the first device connects.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useSharingAccount } from "~/bottega/access/AccessAccount";
+import { remoteControlStateOf } from "~/bottega/access/remoteControlState";
 import { QRCodeSvg } from "~/components/ui/qr-code";
 import { cn } from "~/lib/utils";
 import { resolveConnectGuideFirstStep } from "./connectOnboarding.logic";
@@ -89,6 +90,7 @@ export function ConnectGuide() {
   const account = useSharingAccount();
   const firstStep = resolveConnectGuideFirstStep({
     remoteControlOn: account.remoteControlOn,
+    remoteControlPaused: account.remoteControlPaused,
     remoteControlPending: account.remoteControlPending,
   });
   const ready = firstStep === "ready";
@@ -106,10 +108,14 @@ export function ConnectGuide() {
                 <T>This computer is ready</T>
               ) : firstStep === "off" ? (
                 <T>Remote control is off</T>
-              ) : undefined
+              ) : // Paused keeps the switch's own name: its description says the rest.
+              undefined
             }
             onDescription={<T>Remote control is on.</T>}
-            state={account.remoteControlOn ? "on" : "off"}
+            state={remoteControlStateOf(account)}
+            refusedByPlan={account.remoteControlRefusedByPlan}
+            stateFromHost={account.remoteControlFromHost}
+            canWithdraw={account.canWithdrawRemoteControl}
             busy={account.remoteControlBusy}
             unavailableReason={account.hostDenial}
             onTurnOn={() => void account.turnOnRemoteControl()}

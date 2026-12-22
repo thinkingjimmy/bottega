@@ -3395,6 +3395,7 @@
   "236f83dec2ef4eba": "Letters",
   "237630eaacd486b8": "Continue without an agent",
   "23777dcecbbf8789": "Add",
+  "237d5f99c2049fc2": "Remote control is paused on this computer, so this device can't reach it.",
   "23858658171de9af": [
     [
       "term",
@@ -5538,6 +5539,7 @@
   ],
   "38f796092bf8ccab": "Close",
   "38fde2d59c82c5f1": "Merge a pull request",
+  "390ae9aea3693dc5": "Could not turn on remote control.",
   "390b19792f7b1601": [
     "Forget ",
     ["label"],
@@ -10284,6 +10286,7 @@
   "66181bbbc33b88fc": "Cite",
   "66185fb44d236449": "Trace ID",
   "661ddbd3ed65717d": [["title"], ". View machines"],
+  "6620c2957af34007": "Remote control is still paused. Buy a plan to turn it on again.",
   "66251caf5c62b282": "Could not load this file.",
   "662e3aee2fab6995": "Auto-settle behavior",
   "662ee5f0f9e31760": "Visibility",

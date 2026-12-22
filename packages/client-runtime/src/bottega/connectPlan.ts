@@ -211,6 +211,16 @@ export function resolveConnectPlanNotice(input: {
 export const isConnectPlanPaused = (plan: ConnectPlan | null): boolean =>
   plan?.status === "expired";
 
+/**
+ * True when a screen that shows this computer tells its server to check the plan now: the
+ * computer is paused and may come back, or the plan has ended and the computer may not have
+ * heard of it yet.
+ */
+export const isHostPlanCheckDue = (input: {
+  readonly thisComputerPaused: boolean;
+  readonly plan: ConnectPlan | null;
+}): boolean => input.thisComputerPaused || isConnectPlanPaused(input.plan);
+
 /** A currency code as `Intl` takes it, or null when the relay sent something else. */
 function usableCurrency(currency: string): string | null {
   const code = currency.trim().toUpperCase();

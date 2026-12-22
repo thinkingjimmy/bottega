@@ -1,6 +1,6 @@
 /**
  * [INPUT]: What a purchase needs of the world, as ports: the sign-in of now, a fresh reading of the account's plan and of its computers, whether the relay bills and whether a payment waits, the relay's link requests, and a place where the user is told why a purchase stopped. Each call brings what the screen knows: this computer, a way to take a page of the system browser, and the account's two ways to turn a computer off.
- * [OUTPUT]: createConnectPurchaseFlow: the one owner of a purchase from the click to the open checkout. It takes the browser page inside every click that can end in a checkout, reads the plan and the computers again, checks that the offer the user clicked is still the plan's, asks which computer to keep when Basic has more than one on, turns the others off, asks for the link and opens it. Before each step it checks that the sign-in is the one that started it, that the relay still bills and that no payment began to wait. It remembers the computers it turned off and names them when the purchase stops after that.
+ * [OUTPUT]: createConnectPurchaseFlow: the one owner of a purchase from the click to the open checkout. It takes the browser page inside every click that can end in a checkout, reads the plan and the computers again, checks that the offer the user clicked is still the plan's, asks which computer to keep when Basic has more than one on, turns the others off and goes on only when the relay confirmed each turn-off, asks for the link, says that the link was made, and opens it. Before each step it checks that the sign-in is the one that started it, that the relay still bills and that no payment began to wait. It remembers the computers it turned off and names them when the purchase stops after that.
  * [POS]: Bottega Connect billing: every Buy, Renew and Upgrade of a client goes through this flow, so one purchase runs at a time and none starts while a payment waits.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -37,11 +37,11 @@ export interface PurchaseSession {
 }
 
 /**
- * What a turn-off did. When it failed, `relayTurnedOff` says whether the relay took remote
- * control from the computer all the same; without it the flow cannot tell.
+ * What a turn-off did, as the one fact a purchase reads: true when the relay confirmed that
+ * the computer is off there, false when it was not asked, absent when its answer was lost.
+ * A computer that is off only by its own word still counts in the plan.
  */
 export interface PurchaseTurnOffResult {
-  readonly ok: boolean;
   readonly relayTurnedOff?: boolean | undefined;
 }
 
@@ -107,6 +107,8 @@ export interface ConnectPurchaseFlowPorts {
   readonly paymentWaits: () => boolean;
   readonly createPurchaseLink: (payload: RelayPlanPurchaseLinkRequest) => Promise<string | null>;
   readonly createOrdersLink: (payload: RelayPlanOrdersLinkRequest) => Promise<string | null>;
+  /** The relay made the purchase link: from now on it answers this computer sooner. */
+  readonly purchaseLinkCreated?: () => void;
   /** The checkout is open in the browser. */
   readonly checkoutOpened: () => void;
   readonly report: (report: PurchaseFlowReport) => void;
@@ -317,10 +319,15 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
           computer.environmentId === surroundings.thisEnvironmentId
             ? surroundings.turnOffThisComputer()
             : surroundings.turnOffOtherComputer(computer.environmentId)
-        ).catch(() => ({ ok: false }));
-        if (result.ok || result.relayTurnedOff === true) turnedOff.push(computer);
-        else if (result.relayTurnedOff === undefined) maybeOff.push(computer);
-        if (!result.ok) return stop({ failedComputer: computer.name, keepStep });
+        ).catch(() => ({}));
+        // The plan's place is free whatever the computer's own part did: it converges by itself.
+        if (result.relayTurnedOff === true) {
+          turnedOff.push(computer);
+          continue;
+        }
+        if (result.relayTurnedOff === undefined) maybeOff.push(computer);
+        // The checkout opens only for computers that the relay released.
+        return stop({ failedComputer: computer.name, keepStep });
       }
     }
 
@@ -343,6 +350,7 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     // payment that began to wait is not opened.
     if (!still()) return stop();
     if (url === null) return stop({ report: "page-failed" });
+    ports.purchaseLinkCreated?.();
     const opened = await page.open(url).then(
       () => true,
       () => false,

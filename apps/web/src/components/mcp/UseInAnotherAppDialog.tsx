@@ -25,9 +25,14 @@ import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { checkReachability, readLinkState } from "~/cloud/linkEnvironmentAtoms";
 // bottega: The turn-on here offers a full account the switch from another computer.
 import { useRemoteControlTurnOn } from "~/bottega/access/useRemoteControlTurnOn";
+// bottega: The link of that turn-on, with the relay's plan refusals as answers.
+import { linkRemoteControlOn } from "~/bottega/access/remoteControlTurnOn.logic";
 import { ConnectAccountFullDialog } from "~/bottega/connect/ConnectAccountFullDialog";
+// bottega: A turn-on that the account's ended plan refuses says so here, as the Settings row does.
+import { RemoteControlPlanRefusal } from "~/bottega/connect/RemoteControlPlanRefusal";
 import { useManagedTunnelUsage } from "~/cloud/managedRelayState";
-import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
+// bottega: "Devices can use the computer now" has one source, which knows a paused computer.
+import { isRemoteControlReachable } from "~/bottega/access/remoteControlState";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { readCachedCloudLinkState } from "~/cloud/cloudLinkState";
 import { useCloudLinkController } from "~/cloud/useCloudLinkController";
@@ -316,17 +321,14 @@ function useGate(environment: EnvironmentPresentation) {
   const remoteControl = useRemoteControlTurnOn({
     environmentId,
     target: controller.linkState.target,
+    // bottega: A computer that its plan paused asks for its tunnel itself; it makes no link.
+    linkState: controller.linkState.data,
     active: controller.managedTunnelActive,
     tunnelLimit: controller.tunnelLimit,
     usage: useManagedTunnelUsage(),
-    link: async () => {
-      let accountFull = false;
-      const linked = await controller.reconcileCloudState(
-        { managedTunnel: true, publish: controller.publishAgentActivity },
-        { onAccountFull: () => (accountFull = true) },
-      );
-      return linked ? "linked" : accountFull ? "account-full" : "failed";
-    },
+    // bottega: The relay's refusals for a full account and for an ended plan are answers.
+    link: () =>
+      linkRemoteControlOn(controller.reconcileCloudState, controller.publishAgentActivity),
   });
   const turnOn = async () => {
     setConnecting(true);
@@ -341,7 +343,9 @@ function useGate(environment: EnvironmentPresentation) {
   const connectingNow = connecting || remoteControl.switching;
   // A cached link state can name a tunnel on a disconnected machine; checking it would fail and
   // spend the one automatic check.
-  const canCheck = connected && linkState !== null && isManagedTunnelActive(linkState, undefined);
+  // bottega: A computer that its plan paused refuses every device, also over a tunnel config it still holds.
+  const canCheck =
+    connected && linkState !== null && isRemoteControlReachable(linkState, undefined);
   const checkOnce = useEffectEvent(() => {
     if (check === "idle") void runReachabilityCheck();
   });
@@ -389,6 +393,8 @@ function useGate(environment: EnvironmentPresentation) {
     switchOffer: remoteControl.offer,
     dismissSwitchOffer: remoteControl.dismissOffer,
     switchHere,
+    // bottega: The account's plan has ended, so the turn-on was refused; it is no error.
+    refusedByPlan: remoteControl.refusedByPlan,
   };
 }
 
@@ -406,6 +412,8 @@ function GateScreen({
     switchOffer,
     dismissSwitchOffer,
     switchHere,
+    // bottega: The turn-on was refused for the account's ended plan.
+    refusedByPlan,
   },
 }: {
   readonly environment: EnvironmentPresentation;
@@ -503,6 +511,11 @@ function GateScreen({
               {operationError ? (
                 <p className="text-xs text-destructive-foreground">{operationError}</p>
               ) : null}
+              {/* bottega: An ended plan is said in words, with the way to the plans. */}
+              <RemoteControlPlanRefusal
+                refused={refusedByPlan}
+                onViewPlans={closeUseInAnotherApp}
+              />
               {/* bottega: A full account switches from another computer; it is not sent to Settings. */}
               <ConnectAccountFullDialog
                 offer={switchOffer}

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: createConnectPlanWatch and createConnectPurchaseFlow, and what both need of the world as ports: the sign-in of now, the relay's plan, purchase and price requests, the record of the waiting purchase, what the relay last said about billing on this client, and a place for the one message a stopped purchase leaves.
- * [OUTPUT]: createConnectPlanStore: an account's plan with its one purchase flow, the list prices, and the decision whether the relay bills, which a surface can subscribe to. "It does not bill" is final for the session: the store then asks the relay nothing more, and a late answer of an earlier request does not turn billing on again.
+ * [INPUT]: createConnectPlanWatch, createConnectPurchaseFlow and createHostPlanCheck, and what they need of the world as ports: the sign-in of now, the relay's plan, purchase and price requests, the record of the waiting purchase, what the relay last said about billing on this client, a place for the one message a stopped purchase leaves, and the request that tells this computer's server to check its plan.
+ * [OUTPUT]: createConnectPlanStore: an account's plan with its one purchase flow, the list prices, and the decision whether the relay bills, which a surface can subscribe to. "It does not bill" is final for the session: the store then asks the relay nothing more, and a late answer of an earlier request does not turn billing on again. While the relay bills and this computer's server knows plans, the store tells that server to check its plan when the plan's version or status changes, when the relay made a purchase link, when the buyer comes back, and when a screen asks. A check that waits belongs to the sign-in that asked for it.
  * [POS]: Bottega Connect billing: the composition a client makes once. The web client gives it the relay, local storage and the toasts in apps/web/src/bottega/connect/connectPlanStore.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import {
   type ConnectPlanWatchPorts,
   createConnectPlanWatch,
 } from "./connectPlanWatch.ts";
+import { createHostPlanCheck } from "./hostPlanCheck.ts";
 import {
   type ConnectPurchaseFlow,
   type ConnectPurchaseFlowPorts,
@@ -29,6 +30,17 @@ export interface ConnectPlanStore extends ConnectPlanWatch {
   readonly billingOn: () => boolean;
   /** Reports each change of that decision. */
   readonly subscribeBilling: (listener: () => void) => () => void;
+  /**
+   * Tells this computer's server to ask the relay about the plan now, for a screen that
+   * opened or came back with a paused computer or an ended plan. Nothing is sent within 10
+   * seconds of another check, while the relay does not bill, or to a server without plans.
+   */
+  readonly checkHostPlan: () => void;
+  /**
+   * The buyer came back with a purchase that the relay recorded. The plan is read again, and
+   * this computer's server is told, whether or not the plan then reads differently.
+   */
+  readonly purchaseRecorded: () => void;
 }
 
 export interface ConnectPlanStorePorts
@@ -43,6 +55,16 @@ export interface ConnectPlanStorePorts
   readonly billingWasOn: () => boolean;
   /** Keeps what the relay said about billing, for the next start of the client. */
   readonly rememberBilling: (on: boolean) => void;
+  /**
+   * Tells this computer's server to ask the relay about the plan now. A client without a
+   * computer of its own has none.
+   */
+  readonly checkHostPlan?: () => Promise<unknown>;
+  /**
+   * Whether this computer's server reports its remote control state, so it knows plans and
+   * the check. An older server is sent nothing. Without the port every server is asked.
+   */
+  readonly hostKnowsPlans?: () => boolean;
 }
 
 const NO_BILLING_PLAN: RelayClientPlanResponse = { billing: "off" };
@@ -62,9 +84,20 @@ export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPla
     for (const listener of billingListeners) listener();
   };
 
+  // A paused computer asks the relay at the relay's pace, which is up to a day. The client
+  // knows sooner that the plan may have changed: when its version or status moves, when the
+  // relay made a purchase link, and when the buyer comes back.
+  const hostPlanCheck = createHostPlanCheck({
+    now: ports.now,
+    session: ports.session,
+    send: () => ports.checkHostPlan?.() ?? Promise.resolve(),
+    allowed: () => !billingOff() && (ports.hostKnowsPlans?.() ?? true),
+  });
+
   const watch = createConnectPlanWatch({
     ...ports,
     accountId: () => ports.session()?.accountId ?? null,
+    planChanged: hostPlanCheck.request,
     readPlan: async () => {
       if (billingOff()) return NO_BILLING_PLAN;
       const plan = await ports.readPlan();
@@ -85,6 +118,7 @@ export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPla
     paymentWaits: () => watch.getState().purchase !== null,
     createPurchaseLink: ports.createPurchaseLink,
     createOrdersLink: ports.createOrdersLink,
+    purchaseLinkCreated: hostPlanCheck.request,
     checkoutOpened: watch.checkoutOpened,
     report: ports.report,
   });
@@ -92,10 +126,22 @@ export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPla
   return {
     ...watch,
     accountChanged: () => {
+      // A check that waits was asked for by the sign-in that ended.
+      hostPlanCheck.sessionChanged();
       watch.accountChanged();
       purchases.accountChanged();
     },
     purchases,
+    purchaseReturned: (purchaseId) => {
+      // The watch takes a purchase only while the relay bills, and so does the check.
+      if (watch.getState().plan?.billing === "on") hostPlanCheck.request();
+      watch.purchaseReturned(purchaseId);
+    },
+    purchaseRecorded: () => {
+      hostPlanCheck.request();
+      void watch.refresh({ force: true });
+    },
+    checkHostPlan: hostPlanCheck.requestForScreen,
     readOffers: async () => {
       if (billingOff()) return NO_BILLING_OFFERS;
       const offers = await ports.readOffers();
