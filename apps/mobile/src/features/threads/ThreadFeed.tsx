@@ -101,6 +101,7 @@ import type { HandoffEndpoints } from "@t3tools/client-runtime/handoff";
 import {
   IDLE_COMPACTING_LABELS,
   fileQuotePreview,
+  resolveUserMessageDelivery,
   resolveUserMessageFileCards,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
@@ -2852,14 +2853,17 @@ function renderFeedEntry(
       );
     }
     // bottega: The steer marker leads the message, including attachment-only and folded rows.
-    const intentBadge =
-      isUser && !props.userMessageGrouping.continuesSteer
-        ? resolveUserMessageIntentBadge(
-            message.inputIntent,
-            message.projectedItem?.item.status === "pending",
-            m,
-          )
-        : null;
+    const intentBadge = isUser
+      ? resolveUserMessageIntentBadge(
+          message.inputIntent,
+          resolveUserMessageDelivery({
+            intent: message.inputIntent,
+            status: message.projectedItem?.item.status,
+            continuesSteer: props.userMessageGrouping.continuesSteer,
+          }),
+          m,
+        )
+      : null;
     if (isUser && presentation.attribution === "automation") {
       const rowId = `automation:${message.id}`;
       return (

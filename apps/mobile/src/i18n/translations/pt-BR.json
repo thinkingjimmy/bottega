@@ -6540,6 +6540,7 @@
   ],
   "70bba14fec24ad1c": ["Todos os agentes em execução em ", ["label"], " param."],
   "70db8b135e278033": "Não foi possível carregar as chaves · Tentar novamente",
+  "70e007bc58648755": "Cancelado",
   "70e0e9dd62d303d5": [
     [
       "count",
@@ -11748,6 +11749,7 @@
   "c1e424b1544bf550": "Detalhes",
   "c1eeb699016d4654": "Dispositivos",
   "c1f15438a2629bc7": "Ativada",
+  "c200964be0b383bb": "Interrompido antes de o agente confirmar a leitura. A mensagem pode não ter sido entregue.",
   "c215cdcdd8d10f69": "Continuar após reiniciar",
   "c2214771bde36125": "Máquina vinculada",
   "c222cb94d9e147e5": "regenerando título",

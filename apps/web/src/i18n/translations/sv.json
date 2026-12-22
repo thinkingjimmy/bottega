@@ -11878,6 +11878,7 @@
   "70b6c86afbdf0aad": "Öppna den här URL:en i appens förhandsvisning när åtgärden körs.",
   "70b8c36ffa9244b8": "diff ignorera blanksteg ändringar standard",
   "70bdebaa3d291d3b": "Tråden är inte tillgänglig",
+  "70e007bc58648755": "Avbrutet",
   "70e0e9dd62d303d5": [
     [
       "count",
@@ -20343,6 +20344,7 @@
   "c1ea2589bed1ff34": "Behöver du fler?",
   "c1ee8b74de0cecc1": "Agenten stoppade",
   "c1f54d3646d691c0": "Söker färdigheter i arbetsytan...",
+  "c200964be0b383bb": "Stoppades innan agenten bekräftade att den läst detta. Meddelandet kanske inte levererades.",
   "c20153c6e57f0b82": "Bottega kunde inte bekräfta den här arbetsytan.",
   "c204ecbce19f279b": [
     "Den här datorn är ansluten till ",

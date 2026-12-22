@@ -17,7 +17,10 @@ import {
   type LinkedThreadFailure,
   type LinkedThreadTarget,
 } from "@t3tools/client-runtime/linked-thread";
-import { resolveUserMessageGrouping } from "@t3tools/client-runtime/user-message";
+import {
+  resolveUserMessageDelivery,
+  resolveUserMessageGrouping,
+} from "@t3tools/client-runtime/user-message";
 import {
   toolCallLines,
   turnItemDetailRevision,
@@ -196,23 +199,25 @@ function LinkedThreadEntry(props: {
     );
   }
   // bottega: Use the same grouping and message treatment as the main thread feed.
+  const continuesSteer = resolveUserMessageGrouping(
+    entry.message,
+    props.previous?.type === "message" && props.previous.message.text.trim() !== ""
+      ? props.previous.message
+      : undefined,
+    undefined,
+  ).continuesSteer;
   const intentBadge = resolveUserMessageIntentBadge(
     entry.message.inputIntent,
-    entry.message.projectedItem?.item.status === "pending",
+    resolveUserMessageDelivery({
+      intent: entry.message.inputIntent,
+      status: entry.message.projectedItem?.item.status,
+      continuesSteer,
+    }),
     props.resolve,
   );
-  const showIntent =
-    intentBadge &&
-    !resolveUserMessageGrouping(
-      entry.message,
-      props.previous?.type === "message" && props.previous.message.text.trim() !== ""
-        ? props.previous.message
-        : undefined,
-      undefined,
-    ).continuesSteer;
   return (
     <View className="items-end">
-      {showIntent ? <UserMessageIntentMarker {...intentBadge} /> : null}
+      {intentBadge ? <UserMessageIntentMarker {...intentBadge} /> : null}
       <View
         className="min-w-0 bg-user-bubble"
         style={{

@@ -6462,6 +6462,7 @@
   ],
   "70bba14fec24ad1c": ["Every running agent in ", ["label"], " stops."],
   "70db8b135e278033": "Could not load keys · Retry",
+  "70e007bc58648755": "Cancelled",
   "70e0e9dd62d303d5": [
     [
       "count",
@@ -11585,6 +11586,7 @@
   "c1e424b1544bf550": "Details",
   "c1eeb699016d4654": "Devices",
   "c1f15438a2629bc7": "Enabled",
+  "c200964be0b383bb": "Stopped before the agent confirmed reading this. It may not have been delivered.",
   "c215cdcdd8d10f69": "Continue after restart",
   "c2214771bde36125": "Linked a machine",
   "c222cb94d9e147e5": "regenerating title",

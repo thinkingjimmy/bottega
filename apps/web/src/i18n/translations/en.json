@@ -11789,6 +11789,7 @@
   "70b6c86afbdf0aad": "Open this URL in the in-app preview when this action runs.",
   "70b8c36ffa9244b8": "diff ignore spaces edits default",
   "70bdebaa3d291d3b": "Thread unavailable",
+  "70e007bc58648755": "Cancelled",
   "70e0e9dd62d303d5": [
     [
       "count",
@@ -20198,6 +20199,7 @@
   "c1ea2589bed1ff34": "Need more?",
   "c1ee8b74de0cecc1": "The agent stopped",
   "c1f54d3646d691c0": "Searching workspace skills...",
+  "c200964be0b383bb": "Stopped before the agent confirmed reading this. It may not have been delivered.",
   "c20153c6e57f0b82": "Bottega could not confirm this workspace.",
   "c204ecbce19f279b": [
     "This computer is connected to ",

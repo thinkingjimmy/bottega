@@ -18,6 +18,7 @@ const SteerIcon = withUniwind(IconArrowForwardUp, {
 
 export function UserMessageIntentMarker({
   label,
+  problemLabel,
   accessibilityLabel,
 }: UserMessageIntentBadgePresentation) {
   return (
@@ -26,12 +27,25 @@ export function UserMessageIntentMarker({
       accessibilityLabel={accessibilityLabel}
       className="mb-[4px] me-[4px] max-w-full flex-row items-center gap-[4px]"
     >
-      <SteerIcon size={12} colorClassName="accent-foreground-muted" accessible={false} />
+      {label ? (
+        <SteerIcon size={12} colorClassName="accent-foreground-muted" accessible={false} />
+      ) : null}
       <AppText
         className="min-w-0 shrink text-2xs leading-[14px] text-foreground-muted"
         style={{ includeFontPadding: false }}
       >
         {label}
+        {problemLabel ? (
+          <>
+            {label ? " · " : null}
+            <AppText
+              className="text-2xs leading-[14px] text-danger-foreground"
+              style={{ includeFontPadding: false }}
+            >
+              {problemLabel}
+            </AppText>
+          </>
+        ) : null}
       </AppText>
     </View>
   );

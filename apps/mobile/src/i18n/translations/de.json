@@ -6572,6 +6572,7 @@
   ],
   "70bba14fec24ad1c": ["Alle laufenden Agenten in ", ["label"], " werden gestoppt."],
   "70db8b135e278033": "Schlüssel konnten nicht geladen werden · Erneut versuchen",
+  "70e007bc58648755": "Abgebrochen",
   "70e0e9dd62d303d5": [
     [
       "count",
@@ -11777,6 +11778,7 @@
   "c1e424b1544bf550": "Details",
   "c1eeb699016d4654": "Geräte",
   "c1f15438a2629bc7": "Aktiviert",
+  "c200964be0b383bb": "Gestoppt, bevor der Agent das Lesen bestätigt hat. Die Nachricht wurde möglicherweise nicht zugestellt.",
   "c215cdcdd8d10f69": "Nach Neustart fortsetzen",
   "c2214771bde36125": "Rechner verknüpft",
   "c222cb94d9e147e5": "Titel wird neu generiert",

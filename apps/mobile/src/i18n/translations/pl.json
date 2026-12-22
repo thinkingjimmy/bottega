@@ -6881,6 +6881,7 @@
   ],
   "70bba14fec24ad1c": ["Każdy działający agent w ", ["label"], " zatrzyma się."],
   "70db8b135e278033": "Nie udało się wczytać kluczy · Ponów",
+  "70e007bc58648755": "Anulowano",
   "70e0e9dd62d303d5": [
     [
       "count",
@@ -12531,6 +12532,7 @@
   "c1e424b1544bf550": "Szczegóły",
   "c1eeb699016d4654": "Urządzenia",
   "c1f15438a2629bc7": "Włączone",
+  "c200964be0b383bb": "Zatrzymano, zanim agent potwierdził odczytanie. Wiadomość mogła nie zostać dostarczona.",
   "c215cdcdd8d10f69": "Kontynuuj po ponownym uruchomieniu",
   "c2214771bde36125": "Połączono maszynę",
   "c222cb94d9e147e5": "ponowne generowanie tytułu",

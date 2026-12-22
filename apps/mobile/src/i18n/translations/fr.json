@@ -6566,6 +6566,7 @@
   ],
   "70bba14fec24ad1c": ["Tous les agents en cours dans ", ["label"], " s’arrêtent."],
   "70db8b135e278033": "Impossible de charger les clés · Réessayer",
+  "70e007bc58648755": "Annulé",
   "70e0e9dd62d303d5": [
     [
       "count",
@@ -11774,6 +11775,7 @@
   "c1e424b1544bf550": "Détails",
   "c1eeb699016d4654": "Appareils",
   "c1f15438a2629bc7": "Activée",
+  "c200964be0b383bb": "Arrêté avant que l’agent ne confirme la lecture. Le message n’a peut-être pas été remis.",
   "c215cdcdd8d10f69": "Poursuivre après un redémarrage",
   "c2214771bde36125": "Machine associée",
   "c222cb94d9e147e5": "régénération du titre",

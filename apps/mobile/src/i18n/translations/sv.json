@@ -6488,6 +6488,7 @@
   ],
   "70bba14fec24ad1c": ["Alla agenter som körs i ", ["label"], " stoppas."],
   "70db8b135e278033": "Kunde inte läsa in nycklar · Försök igen",
+  "70e007bc58648755": "Avbrutet",
   "70e0e9dd62d303d5": [
     [
       "count",
@@ -11661,6 +11662,7 @@
   "c1e424b1544bf550": "Detaljer",
   "c1eeb699016d4654": "Enheter",
   "c1f15438a2629bc7": "Aktiverad",
+  "c200964be0b383bb": "Stoppades innan agenten bekräftade att den läst detta. Meddelandet kanske inte levererades.",
   "c215cdcdd8d10f69": "Fortsätt efter omstart",
   "c2214771bde36125": "Länkade en dator",
   "c222cb94d9e147e5": "genererar om titeln",

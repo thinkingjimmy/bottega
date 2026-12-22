@@ -6540,6 +6540,7 @@
   ],
   "70bba14fec24ad1c": ["Se detienen todos los agentes en ejecución de ", ["label"], "."],
   "70db8b135e278033": "No se pudieron cargar las claves · Reintentar",
+  "70e007bc58648755": "Cancelado",
   "70e0e9dd62d303d5": [
     [
       "count",
@@ -11758,6 +11759,7 @@
   "c1e424b1544bf550": "Detalles",
   "c1eeb699016d4654": "Dispositivos",
   "c1f15438a2629bc7": "Activada",
+  "c200964be0b383bb": "Se detuvo antes de que el agente confirmara la lectura. Es posible que el mensaje no se haya entregado.",
   "c215cdcdd8d10f69": "Continuar tras reiniciar",
   "c2214771bde36125": "Se vinculó una máquina",
   "c222cb94d9e147e5": "regenerando título",
