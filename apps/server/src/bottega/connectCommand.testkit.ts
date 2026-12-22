@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The CLI entry, a stand-in for the running server on a local port, an in-memory relay, and the secrets a computer holds.
+ * [INPUT]: The CLI entry, a stand-in for the running server on a local port, an in-memory relay (and a second one for a link that was made elsewhere), and the secrets a computer holds.
  * [OUTPUT]: runConnectCommand, which runs one `bottega connect` command on such a computer and reports what it asked the relay and the server, what it stored, and what it told the user; and the names the tests of those commands share.
  * [POS]: The harness of the command-level tests of Bottega Connect's commands (connectRemoteCommand.test.ts, connectPlanCommand.test.ts).
  * [PROTOCOL]: Update this header when making changes.
@@ -28,6 +28,10 @@ import {
 } from "../serverRuntimeState.ts";
 
 export const RELAY_URL = "https://relay.example.test";
+/** A second relay, which the command line is not configured for. */
+export const OTHER_RELAY_URL = "https://other-relay.example.test";
+/** How `relayRequests` names a request to the second relay. */
+export const atOtherRelay = (request: string) => `other relay: ${request}`;
 export const ENVIRONMENT_ID = "env_this";
 export const CLI_SIGN_IN_SECRET = "cloud-cli-oauth-token";
 // Above Linux's PID ceiling, as in pair.test.ts: no process can hold it.
@@ -53,6 +57,8 @@ export const runConnectCommand = (
     readonly secrets: Readonly<Record<string, string>>;
     /** What the relay answers, by request and its JSON body; without it, a relay request fails the test. */
     readonly relay?: (request: string, body: unknown) => Response;
+    /** What a second relay answers: the one of a link that was made with another relay. */
+    readonly otherRelay?: (request: string) => Response;
     /** What the running server answers. */
     readonly server?: (request: string) => { readonly status: number; readonly body: unknown };
     /**
@@ -123,6 +129,13 @@ export const runConnectCommand = (
       Effect.provideService(
         HttpClient.HttpClient,
         HttpClient.make((request) => {
+          if (request.url.startsWith(OTHER_RELAY_URL)) {
+            const line = `${request.method} ${request.url.slice(OTHER_RELAY_URL.length)}`;
+            relayRequests.push(atOtherRelay(line));
+            return options.otherRelay
+              ? Effect.succeed(HttpClientResponse.fromWeb(request, options.otherRelay(line)))
+              : Effect.die(new Error(`Unexpected request to the other relay: ${line}`));
+          }
           if (!request.url.startsWith(RELAY_URL)) return fetchClient.execute(request);
           const line = `${request.method} ${request.url.slice(RELAY_URL.length)}`;
           relayRequests.push(line);

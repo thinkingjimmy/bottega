@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The CLI's stored sign-in and link wish, the relay's account requests, the running server's turn-on, sync and turn-off-paused endpoints, and the relay client and sign-in checks of `bottega connect link`.
  * [OUTPUT]: The `bottega connect remote on|off` commands.
- * [POS]: The command-line switch for one computer's remote control. Turning on is a link the running server makes now; turning off goes through the relay, keeps the computer signed in, and reports success only when the computer stores "off". A computer that its plan paused has the choice withdrawn on the computer itself, also without a sign-in.
+ * [POS]: The command-line switch for one computer's remote control. Turning on is a link the running server makes now; turning off goes through the relay, keeps the computer signed in, and reports success only when the computer stores "off" and no tunnel config. A computer that its plan paused has the choice withdrawn on the computer itself, also without a sign-in.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -238,8 +238,10 @@ const turnOff = Effect.fn("cli.connect.remote.off")(function* (flags: {
   const reportOff = Console.log(
     `✓ Remote control is off for this computer. It stays signed in to your Bottega account.\n\nTurn it on again with \`${yield* resolveHostCliHint("connect remote on", flags.baseDir)}\`.`,
   );
+  // A turn-off is the stored state "off" and no tunnel config. A link the relay rejected
+  // reads "off" too, with its tunnel config still there: that is not a turn-off.
   const isOff = (state: EnvironmentCloudLinkStateResult) =>
-    (state.remoteControl ?? (state.managedTunnelActive === false ? "off" : "on")) === "off";
+    (state.remoteControl ?? "off") === "off" && state.managedTunnelActive === false;
 
   const request = yield* readAccountRequest;
   if (request === null) {
@@ -314,7 +316,7 @@ const turnOff = Effect.fn("cli.connect.remote.off")(function* (flags: {
           (state) => state.remoteControl !== "paused",
           () => client.connect.turnOffPausedRemoteControl({ headers: {} }),
         ),
-        // Only a stored "off" is a turn-off: a paused computer would come back by itself.
+        // A paused computer would come back by itself, and a tunnel config would start again.
         Effect.map((state) => (isOff(state) ? ("closed" as const) : ("active" as const))),
       ),
     locally: Effect.gen(function* () {

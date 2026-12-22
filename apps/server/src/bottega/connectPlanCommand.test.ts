@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The command harness of connectCommand.testkit.ts, an in-memory relay with the plan of an account and of a computer, and the secrets a computer holds.
+ * [INPUT]: The command harness of connectCommand.testkit.ts, an in-memory relay with the plan of an account and of a computer, a second relay, and the secrets a computer holds.
  * [OUTPUT]: What `bottega connect status --json` reports of this computer's remote control and of the plan of the account that holds it, what `bottega connect buy` asks the relay and the running server, and the boundaries of the plan's one line (planSummary).
  * [POS]: The command-level coverage of Bottega Connect plans. The pause and the recovery a host makes are covered in connectPlan.lifecycle.testkit.ts.
  * [PROTOCOL]: Update this header when making changes.
@@ -17,14 +17,17 @@ import * as Layer from "effect/Layer";
 import { CLOUD_CLI_DESIRED_LINK_SECRET } from "../cloud/CliState.ts";
 import {
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
+  CLOUD_LINK_REVOKED,
   CLOUD_LINKED_USER_ID,
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
   RELAY_URL_SECRET,
 } from "../cloud/config.ts";
 import {
+  atOtherRelay,
   CLI_SIGN_IN_SECRET,
   cliSignIn,
   ENVIRONMENT_ID,
+  OTHER_RELAY_URL,
   RELAY_URL,
   runConnectCommand,
 } from "./connectCommand.testkit.ts";
@@ -171,6 +174,29 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         reports: { remoteControl: "on", plan: { status: "paid", plan: null, endsAt: basicUntil } },
       },
       {
+        // The same computer id at the sign-in's relay says nothing about this link.
+        name: "the sign-in of another relay adds nothing, and only the link's relay is asked",
+        secrets: { ...on, ...signedIn, [RELAY_URL_SECRET]: OTHER_RELAY_URL },
+        relay: () => listing(ENVIRONMENT_ID),
+        otherRelay: () => Response.json(computerPlan("trial", iso(4.5 * DAY))),
+        asks: [atOtherRelay(COMPUTER_PLAN)],
+        reports: { remoteControl: "on", plan: { status: "trial", plan: null } },
+      },
+      {
+        name: "a link the relay rejected shows no plan, also with a sign-in",
+        secrets: { ...on, ...signedIn, [CLOUD_LINK_REVOKED]: "true" },
+        relay: () => Response.json(account({ status: "paid", plan: "pro" })),
+        asks: [],
+        reports: { remoteControl: "off", plan: null },
+      },
+      {
+        name: "a computer without a link shows no plan, also with a sign-in",
+        secrets: signedIn,
+        relay: () => Response.json(account({ status: "paid", plan: "pro" })),
+        asks: [],
+        reports: { remoteControl: "off", plan: null },
+      },
+      {
         // The plan's line and the computer's line are two facts.
         name: "a computer the user turned off stays off under an ended plan",
         secrets: { ...off, ...signedIn },
@@ -202,12 +228,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         asks: [COMPUTER_PLAN],
         reports: { remoteControl: "on", plan: null },
       },
-    ])("connect status: $name", ({ secrets, relay, asks, reports }) =>
+    ])("connect status: $name", ({ secrets, relay, otherRelay, asks, reports }) =>
       Effect.gen(function* () {
         const { relayRequests, printed, failure } = yield* runConnectCommand(["status", "--json"], {
           serverRunning: false,
           secrets,
           relay,
+          ...(otherRelay === undefined ? {} : { otherRelay }),
         });
 
         assert.isNull(failure);

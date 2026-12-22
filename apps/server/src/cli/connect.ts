@@ -823,24 +823,19 @@ const connectStatusCommand = Command.make("status", {
           ],
           { concurrency: "unbounded" },
         );
-        // bottega: What this computer stores of its remote control, and its account's plan. A
-        // paused computer keeps the user's choice without a tunnel config, and has no tunnel
-        // to check.
+        // bottega: What this computer stores of its remote control decides whether Connect is
+        // wanted and whether a tunnel can be checked; a paused computer changes both
+        // (bottega/connectStatus.ts).
         const remote = yield* readRemoteControlStatus({
           cliDesired,
           cliMode: linkMode,
           managedTunnel: Option.isSome(managedTunnel),
           revoked: Option.isSome(revoked),
         });
-        // A link made in the desktop, web, or mobile app saves the tunnel config but no CLI marker.
-        const desired = cliDesired || Option.isSome(managedTunnel) || remote.paused;
+        const desired = remote.desired;
         // Such a link authorizes the environment with its relay credential, not a CLI sign-in.
         const authenticated = cliAuthenticated || Option.isSome(relayCredential);
-        // A publish-only link has no tunnel for other devices to reach.
-        const reachability =
-          desired && linkMode === "managed" && !remote.paused
-            ? yield* checkLiveReachability()
-            : null;
+        const reachability = remote.checksReachability ? yield* checkLiveReachability() : null;
         const status: CloudCliStatus = {
           desired,
           authenticated,

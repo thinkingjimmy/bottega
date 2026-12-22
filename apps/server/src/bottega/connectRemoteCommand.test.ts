@@ -396,6 +396,26 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       }),
     );
 
+    // regression: a registration that the relay answered with 401 marks the link as rejected,
+    // which reads "off", and leaves the tunnel config: the command took that for a turn-off.
+    it.effect("remote off does not report success for a rejected link that keeps its tunnel", () =>
+      Effect.gen(function* () {
+        const { serverRequests, failure, secret } = yield* runRemote("off", {
+          serverRunning: true,
+          secrets: onMember,
+          relay: relayHolding("on"),
+          server: () => ({
+            status: 200,
+            body: { ...linkState(true), linkRevoked: true, remoteControl: "off" },
+          }),
+        });
+
+        assert.include(failure ?? "", "did not confirm");
+        assert.deepEqual(serverRequests, [SYNC]);
+        assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), "managed");
+      }),
+    );
+
     it.effect.each([
       { name: "no server runs: the wish is withdrawn", serverRunning: false, wish: null },
       {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The server secret store, the link facts `bottega connect status` reads, and the plan of bottega/connectPlanAccount.ts.
- * [OUTPUT]: What `bottega connect status` shows of this computer's remote control and of its account's plan: readRemoteControlStatus, its two lines (remoteControlStatusLines), and the note of a paused computer (pausedStatusNote).
+ * [OUTPUT]: What `bottega connect status` shows of this computer's remote control and of its account's plan: readRemoteControlStatus (the state, whether Connect is wanted, whether a tunnel can be checked, and the plan), its two lines (remoteControlStatusLines), and the note of a paused computer (pausedStatusNote).
  * [POS]: The Bottega part of `bottega connect status`, kept out of the inherited cli/connect.ts. The line "Remote control" comes only from what this computer stores, and the line "Plan" only from the plan.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,9 +21,9 @@ export interface RemoteControlStatus {
 }
 
 /**
- * The remote control of this computer as it stores it, by the rule `bottega status` uses for
- * "on", and its account's plan. A paused computer keeps the user's choice, so `chosen` is
- * true for it though it holds no tunnel config.
+ * What `bottega connect status` goes by. A link made in an app saves the tunnel config and
+ * no CLI wish, and a paused computer keeps the user's choice without a tunnel config: both
+ * are `desired`. Only a managed link that is not paused has a tunnel to check.
  */
 export const readRemoteControlStatus = Effect.fn("connectStatus.read")(function* (link: {
   readonly cliDesired: boolean;
@@ -32,8 +32,10 @@ export const readRemoteControlStatus = Effect.fn("connectStatus.read")(function*
   readonly revoked: boolean;
 }) {
   const paused = yield* isRemoteControlPaused(yield* ServerSecretStore.ServerSecretStore);
+  const desired = link.cliDesired || link.managedTunnel || paused;
   return {
-    paused,
+    desired,
+    checksReachability: desired && link.cliMode === "managed" && !paused,
     remoteControl: paused ? ("paused" as const) : remoteControlSetting(link),
     plan: yield* readPlanForStatus,
   };

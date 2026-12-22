@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The relay's plan endpoints for an account and for a computer, the account sign-in the command line stores, the link this computer stores, and an HTTP client.
  * [OUTPUT]: The account's plan as the relay reads it (readAccountPlan), the purchase link request (createAccountPurchaseLink), the plan in one line (planSummary), and the plan that `bottega connect status` shows for this computer (readPlanForStatus).
- * [POS]: The relay requests about plans that the command line makes. A linked computer reads its plan with its own credential, so the plan is the one of the account that holds it; the command line's sign-in adds the plan's name only when it is that account. It holds no price: the checkout page shows those. A file without the commands, so cli/connect.ts can import it through bottega/connectStatus.ts.
+ * [POS]: The relay requests about plans that the command line makes. A linked computer reads its plan with its own credential from the relay of its link, so the plan is the one of the account that holds it; the command line's sign-in adds the plan's name only when it is for that relay and that account. A computer without a link the relay accepts shows no plan. It holds no price: the checkout page shows those. A file without the commands, so cli/connect.ts can import it through bottega/connectStatus.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -130,11 +130,13 @@ const ofAccount = (plan: RelayClientPlanResponse): Omit<ConnectPlanStatus, "summ
         endsAt: plan.status === "trial" ? plan.trialEndsAt : plan.validUntil,
       };
 
+const sameRelay = (a: string, b: string) => a.replace(/\/+$/, "") === b.replace(/\/+$/, "");
+
 /**
- * The plan for `bottega connect status`. A linked computer asks with its own credential, so
- * the plan is the one of the account that holds it. The command line's sign-in adds the
- * plan's name only when it is that account. `null` when billing is off and when the relay
- * does not answer: the status command never fails for the plan.
+ * The plan for `bottega connect status`: only that of the account that holds this computer,
+ * from the relay of its link, read with its own credential. The command line's sign-in adds
+ * the plan's name only when it is for that relay and its account lists this computer.
+ * `null` without a link the relay accepts, with billing off, and with no answer.
  */
 export const readPlanForStatus = Effect.gen(function* () {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
@@ -146,31 +148,33 @@ export const readPlanForStatus = Effect.gen(function* () {
     secrets.get(CLOUD_LINKED_USER_ID),
     secrets.get(CLOUD_LINK_REVOKED),
   ]);
+  // No link, or one the relay rejected, says nothing about an account: no plan is shown.
+  if (
+    Option.isNone(relayUrl) ||
+    Option.isNone(credential) ||
+    Option.isNone(linkedUser) ||
+    Option.isSome(revoked)
+  ) {
+    return null;
+  }
   const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
-  const linked =
-    Option.isSome(relayUrl) &&
-    Option.isSome(credential) &&
-    Option.isSome(linkedUser) &&
-    Option.isNone(revoked)
-      ? { url: text(relayUrl.value), environmentCredential: text(credential.value) }
-      : null;
+  const linked = { url: text(relayUrl.value), environmentCredential: text(credential.value) };
   const quietly = <A, E, R>(request: Effect.Effect<A, E, R>) =>
     request.pipe(Effect.timeout(STATUS_PLAN_TIMEOUT), Effect.option, Effect.map(Option.getOrNull));
 
-  const account = yield* readAccountRequest;
-  // The sign-in speaks for this computer when its account lists it, or when no link says
-  // which account the computer is in.
+  // A sign-in that cannot be read adds nothing; the computer's own answer is still shown.
+  const account = yield* readAccountRequest.pipe(Effect.orElseSucceed(() => null));
   const accountHoldsComputer =
     account !== null &&
-    (linked === null ||
-      ((yield* quietly(listAccountComputers(account)))?.some(
-        (computer) => computer.environmentId === environmentId,
-      ) ??
-        false));
+    sameRelay(account.relayUrl, linked.url) &&
+    ((yield* quietly(listAccountComputers(account)))?.some(
+      (computer) => computer.environmentId === environmentId,
+    ) ??
+      false);
   const fromAccount = accountHoldsComputer ? yield* quietly(readAccountPlan(account)) : null;
 
   let plan = fromAccount === null ? null : ofAccount(fromAccount);
-  if (fromAccount === null && linked !== null) {
+  if (fromAccount === null) {
     const client = yield* makeRelayEnvironmentClient(linked);
     const own = yield* quietly(client.server.getEnvironmentPlan({ params: { environmentId } }));
     // A computer whose remote control is off for the account reads no plan this way.
