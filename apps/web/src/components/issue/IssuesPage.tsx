@@ -627,7 +627,8 @@ export function IssuesPage() {
       title={gt`Issues unavailable`}
       error={gt`Update this environment's Bottega server to browse issues.`}
     />
-  ) : list.isPending && (noneAnswered || (!list.error && awaitingTracker && allTrackersEmpty)) ? (
+  ) : list.awaitingFirstAnswer &&
+    (noneAnswered || (!list.error && awaitingTracker && allTrackersEmpty)) ? (
     <PullRequestListGhost />
   ) : noneAnswered && list.error ? (
     <PullRequestsUnavailableState
