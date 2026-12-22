@@ -5,8 +5,13 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
+import {
+  searchableThreadGroups,
+  threadGroupSearch,
+} from "@t3tools/client-runtime/state/thread-groups";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import type { ThreadGroup } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
 import { T, useGT, useMessages } from "gt-react";
 import { ListTreeIcon } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
@@ -116,13 +121,17 @@ export function useSetThreadGroups() {
   };
 }
 
+const searchableGroupsAtom = Atom.make((get) =>
+  searchableThreadGroups(get(environmentThreadShells.listedThreadGroupsAtom)),
+);
+
 function ThreadGroupDialog({ request, close }: { request: Request; close: () => void }) {
   const gt = useGT();
   const shells = useThreadShells();
   const all = filterVisibleThreadListThreads(shells, {
     delegatedUnderParent: useDelegatedUnderParent(),
   });
-  const listedGroups = useAtomValue(environmentThreadShells.listedThreadGroupsAtom);
+  const listedGroups = useAtomValue(searchableGroupsAtom);
   const [name, setName] = useState(request.kind === "rename" ? request.group.name : "");
   // The heading may miss the icon when a filter hides the member that holds it.
   const [icon, setIcon] = useState<ThreadGroup["icon"] | null>(
@@ -141,8 +150,9 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   // Match only offered groups so typing a name cannot silently reopen a settled group.
   const namedGroup =
     request.kind === "add"
-      ? groups.find((g) => g.name.toLowerCase() === name.trim().toLowerCase())
+      ? groups.find((g) => g.lowercaseName === name.trim().toLowerCase())?.group
       : undefined;
+  const matchesSearch = threadGroupSearch(name.trim());
 
   const apply = async (target: ThreadGroup | null) => {
     setBusy(true);
@@ -239,10 +249,9 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
                 {groups
                   .filter(
                     (g) =>
-                      request.threads.some((t) => t.group?.id !== g.id) &&
-                      g.name.toLowerCase().includes(name.trim().toLowerCase()),
+                      request.threads.some((t) => t.group?.id !== g.group.id) && matchesSearch(g),
                   )
-                  .map((g) => (
+                  .map(({ group: g }) => (
                     <button
                       key={g.id}
                       type="button"
