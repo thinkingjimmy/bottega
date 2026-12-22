@@ -47,6 +47,7 @@ public final class T3NativeControlsModule: Module {
         view.tabDescriptors = value
       }
       Prop("selectedTab") { (view: T3SidebarTabBarView, value: String) in view.selectedTab = value }
+      Prop("tabLabels") { (view: T3SidebarTabBarView, value: [String: String]) in view.tabLabels = value }
       Prop("selectedColor") { (view: T3SidebarTabBarView, value: UIColor) in view.selectedColor = value }
       Prop("selectedSymbols") { (view: T3SidebarTabBarView, value: [String: String]) in view.selectedSymbols = value }
       Prop("appearance") { (view: T3SidebarTabBarView, value: String) in view.appearance = value }

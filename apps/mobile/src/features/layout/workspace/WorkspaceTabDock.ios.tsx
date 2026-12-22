@@ -34,6 +34,7 @@ const NativeSidebarTabBar = requireNativeView<
     // bottega: Fixed home dock descriptors provide Space, Track, PR, and Issue icons.
     tabDescriptors?: readonly IosNativeTabDescriptor[];
     selectedTab: string;
+    tabLabels: Readonly<Record<string, string>>;
     selectedColor: ColorValue;
     selectedSymbols: typeof IOS_HOME_SELECTED_SYMBOLS;
     appearance: string;
@@ -62,6 +63,9 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
     selectTab,
   });
   const tabs = homeDock.tabs;
+  const tabLabels = Object.fromEntries(
+    homeDock.tabDescriptors.map((descriptor) => [descriptor.id, descriptor.label]),
+  );
   // bottega: Fit 1–4 grouped native tabs cleanly beside New chat without crowding UIKit's glass side insets.
   const compactTabStyle = iosCompactTabBarStyle(tabs.length);
   const { colorScheme } = useControlTheme();
@@ -82,7 +86,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
   // bottega: Slide the entire dock out as Pinned opens in any placement.
   const pinnedDockStyle = useIosPinnedDockAnimatedStyle(IOS_WORKSPACE_DOCK_HEIGHT);
   // UIKit loses accessible names when updating nil-titled items in place.
-  const tabBarKey = tabs.join(":");
+  const tabBarKey = tabs.map((tab) => `${tab}=${tabLabels[tab]}`).join(":");
   return (
     <Animated.View
       pointerEvents="box-none"
@@ -111,6 +115,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
         tabs={tabs}
         tabDescriptors={homeDock.tabDescriptors}
         selectedTab={homeDock.selectedTab}
+        tabLabels={tabLabels}
         selectedColor={selectedColor}
         selectedSymbols={IOS_HOME_SELECTED_SYMBOLS}
         appearance={colorScheme}
