@@ -6,7 +6,7 @@
  */
 
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, PreviewSessionSnapshot } from "@t3tools/contracts";
+import type { EnvironmentId, PreviewSessionSnapshot, ScopedThreadRef } from "@t3tools/contracts";
 
 import type { RightPanelSurface } from "~/rightPanelStore";
 
@@ -42,6 +42,10 @@ export interface MultiColumnCard {
 export interface MultiColumnMountedCard {
   readonly card: MultiColumnCard;
   readonly hidden: boolean;
+  /** True when parked hidden from another thread in the same project for instant cross-thread switching. */
+  readonly parked?: boolean | undefined;
+  /** Owning thread reference for parked cross-thread App cards. */
+  readonly threadRef?: ScopedThreadRef | undefined;
 }
 
 export interface MultiColumnDeck {

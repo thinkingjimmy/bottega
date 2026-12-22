@@ -8,7 +8,7 @@
 import { BOTTEGA_BASE_APP_ID, EnvironmentId, ProjectId, type AppDetail } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { Atom, AtomRegistry } from "effect/reactivity";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { EnvironmentRegistry } from "../connection/registry.ts";
 import {
@@ -642,4 +642,235 @@ it("propagates accessExpiresAt and handles read-only ui.downloadAttachment with 
     expect(renewAccess).not.toHaveBeenCalled();
     expect(requests).toHaveLength(1);
   }
+});
+
+it("prefetches Base catalog tables and metadata once, invalidating on db.changed and cleaning up on close", async () => {
+  const projectId = ProjectId.make("base-prefetch-project");
+  const environmentId = EnvironmentId.make("first-environment");
+  const app: AppDetail = {
+    projectId,
+    projectName: "Base",
+    appId: BOTTEGA_BASE_APP_ID,
+    name: "Base",
+    description: "Project tables",
+    icon: "table-2",
+    pinned: false,
+    builtIn: true,
+    version: 1,
+    snapshotId: "snapshot-base",
+    accessExpiresAt: 0,
+    runtimeVersion: "1",
+    entryUrl: "/app",
+    fileUrlPrefix: "/files/",
+    manifest: {
+      id: BOTTEGA_BASE_APP_ID,
+      name: "Base",
+      description: "Project tables",
+      version: 1,
+      entry: "index.html",
+      tables: [],
+      sdk: "1",
+    },
+  };
+  const runtime = Atom.runtime(
+    Layer.effect(EnvironmentRegistry, Effect.die("Unexpected live App RPC")),
+  );
+  const { bridgeRpc: rpc } = createAppRpc(runtime, Atom.make([]));
+  const dbChangeAtom = Atom.make<
+    AsyncResult.AsyncResult<{
+      readonly projectId: ProjectId;
+      readonly tables: ReadonlyArray<string>;
+      readonly schemaChanged: boolean;
+      readonly source: "agent" | "app" | "user";
+      readonly at: string;
+    }>
+  >(AsyncResult.initial());
+  let tablesCalls = 0;
+  const queryCalls: string[] = [];
+  const sampleTables = [
+    { name: "Orders", columns: [], rowCount: 2, primaryKey: ["id"] },
+    { name: "_base_fields", columns: [], rowCount: 1, primaryKey: ["table_name", "column_name"] },
+    { name: "_base_views", columns: [], rowCount: 1, primaryKey: ["id"] },
+  ] as never;
+  rpc.tables.run = () =>
+    Effect.sync(() => {
+      tablesCalls += 1;
+      return sampleTables;
+    });
+  rpc.query.run = (_registry, target) =>
+    Effect.sync(() => {
+      queryCalls.push(target.input.sql);
+      return { rows: [{ source: target.input.sql }], hasMore: false };
+    });
+  const testRpc = {
+    ...rpc,
+    dbChanges: (() => dbChangeAtom) as typeof rpc.dbChanges,
+  };
+
+  const registry = AtomRegistry.make();
+  using _registry = { [Symbol.dispose]: () => registry.dispose() };
+  const makeBaseBridge = () =>
+    createAppBridge({
+      rpc: testRpc,
+      registry,
+      environmentId,
+      app,
+      prefetchBaseCatalog: true,
+      context: () => ({
+        route: "",
+        routeRevision: 0,
+        locale: "en",
+        theme: "light",
+        canWrite: true,
+        surface: "panel",
+      }),
+      messages: {
+        invalidRequest: "Invalid request",
+        forbidden: "Forbidden",
+        unavailable: "Unavailable",
+      },
+      access: () => undefined,
+      renewAccess: async () => undefined,
+      taskStatus: () => Atom.make(undefined),
+      onReady: () => {},
+      onTask: () => {},
+    });
+
+  // 1. Prefetch executes db.tables + _base_fields + _base_views once and satisfies Base's initial reads.
+  const bridge = makeBaseBridge();
+  using _bridge = { [Symbol.dispose]: () => bridge.close() };
+  let pending: ((response: unknown) => void) | undefined;
+  const receive = bridge.connect(
+    { bottega: 1, type: "request", id: 1, method: "init", params: { sdk: "1" } },
+    { send: (response) => pending?.(response), close: () => {} },
+  )!;
+  let id = 1;
+  const call = (method: string, params: unknown) => {
+    const response = Promise.withResolvers<unknown>();
+    pending = response.resolve;
+    receive({ bottega: 1, type: "request", id: ++id, method, params });
+    return response.promise;
+  };
+
+  expect(await call("db.tables", {})).toMatchObject({ result: sampleTables });
+  expect(
+    await call("db.query", {
+      sql: 'SELECT * FROM "_base_fields" ORDER BY position, column_name',
+      params: [],
+      limit: 500,
+      offset: 0,
+    }),
+  ).toMatchObject({
+    result: { rows: [{ source: 'SELECT * FROM "_base_fields" ORDER BY position, column_name' }] },
+  });
+  expect(
+    await call("db.query", {
+      sql: 'SELECT * FROM "_base_views" ORDER BY position, id',
+      params: [],
+      limit: 500,
+      offset: 0,
+    }),
+  ).toMatchObject({
+    result: { rows: [{ source: 'SELECT * FROM "_base_views" ORDER BY position, id' }] },
+  });
+  expect(tablesCalls).toBe(1);
+  expect(queryCalls).toHaveLength(2);
+
+  // Subsequent reads bypass the consumed one-shot prefetch cache.
+  await call("db.tables", {});
+  expect(tablesCalls).toBe(2);
+
+  // 2. A db.changed event before consumption invalidates the prefetched results so Base reads fresh data.
+  tablesCalls = 0;
+  queryCalls.length = 0;
+  const bridge2 = makeBaseBridge();
+  using _bridge2 = { [Symbol.dispose]: () => bridge2.close() };
+  registry.set(
+    dbChangeAtom,
+    AsyncResult.success({
+      projectId,
+      tables: ["Orders"],
+      schemaChanged: true,
+      source: "app",
+      at: "2026-12-22T00:00:00.000Z",
+    }),
+  );
+  let pending2: ((response: unknown) => void) | undefined;
+  const receive2 = bridge2.connect(
+    { bottega: 1, type: "request", id: 1, method: "init", params: { sdk: "1" } },
+    { send: (response) => pending2?.(response), close: () => {} },
+  )!;
+  const call2 = (method: string, params: unknown) => {
+    const response = Promise.withResolvers<unknown>();
+    pending2 = response.resolve;
+    receive2({ bottega: 1, type: "request", id: ++id, method, params });
+    return response.promise;
+  };
+  await call2("db.tables", {});
+  expect(tablesCalls).toBe(2);
+
+  // 3. A rejected table prefetch disposes its dbChanges subscription immediately and falls back to live db.tables.
+  tablesCalls = 0;
+  let activeDbChangeSubscribers = 0;
+  const trackedRegistry = {
+    get: registry.get.bind(registry),
+    set: registry.set.bind(registry),
+    subscribe: ((atom: unknown, listener: unknown) => {
+      if (atom === dbChangeAtom) activeDbChangeSubscribers += 1;
+      const stop = registry.subscribe(atom as never, listener as never);
+      return () => {
+        if (atom === dbChangeAtom) activeDbChangeSubscribers -= 1;
+        stop();
+      };
+    }) as typeof registry.subscribe,
+  } as typeof registry;
+  rpc.tables.run = () =>
+    Effect.suspend(() => {
+      tablesCalls += 1;
+      return tablesCalls === 1
+        ? Effect.fail(new Error("transient tables failure") as never)
+        : Effect.succeed(sampleTables);
+    });
+  const bridge3 = createAppBridge({
+    rpc: testRpc,
+    registry: trackedRegistry,
+    environmentId,
+    app,
+    prefetchBaseCatalog: true,
+    context: () => ({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      theme: "light",
+      canWrite: true,
+      surface: "panel",
+    }),
+    messages: {
+      invalidRequest: "Invalid request",
+      forbidden: "Forbidden",
+      unavailable: "Unavailable",
+    },
+    access: () => undefined,
+    renewAccess: async () => undefined,
+    taskStatus: () => Atom.make(undefined),
+    onReady: () => {},
+    onTask: () => {},
+  });
+  using _bridge3 = { [Symbol.dispose]: () => bridge3.close() };
+  await vi.waitFor(() => {
+    expect(activeDbChangeSubscribers).toBe(0);
+  });
+  let pending3: ((response: unknown) => void) | undefined;
+  const receive3 = bridge3.connect(
+    { bottega: 1, type: "request", id: 1, method: "init", params: { sdk: "1" } },
+    { send: (response) => pending3?.(response), close: () => {} },
+  )!;
+  const call3 = (method: string, params: unknown) => {
+    const response = Promise.withResolvers<unknown>();
+    pending3 = response.resolve;
+    receive3({ bottega: 1, type: "request", id: ++id, method, params });
+    return response.promise;
+  };
+  expect(await call3("db.tables", {})).toMatchObject({ result: sampleTables });
+  expect(tablesCalls).toBe(2);
 });

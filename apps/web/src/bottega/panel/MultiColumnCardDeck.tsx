@@ -162,6 +162,7 @@ function MultiColumnCardFrame(props: {
   readonly threadRef: ScopedThreadRef;
   readonly card: MultiColumnCard;
   readonly hidden: boolean;
+  readonly parked?: boolean | undefined;
   readonly hiddenByMaximize: boolean;
   readonly isMaximized: boolean;
   readonly groupMode: boolean;
@@ -190,6 +191,8 @@ function MultiColumnCardFrame(props: {
     readonly card: MultiColumnCard;
     readonly active: boolean;
     readonly hidden: boolean;
+    readonly parked?: boolean | undefined;
+    readonly threadRef?: ScopedThreadRef | undefined;
     readonly layoutVersion: string;
   }) => ReactNode;
 }) {
@@ -535,7 +538,8 @@ function MultiColumnCardFrame(props: {
       data-multi-column-card-maximized={
         !effectivelyHidden && props.isMaximized ? "true" : undefined
       }
-      data-multi-column-retained-app={props.hidden ? props.card.id : undefined}
+      data-multi-column-retained-app={props.hidden && !props.parked ? props.card.id : undefined}
+      data-multi-column-parked-app={props.parked ? props.card.id : undefined}
       data-multi-column-maximized-hidden={
         props.hiddenByMaximize && !props.hidden ? props.card.id : undefined
       }
@@ -814,6 +818,8 @@ function MultiColumnCardFrame(props: {
                     card: props.card,
                     active: props.active && !effectivelyHidden,
                     hidden: effectivelyHidden,
+                    parked: props.parked === true,
+                    threadRef: props.threadRef,
                     layoutVersion: props.layoutVersion,
                   })}
                 </HiddenThreadContext>
@@ -866,6 +872,8 @@ export function MultiColumnCardDeck(props: {
     readonly card: MultiColumnCard;
     readonly active: boolean;
     readonly hidden: boolean;
+    readonly parked?: boolean | undefined;
+    readonly threadRef?: ScopedThreadRef | undefined;
     readonly layoutVersion: string;
   }) => ReactNode;
 }) {
@@ -963,7 +971,7 @@ export function MultiColumnCardDeck(props: {
         props.compactSheet ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" : "contents"
       }
     >
-      {stableMountedCards.map(({ card, hidden }) => {
+      {stableMountedCards.map(({ card, hidden, parked, threadRef: mountedThreadRef }) => {
         const isMaximized = maximizedColumnId === card.id;
         const hiddenByMaximize = maximizedColumnId !== null && !isMaximized;
         const visualOrder =
@@ -973,9 +981,10 @@ export function MultiColumnCardDeck(props: {
         return (
           <MultiColumnCardFrame
             key={card.id}
-            threadRef={props.threadRef}
+            threadRef={mountedThreadRef ?? props.threadRef}
             card={card}
             hidden={hidden}
+            parked={parked === true}
             hiddenByMaximize={hiddenByMaximize}
             isMaximized={isMaximized}
             groupMode={groupMode}

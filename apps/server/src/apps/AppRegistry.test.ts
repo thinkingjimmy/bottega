@@ -1,7 +1,7 @@
 /**
  * [INPUT]: AppRegistry backed by a temporary project workspace with a Base table index and a built-in Base manifest.
- * [OUTPUT]: Checks that AppRegistry.get populates baseTablePins with only the pinned Base tables.
- * [POS]: Focused backend test for AppRegistry Base pin discovery.
+ * [OUTPUT]: Checks AppRegistry Base pin discovery and bucketed signed asset grant expiry stability.
+ * [POS]: Focused backend test for AppRegistry Base pin discovery and asset grant bucketing.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -11,16 +11,23 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { BOTTEGA_BASE_APP_ID, IsoDateTime, ProjectId } from "@t3tools/contracts";
+import {
+  APP_ASSET_GRANT_TTL_MS,
+  BOTTEGA_BASE_APP_ID,
+  IsoDateTime,
+  ProjectId,
+} from "@t3tools/contracts";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as TestClock from "effect/testing/TestClock";
 import * as AssetSigner from "../assets/AssetSigner.ts";
 import * as ServerConfig from "../config.ts";
 import { ProjectStoreV2, type ProjectRow } from "../orchestration-v2/ProjectStore.ts";
 import { ProjectDb } from "../projectDb/ProjectDb.ts";
 import { baseIndexName } from "../projectDb/tableIndex/BaseTableIndex.ts";
-import { AppRegistry, layer as AppRegistryLayer } from "./AppRegistry.ts";
+import { AppRegistry, appAssetGrantExpiresAt, layer as AppRegistryLayer } from "./AppRegistry.ts";
 import { builtInAssetDirectory } from "./builtIn/assets.ts";
 
 const projectId = ProjectId.make("base-pins-project");
@@ -143,5 +150,32 @@ it.effect("returns pinned Base tables in AppRegistry.get", () =>
     expect(afterPin.fetched.pinned).toBe(true);
     expect(afterPin.fetched.baseTablePins).toEqual(["Ledger"]);
     expect(afterPin.unpinned.find((a) => a.appId === BOTTEGA_BASE_APP_ID)?.pinned).toBe(false);
+
+    const firstWindow = yield* Effect.gen(function* () {
+      const registry = yield* AppRegistry;
+      yield* TestClock.setTime(10 * 60_000);
+      const a = yield* registry.get({ projectId, appId: BOTTEGA_BASE_APP_ID });
+      yield* TestClock.adjust(Duration.minutes(15));
+      const b = yield* registry.get({ projectId, appId: BOTTEGA_BASE_APP_ID });
+      yield* TestClock.adjust(Duration.minutes(10));
+      const c = yield* registry.get({ projectId, appId: BOTTEGA_BASE_APP_ID });
+      return { a, b, c };
+    }).pipe(Effect.provide(layer));
+
+    expect(firstWindow.a.accessExpiresAt).toBe(60 * 60_000);
+    expect(firstWindow.b.accessExpiresAt).toBe(firstWindow.a.accessExpiresAt);
+    expect(firstWindow.b.entryUrl).toBe(firstWindow.a.entryUrl);
+    expect(firstWindow.b.fileUrlPrefix).toBe(firstWindow.a.fileUrlPrefix);
+    expect(firstWindow.c.accessExpiresAt).toBe(90 * 60_000);
+    expect(firstWindow.c.entryUrl).not.toBe(firstWindow.a.entryUrl);
   }).pipe(Effect.scoped),
 );
+
+it("quantizes App asset grant expiry strictly within (30m, 60m] of now", () => {
+  const halfTtl = APP_ASSET_GRANT_TTL_MS / 2;
+  for (const offset of [0, 1, 15 * 60_000, halfTtl - 1, halfTtl, halfTtl + 1]) {
+    const expiresAt = appAssetGrantExpiresAt(offset);
+    expect(expiresAt - offset).toBeGreaterThan(halfTtl);
+    expect(expiresAt - offset).toBeLessThanOrEqual(APP_ASSET_GRANT_TTL_MS);
+  }
+});
