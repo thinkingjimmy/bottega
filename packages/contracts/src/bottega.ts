@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, and Bottega project move contracts.
- * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, project move, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
+ * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, project move, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, the remote control state of a computer, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
  * [POS]: Bottega contracts shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -53,8 +53,18 @@ export const EnvironmentRemoteControlTurnOnResult = Schema.Union([
   Schema.Struct({ status: Schema.Literal("on") }),
   Schema.Struct({ status: Schema.Literal("tunnel_limit"), limit: Schema.Number }),
   Schema.Struct({ status: Schema.Literal("connector_not_started") }),
+  /** The account's plan still refuses the computer: it stays paused and asks again by itself. */
+  Schema.Struct({ status: Schema.Literal("paused") }),
 ]);
 export type EnvironmentRemoteControlTurnOnResult = typeof EnvironmentRemoteControlTurnOnResult.Type;
+
+/**
+ * The remote control of a computer, as the computer holds it. "paused": the user's choice is
+ * still "on", but the account's plan has ended or has no place for the computer. Nothing
+ * connects to it, and it turns on again by itself when the plan allows it.
+ */
+export const EnvironmentRemoteControlState = Schema.Literals(["on", "off", "paused"]);
+export type EnvironmentRemoteControlState = typeof EnvironmentRemoteControlState.Type;
 
 export const AuthSignOutConnectDeviceInput = Schema.Struct({
   key: Schema.optionalKey(TrimmedNonEmptyString),

@@ -8,6 +8,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+// bottega: The link-state lock of the harness is a real one.
+import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse, HttpServer, type HttpClientRequest } from "effect/http";
@@ -28,6 +30,8 @@ import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import { makeDpopKey } from "../auth/dpop.testkit.ts";
 // bottega: The suite of "switch to this computer", which runs on this file's harness.
 import { describeRemoteControlSwapLifecycle } from "../bottega/remoteControlSwap.lifecycle.testkit.ts";
+// bottega: The suite of the account's plan, which runs on this file's harness too.
+import { describeConnectPlanLifecycle } from "../bottega/connectPlan.lifecycle.testkit.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfigModule from "../config.ts";
@@ -194,6 +198,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
           ),
         ),
       );
+      const linkStateLock = Semaphore.makeUnsafe(1);
       const layerEndpointRuntime = Layer.succeed(
         ManagedEndpointRuntime.CloudManagedEndpointRuntime,
         ManagedEndpointRuntime.CloudManagedEndpointRuntime.of({
@@ -226,7 +231,9 @@ describe("releaseManagedTunnelOnShutdown", () => {
           // bottega: The harness may report a connector with a registered connection.
           inspectConnector: harness.inspectConnector ?? Effect.succeed(null),
           readinessChanged: Stream.empty,
-          withLinkStateLock: (effect) => effect,
+          // bottega: One permit, as the real runtime has: code that takes the lock while it
+          // holds it stops the test instead of passing.
+          withLinkStateLock: linkStateLock.withPermits(1),
         }),
       );
       const layerPlatform = Layer.mergeAll(
@@ -1655,4 +1662,6 @@ describe("releaseManagedTunnelOnShutdown", () => {
 
   // bottega: A link that switches remote control to this computer confirms it with the relay.
   describeRemoteControlSwapLifecycle({ makeMemorySecretStore, provideReleaseHarness });
+  // bottega: A plan that ends pauses this computer, and a payment brings it back.
+  describeConnectPlanLifecycle({ makeMemorySecretStore, provideReleaseHarness });
 });

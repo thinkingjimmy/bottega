@@ -6,6 +6,8 @@ import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 import * as Semaphore from "effect/Semaphore";
 
+// bottega: A computer that waits for its account's plan asks at the relay's time.
+import { type PlanRecoveryGate, planRecoveryCooldown } from "../bottega/connectPlanTimers.ts";
 import { isRelayUnavailable, relayRetryAfterMillis } from "./relayResponse.ts";
 
 // Relinking revoked environments is the user's choice; startup takes no action.
@@ -176,6 +178,8 @@ export const makeManagedTunnelRecovery = Effect.fn("ManagedTunnelRecovery.make")
 >(options: {
   readonly recover: (config: RelayManagedEndpointRuntimeConfig) => Effect.Effect<A, E, R>;
   readonly isRetryable: (error: E) => boolean;
+  // bottega: What a wait for the account's plan changes in the cool-down below.
+  readonly plan?: PlanRecoveryGate;
 }) {
   const lock = yield* Semaphore.make(1);
   let lastRecoveryAtMillis = Number.NEGATIVE_INFINITY;
@@ -198,16 +202,20 @@ export const makeManagedTunnelRecovery = Effect.fn("ManagedTunnelRecovery.make")
       }),
     ),
   );
+  // bottega: A paused computer asks at the relay's time: it does not wait for the cool-down,
+  // and an attempt that leaves it paused does not count toward it. The lock and the retry
+  // while the relay is unavailable stay as they are (logic in bottega/connectPlanTimers.ts).
+  const gated = planRecoveryCooldown(options.plan, { waitForCooldown, recordRecovery });
   return (config: RelayManagedEndpointRuntimeConfig) =>
     lock.withPermits(1)(
-      waitForCooldown.pipe(
+      gated.waitForCooldown.pipe(
         Effect.andThen(
           options.recover(config).pipe(
             Effect.retry({
               while: options.isRetryable,
               schedule: managedTunnelRecoveryRetrySchedule,
             }),
-            Effect.ensuring(recordRecovery),
+            Effect.ensuring(gated.recordRecovery),
           ),
         ),
       ),

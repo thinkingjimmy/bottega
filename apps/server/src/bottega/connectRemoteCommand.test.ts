@@ -1,31 +1,16 @@
 /**
- * [INPUT]: The CLI entry, a stand-in for the running server on a local port, an in-memory relay, and the secrets a computer holds.
+ * [INPUT]: The command harness of connectCommand.testkit.ts, and the secrets a computer holds.
  * [OUTPUT]: What `bottega connect remote on|off` asks the relay and the running server, what it stores, and what it reports for each answer.
  * [POS]: The command-level coverage of the remote control switch. The link and the turn-off a host makes are covered in cloud/CloudLink.lifecycle.test.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-// oxlint-disable effecttsgo/node-builtin-import -- CLI integration exercises the Node HTTP boundary, and another process's write lands inside a request handler.
-import * as NodeFS from "node:fs";
-import * as NodeHttp from "node:http";
-
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NetService from "@t3tools/shared/Net";
-import * as RelayClient from "@t3tools/shared/relayClient";
 import { assert, it } from "@effect/vitest";
-import * as Cause from "effect/Cause";
-import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Schema from "effect/Schema";
-import * as CliError from "effect/cli/CliError";
-import { HttpClient, HttpClientResponse } from "effect/http";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as TestConsole from "effect/testing/TestConsole";
 
-import { runCliWith } from "../binCli.ts";
 import { CLOUD_CLI_DESIRED_LINK_SECRET } from "../cloud/CliState.ts";
 import {
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
@@ -33,27 +18,20 @@ import {
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
 } from "../cloud/config.ts";
 import {
-  makePersistedServerRuntimeState,
-  persistServerRuntimeState,
-} from "../serverRuntimeState.ts";
+  CLI_SIGN_IN_SECRET,
+  cliSignIn,
+  ENVIRONMENT_ID,
+  RELAY_URL,
+  runConnectCommand,
+} from "./connectCommand.testkit.ts";
+import { CLOUD_REMOTE_CONTROL_PAUSED } from "./remoteControlMark.ts";
 
-const RELAY_URL = "https://relay.example.test";
-const ENVIRONMENT_ID = "env_this";
-const CLI_SIGN_IN_SECRET = "cloud-cli-oauth-token";
 const TURN_OFF = `DELETE /v1/client/environment-links/${ENVIRONMENT_ID}/remote-control`;
 const LISTING = "GET /v1/environments";
 const SYNC = "POST /api/connect/remote-control/sync";
 const TURN_ON = "POST /api/connect/remote-control/turn-on";
-// Above Linux's PID ceiling, as in pair.test.ts: no process can hold it.
-const DEAD_PID = 4_194_305;
+const TURN_OFF_PAUSED = "POST /api/connect/remote-control/turn-off-paused";
 
-const isUserError = Schema.is(CliError.UserError);
-
-const cliSignIn = JSON.stringify({
-  accessToken: "cli-access-token",
-  refreshToken: "cli-refresh-token",
-  expiresAtEpochMs: Number.MAX_SAFE_INTEGER,
-});
 /** On: a member with a tunnel the CLI asked for. */
 const onMember = {
   [CLI_SIGN_IN_SECRET]: cliSignIn,
@@ -94,130 +72,8 @@ const linkState = (managedTunnelActive: boolean) => ({
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))(
   "bottega connect remote",
   (it) => {
-    const runRemote = (
-      command: "on" | "off",
-      options: {
-        readonly serverRunning: boolean;
-        /** Secrets the computer holds before the command runs. */
-        readonly secrets: Readonly<Record<string, string>>;
-        /** What the relay answers; without it, a relay request fails the test. */
-        readonly relay?: (request: string) => Response;
-        /** What the running server answers. */
-        readonly server?: (request: string) => { readonly status: number; readonly body: unknown };
-        /**
-         * Secrets another process stores on this computer while that request is answered: the
-         * running server's own writes, or a link made while the command runs.
-         */
-        readonly meanwhile?: (request: string) => Readonly<Record<string, string>> | undefined;
-      },
-    ) =>
-      Effect.gen(function* () {
-        const serverRequests: Array<string> = [];
-        const relayRequests: Array<string> = [];
-        let secretsDir = "";
-        const storeMeanwhile = (request: string) => {
-          for (const [name, value] of Object.entries(options.meanwhile?.(request) ?? {})) {
-            NodeFS.writeFileSync(`${secretsDir}/${name}.bin`, value);
-          }
-        };
-        const server = yield* Effect.acquireRelease(
-          Effect.callback<NodeHttp.Server>((resume) => {
-            const listening = NodeHttp.createServer((request, response) => {
-              const line = `${request.method} ${request.url}`;
-              serverRequests.push(line);
-              storeMeanwhile(line);
-              const answer = options.server?.(line) ?? { status: 500, body: {} };
-              response.writeHead(answer.status, { "content-type": "application/json" });
-              response.end(JSON.stringify(answer.body));
-            });
-            listening.listen(0, "127.0.0.1", () => resume(Effect.succeed(listening)));
-          }),
-          (listening) => Effect.sync(() => listening.close()),
-        );
-        const address = server.address();
-        if (address === null || typeof address === "string") {
-          return yield* Effect.die(new Error("Expected a TCP address"));
-        }
-
-        const fs = yield* FileSystem.FileSystem;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-remote-test-" });
-        secretsDir = `${baseDir}/userdata/secrets`;
-        yield* fs.makeDirectory(secretsDir, { recursive: true });
-        yield* fs.writeFileString(`${baseDir}/userdata/environment-id`, ENVIRONMENT_ID);
-        yield* Effect.forEach(Object.entries(options.secrets), ([name, value]) =>
-          fs.writeFileString(`${secretsDir}/${name}.bin`, value),
-        );
-        const state = yield* makePersistedServerRuntimeState({
-          config: { host: "127.0.0.1", devUrl: undefined },
-          port: address.port,
-        });
-        yield* persistServerRuntimeState({
-          path: `${baseDir}/userdata/server-runtime.json`,
-          state: { ...state, pid: options.serverRunning ? process.pid : DEAD_PID },
-        });
-        // Turning on checks the relay client first; a stand-in answers the version probe.
-        const relayClientPath = `${baseDir}/cloudflared`;
-        yield* fs.writeFileString(
-          relayClientPath,
-          `#!/bin/sh\necho "cloudflared version ${RelayClient.CLOUDFLARED_VERSION}"\n`,
-        );
-        yield* fs.chmod(relayClientPath, 0o755);
-        const fetchClient = yield* HttpClient.HttpClient;
-
-        const exit = yield* runCliWith(["connect", "remote", command, "--base-dir", baseDir], {
-          version: "0.0.0",
-          cloudEnabled: true,
-        }).pipe(
-          // The relay is the one address the commands reach outside this computer.
-          Effect.provideService(
-            HttpClient.HttpClient,
-            HttpClient.make((request) => {
-              if (!request.url.startsWith(RELAY_URL)) return fetchClient.execute(request);
-              const line = `${request.method} ${request.url.slice(RELAY_URL.length)}`;
-              relayRequests.push(line);
-              storeMeanwhile(line);
-              return options.relay
-                ? Effect.succeed(HttpClientResponse.fromWeb(request, options.relay(line)))
-                : Effect.die(new Error(`Unexpected relay request: ${line}`));
-            }),
-          ),
-          Effect.provide(
-            ConfigProvider.layer(
-              ConfigProvider.fromEnv({
-                env: { T3CODE_RELAY_URL: RELAY_URL, T3CODE_CLOUDFLARED_PATH: relayClientPath },
-              }),
-            ),
-          ),
-          Effect.exit,
-        );
-
-        // Read before the scope removes the directory.
-        const stored: Record<string, string> = {};
-        for (const file of yield* fs.readDirectory(secretsDir)) {
-          if (!file.endsWith(".bin")) continue;
-          stored[file.slice(0, -".bin".length)] = yield* fs.readFileString(`${secretsDir}/${file}`);
-        }
-        const error = Exit.isFailure(exit) ? Cause.squash(exit.cause) : null;
-        return {
-          serverRequests,
-          relayRequests,
-          /** What the computer holds after the command, or `null`. */
-          secret: (name: string) => stored[name] ?? null,
-          printed: (yield* TestConsole.logLines).join("\n"),
-          /** What a failed command told the user. */
-          failure:
-            error === null ? null : isUserError(error) ? (error.userMessage ?? "") : String(error),
-        };
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          Layer.mergeAll(
-            ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })),
-            Layer.fresh(TestConsole.layer),
-            FetchHttpClient.layer,
-          ),
-        ),
-      );
+    const runRemote = (command: "on" | "off", options: Parameters<typeof runConnectCommand>[1]) =>
+      runConnectCommand(["remote", command], options);
 
     it.effect.each([
       {
@@ -245,6 +101,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         answer: { status: "connector_not_started" },
         asksServer: true,
         reports: "the connection helper did not start on this computer",
+      },
+      {
+        name: "the account's plan still refuses the computer: it stays paused",
+        account: [computer(ENVIRONMENT_ID, "This computer", "on")],
+        answer: { status: "paused" },
+        asksServer: true,
+        reports: "Remote control is still paused",
       },
       {
         name: "the signed-in account does not have the computer: the server is not asked",
@@ -452,6 +315,104 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         assert.deepEqual(relayRequests, [LISTING]);
         assert.deepEqual(serverRequests, []);
         assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), "publish_only");
+      }),
+    );
+
+    /** Linked from the app and paused by the plan: no command-line sign-in and no wish. */
+    const pausedAppLinked = {
+      [CLOUD_LINKED_USER_ID]: "user_1",
+      [RELAY_ENVIRONMENT_CREDENTIAL_SECRET]: "relay_credential",
+      [CLOUD_REMOTE_CONTROL_PAUSED]: "true",
+    };
+    const pausedMember = {
+      [CLI_SIGN_IN_SECRET]: cliSignIn,
+      [CLOUD_CLI_DESIRED_LINK_SECRET]: "managed",
+      ...pausedAppLinked,
+    };
+    const stateOf = (remoteControl: "off" | "paused") => ({
+      status: 200,
+      body: { ...linkState(false), remoteControl },
+    });
+
+    // regression: a paused computer has no tunnel config, so the command took it for off and
+    // left it to come back by itself after a payment.
+    it.effect.each([
+      { name: "a running server withdraws the choice", serverRunning: true },
+      { name: "no server runs, so the choice is withdrawn here", serverRunning: false },
+    ])("remote off without a sign-in turns a paused computer off: $name", ({ serverRunning }) =>
+      Effect.gen(function* () {
+        const { serverRequests, relayRequests, failure, secret } = yield* runRemote("off", {
+          serverRunning,
+          secrets: pausedAppLinked,
+          server: () => stateOf("off"),
+        });
+
+        assert.isNull(failure);
+        // Nobody is signed in, so the relay cannot be asked: what this computer stores decides.
+        assert.deepEqual(relayRequests, []);
+        assert.deepEqual(serverRequests, serverRunning ? [TURN_OFF_PAUSED] : []);
+        if (!serverRunning) assert.isNull(secret(CLOUD_REMOTE_CONTROL_PAUSED));
+        assert.equal(secret(CLOUD_LINKED_USER_ID), "user_1");
+      }),
+    );
+
+    // regression: a server that was still paused answered "no tunnel", and the command
+    // reported a turn-off for a computer that then came back by itself.
+    it.effect.each([
+      {
+        name: "the server hears from the relay that it is off",
+        afterSync: "off",
+        afterTurnOff: "off",
+        serverRequests: [SYNC],
+        succeeds: true,
+      },
+      {
+        name: "the server could not hear it and withdraws the choice itself",
+        afterSync: "paused",
+        afterTurnOff: "off",
+        serverRequests: [SYNC, TURN_OFF_PAUSED],
+        succeeds: true,
+      },
+      {
+        name: "the server stays paused",
+        afterSync: "paused",
+        afterTurnOff: "paused",
+        serverRequests: [SYNC, TURN_OFF_PAUSED],
+        succeeds: false,
+      },
+    ] as const)("remote off of a paused computer succeeds only when it is off: $name", (row) =>
+      Effect.gen(function* () {
+        const { serverRequests, relayRequests, failure } = yield* runRemote("off", {
+          serverRunning: true,
+          secrets: pausedMember,
+          // The account lists a paused computer with its tunnel: its link is still on.
+          relay: relayHolding("on"),
+          server: (request) => stateOf(request === SYNC ? row.afterSync : row.afterTurnOff),
+        });
+
+        assert.deepEqual(relayRequests, [LISTING, TURN_OFF]);
+        assert.deepEqual(serverRequests, [...row.serverRequests]);
+        assert.equal(failure === null, row.succeeds);
+      }),
+    );
+
+    // regression: a registration that the relay answered with 401 marks the link as rejected,
+    // which reads "off", and leaves the tunnel config: the command took that for a turn-off.
+    it.effect("remote off does not report success for a rejected link that keeps its tunnel", () =>
+      Effect.gen(function* () {
+        const { serverRequests, failure, secret } = yield* runRemote("off", {
+          serverRunning: true,
+          secrets: onMember,
+          relay: relayHolding("on"),
+          server: () => ({
+            status: 200,
+            body: { ...linkState(true), linkRevoked: true, remoteControl: "off" },
+          }),
+        });
+
+        assert.include(failure ?? "", "did not confirm");
+        assert.deepEqual(serverRequests, [SYNC]);
+        assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), "managed");
       }),
     );
 

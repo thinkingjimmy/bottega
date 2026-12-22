@@ -86,6 +86,9 @@ export class CloudManagedEndpointRuntime extends Context.Service<
       stillDead: Effect.Effect<boolean>,
     ) => Effect.Effect<boolean>;
     readonly tunnelConnected: Stream.Stream<void>;
+    // bottega: Emits when the connector reports that a tunnel connection was unregistered,
+    // which can mean that the relay took the tunnel. Optional, so a stand-in can leave it out.
+    readonly tunnelUnregistered?: Stream.Stream<void>;
     readonly withLinkStateLock: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
   }
 >()("bottega/cloud/ManagedEndpointRuntime/CloudManagedEndpointRuntime") {}
@@ -262,6 +265,8 @@ export const make = Effect.gen(function* () {
   const recoveryRequests = yield* Queue.sliding<RelayManagedEndpointRuntimeConfig>(1);
   const tunnelConnections = yield* Queue.sliding<void>(1);
   const readinessChanges = yield* Queue.sliding<void>(1);
+  // bottega: A lost connection asks the computer to read its account's plan.
+  const tunnelUnregistrations = yield* Queue.sliding<void>(1);
   const reconcileSemaphore = yield* Semaphore.make(1);
   const restartDelayRef = yield* Ref.make(0);
   const linkStateSemaphore = yield* Semaphore.make(1);
@@ -839,7 +844,11 @@ export const make = Effect.gen(function* () {
             );
           }
           case "unregistered":
-            return Effect.logInfo("Relay client tunnel connection unregistered", attributes);
+            return Effect.logInfo("Relay client tunnel connection unregistered", attributes).pipe(
+              // bottega: A lost connection asks the computer to read its account's plan.
+              Effect.andThen(Queue.offer(tunnelUnregistrations, undefined)),
+              Effect.asVoid,
+            );
           case "warning":
             if (isQuicTimeoutOutput(line)) {
               return noteQuicStall(line).pipe(
@@ -1158,6 +1167,8 @@ export const make = Effect.gen(function* () {
     }),
     restartConnector,
     tunnelConnected: Stream.fromQueue(tunnelConnections),
+    // bottega: See the service's member.
+    tunnelUnregistered: Stream.fromQueue(tunnelUnregistrations),
     withLinkStateLock: linkStateSemaphore.withPermits(1),
   });
 

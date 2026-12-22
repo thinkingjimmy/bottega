@@ -11,12 +11,15 @@ import * as CliError from "effect/cli/CliError";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+// bottega: `bottega connect buy` prints a link to the checkout of a plan.
+import { connectBuyCommand } from "../bottega/connectPlanCommand.ts";
 // bottega: Remote control is one switch, with its own commands and one rule for "on".
 import { connectRemoteCommand } from "../bottega/connectRemoteCommand.ts";
-import { remoteControlSetting } from "../bottega/remoteControl.ts";
+import { holdsRemoteControlChoice, remoteControlSetting } from "../bottega/remoteControl.ts";
 import * as BootService from "../cloud/bootService.ts";
 import * as CliState from "../cloud/CliState.ts";
-import { CLOUD_ENDPOINT_RUNTIME_CONFIG, CLOUD_LINK_REVOKED } from "../cloud/config.ts";
+// bottega: The tunnel config is read with the paused state, by holdsRemoteControlChoice.
+import { CLOUD_LINK_REVOKED } from "../cloud/config.ts";
 import { hasCloudPublicConfig } from "../cloud/publicConfig.ts";
 import { compareExactServiceVersions } from "../cloud/serviceProtocol.ts";
 import * as ServerConfig from "../config.ts";
@@ -97,7 +100,9 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
     ? connectEnabled({
         cliDesired: yield* CliState.readCliDesiredCloudLink,
         cliMode: yield* CliState.readCliDesiredLinkMode,
-        managedTunnel: Option.isSome(yield* secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG)),
+        // bottega: A computer that its plan paused still has remote control chosen, so
+        // `--no-connect` finds a choice to withdraw.
+        managedTunnel: yield* holdsRemoteControlChoice(secrets),
         revoked: connectRevoked,
       })
     : null;
@@ -567,8 +572,14 @@ export const connectCommand = Command.make("connect", {
       { quietLogs: true },
     ),
   ),
-  // bottega: `connect remote on|off` is the command-line switch for remote control.
-  Command.withSubcommands([...connectSubcommands, connectRequestCommand, connectRemoteCommand]),
+  // bottega: `connect remote on|off` is the command-line switch for remote control, and
+  // `connect buy` prints a link to the checkout of a plan.
+  Command.withSubcommands([
+    ...connectSubcommands,
+    connectRequestCommand,
+    connectRemoteCommand,
+    connectBuyCommand,
+  ]),
 );
 
 /** `t3 status --json`, for scripts and agents. */

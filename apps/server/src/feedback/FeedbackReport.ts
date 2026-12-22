@@ -200,6 +200,8 @@ export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 policy settings",
   "t3 triage",
   "t3 connect",
+  // bottega: The link to the checkout of a Bottega Connect plan.
+  "t3 connect buy",
   "t3 connect link",
   "t3 connect login",
   "t3 connect logout",

@@ -31,7 +31,12 @@ import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 // bottega: Remote control is one switch; `connect status` reports it.
-import { remoteControlSetting } from "../bottega/remoteControl.ts";
+import {
+  pausedStatusNote,
+  readRemoteControlStatus,
+  type RemoteControlStatus,
+  remoteControlStatusLines,
+} from "../bottega/connectStatus.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -163,7 +168,9 @@ interface CloudCliStatus {
   readonly relayClient: RelayClient.RelayClientStatus;
   readonly linkMode: CliState.CliDesiredLinkMode;
   // bottega: Whether other devices of the account can use this computer.
-  readonly remoteControl: "on" | "off";
+  readonly remoteControl: RemoteControlStatus["remoteControl"];
+  // bottega: The plan of the account that holds this computer.
+  readonly plan: RemoteControlStatus["plan"];
   /** `null` when no server answered the live check, or none ran because no tunnel is wanted. */
   readonly reachability: EnvironmentConnectReachability | null;
 }
@@ -195,7 +202,8 @@ function formatRelayClientStatus(executable: RelayClient.RelayClientStatus): Rea
 
 function formatCloudStatus(
   status: CloudCliStatus,
-  commands: { readonly link: string; readonly serviceStatus: string },
+  // bottega: `buy` is the command a paused computer names.
+  commands: { readonly link: string; readonly serviceStatus: string; readonly buy: string },
   options?: { readonly json?: boolean },
 ): string {
   if (options?.json) {
@@ -226,32 +234,34 @@ function formatCloudStatus(
 
   return [
     "Bottega Connect",
-    // bottega: The one switch the user turns, in the words the apps use.
-    `  Remote control: ${status.remoteControl}`,
+    // bottega: The one switch the user turns, in the words the apps use, and the plan.
+    ...remoteControlStatusLines(status),
     `  Exposure: ${publishOnly ? "publish-only" : status.desired ? "enabled" : "disabled"}`,
     `  Authorization: ${status.authenticated ? "stored credential" : "missing"}`,
     `  Environment link: ${provisioned}`,
     `  Relay: ${status.relayUrl ?? "not provisioned"}`,
     `  Publish agent activity: ${status.publishAgentActivity ? "enabled" : "disabled"}`,
     ...formatRelayClientStatus(status.relayClient),
-    ...(!status.desired
-      ? []
-      : publishOnly
-        ? [
-            "",
-            "This link only publishes agent activity. Remote access through Bottega Connect is off, so other devices need their own route to this machine, such as LAN or Tailscale.",
-          ]
-        : status.reachability === null
+    // bottega: A paused computer has no tunnel to check; it says why it is paused instead.
+    ...(pausedStatusNote(status.remoteControl, commands.buy) ??
+      (!status.desired
+        ? []
+        : publishOnly
           ? [
               "",
-              `No running server answered, so reachability was not checked. Check the background service with \`${commands.serviceStatus}\`.`,
+              "This link only publishes agent activity. Remote access through Bottega Connect is off, so other devices need their own route to this machine, such as LAN or Tailscale.",
             ]
-          : status.reachability.status === "reachable"
+          : status.reachability === null
             ? [
                 "",
-                `✓ Other devices can reach this machine · ${formatConnectReachable(status.reachability)}`,
+                `No running server answered, so reachability was not checked. Check the background service with \`${commands.serviceStatus}\`.`,
               ]
-            : ["", formatReachabilityFailure(status.reachability)]),
+            : status.reachability.status === "reachable"
+              ? [
+                  "",
+                  `✓ Other devices can reach this machine · ${formatConnectReachable(status.reachability)}`,
+                ]
+              : ["", formatReachabilityFailure(status.reachability)])),
     ...(nextStep ? ["", `Next: ${nextStep}`] : []),
   ].join("\n");
 }
@@ -813,13 +823,19 @@ const connectStatusCommand = Command.make("status", {
           ],
           { concurrency: "unbounded" },
         );
-        // A link made in the desktop, web, or mobile app saves the tunnel config but no CLI marker.
-        const desired = cliDesired || Option.isSome(managedTunnel);
+        // bottega: What this computer stores of its remote control decides whether Connect is
+        // wanted and whether a tunnel can be checked; a paused computer changes both
+        // (bottega/connectStatus.ts).
+        const remote = yield* readRemoteControlStatus({
+          cliDesired,
+          cliMode: linkMode,
+          managedTunnel: Option.isSome(managedTunnel),
+          revoked: Option.isSome(revoked),
+        });
+        const desired = remote.desired;
         // Such a link authorizes the environment with its relay credential, not a CLI sign-in.
         const authenticated = cliAuthenticated || Option.isSome(relayCredential);
-        // A publish-only link has no tunnel for other devices to reach.
-        const reachability =
-          desired && linkMode === "managed" ? yield* checkLiveReachability() : null;
+        const reachability = remote.checksReachability ? yield* checkLiveReachability() : null;
         const status: CloudCliStatus = {
           desired,
           authenticated,
@@ -833,17 +849,14 @@ const connectStatusCommand = Command.make("status", {
           relayClient: executable,
           linkMode,
           // bottega: The same rule `bottega status` uses for "on".
-          remoteControl: remoteControlSetting({
-            cliDesired,
-            cliMode: linkMode,
-            managedTunnel: Option.isSome(managedTunnel),
-            revoked: Option.isSome(revoked),
-          }),
+          remoteControl: remote.remoteControl,
+          plan: remote.plan,
           reachability,
         };
         const commands = {
           link: yield* resolveHostCliHint("connect link", flags.baseDir),
           serviceStatus: yield* resolveHostCliHint("service status", flags.baseDir),
+          buy: yield* resolveHostCliHint("connect buy", flags.baseDir),
         };
         yield* Console.log(formatCloudStatus(status, commands, { json: flags.json }));
       }),

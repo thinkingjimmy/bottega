@@ -31,13 +31,14 @@ import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 // bottega: Chat link previews read public page metadata over HTTP, and auth endpoints carry Connect refusal, sign-out, and peer-link revocation contracts.
-// The remote control turn-on endpoint carries its result.
+// The remote control turn-on endpoint carries its result, and the link state the remote control state.
 import {
   AuthRevokePeerLinkSessionsInput,
   AuthRevokePeerLinkSessionsResult,
   AuthSignOutConnectDeviceInput,
   AuthSignOutConnectDeviceResult,
   ConnectPeerRefusalReason,
+  EnvironmentRemoteControlState,
   EnvironmentRemoteControlTurnOnResult,
   WebsitePreviewInput,
   WebsitePreviewResult,
@@ -614,6 +615,9 @@ export const EnvironmentCloudLinkStateResult = Schema.Struct({
   relayUrl: Schema.NullOr(Schema.String),
   relayIssuer: Schema.NullOr(Schema.String),
   managedTunnelActive: Schema.optional(Schema.Boolean),
+  // bottega: "paused" while the account's plan keeps remote control from this computer; then
+  // `managedTunnelActive` is false. Older servers omit it.
+  remoteControl: Schema.optional(EnvironmentRemoteControlState),
   publishAgentActivity: Schema.Boolean,
   holdWebhooksWhileOffline: Schema.optional(Schema.Boolean),
   linkRevoked: Schema.optional(Schema.Boolean),
@@ -1289,6 +1293,28 @@ class EnvironmentConnectHttpApi extends HttpApiGroup.make("connect")
       success: EnvironmentCloudLinkStateResult,
       error: EnvironmentHttpCloudErrors,
     }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    // bottega: A client that opened its window, saw the account's plan change, or asked for
+    // a purchase link tells the host to ask the relay now instead of at its next timer.
+    HttpApiEndpoint.post("checkPlan", "/api/connect/plan/check", {
+      headers: OptionalBearerHeaders,
+      success: EnvironmentCloudLinkStateResult,
+      error: EnvironmentHttpCloudErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    // bottega: The user turns off a computer that the account's plan paused, where the relay
+    // cannot be told: the host withdraws the choice itself and asks for its tunnel no more.
+    HttpApiEndpoint.post(
+      "turnOffPausedRemoteControl",
+      "/api/connect/remote-control/turn-off-paused",
+      {
+        headers: OptionalBearerHeaders,
+        success: EnvironmentCloudLinkStateResult,
+        error: EnvironmentHttpCloudErrors,
+      },
+    ).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(
     // bottega: The command line turns this computer's remote control on through its running

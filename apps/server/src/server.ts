@@ -1315,6 +1315,8 @@ const layerMakeServer = Layer.unwrap(
               isRetryable: (error) =>
                 CloudLink.shouldRetryCloudLink(error) &&
                 error._tag !== "CloudLinkEndpointUnavailableError",
+              // bottega: A computer that waits for its account's plan asks at the relay's time.
+              plan: cloudLink.planStartup.recoveryGate,
             });
             const recoverManagedTunnel = (config: RelayManagedEndpointRuntimeConfig) =>
               runManagedTunnelRecovery(config).pipe(
@@ -1335,6 +1337,9 @@ const layerMakeServer = Layer.unwrap(
               Stream.runForEach(recoverManagedTunnel),
               Effect.forkScoped,
             );
+            // bottega: The computer reads its account's plan now, and one that the plan paused
+            // asks for its tunnel through the recovery above.
+            yield* cloudLink.planStartup.start(recoverManagedTunnel).pipe(Effect.forkScoped);
             yield* watchManagedTunnelOrigin({
               localOrigin,
               readIngressOrigin: endpointRuntime.inspectConnector.pipe(

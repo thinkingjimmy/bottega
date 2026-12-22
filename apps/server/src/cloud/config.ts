@@ -7,6 +7,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+// bottega: A computer that its account's plan paused does not say that it publishes.
+import { publishesUnlessPaused } from "../bottega/remoteControlMark.ts";
 
 export const CLOUD_MINT_PUBLIC_KEY = "cloud-mint-ed25519-public-key";
 export const CLOUD_ENDPOINT_RUNTIME_CONFIG = "cloud-endpoint-runtime-config";
@@ -68,12 +70,14 @@ export const readAgentActivityPublishingActive: (
       readSecretString(RELAY_ENVIRONMENT_CREDENTIAL_SECRET),
     ]);
     // Match the publisher, which treats empty strings as unconfigured.
-    return (
+    // bottega: And which publishes nothing while the account's plan pauses the computer.
+    return yield* publishesUnlessPaused(
+      secrets,
       isAgentActivityPublishingEnabledValue(enabled) &&
-      url !== null &&
-      url !== "" &&
-      environmentCredential !== null &&
-      environmentCredential !== ""
+        url !== null &&
+        url !== "" &&
+        environmentCredential !== null &&
+        environmentCredential !== "",
     );
   },
   Effect.orElseSucceed(() => false),

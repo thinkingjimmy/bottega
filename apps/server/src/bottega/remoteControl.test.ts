@@ -1,7 +1,7 @@
 /**
  * [INPUT]: EnvironmentAuth, SessionStore, and ServerSecretStore with a linked computer's secrets.
- * [OUTPUT]: Tests for the remote control entrances and the Connect access revocation a turned-off computer runs.
- * [POS]: Proves a computer whose remote control is off refuses renewal, exchange, and minting, while revocation ends access without touching device trust.
+ * [OUTPUT]: Tests for the remote control entrances, the Connect access revocation a computer that is not on runs, and what a paused computer still holds (the user's choice) and no longer says (that it publishes agent activity).
+ * [POS]: Proves a computer whose remote control is off or paused refuses renewal and exchange, while revocation ends access without touching device trust. cloud/CloudLink.test.ts covers minting.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -22,12 +22,17 @@ import * as SessionStore from "../auth/SessionStore.ts";
 import {
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
   CLOUD_LINKED_USER_ID,
+  PUBLISH_AGENT_ACTIVITY_SECRET,
+  readAgentActivityPublishingActive,
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
+  RELAY_URL_SECRET,
 } from "../cloud/config.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import { holdsRemoteControlChoice } from "./remoteControl.ts";
+import { CLOUD_REMOTE_CONTROL_PAUSED } from "./remoteControlMark.ts";
 
 const layerTestAuth = () =>
   EnvironmentAuth.layer.pipe(
@@ -54,10 +59,27 @@ const linkComputer = Effect.fnUntraced(function* (
   yield* secrets.set(CLOUD_ENDPOINT_RUNTIME_CONFIG, encode("{}"));
 });
 
+/** The two ways a member of the account is not on, as a server that stopped half-way leaves them. */
+const notOn = [
+  {
+    // The account turns remote control off: the link and credential stay, the runtime config goes.
+    name: "off, without its runtime config",
+    leaveOn: (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+      secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG),
+  },
+  {
+    // The account's plan ended. The mark decides, also over a runtime config that a server
+    // which stopped half-way left behind.
+    name: "paused, by its mark alone",
+    leaveOn: (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+      secrets.set(CLOUD_REMOTE_CONTROL_PAUSED, encode("true")),
+  },
+];
+
 it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("remoteControl", (it) => {
-  it.effect(
-    "removing only the runtime config refuses renewal and the exchange of an unused credential",
-    () =>
+  it.effect.each(notOn)(
+    "a computer that is $name refuses renewal and the exchange of an unused credential",
+    ({ leaveOn }) =>
       Effect.gen(function* () {
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
         const secrets = yield* ServerSecretStore.ServerSecretStore;
@@ -80,8 +102,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("remoteCo
           requireApproval: false,
         });
 
-        // The account turns remote control off: the link and credential stay, the runtime config goes.
-        yield* secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+        yield* leaveOn(secrets);
 
         const exchangedWhileOff = yield* serverAuth
           .exchangeBootstrapCredentialForAccessToken(
@@ -205,66 +226,104 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("remoteCo
       }).pipe(Effect.provide(layerTestAuth())),
   );
 
-  it.effect("startup revokes the Connect sessions an interrupted turn-off left behind", () =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        // One shared infra: both boots read the same database and secret store, the way two
-        // process starts of one computer do. The infra builds once; only EnvironmentAuth
-        // constructs again for the second boot.
-        const infraContext = yield* Layer.build(
-          Layer.provideMerge(ServerSecretStore.layer, SqlitePersistence.layerMemory).pipe(
+  // regression: a paused computer has no tunnel config, so `bottega up --no-connect` and
+  // `connect remote off` found no choice to withdraw and left it to come back by itself.
+  it.effect("a paused computer still has remote control chosen, and one that is off has not", () =>
+    Effect.gen(function* () {
+      const secrets = yield* ServerSecretStore.ServerSecretStore;
+      yield* linkComputer(secrets);
+      expect(yield* holdsRemoteControlChoice(secrets)).toBe(true);
+
+      // The plan pauses it: the mark is set and the tunnel config is gone.
+      yield* secrets.set(CLOUD_REMOTE_CONTROL_PAUSED, encode("true"));
+      yield* secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+      expect(yield* holdsRemoteControlChoice(secrets)).toBe(true);
+
+      yield* secrets.remove(CLOUD_REMOTE_CONTROL_PAUSED);
+      expect(yield* holdsRemoteControlChoice(secrets)).toBe(false);
+    }).pipe(Effect.provide(layerTestAuth())),
+  );
+
+  // regression: the descriptor went on to say that a paused computer publishes agent
+  // activity, so a phone started a Live Activity that got no update.
+  it.effect("a paused computer does not say that it publishes agent activity", () =>
+    Effect.gen(function* () {
+      const secrets = yield* ServerSecretStore.ServerSecretStore;
+      yield* linkComputer(secrets);
+      yield* secrets.set(RELAY_URL_SECRET, encode("https://relay.example.test"));
+      yield* secrets.set(PUBLISH_AGENT_ACTIVITY_SECRET, encode("true"));
+      expect(yield* readAgentActivityPublishingActive(secrets)).toBe(true);
+
+      yield* secrets.set(CLOUD_REMOTE_CONTROL_PAUSED, encode("true"));
+      expect(yield* readAgentActivityPublishingActive(secrets)).toBe(false);
+      // The user's preference is kept for when the plan is back.
+      yield* secrets.remove(CLOUD_REMOTE_CONTROL_PAUSED);
+      expect(yield* readAgentActivityPublishingActive(secrets)).toBe(true);
+    }).pipe(Effect.provide(layerTestAuth())),
+  );
+
+  it.effect.each(notOn)(
+    "startup revokes the Connect sessions that an interrupted change to $name left behind",
+    ({ leaveOn }) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          // One shared infra: both boots read the same database and secret store, the way two
+          // process starts of one computer do. The infra builds once; only EnvironmentAuth
+          // constructs again for the second boot.
+          const infraContext = yield* Layer.build(
+            Layer.provideMerge(ServerSecretStore.layer, SqlitePersistence.layerMemory).pipe(
+              Layer.provide(ServerEnvironment.layerIdentity),
+              Layer.provide(
+                ServerConfig.layerTest(process.cwd(), { prefix: "bottega-remote-control-" }),
+              ),
+            ),
+          );
+          const bootLayer = EnvironmentAuth.layer.pipe(
+            Layer.provide(ManagedPolicy.layerTest()),
+            Layer.provideMerge(Layer.succeedContext(infraContext)),
             Layer.provide(ServerEnvironment.layerIdentity),
             Layer.provide(
               ServerConfig.layerTest(process.cwd(), { prefix: "bottega-remote-control-" }),
             ),
-          ),
-        );
-        const bootLayer = EnvironmentAuth.layer.pipe(
-          Layer.provide(ManagedPolicy.layerTest()),
-          Layer.provideMerge(Layer.succeedContext(infraContext)),
-          Layer.provide(ServerEnvironment.layerIdentity),
-          Layer.provide(
-            ServerConfig.layerTest(process.cwd(), { prefix: "bottega-remote-control-" }),
-          ),
-        );
-
-        // First boot while remote control is still on: a Connect session and a peer-link session.
-        const tokens = yield* Effect.gen(function* () {
-          const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
-          const secrets = yield* ServerSecretStore.ServerSecretStore;
-          const phone = makeDpopKey();
-          yield* linkComputer(secrets);
-          const issued = yield* serverAuth.issueConnectCredential({
-            proofKeyThumbprint: phone.thumbprint,
-            requireApproval: false,
-          });
-          const phoneSession = yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
-            issued.credential,
-            undefined,
-            requestMetadata,
-            { proofKeyThumbprint: phone.thumbprint },
           );
-          const peerLink = yield* serverAuth.issueMcpClientSession({
-            label: "peer computer",
-            access: "read-only",
-            peerLink: true,
-            client: { deviceType: "bot" },
-          });
-          // The state a failed revocation leaves: the runtime config is already gone,
-          // but both sessions are still alive.
-          yield* secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG);
-          return { phoneToken: phoneSession.access_token, peerToken: peerLink.token };
-        }).pipe(Effect.provide(bootLayer));
 
-        // The next boot closes both sessions before serving anything.
-        yield* Effect.gen(function* () {
-          const sessions = yield* SessionStore.SessionStore;
-          const phoneVerify = yield* sessions.verify(tokens.phoneToken).pipe(Effect.flip);
-          expect(phoneVerify._tag).toBe("SessionTokenRevokedError");
-          const peerVerify = yield* sessions.verify(tokens.peerToken).pipe(Effect.flip);
-          expect(peerVerify._tag).toBe("SessionTokenRevokedError");
-        }).pipe(Effect.provide(bootLayer));
-      }),
-    ),
+          // First boot while remote control is still on: a Connect session and a peer-link session.
+          const tokens = yield* Effect.gen(function* () {
+            const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+            const secrets = yield* ServerSecretStore.ServerSecretStore;
+            const phone = makeDpopKey();
+            yield* linkComputer(secrets);
+            const issued = yield* serverAuth.issueConnectCredential({
+              proofKeyThumbprint: phone.thumbprint,
+              requireApproval: false,
+            });
+            const phoneSession = yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
+              issued.credential,
+              undefined,
+              requestMetadata,
+              { proofKeyThumbprint: phone.thumbprint },
+            );
+            const peerLink = yield* serverAuth.issueMcpClientSession({
+              label: "peer computer",
+              access: "read-only",
+              peerLink: true,
+              client: { deviceType: "bot" },
+            });
+            // The state a failed revocation leaves: the change is stored, but both sessions
+            // are still alive.
+            yield* leaveOn(secrets);
+            return { phoneToken: phoneSession.access_token, peerToken: peerLink.token };
+          }).pipe(Effect.provide(bootLayer));
+
+          // The next boot closes both sessions before serving anything.
+          yield* Effect.gen(function* () {
+            const sessions = yield* SessionStore.SessionStore;
+            const phoneVerify = yield* sessions.verify(tokens.phoneToken).pipe(Effect.flip);
+            expect(phoneVerify._tag).toBe("SessionTokenRevokedError");
+            const peerVerify = yield* sessions.verify(tokens.peerToken).pipe(Effect.flip);
+            expect(peerVerify._tag).toBe("SessionTokenRevokedError");
+          }).pipe(Effect.provide(bootLayer));
+        }),
+      ),
   );
 });
