@@ -24,6 +24,7 @@ import {
   type ProjectMoveSettingsWhitelist,
   type SanitizedOpenArtifactRecord,
 } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import * as Tar from "tar";
@@ -1295,12 +1296,14 @@ export async function unpackProjectArchive(
     zstd: false,
   });
 
+  const isWin32 = HostProcess.Platform.defaultValue() === "win32";
   const seenExact = new Set<string>();
   const seenLower = new Map<string, string>();
   const unpackedFiles = new Map<
     string,
     { readonly sizeBytes: number; readonly sha256: string; readonly mode: number }
   >();
+  const unpackedDirModes = new Map<string, number>();
 
   let abortedError: ProjectMoveError | null = null;
   let parserAborted = false;
@@ -1498,15 +1501,18 @@ export async function unpackProjectArchive(
           return;
         }
 
+        const cleanMode = rawMode & 0o777;
+
         if (entryType === "Directory") {
           directoryCount += 1;
+          const dirMode = cleanMode > 0 ? cleanMode : 0o755;
+          unpackedDirModes.set(rel, dirMode);
           await NodeFSP.mkdir(absTarget, { recursive: true, mode: 0o700 });
           entry.resume();
           return;
         }
 
         await NodeFSP.mkdir(NodePath.dirname(absTarget), { recursive: true, mode: 0o700 });
-        const cleanMode = rawMode & 0o777;
         const fileMode = cleanMode > 0 ? cleanMode : 0o600;
         const inspectGitConfig = lower === ".git/config" || lower === ".git/config.worktree";
         const inspectGitRefs = lower === ".git/packed-refs" || lower === ".git/info/refs";
@@ -1516,7 +1522,7 @@ export async function unpackProjectArchive(
 
         let handle: NodeFSP.FileHandle | undefined;
         try {
-          handle = await NodeFSP.open(absTarget, CREATE_EXCLUSIVE_WRITE_FLAGS, fileMode);
+          handle = await NodeFSP.open(absTarget, CREATE_EXCLUSIVE_WRITE_FLAGS, 0o600);
           releaseOpenSlot();
 
           if (abortedError !== null || parserAborted) {
@@ -1628,6 +1634,12 @@ export async function unpackProjectArchive(
             entry.resume();
             signalIfHungry();
           });
+
+          // Explicitly restore archived file permissions on the open handle so process umask
+          // never silently strips bits such as group-write (e.g. 0664 -> 0644).
+          if (!isWin32 && abortedError === null) {
+            await handle.chmod(fileMode);
+          }
         } finally {
           await handle?.close().catch(() => undefined);
         }
@@ -1900,6 +1912,16 @@ export async function unpackProjectArchive(
               message: `disk_size_mismatch:${rel}`,
             });
           }
+          if (!isWin32) {
+            const expectedDiskMode = expected.mode > 0 ? expected.mode : 0o600;
+            const actualDiskMode = st.mode & 0o777;
+            if (actualDiskMode !== expectedDiskMode) {
+              throw new ProjectMoveError({
+                code: "invalid_archive",
+                message: `disk_mode_mismatch:${rel}:0${actualDiskMode.toString(8)}!=0${expectedDiskMode.toString(8)}`,
+              });
+            }
+          }
           diskFiles.add(rel);
         }
       }
@@ -1915,6 +1937,26 @@ export async function unpackProjectArchive(
 
     await verifyUnpackedDatabase(resolvedTargetDir, manifest, unpackedFiles);
     await verifyUnpackedPublishedApps(resolvedTargetDir, manifest, unpackedFiles);
+
+    // Restore archived directory modes deepest-first after all children have been written and
+    // verified (bypassing process umask and supporting read-only directories such as 0555).
+    if (!isWin32 && unpackedDirModes.size > 0) {
+      const dirsDeepestFirst = [...unpackedDirModes.entries()].sort(
+        ([a], [b]) => b.split("/").length - a.split("/").length || compareCodeUnits(a, b),
+      );
+      for (const [dirRel, expectedDirMode] of dirsDeepestFirst) {
+        const absDir = NodePath.join(resolvedTargetDir, ...dirRel.split("/"));
+        await NodeFSP.chmod(absDir, expectedDirMode);
+        const dirStat = await NodeFSP.lstat(absDir);
+        const actualDirMode = dirStat.mode & 0o777;
+        if (!dirStat.isDirectory() || actualDirMode !== expectedDirMode) {
+          throw new ProjectMoveError({
+            code: "invalid_archive",
+            message: `disk_dir_mode_mismatch:${dirRel}:0${actualDirMode.toString(8)}!=0${expectedDirMode.toString(8)}`,
+          });
+        }
+      }
+    }
 
     return {
       targetDir: resolvedTargetDir,

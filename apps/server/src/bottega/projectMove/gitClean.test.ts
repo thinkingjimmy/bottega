@@ -247,8 +247,17 @@ describe("projectMove gitClean", () => {
     const mergeRes = NodeChildProcess.spawnSync("git", ["merge", "branch-a"], {
       cwd: mergeRepo,
       encoding: "utf8",
+      env: {
+        ...process.env,
+        LC_ALL: "C",
+        GIT_AUTHOR_NAME: "Bottega Test",
+        GIT_AUTHOR_EMAIL: "test@bottega.local",
+        GIT_COMMITTER_NAME: "Bottega Test",
+        GIT_COMMITTER_EMAIL: "test@bottega.local",
+      },
     });
-    expect(mergeRes.status).not.toBe(0);
+    expect(mergeRes.status).toBe(1);
+    expect(NodeFS.existsSync(NodePath.join(mergeRepo, ".git", "MERGE_HEAD"))).toBe(true);
 
     const mergePreflight = await preflightProjectGit(mergeRepo);
     expect(mergePreflight.blockers).toEqual([

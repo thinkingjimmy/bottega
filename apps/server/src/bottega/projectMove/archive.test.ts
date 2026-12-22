@@ -31,9 +31,29 @@ import * as AppVersions from "../../apps/AppVersions.ts";
 import { packProjectArchive, unpackProjectArchive } from "./archive.ts";
 import { stageCleanGitDirectory } from "./gitClean.ts";
 
+async function makeWritableForCleanup(dirPath: string): Promise<void> {
+  const walk = async (current: string): Promise<void> => {
+    const st = await NodeFSP.lstat(current).catch(() => null);
+    if (!st) return;
+    if (st.isDirectory()) {
+      await NodeFSP.chmod(current, 0o700).catch(() => undefined);
+      const entries = await NodeFSP.readdir(current).catch(() => []);
+      for (const entry of entries) {
+        await walk(NodePath.join(current, entry));
+      }
+    } else if (st.isFile()) {
+      await NodeFSP.chmod(current, 0o600).catch(() => undefined);
+    }
+  };
+  await walk(dirPath);
+}
+
 async function makeTempDir(stack: AsyncDisposableStack, prefix: string): Promise<string> {
   const dir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), prefix));
-  stack.defer(() => NodeFSP.rm(dir, { recursive: true, force: true }));
+  stack.defer(async () => {
+    await makeWritableForCleanup(dir);
+    await NodeFSP.rm(dir, { recursive: true, force: true });
+  });
   return dir;
 }
 
@@ -222,6 +242,13 @@ describe("projectMove archive", () => {
     if (HostProcess.Platform.defaultValue() !== "win32") {
       await writeFile(workspace, "script.sh", "#!/bin/sh\necho ok\n");
       await NodeFSP.chmod(NodePath.join(workspace, "script.sh"), 0o1755);
+      // Group-writable directory & file (masked by default umask 0022) and read-only directory & file.
+      await writeFile(workspace, "group-shared/ledger.txt", "group writable\n");
+      await NodeFSP.chmod(NodePath.join(workspace, "group-shared", "ledger.txt"), 0o664);
+      await NodeFSP.chmod(NodePath.join(workspace, "group-shared"), 0o775);
+      await writeFile(workspace, "readonly-dir/locked.txt", "read-only file\n");
+      await NodeFSP.chmod(NodePath.join(workspace, "readonly-dir", "locked.txt"), 0o444);
+      await NodeFSP.chmod(NodePath.join(workspace, "readonly-dir"), 0o555);
     }
 
     // Authentic published App produced via AppVersions.publishVersion (writes current, latest, version.json, app.json, entry).
@@ -418,6 +445,21 @@ describe("projectMove archive", () => {
     expect(NodeFS.existsSync(NodePath.join(targetDir, ".env"))).toBe(false);
     expect(NodeFS.existsSync(NodePath.join(targetDir, ".bottega", "data.db-wal"))).toBe(false);
     expect(NodeFS.existsSync(NodePath.join(targetDir, ".git", "hooks"))).toBe(false);
+    if (HostProcess.Platform.defaultValue() !== "win32") {
+      expect((await NodeFSP.lstat(NodePath.join(targetDir, "script.sh"))).mode & 0o777).toBe(0o755);
+      expect(
+        (await NodeFSP.lstat(NodePath.join(targetDir, "group-shared", "ledger.txt"))).mode & 0o777,
+      ).toBe(0o664);
+      expect((await NodeFSP.lstat(NodePath.join(targetDir, "group-shared"))).mode & 0o777).toBe(
+        0o775,
+      );
+      expect(
+        (await NodeFSP.lstat(NodePath.join(targetDir, "readonly-dir", "locked.txt"))).mode & 0o777,
+      ).toBe(0o444);
+      expect((await NodeFSP.lstat(NodePath.join(targetDir, "readonly-dir"))).mode & 0o777).toBe(
+        0o555,
+      );
+    }
     expect((await AppVersions.readCurrent(targetDir, "ledger-app"))?.manifest.id).toBe(
       "ledger-app",
     );
