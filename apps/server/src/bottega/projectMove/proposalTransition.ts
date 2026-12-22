@@ -76,10 +76,17 @@ export function planProjectMoveRequestRecordTransition(input: {
       reason: `Turn item ${command.turnItemId} is not a project move proposal of run ${command.runId}.`,
     };
   }
+  const isMatchingClaimRollback =
+    existing !== undefined &&
+    existing.moveStatus === "started" &&
+    command.moveStatus === "expired" &&
+    command.moveId !== undefined &&
+    existing.moveId === command.moveId;
   if (
     existing !== undefined &&
     existing.moveStatus !== "pending" &&
-    existing.moveStatus !== "waiting_turn_end"
+    existing.moveStatus !== "waiting_turn_end" &&
+    !isMatchingClaimRollback
   ) {
     if (
       command.moveStatus === "started" ||

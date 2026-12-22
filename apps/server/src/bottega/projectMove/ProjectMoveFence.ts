@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Host SqlClient (`bottega_project_move_outgoing`, `bottega_project_move_moved_out`, `bottega_project_move_incoming`, `projection_projects`) and Bottega project move contracts.
- * [OUTPUT]: `ProjectMoveFence` service, `filterActiveProjectShells`, `filterDurableActiveProjectShells`, `formatProjectMoveFenceMessage`, and `layer` providing unified cross-service write fencing, incoming workspace reservations, in-flight write draining, and moved-out workspace indexing.
+ * [OUTPUT]: `ProjectMoveFence` service, `IncomingProjectCreateMoveId`, `filterActiveProjectShells`, `filterDurableActiveProjectShells`, `formatProjectMoveFenceMessage`, and `layer` providing unified cross-service write fencing, incoming workspace reservations, in-flight write draining, and moved-out workspace indexing.
  * [POS]: Single source of truth for blocking writes, scheduled tasks, auto-pull, and folder re-adds on moving or moved-out projects across ProjectDb, AppRegistry, ProjectService, Orchestrator, ScheduledTaskService, and VCS auto-pull.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -135,6 +135,11 @@ function toFenceError(
     message: formatProjectMoveFenceMessage(entry),
   });
 }
+
+export const IncomingProjectCreateMoveId = Context.Reference<ProjectMoveId | undefined>(
+  "bottega/bottega/projectMove/IncomingProjectCreateMoveId",
+  { defaultValue: () => undefined },
+);
 
 export class ProjectMoveFence extends Context.Service<
   ProjectMoveFence,
@@ -421,34 +426,31 @@ const makeProjectMoveFence = Effect.gen(function* () {
       );
     });
 
-  const assertWorkspaceAvailableForCreate = (
-    workspaceRoot: string,
-    projectId: ProjectId,
-  ): Effect.Effect<void, ProjectMovedOutError | ProjectMoveInProgressError> =>
-    Effect.suspend<void, ProjectMovedOutError | ProjectMoveInProgressError, never>(() => {
-      const notice = getMovedOutByWorkspaceRoot(workspaceRoot);
-      if (notice !== undefined) {
-        return Effect.fail(
-          new ProjectMovedOutError({
-            notice,
-            message: formatProjectMoveFenceMessage({ kind: "moved_out", notice }),
-          }),
-        );
+  const assertWorkspaceAvailableForCreate = Effect.fn(
+    "ProjectMoveFence.assertWorkspaceAvailableForCreate",
+  )(function* (workspaceRoot: string, projectId: ProjectId) {
+    const notice = getMovedOutByWorkspaceRoot(workspaceRoot);
+    if (notice !== undefined) {
+      return yield* new ProjectMovedOutError({
+        notice,
+        message: formatProjectMoveFenceMessage({ kind: "moved_out", notice }),
+      });
+    }
+    const incoming = getIncomingByWorkspaceRoot(workspaceRoot);
+    if (incoming !== undefined) {
+      const authorizedMoveId = yield* IncomingProjectCreateMoveId;
+      if (authorizedMoveId !== incoming.moveId || incoming.allowedProjectId !== projectId) {
+        return yield* new ProjectMoveInProgressError({
+          // Never leak the reserved internal `targetProjectId` to external callers.
+          projectId,
+          moveId: incoming.moveId,
+          targetLabel: "this computer",
+          message:
+            "This folder is reserved by an incoming project move and cannot be added until import finishes.",
+        });
       }
-      const incoming = getIncomingByWorkspaceRoot(workspaceRoot);
-      if (incoming !== undefined && incoming.allowedProjectId !== projectId) {
-        return Effect.fail(
-          new ProjectMoveInProgressError({
-            projectId: incoming.allowedProjectId ?? projectId,
-            moveId: incoming.moveId,
-            targetLabel: "this computer",
-            message:
-              "This folder is reserved by an incoming project move and cannot be added until import finishes.",
-          }),
-        );
-      }
-      return Effect.void;
-    });
+    }
+  });
 
   const isDurablyMovedOut = Effect.fn("ProjectMoveFence.isDurablyMovedOut")(function* (
     projectId: ProjectId,

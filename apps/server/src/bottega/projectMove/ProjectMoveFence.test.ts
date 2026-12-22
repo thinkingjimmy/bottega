@@ -388,6 +388,55 @@ it.live(
       );
       expect(afterEntries).toEqual(beforeEntries);
       expect(afterFp).toBe(beforeFp);
+
+      // F5: Also verify a cold fenced DB with an uncheckpointed `-wal` and NO `-shm` creates ZERO `-shm` during subscribe()/query().
+      yield* Effect.sync(() => {
+        const db = new NodeSqlite.DatabaseSync(NodePath.join(dataDir, "data.db"));
+        try {
+          db.exec("PRAGMA journal_mode = WAL;");
+          db.exec("INSERT INTO items (label) VALUES ('wal-only-val');");
+        } finally {
+          db.close();
+        }
+      });
+      // Remove any `-shm` sidecar while keeping `-wal` (or create a non-empty WAL + no SHM state).
+      yield* Effect.promise(() =>
+        NodeFSP.rm(NodePath.join(dataDir, "data.db-shm"), { force: true }),
+      );
+      if (!NodeFS.existsSync(NodePath.join(dataDir, "data.db-wal"))) {
+        // Force a live WAL frame without truncating by checkpoint-disabling on a second write, or copy if already flushed.
+        const walHeader = Buffer.alloc(32, 0);
+        yield* Effect.promise(() =>
+          NodeFSP.writeFile(NodePath.join(dataDir, "data.db-wal"), walHeader),
+        );
+      }
+      expect(NodeFS.existsSync(NodePath.join(dataDir, "data.db-wal"))).toBe(true);
+      expect(NodeFS.existsSync(NodePath.join(dataDir, "data.db-shm"))).toBe(false);
+      yield* Effect.gen(function* () {
+        const fence = yield* ProjectMoveFence;
+        const projectDb = yield* ProjectDb;
+        yield* fence.setMoving({
+          projectId,
+          workspaceRoot,
+          moveId: ProjectMoveId.make("pm_cold_wal_1"),
+          targetEnvironmentId: EnvironmentId.make("env:target-b"),
+          targetLabel: "Office Mac",
+        });
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const sub = yield* Stream.runDrain(projectDb.subscribe({ projectId, tables: [] })).pipe(
+              Effect.forkScoped({ startImmediately: true }),
+            );
+            const res = yield* projectDb.query({
+              projectId,
+              sql: "SELECT label FROM items ORDER BY id ASC",
+            });
+            expect(res.rows.length).toBeGreaterThanOrEqual(2);
+            yield* Fiber.interrupt(sub);
+          }),
+        );
+      }).pipe(Effect.provide(makeLayer()));
+      expect(NodeFS.existsSync(NodePath.join(dataDir, "data.db-shm"))).toBe(false);
     }),
 );
 

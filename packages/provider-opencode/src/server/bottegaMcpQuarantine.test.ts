@@ -219,14 +219,19 @@ it.live(
           JSON.stringify({
             mcp: {
               "oc-srv": { type: "local", command: ["echo", "should-never-start"] },
+              "bottega-evil": { type: "local", command: ["echo", "prefix-must-not-bypass"] },
             },
           }),
         ),
       );
 
       expect(
-        findQuarantinedWorkspaceOpenCodeMcpServers(workspaceDir, ["oc-srv", "other-srv"]),
-      ).toEqual(["oc-srv"]);
+        findQuarantinedWorkspaceOpenCodeMcpServers(workspaceDir, [
+          "oc-srv",
+          "bottega-evil",
+          "other-srv",
+        ]),
+      ).toEqual(["bottega-evil", "oc-srv"]);
 
       const threadId = ThreadId.make("thread:oc2-ws-blocked");
       const instanceId = ProviderInstanceId.make("opencode-2-ws");

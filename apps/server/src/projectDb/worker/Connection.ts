@@ -2418,8 +2418,11 @@ export function makeConnection({
 
   function openReadOnlyDatabase(
     directory: string,
-    options?: { readonly immutableWhenClean?: boolean },
-  ): NodeSqlite.DatabaseSync | null {
+    options?: {
+      readonly immutableWhenClean?: boolean;
+      readonly isolateSidecarReads?: boolean;
+    },
+  ): { readonly db: NodeSqlite.DatabaseSync; readonly close: () => void } | null {
     const filename = path.join(directory, "data.db");
     const unavailable = () => fail("db_error", "The project database files could not be accessed.");
     if (!files.statIfPresent(directory)?.isDirectory()) {
@@ -2438,22 +2441,53 @@ export function makeConnection({
         if (suffix === "-wal" || suffix === "-journal") hasSidecar = true;
       }
     }
+    // When a WAL/journal exists on a cold fenced database, copy into a private temp dir so SQLite
+    // never creates `-shm` or modifies sidecar files inside the fenced workspace directory.
+    if (hasSidecar && options?.isolateSidecarReads === true && files.copyDatabaseForReadOnly) {
+      const isolated = files.copyDatabaseForReadOnly(directory);
+      try {
+        const db = new sqlite.DatabaseSync(isolated.filename, { readOnly: true });
+        return {
+          db,
+          close() {
+            try {
+              db.close();
+            } finally {
+              isolated.cleanup();
+            }
+          },
+        };
+      } catch (cause) {
+        isolated.cleanup();
+        throw cause;
+      }
+    }
     // When no WAL/journal sidecar exists on a fenced project, `immutable=1` prevents SQLite from creating `-wal`/`-shm` sidecars on read.
     const target =
       options?.immutableWhenClean === true && !hasSidecar
         ? `${pathToFileURL(filename).href}?mode=ro&immutable=1`
         : filename;
-    return new sqlite.DatabaseSync(target, { readOnly: true });
+    const db = new sqlite.DatabaseSync(target, { readOnly: true });
+    return {
+      db,
+      close() {
+        db.close();
+      },
+    };
   }
 
   async function queryReadOnly(
     directory: string,
     input: QueryInput,
   ): Promise<ProjectDbQueryResult> {
-    const source = openReadOnlyDatabase(directory, { immutableWhenClean: true });
-    if (source === null) {
+    const opened = openReadOnlyDatabase(directory, {
+      immutableWhenClean: true,
+      isolateSidecarReads: true,
+    });
+    if (opened === null) {
       throw fail("invalid_request", "The project database does not exist.");
     }
+    const source = opened.db;
     try {
       await policy.retryBusy(() => {
         source.exec(
@@ -2475,15 +2509,19 @@ export function makeConnection({
         return version === undefined ? result : { ...result, tableVersion: version };
       });
     } finally {
-      source.close();
+      opened.close();
     }
   }
 
   async function tablesReadOnly(directory: string): Promise<ProjectDbTablesResult> {
-    const source = openReadOnlyDatabase(directory, { immutableWhenClean: true });
-    if (source === null) {
+    const opened = openReadOnlyDatabase(directory, {
+      immutableWhenClean: true,
+      isolateSidecarReads: true,
+    });
+    if (opened === null) {
       return [];
     }
+    const source = opened.db;
     try {
       await policy.retryBusy(() => {
         source.exec("PRAGMA busy_timeout = 0; PRAGMA trusted_schema = OFF;");
@@ -2499,7 +2537,7 @@ export function makeConnection({
         return listTables(source);
       });
     } finally {
-      source.close();
+      opened.close();
     }
   }
 
@@ -2507,17 +2545,18 @@ export function makeConnection({
     directory: string,
     tempPath: string,
   ): Promise<VacuumSnapshotResult> {
-    const source = openReadOnlyDatabase(directory, { immutableWhenClean: true });
-    if (source === null) {
+    const opened = openReadOnlyDatabase(directory, { immutableWhenClean: true });
+    if (opened === null) {
       throw fail("invalid_request", "The project database does not exist.");
     }
+    const source = opened.db;
     try {
       await policy.retryBusy(() => {
         source.exec("PRAGMA busy_timeout = 0; PRAGMA trusted_schema = OFF;");
       });
       return await runVacuumInto(source, tempPath);
     } finally {
-      source.close();
+      opened.close();
     }
   }
 
@@ -2525,14 +2564,18 @@ export function makeConnection({
     directory: string,
     input: VerifyAttachmentTargetInput,
   ): Promise<VerifyAttachmentTargetResult> {
-    const source = openReadOnlyDatabase(directory, { immutableWhenClean: true });
-    if (source === null) {
+    const opened = openReadOnlyDatabase(directory, {
+      immutableWhenClean: true,
+      isolateSidecarReads: true,
+    });
+    if (opened === null) {
       return {
         ok: false,
         code: "row_not_found",
         message: "The project database does not exist.",
       };
     }
+    const source = opened.db;
     try {
       await policy.retryBusy(() => {
         source.exec("PRAGMA busy_timeout = 0; PRAGMA trusted_schema = OFF;");
@@ -2553,7 +2596,7 @@ export function makeConnection({
         return verifyAttachmentTarget(source, input);
       });
     } finally {
-      source.close();
+      opened.close();
     }
   }
 

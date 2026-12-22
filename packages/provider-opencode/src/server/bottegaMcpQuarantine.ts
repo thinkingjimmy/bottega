@@ -154,9 +154,7 @@ export function findQuarantinedWorkspaceOpenCodeMcpServers(
   directory: string,
   disabledAgentMcpServers: ReadonlyArray<string> | undefined,
 ): ReadonlyArray<string> {
-  const names = normalizeDisabledServerNames(disabledAgentMcpServers).filter(
-    (name) => !name.startsWith("bottega-"),
-  );
+  const names = normalizeDisabledServerNames(disabledAgentMcpServers);
   if (names.length === 0 || directory.trim().length === 0) return [];
   const disabledSet = new Set(names);
   const blocked = new Set<string>();

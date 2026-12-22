@@ -58,7 +58,7 @@ import * as ServerSettings from "../../serverSettings.ts";
 import { unpackProjectArchive } from "./archive.ts";
 import { probeGitAvailable } from "./gitAvailability.ts";
 import { registerMovedOpenArtifacts } from "./openArtifactReg.ts";
-import { ProjectMoveFence } from "./ProjectMoveFence.ts";
+import { IncomingProjectCreateMoveId, ProjectMoveFence } from "./ProjectMoveFence.ts";
 import {
   readProjectMoveQuarantineSync,
   toOriginDeferredConfirmation,
@@ -901,6 +901,17 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
     const alreadyRegistered = existingProjects.find(
       (row) => normalizePathSafe(row.workspaceRoot) === normalizedFinalDir,
     );
+    if (
+      alreadyRegistered !== undefined &&
+      input.targetProjectId !== null &&
+      alreadyRegistered.projectId !== input.targetProjectId
+    ) {
+      return yield* new ProjectMoveError({
+        code: "invalid_state",
+        message: `Target folder ${input.finalDir} is unexpectedly owned by project ${alreadyRegistered.projectId}.`,
+        moveId: input.moveId,
+      });
+    }
 
     let newProjectId: ProjectId;
     if (alreadyRegistered !== undefined) {
@@ -1009,6 +1020,7 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
           deferProjectFolder: true,
         })
         .pipe(
+          Effect.provideService(IncomingProjectCreateMoveId, input.moveId),
           Effect.map((project) => project.id),
           Effect.catchTags({
             ProjectConflictError: (conflict) =>

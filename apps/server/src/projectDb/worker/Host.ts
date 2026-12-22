@@ -8,6 +8,7 @@
 // oxlint-disable effecttsgo/node-builtin-import -- The subprocess has no Effect runtime and loads the Node built-ins itself.
 import type * as NodeCrypto from "node:crypto";
 import type * as NodeFS from "node:fs";
+import type * as NodeOS from "node:os";
 import type * as NodePath from "node:path";
 import type * as NodeSqlite from "node:sqlite";
 import type * as NodeTimersPromises from "node:timers/promises";
@@ -56,6 +57,10 @@ export interface Files {
   readonly statDirectoryIfPresent: (path: string) => NodeFS.Stats | undefined;
   readonly ensureDirectory: (path: string) => void;
   readonly removeIfPresent: (path: string) => void;
+  readonly copyDatabaseForReadOnly?: (directory: string) => {
+    readonly filename: string;
+    readonly cleanup: () => void;
+  };
 }
 
 export interface Operations {
@@ -146,6 +151,7 @@ interface Parts {
 function serve(require: NodeJS.Require, parts: Parts): void {
   const crypto = require("node:crypto") as typeof NodeCrypto;
   const fs = require("node:fs") as typeof NodeFS;
+  const os = require("node:os") as typeof NodeOS;
   const path = require("node:path") as typeof NodePath;
   const sqlite = require("node:sqlite") as typeof NodeSqlite;
   const timers = require("node:timers/promises") as typeof NodeTimersPromises;
@@ -189,6 +195,29 @@ function serve(require: NodeJS.Require, parts: Parts): void {
     },
     removeIfPresent(target) {
       fs.rmSync(target, { force: true });
+    },
+    copyDatabaseForReadOnly(directory) {
+      const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "bottega-projectdb-ro-"));
+      try {
+        const sourceFilename = path.join(directory, "data.db");
+        const copiedFilename = path.join(tempDir, "data.db");
+        fs.copyFileSync(sourceFilename, copiedFilename);
+        for (const suffix of ["-wal", "-journal"]) {
+          const sidecar = sourceFilename + suffix;
+          if (fs.lstatSync(sidecar, { throwIfNoEntry: false })?.isFile()) {
+            fs.copyFileSync(sidecar, copiedFilename + suffix);
+          }
+        }
+        return {
+          filename: copiedFilename,
+          cleanup() {
+            fs.rmSync(tempDir, { recursive: true, force: true });
+          },
+        };
+      } catch (cause) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+        throw cause;
+      }
     },
   };
 

@@ -21,6 +21,7 @@ import {
   NodeId,
   PROJECT_MOVE_CHUNK_BYTES,
   ProjectId,
+  ProjectMoveId,
   ProviderInstanceId,
   ProviderThreadId,
   RunId,
@@ -919,6 +920,105 @@ it.live(
           })
           .pipe(Effect.flip);
         expect(rejectedStart._tag).toBe("OrchestratorDispatchError");
+
+        // F22: A conditional rollback (`started` -> `expired`) succeeds ONLY for the matching claimed moveId.
+        const proposed2 = yield* coordinator.propose(
+          {
+            environmentId: EnvironmentId.make("env:source-a"),
+            requestNamespace: "test",
+            thread: { threadId, providerSessionId: "ps:mr", providerInstanceId },
+            client: undefined,
+            capabilities: new Set(["orchestration"]),
+            issuedAt: 0,
+          },
+          { targetEnvironmentId: targetEnvId },
+        );
+        const claimedId = ProjectMoveId.make("pm_f22_claimed");
+        const run2 = (yield* threads.getThreadRecords(threadId, ["runs"], { messageRoles: [] }))
+          .runs;
+        for (const r of run2) {
+          if (r.status !== "completed") {
+            yield* eventSink.write({
+              events: [
+                {
+                  id: EventId.make(`evt:mr:done:${r.id}`),
+                  type: "run.updated",
+                  threadId,
+                  runId: r.id,
+                  occurredAt: now,
+                  payload: { ...r, status: "completed", completedAt: now },
+                },
+              ],
+            });
+          }
+        }
+        const cards2 = (yield* threads.getThreadRecords(threadId, ["turnItems"], {
+          turnItemTypes: ["project_move_request"],
+          messageRoles: [],
+        })).turnItems;
+        const card2 = cards2.find((i) => i.id === proposed2.turnItemId);
+        if (card2?.type === "project_move_request" && card2.runId && card2.nodeId) {
+          yield* threads.dispatch({
+            type: "project_move_request.record",
+            commandId: CommandId.make("cmd:f22-claim"),
+            threadId,
+            runId: card2.runId,
+            nodeId: card2.nodeId,
+            turnItemId: card2.id,
+            requestId: card2.requestId,
+            projectId: project.id,
+            moveStatus: "started",
+            moveId: claimedId,
+          });
+          // Mismatched moveId is rejected/no-op (card remains `started`).
+          const wrongRollback = yield* threads
+            .dispatch({
+              type: "project_move_request.record",
+              commandId: CommandId.make("cmd:f22-wrong-rollback"),
+              threadId,
+              runId: card2.runId,
+              nodeId: card2.nodeId,
+              turnItemId: card2.id,
+              requestId: card2.requestId,
+              projectId: project.id,
+              moveStatus: "expired",
+              moveId: ProjectMoveId.make("pm_f22_wrong"),
+              failure: "Wrong move rollback",
+            })
+            .pipe(Effect.flip);
+          expect(wrongRollback._tag).toBe("OrchestratorDispatchError");
+          const afterWrong = (yield* threads.getThreadRecords(threadId, ["turnItems"], {
+            turnItemTypes: ["project_move_request"],
+            messageRoles: [],
+          })).turnItems.find((i) => i.id === card2.id);
+          expect(afterWrong?.type === "project_move_request" && afterWrong.moveStatus).toBe(
+            "started",
+          );
+          // Matching claimed moveId transitions `started` -> `expired` with the failure message.
+          yield* threads.dispatch({
+            type: "project_move_request.record",
+            commandId: CommandId.make("cmd:f22-match-rollback"),
+            threadId,
+            runId: card2.runId,
+            nodeId: card2.nodeId,
+            turnItemId: card2.id,
+            requestId: card2.requestId,
+            projectId: project.id,
+            moveStatus: "expired",
+            moveId: claimedId,
+            failure: "Could not pause scheduled task",
+          });
+          const afterMatch = (yield* threads.getThreadRecords(threadId, ["turnItems"], {
+            turnItemTypes: ["project_move_request"],
+            messageRoles: [],
+          })).turnItems.find((i) => i.id === card2.id);
+          expect(afterMatch?.type === "project_move_request" && afterMatch.moveStatus).toBe(
+            "expired",
+          );
+          expect(afterMatch?.type === "project_move_request" && afterMatch.failure).toBe(
+            "Could not pause scheduled task",
+          );
+        }
       }).pipe(Effect.provide(testLayer));
     }),
 );

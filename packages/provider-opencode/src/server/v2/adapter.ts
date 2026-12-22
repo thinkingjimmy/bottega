@@ -4885,13 +4885,14 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       threadId: ThreadId,
       directory: string,
       mcpSession: McpProviderSession.McpProviderSessionConfig | undefined,
+      ownBottegaMcpName: string,
     ) {
       // Unlike Bottega's own endpoint, the user's servers do not depend on reaching
       // Bottega, so an external OpenCode server gets them too.
       const servers = mcpSession?.tools?.servers ?? [];
-      // bottega: Disconnect any quarantined/disabled agent MCP servers and fail closed if removal fails.
+      // bottega: Disconnect any quarantined/disabled agent MCP servers (excluding only this thread's own Bottega MCP endpoint) and fail closed if removal fails.
       const disabledAgentMcpServers = (mcpSession?.tools?.disabledAgentMcpServers ?? []).filter(
-        (name) => !name.startsWith("bottega-"),
+        (name) => name !== ownBottegaMcpName,
       );
       if (disabledAgentMcpServers.length > 0) {
         const failedRemovals = yield* Effect.filter(
@@ -5022,7 +5023,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           yield* Effect.sleep(MCP_TOOL_RELOAD_SETTLE);
         }
       }
-      yield* prepareUserMcp(state, turnInput.threadId, directory, mcpSession);
+      yield* prepareUserMcp(state, turnInput.threadId, directory, mcpSession, name);
       const instructions = [
         buildRuntimeInstructions({
           agentFeedback: mcpAvailable ? (turnInput.agentFeedback ?? "off") : "off",

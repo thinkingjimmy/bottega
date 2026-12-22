@@ -944,17 +944,31 @@ it.live(
         persistedTargetId = status.targetProjectId;
         expect(yield* projectStore.list()).toEqual([]);
 
-        // F7: A concurrent ordinary projectService.create on the renamed incoming folder is REJECTED until commit completes!
+        // F7: A concurrent ordinary projectService.create on the renamed incoming folder is REJECTED until commit completes,
+        // never leaks the reserved targetProjectId, and STILL rejects even if an ordinary caller supplies persistedTargetId!
         reservedFinalDir = NodePath.join(managedFolders.namedProjectsRoot, "mandatory-reg");
+        const foreignId = ProjectId.make("project:foreign-racer");
         const concurrentCreateErr = yield* projectService
           .create({
             commandId: CommandId.make("cmd:f7-racer"),
-            projectId: ProjectId.make("project:foreign-racer"),
+            projectId: foreignId,
             title: "Foreign Racer",
             workspaceRoot: reservedFinalDir,
           })
           .pipe(Effect.flip);
         expect(concurrentCreateErr._tag).toBe("ProjectMoveInProgressError");
+        if (concurrentCreateErr._tag === "ProjectMoveInProgressError") {
+          expect(concurrentCreateErr.projectId).toBe(foreignId);
+        }
+        const spoofingCreateErr = yield* projectService
+          .create({
+            commandId: CommandId.make("cmd:f7-spoof-target-id"),
+            projectId: persistedTargetId!,
+            title: "Spoofed Target ID",
+            workspaceRoot: reservedFinalDir,
+          })
+          .pipe(Effect.flip);
+        expect(spoofingCreateErr._tag).toBe("ProjectMoveInProgressError");
         expect(yield* projectStore.list()).toEqual([]);
       }).pipe(Effect.provide(layer1));
 

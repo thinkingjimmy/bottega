@@ -2199,10 +2199,20 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
     if (startOptions?.claimBeforeLaunch !== undefined) {
       const claimResult = yield* startOptions.claimBeforeLaunch(moveId).pipe(Effect.result);
       if (claimResult._tag === "Failure") {
+        // Confirm durable lease deletion BEFORE clearing the in-memory fence; propagate any cleanup error.
         yield* sql`
           DELETE FROM bottega_project_move_outgoing
           WHERE project_id = ${input.projectId} AND move_id = ${moveId}
-        `.pipe(Effect.ignore);
+        `.pipe(
+          Effect.mapError((cause) =>
+            asMoveError(
+              cause,
+              "internal_error",
+              "Could not release outgoing move lease after rejected proposal claim",
+              moveId,
+            ),
+          ),
+        );
         yield* fence.clearMoving(input.projectId, moveId);
         return yield* claimResult.failure;
       }
@@ -2964,6 +2974,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
         }
 
         let claimRejected = false;
+        let claimedMoveId: ProjectMoveId | undefined;
         const started = yield* acquireAndStartFromPreflight(
           {
             projectId: latestCard.projectId,
@@ -2987,6 +2998,11 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
                 moveStatus: "started",
                 moveId,
               }).pipe(
+                Effect.tap(() =>
+                  Effect.sync(() => {
+                    claimedMoveId = moveId;
+                  }),
+                ),
                 Effect.tapError(() =>
                   Effect.sync(() => {
                     claimRejected = true;
@@ -3006,6 +3022,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
             runId: latestCard.runId!,
             nodeId: latestCard.nodeId!,
             moveStatus: "expired",
+            ...(claimedMoveId === undefined ? {} : { moveId: claimedMoveId }),
             failure: started.failure.message,
           }).pipe(Effect.ignore);
           return;
@@ -3181,7 +3198,8 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           });
         }
 
-        const move = yield* acquireAndStartFromPreflight(
+        let claimedMoveId: ProjectMoveId | undefined;
+        const moveResult = yield* acquireAndStartFromPreflight(
           {
             projectId: latest.projectId,
             targetEnvironmentId,
@@ -3200,11 +3218,33 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
                 acceptedTargetLabel: fresh.result.targetLabel,
                 acceptedStripGit: stripGit,
                 moveId,
-              }),
+              }).pipe(
+                Effect.tap(() =>
+                  Effect.sync(() => {
+                    claimedMoveId = moveId;
+                  }),
+                ),
+              ),
           },
-        );
+        ).pipe(Effect.result);
 
-        return { status: "started", move } satisfies ProjectMoveAcceptProposalResult;
+        if (moveResult._tag === "Failure") {
+          if (claimedMoveId !== undefined) {
+            yield* recordProposal({
+              ...latest,
+              turnItemId: latest.id,
+              moveStatus: "expired",
+              moveId: claimedMoveId,
+              failure: moveResult.failure.message,
+            }).pipe(Effect.ignore);
+          }
+          return yield* moveResult.failure;
+        }
+
+        return {
+          status: "started",
+          move: moveResult.success,
+        } satisfies ProjectMoveAcceptProposalResult;
       }),
     );
   });
