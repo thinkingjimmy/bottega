@@ -398,9 +398,22 @@ const cases = [
   },
   {
     name: base.createTable,
-    valid: { name: "expenses", description: "Expenses", sql: "CREATE TABLE expenses (amount INT)" },
+    valid: {
+      name: "expenses",
+      description: "Expenses",
+      sql: "CREATE TABLE expenses (id INTEGER PRIMARY KEY, amount INT, url TEXT)",
+      fields: [
+        { column: "amount", label: "金额", kind: "number" },
+        { column: "url", label: "凭证链接", kind: "url" },
+      ],
+    },
     result: { migrationId: 4 },
-    invalid: { name: "expenses", sql: "CREATE TABLE expenses (amount INT)" },
+    invalid: {
+      name: "expenses",
+      description: "Expenses",
+      sql: "CREATE TABLE expenses (amount INT)",
+      fields: [{ column: "amount", kind: "invalid_kind" }],
+    },
   },
   {
     name: base.migrate,

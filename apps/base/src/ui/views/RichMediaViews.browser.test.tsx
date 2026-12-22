@@ -463,14 +463,18 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
 
   let statusOptions: Array<{ value: string; label: string; color?: string }> = [
     { value: "open", label: "Open", color: "blue" },
-    { value: "done", label: "Done", color: "green" },
+    { value: "done", label: "Done | Archived", color: "green" },
     { value: "constructor", label: "constructor" },
   ];
+  let statusLabel: string | undefined;
 
   const mockExec = async (sql: string, params: SqlValue[] = []) => {
     if (sql.includes("_base_fields") && typeof params[3] === "string") {
       savedOptionSnapshots.push(params[3]);
       statusOptions = JSON.parse(params[3]) as typeof statusOptions;
+      if (params.length >= 6) {
+        statusLabel = typeof params[5] === "string" ? params[5] : undefined;
+      }
     }
     return { changes: 1, lastInsertRowid: 0 };
   };
@@ -492,6 +496,8 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
 
   const { Workbench } = await import("../Workbench");
   const { sdk } = await import("../../data/sdk");
+  const { resolveColumnLabel } = await import("../../core/model/column-labels");
+  const { translateBase } = await import("../i18n/translate");
   await initBaseLocale("en");
   using _querySpy = vi.spyOn(sdk.db, "query").mockImplementation(mockQuery);
   using _execSpy = vi.spyOn(sdk.db, "exec").mockImplementation(mockExec);
@@ -516,7 +522,13 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
           hidden: true,
         }),
         baseColumn({ id: "title", name: "Title" }),
-        baseColumn({ id: "status", name: "Status", type: "select", options: statusOptions }),
+        baseColumn({
+          id: "status",
+          name: resolveColumnLabel("status", statusLabel, translateBase),
+          ...(statusLabel ? { label: statusLabel } : {}),
+          type: "select",
+          options: statusOptions,
+        }),
         baseColumn({ id: "media", name: "Media", type: "attachment" }),
       ],
       views: [
@@ -577,9 +589,27 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
     .poll(() => container.querySelector('.tone-chip[data-tone="blue"]')?.textContent)
     .toBe("Open");
 
-  // Open Status column menu -> Edit field -> pick Red swatch and verify prototype-named option ("constructor") works with Automatic -> Save.
+  // Open Status column menu -> Edit field -> verify physical key hint and edit display label without touching options.
   await userEvent.click(screen.getByRole("button", { name: "Status" }).first());
   await userEvent.click(page.getByRole("menuitem", { name: "Edit field" }));
+  await expect.element(page.getByText("Stored as status")).toBeVisible();
+  await userEvent.fill(page.getByLabelText("Display name"), "Workflow stage");
+  await userEvent.click(page.getByRole("button", { name: "Save" }));
+
+  // Editing only the display label updates the Table heading and preserves option labels containing "|".
+  await expect
+    .element(screen.getByRole("button", { name: "Workflow stage" }).first())
+    .toBeVisible();
+  expect(statusOptions).toEqual([
+    { value: "open", label: "Open", color: "blue" },
+    { value: "done", label: "Done | Archived", color: "green" },
+    { value: "constructor", label: "constructor" },
+  ]);
+
+  // Reopen Edit field -> clear Display name back to default, pick Red swatch, and verify prototype-named option ("constructor").
+  await userEvent.click(screen.getByRole("button", { name: "Workflow stage" }).first());
+  await userEvent.click(page.getByRole("menuitem", { name: "Edit field" }));
+  await userEvent.clear(page.getByLabelText("Display name"));
   await expect.element(page.getByText("Option colors")).toBeVisible();
   const constructorAuto = page.getByRole("button", { name: "constructor: Automatic" });
   await expect.element(constructorAuto).toBeVisible();
@@ -589,11 +619,11 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
   await userEvent.click(redSwatch);
   await userEvent.click(page.getByRole("button", { name: "Save" }));
 
-  // Verify persisted color, non-gray tone dot inheritance, and live sync in Table view.
-  await expect.poll(() => savedOptionSnapshots.length).toBe(1);
-  expect(JSON.parse(savedOptionSnapshots[0]!)).toEqual([
+  // Verify reverted heading, persisted color with untouched pipe-containing label, and live sync in Table view.
+  await expect.element(screen.getByRole("button", { name: "Status" }).first()).toBeVisible();
+  expect(JSON.parse(savedOptionSnapshots.at(-1)!)).toEqual([
     { value: "open", label: "Open", color: "red" },
-    { value: "done", label: "Done", color: "green" },
+    { value: "done", label: "Done | Archived", color: "green" },
     { value: "constructor", label: "constructor" },
   ]);
   await expect

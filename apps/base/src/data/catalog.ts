@@ -13,7 +13,13 @@ import {
   type ColumnKind,
   type SqlRow,
 } from "../core/model/base-values";
+import {
+  defaultColumnKind,
+  normalizeColumnLabel,
+  resolveColumnLabel,
+} from "../core/model/column-labels";
 import { readView, type View } from "../core/model/views";
+import { translateBase } from "../ui/i18n/translate";
 import { sdk, type ColumnInfo, type TableSchema } from "./sdk";
 
 export const fieldsTable = "_base_fields";
@@ -25,12 +31,8 @@ export type BaseTable = Omit<TableSchema, "columns"> & { columns: BaseColumn[]; 
 export const tableHasPrimaryKey = (table: BaseTable) =>
   table.columns.some(({ primaryKey }) => primaryKey);
 
-function defaultKind({ name, type }: ColumnInfo): ColumnKind {
-  const affinity = type.trim().toUpperCase();
-  if (affinity.includes("INT") && /^(is|has)_/i.test(name)) return "checkbox";
-  if (/INT|REAL|FLOA|DOUB|NUMERIC|DECIMAL/.test(affinity)) return "number";
-  if (/TEXT|CHAR|CLOB/.test(affinity) && /^(date|day)$|_(at|date)$/i.test(name)) return "date";
-  return "text";
+export function defaultKind(info: Pick<ColumnInfo, "name" | "type">): ColumnKind {
+  return defaultColumnKind(info);
 }
 
 async function readMetadata(name: string, order: string) {
@@ -76,9 +78,11 @@ export async function readCatalog(previous: BaseTable[] | undefined, refreshMeta
       );
       const columns = table.columns.map((info): BaseColumn => {
         const field = metadata.get(info.name);
+        const label = normalizeColumnLabel(field?.label);
         return {
           id: info.name,
-          name: info.name,
+          name: resolveColumnLabel(info.name, label, translateBase),
+          ...(label !== undefined ? { label } : {}),
           type: columnKind.safeParse(field?.kind).data ?? defaultKind(info),
           sqlType: info.type,
           primaryKey: info.primaryKey,

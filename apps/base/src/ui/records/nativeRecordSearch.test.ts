@@ -57,7 +57,7 @@ const sampleTable: BaseTable = {
       options: [],
     },
     {
-      id: "notes",
+      id: "raw_notes",
       name: "Notes",
       type: "text",
       sqlType: "TEXT",
@@ -81,7 +81,7 @@ it("prioritizes matching secondary fields, attaches concise integer key meta, an
         title: "Team dinner",
         category: "Meals",
         amount: 128.5,
-        notes: "Reimburse urgent client trip",
+        raw_notes: "Reimburse urgent client trip",
       },
     },
     {
@@ -93,7 +93,7 @@ it("prioritizes matching secondary fields, attaches concise integer key meta, an
         title: "X".repeat(250),
         category: null,
         amount: null,
-        notes: null,
+        raw_notes: null,
       },
     },
   ];
@@ -115,6 +115,22 @@ it("prioritizes matching secondary fields, attaches concise integer key meta, an
   expect(items[1]).toEqual({
     id: "k:1:1",
     title: `${"X".repeat(maxBaseSearchTextLength - 1)}…`,
-    subtitle: "id: 43",
+    subtitle: "ID: 43",
+  });
+
+  // Querying by physical column id promotes raw_notes ahead of competing fields while rendering its display name.
+  const matchedById = formatBaseSearchItems(
+    sampleTable,
+    rows.slice(0, 1),
+    ["k:1:0"],
+    "raw_notes",
+    0,
+    (n) => `Record #${n}`,
+  );
+  expect(matchedById[0]).toEqual({
+    id: "k:1:0",
+    title: "Team dinner",
+    subtitle: "Notes: Reimburse urgent client trip · Category: Meals",
+    meta: "#42",
   });
 });

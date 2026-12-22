@@ -167,7 +167,8 @@ export const BaseToolkit = Toolkit.make(
     .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
   Tool.make(BOTTEGA_BASE_TOOLS.createTable, {
     ...shared,
-    description: "Create a new table using one CREATE TABLE statement and a purpose description.",
+    description:
+      "Create a table with one CREATE TABLE statement, a purpose, and optional fields (display label, kind, options, hidden).",
     parameters: Schema.Struct({ ...ProjectDbTableInfo.fields, sql: Schema.String }),
     success: tableMigration,
   })
