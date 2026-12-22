@@ -541,7 +541,7 @@ export class ManagedRelayClient extends Context.Service<
       readonly clerkToken: string;
     }) => Effect.Effect<RelayAgentActivitySnapshotResponse, ManagedRelayClientError>;
     readonly resetTokenCache: Effect.Effect<void>;
-    // bottega: plus the sign-in reservation's two requests, the swap's two and the plan's four.
+    // bottega: plus the sign-in reservation's two requests, the swap's two and the plan's five.
   } & RemoteControlReservationRequests<ManagedRelayClientError> &
     RemoteControlSwapRequests<ManagedRelayClientError> &
     PlanRequests<ManagedRelayClientError>
@@ -1065,6 +1065,7 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
     // bottega: the plan's requests.
     ...makePlanRequests<RelayHttpRequestError, ManagedRelayClientError>({
       endpoints: client.client,
+      publicEndpoints: client.billing,
       bearerHeaders,
       failed: relayRequestError,
       timeout: timeoutRelayRequest,

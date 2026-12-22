@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Every page request to getbottega.app and www.getbottega.app, plus the static export bound as ASSETS
- * [OUTPUT]: A 301 to the canonical https www, renamed feature route, or trailing-slash URL, private no-store caching on /auth/ callbacks, or public HTML / Accept: text/markdown responses with Vary: Accept
+ * [OUTPUT]: A 301 to the canonical https www, renamed feature route, or trailing-slash URL, private no-store caching on /auth/ callbacks, the exported HTML with Referrer-Policy: no-referrer on the purchase return routes, or public HTML / Accept: text/markdown responses with Vary: Accept
  * [POS]: Cloudflare Worker in front of the exported pages; wrangler.jsonc sends files past it, and public/_headers sets their headers
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,7 @@ import {
   notFoundMarkdown,
   prefersMarkdown,
 } from "./lib/seo/html-to-markdown.ts";
+import { stripLocale } from "./lib/i18n/locale.ts";
 import { SITE_URL } from "./lib/seo/site.ts";
 
 const CANONICAL_HOST = new URL(SITE_URL).host;
@@ -18,6 +19,16 @@ const LEGACY_AGENTS_ROUTE = /^(\/(?:zh-CN|ja|fr|es))?\/features\/agents\/?$/;
 const AUTH_ROUTE_PREFIX = "/auth/";
 const AUTH_HTML_CACHE_CONTROL = "private, no-store";
 const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
+const PURCHASE_RETURN_PATH = "/purchase/done/";
+const NO_REFERRER = "no-referrer";
+
+// The checkout returns the buyer to this page, in each language, with a purchase id in the query.
+// The page chooses its message in the browser, so the exported HTML says nothing about a purchase:
+// it is never converted to Markdown. The header keeps the address out of the Referer of every
+// request the page makes, from its first one; the page's meta tag comes after its first requests.
+function isPurchaseReturnRoute(pathname: string): boolean {
+  return stripLocale(pathname) === PURCHASE_RETURN_PATH;
+}
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -51,13 +62,23 @@ export default {
           },
         });
       }
+      if (isPurchaseReturnRoute(url.pathname)) {
+        return new Response(null, {
+          status: 301,
+          headers: { location: url.toString(), "referrer-policy": NO_REFERRER },
+        });
+      }
       return Response.redirect(url.toString(), 301);
     }
 
     const isReadMethod = request.method === "GET" || request.method === "HEAD";
     const isAuthRoute = url.pathname.startsWith(AUTH_ROUTE_PREFIX);
+    const isPurchaseReturn = isPurchaseReturnRoute(url.pathname);
     const wantsMarkdown =
-      !isAuthRoute && isReadMethod && prefersMarkdown(request.headers.get("accept"));
+      !isAuthRoute &&
+      !isPurchaseReturn &&
+      isReadMethod &&
+      prefersMarkdown(request.headers.get("accept"));
 
     // Public HTML relies on Cloudflare Assets' deployment-aware edge cache and
     // browser ETag revalidation (`max-age=0, must-revalidate`) so deploys never
@@ -79,6 +100,16 @@ export default {
     if (isAuthRoute) {
       const headers = new Headers(response.headers);
       headers.set("cache-control", AUTH_HTML_CACHE_CONTROL);
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
+    }
+
+    if (isPurchaseReturn) {
+      const headers = new Headers(response.headers);
+      headers.set("referrer-policy", NO_REFERRER);
       return new Response(response.body, {
         status: response.status,
         statusText: response.statusText,

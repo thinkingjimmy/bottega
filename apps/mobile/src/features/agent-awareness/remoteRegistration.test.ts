@@ -796,11 +796,12 @@ describe("makeRelayDeviceRegistrationRequest", () => {
           // bottega: the relay client's two requests of a remote control swap.
           prepareEnvironmentRemoteControlSwap: unexpected,
           cancelEnvironmentRemoteControlSwap: unexpected,
-          // bottega: the relay client's four requests of the account's plan.
+          // bottega: the relay client's five requests of the account's plan.
           getPlan: unexpected,
           createPlanPurchaseLink: unexpected,
           createPlanOrdersLink: unexpected,
           getPlanPurchaseStatus: unexpected,
+          listPlanOffers: unexpected,
           getEnvironmentStatus: unexpected,
           connectEnvironment: unexpected,
           registerDevice: unexpected,

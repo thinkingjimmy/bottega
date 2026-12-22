@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses one Locale, its SiteCatalog terms section, page structured data, LegalText, icons, next/link, localizedPath, and shared site chrome
- * [OUTPUT]: Exports TermsPageView: the terms of service and no-refund policy as numbered anchored sections for all five locales
+ * [OUTPUT]: Exports TermsPageView: the terms of service and no-refund policy as numbered anchored sections for all five locales; the section on paid plans links to the pricing page, where the prices are
  * [POS]: Locale-neutral terms of service page composition matching PrivacyPageView's layout and linking to the privacy policy
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -89,6 +89,16 @@ export function TermsPageView({ locale }: { locale: Locale }) {
                         </li>
                       ))}
                     </ul>
+                    {SECTION_IDS[index] === "billing" ? (
+                      <Link
+                        className="legal-related-link"
+                        href={localizedPath(locale, "/pricing/")}
+                        style={{ marginTop: 18 }}
+                      >
+                        <span>{copy.pricingLink}</span>
+                        <Stroke d={D.arrowRight} size={14} width={1.8} />
+                      </Link>
+                    ) : null}
                   </div>
                 </article>
               ))}

@@ -757,6 +757,81 @@ computer that never reaches the relay does not learn that its plan ended;
 the relay then refuses the credentials that devices need to connect, and its
 plan pass takes the tunnel.
 
+## The clients show the plan and start a purchase
+
+The desktop and web client read the plan from one source, so the Connect page
+and the settings sidebar say the same
+([plan state](../../packages/client-runtime/src/bottega/connectPlanWatch.ts)),
+and every purchase goes through one flow
+([purchase flow](../../packages/client-runtime/src/bottega/connectPurchaseFlow.ts)).
+One [store](../../packages/client-runtime/src/bottega/connectPlanStore.ts) holds
+both with the decision whether the relay bills.
+These rules span the client, the relay and the website:
+
+- **"Off" shows nothing, and ends the questions.** While the relay answers
+  `billing: "off"`, the client has no plan line, button, notice, dialog,
+  price or search entry. Off is the relay's configuration, not an account's:
+  after that answer no surface asks about a plan, the prices or a purchase
+  again until the app starts again, and a late answer of an earlier request
+  does not turn billing on again. A request without an answer is not "off":
+  the client keeps what it shows. The sign-in page cannot ask about an account, so it
+  names the trial only where the relay's last answer on that client said
+  that it bills.
+- **"Paused" is said only where the relay pauses.** The notice of an ended
+  plan says that remote control is paused and comes back by itself after a
+  purchase. The relay's plan pass does both (the section above), and the
+  notice shows only while the relay bills, so the wording is not shown where
+  computers do not pause.
+- **A purchase has one owner.** The flow belongs to the sign-in that started
+  it; a sign-out and a sign-in of the same account end it too. Before each
+  turn-off, before the link request and before the page opens it checks that
+  the sign-in is the same, that the relay still bills, and that no payment
+  of the account began to wait. One purchase runs at a time in a window. Two
+  windows of one account can each open a checkout: a recorded purchase never
+  blocks another.
+- **Every click that can end in a checkout takes the browser page first.**
+  A browser opens a tab only inside a click, so "Buy", "Renew", "Upgrade" and
+  "Continue to payment" each take one before the first request, and the flow
+  closes it when it stops or shows the keep step. No path opens a page later.
+- **The purchase acts on the plan of now, and only on what the user saw.**
+  The flow reads the plan and the account's computers again. A read without
+  an answer stops it; an older answer is not the plan of now. The offer must
+  still be in the plan at the amount and currency the user clicked. The keep
+  step is shown again when confirming it would do more than it said: turn
+  computers off now instead of at the new year, or turn off a computer that
+  was not in its list.
+- **A purchase that stops after a turn-off says which computers are off.**
+  Only their own keyboards turn them on again. A computer that the relay
+  took but whose own host did not confirm counts as off. When a turn-off
+  fails without an answer about the relay's part, the plan of now decides,
+  and without it the message says that the computer may be off.
+- **The purchase names a computer only as a computer of the account.** The
+  relay refuses a link that names any other computer, so the client sends
+  this computer's id only when the listing that the flow reads at its start
+  has it.
+- **A waiting payment follows its purchase, not the account.** The account
+  is "paid" before and after a renewal, and a payment in another window also
+  changes the plan's version. So "confirming your payment" is kept by
+  purchase id in the client's storage, which every window of the account
+  reads, and ends when the relay answers that this purchase is recorded. A
+  purchase recorded with `outcome: "review"` gives no plan yet: it stays, and
+  buying stays closed, until the plan's version changes or the user closes
+  the notice.
+- **The checkout returns through one link, and the link is not trusted.**
+  The website's "purchase done" page opens
+  `<app scheme>://connect/purchase?purchase=<id>&state=<state>`. The desktop
+  app turns it into the Connect page's address with the same two values, and
+  the web client reads them from that address directly
+  ([contract](../../packages/shared/src/bottega/connectPurchaseReturn.ts)).
+  Anyone can write such a link, so the client takes an id only in the
+  billing service's form and a state only from its set, and asks the relay
+  about the purchase before it shows anything: a purchase the relay does not
+  hold for the account changes nothing. The id is checked whatever the state
+  says. No state with a purchase id is a paid purchase to ask about;
+  `state=recorded` with an id reads the plan again; `link-expired`,
+  `not-allowed` and `unavailable` mean that no checkout was opened, and may
+  come without an id.
+
 ## A paid T3 Chat plan raises the tunnel cap
 
 T3 Chat uses WorkOS, not Clerk, so the two accounts are linked by consent

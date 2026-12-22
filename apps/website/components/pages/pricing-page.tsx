@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses next/link, Locale, localizedPath, SiteCatalog, PricingCatalog, DownloadButton, ConnectDiagram, PricingFaq, LegalText, PageStructuredData, and shared chrome
+ * [INPUT]: Uses next/link, Locale, localizedPath, SiteCatalog, PricingCatalog, the list prices, DownloadButton, ConnectDiagram, PricingFaq, LegalText, PageStructuredData, and shared chrome
  * [OUTPUT]: Exports PricingPageView composing the 4-section Bottega pricing page (including the why-we-charge editorial strip below the plan ledger) for all five locales
  * [POS]: Locale-neutral pricing page composition rendered by app/(english)/pricing and app/[locale]/pricing
  * [PROTOCOL]: Update this header when making changes.
@@ -9,6 +9,7 @@ import "@/app/styles/pages/pricing.css";
 import Link from "next/link";
 import { getCatalog, localizedPath, type Locale } from "@/lib/i18n";
 import { getPricingCatalog } from "@/lib/pricing";
+import { listPrice } from "@/lib/pricing/prices";
 import { RELEASES_URL } from "@/lib/release";
 import { DownloadButton } from "../download";
 import { featuresFor } from "../features/catalog";
@@ -63,7 +64,7 @@ export function PricingPageView({ locale }: { locale: Locale }) {
                   </div>
 
                   <div className="pricing-plan-price">
-                    <span className="pricing-plan-amount">{plan.price}</span>
+                    <span className="pricing-plan-amount">{listPrice(plan.id)}</span>
                     <span className="pricing-plan-unit">{plan.unit}</span>
                   </div>
 

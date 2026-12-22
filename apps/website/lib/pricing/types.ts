@@ -1,18 +1,20 @@
 /**
- * [INPUT]: Has no runtime dependencies
+ * [INPUT]: Uses the plan ids of ./prices
  * [OUTPUT]: Exports PricingCatalog and nested section copy contracts for the /pricing/ route across all five locales
  * [POS]: Shared type contract enforcing structural parity across lib/pricing/{en,zh-cn,ja,fr,es}.ts
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { PricedPlanId } from "./prices";
+
 export type PricingFaqGroupId = "plans" | "trial" | "payment";
 
 export interface PricingPlanCard {
-  readonly id: "free" | "basic" | "pro";
+  readonly id: PricedPlanId;
   readonly name: string;
   readonly badge?: string;
   readonly summary: string;
-  readonly price: string;
+  /** The words beside the amount. The amount itself is in ./prices. */
   readonly unit: string;
   readonly features: readonly {
     readonly text: string;

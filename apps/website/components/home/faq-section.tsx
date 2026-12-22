@@ -1,16 +1,17 @@
 /**
- * [INPUT]: Uses localized SiteCatalog copy, the repository issues URL, Reveal, and the Stroke/D primitives
- * [OUTPUT]: Exports the localized FaqSection — a heading column beside the questions, each a native disclosure with the first one open
+ * [INPUT]: Uses localized SiteCatalog copy, one Locale and localizedPath, next/link, the repository issues URL, Reveal, and the Stroke/D primitives
+ * [OUTPUT]: Exports the localized FaqSection — a heading column beside the questions, each a native disclosure with the first one open; an answer about plans ends with a link to the pricing page
  * [POS]: Last home section, where "Release your own version" used to close the page; the open-source argument now lives in the Trust section
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { SiteCatalog } from "@/lib/i18n";
+import Link from "next/link";
+import { localizedPath, type Locale, type SiteCatalog } from "@/lib/i18n";
 import { REPO } from "@/lib/release";
 import { D, Stroke } from "../icons";
 import { Reveal } from "../reveal";
 
-export function FaqSection({ catalog }: { catalog: SiteCatalog }) {
+export function FaqSection({ locale, catalog }: { locale: Locale; catalog: SiteCatalog }) {
   const copy = catalog.home.faq;
   return (
     <section className="home-section" id="faq">
@@ -33,7 +34,15 @@ export function FaqSection({ catalog }: { catalog: SiteCatalog }) {
                   <span>{item.question}</span>
                   <Stroke d={D.plus} size={18} width={1.8} />
                 </summary>
-                <p>{item.answer}</p>
+                <p>
+                  {item.answer}
+                  {"pricingLinkLabel" in item ? (
+                    <>
+                      {" "}
+                      <Link href={localizedPath(locale, "/pricing/")}>{item.pricingLinkLabel}</Link>
+                    </>
+                  ) : null}
+                </p>
               </details>
             ))}
           </div>

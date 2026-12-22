@@ -10,7 +10,7 @@ The developer's request overrides these rules. If a rule fights the task, say so
 - Never kill a process that you found by a name, path, or worktree pattern. Kill only a PID that you captured at spawn.
 - `~/.bottega/userdata` is the developer's live database. Never start a server against it, open it read-write, or clean it up.
 - Never push or make a pull request unless the developer asks.
-- The Bottega product (server, clients, relay) reports nothing about its users to its maker: no telemetry, no analytics, no crash reports. Add no code that does, and bring in no feature that [UPSTREAM.md](UPSTREAM.md) lists as refused. The public marketing website (`apps/website`, excluding app-facing utility routes such as `/auth/desktop/`) is outside the no-telemetry restriction. [privacy.md](docs/bottega/privacy.md) is the policy; update it before you add an exception to the privacy test. End-to-end encryption for Bottega Connect is not shipped; do not describe it as available.
+- The Bottega product (server, clients, relay) reports nothing about its users to its maker: no telemetry, no analytics, no crash reports. Add no code that does, and bring in no feature that [UPSTREAM.md](UPSTREAM.md) lists as refused. The public marketing website (`apps/website`, excluding app-facing utility routes such as `/auth/desktop/` and `/purchase/done/`) is outside the no-telemetry restriction. [privacy.md](docs/bottega/privacy.md) is the policy; update it before you add an exception to the privacy test. End-to-end encryption for Bottega Connect is not shipped; do not describe it as available.
 - The repository is public. No file contains a secret, an internal address, or a path of a developer's machine.
 
 ## Product

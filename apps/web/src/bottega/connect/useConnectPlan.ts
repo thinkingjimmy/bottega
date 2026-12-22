@@ -1,0 +1,128 @@
+/**
+ * [INPUT]: The app's plan store (or one a caller provides), the minute clock, the app's language, and a way to take a page of the system browser.
+ * [OUTPUT]: useConnectPlan (reads the plan from the relay when a screen opens and when the window returns), useConnectPlanReading (the shared plan without a request), useConnectBillingOn (the store's decision whether the relay bills), useConnectCheckout (the store's one purchase flow with what this screen knows), and the two contexts a test or a preview replaces.
+ * [POS]: Bottega Connect billing: the React side of the one plan source. The Connect page and the settings sidebar's account card ask; rows and dialogs below them only read.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import {
+  type ConnectPlan,
+  type ConnectPlanNotice,
+  type ConnectPlanSummary,
+  type PendingPlanPurchase,
+  resolveConnectPlanNotice,
+  resolveConnectPlanSummary,
+} from "@t3tools/client-runtime/bottega/connect-plan";
+import type { ConnectPlanStore } from "@t3tools/client-runtime/bottega/connect-plan-store";
+import type {
+  ConnectPurchaseFlowState,
+  PlanPage,
+  PurchaseSurroundings,
+} from "@t3tools/client-runtime/bottega/connect-purchase-flow";
+import type { BillingOffer, EnvironmentId } from "@t3tools/contracts";
+import { useLocale } from "gt-react";
+import { createContext, use, useEffect, useSyncExternalStore } from "react";
+
+import { useNowMinute } from "~/hooks/useNowMinute";
+import { subscribeDocumentReturn } from "~/lib/documentActivity";
+import { connectPlanStore } from "./connectPlanStore";
+import { reservePlanPage } from "./openPlanPage";
+
+/** The app's store by default. A test or a preview provides its own. */
+export const ConnectPlanStoreContext = createContext<ConnectPlanStore>(connectPlanStore);
+/** How a page of the billing service is taken. Called inside the click; null when refused. */
+export const PlanPageContext = createContext<() => PlanPage | null>(reservePlanPage);
+
+export interface ConnectPlanReading {
+  readonly store: ConnectPlanStore;
+  readonly accountId: string | null;
+  /** Whether the relay bills. "unknown" before its first answer for the account. */
+  readonly billing: "unknown" | "off" | "on";
+  /** The account's plan while the relay bills. Null while it does not, and before its first answer. */
+  readonly plan: ConnectPlan | null;
+  /** The purchase that waits for its confirmation or for a check. */
+  readonly purchase: PendingPlanPurchase | null;
+  /** The account card's second line and button. */
+  readonly summary: ConnectPlanSummary | null;
+  /** The notice at the top of the Connect page. */
+  readonly notice: ConnectPlanNotice | null;
+}
+
+/** The shared plan, without a request: for a row or a dialog under a screen that asks. */
+export function useConnectPlanReading(): ConnectPlanReading {
+  const store = use(ConnectPlanStoreContext);
+  const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
+  // The minute clock moves the days left and the hour a payment may take.
+  const now = Date.parse(`${useNowMinute()}Z`);
+  const plan = state.plan?.billing === "on" ? state.plan : null;
+  const purchase = plan === null ? null : state.purchase;
+  return {
+    store,
+    accountId: state.accountId,
+    billing: state.plan?.billing ?? "unknown",
+    plan,
+    purchase,
+    summary: plan === null ? null : resolveConnectPlanSummary({ plan, now, purchase }),
+    notice: plan === null ? null : resolveConnectPlanNotice({ plan, now, purchase }),
+  };
+}
+
+/**
+ * For a screen that shows the plan: asks the relay when it opens and when the window comes
+ * back. The store itself asks again when the account changes under an open screen.
+ */
+export function useConnectPlan(): ConnectPlanReading {
+  const reading = useConnectPlanReading();
+  const { store } = reading;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Reads the account's plan from the relay when a screen that shows it opens, and again each time the window returns to the foreground.
+  useEffect(() => {
+    void store.refresh();
+    return subscribeDocumentReturn(() => void store.refresh());
+  }, [store]);
+  return reading;
+}
+
+/**
+ * True while the relay bills, for a surface that only reads. It follows the store's
+ * decision, so a search entry leaves when the relay says that it does not bill.
+ */
+export function useConnectBillingOn(): boolean {
+  const store = use(ConnectPlanStoreContext);
+  return useSyncExternalStore(store.subscribeBilling, store.billingOn, store.billingOn);
+}
+
+/** What the screen around a purchase knows about this computer and the account's actions. */
+export type CheckoutSurroundings = Omit<PurchaseSurroundings, "locale" | "reservePage">;
+
+export interface ConnectCheckout extends ConnectPurchaseFlowState {
+  /** False while a purchase runs or a payment waits: no entry starts another one. */
+  readonly canBuy: boolean;
+  /** Call inside the click. True when the checkout was opened. */
+  readonly buy: (offer: BillingOffer) => Promise<boolean>;
+  /** Call inside the click that confirms the keep step. True when the checkout was opened. */
+  readonly keep: (keepEnvironmentId: EnvironmentId) => Promise<boolean>;
+  readonly leaveKeepStep: () => void;
+  readonly openOrders: () => Promise<void>;
+}
+
+/** The store's one purchase flow, with the surroundings of this screen. */
+export function useConnectCheckout(surroundings: CheckoutSurroundings): ConnectCheckout {
+  const locale = useLocale();
+  const reservePage = use(PlanPageContext);
+  const { store, accountId, purchase } = useConnectPlanReading();
+  const flow = store.purchases;
+  const state = useSyncExternalStore(flow.subscribe, flow.getState, flow.getState);
+  const all = { ...surroundings, locale, reservePage };
+  // A step that another account left open is not this account's.
+  const own = state.accountId === accountId;
+  return {
+    accountId: state.accountId,
+    opening: own ? state.opening : null,
+    keepStep: own ? state.keepStep : null,
+    failedComputer: own ? state.failedComputer : null,
+    canBuy: accountId !== null && purchase === null && state.opening === null,
+    buy: (offer) => flow.buy(offer, all),
+    keep: (keepEnvironmentId) => flow.keep(keepEnvironmentId, all),
+    leaveKeepStep: flow.leaveKeepStep,
+    openOrders: () => flow.openOrders(all),
+  };
+}

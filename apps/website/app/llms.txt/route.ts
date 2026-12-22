@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses the canonical English catalogs, feature/compare/blog loaders, release metadata, and site URL helpers
+ * [INPUT]: Uses the canonical English catalogs, the list prices, feature/compare/blog loaders, release metadata, and site URL helpers
  * [OUTPUT]: Statically exports /llms.txt as a lean, described Markdown index with when-to-use guidance and quickstart steps for AI agents
  * [POS]: AgentReady (AR-READ-07) discovery index served directly from static assets at the site root
  * [PROTOCOL]: Update this header when making changes.
@@ -10,6 +10,7 @@ import { readBlogPosts } from "@/lib/blog/posts";
 import { COMPARE_SLUGS, getCompareCatalog } from "@/lib/compare";
 import { getCatalog } from "@/lib/i18n";
 import { getPricingCatalog } from "@/lib/pricing";
+import { listPrice } from "@/lib/pricing/prices";
 import { RELEASE, RELEASE_URL, REPO } from "@/lib/release";
 import { absoluteUrl } from "@/lib/seo/site";
 import { SUPPORT_EMAIL } from "@/lib/seo/structured-data";
@@ -24,7 +25,7 @@ function buildLlmsTxt(): string {
   const posts = readBlogPosts("en");
 
   const planSummary = pricing.plans
-    .map((plan) => `${plan.name} (${plan.price}${plan.unit ? ` ${plan.unit}` : ""})`)
+    .map((plan) => `${plan.name} (${listPrice(plan.id)}${plan.unit ? ` ${plan.unit}` : ""})`)
     .join("; ");
 
   const lines = [

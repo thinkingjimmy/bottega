@@ -226,7 +226,7 @@ export const compareJa = {
         },
         {
           label: "スマホからのリモート操作",
-          bottega: "Web・iOS・Android（折りたたみ対応）に同期",
+          bottega: "Bottega Connect で iOS・Android（折りたたみ対応）から操作",
           other: "ベンダー独自の提供形態",
         },
         {
@@ -316,7 +316,7 @@ export const compareJa = {
         },
         {
           label: "同期とリモート操作",
-          bottega: "任意で同期し、Web やスマホからリモート操作",
+          bottega: "任意で Bottega Connect を使い、スマホからリモート操作",
           other: "Anthropic アカウントによるクラウド同期",
         },
         {
@@ -406,7 +406,7 @@ export const compareJa = {
         },
         {
           label: "モバイルリモート操作",
-          bottega: "Web・iOS・Android に同期",
+          bottega: "Bottega Connect で iOS・Android から操作",
           other: "デスクトップ IDE + Web バックグラウンド Agent",
         },
         {

@@ -542,7 +542,8 @@ export const es = {
         {
           question: "¿Bottega es gratis?",
           answer:
-            "Sí. La app es gratuita y funciona con los planes de Agente que ya pagas. El código propio de Bottega tiene licencia MIT y los componentes incluidos conservan sus licencias. La sincronización es gratuita durante la beta pública y más adelante será una opción de pago.",
+            "Sí. Usar Bottega en tu ordenador es gratis, y funciona con los planes de Agente que ya pagas. El código propio de Bottega tiene licencia MIT y los componentes incluidos conservan sus licencias. El control remoto desde tus otros dispositivos, mediante Bottega Connect, tiene una prueba gratuita de 7 días y después necesita un plan.",
+          pricingLinkLabel: "Ver planes y precios",
         },
         {
           question: "¿Con qué Agentes funciona?",
@@ -560,14 +561,14 @@ export const es = {
             "En la carpeta que elijas en tu ordenador. Chats, adjuntos, Proyectos, Base, Apps y Skills se guardan como archivos legibles: basta con copiar la carpeta para hacer una copia de seguridad.",
         },
         {
-          question: "¿Alguien puede leer mis Chats sincronizados?",
+          question: "¿Alguien puede leer mis Chats cuando uso el control remoto?",
           answer:
             "Bottega Connect protege tus Chats en tránsito. El proveedor del túnel puede acceder a su contenido al transmitirlos. Cuando llegue el cifrado de extremo a extremo, tu dispositivo cifrará los Chats antes de enviarlos. El proveedor del túnel solo verá datos cifrados.",
         },
         {
           question: "¿Qué plataformas son compatibles?",
           answer:
-            "Bottega tiene instaladores de escritorio para Mac con chip de Apple, Windows (x64) y Linux (x64). También puedes usar tus Chats sincronizados desde la web, iOS y Android. Consulta las novedades para ver las notas de versión y actualización.",
+            "Bottega tiene instaladores de escritorio para Mac con chip de Apple, Windows (x64) y Linux (x64). Con el control remoto activado, también puedes usar Bottega en iOS y Android. Consulta las novedades para ver las notas de versión y actualización.",
         },
         {
           question: "¿Puedo publicar mi propia versión?",
@@ -629,7 +630,7 @@ export const es = {
     title: "Tu trabajo sigue siendo tuyo.",
     introduction:
       "Bottega no recopila datos sobre cómo lo usas. El código que enviaría esos datos no está en el producto, así que no hay nada que desactivar.",
-    updated: "Última actualización: 2026-12-19",
+    updated: "Última actualización: 2026-12-22",
     sections: [
       {
         title: "Lo que no recopilamos",
@@ -639,7 +640,7 @@ export const es = {
         items: [
           "Ningún registro de lo que haces, de las funciones que usas ni de los modelos que eliges.",
           "Ningún informe de fallos o errores.",
-          "Ningún identificador tuyo, de tu cuenta, de tu dispositivo ni de tu ordenador.",
+          "Ningún identificador de analítica: nada vincula lo que haces en la app contigo, tu cuenta, tu dispositivo o tu ordenador. Bottega Connect necesita identificadores de cuenta y de ordenador para funcionar; la sección Bottega Connect de abajo los enumera.",
         ],
       },
       {
@@ -675,6 +676,7 @@ export const es = {
         items: [
           "Google Analytics solo se ejecuta en las páginas públicas de marketing, nunca dentro de las aplicaciones de escritorio, web o móvil de Bottega.",
           "La página de retorno de inicio de sesión de escritorio (www.getbottega.app/auth/desktop/) omite Google Analytics para que los parámetros de retorno nunca lleguen a scripts de terceros.",
+          "La página a la que te devuelve el pago (www.getbottega.app/purchase/done/) no carga Google Analytics ni envía referente, así que el identificador de compra de su dirección nunca llega a scripts de terceros.",
         ],
       },
       {
@@ -682,8 +684,15 @@ export const es = {
         paragraphs: [
           "Bottega Connect es opcional. Permite que tu teléfono llegue a tu ordenador. Cuando inicias sesión, el servicio de inicio de sesión y el relay de Bottega guardan tu cuenta, los nombres de tus ordenadores y dispositivos, y los tokens de notificación. En escritorio, la aplicación también comprueba que la página estática de retorno www.getbottega.app/auth/desktop/ esté disponible (sin enviar datos de cuenta) para que tu navegador muestre una página de confirmación y devuelva la sesión de forma local.",
           "El tráfico entre tu teléfono y tu ordenador pasa por un túnel hasta tu ordenador. El programa del relay no está en ese camino. El relay registra el estado del servicio, como las tasas de error y las duraciones. No registra quién lo usa.",
+          "Después de la prueba gratuita, el control remoto necesita un plan de Bottega Connect. Los planes los gestiona el servicio de facturación de Bottega, y los pagos los procesa Waffo Pancake. El servicio de facturación no registra ninguna actividad: solo indica cuántos de tus ordenadores pueden tener el control remoto activado.",
         ],
         items: [
+          "Estado del plan: cuando inicias sesión, abres la página de Connect o vuelves a la app, y cuando un ordenador arranca o se vuelve a conectar, la app pregunta por el estado de tu plan. La solicitud va al relay de Bottega y después al servicio de facturación de Bottega, con el identificador de tu cuenta y el identificador de ese ordenador en tu cuenta.",
+          "Compra: cuando haces clic en Comprar y pagas en el navegador, el servicio de facturación y Waffo Pancake reciben el identificador de tu cuenta, tu correo electrónico, el plan elegido y los identificadores del ordenador desde el que compras y del que has elegido conservar. El correo rellena la página de pago; el servicio de facturación no lo guarda.",
+          "Datos de pago: tus datos de pago y tu dirección de facturación solo llegan a Waffo Pancake, que los trata según su propia política de privacidad.",
+          "Avisos de pago: cuando Waffo Pancake informa de un pago al servicio de facturación, su aviso incluye algunos datos del comprador: el correo electrónico, el método de pago, la marca de la tarjeta y sus cuatro últimos dígitos, y el país de la dirección de facturación. El servicio de facturación no los guarda.",
+          "Lo que guarda el servicio de facturación: el identificador de tu cuenta, el inicio y el fin de tu prueba, los identificadores de pedido, la fecha y hora de los pagos, la moneda y los importes, los importes reembolsados, los presupuestos de tus compras, el plan y el inicio y el fin de cada periodo pagado, y los identificadores de los ordenadores que has elegido conservar.",
+          "Eliminación de la cuenta: cuando eliminas tu cuenta, el servicio de facturación elimina el registro de tu cuenta, tus presupuestos y los identificadores de tus ordenadores. Conserva los pedidos, los periodos pagados, los reembolsos y los eventos de pago, porque son registros de cobro, y sustituye en ellos el identificador de tu cuenta por una marca que no permite recuperarlo. El relay elimina sus propios registros de tu cuenta.",
           "Preguntas o correcciones: escribe a privacy@getbottega.app o abre una issue en el repositorio de Bottega en GitHub.",
           "Cualquier cambio en esta página aparece aquí con una fecha nueva.",
         ],
@@ -698,9 +707,10 @@ export const es = {
     title: "Reglas claras para usar Bottega.",
     introduction:
       "Estos términos regulan el uso del sitio web de Bottega, de sus aplicaciones de escritorio, web y móvil, y de los servicios alojados como Bottega Connect. Al descargar, acceder o usar Bottega, aceptas estos términos.",
-    updated: "Última actualización: 2026-12-17",
+    updated: "Última actualización: 2026-12-22",
     privacyNote: "Consulta cómo trata Bottega tus datos y qué información sale de tu ordenador.",
     privacyLink: "Política de privacidad",
+    pricingLink: "Planes y precios",
     sections: [
       {
         title: "Alcance y aceptación",
@@ -737,27 +747,29 @@ export const es = {
         ],
       },
       {
-        title: "Servicios de pago y facturación",
+        title: "Planes y pago",
         paragraphs: [
-          "La aplicación local de Bottega es gratuita y funciona con tus propias suscripciones de Agentes. Las funciones alojadas opcionales o planes de pago pueden ofrecerse mediante pago único o suscripción recurrente.",
+          "Usar Bottega en tu propio ordenador es gratis. El control remoto de tus ordenadores desde tus otros dispositivos, mediante Bottega Connect, necesita un plan después de la prueba gratuita.",
         ],
         items: [
-          "Información antes de pagar: el alcance del plan, el ciclo de facturación, los impuestos aplicables y el precio total se muestran antes de que confirmes el pago.",
-          "Procesamiento de pagos: los pagos se procesan mediante procesadores externos o la tienda de aplicaciones correspondiente. Al suscribirte, autorizas cobros recurrentes según el ciclo elegido hasta que canceles.",
-          "Cancelación: puedes cancelar una suscripción recurrente en cualquier momento antes de la próxima fecha de renovación para detener futuros cobros. Tu acceso de pago sigue activo hasta el final del periodo ya pagado.",
-          "Cambios de planes y precios: podemos modificar las características de los planes o ajustar precios futuros con aviso previo antes de tu siguiente renovación.",
+          "Prueba gratuita: cada cuenta tiene una prueba gratuita de 7 días. Empieza cuando el primer ordenador de la cuenta activa el control remoto. Durante la prueba, hasta 3 ordenadores pueden tener el control remoto activado. No se pide tarjeta.",
+          "Planes: Basic permite activar el control remoto en 1 ordenador. Pro permite activarlo en 3 ordenadores a la vez. Los móviles, las tablets y los ordenadores que solo controlan a otros no cuentan. Los precios vigentes están en la página de precios.",
+          "Compra única: un plan es una compra única, válida durante un año desde el momento del pago. No se renueva por sí solo, y no se cobra ningún otro pago si no vuelves a comprar. Si vuelves a comprar antes de que termine el año, el nuevo año se añade a continuación del actual.",
+          "Cuando termina un plan: cuando termina la prueba o el año, el control remoto se pausa en todos tus ordenadores hasta una nueva compra. Tus ordenadores mantienen la sesión iniciada, y el uso local de Bottega en cada ordenador no se ve afectado.",
+          "Pago y vendedor: los pagos los procesa Waffo Pancake, que es el vendedor oficial (seller of record) de la transacción. El plan, los impuestos aplicables y el total se muestran antes de que confirmes el pago. Waffo Pancake envía tu recibo y trata tus datos de pago según sus propios términos.",
+          "Cambios en planes y precios: podemos cambiar lo que incluye un plan o su precio para compras futuras. Un cambio no afecta a un año que ya has pagado.",
         ],
       },
       {
-        title: "Política de reembolsos",
+        title: "Reembolsos",
         paragraphs: [
-          "Todas las compras, suscripciones y renovaciones de los servicios de pago de Bottega son definitivas y no reembolsables.",
+          "No hay reembolsos después de la compra, salvo cuando la ley lo exija. Usa la prueba gratuita para decidir antes de comprar.",
         ],
         items: [
-          "Sin reembolsos: no ofrecemos reembolsos totales ni parciales, créditos prorrateados ni cambios una vez procesado el pago.",
-          "Tiempo no utilizado y renovaciones: no se realizan reembolsos por periodos de facturación no utilizados, meses o años parciales, cambios a un plan inferior ni por no cancelar antes de la fecha de renovación.",
-          "Revisa antes de comprar: evalúa las funciones gratuitas o cualquier prueba disponible antes de realizar una compra y verifica el plan y el ciclo de facturación elegidos al pagar.",
-          "Ley imperativa y tiendas de aplicaciones: nada en esta política limita derechos irrenunciables conforme a la ley aplicable. En las suscripciones facturadas mediante Apple App Store o Google Play, la facturación la gestiona esa plataforma y Bottega no emite reembolsos por separado.",
+          "Sin reembolsos: una vez procesado el pago, no ofrecemos reembolsos totales ni parciales, créditos por el tiempo no usado ni cambios.",
+          "Cuando la ley exige un reembolso: nada de estos términos limita un derecho al que la ley no te permite renunciar. Esos reembolsos los gestiona Waffo Pancake, vendedor oficial de la transacción.",
+          "Los reembolsos y las devoluciones de cargo terminan el acceso: cuando un pedido se reembolsa por completo, o se abre una devolución de cargo (chargeback) sobre él, termina el acceso que ese pedido daba. Un reembolso parcial no cambia tu acceso.",
+          "Comprueba antes de comprar: comprueba el plan y el total en la página de pago. Para dudas sobre un pedido, escribe a support@getbottega.app.",
         ],
       },
       {
@@ -795,6 +807,36 @@ export const es = {
         ],
       },
     ],
+  },
+  purchaseDone: {
+    metaTitle: "Compra de Bottega Connect",
+    metaDescription: "Vuelve a Bottega después de pagar un plan de Bottega Connect.",
+    states: {
+      paid: {
+        title: "Pago recibido",
+        body: "Vuelve a Bottega. El control remoto se reanuda solo en unos minutos.",
+      },
+      recorded: {
+        title: "Esta compra está registrada",
+        body: "Vuelve a Bottega para ver tu plan.",
+      },
+      "link-expired": {
+        title: "Este enlace de pago ha caducado",
+        body: "Abre de nuevo los planes en Bottega para obtener uno nuevo.",
+      },
+      "not-allowed": {
+        title: "Esta compra no está disponible para tu cuenta en este momento",
+      },
+      unavailable: {
+        title: "No se pudo abrir la página de pago",
+        body: "Inténtalo de nuevo en un momento.",
+      },
+      unknown: {
+        title: "Vuelve a Bottega para ver tu plan",
+      },
+    },
+    backToBottega: "Volver a Bottega",
+    ifNotOpened: "Si Bottega no se abre, cambia tú a la aplicación. Tu plan se actualiza allí.",
   },
   thanks: {
     metaTitle: "Agradecimientos",
@@ -917,21 +959,21 @@ export const es = {
             title: "Prueba y planes",
             items: [
               {
-                question: "¿Tengo que pagar para usar Bottega en local en mi propio equipo?",
+                question: "¿Tengo que pagar para usar Bottega en local en mi ordenador?",
                 answer:
-                  "No. El uso local —todos los Agentes, Apps, vistas de Base y editores— es gratis para siempre. Conectar tu móvil u otro equipo a tu ordenador mediante Bottega Connect requiere la prueba gratuita o un plan anual en cualquier red, incluido el Wi-Fi de casa.",
+                  "No. El uso local —todos los Agentes, Apps, vistas de Base y editores— es gratis para siempre. El control remoto de tu ordenador desde un móvil u otro dispositivo, mediante Bottega Connect, necesita la prueba gratuita o un plan, en cualquier red, incluido el Wi-Fi de casa.",
               },
               {
-                question: "¿Cómo cuentan los cupos de equipo y hay renovación automática?",
+                question: "¿Cuántos ordenadores cubre un plan y se renueva solo?",
                 answer:
-                  "Los cupos solo cuentan los ordenadores anfitriones que aceptan conexiones remotas; los móviles, tablets y equipos cliente nunca consumen cupo. Inicia sesión en escritorio para disfrutar de 7 días de prueba gratis en hasta 3 hosts (sin tarjeta); Basic cuesta $30/año (1 host) y Pro $50/año (3 hosts), sin renovación automática.",
+                  "Un plan fija cuántos ordenadores pueden tener el control remoto activado: 1 con Basic y 3 con Pro. Los móviles, las tablets y los ordenadores que solo controlan a otros no cuentan. La prueba gratuita dura 7 días, en hasta 3 ordenadores, sin tarjeta. Un plan es una compra única, válida durante un año desde el momento del pago, y no se renueva por sí solo.",
               },
             ],
           },
         ],
-        contactTitle: "¿Quieres ver todos los detalles de cupos y precios?",
+        contactTitle: "¿Quieres ver el detalle de los planes y los precios?",
         contactDescription:
-          "Consulta el mapa completo de Free, Basic y Pro junto con la FAQ de precios, o escríbenos cuando quieras.",
+          "Consulta qué incluyen Free, Basic y Pro y las preguntas frecuentes sobre precios, o escríbenos cuando quieras.",
         contactCta: "Ver planes y precios",
       },
     },
@@ -1114,7 +1156,7 @@ export const es = {
           heading: "Copias locales sin complicaciones",
           paragraphs: [
             "Todo vive en la carpeta que elijas. Cierra Bottega y copia la carpeta para respaldarla, o muévela en Ajustes › General › Mover carpeta.",
-            "Para varios dispositivos, usa Bottega Cloud Sync en lugar de carpetas sincronizadas como iCloud Drive, Dropbox o OneDrive.",
+            "Para varios dispositivos, usa Bottega Connect en lugar de carpetas sincronizadas como iCloud Drive, Dropbox o OneDrive.",
           ],
           points: [],
         },
