@@ -4,6 +4,9 @@
  * [POS]: ChatComposer mounts this popup and routes Stash keyboard navigation through it.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { useAtomValue } from "@effect/atom-react";
+import { composerModelMentionsToPlainText } from "@t3tools/client-runtime/composer-model-mentions";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { graphemePrefix } from "@t3tools/shared/graphemes";
 import { mSource, msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { memo, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
@@ -19,10 +22,12 @@ import type { MessageResolver } from "~/i18n/messages";
 import { isElementOfAnyWindow, useOwnerWindow } from "~/lib/ownerWindow";
 import { markdownProseDirection, type TextDirection } from "~/textDirection";
 import { type PromptStashEntry } from "../../promptStashStore";
+import { modelMentionKey, modelMentionKeysAtom } from "./ModelMentionChip";
 
 const SNIPPET_MAX_CHARS = 90;
 const STASH_BADGE_SELECTOR = '[data-prompt-stash-badge="true"]';
 const COMPOSER_TEXTBOX_SELECTOR = 'textarea, [role="textbox"]';
+const NO_MODEL_KEYS: ReadonlySet<string> = new Set();
 
 // A stash action can close the menu before the held key stops repeating.
 function suppressHeldKey(key: "Backspace" | "Enter", composerForm: HTMLFormElement | null) {
@@ -57,17 +62,23 @@ function missingImageCount(entry: PromptStashEntry): number {
 export function stashEntrySnippet(
   entry: PromptStashEntry,
   resolve: MessageResolver = mSource,
+  modelKeys: ReadonlySet<string> = NO_MODEL_KEYS,
 ): { readonly text: string; readonly direction: TextDirection | undefined } {
   // bottega: The row already presents its saved images and files below the excerpt.
   const attachmentIds = new Set([
     ...entry.attachments.map((image) => toKindScopedComposerContextId("image", image.id)),
     ...(entry.files?.map((file) => toKindScopedComposerContextId("file", file.id)) ?? []),
   ]);
+  // Only a model the composer draws as a chip reads as its slug, as in the thread's title.
   const lines = assistantCitationsToPlainText(
-    composerFileLinksToPlainText(
-      replaceComposerContextReferences(entry.prompt, (reference) =>
-        attachmentIds.has(reference.contextId) ? " " : reference.label,
+    composerModelMentionsToPlainText(
+      composerFileLinksToPlainText(
+        replaceComposerContextReferences(entry.prompt, (reference) =>
+          attachmentIds.has(reference.contextId) ? " " : reference.label,
+        ),
       ),
+      (_source, { instanceId, model }) =>
+        modelKeys.has(modelMentionKey(instanceId, model)) ? model : undefined,
     ),
   )
     .trim()
@@ -112,6 +123,7 @@ function stashAttachmentSummary(entry: PromptStashEntry, resolve: MessageResolve
 /** Window capture gives the open menu priority over composer key handlers. */
 export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
   id?: string;
+  environmentId?: EnvironmentId | null;
   entries: ReadonlyArray<PromptStashEntry>;
   stashShortcutLabel: string | null;
   composerFormRef: RefObject<HTMLFormElement | null>;
@@ -120,6 +132,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
   onClose: () => void;
 }) {
   const { id, entries, stashShortcutLabel, composerFormRef, onRestore, onDelete, onClose } = props;
+  const modelKeys = useAtomValue(modelMentionKeysAtom(props.environmentId ?? ""));
   const view = useOwnerWindow();
   const gt = useGT();
   const m = useMessages();
@@ -285,7 +298,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
           </li>
         ) : (
           entries.map((entry) => {
-            const { text: snippet, direction } = stashEntrySnippet(entry, m);
+            const { text: snippet, direction } = stashEntrySnippet(entry, m, modelKeys);
             return (
               <ComposerStashRow
                 key={entry.id}
