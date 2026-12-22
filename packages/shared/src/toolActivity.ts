@@ -96,7 +96,9 @@ export type DynamicToolTitle =
   | { readonly kind: "title"; readonly title: string }
   | { readonly kind: "computer-use" }
   | { readonly kind: "run-javascript" }
-  | { readonly kind: "skill"; readonly name: string };
+  | { readonly kind: "skill"; readonly name: string }
+  // bottega: Distinguish generated-image readiness from Base table persistence.
+  | { readonly kind: "image-generated" };
 
 export function describeDynamicToolTitle(
   toolName: string | null | undefined,
@@ -114,6 +116,10 @@ export function describeDynamicToolTitle(
     return dynamicToolSurface(toolName, input) === "computer"
       ? { kind: "computer-use" }
       : { kind: "run-javascript" };
+  }
+  // bottega: Preserve a distinct localized status when a generated image is ready in chat.
+  if (toolName === "image_gen.imagegen" && asTrimmedString(retainedTitle) === "Image generated") {
+    return { kind: "image-generated" };
   }
   const skill = claudeSkillInvocation(toolName, input);
   return skill === undefined ? undefined : { kind: "skill", name: skill.name };
@@ -136,6 +142,8 @@ export function dynamicToolTitle(
       return "Run JavaScript";
     case "skill":
       return `Skill: ${title.name}`;
+    case "image-generated":
+      return "Image generated";
   }
 }
 

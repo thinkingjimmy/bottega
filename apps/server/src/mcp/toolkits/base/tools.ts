@@ -8,6 +8,8 @@
 import {
   AppRuntimeError,
   BaseAttachmentItem,
+  BasePendingWritebackResult,
+  BaseUpdateAttachmentsToolOptions,
   BOTTEGA_BASE_TOOLS,
   OrchestratorMcpFailure,
   ProjectDbError,
@@ -19,7 +21,6 @@ import {
   ProjectDbTableInfo,
   ProjectDbTablesResult,
   ProjectDbMigrateResult,
-  ProjectDbUpdateAttachmentsOptions,
   ProjectDbUpdateAttachmentsResult,
   ProjectDbUpdateRowOptions,
   ProjectDbUpdateRowResult,
@@ -32,7 +33,9 @@ import * as Fiber from "effect/Fiber";
 import * as Schema from "effect/Schema";
 import { ThreadManagementService } from "../../../orchestration-v2/ThreadManagementService.ts";
 import { AppRegistry } from "../../../apps/AppRegistry.ts";
+import { ThreadGeneratedMedia } from "../../../bottega/threadGeneratedMedia.ts";
 import { ProjectDb } from "../../../projectDb/ProjectDb.ts";
+import { ProviderInstanceRegistry } from "../../../provider/ProviderInstanceRegistry.ts";
 import { hiddenFromOutsideClients, McpInvocationContext } from "../../McpInvocationContext.ts";
 
 export const baseInstructions =
@@ -140,10 +143,12 @@ export const BaseToolkit = Toolkit.make(
   Tool.make(BOTTEGA_BASE_TOOLS.attachFile, {
     ...shared,
     failure: Schema.Union([OrchestratorMcpFailure, ProjectDbError, AppRuntimeError]),
-    dependencies: [...shared.dependencies, AppRegistry],
-    description: "Store a project file (up to 50 MB) as a Base attachment and return its metadata.",
+    dependencies: [...shared.dependencies, AppRegistry, ThreadGeneratedMedia],
+    description:
+      "Store a project file or generated threadAttachmentId (up to 50 MB) as a Base attachment.",
     parameters: Schema.Struct({
-      path: TrimmedNonEmptyString,
+      path: Schema.optionalKey(TrimmedNonEmptyString),
+      threadAttachmentId: Schema.optionalKey(TrimmedNonEmptyString),
       name: Schema.optionalKey(TrimmedNonEmptyString),
     }),
     success: BaseAttachmentItem,
@@ -152,10 +157,11 @@ export const BaseToolkit = Toolkit.make(
     .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
   Tool.make(BOTTEGA_BASE_TOOLS.updateAttachments, {
     ...shared,
+    dependencies: [...shared.dependencies, ThreadGeneratedMedia, ProviderInstanceRegistry],
     description:
-      "Atomically add or remove attachments on a Base record using its tableId and recordRevision.",
-    parameters: ProjectDbUpdateAttachmentsOptions,
-    success: ProjectDbUpdateAttachmentsResult,
+      "Update a Base record's attachments immediately or arm onGeneratedImage for the next generated image.",
+    parameters: BaseUpdateAttachmentsToolOptions,
+    success: Schema.Union([ProjectDbUpdateAttachmentsResult, BasePendingWritebackResult]),
   })
     .annotate(Tool.Meta, toolMeta)
     .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),

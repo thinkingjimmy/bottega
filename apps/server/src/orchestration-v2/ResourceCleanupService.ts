@@ -9,7 +9,10 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+// bottega: Cancel pending Base writebacks and scheduled retries when a thread is deleted.
+import { ThreadGeneratedMedia } from "../bottega/threadGeneratedMedia.ts";
 
 import { resolveAttachmentRelativePath } from "../attachmentPaths.ts";
 import {
@@ -61,11 +64,16 @@ export const layer = Layer.effect(
     const fileSystem = yield* FileSystem.FileSystem;
     const config = yield* ServerConfig.ServerConfig;
     const scheduledTasks = yield* ScheduledTaskService.ScheduledTaskService;
+    // bottega: Cancel pending Base writebacks on thread deletion when the service is mounted.
+    const generatedMedia = Option.getOrUndefined(yield* Effect.serviceOption(ThreadGeneratedMedia));
     return {
-      cleanupScheduledTasks: Effect.fn("ResourceCleanupService.cleanupScheduledTasks")(function (
+      cleanupScheduledTasks: Effect.fn("ResourceCleanupService.cleanupScheduledTasks")(function* (
         threadId: ThreadId,
       ) {
-        return scheduledTasks
+        if (generatedMedia !== undefined) {
+          yield* generatedMedia.cancelPendingForThread(threadId);
+        }
+        yield* scheduledTasks
           .deleteForThread(threadId)
           .pipe(
             Effect.mapError(

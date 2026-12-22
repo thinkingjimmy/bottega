@@ -811,6 +811,76 @@ export const ProjectDbUpdateAttachmentsResult = Schema.Struct({
 });
 export type ProjectDbUpdateAttachmentsResult = typeof ProjectDbUpdateAttachmentsResult.Type;
 
+export const ProjectDbVerifyAttachmentTargetOptions = Schema.Struct({
+  table: NonBlankString,
+  tableId: TrimmedNonEmptyString,
+  key: BaseRecordRef.fields.key,
+  recordRevision: TrimmedNonEmptyString,
+  column: NonBlankString,
+});
+export type ProjectDbVerifyAttachmentTargetOptions =
+  typeof ProjectDbVerifyAttachmentTargetOptions.Type;
+
+export const ProjectDbVerifyAttachmentTargetInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbVerifyAttachmentTargetOptions.fields,
+});
+export type ProjectDbVerifyAttachmentTargetInput = typeof ProjectDbVerifyAttachmentTargetInput.Type;
+
+export const ProjectDbVerifyAttachmentTargetResult = Schema.Union([
+  Schema.Struct({
+    ok: Schema.Literal(true),
+    record: BaseRecordRef,
+    column: NonBlankString,
+  }),
+  Schema.Struct({
+    ok: Schema.Literal(false),
+    code: Schema.Literals([
+      "invalid_request",
+      "row_not_found",
+      "row_identity_uncertain",
+      "field_type_changed",
+    ]),
+    message: Schema.String,
+  }),
+]);
+export type ProjectDbVerifyAttachmentTargetResult =
+  typeof ProjectDbVerifyAttachmentTargetResult.Type;
+
+export const BasePendingWritebackState = Schema.Literals([
+  "armed",
+  "bound",
+  "executing",
+  "completed",
+  "cancelled",
+  "failed",
+  "expired",
+]);
+export type BasePendingWritebackState = typeof BasePendingWritebackState.Type;
+
+export const BaseUpdateAttachmentsOnGeneratedImage = Schema.Struct({
+  name: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(255))),
+  requestId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
+});
+export type BaseUpdateAttachmentsOnGeneratedImage =
+  typeof BaseUpdateAttachmentsOnGeneratedImage.Type;
+
+export const BaseUpdateAttachmentsToolOptions = Schema.Struct({
+  ...ProjectDbUpdateAttachmentsOptions.fields,
+  onGeneratedImage: Schema.optionalKey(BaseUpdateAttachmentsOnGeneratedImage),
+});
+export type BaseUpdateAttachmentsToolOptions = typeof BaseUpdateAttachmentsToolOptions.Type;
+
+export const BasePendingWritebackResult = Schema.Struct({
+  status: BasePendingWritebackState,
+  jobId: TrimmedNonEmptyString,
+  operationId: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
+  requestId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
+  lastError: Schema.optionalKey(Schema.String),
+  replayed: Schema.optionalKey(Schema.Boolean),
+});
+export type BasePendingWritebackResult = typeof BasePendingWritebackResult.Type;
+
 export const ProjectDbTableInfo = Schema.Struct({
   name: TrimmedNonEmptyString,
   description: TrimmedNonEmptyString,
@@ -1679,6 +1749,7 @@ export const SpaceArtifactToolbarLabelsSchema = Schema.Struct({
   more: Schema.String.check(Schema.isMaxLength(300)),
   addToSidebar: Schema.String.check(Schema.isMaxLength(80)),
   removeFromSidebar: Schema.String.check(Schema.isMaxLength(80)),
+  moveToFolder: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(80))),
   rename: Schema.String.check(Schema.isMaxLength(80)),
   delete: Schema.String.check(Schema.isMaxLength(80)),
 });
@@ -1705,6 +1776,7 @@ export type SpaceArtifactToolbarConfig = typeof SpaceArtifactToolbarConfigSchema
 export const SpaceArtifactToolbarActionSchema = Schema.Literals([
   "space_back",
   "space_toggle_pin",
+  "space_move_to_folder",
   "space_rename",
   "space_delete",
 ]);
@@ -1744,6 +1816,7 @@ export const OpenArtifactResolveChatResult = Schema.Struct({
   threadId: ThreadId,
   projectId: ProjectId,
   pendingFeedbackDelivered: Schema.optionalKey(Schema.Boolean),
+  pendingDesignOptions: Schema.optionalKey(BottegaDesignOptions),
 });
 export type OpenArtifactResolveChatResult = typeof OpenArtifactResolveChatResult.Type;
 
@@ -1758,6 +1831,7 @@ export const OpenArtifactChanged = Schema.Struct({
     "settled_send_blocked",
     "space_back",
     "space_toggle_pin",
+    "space_move_to_folder",
     "space_rename",
     "space_delete",
     "space_toolbar_ready",

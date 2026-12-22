@@ -31,7 +31,7 @@ import {
   formatBottegaDesignModeLabel,
 } from "@t3tools/shared/bottega/designOptionsCopy";
 import { T, useGT, useMessages } from "gt-react";
-import { CheckIcon, ChevronDownIcon, FolderPlusIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, FolderPlusIcon, PaletteIcon, PlusIcon } from "lucide-react";
 import { Fragment, useContext, useRef, useState, type RefObject } from "react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -363,6 +363,12 @@ function CreateSpaceItemDialog({
     enabled: isDesign && selected !== undefined && selected.projectId !== null,
   });
   const resolvedDesign = resolveBottegaDesignOptions(designOptions, hasProjectDesignFile);
+  const hasSelectedDesignSystem = displayedDesignSystemId !== null;
+  const styleSelectValue: BottegaDesignStyle | "design-system" = hasSelectedDesignSystem
+    ? designOptions?.style !== undefined && designOptions.style !== "none"
+      ? designOptions.style
+      : "design-system"
+    : resolvedDesign.style;
   const defaultName = isBase
     ? ""
     : artifactCardTitle({ openArtifactType: type, message: "" }, translate);
@@ -623,7 +629,14 @@ function CreateSpaceItemDialog({
                     aria-checked={displayedDesignSystemId === null}
                     disabled={submitting}
                     data-space-design-system="none"
-                    onClick={() => setDesignSystemSelection({ kind: "none" })}
+                    onClick={() => {
+                      setDesignSystemSelection({ kind: "none" });
+                      setDesignOptions((current) =>
+                        current?.style === "project"
+                          ? updateBottegaDesignStyle(current, "project", hasProjectDesignFile)
+                          : current,
+                      );
+                    }}
                     className={cn(
                       "flex flex-col gap-0.5 rounded-lg border px-2.5 py-2 text-left transition-colors outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                       displayedDesignSystemId === null
@@ -652,9 +665,14 @@ function CreateSpaceItemDialog({
                         aria-checked={checked}
                         disabled={submitting}
                         data-space-design-system={ds.artifactId}
-                        onClick={() =>
-                          setDesignSystemSelection({ kind: "explicit", artifactId: ds.artifactId })
-                        }
+                        onClick={() => {
+                          setDesignSystemSelection({ kind: "explicit", artifactId: ds.artifactId });
+                          setDesignOptions((current) => {
+                            if (current?.style !== "none") return current;
+                            const { style: _cleared, ...rest } = current;
+                            return serializeBottegaDesignOptions(rest);
+                          });
+                        }}
                         className={cn(
                           "flex flex-col gap-0.5 rounded-lg border px-2.5 py-2 text-left transition-colors outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                           checked
@@ -725,11 +743,25 @@ function CreateSpaceItemDialog({
                     {translate(BOTTEGA_DESIGN_COPY.styleHeading)}
                   </Label>
                   <Select
-                    value={resolvedDesign.style}
+                    value={styleSelectValue}
                     onValueChange={(next) => {
                       if (!next) return;
+                      if (next === "design-system") {
+                        setDesignOptions((current) => {
+                          if (!current || current.style === undefined) return current;
+                          const { style: _cleared, ...rest } = current;
+                          return serializeBottegaDesignOptions(rest);
+                        });
+                        return;
+                      }
                       const style = next as BottegaDesignStyle;
                       if (style === "project" && !hasProjectDesignFile) return;
+                      if (hasSelectedDesignSystem && style === "project") {
+                        setDesignOptions((current) =>
+                          serializeBottegaDesignOptions({ ...current, style: "project" }),
+                        );
+                        return;
+                      }
                       setDesignOptions((current) =>
                         updateBottegaDesignStyle(current, style, hasProjectDesignFile),
                       );
@@ -743,21 +775,52 @@ function CreateSpaceItemDialog({
                       <SelectValue>
                         {() => (
                           <span className="flex min-w-0 items-center gap-2">
-                            <DesignStyleSwatch designStyle={resolvedDesign.style} />
+                            {styleSelectValue === "design-system" ? (
+                              <span
+                                aria-hidden
+                                data-design-swatch="design-system"
+                                className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm bg-warning-surface text-warning-foreground ring-1 ring-inset ring-warning/32"
+                              >
+                                <PaletteIcon className="size-2.5" />
+                              </span>
+                            ) : (
+                              <DesignStyleSwatch designStyle={styleSelectValue} />
+                            )}
                             <span className="min-w-0 truncate">
-                              {resolvedDesign.style === "project"
-                                ? `${translate(BOTTEGA_DESIGN_COPY.projectPresetLabel)} (${PROJECT_DESIGN_FILENAME})`
-                                : resolvedDesign.style === "none"
-                                  ? `${translate(BOTTEGA_DESIGN_COPY.noneLabel)} (${translate(BOTTEGA_DESIGN_COPY.noneSubtitle)})`
-                                  : isBottegaDesignBuiltinStyle(resolvedDesign.style)
-                                    ? BOTTEGA_DESIGN_PRESET_META[resolvedDesign.style].label
-                                    : resolvedDesign.style}
+                              {styleSelectValue === "design-system"
+                                ? gt`Follow selected design system`
+                                : styleSelectValue === "project"
+                                  ? `${translate(BOTTEGA_DESIGN_COPY.projectPresetLabel)} (${PROJECT_DESIGN_FILENAME})`
+                                  : styleSelectValue === "none"
+                                    ? `${translate(BOTTEGA_DESIGN_COPY.noneLabel)} (${translate(BOTTEGA_DESIGN_COPY.noneSubtitle)})`
+                                    : isBottegaDesignBuiltinStyle(styleSelectValue)
+                                      ? BOTTEGA_DESIGN_PRESET_META[styleSelectValue].label
+                                      : styleSelectValue}
                             </span>
                           </span>
                         )}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectPopup alignItemWithTrigger={false}>
+                      {hasSelectedDesignSystem ? (
+                        <SelectItem value="design-system" data-space-design-style="design-system">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span
+                              aria-hidden
+                              data-design-swatch="design-system"
+                              className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm bg-warning-surface text-warning-foreground ring-1 ring-inset ring-warning/32"
+                            >
+                              <PaletteIcon className="size-2.5" />
+                            </span>
+                            <span className="min-w-0 flex-1 truncate">
+                              <T>Follow selected design system</T>
+                            </span>
+                            {styleSelectValue === "design-system" ? (
+                              <CheckIcon aria-hidden className="size-3.5 shrink-0" />
+                            ) : null}
+                          </span>
+                        </SelectItem>
+                      ) : null}
                       <SelectItem
                         value="project"
                         disabled={!hasProjectDesignFile}
@@ -773,25 +836,27 @@ function CreateSpaceItemDialog({
                               ? PROJECT_DESIGN_FILENAME
                               : translate(BOTTEGA_DESIGN_COPY.projectPresetNotFound)}
                           </span>
-                          {resolvedDesign.style === "project" ? (
+                          {styleSelectValue === "project" ? (
                             <CheckIcon aria-hidden className="size-3.5 shrink-0" />
                           ) : null}
                         </span>
                       </SelectItem>
-                      <SelectItem value="none" data-space-design-style="none">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <DesignStyleSwatch designStyle="none" />
-                          <span className="min-w-0 flex-1 truncate">
-                            {translate(BOTTEGA_DESIGN_COPY.noneLabel)}
+                      {!hasSelectedDesignSystem ? (
+                        <SelectItem value="none" data-space-design-style="none">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <DesignStyleSwatch designStyle="none" />
+                            <span className="min-w-0 flex-1 truncate">
+                              {translate(BOTTEGA_DESIGN_COPY.noneLabel)}
+                            </span>
+                            <span className="shrink-0 text-2xs text-muted-foreground">
+                              {translate(BOTTEGA_DESIGN_COPY.noneSubtitle)}
+                            </span>
+                            {styleSelectValue === "none" ? (
+                              <CheckIcon aria-hidden className="size-3.5 shrink-0" />
+                            ) : null}
                           </span>
-                          <span className="shrink-0 text-2xs text-muted-foreground">
-                            {translate(BOTTEGA_DESIGN_COPY.noneSubtitle)}
-                          </span>
-                          {resolvedDesign.style === "none" ? (
-                            <CheckIcon aria-hidden className="size-3.5 shrink-0" />
-                          ) : null}
-                        </span>
-                      </SelectItem>
+                        </SelectItem>
+                      ) : null}
                       <div role="separator" className="mx-1.5 my-1 h-px bg-border" />
                       <SelectGroup>
                         <SelectGroupLabel>
@@ -806,7 +871,7 @@ function CreateSpaceItemDialog({
                             <span className="flex min-w-0 items-center gap-2">
                               <DesignStyleSwatch designStyle={preset.id} />
                               <span className="min-w-0 flex-1 truncate">{preset.label}</span>
-                              {resolvedDesign.style === preset.id ? (
+                              {styleSelectValue === preset.id ? (
                                 <CheckIcon aria-hidden className="size-3.5 shrink-0" />
                               ) : null}
                             </span>

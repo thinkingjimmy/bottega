@@ -140,17 +140,24 @@ vi.mock("./spaceFolderRpc", async () => {
     useSpaceFolderCatalog: () => {
       const override = use(FolderIndexOverride);
       const statusOverride = use(FolderStatusOverride);
+      const waitingOverride = use(FolderWaitingOverride);
+      const writableOverride = use(WritableEnvironmentsOverride);
       const env1Status = statusOverride?.get(EnvironmentId.make("env-1")) ?? "ready";
       const env2Status = statusOverride?.get(EnvironmentId.make("env-2")) ?? "ready";
       const statusMap = new Map<EnvironmentId, SpaceFolderEnvironmentStatus>([
         [EnvironmentId.make("env-1"), env1Status],
         [EnvironmentId.make("env-2"), env2Status],
       ]);
+      const waitingSet = new Set<EnvironmentId>(waitingOverride ?? []);
+      if (env1Status === "pending") waitingSet.add(EnvironmentId.make("env-1"));
+      if (env2Status === "pending") waitingSet.add(EnvironmentId.make("env-2"));
       return {
         index: override ?? buildSpaceFolderIndex(mocks.folderSnapshots),
         readableEnvironmentIds: [EnvironmentId.make("env-1"), EnvironmentId.make("env-2")],
-        writableEnvironmentIds: new Set([EnvironmentId.make("env-1"), EnvironmentId.make("env-2")]),
+        writableEnvironmentIds:
+          writableOverride ?? new Set([EnvironmentId.make("env-1"), EnvironmentId.make("env-2")]),
         environmentStatusById: statusMap,
+        waitingEnvironmentIds: waitingSet,
         pending: env1Status === "pending" || env2Status === "pending",
         failed: env1Status === "failed" && env2Status === "failed",
       };
@@ -237,6 +244,8 @@ const FolderStatusOverride = createContext<ReadonlyMap<
   EnvironmentId,
   SpaceFolderEnvironmentStatus
 > | null>(null);
+const FolderWaitingOverride = createContext<ReadonlySet<EnvironmentId> | null>(null);
+const WritableEnvironmentsOverride = createContext<ReadonlySet<EnvironmentId> | null>(null);
 
 function SpaceHarness({
   offline = false,
@@ -244,6 +253,8 @@ function SpaceHarness({
   catalogPending = false,
   folderIndex,
   folderStatusByEnv,
+  folderWaitingEnvs,
+  writableEnvironmentIds,
   initialSearch = {},
   onSearchChange,
 }: {
@@ -252,8 +263,10 @@ function SpaceHarness({
   catalogPending?: boolean;
   folderIndex?: SpaceFolderIndex;
   folderStatusByEnv?: ReadonlyMap<EnvironmentId, SpaceFolderEnvironmentStatus>;
+  folderWaitingEnvs?: ReadonlySet<EnvironmentId>;
+  writableEnvironmentIds?: ReadonlySet<EnvironmentId>;
   initialSearch?: SpaceRouteSearch;
-  onSearchChange?: (next: SpaceRouteSearch) => void;
+  onSearchChange?: (next: SpaceRouteSearch, options?: { readonly replace?: boolean }) => void;
 }) {
   const [search, setSearch] = useState<SpaceRouteSearch>(initialSearch);
   const location = parseSpaceRouteLocation(search, envId);
@@ -265,14 +278,18 @@ function SpaceHarness({
             <CatalogPending value={catalogPending}>
               <FolderIndexOverride value={folderIndex ?? null}>
                 <FolderStatusOverride value={folderStatusByEnv ?? null}>
-                  <SpacePage
-                    location={location}
-                    onLocationChange={(next) => {
-                      const nextSearch = spaceLocationToSearch(next, envId);
-                      setSearch(nextSearch);
-                      onSearchChange?.(nextSearch);
-                    }}
-                  />
+                  <FolderWaitingOverride value={folderWaitingEnvs ?? null}>
+                    <WritableEnvironmentsOverride value={writableEnvironmentIds ?? null}>
+                      <SpacePage
+                        location={location}
+                        onLocationChange={(next, options) => {
+                          const nextSearch = spaceLocationToSearch(next, envId);
+                          setSearch(nextSearch);
+                          onSearchChange?.(nextSearch, options);
+                        }}
+                      />
+                    </WritableEnvironmentsOverride>
+                  </FolderWaitingOverride>
                 </FolderStatusOverride>
               </FolderIndexOverride>
             </CatalogPending>
@@ -1207,6 +1224,14 @@ it("supports Move to folder with cycle prevention and inline folder creation, fo
   await expect
     .element(designDialog.getByRole("radio", { name: /Marketing Brand DS/ }))
     .toHaveAttribute("aria-checked", "true");
+  // When a Design System is selected with no explicit style override, Style clearly follows the selected Design System.
+  await expect
+    .element(
+      designDialog
+        .getByRole("combobox", { name: "Style" })
+        .getByText("Follow selected design system"),
+    )
+    .toBeVisible();
   await userEvent.click(designDialog.getByRole("button", { name: "Create" }));
   await vi.waitFor(() => {
     expect(mocks.runAppCommand).toHaveBeenCalledWith(
@@ -1239,6 +1264,39 @@ it("supports Move to folder with cycle prevention and inline folder creation, fo
       },
     }),
   );
+
+  // Switching Design System to None inside a folder with a default DS switches Style to Project preset (./DESIGN.md)
+  // and opts out with designSystemId: null without forcing style: "none".
+  const optOutDesignId = OpenArtifactId.make("art_folderoptout01");
+  mocks.runAppCommand.mockResolvedValueOnce({ id: optOutDesignId });
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Design", exact: true }));
+  const optOutDesignDialog = page.getByRole("dialog");
+  const optOutStyleSelect = optOutDesignDialog.getByRole("combobox", { name: "Style" });
+  await expect.element(optOutStyleSelect.getByText("Follow selected design system")).toBeVisible();
+  await userEvent.click(optOutDesignDialog.getByRole("radio", { name: /^None/ }));
+  await expect.element(optOutStyleSelect.getByText(/Project preset/)).toBeVisible();
+  await userEvent.click(optOutDesignDialog.getByRole("button", { name: "Create" }));
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "createOpenArtifact" }),
+      {
+        environmentId: envId,
+        input: {
+          type: "design",
+          title: "Untitled design",
+          projectId: projId,
+          folderId: fQ3,
+          designOptions: {},
+          designSystemId: null,
+        },
+      },
+    );
+  });
+  expect(consumePendingSpaceDesignOptions(envId, optOutDesignId)).toEqual({
+    artifactId: optOutDesignId,
+  });
 
   // Create Slides inside Q3 Launch Event with explicit DS selection -> sends explicit designSystemId AND seeds pending options.
   const createdSlidesId = OpenArtifactId.make("art_slidesds0001");
@@ -1394,6 +1452,144 @@ it("guards pending/failed folder URLs, canonicalizes mismatched project URLs, bl
     await vi.waitFor(() => {
       expect(lastSearch).toEqual({ projectId: projId, folderId: fWeb });
     });
+  }
+
+  // A cached ready snapshot that is still refreshing (waiting: true) does not strip a newly navigated folderId before fresh data arrives.
+  {
+    const refreshSearchChanges: Array<SpaceRouteSearch> = [];
+    await using refreshingFolderScreen = await render(
+      <SpaceHarness
+        items={sampleItems}
+        folderIndex={buildSpaceFolderIndex([])}
+        folderStatusByEnv={new Map([[envId, "ready"]])}
+        folderWaitingEnvs={new Set([envId])}
+        initialSearch={{ projectId: projId, folderId: fWeb }}
+        onSearchChange={(next) => {
+          refreshSearchChanges.push(next);
+        }}
+      />,
+    );
+    await expect
+      .element(refreshingFolderScreen.getByRole("status").filter({ hasText: "Loading folder…" }))
+      .toBeVisible();
+    expect(refreshSearchChanges).toEqual([]);
+    await refreshingFolderScreen.rerender(
+      <SpaceHarness
+        items={sampleItems}
+        folderIndex={folderIndex}
+        folderStatusByEnv={new Map([[envId, "ready"]])}
+        folderWaitingEnvs={new Set()}
+        initialSearch={{ projectId: projId, folderId: fWeb }}
+        onSearchChange={(next) => {
+          refreshSearchChanges.push(next);
+        }}
+      />,
+    );
+    await expect
+      .element(refreshingFolderScreen.getByRole("heading", { name: "Website Redesign", level: 1 }))
+      .toBeVisible();
+    expect(refreshSearchChanges).toEqual([]);
+  }
+
+  // Confirmed-missing folder URL falls back to parent project and canonicalizes URL with replace: true.
+  let missingCanonicalSearch: SpaceRouteSearch | null = null;
+  let missingCanonicalReplace: boolean | undefined;
+  {
+    await using missingFolderScreen = await render(
+      <SpaceHarness
+        items={sampleItems}
+        folderIndex={folderIndex}
+        folderStatusByEnv={new Map([[envId, "ready"]])}
+        initialSearch={{ projectId: projId, folderId: SpaceFolderId.make("sfld_deleted99") }}
+        onSearchChange={(next, options) => {
+          missingCanonicalSearch = next;
+          missingCanonicalReplace = options?.replace;
+        }}
+      />,
+    );
+    await expect
+      .element(missingFolderScreen.getByRole("heading", { name: "Bottega", level: 1 }))
+      .toBeVisible();
+    await vi.waitFor(() => {
+      expect(missingCanonicalSearch).toEqual({ projectId: projId });
+      expect(missingCanonicalReplace).toBe(true);
+    });
+  }
+
+  // Read-only sessions still show the "Folder default" badge in both grid and list views, while hiding folder-default mutation actions.
+  {
+    const dsBrand = OpenArtifactId.make("art_dsbrand00001");
+    const roFolderIndex = buildSpaceFolderIndex([
+      {
+        environmentId: envId,
+        snapshot: {
+          folders: [
+            {
+              id: fWeb,
+              projectId: projId,
+              name: "Website Redesign",
+              description: null,
+              parentId: null,
+              defaultDesignSystemId: dsBrand,
+              createdAt: "2026-12-01T10:00:00.000Z",
+              updatedAt: "2026-12-10T10:00:00.000Z",
+            },
+          ],
+          memberships: [
+            {
+              kind: "artifact",
+              itemKey: dsBrand,
+              folderId: fWeb,
+              movedAt: "2026-12-10T10:00:00.000Z",
+            },
+          ],
+        },
+      },
+    ]);
+    const roItems: SpaceItem[] = [
+      {
+        id: `artifact:env-1:${dsBrand}`,
+        kind: "artifact",
+        environmentId: envId,
+        environmentLabel: "Local",
+        artifactId: dsBrand,
+        type: "design-system",
+        title: "Marketing Brand DS",
+        projectId: projId,
+        projectName: "Bottega",
+        projectKey: "env-1:proj-1",
+        pinned: false,
+        threadId: null,
+        thumbnailUrl: null,
+        createdAt: "2026-12-01T10:00:00.000Z",
+        updatedAt: "2026-12-20T12:00:00.000Z",
+        openedAt: "2026-12-21T11:50:00.000Z",
+      },
+    ];
+    window.localStorage.removeItem("bottega.space.layout");
+    await using roScreen = await render(
+      <SpaceHarness
+        items={roItems}
+        folderIndex={roFolderIndex}
+        folderStatusByEnv={new Map([[envId, "ready"]])}
+        writableEnvironmentIds={new Set()}
+        initialSearch={{ projectId: projId, folderId: fWeb }}
+      />,
+    );
+    await expect.element(roScreen.getByText("Folder default")).toBeVisible();
+    await userEvent.click(
+      roScreen.getByRole("button", { name: "More options for Marketing Brand DS" }),
+    );
+    await expect
+      .element(page.getByRole("menuitem", { name: "Remove folder default" }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("menuitem", { name: "Move to folder…" }))
+      .not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(roScreen.getByRole("button", { name: "Switch to list view" }));
+    await expect.element(roScreen.getByText("Folder default")).toBeVisible();
+    window.localStorage.removeItem("bottega.space.layout");
   }
 
   // Opening Move on a Base table while catalog is pending disables Move here until membership arrives, then sends stable tableId.

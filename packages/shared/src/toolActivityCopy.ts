@@ -22,6 +22,9 @@ export function dynamicToolTitle(
       return resolve(msg("Run JavaScript"));
     case "skill":
       return resolve(msg`Skill: ${{ name: title.name }}`);
+    // bottega: Localize generated-image readiness distinct from Base table writes.
+    case "image-generated":
+      return resolve(msg("Image generated"));
   }
 }
 

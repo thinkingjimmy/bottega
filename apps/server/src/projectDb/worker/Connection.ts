@@ -21,6 +21,8 @@ import type {
   ProjectDbUpdateAttachmentsResult,
   ProjectDbUpdateRowInput,
   ProjectDbUpdateRowResult,
+  ProjectDbVerifyAttachmentTargetInput,
+  ProjectDbVerifyAttachmentTargetResult,
   SqlValue,
 } from "@t3tools/contracts";
 import type { Failures, Files } from "./Host.ts";
@@ -57,6 +59,8 @@ export type UpdateAttachmentsInput = Omit<
 export type UpdateAttachmentsResult = ProjectDbUpdateAttachmentsResult & {
   readonly tables: ReadonlyArray<string>;
 };
+export type VerifyAttachmentTargetInput = Omit<ProjectDbVerifyAttachmentTargetInput, "projectId">;
+export type VerifyAttachmentTargetResult = ProjectDbVerifyAttachmentTargetResult;
 
 export interface BaseCatalog {
   readonly migrationId: number;
@@ -104,7 +108,7 @@ export function makeConnection({
   sqlite,
   policy,
   files,
-  failures: { fail },
+  failures: { fail, codeOf },
   newConnectionId,
   sha256,
 }: ConnectionParts) {
@@ -1874,6 +1878,131 @@ export function makeConnection({
     }
   }
 
+  function verifyAttachmentTarget(
+    db: NodeSqlite.DatabaseSync,
+    input: VerifyAttachmentTargetInput,
+  ): VerifyAttachmentTargetResult {
+    if (input.key.length === 0) {
+      return {
+        ok: false,
+        code: "invalid_request",
+        message: "The key must include at least one primary key column.",
+      };
+    }
+    db.exec("BEGIN");
+    try {
+      const target = resolveTableIdentity(db, "tableId", input.tableId);
+      if (!target || policy.nameKey(target.name) !== policy.nameKey(input.table)) {
+        return {
+          ok: false,
+          code: "invalid_request",
+          message: "The table name does not match tableId.",
+        };
+      }
+      const field = target.fields.find(
+        (entry) => policy.nameKey(String(entry.name)) === policy.nameKey(input.column),
+      );
+      if (!field) {
+        return {
+          ok: false,
+          code: "invalid_request",
+          message: `Column "${input.column}" does not exist on "${target.name}".`,
+        };
+      }
+      if (field.hidden === 2 || field.hidden === 3) {
+        return {
+          ok: false,
+          code: "invalid_request",
+          message: `Generated column "${String(field.name)}" cannot be updated.`,
+        };
+      }
+      if (Number(field.pk) > 0) {
+        return {
+          ok: false,
+          code: "invalid_request",
+          message: `Primary key column "${String(field.name)}" cannot be updated as an attachment field.`,
+        };
+      }
+      const canonicalColumn = String(field.name);
+      const fieldKinds = readBaseFieldKinds(db, target.name);
+      if (fieldKinds.get(policy.nameKey(canonicalColumn)) !== "attachment") {
+        return {
+          ok: false,
+          code: "field_type_changed",
+          message: `Column "${canonicalColumn}" is not configured as an attachment field.`,
+        };
+      }
+
+      let canonicalKey: ReturnType<typeof validateTypedKey>;
+      try {
+        canonicalKey = validateTypedKey(target.key, input.key);
+      } catch (cause) {
+        if (codeOf(cause) === "invalid_request" && cause instanceof Error) {
+          return { ok: false, code: "invalid_request", message: cause.message };
+        }
+        throw cause;
+      }
+
+      const keyJson = encodeKeyJson(
+        db,
+        canonicalKey.map((entry) => entry.bindValue),
+      );
+      const quotedTable = `main.${policy.quoteIdentifier(target.name)}`;
+      const quotedColumn = policy.quoteIdentifier(canonicalColumn);
+      const { where: pkWhere, params: pkParams } = typedKeyPredicate(canonicalKey);
+
+      const readStmt = db.prepare(
+        `SELECT ${quotedColumn} AS cell FROM ${quotedTable} WHERE ${pkWhere} LIMIT 1`,
+      );
+      readStmt.setReadBigInts(true);
+      const currentRow = readStmt.get(...pkParams) as
+        | { cell: NodeSqlite.SQLOutputValue }
+        | undefined;
+      if (currentRow === undefined) {
+        return {
+          ok: false,
+          code: "row_not_found",
+          message: "The target record no longer exists.",
+        };
+      }
+
+      const liveRevision = readLiveRevision(db, target.tableId, target.tableEpoch, keyJson);
+      if (liveRevision !== input.recordRevision) {
+        return {
+          ok: false,
+          code: "row_identity_uncertain",
+          message: "The target record identity changed since it was read.",
+        };
+      }
+
+      try {
+        parseAttachmentCellStrict(currentRow.cell ?? null);
+      } catch (cause) {
+        if (codeOf(cause) === "invalid_request" && cause instanceof Error) {
+          return { ok: false, code: "invalid_request", message: cause.message };
+        }
+        throw cause;
+      }
+
+      return {
+        ok: true,
+        column: canonicalColumn,
+        record: {
+          table: target.name,
+          tableId: target.tableId,
+          recordRevision: liveRevision,
+          key: canonicalKey.map((entry) => ({
+            column: entry.column,
+            storage: entry.storage,
+            value: entry.value,
+          })),
+        },
+      };
+    } finally {
+      db.exec("ROLLBACK");
+    }
+  }
+
   function sqlReferencesTable(sql: string, targetName: string): boolean {
     const targetKey = policy.nameKey(targetName);
     const tablePositionKeywords = new Set(["from", "join", "into", "update", "on", "table"]);
@@ -2313,6 +2442,57 @@ export function makeConnection({
     }
   }
 
+  async function verifyAttachmentTargetReadOnly(
+    directory: string,
+    input: VerifyAttachmentTargetInput,
+  ): Promise<VerifyAttachmentTargetResult> {
+    const filename = path.join(directory, "data.db");
+    const unavailable = () => fail("db_error", "The project database files could not be accessed.");
+    if (!files.statIfPresent(directory)?.isDirectory()) {
+      return {
+        ok: false,
+        code: "row_not_found",
+        message: "The project database does not exist.",
+      };
+    }
+    const dbStat = files.statIfPresent(filename);
+    if (dbStat === undefined) {
+      return {
+        ok: false,
+        code: "row_not_found",
+        message: "The project database does not exist.",
+      };
+    }
+    if (!dbStat.isFile()) throw unavailable();
+    for (const suffix of ["-wal", "-shm", "-journal"]) {
+      const stat = files.statIfPresent(filename + suffix);
+      if (stat !== undefined && !stat.isFile()) throw unavailable();
+    }
+    const source = new sqlite.DatabaseSync(filename, { readOnly: true });
+    try {
+      await policy.retryBusy(() => {
+        source.exec("PRAGMA busy_timeout = 0; PRAGMA trusted_schema = OFF;");
+      });
+      return await policy.retryBusy(() => {
+        const meta = source
+          .prepare(
+            "SELECT count(*) AS count FROM main.sqlite_schema WHERE type = 'table' AND name IN ('_bottega_tables', '_bottega_table_identity', '_bottega_row_revisions')",
+          )
+          .get() as { count?: number } | undefined;
+        if (Number(meta?.count ?? 0) < 3) {
+          return {
+            ok: false,
+            code: "row_not_found",
+            message: "The target record no longer exists.",
+          } satisfies VerifyAttachmentTargetResult;
+        }
+        return verifyAttachmentTarget(source, input);
+      });
+    } finally {
+      source.close();
+    }
+  }
+
   async function open(directory: string, check?: { readonly empty: boolean }) {
     const filename = path.join(directory, "data.db");
     const unavailable = () => fail("db_error", "The project database files could not be accessed.");
@@ -2476,6 +2656,8 @@ export function makeConnection({
             }
             return result;
           }),
+        verifyAttachmentTarget: (input: VerifyAttachmentTargetInput) =>
+          run(() => verifyAttachmentTarget(readConnection, input)),
         recordWrites,
         tables: () => run(() => listTables(readConnection)),
         catalog: (afterMigration: number) => run(() => catalog(readConnection, afterMigration)),
@@ -2507,7 +2689,7 @@ export function makeConnection({
     }
   }
 
-  return { open, vacuumSnapshotReadOnly };
+  return { open, vacuumSnapshotReadOnly, verifyAttachmentTargetReadOnly };
 }
 
 export type Connection = Awaited<ReturnType<ReturnType<typeof makeConnection>["open"]>>;

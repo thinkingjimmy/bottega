@@ -46,7 +46,7 @@ function isWithinRoot(realRoot: string, realTarget: string): boolean {
   );
 }
 
-async function readUpTo(
+export async function readUpTo(
   handle: NodeFSP.FileHandle,
   maxBytes: number,
   position: number,
@@ -61,7 +61,7 @@ async function readUpTo(
   return buffer.subarray(0, filled);
 }
 
-async function writeAll(handle: NodeFSP.FileHandle, data: Uint8Array): Promise<void> {
+export async function writeAll(handle: NodeFSP.FileHandle, data: Uint8Array): Promise<void> {
   let offset = 0;
   while (offset < data.length) {
     const { bytesWritten } = await handle.write(data, offset, data.length - offset);

@@ -53,6 +53,13 @@ import * as Stream from "effect/Stream";
 import { TestClock } from "effect/testing";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+// bottega: Exercise real ThreadGeneratedMedia and ProjectDb through CodexAdapter imageGeneration tests.
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { ProjectId } from "@t3tools/contracts";
+import * as ProjectStore from "../ProjectStore.ts";
+import * as SqlitePersistence from "../../persistence/Sqlite.ts";
+import * as ProjectDbModule from "../../projectDb/ProjectDb.ts";
+import { make as makeThreadGeneratedMedia } from "../../bottega/threadGeneratedMedia.ts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
@@ -660,6 +667,8 @@ const openCodexHarness = Effect.fn("CodexAdapter.test.openCodexHarness")(functio
     readonly attachmentsDir?: string;
     readonly runtimePolicy?: Partial<ProviderAdapter.ProviderAdapterRuntimePolicy>;
     readonly ensureThread?: boolean;
+    // bottega: Allow tests to observe generated-image registration and Base writeback hooks.
+    readonly threadGeneratedMedia?: CodexAdapter.CodexAdapterOptions["threadGeneratedMedia"];
   } = {},
 ) {
   const scenario = options.scenario ?? "codex-test";
@@ -694,6 +703,10 @@ const openCodexHarness = Effect.fn("CodexAdapter.test.openCodexHarness")(functio
     ...(options.compatibility === undefined ? {} : { compatibility: options.compatibility }),
     ...(options.onUsageLimits === undefined ? {} : { onUsageLimits: options.onUsageLimits }),
     ...(options.models === undefined ? {} : { models: options.models }),
+    // bottega: Pass generated-image coordinator through in adapter tests.
+    ...(options.threadGeneratedMedia === undefined
+      ? {}
+      : { threadGeneratedMedia: options.threadGeneratedMedia }),
     digest: yield* Digest.Digest,
     fileSystem: yield* FileSystem.FileSystem,
     idAllocator: yield* IdAllocator.IdAllocatorV2,
@@ -4787,6 +4800,320 @@ describe("CodexAdapter retries, failure classification, reasoning & media", () =
         "Done.\n\n![](</tmp/first.png>)\n\n![](</tmp/second.png>)",
       );
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  // bottega: Verify real ThreadGeneratedMedia serial multi-image binding, cancellation, and ambiguous parallel protection through CodexAdapter.
+  it.effect(
+    "registers generated image copies and routes Base writebacks through real ThreadGeneratedMedia without guessing on parallel images",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-codex-tgm-" });
+        const projectRoot = path.join(tempRoot, "project");
+        const attachmentsDir = path.join(tempRoot, "attachments");
+        yield* fs.makeDirectory(projectRoot, { recursive: true });
+        yield* fs.makeDirectory(attachmentsDir, { recursive: true });
+        const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+        const pngOk = path.join(tempRoot, "shot-2.png");
+        const pngParA = path.join(tempRoot, "par-a.png");
+        const pngParB = path.join(tempRoot, "par-b.png");
+        yield* fs.writeFile(pngOk, Buffer.concat([pngHeader, Buffer.from("CODEX-OK", "utf8")]));
+        yield* fs.writeFile(pngParA, Buffer.concat([pngHeader, Buffer.from("PAR-A", "utf8")]));
+        yield* fs.writeFile(pngParB, Buffer.concat([pngHeader, Buffer.from("PAR-B", "utf8")]));
+
+        const projectId = ProjectId.make("proj-codex-tgm");
+        const projectLoc = {
+          title: "Codex TGM",
+          workspaceRoot: projectRoot,
+          createdAt: "2026-12-21T00:00:00.000Z",
+        };
+        const projectDb = yield* ProjectDbModule.make((id) =>
+          Effect.succeed(id === projectId ? Option.some(projectLoc) : Option.none()),
+        );
+        yield* projectDb.migrate({
+          projectId,
+          name: "init_codex_shots",
+          sql: `CREATE TABLE IF NOT EXISTS _base_fields (
+                  table_name TEXT NOT NULL, column_name TEXT NOT NULL, kind TEXT NOT NULL,
+                  options TEXT, position INTEGER, hidden INTEGER NOT NULL DEFAULT 0,
+                  PRIMARY KEY (table_name, column_name)
+                ) WITHOUT ROWID;
+                CREATE TABLE shots (id INTEGER PRIMARY KEY, frames TEXT);
+                INSERT INTO _base_fields (table_name, column_name, kind, position) VALUES ('shots', 'frames', 'attachment', 1);
+                INSERT INTO shots (id, frames) VALUES (2, '[]'), (3, '[]');`,
+          source: "agent",
+          tables: [
+            { name: "_base_fields", description: "Base field kinds" },
+            { name: "shots", description: "Shots" },
+          ],
+        });
+        const tableId = (yield* projectDb.tables({ projectId })).find(
+          (t) => t.name === "shots",
+        )!.tableId!;
+        const readRow = (id: number) =>
+          projectDb
+            .query({
+              projectId,
+              sql: "SELECT id, frames FROM shots WHERE id = ?",
+              params: [id],
+              withRecordIdentity: "shots",
+            })
+            .pipe(
+              Effect.map((r) => ({
+                revision: r.recordIdentity!.rowRevisions[0]!,
+                frames: JSON.parse(String(r.rows[0]?.frames ?? "[]")) as ReadonlyArray<{
+                  readonly id: string;
+                  readonly name: string;
+                }>,
+              })),
+            );
+
+        const scope = yield* Effect.scope;
+        const sql = yield* SqlitePersistence.layerMemory.pipe(
+          Layer.provide(NodeServices.layer),
+          Layer.buildWithScope(scope),
+        );
+        const media = yield* makeThreadGeneratedMedia({ autoScheduleRetries: false }).pipe(
+          Effect.provide(sql),
+          Effect.provideService(
+            ServerConfig,
+            ServerConfig.of({ stateDir: tempRoot, attachmentsDir } as never),
+          ),
+          Effect.provideService(
+            ProjectStore.ProjectStoreV2,
+            ProjectStore.ProjectStoreV2.of({
+              get: (id: ProjectId) =>
+                Effect.succeed(id === projectId ? Option.some(projectLoc as never) : Option.none()),
+            } as never),
+          ),
+          Effect.provideService(ProjectDbModule.ProjectDb, projectDb),
+        );
+
+        let turnNumber = 0;
+        const rev2 = (yield* readRow(2)).revision;
+        const rev3 = (yield* readRow(3)).revision;
+        let projectionThreadId!: ThreadId;
+        let projectionRunId!: RunId;
+
+        const { harness, thread } = yield* openCodexHarness({
+          scenario: "codex-base-generated-media",
+          threadGeneratedMedia: media,
+          client: {
+            onTurnStart: ({ threadId, turnId, controller }) =>
+              Effect.gen(function* () {
+                turnNumber += 1;
+                if (turnNumber === 1) {
+                  // Turn 1: serial arm(Row 2) -> start(img-ok) -> arm(Row 3) -> start(img-cancel) -> complete(img-ok) + cancel(img-cancel) + residual armed expired.
+                  yield* media
+                    .armPendingWriteback({
+                      projectId,
+                      threadId: projectionThreadId,
+                      runId: projectionRunId,
+                      table: "shots",
+                      tableId,
+                      key: [{ column: "id", storage: "integer", value: 2 }],
+                      recordRevision: rev2,
+                      column: "frames",
+                      operationId: "op-codex-ok",
+                      onGeneratedImage: { name: "shot-2.png" },
+                    })
+                    .pipe(Effect.orDie);
+                  yield* controller.emitItem({
+                    phase: "started",
+                    threadId,
+                    turnId,
+                    item: {
+                      type: "imageGeneration",
+                      id: "img-ok",
+                      status: "inProgress",
+                      result: "",
+                      revisedPrompt: "Shot 2",
+                      transparentBackground: false,
+                    },
+                  });
+                  yield* media
+                    .armPendingWriteback({
+                      projectId,
+                      threadId: projectionThreadId,
+                      runId: projectionRunId,
+                      table: "shots",
+                      tableId,
+                      key: [{ column: "id", storage: "integer", value: 3 }],
+                      recordRevision: rev3,
+                      column: "frames",
+                      operationId: "op-codex-cancel",
+                      onGeneratedImage: { name: "shot-3.png" },
+                    })
+                    .pipe(Effect.orDie);
+                  yield* controller.emitItem({
+                    phase: "started",
+                    threadId,
+                    turnId,
+                    item: {
+                      type: "imageGeneration",
+                      id: "img-cancel",
+                      status: "inProgress",
+                      result: "",
+                      revisedPrompt: "Shot 3",
+                      transparentBackground: false,
+                    },
+                  });
+                  yield* controller.emitItem({
+                    phase: "completed",
+                    threadId,
+                    turnId,
+                    item: {
+                      type: "imageGeneration",
+                      id: "img-ok",
+                      status: "completed",
+                      result: "",
+                      savedPath: pngOk,
+                      revisedPrompt: "Shot 2",
+                      transparentBackground: false,
+                    },
+                  });
+                  yield* controller.emitItem({
+                    phase: "completed",
+                    threadId,
+                    turnId,
+                    item: {
+                      type: "imageGeneration",
+                      id: "img-cancel",
+                      status: "cancelled",
+                      result: "",
+                      revisedPrompt: "Shot 3",
+                      transparentBackground: false,
+                    },
+                  });
+                  // Arm a residual job that never starts -> expires on turn end.
+                  yield* media
+                    .armPendingWriteback({
+                      projectId,
+                      threadId: projectionThreadId,
+                      runId: projectionRunId,
+                      table: "shots",
+                      tableId,
+                      key: [{ column: "id", storage: "integer", value: 3 }],
+                      recordRevision: rev3,
+                      column: "frames",
+                      operationId: "op-codex-residual",
+                      onGeneratedImage: { name: "never.png" },
+                    })
+                    .pipe(Effect.orDie);
+                  yield* controller.completeTurn({ threadId, turnId, status: "completed" });
+                  return;
+                }
+                // Turn 2: mixed parallel unkeyed images (only Row 3 armed, two images start in parallel) -> must fail Row 3 instead of guessing.
+                yield* media
+                  .armPendingWriteback({
+                    projectId,
+                    threadId: projectionThreadId,
+                    runId: projectionRunId,
+                    table: "shots",
+                    tableId,
+                    key: [{ column: "id", storage: "integer", value: 3 }],
+                    recordRevision: rev3,
+                    column: "frames",
+                    operationId: "op-codex-ambig",
+                    onGeneratedImage: { name: "ambig.png" },
+                  })
+                  .pipe(Effect.orDie);
+                yield* controller.emitItem({
+                  phase: "started",
+                  threadId,
+                  turnId,
+                  item: {
+                    type: "imageGeneration",
+                    id: "img-par-a",
+                    status: "inProgress",
+                    result: "",
+                    revisedPrompt: "Par A",
+                    transparentBackground: false,
+                  },
+                });
+                yield* controller.emitItem({
+                  phase: "started",
+                  threadId,
+                  turnId,
+                  item: {
+                    type: "imageGeneration",
+                    id: "img-par-b",
+                    status: "inProgress",
+                    result: "",
+                    revisedPrompt: "Par B",
+                    transparentBackground: false,
+                  },
+                });
+                yield* controller.emitItem({
+                  phase: "completed",
+                  threadId,
+                  turnId,
+                  item: {
+                    type: "imageGeneration",
+                    id: "img-par-a",
+                    status: "completed",
+                    result: "",
+                    savedPath: pngParA,
+                    revisedPrompt: "Par A",
+                    transparentBackground: false,
+                  },
+                });
+                yield* controller.emitItem({
+                  phase: "completed",
+                  threadId,
+                  turnId,
+                  item: {
+                    type: "imageGeneration",
+                    id: "img-par-b",
+                    status: "completed",
+                    result: "",
+                    savedPath: pngParB,
+                    revisedPrompt: "Par B",
+                    transparentBackground: false,
+                  },
+                });
+                yield* controller.completeTurn({ threadId, turnId, status: "completed" });
+              }),
+          },
+        });
+
+        projectionThreadId = thread.threadId;
+        projectionRunId = RunId.make("run-codex-tgm-1");
+        yield* thread.turn("Generate shots.", { runId: projectionRunId });
+
+        const okItem = harness
+          .turnItems()
+          .find(
+            (item): item is Extract<typeof item, { readonly type: "dynamic_tool" }> =>
+              item.type === "dynamic_tool" &&
+              item.toolName === "image_gen.imagegen" &&
+              typeof item.output === "object" &&
+              item.output !== null &&
+              (item.output as Record<string, unknown>).savedPath === pngOk,
+          );
+        assert.isDefined(okItem);
+        assert.equal(okItem?.title, "Image generated");
+        const okAttachmentId = (okItem?.output as Record<string, unknown>)
+          ?.threadAttachmentId as string;
+        assert.isString(okAttachmentId);
+        assert.isNotNull(
+          resolveAttachmentPathById({ attachmentsDir, attachmentId: okAttachmentId }),
+        );
+        assert.equal((yield* media.getPendingWriteback("op-codex-ok"))?.state, "completed");
+        assert.equal((yield* media.getPendingWriteback("op-codex-cancel"))?.state, "cancelled");
+        assert.equal((yield* media.getPendingWriteback("op-codex-residual"))?.state, "expired");
+        assert.deepEqual(
+          (yield* readRow(2)).frames.map((frame) => frame.name),
+          ["shot-2.png"],
+        );
+        assert.deepEqual((yield* readRow(3)).frames, []);
+
+        projectionRunId = RunId.make("run-codex-tgm-2");
+        yield* thread.turn("Generate parallel shots.", { runId: projectionRunId });
+        assert.equal((yield* media.getPendingWriteback("op-codex-ambig"))?.state, "failed");
+        assert.deepEqual((yield* readRow(3)).frames, []);
+      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 });
 

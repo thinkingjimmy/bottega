@@ -2779,6 +2779,7 @@
   "1d1268c1a332a292": "Verknüpfung mit diesem Thread aufheben",
   "1d14864a4e15c953": "Die Sprachaufnahme konnte nicht abgeschlossen werden.",
   "1d152e8d87ec59ff": "Weitere Antworten",
+  "1d17959ce5a2fd2a": "In Tabelle gespeichert",
   "1d1ad81fc523bcc6": "Grün / Rot (Deuteranopie)",
   "1d1b027d77578c17": "sprachnotiz aufnahme audio direkt mikrofon transkribieren spracheingabe",
   "1d1fb81999dc9b6b": "Neueste Kommentare zuerst anzeigen",
@@ -3644,6 +3645,7 @@
   ],
   "25fc0dcc07dbacdc": "Wähle, wie du Simulatoren nutzen möchtest. Berechtigungen kannst du jederzeit in den Einstellungen ändern.",
   "2609a5de095121e5": "Hinweis zum Ersatzmodell schließen",
+  "260b2d018086d4f0": "Bild-Rückschreiben abgeschlossen",
   "260d3f90ee2189e8": "Code",
   "2610f6db57c5e312": ["Dateien von ", ["projectName"]],
   "261365d87de40a75": [
@@ -6338,6 +6340,7 @@
   "3ec2048efef51b7b": "Einheit",
   "3ec25100b0f3be83": "Letzte Threads",
   "3ec8b826fe5d5456": "Vergrößerte Bildvorschau",
+  "3ecec373c764f512": "In Ordner verschieben…",
   "3ed7fdcf0e3fb353": [["host"], " startet Android-Emulatoren in der Cloud mit Expo Simulators."],
   "3ed9c97f8d57c3ee": "Thread-Details",
   "3edf35ec15da6fc2": [
@@ -12116,6 +12119,7 @@
   "756a1dc784ba21da": "Open-Source-Designs von Open VSX finden.",
   "756cd5b9680a8ab3": "Ziel hat ein Nutzungslimit erreicht",
   "756d835d9b447145": "Benutzerdefinierte Agenten",
+  "757e812a52ce13dd": "Bild-Rückschreiben fehlgeschlagen",
   "75824e151ce4baeb": "Prompt-Schrift",
   "758efd84eae21704": [
     [
@@ -12845,6 +12849,7 @@
   "7b4c5b2f6a7cacd3": "Der Thread hat sich geändert. Wähle eine Nachricht, um erneut zurückzuspulen.",
   "7b4d16e6e203579d": "Im Arbeitsbereich speichern",
   "7b5d16b083976c01": "Nächstes Tabellenblatt",
+  "7b6d73abb5191de2": "Bild für Tabelle wird generiert",
   "7b6ffc73a255f2e7": "Issue-Einstellungen",
   "7b703205a4518826": "In diesem Thread kann der Anbieter nach dem Start nicht gewechselt werden.",
   "7b7048dd26546035": [
@@ -16046,6 +16051,7 @@
   "9dd53d8800e2c835": "Intel-Build auf Apple Silicon",
   "9ddc7e4c5276d7e3": "In diesem Arbeitsbereich kann der Branch gerade nicht gewechselt werden.",
   "9dde74668b73ad29": "Antworten",
+  "9de2fe8b2a818ac1": "Bild generiert",
   "9de4b16264bd2366": "Bottega account · Ready to connect your computers",
   "9de99270831274a7": "Cursor-Modelle",
   "9df234c85ea4dd13": "Ausführungen",
@@ -18759,6 +18765,7 @@
   "b6851236d8df8ed7": [["provider"], " erneut prüfen"],
   "b689fecbf96f33a1": "Auf der Seite suchen ist für diese Seite nicht verfügbar",
   "b68af0dcf56ec1c2": [["count"], " fehlgeschlagen"],
+  "b69219430257ae7e": "Warte auf generiertes Bild",
   "b69b7d542a6b90d3": "Laden des Diffs wiederholen",
   "b6a1413775d8b651": "Die CLI startet nicht. Eine benötigte Datei fehlt.",
   "b6a29fff7c7c0808": "Niemand",
@@ -19336,6 +19343,7 @@
       }
     ]
   ],
+  "bc3c6d18eb50ddd2": "Bild-Rückschreiben abgelaufen",
   "bc3eb65b3b8e1dd9": "Abstammung",
   "bc426d9d8f686f71": "Noch keine abgeschlossenen Runden.",
   "bc42e2ddc6737108": "Dieses Gerät wurde auf jenem Computer getrennt. Verbinde es dort unter Einstellungen > Verbinden erneut.",
@@ -21713,6 +21721,7 @@
   "d3df966d083d470a": ["Adresse ", ["address"]],
   "d3e7281c3d7f33f1": "Auto-Merge",
   "d3f2820b22c3cd5c": [["label"], " in Tagen"],
+  "d3f2f621f217b963": "Ausgewähltem Designsystem folgen",
   "d3f32dede5097df3": "Verknüpfungen konnten nicht geladen werden",
   "d3f471b112c784d1": "Fragen filtern",
   "d3fcfd3978110b84": "Projektgruppierung auf Standard zurücksetzen",
@@ -23085,6 +23094,7 @@
   "e075244ca816ebf6": "Aktion speichern",
   "e07af20313f28479": "Diese App",
   "e0817800dcff657b": "Verknüpfte Umgebungen werden geladen…",
+  "e0857d251127a9c5": "Bild-Rückschreiben abgebrochen",
   "e08b80d1dd34d864": "Refs konnten nicht geladen werden.",
   "e08ea3a9c9773d51": [
     "Bottega kann den Relay-Client unter ",
@@ -25202,6 +25212,7 @@
   "f53cbd95b3fd5650": "Das Modell wurde heruntergeladen, aber diese Umgebung konnte es nicht auswählen. Versuche es erneut.",
   "f5506b73a24c8877": "Du",
   "f551cf1d56d50a62": "Aktion hinzufügen",
+  "f55f6a29569a772d": "Generiertes Bild wird in Tabelle gespeichert",
   "f561f86922c14eac": "Gib diesen Code auf dem anderen Computer ein",
   "f5655e9e3559a718": "Arbeitet",
   "f56657b4fb3399f3": "Die automatische Komprimierung wird bald ausgelöst. Jetzt komprimieren oder einen neuen Thread starten.",
@@ -25229,6 +25240,7 @@
   "f5e9ef7cbfee24ea": "Auf dem Kopf",
   "f5fb0b0689675a1d": "Backend gekoppelt",
   "f5fc4bc69775b43d": "Die verbundene Umgebung hat keine Projekte gemeldet.",
+  "f5ff69682d9ccb95": "Ausgewähltem Designsystem folgen",
   "f6000f71c73b475d": "Immer",
   "f604a0ac7b8d5637": "Pfad zu einer Modelldatei oder einem Modellordner, der bereits in dieser Umgebung liegt",
   "f605747d4ffbc063": "Der Server jeder ausgewählten Umgebung leiht Geräte mit seinem eigenen Agent-Token von deinem Simlock-Gateway und gibt sie beim Schließen frei.",

@@ -553,6 +553,23 @@ export type SpaceDesignSystemSelection =
   | { readonly kind: "none" }
   | { readonly kind: "explicit"; readonly artifactId: typeof OpenArtifactId.Type };
 
+export type SpaceFolderEnvironmentStatus = "pending" | "ready" | "failed";
+
+export function classifySpaceFolderQueryResult(result: {
+  readonly _tag: "Initial" | "Success" | "Failure";
+  readonly waiting: boolean;
+}): {
+  readonly status: SpaceFolderEnvironmentStatus;
+  readonly waiting: boolean;
+} {
+  const status: SpaceFolderEnvironmentStatus =
+    result._tag === "Success" ? "ready" : result._tag === "Failure" ? "failed" : "pending";
+  return {
+    status,
+    waiting: result.waiting || result._tag === "Initial",
+  };
+}
+
 export interface CreateItemDesignPayload {
   readonly designOptions?: BottegaDesignOptions | undefined;
   readonly designSystemId?: typeof OpenArtifactId.Type | null | undefined;
@@ -618,10 +635,7 @@ export function resolveCreateItemDesignPayload(input: {
     : { ...designOptions };
 
   const shouldForceNoneStyle =
-    baseSource.style === undefined &&
-    (explicitOptOut ||
-      (projectId === null &&
-        (selection.kind === "none" || (folderId === null && effectiveDesignSystemId === null))));
+    baseSource.style === undefined && projectId === null && effectiveDesignSystemId === null;
 
   const baseOptions: BottegaDesignOptions = {
     ...baseSource,

@@ -36,6 +36,8 @@ import {
   type ProjectDbUpdateAttachmentsResult,
   type ProjectDbUpdateRowInput,
   type ProjectDbUpdateRowResult,
+  type ProjectDbVerifyAttachmentTargetInput,
+  type ProjectDbVerifyAttachmentTargetResult,
   type ProjectId,
   type RunId,
   type ThreadId,
@@ -106,6 +108,9 @@ export class ProjectDb extends Context.Service<
     readonly updateAttachments: (
       input: ProjectDbUpdateAttachmentsInput,
     ) => Effect.Effect<ProjectDbUpdateAttachmentsResult, ProjectDbError>;
+    readonly verifyAttachmentTarget: (
+      input: ProjectDbVerifyAttachmentTargetInput,
+    ) => Effect.Effect<ProjectDbVerifyAttachmentTargetResult, ProjectDbError>;
     readonly createTable: (
       input: CreateTableInput,
     ) => Effect.Effect<ProjectDbMigrateResult, ProjectDbError>;
@@ -514,6 +519,48 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     exec,
     updateRow,
     updateAttachments,
+    verifyAttachmentTarget: Effect.fn("ProjectDb.verifyAttachmentTarget")(function* ({
+      projectId,
+      ...input
+    }: ProjectDbVerifyAttachmentTargetInput) {
+      yield* checkSize(input.table, [input.column, input.tableId, input.recordRevision]);
+      const project = yield* findProject(projectId);
+      if (Option.isNone(project)) return yield* projectNotFound();
+      const root = project.value.workspaceRoot;
+      return yield* lock.withLock(
+        root,
+        Effect.gen(function* () {
+          yield* cancelIdleClose(root);
+          const current = yield* findProject(projectId);
+          if (Option.isNone(current) || current.value.workspaceRoot !== root) {
+            return yield* projectNotFound();
+          }
+          const cached = connections.get(root);
+          if (
+            cached !== undefined &&
+            cached.projectId === projectId &&
+            !cached.connection.isDiscarded()
+          ) {
+            return yield* Effect.tryPromise({
+              try: () => cached.connection.call("verifyAttachmentTarget", input, limits.query),
+              catch: dbError,
+            });
+          }
+          if (cached !== undefined && cached.connection.isDiscarded()) {
+            connections.delete(root);
+          }
+          return yield* Effect.tryPromise({
+            try: () =>
+              workers.verifyAttachmentTargetReadOnly(
+                projectDataDirectory(root),
+                input,
+                limits.query,
+              ),
+            catch: dbError,
+          });
+        }).pipe(Effect.ensuring(scheduleIdleClose(root))),
+      );
+    }),
     createTable: Effect.fn("ProjectDb.createTable")(
       ({ projectId, threadId, runId, sql, ...table }: CreateTableInput) =>
         withProject(projectId, (connection, root) =>

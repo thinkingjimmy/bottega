@@ -88,6 +88,10 @@ import {
 } from "./spaceAdapter";
 import { registerSpaceCreateHandler } from "./spaceCreateTrigger";
 import {
+  resolveEffectiveMobileCreateDesignOptions,
+  savePendingSpaceDesignOptions,
+} from "./spaceDesignDefaults";
+import {
   buildFolderDeletePlan,
   buildSpaceProjectRows,
   countFolderContents,
@@ -422,21 +426,47 @@ export function SpaceScreen(
     return parts.join(" · ");
   })();
 
+  const scopeEnvironments = (() => {
+    const ids = new Set<EnvironmentId>(connectedEnvIds);
+    for (const project of projectOptions) ids.add(project.environmentId);
+    for (const folder of foldersCatalog.folders) ids.add(folder.environmentId);
+    return [...ids].map((environmentId) => ({ environmentId }));
+  })();
   const operableEnvironments = useEnvironmentsWithScope(
-    projectOptions,
+    scopeEnvironments,
     AuthOrchestrationOperateScope,
   );
   const defaultPersonalEnvironmentId: EnvironmentId | undefined =
     activeFolder?.environmentId ??
+    connectedEnvIds.find((envId) => operableEnvironments.has(envId)) ??
     projectOptions.find((p) => operableEnvironments.has(p.environmentId))?.environmentId ??
     connectedEnvIds[0] ??
     projectOptions[0]?.environmentId;
+  const canOperateActiveFolder =
+    activeFolder !== null && operableEnvironments.has(activeFolder.environmentId);
+  const canCreateFolderHere = isHome
+    ? operableEnvironments.size > 0
+    : activeFolder !== null
+      ? canOperateActiveFolder
+      : effectiveLocation.kind === "project" && effectiveLocation.environmentId
+        ? operableEnvironments.has(effectiveLocation.environmentId)
+        : defaultPersonalEnvironmentId !== undefined &&
+          operableEnvironments.has(defaultPersonalEnvironmentId);
+  const operableProjectOptions = projectOptions.filter((project) =>
+    operableEnvironments.has(project.environmentId),
+  );
+  const operablePersonalEnvironmentId =
+    defaultPersonalEnvironmentId !== undefined &&
+    operableEnvironments.has(defaultPersonalEnvironmentId)
+      ? defaultPersonalEnvironmentId
+      : undefined;
 
   const homeCreationProjectKey = resolveHomeCreationProjectKey({
     lastUsedProjectKey,
     filterProjectKey: filter.projectKey,
     projects: projectOptions,
     operableEnvironmentIds: operableEnvironments,
+    allowPersonal: operablePersonalEnvironmentId !== undefined,
   });
 
   const preferredRealProject: SpaceProjectOption | undefined =
@@ -553,16 +583,19 @@ export function SpaceScreen(
   })();
 
   const openNewFolderSheet = () => {
+    if (!canCreateFolderHere) return;
     setFolderFormError(null);
     setFolderFormState({ mode: "create" });
   };
 
   const openEditFolderSheet = (folder: MobileSpaceFolder) => {
+    if (!operableEnvironments.has(folder.environmentId)) return;
     setFolderFormError(null);
     setFolderFormState({ mode: "edit", folder });
   };
 
   const openMoveFolderSheet = (folder: MobileSpaceFolder) => {
+    if (!operableEnvironments.has(folder.environmentId)) return;
     setMoveTarget({
       kind: "folder",
       folder,
@@ -571,9 +604,11 @@ export function SpaceScreen(
   };
 
   const confirmDeleteFolder = (folder: MobileSpaceFolder) => {
+    if (!operableEnvironments.has(folder.environmentId)) return;
     const plan = buildFolderDeletePlan({
       folder,
       folders: foldersCatalog.folders,
+      items: allItems,
       foldersByKey: foldersCatalog.foldersByKey,
       folderKeyByItemKey: foldersCatalog.folderKeyByItemKey,
     });
@@ -705,7 +740,7 @@ export function SpaceScreen(
       locationKey,
       backLabel,
       onBack: () => handleDrilldownBackEvent(),
-      ...(activeFolderKey !== null
+      ...(activeFolderKey !== null && canOperateActiveFolder
         ? {
             folderMenuTitle: gt`Folder actions`,
             folderMenuItems: [
@@ -739,6 +774,7 @@ export function SpaceScreen(
     active,
     activeFolderKey,
     backLabel,
+    canOperateActiveFolder,
     effectiveLocation.kind,
     gt,
     locationKey,
@@ -1028,6 +1064,21 @@ export function SpaceScreen(
       return;
     }
 
+    const folderDefaultDsId = activeFolder
+      ? (resolvedFolderDs?.designSystem.artifactId ?? null)
+      : null;
+    const pendingOptions = resolveEffectiveMobileCreateDesignOptions({
+      artifactType: input.artifactType,
+      artifactId: result.value.artifactId,
+      submittedDesignSystemId: input.designSystemId,
+      folderDefaultDesignSystemId: folderDefaultDsId,
+    });
+    savePendingSpaceDesignOptions(
+      result.value.environmentId,
+      result.value.artifactId,
+      pendingOptions,
+    );
+
     setSpaceLastUsedProjectKey(input.projectKey);
     setCreateArtifactKind(null);
     if (isSidebar) {
@@ -1183,6 +1234,9 @@ export function SpaceScreen(
 
   const handleFolderFormSubmit = async (input: SpaceFolderFormSubmitInput) => {
     if (!folderFormState) return;
+    const targetEnvironmentId =
+      folderFormState.mode === "edit" ? folderFormState.folder.environmentId : input.environmentId;
+    if (!operableEnvironments.has(targetEnvironmentId)) return;
     setSavingFolder(true);
     setFolderFormError(null);
 
@@ -1235,6 +1289,7 @@ export function SpaceScreen(
     folder: MobileSpaceFolder,
     designSystemId: string | null,
   ) => {
+    if (!operableEnvironments.has(folder.environmentId)) return;
     setSavingFolderDs(true);
     const result = await updateSpaceFolder({
       environmentId: folder.environmentId,
@@ -1368,12 +1423,15 @@ export function SpaceScreen(
 
   const canToggleFolderDefaultForItem = (item: SpaceItem): boolean =>
     activeFolder !== null &&
+    canOperateActiveFolder &&
+    operableEnvironments.has(item.environmentId) &&
     item.kind === "artifact" &&
     item.artifactType === "design-system" &&
     item.environmentId === activeFolder.environmentId &&
     (!item.projectId || item.projectId === activeFolder.projectId);
 
   const menuActionsForItem = (item: SpaceItem): MenuAction[] => {
+    const canOperateItem = operableEnvironments.has(item.environmentId);
     const showFolderDsAction = canToggleFolderDefaultForItem(item);
     const isFolderDefault =
       showFolderDsAction &&
@@ -1385,11 +1443,15 @@ export function SpaceScreen(
         title: item.pinned ? gt`Unpin` : gt`Pin`,
         image: item.pinned ? "pin.slash" : "pin",
       },
-      {
-        id: "move",
-        title: gt`Move to folder…`,
-        image: "folder",
-      },
+      ...(canOperateItem
+        ? [
+            {
+              id: "move",
+              title: gt`Move to folder…`,
+              image: "folder",
+            },
+          ]
+        : []),
       ...(showFolderDsAction
         ? [
             {
@@ -1419,10 +1481,16 @@ export function SpaceScreen(
       return;
     }
     if (actionId === "move") {
+      if (!operableEnvironments.has(item.environmentId)) return;
       setMoveTarget(moveTargetFromSpaceItem(item));
       return;
     }
-    if (actionId === "toggle-folder-ds" && activeFolder && item.kind === "artifact") {
+    if (
+      actionId === "toggle-folder-ds" &&
+      activeFolder &&
+      canOperateActiveFolder &&
+      item.kind === "artifact"
+    ) {
       const nextDsId =
         activeFolder.defaultDesignSystemId === item.artifactId ? null : item.artifactId;
       void handleSetFolderDesignSystem(activeFolder, nextDsId);
@@ -1588,7 +1656,7 @@ export function SpaceScreen(
               </AppText>
             </Pressable>
 
-            {activeFolder ? (
+            {activeFolder && canOperateActiveFolder ? (
               <Menu
                 actions={menuActionsForFolder()}
                 onPressAction={({ nativeEvent }) =>
@@ -1841,42 +1909,73 @@ export function SpaceScreen(
               ) : null}
             </View>
 
-            <Pressable
-              testID="space-folder-ds-pill"
-              accessibilityRole="button"
-              accessibilityLabel={
-                resolvedFolderDs
-                  ? resolvedFolderDs.source === "folder"
-                    ? gt`Default for new designs: ${{ name: resolvedFolderDs.designSystem.title }}`
-                    : gt`From "${{ parent: resolvedFolderDs.sourceFolder.name }}": ${{ name: resolvedFolderDs.designSystem.title }}`
-                  : gt`Set folder design system`
-              }
-              onPress={() => setFolderDsSheetOpen(true)}
-              style={{
-                minHeight: 42,
-                borderRadius: 11,
-                paddingHorizontal: 12,
-                borderWidth: 1,
-                borderStyle: resolvedFolderDs?.source === "inherited" ? "dashed" : "solid",
-                borderColor:
-                  resolvedFolderDs?.source === "folder" ? dsAmberBorder : colors["--color-border"],
-                backgroundColor:
-                  resolvedFolderDs?.source === "folder"
-                    ? dsAmberBg
-                    : resolvedFolderDs?.source === "inherited"
-                      ? colors["--color-subtle"]
-                      : colors["--color-card"],
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 8,
-              }}
-              className="active:opacity-75"
-            >
-              <View className="min-w-0 flex-1 flex-row items-center gap-2">
+            {canOperateActiveFolder ? (
+              <Pressable
+                testID="space-folder-ds-pill"
+                accessibilityRole="button"
+                accessibilityLabel={
+                  resolvedFolderDs
+                    ? resolvedFolderDs.source === "folder"
+                      ? gt`Default for new designs: ${{ name: resolvedFolderDs.designSystem.title }}`
+                      : gt`From "${{ parent: resolvedFolderDs.sourceFolder.name }}": ${{ name: resolvedFolderDs.designSystem.title }}`
+                    : gt`Set folder design system`
+                }
+                onPress={() => setFolderDsSheetOpen(true)}
+                style={{
+                  minHeight: 42,
+                  borderRadius: 11,
+                  paddingHorizontal: 12,
+                  borderWidth: 1,
+                  borderStyle: resolvedFolderDs?.source === "inherited" ? "dashed" : "solid",
+                  borderColor:
+                    resolvedFolderDs?.source === "folder"
+                      ? dsAmberBorder
+                      : colors["--color-border"],
+                  backgroundColor:
+                    resolvedFolderDs?.source === "folder"
+                      ? dsAmberBg
+                      : resolvedFolderDs?.source === "inherited"
+                        ? colors["--color-subtle"]
+                        : colors["--color-card"],
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                }}
+                className="active:opacity-75"
+              >
+                <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                  <SymbolView
+                    name="paintpalette"
+                    size={15}
+                    tintColor={
+                      resolvedFolderDs?.source === "folder"
+                        ? dsAmberFg
+                        : colors["--color-foreground-muted"]
+                    }
+                    type="monochrome"
+                  />
+                  <AppText
+                    numberOfLines={1}
+                    style={resolvedFolderDs?.source === "folder" ? { color: dsAmberFg } : undefined}
+                    className={
+                      resolvedFolderDs?.source === "folder"
+                        ? "shrink text-[13px] font-t3-semibold"
+                        : resolvedFolderDs?.source === "inherited"
+                          ? "shrink text-[13px] font-t3-medium text-foreground"
+                          : "shrink text-[13px] font-t3-medium text-foreground-muted"
+                    }
+                  >
+                    {resolvedFolderDs === null
+                      ? gt`Set folder design system`
+                      : resolvedFolderDs.source === "folder"
+                        ? gt`Default for new designs: ${{ name: resolvedFolderDs.designSystem.title }}`
+                        : gt`From "${{ parent: resolvedFolderDs.sourceFolder.name }}": ${{ name: resolvedFolderDs.designSystem.title }}`}
+                  </AppText>
+                </View>
                 <SymbolView
-                  name="paintpalette"
-                  size={15}
+                  name="chevron.down"
+                  size={12}
                   tintColor={
                     resolvedFolderDs?.source === "folder"
                       ? dsAmberFg
@@ -1884,35 +1983,50 @@ export function SpaceScreen(
                   }
                   type="monochrome"
                 />
+              </Pressable>
+            ) : resolvedFolderDs !== null ? (
+              <View
+                testID="space-folder-ds-pill"
+                style={{
+                  minHeight: 42,
+                  borderRadius: 11,
+                  paddingHorizontal: 12,
+                  borderWidth: 1,
+                  borderStyle: resolvedFolderDs.source === "inherited" ? "dashed" : "solid",
+                  borderColor:
+                    resolvedFolderDs.source === "folder" ? dsAmberBorder : colors["--color-border"],
+                  backgroundColor:
+                    resolvedFolderDs.source === "folder" ? dsAmberBg : colors["--color-subtle"],
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <SymbolView
+                  name="paintpalette"
+                  size={15}
+                  tintColor={
+                    resolvedFolderDs.source === "folder"
+                      ? dsAmberFg
+                      : colors["--color-foreground-muted"]
+                  }
+                  type="monochrome"
+                />
                 <AppText
                   numberOfLines={1}
-                  style={resolvedFolderDs?.source === "folder" ? { color: dsAmberFg } : undefined}
+                  style={resolvedFolderDs.source === "folder" ? { color: dsAmberFg } : undefined}
                   className={
-                    resolvedFolderDs?.source === "folder"
+                    resolvedFolderDs.source === "folder"
                       ? "shrink text-[13px] font-t3-semibold"
-                      : resolvedFolderDs?.source === "inherited"
-                        ? "shrink text-[13px] font-t3-medium text-foreground"
-                        : "shrink text-[13px] font-t3-medium text-foreground-muted"
+                      : "shrink text-[13px] font-t3-medium text-foreground"
                   }
                 >
-                  {resolvedFolderDs === null
-                    ? gt`Set folder design system`
-                    : resolvedFolderDs.source === "folder"
-                      ? gt`Default for new designs: ${{ name: resolvedFolderDs.designSystem.title }}`
-                      : gt`From "${{ parent: resolvedFolderDs.sourceFolder.name }}": ${{ name: resolvedFolderDs.designSystem.title }}`}
+                  {resolvedFolderDs.source === "folder"
+                    ? gt`Default for new designs: ${{ name: resolvedFolderDs.designSystem.title }}`
+                    : gt`From "${{ parent: resolvedFolderDs.sourceFolder.name }}": ${{ name: resolvedFolderDs.designSystem.title }}`}
                 </AppText>
               </View>
-              <SymbolView
-                name="chevron.down"
-                size={12}
-                tintColor={
-                  resolvedFolderDs?.source === "folder"
-                    ? dsAmberFg
-                    : colors["--color-foreground-muted"]
-                }
-                type="monochrome"
-              />
-            </Pressable>
+            ) : null}
           </View>
         ) : null}
 
@@ -1931,8 +2045,10 @@ export function SpaceScreen(
                 const counts = countFolderContents({
                   folder,
                   folders: foldersCatalog.folders,
+                  items: allItems,
                   folderKeyByItemKey: foldersCatalog.folderKeyByItemKey,
                 });
+                const canOperateFolder = operableEnvironments.has(folder.environmentId);
                 const directDs = folder.defaultDesignSystemId
                   ? allItems.find(
                       (entry): entry is Extract<SpaceItem, { readonly kind: "artifact" }> =>
@@ -2004,30 +2120,32 @@ export function SpaceScreen(
                       </View>
                     </Pressable>
 
-                    <Menu
-                      actions={menuActionsForFolder()}
-                      onPressAction={({ nativeEvent }) =>
-                        handleFolderMenuAction(folder, nativeEvent.event)
-                      }
-                    >
-                      <Pressable
-                        testID={`space-folder-menu-${folder.id}`}
-                        accessibilityRole="button"
-                        accessibilityLabel={gt`Folder actions`}
-                        className={
-                          isSidebar
-                            ? "size-9 items-center justify-center rounded-lg active:opacity-65"
-                            : "size-11 items-center justify-center rounded-xl active:opacity-65"
+                    {canOperateFolder ? (
+                      <Menu
+                        actions={menuActionsForFolder()}
+                        onPressAction={({ nativeEvent }) =>
+                          handleFolderMenuAction(folder, nativeEvent.event)
                         }
                       >
-                        <SymbolView
-                          name="ellipsis"
-                          size={isSidebar ? 15 : 17}
-                          tintColorClassName="accent-foreground-muted"
-                          type="monochrome"
-                        />
-                      </Pressable>
-                    </Menu>
+                        <Pressable
+                          testID={`space-folder-menu-${folder.id}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={gt`Folder actions`}
+                          className={
+                            isSidebar
+                              ? "size-9 items-center justify-center rounded-lg active:opacity-65"
+                              : "size-11 items-center justify-center rounded-xl active:opacity-65"
+                          }
+                        >
+                          <SymbolView
+                            name="ellipsis"
+                            size={isSidebar ? 15 : 17}
+                            tintColorClassName="accent-foreground-muted"
+                            type="monochrome"
+                          />
+                        </Pressable>
+                      </Menu>
+                    ) : null}
                   </View>
                 );
               })}
@@ -2084,22 +2202,24 @@ export function SpaceScreen(
                 </AppText>
               </Pressable>
 
-              <Pressable
-                testID="space-empty-new-folder"
-                accessibilityRole="button"
-                onPress={openNewFolderSheet}
-                className="min-h-[38px] flex-row items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3.5 active:opacity-75"
-              >
-                <SymbolView
-                  name="folder.badge.plus"
-                  size={14}
-                  tintColorClassName="accent-foreground"
-                  type="monochrome"
-                />
-                <AppText className="text-[13px] font-t3-medium text-foreground">
-                  {gt`New folder`}
-                </AppText>
-              </Pressable>
+              {canCreateFolderHere ? (
+                <Pressable
+                  testID="space-empty-new-folder"
+                  accessibilityRole="button"
+                  onPress={openNewFolderSheet}
+                  className="min-h-[38px] flex-row items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3.5 active:opacity-75"
+                >
+                  <SymbolView
+                    name="folder.badge.plus"
+                    size={14}
+                    tintColorClassName="accent-foreground"
+                    type="monochrome"
+                  />
+                  <AppText className="text-[13px] font-t3-medium text-foreground">
+                    {gt`New folder`}
+                  </AppText>
+                </Pressable>
+              ) : null}
             </View>
           </View>
         ) : (
@@ -2849,7 +2969,7 @@ export function SpaceScreen(
         open={createSheetOpen}
         folderDestinationLabel={destinationLabelForCreate}
         onClose={() => setCreateSheetOpen(false)}
-        onCreateFolder={openNewFolderSheet}
+        onCreateFolder={canCreateFolderHere ? openNewFolderSheet : undefined}
         onSelectKind={handleSelectCreateKind}
         onStartArtifactFromChat={startArtifactFromChat}
       />
@@ -2872,9 +2992,13 @@ export function SpaceScreen(
             ? projectLabelForFolder(folderFormState.folder)
             : destinationLabelForCreate
         }
-        projects={projectOptions}
+        projects={folderFormState?.mode === "edit" ? projectOptions : operableProjectOptions}
         initialProjectKey={folderFormInitialProjectKey}
-        defaultPersonalEnvironmentId={defaultPersonalEnvironmentId}
+        defaultPersonalEnvironmentId={
+          folderFormState?.mode === "edit"
+            ? defaultPersonalEnvironmentId
+            : operablePersonalEnvironmentId
+        }
         submitting={savingFolder}
         error={folderFormError}
         onClose={() => setFolderFormState(null)}
@@ -2921,7 +3045,7 @@ export function SpaceScreen(
 
       {/* Optional Folder Default Design System Sheet */}
       <SpaceFolderDesignSystemSheet
-        open={folderDsSheetOpen && activeFolder !== null}
+        open={folderDsSheetOpen && activeFolder !== null && canOperateActiveFolder}
         folder={activeFolder}
         compatibleSystems={activeFolderCompatibleDs}
         inheritedDefault={inheritedFolderDs}

@@ -26,7 +26,14 @@ import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { environmentProjects } from "~/state/projects";
 import { useEnvironmentsWithScope } from "~/state/session";
 import { directoryEnvironmentIds } from "../directory/AppDirectory.logic";
-import { buildSpaceFolderIndex, type SpaceFolderIndex } from "./spaceFolders.logic";
+import {
+  buildSpaceFolderIndex,
+  classifySpaceFolderQueryResult,
+  type SpaceFolderEnvironmentStatus,
+  type SpaceFolderIndex,
+} from "./spaceFolders.logic";
+
+export type { SpaceFolderEnvironmentStatus };
 
 const EMPTY_SNAPSHOT: SpaceFolderCatalogSnapshot = {
   folders: [],
@@ -88,13 +95,12 @@ const listedSpaceFolders = environmentAtomList("bottega:space-folders:catalog", 
   spaceFolderList({ environmentId, input: {} }),
 );
 
-export type SpaceFolderEnvironmentStatus = "pending" | "ready" | "failed";
-
 export interface SpaceFolderCatalogState {
   readonly index: SpaceFolderIndex;
   readonly readableEnvironmentIds: ReadonlyArray<EnvironmentId>;
   readonly writableEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly environmentStatusById: ReadonlyMap<EnvironmentId, SpaceFolderEnvironmentStatus>;
+  readonly waitingEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly pending: boolean;
   readonly failed: boolean;
 }
@@ -115,11 +121,14 @@ export function useSpaceFolderCatalog(): SpaceFolderCatalogState {
   const results = useAtomValue(listedSpaceFolders(environmentIdsKey(readableEnvironmentIds)));
 
   const environmentStatusById = new Map<EnvironmentId, SpaceFolderEnvironmentStatus>();
+  const waitingEnvironmentIds = new Set<EnvironmentId>();
   const groups = readableEnvironmentIds.map((environmentId, index) => {
     const result = results[index]!;
-    const status: SpaceFolderEnvironmentStatus =
-      result._tag === "Success" ? "ready" : result._tag === "Failure" ? "failed" : "pending";
+    const { status, waiting } = classifySpaceFolderQueryResult(result);
     environmentStatusById.set(environmentId, status);
+    if (waiting) {
+      waitingEnvironmentIds.add(environmentId);
+    }
     return {
       environmentId,
       snapshot: AsyncResult.getOrElse(result, () => EMPTY_SNAPSHOT),
@@ -133,6 +142,7 @@ export function useSpaceFolderCatalog(): SpaceFolderCatalogState {
     readableEnvironmentIds,
     writableEnvironmentIds,
     environmentStatusById,
+    waitingEnvironmentIds,
     pending: groups.some((group) => group.pending),
     failed: groups.length > 0 && groups.every((group) => group.failed),
   };

@@ -7,10 +7,17 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
-import type { EnvironmentId, OpenArtifactChanged, ThreadId } from "@t3tools/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  type EnvironmentId,
+  type OpenArtifactChanged,
+  type ThreadId,
+} from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+
+import { useEnvironmentScope } from "../../../state/session";
 
 import { mobileApps } from "../mobileApps";
 import { SpaceMoveToFolderSheet } from "../space/SpaceMoveToFolderSheet";
@@ -43,6 +50,7 @@ export function useStreamedSpaceArtifact(props: {
 } {
   const gt = useGT();
   const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
+  const canOperateSpace = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
   const spaceArtifacts = useAtomValue(spaceArtifactsAtom);
   const artifactId = props.spaceArtifact?.artifact.artifactId ?? null;
   const liveArtifact = props.spaceArtifact
@@ -125,12 +133,12 @@ export function useStreamedSpaceArtifact(props: {
   };
 
   const extraActions: ReadonlyArray<MenuAction> =
-    isViewingArtifactTab && liveArtifact
+    isViewingArtifactTab && liveArtifact && canOperateSpace
       ? [{ id: "space:move-to-folder", title: gt`Move to folder…`, image: "folder" }]
       : [];
 
   const onExtraAction = (id: string): boolean => {
-    if (id === "space:move-to-folder" && liveArtifact) {
+    if (id === "space:move-to-folder" && liveArtifact && canOperateSpace) {
       setMoveTarget(moveTargetFromSpaceItem(liveArtifact));
       return true;
     }

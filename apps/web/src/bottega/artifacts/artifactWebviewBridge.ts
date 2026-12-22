@@ -642,6 +642,7 @@ export function useArtifactWebviewBridge({
       } else if (
         (event.kind === "space_back" ||
           event.kind === "space_toggle_pin" ||
+          event.kind === "space_move_to_folder" ||
           event.kind === "space_rename" ||
           event.kind === "space_delete") &&
         event.artifactId

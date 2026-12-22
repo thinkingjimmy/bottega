@@ -2748,6 +2748,7 @@
   "1d1268c1a332a292": "Unlink from this thread",
   "1d14864a4e15c953": "Could not finish voice recording.",
   "1d152e8d87ec59ff": "More replies",
+  "1d17959ce5a2fd2a": "Saved to table",
   "1d1ad81fc523bcc6": "Green / red (deuteranopia)",
   "1d1b027d77578c17": "voice note recording audio direct microphone transcribe",
   "1d1fb81999dc9b6b": "Show newest comments first",
@@ -3603,6 +3604,7 @@
   ],
   "25fc0dcc07dbacdc": "Choose how you want to use simulators. You can change permissions anytime in Settings.",
   "2609a5de095121e5": "Dismiss fallback model notice",
+  "260b2d018086d4f0": "Image writeback completed",
   "260d3f90ee2189e8": "Code",
   "2610f6db57c5e312": [["projectName"], " files"],
   "261365d87de40a75": [
@@ -6238,6 +6240,7 @@
   "3ec2048efef51b7b": "Unit",
   "3ec25100b0f3be83": "Recent Threads",
   "3ec8b826fe5d5456": "Expanded image preview",
+  "3ecec373c764f512": "Move to folder…",
   "3ed7fdcf0e3fb353": [["host"], " starts Android emulators in the cloud with Expo Simulators."],
   "3ed9c97f8d57c3ee": "Thread details",
   "3edf35ec15da6fc2": [
@@ -11910,6 +11913,7 @@
   "756a1dc784ba21da": "Find open-source themes from Open VSX.",
   "756cd5b9680a8ab3": "Goal hit a usage limit",
   "756d835d9b447145": "Custom agents",
+  "757e812a52ce13dd": "Image writeback failed",
   "75824e151ce4baeb": "Prompt font",
   "758efd84eae21704": [
     [
@@ -12630,6 +12634,7 @@
   "7b4c5b2f6a7cacd3": "The thread has changed. Select a message to rewind again.",
   "7b4d16e6e203579d": "Save to workspace",
   "7b5d16b083976c01": "Next sheet",
+  "7b6d73abb5191de2": "Generating image for table",
   "7b6ffc73a255f2e7": "Issue settings",
   "7b703205a4518826": "This thread does not support switching providers after it has started.",
   "7b7048dd26546035": [
@@ -15805,6 +15810,7 @@
   "9dd53d8800e2c835": "Intel build on Apple Silicon",
   "9ddc7e4c5276d7e3": "This workspace cannot switch branches right now.",
   "9dde74668b73ad29": "Reply",
+  "9de2fe8b2a818ac1": "Image generated",
   "9de4b16264bd2366": "Bottega account · Ready to connect your computers",
   "9de99270831274a7": "Cursor Models",
   "9df234c85ea4dd13": "Runs",
@@ -18464,6 +18470,7 @@
   "b6851236d8df8ed7": ["Check ", ["provider"], " again"],
   "b689fecbf96f33a1": "Find on page isn't available for this page",
   "b68af0dcf56ec1c2": [["count"], " failed"],
+  "b69219430257ae7e": "Waiting for generated image",
   "b69b7d542a6b90d3": "Retry loading diff",
   "b6a1413775d8b651": "Its CLI can’t start. A file it needs is missing.",
   "b6a29fff7c7c0808": "None",
@@ -19017,6 +19024,7 @@
       }
     ]
   ],
+  "bc3c6d18eb50ddd2": "Image writeback expired",
   "bc3eb65b3b8e1dd9": "Lineage",
   "bc426d9d8f686f71": "No completed turns yet.",
   "bc42e2ddc6737108": "This device was disconnected on that computer. Reconnect it there in Settings > Connect.",
@@ -21367,6 +21375,7 @@
   "d3df966d083d470a": ["Address ", ["address"]],
   "d3e7281c3d7f33f1": "Auto-merge",
   "d3f2820b22c3cd5c": [["label"], " in days"],
+  "d3f2f621f217b963": "Follow selected design system",
   "d3f32dede5097df3": "Links could not be loaded",
   "d3f471b112c784d1": "Filter questions",
   "d3fcfd3978110b84": "Reset project grouping to default",
@@ -22722,6 +22731,7 @@
   "e075244ca816ebf6": "Save action",
   "e07af20313f28479": "This app",
   "e0817800dcff657b": "Loading linked environments…",
+  "e0857d251127a9c5": "Image writeback cancelled",
   "e08b80d1dd34d864": "Failed to load refs.",
   "e08ea3a9c9773d51": [
     "Bottega cannot install the relay client automatically on ",
@@ -24822,6 +24832,7 @@
   "f53cbd95b3fd5650": "The model downloaded, but this environment could not select it. Try again.",
   "f5506b73a24c8877": "You",
   "f551cf1d56d50a62": "Add action",
+  "f55f6a29569a772d": "Saving generated image to table",
   "f561f86922c14eac": "Enter this code on the other computer",
   "f5655e9e3559a718": "Working",
   "f56657b4fb3399f3": "Auto-compact will trigger soon. Compact now or start a new thread.",
@@ -24849,6 +24860,7 @@
   "f5e9ef7cbfee24ea": "Upside down",
   "f5fb0b0689675a1d": "Backend paired",
   "f5fc4bc69775b43d": "The connected environment did not report any projects.",
+  "f5ff69682d9ccb95": "Follow selected design system",
   "f6000f71c73b475d": "Always",
   "f604a0ac7b8d5637": "Path to a model file or folder already on this environment",
   "f605747d4ffbc063": "Each selected environment's server leases devices from your Simlock gateway with its own agent token, and releases them when they close.",

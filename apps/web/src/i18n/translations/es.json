@@ -2777,6 +2777,7 @@
   "1d1268c1a332a292": "Desvincular de este hilo",
   "1d14864a4e15c953": "No se pudo terminar la grabación de voz.",
   "1d152e8d87ec59ff": "Más respuestas",
+  "1d17959ce5a2fd2a": "Guardado en la tabla",
   "1d1ad81fc523bcc6": "Verde / rojo (deuteranopía)",
   "1d1b027d77578c17": "nota de voz grabación audio directo micrófono transcribir",
   "1d1fb81999dc9b6b": "Mostrar primero los comentarios más recientes",
@@ -3641,6 +3642,7 @@
   ],
   "25fc0dcc07dbacdc": "Elige cómo quieres usar los simuladores. Puedes cambiar los permisos en cualquier momento en Ajustes.",
   "2609a5de095121e5": "Descartar el aviso de modelo alternativo",
+  "260b2d018086d4f0": "Escritura de imagen completada",
   "260d3f90ee2189e8": "Código",
   "2610f6db57c5e312": ["Archivos de ", ["projectName"]],
   "261365d87de40a75": [
@@ -6312,6 +6314,7 @@
   "3ec2048efef51b7b": "Unidad",
   "3ec25100b0f3be83": "Hilos recientes",
   "3ec8b826fe5d5456": "Vista previa ampliada de la imagen",
+  "3ecec373c764f512": "Mover a carpeta…",
   "3ed7fdcf0e3fb353": [["host"], " inicia emuladores de Android en la nube con Expo Simulators."],
   "3ed9c97f8d57c3ee": "Detalles del hilo",
   "3edf35ec15da6fc2": [
@@ -12081,6 +12084,7 @@
   "756a1dc784ba21da": "Encuentra temas de código abierto de Open VSX.",
   "756cd5b9680a8ab3": "El objetivo alcanzó un límite de uso",
   "756d835d9b447145": "Agentes personalizados",
+  "757e812a52ce13dd": "Error al escribir la imagen",
   "75824e151ce4baeb": "Fuente del prompt",
   "758efd84eae21704": [
     [
@@ -12809,6 +12813,7 @@
   "7b4c5b2f6a7cacd3": "El hilo ha cambiado. Selecciona un mensaje para volver atrás de nuevo.",
   "7b4d16e6e203579d": "Guardar en el espacio de trabajo",
   "7b5d16b083976c01": "Hoja siguiente",
+  "7b6d73abb5191de2": "Generando imagen para la tabla",
   "7b6ffc73a255f2e7": "Ajustes de incidencias",
   "7b703205a4518826": "Este hilo no permite cambiar de proveedor una vez iniciado.",
   "7b7048dd26546035": [
@@ -16017,6 +16022,7 @@
   "9dd53d8800e2c835": "Compilación para Intel en Apple Silicon",
   "9ddc7e4c5276d7e3": "Ahora no se puede cambiar de rama en este espacio de trabajo.",
   "9dde74668b73ad29": "Responder",
+  "9de2fe8b2a818ac1": "Imagen generada",
   "9de4b16264bd2366": "Bottega account · Ready to connect your computers",
   "9de99270831274a7": "Modelos de Cursor",
   "9df234c85ea4dd13": "Ejecuciones",
@@ -18718,6 +18724,7 @@
   "b6851236d8df8ed7": ["Volver a comprobar ", ["provider"]],
   "b689fecbf96f33a1": "Buscar en la página no está disponible para esta página",
   "b68af0dcf56ec1c2": [["count"], " fallidos"],
+  "b69219430257ae7e": "Esperando imagen generada",
   "b69b7d542a6b90d3": "Reintentar la carga del diff",
   "b6a1413775d8b651": "Su CLI no se puede iniciar. Falta un archivo que necesita.",
   "b6a29fff7c7c0808": "Nadie",
@@ -19291,6 +19298,7 @@
       }
     ]
   ],
+  "bc3c6d18eb50ddd2": "Escritura de imagen caducada",
   "bc3eb65b3b8e1dd9": "Linaje",
   "bc426d9d8f686f71": "Aún no hay turnos completados.",
   "bc42e2ddc6737108": "Este dispositivo se desconectó en ese ordenador. Vuelve a conectarlo allí en Ajustes > Conectar.",
@@ -21661,6 +21669,7 @@
   "d3df966d083d470a": ["Dirección ", ["address"]],
   "d3e7281c3d7f33f1": "Fusión automática",
   "d3f2820b22c3cd5c": [["label"], " en días"],
+  "d3f2f621f217b963": "Seguir el sistema de diseño seleccionado",
   "d3f32dede5097df3": "No se pudieron cargar los vínculos",
   "d3f471b112c784d1": "Filtrar preguntas",
   "d3fcfd3978110b84": "Restablecer la agrupación de proyectos al valor predeterminado",
@@ -23021,6 +23030,7 @@
   "e075244ca816ebf6": "Guardar acción",
   "e07af20313f28479": "Esta app",
   "e0817800dcff657b": "Cargando entornos vinculados…",
+  "e0857d251127a9c5": "Escritura de imagen cancelada",
   "e08b80d1dd34d864": "No se pudieron cargar las refs.",
   "e08ea3a9c9773d51": [
     "Bottega no puede instalar automáticamente el cliente del relay en ",
@@ -25151,6 +25161,7 @@
   "f53cbd95b3fd5650": "El modelo se descargó, pero este entorno no pudo seleccionarlo. Vuelve a intentarlo.",
   "f5506b73a24c8877": "Tú",
   "f551cf1d56d50a62": "Añadir acción",
+  "f55f6a29569a772d": "Guardando imagen generada en la tabla",
   "f561f86922c14eac": "Introduce este código en el otro ordenador",
   "f5655e9e3559a718": "Trabajando",
   "f56657b4fb3399f3": "La compactación automática se activará pronto. Compacta ahora o inicia un nuevo hilo.",
@@ -25178,6 +25189,7 @@
   "f5e9ef7cbfee24ea": "Boca abajo",
   "f5fb0b0689675a1d": "Backend emparejado",
   "f5fc4bc69775b43d": "El entorno conectado no informó de ningún proyecto.",
+  "f5ff69682d9ccb95": "Seguir el sistema de diseño seleccionado",
   "f6000f71c73b475d": "Siempre",
   "f604a0ac7b8d5637": "Ruta a un archivo o carpeta de modelo que ya está en este entorno",
   "f605747d4ffbc063": "El servidor de cada entorno seleccionado alquila dispositivos de tu gateway de Simlock con su propio token de agente y los libera cuando se cierran.",

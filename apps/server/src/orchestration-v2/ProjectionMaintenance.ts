@@ -580,6 +580,8 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
                   (table) =>
                     sql`EXISTS (SELECT 1 FROM ${sql(table)} WHERE thread_id = thread.thread_id)`,
                 ),
+                // bottega: Include WITHOUT ROWID Base pending writebacks in deleted-thread purge detection.
+                sql`EXISTS (SELECT 1 FROM bottega_base_pending_writebacks WHERE thread_id = thread.thread_id)`,
               ])
         }
     `.pipe(NodeSqliteClient.readOnly);
@@ -653,6 +655,15 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
             RETURNING 1 AS purged
           `);
         }
+        // bottega: Purge WITHOUT ROWID Base pending writebacks for deleted threads without touching project files.
+        yield* drain(sql`
+          DELETE FROM bottega_base_pending_writebacks
+          WHERE id IN (
+            SELECT id FROM bottega_base_pending_writebacks WHERE thread_id = ${threadId} LIMIT ${PURGE_BATCH_SIZE}
+          )
+            AND ${stillDeleted}
+          RETURNING 1 AS purged
+        `);
         // Keep only what the pruner keeps for any stream: replay still delivers the deletion.
         yield* drain(sql`
           DELETE FROM orchestration_events
@@ -757,6 +768,9 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
               yield* sql`DELETE FROM ${sql(table)} WHERE thread_id = ${threadId}`;
               purged += yield* readChanges();
             }
+            // bottega: Purge Base pending writebacks during offline deleted-thread sweeps.
+            yield* sql`DELETE FROM bottega_base_pending_writebacks WHERE thread_id = ${threadId}`;
+            purged += yield* readChanges();
             yield* sql`
               DELETE FROM orchestration_events
               WHERE application_event_version = 2

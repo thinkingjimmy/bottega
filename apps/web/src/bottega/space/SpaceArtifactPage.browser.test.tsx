@@ -318,6 +318,7 @@ vi.mock("./spaceFolderRpc", async () => {
       readableEnvironmentIds: [EnvironmentId.make("env-1")],
       writableEnvironmentIds: new Set([EnvironmentId.make("env-1")]),
       environmentStatusById: new Map([[EnvironmentId.make("env-1"), "ready" as const]]),
+      waitingEnvironmentIds: new Set<EnvironmentId>(),
       pending: false,
       failed: false,
     }),
@@ -831,7 +832,7 @@ it("routes merged Shell toolbar Back, Pin, Rename, and Delete actions from deskt
   );
   expect(mocks.navigate).toHaveBeenCalledWith({ to: "/apps/space", search: {} });
 
-  // Server toolbar Pin event toggles pin and syncs updated pinned=true to the Shell toolbar.
+  // Server toolbar Pin event toggles pin and syncs updated pinned=true + Move to folder label to the Shell toolbar.
   registry.set(
     mocks.changeAtom!,
     AsyncResult.success<OpenArtifactChanged>({
@@ -846,11 +847,52 @@ it("routes merged Shell toolbar Back, Pin, Rename, and Delete actions from deskt
       mocks.runAppCommand.mock.calls.some(
         ([, cmd, args]) =>
           (cmd as { id: string }).id === "setOpenArtifactToolbar" &&
-          (args as { input: { spaceToolbar?: { pinned?: boolean } | null } }).input.spaceToolbar
-            ?.pinned === true,
+          (
+            args as {
+              input: {
+                spaceToolbar?: { pinned?: boolean; labels?: { moveToFolder?: string } } | null;
+              };
+            }
+          ).input.spaceToolbar?.pinned === true &&
+          (
+            args as {
+              input: {
+                spaceToolbar?: { labels?: { moveToFolder?: string } } | null;
+              };
+            }
+          ).input.spaceToolbar?.labels?.moveToFolder === "Move to folder…",
       ),
     )
     .toBe(true);
+
+  // Desktop toolbar Move to folder event opens SpaceMoveToFolderDialog.
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-toolbar-action", {
+      detail: {
+        artifactId: primaryArtifactId,
+        tabId: "tab-toolbar",
+        action: "space_move_to_folder",
+      },
+    }),
+  );
+  await expect.element(page.getByRole("heading", { name: "Move to folder" })).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Cancel" }));
+  await expect
+    .element(page.getByRole("heading", { name: "Move to folder" }))
+    .not.toBeInTheDocument();
+
+  // Server toolbar Move to folder event also opens SpaceMoveToFolderDialog.
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-toolbar-move",
+      id: primaryArtifactId,
+      tabId: PreviewTabId.make("tab-toolbar"),
+      reason: "space_move_to_folder",
+    }),
+  );
+  await expect.element(page.getByRole("heading", { name: "Move to folder" })).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Cancel" }));
 
   // Desktop toolbar Rename event opens RenameItemDialog.
   window.dispatchEvent(
@@ -1093,9 +1135,12 @@ it("hides mutation More actions for read-only preview viewers without orchestrat
 it("auto-creates a conversation when canvas Ask agent is triggered on an unowned blank Space artifact", async () => {
   resetMocks();
   const adoptedThreadRef = scopeThreadRef(envId, adoptedThreadId);
-  const designSystemId = OpenArtifactId.make("art_dsbrand00001");
+  const staleLocalDesignSystemId = OpenArtifactId.make("art_dsstale00001");
+  const verifiedServerDesignSystemId = OpenArtifactId.make("art_dsbrand00001");
   useComposerDraftStore.getState().clearComposerContent(adoptedThreadRef);
-  savePendingSpaceDesignOptions(envId, primaryArtifactId, { designSystemId });
+  savePendingSpaceDesignOptions(envId, primaryArtifactId, {
+    designSystemId: staleLocalDesignSystemId,
+  });
   using _cleanup = {
     [Symbol.dispose]() {
       useComposerDraftStore.getState().clearComposerContent(adoptedThreadRef);
@@ -1123,6 +1168,10 @@ it("auto-creates a conversation when canvas Ask agent is triggered on an unowned
         }),
         threadId: adoptedThreadId,
         projectId: projId,
+        pendingDesignOptions: {
+          artifactId: primaryArtifactId,
+          designSystemId: verifiedServerDesignSystemId,
+        },
       };
     }
     return undefined;
@@ -1171,7 +1220,7 @@ it("auto-creates a conversation when canvas Ask agent is triggered on an unowned
   expect(seededDraft?.prompt).toContain("t3-context://v1/bottega-skill/");
   expect(seededDraft?.designOptions).toEqual({
     artifactId: primaryArtifactId,
-    designSystemId,
+    designSystemId: verifiedServerDesignSystemId,
   });
   expect(
     composerSkillRecords(seededDraft?.prompt ?? "", undefined, [], seededDraft?.designOptions),
@@ -1179,7 +1228,10 @@ it("auto-creates a conversation when canvas Ask agent is triggered on an unowned
     {
       kind: "bottega-skill",
       skillId: "design-options",
-      designOptions: { artifactId: primaryArtifactId, designSystemId },
+      designOptions: {
+        artifactId: primaryArtifactId,
+        designSystemId: verifiedServerDesignSystemId,
+      },
     },
   ]);
   expect(consumePendingSpaceDesignOptions(envId, primaryArtifactId)).toBeNull();
