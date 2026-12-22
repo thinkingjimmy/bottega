@@ -122,9 +122,13 @@ vi.mock("../apps/space/spaceAdapter", () => ({
   openSpaceArtifactStreamed: (...args: unknown[]) => openSpaceArtifactStreamedMock(...args),
   closeSpaceArtifactPreviewTab: vi.fn(),
 }));
-// bottega: Stub SpaceMoveToFolderSheet so LocalPreviewRouteScreen tests stay isolated from native favicon/sheet modules.
+// bottega: Stub SpaceMoveToFolderSheet and Space design-default draft helpers so LocalPreviewRouteScreen tests stay isolated from native Expo modules.
 vi.mock("../apps/space/SpaceMoveToFolderSheet", () => ({
   SpaceMoveToFolderSheet: () => null,
+}));
+vi.mock("../apps/space/spaceDesignDefaults", () => ({
+  consumePendingSpaceDesignOptions: () => null,
+  seedSpaceArtifactDesignDraft: () => false,
 }));
 vi.mock("../apps/workspace/BrowserBarButton", () => ({
   BrowserBarControl: () => null,
@@ -149,6 +153,10 @@ vi.mock("../../state/entities", () => ({
 }));
 vi.mock("../../state/environments", () => ({
   useEnvironments: () => ({ presentationById: new Map() }),
+}));
+// bottega: Stub environment scope checks for Space folder actions in LocalPreviewRouteScreen tests.
+vi.mock("../../state/session", () => ({
+  useEnvironmentScope: () => true,
 }));
 vi.mock("../../state/preview", () => ({
   previewEnvironment: { open: "preview.open" },
