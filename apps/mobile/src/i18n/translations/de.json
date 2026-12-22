@@ -3222,6 +3222,7 @@
   "38d3b175ee996092": "Kontonutzung von Cursor",
   "38d68ba0b865e92e": ["Segment ", ["index"], ", ", ["account"], ", ", ["used"], " % verbraucht"],
   "38d7dab5d4d934bd": "Direkt koppeln",
+  "38d9cae7340b9982": "Seit einiger Zeit offline. Starten Sie Bottega auf dem Computer, um sich wieder mit ihm zu verbinden.",
   "38e12614234123c2": "Sie wurde möglicherweise bereits gestartet. Deine Bearbeitung ist noch im Eingabefeld.",
   "38eeb45ad3f80152": [
     [
@@ -4748,6 +4749,7 @@
     ["owner"],
     " oder entferne ihn aus dem Entwurf."
   ],
+  "532361ec1c2d026c": "Die Fernsteuerung ist pausiert.",
   "532d9646ee667aa4": "Gib eine Adresse oder einen Kopplungslink ein.",
   "5333882d6c788a59": "Design-Dateien brauchen ein colors-Objekt.",
   "5339ba60011cc1f8": "Issue-Beschreibung",
@@ -11026,7 +11028,6 @@
   "ba7bbbdfc8f0f5ed": "Geschlossen",
   "ba7d611583efec3f": ["Design-CSS muss Text mit höchstens ", ["max"], " Zeichen sein."],
   "ba8451a3828bc177": "Entwurfsanhang",
-  "ba89a58d81ff14d9": "Eine Weile offline, daher wurde der Bottega-Connect-Tunnel entfernt. Starte Bottega auf diesem Computer und aktualisiere es auf die neueste Version, um die Verbindung wiederherzustellen.",
   "ba8ca8505f83237b": [
     "Der Benachrichtigungszugriff wurde gewährt, aber dieses Gerät konnte nicht bei ",
     ["product"],

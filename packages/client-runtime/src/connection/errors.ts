@@ -121,6 +121,14 @@ function relayProtectedError(error: RelayProtectedError): ConnectionAttemptError
         hop: "relay",
         ...(error.reason === "environment_link_not_found" ? { failureCause: "not_linked" } : {}),
       });
+    // bottega: the relay gives no credential to connect while the account's plan has ended.
+    case "RelayPlanExpiredError":
+      return new ConnectionBlockedError({
+        reason: "permission",
+        ...translatableDetail(msg("Remote control is paused.")),
+        traceId,
+        hop: "relay",
+      });
     // bottega: remote control off is a refusal the user acts on at the computer, like the other permission cases.
     case "RelayRemoteControlOffError":
     // bottega: a link answer only; a connection never receives it.
@@ -131,7 +139,6 @@ function relayProtectedError(error: RelayProtectedError): ConnectionAttemptError
     case "RelayRemoteControlSwapPendingError":
     case "RelayRemoteControlSwapInvalidError":
     // bottega: answers about the account's plan; a connection never receives them.
-    case "RelayPlanExpiredError":
     case "RelayPlanFullError":
     case "RelayBillingOffError":
     case "RelayPlanComputerNotFoundError":

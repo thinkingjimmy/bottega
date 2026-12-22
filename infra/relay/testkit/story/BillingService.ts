@@ -138,6 +138,18 @@ export const makeFakeBillingService = () => {
       }
       return json(answerFor(userId));
     }
+    if (recorded.method === "POST" && path === "/v1/entitlements/batch") {
+      const userIds: ReadonlyArray<string> = body.userIds;
+      if (userIds.length > 100) {
+        return json({ error: "invalid_request", message: "At most 100 accounts" }, 400);
+      }
+      return json({
+        accounts: userIds.map((userId) => {
+          const { status, limit, expiredAt, nextChangeAt, version } = answerFor(userId);
+          return { userId, status, limit, expiredAt, nextChangeAt, version };
+        }),
+      });
+    }
     if (recorded.method === "GET" && path === "/v1/offers") {
       return json({ offers: FAKE_OFFERS });
     }

@@ -176,10 +176,9 @@ export function relayOfflineReasonMessage(
 ): string | null {
   switch (status.offlineReason) {
     case "tunnel_released":
+      // bottega: what the user does next, without the tunnel and without an update that is not needed.
       return resolve(
-        msg(
-          "Offline for a while, so its Bottega Connect tunnel was removed. Start Bottega on that computer and update it to the latest version to reconnect.",
-        ),
+        msg("Offline for a while. Start Bottega on that computer to connect to it again."),
       );
     case undefined:
       return null;

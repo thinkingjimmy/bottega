@@ -3348,6 +3348,7 @@
   "38d3b175ee996092": "Użycie konta z Cursor",
   "38d68ba0b865e92e": ["Segment ", ["index"], ", ", ["account"], ", wykorzystano ", ["used"], "%"],
   "38d7dab5d4d934bd": "Sparuj bezpośrednio",
+  "38d9cae7340b9982": "Od dłuższego czasu offline. Uruchom Bottega na tamtym komputerze, aby połączyć się z nim ponownie.",
   "38e12614234123c2": "Mogła już się rozpocząć. Twoja edycja jest nadal w kompozytorze.",
   "38eeb45ad3f80152": [
     [
@@ -4926,6 +4927,7 @@
     ["owner"],
     " albo usuń ją ze szkicu."
   ],
+  "532361ec1c2d026c": "Zdalne sterowanie jest wstrzymane.",
   "532d9646ee667aa4": "Enter an address or a pairing link.",
   "5333882d6c788a59": "Pliki motywów potrzebują obiektu kolorów.",
   "5339ba60011cc1f8": "Opis zgłoszenia",
@@ -11759,7 +11761,6 @@
   "ba7bbbdfc8f0f5ed": "Zamknięte",
   "ba7d611583efec3f": ["CSS motywu musi być tekstem o długości maksymalnie ", ["max"], " znaków."],
   "ba8451a3828bc177": "Szkic załącznika",
-  "ba89a58d81ff14d9": "Był offline przez jakiś czas, więc jego tunel Bottega Connect został usunięty. Uruchom Bottega na tym komputerze i zaktualizuj go do najnowszej wersji, aby połączyć ponownie.",
   "ba8ca8505f83237b": [
     "Dostęp do powiadomień został przyznany, ale nie udało się zarejestrować tego urządzenia w ",
     ["product"],

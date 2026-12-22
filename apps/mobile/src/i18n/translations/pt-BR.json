@@ -3227,6 +3227,7 @@
   "38d3b175ee996092": "Uso da conta obtido da Cursor",
   "38d68ba0b865e92e": ["Segmento ", ["index"], ", ", ["account"], ", ", ["used"], "% usado"],
   "38d7dab5d4d934bd": "Parear diretamente",
+  "38d9cae7340b9982": "Offline há algum tempo. Inicie o Bottega naquele computador para se conectar a ele novamente.",
   "38e12614234123c2": "Ela pode já ter começado. Sua edição continua no editor de mensagens.",
   "38eeb45ad3f80152": [
     [
@@ -4722,6 +4723,7 @@
     ["owner"],
     " ou remova-a do rascunho."
   ],
+  "532361ec1c2d026c": "O controle remoto está pausado.",
   "532d9646ee667aa4": "Digite um endereço ou um link de pareamento.",
   "5333882d6c788a59": "Arquivos de tema precisam de um objeto colors.",
   "5339ba60011cc1f8": "Descrição da issue",
@@ -11005,7 +11007,6 @@
   "ba7bbbdfc8f0f5ed": "Fechado",
   "ba7d611583efec3f": ["O CSS do tema precisa ser um texto de até ", ["max"], " caracteres."],
   "ba8451a3828bc177": "Anexo do rascunho",
-  "ba89a58d81ff14d9": "Ficou offline por um tempo, então o túnel do Bottega Connect foi removido. Inicie o Bottega naquele computador e atualize-o para a versão mais recente para reconectar.",
   "ba8ca8505f83237b": [
     "O acesso às notificações foi concedido, mas este dispositivo não pôde ser registrado no ",
     ["product"],
