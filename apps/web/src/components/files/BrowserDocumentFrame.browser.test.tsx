@@ -642,7 +642,7 @@ describe("BrowserDocumentFrame", () => {
     );
     expect(links.openLink).not.toHaveBeenCalled();
 
-    // Cmd/Ctrl+click skips PR/Issue handlers and forwards modifiers to useOpenLink (which resolves to system browser).
+    // Cmd/Ctrl+click and Shift+click skip PR/Issue handlers and forward modifiers to useOpenLink (which resolves to system browser).
     links.openChangeRequestLink.mockClear();
     links.openIssueLink.mockClear();
     await frame.getByRole("link", { name: "Issue #41939" }).click({ modifiers: ["ControlOrMeta"] });
@@ -653,6 +653,20 @@ describe("BrowserDocumentFrame", () => {
           event: expect.objectContaining(
             navigator.platform.includes("Mac") ? { metaKey: true } : { ctrlKey: true },
           ),
+          preference: "app",
+        },
+      ),
+    );
+    expect(links.openChangeRequestLink).not.toHaveBeenCalled();
+    expect(links.openIssueLink).not.toHaveBeenCalled();
+
+    links.openLink.mockClear();
+    await frame.getByRole("link", { name: "Issue #41939" }).click({ modifiers: ["Shift"] });
+    await vi.waitFor(() =>
+      expect(links.openLink).toHaveBeenCalledWith(
+        "https://github.com/pingdotgg/t3code/issues/41939",
+        {
+          event: expect.objectContaining({ shiftKey: true }),
           preference: "app",
         },
       ),

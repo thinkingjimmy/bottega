@@ -182,10 +182,19 @@ describe("HTML file preview real link routing", () => {
     });
     expect(harness.openedExternal).toEqual([]);
 
-    // Modified click resolves to the system browser even with HTML preview's in-app default.
+    // Modified clicks (Cmd/Meta and Shift) resolve to the system browser even with HTML preview's in-app default.
     await frame.getByRole("link", { name: "System link" }).click({ modifiers: ["Meta"] });
     await vi.waitFor(() => {
       expect(harness.openedExternal).toEqual(["https://example.com/system"]);
+    });
+    expect(harness.openedInApp).toHaveLength(1);
+
+    await frame.getByRole("link", { name: "System link" }).click({ modifiers: ["Shift"] });
+    await vi.waitFor(() => {
+      expect(harness.openedExternal).toEqual([
+        "https://example.com/system",
+        "https://example.com/system",
+      ]);
     });
     expect(harness.openedInApp).toHaveLength(1);
 
@@ -193,6 +202,7 @@ describe("HTML file preview real link routing", () => {
     await userEvent.click(screen.getByRole("button", { name: "Chat link" }));
     await vi.waitFor(() => {
       expect(harness.openedExternal).toEqual([
+        "https://example.com/system",
         "https://example.com/system",
         "https://example.com/chat-link",
       ]);

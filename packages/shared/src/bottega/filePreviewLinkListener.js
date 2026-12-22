@@ -65,7 +65,12 @@ export function listenForFilePreviewLinks(host) {
             jsonrpc: "2.0",
             id: "t3-file-preview-link-" + ++nextId,
             method: OPEN_LINK_METHOD,
-            params: { url, metaKey: event.metaKey, ctrlKey: event.ctrlKey },
+            params: {
+              url,
+              metaKey: event.metaKey,
+              ctrlKey: event.ctrlKey,
+              shiftKey: event.shiftKey,
+            },
           },
           "*",
         );

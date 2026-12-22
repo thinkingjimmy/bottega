@@ -23,6 +23,17 @@ import { useOpenChangeRequestLink } from "~/lib/openPullRequestLink";
 export interface DocumentFrameLinkModifiers {
   readonly metaKey: boolean;
   readonly ctrlKey: boolean;
+  readonly shiftKey: boolean;
+}
+
+function readShiftKey(data: unknown): boolean {
+  if (typeof data !== "object" || data === null) return false;
+  const params = (data as { readonly params?: unknown }).params;
+  return (
+    typeof params === "object" &&
+    params !== null &&
+    (params as { readonly shiftKey?: unknown }).shiftKey === true
+  );
 }
 
 export function useOpenDocumentFrameLink(
@@ -37,7 +48,12 @@ export function useOpenDocumentFrameLink(
   const onInAppOpen = options?.onInAppOpen;
 
   return (url, modifiers) => {
-    if (!modifiers.metaKey && !modifiers.ctrlKey && threadRef !== undefined) {
+    if (
+      !modifiers.metaKey &&
+      !modifiers.ctrlKey &&
+      !modifiers.shiftKey &&
+      threadRef !== undefined
+    ) {
       const event = {
         ...modifiers,
         preventDefault: () => undefined,
@@ -104,7 +120,7 @@ export function handleFilePreviewLinkMessage(input: {
   if (frameView.navigator.userActivation?.isActive === false) return;
   const linkRequest = readHtmlRenderLinkRequest(event.data);
   if (linkRequest === undefined || !isWebUrl(linkRequest.url)) return;
-  open(linkRequest.url, linkRequest);
+  open(linkRequest.url, { ...linkRequest, shiftKey: readShiftKey(event.data) });
   const page = frame.contentWindow;
   if (page !== null) {
     reply(frameView, page, htmlRenderResult(linkRequest.id));

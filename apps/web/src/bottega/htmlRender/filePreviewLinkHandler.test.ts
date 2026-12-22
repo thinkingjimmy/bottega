@@ -66,7 +66,12 @@ describe("handleFilePreviewLinkMessage", () => {
         jsonrpc: "2.0",
         id: "t3-file-preview-link-7",
         method: "ui/open-link",
-        params: { url: "https://example.com/docs", metaKey: true, ctrlKey: false },
+        params: {
+          url: "https://example.com/docs",
+          metaKey: true,
+          ctrlKey: false,
+          shiftKey: true,
+        },
       },
     });
 
@@ -85,6 +90,7 @@ describe("handleFilePreviewLinkMessage", () => {
         url: "https://example.com/docs",
         metaKey: true,
         ctrlKey: false,
+        shiftKey: true,
       }),
     );
     expect(fixture.reply).toHaveBeenCalledExactlyOnceWith(
