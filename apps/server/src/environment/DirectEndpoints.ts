@@ -32,6 +32,7 @@ import * as ManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
 import * as ServerConfig from "../config.ts";
 import * as PrivateNetworkListener from "./PrivateNetworkListener.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
+import { isLinuxVirtualMachine } from "./ServerEnvironmentMachine.ts";
 import {
   isLoopbackHost,
   isPrivateNetworkAddress,
@@ -96,6 +97,8 @@ export function resolveBoundEndpoints(input: {
             !entry.internal &&
             entry.family === "IPv4" &&
             isAdvertisableAddress(entry.address) &&
+            // VPN and proxy clients number their tunnels here, so it is never a LAN.
+            !isBenchmarkingAddressHost(entry.address) &&
             !(input.platform === "win32" && WINDOWS_HOST_ADAPTER_MAC.test(entry.mac)),
         )
         .map((entry) => entry.address)
@@ -197,11 +200,21 @@ export const make = Effect.gen(function* () {
   const environmentId = yield* (yield* ServerEnvironment.ServerEnvironment).getEnvironmentId;
   const listener = yield* PrivateNetworkListener.PrivateNetworkListener;
   const endpointRuntime = yield* ManagedEndpointRuntime.CloudManagedEndpointRuntime;
-  // Only a listener nobody asked for checks once whether it runs in a cloud.
-  // bottega: Skip the 169.254.169.254 cloud-VM probe for desktop mode so local proxy TUN stacks cannot suppress LAN endpoints.
+  // Only a listener nobody asked for checks once whether it runs in a cloud. Not every provider
+  // serves metadata, so one that Bottega Connect opens stays off the LAN of any virtual machine; `--lan`
+  // opens it at home.
+  // bottega: Skip the cloud-VM probe for desktop mode so local proxy TUN stacks cannot suppress LAN endpoints.
+  const isVirtualMachine =
+    config.loopbackByDefault && platform === "linux"
+      ? isLinuxVirtualMachine().pipe(Effect.provideService(FileSystem.FileSystem, fileSystem))
+      : Effect.succeed(false);
   const onCloudVm =
     (config.privateNetworkOnly || config.loopbackByDefault) && config.mode !== "desktop"
-      ? yield* Effect.cached(probeCloudMetadata())
+      ? yield* Effect.cached(
+          isVirtualMachine.pipe(
+            Effect.flatMap((virtual) => (virtual ? Effect.succeed(true) : probeCloudMetadata())),
+          ),
+        )
       : Effect.succeed(false);
   // Starts now so the first client does not wait for its timeout.
   if (config.privateNetworkOnly && config.mode !== "desktop") yield* Effect.forkDetach(onCloudVm);
