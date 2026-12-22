@@ -31,9 +31,12 @@ import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 // bottega: Remote control is one switch; `connect status` reports it.
-// bottega: `connect status` shows the account's plan and a remote control the plan paused.
-import { type ConnectPlanStatus, readPlanForStatus } from "../bottega/connectPlanAccount.ts";
-import { isRemoteControlPaused, remoteControlSetting } from "../bottega/remoteControl.ts";
+import {
+  pausedStatusNote,
+  readRemoteControlStatus,
+  type RemoteControlStatus,
+  remoteControlStatusLines,
+} from "../bottega/connectStatus.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -164,11 +167,10 @@ interface CloudCliStatus {
   readonly publishAgentActivity: boolean;
   readonly relayClient: RelayClient.RelayClientStatus;
   readonly linkMode: CliState.CliDesiredLinkMode;
-  // bottega: Whether other devices of the account can use this computer. "paused": the
-  // account's plan keeps them from it, and it comes back by itself.
-  readonly remoteControl: "on" | "off" | "paused";
-  // bottega: The account's plan; `null` when the relay has none to show.
-  readonly plan: ConnectPlanStatus | null;
+  // bottega: Whether other devices of the account can use this computer.
+  readonly remoteControl: RemoteControlStatus["remoteControl"];
+  // bottega: The plan of the account that holds this computer.
+  readonly plan: RemoteControlStatus["plan"];
   /** `null` when no server answered the live check, or none ran because no tunnel is wanted. */
   readonly reachability: EnvironmentConnectReachability | null;
 }
@@ -232,24 +234,18 @@ function formatCloudStatus(
 
   return [
     "Bottega Connect",
-    // bottega: The one switch the user turns, in the words the apps use.
-    `  Remote control: ${status.remoteControl}`,
-    // bottega: The account's plan, when the relay has plans.
-    ...(status.plan === null ? [] : [`  Plan: ${status.plan.summary}`]),
+    // bottega: The one switch the user turns, in the words the apps use, and the plan.
+    ...remoteControlStatusLines(status),
     `  Exposure: ${publishOnly ? "publish-only" : status.desired ? "enabled" : "disabled"}`,
     `  Authorization: ${status.authenticated ? "stored credential" : "missing"}`,
     `  Environment link: ${provisioned}`,
     `  Relay: ${status.relayUrl ?? "not provisioned"}`,
     `  Publish agent activity: ${status.publishAgentActivity ? "enabled" : "disabled"}`,
     ...formatRelayClientStatus(status.relayClient),
-    ...(!status.desired
-      ? []
-      : // bottega: A paused computer has no tunnel to check: the plan is what keeps it off.
-        status.remoteControl === "paused"
-        ? [
-            "",
-            `Remote control is paused: the plan of your Bottega account has ended, or it has no place for this computer. It turns on again by itself when the plan allows it. Buy a plan with \`${commands.buy}\`.`,
-          ]
+    // bottega: A paused computer has no tunnel to check; it says why it is paused instead.
+    ...(pausedStatusNote(status.remoteControl, commands.buy) ??
+      (!status.desired
+        ? []
         : publishOnly
           ? [
               "",
@@ -265,7 +261,7 @@ function formatCloudStatus(
                   "",
                   `✓ Other devices can reach this machine · ${formatConnectReachable(status.reachability)}`,
                 ]
-              : ["", formatReachabilityFailure(status.reachability)]),
+              : ["", formatReachabilityFailure(status.reachability)])),
     ...(nextStep ? ["", `Next: ${nextStep}`] : []),
   ].join("\n");
 }
@@ -827,15 +823,24 @@ const connectStatusCommand = Command.make("status", {
           ],
           { concurrency: "unbounded" },
         );
-        // bottega: A paused computer holds no tunnel config, and the user's choice is still on.
-        const paused = yield* isRemoteControlPaused(secrets);
+        // bottega: What this computer stores of its remote control, and its account's plan. A
+        // paused computer keeps the user's choice without a tunnel config, and has no tunnel
+        // to check.
+        const remote = yield* readRemoteControlStatus({
+          cliDesired,
+          cliMode: linkMode,
+          managedTunnel: Option.isSome(managedTunnel),
+          revoked: Option.isSome(revoked),
+        });
         // A link made in the desktop, web, or mobile app saves the tunnel config but no CLI marker.
-        const desired = cliDesired || Option.isSome(managedTunnel) || paused;
+        const desired = cliDesired || Option.isSome(managedTunnel) || remote.paused;
         // Such a link authorizes the environment with its relay credential, not a CLI sign-in.
         const authenticated = cliAuthenticated || Option.isSome(relayCredential);
         // A publish-only link has no tunnel for other devices to reach.
         const reachability =
-          desired && linkMode === "managed" && !paused ? yield* checkLiveReachability() : null;
+          desired && linkMode === "managed" && !remote.paused
+            ? yield* checkLiveReachability()
+            : null;
         const status: CloudCliStatus = {
           desired,
           authenticated,
@@ -849,15 +854,8 @@ const connectStatusCommand = Command.make("status", {
           relayClient: executable,
           linkMode,
           // bottega: The same rule `bottega status` uses for "on".
-          remoteControl: paused
-            ? "paused"
-            : remoteControlSetting({
-                cliDesired,
-                cliMode: linkMode,
-                managedTunnel: Option.isSome(managedTunnel),
-                revoked: Option.isSome(revoked),
-              }),
-          plan: yield* readPlanForStatus,
+          remoteControl: remote.remoteControl,
+          plan: remote.plan,
           reachability,
         };
         const commands = {

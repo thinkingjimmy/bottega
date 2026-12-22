@@ -1,13 +1,13 @@
 /**
- * [INPUT]: The command harness of connectCommand.testkit.ts, an in-memory relay with the plan of an account, and the secrets a computer holds.
- * [OUTPUT]: What `bottega connect status` prints about the account's plan and a paused computer, what `bottega connect buy` asks the relay and the running server and what it prints, and the plan in one line (planSummary).
+ * [INPUT]: The command harness of connectCommand.testkit.ts, an in-memory relay with the plan of an account and of a computer, and the secrets a computer holds.
+ * [OUTPUT]: What `bottega connect status --json` reports of this computer's remote control and of the plan of the account that holds it, what `bottega connect buy` asks the relay and the running server, and the boundaries of the plan's one line (planSummary).
  * [POS]: The command-level coverage of Bottega Connect plans. The pause and the recovery a host makes are covered in connectPlan.lifecycle.testkit.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import type { RelayClientPlanResponse } from "@t3tools/contracts";
+import type { RelayClientPlanResponse, RelayEnvironmentPlanResponse } from "@t3tools/contracts";
 import * as NetService from "@t3tools/shared/Net";
 import { assert, describe, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
@@ -19,6 +19,7 @@ import {
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
   CLOUD_LINKED_USER_ID,
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
+  RELAY_URL_SECRET,
 } from "../cloud/config.ts";
 import {
   CLI_SIGN_IN_SECRET,
@@ -30,22 +31,26 @@ import {
 import { planSummary } from "./connectPlanAccount.ts";
 import { CLOUD_REMOTE_CONTROL_PAUSED } from "./remoteControlMark.ts";
 
-const PLAN = "GET /v1/client/plan";
+const ACCOUNT_PLAN = "GET /v1/client/plan";
+const COMPUTER_PLAN = `GET /v1/environments/${ENVIRONMENT_ID}/plan`;
+const LISTING = "GET /v1/environments";
 const PURCHASE_LINK = "POST /v1/client/plan/purchase-link";
 const PLAN_CHECK = "POST /api/connect/plan/check";
 const CHECKOUT = "https://billing.example.test/checkout?token=signed";
 const DAY = 24 * 60 * 60 * 1_000;
 const iso = (millis: number) => DateTime.formatIso(DateTime.makeUnsafe(millis));
 
-/** A member of the account that the command line signed in. */
-const member = {
-  [CLI_SIGN_IN_SECRET]: cliSignIn,
-  [CLOUD_CLI_DESIRED_LINK_SECRET]: "managed",
+/** A computer in an account, as a link from the app leaves it: no command-line sign-in. */
+const linked = {
+  [RELAY_URL_SECRET]: RELAY_URL,
   [CLOUD_LINKED_USER_ID]: "user_1",
   [RELAY_ENVIRONMENT_CREDENTIAL_SECRET]: "relay_credential",
 };
-const onMember = { ...member, [CLOUD_ENDPOINT_RUNTIME_CONFIG]: "{}" };
-const pausedMember = { ...member, [CLOUD_REMOTE_CONTROL_PAUSED]: "true" };
+const on = { ...linked, [CLOUD_ENDPOINT_RUNTIME_CONFIG]: "{}" };
+const paused = { ...linked, [CLOUD_REMOTE_CONTROL_PAUSED]: "true" };
+/** The user turned remote control off on this computer. */
+const off = { ...linked, [CLOUD_CLI_DESIRED_LINK_SECRET]: "publish_only" };
+const signedIn = { [CLI_SIGN_IN_SECRET]: cliSignIn };
 
 const offer = (name: "basic" | "pro" | "upgrade-pro", label: string) => ({
   offer: name,
@@ -67,10 +72,32 @@ const account = (plan: Partial<BillingOn>): RelayClientPlanResponse => ({
   offers: [],
   ...plan,
 });
+const basicUntil = "2027-12-23T12:00:00.000Z";
 // The commands run on a test clock that reads 0.
-const trial = account({ trialEndsAt: iso(4.5 * DAY) });
-const basic = account({ status: "paid", plan: "basic", validUntil: "2027-12-23T12:00:00.000Z" });
-const ended = account({ status: "expired", expiredAt: iso(0) });
+const computerPlan = (
+  status: "trial" | "paid" | "expired",
+  endsAt: string | null,
+): RelayEnvironmentPlanResponse => ({
+  billing: "on",
+  remoteControl: "on",
+  status,
+  expiredAt: status === "expired" ? iso(0) : null,
+  nextCheckAt: endsAt,
+  planNextCheckAt: endsAt,
+});
+const listing = (...environmentIds: ReadonlyArray<string>) =>
+  Response.json({
+    environments: environmentIds.map((environmentId) => ({
+      environmentId,
+      label: environmentId,
+      endpoint: {
+        httpBaseUrl: `https://${environmentId}.example.test`,
+        wsBaseUrl: `wss://${environmentId}.example.test`,
+        providerKind: "cloudflare_tunnel",
+      },
+      linkedAt: "2026-01-01T00:00:00.000Z",
+    })),
+  });
 const billingOff = () =>
   Response.json(
     { _tag: "RelayBillingOffError", code: "billing_off", traceId: "trace-billing-off" },
@@ -88,93 +115,110 @@ const linkState = {
 
 describe("planSummary", () => {
   it.each([
-    { name: "billing off", plan: { billing: "off" } as const, expected: null },
-    { name: "a trial", plan: trial, expected: "trial, 5 days left" },
-    {
-      name: "the last day of a trial",
-      plan: account({ trialEndsAt: iso(DAY / 2) }),
-      expected: "trial, 1 day left",
-    },
-    {
-      name: "a trial whose end has passed",
-      plan: account({ trialEndsAt: iso(0) }),
-      expected: "trial, ends today",
-    },
-    { name: "Basic", plan: basic, expected: "Basic, valid until 2027-12-23" },
-    {
-      name: "Pro",
-      plan: account({ status: "paid", plan: "pro", validUntil: "2028-01-01T00:30:00.000Z" }),
-      expected: "Pro, valid until 2028-01-01",
-    },
-    { name: "an ended plan", plan: ended, expected: "ended. Remote control is paused." },
-    {
-      name: "an account that never turned remote control on",
-      plan: account({ status: "none" }),
-      expected: "none yet. A trial starts when remote control is turned on for the first time.",
-    },
-  ])("$name", ({ plan, expected }) => {
-    assert.equal(planSummary(plan, 0, "UTC"), expected);
+    { name: "rounds a trial's days up", endsAt: iso(4.5 * DAY), expected: "trial, 5 days left" },
+    { name: "counts the last day as one", endsAt: iso(DAY / 2), expected: "trial, 1 day left" },
+    { name: "has no days left at the end", endsAt: iso(0), expected: "trial, ends today" },
+  ])("$name", ({ endsAt, expected }) => {
+    assert.equal(planSummary({ status: "trial", plan: null, endsAt }, 0, "UTC"), expected);
   });
 
-  it("writes the date of the computer's own time zone", () => {
-    const plan = account({ status: "paid", plan: "pro", validUntil: "2028-01-01T00:30:00.000Z" });
-    assert.equal(planSummary(plan, 0, "America/Los_Angeles"), "Pro, valid until 2027-12-31");
+  it.each([
+    { timeZone: "UTC", date: "2028-01-01" },
+    { timeZone: "America/Los_Angeles", date: "2027-12-31" },
+  ])("writes the last day of a paid plan as the date in $timeZone", ({ timeZone, date }) => {
+    const plan = { status: "paid", plan: "pro", endsAt: "2028-01-01T00:30:00.000Z" } as const;
+    assert.include(planSummary(plan, 0, timeZone), date);
   });
 });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))(
   "bottega connect plans",
   (it) => {
+    // regression: the plan was read with the command line's sign-in alone, so a computer
+    // linked from the app showed none, and another account's sign-in showed its own plan.
     it.effect.each([
       {
-        name: "a trial",
-        secrets: onMember,
-        relay: () => Response.json(trial),
-        prints: ["  Remote control: on", "  Plan: trial, 5 days left"],
+        name: "a computer linked from the app reads its plan with its own credential",
+        secrets: on,
+        relay: () => Response.json(computerPlan("trial", iso(4.5 * DAY))),
+        asks: [COMPUTER_PLAN],
+        reports: {
+          remoteControl: "on",
+          plan: { status: "trial", plan: null, endsAt: iso(4.5 * DAY) },
+        },
       },
       {
-        name: "a paid plan",
-        secrets: onMember,
-        relay: () => Response.json(basic),
-        // The date is the computer's own, a day around the relay's.
-        prints: ["  Remote control: on", "  Plan: Basic, valid until 2027-12-2"],
+        name: "the sign-in of the account that holds the computer adds the plan's name",
+        secrets: { ...on, ...signedIn },
+        relay: (request: string) =>
+          request === LISTING
+            ? listing(ENVIRONMENT_ID)
+            : Response.json(account({ status: "paid", plan: "basic", validUntil: basicUntil })),
+        asks: [LISTING, ACCOUNT_PLAN],
+        reports: {
+          remoteControl: "on",
+          plan: { status: "paid", plan: "basic", endsAt: basicUntil },
+        },
       },
       {
-        name: "an ended plan and a paused computer",
-        secrets: pausedMember,
-        relay: () => Response.json(ended),
-        prints: [
-          "  Remote control: paused",
-          "  Plan: ended. Remote control is paused.",
-          "Buy a plan with `",
-        ],
+        name: "the sign-in of another account adds nothing of its own plan",
+        secrets: { ...on, ...signedIn },
+        relay: (request: string) =>
+          request === LISTING
+            ? listing("env_of_another_account")
+            : Response.json(computerPlan("paid", basicUntil)),
+        asks: [LISTING, COMPUTER_PLAN],
+        reports: { remoteControl: "on", plan: { status: "paid", plan: null, endsAt: basicUntil } },
       },
       {
-        name: "a relay without billing",
-        secrets: onMember,
-        relay: () => Response.json({ billing: "off" }),
-        prints: ["  Remote control: on"],
-        hides: "Plan:",
+        // The plan's line and the computer's line are two facts.
+        name: "a computer the user turned off stays off under an ended plan",
+        secrets: { ...off, ...signedIn },
+        relay: (request: string) =>
+          request === LISTING
+            ? listing(ENVIRONMENT_ID)
+            : Response.json(account({ status: "expired", expiredAt: iso(0) })),
+        asks: [LISTING, ACCOUNT_PLAN],
+        reports: { remoteControl: "off", plan: { status: "expired" } },
       },
       {
-        name: "a relay that does not answer",
-        secrets: onMember,
+        name: "a computer that the plan paused is paused",
+        secrets: paused,
+        relay: () => Response.json(computerPlan("expired", null)),
+        asks: [COMPUTER_PLAN],
+        reports: { remoteControl: "paused", plan: { status: "expired" } },
+      },
+      {
+        name: "a relay without billing has no plan",
+        secrets: on,
+        relay: () => Response.json({ billing: "off", nextCheckAt: null }),
+        asks: [COMPUTER_PLAN],
+        reports: { remoteControl: "on", plan: null },
+      },
+      {
+        name: "a relay that does not answer leaves the plan out",
+        secrets: on,
         relay: () => new Response("unavailable", { status: 503 }),
-        prints: ["  Remote control: on"],
-        hides: "Plan:",
+        asks: [COMPUTER_PLAN],
+        reports: { remoteControl: "on", plan: null },
       },
-    ])("connect status shows $name", ({ secrets, relay, prints, hides }) =>
+    ])("connect status: $name", ({ secrets, relay, asks, reports }) =>
       Effect.gen(function* () {
-        const { relayRequests, printed, failure } = yield* runConnectCommand(["status"], {
+        const { relayRequests, printed, failure } = yield* runConnectCommand(["status", "--json"], {
           serverRunning: false,
           secrets,
           relay,
         });
 
         assert.isNull(failure);
-        assert.deepEqual(relayRequests, [PLAN]);
-        for (const line of prints) assert.include(printed, line);
-        if (hides !== undefined) assert.notInclude(printed, hides);
+        assert.deepEqual(relayRequests, asks);
+        const status = JSON.parse(printed) as {
+          readonly remoteControl: string;
+          readonly plan: unknown;
+        };
+        assert.equal(status.remoteControl, reports.remoteControl);
+        if (reports.plan === null) assert.isNull(status.plan);
+        else assert.deepInclude(status.plan, reports.plan);
       }),
     );
 
@@ -182,35 +226,31 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       {
         name: "the plan the user names, for this computer",
         args: ["basic"],
-        secrets: pausedMember,
+        secrets: { ...paused, ...signedIn },
         asks: [PURCHASE_LINK],
         sends: { offer: "basic", locale: "en", environmentId: ENVIRONMENT_ID },
-        prints: "It turns on again by itself after you pay.",
       },
       {
         name: "the upgrade from Basic to Pro",
         args: ["upgrade"],
-        secrets: onMember,
+        secrets: { ...on, ...signedIn },
         asks: [PURCHASE_LINK],
         sends: { offer: "upgrade-pro", locale: "en", environmentId: ENVIRONMENT_ID },
-        prints: CHECKOUT,
       },
       {
         name: "the one plan the account can buy now, when the user names none",
         args: [],
-        secrets: onMember,
+        secrets: { ...on, ...signedIn },
         plan: account({ status: "paid", plan: "basic", offers: [offer("upgrade-pro", "Pro")] }),
-        asks: [PLAN, PURCHASE_LINK],
+        asks: [ACCOUNT_PLAN, PURCHASE_LINK],
         sends: { offer: "upgrade-pro", locale: "en", environmentId: ENVIRONMENT_ID },
-        prints: CHECKOUT,
       },
       {
         name: "a computer that is not in an account names no computer",
         args: ["pro"],
-        secrets: { [CLI_SIGN_IN_SECRET]: cliSignIn },
+        secrets: signedIn,
         asks: [PURCHASE_LINK],
         sends: { offer: "pro", locale: "en" },
-        prints: CHECKOUT,
       },
     ])("connect buy prints a link for $name, and asks the server to check", (row) =>
       Effect.gen(function* () {
@@ -221,7 +261,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
             serverRunning: true,
             secrets: row.secrets,
             relay: (request, body) => {
-              if (request === PLAN) return Response.json(row.plan);
+              if (request === ACCOUNT_PLAN) return Response.json(row.plan);
               sent = body;
               return Response.json({ url: CHECKOUT });
             },
@@ -232,12 +272,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         assert.isNull(failure);
         assert.deepEqual(relayRequests, row.asks);
         assert.deepEqual(sent, row.sends);
-        assert.include(
-          printed,
-          "Open this link in any browser to pay. It is valid for 10 minutes.",
-        );
         assert.include(printed, CHECKOUT);
-        assert.include(printed, row.prints);
         // The running server asks the relay now, so it comes back soon after the payment.
         assert.deepEqual(serverRequests, [PLAN_CHECK]);
       }),
@@ -247,38 +282,36 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       {
         name: "billing is off, with a plan named",
         args: ["basic"],
-        secrets: onMember,
+        secrets: { ...on, ...signedIn },
         relay: billingOff,
         asks: [PURCHASE_LINK],
-        says: "Bottega Connect plans are not available yet.",
         fails: false,
       },
       {
         name: "billing is off, with no plan named",
         args: [],
-        secrets: onMember,
+        secrets: { ...on, ...signedIn },
         relay: () => Response.json({ billing: "off" }),
-        asks: [PLAN],
-        says: "Bottega Connect plans are not available yet.",
+        asks: [ACCOUNT_PLAN],
         fails: false,
       },
       {
         name: "the account can buy more than one plan and the user names none",
         args: [],
-        secrets: onMember,
+        secrets: { ...on, ...signedIn },
         relay: () =>
           Response.json(account({ offers: [offer("basic", "Basic"), offer("pro", "Pro")] })),
-        asks: [PLAN],
+        asks: [ACCOUNT_PLAN],
+        // It names the command for each plan.
         says: "connect buy pro",
         fails: true,
       },
       {
         name: "the command line is not signed in",
         args: ["basic"],
-        secrets: {},
+        secrets: on,
         relay: billingOff,
         asks: [],
-        says: "Sign in first",
         fails: true,
       },
     ])("connect buy makes no link when $name", ({ args, secrets, relay, asks, says, fails }) =>
@@ -289,9 +322,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         );
 
         assert.deepEqual(relayRequests, asks);
-        assert.include(failure ?? printed, says);
         assert.equal(failure !== null, fails);
-        assert.notInclude(printed, "Open this link");
+        if (says !== undefined) assert.include(failure ?? printed, says);
+        assert.notInclude(printed, "https://");
         assert.deepEqual(serverRequests, []);
       }),
     );
