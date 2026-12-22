@@ -1,6 +1,6 @@
 /**
  * [INPUT]: makeConnectPlanTimers and planRecoveryCooldown on a test clock, with a link generation, a remote control state, plan answers and tunnel requests the test decides.
- * [OUTPUT]: Tests for when a computer asks about its plan: each plan answer replaces the one "next check" timer, a read without an answer is asked again every minute and pauses nothing, an answer or a timer of a link generation that has moved changes nothing, the retry keeps to the relay's time within its floor and its cap, a relay that could not be asked for the tunnel is asked again after a minute, what the computer knows about billing decides which events read the plan, and a paused computer skips the cool-down of the tunnel recovery.
+ * [OUTPUT]: Tests for when a computer asks about its plan: each plan answer replaces the one "next check" timer, a read without an answer is asked again every minute and pauses nothing, an answer, a timer or a request of a link generation that has moved changes nothing and a replacement link keeps its own retry, the retry keeps to the relay's time within its floor and its cap, a relay that could not be asked for the tunnel is asked again after a minute, what the computer knows about billing decides which events read the plan, and a paused computer skips the cool-down of the tunnel recovery.
  * [POS]: Proves the timing of Bottega Connect plans on the computer. connectPlan.lifecycle.testkit.ts covers the requests and the state through the link service.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -306,6 +306,44 @@ describe("the timers of a computer's plan", () => {
     }),
   );
 
+  // regression: the retry of a replacement link joined the request of the link before it,
+  // which could not arm the new link's timer again: the new link never asked again.
+  it.effect("a link that replaces one whose request is on its way keeps its own retry", () =>
+    Effect.gen(function* () {
+      const answered = yield* Deferred.make<void>();
+      let first = true;
+      const { timers, seen, relink, setState } = yield* makeComputer({
+        state: "paused",
+        // The first link's request gets no answer for a long time; the later ones end at once.
+        onRecover: () =>
+          Effect.suspend(() => {
+            const waits = first;
+            first = false;
+            return waits ? Deferred.await(answered) : Effect.void;
+          }),
+      });
+      const firstRequest = yield* timers.tryNow;
+
+      // The user links again, and the plan refuses the new link's tunnel.
+      relink();
+      setState("paused");
+      yield* timers.waiting(seen.generation, at("1 hour"));
+      yield* TestClock.adjust("1 hour");
+      // The new link asks at its time, though the first link's request has not ended.
+      expect(seen.recoveries).toBe(2);
+
+      // The first link's request ends at last. It leaves the new link's timer alone: the
+      // new link asks again after the 5 minutes of a request that ended without a time.
+      yield* Deferred.succeed(answered, undefined);
+      yield* firstRequest;
+      yield* TestClock.adjust("5 minutes");
+      expect(seen.recoveries).toBe(3);
+      // And it goes on asking: 25 hours after the relink it has not gone silent.
+      yield* TestClock.adjust("24 hours");
+      expect(seen.recoveries).toBeGreaterThan(3);
+    }),
+  );
+
   // regression: a relay that could not be asked kept the request, and "try now", waiting.
   it.effect(
     "a relay that could not be asked for the tunnel is asked again after a minute, and try now asks at once",
@@ -366,35 +404,60 @@ describe("the timers of a computer's plan", () => {
   // regression: one flag stood for "unknown" and for "off": a computer that never read its
   // plan ignored its connector, and a relay that had said "no billing" was asked on.
   it.effect.each([
-    { name: "billing on", first: trial(), readsOnReport: true },
-    { name: "no billing", first: billingOff(), readsOnReport: false },
-    { name: "no plan endpoint", first: "unsupported", readsOnReport: false },
-  ] as const)("once the relay said $name, the connector and the clients ask by it", (row) =>
+    { name: "billing on", first: trial(), readsOnEvent: true },
+    { name: "no billing", first: billingOff(), readsOnEvent: false },
+    { name: "no plan endpoint", first: "unsupported", readsOnEvent: false },
+  ] as const)(
+    "once the relay said $name, its notices, the connector and the clients ask by it",
+    (row) =>
+      Effect.gen(function* () {
+        const { timers, seen, relink } = yield* makeComputer({
+          state: "on",
+          reads: [row.first, trial()],
+        });
+        const event = row.readsOnEvent ? 1 : 0;
+
+        // Nothing is known yet for this link: a report of the connector reads the plan.
+        yield* timers.check("connector");
+        expect(seen.reads).toBe(1);
+
+        yield* TestClock.adjust("10 seconds");
+        yield* timers.check("connector");
+        yield* Effect.flatten(timers.checkNow);
+        expect(seen.reads).toBe(1 + event);
+        yield* TestClock.adjust("10 seconds");
+        yield* timers.check("notice");
+        expect(seen.reads).toBe(1 + 2 * event);
+
+        // The relay answers a registration with a time to read the plan: a plan matters now.
+        yield* timers.planMatters(seen.generation);
+        yield* TestClock.adjust("10 seconds");
+        yield* timers.check("notice");
+        expect(seen.reads).toBe(2 + 2 * event);
+
+        // A new link knows nothing either.
+        relink();
+        yield* TestClock.adjust("10 seconds");
+        yield* timers.check("connector");
+        expect(seen.reads).toBe(3 + 2 * event);
+      }),
+  );
+
+  it.effect("a time that the relay named for another link generation resets nothing", () =>
     Effect.gen(function* () {
       const { timers, seen, relink } = yield* makeComputer({
         state: "on",
-        reads: [row.first, trial()],
+        reads: [billingOff()],
       });
-
-      // Nothing is known yet for this link: a report of the connector reads the plan.
-      yield* timers.check("connector");
+      const before = seen.generation;
+      relink();
+      yield* timers.check("start");
       expect(seen.reads).toBe(1);
 
-      yield* TestClock.adjust("10 seconds");
-      yield* timers.check("connector");
-      yield* Effect.flatten(timers.checkNow);
-      expect(seen.reads).toBe(row.readsOnReport ? 2 : 1);
-
-      // The relay tells the computer to check its state: that always reads.
-      yield* TestClock.adjust("10 seconds");
+      // The answer to a registration of the link before the relink arrives now.
+      yield* timers.planMatters(before);
       yield* timers.check("notice");
-      expect(seen.reads).toBe(row.readsOnReport ? 3 : 2);
-
-      // A new link knows nothing again.
-      relink();
-      yield* TestClock.adjust("10 seconds");
-      yield* timers.check("connector");
-      expect(seen.reads).toBe(row.readsOnReport ? 4 : 3);
+      expect(seen.reads).toBe(1);
     }),
   );
 

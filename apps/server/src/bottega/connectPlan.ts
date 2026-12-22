@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The server secret store, the managed endpoint runtime, the relay requests and the tunnel activation of the link service, the remote control states and the link generation of bottega/remoteControl.ts, the CLI's stored link wish, and the timers of bottega/connectPlanTimers.ts.
- * [OUTPUT]: makeConnectPlan, what the link service does about the account's plan: the read of the plan with the computer's own credential, what each refusal of the relay changes on the computer (off, paused, or only waiting), the request that brings the tunnel of a paused computer back, "try now" for a client and for the manual switch, the state sync of a paused computer, the turn-off of a paused computer on the user's word, and what the server's start wires (ConnectPlanStartup).
+ * [OUTPUT]: makeConnectPlan, what the link service does about the account's plan: the read of the plan with the computer's own credential, what each refusal of the relay changes on the computer (off, paused, or only waiting), the request that brings the tunnel of a paused computer back, "try now" for a client and for the manual switch, the state sync of a paused computer, the turn-off of a paused computer on the user's word, the last check before the ordinary recovery installs a tunnel, and what the server's start wires (ConnectPlanStartup).
  * [POS]: Bottega Connect plans on the computer. A computer pauses remote control by itself when the account's plan ends, and gets it back by itself after a payment. The user's choice wins over the plan. The window, the agents and the command line on the computer are never touched, and neither is a pairing that does not go through the account. cloud/CloudLink.ts calls in here.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -89,6 +89,12 @@ export interface ConnectPlanStartup {
   readonly start: (recover: TunnelRecovery) => Effect.Effect<void>;
 }
 
+const namesPlanTime = (answer: unknown) =>
+  typeof answer === "object" &&
+  answer !== null &&
+  "planNextCheckAt" in answer &&
+  typeof answer.planNextCheckAt === "string";
+
 /** A refusal of the relay that changes this computer's remote control. */
 const isRemoteControlRefusal = (error: RelayRequestError) =>
   error.rejection === "remote_control_off" || error.planRefusal !== undefined;
@@ -113,7 +119,10 @@ export const makeConnectPlan = <
   readonly environmentId: Effect.Effect<EnvironmentId>;
   readonly httpClient: HttpClient.HttpClient;
   readonly revokeConnectAccess: Effect.Effect<unknown, RevocationError>;
-  /** The state check of the relay's notice: a "remote control off" answer turns the computer off. */
+  /**
+   * The state check of the relay's notice, which registers the tunnel: a "remote control
+   * off" answer turns the computer off. It reads no plan, so a plan read can run it.
+   */
   readonly checkState: Effect.Effect<unknown, CheckError>;
   readonly parseLocalOrigin: (
     localOrigin: string,
@@ -133,9 +142,11 @@ export const makeConnectPlan = <
     readonly schema: Schema.Decoder<A>;
     readonly timeout?: Duration.Input;
   }) => Effect.Effect<A, RelayRequestError>;
+  /** Marks the link the relay rejected, when it is still the link of this generation. */
   readonly markLinkRevoked: (
     credential: string,
     cause: RelayRequestError,
+    generation: string | null,
   ) => Effect.Effect<unknown, RevokedError>;
   /** Starts the connector for a stored tunnel; `null` when another tunnel was stored meanwhile. */
   readonly activate: (
@@ -276,6 +287,13 @@ export const makeConnectPlan = <
     recover: () => Effect.asVoid(recover()),
   });
 
+  const waitWhenPaused = Effect.fn("connectPlan.waitWhenPaused")(function* (
+    retryAt: string | undefined,
+  ) {
+    const now = yield* generation;
+    if (now !== null && (yield* state) === "paused") yield* timers.waiting(now, retryAt);
+  });
+
   /**
    * What a refusal by the account's plan changes, for the link generation that was asked
    * for. An ended plan pauses the computer. A plan without a place only waits: a computer
@@ -284,7 +302,11 @@ export const makeConnectPlan = <
    */
   const refusedByPlan = (pause: typeof pausing.pause | typeof pausing.locked) =>
     Effect.fn("connectPlan.refusedByPlan")(function* (asked: string, refusal: PlanRefusal) {
-      const waits = yield* pause(asked, { keepTunnel: refusal.reason === "plan_full" });
+      const waits = yield* pause(asked, { keepTunnel: refusal.reason === "plan_full" }).pipe(
+        // The mark is written first, so a pause whose cleanup failed still counts and still
+        // asks again. The next start or registration finishes the cleanup.
+        Effect.onError(() => waitWhenPaused(refusal.retryAt)),
+      );
       if (waits === null) return null;
       yield* timers.waiting(waits.generation, refusal.retryAt);
       return waits;
@@ -356,7 +378,9 @@ export const makeConnectPlan = <
         return null;
       }
       if (isRelayUnavailable(error)) return yield* error;
-      if (error.rejection === "unauthorized") yield* deps.markLinkRevoked(link.credential, error);
+      if (error.rejection === "unauthorized") {
+        yield* deps.markLinkRevoked(link.credential, error, asked);
+      }
       // Not worth a minute's retry: the computer asks again at the time for a wait without one.
       yield* Effect.logWarning("Bottega Connect refused the tunnel of a paused computer", {
         rejection: error.rejection,
@@ -455,8 +479,29 @@ export const makeConnectPlan = <
       Effect.map(refusedByPlanLocked(asked, refusal), (waits) => waits?.paused === true),
     recoverPaused,
     /**
-     * Finishes a pause whose mark is set, and says whether the computer is paused: then no
-     * tunnel is registered or started for it, whatever config it still stores.
+     * For the ordinary tunnel recovery, inside the link-state lock, right before it installs
+     * the tunnel the relay made: only for the link generation the request was made for, and
+     * not against a wish for a link without a tunnel.
+     */
+    mayInstallTunnel: Effect.fn("connectPlan.mayInstallTunnel")(
+      function* (asked: string | null) {
+        return asked !== null && (yield* isCurrent(asked)) && !(yield* wishesNoTunnel);
+      },
+      Effect.orElseSucceed(() => false),
+    ),
+    /**
+     * Around a registration, a link or a recovery: an answer that names a time to read the
+     * plan says that a plan matters now, also to a computer that knew of no billing.
+     */
+    notingPlanTime: <A, E, R>(request: Effect.Effect<A, E, R>) =>
+      Effect.flatMap(generation, (asked) =>
+        Effect.tap(request, (answer) =>
+          asked !== null && namesPlanTime(answer) ? timers.planMatters(asked) : Effect.void,
+        ),
+      ),
+    /**
+     * Finishes a pause whose mark is set, and says whether the mark is set: then no tunnel is
+     * registered or started for the computer, whatever else it still stores.
      */
     holdsPause: pausing.finish,
     /**
@@ -473,7 +518,10 @@ export const makeConnectPlan = <
         Effect.forkIn(deps.scope),
       );
     }),
-    /** The relay's check-state notice: one read of the plan, within the rate limit. */
+    /**
+     * The relay's check-state notice: one read of the plan, within the rate limit, and none
+     * from a relay that is known to have no billing.
+     */
     checkOnNotice: timers.check("notice"),
     /**
      * What a client asks for when its window opens, when it saw the plan change, and after

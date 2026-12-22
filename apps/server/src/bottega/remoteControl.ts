@@ -53,7 +53,8 @@ const isTunnelLimitRefusal = (error: unknown): error is TunnelLimitRefusal =>
 /**
  * The remote control of this computer. "on": linked, without a revoked mark, with a runtime
  * config. "paused": linked, without a revoked mark, with the paused mark; the mark decides
- * over a runtime config that a stopped server left. Everything else is "off".
+ * over a runtime config that a stopped server left. Everything else is "off": a link the
+ * relay rejected does not come back by itself, also when it holds the paused mark.
  */
 export const readRemoteControlState = (
   secrets: ServerSecretStore.ServerSecretStore["Service"],
@@ -84,6 +85,15 @@ export const isRemoteControlOn = (secrets: ServerSecretStore.ServerSecretStore["
 
 export const isRemoteControlPaused = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
   readRemoteControlState(secrets).pipe(Effect.map((state) => state === "paused"));
+
+/**
+ * The paused mark of a linked computer, whatever else is stored: a tunnel config, sessions,
+ * or a revoked mark. While it is set the pause's cleanup is finished and no tunnel starts.
+ */
+export const holdsPausedMark = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+  Effect.all([secrets.get(CLOUD_LINKED_USER_ID), secrets.get(CLOUD_REMOTE_CONTROL_PAUSED)]).pipe(
+    Effect.map(([linkedUserId, paused]) => Option.isSome(linkedUserId) && Option.isSome(paused)),
+  );
 
 /**
  * Whether the user has chosen remote control for this computer: it holds a tunnel config, or
@@ -274,10 +284,8 @@ export const makePauseRemoteControl = <E>(deps: {
       [
         secrets.remove(CLOUD_ENDPOINT_RUNTIME_CONFIG),
         secrets.remove(CLOUD_ENDPOINT_CONFIRMED_ORIGIN),
-        // The relay answered for this link, so a revoked mark is stale.
-        secrets.remove(CLOUD_LINK_REVOKED),
       ],
-      { concurrency: 3 },
+      { concurrency: 2 },
     );
     yield* deps.revokeConnectAccess;
   });
@@ -306,6 +314,8 @@ export const makePauseRemoteControl = <E>(deps: {
       yield* secrets.set(CLOUD_REMOTE_CONTROL_PAUSED, new TextEncoder().encode("true"));
       yield* deps.generation.move;
     }
+    // The relay answered for this link, so a revoked mark is stale.
+    yield* secrets.remove(CLOUD_LINK_REVOKED);
     // Also for a mark that was set before: the cleanup of that pause may not have finished.
     yield* cleanUp;
     if (!marked) {
@@ -321,12 +331,13 @@ export const makePauseRemoteControl = <E>(deps: {
     pause: (generation: string, options?: { readonly keepTunnel?: boolean }) =>
       deps.endpointRuntime.withLinkStateLock(locked(generation, options)),
     /**
-     * Finishes a pause whose mark is set: the mark is the truth, whatever tunnel config or
-     * sessions a server that stopped half-way left. Returns whether the computer is paused.
+     * Finishes a pause whose mark is set: the mark is the truth, whatever tunnel config,
+     * sessions or revoked mark a server that stopped half-way left. A revoked mark stays:
+     * nobody answered for the link here. Returns whether the mark is set.
      */
     finish: deps.endpointRuntime.withLinkStateLock(
       Effect.gen(function* () {
-        if (!(yield* isRemoteControlPaused(secrets))) return false;
+        if (!(yield* holdsPausedMark(secrets))) return false;
         yield* cleanUp;
         return true;
       }),
@@ -487,7 +498,7 @@ export const makeTurnOnRemoteControl = <
   readonly link: (localOrigin: string) => Effect.Effect<unknown, LinkError>;
   /** The state check that follows a link; it takes the link-state lock itself. */
   readonly register: (localOrigin: string) => Effect.Effect<unknown, RegisterError>;
-  /** A turn-off raced the link, and the tunnel is gone again. */
+  /** A turn-off raced the turn-on, and the tunnel is gone again or did not come. */
   readonly notOn: Effect.Effect<never, NotOnError>;
   readonly internalError: (cause: unknown) => Effect.Effect<never, InternalError>;
 }) => {
@@ -557,11 +568,11 @@ export const makeTurnOnRemoteControl = <
       yield* deps.resumePaused;
       // Paused again or still: the plan decides, and the computer keeps asking by itself.
       if (yield* readPaused) return { status: "paused" } as const;
-      // On: the recovery started the tunnel. Off: the relay said so, and the user's turn-on
-      // is a link like any other.
-      if (yield* isRemoteControlOn(deps.secrets).pipe(Effect.catch(deps.internalError))) {
-        return { status: "on" } as const;
-      }
+      // On: the recovery started the tunnel. Anything else ended the wait meanwhile, such as
+      // a turn-off that came after this turn-on: the later choice wins, and no link is made.
+      return (yield* isRemoteControlOn(deps.secrets).pipe(Effect.catch(deps.internalError)))
+        ? ({ status: "on" } as const)
+        : yield* deps.notOn;
     }
     const localOrigin = yield* deps.localOrigin;
     const result = yield* linkWithTunnel(localOrigin);

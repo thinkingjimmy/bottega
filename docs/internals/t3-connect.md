@@ -660,9 +660,14 @@ answer ([state](../../apps/server/src/bottega/remoteControl.ts),
   starts from a tunnel config that is still there, and the next start, the
   next registration and the next pause finish what a server that stopped
   half-way left. A new link removes the mark.
-- **The mark is not the revoked mark.** A revoked mark means that the relay no
-  longer accepts the link, and the server restarts when it appears. A paused
-  computer keeps a valid link and does not restart.
+- **The mark is not the revoked mark, and it wins beside one.** A revoked mark
+  means that the relay no longer accepts the link, and the user links again. A
+  paused computer keeps a valid link. With both marks, as after a 401 to a
+  paused computer, the start still finishes the pause's cleanup and starts no
+  tunnel that was left; the computer reads "off", because a rejected link
+  does not come back by itself, and it asks the relay for nothing. Only a
+  refusal by the plan, which is an answer for the link, removes a revoked
+  mark; the cleanup at a start does not.
 - **An ended plan pauses; a plan without a place only waits.** `plan_expired`
   pauses, from the plan read, the recovery registration, the tunnel recovery
   and the start-up link. `plan_full` takes nothing from a computer that holds
@@ -677,19 +682,37 @@ answer ([state](../../apps/server/src/bottega/remoteControl.ts),
   (`POST /api/connect/remote-control/turn-off-paused`): the choice is
   withdrawn on the computer, and it asks for its tunnel no more. A stored wish
   for a link without a tunnel is read before a paused computer asks for its
-  tunnel and before a tunnel that came back is installed, and it wins. The
-  command line reports a turn-off only when the computer stores "off".
+  tunnel and before a tunnel that came back is installed, and it wins; the
+  ordinary tunnel recovery reads it too before it installs. A turn-on that
+  waits for the tunnel of a paused computer makes no link when the wait ends
+  without a tunnel: a turn-off that came meanwhile is the later choice. The
+  command line reports a turn-off only when the computer stores "off" and no
+  tunnel config; a rejected link that kept its tunnel config is not one.
 - **Everything asynchronous belongs to one link generation.** The generation
   is the credential and a count that moves on every link, turn-off, pause and
   resume; an unlink takes the credential. A plan answer, a recovery answer and
   a timer carry the generation they were started for, and do nothing once it
   has moved: no state changes, no timer changes, no tunnel is installed. So a
   request for the tunnel that is on its way when the user turns the computer
-  off installs nothing afterwards. The count is in memory: nothing
-  asynchronous outlives the server.
-- **The pause has a locked core.** The start-up link holds the link-state lock
-  when the relay refuses it, so it calls the core; every other caller takes
-  the lock around it. The lock is not reentrant.
+  off installs nothing afterwards. This holds for the ordinary tunnel recovery
+  as well: it checks the generation it started with right before it installs.
+  A late 401 marks the link revoked only while the credential and the
+  generation are still the ones that were sent. A request for the tunnel
+  belongs to its generation too: the retry of a link that replaced another
+  starts its own request and never joins the old one, which could not arm the
+  new link's timer. The count is in memory: nothing asynchronous outlives the
+  server.
+- **Two locks, and neither is taken twice.** The start-up link holds the
+  link-state lock when the relay refuses it, so it calls the pause's locked
+  core; every other caller takes the lock around it. One plan read runs at a
+  time. When its answer says "off" for a computer that is on, it runs the
+  state check that registers the tunnel, not the sync: the sync reads the plan
+  of a computer that was paused meanwhile, and would wait for the read it
+  runs in.
+- **A pause whose cleanup fails is still a pause.** The mark is written first.
+  When the stop of the connector, a removal or the revocation fails after it,
+  the retry timer is armed all the same, and the next start or registration
+  finishes the cleanup.
 - **The computer asks at these moments, and at no interval.** At its start;
   once after each link and after each return from a pause; at the
   `planNextCheckAt` of a plan answer, with one timer that every plan answer
@@ -700,9 +723,14 @@ answer ([state](../../apps/server/src/bottega/remoteControl.ts),
   a plan answer ends that retry.
 - **What the computer knows about billing is per link: unknown, on, or off.**
   The first plan answer after a link says which. While it is unknown or on,
-  the connector's reports and the clients read the plan. Once the relay said
-  that billing is off, or has no plan endpoint (404), they ask nothing more
-  for that link. The relay's notice and the time it named still read.
+  the relay's notices, the connector's reports and the clients read the plan.
+  Once the relay said that billing is off, or has no plan endpoint (404), they
+  ask nothing more for that link; a notice still runs the state check. The
+  knowledge starts again with the next link generation, and when the relay
+  answers a registration, a link or a recovery with a `planNextCheckAt` that
+  is not null: a plan matters now. That field is used for nothing else; the
+  time of the next read comes from plan answers only. The time that a relay
+  without billing named for the start of billing still reads.
 - **A paused computer asks for its tunnel with its own credential.** It makes
   no link: at its start the link of the CLI's wish is skipped. Its request runs
   through the tunnel recovery, so one request runs at a time. It does not wait

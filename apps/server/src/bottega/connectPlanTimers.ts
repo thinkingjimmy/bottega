@@ -90,7 +90,7 @@ const makeTimer = (scope: Scope.Scope) => {
 
 /**
  * Why the computer reads its plan. A notice, a report of the connector and a request of a
- * client share the rate limit; the last two ask nothing of a relay that has no billing.
+ * client share the rate limit, and ask nothing of a relay that is known to have no billing.
  */
 export type PlanCheckReason =
   | "start"
@@ -177,7 +177,10 @@ export const makeConnectPlanTimers = <ReadError>(deps: {
   const nextCheck = makeTimer(deps.scope);
   const retry = makeTimer(deps.scope);
   const reading = Semaphore.makeUnsafe(1);
-  let attempt: Deferred.Deferred<void> | undefined;
+  // The request for the tunnel that runs now, and the link generation it runs for.
+  let attempt: { readonly generation: string; readonly ended: Deferred.Deferred<void> } | undefined;
+  // The link generation the retry timer waits for.
+  let retryFor: string | undefined;
   let lastEventReadMillis = Number.NEGATIVE_INFINITY;
   // What the relay said about billing, for the link it said it to. A new link, and a
   // computer that came back from a pause, do not know yet.
@@ -193,41 +196,54 @@ export const makeConnectPlanTimers = <ReadError>(deps: {
   const billingIsOff = (generation: string) =>
     billing !== undefined && billing.generation === generation && !billing.on;
 
-  const hasNextRequest = () => attempt !== undefined || retry.isArmed();
+  /** The retry timer of this generation: arming it replaces the one that waits. */
+  const armRetry = (generation: string, delay: Duration.Duration) =>
+    Effect.suspend(() => {
+      retryFor = generation;
+      return retry.arm(delay, fireRetry(generation));
+    });
+  // A request and a timer of the link before a relink are not this link's.
+  const hasNextRequest = (generation: string) =>
+    attempt?.generation === generation || (retry.isArmed() && retryFor === generation);
   /** A paused computer always has a time to ask again, whatever ended its last attempt. */
   const ensureRetry = (generation: string): Effect.Effect<void> =>
     Effect.suspend(() =>
-      hasNextRequest()
+      hasNextRequest(generation)
         ? Effect.void
         : whenCurrent(
             generation,
             Effect.flatMap(isPaused, (paused) =>
               // A refusal that arrived while the state was read has armed the relay's own time.
-              paused && !hasNextRequest()
-                ? retry.arm(RETRY_FALLBACK, fireRetry(generation))
+              paused && !hasNextRequest(generation)
+                ? armRetry(generation, RETRY_FALLBACK)
                 : Effect.void,
             ),
           ),
     );
 
   /**
-   * Asks for the tunnel now, in place of the retry timer. One request runs at a time: while
-   * one runs, this starts no other. Returns an effect that ends when the request has ended.
+   * Asks for the tunnel now, in place of the retry timer. One request runs at a time for a
+   * link generation: while one runs, this starts no other. A request of the link before a
+   * relink is not joined: it changes nothing for this link and cannot arm this link's timer.
+   * Returns an effect that ends when the request has ended.
    */
   const startAttempt = (generation: string): Effect.Effect<Effect.Effect<void>> =>
     // Not interruptible: a caller that goes away must not leave a request that never starts
     // and that every later call would wait for.
     Effect.uninterruptible(
       Effect.suspend(() => {
-        if (attempt !== undefined) return Effect.succeed(Deferred.await(attempt));
-        const ended = Deferred.makeUnsafe<void>();
-        attempt = ended;
+        if (attempt?.generation === generation) {
+          return Effect.succeed(Deferred.await(attempt.ended));
+        }
+        const mine = { generation, ended: Deferred.makeUnsafe<void>() };
+        const { ended } = mine;
+        attempt = mine;
         return retry.cancel.pipe(
           Effect.andThen(
             deps.recover(generation).pipe(
               Effect.ensuring(
                 Effect.suspend(() => {
-                  attempt = undefined;
+                  if (attempt === mine) attempt = undefined;
                   return ensureRetry(generation);
                 }).pipe(Effect.andThen(Deferred.succeed(ended, undefined))),
               ),
@@ -262,15 +278,12 @@ export const makeConnectPlanTimers = <ReadError>(deps: {
       pausedSignal = Deferred.makeUnsafe<void>();
       yield* Deferred.succeed(signal, undefined);
     }
-    yield* retry.arm(
-      planRetryDelay(retryAt, yield* Clock.currentTimeMillis),
-      fireRetry(generation),
-    );
+    yield* armRetry(generation, planRetryDelay(retryAt, yield* Clock.currentTimeMillis));
   });
 
   /** The relay could not be asked for the tunnel: the computer asks again after a minute. */
   const unavailable = (generation: string) =>
-    whenCurrent(generation, retry.arm(PLAN_READ_RETRY, fireRetry(generation)));
+    whenCurrent(generation, armRetry(generation, PLAN_READ_RETRY));
 
   /**
    * The time of a plan answer replaces the "next check" timer, and an answer without a time
@@ -295,10 +308,10 @@ export const makeConnectPlanTimers = <ReadError>(deps: {
       Effect.gen(function* () {
         const generation = yield* deps.generation;
         if (generation === null) return;
-        // A relay that said "no billing" is not asked again for this link, except at the
-        // time it named and when it tells the computer to check.
-        if ((reason === "connector" || reason === "client") && billingIsOff(generation)) return;
         if (reason === "notice" || reason === "connector" || reason === "client") {
+          // A relay that said "no billing" is not asked again for this link, except at the
+          // time it named.
+          if (billingIsOff(generation)) return;
           const now = yield* Clock.currentTimeMillis;
           if (now - lastEventReadMillis < Duration.toMillis(EVENT_READ_INTERVAL)) return;
           lastEventReadMillis = now;
@@ -363,8 +376,16 @@ export const makeConnectPlanTimers = <ReadError>(deps: {
     tryNow,
     /** Ends when the request for the tunnel that runs now has ended. */
     awaitAttempt: Effect.suspend(() =>
-      attempt === undefined ? Effect.void : Deferred.await(attempt),
+      attempt === undefined ? Effect.void : Deferred.await(attempt.ended),
     ),
+    /**
+     * The relay answered a registration, a link or a recovery of this link generation with a
+     * time to read the plan: a plan matters now, so "no billing" is no longer known.
+     */
+    planMatters: (generation: string) =>
+      Effect.sync(() => {
+        if (billingIsOff(generation)) billing = undefined;
+      }),
     waiting,
     unavailable,
     recoveryGate: {

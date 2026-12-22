@@ -21,20 +21,24 @@ import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as Queue from "effect/Queue";
 import type * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
-import type { HttpClientRequest } from "effect/http";
+import type { HttpClientRequest, HttpServer } from "effect/http";
+import * as NetAddress from "effect/net/NetAddress";
 
 import { makeDpopKey } from "../auth/dpop.testkit.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
-import type * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import { CLOUD_CLI_DESIRED_LINK_SECRET } from "../cloud/CliState.ts";
 import * as CloudLink from "../cloud/CloudLink.ts";
 import {
   CLOUD_ENDPOINT_CONFIRMED_ORIGIN,
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
+  CLOUD_LINK_REVOKED,
   CLOUD_LINKED_USER_ID,
   CLOUD_MINT_PUBLIC_KEY,
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
@@ -61,6 +65,7 @@ interface LifecycleHarness<HarnessError> {
     readonly requests: Array<HttpClientRequest.HttpClientRequest>;
     readonly onRequest?: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<void>;
     readonly respond?: (request: HttpClientRequest.HttpClientRequest) => Response;
+    readonly address?: HttpServer.HttpServer["Service"]["address"];
   }) => <A, E>(
     effect: Effect.Effect<
       A,
@@ -92,6 +97,7 @@ const newTunnel = {
 } as const satisfies RelayManagedEndpointRuntimeConfig;
 
 const newTunnelJson = JSON.stringify(newTunnel);
+const oldTunnelJson = JSON.stringify(oldTunnel);
 /** What the registration of `oldTunnel` for this server's address leaves beside it. */
 const confirmedOrigin = JSON.stringify({
   config: oldTunnel,
@@ -144,6 +150,7 @@ type TunnelAnswer =
   | { readonly tunnel: typeof newTunnel; readonly planNextCheckAt?: string | null }
   | { readonly refused: "plan_expired" | "plan_full"; readonly retryIn?: Duration.Input }
   | "remote_control_off"
+  | "unauthorized"
   | "unreachable";
 
 type RelayPlan = RelayEnvironmentPlanResponse | "unreachable" | "no endpoint";
@@ -160,12 +167,15 @@ const makeRelay = (initial: { readonly plan?: RelayPlan; readonly tunnel?: Tunne
   const relay = {
     plan: initial.plan ?? plan("trial"),
     tunnel: initial.tunnel ?? ({ tunnel: newTunnel } as TunnelAnswer),
+    /** The time a registration's answer names for the next plan read. */
+    registrationPlanNextCheckAt: null as string | null,
     nowMillis: 0,
   };
   const requests: Array<HttpClientRequest.HttpClientRequest> = [];
   const tunnelAnswer = () => {
     const answer = relay.tunnel;
     if (answer === "unreachable") return unreachable();
+    if (answer === "unauthorized") return new Response("Unauthorized", { status: 401 });
     if (answer === "remote_control_off") {
       return refusal({ _tag: "RelayRemoteControlOffError", code: "remote_control_off" }, 409);
     }
@@ -213,7 +223,7 @@ const makeRelay = (initial: { readonly plan?: RelayPlan; readonly tunnel?: Tunne
       const answer = tunnelAnswer();
       // A registration names no time when the relay has no plan for the account at hand.
       return answer.ok && !path.endsWith("/tunnel")
-        ? Response.json({ status: "ready", planNextCheckAt: null })
+        ? Response.json({ status: "ready", planNextCheckAt: relay.registrationPlanNextCheckAt })
         : answer;
     }
     if (path.endsWith("/v1/environments")) {
@@ -288,6 +298,14 @@ const signedByRelay = (typ: string, payload: Record<string, unknown>) =>
     },
   }).pipe(Effect.provide(NodePlatformCrypto.layerSignature));
 
+/** The relay's notice that tells the computer to check its state. */
+const notice = (id: string) =>
+  signedByRelay(RELAY_HEALTH_REQUEST_TYP, {
+    jti: `notice-${id}-jti`,
+    nonce: `notice-${id}-nonce`,
+    scope: ["environment:check-state"],
+  });
+
 /**
  * What the server's start does for the plan: it makes the tunnel recovery and hands it to
  * the link service. Returns the recovery, as the connector asks for it, and `recoveryEnded`,
@@ -324,7 +342,35 @@ export function describeConnectPlanLifecycle<HarnessError>(
     readonly plan?: RelayPlan;
     readonly tunnel?: TunnelAnswer;
   }) => {
-    const { store, values } = makeMemorySecretStore(input.secrets);
+    const memory = makeMemorySecretStore(input.secrets);
+    const { values } = memory;
+    let failingRemoval: string | undefined;
+    const store: Secrets = {
+      ...memory.store,
+      remove: (name) =>
+        Effect.suspend(() => {
+          if (failingRemoval !== name) return memory.store.remove(name);
+          failingRemoval = undefined;
+          return Effect.fail(
+            new ServerSecretStore.SecretStoreRemoveError({
+              resource: `secret ${name}`,
+              cause: new Error("The disk is full"),
+            }),
+          );
+        }),
+    };
+    let atStateCheck: (() => void) | undefined;
+    // The state check resolves the server's own address first.
+    const address = new Proxy(NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773), {
+      get: (target, property, receiver) => {
+        if (property === "port") {
+          const run = atStateCheck;
+          atStateCheck = undefined;
+          run?.();
+        }
+        return Reflect.get(target, property, receiver) as unknown;
+      },
+    });
     const { relay, requests, respond, asked } = makeRelay(input);
     const applyConfigCalls: Array<unknown> = [];
     const made = new Map<string, Queue.Queue<void>>();
@@ -339,6 +385,7 @@ export function describeConnectPlanLifecycle<HarnessError>(
       applyConfigCalls,
       requests,
       respond,
+      address,
       onRequest: (request) => {
         const line = `${request.method} ${new URL(request.url).pathname}`;
         const holding = held?.line === line ? held.release : undefined;
@@ -374,6 +421,20 @@ export function describeConnectPlanLifecycle<HarnessError>(
       },
       store: (name: string, value: string) => {
         values.set(name, new TextEncoder().encode(value));
+      },
+      /** The next removal of this secret fails, as a store that cannot write does. */
+      failNextRemoval: (name: string) => {
+        failingRemoval = name;
+      },
+      /**
+       * What another request of this computer stores at the moment the next state check
+       * begins: the pause that a registration which ran beside it made.
+       */
+      pausedAsNextStateCheckBegins: () => {
+        atStateCheck = () => {
+          values.set(CLOUD_REMOTE_CONTROL_PAUSED, new TextEncoder().encode("true"));
+          values.delete(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+        };
       },
     };
   };
@@ -866,14 +927,20 @@ export function describeConnectPlanLifecycle<HarnessError>(
       }).pipe(computer.provide);
     });
 
-    it.effect(
-      "a server that starts with the mark of a pause finishes it before anything else",
-      () => {
+    // regression: with a revoked mark beside the paused mark, the start skipped the cleanup
+    // and started the tunnel that the pause had not removed yet.
+    it.effect.each([
+      { name: "alone", revoked: false },
+      { name: "beside a revoked mark", revoked: true },
+    ])(
+      "a server that starts with the mark of a pause $name finishes it and starts no tunnel",
+      ({ revoked }) => {
         const computer = makeComputer({
           secrets: [
             ...onSecrets,
             [CLOUD_ENDPOINT_CONFIRMED_ORIGIN, confirmedOrigin],
             [CLOUD_REMOTE_CONTROL_PAUSED, "true"],
+            ...(revoked ? ([[CLOUD_LINK_REVOKED, "true"]] as const) : []),
           ],
         });
         const { values } = computer;
@@ -881,9 +948,20 @@ export function describeConnectPlanLifecycle<HarnessError>(
         return Effect.gen(function* () {
           const link = yield* CloudLink.CloudLink;
           expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(false);
+          expect(values.has(CLOUD_ENDPOINT_CONFIRMED_ORIGIN)).toBe(false);
           expect(yield* link.startManagedTunnelIfOriginConfirmed(ORIGIN)).toBe(false);
-          expect(computer.applyConfigCalls).toEqual([null]);
-          expect((yield* link.linkState()).remoteControl).toBe("paused");
+          expect(yield* link.registerManagedTunnelRecovery(ORIGIN)).toEqual({
+            status: "not_linked",
+          });
+          expect(computer.asked()).toEqual([]);
+          expect(computer.applyConfigCalls).toEqual([null, null]);
+          // A link the relay rejected does not come back by itself: it reads "off", and the
+          // revoked mark stays for the user to link again.
+          expect(yield* link.linkState()).toMatchObject({
+            managedTunnelActive: false,
+            linkRevoked: revoked,
+            remoteControl: revoked ? "off" : "paused",
+          });
         }).pipe(computer.provide);
       },
     );
@@ -950,13 +1028,6 @@ export function describeConnectPlanLifecycle<HarnessError>(
           plan: plan("expired"),
           tunnel: { refused: "plan_expired", retryIn: "1 hour" },
         });
-        const notice = (id: string) =>
-          signedByRelay(RELAY_HEALTH_REQUEST_TYP, {
-            jti: `notice-${id}-jti`,
-            nonce: `notice-${id}-nonce`,
-            scope: ["environment:check-state"],
-          });
-
         return Effect.gen(function* () {
           const link = yield* CloudLink.CloudLink;
           // The plan ended a moment ago, and the relay tells the computer to check.
@@ -975,5 +1046,215 @@ export function describeConnectPlanLifecycle<HarnessError>(
         }).pipe(computer.provide);
       },
     );
+
+    // regression: a relay that was known to have no billing was still asked on each notice.
+    it.effect(
+      "a relay without the plan endpoint is not asked on a notice, until an answer names a time to read the plan",
+      () => {
+        const computer = makeComputer({ secrets: onSecrets, plan: "no endpoint" });
+
+        return Effect.gen(function* () {
+          const { link } = yield* startServer;
+          yield* computer.requested(PLAN);
+
+          // The notice still runs the state check, and reads no plan.
+          yield* computer.advance("10 seconds");
+          yield* link.answerHealthRequest({ proof: yield* notice("1") });
+          yield* computer.requested(REGISTRATION);
+          yield* computer.advance("1 second");
+          expect(computer.asked()).toEqual([PLAN, REGISTRATION]);
+
+          // The relay got plans: its answer to the next registration names a time.
+          computer.relay.plan = plan("trial");
+          computer.relay.registrationPlanNextCheckAt = at("1 day");
+          yield* computer.advance("10 seconds");
+          yield* link.answerHealthRequest({ proof: yield* notice("2") });
+          yield* computer.requested(PLAN);
+          expect(computer.asked()).toEqual([PLAN, REGISTRATION, REGISTRATION, PLAN]);
+        }).pipe(computer.provide);
+      },
+    );
+
+    // regression: the ordinary recovery installed its tunnel after the link had changed and
+    // against a wish for no tunnel, and its late 401 marked the newer link as rejected.
+    it.effect.each([
+      {
+        name: "installs no tunnel against a wish for no tunnel",
+        answer: { tunnel: newTunnel },
+        meanwhile: "wish",
+      },
+      {
+        name: "installs no tunnel for the link before a relink",
+        answer: { tunnel: newTunnel },
+        meanwhile: "relink",
+      },
+      {
+        name: "marks no link as rejected for the link before a relink",
+        answer: "unauthorized",
+        meanwhile: "relink",
+      },
+    ] as const)("a tunnel recovery whose answer is late $name", ({ answer, meanwhile }) => {
+      const computer = makeComputer({ secrets: onSecrets, tunnel: answer });
+      const { values } = computer;
+
+      return Effect.gen(function* () {
+        const { link, recoverManagedTunnel } = yield* startServer;
+        yield* computer.requested(PLAN);
+
+        // The connector lost its tunnel. The relay has the request and has not answered.
+        const late = computer.hold(TUNNEL);
+        const recovery = yield* recoverManagedTunnel(oldTunnel).pipe(Effect.forkChild);
+        yield* computer.requested(TUNNEL);
+
+        if (meanwhile === "wish") {
+          // `bottega connect link --publish-only` runs meanwhile.
+          computer.store(CLOUD_CLI_DESIRED_LINK_SECRET, "publish_only");
+        } else {
+          // The user links again meanwhile. The relay gives the same credential and tunnel.
+          yield* link.applyRelayConfig({
+            relayUrl: RELAY,
+            cloudUserId: "user-123",
+            environmentCredential: "environment-credential",
+            cloudMintPublicKey,
+            endpointRuntime: null,
+          });
+          computer.store(CLOUD_ENDPOINT_RUNTIME_CONFIG, oldTunnelJson);
+        }
+        yield* late;
+        expect(yield* Fiber.join(recovery)).toBe(false);
+
+        expect(text(values.get(CLOUD_ENDPOINT_RUNTIME_CONFIG))).toBe(oldTunnelJson);
+        expect(computer.applyConfigCalls).not.toContainEqual(newTunnel);
+        expect((yield* link.linkState()).linkRevoked).toBe(false);
+      }).pipe(computer.provide);
+    });
+
+    // regression: the 401 of a request that a turn-off had overtaken marked the link as
+    // rejected, though the relay had answered for the link as it was before.
+    it.effect("a paused computer's late 401 marks nothing after a turn-off", () => {
+      const computer = makeComputer({
+        secrets: pausedSecrets,
+        tunnel: { refused: "plan_expired", retryIn: "5 minutes" },
+      });
+
+      return Effect.gen(function* () {
+        const { link, recoveryEnded } = yield* startServer;
+        yield* recoveryEnded;
+        computer.relay.tunnel = "unauthorized";
+        const late = computer.hold(TUNNEL);
+        yield* computer.advance("5 minutes");
+        yield* computer.requested(TUNNEL);
+        yield* computer.requested(TUNNEL);
+
+        computer.relay.plan = heldAsOff;
+        expect((yield* link.syncRemoteControl()).remoteControl).toBe("off");
+        yield* late;
+        yield* recoveryEnded;
+        expect(yield* link.linkState()).toMatchObject({ linkRevoked: false, remoteControl: "off" });
+      }).pipe(computer.provide);
+    });
+
+    // regression: the plan read confirmed "off" through the sync, which read the plan again
+    // for a computer that a registration had paused meanwhile, and waited for itself.
+    it.effect(
+      "a plan read that confirms off for a computer a registration paused meanwhile ends",
+      () => {
+        const computer = makeComputer({ secrets: onSecrets });
+
+        return Effect.gen(function* () {
+          const { link } = yield* startServer;
+          yield* computer.requested(PLAN);
+
+          // The relay holds the computer as off, and a client asks the computer to check.
+          computer.relay.plan = heldAsOff;
+          computer.pausedAsNextStateCheckBegins();
+          yield* computer.advance("10 seconds");
+          const state = yield* link.checkPlan();
+
+          expect(state.remoteControl).toBe("paused");
+          // The confirmation ran the state check alone: a paused computer registers nothing.
+          expect(computer.asked()).toEqual([PLAN, PLAN]);
+          // The plan read gave its turn back: the next one runs.
+          yield* computer.advance("10 seconds");
+          yield* link.syncRemoteControl();
+          expect(computer.asked(PLAN)).toHaveLength(3);
+        }).pipe(computer.provide);
+      },
+    );
+
+    // regression: a cleanup that failed after the mark left a paused computer that never
+    // asked for its tunnel again.
+    it.effect(
+      "a pause whose cleanup fails still asks again at the relay's time, and the next registration finishes it",
+      () => {
+        const computer = makeComputer({
+          secrets: onSecrets,
+          tunnel: { refused: "plan_expired", retryIn: "1 hour" },
+        });
+        const { values } = computer;
+
+        return Effect.gen(function* () {
+          const { link } = yield* startServer;
+          yield* computer.requested(PLAN);
+
+          computer.failNextRemoval(CLOUD_ENDPOINT_RUNTIME_CONFIG);
+          const failed = yield* link.registerManagedTunnelRecovery(ORIGIN).pipe(Effect.flip);
+          expect(failed._tag).toBe("SecretStoreRemoveError");
+          // The mark is the truth, though the tunnel config is still there.
+          expect((yield* link.linkState()).remoteControl).toBe("paused");
+          expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
+
+          expect(yield* link.registerManagedTunnelRecovery(ORIGIN)).toEqual({
+            status: "not_linked",
+          });
+          expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(false);
+
+          yield* computer.advance("59 minutes");
+          yield* computer.advance("59 seconds");
+          expect(computer.asked(TUNNEL)).toHaveLength(0);
+          yield* computer.advance("1 second");
+          yield* computer.requested(TUNNEL);
+          expect(computer.asked(TUNNEL)).toHaveLength(1);
+        }).pipe(computer.provide);
+      },
+    );
+
+    // regression: a turn-on that waited for the paused computer's tunnel made a fresh link
+    // when the wait ended, though the user had turned the computer off meanwhile.
+    it.effect("a turn-off after a turn-on that waits for the tunnel wins: no link is made", () => {
+      const computer = makeComputer({
+        secrets: pausedSecrets,
+        tunnel: { refused: "plan_expired", retryIn: "1 day" },
+      });
+      const { values } = computer;
+
+      return Effect.gen(function* () {
+        const { link, recoveryEnded } = yield* startServer;
+        yield* recoveryEnded;
+
+        // `bottega connect remote on`: the computer asks for its tunnel, and the relay has
+        // not answered.
+        const late = computer.hold(TUNNEL);
+        const turnOn = yield* link.turnOnRemoteControl().pipe(Effect.exit, Effect.forkChild);
+        yield* computer.requested(TUNNEL);
+        yield* computer.requested(TUNNEL);
+
+        // Then the user turns the computer off.
+        computer.relay.plan = heldAsOff;
+        expect((yield* link.syncRemoteControl()).remoteControl).toBe("off");
+
+        // The relay refuses the request that was on its way, and the turn-on ends.
+        computer.relay.tunnel = "remote_control_off";
+        yield* late;
+        expect(Exit.isFailure(yield* Fiber.join(turnOn))).toBe(true);
+
+        expect(computer.asked(LINK)).toHaveLength(0);
+        expect(yield* link.linkState()).toMatchObject({
+          managedTunnelActive: false,
+          remoteControl: "off",
+        });
+        expect(text(values.get(CLOUD_CLI_DESIRED_LINK_SECRET))).toBe("publish_only");
+      }).pipe(computer.provide);
+    });
   });
 }
