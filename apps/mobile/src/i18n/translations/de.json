@@ -5372,7 +5372,6 @@
   "600bed28ef7a4e9a": "Diese Threads und alle archivierten Threads werden aus Bottega gelöscht. Anbietersitzungen bleiben erhalten.",
   "60170ec8d73e9796": "Wiedergabegeschwindigkeit",
   "602d54948e55dfc7": "Angehängte Bilder an der längsten Seite auf höchstens 2000px skalieren. Deaktivieren, um die Originalgröße bis 10 MB beizubehalten; manche Anbieter lehnen sehr große Bilder in langen Threads ab.",
-  "6047e80896d6a651": "In Base öffnen",
   "60558c23fb38674e": [
     ["environment"],
     " hat keinen ",
@@ -11064,7 +11063,6 @@
       }
     ]
   ],
-  "ba92b76ec2c60d12": [["title"], " in Base öffnen"],
   "bab82f0afb2e27af": "Erlaube den Nutzungszugriff, um die Limits dieses Agenten anzuzeigen.",
   "bac7725617e0f96f": "Review-Kommentar bearbeiten",
   "bad8d825cfbc6c4c": "Auto",
