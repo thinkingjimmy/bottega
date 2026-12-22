@@ -57,6 +57,8 @@ import { collectThreadFindRanges } from "./threadFindHighlights";
 import { __setClientSettingsForTests } from "../../hooks/useSettings";
 import { rememberTimelinePosition } from "./timelineScrollAnchoring";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
+// bottega: Format expected minimap timestamp in the browser test.
+import { formatShortTimestamp } from "~/timestampFormat";
 
 const environmentQuery = vi.hoisted(() => ({
   error: "Pull request not found" as string | null,
@@ -977,6 +979,17 @@ describe("MessagesTimeline messages", () => {
     expect(strips).toHaveLength(3);
     // bottega: The current turn lights up once the virtual list has measured the viewport.
     await vi.waitFor(() => expect(strips[2]).toHaveAttribute("data-in-view", "true"));
+
+    // bottega: Today's turn preview shows the turn's time and only the user's message.
+    const todayButton = rail.querySelector<HTMLButtonElement>('[data-minimap-index="2"]')!;
+    await userEvent.hover(todayButton);
+    const preview = rail.querySelector<HTMLElement>("[data-minimap-preview]");
+    await expect.element(preview!).toBeVisible();
+    expect(preview!.querySelector("time")?.textContent).toBe(
+      formatShortTimestamp(localTime(0, 8), props.timestampFormat, "en"),
+    );
+    expect(preview!.textContent).toContain("Today's question");
+    expect(preview!.textContent).not.toContain("Reply.");
 
     const day = days[1]!;
     await userEvent.hover(day);

@@ -68,8 +68,8 @@ function PopoverPopup({
   ...props
 }: PopoverPrimitive.Popup.Props & {
   padding?: keyof typeof popoverViewportPaddingClassName;
-  // bottega: "cascade" lets multi-card popovers (such as sidebar usage) render their own glass cards without clipping.
-  variant?: "default" | "panel" | "cascade";
+  // bottega: "cascade" lets multi-card popovers (such as sidebar usage) render their own glass cards without clipping; "island" uses the dark toast surface on every theme.
+  variant?: "default" | "panel" | "cascade" | "island";
   side?: PopoverPrimitive.Positioner.Props["side"];
   align?: PopoverPrimitive.Positioner.Props["align"];
   sideOffset?: PopoverPrimitive.Positioner.Props["sideOffset"];
@@ -129,9 +129,13 @@ function PopoverPopup({
         <PopoverPrimitive.Popup
           className={cn(
             "relative flex h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) rounded-lg text-popover-foreground outline-none transition-[width,height,scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] has-data-[slot=calendar]:rounded-xl has-data-[slot=calendar]:before:rounded-[calc(var(--radius-xl)-1px)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0",
+            // bottega: Island popovers supply their own dark-surface border shadow instead of the default inner highlight.
             shadow &&
+              variant !== "island" &&
               "before:shadow-[0_1px_--theme(--color-black/4%)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
             variant === "default" && "dropdown-glass",
+            // bottega: Island popovers use the dark toast surface on every theme.
+            variant === "island" && "toast-solid rounded-xl before:hidden",
             // Without it, Chromium re-snaps text after the scale-in at fractional zoom, so hovered rows jump a pixel.
             "will-change-[scale]",
             // Electron drag hit-testing ignores z-index; popups over a drag region would swallow hover.
@@ -144,7 +148,8 @@ function PopoverPopup({
               // bottega: Share soft height-independent elevation across floating dropdowns.
               "shadow-dropdown dark:shadow-dropdown-dark",
             width !== "auto" && ["max-w-[calc(100vw-2rem)]", popoverPopupWidthClassName[width]],
-            variant !== "default" &&
+            // bottega: Keep island popovers framed while transparent layout variants strip popup chrome.
+            (variant === "panel" || variant === "cascade") &&
               "overflow-visible rounded-none border-0 bg-transparent shadow-none before:hidden [backdrop-filter:none] [-webkit-backdrop-filter:none]",
             variant === "panel" && "w-full",
             className,
@@ -161,11 +166,15 @@ function PopoverPopup({
           <Viewport
             className={cn(
               "relative size-full max-h-(--available-height) px-(--viewport-inline-padding) has-data-[slot=calendar]:p-2 data-instant:transition-none **:data-current:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-ending-style:opacity-0 **:data-previous:data-starting-style:opacity-0 **:data-current:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-current:opacity-100 **:data-previous:opacity-100 **:data-current:transition-opacity **:data-previous:transition-opacity",
-              variant === "default" && "overflow-clip",
+              // bottega: Island popovers clip and scroll their content like default popovers.
+              (variant === "default" || variant === "island") && "overflow-clip",
               tooltipStyle && padding === "default"
                 ? "py-1 [--viewport-inline-padding:--spacing(2)]"
                 : popoverViewportPaddingClassName[padding],
-              !tooltipStyle && variant === "default" && "not-data-transitioning:overflow-y-auto",
+              // bottega: Allow scrolling inside island popovers when they exceed available height.
+              !tooltipStyle &&
+                (variant === "default" || variant === "island") &&
+                "not-data-transitioning:overflow-y-auto",
               variant === "panel" &&
                 "overflow-visible py-2 [--viewport-inline-padding:--spacing(2)]",
               variant === "cascade" && "overflow-visible py-0 [--viewport-inline-padding:0px]",
