@@ -343,24 +343,30 @@ export function useThreadListActions(origin: "list" | "header" = "list"): {
                 }
                 case "snooze": {
                   const failureTitle =
-                    action === "Unpinned"
-                      ? m(msg("Could not undo unpin"))
-                      : m(msg("Could not undo settle"));
+                    action === "Snoozed"
+                      ? m(msg("Could not restore snooze"))
+                      : action === "Unpinned"
+                        ? m(msg("Could not undo unpin"))
+                        : m(msg("Could not undo settle"));
                   if (!checkThreadOperationPermission(m, thread, failureTitle, true)) return false;
-                  const result = await snoozeMutation({
-                    environmentId: thread.environmentId,
-                    // bottega: Undoing settlement restores the original note.
-                    input: {
-                      threadId: thread.id,
-                      snoozedUntil: step.snoozedUntil,
-                      ...(step.snoozeNote
-                        ? {
-                            snoozeNote: step.snoozeNote,
-                            restoreLetterSentAt: step.restoreLetterSentAt,
-                          }
-                        : {}),
-                    },
-                  });
+                  const result = await ThreadUndo.restoreSnooze(plan, step, () =>
+                    snoozeMutation({
+                      environmentId: thread.environmentId,
+                      // bottega: Undoing settlement restores the original note.
+                      input: {
+                        threadId: thread.id,
+                        snoozedUntil: step.snoozedUntil,
+                        ...(step.snoozeNote
+                          ? {
+                              snoozeNote: step.snoozeNote,
+                              restoreLetterSentAt: step.restoreLetterSentAt,
+                            }
+                          : {}),
+                      },
+                    }),
+                  );
+                  if (result === "wake") return unsnoozeThread(thread, true);
+                  if (result === "skip") return true;
                   if (result._tag === "Failure") {
                     const error = Cause.squash(result.cause);
                     Dialog.alert(
