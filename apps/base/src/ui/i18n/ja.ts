@@ -244,4 +244,17 @@ export const ja = {
   selectedRowsCount: "{{count}} 行を選択中",
   selectedRowsCount_one: "{{count}} 行を選択中",
   selectRowsHint: "削除する行を選択",
+  rowHeight: "行の高さ",
+  rowHeightCompact: "コンパクト",
+  rowHeightMedium: "標準",
+  rowHeightTall: "高い",
+  rowHeightExtraTall: "特大",
+  rowIdentityChanged:
+    "このレコードは別のセッションで置き換えられました。開き直してから続けてください。",
+  fieldTypeChanged:
+    "このフィールドの型は別のセッションで変更されました。更新してから再度保存してください。",
+  triggerConflict:
+    "データベースのルールによりこの変更は保存できませんでした。内容を確認してもう一度お試しください。",
+  invalidAttachmentCell:
+    "この添付ファイルフィールドに無効なデータが含まれているため更新できませんでした。修正またはクリアしてから保存してください。",
 };

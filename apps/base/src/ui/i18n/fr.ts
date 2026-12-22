@@ -247,4 +247,17 @@ export const fr = {
   selectedRowsCount: "{{count}} lignes sélectionnées",
   selectedRowsCount_one: "{{count}} ligne sélectionnée",
   selectRowsHint: "Sélectionnez des lignes à supprimer",
+  rowHeight: "Hauteur de ligne",
+  rowHeightCompact: "Compacte",
+  rowHeightMedium: "Moyenne",
+  rowHeightTall: "Grande",
+  rowHeightExtraTall: "Très grande",
+  rowIdentityChanged:
+    "Cette ligne a été remplacée dans une autre session. Rouvrez-la pour continuer.",
+  fieldTypeChanged:
+    "Le type de ce champ a changé dans une autre session. Actualisez avant de réessayer.",
+  triggerConflict:
+    "Une règle de la base de données a rejeté cette modification. Vérifiez votre brouillon et réessayez.",
+  invalidAttachmentCell:
+    "Ce champ de pièces jointes contient des données invalides et n’a pas pu être mis à jour. Corrigez-le ou videz-le avant d’enregistrer.",
 };

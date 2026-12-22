@@ -236,4 +236,13 @@ export const zh_cn = {
   selectedRowsCount: "已选 {{count}} 行",
   selectedRowsCount_one: "已选 {{count}} 行",
   selectRowsHint: "点选行以批量删除",
+  rowHeight: "行高",
+  rowHeightCompact: "紧凑",
+  rowHeightMedium: "适中",
+  rowHeightTall: "高",
+  rowHeightExtraTall: "超高",
+  rowIdentityChanged: "这条记录已在其他会话中被替换。请重新打开后再继续。",
+  fieldTypeChanged: "该字段类型已在其他会话中更改。请刷新后再重新保存。",
+  triggerConflict: "数据库规则拒绝了这次保存。请检查草稿后重试。",
+  invalidAttachmentCell: "该附件字段包含无效数据，无法更新。请修复或清空后再保存。",
 };

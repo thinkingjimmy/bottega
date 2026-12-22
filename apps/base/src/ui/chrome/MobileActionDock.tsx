@@ -29,14 +29,27 @@ import {
   DropdownMenuTrigger,
 } from "../../components/overlays/dropdown-menu";
 import type { BaseDock, BaseDockAction, BaseDockItem } from "@t3tools/contracts/baseRoutes";
-import type { Filter, View } from "../../core/model/views";
+import {
+  tableRowHeights,
+  type Filter,
+  type TableRowHeight,
+  type View,
+} from "../../core/model/views";
 import type { BaseTable } from "../../data/catalog";
 import { sdk } from "../../data/sdk";
 import { useBaseText } from "../i18n/translate";
+import { mobileTableRowHeights } from "../views/table/mobileTableLayout.logic";
 import { ColumnMenuItems, columnIcon, type ColumnActions } from "./ColumnMenu";
 import { FilterForm } from "./Filters";
 
 type SheetKind = "group" | "sort" | "filter" | "fields" | null;
+
+const rowHeightLabels = {
+  compact: "rowHeightCompact",
+  medium: "rowHeightMedium",
+  tall: "rowHeightTall",
+  extraTall: "rowHeightExtraTall",
+} as const satisfies Record<TableRowHeight, string>;
 
 export function MobileActionDock({
   table,
@@ -52,6 +65,7 @@ export function MobileActionDock({
   onFilter,
   changeSort,
   changeGroup,
+  changeRowHeight,
   selection,
 }: {
   table: BaseTable;
@@ -67,6 +81,7 @@ export function MobileActionDock({
   onFilter: (filter: Filter[]) => void;
   changeSort: (column: string) => void;
   changeGroup: (column: string) => void;
+  changeRowHeight?: ((rowHeight: TableRowHeight) => void) | undefined;
   selection?:
     | {
         active: boolean;
@@ -85,11 +100,15 @@ export function MobileActionDock({
   const isGrouped =
     (view.kind === "table" && Boolean(view.config.groupBy)) ||
     (view.kind === "kanban" && Boolean(view.config.groupBy));
-  const listSort = view.kind === "list" ? (view.config.sort ?? []) : undefined;
+  const viewSort =
+    view.kind === "list" || view.kind === "gallery" ? (view.config.sort ?? []) : undefined;
+  const currentRowHeight: TableRowHeight =
+    view.kind === "table" ? (view.config.rowHeight ?? "compact") : "compact";
   const hiddenCount =
     view.kind === "table" && columnActions.hidden
       ? table.columns.filter(({ id }) => columnActions.hidden!.has(id)).length
       : 0;
+  const fieldsActive = hiddenCount > 0 || (view.kind === "table" && currentRowHeight !== "compact");
   const boardTitle = view.kind === "kanban" ? view.config.cardTitle : undefined;
   const showSelectionDock = Boolean(view.kind === "table" && selection?.active);
   const canSelectRows = Boolean(view.kind === "table" && writable && selection);
@@ -111,11 +130,11 @@ export function MobileActionDock({
                     } satisfies BaseDockItem,
                   ]
                 : []),
-              ...(listSort
+              ...(viewSort
                 ? [
                     {
                       id: "sort",
-                      ...(listSort.length ? { active: true } : {}),
+                      ...(viewSort.length ? { active: true } : {}),
                       ...(savingView ? { disabled: true } : {}),
                     } satisfies BaseDockItem,
                   ]
@@ -128,7 +147,7 @@ export function MobileActionDock({
               } satisfies BaseDockItem,
               {
                 id: "fields",
-                ...(hiddenCount ? { active: true } : {}),
+                ...(fieldsActive ? { active: true } : {}),
               } satisfies BaseDockItem,
               ...(canSelectRows ? [{ id: "select" } satisfies BaseDockItem] : []),
             ],
@@ -172,7 +191,7 @@ export function MobileActionDock({
         }
         break;
       case "sort":
-        if (listSort && !savingView) {
+        if (viewSort && !savingView) {
           pendingDockActionRef.current = true;
           setSheet("sort");
         }
@@ -264,7 +283,7 @@ export function MobileActionDock({
                     </button>
                   ) : null}
 
-                  {listSort ? (
+                  {viewSort ? (
                     <button
                       type="button"
                       className="mobile-dock-btn"
@@ -274,7 +293,7 @@ export function MobileActionDock({
                       onClick={() => setSheet("sort")}
                     >
                       <ArrowUpDown size={16} aria-hidden />
-                      {listSort.length ? <span className="control-dot" aria-hidden /> : null}
+                      {viewSort.length ? <span className="control-dot" aria-hidden /> : null}
                     </button>
                   ) : null}
 
@@ -313,7 +332,7 @@ export function MobileActionDock({
                     onClick={() => setSheet("fields")}
                   >
                     <Columns3 size={16} aria-hidden />
-                    {hiddenCount ? <span className="control-dot" aria-hidden /> : null}
+                    {fieldsActive ? <span className="control-dot" aria-hidden /> : null}
                   </button>
 
                   {canSelectRows && selection ? (
@@ -398,7 +417,7 @@ export function MobileActionDock({
         </DialogContent>
       </Dialog>
 
-      {/* Sort Sheet (List) */}
+      {/* Sort Sheet (List & Gallery) */}
       <Dialog open={sheet === "sort"} onOpenChange={(open) => !open && setSheet(null)}>
         <DialogContent
           className="base-dialog mobile-sheet"
@@ -411,7 +430,7 @@ export function MobileActionDock({
           <div className="mobile-sheet-list">
             {table.columns.map((col) => {
               const Icon = columnIcon(col.type);
-              const active = listSort?.[0]?.column === col.id ? listSort[0].dir : undefined;
+              const active = viewSort?.[0]?.column === col.id ? viewSort[0].dir : undefined;
               return (
                 <button
                   key={col.id}
@@ -468,6 +487,37 @@ export function MobileActionDock({
           <DialogHeader>
             <DialogTitle>{view.kind === "kanban" ? t("fields") : t("fieldsMenu")}</DialogTitle>
           </DialogHeader>
+          {view.kind === "table" && changeRowHeight ? (
+            <>
+              <div className="mobile-row-height-section">
+                <span className="mobile-sheet-section-label">{t("rowHeight")}</span>
+                <div
+                  className="mobile-row-height-seg"
+                  role="radiogroup"
+                  aria-label={t("rowHeight")}
+                >
+                  {tableRowHeights.map((tier) => {
+                    const active = currentRowHeight === tier;
+                    return (
+                      <button
+                        key={tier}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        data-active={active || undefined}
+                        disabled={savingView}
+                        onClick={() => changeRowHeight(tier)}
+                      >
+                        <span>{t(rowHeightLabels[tier])}</span>
+                        <small>{mobileTableRowHeights[tier]}px</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="mobile-sheet-sep" />
+            </>
+          ) : null}
           <div className="mobile-sheet-list">
             {table.columns.map((column) => {
               const Icon = columnIcon(column.type);

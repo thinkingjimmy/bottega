@@ -68,11 +68,11 @@ For example, insert a view for a task table with `kind = 'kanban'` and this conf
 
 | Kind      | Configuration                                                                                                                |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `table`   | Optional `sort` and `hiddenColumns`                                                                                          |
+| `table`   | Optional `sort`, `hiddenColumns`, and `rowHeight` (`compact`, `medium`, `tall`, or `extraTall`)                              |
 | `list`    | `title`, optional `fields` and `sort`                                                                                        |
 | `kanban`  | `groupBy`, `cardTitle`, optional `cardFields` and `sort`                                                                     |
 | `chart`   | `chart` is `bar`, `line`, or `pie`. `x` is the category column. `y` has `column` and `aggregate` (`sum`, `count`, or `avg`). |
-| `gallery` | `image` names an attachment field. `title` names the title column. `fields` is optional.                                     |
+| `gallery` | `image` names an attachment field. `title` names the title column. `fields` and `sort` are optional.                         |
 | `map`     | `location` names a location field. `title` names the title column. `fields` is optional.                                     |
 
 All views accept an optional `filter` array. Each entry has `column`, `op`, and an optional `value`. Use `eq`, `neq`, `gt`, `lt`, `contains`, `empty`, or `not_empty`. Each `sort` entry has `column` and `dir` with `asc` or `desc`.

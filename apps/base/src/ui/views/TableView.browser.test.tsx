@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The real Base table, its DOM viewport, and a paged project data fixture.
- * [OUTPUT]: Checks that an open editor survives virtual scrolling and Tab commits to the original record.
- * [POS]: Browser coverage for Base table focus and virtual rows.
+ * [OUTPUT]: Checks virtual scroll editing, committed-following sequential edits, four-tier row heights, compact multiline protection, and mobile rich-media column widths.
+ * [POS]: Browser coverage for Base table focus, editing, layout, and virtual rows.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -10,6 +10,8 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { act, render, stubGlobal } from "../../../../web/test/render";
 import type { BaseColumn, SqlRow, SqlValue } from "../../core/model/base-values";
+import type { TableRowHeight } from "../../core/model/views";
+import type { UpdateRowInput, UpdateRowResult } from "../../data/sdk";
 import { BaseLocaleProvider, initBaseLocale } from "../i18n/translate";
 import "../../base.css";
 
@@ -34,25 +36,53 @@ it("keeps the edited row mounted during a scroll and restores the next cell's fo
   const query = async <Row extends SqlRow>(
     _sql: string,
     _params: SqlValue[] = [],
-    page?: { limit?: number; offset?: number },
+    page?: { limit?: number; offset?: number; withRecordIdentity?: string },
   ) => {
     const offset = page?.offset ?? 0;
     const end = offset + (page?.limit ?? rows.length);
+    const slice = rows.slice(offset, end);
     return {
-      rows: rows.slice(offset, end) as unknown as Row[],
+      rows: slice as unknown as Row[],
       hasMore: end < rows.length,
       tableVersion: "v1",
+      ...(page?.withRecordIdentity
+        ? {
+            recordIdentity: {
+              tableId: "tbl-expenses",
+              tableEpoch: 0,
+              rowRevisions: slice.map((item) => `0:${item.id}`),
+            },
+          }
+        : {}),
     };
   };
   using _sdk = stubGlobal("bottega", {
     db: {
       query,
-      async exec(_sql: string, params: SqlValue[]) {
-        const [value, storage, key] = params;
-        const row = storage === "integer" && rows.find(({ id }) => id === key);
-        if (!row) return { changes: 0, lastInsertRowid: 0 };
-        row.name = String(value);
-        return { changes: 1, lastInsertRowid: row.id };
+      async exec() {
+        return { changes: 0, lastInsertRowid: 0 };
+      },
+      async updateRow(input: UpdateRowInput): Promise<UpdateRowResult> {
+        const keyPart = input.key[0];
+        const row = keyPart?.storage === "integer" && rows.find(({ id }) => id === keyPart.value);
+        if (!row) return { status: "row_not_found" };
+        for (const col of input.columns) {
+          if (col.column === "name") row.name = String(col.next.value ?? "");
+          if (col.column === "details") row.details = String(col.next.value ?? "");
+        }
+        return {
+          status: "updated",
+          committed: {
+            key: input.key,
+            recordRevision: input.recordRevision,
+            cells: Object.fromEntries(
+              input.columns.map((col) => [
+                col.column,
+                { storage: "text" as const, value: col.next.value },
+              ]),
+            ),
+          },
+        };
       },
     },
   });
@@ -60,6 +90,7 @@ it("keeps the edited row mounted during a scroll and restores the next cell's fo
   await initBaseLocale("en");
   const table = {
     name: "Expenses",
+    tableId: "tbl-expenses",
     description: "Expenses",
     rowCount: rows.length,
     columns: [
@@ -707,4 +738,615 @@ it("updates group subtotals from a group-scoped calculation picker", async () =>
   await userEvent.click(todoDoneButton);
   await userEvent.click(page.getByRole("option", { name: /Clear calculation/ }));
   await expect.poll(() => todoDoneButton.querySelector(".summary-value")).toBeNull();
+});
+
+it("follows server committed metadata across primary-key edits and same-cell sequential submits", async () => {
+  const rows: Array<{
+    id: number;
+    status: string;
+    revision: string;
+    __base_storage: string;
+  }> = [
+    { id: 1, status: "open", revision: "0:1", __base_storage: "it" },
+    { id: 2, status: "open", revision: "0:2", __base_storage: "it" },
+  ];
+
+  const mockQuery = async <Row extends SqlRow>(
+    _sql: string,
+    _params: SqlValue[] = [],
+    pageOpt?: { withRecordIdentity?: string },
+  ) => ({
+    rows: rows.map(({ id, status, __base_storage }) => ({
+      id,
+      status,
+      __base_storage,
+    })) as unknown as Row[],
+    hasMore: false,
+    tableVersion: "v1",
+    ...(pageOpt?.withRecordIdentity
+      ? {
+          recordIdentity: {
+            tableId: "tbl-seq",
+            tableEpoch: 0,
+            rowRevisions: rows.map((r) => r.revision),
+          },
+        }
+      : {}),
+  });
+
+  let releaseFirstSave: (() => void) | undefined;
+  let holdNextSave = false;
+  let revCounter = 10;
+  const updateCalls: UpdateRowInput[] = [];
+  const mockUpdateRow = async (input: UpdateRowInput): Promise<UpdateRowResult> => {
+    updateCalls.push(input);
+    if (holdNextSave) {
+      holdNextSave = false;
+      await new Promise<void>((resolve) => {
+        releaseFirstSave = resolve;
+      });
+    }
+    const keyVal = input.key[0]?.value;
+    const row = rows.find((entry) => entry.id === keyVal);
+    if (!row) return { status: "row_not_found" };
+    if (row.revision !== input.recordRevision) return { status: "row_identity_changed" };
+    for (const col of input.columns) {
+      const liveValue = col.column === "id" ? row.id : row.status;
+      if (liveValue !== col.expected.value) return { status: "conflict" };
+    }
+    for (const col of input.columns) {
+      if (col.column === "id") row.id = Number(col.next.value);
+      if (col.column === "status") row.status = String(col.next.value ?? "");
+    }
+    revCounter += 1;
+    row.revision = `0:${revCounter}`;
+    return {
+      status: "updated",
+      committed: {
+        key: [{ column: "id", storage: "integer", value: row.id }],
+        recordRevision: row.revision,
+        cells: Object.fromEntries(
+          input.columns.map((col) => [
+            col.column,
+            {
+              storage: col.column === "id" ? ("integer" as const) : ("text" as const),
+              value: col.column === "id" ? row.id : row.status,
+            },
+          ]),
+        ),
+      },
+    };
+  };
+
+  using _sdk = stubGlobal("bottega", {
+    db: {
+      query: mockQuery,
+      async exec() {
+        return { changes: 0, lastInsertRowid: 0 };
+      },
+      updateRow: mockUpdateRow,
+    },
+  });
+  const { TableView } = await import("./TableView");
+  const { sdk } = await import("../../data/sdk");
+  await initBaseLocale("en");
+  using _querySpy = vi.spyOn(sdk.db, "query").mockImplementation(mockQuery);
+  using _updateSpy = vi.spyOn(sdk.db, "updateRow").mockImplementation(mockUpdateRow);
+
+  const table = {
+    name: "Queue",
+    tableId: "tbl-seq",
+    description: "Sequential edits",
+    rowCount: rows.length,
+    columns: [
+      { ...column("id", "ID"), type: "number" as const, sqlType: "INTEGER", primaryKey: true },
+      {
+        ...column("status", "Status"),
+        type: "select" as const,
+        options: [
+          { value: "open", label: "Open" },
+          { value: "review", label: "Review" },
+          { value: "done", label: "Done" },
+        ],
+      },
+    ],
+    views: [],
+  };
+  const noop = () => {};
+  function Harness() {
+    const [revision, setRevision] = useState(0);
+    const next = useRef(0);
+    return (
+      <BaseLocaleProvider>
+        <TableView
+          table={table}
+          revision={revision}
+          view={{ kind: "table", id: "queue", name: "Queue", config: {} }}
+          writable
+          savingView={false}
+          overlay={(items) => items}
+          edit={noop}
+          remove={noop}
+          refresh={async () => {
+            const value = ++next.current;
+            setRevision(value);
+            return value;
+          }}
+          changeSort={noop}
+          changeWidth={noop}
+          changeCalculation={noop}
+          columnActions={{
+            writable: true,
+            canWrite: true,
+            editField: noop,
+            changeStructure: noop,
+            addColumn: noop,
+          }}
+        />
+      </BaseLocaleProvider>
+    );
+  }
+
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    display: "flex",
+    flexDirection: "column",
+    width: "480px",
+    height: "280px",
+  });
+  await using screen = await render(<Harness />, { container });
+  await expect.element(screen.getByRole("button", { name: "ID: 2", exact: true })).toBeVisible();
+
+  // 1. Primary-key edit 2 -> 9 while a cross-cell select edit is queued on the same row:
+  // the queued select edit must adopt committed key=9 & new recordRevision without row_identity_changed.
+  holdNextSave = true;
+  await userEvent.click(screen.getByRole("button", { name: "ID: 2", exact: true }));
+  const idInput = screen.getByRole("textbox", { name: "ID", exact: true });
+  await userEvent.fill(idInput, "9");
+  const row2Select = container.querySelectorAll<HTMLSelectElement>(
+    'tbody select[aria-label="Status"]',
+  )[1]!;
+  await userEvent.selectOptions(row2Select, "done");
+  await expect.poll(() => updateCalls.length).toBe(1);
+  expect(updateCalls[0]?.key).toEqual([{ column: "id", storage: "integer", value: 2 }]);
+
+  releaseFirstSave?.();
+  await expect.poll(() => updateCalls.length).toBe(2);
+  expect(updateCalls[1]?.key).toEqual([{ column: "id", storage: "integer", value: 9 }]);
+  expect(updateCalls[1]?.recordRevision).toBe("0:11");
+  expect(updateCalls[1]?.columns).toEqual([
+    {
+      column: "status",
+      expected: { storage: "text", value: "open" },
+      next: { value: "done" },
+      kind: "non_attachment",
+    },
+  ]);
+  await expect.poll(() => rows.find((r) => r.id === 9)?.status).toBe("done");
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+
+  // 2. Same-cell sequential submit A -> B -> A -> Tab while the first save is pending:
+  // pressing Tab must NOT overwrite the queued "open" submission; both writes reach SQLite and Tab opens the next cell.
+  updateCalls.length = 0;
+  holdNextSave = true;
+  const row1Select = container.querySelectorAll<HTMLSelectElement>(
+    'tbody select[aria-label="Status"]',
+  )[0]!;
+  await userEvent.selectOptions(row1Select, "review");
+  await expect.poll(() => updateCalls.length).toBe(1);
+  await userEvent.selectOptions(row1Select, "open");
+  row1Select.focus();
+  await userEvent.keyboard("{Tab}");
+  releaseFirstSave?.();
+  await expect.poll(() => updateCalls.length).toBe(2);
+  expect(updateCalls[1]?.columns[0]).toMatchObject({
+    column: "status",
+    expected: { storage: "text", value: "review" },
+    next: { value: "open" },
+  });
+  await expect.poll(() => rows.find((r) => r.id === 1)?.status).toBe("open");
+  await expect.element(screen.getByRole("textbox", { name: "ID", exact: true })).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+
+  // 3. Same-cell sequential submit when a third party writes D ("done") in between conflicts without overwriting D.
+  updateCalls.length = 0;
+  let step = 0;
+  _updateSpy.mockImplementation(async (input) => {
+    step += 1;
+    if (step === 1) {
+      const res = await mockUpdateRow(input);
+      // Third party writes "done" immediately after A->B commits (same revision, newer value D).
+      rows[0]!.status = "done";
+      return res;
+    }
+    return mockUpdateRow(input);
+  });
+  holdNextSave = true;
+  await userEvent.selectOptions(row1Select, "review");
+  await expect.poll(() => updateCalls.length).toBe(1);
+  await userEvent.selectOptions(row1Select, "open");
+  releaseFirstSave?.();
+  await expect.element(screen.getByRole("alert")).toBeVisible();
+  expect(rows[0]?.status).toBe("done");
+});
+
+it("switches four row heights, preserves multiline text in compact overlay and paste, and keeps mobile rich-media widths within viewport", async () => {
+  const rows = [
+    {
+      id: 1,
+      media: "[]",
+      status: "open",
+      notes: "Line 1\nLine 2\nLine 3",
+      __base_storage: "ittt",
+    },
+    {
+      id: 2,
+      media: "[]",
+      status: "done",
+      notes: "Single line",
+      __base_storage: "ittt",
+    },
+    {
+      id: 3,
+      media: "[]",
+      status: "open",
+      notes: "Hello world",
+      __base_storage: "ittt",
+    },
+  ];
+
+  const mockQuery = async <Row extends SqlRow>(
+    _sql: string,
+    _params: SqlValue[] = [],
+    pageOpt?: { withRecordIdentity?: string },
+  ) => ({
+    rows: rows as unknown as Row[],
+    hasMore: false,
+    tableVersion: "v1",
+    ...(pageOpt?.withRecordIdentity
+      ? {
+          recordIdentity: {
+            tableId: "tbl-media",
+            tableEpoch: 0,
+            rowRevisions: rows.map((r) => `0:${r.id}`),
+          },
+        }
+      : {}),
+  });
+  const savedNotes: string[] = [];
+  const mockUpdateRow = vi.fn(async (input: UpdateRowInput): Promise<UpdateRowResult> => {
+    const keyVal = input.key[0]?.value;
+    const row = rows.find((entry) => entry.id === keyVal);
+    if (!row) return { status: "row_not_found" };
+    for (const col of input.columns) {
+      if (col.column === "notes") {
+        row.notes = String(col.next.value ?? "");
+        savedNotes.push(row.notes);
+      }
+    }
+    return {
+      status: "updated",
+      committed: {
+        key: input.key,
+        recordRevision: input.recordRevision,
+        cells: Object.fromEntries(
+          input.columns.map((col) => [
+            col.column,
+            { storage: "text" as const, value: col.next.value },
+          ]),
+        ),
+      },
+    };
+  });
+
+  using _sdk = stubGlobal("bottega", {
+    db: {
+      async query() {
+        return { rows: [], hasMore: false };
+      },
+      async exec() {
+        return { changes: 0, lastInsertRowid: 0 };
+      },
+      async updateRow() {
+        return { status: "row_not_found" as const };
+      },
+    },
+  });
+  const { TableView } = await import("./TableView");
+  const { sdk } = await import("../../data/sdk");
+  await initBaseLocale("en");
+  using _querySpy = vi.spyOn(sdk.db, "query").mockImplementation(mockQuery);
+  using _updateSpy = vi.spyOn(sdk.db, "updateRow").mockImplementation(mockUpdateRow);
+
+  const table = {
+    name: "MediaTable",
+    tableId: "tbl-media",
+    description: "Media",
+    rowCount: rows.length,
+    columns: [
+      {
+        ...column("id", "ID"),
+        type: "number" as const,
+        sqlType: "INTEGER",
+        primaryKey: true,
+        hidden: true,
+      },
+      { ...column("media", "Media"), type: "attachment" as const },
+      {
+        ...column("status", "Status"),
+        type: "select" as const,
+        options: [
+          { value: "open", label: "Open" },
+          { value: "done", label: "Done" },
+        ],
+      },
+      column("notes", "Notes"),
+    ],
+    views: [],
+  };
+  const noop = () => {};
+
+  function DesktopHarness({ rowHeight }: { rowHeight: TableRowHeight }) {
+    const [revision, setRevision] = useState(0);
+    const next = useRef(0);
+    return (
+      <BaseLocaleProvider>
+        <TableView
+          table={table}
+          revision={revision}
+          view={{ kind: "table", id: "media", name: "Media", config: { rowHeight } }}
+          writable
+          savingView={false}
+          overlay={(items) => items}
+          edit={noop}
+          remove={noop}
+          refresh={async () => {
+            const value = ++next.current;
+            setRevision(value);
+            return value;
+          }}
+          changeSort={noop}
+          changeWidth={noop}
+          changeCalculation={noop}
+          columnActions={{
+            writable: true,
+            canWrite: true,
+            editField: noop,
+            changeStructure: noop,
+            addColumn: noop,
+          }}
+        />
+      </BaseLocaleProvider>
+    );
+  }
+
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    display: "flex",
+    flexDirection: "column",
+    width: "760px",
+    height: "460px",
+  });
+  await using screen = await render(<DesktopHarness rowHeight="compact" />, { container });
+  await expect.element(screen.getByText("Single line")).toBeVisible();
+
+  // Desktop four row-height tiers render exact row heights.
+  for (const [tier, expectedHeight] of [
+    ["compact", 40],
+    ["medium", 72],
+    ["tall", 120],
+    ["extraTall", 180],
+  ] as const) {
+    await screen.rerender(<DesktopHarness rowHeight={tier} />);
+    await expect
+      .poll(() =>
+        Math.round(
+          container.querySelector<HTMLElement>(".data-row")!.getBoundingClientRect().height,
+        ),
+      )
+      .toBe(expectedHeight);
+  }
+
+  // Non-compact text editing opens inline textarea; Enter inserts newline, IME composition ignores Ctrl+Enter, real Ctrl+Enter saves.
+  await screen.rerender(<DesktopHarness rowHeight="tall" />);
+  await userEvent.click(screen.getByRole("button", { name: /^Notes: Line 1/ }));
+  const tallTextarea = container.querySelector<HTMLTextAreaElement>(
+    "textarea.table-cell-textarea",
+  )!;
+  expect(tallTextarea).not.toBeNull();
+  await expect.element(tallTextarea).toHaveFocus();
+  await userEvent.keyboard("{Enter}Line 4");
+  expect(tallTextarea.value).toBe("Line 1\nLine 2\nLine 3\nLine 4");
+  expect(mockUpdateRow).not.toHaveBeenCalled();
+
+  await act(() => {
+    tallTextarea.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        ctrlKey: true,
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  expect(mockUpdateRow).not.toHaveBeenCalled();
+
+  await userEvent.keyboard("{Control>}{Enter}{/Control}");
+  await expect.poll(() => savedNotes.at(-1)).toBe("Line 1\nLine 2\nLine 3\nLine 4");
+
+  // Switching back to compact protects existing newlines with an expanded >=280x118 overlay textarea.
+  await screen.rerender(<DesktopHarness rowHeight="compact" />);
+  await expect
+    .poll(() =>
+      Math.round(container.querySelector<HTMLElement>(".data-row")!.getBoundingClientRect().height),
+    )
+    .toBe(40);
+  await userEvent.click(screen.getByRole("button", { name: /^Notes: Line 1/ }));
+  const expandedWrap = container.querySelector<HTMLElement>(
+    '.table-cell-textarea-wrap[data-expanded="true"]',
+  )!;
+  expect(expandedWrap).not.toBeNull();
+  const expandedRect = expandedWrap.getBoundingClientRect();
+  expect(expandedRect.width).toBeGreaterThanOrEqual(279);
+  expect(expandedRect.height).toBeGreaterThanOrEqual(117);
+  await userEvent.keyboard("!{Control>}{Enter}{/Control}");
+  await expect.poll(() => savedNotes.at(-1)).toBe("Line 1\nLine 2\nLine 3\nLine 4!");
+
+  // Pasting multiline text into a single-line compact <input> expands to overlay textarea and preserves newlines.
+  await userEvent.click(screen.getByRole("button", { name: "Notes: Single line", exact: true }));
+  const singleInput = container.querySelector<HTMLInputElement>("input.table-cell-input")!;
+  expect(singleInput).not.toBeNull();
+  const clipboard = new DataTransfer();
+  clipboard.setData("text/plain", "Pasted 1\nPasted 2");
+  await act(() => {
+    singleInput.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: clipboard, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect
+    .poll(() =>
+      container.querySelector<HTMLTextAreaElement>(
+        '.table-cell-textarea-wrap[data-expanded="true"] textarea',
+      ),
+    )
+    .not.toBeNull();
+  const expandedFromPaste = container.querySelector<HTMLTextAreaElement>(
+    '.table-cell-textarea-wrap[data-expanded="true"] textarea',
+  )!;
+  expect(expandedFromPaste.value).toBe("Pasted 1\nPasted 2");
+  await userEvent.keyboard("{Control>}{Enter}{/Control}");
+  await expect.poll(() => savedNotes.at(-1)).toBe("Pasted 1\nPasted 2");
+
+  // Pressing Shift+Enter in a single-line compact <input> inserts a newline at the caret and expands to overlay textarea.
+  await userEvent.click(screen.getByRole("button", { name: "Notes: Hello world", exact: true }));
+  const shiftInput = container.querySelector<HTMLInputElement>("input.table-cell-input")!;
+  expect(shiftInput).not.toBeNull();
+  shiftInput.setSelectionRange(5, 6);
+  // IME composition must ignore Shift+Enter and stay a single-line input.
+  await act(() => {
+    shiftInput.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        shiftKey: true,
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  expect(container.querySelector('.table-cell-textarea-wrap[data-expanded="true"]')).toBeNull();
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
+  await expect
+    .poll(() =>
+      container.querySelector<HTMLTextAreaElement>(
+        '.table-cell-textarea-wrap[data-expanded="true"] textarea',
+      ),
+    )
+    .not.toBeNull();
+  const expandedFromShift = container.querySelector<HTMLTextAreaElement>(
+    '.table-cell-textarea-wrap[data-expanded="true"] textarea',
+  )!;
+  expect(expandedFromShift.value).toBe("Hello\nworld");
+  expect(expandedFromShift.selectionStart).toBe(6);
+  // Deleting the last newline must keep the expanded textarea mounted so continued typing never selects-all and overwrites text.
+  await userEvent.keyboard("{Backspace}-");
+  expect(container.querySelector('.table-cell-textarea-wrap[data-expanded="true"] textarea')).toBe(
+    expandedFromShift,
+  );
+  expect(expandedFromShift.value).toBe("Hello-world");
+  await userEvent.keyboard("{Enter}!{Control>}{Enter}{/Control}");
+  await expect.poll(() => savedNotes.at(-1)).toBe("Hello-\n!world");
+
+  // Mobile rich-media table defaults fit 375px (108+84+176=368) and 390px (112+86+186=384) without overflow.
+  const mobileContainer = document.createElement("div");
+  Object.assign(mobileContainer.style, {
+    display: "flex",
+    flexDirection: "column",
+    width: "375px",
+    height: "480px",
+  });
+  await using mobileScreen = await render(
+    <BaseLocaleProvider>
+      <section className="workbench" data-mobile="">
+        <TableView
+          table={table}
+          revision={1}
+          view={{ kind: "table", id: "media", name: "Media", config: { rowHeight: "tall" } }}
+          writable={false}
+          mobile
+          mobileSelection={{ active: false, selected: {}, toggle: noop }}
+          savingView={false}
+          overlay={(items) => items}
+          edit={noop}
+          remove={noop}
+          refresh={async () => 1}
+          changeSort={noop}
+          changeWidth={noop}
+          changeCalculation={noop}
+          columnActions={{
+            writable: false,
+            canWrite: false,
+            editField: noop,
+            changeStructure: noop,
+            addColumn: noop,
+          }}
+        />
+      </section>
+    </BaseLocaleProvider>,
+    { container: mobileContainer },
+  );
+  await expect.element(mobileScreen.getByText(/Line 1/)).toBeVisible();
+  const colWidths = () =>
+    Array.from(mobileContainer.querySelectorAll<HTMLElement>("colgroup col"))
+      .slice(0, 3)
+      .map((el) => Number.parseInt(el.style.inlineSize, 10));
+  await expect.poll(colWidths).toEqual([108, 84, 176]);
+  expect(colWidths().reduce((sum, w) => sum + w, 0)).toBeLessThanOrEqual(375);
+  expect(
+    Math.round(
+      mobileContainer.querySelector<HTMLElement>(".data-row")!.getBoundingClientRect().height,
+    ),
+  ).toBe(120);
+
+  mobileContainer.style.width = "390px";
+  await expect.poll(colWidths).toEqual([112, 86, 186]);
+  expect(colWidths().reduce((sum, w) => sum + w, 0)).toBeLessThanOrEqual(390);
+
+  // Compact mode keeps the original default widths (zero regression for existing tables).
+  await mobileScreen.rerender(
+    <BaseLocaleProvider>
+      <section className="workbench" data-mobile="">
+        <TableView
+          table={table}
+          revision={1}
+          view={{ kind: "table", id: "media", name: "Media", config: { rowHeight: "compact" } }}
+          writable={false}
+          mobile
+          mobileSelection={{ active: false, selected: {}, toggle: noop }}
+          savingView={false}
+          overlay={(items) => items}
+          edit={noop}
+          remove={noop}
+          refresh={async () => 1}
+          changeSort={noop}
+          changeWidth={noop}
+          changeCalculation={noop}
+          columnActions={{
+            writable: false,
+            canWrite: false,
+            editField: noop,
+            changeStructure: noop,
+            addColumn: noop,
+          }}
+        />
+      </section>
+    </BaseLocaleProvider>,
+  );
+  await expect.poll(colWidths).toEqual([112, 80, 112]);
+  expect(
+    Math.round(
+      mobileContainer.querySelector<HTMLElement>(".data-row")!.getBoundingClientRect().height,
+    ),
+  ).toBe(44);
 });
