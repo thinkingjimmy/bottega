@@ -378,6 +378,13 @@
   "06cd6b2977eca575": "Applies to the composer when a hardware keyboard is connected.",
   "06d3ece653f15dc6": "Docs",
   "06d824749013e56a": "New thread in group",
+  "06df21b5ce570569": [
+    "Couldn’t locate original \"",
+    ["table"],
+    "\" table. It may have been deleted on ",
+    ["target"],
+    " or can’t be confirmed. Choose a table below. Newer tables with the same name won’t open automatically."
+  ],
   "06e095c8cf5adbd3": "Task running",
   "06e3ce911dc8cc02": "Model turned off for this project",
   "06e55e9e27679d55": "Your other review comments will be kept.",
@@ -643,6 +650,12 @@
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0c2ec130fcde3ee4": [["host"], " sent an incompatible server configuration."],
   "0c4be7438a3bdded": "Features here can change or go away in any update.",
+  "0c517694a24c30e2": [
+    "Move \"",
+    ["project"],
+    "\" · Waiting for this reply to finish before moving to ",
+    ["target"]
+  ],
   "0c5899baa4bdea45": "Get delegated task status",
   "0c58dec05c96e4ce": "Mode",
   "0c642bfe7530bfda": "When you ask, you see a short report and send it if you approve.",
@@ -1147,6 +1160,7 @@
   "15fbf832826c8bb5": ["Switch to ", ["mode"]],
   "1606ea78606fccb5": "Never",
   "16145d56041713d5": "Eraser",
+  "1617c52eb6ca7504": ["Connection to ", ["target"], " was turned off"],
   "1649f055993d6ad9": "Autocompact buffer",
   "164e8628a4e8a992": "Could not open artifact.",
   "1650099f658e2d29": "Respond on a pull request",
@@ -1171,6 +1185,7 @@
     ["version"],
     ". Reconnect to check the update outcome."
   ],
+  "16abc8b1678613b3": ["Previously \"", ["previous"], "\""],
   "16b4c53c12aac779": "Choose folder",
   "16bc6f6dc21e6167": "Select a connected environment.",
   "16c02d4e869171fd": "Context compacted",
@@ -1257,6 +1272,7 @@
   "186ef432c5937f1f": "Save or share video",
   "1879b8ed43369156": "Usage limit reached.",
   "188778c40233720d": "theme",
+  "1888c73d45d16470": ["Move \"", ["project"], "\" from ", ["source"], " to ", ["target"]],
   "189a7d2fecc4dc90": [
     [
       "status",
@@ -1494,6 +1510,11 @@
   "1beaf4a85c14844b": "Pairing code",
   "1c044052eb832c83": ["Sign in to ", ["product"], " to connect this environment."],
   "1c16309d2946c414": "Create new items here, or use \"••• → Move to folder…\" on any item inside this project.",
+  "1c2e5d8debcebd74": [
+    "This phone doesn’t have permission to open ",
+    ["target"],
+    " directly. Check access in Connect settings."
+  ],
   "1c536540feb64924": "Update queued message",
   "1c56b4b9364b22d4": [["description"], " is missing from the extension package."],
   "1c58480c6ab4f8f5": [
@@ -2124,6 +2145,7 @@
   "2578105ff78ad9ec": "Cached data remains available. The preview will load when your connection returns.",
   "257edec5a125ff6e": "Provider error",
   "2596e597f2179f77": "No usage matches these filters",
+  "259babef16b1483a": ["Moving this project to ", ["target"], ". Editing is temporarily locked."],
   "259ecde6f0782070": "Sort issues",
   "25aabb11cf5057a7": "Tests",
   "25ac3bfd75b701a9": ["New device signed in to ", ["environment"]],
@@ -2153,6 +2175,7 @@
     ]
   ],
   "25f9f18dceae075d": [["scope"], ": Not granted"],
+  "25facce144ab1239": ["\"", ["project"], "\" moved to ", ["target"]],
   "260b2d018086d4f0": "Image writeback completed",
   "26118f792d73b87a": "This thread is settled. Unsettle it to send feedback.",
   "261386581f512a13": "Speech provider",
@@ -2537,6 +2560,11 @@
   "2c12a2c23d8a9c52": "Clear all client caches?",
   "2c35be7a859941f0": ["Creating ", ["label"]],
   "2c4482a559531ded": "Could not remove the API key.",
+  "2c46f3179792dcf6": [
+    "This ",
+    ["source"],
+    " copy is read-only; auto-pull and scheduled tasks are paused."
+  ],
   "2c4a1f91841daf05": "One thread, same conversation",
   "2c5ad3233c3687d6": "Signed in",
   "2c5bf0d0534bc852": "Could not load diff. Select the file to retry.",
@@ -3172,6 +3200,10 @@
   "387cb3e45d5d8a0c": "View reviewers on provider",
   "38913777e08a3d12": "It may be older than the runs this server still lists.",
   "3891abbe6d922b98": "Unlink from thread",
+  "389f0cbafd7636c7": [
+    ["source"],
+    " is offline and this phone hasn’t received a move notice. If you moved it, connect to that computer manually first."
+  ],
   "38a1344129f36659": "7d",
   "38a217dd7e45602f": "Unavailable environment",
   "38a21c63de1daf72": "Could not add quote",
@@ -3401,6 +3433,11 @@
   "3b7c21201052446a": "Add Comment",
   "3b83ac2c1d6ca9ae": "Usage limits",
   "3b89afbe41e33667": "Folder path",
+  "3b8f7cfb0ec3233b": [
+    "You turned off the connection to ",
+    ["target"],
+    ". Reconnect manually in Connect settings first."
+  ],
   "3b920b9d4a91546f": "Expired",
   "3b93e2367d454a12": "Code from OpenRouter",
   "3b970dd08cd01ad7": "Could not read relay agent activity snapshot.",
@@ -3751,6 +3788,7 @@
   "40f7506e56195e4a": "Filter usage",
   "410d2dafa1c24692": [["hours"], "h"],
   "411673bbcb749b26": "Use your computer from your phone",
+  "411bf27e77bb1da2": "Original table",
   "411d9136c9e0dae3": "Show agent usage?",
   "411fb2e2b165a38c": [
     [
@@ -3787,6 +3825,16 @@
   "41a56c46e2dd681d": "Unpin group",
   "41b67c1c5549c994": ["Update and restart ", ["product"], " on this machine."],
   "41d68be383b90306": "Merge unavailable",
+  "41e55266d9ff50cc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " row"],
+        "other": [["count"], " rows"]
+      }
+    ]
+  ],
   "41eefa9664feb838": "Ask a side question",
   "41fc7348cf720a15": "Reconnecting...",
   "422734bb99eac85f": ["You can attach up to ", ["max"], " files per message."],
@@ -3808,6 +3856,7 @@
   "42fe44dc8844d5bd": "Update saved view",
   "43041d19ddc9da7c": ["Clone ", ["provider"], " ", ["hint"]],
   "430b3fd1cf5662b4": ["Created folder \"", ["name"], "\" in ", ["project"]],
+  "43136d3dfd1035f9": ["Open on ", ["target"]],
   "431afaa7ca10fdc8": "Could not reach that environment through Bottega Connect with this account.",
   "43203dffad763065": "Last input",
   "4324218013bcca9f": [
@@ -4159,6 +4208,7 @@
   ],
   "48b6684ebd5e0190": "Available once the thread's worktree is set up.",
   "48e19f09d546191b": ["Couldn't reach ", ["product"]],
+  "48fd5559566d388a": "Dismiss notice",
   "490557ab1227b83b": "Use a reset credit?",
   "49220c6d90bbe648": ["Create private repository on ", ["provider"]],
   "4933250bfa58a326": "Refresh the stack before merging.",
@@ -4267,6 +4317,7 @@
   "4b1d10bc052bf149": "Loading threads...",
   "4b20f457b0da1d43": "Remove pin",
   "4b2a03ff6edb3323": "Comment",
+  "4b2d3b777a495b1c": "Editing is temporarily locked until the other computer confirms the transfer.",
   "4b3c32488aeb6888": ["This device's session on ", ["host"], " expired"],
   "4b45e056cfaefaf6": "Dismiss from thread",
   "4b4e3f89847aaaef": [
@@ -4526,6 +4577,7 @@
   "50a3c440d5b8a97c": "Copy request for admin",
   "50a3f1ad686cf15d": "Watch and control browser tabs open in this thread",
   "50a7302620702fd1": "Sending feedback to OpenAI...",
+  "50a9df4b1c7b9da2": ["Cancelling transfer to ", ["target"], ". Editing is temporarily locked."],
   "50b334d6f70f8d11": "Raw audio",
   "50b768f427ae0902": ["Compacted. Freed ", ["tokens"], "."],
   "50b9cb99643f1b8c": "Actions may use broader source control permissions than the original environment.",
@@ -5299,6 +5351,7 @@
   "607d719bf7cd6933": ["Enable ", ["environment"]],
   "60886391b6fa0380": "This request's key does not match. Reject it.",
   "60b223a4ed49fb07": "This machine's key changed. Refresh and compare the code again.",
+  "60b50c249cd4022d": "This conversation is temporarily read-only until the move finishes.",
   "60b8d194a07ffea3": "Remove",
   "60ba55c0bc79472b": "pending",
   "60bbf444f2350154": "Failed to cancel clone",
@@ -5556,6 +5609,7 @@
   "653692a820450798": [["passed"], " of ", ["total"], " passed"],
   "653d4c0672c71cf7": "Cancel run",
   "6541d45177977a22": "Updating to the latest state.",
+  "6542c6ea846e87ce": "Choose another table",
   "6548d89073d94bb4": [
     {
       "i": 1,
@@ -5858,6 +5912,11 @@
   "6a66deb361123960": "Posting comment",
   "6a67f836cb338c80": "Live preview tunnel is off",
   "6a6f6301fe7d1059": "Turn on same Wi-Fi access in Sharing & access on your computer.",
+  "6a74e62129659fa9": [
+    "Couldn’t locate the original App on ",
+    ["target"],
+    ". Choose a table below."
+  ],
   "6a76da9d92da023f": ["Line ", ["number"], ": ", ["line"]],
   "6a7eefcdebd51956": "The environment credential is invalid.",
   "6a83bbe00d8ace94": ["'", ["name"], "' was skipped because this server does not support files."],
@@ -5977,6 +6036,11 @@
   ],
   "6b9d2b7e175ebfa0": "Checking stack membership…",
   "6bbcee8617171c8e": [["label"], ". Show setup details."],
+  "6bda9f2059aaaad9": [
+    "Couldn’t confirm the original table on ",
+    ["target"],
+    ". Choose a table below. Newer tables with the same name won’t open automatically."
+  ],
   "6be8c19493f7e7de": [["scope"], " · Offline"],
   "6bf12b3580787d49": "Clipboard is empty.",
   "6bf6b4a1004d24fa": [
@@ -6448,6 +6512,7 @@
   "73d44d409110de05": "The sign-in couldn't continue. Try again.",
   "73d50a16866a58a6": "Show file navigator",
   "73d61ab5913c6ed3": "Comment on an issue",
+  "73e44b3c077dfae7": "Cancelling transfer",
   "73e8f5b4ef64f915": "Allow microphone access to record and to see your microphones.",
   "73ec94623d406aa9": "Continue without project",
   "7400bbf7ba7a025c": [["count"], " attention"],
@@ -6924,6 +6989,7 @@
       }
     ]
   ],
+  "7abacb6bd93ce6af": ["Checking whether ", ["target"], " received this project"],
   "7ac271fd763812bc": "Queued message",
   "7ac83c5d3de4625e": [["names"], " and ", ["count"], " more"],
   "7acc2ac75f054354": "Connection details",
@@ -7193,6 +7259,7 @@
   "7fca55690763c6b1": "Start a new thread to continue editing",
   "7fcd2323ff2d0db8": "It may be incomplete or damaged. Save the ZIP to open it in another app.",
   "7fd64dbb5d3ef423": "Cloud provider",
+  "7fe58d120891359b": "Open Connect settings",
   "7fe69cdb2f4e4608": "UI review",
   "7fecb313008b2173": [
     [
@@ -7979,6 +8046,7 @@
     ]
   ],
   "8cab6609659bf27c": "Line",
+  "8cbbdf9a8cdcc82d": ["Move \"", ["project"], "\" from ", ["source"], " to another computer"],
   "8cc1d73008c7f0e3": "No providers reported on this server.",
   "8cd4c2e8c355312a": "Add to sidebar",
   "8cd610fb84e1ef86": [
@@ -9286,6 +9354,7 @@
   "9d1ed461ed54d833": ["Repositories · ", ["environment"]],
   "9d272cd97e977ff6": [["host"], " did not respond to a connection health check."],
   "9d28d58651b90271": "Mark unread",
+  "9d29cf02acbd8f57": "Previous move confirmation cancelled. Project or conversation changed.",
   "9d31e7cd446b847f": "Resolve the branch conflicts before merging.",
   "9d34d9383e2348de": "Set folder design system",
   "9d414f1923a9d925": [
@@ -9331,6 +9400,7 @@
   "9de2fe8b2a818ac1": "Image generated",
   "9de4e24c9273b496": "This connection can read runs but not answer them.",
   "9de99270831274a7": "Cursor Models",
+  "9df697d5f989cd8f": "This project",
   "9df6e76c54408bf3": "Resume queue",
   "9e04b82c3fc2dbe5": [
     [
@@ -9411,6 +9481,10 @@
   "9f0a7987478b5887": "Schedule",
   "9f18808ae1cd9c06": "A compatible viewer must be installed. Check your connection and try again.",
   "9f1dabe030d1d7d5": ["From ", ["branchName"]],
+  "9f1fcb102695b5fc": [
+    ["target"],
+    " is currently offline. Turn it on and check again, or open Connect settings."
+  ],
   "9f218771174cc38d": "Monogram",
   "9f2a43af80632028": "New side chat",
   "9f2be60c5c4088af": "command",
@@ -9503,6 +9577,7 @@
   "a0f6a0dbc5d114e1": "A message is still waiting to send from this device. Send or discard it first.",
   "a0fc44bac27fef26": "Search",
   "a10ccb794f8ad2a5": "Install a transcription model for this environment in Settings → Voice, then try again.",
+  "a11aa359c180ef61": ["Move \"", ["project"], "\" · Declined"],
   "a1269ee753f73272": [
     [
       "count",
@@ -9535,6 +9610,13 @@
   "a1a79b14515e8dba": "Could not load this video. Check the connection and try again.",
   "a1af3dde46a1f1f9": "Force stop the agent",
   "a1b1ad7638c27b05": "The saved environment is offline. Check the URL or start the environment, then retry.",
+  "a1b1b48d3c04c40b": [
+    "Located your project from ",
+    ["source"],
+    " on ",
+    ["target"],
+    " so you can continue right where you left off."
+  ],
   "a1c16be2b0604f00": [
     [
       "threads",
@@ -9680,6 +9762,7 @@
   "a39d28427152ff07": "This Device Hub does not provide fixed Duo display feeds.",
   "a3a757da09429992": "Background work",
   "a3bf0c85c10be78d": "Side chats cannot start side chats.",
+  "a3e949bb6bbee693": "Reconnect in Connect settings on your computer to check whether the move finished. Editing stays read-only here.",
   "a3ecf9b201227aaa": "Could not paste context",
   "a3edb5a4f8bb2dce": "Dismiss voice input error",
   "a3f19ba5f71bb931": "Un-settle",
@@ -10250,6 +10333,7 @@
     ]
   ],
   "aef62d5995a9efb9": "Could not link relay environment.",
+  "af1338993ac5a905": ["Move \"", ["project"], "\" · Moving to ", ["target"]],
   "af19bf6c7bffb90a": "Bottega account",
   "af1e9a22ac0062cc": ["Confirm auto-merge (", ["method"], ")"],
   "af202eef507795c9": "Failed",
@@ -10403,6 +10487,7 @@
   ],
   "b1be806dc7b23b2f": "Couldn't load this issue",
   "b1c9b9106ce7b55e": "Creating branch",
+  "b1cf2889c71568b4": ["Moving \"", ["project"], "\" to ", ["target"]],
   "b1d87311205e4008": "View original legacy message",
   "b1e7120d287b5e12": ["Snooze ", ["name"]],
   "b20b211e83d282ce": "queue",
@@ -10871,6 +10956,7 @@
   "b9ae8ebd3b9b0fa2": "Audio stays on this device and is transcribed here.",
   "b9c75a1af7e185ed": "Extra",
   "b9cf50b7e7b1bc54": "Copying context…",
+  "b9fb4dd2332ebacd": "Editing is temporarily locked while the transfer cancels.",
   "ba013365eeb16a3c": "Open a folder or clone a repository",
   "ba2b444c4aebc6ec": "This connection cannot update the thread's branch.",
   "ba2f91d150210d07": "Background playback",
@@ -10899,6 +10985,7 @@
     ]
   ],
   "bab82f0afb2e27af": "Allow usage access to show this agent's limits.",
+  "babe5e7530959c2f": [["project"], " · Online"],
   "bac7725617e0f96f": "Edit review comment",
   "bad8d825cfbc6c4c": "Auto",
   "badd5d18a9ce67c5": "Send a message",
@@ -10908,6 +10995,7 @@
   "baeb1c0595509188": "Unsupported ZIP64 directory.",
   "baed1a3d4278b6be": "Press a key in the preview browser",
   "baf64071cc2e04c5": "Sending a message keeps it here instead.",
+  "bb1921b7d8586a4d": [["project"], " · Offline"],
   "bb2de4c542ba09b3": "This thread was deleted or is no longer available.",
   "bb39394924cd6ba0": "Couldn't load work. Tap to retry.",
   "bb45f1f3e73b1a88": "Mixed",
@@ -11051,6 +11139,13 @@
   ],
   "be370e07948a1bd6": ["Open on ", ["machine"]],
   "be3efae2fc26de1d": "Describe what belongs in this folder…",
+  "be413f389f0fce1f": [
+    "Located your original table from ",
+    ["source"],
+    " on ",
+    ["target"],
+    " so you can continue right where you left off."
+  ],
   "be53fcb88a74fd09": "Edit",
   "be5dcef1ec279e2a": ["Screenshot capture failed (", ["status"], "). Try again."],
   "be656bbfc4ac900d": [
@@ -11236,6 +11331,7 @@
   "c0c0088eed04bdaa": "Keep source control requests on this environment.",
   "c0c720add533e30c": "Updating…",
   "c0ccdf04ac123a4d": "List issues",
+  "c0e0c3e806a445a0": "another computer",
   "c0f95819f7b40c4a": "Relay rejected the authenticated request.",
   "c1063e828b48acfd": "Could not force stop the agent",
   "c10c63f28bc019af": "Could not restore queued messages.",
@@ -11368,6 +11464,11 @@
     ]
   ],
   "c308e920ea5b5be3": "Show preview",
+  "c30fcca71c31cda3": [
+    "Connection to ",
+    ["target"],
+    " was turned off while verifying the move. Editing stays read-only until confirmed."
+  ],
   "c3190af064a382a4": "Stopped by user",
   "c31ee94e1e4058d1": "Optional with a pairing link",
   "c32e8b907cbdc263": "Notifications were not enabled.",
@@ -11384,6 +11485,13 @@
   "c363f865fafdad87": "Date created",
   "c36c23be384f23a0": "Ask anything",
   "c378c8beacc25fb8": ["Could not configure environment relay access: ", ["detail"]],
+  "c37a529895e7a436": [
+    "Couldn’t locate \"",
+    ["app"],
+    "\" on ",
+    ["target"],
+    ". Choose a table below."
+  ],
   "c37bed0bc91263e4": "Ongoing activity unavailable",
   "c37f986818531665": "Edit pending message",
   "c39262527ef4b7a0": "Agent handoff & delegation",
@@ -11572,6 +11680,13 @@
   ],
   "c632156df451dfc8": "Previously selected environment",
   "c64ab020a8d1c210": "Model",
+  "c64da3e8378fb4aa": [
+    "Located your App from ",
+    ["source"],
+    " on ",
+    ["target"],
+    " so you can continue right where you left off."
+  ],
   "c654435483563cc5": "Use reset",
   "c66e5eea0122b9c7": "Could not open the artifact",
   "c677590697eb04bc": "Could not unpin thread",
@@ -11696,6 +11811,7 @@
       }
     ]
   ],
+  "c8c2e32fe5644303": ["Previously \"", ["previous"], "\" · ", ["rows"]],
   "c8c52fccfab3ed12": "Inactive days",
   "c8d38b96d239fd04": [
     [
@@ -11768,6 +11884,11 @@
   "caca33642c7a381d": "tab order",
   "cacc8dd12438a3e0": "Use thread transfers",
   "cade4b3919fbf44c": "Run JavaScript",
+  "cade7b0e542ac18f": [
+    "Checking whether ",
+    ["target"],
+    " received this project. Editing is temporarily locked."
+  ],
   "cae1a7e34f4bb4f7": "Hidden from project pickers. Threads and files are kept.",
   "cae547f9f04e2b93": "Theme variants may only be named \"light\" or \"dark\".",
   "cae675e4fe1f0bae": ["resets in ", ["duration"]],
@@ -11858,6 +11979,7 @@
   "cc6b97daa44e416c": "The server shut down before the turn finished.",
   "cc6d02876c26af67": "Cancel commit",
   "cc6d88f9820517a8": "Update the desktop app on this machine.",
+  "cc802becd33a602c": "Access required",
   "cc96c451cbd93a5f": "Incomplete task",
   "cca73d77b4caa2c8": ["Could not load the local connection catalog: ", ["cause"]],
   "cca98c0d56cffc58": "The file could not be opened. Check the connection and try again.",
@@ -12067,6 +12189,7 @@
   "cf8e529baceed0b9": "Could not unlink relay environment:",
   "cf93d7faa23297bd": "Start a new Git repository from a name",
   "cf980ee0edaa713d": "PDF",
+  "cf9d60d2c00c4178": "Bottega never guesses by project name or reconnects a computer you manually turned off.",
   "cfa7bb72203c70a8": "Add attachment",
   "cfa883244b228f98": "Project icon",
   "cfc3f175863ddf0f": "Stopped",
@@ -13780,6 +13903,7 @@
   ],
   "e9c5536367a43e8d": "Sign in with the same Bottega account on both computers and make sure they are online in Settings → Connect to link automatically.",
   "e9c9b71c01b975af": "Unified creation across projects",
+  "e9d45db1de455e9a": "Can’t confirm this project’s location",
   "e9d767f444ae7a87": "Couldn't open Settings",
   "e9e59cea46148bff": "Missing",
   "e9eb720a4f2fe519": ["Could not finish signing out ", ["computer"]],
@@ -14474,6 +14598,7 @@
     ]
   ],
   "f769baad1df381d5": "Scan Wi-Fi QR code",
+  "f776de8d27466547": "Confirm this project move in Bottega on desktop or web. Starting a move from mobile is not available yet.",
   "f77fafdba4d1a4d0": [["label"], " refused the read"],
   "f7801b67d901b54d": "Files and folders",
   "f7824e97228dad3e": "Resets momentarily",
@@ -14799,6 +14924,7 @@
     ]
   ],
   "fd38019cf679151f": ["Remote control is off on ", ["computer"]],
+  "fd4cf8bc86326db3": ["Can’t confirm where \"", ["project"], "\" is"],
   "fd51645cde0e6cce": "working section",
   "fd51ab16d2e59566": "commands edits searches",
   "fd52e169100bb009": [

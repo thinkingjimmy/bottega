@@ -13,6 +13,7 @@ import { AppText } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
 import { Sheet } from "../../../components/ui/Sheet";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
+import { useIsMobileProjectWriteLockedByMove } from "../projectMove/mobileProjectMoveStore";
 import { isValidBaseTableName } from "./spaceScreen.logic";
 import type { SpaceItem } from "./spaceTypes";
 
@@ -26,12 +27,16 @@ export function SpaceRenameSheet(props: {
   const gt = useGT();
   const { colors } = useControlTheme();
   const [value, setValue] = useState(props.item?.title ?? "");
+  const writeLockedByMove = useIsMobileProjectWriteLockedByMove(
+    props.item?.environmentId,
+    props.item?.projectId ?? null,
+  );
 
   if (!props.item) return null;
 
   const trimmed = value.trim();
   const valid = props.item.kind === "base" ? isValidBaseTableName(trimmed) : trimmed.length > 0;
-  const canSubmit = valid && !props.submitting;
+  const canSubmit = valid && !props.submitting && !writeLockedByMove;
 
   const handleSubmit = () => {
     if (!props.item || !canSubmit) return;
@@ -57,7 +62,7 @@ export function SpaceRenameSheet(props: {
             autoFocus
             selectTextOnFocus
             returnKeyType="done"
-            editable={!props.submitting}
+            editable={!props.submitting && !writeLockedByMove}
             onSubmitEditing={handleSubmit}
             style={{
               minHeight: 44,

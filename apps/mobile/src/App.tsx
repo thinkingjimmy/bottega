@@ -89,6 +89,8 @@ import { useMobileNavigationTheme } from "./lib/useMobileNavigationTheme";
 import { installUiRuntimeMemoryWarningGc } from "./lib/useUiRuntimeMemoryWarningGc";
 import { SubscriptionUsageCoordinator } from "./widgets/SubscriptionUsageCoordinator";
 import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectDeviceApprovalCoordinator";
+// bottega: Subscribe to live project move updates so open Apps and threads enforce read-only locks immediately.
+import { MobileProjectMoveSubscriptions } from "./features/apps/projectMove/MobileProjectMoveSubscriptions";
 import { installSubscriptionUsageRefresh } from "./widgets/useSubscriptionUsage";
 import { GlobalVoiceInputControl } from "./features/voice-input/GlobalVoiceInputControl";
 // bottega: LaunchSplash owns the system splash and the Android handoff.
@@ -295,6 +297,8 @@ function AppContent() {
       <QuickActionsLanguage />
       <SubscriptionUsageCoordinator />
       <ConnectDeviceApprovalCoordinator />
+      {/* bottega: Keep open Apps and threads synced with live project move locks and moved-out notices. */}
+      <MobileProjectMoveSubscriptions />
       <GestureHandlerRootView className="flex-1">
         <KeyboardProvider statusBarTranslucent>
           <SafeAreaProvider>

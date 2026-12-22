@@ -5,7 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 export * from "./projectFilePath.ts";
-export type BaseTarget = { table?: string; view?: string; record?: string };
+export type BaseTarget = {
+  table?: string;
+  tableId?: string;
+  view?: string;
+  record?: string;
+  tableList?: boolean;
+};
 export type BasePinState = { canToggle: boolean; pinned: boolean };
 export type BaseHeaderInsets = {
   readonly left: number;
@@ -110,6 +116,7 @@ export type BaseRecordField = {
 };
 
 export const BOTTEGA_BASE_APP_ID = "bottega.base";
+export const BASE_TABLE_LIST_ROUTE = "tables";
 export const maxBaseRouteLength = 2_000;
 export const maxBaseHeaderTextLength = 200;
 export const maxBaseMenuDescriptionLength = 2_000;
@@ -117,11 +124,22 @@ export const maxBaseTableNameLength = 512;
 export const maxBaseSearchTextLength = 200;
 export const maxBaseSearchItems = 100;
 export const baseTableRoute = (table: string) => `table/${encodeURIComponent(table)}`;
+export const baseTableIdRoute = (tableId: string) => `table-id/${encodeURIComponent(tableId)}`;
 export const baseRecordToken = (key: readonly Cell[]) =>
   JSON.stringify(key.map(({ column, storage, value }) => [column, storage, value]));
 
-export function baseTargetRoute({ table, view, record }: BaseTarget) {
-  if (!table) return view ? "view/" + encodeURIComponent(view) : "";
+export function baseTargetRoute({ table, tableId, view, record, tableList }: BaseTarget) {
+  if (!table) {
+    if (tableId) {
+      return (
+        baseTableIdRoute(tableId) +
+        (view ? "/view/" + encodeURIComponent(view) : "") +
+        (record ? "/record/" + encodeURIComponent(record) : "")
+      );
+    }
+    if (view) return "view/" + encodeURIComponent(view);
+    return tableList ? BASE_TABLE_LIST_ROUTE : "";
+  }
   return (
     baseTableRoute(table) +
     (view ? "/view/" + encodeURIComponent(view) : "") +
@@ -130,8 +148,17 @@ export function baseTargetRoute({ table, view, record }: BaseTarget) {
 }
 
 export function baseTargetFromRoute(route: string): BaseTarget {
-  const match = /^table\/([^/]+)(?:\/view\/([^/]+))?(?:\/record\/([^/]+))?$/.exec(route);
+  if (route === BASE_TABLE_LIST_ROUTE) return { tableList: true };
   try {
+    const idMatch = /^table-id\/([^/]+)(?:\/view\/([^/]+))?(?:\/record\/([^/]+))?$/.exec(route);
+    if (idMatch?.[1]) {
+      return {
+        tableId: decodeURIComponent(idMatch[1]),
+        ...(idMatch[2] ? { view: decodeURIComponent(idMatch[2]) } : {}),
+        ...(idMatch[3] ? { record: decodeURIComponent(idMatch[3]) } : {}),
+      };
+    }
+    const match = /^table\/([^/]+)(?:\/view\/([^/]+))?(?:\/record\/([^/]+))?$/.exec(route);
     if (!match?.[1]) {
       const view = /^view\/([^/]+)$/.exec(route)?.[1];
       return view ? { view: decodeURIComponent(view) } : {};

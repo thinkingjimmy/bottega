@@ -1178,6 +1178,7 @@ export const AppPinInput = Schema.Struct({
   route: Schema.optionalKey(bounded(1, 2_000)),
 });
 export {
+  BASE_TABLE_LIST_ROUTE,
   baseTableFromRoute,
   baseTableRoute,
   maxBaseRouteLength,

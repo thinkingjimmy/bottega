@@ -94,6 +94,10 @@ export type PinnedFloorTarget =
       readonly projectId: ProjectId;
       readonly appId: string;
       readonly route?: string;
+      readonly tableId?: string;
+      readonly tableName?: string;
+      readonly projectName?: string;
+      readonly environmentName?: string;
     }
   | {
       readonly kind: "artifact";
@@ -225,12 +229,14 @@ export function buildPinnedFloorCards(input: {
     seen.add(item.key);
     const sortTimestamp = Math.max(item.openedAt, item.updatedAt, item.createdAt);
     if (item.kind === "base") {
+      const environmentName = hostLabel(item.environmentId);
+      const tableId = item.tableId?.trim() || undefined;
       cards.push({
         key: item.key,
         title: item.title,
         subtitle: formatCardSubtitle({
           projectName: item.projectName,
-          environmentName: hostLabel(item.environmentId),
+          environmentName,
           multiHost,
         }),
         kindLabel: input.labels.kindLabel("base"),
@@ -242,6 +248,10 @@ export function buildPinnedFloorCards(input: {
           projectId: item.projectId,
           appId: BOTTEGA_BASE_APP_ID,
           route: baseTableRoute(item.tableName),
+          ...(tableId ? { tableId } : {}),
+          tableName: item.tableName,
+          ...(item.projectName ? { projectName: item.projectName } : {}),
+          ...(environmentName ? { environmentName } : {}),
         },
         sortTimestamp,
       });
@@ -273,12 +283,13 @@ export function buildPinnedFloorCards(input: {
       const key = `base-app:${environmentId}:${app.projectId}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      const environmentName = hostLabel(environmentId);
       cards.push({
         key,
         title: input.labels.kindLabel("base"),
         subtitle: formatCardSubtitle({
           projectName: app.projectName,
-          environmentName: hostLabel(environmentId),
+          environmentName,
           multiHost,
         }),
         kindLabel: input.labels.kindLabel("base"),
@@ -289,6 +300,8 @@ export function buildPinnedFloorCards(input: {
           environmentId,
           projectId: app.projectId,
           appId: BOTTEGA_BASE_APP_ID,
+          ...(app.projectName ? { projectName: app.projectName } : {}),
+          ...(environmentName ? { environmentName } : {}),
         },
         sortTimestamp: input.openedAtByKey?.get(key) ?? 0,
       });
@@ -300,12 +313,13 @@ export function buildPinnedFloorCards(input: {
     const key = `app:${app.key}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    const environmentName = hostLabel(app.environmentId);
     cards.push({
       key,
       title: app.name,
       subtitle: formatCardSubtitle({
         projectName: app.projectName,
-        environmentName: hostLabel(app.environmentId),
+        environmentName,
         multiHost,
       }),
       kindLabel: input.labels.app,
@@ -316,6 +330,8 @@ export function buildPinnedFloorCards(input: {
         environmentId: app.environmentId,
         projectId: app.projectId,
         appId: app.appId,
+        ...(app.projectName ? { projectName: app.projectName } : {}),
+        ...(environmentName ? { environmentName } : {}),
       },
       sortTimestamp: input.openedAtByKey?.get(key) ?? 0,
     });

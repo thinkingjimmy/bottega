@@ -27,6 +27,7 @@ import type { StructureAction } from "../data/schema/structure";
 import { baseLocale, translations, useBaseText } from "./i18n/translate";
 import { ProjectFileNoticeBanner, ProjectFileProvider } from "./fields/ProjectFileContext";
 import { ReadError } from "./views/common";
+import { resolveBaseAppSelection } from "./baseAppSelection.logic";
 import { Workbench } from "./Workbench";
 
 type Structure = { action: StructureAction; column?: string | undefined };
@@ -64,29 +65,12 @@ export function BaseApp() {
     () => window.matchMedia(narrowTouch).matches,
   );
   const usesTablePages = narrowTouchMatches && !mergedCardHeader;
-  // A saved view has a project-wide ID even when the chat did not receive its table name.
-  const targetTable =
-    target.table ??
-    (target.view
-      ? tables?.find((table) => table.views.some((view) => view.id === target.view))?.name
-      : undefined);
-  const showsTableList = usesTablePages && targetTable === undefined;
-  const active =
-    tables?.find(({ name }) => name === targetTable) ??
-    tables?.find(({ name }) => name.toLowerCase() === targetTable?.toLowerCase()) ??
-    (showsTableList || target.record ? undefined : tables?.[0]);
-
+  const { showsTableList, active, view, route } = resolveBaseAppSelection({
+    target,
+    tables,
+    usesTablePages,
+  });
   const activeName = active?.name;
-  const view = activeName?.toLowerCase() === targetTable?.toLowerCase() ? target.view : undefined;
-  const route = activeName
-    ? baseTargetRoute({
-        table: activeName,
-        ...(view ? { view } : {}),
-        ...(target.record ? { record: target.record } : {}),
-      })
-    : target.record
-      ? baseTargetRoute(target)
-      : "";
   const ready = catalog.tables !== undefined;
   useEffect(() => {
     if (ready) void sdk.ui.routeChanged(route).catch(() => undefined);

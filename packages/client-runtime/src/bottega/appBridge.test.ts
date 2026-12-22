@@ -5,7 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BOTTEGA_BASE_APP_ID, EnvironmentId, ProjectId, type AppDetail } from "@t3tools/contracts";
+import {
+  BASE_TABLE_LIST_ROUTE,
+  BOTTEGA_BASE_APP_ID,
+  EnvironmentId,
+  ProjectId,
+  type AppDetail,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
@@ -101,6 +107,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     const docks: unknown[] = [];
     const menus: unknown[] = [];
     const searches: unknown[] = [];
+    const routes: string[] = [];
     let pinToggles = 0;
     let windowOpens = 0;
     const bridge = createAppBridge({
@@ -126,6 +133,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       taskStatus: () => Atom.make(undefined),
       onReady: () => {},
       onTask: () => {},
+      onRoute: (route) => routes.push(route),
       onHeader: (header) => headers.push(header),
       onDock: (dock) => docks.push(dock),
       onMenu: (menu) => menus.push(menu),
@@ -287,6 +295,18 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     );
     expect(await call("ui.openInNewWindow", {})).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(await call("ui.routeChanged", { route: BASE_TABLE_LIST_ROUTE })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "invalid_request" } },
+    );
+    expect(await call("ui.routeChanged", { route: "table/Expenses" })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "invalid_request" } },
+    );
+    expect(await call("ui.routeChanged", { route: "invalid/route" })).toMatchObject({
+      error: { code: "invalid_request" },
+    });
+    expect(routes).toEqual(
+      appId === BOTTEGA_BASE_APP_ID ? [BASE_TABLE_LIST_ROUTE, "table/Expenses"] : [],
     );
     expect(headers).toEqual(
       appId === BOTTEGA_BASE_APP_ID

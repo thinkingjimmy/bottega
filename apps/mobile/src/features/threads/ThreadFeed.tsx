@@ -87,6 +87,9 @@ import { useViewabilityAmount, type LegendListRef } from "@legendapp/list/react-
 import { BaseReplyButton } from "../apps/BaseReplyButton";
 // bottega: Render interactive PR status and merge cards beneath assistant messages mentioning a PR link.
 import { MessagePullRequestCards } from "../apps/pullRequest/MessagePullRequestCards";
+// bottega: Render read-only mobile timeline cards for desktop/web project move proposals.
+import { isProjectMoveRequestActivityGroup } from "../apps/projectMove/mobileProjectMove.logic";
+import { MobileProjectMoveProposalCard } from "../apps/projectMove/MobileProjectMoveProposalCard";
 // bottega: Format Design skill chips in sent messages with their chosen mode and style.
 import { formatMobileDesignSkillChipLabel } from "../apps/composerSkills";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -2653,6 +2656,17 @@ function renderFeedEntry(
   if (entry.type === "activity-group" && isHandoffRequestActivityGroup(entry)) {
     return (
       <HandoffRequestCard
+        environmentId={props.environmentId}
+        projectedItem={entry.activities[0]!.projectedItem}
+        iconColor={iconSubtleColor}
+      />
+    );
+  }
+
+  // bottega: Render read-only mobile proposal cards for project move requests without adding a mobile initiate flow.
+  if (entry.type === "activity-group" && isProjectMoveRequestActivityGroup(entry)) {
+    return (
+      <MobileProjectMoveProposalCard
         environmentId={props.environmentId}
         projectedItem={entry.activities[0]!.projectedItem}
         iconColor={iconSubtleColor}

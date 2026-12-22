@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The active App, selected Base table or unresolved target, host catalog, thread shells, write permission, and mobile Base header state.
- * [OUTPUT]: Pin decisions, unified single-bar Base navigation chrome state, and mobile Base side-thread resolution.
+ * [INPUT]: The active App, selected Base table or unresolved target, host catalog, thread shells, write permission, durable tableId inputs, and mobile Base header state.
+ * [OUTPUT]: Pin decisions, unified single-bar Base navigation chrome state, durable Base tableId resolution, and mobile Base side-thread resolution.
  * [POS]: Pure route-bar logic shared by AppRouteScreen and its unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,6 +13,7 @@ import {
   type EnvironmentId,
   type ProjectId,
 } from "@t3tools/contracts";
+import { baseTargetFromRoute, baseTargetRoute } from "@t3tools/contracts/baseRoutes";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
 export function resolveAppShortcutPin(
@@ -70,6 +71,115 @@ export function resolveBaseAppBarState(input: {
 
 function baseTableNameKey(name: string): string {
   return name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+}
+
+/**
+ * Resolves the durable `tableId` for the active Base table while preserving the saved table
+ * identity until the user explicitly switches tables, and clearing stale IDs on navigation.
+ */
+export function resolveActiveBaseTableId(input: {
+  readonly isBase: boolean;
+  readonly activeTable: string | undefined;
+  readonly initialTable: string | undefined;
+  readonly hasNavigatedRoute: boolean;
+  readonly routeTableId?: string | undefined;
+  readonly rememberedTable?:
+    | { readonly tableName: string | undefined; readonly tableId: string }
+    | null
+    | undefined;
+  readonly baseTables?:
+    | ReadonlyArray<{ readonly name: string; readonly tableId?: string | undefined }>
+    | undefined;
+}): string | undefined {
+  if (!input.isBase) return undefined;
+
+  if (input.activeTable) {
+    const activeKey = baseTableNameKey(input.activeTable);
+    if (
+      input.rememberedTable?.tableName &&
+      baseTableNameKey(input.rememberedTable.tableName) === activeKey
+    ) {
+      return input.rememberedTable.tableId;
+    }
+
+    if (
+      !input.hasNavigatedRoute &&
+      input.initialTable &&
+      baseTableNameKey(input.initialTable) === activeKey
+    ) {
+      const routeId = input.routeTableId?.trim();
+      if (routeId) return routeId;
+      if (input.rememberedTable && input.rememberedTable.tableName === undefined) {
+        return input.rememberedTable.tableId;
+      }
+    }
+
+    const catalogMatch = input.baseTables?.find(
+      (entry) => baseTableNameKey(entry.name) === activeKey,
+    );
+    const catalogId = catalogMatch?.tableId?.trim();
+    return catalogId || undefined;
+  }
+
+  // Navigated back to the Base table list after opening: no specific table is active.
+  if (input.hasNavigatedRoute) return undefined;
+
+  return input.routeTableId?.trim() || input.rememberedTable?.tableId || undefined;
+}
+
+/**
+ * Resolves the active Base table name for relocation and shortcut pruning. Uses `initialTable`
+ * only before Base has emitted its first route so explicitly navigating back to the table list
+ * stays a Base overview rather than re-attaching the initial table.
+ */
+export function resolveCurrentBaseTableName(input: {
+  readonly isBase: boolean;
+  readonly activeTable: string | undefined;
+  readonly initialTable: string | undefined;
+  readonly currentRoute: string | undefined;
+}): string | undefined {
+  if (!input.isBase) return undefined;
+  if (input.activeTable !== undefined) return input.activeTable;
+  return input.currentRoute === undefined ? input.initialTable : undefined;
+}
+
+/**
+ * Computes the route passed to a freshly mounting `AppWebView` so initial opens use the
+ * confirmed `tableId` while recovery remounts after temporary disconnects restore the user's
+ * latest route, view, record, and table identity instead of replaying entry navigation params.
+ */
+export function resolveBaseWebViewMountRoute(input: {
+  readonly isBase: boolean;
+  readonly initialRoute: string | undefined;
+  readonly currentRoute: string | undefined;
+  readonly activeTableId: string | undefined;
+  readonly initialRouteTableId: string | undefined;
+}): string | undefined {
+  if (!input.isBase) {
+    return input.currentRoute ?? input.initialRoute;
+  }
+  if (input.currentRoute !== undefined) {
+    const parsed = baseTargetFromRoute(input.currentRoute);
+    const tableId = input.activeTableId?.trim() || undefined;
+    if (parsed.table !== undefined && tableId !== undefined) {
+      return baseTargetRoute({
+        tableId,
+        ...(parsed.view ? { view: parsed.view } : {}),
+        ...(parsed.record ? { record: parsed.record } : {}),
+      });
+    }
+    return input.currentRoute;
+  }
+  const initialId = input.initialRouteTableId?.trim() || undefined;
+  if (initialId !== undefined) {
+    const parsedInitial = baseTargetFromRoute(input.initialRoute ?? "");
+    return baseTargetRoute({
+      tableId: initialId,
+      ...(parsedInitial.view ? { view: parsedInitial.view } : {}),
+      ...(parsedInitial.record ? { record: parsedInitial.record } : {}),
+    });
+  }
+  return input.initialRoute;
 }
 
 function isSettledShell(thread: Pick<EnvironmentThreadShell, "settledAt" | "settledOverride">) {

@@ -13,6 +13,7 @@ import {
   openArtifactTypeForComposerSkill,
   type EnvironmentId,
   type OpenArtifactTypeId,
+  type ProjectId,
 } from "@t3tools/contracts";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
 import * as Haptics from "expo-haptics";
@@ -44,6 +45,11 @@ import {
   useWorkspaceTabsSelector,
 } from "../../layout/workspace/WorkspaceTabsContext";
 import { insertAppSkill, mobileComposerSkills } from "../composerSkills";
+import { isProjectWriteLockedInSnapshot } from "../projectMove/mobileProjectMove.logic";
+import {
+  mobileProjectMoveStateAtom,
+  readIsMobileProjectWriteLockedByMove,
+} from "../projectMove/mobileProjectMoveStore";
 import {
   SpaceCreationIcon,
   SpaceCreationTileArtwork,
@@ -268,6 +274,18 @@ export function SpaceScreen(
   const splitSelectedKey = useAtomValue(spaceSplitSelectedKeyAtom);
   const rawLocation = useAtomValue(spaceLocationAtom);
   const lastUsedProjectKey = useAtomValue(spaceLastUsedProjectKeyAtom);
+  const projectMoveState = useAtomValue(mobileProjectMoveStateAtom);
+  const isProjectLockedByMove = (
+    environmentId: EnvironmentId | null | undefined,
+    projectId: ProjectId | null | undefined,
+  ): boolean =>
+    environmentId != null &&
+    projectId != null &&
+    isProjectWriteLockedInSnapshot(projectMoveState, environmentId, projectId);
+  const isMoveTargetLocked = (target: SpaceMoveTarget): boolean =>
+    target.kind === "folder"
+      ? isProjectLockedByMove(target.folder.environmentId, target.folder.projectId)
+      : isProjectLockedByMove(target.environmentId, target.projectId);
 
   const [filter, setFilter] = useState<SpaceFilterState>(DEFAULT_SPACE_FILTER_STATE);
   const [viewMode, setViewMode] = useState<SpaceViewMode>("grid");
@@ -442,17 +460,31 @@ export function SpaceScreen(
     projectOptions.find((p) => operableEnvironments.has(p.environmentId))?.environmentId ??
     connectedEnvIds[0] ??
     projectOptions[0]?.environmentId;
+  const isCurrentLocationLocked =
+    activeFolder !== null
+      ? isProjectLockedByMove(activeFolder.environmentId, activeFolder.projectId)
+      : effectiveLocation.kind === "project" && effectiveLocation.environmentId
+        ? isProjectLockedByMove(effectiveLocation.environmentId, effectiveLocation.projectId)
+        : false;
   const canOperateActiveFolder =
-    activeFolder !== null && operableEnvironments.has(activeFolder.environmentId);
+    activeFolder !== null &&
+    operableEnvironments.has(activeFolder.environmentId) &&
+    !isProjectLockedByMove(activeFolder.environmentId, activeFolder.projectId);
   const canCreateFolderHere = isHome
     ? operableEnvironments.size > 0
     : activeFolder !== null
       ? canOperateActiveFolder
       : effectiveLocation.kind === "project" && effectiveLocation.environmentId
-        ? operableEnvironments.has(effectiveLocation.environmentId)
+        ? operableEnvironments.has(effectiveLocation.environmentId) && !isCurrentLocationLocked
         : defaultPersonalEnvironmentId !== undefined &&
           operableEnvironments.has(defaultPersonalEnvironmentId);
-  const operableProjectOptions = projectOptions.filter((project) =>
+  const writableProjectOptions = projectOptions.filter(
+    (project) => !isProjectLockedByMove(project.environmentId, project.projectId),
+  );
+  const writableProjectByKey = new Map<string, SpaceProjectOption>(
+    writableProjectOptions.map((project) => [project.key, project]),
+  );
+  const operableProjectOptions = writableProjectOptions.filter((project) =>
     operableEnvironments.has(project.environmentId),
   );
   const operablePersonalEnvironmentId =
@@ -464,19 +496,19 @@ export function SpaceScreen(
   const homeCreationProjectKey = resolveHomeCreationProjectKey({
     lastUsedProjectKey,
     filterProjectKey: filter.projectKey,
-    projects: projectOptions,
+    projects: writableProjectOptions,
     operableEnvironmentIds: operableEnvironments,
     allowPersonal: operablePersonalEnvironmentId !== undefined,
   });
 
   const preferredRealProject: SpaceProjectOption | undefined =
     (effectiveLocation.kind !== "home" && effectiveLocation.projectId !== null
-      ? projectByKey.get(effectiveLocation.projectKey)
+      ? writableProjectByKey.get(effectiveLocation.projectKey)
       : undefined) ??
-    projectByKey.get(homeCreationProjectKey) ??
-    projectOptions.find((p) => p.key === filter.projectKey) ??
-    projectOptions.find((p) => operableEnvironments.has(p.environmentId)) ??
-    projectOptions[0];
+    writableProjectByKey.get(homeCreationProjectKey) ??
+    writableProjectOptions.find((p) => p.key === filter.projectKey) ??
+    writableProjectOptions.find((p) => operableEnvironments.has(p.environmentId)) ??
+    writableProjectOptions[0];
 
   const resolvedFolderDs = activeFolder
     ? resolveFolderDefaultDesignSystem({
@@ -589,13 +621,23 @@ export function SpaceScreen(
   };
 
   const openEditFolderSheet = (folder: MobileSpaceFolder) => {
-    if (!operableEnvironments.has(folder.environmentId)) return;
+    if (
+      !operableEnvironments.has(folder.environmentId) ||
+      isProjectLockedByMove(folder.environmentId, folder.projectId)
+    ) {
+      return;
+    }
     setFolderFormError(null);
     setFolderFormState({ mode: "edit", folder });
   };
 
   const openMoveFolderSheet = (folder: MobileSpaceFolder) => {
-    if (!operableEnvironments.has(folder.environmentId)) return;
+    if (
+      !operableEnvironments.has(folder.environmentId) ||
+      isProjectLockedByMove(folder.environmentId, folder.projectId)
+    ) {
+      return;
+    }
     setMoveTarget({
       kind: "folder",
       folder,
@@ -604,7 +646,12 @@ export function SpaceScreen(
   };
 
   const confirmDeleteFolder = (folder: MobileSpaceFolder) => {
-    if (!operableEnvironments.has(folder.environmentId)) return;
+    if (
+      !operableEnvironments.has(folder.environmentId) ||
+      isProjectLockedByMove(folder.environmentId, folder.projectId)
+    ) {
+      return;
+    }
     const plan = buildFolderDeletePlan({
       folder,
       folders: foldersCatalog.folders,
@@ -625,6 +672,9 @@ export function SpaceScreen(
     const targetLabel = formatDeleteTargetLabel(folder.parentId, plan.targetParentFolder);
 
     const executeDelete = () => {
+      if (readIsMobileProjectWriteLockedByMove(folder.environmentId, folder.projectId)) {
+        return;
+      }
       void deleteSpaceFolder({
         environmentId: folder.environmentId,
         id: folder.id,
@@ -785,6 +835,8 @@ export function SpaceScreen(
     readonly environmentId: EnvironmentId;
     readonly projectId: SpaceProjectOption["projectId"];
     readonly tableName: string;
+    readonly tableId?: string;
+    readonly projectName?: string;
     readonly itemKey?: string;
   }) => {
     openGuardRef.current.invalidate();
@@ -794,6 +846,9 @@ export function SpaceScreen(
       projectId: input.projectId,
       appId: BOTTEGA_BASE_APP_ID,
       route: baseTableRoute(input.tableName),
+      ...(input.tableId ? { tableId: input.tableId } : {}),
+      tableName: input.tableName,
+      ...(input.projectName ? { projectName: input.projectName } : {}),
     });
   };
 
@@ -889,6 +944,8 @@ export function SpaceScreen(
         environmentId: item.environmentId,
         projectId: item.projectId,
         tableName: item.tableName,
+        ...(item.tableId ? { tableId: item.tableId } : {}),
+        ...(item.projectName ? { projectName: item.projectName } : {}),
         itemKey: item.key,
       });
       return;
@@ -902,8 +959,19 @@ export function SpaceScreen(
   };
 
   const startArtifactFromChat = (kind: OpenArtifactTypeId) => {
+    if (isCurrentLocationLocked) return;
     if (!preferredRealProject) {
-      Dialog.alert(gt`No project connected`, gt`Connect a host with a project to start a chat.`);
+      if (projectOptions.length === 0) {
+        Dialog.alert(gt`No project connected`, gt`Connect a host with a project to start a chat.`);
+      }
+      return;
+    }
+    if (
+      readIsMobileProjectWriteLockedByMove(
+        preferredRealProject.environmentId,
+        preferredRealProject.projectId,
+      )
+    ) {
       return;
     }
     const draftId = createNewTaskDraft({
@@ -934,14 +1002,18 @@ export function SpaceScreen(
   };
 
   const handleSelectCreateKind = (kind: SpaceCreationKind) => {
+    if (isCurrentLocationLocked) return;
     if (kind === "base") {
+      if (writableProjectOptions.length === 0) return;
       setCreateBaseError(null);
       setCreateBaseOpen(true);
       return;
     }
     if (kind === "design" || kind === "slides") {
-      if (!defaultPersonalEnvironmentId && projectOptions.length === 0) {
-        Dialog.alert(gt`No project connected`, gt`Connect a host with a project first.`);
+      if (!defaultPersonalEnvironmentId && writableProjectOptions.length === 0) {
+        if (projectOptions.length === 0) {
+          Dialog.alert(gt`No project connected`, gt`Connect a host with a project first.`);
+        }
         return;
       }
       setCreateArtifactError(null);
@@ -954,7 +1026,7 @@ export function SpaceScreen(
       : effectiveLocation.kind === "project" && effectiveLocation.environmentId
         ? effectiveLocation.environmentId
         : effectiveLocation.kind === "home" && homeCreationProjectKey !== PERSONAL_PROJECT_KEY
-          ? (projectByKey.get(homeCreationProjectKey)?.environmentId ??
+          ? (writableProjectByKey.get(homeCreationProjectKey)?.environmentId ??
             preferredRealProject?.environmentId ??
             defaultPersonalEnvironmentId)
           : defaultPersonalEnvironmentId;
@@ -964,7 +1036,7 @@ export function SpaceScreen(
         ? (effectiveLocation.projectId ?? undefined)
         : effectiveLocation.kind === "home" && homeCreationProjectKey === PERSONAL_PROJECT_KEY
           ? undefined
-          : (projectByKey.get(homeCreationProjectKey)?.projectId ??
+          : (writableProjectByKey.get(homeCreationProjectKey)?.projectId ??
             preferredRealProject?.projectId);
     const targetProjectKey = targetProjectId
       ? (projectOptions.find(
@@ -973,8 +1045,10 @@ export function SpaceScreen(
         )?.key ?? PERSONAL_PROJECT_KEY)
       : PERSONAL_PROJECT_KEY;
 
-    if (!targetEnvId) {
-      Dialog.alert(gt`No project connected`, gt`Connect a host with a project first.`);
+    if (!targetEnvId || isProjectLockedByMove(targetEnvId, targetProjectId)) {
+      if (!targetEnvId) {
+        Dialog.alert(gt`No project connected`, gt`Connect a host with a project first.`);
+      }
       return;
     }
 
@@ -1031,6 +1105,7 @@ export function SpaceScreen(
   };
 
   const handleCreateArtifactSubmit = async (input: SpaceCreateArtifactSubmitInput) => {
+    if (isProjectLockedByMove(input.environmentId, input.projectId)) return;
     const guard = openGuardRef.current;
     const createToken = guard.begin(`create-artifact:${input.artifactType}:${input.projectKey}`);
     if (createToken === null) return;
@@ -1109,6 +1184,7 @@ export function SpaceScreen(
     readonly tableName: string;
     readonly pin: boolean;
   }) => {
+    if (isProjectLockedByMove(input.project.environmentId, input.project.projectId)) return;
     const guard = openGuardRef.current;
     const createToken = guard.begin(`create-base:${input.project.key}:${input.tableName.trim()}`);
     if (createToken === null) return;
@@ -1165,6 +1241,14 @@ export function SpaceScreen(
         message: gt`"${{ name: createdTableName }}" was created in ${{ project: input.project.title }}, but could not be moved into "${{ folder: targetFolder.name }}".`,
         confirmText: gt`Retry move`,
         onConfirm: () => {
+          if (
+            readIsMobileProjectWriteLockedByMove(
+              input.project.environmentId,
+              input.project.projectId,
+            )
+          ) {
+            return;
+          }
           const retryToken = openGuardRef.current.begin(
             `retry-move-base:${input.project.key}:${createdTableName}`,
           );
@@ -1236,7 +1320,14 @@ export function SpaceScreen(
     if (!folderFormState) return;
     const targetEnvironmentId =
       folderFormState.mode === "edit" ? folderFormState.folder.environmentId : input.environmentId;
-    if (!operableEnvironments.has(targetEnvironmentId)) return;
+    const targetProjectId =
+      folderFormState.mode === "edit" ? folderFormState.folder.projectId : input.projectId;
+    if (
+      !operableEnvironments.has(targetEnvironmentId) ||
+      isProjectLockedByMove(targetEnvironmentId, targetProjectId)
+    ) {
+      return;
+    }
     setSavingFolder(true);
     setFolderFormError(null);
 
@@ -1289,7 +1380,12 @@ export function SpaceScreen(
     folder: MobileSpaceFolder,
     designSystemId: string | null,
   ) => {
-    if (!operableEnvironments.has(folder.environmentId)) return;
+    if (
+      !operableEnvironments.has(folder.environmentId) ||
+      isProjectLockedByMove(folder.environmentId, folder.projectId)
+    ) {
+      return;
+    }
     setSavingFolderDs(true);
     const result = await updateSpaceFolder({
       environmentId: folder.environmentId,
@@ -1308,6 +1404,7 @@ export function SpaceScreen(
   };
 
   const handlePinToggle = (item: SpaceItem) => {
+    if (isProjectLockedByMove(item.environmentId, item.projectId ?? null)) return;
     void Haptics.selectionAsync().catch(() => undefined);
     void toggleSpaceItemPin(item).then((result) => {
       if (!result.ok) {
@@ -1320,6 +1417,7 @@ export function SpaceScreen(
   };
 
   const handleRenameSubmit = async (item: SpaceItem, nextTitle: string) => {
+    if (isProjectLockedByMove(item.environmentId, item.projectId ?? null)) return;
     setRenaming(true);
     setRenameError(null);
     const result = await renameSpaceItem(item, nextTitle);
@@ -1341,6 +1439,7 @@ export function SpaceScreen(
   };
 
   const handleMoveToTrash = async (item: SpaceItem) => {
+    if (isProjectLockedByMove(item.environmentId, item.projectId ?? null)) return;
     dismissTrashToast();
     let trashId: string | undefined;
     if (item.kind === "base") {
@@ -1386,7 +1485,12 @@ export function SpaceScreen(
 
   const handleUndoTrash = async () => {
     const entry = pendingTrashRef.current;
-    if (!entry) return;
+    if (
+      !entry ||
+      readIsMobileProjectWriteLockedByMove(entry.item.environmentId, entry.item.projectId ?? null)
+    ) {
+      return;
+    }
     dismissTrashToast();
     if (entry.item.kind === "base") {
       if (entry.trashId) {
@@ -1431,6 +1535,9 @@ export function SpaceScreen(
     (!item.projectId || item.projectId === activeFolder.projectId);
 
   const menuActionsForItem = (item: SpaceItem): MenuAction[] => {
+    if (isProjectLockedByMove(item.environmentId, item.projectId ?? null)) {
+      return [];
+    }
     const canOperateItem = operableEnvironments.has(item.environmentId);
     const showFolderDsAction = canToggleFolderDefaultForItem(item);
     const isFolderDefault =
@@ -1476,6 +1583,7 @@ export function SpaceScreen(
   };
 
   const handleItemMenuAction = (item: SpaceItem, actionId: string) => {
+    if (isProjectLockedByMove(item.environmentId, item.projectId ?? null)) return;
     if (actionId === "pin") {
       handlePinToggle(item);
       return;
@@ -1717,10 +1825,14 @@ export function SpaceScreen(
                     testID={`space-quick-create-${kind}`}
                     accessibilityRole="button"
                     accessibilityLabel={label}
-                    accessibilityHint={isArtifact ? gt`Long press to start from chat` : undefined}
+                    accessibilityHint={
+                      isArtifact && preferredRealProject
+                        ? gt`Long press to start from chat`
+                        : undefined
+                    }
                     onPress={() => handleSelectCreateKind(kind)}
                     onLongPress={
-                      isArtifact
+                      isArtifact && preferredRealProject
                         ? () => {
                             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
                               () => undefined,
@@ -2048,7 +2160,9 @@ export function SpaceScreen(
                   items: allItems,
                   folderKeyByItemKey: foldersCatalog.folderKeyByItemKey,
                 });
-                const canOperateFolder = operableEnvironments.has(folder.environmentId);
+                const canOperateFolder =
+                  operableEnvironments.has(folder.environmentId) &&
+                  !isProjectLockedByMove(folder.environmentId, folder.projectId);
                 const directDs = folder.defaultDesignSystemId
                   ? allItems.find(
                       (entry): entry is Extract<SpaceItem, { readonly kind: "artifact" }> =>
@@ -2173,34 +2287,36 @@ export function SpaceScreen(
                 : gt`Create new items here, or use "••• → Move to folder…" on any item inside this project.`}
             </AppText>
             <View className="mt-1 flex-row flex-wrap items-center justify-center gap-2">
-              <Pressable
-                testID="space-empty-create"
-                accessibilityRole="button"
-                onPress={() => setCreateSheetOpen(true)}
-                style={{
-                  minHeight: 38,
-                  paddingHorizontal: 14,
-                  borderRadius: 10,
-                  backgroundColor: isDark ? "#fafafa" : "#171717",
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-                className="active:opacity-80"
-              >
-                <SymbolView
-                  name="plus"
-                  size={13}
-                  tintColor={isDark ? "#111113" : "#fafafa"}
-                  type="monochrome"
-                />
-                <AppText
-                  style={{ color: isDark ? "#111113" : "#fafafa" }}
-                  className="text-[13px] font-t3-semibold"
+              {!isCurrentLocationLocked ? (
+                <Pressable
+                  testID="space-empty-create"
+                  accessibilityRole="button"
+                  onPress={() => setCreateSheetOpen(true)}
+                  style={{
+                    minHeight: 38,
+                    paddingHorizontal: 14,
+                    borderRadius: 10,
+                    backgroundColor: isDark ? "#fafafa" : "#171717",
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                  className="active:opacity-80"
                 >
-                  {gt`Create`}
-                </AppText>
-              </Pressable>
+                  <SymbolView
+                    name="plus"
+                    size={13}
+                    tintColor={isDark ? "#111113" : "#fafafa"}
+                    type="monochrome"
+                  />
+                  <AppText
+                    style={{ color: isDark ? "#111113" : "#fafafa" }}
+                    className="text-[13px] font-t3-semibold"
+                  >
+                    {gt`Create`}
+                  </AppText>
+                </Pressable>
+              ) : null}
 
               {canCreateFolderHere ? (
                 <Pressable
@@ -2668,27 +2784,29 @@ export function SpaceScreen(
                         </View>
                       </Pressable>
 
-                      <Menu
-                        actions={menuActionsForItem(item)}
-                        onPressAction={({ nativeEvent }) =>
-                          handleItemMenuAction(item, nativeEvent.event)
-                        }
-                      >
-                        <Pressable
-                          testID={`space-item-menu-${item.key}`}
-                          accessibilityRole="button"
-                          accessibilityLabel={gt`More actions`}
-                          hitSlop={4}
-                          className="size-9 items-center justify-center rounded-lg active:opacity-65"
+                      {menuActionsForItem(item).length > 0 ? (
+                        <Menu
+                          actions={menuActionsForItem(item)}
+                          onPressAction={({ nativeEvent }) =>
+                            handleItemMenuAction(item, nativeEvent.event)
+                          }
                         >
-                          <SymbolView
-                            name="ellipsis"
-                            size={15}
-                            tintColorClassName="accent-foreground-muted"
-                            type="monochrome"
-                          />
-                        </Pressable>
-                      </Menu>
+                          <Pressable
+                            testID={`space-item-menu-${item.key}`}
+                            accessibilityRole="button"
+                            accessibilityLabel={gt`More actions`}
+                            hitSlop={4}
+                            className="size-9 items-center justify-center rounded-lg active:opacity-65"
+                          >
+                            <SymbolView
+                              name="ellipsis"
+                              size={15}
+                              tintColorClassName="accent-foreground-muted"
+                              type="monochrome"
+                            />
+                          </Pressable>
+                        </Menu>
+                      ) : null}
                     </View>
                   );
                 })}
@@ -2791,26 +2909,28 @@ export function SpaceScreen(
                           </View>
                         </Pressable>
 
-                        <Menu
-                          actions={menuActionsForItem(item)}
-                          onPressAction={({ nativeEvent }) =>
-                            handleItemMenuAction(item, nativeEvent.event)
-                          }
-                        >
-                          <Pressable
-                            testID={`space-item-menu-${item.key}`}
-                            accessibilityRole="button"
-                            accessibilityLabel={gt`More actions`}
-                            className="size-11 items-center justify-center rounded-xl active:opacity-65"
+                        {menuActionsForItem(item).length > 0 ? (
+                          <Menu
+                            actions={menuActionsForItem(item)}
+                            onPressAction={({ nativeEvent }) =>
+                              handleItemMenuAction(item, nativeEvent.event)
+                            }
                           >
-                            <SymbolView
-                              name="ellipsis"
-                              size={17}
-                              tintColorClassName="accent-foreground-muted"
-                              type="monochrome"
-                            />
-                          </Pressable>
-                        </Menu>
+                            <Pressable
+                              testID={`space-item-menu-${item.key}`}
+                              accessibilityRole="button"
+                              accessibilityLabel={gt`More actions`}
+                              className="size-11 items-center justify-center rounded-xl active:opacity-65"
+                            >
+                              <SymbolView
+                                name="ellipsis"
+                                size={17}
+                                tintColorClassName="accent-foreground-muted"
+                                type="monochrome"
+                              />
+                            </Pressable>
+                          </Menu>
+                        ) : null}
                       </View>
                     </View>
                   );
@@ -2899,26 +3019,28 @@ export function SpaceScreen(
                         </View>
                       </Pressable>
 
-                      <Menu
-                        actions={menuActionsForItem(item)}
-                        onPressAction={({ nativeEvent }) =>
-                          handleItemMenuAction(item, nativeEvent.event)
-                        }
-                      >
-                        <Pressable
-                          testID={`space-item-menu-${item.key}`}
-                          accessibilityRole="button"
-                          accessibilityLabel={gt`More actions`}
-                          className="size-11 items-center justify-center rounded-xl active:opacity-65"
+                      {menuActionsForItem(item).length > 0 ? (
+                        <Menu
+                          actions={menuActionsForItem(item)}
+                          onPressAction={({ nativeEvent }) =>
+                            handleItemMenuAction(item, nativeEvent.event)
+                          }
                         >
-                          <SymbolView
-                            name="ellipsis"
-                            size={17}
-                            tintColorClassName="accent-foreground-muted"
-                            type="monochrome"
-                          />
-                        </Pressable>
-                      </Menu>
+                          <Pressable
+                            testID={`space-item-menu-${item.key}`}
+                            accessibilityRole="button"
+                            accessibilityLabel={gt`More actions`}
+                            className="size-11 items-center justify-center rounded-xl active:opacity-65"
+                          >
+                            <SymbolView
+                              name="ellipsis"
+                              size={17}
+                              tintColorClassName="accent-foreground-muted"
+                              type="monochrome"
+                            />
+                          </Pressable>
+                        </Menu>
+                      ) : null}
                     </View>
                   );
                 })}
@@ -2929,7 +3051,11 @@ export function SpaceScreen(
       </ScreenScrollView>
 
       {/* Trash Undo Toast (or transient folder status toast) */}
-      {pendingTrash ? (
+      {pendingTrash &&
+      !isProjectLockedByMove(
+        pendingTrash.item.environmentId,
+        pendingTrash.item.projectId ?? null,
+      ) ? (
         <View
           pointerEvents="box-none"
           className="absolute inset-x-4 z-20"
@@ -2966,7 +3092,7 @@ export function SpaceScreen(
 
       {/* Full 3x3 Create Bottom Sheet with top New folder row */}
       <SpaceCreateSheet
-        open={createSheetOpen}
+        open={createSheetOpen && !isCurrentLocationLocked}
         folderDestinationLabel={destinationLabelForCreate}
         onClose={() => setCreateSheetOpen(false)}
         onCreateFolder={canCreateFolderHere ? openNewFolderSheet : undefined}
@@ -2983,7 +3109,15 @@ export function SpaceScreen(
               : `folder-create-${locationKey}`
             : "folder-closed"
         }
-        open={folderFormState !== null}
+        open={
+          folderFormState !== null &&
+          (folderFormState.mode === "create"
+            ? canCreateFolderHere
+            : !isProjectLockedByMove(
+                folderFormState.folder.environmentId,
+                folderFormState.folder.projectId,
+              ))
+        }
         mode={folderFormState?.mode ?? "create"}
         editingFolder={folderFormState?.mode === "edit" ? folderFormState.folder : null}
         fromHome={isHome}
@@ -3010,11 +3144,11 @@ export function SpaceScreen(
       {/* Create Design / Slides Sheet with optional Design System selection */}
       <SpaceCreateArtifactSheet
         key={createArtifactKind ? `create-artifact-${createArtifactKind}-${locationKey}` : "closed"}
-        open={createArtifactKind !== null}
+        open={createArtifactKind !== null && !isCurrentLocationLocked}
         kind={createArtifactKind ?? "design"}
         fromHome={isHome}
         destinationLabel={destinationLabelForCreate}
-        projects={projectOptions}
+        projects={writableProjectOptions}
         allItems={allItems}
         initialProjectKey={createArtifactInitialProjectKey}
         defaultPersonalEnvironmentId={defaultPersonalEnvironmentId}
@@ -3030,8 +3164,8 @@ export function SpaceScreen(
       {/* Minimal Create Base Sheet (files into current real-project folder when drilled in) */}
       <SpaceCreateBaseSheet
         key={createBaseOpen ? `create-base-open-${locationKey}` : "create-base-closed"}
-        open={createBaseOpen}
-        projects={projectOptions}
+        open={createBaseOpen && !isCurrentLocationLocked && writableProjectOptions.length > 0}
+        projects={writableProjectOptions}
         initialProjectKey={preferredRealProject?.key}
         lockedProjectKey={lockedBaseProjectKey}
         destinationLabel={lockedBaseProjectKey ? destinationLabelForCreate : undefined}
@@ -3067,7 +3201,7 @@ export function SpaceScreen(
               : `move-item-${moveTarget.itemKey}`
             : "move-closed"
         }
-        target={moveTarget}
+        target={moveTarget && !isMoveTargetLocked(moveTarget) ? moveTarget : null}
         onClose={() => setMoveTarget(null)}
         onMoved={(destinationLabel) => {
           if (!moveTarget) return;
@@ -3089,7 +3223,12 @@ export function SpaceScreen(
       {/* Rename Sheet */}
       <SpaceRenameSheet
         key={renameTarget ? `rename-${renameTarget.key}` : "rename-closed"}
-        item={renameTarget}
+        item={
+          renameTarget &&
+          !isProjectLockedByMove(renameTarget.environmentId, renameTarget.projectId ?? null)
+            ? renameTarget
+            : null
+        }
         submitting={renaming}
         error={renameError}
         onClose={() => setRenameTarget(null)}

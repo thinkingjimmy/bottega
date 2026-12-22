@@ -40,6 +40,9 @@ import type { useMissingWorkspace } from "./useThreadWorkspace";
 import { UsageLimitRecoveryCard } from "./UsageLimitRecoveryCard";
 import { threadHandoffClosesComposer } from "@t3tools/client-runtime/state/peerLinks";
 import { ThreadHandoffCard } from "./ThreadHandoffCard";
+// bottega: Close the composer and display a read-only banner while a project is moving or moved out.
+import { useIsMobileProjectWriteLockedByMove } from "../apps/projectMove/mobileProjectMoveStore";
+import { MobileProjectMoveThreadBanner } from "../apps/projectMove/MobileProjectMoveThreadBanner";
 import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
 import { useAppActive } from "../../lib/appState";
 import {
@@ -667,10 +670,16 @@ function ThreadDetailBody(
     settledOverride: props.selectedThread.settledOverride,
   });
   const activeUserInputRequestId = props.activePendingUserInput?.requestId ?? null;
+  // bottega: Lock historical thread composers while their project is moving or already moved out.
+  const projectMoveWriteLocked = useIsMobileProjectWriteLockedByMove(
+    props.environmentId,
+    props.selectedThread.projectId,
+  );
   const composerSlotHidden =
     activeUserInputRequestId !== null ||
     props.creationState?.kind === "failed" ||
-    threadHandoffClosesComposer(props.selectedThread.handoff);
+    threadHandoffClosesComposer(props.selectedThread.handoff) ||
+    projectMoveWriteLocked;
   const editingRunId = props.queuedRunEdit?.runId ?? null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the composer editor on the next animation frame when a queued run edit starts
   useEffect(() => {
@@ -2114,12 +2123,18 @@ function ThreadDetailBody(
                       <View
                         // With the composer closed, the card pads the home indicator itself.
                         style={
-                          threadHandoffClosesComposer(props.selectedThread.handoff)
+                          threadHandoffClosesComposer(props.selectedThread.handoff) ||
+                          projectMoveWriteLocked
                             ? { paddingBottom: composerBottomInset }
                             : undefined
                         }
                       >
                         <ThreadHandoffCard thread={props.selectedThread} />
+                        {/* bottega: Show read-only notice for threads belonging to a moving or moved-out project. */}
+                        <MobileProjectMoveThreadBanner
+                          environmentId={props.environmentId}
+                          projectId={props.selectedThread.projectId}
+                        />
                       </View>
                       <UsageLimitRecoveryCard
                         key={props.selectedThread.latestRun?.runId}

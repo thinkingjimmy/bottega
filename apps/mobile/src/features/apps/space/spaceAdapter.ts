@@ -36,6 +36,10 @@ import { environmentSession, sessionHasScope } from "../../../state/session";
 import { prewarmPreviewTunnel } from "../artifacts/previewTunnelBridge";
 import { mobileApps } from "../mobileApps";
 import {
+  removeRelocatedPersistedPinnedAppEntry,
+  upsertPersistedPinnedAppEntry,
+} from "../projectMove/persistedPinnedShortcuts";
+import {
   buildMobileSpaceFoldersIndex,
   mapSpaceFolderSummary,
   type HostSpaceFoldersSnapshot,
@@ -62,6 +66,7 @@ import type {
 export interface SpaceBaseCatalogState {
   readonly catalogs: readonly HostBaseCatalogSnapshot[];
   readonly byEnvironment: ReadonlyMap<EnvironmentId, ReadonlyArray<AppSummary>>;
+  readonly readyEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly isPending: boolean;
 }
 
@@ -85,6 +90,7 @@ export interface SpaceFoldersCatalogState {
 const EMPTY_BASE_CATALOG_STATE: SpaceBaseCatalogState = {
   catalogs: [],
   byEnvironment: new Map(),
+  readyEnvironmentIds: new Set(),
   isPending: false,
 };
 
@@ -144,12 +150,17 @@ export const spaceBaseCatalogAtom = Atom.make((get): SpaceBaseCatalogState => {
 
   const catalogs: HostBaseCatalogSnapshot[] = [];
   const byEnvironment = new Map<EnvironmentId, ReadonlyArray<AppSummary>>();
+  const readyEnvironmentIds = new Set<EnvironmentId>();
   let isPending = false;
 
   for (const environmentId of envIds) {
     if (!canReadEnvironment(get, environmentId)) continue;
     const result = get(mobileApps.appList({ environmentId, input: { baseCatalog: true } }));
-    if (result.waiting || AsyncResult.isInitial(result)) isPending = true;
+    if (result.waiting || AsyncResult.isInitial(result)) {
+      isPending = true;
+    } else if (AsyncResult.isSuccess(result)) {
+      readyEnvironmentIds.add(environmentId);
+    }
     const apps = AsyncResult.getOrElse(
       result,
       () => previous.byEnvironment.get(environmentId) ?? null,
@@ -160,7 +171,7 @@ export const spaceBaseCatalogAtom = Atom.make((get): SpaceBaseCatalogState => {
     }
   }
 
-  return { catalogs, byEnvironment, isPending };
+  return { catalogs, byEnvironment, readyEnvironmentIds, isPending };
 }).pipe(Atom.keepAlive, Atom.withLabel("mobile:space:base-catalog"));
 
 /** Tracks local "recently opened" timestamps for Base tables and artifacts during a session. */
@@ -294,7 +305,7 @@ function classifyRpcFailure(error: unknown): {
   return { reason: "failed", ...(message ? { message } : {}) };
 }
 
-function refreshBaseCatalog(environmentId: EnvironmentId) {
+export function refreshBaseCatalog(environmentId: EnvironmentId) {
   appAtomRegistry.refresh(mobileApps.appList({ environmentId, input: { baseCatalog: true } }));
   appAtomRegistry.refresh(mobileApps.appList({ environmentId, input: {} }));
 }
@@ -608,6 +619,34 @@ export async function toggleSpaceItemPin(
           route: baseTableRoute(item.tableName),
         },
       });
+      if (nextPinned) {
+        const environmentName = appAtomRegistry
+          .get(environmentCatalog.catalogValueAtom)
+          .entries.get(item.environmentId)
+          ?.target.label?.trim();
+        upsertPersistedPinnedAppEntry({
+          key: item.key,
+          environmentId: item.environmentId,
+          projectId: item.projectId,
+          appId: BOTTEGA_BASE_APP_ID,
+          route: baseTableRoute(item.tableName),
+          ...(item.tableId ? { tableId: item.tableId } : {}),
+          tableName: item.tableName,
+          title: item.title,
+          projectName: item.projectName,
+          ...(environmentName ? { environmentName } : {}),
+          sortTimestamp: Date.now(),
+        });
+      } else {
+        removeRelocatedPersistedPinnedAppEntry({
+          environmentId: item.environmentId,
+          projectId: item.projectId,
+          appId: BOTTEGA_BASE_APP_ID,
+          tableId: item.tableId,
+          tableName: item.tableName,
+          route: baseTableRoute(item.tableName),
+        });
+      }
       refreshBaseCatalog(item.environmentId);
       return { ok: true, value: { pinned: nextPinned } };
     }

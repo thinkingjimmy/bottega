@@ -239,13 +239,24 @@ function ProjectApps({
   const selectDetail = useSelectWorkspaceDetail();
   const [catalogOpen, setCatalogOpen] = useState(false);
   const { environmentId, id } = project;
-  const open = (appId: string, route?: string, openedFrom?: "space" | "pinned") =>
+  const open = (
+    appId: string,
+    route?: string,
+    options?: {
+      readonly tableId?: string;
+      readonly tableName?: string;
+      readonly appName?: string;
+    },
+  ) =>
     navigation.navigate("BottegaApp", {
       environmentId,
       projectId: id,
       appId,
       ...(route ? { route } : {}),
-      ...(openedFrom ? { openedFrom } : {}),
+      ...(options?.tableId ? { tableId: options.tableId } : {}),
+      ...(options?.tableName ? { tableName: options.tableName } : {}),
+      ...(options?.appName ? { appName: options.appName } : {}),
+      projectName: project.title,
     });
   const baseApp = apps.find((app) => app.appId === BOTTEGA_BASE_APP_ID);
   const pinnedTables = baseApp?.baseTablePins;
@@ -280,15 +291,23 @@ function ProjectApps({
             pinned={baseApp?.pinned}
             onPress={() => open(BOTTEGA_BASE_APP_ID)}
           />
-          {pinnedTables?.map((table) => (
-            <AppRow
-              key={table}
-              label={table}
-              builtIn
-              pinned
-              onPress={() => open(BOTTEGA_BASE_APP_ID, baseTableRoute(table), "pinned")}
-            />
-          ))}
+          {pinnedTables?.map((table) => {
+            const tableId = baseApp?.baseTablePinIds?.[table];
+            return (
+              <AppRow
+                key={table}
+                label={table}
+                builtIn
+                pinned
+                onPress={() =>
+                  open(BOTTEGA_BASE_APP_ID, baseTableRoute(table), {
+                    ...(tableId ? { tableId } : {}),
+                    tableName: table,
+                  })
+                }
+              />
+            );
+          })}
           {projectApps
             .filter((app) => app.pinned)
             .map((app) => (
@@ -297,7 +316,7 @@ function ProjectApps({
                 testID={`bottega-app-${id}-${app.appId}`}
                 label={app.name}
                 pinned
-                onPress={() => open(app.appId)}
+                onPress={() => open(app.appId, undefined, { appName: app.name })}
               />
             ))}
           {projectApps.length > 0 ? (
@@ -324,7 +343,7 @@ function ProjectApps({
                       label={app.name}
                       onPress={() => {
                         setCatalogOpen(false);
-                        open(app.appId);
+                        open(app.appId, undefined, { appName: app.name });
                       }}
                     />
                   ))
