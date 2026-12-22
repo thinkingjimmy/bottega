@@ -48,6 +48,7 @@ import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ResourceCleanupService from "../orchestration-v2/ResourceCleanupService.ts";
+import { docxFixture, docxParagraph } from "../../testkit/docxFixture.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
@@ -913,6 +914,8 @@ it.effect("refuses too many files, too many bytes, and images that are not what 
     assert.deepEqual(yield* storedFiles, before);
     assert.deepEqual(yield* waitingMessages, []);
 
+    const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const notes = docxFixture(docxParagraph("Available"));
     yield* guestShares.submit(
       session,
       { shareId, text: "" },
@@ -925,9 +928,9 @@ it.effect("refuses too many files, too many bytes, and images that are not what 
           bytes: new TextEncoder().encode("<b>"),
         },
         {
-          name: "notes.rtf",
-          contentType: "application/rtf",
-          bytes: new TextEncoder().encode(String.raw`{\rtf1 Available}`),
+          name: "notes.docx",
+          contentType: DOCX_MIME,
+          bytes: notes,
         },
       ]),
     );
@@ -942,7 +945,7 @@ it.effect("refuses too many files, too many bytes, and images that are not what 
       [
         { type: "image", name: "screen.png", mimeType: "image/png", sizeBytes: PNG.length },
         { type: "file", name: "notes_fdp.html", mimeType: "text/html", sizeBytes: 3 },
-        { type: "file", name: "notes.rtf", mimeType: "application/rtf", sizeBytes: 17 },
+        { type: "file", name: "notes.docx", mimeType: DOCX_MIME, sizeBytes: notes.length },
       ],
     );
     // Agents read a guest's documents through the same extracted text as the owner's uploads.
@@ -954,7 +957,7 @@ it.effect("refuses too many files, too many bytes, and images that are not what 
     assert.isNotNull(document);
     const extracted = yield* DocumentText.resolveExtractedTextPath(document);
     assert.isDefined(extracted);
-    assert.equal(yield* (yield* FileSystem.FileSystem).readFileString(extracted), "Available");
+    assert.include(yield* (yield* FileSystem.FileSystem).readFileString(extracted), "Available");
   }).pipe(Effect.scoped, Effect.provide(layerTest)),
 );
 
