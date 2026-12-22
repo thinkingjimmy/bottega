@@ -1,0 +1,65 @@
+---
+title: Pourquoi changer d’Agent en cours de fil est utile
+description: Un retour d’utilisateur revient sans cesse sur Bottega : passer d’OpenCode à Claude Code au milieu d’une conversation permet au nouvel Agent de reprendre exactement où le précédent s’est arrêté. Voici les deux raisons concrètes pour lesquelles c’est utile.
+metaDescription: Passer d’OpenCode à Claude Code en plein fil sans perdre le contexte. Pourquoi changer d’Agent en cours de tâche aide à exploiter chaque modèle et contourner les quotas.
+date: 2026-12-22
+category: Workflow
+author: Jimmy
+readingTime: 4 min de lecture
+---
+
+## Choisir au départ et changer en route sont deux choses différentes
+
+En relisant les retours d’utilisateurs récemment, la même remarque revient souvent : « On peut passer d’OpenCode à Claude Code en pleine conversation, et il reprend exactement là où je m’étais arrêté. »
+
+Au début, cette réaction m’a surpris. Prendre en charge plusieurs Agents de code n’a plus rien d’inhabituel, et beaucoup d’outils laissent choisir son Agent avant de démarrer un nouveau fil. Mais à l’usage intensif, pouvoir choisir au démarrage et pouvoir changer au milieu d’une discussion déjà engagée n’ont rien à voir.
+
+Dans la plupart des outils, le premier message verrouille le fil sur l’Agent choisi au départ. Dix tours plus tard, après avoir lu des fichiers, tranché des cas limites et modifié la moitié d’un module, changer d’Agent oblige à ouvrir une discussion vierge et à réécrire tout le contexte à la main.
+
+Dans Bottega, vous changez d’Agent et de modèle directement dans la zone de saisie du même fil et poursuivez avec le contexte existant.
+
+<BlogDemo
+  figure="agent-plans"
+  caption="Ouvrez le sélecteur de modèles directement dans la zone de saisie pour changer d’Agent en cours de fil : Bottega marque le relais dans la chronologie et poursuit exactement où le précédent s’est arrêté."
+/>
+
+Entre les retours reçus et ma propre pratique quotidienne, cette fonction sert surtout pour deux raisons très simples : chaque modèle excelle à une étape différente d’une même tâche, et quand un abonnement atteint sa limite, un autre peut prendre le relais immédiatement.
+
+## Raison 1 : chaque modèle excelle à une étape différente d’une même tâche
+
+Dans [Pourquoi je m’abonne à plusieurs offres d’IA en parallèle](/fr/blog/why-multiple-ai-subscriptions/), j’expliquais pourquoi un seul modèle couvre rarement toutes les phases du développement. Finition d’interface, refonte multi-fichiers, débogage en terminal et revue de code ne reposent pas sur les mêmes forces.
+
+Au quotidien, cette répartition intervient souvent entre la première et la seconde moitié d’un même fil.
+
+Face à un module inconnu, vous pouvez commencer avec OpenCode ou un modèle rapide pour lire le dépôt, parcourir les journaux et cerner les appelants et le périmètre. Une fois le plan clair, basculez le même fil sur Claude Code pour les éditions multi-fichiers ou les ajustements d’interface, sans répéter ce que vous venez d’établir. Une fois l’écran et la logique en place avec Claude Code, si un cas limite résiste ou si vous voulez un second regard sur les appelants et les tests en échec, passez sur Codex dans le même fil pour inspecter les modifications sur place.
+
+Ce changement n’est pas un aller simple. Passer d’OpenCode à Claude Code ne vous empêche pas de revenir à l’Agent initial quelques tours plus tard, ni d’en appeler un troisième : l’historique et le dossier de travail restent intacts.
+
+Dans un long fil, ce qui coûte cher, c’est le contexte construit sur les dix premiers échanges : pistes écartées, fichiers modifiés et contraintes découvertes. Changer d’Agent en cours de route permet d’utiliser le modèle adapté à chaque étape sans tout réexpliquer à zéro.
+
+## Raison 2 : quand un abonnement atteint son plafond, un autre prend le relais
+
+La plupart des abonnements d’Agents de code appliquent des fenêtres glissantes de 5 heures ou des quotas hebdomadaires. La limite tombe rarement proprement en fin de tâche ; elle survient plutôt au milieu d’une refonte, à deux tests en échec de l’objectif ou juste avant une échéance.
+
+Sans changement d’Agent en cours de fil, il faut soit attendre la remise à zéro du compteur, soit ouvrir un autre client et passer dix minutes à résumer les fichiers modifiés, les erreurs rencontrées et ce qu’il reste à faire. Un résumé manuel oublie presque toujours un détail, ce qui amène le nouvel Agent à répéter des impasses ou à revenir sur un choix déjà validé.
+
+Dans Bottega, la suite est beaucoup plus directe. Les anneaux de quota dans la barre latérale et les détails du fil affichent le crédit restant et l’heure de réinitialisation pour chaque abonnement connecté afin d’anticiper la limite. Dès qu’un abonnement arrive au bout, ouvrez le sélecteur de modèles dans la même zone de saisie, basculez vers une autre offre disponible (par exemple de Claude Code vers Codex, ou d’OpenCode vers Claude Code) et envoyez votre message suivant pour repartir exactement où le précédent s’est arrêté.
+
+Cela évite aussi le gaspillage classique d’abonnements : au lieu de saturer une offre principale chaque semaine pendant qu’une offre de secours se réinitialise à moitié vide, vos abonnements se relaient naturellement.
+
+## Ce que Bottega fait en coulisses lors du changement
+
+Vu de l’extérieur, il suffit de choisir un autre modèle et d’envoyer le message suivant. Si le fil ne se rompt pas, c’est parce que Bottega sépare la conversation elle-même de la session native de chaque Agent :
+
+1. Bottega conserve l’historique complet du fil pendant que chaque Agent garde sa propre session native en arrière-plan, sans verrouiller la conversation sur un seul CLI.
+2. Lors du premier passage d’OpenCode à Claude Code, Bottega rassemble les instructions précédentes, les résultats d’outils et les décisions clés dans le budget de contexte du modèle cible, afin que le nouvel Agent démarre informé plutôt qu’à blanc.
+3. Si vous revenez quelques tours plus tard vers un Agent qui a déjà participé au fil, Bottega privilégie la reprise de sa session native d’origine et n’injecte qu’un résumé différentiel des échanges manqués ; si la reprise échoue, il bascule sur un transfert complet.
+4. Chaque changement insère un séparateur explicite dans la chronologie (par exemple `Model A → Model B`), pour voir d’un coup d’œil quel Agent a traité quel tour en relisant le fil.
+
+Le transfert entre Agents ne téléporte pas le raisonnement interne caché du modèle précédent. Le premier tour après une bascule comporte une brève étape de relais, et les fils très longs sont condensés pour respecter le budget du modèle entrant. Malgré ces limites, le gain de temps et la réduction des reprises par rapport à un copier-coller manuel dans un fil vide sont immédiats.
+
+## Pour aller plus loin
+
+Pour comparer plus en détail les forces des différents modèles et l’organisation de plusieurs abonnements, consultez [Pourquoi je m’abonne à plusieurs offres d’IA en parallèle](/fr/blog/why-multiple-ai-subscriptions/). Pour voir comment ce changement d’Agent s’intègre aux specs, au Canvas, aux aperçus en direct et au contrôle à distance, consultez [All-in-one](/fr/features/why-all-in-one/) et [Pourquoi Bottega fait le choix du tout-en-un](/fr/blog/why-all-in-one/).
+
+Téléchargez Bottega pour essayer avec vos abonnements actuels, et partagez vos habitudes de bascule ou vos retours sur [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).

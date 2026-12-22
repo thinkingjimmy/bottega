@@ -151,6 +151,7 @@ const SUPPLIED_COVER_SLUGS = [
   "why-all-in-one",
   "why-i-built-bottega",
   "why-multiple-ai-subscriptions",
+  "why-switching-agents-matters",
   "why-we-charge",
 ];
 

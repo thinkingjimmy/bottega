@@ -1,0 +1,65 @@
+---
+title: Por qué sirve cambiar de Agente a mitad de un hilo
+description: Un comentario de usuarios se repite sobre Bottega: a mitad de una conversación puedes cambiar de OpenCode a Claude Code y el nuevo Agente continúa justo donde se quedó el anterior. Aquí están las dos razones prácticas por las que sirve.
+metaDescription: Cambia de OpenCode a Claude Code a mitad de una conversación sin perder el contexto. Por qué ayuda a aprovechar cada modelo y seguir al alcanzar un límite.
+date: 2026-12-22
+category: Flujo de trabajo
+author: Jimmy
+readingTime: 4 min de lectura
+---
+
+## Elegir al empezar y cambiar a mitad no son lo mismo
+
+Al revisar los comentarios de usuarios últimamente, la misma idea aparece una y otra vez: «Puedo cambiar de OpenCode a Claude Code a mitad de una conversación y sigue trabajando justo donde lo dejé.»
+
+Al principio me sorprendió. Soportar varios Agentes de código ya no es raro y muchas herramientas dejan elegir qué Agente inicia un hilo nuevo. Pero cuando trabajas con ellos a diario e intensamente, poder elegir antes de empezar y poder cambiar a mitad de un hilo en marcha son cosas muy distintas.
+
+En la mayoría de las herramientas, enviar el primer mensaje ata ese hilo al Agente inicial. Diez turnos después, tras leer varios archivos, cerrar casos borde y editar medio módulo, cambiar de Agente obliga a abrir un chat vacío y resumir todo el contexto a mano.
+
+En Bottega cambias de Agente y de modelo desde el mismo cuadro de entrada del hilo y continúas con el contexto ya construido.
+
+<BlogDemo
+  figure="agent-plans"
+  caption="Abre el selector de modelos en el mismo compositor para cambiar de Agente a mitad del hilo: Bottega marca el relevo en la línea temporal y retoma justo donde paró el anterior."
+/>
+
+Sumando los comentarios de usuarios y mi propio uso diario, esta capacidad sirve por dos motivos directos: cada modelo rinde mejor en una fase distinta de la misma tarea y, cuando una suscripción llega a su límite, otra puede tomar el relevo al momento.
+
+## Razón 1: cada modelo rinde mejor en una fase distinta de la misma tarea
+
+En [Por qué mantengo varias suscripciones de IA a la vez](/es/blog/why-multiple-ai-subscriptions/) conté por qué un único modelo rara vez cubre igual de bien todo el desarrollo. Detalle visual, refactorización multiarchivo, depuración en terminal y revisión de código aprovechan fortalezas distintas.
+
+En el trabajo diario, esa división suele ocurrir entre la primera y la segunda mitad de una misma conversación.
+
+Al entrar en un módulo desconocido, puedes empezar con OpenCode o un modelo ágil para inspeccionar el repositorio, revisar registros y acotar llamadores y alcance. Cuando el plan está claro, cambias ese mismo hilo a Claude Code para hacer las ediciones multiarchivo o ajustar la interfaz sin repetir lo que acabas de averiguar. Una vez que Claude Code deja la pantalla y la lógica funcionando, si aparece un error en un caso borde o quieres otra mirada sobre llamadores y pruebas fallidas, cambias el mismo hilo a Codex y revisas el cambio sobre la marcha.
+
+El cambio no es un camino de ida sin vuelta. Pasar de OpenCode a Claude Code no impide volver al Agente inicial unos turnos después ni incorporar un tercero; el historial y el espacio de trabajo siguen en su sitio.
+
+En un hilo largo, lo más costoso es el contexto acumulado durante los diez primeros turnos: caminos descartados, archivos modificados y restricciones. Cambiar a mitad del hilo permite usar el modelo adecuado en cada etapa sin volver a explicar todo desde cero.
+
+## Razón 2: cuando una suscripción agota su límite, otra toma el relevo
+
+La mayoría de las suscripciones principales de programación con IA aplican ventanas móviles de 5 horas o cuotas semanales. El tope rara vez llega justo al cerrar una tarea; casi siempre aparece en mitad de una refactorización, con dos pruebas fallando o cerca de una entrega.
+
+Sin cambio de Agente a mitad del hilo, solo queda esperar a que se reinicie el contador o abrir otro cliente y dedicar diez minutos a explicar qué archivos cambiaron, qué falló y qué falta. Al resumir a mano casi siempre se escapa algún detalle, lo que hace que el nuevo Agente repita pruebas ya descartadas o deshaga una decisión anterior.
+
+En Bottega el paso es mucho más simple. Los anillos de cuota en la barra lateral y los detalles del hilo muestran el margen restante y la hora de reinicio de cada suscripción conectada para verlo venir antes del corte. En cuanto un plan llega a su techo, abres el selector de modelos en el mismo compositor, cambias a otra suscripción con cuota disponible (por ejemplo, de Claude Code a Codex o de OpenCode a Claude Code) y envías el siguiente mensaje para retomar exactamente donde paró el anterior.
+
+También reduce el desperdicio habitual entre planes: en vez de agotar una suscripción principal cada semana mientras otra de respaldo se reinicia a medio usar, ambas se reparten el trabajo con naturalidad.
+
+## Qué hace Bottega por debajo al cambiar de Agente
+
+Desde fuera, cambiar consiste solo en elegir otro modelo y enviar el siguiente mensaje. Funciona sin cortar el hilo porque Bottega separa la conversación de la sesión nativa de cada Agente:
+
+1. Bottega conserva el historial completo del hilo mientras cada Agente mantiene su propia sesión nativa en segundo plano, sin atar la conversación a un único CLI.
+2. En el primer cambio de OpenCode a Claude Code, Bottega reúne las instrucciones previas, resultados de herramientas y decisiones clave dentro del presupuesto de contexto del modelo destino, de modo que el nuevo Agente arranca informado y no desde cero.
+3. Si unos turnos más tarde vuelves a un Agente que ya participó en ese hilo, Bottega prioriza reanudar su sesión nativa original e inyecta solo un resumen incremental de los turnos que se perdió; si no es posible reanudarla, recurre a un traspaso completo.
+4. Cada cambio inserta un separador claro en la línea temporal (por ejemplo, `Model A → Model B`), para ver de un vistazo qué Agente resolvió cada turno al releer el hilo.
+
+El traspaso entre Agentes no teletransporta el razonamiento interno oculto del modelo anterior. El primer turno tras el cambio incluye un breve paso de relevo y los hilos muy largos se recortan para ajustarse al presupuesto del modelo entrante. Aun con esos límites, ahorra mucho tiempo y retrabajo frente a copiar contexto a mano en un chat vacío.
+
+## Seguir leyendo
+
+Si quieres ver en detalle cómo se comparan los distintos modelos por tarea y cómo combinar suscripciones, lee [Por qué mantengo varias suscripciones de IA a la vez](/es/blog/why-multiple-ai-subscriptions/). Para ver cómo encaja el cambio de Agente junto a especificaciones, Canvas, vistas previas en vivo y control remoto en un mismo espacio, revisa [All-in-one](/es/features/why-all-in-one/) y [Por qué construimos Bottega como un espacio todo en uno](/es/blog/why-all-in-one/).
+
+Descarga Bottega para probarlo con tus suscripciones actuales y comparte tu flujo de cambio o comentarios en [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).
