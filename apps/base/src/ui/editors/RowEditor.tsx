@@ -1,12 +1,13 @@
 /**
- * [INPUT]: Base column projections, a record, and the host mutation callback.
- * [OUTPUT]: A persistent row draft with optional typed lane defaults and read-only record details.
+ * [INPUT]: Base column projections, a record, shared OptionPills/Thumbnail/Lightbox primitives, and the host mutation callback.
+ * [OUTPUT]: A persistent row draft with optional typed lane defaults and read-only record details preserving pre-wrap text, colored pills, and clickable media thumbnails.
  * [POS]: Shared among all Base views, including edits while the data refreshes.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useState } from "react";
 import {
+  attachmentValue,
   isBinaryCell,
   type BaseColumn,
   type BaseRow,
@@ -15,6 +16,7 @@ import {
   baseCellText,
 } from "../../core/model/base-values";
 import { Button } from "../../components/controls/button";
+import { Thumbnail } from "../../components/feedback/thumbnail";
 import {
   Dialog,
   DialogContent,
@@ -24,8 +26,10 @@ import {
 } from "../../components/overlays/dialog";
 import { FormDialog } from "./FormDialog";
 import { CellField, encodeDraft, type Draft } from "./CellFields";
+import { OptionPills } from "./table/OptionPills";
 import type { UpdateFieldKinds } from "../../data/attachments";
 import { useBaseText } from "../i18n/translate";
+import { MediaLightboxOverlay, useMediaLightbox } from "../media/Lightbox";
 
 export function RowDetails({
   row,
@@ -37,32 +41,67 @@ export function RowDetails({
   onClose: () => void;
 }) {
   const t = useBaseText();
+  const lightbox = useMediaLightbox({ writable: false });
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <DialogContent className="base-dialog" sheetOnNarrow aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>{t("recordDetails")}</DialogTitle>
-        </DialogHeader>
-        <dl className="record-fields record-details-fields">
-          {columns
-            .filter((column) => !column.hidden)
-            .map((column) => (
-              <div key={column.id}>
-                <dt>{column.name}</dt>
-                <dd>{baseCellText(column, row.values[column.id]) || "–"}</dd>
-              </div>
-            ))}
-        </dl>
-        <DialogFooter>
-          <Button onClick={onClose}>{t("close")}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+      >
+        <DialogContent className="base-dialog" sheetOnNarrow aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>{t("recordDetails")}</DialogTitle>
+          </DialogHeader>
+          <dl className="record-fields record-details-fields">
+            {columns
+              .filter((column) => !column.hidden)
+              .map((column) => {
+                const raw = row.values[column.id];
+                const storage = row.snapshot.find((part) => part.column === column.id)?.storage;
+                const isAttachment = column.type === "attachment" && !isBinaryCell(column, storage);
+                const items = isAttachment ? attachmentValue(raw) : [];
+                return (
+                  <div key={column.id}>
+                    <dt>{column.name}</dt>
+                    <dd>
+                      {column.type === "select" || column.type === "multiselect" ? (
+                        <OptionPills column={column} value={raw} emptyFallback="–" />
+                      ) : isAttachment ? (
+                        items.length ? (
+                          <div className="details-attachments">
+                            {items.map((item, index) => (
+                              <button
+                                key={item.id}
+                                type="button"
+                                className="details-attachment-btn"
+                                aria-label={t("previewAttachment", { name: item.name })}
+                                onClick={() => lightbox.open({ items, index, canRemove: false })}
+                              >
+                                <Thumbnail image={item} />
+                                <span className="details-attachment-name">{item.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          "–"
+                        )
+                      ) : (
+                        baseCellText(column, raw) || "–"
+                      )}
+                    </dd>
+                  </div>
+                );
+              })}
+          </dl>
+          <DialogFooter>
+            <Button onClick={onClose}>{t("close")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <MediaLightboxOverlay {...lightbox.overlayProps} />
+    </>
   );
 }
 

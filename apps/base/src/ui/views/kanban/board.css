@@ -1,9 +1,10 @@
 /**
- * [INPUT]: Base theme tokens, lane colors, and measured card positions.
- * [OUTPUT]: Desktop board lanes, touch snapping, drop targets, cards, and field chips.
+ * [INPUT]: Base theme tokens, shared nine-tone styles from tones.css, and measured card positions.
+ * [OUTPUT]: Desktop board lanes, touch snapping, drop targets, cards with independent cover preview triggers, and field chips.
  * [POS]: Styles only the Kanban view and its portaled menus and drag preview.
  * [PROTOCOL]: Update this header when making changes.
  */
+@import "../../../styles/tones.css";
 .kanban-board {
   --board-gutter: 16px;
   display: flex;
@@ -81,34 +82,6 @@
   background: var(--bg-muted);
   color: var(--fg);
 }
-.board-dot,
-.board-chip {
-  --tone: var(--fg-muted);
-}
-[data-tone="blue"] {
-  --tone: #3980de;
-}
-[data-tone="amber"] {
-  --tone: #b97d12;
-}
-[data-tone="green"] {
-  --tone: #32834d;
-}
-[data-tone="violet"] {
-  --tone: #8a58cd;
-}
-[data-tone="red"] {
-  --tone: #cc5154;
-}
-[data-tone="teal"] {
-  --tone: #1a8985;
-}
-[data-tone="orange"] {
-  --tone: #c46c24;
-}
-[data-tone="pink"] {
-  --tone: #bf5289;
-}
 .board-dot {
   display: inline-block;
   width: 8px;
@@ -173,6 +146,27 @@
 .board-chip {
   pointer-events: none;
 }
+.board-card-cover-preview {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  margin-bottom: 10px;
+  overflow: hidden;
+  text-align: start;
+  cursor: pointer;
+}
+.board-card-cover-preview .thumbnail {
+  margin-bottom: 0;
+}
+.board-card-cover-preview:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .board-card-title {
   font-weight: 600;
   font-size: 0.82rem;
@@ -215,10 +209,6 @@
   background: var(--bg-muted);
   color: var(--fg-muted);
 }
-.board-chip:not([data-tone="gray"]) {
-  background: color-mix(in srgb, var(--tone) 13%, var(--bg));
-  color: color-mix(in srgb, var(--tone) 65%, var(--fg));
-}
 .board-chip svg {
   flex: none;
 }
@@ -237,6 +227,7 @@
 }
 .board-card-move {
   position: absolute;
+  z-index: 2;
   inset-block-start: 6px;
   inset-inline-end: 5px;
   background: var(--bg);
