@@ -1,18 +1,19 @@
 /**
  * [INPUT]: A typed cell, pointer mode, active row-height tier, and the table's current edit session.
- * [OUTPUT]: Editable scalar cells, multiline textarea and compact expanding-overlay editors, one-step choices, and anchored forms.
+ * [OUTPUT]: Editable scalar cells, multiline textarea and compact expanding-overlay editors, searchable colored select menus, and anchored forms.
  * [POS]: Renders the table editor that fits each SQLite value while protecting embedded line breaks.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { ChevronDown } from "lucide-react";
 import { Button } from "../../../components/controls/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../../components/overlays/popover";
 import { baseCellText, isBinaryCell, isCheckboxChecked } from "../../../core/model/base-values";
 import type { TableRowHeight } from "../../../core/model/views";
 import { useBaseText } from "../../i18n/translate";
-import { CellField, DatePicker, SelectOptions } from "../CellFields";
+import { CellField, DatePicker } from "../CellFields";
+import { SelectCellMenu } from "./SelectCellMenu";
+import { TableCellContent } from "./TableCellDisplay";
 import { editorKind, sameCell, type Cell, type CellEditing } from "./useCellEditing";
 import "./table-cell.css";
 
@@ -132,7 +133,21 @@ export function TableCell({
     }
   }
 
-  if (kind === "select" || kind === "checkbox") {
+  if (kind === "select") {
+    return (
+      <SelectCellMenu
+        cell={cell}
+        value={value}
+        editing={editing}
+        coarse={coarse}
+        activeError={active?.error}
+        activeSaving={active?.saving}
+        errorId={errorId}
+      />
+    );
+  }
+
+  if (kind === "checkbox") {
     const shared = {
       ...control,
       onPointerDown: () => editing.capturePicker(cell),
@@ -140,42 +155,21 @@ export function TableCell({
       onBlur: () => editing.capturePicker(),
       onKeyDown: navigate,
     };
-    if (kind === "checkbox")
-      return (
-        <label className="table-cell-check">
-          <input
-            {...shared}
-            type="checkbox"
-            checked={isCheckboxChecked(value)}
-            onChange={(event) => {
-              editing.choose(cell, event.target.checked);
-            }}
-          />
-        </label>
-      );
     return (
-      <div className="table-cell-choice">
-        <select
+      <label className="table-cell-check">
+        <input
           {...shared}
-          value={text}
+          type="checkbox"
+          checked={isCheckboxChecked(value)}
           onChange={(event) => {
-            editing.choose(cell, event.target.value || null);
+            editing.choose(cell, event.target.checked);
           }}
-        >
-          <SelectOptions column={column} value={text} />
-        </select>
-        <ChevronDown size={13} aria-hidden />
-      </div>
+        />
+      </label>
     );
   }
 
-  const content = display ? (
-    <span className="cell-text-lines">{display}</span>
-  ) : (
-    <span aria-hidden className="empty-cell">
-      ·
-    </span>
-  );
+  const content = <TableCellContent row={row} column={column} showEmptyDot />;
   const trigger = (
     <button
       type="button"

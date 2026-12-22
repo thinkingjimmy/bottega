@@ -1,5 +1,5 @@
 /**
- * [INPUT]: SQL lane counts and pages, measured card heights, visible fields, and board actions.
+ * [INPUT]: SQL lane counts and pages, measured card heights, visible fields, cover preview callback, and board actions.
  * [OUTPUT]: A drop target with a fixed header, an independent scroll area, and virtualized cards.
  * [POS]: Keeps long groups responsive and small empty groups available for drops and card creation.
  * [PROTOCOL]: Update this header when making changes.
@@ -8,7 +8,7 @@ import { useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useDroppable } from "@dnd-kit/core";
 import { Plus } from "lucide-react";
-import type { BaseColumn } from "../../../core/model/base-values";
+import type { Attachment, BaseColumn, BaseRow } from "../../../core/model/base-values";
 import { SlimScroller } from "../../../components/layout/slim-scroller";
 import { usePages } from "../../../data/live";
 import { pageRows, type Lane } from "../../../data/queries";
@@ -32,6 +32,7 @@ export function KanbanLane({
   fields,
   requestMove,
   laneRef,
+  onPreviewCover,
 }: {
   board: Board;
   group: BaseColumn;
@@ -39,6 +40,9 @@ export function KanbanLane({
   fields: ReturnType<typeof cardFields>;
   requestMove?: RequestMove | undefined;
   laneRef?: ((node: HTMLElement | null) => void) | undefined;
+  onPreviewCover?:
+    | ((row: BaseRow, column: BaseColumn, items: readonly Attachment[], index: number) => void)
+    | undefined;
 }) {
   const t = useBaseText();
   const { table, view, revision } = board;
@@ -127,6 +131,11 @@ export function KanbanLane({
                   fields={fields}
                   open={() => board.edit(row)}
                   requestMove={row.key ? requestMove : undefined}
+                  onPreviewCover={
+                    fields.cover && onPreviewCover
+                      ? (items, index) => onPreviewCover(row, fields.cover!, items, index)
+                      : undefined
+                  }
                 />
               </li>
             );

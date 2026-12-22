@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 @import "tailwindcss";
+@import "./styles/tones.css";
+@import "./ui/media/media.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -835,6 +837,37 @@ th[aria-sort] .sort-column {
 .cell-button:hover {
   background: var(--bottega-bg-elevated);
   color: var(--accent);
+}
+.cell-text.cell-pills {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--base-chrome-row-height, 40px) - 1px);
+  line-height: 1.3;
+  white-space: normal;
+}
+.table-content[data-row-height="compact"] .cell-text.cell-pills,
+.table-content[data-row-height="compact"] .cell-button {
+  height: calc(var(--base-row-height, 40px) - 1px);
+  overflow: hidden;
+}
+.table-content[data-row-height="compact"] .cell-text.cell-pills {
+  white-space: nowrap;
+}
+.table-content[data-row-height="compact"] .cell-button:has(.option-pills) {
+  display: flex;
+  align-items: center;
+  line-height: 1.3;
+}
+.table-content[data-row-height]:not([data-row-height="compact"]) .cell-text.cell-pills {
+  align-items: flex-start;
+  align-content: flex-start;
+  height: calc(var(--base-row-height, 40px) - 1px);
+  padding: 9px 12px;
+}
+.workbench[data-mobile]
+  .table-content[data-row-height]:not([data-row-height="compact"])
+  .cell-text.cell-pills {
+  padding: 8px 8px;
 }
 .cell-text-lines {
   display: block;

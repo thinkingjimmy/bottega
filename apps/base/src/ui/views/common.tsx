@@ -1,6 +1,6 @@
 /**
- * [INPUT]: View definitions, project rows and write actions.
- * [OUTPUT]: View props, grouped or flat record paging, localized errors, and record presentation.
+ * [INPUT]: View definitions, project rows, write actions, and shared colored option pills.
+ * [OUTPUT]: View props, grouped or flat record paging, localized errors, and record field presentation with colored pills.
  * [POS]: Shared by all views and their accessibility fallbacks.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,6 +12,7 @@ import type { View } from "../../core/model/views";
 import type { BaseTable } from "../../data/catalog";
 import { usePages } from "../../data/live";
 import { pageRows, type PageOptions } from "../../data/queries";
+import { OptionPills } from "../editors/table/OptionPills";
 import { useBaseText, useWriteErrorText } from "../i18n/translate";
 
 export type ViewProps<Kind extends View["kind"]> = {
@@ -23,6 +24,7 @@ export type ViewProps<Kind extends View["kind"]> = {
   edit: (row: BaseRow, column?: BaseColumn) => void;
   remove: (row: BaseRow) => void;
   changeSort: (column: string, append?: boolean) => void;
+  refresh?: (() => Promise<number>) | undefined;
 };
 
 export function useViewPages(
@@ -119,10 +121,17 @@ export function RecordFields({
       {fields.flatMap((id) => {
         const field = table.columns.find((column) => column.id === id);
         if (!field) return [];
+        const isChoice = field.type === "select" || field.type === "multiselect";
         return [
           <div key={id}>
             <dt>{field.name}</dt>
-            <dd>{baseCellText(field, row.values[id])}</dd>
+            <dd>
+              {isChoice ? (
+                <OptionPills column={field} value={row.values[id]} />
+              ) : (
+                baseCellText(field, row.values[id])
+              )}
+            </dd>
           </div>,
         ];
       })}

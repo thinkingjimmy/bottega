@@ -43,9 +43,9 @@ export function editorKind({ row, column }: Cell) {
   switch (column.type) {
     case "checkbox":
     case "select":
+    case "attachment":
       return column.type;
     case "location":
-    case "attachment":
     case "multiselect":
       return "fields";
     default:
@@ -176,7 +176,7 @@ export function useCellEditing({
 
   function begin(cell: Cell, draft?: Draft) {
     const kind = editorKind(cell);
-    if (!draft && (kind === "select" || kind === "checkbox")) {
+    if (!draft && (kind === "select" || kind === "checkbox" || kind === "attachment")) {
       if (current.current) focus.current = cell;
       else focusControl(cell);
       show();

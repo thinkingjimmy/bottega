@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Base theme tokens and the table's active row-height tier.
- * [OUTPUT]: In-cell input, multiline textarea and compact overlay, choice, and anchored form styles.
+ * [OUTPUT]: In-cell input, multiline textarea and compact overlay, searchable colored select menu, and anchored form styles.
  * [POS]: Scoped to editable Base table cells.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -30,23 +30,80 @@
   outline-offset: -2px;
 }
 
-.table-cell-choice {
+.table-cell-select-trigger {
   position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(var(--base-chrome-row-height, 40px) - 1px);
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
 }
 
-.table-cell-choice select {
-  appearance: none;
-  padding-inline-end: 28px;
-  text-overflow: ellipsis;
+.table-cell-select-trigger:hover {
+  background: var(--bottega-bg-elevated);
 }
 
-.table-cell-choice svg {
-  position: absolute;
-  inset-inline-end: 9px;
-  top: 50%;
-  transform: translateY(-50%);
+.table-cell-select-chevron {
+  flex: none;
   color: var(--fg-muted);
-  pointer-events: none;
+  opacity: 0.7;
+}
+
+.workbench[data-mobile] .table-cell-select-trigger {
+  padding: 0 7px;
+}
+
+.table-content[data-row-height]:not([data-row-height="compact"]) .table-cell-select-trigger {
+  align-items: flex-start;
+  height: calc(var(--base-row-height, 40px) - 1px);
+  padding: 9px 10px;
+}
+
+.workbench[data-mobile]
+  .table-content[data-row-height]:not([data-row-height="compact"])
+  .table-cell-select-trigger {
+  padding: 8px 7px;
+}
+
+.table-content[data-row-height]:not([data-row-height="compact"]) .table-cell-select-chevron {
+  margin-top: 4px;
+}
+
+.table-select-popover {
+  width: 14.5rem;
+  padding: 0;
+}
+
+.table-select-footer {
+  border-top: 1px solid var(--border);
+  padding: 4px;
+}
+
+.table-select-clear {
+  display: flex;
+  width: 100%;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+  text-align: start;
+}
+
+.table-select-clear:hover {
+  background: var(--bg-muted);
+  color: var(--fg);
 }
 
 .table-cell-date {
@@ -90,17 +147,6 @@
 .table-content[data-row-height]:not([data-row-height="compact"]) .table-cell-check {
   align-items: flex-start;
   padding-block-start: 10px;
-}
-
-.table-content[data-row-height]:not([data-row-height="compact"]) .table-cell-choice select {
-  height: auto;
-  min-height: 38px;
-  padding: 9px 28px 9px 12px;
-  line-height: 1.42;
-}
-
-.table-content[data-row-height]:not([data-row-height="compact"]) .table-cell-choice svg {
-  top: 19px;
 }
 
 .table-cell-textarea-wrap {

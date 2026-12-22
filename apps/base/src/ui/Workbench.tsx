@@ -360,6 +360,7 @@ export function Workbench({
     writable,
     overlay,
     changeSort,
+    refresh,
     edit: (row, column) => setEditing({ kind: "row", row, column }),
     remove: (row) => setEditing({ kind: "delete-row", row }),
   };
@@ -770,6 +771,7 @@ export function Workbench({
           {view.kind === "table" ? (
             <TableView
               key={viewKey}
+              {...shared}
               view={view}
               savingView={saving}
               refresh={refresh}
@@ -808,7 +810,6 @@ export function Workbench({
               footerRowCount={
                 mergedTableFooter ? { value: rowTotal, label: rowCountLabel } : undefined
               }
-              {...shared}
             />
           ) : null}
           {view.kind === "list" || view.kind === "gallery" ? (
