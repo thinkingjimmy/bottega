@@ -541,7 +541,8 @@ it("does not call a turn-off done while this computer's own state still reads on
   resetRemoteControlAccount();
   account.signedIn = true;
   account.managedTunnelActive = true;
-  // The relay answers that it committed nothing, and the computer keeps its tunnel.
+  // The relay answers (its `ok: false` says the computer was off there already), and the
+  // computer keeps its tunnel.
   account.turnOff.mockImplementation(async () => ({ _tag: "Success", value: { ok: false } }));
   account.sync.mockImplementation(async () => ({
     _tag: "Success",
@@ -553,7 +554,7 @@ it("does not call a turn-off done while this computer's own state still reads on
 
   const result = await act(() => view().turnOffRemoteControl());
 
-  expect(result).toEqual({ ok: false, reason: null, relayTurnedOff: false, hostOff: false });
+  expect(result).toEqual({ ok: false, reason: null, relayTurnedOff: true, hostOff: false });
   // The switch goes back to what the computer says.
   expect(view()).toMatchObject({ remoteControlOn: true, remoteControlPending: null });
   account.signedIn = false;

@@ -181,7 +181,7 @@ export function ConnectAccountFullDialogView({
 }
 
 /** Never called: an upgrade keeps every computer on. */
-const noTurnOff = async () => ({ ok: false });
+const noTurnOff = async () => ({});
 
 /**
  * "Upgrade to Pro" with the price of this one order. Only for a Basic account that the relay

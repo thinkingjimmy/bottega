@@ -37,13 +37,11 @@ export interface PurchaseSession {
 }
 
 /**
- * What a turn-off did, as two facts. `ok`: the computer is off for the user. `relayTurnedOff`:
- * true only when the relay confirmed that it took remote control from the computer; false
- * when it did not; absent when nobody can tell. A checkout needs the relay's confirmation:
- * a computer that is off only by its own word still counts in the plan.
+ * What a turn-off did, as the one fact a purchase reads: true when the relay confirmed that
+ * the computer is off there, false when it was not asked or not heard, absent when nobody
+ * can tell. A computer that is off only by its own word still counts in the plan.
  */
 export interface PurchaseTurnOffResult {
-  readonly ok: boolean;
   readonly relayTurnedOff?: boolean | undefined;
 }
 
@@ -321,12 +319,15 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
           computer.environmentId === surroundings.thisEnvironmentId
             ? surroundings.turnOffThisComputer()
             : surroundings.turnOffOtherComputer(computer.environmentId)
-        ).catch(() => ({ ok: false }));
-        const released = result.relayTurnedOff === true;
-        if (result.ok || released) turnedOff.push(computer);
-        else if (result.relayTurnedOff === undefined) maybeOff.push(computer);
+        ).catch(() => ({}));
+        // The plan's place is free whatever the computer's own part did: it converges by itself.
+        if (result.relayTurnedOff === true) {
+          turnedOff.push(computer);
+          continue;
+        }
+        if (result.relayTurnedOff === undefined) maybeOff.push(computer);
         // The checkout opens only for computers that the relay released.
-        if (!result.ok || !released) return stop({ failedComputer: computer.name, keepStep });
+        return stop({ failedComputer: computer.name, keepStep });
       }
     }
 

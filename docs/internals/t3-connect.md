@@ -823,12 +823,13 @@ These rules span the client, the relay and the website:
   tunnel config that a stopped server left, and not while a turn-on is in
   progress. The device map, the sidebar's count and the gate of "Use Bottega
   in another app" read that second answer from the same source.
-- **A turn-off has two facts, and each reader takes its own.** The relay
-  committed the change only when its answer says so; an answered request that
-  committed nothing is not a turn-off. This computer is off only when its own
-  state reads "off". The switch reports the second fact. A purchase that
-  turns computers off continues only on the first, for each computer: a
-  computer that is off by its own word still counts in the plan
+- **A turn-off has two facts, and each reader takes its own.** The relay's
+  answer is its word that the computer is off there: it turned it off now, or
+  it was off already ("not linked" is no failure); only a lost answer says
+  nothing. This computer is off only when its own state reads "off". The
+  switch reports the second fact. A purchase that turns computers off
+  continues on the first, for each computer: a computer that is off only by
+  its own word still counts in the plan
   ([sequence](../../apps/web/src/bottega/access/remoteControlTurnOff.ts)).
 - **A turn-off of a paused computer never depends on the relay.** When the
   sign-in gives no token, the relay gives no answer, or the computer still

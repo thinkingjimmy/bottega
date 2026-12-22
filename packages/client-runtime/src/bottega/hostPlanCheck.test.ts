@@ -68,8 +68,8 @@ function world(plan: RelayClientPlanResponse = planAt(1)) {
     thisEnvironmentId: HERE,
     locale: "en",
     reservePage: () => ({ open: async () => undefined, cancel: () => undefined }),
-    turnOffThisComputer: async () => ({ ok: true }),
-    turnOffOtherComputer: async () => ({ ok: true }),
+    turnOffThisComputer: async () => ({ relayTurnedOff: true }),
+    turnOffOtherComputer: async () => ({ relayTurnedOff: true }),
   };
   /** What was sent since the last look, after the time a waiting check needs. */
   const sent = async (afterMs = 0) => {

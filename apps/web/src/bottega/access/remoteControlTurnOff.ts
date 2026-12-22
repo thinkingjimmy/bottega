@@ -1,6 +1,6 @@
 /**
  * [INPUT]: What a turn-off needs of the world, as ports: the account's token for the relay, the relay's turn-off with what it answered, and for this computer its own state, its sync and the withdrawal of a paused computer's choice.
- * [OUTPUT]: runRemoteControlTurnOff: the one turn-off of a computer's remote control, and its result as two separate facts: `relayTurnedOff` (the relay confirmed that it committed the change) and `hostOff` (this computer's own state reads "off"). The relay is asked first; this computer then converges now. A computer that its plan paused is turned off also when the relay cannot be told, or when the computer does not hear it: its choice is withdrawn on the computer itself, which is no confirmation of the relay.
+ * [OUTPUT]: runRemoteControlTurnOff: the one turn-off of a computer's remote control, and its result as two separate facts: `relayTurnedOff` (the relay confirmed that the computer is off there: it turned it off now, or it was off already) and `hostOff` (this computer's own state reads "off"). The relay is asked first; this computer then converges now. A computer that its plan paused is turned off also when the relay cannot be told, or when the computer does not hear it: its choice is withdrawn on the computer itself, which is no confirmation of the relay.
  * [POS]: Bottega Connect remote control: the sequence behind every turn-off of AccessAccount.tsx. The switch of this computer reads `ok`, which is `hostOff`. A purchase that turns computers off reads `relayTurnedOff`: a computer that is off only by its own word still counts in the plan.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,9 +8,9 @@ import type { RemoteControlState } from "./remoteControlState";
 
 export interface RemoteControlTurnOffFacts {
   /**
-   * True only when the relay confirmed that it committed the turn-off. False when it was
-   * not asked, or answered that it changed nothing. Absent when its answer was lost: it may
-   * have committed before that.
+   * True when the relay answered: it turned the computer off now, or the computer was off
+   * there already ("not linked" is the relay's word that it is off). False when the relay
+   * was not asked. Absent when its answer was lost: it may have committed before that.
    */
   readonly relayTurnedOff?: boolean;
   /**
@@ -29,9 +29,9 @@ export type RemoteControlTurnOffResult =
   | ({ readonly ok: true } & RemoteControlTurnOffFacts)
   | ({ readonly ok: false; readonly reason: string | null } & RemoteControlTurnOffFacts);
 
-/** What the relay said to a turn-off. `committed` is its own word, not that it answered. */
+/** Whether the relay said anything to a turn-off. Its answer is its word that the computer is off there. */
 export type RelayTurnOffAnswer =
-  | { readonly answered: true; readonly committed: boolean }
+  | { readonly answered: true }
   | { readonly answered: false; readonly reason: string | null };
 
 export interface RemoteControlTurnOffPorts {
@@ -75,18 +75,17 @@ export async function runRemoteControlTurnOff(
   const relay = await ports.turnOffAtRelay(clerkToken);
   if (!relay.answered) return withoutRelay({}, relay.reason);
 
-  const relayTurnedOff = relay.committed;
-  if (here === null) return result({ relayTurnedOff }, null);
+  if (here === null) return result({ relayTurnedOff: true }, null);
   // The relay may be off already, but until the computer syncs it can still serve
   // same-network devices: only the computer's own "off" finishes the turn-off.
   const state = await here.sync();
   // A paused computer that did not hear the relay would come back by itself.
   if (state === "paused" || (state === null && here.paused)) {
-    return result({ relayTurnedOff, hostOff: await here.withdrawPaused() }, null);
+    return result({ relayTurnedOff: true, hostOff: await here.withdrawPaused() }, null);
   }
   // No answer says nothing about the computer: `hostOff` stays unknown, and the turn-off is not done.
   return result(
-    state === null ? { relayTurnedOff } : { relayTurnedOff, hostOff: state === "off" },
+    state === null ? { relayTurnedOff: true } : { relayTurnedOff: true, hostOff: state === "off" },
     null,
   );
 }

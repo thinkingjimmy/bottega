@@ -104,8 +104,8 @@ function world() {
       open: async (url) => void state.log.push({ pageOpened: url }),
       cancel: () => void state.log.push("page closed"),
     }),
-    turnOffThisComputer: async () => ({ ok: true }),
-    turnOffOtherComputer: async () => ({ ok: true }),
+    turnOffThisComputer: async () => ({ relayTurnedOff: true }),
+    turnOffOtherComputer: async () => ({ relayTurnedOff: true }),
   };
   /** Another window of the client wrote the record. */
   const otherWindowSaved = (accountId: string, purchase: PendingPlanPurchase) => {

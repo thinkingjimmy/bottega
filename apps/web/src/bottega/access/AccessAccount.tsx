@@ -666,8 +666,9 @@ function ConfiguredSharingAccount({
         const answer = await turnOffRelay({ clerkToken, environmentId: targetId });
         if (answer._tag === "Success") {
           relayAnswered = true;
-          // The relay answers `ok: false` when it committed nothing.
-          return { answered: true, committed: answer.value.ok };
+          // The relay's answer is its word that the computer is off there: it turned it
+          // off now, or it was off already ("not linked" reads `ok: false`, not a failure).
+          return { answered: true };
         }
         return {
           answered: false,
