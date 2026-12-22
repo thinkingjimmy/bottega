@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "../../components/overlays/dialog";
 import type { BaseRow, SqlRow } from "../../core/model/base-values";
+import type { UpdateFieldKinds } from "../../data/attachments";
 import type { BaseTable } from "../../data/catalog";
 import { useResource } from "../../data/live";
 import { findRecord } from "../../data/records/search";
@@ -31,7 +32,7 @@ export function RecordTarget({
   token: string;
   writable: boolean;
   close: () => void;
-  update?: (row: BaseRow, patch: SqlRow) => Promise<void>;
+  update?: (row: BaseRow, patch: SqlRow, fieldKinds?: UpdateFieldKinds) => Promise<void>;
 }) {
   const t = useBaseText();
   // Keep the opening snapshot so writes can detect a concurrent edit.
@@ -42,10 +43,11 @@ export function RecordTarget({
   if (table && row)
     return writable && update ? (
       <RowEditor
+        key={row.id}
         columns={table.columns}
         row={row}
         onClose={close}
-        onSave={(values) => update(row, values)}
+        onSave={(values, fieldKinds) => update(row, values, fieldKinds)}
       />
     ) : (
       <RowDetails columns={table.columns} row={row} onClose={close} />

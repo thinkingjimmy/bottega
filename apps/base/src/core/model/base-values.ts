@@ -72,6 +72,8 @@ export type BaseRow = {
   key: readonly SqlField[] | null;
   snapshot: readonly SqlField[];
   tableVersion?: string;
+  tableId?: string;
+  recordRevision?: string;
 };
 
 export function isBinaryCell(column: BaseColumn, storage: SqlStorage | undefined) {
@@ -95,6 +97,10 @@ type RowWriteMessage =
   | "noPrimaryKey"
   | "recordDeleted"
   | "recordChanged"
+  | "rowIdentityChanged"
+  | "fieldTypeChanged"
+  | "triggerConflict"
+  | "invalidAttachmentCell"
   | "tableChanged"
   | "primaryKeyRequired"
   | "invalidValue"

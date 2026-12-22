@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The Bottega SDK injected into the Base document.
- * [OUTPUT]: Base's typed SDK boundary for context, resource renewal, SQLite calls, attachments, and native exports.
+ * [OUTPUT]: Base's typed SDK boundary for context, resource renewal, SQLite queries, guarded single-row updates, attachments, downloads, and native exports.
  * [POS]: The only connection from Base to the host.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,7 +17,7 @@ import type {
   BaseSearchResultItem,
   BaseSearchState,
 } from "@t3tools/contracts/baseRoutes";
-import type { SqlRow, SqlValue } from "../core/model/base-values";
+import type { SqlRow, SqlStorage, SqlValue } from "../core/model/base-values";
 
 export type ColumnInfo = {
   name: string;
@@ -28,9 +28,68 @@ export type ColumnInfo = {
   hasDefault?: boolean;
   generated?: boolean;
 };
-type TableInfo = { name: string; description: string; groupLabel?: string };
+type TableInfo = { name: string; tableId?: string; description: string; groupLabel?: string };
 export type TableSchema = TableInfo & { columns: ColumnInfo[]; rowCount: number; strict?: boolean };
 export type Change = { tables: string[]; schemaChanged: boolean };
+export type RecordIdentity = {
+  tableId: string;
+  tableEpoch: number;
+  rowRevisions: string[];
+};
+export type TypedKeyPart = {
+  column: string;
+  storage: "integer" | "real" | "text" | "blob";
+  value: string | number;
+};
+export type BaseRecordRef = {
+  table: string;
+  tableId?: string;
+  key: readonly TypedKeyPart[];
+  recordRevision?: string;
+};
+export type UpdateRowColumnInput = {
+  column: string;
+  expected: {
+    storage: SqlStorage;
+    value: SqlValue;
+  };
+  next: {
+    storage?: SqlStorage;
+    value: SqlValue;
+  };
+  kind?: "attachment" | "non_attachment";
+};
+export type UpdateRowInput = {
+  table: string;
+  tableId: string;
+  key: readonly TypedKeyPart[];
+  recordRevision: string;
+  columns: readonly UpdateRowColumnInput[];
+};
+export type CommittedRow = {
+  key: readonly TypedKeyPart[];
+  recordRevision: string;
+  cells: Record<string, { storage: SqlStorage; value: SqlValue }>;
+};
+export type UpdateRowResult = {
+  status:
+    | "updated"
+    | "conflict"
+    | "row_not_found"
+    | "row_identity_changed"
+    | "field_type_changed"
+    | "trigger_conflict";
+  record?: BaseRecordRef;
+  committed?: CommittedRow;
+};
+export type AttachmentDownloadStatus =
+  | "started"
+  | "dismissed"
+  | "cancelled"
+  | "unauthorized"
+  | "not_found"
+  | "unavailable"
+  | "failed";
 export type {
   BaseDock,
   BaseDockAction,
@@ -76,6 +135,11 @@ type Sdk = {
   assets: { renew(): Promise<void> };
   ui: {
     routeChanged(route: string): Promise<void>;
+    downloadAttachment?(input: {
+      id: string;
+      name?: string;
+      mimeType?: string;
+    }): Promise<{ status: AttachmentDownloadStatus }>;
     shareCsv?(name: string, text: string): Promise<void>;
     setHeader?(header: BaseHeader): Promise<void>;
     setDock?(dock: BaseDock): Promise<void>;
@@ -89,8 +153,18 @@ type Sdk = {
     query<Row extends SqlRow = SqlRow>(
       sql: string,
       params?: SqlValue[],
-      page?: { limit: number; offset?: number; withTableVersion?: string },
-    ): Promise<{ rows: Row[]; hasMore: boolean; tableVersion?: string }>;
+      page?: {
+        limit: number;
+        offset?: number;
+        withTableVersion?: string;
+        withRecordIdentity?: string;
+      },
+    ): Promise<{
+      rows: Row[];
+      hasMore: boolean;
+      tableVersion?: string;
+      recordIdentity?: RecordIdentity;
+    }>;
     exec(
       sql: string,
       params?: SqlValue[],
@@ -100,13 +174,18 @@ type Sdk = {
       lastInsertRowid: SqlValue;
       rejected?: "table_changed" | "missing_primary_key";
     }>;
+    updateRow(input: UpdateRowInput): Promise<UpdateRowResult>;
     migrationWarnings(input: { table: string; column?: string }): Promise<string[]>;
     migrate(input: { name: string; sql: string; tables?: TableInfo[] }): Promise<{ id: number }>;
     subscribe(tables: string[], listener: (change: Change) => void): () => void;
   };
   files: {
-    put(file: Blob, name: string): Promise<{ id: string; url: string }>;
+    put(
+      file: Blob,
+      name: string,
+    ): Promise<{ id: string; url: string; type?: string; size?: number }>;
     url(id: string): string;
+    readonly accessExpiresAt?: number;
   };
   on<Event extends keyof Events>(
     event: Event,

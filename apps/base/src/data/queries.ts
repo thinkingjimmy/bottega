@@ -5,10 +5,16 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { RecordGroup, SqlCell, SqlStorage, SqlValue } from "../core/model/base-values";
+import {
+  type RecordGroup,
+  type SqlCell,
+  type SqlValue,
+  type SqlStorage,
+} from "../core/model/base-values";
 import type { Filter, Sort, View } from "../core/model/views";
-import type { BaseTable } from "./catalog";
+import { tableHasPrimaryKey, type BaseTable } from "./catalog";
 import { sdk } from "./sdk";
+import { hydratePageRows, runWithConsistentIdentity } from "./records/identity";
 import { recordSearchPredicate } from "./records/search";
 import { assignedGroup, groupedPage, groupPredicate } from "./records/grouping";
 import { hasColumn, orderBy, quote, rowProjection, where } from "./sql";
@@ -36,18 +42,27 @@ export async function pageRows(
   if (options.search) predicates.push(recordSearchPredicate(table, options.search));
   const filter = where(table, options.filter, predicates);
   const projection = rowProjection(table);
-  const result = await sdk.db.query(
-    `SELECT ${projection.columns} FROM ${quote(table.name)}${filter.text}${orderBy(table, options.sort)}`,
-    filter.params,
-    {
+  const hasPrimaryKey = tableHasPrimaryKey(table);
+  const sql = `SELECT ${projection.columns} FROM ${quote(table.name)}${filter.text}${orderBy(table, options.sort)}`;
+  return runWithConsistentIdentity(async () => {
+    const result = await sdk.db.query(sql, filter.params, {
       limit,
       offset,
-      ...(!lane && table.columns.some(({ primaryKey }) => primaryKey)
-        ? { withTableVersion: table.name }
-        : {}),
-    },
-  );
-  return { rows: projection.rows(result.rows, offset, result.tableVersion), more: result.hasMore };
+      ...(hasPrimaryKey ? { withTableVersion: table.name, withRecordIdentity: table.name } : {}),
+    });
+    const hydrated = await hydratePageRows(
+      table,
+      result.rows,
+      offset,
+      result.tableVersion,
+      result.recordIdentity,
+    );
+    if (!hydrated) return null;
+    return {
+      rows: hydrated.rows,
+      more: result.hasMore,
+    };
+  });
 }
 
 export async function rowCount(table: BaseTable, filters: Filter[] | undefined) {
@@ -154,12 +169,50 @@ export async function mapRows(table: BaseTable, config: Extract<View, { kind: "m
   ]);
   const projection = rowProjection(table);
   const sql = `SELECT ${projection.columns} FROM ${quote(table.name)}${filter.text}${orderBy(table)}`;
-  const first = await sdk.db.query(sql, filter.params, { limit: 500 });
-  const last = first.hasMore
-    ? await sdk.db.query(sql, filter.params, { limit: 500, offset: 500 })
-    : undefined;
-  return {
-    rows: projection.rows([...first.rows, ...(last?.rows ?? [])], 0),
-    more: last?.hasMore ?? false,
-  };
+  const hasPrimaryKey = tableHasPrimaryKey(table);
+  const pageOptions = hasPrimaryKey
+    ? { withTableVersion: table.name, withRecordIdentity: table.name }
+    : {};
+  return runWithConsistentIdentity(async () => {
+    const first = await sdk.db.query(sql, filter.params, { limit: 500, ...pageOptions });
+    const firstHydrated = await hydratePageRows(
+      table,
+      first.rows,
+      0,
+      first.tableVersion,
+      first.recordIdentity,
+    );
+    if (!firstHydrated) return null;
+    if (!first.hasMore) {
+      return {
+        rows: firstHydrated.rows,
+        more: false,
+      };
+    }
+    const last = await sdk.db.query(sql, filter.params, {
+      limit: 500,
+      offset: 500,
+      ...pageOptions,
+    });
+    const lastHydrated = await hydratePageRows(
+      table,
+      last.rows,
+      first.rows.length,
+      last.tableVersion,
+      last.recordIdentity,
+    );
+    if (!lastHydrated) return null;
+    const mismatched =
+      hasPrimaryKey &&
+      (first.tableVersion !== last.tableVersion ||
+        (firstHydrated.identity !== undefined &&
+          lastHydrated.identity !== undefined &&
+          (firstHydrated.identity.tableId !== lastHydrated.identity.tableId ||
+            firstHydrated.identity.tableEpoch !== lastHydrated.identity.tableEpoch)));
+    if (mismatched) return null;
+    return {
+      rows: [...firstHydrated.rows, ...lastHydrated.rows],
+      more: last.hasMore,
+    };
+  });
 }

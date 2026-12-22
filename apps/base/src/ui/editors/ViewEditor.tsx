@@ -138,6 +138,9 @@ export function ViewEditor({
             groupBy: settings?.groupBy,
             columnAggregations: settings?.columnAggregations,
             columnWidths: settings?.columnWidths,
+            ...(settings?.rowHeight ? { rowHeight: settings.rowHeight } : {}),
+            ...(settings?.mediaAspect ? { mediaAspect: settings.mediaAspect } : {}),
+            ...(settings?.orderColumn ? { orderColumn: settings.orderColumn } : {}),
           },
         });
       }
@@ -163,7 +166,7 @@ export function ViewEditor({
         break;
       case "gallery":
         if (valid(title) && images.some(({ id }) => id === image))
-          return onSave({ ...record, kind, config: { ...common, image, title, fields } });
+          return onSave({ ...record, kind, config: { ...common, sort, image, title, fields } });
         throw new Error(t("noAttachmentColumn"));
       case "map":
         if (valid(title) && points.some(({ id }) => id === location))

@@ -36,7 +36,7 @@ export async function findRecord(table: BaseTable, token: string) {
   const result = await sdk.db.query(
     `SELECT ${projection.columns} FROM main.${quote(table.name)} WHERE ${match.text}`,
     match.params,
-    { limit: 1, withTableVersion: table.name },
+    { limit: 1, withTableVersion: table.name, withRecordIdentity: table.name },
   );
-  return projection.rows(result.rows, 0, result.tableVersion)[0] ?? null;
+  return projection.rows(result.rows, 0, result.tableVersion, result.recordIdentity)[0] ?? null;
 }

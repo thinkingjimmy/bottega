@@ -247,4 +247,16 @@ export const es = {
   selectedRowsCount: "{{count}} filas seleccionadas",
   selectedRowsCount_one: "{{count}} fila seleccionada",
   selectRowsHint: "Selecciona filas para eliminar",
+  rowHeight: "Altura de fila",
+  rowHeightCompact: "Compacta",
+  rowHeightMedium: "Media",
+  rowHeightTall: "Alta",
+  rowHeightExtraTall: "Muy alta",
+  rowIdentityChanged: "Este registro se reemplazó en otra sesión. Vuelve a abrirlo para continuar.",
+  fieldTypeChanged:
+    "El tipo de este campo cambió en otra sesión. Actualiza antes de volver a guardar.",
+  triggerConflict:
+    "Una regla de la base de datos rechazó este cambio. Revisa tu borrador e inténtalo de nuevo.",
+  invalidAttachmentCell:
+    "Este campo de adjuntos contiene datos no válidos y no se pudo actualizar. Corrígelo o límpialo antes de guardar.",
 };

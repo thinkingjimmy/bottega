@@ -14,12 +14,13 @@ import {
 } from "../../../core/model/base-values";
 import type { BaseTable } from "../../../data/catalog";
 import { updateRow } from "../../../data/mutations";
+import type { CommittedRow } from "../../../data/sdk";
 import { useBaseText, useWriteErrorText } from "../../i18n/translate";
 import { encodeDraft, type Draft } from "../CellFields";
 import {
   columnReadOnly,
   editedRowIndex,
-  matchesOwnWrite,
+  followCommittedCell,
   nextEditableCell,
   type Cell,
 } from "./cellEditing.logic";
@@ -31,8 +32,10 @@ type Session = Cell & {
   saving?: boolean;
   until?: number;
   savedValue?: SqlValue;
+  committed?: CommittedRow | undefined;
 };
-type Next = { cell: Cell; action: "focus" | "edit"; draft?: Draft };
+type Next = { cell: Cell; action: "focus" | "edit" };
+type QueuedWrite = { cell: Cell; draft: Draft };
 
 export function editorKind({ row, column }: Cell) {
   if (isBinaryCell(column, row.snapshot.find((part) => part.column === column.id)?.storage))
@@ -76,8 +79,9 @@ export function useCellEditing({
   const [active, setActive] = useState<Session>();
   // Blur and the next cell's click share a write, even before React renders the new state.
   const current = useRef<Session | undefined>(undefined);
+  const queuedWrite = useRef<QueuedWrite | undefined>(undefined);
   const next = useRef<Next | undefined>(undefined);
-  const focus = useRef<Cell | undefined>(undefined);
+  const focus = useRef<Cell | "viewport" | undefined>(undefined);
   const picker = useRef<Cell | undefined>(undefined);
 
   function show(value?: Session) {
@@ -95,25 +99,27 @@ export function useCellEditing({
     return editedRowIndex(rows, table.columns, cell, current.current);
   }
 
-  function afterOwnWrite(cell: Cell) {
-    const saved = current.current;
-    if (saved?.until === undefined || saved.row.id !== cell.row.id) return cell;
-    const index = rowIndex(cell);
-    const row = rows[index];
-    return row && matchesOwnWrite(table.columns, saved, cell.row, row)
-      ? { ...cell, row, index }
-      : cell;
-  }
-
   function finish() {
+    const saved = current.current;
+    if (picker.current) {
+      picker.current = followCommittedCell(picker.current, saved, rows, table.columns);
+    }
+    if (next.current) {
+      next.current = {
+        ...next.current,
+        cell: followCommittedCell(next.current.cell, saved, rows, table.columns),
+      };
+    }
+    const pendingWrite = queuedWrite.current;
+    if (pendingWrite && writable) {
+      queuedWrite.current = undefined;
+      begin(followCommittedCell(pendingWrite.cell, saved, rows, table.columns), pendingWrite.draft);
+      return;
+    }
+    queuedWrite.current = undefined;
     const target = next.current;
     next.current = undefined;
-    if (picker.current) picker.current = afterOwnWrite(picker.current);
     if (target && writable) {
-      if (target.draft) {
-        begin(afterOwnWrite(target.cell), target.draft);
-        return;
-      }
       const index = rowIndex(target.cell);
       const row = rows[index];
       const column = columns.find(({ id }) => id === target.cell.column.id);
@@ -125,7 +131,7 @@ export function useCellEditing({
         }
         focus.current = cell;
       } else {
-        focus.current = target.cell;
+        focus.current = "viewport";
       }
     }
     show();
@@ -151,11 +157,17 @@ export function useCellEditing({
         finish();
         return;
       }
-      await updateRow(table, row, { [column.id]: value });
+      const openingKind = column.type === "attachment" ? "attachment" : "non_attachment";
+      const saved = await updateRow(table, row, { [column.id]: value }, undefined, {
+        [column.id]: openingKind,
+      });
       const until = await refresh();
-      if (current.current === pending) show({ ...pending, until, savedValue: value });
+      if (current.current === pending) {
+        show({ ...pending, until, savedValue: value, committed: saved.committed });
+      }
     } catch (cause) {
       if (current.current !== pending) return;
+      queuedWrite.current = undefined;
       next.current = undefined;
       if (editorKind(session) !== "fields") focus.current = session;
       show({ ...session, saving: false, error: errorText(cause) });
@@ -181,18 +193,20 @@ export function useCellEditing({
       begin(cell, draft);
       return;
     }
-    if (sameCell(previous, cell)) {
-      if (draft) {
-        if (previous.saving) next.current = { action: "edit", cell, draft };
-        else {
-          show({ ...previous, draft, error: undefined });
-          save(false);
-        }
+    if (draft) {
+      if (sameCell(previous, cell) && !previous.saving) {
+        show({ ...previous, draft, error: undefined });
+        save(false);
+        return;
       }
+      queuedWrite.current = { cell, draft };
+      next.current = undefined;
+      if (!previous.saving) void commit();
       return;
     }
-    next.current = draft ? { action: "edit", cell, draft } : { action: "edit", cell };
-    void commit();
+    if (sameCell(previous, cell)) return;
+    next.current = { action: "edit", cell };
+    if (!previous.saving) void commit();
   }
 
   function change(draft: Draft) {
@@ -210,6 +224,7 @@ export function useCellEditing({
   function cancel() {
     const session = current.current;
     if (!session || session.saving) return;
+    queuedWrite.current = undefined;
     next.current = undefined;
     focus.current = session;
     show();
@@ -224,6 +239,7 @@ export function useCellEditing({
 
   const settle = useEffectEvent(() => {
     if (!writable) {
+      queuedWrite.current = undefined;
       next.current = undefined;
       focus.current = undefined;
       if (current.current) show();
@@ -241,7 +257,8 @@ export function useCellEditing({
     const cell = focus.current;
     if (!cell) return;
     focus.current = undefined;
-    focusControl(cell);
+    if (cell === "viewport") viewport.current?.focus();
+    else focusControl(cell);
   });
   useLayoutEffect(() => {
     restoreFocus();

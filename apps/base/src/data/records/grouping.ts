@@ -12,9 +12,10 @@ import type {
   SqlValue,
 } from "../../core/model/base-values";
 import type { Filter, Sort } from "../../core/model/views";
-import type { BaseTable } from "../catalog";
+import { tableHasPrimaryKey, type BaseTable } from "../catalog";
 import { sdk } from "../sdk";
 import { bindCell, orderBy, quote, rowProjection, where } from "../sql";
+import { hydratePageRows, runWithConsistentIdentity } from "./identity";
 
 export function assignedGroup(value: string, options: readonly SelectOption[]) {
   return options.length
@@ -52,49 +53,59 @@ export async function groupedPage(
   const declared = field.type === "select" && field.options.length > 0;
   // SQLite chooses one representative for values equal under the column's collation or affinity.
   const canonical = `first_value(${column}) OVER (PARTITION BY ${column})`;
+  const declaredOptions = declared
+    ? field.options.flatMap((option, index) =>
+        option.value !== "" ? [{ index, value: option.value }] : [],
+      )
+    : [];
+  // Keep declared-option bucketing out of SELECT-list subqueries so Connection.query preserves recordIdentity.
   const bucket = declared
-    ? `coalesce((SELECT min(opt.key) FROM json_each(?) AS opt WHERE ${column} IS opt.value AND opt.value <> ''), -1)`
+    ? declaredOptions.length > 0
+      ? `CASE ${declaredOptions.map(({ index }) => `WHEN ${column} IS ? THEN ${index}`).join(" ")} ELSE -1 END`
+      : "-1"
     : field.type === "select"
       ? `nullif(${canonical}, '')`
       : canonical;
   const projection = rowProjection(table);
   const filter = where(table, options.filter);
   const order = orderBy(table, options.sort, "members").replace(" ORDER BY ", ", ");
-  const result = await sdk.db.query(
-    `WITH members AS (SELECT ${projection.columns}, ${bucket} AS ${group}
+  const hasPrimaryKey = tableHasPrimaryKey(table);
+  const sql = `WITH members AS (SELECT ${projection.columns}, ${bucket} AS ${group}
        FROM main.${quote(table.name)}${filter.text})
      SELECT *, typeof(${group}) AS ${storage}, count(*) OVER (PARTITION BY ${group}) AS ${total}
-     FROM members ORDER BY ${group}${order}`,
-    [
-      ...(declared ? [JSON.stringify(field.options.map(({ value }) => value))] : []),
-      ...filter.params,
-    ],
-    {
+     FROM members ORDER BY ${group}${order}`;
+  const params = [...declaredOptions.map(({ value }) => value), ...filter.params];
+  return runWithConsistentIdentity(async () => {
+    const result = await sdk.db.query(sql, params, {
       limit,
       offset,
-      ...(table.columns.some(({ primaryKey }) => primaryKey)
-        ? { withTableVersion: table.name }
-        : {}),
-    },
-  );
-  const groups = result.rows.map((record) => {
-    const value = record[group] as SqlValue;
-    const option = declared ? field.options[Number(value)] : undefined;
-    const cell: SqlCell = declared
-      ? option
-        ? { storage: "text", value: option.value }
-        : { storage: "null", value: null }
-      : { storage: record[storage] as SqlStorage, value };
-    const count = Number(record[total]);
-    delete record[group];
-    delete record[storage];
-    delete record[total];
-    return { ...cell, count, ...(option ? { option } : {}) };
+      ...(hasPrimaryKey ? { withTableVersion: table.name, withRecordIdentity: table.name } : {}),
+    });
+    const groups = result.rows.map((record) => {
+      const value = record[group] as SqlValue;
+      const option = declared ? field.options[Number(value)] : undefined;
+      const cell: SqlCell = declared
+        ? option
+          ? { storage: "text", value: option.value }
+          : { storage: "null", value: null }
+        : { storage: record[storage] as SqlStorage, value };
+      const count = Number(record[total]);
+      delete record[group];
+      delete record[storage];
+      delete record[total];
+      return { ...cell, count, ...(option ? { option } : {}) };
+    });
+    const hydrated = await hydratePageRows(
+      table,
+      result.rows,
+      offset,
+      result.tableVersion,
+      result.recordIdentity,
+    );
+    if (!hydrated) return null;
+    return {
+      rows: hydrated.rows.map((row, i) => ({ ...row, group: groups[i]! })),
+      more: result.hasMore,
+    };
   });
-  return {
-    rows: projection
-      .rows(result.rows, offset, result.tableVersion)
-      .map((row, i) => ({ ...row, group: groups[i]! })),
-    more: result.hasMore,
-  };
 }

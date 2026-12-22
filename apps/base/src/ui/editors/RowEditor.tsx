@@ -24,6 +24,7 @@ import {
 } from "../../components/overlays/dialog";
 import { FormDialog } from "./FormDialog";
 import { CellField, encodeDraft, type Draft } from "./CellFields";
+import type { UpdateFieldKinds } from "../../data/attachments";
 import { useBaseText } from "../i18n/translate";
 
 export function RowDetails({
@@ -47,7 +48,7 @@ export function RowDetails({
         <DialogHeader>
           <DialogTitle>{t("recordDetails")}</DialogTitle>
         </DialogHeader>
-        <dl className="record-fields">
+        <dl className="record-fields record-details-fields">
           {columns
             .filter((column) => !column.hidden)
             .map((column) => (
@@ -77,12 +78,14 @@ export function RowEditor({
   columns: BaseColumn[];
   single?: BaseColumn | undefined;
   seed?: SqlField | undefined;
-  onSave: (values: SqlRow) => Promise<void>;
+  onSave: (values: SqlRow, fieldKinds?: UpdateFieldKinds) => Promise<void>;
   onClose: () => void;
 }) {
   const t = useBaseText();
   const [values, setValues] = useState<Record<string, Draft>>({});
-  const fields = (single ? [single] : columns)
+  // Freeze opening field definitions so a live metadata refresh cannot silently reclassify an open draft.
+  const [openingFields] = useState(() => (single ? [single] : columns));
+  const fields = openingFields
     .filter((column) => row || !column.generated)
     .map((column) => {
       const storage =
@@ -90,7 +93,13 @@ export function RowEditor({
           ? seed.storage
           : row?.snapshot.find(({ column: id }) => id === column.id)?.storage;
       const binary = isBinaryCell(column, storage);
-      return { column: binary ? { ...column, type: "text" as const } : column, binary };
+      return {
+        column: binary ? { ...column, type: "text" as const } : column,
+        binary,
+        openingKind: (column.type === "attachment" ? "attachment" : "non_attachment") as
+          | "attachment"
+          | "non_attachment",
+      };
     });
   return (
     <FormDialog
@@ -98,12 +107,15 @@ export function RowEditor({
       onClose={onClose}
       onSave={async () => {
         const saved: Array<[string, SqlRow[string]]> = [];
-        for (const { column } of fields) {
+        const savedKinds: Array<[string, "attachment" | "non_attachment"]> = [];
+        for (const { column, openingKind } of fields) {
           const draft = values[column.id];
-          if (draft && !column.generated)
+          if (draft && !column.generated) {
             saved.push([column.id, await encodeDraft(column, draft, t("invalidValue"))]);
+            savedKinds.push([column.id, openingKind]);
+          }
         }
-        await onSave(Object.fromEntries(saved));
+        await onSave(Object.fromEntries(saved), Object.fromEntries(savedKinds));
       }}
     >
       {fields.map(({ column, binary }) => (

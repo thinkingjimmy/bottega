@@ -1,12 +1,19 @@
 /**
  * [INPUT]: View rows stored by Base or an agent.
- * [OUTPUT]: Validated view configurations, table column widths and calculations, and record sort and filter options.
+ * [OUTPUT]: Validated view configurations, table row heights, column widths and calculations, reserved media/order keys, and record sort and filter options.
  * [POS]: Validates persisted data before it reaches a view or SQL builder.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { z } from "zod";
 import type { ColumnKind } from "./base-values";
+
+export const tableRowHeights = ["compact", "medium", "tall", "extraTall"] as const;
+const tableRowHeight = z.enum(tableRowHeights);
+export type TableRowHeight = z.infer<typeof tableRowHeight>;
+
+const mediaAspects = ["auto", "16:9", "9:16", "4:3", "1:1"] as const;
+const mediaAspect = z.enum(mediaAspects);
 
 export const minColumnWidth = 80;
 export const maxColumnWidth = 640;
@@ -119,6 +126,9 @@ const schema = z.discriminatedUnion("kind", [
       columnAggregations: z
         .array(z.object({ column: z.string(), aggregate: calculation.nullable() }))
         .optional(),
+      rowHeight: tableRowHeight.optional().catch(undefined),
+      mediaAspect: mediaAspect.optional().catch(undefined),
+      orderColumn: z.string().optional(),
     }),
   }),
   z.object({
@@ -157,6 +167,7 @@ const schema = z.discriminatedUnion("kind", [
     kind: z.literal("gallery"),
     config: z.object({
       ...filters,
+      ...sortable,
       ...fields,
       image: z.string(),
       title: z.string(),

@@ -1,15 +1,16 @@
 /**
- * [INPUT]: A typed cell, pointer mode, and the table's current edit session.
- * [OUTPUT]: Editable scalar cells, one-step choices, and anchored forms for compound values.
- * [POS]: Renders the table editor that fits each SQLite value.
+ * [INPUT]: A typed cell, pointer mode, active row-height tier, and the table's current edit session.
+ * [OUTPUT]: Editable scalar cells, multiline textarea and compact expanding-overlay editors, one-step choices, and anchored forms.
+ * [POS]: Renders the table editor that fits each SQLite value while protecting embedded line breaks.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "../../../components/controls/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../../components/overlays/popover";
 import { baseCellText, isBinaryCell, isCheckboxChecked } from "../../../core/model/base-values";
+import type { TableRowHeight } from "../../../core/model/views";
 import { useBaseText } from "../../i18n/translate";
 import { CellField, DatePicker, SelectOptions } from "../CellFields";
 import { editorKind, sameCell, type Cell, type CellEditing } from "./useCellEditing";
@@ -26,12 +27,14 @@ export function TableCell({
   cell,
   editing,
   coarse,
+  rowHeight = "compact",
   openSheet,
   errorId,
 }: {
   cell: Cell;
   editing: CellEditing;
   coarse: boolean;
+  rowHeight?: TableRowHeight | undefined;
   openSheet: () => void;
   errorId: string;
 }) {
@@ -54,6 +57,51 @@ export function TableCell({
     "aria-busy": active?.saving || undefined,
   };
   const calendar = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const expandingToTextarea = useRef(false);
+  const caretAfterExpand = useRef<number | null>(null);
+  // Keep an expanded compact editor mounted until save/cancel so deleting the last newline never collapses and selects all text.
+  const [expanded, setExpanded] = useState(false);
+  if (!active && expanded) setExpanded(false);
+  const multiline =
+    kind === "input" &&
+    column.type === "text" &&
+    (rowHeight !== "compact" ||
+      expanded ||
+      /[\r\n]/.test(String(original ?? "")) ||
+      /[\r\n]/.test(text));
+  const expandedOverlay = rowHeight === "compact" && multiline;
+  const textareaActive = Boolean(!coarse && active && multiline);
+
+  useEffect(() => {
+    if (!textareaActive) return;
+    expandingToTextarea.current = false;
+    const node = textareaRef.current;
+    if (!node) return;
+    node.focus();
+    const caret = caretAfterExpand.current ?? node.value.length;
+    caretAfterExpand.current = null;
+    node.setSelectionRange(caret, caret);
+  }, [textareaActive]);
+
+  function expandInputWithText(input: HTMLInputElement, inserted: string) {
+    const start = input.selectionStart ?? text.length;
+    const end = input.selectionEnd ?? text.length;
+    const nextText = text.slice(0, start) + inserted + text.slice(end);
+    expandingToTextarea.current = true;
+    caretAfterExpand.current = start + inserted.length;
+    setExpanded(true);
+    editing.change({ value: nextText });
+  }
+
+  function handleInputPaste(event: ClipboardEvent<HTMLInputElement>) {
+    if (column.type !== "text") return;
+    const pasted = event.clipboardData.getData("text/plain");
+    if (!/[\r\n]/.test(pasted)) return;
+    event.preventDefault();
+    expandInputWithText(event.currentTarget, pasted.replace(/\r\n?/g, "\n"));
+  }
+
   function navigate(event: KeyboardEvent<HTMLElement>) {
     if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     if (column.type === "date" && event.altKey && event.key === "ArrowDown") {
@@ -63,8 +111,22 @@ export function TableCell({
       event.preventDefault();
       editing.cancel();
     } else if (event.key === "Enter" && kind === "input") {
-      event.preventDefault();
-      editing.save(true);
+      if (multiline) {
+        if (event.metaKey || event.ctrlKey) {
+          event.preventDefault();
+          editing.save(true);
+        }
+      } else if (
+        column.type === "text" &&
+        event.shiftKey &&
+        event.currentTarget instanceof HTMLInputElement
+      ) {
+        event.preventDefault();
+        expandInputWithText(event.currentTarget, "\n");
+      } else {
+        event.preventDefault();
+        editing.save(true);
+      }
     } else if (event.key === "Tab" && !coarse && editing.advance(cell, event.shiftKey ? -1 : 1)) {
       event.preventDefault();
     }
@@ -107,7 +169,9 @@ export function TableCell({
     );
   }
 
-  const content = display || (
+  const content = display ? (
+    <span className="cell-text-lines">{display}</span>
+  ) : (
     <span aria-hidden className="empty-cell">
       ·
     </span>
@@ -126,6 +190,25 @@ export function TableCell({
   if (coarse) return trigger;
   if (kind === "input") {
     if (!active) return trigger;
+    if (multiline) {
+      return (
+        <div
+          className="table-cell-textarea-wrap"
+          data-expanded={expandedOverlay ? "true" : undefined}
+        >
+          <textarea
+            {...control}
+            ref={textareaRef}
+            className="table-cell-input table-cell-textarea"
+            value={text}
+            readOnly={active.saving}
+            onChange={(event) => editing.change({ value: event.target.value })}
+            onKeyDown={navigate}
+            onBlur={() => editing.save(false)}
+          />
+        </div>
+      );
+    }
     const input = (
       <input
         {...control}
@@ -135,9 +218,16 @@ export function TableCell({
         value={text}
         readOnly={active.saving}
         onChange={(event) => editing.change({ value: event.target.value })}
+        onPaste={handleInputPaste}
         onKeyDown={navigate}
         aria-keyshortcuts={column.type === "date" ? "Alt+ArrowDown" : undefined}
-        onBlur={column.type === "date" ? undefined : () => editing.save(false)}
+        onBlur={
+          column.type === "date"
+            ? undefined
+            : () => {
+                if (!expandingToTextarea.current) editing.save(false);
+              }
+        }
       />
     );
     if (column.type !== "date") return input;
