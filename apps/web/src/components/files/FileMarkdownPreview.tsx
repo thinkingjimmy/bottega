@@ -1,4 +1,5 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+// bottega: Accept environmentId for standalone workspace previews without a threadRef.
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 
 import ChatMarkdown from "~/components/ChatMarkdown";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
@@ -17,7 +18,10 @@ export function FileMarkdownPreview(props: {
   readonly cwd: string;
   readonly relativePath: string;
   readonly text: string;
-  readonly threadRef: ScopedThreadRef;
+  // bottega: Allow standalone workspace previews without a threadRef by passing environmentId and onOpenFile.
+  readonly environmentId?: EnvironmentId | undefined;
+  readonly threadRef?: ScopedThreadRef | undefined;
+  readonly onOpenFile?: ((relativePath: string) => void) | undefined;
   readonly workspaceMutationId: string | null;
   readonly className?: string;
   readonly extensions?: MarkdownExtensions | undefined;
@@ -32,7 +36,10 @@ export function FileMarkdownPreview(props: {
       text={maskMarkdownFrontmatter(props.text)}
       cwd={props.cwd}
       imageBaseDir={imageBaseDir}
+      // bottega: Forward standalone preview environmentId and local file navigation.
+      environmentId={props.threadRef?.environmentId ?? props.environmentId}
       threadRef={props.threadRef}
+      onOpenFile={props.onOpenFile}
       workspaceMutationId={props.workspaceMutationId}
       className={props.className ?? "mx-auto max-w-4xl px-6 py-5"}
       {...(props.extensions ? { extensions: props.extensions } : {})}

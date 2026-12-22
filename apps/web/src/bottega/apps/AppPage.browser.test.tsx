@@ -80,6 +80,20 @@ const state = vi.hoisted(() => ({
   framePin: undefined as BasePinState | undefined,
   frameRoute: undefined as string | undefined,
   frameOnTogglePin: undefined as (() => Promise<void> | void) | undefined,
+  frameOnOpenProjectFile: undefined as
+    | ((request: { relativePath: string }) => Promise<string> | string)
+    | undefined,
+  project: {
+    id: "project-1" as ProjectId,
+    environmentId: "environment-1" as EnvironmentId,
+    title: "Bottega",
+    workspaceRoot: "/workspace/bottega",
+  } as {
+    id: ProjectId;
+    environmentId: EnvironmentId;
+    title: string;
+    workspaceRoot: string;
+  } | null,
   openMenuSignal: 0,
   backSignal: 0,
   lastChatProps: null as null | {
@@ -113,8 +127,21 @@ vi.mock("../../state/entities", async (importOriginal) => {
       state.shells.find(
         (shell) => shell.environmentId === ref.environmentId && shell.id === ref.threadId,
       ) ?? null,
+    useProject: (ref: { environmentId: EnvironmentId; projectId: ProjectId } | null) =>
+      ref && state.project && state.project.id === ref.projectId ? state.project : null,
   };
 });
+vi.mock("../../components/files/FilePreviewPanel", () => ({
+  default: (props: { readonly relativePath: string | null; readonly cwd: string }) => (
+    <div
+      data-testid="file-preview-panel-stub"
+      data-relative-path={props.relativePath ?? ""}
+      data-cwd={props.cwd}
+    >
+      {props.relativePath}
+    </div>
+  ),
+}));
 vi.mock("../../components/ChatView", () => ({
   default: function ChatViewStub(props: {
     readonly routeKind: "server" | "draft";
@@ -178,6 +205,7 @@ vi.mock("./AppFrame", () => ({
     backSignal = 0,
     onHeader,
     onTogglePin,
+    onOpenProjectFile,
     reportRoute,
     onStatusChange,
   }: {
@@ -188,18 +216,35 @@ vi.mock("./AppFrame", () => ({
     backSignal?: number;
     onHeader?: (header: BaseHeader) => void;
     onTogglePin?: () => Promise<void> | void;
+    onOpenProjectFile?: (request: { relativePath: string }) => Promise<string> | string;
     reportRoute?: (route: string) => void;
     onStatusChange?: (status: "loading" | "ready" | "failed" | "navigated") => void;
   }) => {
     state.emitStatus = onStatusChange;
     state.emitHeader = onHeader;
+    state.frameOnOpenProjectFile = onOpenProjectFile;
     state.emitRoute = reportRoute;
     state.frameRoute = route;
     state.framePin = pin;
     state.frameOnTogglePin = onTogglePin;
     state.openMenuSignal = openMenuSignal;
     state.backSignal = backSignal;
-    return <div data-testid="app-frame" data-app-id={app.appId} />;
+    return (
+      <div data-testid="app-frame" data-app-id={app.appId}>
+        {onOpenProjectFile ? (
+          <button
+            type="button"
+            onClick={() =>
+              void onOpenProjectFile({
+                relativePath: ".agents/skills/find-clean-domain/SKILL.md",
+              })
+            }
+          >
+            Open project file
+          </button>
+        ) : null}
+      </div>
+    );
   },
 }));
 vi.mock("./AppProblem", () => ({
@@ -242,9 +287,11 @@ vi.mock("./appNavigation", async () => {
     },
   };
 });
-vi.mock("./appRpc", async () => {
+vi.mock("./appRpc", async (original) => {
+  const actual = await original<typeof import("./appRpc")>();
   const { AsyncResult, Atom } = await import("effect/reactivity");
   return {
+    ...actual,
     appErrors: () => Atom.make(AsyncResult.success({ errors: [], recentCalls: [] })),
     runAppCommand: vi.fn(),
     getAppAccess: vi.fn(),
@@ -298,6 +345,7 @@ function setup() {
   state.framePin = undefined;
   state.frameRoute = undefined;
   state.frameOnTogglePin = undefined;
+  state.frameOnOpenProjectFile = undefined;
   state.openMenuSignal = 0;
   state.backSignal = 0;
   state.lastChatProps = null;
@@ -824,4 +872,65 @@ it("toggles the third-column chat pane on pinned Base tables, remembers open sta
   expect(toggleAnchor!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
     visibleHeader!.getBoundingClientRect().bottom - 1,
   );
+});
+
+it("opens BaseFilePane beside full-page Base on desktop and clears the anchored chat toggle in tablet overlay mode", async () => {
+  using _env = setup();
+  await page.viewport(1280, 800);
+  await using screen = await render(<FramedBasePage route={baseTableRoute("Ledger")} />);
+  const appFrameEl = screen.container.querySelector('[data-testid="app-frame"]');
+  expect(appFrameEl).not.toBeNull();
+
+  await userEvent.click(screen.getByRole("button", { name: "Open project file" }));
+  const filePane = screen.container.querySelector("[data-base-file-pane]");
+  expect(filePane).not.toBeNull();
+  expect(filePane?.getAttribute("data-base-file-presentation")).toBe("split");
+  await expect
+    .element(screen.getByTestId("file-preview-panel-stub"))
+    .toHaveAttribute("data-relative-path", ".agents/skills/find-clean-domain/SKILL.md");
+  // Base frame stays mounted in place while the file preview pane is open.
+  expect(screen.container.querySelector('[data-testid="app-frame"]')).toBe(appFrameEl);
+
+  await userEvent.click(screen.getByRole("button", { name: "Close file preview" }));
+  expect(screen.container.querySelector("[data-base-file-pane]")).toBeNull();
+  expect(screen.container.querySelector('[data-testid="app-frame"]')).toBe(appFrameEl);
+
+  // On a coarse-pointer tablet (>= md, < 1064px) with a non-merged header and visible anchored
+  // conversation toggle, the overlay's real close button reserves clearance to the left of the z-40
+  // toggle and remains clickable.
+  const realMatchMedia = window.matchMedia.bind(window);
+  using _coarseMedia = vi.spyOn(window, "matchMedia").mockImplementation((query: string) =>
+    query === "(pointer: coarse)"
+      ? ({
+          matches: true,
+          media: query,
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        } as MediaQueryList)
+      : realMatchMedia(query),
+  );
+  await page.viewport(900, 800);
+  await using tabletScreen = await render(<FramedBasePage route={baseTableRoute("Ledger")} />);
+  await userEvent.click(tabletScreen.getByRole("button", { name: "Open project file" }));
+  await expect
+    .poll(() =>
+      tabletScreen.container
+        .querySelector("[data-base-file-pane]")
+        ?.getAttribute("data-base-file-presentation"),
+    )
+    .toBe("overlay");
+  const closeButton = tabletScreen.getByRole("button", { name: "Close file preview" });
+  const anchoredToggle = tabletScreen.container.querySelector(
+    '[data-base-chat-toggle-anchor] button[aria-label="Open conversation"]',
+  );
+  expect(anchoredToggle).not.toBeNull();
+  const closeRect = closeButton.element().getBoundingClientRect();
+  const toggleRect = anchoredToggle!.getBoundingClientRect();
+  expect(closeRect.right).toBeLessThanOrEqual(toggleRect.left + 1);
+  await userEvent.click(closeButton);
+  expect(tabletScreen.container.querySelector("[data-base-file-pane]")).toBeNull();
 });

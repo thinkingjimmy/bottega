@@ -651,6 +651,9 @@ export const WS_METHODS = {
   appsErrors: "apps.errors",
   appsMigrationWarnings: "apps.migrationWarnings",
   appsClearErrors: "apps.clearErrors",
+  // bottega: Resolve and search workspace files for App/Base project file fields.
+  appsResolveProjectFile: "apps.resolveProjectFile",
+  appsSearchProjectFiles: "apps.searchProjectFiles",
   filesPut: "files.put",
 
   shellOpenInEditor: "shell.openInEditor",
@@ -2080,6 +2083,17 @@ const WsAppsErrorsRpc = Rpc.make(WS_METHODS.appsErrors, {
 const WsAppsClearErrorsRpc = Rpc.make(WS_METHODS.appsClearErrors, {
   payload: Apps.AppRef,
   success: Schema.Struct({}),
+  error: appRpcError,
+});
+// bottega: Strictly validate and search project-relative files inside a project's workspace root.
+const WsAppsResolveProjectFileRpc = Rpc.make(WS_METHODS.appsResolveProjectFile, {
+  payload: Apps.AppResolveProjectFileInput,
+  success: Apps.AppResolveProjectFileResult,
+  error: appRpcError,
+});
+const WsAppsSearchProjectFilesRpc = Rpc.make(WS_METHODS.appsSearchProjectFiles, {
+  payload: Apps.AppSearchProjectFilesInput,
+  success: Apps.AppSearchProjectFilesResult,
   error: appRpcError,
 });
 const WsFilesPutRpc = Rpc.make(WS_METHODS.filesPut, {
@@ -3512,6 +3526,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsAppsErrorsRpc,
   WsAppsMigrationWarningsRpc,
   WsAppsClearErrorsRpc,
+  // bottega: Register project-scoped file resolution and search RPCs for App/Base project file fields.
+  WsAppsResolveProjectFileRpc,
+  WsAppsSearchProjectFilesRpc,
   WsFilesPutRpc,
   WsProjectsWriteFileRpc,
   WsProjectsMutateRpc,

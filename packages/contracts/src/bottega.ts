@@ -40,6 +40,7 @@ import { ProviderInstanceId } from "./providerInstance.ts";
 export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactTypes.ts";
 export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
 export * from "./bottegaProjectMove.ts";
+export * from "./projectFilePath.ts";
 
 export const ConnectPeerRefusalReason = Schema.Literals(["signed_out", "disconnected"]);
 export type ConnectPeerRefusalReason = typeof ConnectPeerRefusalReason.Type;
@@ -889,6 +890,7 @@ export const BaseColumnKind = Schema.Literals([
   "select",
   "multiselect",
   "url",
+  "file",
   "attachment",
   "location",
 ]);
@@ -1416,6 +1418,70 @@ export const AppAttachmentDownloadResult = Schema.Struct({
   status: AppAttachmentDownloadStatus,
 });
 export type AppAttachmentDownloadResult = typeof AppAttachmentDownloadResult.Type;
+
+export const AppOpenProjectFileStatus = Schema.Literals([
+  "opened",
+  "invalid_path",
+  "outside_workspace",
+  "not_found",
+  "not_a_file",
+  "unauthorized",
+  "unavailable",
+  "failed",
+]);
+export type AppOpenProjectFileStatus = typeof AppOpenProjectFileStatus.Type;
+
+export const AppOpenProjectFileInput = Schema.Struct({
+  path: Schema.String.check(Schema.isMaxLength(4_096)),
+});
+export type AppOpenProjectFileInput = typeof AppOpenProjectFileInput.Type;
+
+export const AppOpenProjectFileResult = Schema.Struct({
+  status: AppOpenProjectFileStatus,
+});
+export type AppOpenProjectFileResult = typeof AppOpenProjectFileResult.Type;
+
+export const AppResolveProjectFileStatus = Schema.Literals([
+  "ok",
+  "invalid_path",
+  "outside_workspace",
+  "not_found",
+  "not_a_file",
+  "unauthorized",
+  "unavailable",
+]);
+export type AppResolveProjectFileStatus = typeof AppResolveProjectFileStatus.Type;
+
+export const AppResolveProjectFileInput = Schema.Struct({
+  projectId: ProjectId,
+  path: Schema.String.check(Schema.isMaxLength(4_096)),
+});
+export type AppResolveProjectFileInput = typeof AppResolveProjectFileInput.Type;
+
+export const AppResolveProjectFileResult = Schema.Struct({
+  status: AppResolveProjectFileStatus,
+  relativePath: Schema.optionalKey(Schema.String),
+});
+export type AppResolveProjectFileResult = typeof AppResolveProjectFileResult.Type;
+
+export const AppSearchProjectFilesInput = Schema.Struct({
+  projectId: ProjectId,
+  query: Schema.String.check(Schema.isMaxLength(256)),
+  limit: Schema.optionalKey(PositiveInt.check(Schema.isLessThanOrEqualTo(50))),
+});
+export type AppSearchProjectFilesInput = typeof AppSearchProjectFilesInput.Type;
+
+export const AppSearchProjectFileEntry = Schema.Struct({
+  path: Schema.String,
+  parentPath: Schema.optionalKey(Schema.String),
+});
+export type AppSearchProjectFileEntry = typeof AppSearchProjectFileEntry.Type;
+
+export const AppSearchProjectFilesResult = Schema.Struct({
+  entries: Schema.Array(AppSearchProjectFileEntry),
+  truncated: Schema.Boolean,
+});
+export type AppSearchProjectFilesResult = typeof AppSearchProjectFilesResult.Type;
 
 export const BottegaErrorCode = Schema.Union([
   ProjectDbErrorCode,

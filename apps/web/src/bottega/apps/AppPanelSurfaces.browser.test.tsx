@@ -10,6 +10,7 @@ import "~/index.css";
 import {
   BOTTEGA_BASE_APP_ID,
   EnvironmentId,
+  ProjectId,
   ThreadId,
   baseTableRoute,
   type BaseHeaderInsets,
@@ -18,6 +19,7 @@ import {
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 import { AppPanelSurfaces } from "./AppPage";
 import { appSurface } from "./appFixtures.ts";
@@ -34,6 +36,24 @@ const mockState = vi.hoisted(() => ({
   lastBaseFrameProps: null as null | {
     readonly pin?: BasePinState | undefined;
     readonly headerInsets?: BaseHeaderInsets | undefined;
+    readonly onOpenProjectFile?:
+      | ((request: { relativePath: string }) => Promise<string> | string)
+      | undefined;
+  },
+  project: {
+    id: "project-1" as ProjectId,
+    environmentId: "environment-1" as EnvironmentId,
+    title: "Project 1",
+    workspaceRoot: "/workspace/project-1",
+  } as {
+    readonly id: ProjectId;
+    readonly environmentId: EnvironmentId;
+    readonly title: string;
+    readonly workspaceRoot: string;
+  } | null,
+  threadWorkspace: null as null | {
+    readonly projectId: ProjectId;
+    readonly worktreePath: string | null;
   },
   resetBaseFrameProps() {
     this.lastBaseFrameProps = null;
@@ -43,28 +63,72 @@ const mockState = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("~/state/entities", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("~/state/entities")>();
+  return {
+    ...actual,
+    useProject: (ref: { projectId: ProjectId } | null) =>
+      ref && mockState.project && mockState.project.id === ref.projectId ? mockState.project : null,
+    useThreadWorkspace: () => mockState.threadWorkspace,
+  };
+});
+
+vi.mock("~/components/files/FilePreviewPanel", () => ({
+  default: (props: { readonly relativePath: string | null; readonly cwd: string }) => (
+    <div
+      data-testid="panel-companion-file-preview"
+      data-relative-path={props.relativePath ?? ""}
+      data-cwd={props.cwd}
+    >
+      {props.relativePath}
+    </div>
+  ),
+}));
+
 vi.mock("./AppFrame", () => ({
   AppFrame: (props: {
     app: { appId: string };
     pin?: BasePinState | undefined;
     headerInsets?: BaseHeaderInsets | undefined;
+    onOpenProjectFile?:
+      | ((request: { relativePath: string }) => Promise<string> | string)
+      | undefined;
   }) => {
     if (props.app.appId === "bottega.base") {
       mockState.lastBaseFrameProps = {
         pin: props.pin,
         headerInsets: props.headerInsets,
+        onOpenProjectFile: props.onOpenProjectFile,
       };
     }
-    return props.app.appId === "draft-app" || props.app.appId === "bottega.base" ? (
-      <iframe
-        data-testid="app-frame"
-        data-app-id={props.app.appId}
-        title={props.app.appId === "bottega.base" ? "Base" : "Draft app"}
-        sandbox="allow-same-origin"
-        srcDoc={DRAFT_IFRAME_SRCDOC}
-      />
-    ) : (
-      <div data-testid="app-frame" data-app-id={props.app.appId} />
+    const frame =
+      props.app.appId === "draft-app" || props.app.appId === "bottega.base" ? (
+        <iframe
+          data-testid="app-frame"
+          data-app-id={props.app.appId}
+          title={props.app.appId === "bottega.base" ? "Base" : "Draft app"}
+          sandbox="allow-same-origin"
+          srcDoc={DRAFT_IFRAME_SRCDOC}
+        />
+      ) : (
+        <div data-testid="app-frame" data-app-id={props.app.appId} />
+      );
+    return (
+      <>
+        {frame}
+        {props.onOpenProjectFile ? (
+          <button
+            type="button"
+            onClick={() =>
+              void props.onOpenProjectFile?.({
+                relativePath: ".agents/skills/find-clean-domain/SKILL.md",
+              })
+            }
+          >
+            Open project file
+          </button>
+        ) : null}
+      </>
     );
   },
 }));
@@ -91,7 +155,8 @@ vi.mock("./appNavigation", async () => {
     }),
   };
 });
-vi.mock("./appRpc", () => ({
+vi.mock("./appRpc", async (original) => ({
+  ...(await original<typeof import("./appRpc")>()),
   runAppCommand: vi.fn(),
   getAppAccess: vi.fn(),
 }));
@@ -592,6 +657,136 @@ it("merges Base's Multi-column header with measured insets, keeps host menu when
     observer.disconnect();
   } finally {
     useAppPanelRoutes.setState({ routes: {} });
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+  }
+});
+
+it("routes Base project files to the thread panel when sharing the project root and to BaseFilePane for a different worktree checkout", async () => {
+  const baseCardSurface = surface(BOTTEGA_BASE_APP_ID);
+  mockState.resetBaseFrameProps();
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    desktopWorkspaceLayout: "multi-column",
+    topTabBarEnabled: false,
+  });
+
+  function ProjectFilePanelHarness() {
+    const state = useRightPanelStore((store) =>
+      selectThreadRightPanelState(store.byThreadKey, threadRef),
+    );
+    const workspace = useMultiColumnWorkspace({
+      embedded: false,
+      poppedOut: false,
+      compactSheet: false,
+      threadRef,
+      rightPanelState: state,
+      previewSessions: {},
+    });
+    return (
+      <MultiColumnWorkspaceShell
+        workspace={workspace}
+        mainThreadTitle="Main"
+        activeSurfaceId={state.activeSurfaceId}
+        rightPanelOpen={state.isOpen}
+        previewSessions={{}}
+        desktopByTabId={{}}
+        terminalLabelsById={new Map()}
+        addActions={{
+          browserAvailable: false,
+          terminalAvailable: false,
+          diffAvailable: false,
+          filesAvailable: true,
+          pullRequestAvailable: false,
+          pullRequestsAvailable: false,
+          deviceAvailable: false,
+          subagentsAvailable: false,
+          sideChatAvailable: false,
+          onAddBrowser: () => {},
+          onAddBrowserInProfile: () => {},
+          onAddTerminal: () => {},
+          onAddDiff: () => {},
+          onAddFiles: () => {},
+          onAddPullRequest: () => {},
+          onAddPullRequests: () => {},
+          onAddDevice: () => {},
+        }}
+        onCloseSheet={() => useRightPanelStore.getState().close(threadRef)}
+        onCloseSurface={(entry) => useRightPanelStore.getState().closeSurface(threadRef, entry.id)}
+        onCloseSelectedSurfaces={(entries) =>
+          useRightPanelStore.getState().closeSurfaces(
+            threadRef,
+            entries.map((entry) => entry.id),
+          )
+        }
+        onReorderSurfaces={(orderedIds) =>
+          useRightPanelStore.getState().reorderSurfaces(threadRef, orderedIds)
+        }
+        renderCardSurface={({ surface: cardSurface }) =>
+          cardSurface.kind === "app" ? (
+            <AppPanelSurfaces
+              surfaces={[cardSurface]}
+              activeSurfaceId={cardSurface.id}
+              threadRef={threadRef}
+              cardEmbedded
+            />
+          ) : cardSurface.kind === "file" ? (
+            <div data-testid="right-panel-file-card">{cardSurface.relativePath}</div>
+          ) : null
+        }
+      >
+        <div>Main</div>
+      </MultiColumnWorkspaceShell>
+    );
+  }
+
+  const resetPanel = () =>
+    useRightPanelStore.setState({
+      byThreadKey: {
+        [`${threadRef.environmentId}:${threadRef.threadId}`]: {
+          isOpen: true,
+          activeSurfaceId: baseCardSurface.id,
+          surfaces: [baseCardSurface],
+        },
+      },
+      threadPanelVisibilityByThreadKey: {},
+      terminalObservationsByThreadKey: {},
+      userActionRevisionByThreadKey: {},
+      closeRevisionByThreadKey: {},
+    });
+
+  try {
+    // 1. Same-project thread sharing the project root opens a real right-panel file card.
+    mockState.threadWorkspace = {
+      projectId: ProjectId.make("project-1"),
+      worktreePath: null,
+    };
+    resetPanel();
+    await using sameRootScreen = await render(<ProjectFilePanelHarness />);
+    await userEvent.click(sameRootScreen.getByRole("button", { name: "Open project file" }));
+    await expect
+      .element(sameRootScreen.getByTestId("right-panel-file-card"))
+      .toHaveTextContent(".agents/skills/find-clean-domain/SKILL.md");
+    expect(sameRootScreen.container.querySelector("[data-base-file-pane]")).toBeNull();
+
+    // 2. Same-project thread on a separate worktree opens the companion BaseFilePane against project root.
+    mockState.threadWorkspace = {
+      projectId: ProjectId.make("project-1"),
+      worktreePath: "/workspace/project-1-worktree",
+    };
+    resetPanel();
+    await using worktreeScreen = await render(<ProjectFilePanelHarness />);
+    await userEvent.click(worktreeScreen.getByRole("button", { name: "Open project file" }));
+    await expect
+      .element(worktreeScreen.getByTestId("panel-companion-file-preview"))
+      .toHaveAttribute("data-cwd", "/workspace/project-1");
+    await expect
+      .element(worktreeScreen.getByTestId("panel-companion-file-preview"))
+      .toHaveAttribute("data-relative-path", ".agents/skills/find-clean-domain/SKILL.md");
+    expect(
+      worktreeScreen.container.querySelector('[data-testid="right-panel-file-card"]'),
+    ).toBeNull();
+  } finally {
+    mockState.threadWorkspace = null;
     __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
   }
 });

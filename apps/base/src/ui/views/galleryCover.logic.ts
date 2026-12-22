@@ -36,6 +36,7 @@ const COMPACT_META_PRIORITY: ReadonlyArray<BaseColumn["type"]> = [
   "multiselect",
   "date",
   "url",
+  "file",
   "checkbox",
   "number",
   "location",

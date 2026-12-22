@@ -453,6 +453,21 @@ interface Bottega {
         | "unavailable"
         | "failed";
     }>;
+    openProjectFile?(input: { path: string }): Promise<{
+      status:
+        | "opened"
+        | "invalid_path"
+        | "outside_workspace"
+        | "not_found"
+        | "not_a_file"
+        | "unauthorized"
+        | "unavailable"
+        | "failed";
+    }>; // Exposed when capabilities.openProjectFile is advertised by the host
+    searchProjectFiles?(input?: { query: string; limit?: number }): Promise<{
+      entries: Array<{ path: string; parentPath?: string }>;
+      truncated: boolean;
+    }>; // Base only; exposed when capabilities.searchProjectFiles is advertised
   };
 
   assets: {
@@ -556,22 +571,24 @@ type BridgeMessage =
 
 ### 6.2 方法
 
-| 方法                    | 方向       | 参数                                                                     | 结果                                                 |
-| ----------------------- | ---------- | ------------------------------------------------------------------------ | ---------------------------------------------------- |
-| `init`                  | App → 宿主 | `{ sdk: "1", assetMount? }`                                              | `Bottega["context"]`、签名地址与过期时间 `expiresAt` |
-| `db.query`              | App → 宿主 | `{ sql, params, limit, offset, withTableVersion?, withRecordIdentity? }` | `{ rows, hasMore, tableVersion?, recordIdentity? }`  |
-| `db.exec`               | App → 宿主 | `{ sql, params, guard? }`                                                | `{ changes, lastInsertRowid, rejected? }`            |
-| `db.updateRow`          | App → 宿主 | `{ table, tableId, key, recordRevision, columns }`                       | `{ status, record?, committed? }`                    |
-| `db.migrate`            | App → 宿主 | `{ name, sql, tables }`                                                  | `{ id }`                                             |
-| `db.tables`             | App → 宿主 | `{}`                                                                     | 表的数组（含 `tableId`）                             |
-| `db.subscribe`          | App → 宿主 | `{ subscriptionId, tables }`                                             | `{}`                                                 |
-| `db.unsubscribe`        | App → 宿主 | `{ subscriptionId }`                                                     | `{}`                                                 |
-| `ai.call`               | App → 宿主 | `{ name, input }`                                                        | `{ result }`                                         |
-| `agent.run`             | App → 宿主 | `{ prompt, title }`                                                      | `{ threadId }`                                       |
-| `app.error`             | App → 宿主 | `AppErrorReport`（第 6.5 节）                                            | `{}`                                                 |
-| `files.put`             | App → 宿主 | `{ name, bytes }`                                                        | `{ id, url, type?, size? }`                          |
-| `ui.resize`             | App → 宿主 | `{ height }`                                                             | `{}`                                                 |
-| `ui.downloadAttachment` | App → 宿主 | `{ id, name?, mimeType? }`                                               | `{ status }`（只读放行，不受 125 秒 RPC 超时限制）   |
+| 方法                    | 方向        | 参数                                                                     | 结果                                                                                                                              |
+| ----------------------- | ----------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `init`                  | App → 宿主  | `{ sdk: "1", assetMount? }`                                              | `Bottega["context"]`、签名地址与过期时间 `expiresAt`                                                                              |
+| `db.query`              | App → 宿主  | `{ sql, params, limit, offset, withTableVersion?, withRecordIdentity? }` | `{ rows, hasMore, tableVersion?, recordIdentity? }`                                                                               |
+| `db.exec`               | App → 宿主  | `{ sql, params, guard? }`                                                | `{ changes, lastInsertRowid, rejected? }`                                                                                         |
+| `db.updateRow`          | App → 宿主  | `{ table, tableId, key, recordRevision, columns }`                       | `{ status, record?, committed? }`                                                                                                 |
+| `db.migrate`            | App → 宿主  | `{ name, sql, tables }`                                                  | `{ id }`                                                                                                                          |
+| `db.tables`             | App → 宿主  | `{}`                                                                     | 表的数组（含 `tableId`）                                                                                                          |
+| `db.subscribe`          | App → 宿主  | `{ subscriptionId, tables }`                                             | `{}`                                                                                                                              |
+| `db.unsubscribe`        | App → 宿主  | `{ subscriptionId }`                                                     | `{}`                                                                                                                              |
+| `ai.call`               | App → 宿主  | `{ name, input }`                                                        | `{ result }`                                                                                                                      |
+| `agent.run`             | App → 宿主  | `{ prompt, title }`                                                      | `{ threadId }`                                                                                                                    |
+| `app.error`             | App → 宿主  | `AppErrorReport`（第 6.5 节）                                            | `{}`                                                                                                                              |
+| `files.put`             | App → 宿主  | `{ name, bytes }`                                                        | `{ id, url, type?, size? }`                                                                                                       |
+| `ui.resize`             | App → 宿主  | `{ height }`                                                             | `{}`                                                                                                                              |
+| `ui.downloadAttachment` | App → 宿主  | `{ id, name?, mimeType? }`                                               | `{ status }`（只读放行，不受 125 秒 RPC 超时限制）                                                                                |
+| `ui.openProjectFile`    | App → 宿主  | `{ path }`                                                               | `{ status }`（需宿主通告能力及 `filesystem:read`；严格基于项目 `workspaceRoot` 校验边界，权限变化通过 `capabilitieschange` 同步） |
+| `ui.searchProjectFiles` | Base → 宿主 | `{ query, limit? }`                                                      | `{ entries, truncated }`（仅 Base，需 `filesystem:read`，仅检索项目 `workspaceRoot` 内的普通文件）                                |
 
 | 事件          | 方向       | 负载                                        |
 | ------------- | ---------- | ------------------------------------------- |
@@ -995,7 +1012,7 @@ Base 是内置 App，`id` 为 `bottega.base`。它的代码在 `<repo>/apps/base
 CREATE TABLE _base_fields (
   table_name  TEXT NOT NULL,
   column_name TEXT NOT NULL,
-  kind        TEXT NOT NULL,    -- text | number | checkbox | date | select | multiselect | url | attachment | location
+  kind        TEXT NOT NULL,    -- text | number | checkbox | date | select | multiselect | url | file | attachment | location
   options     TEXT,             -- JSON. For select / multiselect: [{ "value": "food", "label": "餐饮", "color": "orange" }]
   position    INTEGER,
   hidden      INTEGER NOT NULL DEFAULT 0,
@@ -1021,13 +1038,14 @@ CREATE TABLE _base_views (
 
 ### 10.2 没有元数据时的默认展示
 
-| SQLite 的列类型 / 列名规则                                                                                                    | 默认的 `kind` |
-| ----------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| 声明类型含 `BOOL` / `BOOLEAN`，或列名以 `is_` / `has_`、`isX` / `hasX` 开头的 `INTEGER`                                       | `checkbox`    |
-| `INTEGER`、`REAL`、`NUMERIC`、`DECIMAL`、`FLOAT`、`DOUBLE`                                                                    | `number`      |
-| 声明类型为 `DATE` / `DATETIME` / `TIMESTAMP`，或列名是 `date` / `day`、以 `_at` / `_date` / `At` / `Date` 结尾的 `TEXT`       | `date`        |
-| 列名是 `url` / `uri` / `link` / `website` / `homepage`，或以 `_url` / `_uri` / `_link` / `Url` / `Uri` / `Link` 结尾的 `TEXT` | `url`         |
-| 其他                                                                                                                          | `text`        |
+| SQLite 的列类型 / 列名规则                                                                                                                                          | 默认的 `kind` |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| 声明类型含 `BOOL` / `BOOLEAN`，或列名以 `is_` / `has_`、`isX` / `hasX` 开头的 `INTEGER`                                                                             | `checkbox`    |
+| `INTEGER`、`REAL`、`NUMERIC`、`DECIMAL`、`FLOAT`、`DOUBLE`                                                                                                          | `number`      |
+| 声明类型为 `DATE` / `DATETIME` / `TIMESTAMP`，或列名是 `date` / `day`、以 `_at` / `_date` / `At` / `Date` 结尾的 `TEXT`                                             | `date`        |
+| 列名是 `url` / `uri` / `link` / `website` / `homepage`，或以 `_url` / `_uri` / `_link` / `Url` / `Uri` / `Link` 结尾的 `TEXT`                                       | `url`         |
+| 列名匹配 `(file\|skill\|script\|doc\|source\|note\|prompt)_path`（或其 `_*` 后缀）、对应 camelCase `*Path` 或 `filepath` / `project_file` / `projectFile` 的 `TEXT` | `file`        |
+| 其他                                                                                                                                                                | `text`        |
 
 未在 `_base_fields.label` 中设置展示名时，Base 按当前界面语言为通用列名（如 `id`、`title`、`status`、`url`、`created_at`、`updated_at` 等）显示本地化名称，对其他纯 ASCII `snake_case` / `camelCase` 标识符自动转为易读的词组（保留常见缩写大写），而对包含空格、连字符或非 ASCII 字符的列名保持原样。物理列名始终不变，查询、排序、筛选、CSV 导出与结构编辑仍基于物理列名。
 
@@ -1136,14 +1154,15 @@ SQLite 的默认值、自动行号或触发器可以填充主键。新增记录�
 
 首版不提供删除列和修改列类型。
 
-### 10.5 附件与位置
+### 10.5 项目文件、附件与位置
 
-| `kind`       | 列里存储的值                                                                                         | 说明                                                                                                     |
-| ------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `attachment` | JSON 数组：`[{ "id": "<files.put 返回的 id>", "name": "a.png", "type": "image/png", "size": 1234 }]` | 文件本身在 `<project>/.bottega/files/`；手动上传采用服务端核实返回的 `type` / `size`，页面按媒体类型渲染 |
-| `location`   | JSON 对象：`{ "lat": 31.23, "lng": 121.47, "label": "上海" }`                                        | 地图视图读取它                                                                                           |
+| `kind`       | 列里存储的值                                                                                         | 说明                                                                                                                                                                                                                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`       | 项目内规范化相对路径纯文本，如 `.agents/skills/find-clean-domain/SKILL.md`                           | 指向当前项目工作区真实文件的实时引用（与 `attachment` 副本不同）。点击经 `ui.openProjectFile` 由服务端 `apps.resolveProjectFile` 校验路径与 `realpath` 边界后打开：对话右栏/多栏模式在右栏打开 Files 预览编辑，整页/Space/独立窗在侧栏打开 `FilePreviewPanel`，手机端推入原生 `NewTaskFile` 预览；无能力或权限时自动降级为静态标签 |
+| `attachment` | JSON 数组：`[{ "id": "<files.put 返回的 id>", "name": "a.png", "type": "image/png", "size": 1234 }]` | 文件本身在 `<project>/.bottega/files/`；手动上传采用服务端核实返回的 `type` / `size`，页面按媒体类型渲染                                                                                                                                                                                                                           |
+| `location`   | JSON 对象：`{ "lat": 31.23, "lng": 121.47, "label": "上海" }`                                        | 地图视图读取它                                                                                                                                                                                                                                                                                                                     |
 
-这两种类型不能由默认规则推断。它们只在 `_base_fields` 里有记录时生效。
+`attachment` 与 `location` 不能由默认规则推断，只在 `_base_fields` 里有记录时生效；`file` 可通过 `_base_fields` 指定，也可按第 10.2 节的列名规则自动推断。
 
 富媒体 `attachment` 单元格在可写与只读会话中使用同一展示路径（只读模式不再回退为纯文件名）：
 

@@ -250,6 +250,8 @@ it("initializes a session and round-trips database, UI, AI, and agent requests",
   expect(sdk.ui.setHeader).toBeUndefined();
   expect(sdk.ui.togglePin).toBeUndefined();
   expect(sdk.ui.openInNewWindow).toBeUndefined();
+  expect(sdk.ui.openProjectFile).toBeUndefined();
+  expect(sdk.ui.searchProjectFiles).toBeUndefined();
   expect(host.calls.map(({ method, params }) => [method, params])).toEqual([
     [
       "db.query",
@@ -427,6 +429,15 @@ it.each([false, true])(
         setSearch: true,
         togglePin: true,
         openInNewWindow: true,
+        openProjectFile: true,
+        searchProjectFiles: true,
+      },
+      results: {
+        "ui.openProjectFile": () => ({ status: "opened" }),
+        "ui.searchProjectFiles": () => ({
+          entries: [{ path: ".agents/skills/demo/SKILL.md", parentPath: ".agents/skills/demo" }],
+          truncated: false,
+        }),
       },
     });
     const { sdk } = host;
@@ -436,6 +447,8 @@ it.each([false, true])(
     expect(sdk.ui.setSearch).toBeUndefined();
     expect(sdk.ui.togglePin).toBeUndefined();
     expect(sdk.ui.openInNewWindow).toBeUndefined();
+    expect(sdk.ui.openProjectFile).toBeUndefined();
+    expect(sdk.ui.searchProjectFiles).toBeUndefined();
     const initial = await sdk.init();
     expect(initial).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
     await sdk.ui.setHeader({ title: "Expenses", subtitle: "2 rows", narrow: true });
@@ -496,6 +509,21 @@ it.each([false, true])(
       method: "ui.openInNewWindow",
       params: {},
     });
+    expect(await sdk.ui.openProjectFile({ path: ".agents/skills/demo/SKILL.md" })).toEqual({
+      status: "opened",
+    });
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.openProjectFile",
+      params: { path: ".agents/skills/demo/SKILL.md" },
+    });
+    expect(await sdk.ui.searchProjectFiles({ query: "skill", limit: 10 })).toEqual({
+      entries: [{ path: ".agents/skills/demo/SKILL.md", parentPath: ".agents/skills/demo" }],
+      truncated: false,
+    });
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.searchProjectFiles",
+      params: { query: "skill", limit: 10 },
+    });
     let menuOpens = 0;
     let backCalls = 0;
     const pinUpdates = [];
@@ -544,5 +572,26 @@ it.each([false, true])(
     expect(sdk.context.bottomInset).toBe(34);
     expect(headerInsets).toEqual([{ left: 36, right: 68, height: 40 }]);
     expect(sdk.context.headerInsets).toEqual({ left: 36, right: 68, height: 40 });
+
+    // Dynamic capabilitieschange events grant and revoke project file hooks after init.
+    const capabilityUpdates = [];
+    sdk.on("capabilitieschange", (next) => capabilityUpdates.push(next));
+    host.event("capabilitieschange", {
+      setHeader: true,
+      openProjectFile: false,
+      searchProjectFiles: false,
+    });
+    await host.flushEvents();
+    expect(sdk.ui.openProjectFile).toBeUndefined();
+    expect(sdk.ui.searchProjectFiles).toBeUndefined();
+    host.event("capabilitieschange", {
+      setHeader: true,
+      openProjectFile: true,
+      searchProjectFiles: true,
+    });
+    await host.flushEvents();
+    expect(typeof sdk.ui.openProjectFile).toBe("function");
+    expect(typeof sdk.ui.searchProjectFiles).toBe("function");
+    expect(capabilityUpdates).toHaveLength(2);
   },
 );

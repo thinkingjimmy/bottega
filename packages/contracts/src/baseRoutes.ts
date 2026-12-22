@@ -1,9 +1,10 @@
 /**
- * [INPUT]: Base table names, view IDs, and lossless SQLite primary-key fields.
- * [OUTPUT]: Portable table, view, and record routes, Base chrome wire types, target parsing, and validated record identities.
+ * [INPUT]: Base table names, view IDs, lossless SQLite primary-key fields, and project file path rules.
+ * [OUTPUT]: Portable table, view, and record routes, Base chrome wire types, project file path validators, target parsing, and validated record identities.
  * [POS]: The dependency-free Base route and chrome wire contract shared by the Base document and its hosts.
  * [PROTOCOL]: Update this header when making changes.
  */
+export * from "./projectFilePath.ts";
 export type BaseTarget = { table?: string; view?: string; record?: string };
 export type BasePinState = { canToggle: boolean; pinned: boolean };
 export type BaseHeaderInsets = {
@@ -98,6 +99,8 @@ export type BaseChromeCapabilities = {
   setDock?: true | undefined;
   setSearch?: true | undefined;
   setMenu?: true | undefined;
+  openProjectFile?: true | undefined;
+  searchProjectFiles?: true | undefined;
 };
 type Cell = { column: string; storage: string; value: unknown };
 export type BaseRecordField = {

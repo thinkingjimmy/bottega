@@ -1,0 +1,293 @@
+/**
+ * [INPUT]: Base theme CSS custom properties and cell/form layout geometry.
+ * [OUTPUT]: Styles for ProjectFileChip, table file cells, ProjectFileInput file picker, and open-error notices.
+ * [POS]: Shared styling for Project File fields across Base views, editors, and record details.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.project-file-chip-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.project-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 8px 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-subtle, var(--bg-muted));
+  color: var(--fg);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  text-align: start;
+  vertical-align: middle;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.project-file-chip[data-compact="true"] {
+  height: 22px;
+  padding: 0 7px 0 5px;
+  font-size: 0.74rem;
+}
+
+button.project-file-chip {
+  cursor: pointer;
+}
+
+button.project-file-chip:hover:not(:disabled) {
+  background: var(--bottega-bg-elevated, var(--bg-muted));
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  color: var(--fg);
+}
+
+button.project-file-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+button.project-file-chip:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.project-file-chip[data-interactive="false"] {
+  cursor: default;
+  opacity: 0.88;
+}
+
+.project-file-chip[data-invalid="true"] {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+  color: var(--danger);
+}
+
+.project-file-chip-icon {
+  flex: none;
+  color: var(--fg-muted);
+}
+
+.project-file-chip[data-invalid="true"] .project-file-chip-icon {
+  color: var(--danger);
+}
+
+.project-file-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-file-chip-path {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.72rem;
+  color: var(--fg-muted);
+}
+
+/* Table cell container pairing a clickable file chip with a non-nested edit button. */
+.project-file-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(var(--base-chrome-row-height, 40px) - 1px);
+  padding: 4px 8px 4px 10px;
+}
+
+.workbench[data-mobile] .project-file-cell {
+  padding: 4px 6px 4px 7px;
+}
+
+.table-content[data-row-height]:not([data-row-height="compact"]) .project-file-cell {
+  align-items: flex-start;
+  padding-top: 8px;
+}
+
+.project-file-cell-edit {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg-muted);
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.project-file-cell:hover .project-file-cell-edit,
+.project-file-cell:focus-within .project-file-cell-edit,
+.workbench[data-mobile] .project-file-cell-edit {
+  opacity: 1;
+}
+
+.project-file-cell-edit:hover {
+  background: var(--bg-muted);
+  color: var(--fg);
+}
+
+.project-file-cell-edit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.table-cell-form-file {
+  width: 21rem;
+  max-width: calc(100vw - 2rem);
+}
+
+/* Input + project file autocomplete dropdown */
+.project-file-input-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.project-file-input-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.project-file-input-field {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.8rem;
+  padding-inline-end: 2rem;
+}
+
+.project-file-input-clear {
+  position: absolute;
+  inset-inline-end: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.project-file-input-clear:hover {
+  background: var(--bg-muted);
+  color: var(--fg);
+}
+
+.project-file-suggestions {
+  display: flex;
+  flex-direction: column;
+  max-height: 11.5rem;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg);
+}
+
+.project-file-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--fg);
+  font-size: 0.78rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.project-file-suggestion:hover,
+.project-file-suggestion[data-active="true"] {
+  background: var(--bg-muted);
+}
+
+.project-file-suggestion-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 1px;
+}
+
+.project-file-suggestion-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.project-file-suggestion-dir {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.7rem;
+  color: var(--fg-muted);
+}
+
+.project-file-suggestions-empty {
+  padding: 8px;
+  font-size: 0.75rem;
+  color: var(--fg-muted);
+}
+
+.project-file-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--danger) 30%, var(--border));
+  background: color-mix(in srgb, var(--danger) 8%, var(--bg));
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+
+.project-file-notice-dismiss {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.project-file-notice-dismiss:hover {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}

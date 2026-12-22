@@ -15,6 +15,11 @@ import { useRightPanelStore } from "../rightPanelStore";
 import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { markdownTree } from "../markdown/wordsHast";
+// bottega: Exercise shared pane-wide standalone navigation token cancellation.
+import {
+  StandaloneNavigationContext,
+  type StandaloneNavigationController,
+} from "../bottega/base/standaloneWorkspaceNavigation";
 
 const { workspaceSearch, filesystemMetadata } = vi.hoisted(() => ({
   workspaceSearch: vi.fn(),
@@ -1853,4 +1858,156 @@ it("follows a link to a heading in a separate reply in the same pop-out", async 
   doc.querySelector("a")!.click();
   expect(popoutScroll).toHaveBeenCalledOnce();
   expect(mainScroll).not.toHaveBeenCalled();
+});
+
+// bottega: Standalone Markdown previews restrict navigation to verified owning-workspace files and cancel pending lookups on close or document switch.
+it("keeps standalone Markdown navigation inside the owning workspace and cancels pending lookups on unmount or document switch", async () => {
+  setup();
+  const environmentId = EnvironmentId.make("env-1");
+  const cwd = "/workspace/project-1";
+  const onOpenFile = vi.fn();
+
+  // 1. Absolute host paths outside the workspace cannot navigate or search outside the workspace in standalone mode.
+  {
+    await using screen = await render(
+      <ChatMarkdown
+        environmentId={environmentId}
+        cwd={cwd}
+        onOpenFile={onOpenFile}
+        text="[Host](/etc/passwd)"
+      />,
+    );
+    const hostLink = screen.container.querySelector("a");
+    expect(hostLink).not.toBeNull();
+    await act(async () => hostLink!.click());
+    expect(onOpenFile).not.toHaveBeenCalled();
+    expect(workspaceSearch).not.toHaveBeenCalled();
+    expect(filesystemMetadata).not.toHaveBeenCalled();
+  }
+
+  // 2. Pending lookup is cancelled if the standalone document switches before completion.
+  const pendingSwitch =
+    Promise.withResolvers<
+      ReturnType<typeof AsyncResult.success<{ entries: Array<{ kind: string } | null> }>>
+    >();
+  filesystemMetadata.mockImplementation(() => pendingSwitch.promise);
+  {
+    await using screen = await render(
+      <ChatMarkdown
+        environmentId={environmentId}
+        cwd={cwd}
+        onOpenFile={onOpenFile}
+        text="[Slow](docs/slow.md)"
+      />,
+    );
+    await act(async () => screen.container.querySelector("a")!.click());
+    await expect.poll(() => filesystemMetadata.mock.calls.length).toBe(1);
+    await screen.rerender(
+      <ChatMarkdown
+        environmentId={environmentId}
+        cwd={cwd}
+        onOpenFile={onOpenFile}
+        text="# Switched file"
+      />,
+    );
+    pendingSwitch.resolve(AsyncResult.success({ entries: [{ kind: "file" }] }));
+    await Promise.resolve();
+    expect(onOpenFile).not.toHaveBeenCalled();
+  }
+
+  // 3. Pending lookup is cancelled if the standalone pane closes (unmounts) before completion.
+  const pendingClose =
+    Promise.withResolvers<
+      ReturnType<typeof AsyncResult.success<{ entries: Array<{ kind: string } | null> }>>
+    >();
+  filesystemMetadata.mockImplementation(() => pendingClose.promise);
+  {
+    await using screen = await render(
+      <ChatMarkdown
+        environmentId={environmentId}
+        cwd={cwd}
+        onOpenFile={onOpenFile}
+        text="[Closing](docs/closing.md)"
+      />,
+    );
+    await act(async () => screen.container.querySelector("a")!.click());
+    await expect.poll(() => filesystemMetadata.mock.calls.length).toBe(2);
+  }
+  pendingClose.resolve(AsyncResult.success({ entries: [{ kind: "file" }] }));
+  await Promise.resolve();
+  expect(onOpenFile).not.toHaveBeenCalled();
+
+  // 4. Shared pane-wide navigation token prevents an earlier link awaiting server validation from replacing a newer link click.
+  {
+    let seq = 0;
+    const opened: string[] = [];
+    const pendingServerValidationA = Promise.withResolvers<string>();
+    const pendingMetadataB =
+      Promise.withResolvers<
+        ReturnType<typeof AsyncResult.success<{ entries: Array<{ kind: string } | null> }>>
+      >();
+    filesystemMetadata.mockImplementation(({ input }: { input: { paths: string[] } }) => {
+      if (input.paths[0] === "/workspace/project-1/docs/a.md") {
+        return Promise.resolve(AsyncResult.success({ entries: [{ kind: "file" }] }));
+      }
+      if (input.paths[0] === "/workspace/project-1/docs/b.md") {
+        return pendingMetadataB.promise;
+      }
+      return Promise.resolve(AsyncResult.success({ entries: [null] }));
+    });
+    const controller: StandaloneNavigationController = {
+      begin: () => ++seq,
+      isCurrent: (token) => seq === token,
+      open: (relativePath, token) => {
+        if (relativePath === "docs/a.md") {
+          void pendingServerValidationA.promise.then((resolved) => {
+            if (seq === token) opened.push(resolved);
+          });
+          return;
+        }
+        if (seq === token) opened.push(relativePath);
+      },
+    };
+    await using screen = await render(
+      <StandaloneNavigationContext value={controller}>
+        <ChatMarkdown
+          environmentId={environmentId}
+          cwd={cwd}
+          onOpenFile={onOpenFile}
+          text="[A](docs/a.md) [B](docs/b.md)"
+        />
+      </StandaloneNavigationContext>,
+    );
+    const links = screen.container.querySelectorAll("a");
+    await act(async () => links[0]!.click());
+    await expect.poll(() => seq).toBe(1);
+    await act(async () => links[1]!.click());
+    await expect.poll(() => seq).toBe(2);
+    pendingServerValidationA.resolve("docs/a.md");
+    await Promise.resolve();
+    expect(opened).toEqual([]);
+    pendingMetadataB.resolve(AsyncResult.success({ entries: [{ kind: "file" }] }));
+    await expect.poll(() => opened).toEqual(["docs/b.md"]);
+  }
+
+  // 5. Verified files inside the owning workspace open normally.
+  filesystemMetadata.mockImplementation(async ({ input }: { input: { paths: string[] } }) =>
+    AsyncResult.success({
+      entries: input.paths.map((path) =>
+        path === "/workspace/project-1/docs/guide.md" ? { kind: "file" } : null,
+      ),
+    }),
+  );
+  {
+    await using screen = await render(
+      <ChatMarkdown
+        environmentId={environmentId}
+        cwd={cwd}
+        onOpenFile={onOpenFile}
+        text="[Guide](docs/guide.md)"
+      />,
+    );
+    await act(async () => screen.container.querySelector("a")!.click());
+    await expect.poll(() => onOpenFile.mock.calls).toEqual([["docs/guide.md"]]);
+  }
 });

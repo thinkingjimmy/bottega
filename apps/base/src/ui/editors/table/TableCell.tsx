@@ -5,11 +5,18 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { Pencil } from "lucide-react";
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { Button } from "../../../components/controls/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../../components/overlays/popover";
-import { baseCellText, isBinaryCell, isCheckboxChecked } from "../../../core/model/base-values";
+import {
+  baseCellText,
+  isBinaryCell,
+  isCheckboxChecked,
+  projectFilePathValue,
+} from "../../../core/model/base-values";
 import type { TableRowHeight } from "../../../core/model/views";
+import { ProjectFileChip } from "../../fields/ProjectFileChip";
 import { useBaseText } from "../../i18n/translate";
 import { CellField, DatePicker } from "../CellFields";
 import { SelectCellMenu } from "./SelectCellMenu";
@@ -169,6 +176,33 @@ export function TableCell({
     );
   }
 
+  const binary = isBinaryCell(
+    column,
+    row.snapshot.find((part) => part.column === column.id)?.storage,
+  );
+  const projectFilePath = column.type === "file" && !binary ? projectFilePathValue(original) : "";
+  const populatedProjectFile = column.type === "file" && !binary && Boolean(projectFilePath);
+
+  if (populatedProjectFile && coarse) {
+    return (
+      <div className="project-file-cell" onClick={() => openSheet()}>
+        <ProjectFileChip value={original} />
+        <button
+          type="button"
+          data-cell-control=""
+          className="project-file-cell-edit"
+          aria-label={t("editCell", { column: column.name })}
+          onClick={(event) => {
+            event.stopPropagation();
+            openSheet();
+          }}
+        >
+          <Pencil size={12} aria-hidden />
+        </button>
+      </div>
+    );
+  }
+
   const content = <TableCellContent row={row} column={column} showEmptyDot />;
   const trigger = (
     <button
@@ -250,10 +284,6 @@ export function TableCell({
     );
   }
 
-  const binary = isBinaryCell(
-    column,
-    row.snapshot.find((part) => part.column === column.id)?.storage,
-  );
   return (
     <Popover
       open={!!active}
@@ -262,11 +292,33 @@ export function TableCell({
         else if (active) editing.cancel();
       }}
     >
-      <PopoverTrigger asChild>
-        <button type="button" data-cell-control="" className="cell-button" aria-label={label}>
-          {content}
-        </button>
-      </PopoverTrigger>
+      {populatedProjectFile ? (
+        <div
+          className="project-file-cell"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) editing.open(cell);
+          }}
+        >
+          <ProjectFileChip value={original} />
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              data-cell-control=""
+              className="project-file-cell-edit"
+              aria-label={t("editCell", { column: column.name })}
+              onKeyDown={navigate}
+            >
+              <Pencil size={12} aria-hidden />
+            </button>
+          </PopoverTrigger>
+        </div>
+      ) : (
+        <PopoverTrigger asChild>
+          <button type="button" data-cell-control="" className="cell-button" aria-label={label}>
+            {content}
+          </button>
+        </PopoverTrigger>
+      )}
       {active ? (
         <PopoverContent
           align="start"
@@ -278,7 +330,9 @@ export function TableCell({
           }}
         >
           <form
-            className="table-cell-form"
+            className={
+              column.type === "file" ? "table-cell-form table-cell-form-file" : "table-cell-form"
+            }
             onSubmit={(event) => {
               event.preventDefault();
               editing.save(true);

@@ -8,8 +8,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { appAiModelOptions } from "@t3tools/client-runtime/bottega/app-rpc";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   AppRef,
+  AuthFilesystemReadScope,
   AuthOrchestrationOperateScope,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
@@ -42,7 +44,8 @@ import { useBarOverlap } from "../../components/ui/useBarInset";
 import { useHardwareBack } from "../../lib/backHandler";
 import { uuidv4 } from "../../lib/uuid";
 import { useNativeLayoutMetrics } from "../../native/native-layout-metrics";
-import { useEnvironmentServerConfig, useThreadShells } from "../../state/entities";
+import { useEnvironmentServerConfig, useProject, useThreadShells } from "../../state/entities";
+import { fileRoutePathSegments } from "../files/filePath";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -157,6 +160,8 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     readonly session: BaseRecordSearchSession;
   }>(() => ({ key: null, session: createClosedBaseSearchSession() }));
   const allowEdit = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const canReadFiles = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
+  const project = useProject(scopeProjectRef(environmentId, projectId));
   const app = detail.data;
   const editable = app && !app.builtIn && allowEdit;
   const documentKey =
@@ -487,6 +492,21 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
         onMenu={isBase ? (menu) => updateBaseMenu(documentKey, menu) : undefined}
         onSearch={isBase ? (state) => handleBaseSearchResult(documentKey, state) : undefined}
         onTogglePin={isBase ? () => shortcutState.toggle?.() : undefined}
+        onOpenProjectFile={
+          canReadFiles && project?.workspaceRoot
+            ? ({ relativePath }) => {
+                navigation.dispatch(
+                  StackActions.push("NewTaskFile", {
+                    environmentId: String(environmentId),
+                    cwd: project.workspaceRoot,
+                    projectName: project.title,
+                    path: fileRoutePathSegments(relativePath),
+                  }),
+                );
+                return "opened" as const;
+              }
+            : undefined
+        }
         onRoute={(nextRoute) => {
           setCurrentRoute(nextRoute);
           const nextTarget = baseTargetFromRoute(nextRoute);

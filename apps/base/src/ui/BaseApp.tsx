@@ -25,6 +25,7 @@ import { CsvDialog } from "./editors/table/CsvDialog";
 import { CreateTableDialog, StructureDialog } from "./editors/table/TableDialogs";
 import type { StructureAction } from "../data/schema/structure";
 import { baseLocale, translations, useBaseText } from "./i18n/translate";
+import { ProjectFileNoticeBanner, ProjectFileProvider } from "./fields/ProjectFileContext";
 import { ReadError } from "./views/common";
 import { Workbench } from "./Workbench";
 
@@ -184,138 +185,141 @@ export function BaseApp() {
 
   return (
     <TooltipProvider>
-      <main className="base" data-base-ready={ready}>
-        {catalog.error ? (
-          <div className="load-status">
-            <ReadError error={catalog.error} />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                void catalog.refresh(true);
+      <ProjectFileProvider>
+        <main className="base" data-base-ready={ready}>
+          <ProjectFileNoticeBanner />
+          {catalog.error ? (
+            <div className="load-status">
+              <ReadError error={catalog.error} />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  void catalog.refresh(true);
+                }}
+              >
+                {t("retry")}
+              </Button>
+            </div>
+          ) : null}
+          {!tables && !catalog.error ? (
+            <p className="load-status" role="status">
+              <Spinner aria-hidden />
+              {t("loading")}
+            </p>
+          ) : null}
+          {tables?.length === 0 ? (
+            <div className="base-empty">
+              <Table2 size={28} aria-hidden />
+              <p>{canWrite ? t("emptyTableChoices") : t("noTables")}</p>
+              {newTable ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button type="button" onClick={newTable}>
+                    {t("newTable")}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setDialog("import")}>
+                    {t("importCsv")}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {showsTableList && tables?.length ? (
+            <TableList
+              tables={tables}
+              select={(table) => setTarget({ table })}
+              create={newTable}
+              importCsv={canWrite ? () => setDialog("import") : undefined}
+            />
+          ) : null}
+          {ready && target.record && !active ? (
+            <RecordTarget
+              token={target.record}
+              table={undefined}
+              writable={false}
+              close={() => setTarget({})}
+            />
+          ) : null}
+          {active && picker ? (
+            <Workbench
+              key={active.name}
+              switcher={
+                usesTablePages ? (
+                  <button
+                    type="button"
+                    className="table-switch base-table-back"
+                    onClick={() => setTarget({})}
+                    aria-label={t("tables")}
+                  >
+                    <ChevronLeft size={18} aria-hidden />
+                    <span className="table-switch-name">{active.name}</span>
+                  </button>
+                ) : (
+                  <TableSwitcher {...picker} />
+                )
+              }
+              table={active}
+              compactLayout={!usesTablePages}
+              mobileLayout={usesTablePages}
+              mergedCardHeader={mergedCardHeader}
+              nativeHeader={nativeHeader}
+              nativeDock={nativeDock}
+              nativeMenu={nativeMenu}
+              nativeSearch={nativeSearch}
+              pin={pin}
+              onTogglePin={
+                sdk.ui.togglePin ? () => void sdk.ui.togglePin!().catch(() => undefined) : undefined
+              }
+              onOpenInNewWindow={
+                sdk.ui.openInNewWindow
+                  ? () => void sdk.ui.openInNewWindow!().catch(() => undefined)
+                  : undefined
+              }
+              onBackToTables={() => setTarget({})}
+              revision={catalog.revision}
+              refresh={catalog.refresh}
+              theme={theme}
+              canWrite={canWrite}
+              targetView={view}
+              targetRecord={target.record}
+              selectRecord={(record) => {
+                const next = {
+                  table: active.name,
+                  ...(view ? { view } : {}),
+                  ...(record ? { record } : {}),
+                };
+                if (record && baseTargetRoute(next).length > maxBaseRouteLength) return false;
+                setTarget(next);
+                return true;
               }}
-            >
-              {t("retry")}
-            </Button>
-          </div>
-        ) : null}
-        {!tables && !catalog.error ? (
-          <p className="load-status" role="status">
-            <Spinner aria-hidden />
-            {t("loading")}
-          </p>
-        ) : null}
-        {tables?.length === 0 ? (
-          <div className="base-empty">
-            <Table2 size={28} aria-hidden />
-            <p>{canWrite ? t("emptyTableChoices") : t("noTables")}</p>
-            {newTable ? (
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button type="button" onClick={newTable}>
-                  {t("newTable")}
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setDialog("import")}>
-                  {t("importCsv")}
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-        {showsTableList && tables?.length ? (
-          <TableList
-            tables={tables}
-            select={(table) => setTarget({ table })}
-            create={newTable}
-            importCsv={canWrite ? () => setDialog("import") : undefined}
-          />
-        ) : null}
-        {ready && target.record && !active ? (
-          <RecordTarget
-            token={target.record}
-            table={undefined}
-            writable={false}
-            close={() => setTarget({})}
-          />
-        ) : null}
-        {active && picker ? (
-          <Workbench
-            key={active.name}
-            switcher={
-              usesTablePages ? (
-                <button
-                  type="button"
-                  className="table-switch base-table-back"
-                  onClick={() => setTarget({})}
-                  aria-label={t("tables")}
-                >
-                  <ChevronLeft size={18} aria-hidden />
-                  <span className="table-switch-name">{active.name}</span>
-                </button>
-              ) : (
-                <TableSwitcher {...picker} />
-              )
-            }
-            table={active}
-            compactLayout={!usesTablePages}
-            mobileLayout={usesTablePages}
-            mergedCardHeader={mergedCardHeader}
-            nativeHeader={nativeHeader}
-            nativeDock={nativeDock}
-            nativeMenu={nativeMenu}
-            nativeSearch={nativeSearch}
-            pin={pin}
-            onTogglePin={
-              sdk.ui.togglePin ? () => void sdk.ui.togglePin!().catch(() => undefined) : undefined
-            }
-            onOpenInNewWindow={
-              sdk.ui.openInNewWindow
-                ? () => void sdk.ui.openInNewWindow!().catch(() => undefined)
-                : undefined
-            }
-            onBackToTables={() => setTarget({})}
-            revision={catalog.revision}
-            refresh={catalog.refresh}
-            theme={theme}
-            canWrite={canWrite}
-            targetView={view}
-            targetRecord={target.record}
-            selectRecord={(record) => {
-              const next = {
-                table: active.name,
-                ...(view ? { view } : {}),
-                ...(record ? { record } : {}),
-              };
-              if (record && baseTargetRoute(next).length > maxBaseRouteLength) return false;
-              setTarget(next);
-              return true;
-            }}
-            changeStructure={(action, column) => setDialog({ action, column })}
-            importCsv={() => setDialog("import")}
-            choose={(view) => setTarget({ table: active.name, view })}
-          />
-        ) : null}
-        {canWrite && dialog === "create" ? (
-          <CreateTableDialog close={() => setDialog(undefined)} created={changed} />
-        ) : null}
-        {canWrite && dialog === "import" ? (
-          <CsvDialog table={active} close={() => setDialog(undefined)} imported={changed} />
-        ) : null}
-        {canWrite &&
-        active &&
-        tableHasPrimaryKey(active) &&
-        dialog &&
-        dialog !== "create" &&
-        dialog !== "import" ? (
-          <StructureDialog
-            key={`${active.name}:${dialog.action}:${dialog.column ?? ""}`}
-            action={dialog.action}
-            column={dialog.column}
-            table={active}
-            close={() => setDialog(undefined)}
-            changed={changed}
-          />
-        ) : null}
-      </main>
+              changeStructure={(action, column) => setDialog({ action, column })}
+              importCsv={() => setDialog("import")}
+              choose={(view) => setTarget({ table: active.name, view })}
+            />
+          ) : null}
+          {canWrite && dialog === "create" ? (
+            <CreateTableDialog close={() => setDialog(undefined)} created={changed} />
+          ) : null}
+          {canWrite && dialog === "import" ? (
+            <CsvDialog table={active} close={() => setDialog(undefined)} imported={changed} />
+          ) : null}
+          {canWrite &&
+          active &&
+          tableHasPrimaryKey(active) &&
+          dialog &&
+          dialog !== "create" &&
+          dialog !== "import" ? (
+            <StructureDialog
+              key={`${active.name}:${dialog.action}:${dialog.column ?? ""}`}
+              action={dialog.action}
+              column={dialog.column}
+              table={active}
+              close={() => setDialog(undefined)}
+              changed={changed}
+            />
+          ) : null}
+        </main>
+      </ProjectFileProvider>
     </TooltipProvider>
   );
 }

@@ -91,6 +91,7 @@ export function columnCalculations(type: ColumnKind): readonly TableCalculation[
     case "text":
     case "select":
     case "url":
+    case "file":
       return categoricalCalculations;
     case "multiselect":
     case "attachment":
