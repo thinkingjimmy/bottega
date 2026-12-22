@@ -8,16 +8,25 @@
 import type { BlogPostMeta } from "./posts";
 
 const RELATED_POST_SLUGS: Readonly<Record<string, readonly string[]>> = {
-  "why-multiple-ai-subscriptions": ["why-all-in-one", "how-i-build-with-bottega", "why-we-charge"],
+  "why-switching-agents-matters": [
+    "why-multiple-ai-subscriptions",
+    "why-all-in-one",
+    "how-i-build-with-bottega",
+  ],
+  "why-multiple-ai-subscriptions": [
+    "why-switching-agents-matters",
+    "why-all-in-one",
+    "how-i-build-with-bottega",
+  ],
   "how-i-build-with-bottega": [
+    "why-switching-agents-matters",
     "why-all-in-one",
     "why-multiple-ai-subscriptions",
-    "why-i-built-bottega",
   ],
   "why-all-in-one": [
-    "how-i-build-with-bottega",
+    "why-switching-agents-matters",
     "why-multiple-ai-subscriptions",
-    "why-i-built-bottega",
+    "how-i-build-with-bottega",
   ],
   "why-we-charge": ["why-i-built-bottega", "why-all-in-one", "why-multiple-ai-subscriptions"],
   "why-i-built-bottega": ["why-all-in-one", "why-we-charge", "how-i-build-with-bottega"],

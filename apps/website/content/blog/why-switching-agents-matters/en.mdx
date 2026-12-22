@@ -1,0 +1,65 @@
+---
+title: Why Switching Agents Mid-Thread Matters
+description: Users keep praising Bottega’s Agent switching: halfway through a conversation, you can switch from OpenCode to Claude Code and the new Agent picks up where the previous one stopped. Here are the two practical reasons it matters.
+metaDescription: Switch from OpenCode to Claude Code mid-conversation without losing context. Why mid-thread Agent switching helps match model strengths and beat usage caps.
+date: 2026-12-22
+category: Workflow
+author: Jimmy
+readingTime: 4 min read
+---
+
+## Picking at the start vs. switching halfway through
+
+Reading through user feedback lately, the same comment keeps coming up: “I can switch from OpenCode to Claude Code halfway through a conversation, and it picks up right where I left off.”
+
+At first, that reaction surprised me. Supporting multiple coding Agents is no longer rare; plenty of tools let you choose an Agent before starting a new thread. Once you work with Agents heavily every day, though, choosing before a thread starts and switching halfway through turn out to be very different things.
+
+In most tools, sending the first message locks that thread to the Agent that started it. Ten turns later, after reading a dozen files, settling edge cases, and editing half a module, changing Agents means opening a blank chat and summarizing the whole backstory by hand.
+
+In Bottega, you switch Agents and models right inside the same thread’s composer and continue with the existing context.
+
+<BlogDemo
+  figure="agent-plans"
+  caption="Switch Agents right from the composer’s Model Picker. Bottega marks the handoff in the timeline and continues where the previous Agent stopped."
+/>
+
+Looking at both user feedback and my own daily work, this helps for two straightforward reasons: different models are better at different stages of the same task, and when one subscription hits its limit, another can take over immediately.
+
+## Reason 1: Different models excel at different stages of the same task
+
+In [Why I Subscribe to Multiple AI Plans](/blog/why-multiple-ai-subscriptions/), I wrote about why a single model rarely covers every part of software work. UI polish, multi-file refactoring, terminal debugging, and code review play to different model strengths.
+
+In day-to-day coding, that split often happens across the first and second halves of the exact same conversation.
+
+When stepping into an unfamiliar module, you can start with OpenCode or a faster model to inspect the repository, read logs, and map out callers and scope. Once the plan is clear, switch that same thread to Claude Code for multi-file edits or UI adjustments without repeating what you just uncovered. After Claude Code gets the screen and core logic working, if you run into a stubborn edge-case bug or want a second look at callers and failing tests, switch the same thread to Codex and inspect the changes right in place.
+
+Switching is not a one-way door. Moving from OpenCode to Claude Code does not stop you from switching back a few turns later, or bringing in a third Agent; the conversation history and workspace stay together.
+
+In a long thread, the expensive part is the shared context built over the first ten turns: ruled-out paths, modified files, and constraints. Switching mid-thread lets you pair each stage with the model that fits it best instead of paying the start-over tax every time.
+
+## Reason 2: When one subscription hits its cap, another takes over
+
+Most major AI coding subscriptions enforce rolling 5-hour windows or weekly quotas. Rate limits rarely arrive neatly at the end of a task; they usually hit halfway through a refactor, with two failing tests left and a deadline close.
+
+Without mid-thread switching, you either stop and wait for the quota window to reset, or open another client and spend ten minutes re-explaining which files changed, what failed, and what still needs to be done. Manual summaries almost always drop a detail, causing the incoming Agent to repeat dead ends or undo an earlier decision.
+
+Inside Bottega, handling a cap is much simpler. Sidebar usage rings and thread details show remaining allowance and reset times across your connected plans so you can see one running low ahead of time. Once a plan hits its ceiling, open the Model Picker in the same composer, switch to another subscription with quota left (such as Claude Code to Codex, or OpenCode to Claude Code), and send the next message to continue from where the previous Agent stopped.
+
+It also cuts down on wasted subscriptions: instead of maxing out one primary plan every week while a backup plan resets half-unused, both plans share the load smoothly.
+
+## What happens under the hood when you switch
+
+From the outside, switching is just choosing another model and sending the next message. It works because Bottega separates the conversation thread from any single Agent’s native session:
+
+1. Bottega holds the full conversation history while each Agent keeps its own native session behind the scenes, so the thread is never locked to one CLI.
+2. On the first switch from OpenCode to Claude Code, Bottega packages the prior instructions, tool outcomes, and key decisions within the target model’s context budget, so the new Agent starts informed rather than blank.
+3. If you switch back a few turns later to an Agent that already participated in the thread, Bottega prefers resuming its original native session and injects only a delta summary of the turns it missed; if resuming is not possible, it falls back to a full handoff.
+4. Every switch inserts a clear divider in the timeline (such as `Model A → Model B`), making it obvious which Agent handled each turn when reading back later.
+
+Cross-Agent handoff does not teleport the previous model’s hidden internal reasoning. The first turn after a switch includes a brief handoff step, and very long threads are trimmed to fit the incoming model’s context budget. Even with those boundaries, it saves substantial time and rework compared with copying context into a blank chat by hand.
+
+## Keep reading
+
+For a closer look at how different models compare across engineering tasks and subscription setups, see [Why I Subscribe to Multiple AI Plans](/blog/why-multiple-ai-subscriptions/). To see how multi-Agent switching fits alongside specs, Canvas, live previews, and remote control in one workspace, see [All-in-one](/features/why-all-in-one/) and [Why We Built Bottega as an All-in-One Workspace](/blog/why-all-in-one/).
+
+Download Bottega to try it with your existing subscriptions, and share your switching workflow or feedback on [GitHub Issues](https://github.com/thinkingjimmy/bottega/issues).
