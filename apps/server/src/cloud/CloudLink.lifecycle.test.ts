@@ -229,6 +229,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
           requestRecovery: () => Effect.void,
           restartConnector: () => Effect.succeed(false),
           tunnelConnected: Stream.empty,
+          tunnelWanted: Stream.empty,
           // bottega: The harness may report a connector with a registered connection.
           inspectConnector: harness.inspectConnector ?? Effect.succeed(null),
           readinessChanged: Stream.empty,

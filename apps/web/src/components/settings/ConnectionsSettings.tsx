@@ -1156,7 +1156,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           />
         ) : desktopServerExposureState ? (
           // bottega: Describe the network boundary before the user opens it.
-          gt`Turn this on to pair another computer on the same network.`
+          gt`Only this machine can connect, plus your own devices when Bottega Connect is on.`
         ) : (
           gt`Loading…`
         )

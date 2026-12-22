@@ -20,6 +20,7 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -89,6 +90,8 @@ export class CloudManagedEndpointRuntime extends Context.Service<
     // bottega: Emits when the connector reports that a tunnel connection was unregistered,
     // which can mean that the relay took the tunnel. Optional, so a stand-in can leave it out.
     readonly tunnelUnregistered?: Stream.Stream<void>;
+    /** Whether Bottega Connect serves this machine, even while its connector is down; current first. */
+    readonly tunnelWanted: Stream.Stream<boolean>;
     readonly withLinkStateLock: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
   }
 >()("bottega/cloud/ManagedEndpointRuntime/CloudManagedEndpointRuntime") {}
@@ -268,6 +271,7 @@ export const make = Effect.gen(function* () {
   const connectAllowed = ManagedLimits.allowsConnect(yield* ManagedPolicy.ManagedPolicy);
   const activeRef = yield* Ref.make<ActiveConnector | null>(null);
   const desiredConfigRef = yield* Ref.make<RelayManagedEndpointRuntimeConfig | null>(null);
+  const tunnelWanted = yield* SubscriptionRef.make(false);
   const recoveryRequests = yield* Queue.sliding<RelayManagedEndpointRuntimeConfig>(1);
   const tunnelConnections = yield* Queue.sliding<void>(1);
   const readinessChanges = yield* Queue.sliding<void>(1);
@@ -1205,6 +1209,7 @@ export const make = Effect.gen(function* () {
             yield* Ref.set(restartDelayRef, 0);
           }
           yield* Ref.set(desiredConfigRef, config);
+          yield* SubscriptionRef.set(tunnelWanted, config !== null);
           return yield* reconcileConfig(config);
         }),
       ),
@@ -1284,6 +1289,7 @@ export const make = Effect.gen(function* () {
     tunnelConnected: Stream.fromQueue(tunnelConnections),
     // bottega: See the service's member.
     tunnelUnregistered: Stream.fromQueue(tunnelUnregistrations),
+    tunnelWanted: SubscriptionRef.changes(tunnelWanted),
     withLinkStateLock: linkStateSemaphore.withPermits(1),
   });
 

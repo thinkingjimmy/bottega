@@ -74,18 +74,25 @@ once it has one.
 
 ## Intended, not vulnerabilities
 
-- A full-scope token gives a shell. Leaking one is serious, but the bug is the
-  leak, not the shell.
-- The default grant includes `access:write`, so a full session can mint more
-  pairing links and sessions. They appear in Sharing & access, and "revoke all
-  others" removes them.
-- `filesystem:read` reads anything the server's user can read, including paths
-  outside projects.
-- Plain HTTP on a LAN or tailnet is the user's choice. `bottega serve` warns when it
-  advertises a non-loopback HTTP address. A desktop backend linked to Bottega
-  Connect defaults to a private-network-only IPv4 listener (`privateNetworkOnly`)
-  so same-network Connect peers can upgrade from the relay to LAN while rejecting
-  non-private peers; unlinked desktops stay loopback-only. The iOS app allows
+- A full-scope session gives a shell. Leaking its token is serious, but the bug
+  is the leak, not the shell. The same applies to a narrow session holding
+  `terminal:operate` or `orchestration:operate`: reaching via another route
+  what its shell can already do crosses no boundary, though it can still be an
+  ordinary bug. That stops at what a shell as the server's OS user cannot reach:
+  another client's device, what another scope guards by name (as
+  `providers:manage` does for secret references), a managed-policy ceiling or
+  lock, and access that outlives the session's revocation. Where the session
+  can obtain that shell, file contents are within its reach, so reading a file
+  via a route that does not check `filesystem:read` crosses no boundary.
+- The default grant includes `access:write`, so a full-scope session can mint
+  more pairing links and sessions. They appear in Sharing & access, and "revoke
+  all others" removes them.
+- `filesystem:read` reads anything the server's OS user can read, including
+  paths outside projects.
+- Plain HTTP on a LAN or tailnet. Bottega Connect devices use it when they can
+  reach the host on a private network, unless `T3CODE_HOST` keeps the server on
+  loopback. DPoP protects their credentials there, not the traffic. `bottega serve`
+  warns when advertising a non-loopback HTTP address. The iOS app allows
   arbitrary loads so it can reach these addresses.
 - `access-control-allow-origin: *` on the environment API. Auth is a bearer
   header, so the wildcard grants nothing a caller without a token lacks.
