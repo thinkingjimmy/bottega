@@ -44,7 +44,7 @@ import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 // bottega: A computer that its account's plan paused publishes no agent activity.
-import { publishesUnlessPaused } from "../bottega/remoteControl.ts";
+import { publishesUnlessPaused } from "../bottega/remoteControlMark.ts";
 import {
   AGENT_ACTIVITY_PENDING_REMOVALS_SECRET,
   isAgentActivityPublishingEnabledValue,

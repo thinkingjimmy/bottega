@@ -24,11 +24,13 @@ import {
   RELAY_URL,
   runConnectCommand,
 } from "./connectCommand.testkit.ts";
+import { CLOUD_REMOTE_CONTROL_PAUSED } from "./remoteControlMark.ts";
 
 const TURN_OFF = `DELETE /v1/client/environment-links/${ENVIRONMENT_ID}/remote-control`;
 const LISTING = "GET /v1/environments";
 const SYNC = "POST /api/connect/remote-control/sync";
 const TURN_ON = "POST /api/connect/remote-control/turn-on";
+const TURN_OFF_PAUSED = "POST /api/connect/remote-control/turn-off-paused";
 
 /** On: a member with a tunnel the CLI asked for. */
 const onMember = {
@@ -313,6 +315,84 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         assert.deepEqual(relayRequests, [LISTING]);
         assert.deepEqual(serverRequests, []);
         assert.equal(secret(CLOUD_CLI_DESIRED_LINK_SECRET), "publish_only");
+      }),
+    );
+
+    /** Linked from the app and paused by the plan: no command-line sign-in and no wish. */
+    const pausedAppLinked = {
+      [CLOUD_LINKED_USER_ID]: "user_1",
+      [RELAY_ENVIRONMENT_CREDENTIAL_SECRET]: "relay_credential",
+      [CLOUD_REMOTE_CONTROL_PAUSED]: "true",
+    };
+    const pausedMember = {
+      [CLI_SIGN_IN_SECRET]: cliSignIn,
+      [CLOUD_CLI_DESIRED_LINK_SECRET]: "managed",
+      ...pausedAppLinked,
+    };
+    const stateOf = (remoteControl: "off" | "paused") => ({
+      status: 200,
+      body: { ...linkState(false), remoteControl },
+    });
+
+    // regression: a paused computer has no tunnel config, so the command took it for off and
+    // left it to come back by itself after a payment.
+    it.effect.each([
+      { name: "a running server withdraws the choice", serverRunning: true },
+      { name: "no server runs, so the choice is withdrawn here", serverRunning: false },
+    ])("remote off without a sign-in turns a paused computer off: $name", ({ serverRunning }) =>
+      Effect.gen(function* () {
+        const { serverRequests, relayRequests, failure, secret } = yield* runRemote("off", {
+          serverRunning,
+          secrets: pausedAppLinked,
+          server: () => stateOf("off"),
+        });
+
+        assert.isNull(failure);
+        // Nobody is signed in, so the relay cannot be asked: what this computer stores decides.
+        assert.deepEqual(relayRequests, []);
+        assert.deepEqual(serverRequests, serverRunning ? [TURN_OFF_PAUSED] : []);
+        if (!serverRunning) assert.isNull(secret(CLOUD_REMOTE_CONTROL_PAUSED));
+        assert.equal(secret(CLOUD_LINKED_USER_ID), "user_1");
+      }),
+    );
+
+    // regression: a server that was still paused answered "no tunnel", and the command
+    // reported a turn-off for a computer that then came back by itself.
+    it.effect.each([
+      {
+        name: "the server hears from the relay that it is off",
+        afterSync: "off",
+        afterTurnOff: "off",
+        serverRequests: [SYNC],
+        succeeds: true,
+      },
+      {
+        name: "the server could not hear it and withdraws the choice itself",
+        afterSync: "paused",
+        afterTurnOff: "off",
+        serverRequests: [SYNC, TURN_OFF_PAUSED],
+        succeeds: true,
+      },
+      {
+        name: "the server stays paused",
+        afterSync: "paused",
+        afterTurnOff: "paused",
+        serverRequests: [SYNC, TURN_OFF_PAUSED],
+        succeeds: false,
+      },
+    ] as const)("remote off of a paused computer succeeds only when it is off: $name", (row) =>
+      Effect.gen(function* () {
+        const { serverRequests, relayRequests, failure } = yield* runRemote("off", {
+          serverRunning: true,
+          secrets: pausedMember,
+          // The account lists a paused computer with its tunnel: its link is still on.
+          relay: relayHolding("on"),
+          server: (request) => stateOf(request === SYNC ? row.afterSync : row.afterTurnOff),
+        });
+
+        assert.deepEqual(relayRequests, [LISTING, TURN_OFF]);
+        assert.deepEqual(serverRequests, [...row.serverRequests]);
+        assert.equal(failure === null, row.succeeds);
       }),
     );
 

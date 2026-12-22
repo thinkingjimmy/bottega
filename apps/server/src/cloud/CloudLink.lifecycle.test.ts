@@ -8,6 +8,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+// bottega: The link-state lock of the harness is a real one.
+import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse, HttpServer, type HttpClientRequest } from "effect/http";
@@ -196,6 +198,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
           ),
         ),
       );
+      const linkStateLock = Semaphore.makeUnsafe(1);
       const layerEndpointRuntime = Layer.succeed(
         ManagedEndpointRuntime.CloudManagedEndpointRuntime,
         ManagedEndpointRuntime.CloudManagedEndpointRuntime.of({
@@ -228,7 +231,9 @@ describe("releaseManagedTunnelOnShutdown", () => {
           // bottega: The harness may report a connector with a registered connection.
           inspectConnector: harness.inspectConnector ?? Effect.succeed(null),
           readinessChanged: Stream.empty,
-          withLinkStateLock: (effect) => effect,
+          // bottega: One permit, as the real runtime has: code that takes the lock while it
+          // holds it stops the test instead of passing.
+          withLinkStateLock: linkStateLock.withPermits(1),
         }),
       );
       const layerPlatform = Layer.mergeAll(

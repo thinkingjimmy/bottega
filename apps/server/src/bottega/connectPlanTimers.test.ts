@@ -1,6 +1,6 @@
 /**
- * [INPUT]: makeConnectPlanTimers and planRecoveryCooldown on a test clock, with a remote control state, plan answers and tunnel requests the test decides.
- * [OUTPUT]: Tests for when a computer asks about its plan: each answer replaces the one timer of its kind, a timer or an answer after the state changed does nothing, the retry keeps to the relay's time within its floor and its cap, a read without an answer is asked again every minute and pauses nothing, the notices share one read per 10 seconds, and a paused computer skips the cool-down of the tunnel recovery.
+ * [INPUT]: makeConnectPlanTimers and planRecoveryCooldown on a test clock, with a link generation, a remote control state, plan answers and tunnel requests the test decides.
+ * [OUTPUT]: Tests for when a computer asks about its plan: each plan answer replaces the one "next check" timer, a read without an answer is asked again every minute and pauses nothing, an answer or a timer of a link generation that has moved changes nothing, the retry keeps to the relay's time within its floor and its cap, a relay that could not be asked for the tunnel is asked again after a minute, what the computer knows about billing decides which events read the plan, and a paused computer skips the cool-down of the tunnel recovery.
  * [POS]: Proves the timing of Bottega Connect plans on the computer. connectPlan.lifecycle.testkit.ts covers the requests and the state through the link service.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,6 +19,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import {
   makeConnectPlanTimers,
+  type PlanReading,
   planRecoveryCooldown,
   planRetryDelay,
 } from "./connectPlanTimers.ts";
@@ -27,72 +28,115 @@ import {
 const at = (duration: Duration.Input) =>
   DateTime.formatIso(DateTime.makeUnsafe(Duration.toMillis(Duration.fromInputUnsafe(duration))));
 
-const trial: RelayEnvironmentPlanResponse = {
+const trial = (planNextCheckAt: string | null = null): RelayEnvironmentPlanResponse => ({
   billing: "on",
   remoteControl: "on",
   status: "trial",
   expiredAt: null,
+  nextCheckAt: planNextCheckAt,
+  planNextCheckAt,
+});
+const expired: RelayEnvironmentPlanResponse = {
+  billing: "on",
+  remoteControl: "on",
+  status: "expired",
+  expiredAt: null,
   nextCheckAt: null,
   planNextCheckAt: null,
 };
-const expired: RelayEnvironmentPlanResponse = { ...trial, status: "expired" };
 const turnedOff: RelayEnvironmentPlanResponse = {
   billing: "on",
   remoteControl: "off",
   planNextCheckAt: null,
 };
-const billingOff: RelayEnvironmentPlanResponse = {
+const billingOff = (planNextCheckAt: string | null = null): RelayEnvironmentPlanResponse => ({
   billing: "off",
-  nextCheckAt: null,
-  planNextCheckAt: null,
-};
+  nextCheckAt: planNextCheckAt,
+  planNextCheckAt,
+});
 
-type Read = RelayEnvironmentPlanResponse | "unavailable" | "rejected";
+type Read = PlanReading | "unavailable" | "rejected";
+type Timers = ReturnType<typeof makeConnectPlanTimers<Read>>;
 
 /**
  * The timers of a linked computer. `reads` are the relay's answers to the plan read, in
- * order; the last one repeats. The tunnel request does what `onRecover` says.
+ * order; the last one repeats. A pause, a turn-off and a new link move the generation.
  */
 const makeComputer = Effect.fnUntraced(function* (input: {
   readonly state: EnvironmentRemoteControlState;
   readonly reads?: ReadonlyArray<Read>;
+  /** Runs while a plan read is on its way to the relay. */
+  readonly whileReading?: (computer: { readonly relink: () => void }) => Effect.Effect<void>;
   readonly onRecover?: (computer: {
-    readonly timers: ReturnType<typeof makeConnectPlanTimers<Read>>;
+    readonly timers: Timers;
+    readonly generation: string;
     readonly setState: (state: EnvironmentRemoteControlState) => void;
   }) => Effect.Effect<void>;
 }) {
-  const reads = input.reads ?? [trial];
-  const seen = { state: input.state, reads: 0, recoveries: 0, pauses: 0, offChecks: 0 };
+  const reads = input.reads ?? [trial()];
+  let moves = 0;
+  const seen = {
+    state: input.state,
+    generation: "0:credential",
+    reads: 0,
+    recoveries: 0,
+    pauses: 0,
+    turnOffs: 0,
+    offChecks: 0,
+  };
+  const move = (credential = "credential") => {
+    moves += 1;
+    seen.generation = `${moves}:${credential}`;
+  };
   const setState = (state: EnvironmentRemoteControlState) => {
     seen.state = state;
   };
-  const timers: ReturnType<typeof makeConnectPlanTimers<Read>> = makeConnectPlanTimers<Read>({
+  /** A new link: another credential, with remote control on. */
+  const relink = () => {
+    move("newer-credential");
+    seen.state = "on";
+  };
+  const timers: Timers = makeConnectPlanTimers<Read>({
     scope: yield* Effect.scope,
+    generation: Effect.sync(() => seen.generation),
     state: Effect.sync(() => seen.state),
     readPlan: Effect.suspend(() => {
       const answer = reads[Math.min(seen.reads, reads.length - 1)]!;
       seen.reads += 1;
-      return typeof answer === "string"
-        ? Effect.fail(answer)
-        : Effect.succeed({ answer, credential: "credential" });
+      return (input.whileReading?.({ relink }) ?? Effect.void).pipe(
+        Effect.andThen(
+          answer === "unavailable" || answer === "rejected"
+            ? Effect.fail(answer)
+            : Effect.succeed(answer),
+        ),
+      );
     }),
     isUnavailable: (error) => error === "unavailable",
     pause: () =>
       Effect.sync(() => {
         seen.pauses += 1;
         seen.state = "paused";
-        return true;
+        move();
+        return seen.generation;
+      }),
+    turnOff: () =>
+      Effect.sync(() => {
+        seen.turnOffs += 1;
+        seen.state = "off";
+        move();
       }),
     confirmOff: Effect.sync(() => {
       seen.offChecks += 1;
       seen.state = "off";
+      move();
     }),
-    recover: Effect.suspend(() => {
-      seen.recoveries += 1;
-      return input.onRecover?.({ timers, setState }) ?? Effect.void;
-    }),
+    recover: (generation) =>
+      Effect.suspend(() => {
+        seen.recoveries += 1;
+        return input.onRecover?.({ timers, generation, setState }) ?? Effect.void;
+      }),
   });
-  return { timers, seen, setState };
+  return { timers, seen, setState, relink, move };
 });
 
 describe("planRetryDelay", () => {
@@ -101,12 +145,7 @@ describe("planRetryDelay", () => {
     { name: "no time", retryAt: undefined, now: 0, expected: "5 minutes" },
     { name: "a time that cannot be read", retryAt: "soon", now: 0, expected: "5 minutes" },
     { name: "the relay's time", retryAt: at("1 hour"), now: 0, expected: "1 hour" },
-    {
-      name: "a time closer than the floor",
-      retryAt: at("3 seconds"),
-      now: 0,
-      expected: "10 seconds",
-    },
+    { name: "a time under the floor", retryAt: at("3 seconds"), now: 0, expected: "10 seconds" },
     {
       name: "a time that has passed",
       retryAt: at("0 seconds"),
@@ -122,30 +161,29 @@ describe("planRetryDelay", () => {
 });
 
 describe("the timers of a computer's plan", () => {
-  it.effect("each answer replaces the next-check timer, and an answer without a time ends it", () =>
+  it.effect("each plan answer replaces the next-check timer, and one without a time ends it", () =>
     Effect.gen(function* () {
-      const { timers, seen } = yield* makeComputer({ state: "on" });
+      const { timers, seen } = yield* makeComputer({
+        state: "on",
+        reads: [trial(at("1 hour")), trial(at("3 hours")), trial(null)],
+      });
 
-      yield* timers.nextCheckAt(at("1 hour"));
-      yield* timers.nextCheckAt(at("2 hours"));
-      yield* TestClock.adjust("90 minutes");
-      expect(seen.reads).toBe(0);
+      yield* timers.check("start");
+      yield* TestClock.adjust("1 hour");
+      expect(seen.reads).toBe(1);
       // The computer asks a moment after the relay's time, and once.
-      yield* TestClock.adjust("31 minutes");
-      expect(seen.reads).toBe(1);
-
-      // The read's own answer named no time, so nothing is armed. A relay that sends no
-      // field changes nothing, and `null` takes a waiting timer away.
-      yield* timers.nextCheckAt(at("5 hours"));
-      yield* timers.nextCheckAt(undefined);
-      yield* timers.nextCheckAt(null);
+      yield* TestClock.adjust("2 seconds");
+      expect(seen.reads).toBe(2);
+      // That answer named a later time, and the answer at that time names none.
+      yield* TestClock.adjust("2 hours");
+      expect(seen.reads).toBe(3);
       yield* TestClock.adjust("24 hours");
-      expect(seen.reads).toBe(1);
+      expect(seen.reads).toBe(3);
     }),
   );
 
   it.effect(
-    "a read that gets no answer changes nothing and is asked again every minute; a rejection is not",
+    "a read that gets no answer changes nothing and is asked again every minute until a plan answers; a rejection is not",
     () =>
       Effect.gen(function* () {
         const { timers, seen } = yield* makeComputer({
@@ -169,6 +207,39 @@ describe("the timers of a computer's plan", () => {
       }),
   );
 
+  // regression: an answer for the link before a relink paused the new link's computer,
+  // recorded the old relay's billing for it and replaced its timer.
+  it.effect.each([
+    { name: "an ended plan", answer: expired },
+    { name: "a relay without billing", answer: billingOff(at("1 hour")) },
+    { name: "a relay without the endpoint", answer: "unsupported" },
+  ] as const)(
+    "a plan answer for a link that was replaced meanwhile changes nothing: $name",
+    (row) =>
+      Effect.gen(function* () {
+        let relinked = false;
+        const { timers, seen } = yield* makeComputer({
+          state: "on",
+          reads: [row.answer, trial()],
+          // The user links again while the first read is on its way.
+          whileReading: ({ relink }) =>
+            Effect.sync(() => {
+              if (!relinked) relink();
+              relinked = true;
+            }),
+        });
+
+        yield* timers.check("start");
+        expect(seen).toMatchObject({ pauses: 0, state: "on", reads: 1 });
+        // Nothing is known about billing for the new link, so its connector's report reads.
+        yield* timers.check("connector");
+        expect(seen.reads).toBe(2);
+        // And the old answer's time armed no timer.
+        yield* TestClock.adjust("2 hours");
+        expect(seen.reads).toBe(2);
+      }),
+  );
+
   it.effect("a refusal arms one retry timer: no request before the relay's time, one at it", () =>
     Effect.gen(function* () {
       const { timers, seen } = yield* makeComputer({ state: "on", reads: [expired] });
@@ -177,8 +248,8 @@ describe("the timers of a computer's plan", () => {
       yield* timers.check("start");
       expect(seen).toMatchObject({ pauses: 1, state: "paused", recoveries: 0 });
       // Two refusals follow. The second one's time is the only one that counts.
-      yield* timers.waiting(at("30 minutes"));
-      yield* timers.waiting(at("1 hour"));
+      yield* timers.waiting(seen.generation, at("30 minutes"));
+      yield* timers.waiting(seen.generation, at("1 hour"));
       yield* TestClock.adjust("59 minutes");
       yield* TestClock.adjust("59 seconds");
       expect(seen.recoveries).toBe(0);
@@ -187,24 +258,25 @@ describe("the timers of a computer's plan", () => {
     }),
   );
 
-  it.effect(
-    "a timer that fires, and an answer that arrives, after the state changed do nothing",
-    () =>
-      Effect.gen(function* () {
-        const { timers, seen, setState } = yield* makeComputer({ state: "paused" });
+  it.effect("a timer and a refusal of a link generation that has moved do nothing", () =>
+    Effect.gen(function* () {
+      const { timers, seen, setState, move } = yield* makeComputer({ state: "paused" });
+      const paused = seen.generation;
 
-        yield* timers.waiting(at("1 hour"));
-        // The user turned remote control off, or a new link turned it on.
-        setState("off");
-        yield* TestClock.adjust("1 hour");
-        expect(seen.recoveries).toBe(0);
+      yield* timers.waiting(paused, at("1 hour"));
+      // The user turned remote control off.
+      setState("off");
+      move();
+      yield* TestClock.adjust("1 hour");
+      expect(seen.recoveries).toBe(0);
 
-        // A refusal that was on its way arrives now: it arms nothing.
-        setState("on");
-        yield* timers.waiting(at("2 hours"));
-        yield* TestClock.adjust("24 hours");
-        expect(seen.recoveries).toBe(0);
-      }),
+      // The computer is paused again, for another reason. A refusal that was on its way for
+      // the first pause arrives now: it arms nothing for this one.
+      setState("paused");
+      yield* timers.waiting(paused, at("2 hours"));
+      yield* TestClock.adjust("24 hours");
+      expect(seen.recoveries).toBe(0);
+    }),
   );
 
   it.effect("try now asks at once in place of the timer, and joins a request that runs", () =>
@@ -213,10 +285,10 @@ describe("the timers of a computer's plan", () => {
       const { timers, seen } = yield* makeComputer({
         state: "paused",
         // The relay refuses again, with its usual interval.
-        onRecover: ({ timers }) =>
-          Deferred.await(answered).pipe(Effect.andThen(timers.waiting(at("2 days")))),
+        onRecover: ({ timers, generation }) =>
+          Deferred.await(answered).pipe(Effect.andThen(timers.waiting(generation, at("2 days")))),
       });
-      yield* timers.waiting(at("1 day"));
+      yield* timers.waiting(seen.generation, at("1 day"));
 
       const first = yield* timers.tryNow;
       const second = yield* timers.tryNow;
@@ -234,9 +306,33 @@ describe("the timers of a computer's plan", () => {
     }),
   );
 
+  // regression: a relay that could not be asked kept the request, and "try now", waiting.
+  it.effect(
+    "a relay that could not be asked for the tunnel is asked again after a minute, and try now asks at once",
+    () =>
+      Effect.gen(function* () {
+        const { timers, seen } = yield* makeComputer({
+          state: "paused",
+          onRecover: ({ timers, generation }) => timers.unavailable(generation),
+        });
+
+        yield* Effect.flatten(timers.tryNow);
+        expect(seen.recoveries).toBe(1);
+        yield* TestClock.adjust("59 seconds");
+        expect(seen.recoveries).toBe(1);
+        yield* TestClock.adjust("1 second");
+        expect(seen.recoveries).toBe(2);
+
+        // The next minute has begun. A client asks now and does not wait for it.
+        yield* TestClock.adjust("20 seconds");
+        yield* Effect.flatten(timers.tryNow);
+        expect(seen.recoveries).toBe(3);
+      }),
+  );
+
   it.effect("a request that ends without a time is asked again after 5 minutes", () =>
     Effect.gen(function* () {
-      // The request failed for a reason that is not the plan's, and named no time.
+      // The relay rejected the request for a reason that is not the plan's.
       const { timers, seen } = yield* makeComputer({ state: "paused" });
 
       yield* Effect.flatten(timers.tryNow);
@@ -249,11 +345,15 @@ describe("the timers of a computer's plan", () => {
 
   it.effect("a tunnel that came back ends the wait", () =>
     Effect.gen(function* () {
-      const { timers, seen } = yield* makeComputer({
+      const { timers, seen, move } = yield* makeComputer({
         state: "paused",
-        onRecover: ({ setState }) => Effect.sync(() => setState("on")),
+        onRecover: ({ setState }) =>
+          Effect.sync(() => {
+            setState("on");
+            move();
+          }),
       });
-      yield* timers.waiting(at("1 hour"));
+      yield* timers.waiting(seen.generation, at("1 hour"));
 
       // A client saw the payment and asks now.
       yield* Effect.flatten(timers.checkNow);
@@ -263,15 +363,59 @@ describe("the timers of a computer's plan", () => {
     }),
   );
 
+  // regression: one flag stood for "unknown" and for "off": a computer that never read its
+  // plan ignored its connector, and a relay that had said "no billing" was asked on.
+  it.effect.each([
+    { name: "billing on", first: trial(), readsOnReport: true },
+    { name: "no billing", first: billingOff(), readsOnReport: false },
+    { name: "no plan endpoint", first: "unsupported", readsOnReport: false },
+  ] as const)("once the relay said $name, the connector and the clients ask by it", (row) =>
+    Effect.gen(function* () {
+      const { timers, seen, relink } = yield* makeComputer({
+        state: "on",
+        reads: [row.first, trial()],
+      });
+
+      // Nothing is known yet for this link: a report of the connector reads the plan.
+      yield* timers.check("connector");
+      expect(seen.reads).toBe(1);
+
+      yield* TestClock.adjust("10 seconds");
+      yield* timers.check("connector");
+      yield* Effect.flatten(timers.checkNow);
+      expect(seen.reads).toBe(row.readsOnReport ? 2 : 1);
+
+      // The relay tells the computer to check its state: that always reads.
+      yield* TestClock.adjust("10 seconds");
+      yield* timers.check("notice");
+      expect(seen.reads).toBe(row.readsOnReport ? 3 : 2);
+
+      // A new link knows nothing again.
+      relink();
+      yield* TestClock.adjust("10 seconds");
+      yield* timers.check("connector");
+      expect(seen.reads).toBe(row.readsOnReport ? 4 : 3);
+    }),
+  );
+
+  it.effect("a relay without billing is asked again at the time it named", () =>
+    Effect.gen(function* () {
+      const { timers, seen } = yield* makeComputer({
+        state: "on",
+        reads: [billingOff(at("1 hour")), trial()],
+      });
+      yield* timers.check("start");
+      yield* TestClock.adjust("1 hour");
+      yield* TestClock.adjust("2 seconds");
+      expect(seen.reads).toBe(2);
+    }),
+  );
+
   it.effect(
     "the relay's notices, the connector and the clients share one read per 10 seconds",
     () =>
       Effect.gen(function* () {
         const { timers, seen } = yield* makeComputer({ state: "on" });
-
-        // Before the relay said that billing is on, a report of the connector asks nothing.
-        yield* timers.check("connector");
-        expect(seen.reads).toBe(0);
 
         yield* timers.check("notice");
         yield* timers.check("notice");
@@ -282,17 +426,19 @@ describe("the timers of a computer's plan", () => {
         yield* timers.check("connector");
         yield* timers.check("notice");
         expect(seen.reads).toBe(2);
-        // The start and the timer are not counted.
+        // The start, a new link and a sync are not counted.
         yield* timers.check("start");
-        expect(seen.reads).toBe(3);
+        yield* timers.check("link");
+        yield* timers.check("sync");
+        expect(seen.reads).toBe(5);
       }),
   );
 
   it.effect.each([
-    { name: "billing is off", state: "on", answer: billingOff, expected: { state: "on" } },
-    { name: "the plan allows it", state: "on", answer: trial, expected: { state: "on" } },
+    { name: "billing is off", state: "on", answer: billingOff(), expected: { state: "on" } },
+    { name: "the plan allows it", state: "on", answer: trial(), expected: { state: "on" } },
     {
-      name: "the relay holds the computer as off",
+      name: "the relay holds a computer that is on as off",
       state: "on",
       answer: turnedOff,
       expected: { state: "off", offChecks: 1 },
@@ -301,25 +447,32 @@ describe("the timers of a computer's plan", () => {
       name: "a computer that is off reads that the relay holds it as off",
       state: "off",
       answer: turnedOff,
-      expected: { state: "off", offChecks: 0 },
+      expected: { state: "off" },
+    },
+    {
+      // The answer itself turns it off: no request for a tunnel is made for it.
+      name: "the relay holds a paused computer as off",
+      state: "paused",
+      answer: turnedOff,
+      expected: { state: "off", turnOffs: 1 },
     },
     {
       name: "a paused computer reads a plan that allows it",
       state: "paused",
-      answer: trial,
+      answer: trial(),
       expected: { state: "paused", recoveries: 1 },
     },
     {
       name: "a paused computer reads that billing is off",
       state: "paused",
-      answer: billingOff,
+      answer: billingOff(),
       expected: { state: "paused", recoveries: 1 },
     },
     {
       name: "a paused computer reads that the plan is still ended",
       state: "paused",
       answer: expired,
-      expected: { state: "paused", recoveries: 0 },
+      expected: { state: "paused" },
     },
   ] as const)("the plan read, when $name", ({ state, answer, expected }) =>
     Effect.gen(function* () {
@@ -327,7 +480,13 @@ describe("the timers of a computer's plan", () => {
       yield* timers.check("start");
       // A request for the tunnel that the answer started runs beside the read.
       yield* TestClock.adjust("1 second");
-      expect(seen).toMatchObject({ pauses: 0, recoveries: 0, offChecks: 0, ...expected });
+      expect(seen).toMatchObject({
+        pauses: 0,
+        recoveries: 0,
+        offChecks: 0,
+        turnOffs: 0,
+        ...expected,
+      });
     }),
   );
 });
@@ -335,7 +494,10 @@ describe("the timers of a computer's plan", () => {
 describe("the cool-down of the tunnel recovery", () => {
   it.effect("a computer that is not paused keeps the cool-down, which ends when it pauses", () =>
     Effect.gen(function* () {
-      const { timers, seen, setState } = yield* makeComputer({ state: "on" });
+      const { timers, seen, setState } = yield* makeComputer({
+        state: "on",
+        reads: [billingOff()],
+      });
       let recorded = 0;
       const gated = planRecoveryCooldown(timers.recoveryGate, {
         waitForCooldown: Effect.sleep("30 minutes"),
@@ -356,14 +518,13 @@ describe("the cool-down of the tunnel recovery", () => {
       const cut = yield* gated.waitForCooldown.pipe(Effect.forkChild);
       yield* TestClock.adjust("1 minute");
       setState("paused");
-      yield* timers.waiting(at("1 day"));
+      yield* timers.waiting(seen.generation, at("1 day"));
       yield* Fiber.join(cut);
 
       // A paused computer waits for no cool-down, and its attempt is not counted.
       yield* gated.waitForCooldown;
       yield* gated.recordRecovery;
       expect(recorded).toBe(1);
-      expect(seen.reads).toBe(0);
     }),
   );
 });

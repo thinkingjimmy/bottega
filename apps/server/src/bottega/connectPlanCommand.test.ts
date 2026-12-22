@@ -28,7 +28,7 @@ import {
   runConnectCommand,
 } from "./connectCommand.testkit.ts";
 import { planSummary } from "./connectPlanAccount.ts";
-import { CLOUD_REMOTE_CONTROL_PAUSED } from "./remoteControl.ts";
+import { CLOUD_REMOTE_CONTROL_PAUSED } from "./remoteControlMark.ts";
 
 const PLAN = "GET /v1/client/plan";
 const PURCHASE_LINK = "POST /v1/client/plan/purchase-link";

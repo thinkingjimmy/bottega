@@ -1304,6 +1304,19 @@ class EnvironmentConnectHttpApi extends HttpApiGroup.make("connect")
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(
+    // bottega: The user turns off a computer that the account's plan paused, where the relay
+    // cannot be told: the host withdraws the choice itself and asks for its tunnel no more.
+    HttpApiEndpoint.post(
+      "turnOffPausedRemoteControl",
+      "/api/connect/remote-control/turn-off-paused",
+      {
+        headers: OptionalBearerHeaders,
+        success: EnvironmentCloudLinkStateResult,
+        error: EnvironmentHttpCloudErrors,
+      },
+    ).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
     // bottega: The command line turns this computer's remote control on through its running
     // host, which links with a tunnel now. Linking needs the scope the link endpoints need.
     HttpApiEndpoint.post("turnOnRemoteControl", "/api/connect/remote-control/turn-on", {
