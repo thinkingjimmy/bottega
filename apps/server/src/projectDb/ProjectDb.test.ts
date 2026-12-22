@@ -568,6 +568,44 @@ it("tracks row-level identity via TEMP triggers without polluting main.sqlite_sc
   expect(pkRenamedInfo?.tableEpoch).toBe(2);
 });
 
+it("remaps and records dropped gallery coverColumn references in _base_views during schema migrations", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "setup_gallery_cover_reconcile",
+    `${baseMetadataMigration}
+     CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT, body TEXT);`,
+    [...baseMetadataTables, { name: "notes", description: "Reading notes" }],
+  );
+  await db.exec(
+    "INSERT INTO _base_views (id, table_name, name, kind, config, position) VALUES (?, ?, ?, ?, ?, ?)",
+    [
+      "gal-text",
+      "notes",
+      "Cards",
+      "gallery",
+      JSON.stringify({ title: "title", coverMode: "text", coverColumn: "body" }),
+      0,
+    ],
+  );
+
+  await db.migrate("rename_body_col", "ALTER TABLE notes RENAME COLUMN body TO summary");
+  const afterRename = await db.query("SELECT config FROM _base_views WHERE id = 'gal-text'");
+  expect(JSON.parse(String(afterRename.rows[0]?.config ?? ""))).toEqual({
+    title: "title",
+    coverMode: "text",
+    coverColumn: "summary",
+  });
+
+  await db.migrate("drop_summary_col", "ALTER TABLE notes DROP COLUMN summary");
+  const afterDrop = await db.query("SELECT config FROM _base_views WHERE id = 'gal-text'");
+  expect(JSON.parse(String(afterDrop.rows[0]?.config ?? ""))).toEqual({
+    title: "title",
+    coverMode: "text",
+    coverColumn: "",
+    missingColumns: ["summary"],
+  });
+});
+
 it("protects single-row edits with server-constructed ProjectDb.updateRow", async () => {
   await using db = await fixture();
   await db.migrate(
