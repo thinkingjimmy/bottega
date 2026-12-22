@@ -105,15 +105,15 @@ export function makeSqlPolicy({
     return baseMetadataShapes.get(name)?.has(tableShape(database, name)) ?? false;
   }
 
-  function ensureBaseFieldsLabel(database: NodeSqlite.DatabaseSync): void {
+  function ensureBaseFieldsLabel(database: NodeSqlite.DatabaseSync): boolean {
     const exists = database
       .prepare("SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = '_base_fields'")
       .get();
-    if (!exists) return;
+    if (!exists) return false;
     const columns = database.prepare("SELECT name FROM pragma_table_info('_base_fields')").all();
-    if (!columns.some((column) => column.name === "label")) {
-      database.exec("ALTER TABLE _base_fields ADD COLUMN label TEXT");
-    }
+    if (columns.some((column) => column.name === "label")) return false;
+    database.exec("ALTER TABLE _base_fields ADD COLUMN label TEXT");
+    return true;
   }
 
   function defaultBaseColumnKind(name: string, declaredType: string): string {

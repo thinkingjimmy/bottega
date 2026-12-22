@@ -85,6 +85,7 @@ export function makeMigrator({
     baseFieldsCreateSql,
     ensureBaseFieldsLabel,
     defaultBaseColumnKind,
+    inTransaction,
     nameKey,
     singleStatement,
     withSqlPolicy,
@@ -269,7 +270,6 @@ export function makeMigrator({
     let current = before;
     let knownTables = schemas(before);
     let origins = new Map(before.map(({ name }) => [name, name]));
-    let createdBaseFields = false;
     let remaining = migration.sql;
     while (remaining.length > 0) {
       const statement = withSqlPolicy(
@@ -334,9 +334,6 @@ export function makeMigrator({
           throw fail("reserved_table", "Base manages that table.");
         }
       }
-      if (additions.has("_base_fields")) {
-        createdBaseFields = true;
-      }
       const nextOrigins = new Map<string, string>();
       for (const { name, rootpage } of after) {
         const priorName = vanished.get(rootpage);
@@ -368,8 +365,8 @@ export function makeMigrator({
       knownTables = nextTables;
       origins = nextOrigins;
     }
-    if (createdBaseFields) {
-      ensureBaseFieldsLabel(db);
+    if (!migration.existingFile && ensureBaseFieldsLabel(db)) {
+      affected.add("_base_fields");
     }
     return { after: current, origins, affected };
   }
@@ -890,14 +887,20 @@ export function makeMigrator({
     onRecovered?: (migration: CommittedMigration) => void,
   ): Promise<A> {
     const { writer } = connection;
+    let recovered = false;
+    let inNext = false;
     for (;;) {
       try {
         await connection.run(() => writer.exec("BEGIN IMMEDIATE"));
         try {
           connection.ensureRevisionTriggersSynced();
           const { id, pending } = await nextMigration(connection);
-          if (pending === undefined) return await next(id);
+          if (pending === undefined) {
+            inNext = true;
+            return await next(id);
+          }
           const committed = await apply(connection, pending);
+          recovered = true;
           onRecovered?.(committed);
         } finally {
           if (writer.isTransaction) {
@@ -906,6 +909,18 @@ export function makeMigrator({
           }
         }
       } catch (cause) {
+        if (recovered && inNext) {
+          // All pending legacy files succeeded before `next` rejected; upgrade `_base_fields` now.
+          try {
+            await connection.run(() =>
+              inTransaction(writer, false, () => {
+                ensureBaseFieldsLabel(writer);
+              }),
+            );
+          } catch {
+            // Preserve the original failure from `next`.
+          }
+        }
         if (codeOf(cause) !== undefined) throw cause;
         throw migrationFailed(cause);
       }
@@ -1008,7 +1023,12 @@ export function makeMigrator({
     const touched = new Set<string>();
     await applyPendingThen(
       connection,
-      () => undefined,
+      async () => {
+        if (ensureBaseFieldsLabel(connection.writer)) {
+          await cancellation.commit(connection.writer, false);
+          touched.add("_base_fields");
+        }
+      },
       (committed) => {
         for (const table of committed.tables) touched.add(table);
       },
