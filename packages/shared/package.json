@@ -56,6 +56,10 @@
       "types": "./src/bottega/htmlRenderCsp.ts",
       "import": "./src/bottega/htmlRenderCsp.ts"
     },
+    "./bottega/filePreviewLinks": {
+      "types": "./src/bottega/filePreviewLinks.ts",
+      "import": "./src/bottega/filePreviewLinks.ts"
+    },
     "./bottega/openCodeMcpQuarantine": {
       "types": "./src/bottega/openCodeMcpQuarantine.ts",
       "import": "./src/bottega/openCodeMcpQuarantine.ts"

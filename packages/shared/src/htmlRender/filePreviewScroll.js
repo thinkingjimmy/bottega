@@ -3,9 +3,13 @@ import {
   FILE_PREVIEW_SCROLL_METHOD,
   FILE_PREVIEW_SCROLL_RESTORED_METHOD,
 } from "./protocol.ts";
+// bottega: Intercept unhandled external http(s) link clicks in workspace HTML previews.
+import { listenForFilePreviewLinks } from "../bottega/filePreviewLinkListener.js";
 
 const host = window.parent;
 if (host !== window) {
+  // bottega: Forward external http(s) clicks to the host frame so links open in Bottega's browser.
+  listenForFilePreviewLinks(host);
   let frame = 0;
   window.addEventListener(
     "scroll",

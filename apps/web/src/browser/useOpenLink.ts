@@ -1,4 +1,5 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+// bottega: Accept an optional BrowserLinkTarget override for callers such as HTML file previews.
+import type { BrowserLinkTarget, ScopedThreadRef } from "@t3tools/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -24,6 +25,10 @@ export function useOpenLink(threadRef: ScopedThreadRef | null | undefined): (
   options?: {
     readonly event?: ResolveLinkTargetInput["event"];
     readonly threadRef?: ScopedThreadRef | undefined;
+    // bottega: Allow callers such as HTML file previews to default plain clicks to Bottega's built-in browser.
+    readonly preference?: BrowserLinkTarget | undefined;
+    // bottega: Notify modal callers when an in-app browser tab opens so dialogs can dismiss without closing on system-browser opens.
+    readonly onInAppOpen?: (() => void) | undefined;
   },
 ) => Promise<void> {
   const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
@@ -33,7 +38,8 @@ export function useOpenLink(threadRef: ScopedThreadRef | null | undefined): (
     const target = resolveLinkTarget({
       url,
       event: options.event ?? NO_MODIFIER,
-      preference: await resolveBrowserLinkTargetPreference(),
+      // bottega: Honor caller-specified default target (e.g. "app" for HTML file previews) before falling back to saved settings.
+      preference: options.preference ?? (await resolveBrowserLinkTargetPreference()),
       canOpenInApp: canOpenLinksInApp(targetThreadRef),
     });
     if (target === "app" && targetThreadRef) {
@@ -41,6 +47,8 @@ export function useOpenLink(threadRef: ScopedThreadRef | null | undefined): (
       if (isAtomCommandInterrupted(result)) return;
       if (result._tag === "Success") {
         recordVisitForThread(targetThreadRef, url);
+        // bottega: Notify callers (such as modal previews) once the built-in browser opens.
+        options.onInAppOpen?.();
         return;
       }
       const failure = squashAtomCommandFailure(result);

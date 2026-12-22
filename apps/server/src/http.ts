@@ -6,6 +6,8 @@ import { builtInAssetDirectory } from "./apps/builtIn/assets.ts";
 import { isGrantMountedAppAssetPath } from "./apps/appAssetCors.ts";
 // bottega: Share RFC 9110 single byte-range parsing with AppAssets.
 import { parseSingleByteRange } from "./bottega/byteRange.ts";
+// bottega: Consolidate workspace, oversized, exact-file, and attachment HTML preview script injection.
+import { maybeFilePreviewHtmlResponse } from "./bottega/filePreviewHtmlResponse.ts";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as Mime from "effect/http/Mime";
 import {
@@ -22,10 +24,11 @@ import {
   MCP_APP_MAX_HTML_BYTES,
 } from "@t3tools/shared/mcpApp";
 import {
-  FILE_PREVIEW_SCROLL_SCRIPT,
   HTML_RENDER_ESCAPE_SCRIPT,
   HTML_RENDER_FULLSCREEN_PARAM,
 } from "@t3tools/shared/htmlRender";
+// bottega: Recognize FileDocument's inline HTML preview query parameter for non-workspace attachments.
+import { FILE_PREVIEW_FRAME_PARAM } from "@t3tools/shared/bottega/filePreviewLinks";
 import { hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
 import {
   DESKTOP_READINESS_CHALLENGE_MAX_LENGTH,
@@ -268,6 +271,8 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     readonly renderIntent?: "mcp-app" | "file-preview";
     readonly mcpAppDocumentProof?: string;
     readonly forwardHtmlEscape?: boolean;
+    // bottega: Append file-preview bridge when FileDocument loads non-directory inline HTML assets.
+    readonly forwardFilePreviewScript?: boolean;
   },
   rangeHeader?: string,
   ifRangeHeader?: string,
@@ -309,21 +314,16 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
   }
   const isFilePreviewHtml =
     isFilePreview && !asset.download && headers["Content-Type"] === "text/html; charset=utf-8";
-  if (isFilePreviewHtml) {
-    const bytes = yield* readMcpAppHtml(asset.path);
-    // A page too large to buffer falls through and is served as is, without scroll restoration.
-    if (bytes !== null) {
-      const script = new TextEncoder().encode(FILE_PREVIEW_SCROLL_SCRIPT);
-      const body = new Uint8Array(bytes.byteLength + script.byteLength);
-      body.set(bytes);
-      body.set(script, bytes.byteLength);
-      return yield* filePreviewHashedResponse(
-        body,
-        headers,
-        method,
-        conditionalHeaders?.ifNoneMatch,
-      );
-    }
+  // bottega: Handle workspace, oversized, exact-file, and inline attachment HTML previews in one Bottega helper.
+  const previewHtml = yield* maybeFilePreviewHtmlResponse({
+    asset,
+    headers,
+    method,
+    ifNoneMatch: conditionalHeaders?.ifNoneMatch,
+    hashedResponse: filePreviewHashedResponse,
+  });
+  if (previewHtml !== null) {
+    return previewHtml;
   }
   if (
     asset.forwardHtmlEscape &&
@@ -827,7 +827,12 @@ export const layerAssetRoute = HttpRouter.add(
       );
     }
     return yield* assetFileResponse(
-      { ...asset, forwardHtmlEscape: url.value.searchParams.has(HTML_RENDER_FULLSCREEN_PARAM) },
+      {
+        ...asset,
+        forwardHtmlEscape: url.value.searchParams.has(HTML_RENDER_FULLSCREEN_PARAM),
+        // bottega: Forward FileDocument's inline preview marker for non-directory HTML previews.
+        forwardFilePreviewScript: url.value.searchParams.has(FILE_PREVIEW_FRAME_PARAM),
+      },
       request.method === "GET" ? request.headers.range : undefined,
       request.headers["if-range"],
       request.method === "HEAD" ? "HEAD" : "GET",

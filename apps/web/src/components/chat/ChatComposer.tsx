@@ -5368,6 +5368,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 {previewFile && !speechInput.freezesEditor ? (
                   <ComposerFilePreviewDialog
                     file={previewFile}
+                    // bottega: Pass routeThreadRef so draft HTML attachment previews open links in Bottega's browser.
+                    threadRef={routeThreadRef}
                     onRemove={removeComposerFileFromDraft}
                     onPreviewFileIdChange={setPreviewFileId}
                   />

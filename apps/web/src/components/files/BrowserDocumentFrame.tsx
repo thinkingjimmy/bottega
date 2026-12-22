@@ -49,6 +49,15 @@ import { ExpandedImageDialog } from "~/components/chat/ExpandedImageDialog";
 import type { ExpandedImagePreview } from "~/components/chat/ExpandedImagePreview";
 // bottega: Prepare sandboxed srcDoc documents for cached HTML renders without app-origin blob URLs.
 import { prepareHtmlRenderSrcDoc } from "~/bottega/htmlRender/htmlRenderSrcDoc";
+// bottega: Append inline file-preview query marker for signed HTML attachment URLs.
+import { appendFilePreviewFrameParam } from "@t3tools/shared/bottega/filePreviewLinks";
+// bottega: Route external http(s) links from workspace HTML file previews through Bottega's link opener.
+import {
+  enableFilePreviewLinks,
+  handleFilePreviewLinkMessage,
+  handleFilePreviewLinksReady,
+  useOpenDocumentFrameLink,
+} from "~/bottega/htmlRender/filePreviewLinkHandler";
 import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
 import { shortcutConflictKey } from "~/keybindings";
 import { useOpenIssueLink } from "~/lib/openIssueLink";
@@ -169,6 +178,8 @@ export function BrowserDocumentFrame(props: {
   readonly isLocalFile?: boolean;
   readonly htmlRender?: boolean;
   readonly threadRef?: ScopedThreadRef | undefined;
+  // bottega: Optional callback fired when a link from an HTML preview opens inside Bottega (e.g. to close a modal preview).
+  readonly onInAppLinkOpen?: (() => void) | undefined;
   /** Stable resource identity and revision; defaults to src for callers that reload on URL changes. */
   readonly documentKey?: string | undefined;
   /** Resource identity without its revision, so PDF reloads can retain the reading position. */
@@ -196,11 +207,14 @@ export function BrowserDocumentFrame(props: {
       className="min-h-0 flex-1"
     />
   ) : (
+    // bottega: Pass threadRef and optional modal dismiss callback so workspace/draft HTML previews route links into Bottega.
     <FileDocument
       key={props.documentId ?? key}
       documentKey={key}
       src={props.src}
       title={props.title}
+      threadRef={props.threadRef}
+      onInAppLinkOpen={props.onInAppLinkOpen}
     />
   );
 }
@@ -258,6 +272,9 @@ function FileDocument(props: {
   readonly documentKey: string;
   readonly src: string;
   readonly title: string;
+  // bottega: Thread context and optional modal dismiss callback for routing external http(s) links from HTML file previews.
+  readonly threadRef?: ScopedThreadRef | undefined;
+  readonly onInAppLinkOpen?: (() => void) | undefined;
 }) {
   const [frames, setFrames] = useState<FileDocumentFrames>(() => ({
     shown: { key: props.documentKey, src: props.src },
@@ -271,6 +288,10 @@ function FileDocument(props: {
     });
   }
   const view = useOwnerWindow();
+  // bottega: Reuse HtmlRenderDocument link routing (in-app browser, PR/Issue panels, Cmd/Ctrl external).
+  const openDocumentLink = useOpenDocumentFrameLink(props.threadRef, {
+    onInAppOpen: props.onInAppLinkOpen,
+  });
   const { next } = frames;
   const shownFrame = useRef<HTMLIFrameElement>(null);
   const nextFrame = useRef<HTMLIFrameElement>(null);
@@ -299,6 +320,24 @@ function FileDocument(props: {
       isFilePreviewScrollRestored(event.data)
     ) {
       reveal(next);
+    } else if (
+      // bottega: Confirm direct-child link bridge support before intercepting clicks in the iframe.
+      !handleFilePreviewLinksReady({
+        shownFrame: shownFrame.current,
+        nextFrame: nextFrame.current,
+        view,
+        event,
+        reply: postMessageFrom,
+      })
+    ) {
+      // bottega: Open trusted external http(s) link clicks from the active preview frame.
+      handleFilePreviewLinkMessage({
+        frame: shownFrame.current,
+        view,
+        event,
+        open: openDocumentLink,
+        reply: postMessageFrom,
+      });
     }
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for the frames' scroll reports
@@ -321,7 +360,8 @@ function FileDocument(props: {
           <iframe
             key={revision.key}
             ref={revision === next ? nextFrame : shownFrame}
-            src={revision.src}
+            // bottega: Mark signed HTML asset URLs rendered in FileDocument so inline attachments receive the link bridge.
+            src={appendFilePreviewFrameParam(revision.src)}
             title={props.title}
             className="absolute inset-0 size-full border-0"
             style={{ backgroundColor: "Canvas" }}
@@ -329,6 +369,8 @@ function FileDocument(props: {
             inert={revision === next}
             aria-hidden={revision === next ? true : undefined}
             onLoad={(event) => {
+              // bottega: Enable link interception on direct FileDocument children without affecting nested iframes.
+              enableFilePreviewLinks(view, event.currentTarget, postMessageFrom);
               const restore = revision === next ? scroll.current : restoreOnLoad.current;
               restoreOnLoad.current = null;
               if (restore === null) {

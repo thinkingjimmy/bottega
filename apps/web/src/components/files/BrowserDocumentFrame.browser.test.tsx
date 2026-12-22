@@ -570,4 +570,348 @@ describe("BrowserDocumentFrame", () => {
       "the next revision was uncovered before it took the reader's position",
     ).toContain(1200);
   });
+
+  // bottega: Reset shared hoisted link mocks around file-preview link routing tests.
+  function setupLinkMocks(options?: { readonly openIssueLink?: boolean }) {
+    links.openLink.mockClear();
+    links.openChangeRequestLink.mockClear();
+    links.openIssueLink.mockClear();
+    links.openChangeRequestLink.mockReturnValue(false);
+    links.openIssueLink.mockReturnValue(options?.openIssueLink ?? false);
+    return {
+      [Symbol.dispose]: () => {
+        links.openLink.mockClear();
+        links.openChangeRequestLink.mockClear();
+        links.openIssueLink.mockClear();
+        links.openChangeRequestLink.mockReturnValue(false);
+        links.openIssueLink.mockReturnValue(true);
+      },
+    };
+  }
+
+  // bottega: Verify FileDocument routes trusted external links, PR/Issue links, and Cmd/Ctrl+clicks through useOpenLink.
+  it("routes external http(s) links to the in-app browser, PR/Issue handlers, and Cmd/Ctrl+click via useOpenLink", async () => {
+    using _links = setupLinkMocks();
+    const html = `<!doctype html><html><body>
+      <a href="https://example.com/brief" target="_blank">External brief</a>
+      <a href="https://example.com/same-tab">Inline link</a>
+      <a href="https://github.com/pingdotgg/t3code/issues/41939" target="_blank">Issue #41939</a>
+    </body></html>${FILE_PREVIEW_SCROLL_SCRIPT}`;
+    const src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(src) };
+    const threadRef = scopeThreadRef(EnvironmentId.make("local"), ThreadId.make("thread"));
+    await using screen = await render(
+      <div className="flex h-75 w-100 flex-col">
+        <BrowserDocumentFrame src={src} title="Briefing" pdf={false} threadRef={threadRef} />
+      </div>,
+    );
+
+    const frameElement = screen.getByTitle("Briefing").element() as HTMLIFrameElement;
+    const sandbox = frameElement.getAttribute("sandbox") ?? "";
+    expect(sandbox).not.toContain("allow-same-origin");
+    expect(sandbox).toContain("allow-downloads");
+
+    const frame = page.frameLocator(screen.getByTitle("Briefing"));
+    await frame.getByRole("link", { name: "External brief" }).click();
+    await vi.waitFor(() =>
+      expect(links.openLink).toHaveBeenCalledWith("https://example.com/brief", {
+        event: expect.objectContaining({ metaKey: false, ctrlKey: false }),
+        preference: "app",
+      }),
+    );
+
+    links.openLink.mockClear();
+    await frame.getByRole("link", { name: "Inline link" }).click();
+    await vi.waitFor(() =>
+      expect(links.openLink).toHaveBeenCalledWith("https://example.com/same-tab", {
+        event: expect.objectContaining({ metaKey: false, ctrlKey: false }),
+        preference: "app",
+      }),
+    );
+    expect(frameElement.src).toBe(src);
+
+    links.openLink.mockClear();
+    links.openIssueLink.mockReturnValue(true);
+    await frame.getByRole("link", { name: "Issue #41939" }).click();
+    await vi.waitFor(() =>
+      expect(links.openIssueLink).toHaveBeenCalledWith(
+        expect.anything(),
+        "https://github.com/pingdotgg/t3code/issues/41939",
+        threadRef.environmentId,
+      ),
+    );
+    expect(links.openLink).not.toHaveBeenCalled();
+
+    // Cmd/Ctrl+click skips PR/Issue handlers and forwards modifiers to useOpenLink (which resolves to system browser).
+    links.openChangeRequestLink.mockClear();
+    links.openIssueLink.mockClear();
+    await frame.getByRole("link", { name: "Issue #41939" }).click({ modifiers: ["ControlOrMeta"] });
+    await vi.waitFor(() =>
+      expect(links.openLink).toHaveBeenCalledWith(
+        "https://github.com/pingdotgg/t3code/issues/41939",
+        {
+          event: expect.objectContaining(
+            navigator.platform.includes("Mac") ? { metaKey: true } : { ctrlKey: true },
+          ),
+          preference: "app",
+        },
+      ),
+    );
+    expect(links.openChangeRequestLink).not.toHaveBeenCalled();
+    expect(links.openIssueLink).not.toHaveBeenCalled();
+  });
+
+  // bottega: Verify page interactions (#anchor, download, preventDefault, non-http(s), untrusted clicks) remain unintercepted.
+  it("leaves #anchor jumps, download links, preventDefault handlers, non-http(s) links, and synthetic clicks to the page", async () => {
+    using _links = setupLinkMocks();
+    const messages: unknown[] = [];
+    const onMessage = (event: MessageEvent) => messages.push(event.data);
+    window.addEventListener("message", onMessage);
+    using _listener = { [Symbol.dispose]: () => window.removeEventListener("message", onMessage) };
+    const html = `<!doctype html><html><body>
+      <a href="#section-2">Jump to section</a>
+      <a id="download-link" href="https://example.invalid/report.csv" download="report.csv" target="download-sink">Download CSV</a>
+      <a id="modal-link" href="https://example.com/handled" target="_blank">Open modal</a>
+      <a id="js-link" href="javascript:void(0)">JavaScript link</a>
+      <a id="synthetic-link" href="https://example.invalid/synthetic" target="synthetic-sink">Synthetic</a>
+      <dialog id="modal">Modal content <button id="close-modal" type="button">Close modal</button></dialog>
+      <iframe name="download-sink" hidden></iframe>
+      <iframe name="synthetic-sink" hidden></iframe>
+      <div style="height:2000px"></div>
+      <section id="section-2">Section 2</section>
+      <script>
+        addEventListener("load", () => parent.postMessage({ type: "ready" }, "*"));
+        addEventListener("hashchange", () => parent.postMessage({ type: "hash", hash: location.hash }, "*"));
+        document.getElementById("modal-link").addEventListener("click", (event) => {
+          event.preventDefault();
+          const dialog = document.getElementById("modal");
+          dialog.showModal();
+          parent.postMessage({ type: "modal-opened", open: dialog.open }, "*");
+        });
+        document.getElementById("close-modal").addEventListener("click", () => {
+          document.getElementById("modal").close();
+          parent.postMessage({ type: "modal-closed" }, "*");
+        });
+        document.getElementById("download-link").addEventListener("click", () => {
+          parent.postMessage({ type: "download-clicked" }, "*");
+        });
+        document.getElementById("js-link").addEventListener("click", () => {
+          parent.postMessage({ type: "js-clicked" }, "*");
+        });
+        addEventListener("message", (event) => {
+          if (event.data !== "trigger-synthetic-click") return;
+          // Do not call preventDefault() so this independently proves the !event.isTrusted guard.
+          document.getElementById("synthetic-link").click();
+          parent.postMessage({ type: "synthetic-done" }, "*");
+        });
+      </script>
+    </body></html>${FILE_PREVIEW_SCROLL_SCRIPT}`;
+    // Use a data: URL so Chromium permits #anchor fragment navigation inside an opaque-origin sandbox.
+    const src = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+    const threadRef = scopeThreadRef(EnvironmentId.make("local"), ThreadId.make("thread"));
+    await using screen = await render(
+      <div className="flex h-75 w-100 flex-col">
+        <BrowserDocumentFrame src={src} title="Interactive" pdf={false} threadRef={threadRef} />
+      </div>,
+    );
+
+    await vi.waitFor(() => expect(messages).toContainEqual({ type: "ready" }));
+    const frame = page.frameLocator(screen.getByTitle("Interactive"));
+    await frame.getByRole("link", { name: "Jump to section" }).click();
+    await vi.waitFor(() => expect(messages).toContainEqual({ type: "hash", hash: "#section-2" }));
+
+    await frame.getByRole("link", { name: "Download CSV" }).click();
+    await vi.waitFor(() => expect(messages).toContainEqual({ type: "download-clicked" }));
+
+    await frame.getByRole("link", { name: "JavaScript link" }).click();
+    await vi.waitFor(() => expect(messages).toContainEqual({ type: "js-clicked" }));
+
+    await frame.getByRole("link", { name: "Open modal" }).click();
+    await vi.waitFor(() => expect(messages).toContainEqual({ type: "modal-opened", open: true }));
+    await frame.getByRole("button", { name: "Close modal" }).click();
+    await vi.waitFor(() => expect(messages).toContainEqual({ type: "modal-closed" }));
+
+    const iframe = screen.getByTitle("Interactive").element() as HTMLIFrameElement;
+    iframe.contentWindow?.postMessage("trigger-synthetic-click", "*");
+    await vi.waitFor(() => expect(messages).toContainEqual({ type: "synthetic-done" }));
+
+    expect(links.openLink).not.toHaveBeenCalled();
+    expect(
+      messages.filter(
+        (entry) =>
+          typeof entry === "object" &&
+          entry !== null &&
+          (entry as { method?: unknown }).method === "ui/open-link",
+      ),
+    ).toEqual([]);
+  });
+
+  // bottega: Verify a nested HTML preview iframe whose direct parent lacks the link bridge does not swallow clicks.
+  it("does not intercept links inside a nested iframe whose direct parent has no link bridge", async () => {
+    using _links = setupLinkMocks();
+    const clickOutcomes: Array<{
+      readonly source: "outer" | "nested";
+      readonly defaultPrevented: boolean;
+    }> = [];
+    const onMessage = (event: MessageEvent) => {
+      if (
+        typeof event.data === "object" &&
+        event.data !== null &&
+        ((event.data as { type?: unknown }).type === "outer-click" ||
+          (event.data as { type?: unknown }).type === "nested-click")
+      ) {
+        clickOutcomes.push({
+          source: (event.data as { type: string }).type === "outer-click" ? "outer" : "nested",
+          defaultPrevented: Boolean(
+            (event.data as { defaultPrevented?: unknown }).defaultPrevented,
+          ),
+        });
+      }
+    };
+    window.addEventListener("message", onMessage);
+    using _listener = { [Symbol.dispose]: () => window.removeEventListener("message", onMessage) };
+    // Read event.defaultPrevented in a macrotask after dispatch so dynamically registered bubble listeners have run.
+    const innerHtml = `<!doctype html><html><body>
+      <a id="nested-link" href="https://example.invalid/nested" target="nested-sink">Nested link</a>
+      <iframe name="nested-sink" hidden></iframe>
+      <script>
+        window.addEventListener("click", (event) => {
+          setTimeout(() => {
+            window.parent.parent.postMessage(
+              { type: "nested-click", defaultPrevented: event.defaultPrevented },
+              "*",
+            );
+          }, 0);
+        });
+      </script>
+    </body></html>${FILE_PREVIEW_SCROLL_SCRIPT}`;
+    const innerSrc = `data:text/html;charset=utf-8,${encodeURIComponent(innerHtml)}`;
+    const outerHtml = `<!doctype html><html><body>
+      <a href="https://example.com/outer" target="_blank">Outer link</a>
+      <iframe title="Nested preview" src="${innerSrc}" style="width:240px;height:80px;border:0"></iframe>
+      <script>
+        window.addEventListener("click", (event) => {
+          setTimeout(() => {
+            window.parent.postMessage(
+              { type: "outer-click", defaultPrevented: event.defaultPrevented },
+              "*",
+            );
+          }, 0);
+        });
+      </script>
+    </body></html>${FILE_PREVIEW_SCROLL_SCRIPT}`;
+    const outerSrc = URL.createObjectURL(new Blob([outerHtml], { type: "text/html" }));
+    using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(outerSrc) };
+    const threadRef = scopeThreadRef(EnvironmentId.make("local"), ThreadId.make("thread"));
+    await using screen = await render(
+      <div className="flex h-75 w-100 flex-col">
+        <BrowserDocumentFrame src={outerSrc} title="Outer" pdf={false} threadRef={threadRef} />
+      </div>,
+    );
+
+    const outerFrame = page.frameLocator(screen.getByTitle("Outer"));
+    await outerFrame.getByRole("link", { name: "Outer link" }).click();
+    await vi.waitFor(() =>
+      expect(links.openLink).toHaveBeenCalledWith("https://example.com/outer", {
+        event: expect.objectContaining({ metaKey: false, ctrlKey: false }),
+        preference: "app",
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(clickOutcomes).toEqual([{ source: "outer", defaultPrevented: true }]),
+    );
+
+    links.openLink.mockClear();
+    const nestedFrame = page.frameLocator(outerFrame.getByTitle("Nested preview"));
+    await nestedFrame.getByRole("link", { name: "Nested link" }).click();
+    await vi.waitFor(() =>
+      expect(clickOutcomes).toEqual([
+        { source: "outer", defaultPrevented: true },
+        { source: "nested", defaultPrevented: false },
+      ]),
+    );
+    expect(links.openLink).not.toHaveBeenCalled();
+  });
+
+  // bottega: Verify FileDocument handshake and external link routing inside a thread pop-out window.
+  it("routes external http(s) links from a file preview inside a thread pop-out", async () => {
+    using _links = setupLinkMocks();
+    const html = `<!doctype html><html><body style="margin:0">
+      <a href="https://example.com/popout" target="_blank" style="display:block;width:200px;height:60px">Pop-out link</a>
+      <script>
+        addEventListener("load", () => parent.postMessage("popout-ready", "*"));
+        addEventListener("message", (event) => {
+          if (event.source === parent && event.data?.jsonrpc === "2.0" && event.data?.result) {
+            parent.postMessage("link-ack-received", "*");
+          }
+        });
+      </script>
+    </body></html>${FILE_PREVIEW_SCROLL_SCRIPT}`;
+    const src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(src) };
+    const popout = document.createElement("iframe");
+    popout.title = "Pop-out";
+    popout.style.cssText = "width: 400px; height: 300px; border: 0;";
+    document.body.append(popout);
+    using _popout = { [Symbol.dispose]: () => popout.remove() };
+    const popoutWindow = popout.contentWindow;
+    if (popoutWindow === null) throw new Error("expected pop-out iframe window");
+    const ready = vi.fn();
+    const linkAck = vi.fn();
+    const onPopoutMessage = (event: MessageEvent) => {
+      if (event.data === "popout-ready") ready();
+      if (event.data === "link-ack-received") linkAck();
+    };
+    popoutWindow.addEventListener("message", onPopoutMessage);
+    using _listener = {
+      [Symbol.dispose]: () => popoutWindow.removeEventListener("message", onPopoutMessage),
+    };
+    const threadRef = scopeThreadRef(EnvironmentId.make("local"), ThreadId.make("thread"));
+    await using _screen = await render(
+      createPortal(
+        <OwnerWindowContext value={popoutWindow}>
+          <div
+            style={{ display: "flex", flexDirection: "column", height: "300px", width: "400px" }}
+          >
+            <BrowserDocumentFrame
+              src={src}
+              title="Pop-out briefing"
+              pdf={false}
+              threadRef={threadRef}
+            />
+          </div>
+        </OwnerWindowContext>,
+        popoutWindow.document.body,
+      ),
+    );
+    const previewFrame = popoutWindow.document.querySelector<HTMLIFrameElement>(
+      'iframe[title="Pop-out briefing"]',
+    );
+    if (previewFrame === null) throw new Error("expected preview iframe");
+    await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce());
+
+    const outer = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    const popoutBox = popout.getBoundingClientRect();
+    const previewBox = previewFrame.getBoundingClientRect();
+    const clickX = outer.left + popoutBox.left + previewBox.left + 40;
+    const clickY = outer.top + popoutBox.top + previewBox.top + 20;
+    for (const type of ["mousePressed", "mouseReleased"] as const) {
+      await cdp().send("Input.dispatchMouseEvent", {
+        type,
+        x: clickX,
+        y: clickY,
+        button: "left",
+        buttons: type === "mouseReleased" ? 0 : 1,
+        clickCount: 1,
+      });
+    }
+
+    await vi.waitFor(() =>
+      expect(links.openLink).toHaveBeenCalledWith("https://example.com/popout", {
+        event: expect.objectContaining({ metaKey: false, ctrlKey: false }),
+        preference: "app",
+      }),
+    );
+    await vi.waitFor(() => expect(linkAck).toHaveBeenCalledOnce());
+  });
 });
