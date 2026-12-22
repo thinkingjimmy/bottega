@@ -5341,7 +5341,6 @@
   "600bed28ef7a4e9a": "Esos hilos y los hilos archivados se eliminan de Bottega. Las sesiones del proveedor se conservan.",
   "60170ec8d73e9796": "Velocidad de reproducción",
   "602d54948e55dfc7": "Escala las imágenes adjuntas a un máximo de 2000px en el lado más largo. Desactívalo para conservar las dimensiones originales hasta 10 MB; algunos proveedores rechazan imágenes muy grandes en hilos largos.",
-  "6047e80896d6a651": "Abrir en Base",
   "60558c23fb38674e": [
     ["environment"],
     " no tiene una clave de API de ",
@@ -11044,7 +11043,6 @@
       }
     ]
   ],
-  "ba92b76ec2c60d12": ["Abrir ", ["title"], " en Base"],
   "bab82f0afb2e27af": "Permite el acceso al uso para mostrar los límites de este agente.",
   "bac7725617e0f96f": "Editar comentario de revisión",
   "bad8d825cfbc6c4c": "Automático",

@@ -5287,7 +5287,6 @@
   "600bed28ef7a4e9a": "Those threads and any archived threads are deleted from Bottega. Provider sessions are kept.",
   "60170ec8d73e9796": "Playback speed",
   "602d54948e55dfc7": "Scale attached images to at most 2000px on the longest edge. Turn off to keep original dimensions up to 10 MB; some providers reject oversized images in long threads.",
-  "6047e80896d6a651": "Open in Base",
   "60558c23fb38674e": [
     ["environment"],
     " has no ",
@@ -10899,7 +10898,6 @@
       }
     ]
   ],
-  "ba92b76ec2c60d12": ["Open ", ["title"], " in Base"],
   "bab82f0afb2e27af": "Allow usage access to show this agent's limits.",
   "bac7725617e0f96f": "Edit review comment",
   "bad8d825cfbc6c4c": "Auto",

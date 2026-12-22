@@ -16,9 +16,10 @@ import {
   type SqlStorage,
   type SqlValue,
 } from "../core/model/base-values";
+import { normalizeColumnLabel } from "../core/model/column-labels";
 import type { View } from "../core/model/views";
 import { saveRowChanges, type SaveRowChangesResult, type UpdateFieldKinds } from "./attachments";
-import { fieldsTable, viewsTable, type BaseTable } from "./catalog";
+import { defaultKind, fieldsTable, viewsTable, type BaseTable } from "./catalog";
 import { sdk } from "./sdk";
 import { bindCell, quote, rowIdentity, rowSnapshot } from "./sql";
 
@@ -32,6 +33,7 @@ export async function ensureMetadata() {
       sql: `CREATE TABLE IF NOT EXISTS _base_fields (
         table_name TEXT NOT NULL, column_name TEXT NOT NULL, kind TEXT NOT NULL,
         options TEXT, position INTEGER, hidden INTEGER NOT NULL DEFAULT 0,
+        label TEXT,
         PRIMARY KEY (table_name, column_name)
       ) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS _base_views (
@@ -195,18 +197,36 @@ export async function addColumn(
     name: "base_add_column",
     sql: `ALTER TABLE ${quote(table.name)} ADD COLUMN ${quote(name)} ${sqlType}`,
   });
-  if (type !== "text" && type !== "number") {
-    await saveField(table, { id: name, hidden: false, type, options });
-  } else if (type === "text" && /^(date|day)$|_(at|date)$/i.test(name)) {
+  if (defaultKind({ name, type: sqlType }) !== type || options.length > 0) {
     await saveField(table, { id: name, hidden: false, type, options });
   }
 }
 
 export async function saveField(
   table: BaseTable,
-  field: Pick<BaseColumn, "id" | "hidden" | "type"> & { options: readonly SelectOption[] },
+  field: Pick<BaseColumn, "id" | "hidden" | "type"> & {
+    options: readonly SelectOption[];
+    label?: string | null;
+  },
 ) {
   await ensureMetadata();
+  const hasLabel = "label" in field && field.label !== undefined;
+  if (hasLabel) {
+    await sdk.db.exec(
+      `INSERT INTO _base_fields (table_name, column_name, kind, options, hidden, label)
+      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (table_name, column_name)
+      DO UPDATE SET kind = excluded.kind, options = excluded.options, hidden = excluded.hidden, label = excluded.label`,
+      [
+        table.name,
+        field.id,
+        field.type,
+        JSON.stringify(field.options),
+        field.hidden,
+        normalizeColumnLabel(field.label) ?? null,
+      ],
+    );
+    return;
+  }
   await sdk.db.exec(
     `INSERT INTO _base_fields (table_name, column_name, kind, options, hidden)
     VALUES (?, ?, ?, ?, ?) ON CONFLICT (table_name, column_name)

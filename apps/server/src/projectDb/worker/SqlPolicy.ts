@@ -52,12 +52,20 @@ export function makeSqlPolicy({
   const quoteIdentifier = (name: string) => '"' + name.replaceAll('"', '""') + '"';
 
   // Base, the use-base skill, and section 10.1 of docs/bottega/interfaces.md use this definition.
-  const baseMetadataSql = `
+  const baseFieldsCreateSql = `CREATE TABLE IF NOT EXISTS _base_fields (
+      table_name TEXT NOT NULL, column_name TEXT NOT NULL, kind TEXT NOT NULL,
+      options TEXT, position INTEGER, hidden INTEGER NOT NULL DEFAULT 0,
+      label TEXT,
+      PRIMARY KEY (table_name, column_name)
+    ) WITHOUT ROWID;`;
+  const legacyBaseFieldsSql = `
     CREATE TABLE _base_fields (
       table_name TEXT NOT NULL, column_name TEXT NOT NULL, kind TEXT NOT NULL,
       options TEXT, position INTEGER, hidden INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (table_name, column_name)
-    ) WITHOUT ROWID;
+    ) WITHOUT ROWID;`;
+  const baseMetadataSql = `
+    ${baseFieldsCreateSql}
     CREATE TABLE _base_views (
       id TEXT PRIMARY KEY, table_name TEXT NOT NULL, name TEXT NOT NULL,
       kind TEXT NOT NULL, config TEXT NOT NULL, position INTEGER NOT NULL
@@ -71,20 +79,63 @@ export function makeSqlPolicy({
         'SELECT "table", "from", "to" FROM pragma_foreign_key_list(?)',
       ].map((sql) => database.prepare(sql).all(name)),
     );
-  let baseMetadataShapes: ReadonlyMap<string, string> | undefined;
+  let baseMetadataShapes: ReadonlyMap<string, ReadonlySet<string>> | undefined;
   function isBaseMetadata(database: NodeSqlite.DatabaseSync, name: string): boolean {
     if (baseMetadataShapes === undefined) {
       const reference = new DatabaseSync(":memory:");
+      const legacyReference = new DatabaseSync(":memory:");
       try {
         reference.exec(baseMetadataSql);
-        baseMetadataShapes = new Map(
-          ["_base_fields", "_base_views"].map((table) => [table, tableShape(reference, table)]),
-        );
+        legacyReference.exec(legacyBaseFieldsSql);
+        baseMetadataShapes = new Map([
+          [
+            "_base_fields",
+            new Set([
+              tableShape(reference, "_base_fields"),
+              tableShape(legacyReference, "_base_fields"),
+            ]),
+          ],
+          ["_base_views", new Set([tableShape(reference, "_base_views")])],
+        ]);
       } finally {
         reference.close();
+        legacyReference.close();
       }
     }
-    return baseMetadataShapes.get(name) === tableShape(database, name);
+    return baseMetadataShapes.get(name)?.has(tableShape(database, name)) ?? false;
+  }
+
+  function ensureBaseFieldsLabel(database: NodeSqlite.DatabaseSync): boolean {
+    const exists = database
+      .prepare("SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = '_base_fields'")
+      .get();
+    if (!exists) return false;
+    const columns = database.prepare("SELECT name FROM pragma_table_info('_base_fields')").all();
+    if (columns.some((column) => column.name === "label")) return false;
+    database.exec("ALTER TABLE _base_fields ADD COLUMN label TEXT");
+    return true;
+  }
+
+  function defaultBaseColumnKind(name: string, declaredType: string): string {
+    const affinity = declaredType.trim().toUpperCase();
+    if (/\bBOOL(?:EAN)?\b/.test(affinity)) return "checkbox";
+    if (affinity.includes("INT") && (/^(?:is|has)_/i.test(name) || /^(?:is|has)[A-Z]/.test(name))) {
+      return "checkbox";
+    }
+    if (/INT|REAL|FLOA|DOUB|NUMERIC|DECIMAL/.test(affinity)) return "number";
+    if (/^(?:DATE|DATETIME|TIMESTAMP)$/.test(affinity)) return "date";
+    if (/TEXT|CHAR|CLOB/.test(affinity)) {
+      if (/^(?:date|day)$|_(?:at|date)$/i.test(name) || /[a-z](?:At|Date)$/.test(name)) {
+        return "date";
+      }
+      if (
+        /^(?:url|uri|link|website|homepage)$|_(?:url|uri|link)$/i.test(name) ||
+        /[a-z](?:Url|URL|Uri|URI|Link)$/.test(name)
+      ) {
+        return "url";
+      }
+    }
+    return "text";
   }
 
   async function retryBusy<A>(run: () => A): Promise<A> {
@@ -373,6 +424,9 @@ export function makeSqlPolicy({
     isInternal,
     quoteIdentifier,
     isBaseMetadata,
+    baseFieldsCreateSql,
+    ensureBaseFieldsLabel,
+    defaultBaseColumnKind,
     retryBusy,
     inTransaction,
     singleStatement,

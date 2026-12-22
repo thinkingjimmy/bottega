@@ -476,7 +476,23 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     limit: number,
     expectedTable?: string,
   ) {
-    yield* checkSize(migration.sql);
+    yield* checkSize(
+      migration.sql,
+      migration.tables?.flatMap((entry) => [
+        entry.name,
+        entry.description,
+        ...(entry.groupLabel ? [entry.groupLabel] : []),
+        ...(entry.fields?.flatMap((field) => [
+          field.column,
+          ...(field.label ? [field.label] : []),
+          ...(field.options?.flatMap((option) => [
+            option.value,
+            option.label,
+            ...(option.color ? [option.color] : []),
+          ]) ?? []),
+        ]) ?? []),
+      ]),
+    );
     const recovered: CommittedMigration[] = [];
     const committed = yield* Effect.tryPromise({
       try: () =>

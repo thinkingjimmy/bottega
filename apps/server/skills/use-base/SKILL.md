@@ -13,7 +13,7 @@ description: Record and organize structured project data in Base. Use when the u
 -->
 
 1. Call `bottega_base_list_tables`. Read the `tableId`, purposes, and columns. Reuse a table when it already describes the same kind of record. Create a table only when no table fits. The project here is the one for the current chat.
-2. When creating a table, give it a stable SQL name, a primary key, and a one-sentence purpose that tells another agent what rows belong in it. Use a group label if related tables belong together. Example purpose: "Record meal expenses in the currency used for this project."
+2. When creating a table, give it a stable SQL name, a primary key, stable English `snake_case` SQL column names, and a one-sentence purpose that tells another agent what rows belong in it. Use a group label if related tables belong together. Pass `fields` on `bottega_base_create_table` (or in `tables[].fields` on `bottega_base_migrate`) to set each column's human-friendly display `label` in the user's language, along with its `kind`, select `options`, and `hidden` flag when needed. Example purpose: "Record meal expenses in the currency used for this project."
 3. Query with `bottega_base_query`. Whenever you plan to update a row or its attachments on a user table, pass `withRecordIdentity` (the table name) and select every primary key column from that single table (without `JOIN`, `UNION`, `INTERSECT`, or `EXCEPT`). The response's `recordIdentity` returns `tableId` and `rowRevisions`, where `rowRevisions[i]` is the `recordRevision` for `rows[i]`. For typed `key` and `expected` entries, set `storage` to the SQLite value type (`"integer"`, `"real"`, `"text"`, `"blob"` as Base64, or `"null"`; query `typeof(col)` if unsure).
 4. For single-row edits on user tables with a primary key, call `bottega_base_exec` with `rowUpdate` (`table`, `tableId`, typed `key`, `recordRevision`, and `columns` with exact `expected` storage/value and `next` value; pass `kind: "attachment"` only when writing an attachment column, otherwise `"non_attachment"` is checked by default) instead of raw `UPDATE` SQL. The server constructs the conditional update, verifies row identity and field types, and prevents overwriting concurrent edits. Use parameterized SQL (`sql` + `params`) for `_base_fields` / `_base_views` metadata edits, `INSERT`, `DELETE`, and bulk writes, and `bottega_base_migrate` for schema changes.
 
@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS _base_fields (
   options TEXT,
   position INTEGER,
   hidden INTEGER NOT NULL DEFAULT 0,
+  label TEXT,
   PRIMARY KEY (table_name, column_name)
 ) WITHOUT ROWID;
 
@@ -50,7 +51,7 @@ CREATE TABLE IF NOT EXISTS _base_views (
 );
 ```
 
-- `_base_fields` describes how Base displays a column, including its field type and choices.
+- `_base_fields` describes how Base displays a column, including its human-readable display `label`, field type, and choices.
 - `_base_views` stores the names and JSON settings of views for each table.
 
 Use `bottega_base_exec` with an ID unique to the project and a JSON string for `config`. Give the view a short name. Order views with `position`.
@@ -66,13 +67,13 @@ For example, insert a view for a task table with `kind = 'kanban'` and this conf
 { "groupBy": "status", "cardTitle": "title", "cardFields": ["due_date"] }
 ```
 
-| Kind      | Configuration                                                                                                                |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `table`   | Optional `sort`, `hiddenColumns`, and `rowHeight` (`compact`, `medium`, `tall`, or `extraTall`)                              |
-| `list`    | `title`, optional `fields` and `sort`                                                                                        |
-| `kanban`  | `groupBy`, `cardTitle`, optional `cardFields` and `sort`                                                                     |
-| `chart`   | `chart` is `bar`, `line`, or `pie`. `x` is the category column. `y` has `column` and `aggregate` (`sum`, `count`, or `avg`). |
-| `gallery` | `image` names an attachment field. `title` names the title column. `fields` and `sort` are optional.                         |
-| `map`     | `location` names a location field. `title` names the title column. `fields` is optional.                                     |
+| Kind      | Configuration                                                                                                                                                                                   |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `table`   | Optional `sort`, `hiddenColumns`, and `rowHeight` (`compact`, `medium`, `tall`, or `extraTall`)                                                                                                 |
+| `list`    | `title`, optional `fields` and `sort`                                                                                                                                                           |
+| `kanban`  | `groupBy`, `cardTitle`, optional `cardFields` and `sort`                                                                                                                                        |
+| `chart`   | `chart` is `bar`, `line`, or `pie`. `x` is the category column. `y` has `column` and `aggregate` (`sum`, `count`, or `avg`).                                                                    |
+| `gallery` | `title` names the title column. Optional cover: `coverMode` (`attachment`, `text`, or `none`) with `coverColumn` (or legacy `image` for an attachment field). `fields` and `sort` are optional. |
+| `map`     | `location` names a location field. `title` names the title column. `fields` is optional.                                                                                                        |
 
 All views accept an optional `filter` array. Each entry has `column`, `op`, and an optional `value`. Use `eq`, `neq`, `gt`, `lt`, `contains`, `empty`, or `not_empty`. Each `sort` entry has `column` and `dir` with `asc` or `desc`.

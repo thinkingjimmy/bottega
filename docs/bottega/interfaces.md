@@ -274,7 +274,7 @@ CREATE INDEX idx_bottega_attachment_ops_compact
 
 服务端在打开写连接以及每次 `schema_version` 变化后，仅为每张有主键的普通用户表在 `temp.sqlite_schema` 维护一对临时触发器（`_bottega_rev_<safeTableId>_ins` 与 `_bottega_rev_<safeTableId>_upd`，零污染 `main.sqlite_schema`），在行插入或主键变更时递增 `_bottega_row_revisions.revision`。授权回调仅放行这些临时触发器读写 `_bottega_row_revisions`（且不计入变更通知表名），并拒绝外部直接读取 `_bottega_row_revisions` 与 `_bottega_attachment_ops`；`_bottega_migrations` 与 `_bottega_tables` 保持只读可查。
 
-以 `_base_` 开头的表属于 Base。`_base_fields` 或 `_base_views` 不存在时，任何来源（Base、agent、用户）的迁移都可以创建它，迁移名不限。新表必须与第 10.1 节的定义一致，服务端比较这些内容：表名（区分大小写）、每一列的名称、声明类型、非空、默认值和主键位置，`WITHOUT ROWID` 与 `STRICT`，约束产生的索引，以及外键。`CHECK` 和 `COLLATE` 不在比较范围内。有任何不同时迁移失败。服务端还拒绝创建其他 `_base_` 表、把表改名为 `_base_` 开头，以及对这两张表做 `ALTER`、`DROP`、建索引和建触发器。这些情况的错误码是 `migration_failed`，信息是 `Base manages that table.`。见第 10 节。
+以 `_base_` 开头的表属于 Base。`_base_fields` 或 `_base_views` 不存在时，任何来源（Base、agent、用户）的迁移都可以创建它，迁移名不限。新表必须与第 10.1 节的定义一致（为兼容旧迁移和外部 Skill，创建 `_base_fields` 时同时接受不含 `label` 列的 6 列旧形态，服务端会在同一事务及打开旧库时自动补齐 `label TEXT` 列），服务端比较这些内容：表名（区分大小写）、每一列的名称、声明类型、非空、默认值和主键位置，`WITHOUT ROWID` 与 `STRICT`，约束产生的索引，以及外键。`CHECK` 和 `COLLATE` 不在比较范围内。有任何不同时迁移失败。服务端还拒绝创建其他 `_base_` 表、把表改名为 `_base_` 开头，以及对这两张表做 `ALTER`、`DROP`、建索引和建触发器。这些情况的错误码是 `migration_failed`，信息是 `Base manages that table.`。见第 10 节。
 
 ### 4.3 SQL 的限制
 
@@ -659,7 +659,7 @@ type AppErrorReport = {
 
 ### 6.7 打开 App 里的指定页面
 
-宿主可以告诉 App 打开哪个页面。例子：对话里的"在 Base 里打开"要定位到一张表。
+宿主可以告诉 App 打开哪个页面。例子：对话里的表卡片要定位到一张表。
 
 - `route` 是一个字符串，最多 500 个字符。它的格式由 App 自己定义。宿主不解释它。
 - 打开 App 时，宿主把 `route` 放进 `init` 的结果。App 从 `bottega.context.route` 读取。
@@ -867,7 +867,7 @@ Space 文件夹保存在主机 SQLite（迁移 `005_SpaceFolders.ts`）的 `bott
 - **宿主持久化（`007_BasePendingWritebacks.ts`）**：登记在 `bottega_host_migrations` 序号 7，创建 `bottega_base_pending_writebacks`（`WITHOUT ROWID`）及三个部分唯一索引：`idx_base_pending_item`（`(thread_id, run_id, source_item_id)`）、`idx_base_pending_req`（`(thread_id, run_id, request_id)`）和 `idx_base_pending_unbound`（同轮最多 1 条无 `request_id` 的未绑定 `armed` 待办）。
 - **副本登记、安全解析与引用回收**：`<repo>/apps/server/src/bottega/threadGeneratedMedia.ts`（及 `<repo>/apps/server/src/bottega/codexGeneratedMedia.ts` 适配薄层）在生图完成时以 `createDeterministicAttachmentId(threadId, "img-gen:" + item.id)` 结合 `mediaSniff.ts` 规范后缀幂等拷贝至 `serverConfig.attachmentsDir`，并将 `threadAttachmentId` 写入 `image_gen.imagegen` 条目的 `output`（绝不触碰 `<project>/` 与 Base 表）。`AssetAccess.ts` 通过 `resolveMediaPathAttachmentId` 将生图临时 `savedPath` 透明回退至持久化的对话副本（跨临时文件清理、重启与存活 run fork）；`attachThreadAttachmentToProject` 对 `threadAttachmentId` 校验精确对话所有权与生图条目来源（拦截普通对话附件及段名碰撞的跨对话读取）。`attachmentStore.ts` 与 `ProjectionStore.ts` 将其纳入 `runAttachmentIds` 与删对话 GC；删对话时 `ResourceCleanupService` 取消待办与重试、`ProjectionMaintenance` 在清理阶段删除待办元数据行，保留存活分支引用且绝不影响已入库 `<project>/.bottega/files/` 的文件。
 - **明确归属边界、冷只读预检与三窗口恢复**：`bottega_base_update_attachments` 的 `onGeneratedImage` 仅接受活动 run 且提供生图钩子的提供方（当前为 Codex 无 `requestId` 串行模式，拒绝无活动 run 的后台子代理、不支持的提供方及 Codex 上的 `requestId`）；同 `operationId` 重放返回实际作业状态。无 `requestId` 的绑定必须满足宿主显式确认 `attribution: "exclusive_serial"` 且同轮无竞争候选图或带 `requestId` 待办；无法确证归属时绝不猜测入表，保留 `threadAttachmentId` 供显式入库。回写执行前先调用只读 `ProjectDb.verifyAttachmentTarget`（冷连接或缺失数据库时走独立只读 worker `verifyAttachmentTargetReadOnly`，绝不打开 writer 或重建 `data.db`）核验表、行存在性、`recordRevision` 与附件列类型：复制前失效立即置 `failed` 且零落盘；通过后复用 `putAttachmentFromVerifiedFile` 拷入项目盘并立即持久化 `project_file_id / type / size / display_name`，再以原 `operation_id` 调用 `ProjectDb.updateAttachments`，并在持久化确定性聊天写回事件后再置宿主待办为 `completed`（覆盖领取后、入库后、提交后及事件落盘前崩溃恢复，服务端经 `ThreadGeneratedMedia.layerStartup` 后台非阻塞执行 `recoverPendingBaseWritebacks()`）。
-- **三端两态对话展示与记录直达**：图片落入对话存储展示「Image generated」（无 Base 记录入口）；武装等待回写展示「Waiting for generated image」（并在终态后同步对账原始武装条目，隐藏无效 `Open in Base`）；仅在 `ProjectDb.updateAttachments` 事务提交并返回验证后的 `record: BaseRecordRef` 后展示「Saved to table」，并在 Web（`BaseToolAction`）与 Mobile（`BaseToolWorkLogLink`）经 `baseRouteForTool` 直达目标记录。
+- **三端两态对话展示**：图片落入对话存储展示「Image generated」；武装等待回写展示「Waiting for generated image」（并在终态后同步对账原始武装条目，`baseRouteForTool` 对未提交或已终态的待办返回 `undefined`）；仅在 `ProjectDb.updateAttachments` 事务提交并返回验证后的 `record: BaseRecordRef` 后展示「Saved to table」。工具行右侧不再渲染「在 Base 里打开」入口，对话内统一通过新建表卡片、回复底部卡片与右侧面板 / 移动端检查器进入 Base。
 
 ## 9. MCP 工具
 
@@ -885,19 +885,19 @@ Space 文件夹保存在主机 SQLite（迁移 `005_SpaceFolders.ts`）的 `bott
 
 ### 9.1 `base` 工具集
 
-| 工具                              | 输入                                                                                                        | 输出                                                                                                                                                                   | 描述（写入工具定义）                                                                                 |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `bottega_base_list_tables`        | 无                                                                                                          | `{ tables: [{ name, tableId?, description, groupLabel, columns: [{ name, type }], rowCount }] }`                                                                       | List the project database tables and their purposes before creating a table.                         |
-| `bottega_base_query`              | `{ sql, params?, limit?, withRecordIdentity? }`                                                             | `{ rows, hasMore, record?, recordIdentity? }`                                                                                                                          | Run one read-only SQL statement on the project database.                                             |
-| `bottega_base_exec`               | `{ sql, params? }` 或 `{ rowUpdate: { table, tableId, key, recordRevision, columns } }`                     | `{ changes, lastInsertRowid, record? }` 或 `{ status, record?, committed? }`                                                                                           | Run one INSERT, UPDATE or DELETE, or pass rowUpdate for guarded single-row edits.                    |
-| `bottega_base_attach_file`        | `{ path?, threadAttachmentId?, name? }`（`path` 与 `threadAttachmentId` 二选一）                            | `{ id, name, type, size }`                                                                                                                                             | Store a project file or generated threadAttachmentId (up to 50 MB) as a Base attachment.             |
-| `bottega_base_update_attachments` | `{ table, tableId, key, recordRevision, column, add?, remove?, onGeneratedImage?, position?, operationId }` | `{ status, appliedAt?, attachments?, attachmentsAtApply?, record? }` 或 `{ status: BasePendingWritebackState, jobId, operationId, requestId?, lastError?, replayed? }` | Update a Base record's attachments immediately or arm onGeneratedImage for the next generated image. |
-| `bottega_base_create_table`       | `{ name, description, groupLabel?, sql }`                                                                   | `{ migrationId }`                                                                                                                                                      | Create a new table using one CREATE TABLE statement and a purpose description.                       |
-| `bottega_base_migrate`            | `{ name, sql, tables? }`                                                                                    | `{ migrationId, warnings: string[] }`                                                                                                                                  | Change the project database schema with an automatic backup.                                         |
+| 工具                              | 输入                                                                                                        | 输出                                                                                                                                                                   | 描述（写入工具定义）                                                                                                                             |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bottega_base_list_tables`        | 无                                                                                                          | `{ tables: [{ name, tableId?, description, groupLabel, columns: [{ name, type }], rowCount }] }`                                                                       | List the project database tables and their purposes before creating a table.                                                                     |
+| `bottega_base_query`              | `{ sql, params?, limit?, withRecordIdentity? }`                                                             | `{ rows, hasMore, record?, recordIdentity? }`                                                                                                                          | Run one read-only SQL statement on the project database.                                                                                         |
+| `bottega_base_exec`               | `{ sql, params? }` 或 `{ rowUpdate: { table, tableId, key, recordRevision, columns } }`                     | `{ changes, lastInsertRowid, record? }` 或 `{ status, record?, committed? }`                                                                                           | Run one INSERT, UPDATE or DELETE, or pass rowUpdate for guarded single-row edits.                                                                |
+| `bottega_base_attach_file`        | `{ path?, threadAttachmentId?, name? }`（`path` 与 `threadAttachmentId` 二选一）                            | `{ id, name, type, size }`                                                                                                                                             | Store a project file or generated threadAttachmentId (up to 50 MB) as a Base attachment.                                                         |
+| `bottega_base_update_attachments` | `{ table, tableId, key, recordRevision, column, add?, remove?, onGeneratedImage?, position?, operationId }` | `{ status, appliedAt?, attachments?, attachmentsAtApply?, record? }` 或 `{ status: BasePendingWritebackState, jobId, operationId, requestId?, lastError?, replayed? }` | Update a Base record's attachments immediately or arm onGeneratedImage for the next generated image.                                             |
+| `bottega_base_create_table`       | `{ name, description, groupLabel?, sql, fields? }`                                                          | `{ migrationId }`                                                                                                                                                      | Create a new table using one CREATE TABLE statement, a purpose description, and optional column metadata (display label, kind, options, hidden). |
+| `bottega_base_migrate`            | `{ name, sql, tables? }`                                                                                    | `{ migrationId, warnings: string[] }`                                                                                                                                  | Change the project database schema with an automatic backup.                                                                                     |
 
 `bottega_base_query` 的 `limit` 默认 100，最大 500。
 
-`bottega_base_create_table` 在同名表存在时返回错误，信息里包含已有表的用途说明。
+`bottega_base_create_table` 在同名表存在时返回错误，信息里包含已有表的用途说明。`fields?` 与 `bottega_base_migrate` 中的 `tables[].fields` 接受 `[{ column, label?, kind?, options?, hidden? }]`，用于在同一迁移事务内为新建表或已有表写入 `_base_fields` 元数据（省略的属性在冲突更新时保留原值，新建行时按默认规则推断）。
 
 ### 9.2 `app` 工具集
 
@@ -999,6 +999,7 @@ CREATE TABLE _base_fields (
   options     TEXT,             -- JSON. For select / multiselect: [{ "value": "food", "label": "餐饮", "color": "orange" }]
   position    INTEGER,
   hidden      INTEGER NOT NULL DEFAULT 0,
+  label       TEXT,             -- Optional human-readable display name; physical column_name stays stable for SQL
   PRIMARY KEY (table_name, column_name)
 ) WITHOUT ROWID;
 
@@ -1014,18 +1015,21 @@ CREATE TABLE _base_views (
 
 `select` 和 `multiselect` 选项的 `color` 使用 Base 共享的 9 色色板（`blue`、`amber`、`green`、`violet`、`red`、`teal`、`orange`、`pink`、`gray`，并兼容常见别名如 `sky`、`emerald`、`purple`、`rose`、`cyan`、`yellow`、`grey`、`slate`、`neutral`）；省略或无法识别时按选项索引自动分配稳定色板。表格（含只读模式）、画廊、列表、看板和记录详情共用同一套彩色胶囊渲染；`FieldEditor` 为每个选项提供「自动 + 9 色圆点」选色并实时同步各视图。
 
-这两张表在第一次需要写入它们时创建：用户修改列的展示类型，用户或 agent 创建、修改视图。打开 Base 不创建它们。它们不存在时，Base 按第 10.2 节的默认规则显示，并且只读的会话也能使用 Base。
+这两张表在第一次需要写入它们时创建：用户修改列的展示名或类型，agent 建表/迁移时在表描述中传入列元数据 `fields`，或用户/agent 创建、修改视图。打开 Base 不创建它们。它们不存在时，Base 按第 10.2 节的默认规则显示，并且只读的会话也能使用 Base。已有 6 列 `_base_fields`（无 `label` 列）的旧库在打开写连接或通过迁移创建旧形态 `_base_fields` 时会自动补齐 `label TEXT` 列；冷只读路径缺失 `label` 列时按未配置处理。
 
 创建它们的迁移必须给出用途说明（第 5 节 `db.migrate` 的规则），让 agent 能在 `bottega_base_list_tables` 的结果里理解它们。Base 自己的表列表不显示这两张表。
 
 ### 10.2 没有元数据时的默认展示
 
-| SQLite 的列类型                                         | 默认的 `kind` |
-| ------------------------------------------------------- | ------------- |
-| `INTEGER`、`REAL`、`NUMERIC`                            | `number`      |
-| 列名以 `is_` 或 `has_` 开头的 `INTEGER`                 | `checkbox`    |
-| 列名是 `date`、`day`，或以 `_at`、`_date` 结尾的 `TEXT` | `date`        |
-| 其他                                                    | `text`        |
+| SQLite 的列类型 / 列名规则                                                                                                    | 默认的 `kind` |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| 声明类型含 `BOOL` / `BOOLEAN`，或列名以 `is_` / `has_`、`isX` / `hasX` 开头的 `INTEGER`                                       | `checkbox`    |
+| `INTEGER`、`REAL`、`NUMERIC`、`DECIMAL`、`FLOAT`、`DOUBLE`                                                                    | `number`      |
+| 声明类型为 `DATE` / `DATETIME` / `TIMESTAMP`，或列名是 `date` / `day`、以 `_at` / `_date` / `At` / `Date` 结尾的 `TEXT`       | `date`        |
+| 列名是 `url` / `uri` / `link` / `website` / `homepage`，或以 `_url` / `_uri` / `_link` / `Url` / `Uri` / `Link` 结尾的 `TEXT` | `url`         |
+| 其他                                                                                                                          | `text`        |
+
+未在 `_base_fields.label` 中设置展示名时，Base 按当前界面语言为通用列名（如 `id`、`title`、`status`、`url`、`created_at`、`updated_at` 等）显示本地化名称，对其他纯 ASCII `snake_case` / `camelCase` 标识符自动转为易读的词组（保留常见缩写大写），而对包含空格、连字符或非 ASCII 字符的列名保持原样。物理列名始终不变，查询、排序、筛选、CSV 导出与结构编辑仍基于物理列名。
 
 没有任何视图时，Base 显示一个默认的表格视图。它不写入 `_base_views`，直到用户修改它。
 
@@ -1088,8 +1092,10 @@ type ListViewConfig = {
   filter?: Filter[];
 };
 type GalleryViewConfig = {
-  image: string; // an attachment column
   title: string;
+  coverMode?: "attachment" | "text" | "none"; // Optional; omitted falls back to legacy `image` or `"none"`.
+  coverColumn?: string; // Attachment or text column when coverMode is `"attachment"` or `"text"`.
+  image?: string; // Legacy attachment column alias when coverMode/coverColumn are omitted.
   fields?: string[];
   sort?: Array<{ column: string; dir: "asc" | "desc" }>;
   filter?: Filter[];

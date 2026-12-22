@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Base Gallery, Kanban, RowDetails, and FieldEditor rendered in real Chromium with shared option colors and media attachments.
- * [OUTPUT]: Verifies Gallery three-state Lightbox cover preview and colored pills, Kanban independent cover button preserving card edit, RowDetails pre-wrap/pills/thumbnails, and FieldEditor color edits syncing across Table and Gallery.
- * [POS]: Browser coverage for cross-view rich media previews and shared nine-tone option pills.
+ * [INPUT]: Base Gallery, ViewEditor, Kanban, RowDetails, and FieldEditor rendered in real Chromium with shared option colors, optional cover modes, and media attachments.
+ * [OUTPUT]: Verifies Gallery three-state Lightbox cover preview, optional cover modes (attachment/text/none) with empty-cover collapse, ViewEditor creation without attachment columns, Kanban independent cover button preserving card edit, RowDetails pre-wrap/pills/thumbnails, and FieldEditor color edits syncing across Table and Gallery.
+ * [POS]: Browser coverage for cross-view rich media previews, optional gallery covers, and shared nine-tone option pills.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -463,14 +463,18 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
 
   let statusOptions: Array<{ value: string; label: string; color?: string }> = [
     { value: "open", label: "Open", color: "blue" },
-    { value: "done", label: "Done", color: "green" },
+    { value: "done", label: "Done | Archived", color: "green" },
     { value: "constructor", label: "constructor" },
   ];
+  let statusLabel: string | undefined;
 
   const mockExec = async (sql: string, params: SqlValue[] = []) => {
     if (sql.includes("_base_fields") && typeof params[3] === "string") {
       savedOptionSnapshots.push(params[3]);
       statusOptions = JSON.parse(params[3]) as typeof statusOptions;
+      if (params.length >= 6) {
+        statusLabel = typeof params[5] === "string" ? params[5] : undefined;
+      }
     }
     return { changes: 1, lastInsertRowid: 0 };
   };
@@ -492,6 +496,8 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
 
   const { Workbench } = await import("../Workbench");
   const { sdk } = await import("../../data/sdk");
+  const { resolveColumnLabel } = await import("../../core/model/column-labels");
+  const { translateBase } = await import("../i18n/translate");
   await initBaseLocale("en");
   using _querySpy = vi.spyOn(sdk.db, "query").mockImplementation(mockQuery);
   using _execSpy = vi.spyOn(sdk.db, "exec").mockImplementation(mockExec);
@@ -516,7 +522,13 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
           hidden: true,
         }),
         baseColumn({ id: "title", name: "Title" }),
-        baseColumn({ id: "status", name: "Status", type: "select", options: statusOptions }),
+        baseColumn({
+          id: "status",
+          name: resolveColumnLabel("status", statusLabel, translateBase),
+          ...(statusLabel ? { label: statusLabel } : {}),
+          type: "select",
+          options: statusOptions,
+        }),
         baseColumn({ id: "media", name: "Media", type: "attachment" }),
       ],
       views: [
@@ -577,9 +589,27 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
     .poll(() => container.querySelector('.tone-chip[data-tone="blue"]')?.textContent)
     .toBe("Open");
 
-  // Open Status column menu -> Edit field -> pick Red swatch and verify prototype-named option ("constructor") works with Automatic -> Save.
+  // Open Status column menu -> Edit field -> verify physical key hint and edit display label without touching options.
   await userEvent.click(screen.getByRole("button", { name: "Status" }).first());
   await userEvent.click(page.getByRole("menuitem", { name: "Edit field" }));
+  await expect.element(page.getByText("Stored as status")).toBeVisible();
+  await userEvent.fill(page.getByLabelText("Display name"), "Workflow stage");
+  await userEvent.click(page.getByRole("button", { name: "Save" }));
+
+  // Editing only the display label updates the Table heading and preserves option labels containing "|".
+  await expect
+    .element(screen.getByRole("button", { name: "Workflow stage" }).first())
+    .toBeVisible();
+  expect(statusOptions).toEqual([
+    { value: "open", label: "Open", color: "blue" },
+    { value: "done", label: "Done | Archived", color: "green" },
+    { value: "constructor", label: "constructor" },
+  ]);
+
+  // Reopen Edit field -> clear Display name back to default, pick Red swatch, and verify prototype-named option ("constructor").
+  await userEvent.click(screen.getByRole("button", { name: "Workflow stage" }).first());
+  await userEvent.click(page.getByRole("menuitem", { name: "Edit field" }));
+  await userEvent.clear(page.getByLabelText("Display name"));
   await expect.element(page.getByText("Option colors")).toBeVisible();
   const constructorAuto = page.getByRole("button", { name: "constructor: Automatic" });
   await expect.element(constructorAuto).toBeVisible();
@@ -589,11 +619,11 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
   await userEvent.click(redSwatch);
   await userEvent.click(page.getByRole("button", { name: "Save" }));
 
-  // Verify persisted color, non-gray tone dot inheritance, and live sync in Table view.
-  await expect.poll(() => savedOptionSnapshots.length).toBe(1);
-  expect(JSON.parse(savedOptionSnapshots[0]!)).toEqual([
+  // Verify reverted heading, persisted color with untouched pipe-containing label, and live sync in Table view.
+  await expect.element(screen.getByRole("button", { name: "Status" }).first()).toBeVisible();
+  expect(JSON.parse(savedOptionSnapshots.at(-1)!)).toEqual([
     { value: "open", label: "Open", color: "red" },
-    { value: "done", label: "Done", color: "green" },
+    { value: "done", label: "Done | Archived", color: "green" },
     { value: "constructor", label: "constructor" },
   ]);
   await expect
@@ -684,4 +714,295 @@ it("keeps a cache-hit video thumbnail rendered across LRU eviction and parent re
   await screen.unmount();
   expect(revoked).toContain(preloadedUrl);
   cache.clear();
+});
+
+it("collapses empty gallery covers, renders text preview and compact none-cover cards, and lets ViewEditor create galleries without an attachment column", async () => {
+  const longTitle =
+    "A very long editorial headline that spans multiple lines to verify strict two-line clamping on gallery cards";
+  const longBody = Array.from(
+    { length: 10 },
+    (_, index) => `Line ${index + 1}: Detailed research notes for full reading inside row details.`,
+  ).join("\n");
+  const rows = [
+    {
+      id: 1,
+      title: longTitle,
+      body: longBody,
+      media: JSON.stringify([imageAtt]),
+      status: "ready",
+      published_at: "2026-12-22",
+      link: "https://www.bottega.dev/docs/base",
+      __base_storage: "itttttt",
+    },
+    {
+      id: 2,
+      title: "Text-only entry",
+      body: "   ",
+      media: JSON.stringify([]),
+      status: "draft",
+      published_at: "2026-12-21",
+      link: "",
+      __base_storage: "itttttt",
+    },
+  ];
+
+  const mockQuery = async <Row extends SqlRow>() => ({
+    rows: rows as unknown as Row[],
+    hasMore: false,
+    tableVersion: "v1",
+    recordIdentity: {
+      tableId: "tbl-optional-cover",
+      tableEpoch: 0,
+      rowRevisions: rows.map((r) => `0:${r.id}`),
+    },
+  });
+
+  using _sdk = stubGlobal("bottega", {
+    db: {
+      tables: async () => [
+        { name: "_base_fields", description: "", columns: [], rowCount: 0 },
+        { name: "_base_views", description: "", columns: [], rowCount: 0 },
+      ],
+      query: mockQuery,
+      exec: async () => ({ changes: 0, lastInsertRowid: 0 }),
+    },
+    files: {
+      url: () => tinyPngDataUrl,
+      accessExpiresAt: 4_000_000_000_000,
+    },
+    ui: { downloadAttachment: async () => ({ status: "started" as const }) },
+    assets: { renew: async () => {} },
+    on: () => () => {},
+  });
+
+  const { RecordViews } = await import("./RecordViews");
+  const { ViewEditor } = await import("../editors/ViewEditor");
+  const { sdk } = await import("../../data/sdk");
+  await initBaseLocale("en");
+  using _querySpy = vi.spyOn(sdk.db, "query").mockImplementation(mockQuery);
+
+  const tableWithMedia: BaseTable = {
+    name: "Notes",
+    tableId: "tbl-optional-cover",
+    description: "Research notes",
+    rowCount: rows.length,
+    columns: [
+      baseColumn({
+        id: "id",
+        name: "ID",
+        type: "number",
+        sqlType: "INTEGER",
+        primaryKey: true,
+        hidden: true,
+      }),
+      baseColumn({ id: "title", name: "Title" }),
+      baseColumn({ id: "body", name: "Body" }),
+      baseColumn({ id: "media", name: "Media", type: "attachment" }),
+      baseColumn({
+        id: "status",
+        name: "Status",
+        type: "select",
+        options: [
+          { value: "ready", label: "Ready", color: "green" },
+          { value: "draft", label: "Draft", color: "amber" },
+        ],
+      }),
+      baseColumn({ id: "published_at", name: "Date", type: "date" }),
+      baseColumn({ id: "link", name: "Link", type: "url" }),
+    ],
+    views: [],
+  };
+
+  // 1. Attachment cover mode: empty row collapses its cover instead of rendering a 4:3 empty placeholder.
+  const openedAttachmentRows: BaseRow[] = [];
+  const noop = () => {};
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    width: "760px",
+    height: "540px",
+    display: "flex",
+    flexDirection: "column",
+  });
+  {
+    await using screen = await render(
+      <BaseLocaleProvider>
+        <RecordViews
+          table={tableWithMedia}
+          revision={1}
+          view={{
+            kind: "gallery",
+            id: "gal-att",
+            name: "Media Wall",
+            config: {
+              title: "title",
+              coverMode: "attachment",
+              coverColumn: "media",
+              fields: ["status", "published_at", "link"],
+            },
+          }}
+          writable={false}
+          overlay={(items) => items}
+          edit={(row) => openedAttachmentRows.push(row)}
+          remove={noop}
+          changeSort={noop}
+          refresh={async () => 1}
+        />
+      </BaseLocaleProvider>,
+      { container },
+    );
+
+    await expect.element(screen.getByRole("button", { name: "Preview cover.png" })).toBeVisible();
+    expect(container.querySelector(".thumbnail-empty")).toBeNull();
+    const cards = container.querySelectorAll<HTMLElement>(".record-gallery .record-card");
+    expect(cards).toHaveLength(2);
+    expect(cards[0]?.dataset.cover).toBe("attachment");
+    expect(cards[1]?.dataset.cover).toBe("none");
+    expect(container.querySelector('[data-meta-kind="url"]')?.textContent).toBe("bottega.dev");
+
+    // Clicking the empty-cover card opens row details even in read-only mode.
+    await userEvent.click(screen.getByRole("button", { name: "Text-only entry" }));
+    expect(openedAttachmentRows).toHaveLength(1);
+    expect(openedAttachmentRows[0]?.values.title).toBe("Text-only entry");
+  }
+
+  // 2. Text preview cover mode: shaded excerpt renders & clamps; whitespace-only row collapses; clicking card opens details.
+  const openedTextRows: BaseRow[] = [];
+  {
+    await using screen = await render(
+      <BaseLocaleProvider>
+        <RecordViews
+          table={tableWithMedia}
+          revision={1}
+          view={{
+            kind: "gallery",
+            id: "gal-text",
+            name: "Reading Notes",
+            config: {
+              title: "title",
+              coverMode: "text",
+              coverColumn: "body",
+              fields: ["status", "published_at"],
+            },
+          }}
+          writable={false}
+          overlay={(items) => items}
+          edit={(row) => openedTextRows.push(row)}
+          remove={noop}
+          changeSort={noop}
+          refresh={async () => 1}
+        />
+      </BaseLocaleProvider>,
+      { container },
+    );
+
+    await expect.element(screen.getByText(/Line 1: Detailed research notes/)).toBeVisible();
+    const textCovers = container.querySelectorAll<HTMLElement>(".record-card-text-cover");
+    expect(textCovers).toHaveLength(1);
+    const cards = container.querySelectorAll<HTMLElement>(".record-gallery .record-card");
+    expect(cards[0]?.dataset.cover).toBe("text");
+    expect(cards[1]?.dataset.cover).toBe("none");
+
+    // Long excerpt and title are visually clamped instead of stretching unboundedly.
+    const excerptEl = container.querySelector<HTMLElement>(".record-card-text-cover-body")!;
+    expect(excerptEl.scrollHeight).toBeGreaterThan(excerptEl.clientHeight);
+    expect(excerptEl.getBoundingClientRect().height).toBeLessThan(130);
+
+    await userEvent.click(screen.getByRole("button", { name: longTitle }));
+    expect(openedTextRows).toHaveLength(1);
+    expect(openedTextRows[0]?.values.id).toBe(1);
+  }
+
+  // 3. ViewEditor creates a gallery on a table WITHOUT attachment columns and recomputes untouched cover defaults across title round trips.
+  const textOnlyTable: BaseTable = {
+    ...tableWithMedia,
+    columns: tableWithMedia.columns.filter((col) => col.type !== "attachment"),
+  };
+  const savedViews: unknown[] = [];
+  {
+    await using _screen = await render(
+      <BaseLocaleProvider>
+        <ViewEditor
+          table={textOnlyTable}
+          initialKind="gallery"
+          onClose={noop}
+          onSave={async (view) => {
+            savedViews.push(view);
+          }}
+        />
+      </BaseLocaleProvider>,
+    );
+
+    const titleSelect = page.getByLabelText("Title column");
+    const coverSelect = page.getByLabelText("Card cover");
+    await expect.element(coverSelect).toHaveValue("text");
+    const attachmentOption = document.querySelector<HTMLOptionElement>(
+      'option[value="attachment"]',
+    );
+    expect(attachmentOption?.disabled).toBe(true);
+
+    // Switching title to "body" clears the duplicate text cover, and switching back to "title" restores it.
+    await userEvent.selectOptions(titleSelect, "body");
+    await expect.element(coverSelect).toHaveValue("none");
+    await userEvent.selectOptions(titleSelect, "title");
+    await expect.element(coverSelect).toHaveValue("text");
+
+    // Saving immediately succeeds with text preview cover on "body" (no noAttachmentColumn error).
+    await userEvent.click(page.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(savedViews).toHaveLength(1));
+    expect(savedViews[0]).toMatchObject({
+      kind: "gallery",
+      config: {
+        title: "title",
+        coverMode: "text",
+        coverColumn: "body",
+        fields: ["status", "published_at", "link"],
+      },
+    });
+  }
+
+  // 4. Editing an existing legacy gallery to "none" preserves filter and sort cleanly.
+  savedViews.length = 0;
+  {
+    await using _screen = await render(
+      <BaseLocaleProvider>
+        <ViewEditor
+          table={tableWithMedia}
+          view={{
+            kind: "gallery",
+            id: "legacy-gal",
+            name: "Legacy",
+            config: {
+              title: "title",
+              image: "media",
+              fields: ["status"],
+              filter: [{ column: "status", op: "eq", value: "ready" }],
+              sort: [{ column: "published_at", dir: "desc" }],
+            },
+          }}
+          onClose={noop}
+          onSave={async (view) => {
+            savedViews.push(view);
+          }}
+        />
+      </BaseLocaleProvider>,
+    );
+
+    const coverSelect = page.getByLabelText("Card cover");
+    await expect.element(coverSelect).toHaveValue("attachment");
+    await userEvent.selectOptions(coverSelect, "none");
+    await userEvent.click(page.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(savedViews).toHaveLength(1));
+    expect(savedViews[0]).toEqual({
+      id: "legacy-gal",
+      name: "Legacy",
+      kind: "gallery",
+      config: {
+        title: "title",
+        coverMode: "none",
+        fields: ["status"],
+        filter: [{ column: "status", op: "eq", value: "ready" }],
+        sort: [{ column: "published_at", dir: "desc" }],
+      },
+    });
+  }
 });

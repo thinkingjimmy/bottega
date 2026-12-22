@@ -7,6 +7,7 @@
 
 import { maxBaseSearchTextLength, type BaseSearchResultItem } from "@t3tools/contracts/baseRoutes";
 import { baseCellText, type BaseRow } from "../../core/model/base-values";
+import { columnDisplayName } from "../../core/model/column-labels";
 import type { BaseTable } from "../../data/catalog";
 
 function clampText(value: string, maxLength = maxBaseSearchTextLength): string {
@@ -15,9 +16,11 @@ function clampText(value: string, maxLength = maxBaseSearchTextLength): string {
   return `${normalized.slice(0, Math.max(1, maxLength - 1)).trimEnd()}…`;
 }
 
-function formatPrimaryKeySummary(row: BaseRow): string {
+function formatPrimaryKeySummary(table: BaseTable, row: BaseRow): string {
   if (!row.key?.length) return "";
-  return clampText(row.key.map(({ column, value }) => `${column}: ${value}`).join(" · "));
+  return clampText(
+    row.key.map(({ column, value }) => `${columnDisplayName(table, column)}: ${value}`).join(" · "),
+  );
 }
 
 function formatPrimaryKeyMeta(row: BaseRow): string {
@@ -48,7 +51,7 @@ export function formatBaseSearchItems(
   const needle = query.trim().toLocaleLowerCase();
 
   return rows.map((row, index) => {
-    const keySummary = formatPrimaryKeySummary(row);
+    const keySummary = formatPrimaryKeySummary(table, row);
     const titleText = titleColumn ? baseCellText(titleColumn, row.values[titleColumn.id]) : "";
     const title = clampText(titleText || keySummary || formatRecordNumber(offset + index + 1));
     const rawMeta = formatPrimaryKeyMeta(row);
@@ -66,7 +69,8 @@ export function formatBaseSearchItems(
       const matched =
         needle.length > 0 &&
         (valueText.toLocaleLowerCase().includes(needle) ||
-          column.name.toLocaleLowerCase().includes(needle));
+          column.name.toLocaleLowerCase().includes(needle) ||
+          column.id.toLocaleLowerCase().includes(needle));
       if (column.id === metaKeyColumn && !matched) continue;
       candidates.push({ label: `${column.name}: ${valueText}`, matched, order: position });
     }

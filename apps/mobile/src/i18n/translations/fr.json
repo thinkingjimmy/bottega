@@ -5363,7 +5363,6 @@
   "600bed28ef7a4e9a": "Ces fils et tous les fils archivés sont supprimés de Bottega. Les sessions du fournisseur sont conservées.",
   "60170ec8d73e9796": "Vitesse de lecture",
   "602d54948e55dfc7": "Redimensionne les images jointes à 2000px maximum sur le côté le plus long. Désactivez pour conserver les dimensions d’origine jusqu’à 10 Mo ; certains fournisseurs refusent les images trop grandes dans les longs fils.",
-  "6047e80896d6a651": "Ouvrir dans Base",
   "60558c23fb38674e": [
     ["environment"],
     " n’a pas de clé d’API ",
@@ -11060,7 +11059,6 @@
       }
     ]
   ],
-  "ba92b76ec2c60d12": ["Ouvrir ", ["title"], " dans Base"],
   "bab82f0afb2e27af": "Autorisez l'accès à l'utilisation pour afficher les limites de cet agent.",
   "bac7725617e0f96f": "Modifier le commentaire de revue",
   "bad8d825cfbc6c4c": "Auto",

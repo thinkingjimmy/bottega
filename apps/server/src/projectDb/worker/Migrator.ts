@@ -82,6 +82,10 @@ export function makeMigrator({
     isInternal,
     isReserved,
     isBaseMetadata,
+    baseFieldsCreateSql,
+    ensureBaseFieldsLabel,
+    defaultBaseColumnKind,
+    inTransaction,
     nameKey,
     singleStatement,
     withSqlPolicy,
@@ -226,7 +230,15 @@ export function makeMigrator({
           }),
         );
       }
-      for (const key of ["title", "cardTitle", "groupBy", "x", "image", "location"]) {
+      for (const key of [
+        "title",
+        "cardTitle",
+        "groupBy",
+        "x",
+        "image",
+        "coverColumn",
+        "location",
+      ]) {
         if (typeof config[key] === "string") config[key] = remap(config[key]) ?? "";
       }
       for (const key of ["fields", "hiddenColumns", "cardFields"]) {
@@ -361,6 +373,9 @@ export function makeMigrator({
       knownTables = nextTables;
       origins = nextOrigins;
     }
+    if (!migration.existingFile && ensureBaseFieldsLabel(db)) {
+      affected.add("_base_fields");
+    }
     return { after: current, origins, affected };
   }
 
@@ -489,6 +504,111 @@ export function makeMigrator({
       if (original === undefined && !previousNames.has(key) && !key.startsWith("_base_")) {
         createdTables.push(table.name);
       }
+    }
+
+    const afterByKey = new Map(after.map((table) => [nameKey(table.name), table]));
+    for (const entry of migration.metadata.tables ?? []) {
+      if (!entry.fields || entry.fields.length === 0) continue;
+      const key = nameKey(entry.name);
+      if (key.startsWith("_base_") || isReserved(entry.name)) {
+        throw fail("invalid_request", "Field metadata cannot be set on Base metadata tables.");
+      }
+      const targetTable = afterByKey.get(key);
+      if (!targetTable) {
+        throw fail("invalid_request", `Unknown table "${entry.name}" for field metadata.`);
+      }
+      const tableCols = db
+        .prepare("SELECT name, type FROM pragma_table_xinfo(?)")
+        .all(targetTable.name)
+        .map((row) => ({ name: String(row.name), type: String(row.type ?? "") }));
+      const colByKey = new Map(tableCols.map((col) => [nameKey(col.name), col]));
+      const seenCols = new Set<string>();
+      const validated: Array<{
+        readonly columnName: string;
+        readonly insertKind: string;
+        readonly updateKind: string | null;
+        readonly options: string | null;
+        readonly insertHidden: number;
+        readonly updateHidden: number | null;
+        readonly label: string | null;
+      }> = [];
+      for (const field of entry.fields) {
+        const colKey = nameKey(field.column);
+        const actual = colByKey.get(colKey);
+        if (!actual) {
+          throw fail(
+            "invalid_request",
+            `Unknown column "${field.column}" on table "${targetTable.name}".`,
+          );
+        }
+        if (seenCols.has(colKey)) {
+          throw fail(
+            "invalid_request",
+            `Duplicate field metadata for column "${actual.name}" on table "${targetTable.name}".`,
+          );
+        }
+        seenCols.add(colKey);
+        if (field.label !== undefined && field.label.includes("\0")) {
+          throw fail("invalid_request", `Invalid display label for column "${actual.name}".`);
+        }
+        const insertKind =
+          field.kind ??
+          (field.options && field.options.length > 0
+            ? "select"
+            : defaultBaseColumnKind(actual.name, actual.type));
+        validated.push({
+          columnName: actual.name,
+          insertKind,
+          updateKind: field.kind ?? null,
+          options: field.options !== undefined ? JSON.stringify(field.options) : null,
+          insertHidden: field.hidden ? 1 : 0,
+          updateHidden: field.hidden !== undefined ? (field.hidden ? 1 : 0) : null,
+          label: field.label ?? null,
+        });
+      }
+      const hasBaseFields =
+        db
+          .prepare(
+            "SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = '_base_fields'",
+          )
+          .get() !== undefined;
+      if (!hasBaseFields) {
+        db.exec(baseFieldsCreateSql);
+        db.prepare(`
+          INSERT OR IGNORE INTO _bottega_tables
+            (name, description, group_label, table_id, created_by_thread, created_by_app, created_at)
+          VALUES (?, ?, NULL, ?, NULL, NULL, ?)
+        `).run(
+          "_base_fields",
+          "How Base displays each column, including display labels, field types, and choices.",
+          crypto.randomUUID(),
+          new Date().toISOString(),
+        );
+      } else {
+        ensureBaseFieldsLabel(db);
+      }
+      const upsertField = db.prepare(`
+        INSERT INTO _base_fields (table_name, column_name, kind, options, hidden, label)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT (table_name, column_name) DO UPDATE SET
+          kind = coalesce(?, _base_fields.kind),
+          options = coalesce(excluded.options, _base_fields.options),
+          hidden = coalesce(?, _base_fields.hidden),
+          label = coalesce(excluded.label, _base_fields.label)
+      `);
+      for (const item of validated) {
+        upsertField.run(
+          targetTable.name,
+          item.columnName,
+          item.insertKind,
+          item.options,
+          item.insertHidden,
+          item.label,
+          item.updateKind,
+          item.updateHidden,
+        );
+      }
+      affected.add("_base_fields");
     }
 
     const ensureIdentity = db.prepare(
@@ -775,14 +895,20 @@ export function makeMigrator({
     onRecovered?: (migration: CommittedMigration) => void,
   ): Promise<A> {
     const { writer } = connection;
+    let recovered = false;
+    let inNext = false;
     for (;;) {
       try {
         await connection.run(() => writer.exec("BEGIN IMMEDIATE"));
         try {
           connection.ensureRevisionTriggersSynced();
           const { id, pending } = await nextMigration(connection);
-          if (pending === undefined) return await next(id);
+          if (pending === undefined) {
+            inNext = true;
+            return await next(id);
+          }
           const committed = await apply(connection, pending);
+          recovered = true;
           onRecovered?.(committed);
         } finally {
           if (writer.isTransaction) {
@@ -791,6 +917,18 @@ export function makeMigrator({
           }
         }
       } catch (cause) {
+        if (recovered && inNext) {
+          // All pending legacy files succeeded before `next` rejected; upgrade `_base_fields` now.
+          try {
+            await connection.run(() =>
+              inTransaction(writer, false, () => {
+                ensureBaseFieldsLabel(writer);
+              }),
+            );
+          } catch {
+            // Preserve the original failure from `next`.
+          }
+        }
         if (codeOf(cause) !== undefined) throw cause;
         throw migrationFailed(cause);
       }
@@ -893,7 +1031,12 @@ export function makeMigrator({
     const touched = new Set<string>();
     await applyPendingThen(
       connection,
-      () => undefined,
+      async () => {
+        if (ensureBaseFieldsLabel(connection.writer)) {
+          await cancellation.commit(connection.writer, false);
+          touched.add("_base_fields");
+        }
+      },
       (committed) => {
         for (const table of committed.tables) touched.add(table);
       },

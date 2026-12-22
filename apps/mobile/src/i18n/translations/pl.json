@@ -5573,7 +5573,6 @@
   "600bed28ef7a4e9a": "Te wątki i wszystkie zarchiwizowane wątki zostają usunięte z Bottega. Sesje dostawców są zachowane.",
   "60170ec8d73e9796": "Szybkość odtwarzania",
   "602d54948e55dfc7": "Skaluj załączone obrazy do maksymalnie 2000px na dłuższym boku. Wyłącz, aby zachować oryginalne wymiary do 10 MB; niektórzy dostawcy odrzucają zbyt duże obrazy w długich wątkach.",
-  "6047e80896d6a651": "Otwórz w Base",
   "60558c23fb38674e": [
     ["environment"],
     " nie ma klucza API ",
@@ -11794,7 +11793,6 @@
       }
     ]
   ],
-  "ba92b76ec2c60d12": ["Otwórz ", ["title"], " w Base"],
   "bab82f0afb2e27af": "Zezwól na dostęp do użycia, aby zobaczyć limity tego agenta.",
   "bac7725617e0f96f": "Edytuj komentarz przeglądu",
   "bad8d825cfbc6c4c": "Auto",

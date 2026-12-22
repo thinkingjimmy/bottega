@@ -1,30 +1,25 @@
 /**
- * [INPUT]: A saved Base table or projected database call, the scoped thread, and its right panel.
- * [OUTPUT]: Base reply cards and tool actions open the shared Base tab at the related table, view, or record.
- * [POS]: Base table links in conversation replies, tool activity, and the App picker.
+ * [INPUT]: A saved Base table or turn reply route, the scoped thread, and its right panel.
+ * [OUTPUT]: Base table and reply cards open the shared Base tab at the related table or view.
+ * [POS]: Base table links in conversation notices and replies.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import {
   BOTTEGA_BASE_APP_ID,
   type BaseTableRef,
-  type OrchestrationV2TurnItem,
   type ProjectId,
   type RunId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { baseTableFromRoute } from "@t3tools/contracts/baseRoutes";
-import {
-  baseRouteForTool,
-  baseLinkRoute,
-} from "@t3tools/client-runtime/work-log/tool-presentation";
+import { baseLinkRoute } from "@t3tools/client-runtime/work-log/tool-presentation";
 import { useAtomValue } from "@effect/atom-react";
 import { environmentThreadDetails } from "../../state/threads";
-import { T, useGT } from "gt-react";
+import { useGT } from "gt-react";
 import { Table2Icon } from "lucide-react";
-import { InlineButton } from "../../components/ui/button";
 import { useRightPanelStore } from "../../rightPanelStore";
-import { useQuietThreadShell, useThreadShell } from "../../state/entities";
+import { useQuietThreadShell } from "../../state/entities";
 import { PanelOpenButton } from "../panel/PanelOpenButton";
 import { useSpaceWorkbenchCardTarget } from "../space/spaceWorkbenchContext";
 
@@ -97,41 +92,4 @@ export function BaseReplyCard({ threadRef, runId }: { threadRef: ScopedThreadRef
       title={baseTableFromRoute(route)}
     />
   ) : null;
-}
-
-export function BaseToolAction({
-  item,
-  threadRef,
-}: {
-  item: OrchestrationV2TurnItem | undefined;
-  threadRef: ScopedThreadRef | null;
-}) {
-  const route = baseRouteForTool(item);
-  return threadRef && route !== undefined ? <OpenBase threadRef={threadRef} route={route} /> : null;
-}
-
-function OpenBase({ threadRef, route }: { threadRef: ScopedThreadRef; route: string }) {
-  const thread = useThreadShell(threadRef);
-  const spaceWorkbench = useSpaceWorkbenchCardTarget();
-  if (!thread) return null;
-  return (
-    <InlineButton
-      data-base-route={route}
-      onClick={(event) => {
-        event.stopPropagation();
-        if (spaceWorkbench) {
-          spaceWorkbench.openBase({
-            projectId: thread.projectId,
-            route,
-            title: baseTableFromRoute(route) ?? baseName,
-          });
-          return;
-        }
-        openBase(threadRef, thread.projectId, route);
-      }}
-      onKeyDown={(event) => event.stopPropagation()}
-    >
-      <T>Open in Base</T>
-    </InlineButton>
-  );
 }

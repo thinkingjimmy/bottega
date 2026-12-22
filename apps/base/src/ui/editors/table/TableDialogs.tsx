@@ -113,8 +113,9 @@ export function StructureDialog({
   const columns = table.columns.filter((field) => rename || !field.primaryKey);
   const initial = columns.find(({ id }) => id === column) ?? columns[0];
   const [selected, setSelected] = useState(initial?.id ?? "");
-  const [name, setName] = useState(forColumn ? (initial?.name ?? "") : table.name);
+  const [name, setName] = useState(forColumn ? (initial?.id ?? "") : table.name);
   const [ready, setReady] = useState(false);
+  const selectedColumn = forColumn ? columns.find(({ id }) => id === selected) : undefined;
   const target = forColumn ? selected : table.name;
   const validName = forColumn ? Boolean(name.trim()) && !name.includes("\0") : tableNameValid(name);
   return (
@@ -150,7 +151,7 @@ export function StructureDialog({
           >
             {columns.map(({ id, name }) => (
               <option key={id} value={id}>
-                {name}
+                {name === id ? id : `${name} (${id})`}
               </option>
             ))}
           </select>
@@ -163,7 +164,11 @@ export function StructureDialog({
         </label>
       ) : (
         <p>
-          <strong>{target}</strong>
+          <strong>
+            {selectedColumn && selectedColumn.name !== selectedColumn.id
+              ? `${selectedColumn.name} (${selectedColumn.id})`
+              : target}
+          </strong>
         </p>
       )}
       {target ? (

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The host's design tokens and Tailwind utility classes.
- * [OUTPUT]: Base's frozen table cells, column resize controls, aligned sticky totals, view toolbar, dialogs, and narrow panel layouts.
+ * [OUTPUT]: Base's frozen table cells, column resize controls, aligned sticky totals, optional-cover gallery cards, view toolbar, dialogs, and narrow/mobile layouts.
  * [POS]: Scoped to the sandboxed Base document.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -975,7 +975,9 @@ th[aria-sort] .sort-column {
   list-style: none;
 }
 .record-gallery {
-  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr));
+  gap: 12px;
+  align-items: start;
 }
 .record-card,
 .location-card {
@@ -985,16 +987,206 @@ th[aria-sort] .sort-column {
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
 }
+.record-gallery .record-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.record-gallery .record-card:hover {
+  border-color: color-mix(in srgb, var(--fg) 22%, var(--border));
+  box-shadow: 0 3px 10px rgb(0 0 0 / 6%);
+}
+:root:is(.dark, [data-theme="dark"]) .record-gallery .record-card {
+  box-shadow: none;
+}
+:root:is(.dark, [data-theme="dark"]) .record-gallery .record-card:hover {
+  border-color: color-mix(in srgb, var(--fg) 24%, var(--border));
+  box-shadow: 0 2px 10px rgb(0 0 0 / 28%);
+}
+.record-gallery .record-card:has(.record-card-open:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.record-card-open {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: auto;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.record-card-open:focus-visible {
+  outline: none;
+}
+.record-gallery .record-card-cover-trigger {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-block-end: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  background: var(--bg-subtle);
+  text-align: start;
+  overflow: hidden;
+}
+.record-gallery .record-card-cover-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.record-card-text-cover {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  padding: 11px 12px 10px;
+  background: color-mix(in srgb, var(--bg-muted) 62%, var(--bottega-bg-elevated));
+  border-block-end: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+}
+:root:is(.dark, [data-theme="dark"]) .record-card-text-cover {
+  background: color-mix(in srgb, var(--bg-muted) 52%, var(--bottega-bg-elevated));
+}
+.record-card-text-cover-body {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--fg) 76%, var(--fg-muted));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
 .record-card-body {
   position: relative;
   padding: 9px 10px;
   padding-inline-end: 66px;
   min-height: 44px;
 }
+.record-gallery .record-card-body {
+  position: relative;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px 11px;
+  min-height: 0;
+}
+.record-gallery .record-card[data-cover="none"] .record-card-body {
+  padding: 11px 12px 12px;
+}
+.record-gallery .record-card-head {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
 .record-card h3,
 .location-card h3 {
   font-weight: 650;
   overflow-wrap: anywhere;
+}
+.record-gallery .record-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.38;
+  letter-spacing: -0.008em;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.gallery-card-meta {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  min-width: 0;
+}
+.gallery-meta-pills {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.gallery-card-meta .tone-chip {
+  padding: 1px 6px;
+  font-size: 0.71rem;
+  line-height: 17px;
+}
+.gallery-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--fg-muted);
+  font-size: 0.73rem;
+  line-height: 1.35;
+}
+.gallery-meta-item svg {
+  flex: none;
+  opacity: 0.78;
+}
+.gallery-meta-item > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gallery-meta-item[data-meta-kind="date"] > span,
+.gallery-meta-number {
+  font-variant-numeric: tabular-nums;
+}
+.gallery-meta-item[data-meta-kind="checkbox"] {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-muted);
+  color: var(--fg);
+}
+.gallery-meta-label {
+  color: var(--fg-muted);
+  opacity: 0.85;
+}
+.gallery-meta-number {
+  color: var(--fg);
+  font-weight: 550;
+}
+.gallery-meta-text {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.gallery-meta-text .gallery-meta-label {
+  margin-inline-end: 5px;
+  font-weight: 550;
+  color: color-mix(in srgb, var(--fg) 72%, var(--fg-muted));
 }
 .record-fields {
   display: flex;
@@ -1025,6 +1217,21 @@ th[aria-sort] .sort-column {
   inset-inline-end: 5px;
   display: flex;
   gap: 1px;
+}
+.record-gallery .record-actions {
+  position: relative;
+  inset: auto;
+  z-index: 2;
+  pointer-events: auto;
+  flex: none;
+  margin-block-start: -3px;
+  margin-inline-end: -5px;
+  gap: 1px;
+  opacity: 0.72;
+  transition: opacity 120ms ease;
+}
+.record-gallery .record-card:is(:hover, :focus-within) .record-actions {
+  opacity: 1;
 }
 .record-placeholder {
   display: grid;
@@ -1186,8 +1393,10 @@ th[aria-sort] .sort-column {
   gap: 5px;
   min-width: 0;
 }
-.field-name {
-  font-weight: 650;
+.field-key-hint {
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .field-list {
@@ -1255,6 +1464,19 @@ th[aria-sort] .sort-column {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  .record-viewport:not([data-mobile]) {
+    padding: 10px;
+  }
+  .record-viewport:not([data-mobile]) .record-gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .record-viewport:not([data-mobile]) .record-gallery .thumbnail {
+    aspect-ratio: 16 / 10;
+  }
+  .record-viewport:not([data-mobile]) .record-card-text-cover-body {
+    -webkit-line-clamp: 4;
+  }
 }
 
 @container (width < 460px) {
@@ -1293,6 +1515,10 @@ th[aria-sort] .sort-column {
 @media (prefers-reduced-motion: reduce) {
   [data-slot="spinner"] {
     animation: none;
+  }
+  .record-gallery .record-card,
+  .record-gallery .record-actions {
+    transition: none;
   }
 }
 
@@ -1475,21 +1701,36 @@ th[aria-sort] .sort-column {
 .record-viewport[data-mobile] .record-gallery {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  align-items: start;
 }
 .record-viewport[data-mobile] .record-gallery .record-card-body {
   padding: 9px 10px 10px;
-  padding-inline-end: 34px;
+  gap: 5px;
 }
-.record-viewport[data-mobile] .record-gallery .record-card h3 {
-  font-size: 0.84rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.record-viewport[data-mobile] .record-gallery .record-card-title {
+  font-size: 0.83rem;
+  line-height: 1.34;
+  -webkit-line-clamp: 2;
 }
-.record-viewport[data-mobile] .record-gallery .record-fields {
-  gap: 3px 8px;
-  margin-block: 4px 0;
-  font-size: 0.72rem;
+.record-viewport[data-mobile] .record-gallery .record-actions {
+  opacity: 1;
+  margin-block-start: -4px;
+  margin-inline-end: -6px;
+}
+.record-viewport[data-mobile] .record-card-text-cover {
+  padding: 9px 10px 8px;
+}
+.record-viewport[data-mobile] .record-card-text-cover-body {
+  font-size: 0.74rem;
+  line-height: 1.48;
+  -webkit-line-clamp: 4;
+}
+.record-viewport[data-mobile] .gallery-card-meta {
+  gap: 4px 6px;
+}
+.record-viewport[data-mobile] .gallery-meta-item,
+.record-viewport[data-mobile] .gallery-meta-text {
+  font-size: 0.7rem;
 }
 
 .chart-view[data-mobile],

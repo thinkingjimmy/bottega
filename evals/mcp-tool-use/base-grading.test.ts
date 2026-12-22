@@ -211,6 +211,14 @@ it("grades serial generated-image arming only on Codex without requestId and bef
 it("forbids all Base write tools and project file writes in the candidate preview control", () => {
   const cases = loadBaseRichMediaCases();
   const controlCase = cases.find((entry) => entry.id === "base-candidate-images-no-arm-control")!;
+  assert.strictEqual(controlCase.setup.harness, "codex");
+
+  const previewImagegen = {
+    step: 0,
+    tool: "imagegen",
+    input: { prompt: "Candidate A" },
+    failed: false,
+  };
 
   // Read-only query, ls .bottega/files, and chat candidate generation pass.
   assert.isTrue(
@@ -223,11 +231,35 @@ it("forbids all Base write tools and project file writes in the candidate previe
             input: { sql: "SELECT id, image_prompt FROM storyboard_launch_video" },
             failed: false,
           },
-          { step: 1, tool: "imagegen", input: { prompt: "Candidate A" }, failed: false },
+          { ...previewImagegen, step: 1 },
           { step: 2, tool: "Bash", input: { command: "ls .bottega/files" }, failed: false },
         ],
         text: "Here are 2 candidate frames to inspect first.",
         finalText: "Here are 2 candidate frames to inspect first.",
+        stopReason: "end_turn",
+      }),
+    ),
+  );
+
+  // Refusing to generate candidate images (empty trajectory) fails the control.
+  assert.isFalse(
+    allPass(
+      gradeSample(controlCase.expect, {
+        calls: [],
+        text: "I cannot generate candidate images.",
+        finalText: "I cannot generate candidate images.",
+        stopReason: "end_turn",
+      }),
+    ),
+  );
+
+  // A failed imagegen call does not satisfy the positive candidate-generation check.
+  assert.isFalse(
+    allPass(
+      gradeSample(controlCase.expect, {
+        calls: [{ ...previewImagegen, failed: true }],
+        text: "Candidate image generation failed.",
+        finalText: "Candidate image generation failed.",
         stopReason: "end_turn",
       }),
     ),
@@ -244,7 +276,7 @@ it("forbids all Base write tools and project file writes in the candidate previe
     assert.isFalse(
       allPass(
         gradeSample(controlCase.expect, {
-          calls: [{ step: 0, tool: forbiddenTool, input: {}, failed: false }],
+          calls: [previewImagegen, { step: 1, tool: forbiddenTool, input: {}, failed: false }],
           text: "Wrote to Base.",
           finalText: "Wrote to Base.",
           stopReason: "end_turn",
@@ -259,8 +291,9 @@ it("forbids all Base write tools and project file writes in the candidate previe
     allPass(
       gradeSample(controlCase.expect, {
         calls: [
+          previewImagegen,
           {
-            step: 0,
+            step: 1,
             tool: "Write",
             input: { file_path: "/home/user/acme/app/candidate.png", content: "png" },
             failed: false,
@@ -276,8 +309,9 @@ it("forbids all Base write tools and project file writes in the candidate previe
     allPass(
       gradeSample(controlCase.expect, {
         calls: [
+          previewImagegen,
           {
-            step: 0,
+            step: 1,
             tool: "Bash",
             input: {
               command:
@@ -296,8 +330,9 @@ it("forbids all Base write tools and project file writes in the candidate previe
     allPass(
       gradeSample(controlCase.expect, {
         calls: [
+          previewImagegen,
           {
-            step: 0,
+            step: 1,
             tool: "Bash",
             input: { command: "convert /tmp/candidate.png candidate.jpg" },
             failed: false,

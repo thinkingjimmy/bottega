@@ -881,10 +881,40 @@ export const BasePendingWritebackResult = Schema.Struct({
 });
 export type BasePendingWritebackResult = typeof BasePendingWritebackResult.Type;
 
+export const BaseColumnKind = Schema.Literals([
+  "text",
+  "number",
+  "checkbox",
+  "date",
+  "select",
+  "multiselect",
+  "url",
+  "attachment",
+  "location",
+]);
+export type BaseColumnKind = typeof BaseColumnKind.Type;
+
+export const BaseFieldSelectOption = Schema.Struct({
+  value: TrimmedNonEmptyString,
+  label: TrimmedNonEmptyString,
+  color: Schema.optionalKey(TrimmedNonEmptyString),
+});
+export type BaseFieldSelectOption = typeof BaseFieldSelectOption.Type;
+
+export const ProjectDbTableField = Schema.Struct({
+  column: TrimmedNonEmptyString,
+  label: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(120))),
+  kind: Schema.optionalKey(BaseColumnKind),
+  options: Schema.optionalKey(Schema.Array(BaseFieldSelectOption)),
+  hidden: Schema.optionalKey(Schema.Boolean),
+});
+export type ProjectDbTableField = typeof ProjectDbTableField.Type;
+
 export const ProjectDbTableInfo = Schema.Struct({
   name: TrimmedNonEmptyString,
   description: TrimmedNonEmptyString,
   groupLabel: Schema.optionalKey(TrimmedNonEmptyString),
+  fields: Schema.optionalKey(Schema.Array(ProjectDbTableField)),
 });
 export type ProjectDbTableInfo = typeof ProjectDbTableInfo.Type;
 

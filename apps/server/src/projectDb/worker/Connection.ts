@@ -2666,6 +2666,7 @@ export function makeConnection({
         policy.inTransaction(writer, false, () => {
           writer.exec(initializeSchema);
           ensureTableIds(writer);
+          if (check) policy.ensureBaseFieldsLabel(writer);
           compactAttachmentOps(writer);
         }),
       );
