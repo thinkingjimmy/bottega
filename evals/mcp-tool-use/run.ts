@@ -67,6 +67,8 @@ import {
   withInlineContext,
 } from "../../apps/server/src/orchestration-v2/ContextHandoffDelivery.ts";
 import { AttachmentToolkit } from "../../apps/server/src/mcp/toolkits/attachment/tools.ts";
+// bottega: Load the live Base toolkit and instructions for Base rich-media eval cases.
+import { BaseToolkit, baseInstructions } from "../../apps/server/src/mcp/toolkits/base/tools.ts";
 import { DeviceToolkit } from "../../apps/server/src/mcp/toolkits/device/tools.ts";
 import { FeedbackToolkit } from "../../apps/server/src/mcp/toolkits/feedback/tools.ts";
 import {
@@ -103,6 +105,8 @@ import { changeRequestsCreatedBy } from "../../apps/server/src/orchestration-v2/
 import { type BackgroundWait, makeBackgroundWait } from "./backgroundWait.ts";
 import { DeviceExpect, gradeDevice } from "./device-grading.ts";
 import { FileLinksExpect, gradeFileLinks } from "./file-link-grading.ts";
+// bottega: Delegate Base rich-media trajectory grading to a dedicated module.
+import { BaseRichMediaExpect, gradeBaseRichMedia } from "./base-grading.ts";
 import {
   AGENT_DEVICE_SHELL,
   deviceFailure,
@@ -279,6 +283,8 @@ const McpToolUseExpect = Schema.Struct({
   secret: Schema.optional(SecretExpect),
   /** File pills in the final answer resolve against the thread cwd to `world.files` entries. */
   fileLinks: Schema.optional(FileLinksExpect),
+  // bottega: Base rich-media trajectory checks graded by base-grading.ts.
+  baseRichMedia: Schema.optional(BaseRichMediaExpect),
 });
 
 /**
@@ -331,6 +337,8 @@ const McpToolUseWorld = Schema.StructWithRest(
     agentFeedback: Schema.optional(Contracts.AgentFeedbackMode),
     /** Bottega's managed Design tools are available in the thread. */
     openArtifact: Schema.optional(Schema.Boolean),
+    // bottega: Bottega's project database Base tools and instructions are available in the thread.
+    base: Schema.optional(Schema.Boolean),
     /** Every capture reaches T3 with adb screencap's warning ahead of the PNG: T3 reports 0×0. */
     deviceInvalidCapture: Schema.optional(Schema.Boolean),
     /** Devices another thread's agent-device session holds, by device id: that thread's id. */
@@ -546,6 +554,8 @@ const t3SourceTools: ReadonlyArray<Tool.Any> = [
   HtmlToolkit,
   MessageToolkit,
   OpenArtifactToolkit,
+  // bottega: Include the live Base toolkit for world.base cases without altering other cases.
+  BaseToolkit,
 ].flatMap((toolkit): ReadonlyArray<Tool.Any> => Object.values(toolkit.tools));
 // McpHttpServer decodes arguments with each tool's JSON codec, which drops undeclared keys.
 const t3InputDecoders = new Map(
@@ -604,21 +614,28 @@ const hiddenFromSubagents = enabledWhen(McpInvocationContext.hiddenFromSubagents
 const hiddenWhileFeedbackOff = enabledWhen(McpInvocationContext.hiddenWhileFeedbackOff);
 // T3 lists PR and CI tools only to a thread whose project is on a forge it reads.
 const hiddenWithoutForge = enabledWhen(McpInvocationContext.hiddenWithoutForge);
-// bottega: Use the production schema in Design cases without changing other cases' tool lists.
+// bottega: Use the production schema in Design and Base cases without changing other cases' tool lists.
 const openArtifactToolNames = new Set(
   Object.values(OpenArtifactToolkit.tools).map((tool) => `${T3_PREFIX}${tool.name}`),
+);
+const baseToolNames = new Set(
+  Object.values(BaseToolkit.tools).map((tool) => `${T3_PREFIX}${tool.name}`),
 );
 const visibleT3Tools = (options: {
   readonly subagent?: boolean;
   readonly forge?: boolean;
   readonly agentFeedback?: Contracts.AgentFeedbackMode;
   readonly openArtifact?: boolean;
+  // bottega: Enable live Base tools only when a case opts into world.base.
+  readonly base?: boolean;
 }) =>
   t3Tools.filter(
     (tool) =>
       ((options.agentFeedback ?? "off") !== "off" || !hiddenWhileFeedbackOff.has(tool.name)) &&
       (options.forge !== false || !hiddenWithoutForge.has(tool.name)) &&
       (options.openArtifact === true || !openArtifactToolNames.has(tool.name)) &&
+      // bottega: Hide Base tools from non-Base cases.
+      (options.base === true || !baseToolNames.has(tool.name)) &&
       !(options.subagent === true && hiddenFromSubagents.has(tool.name)),
   );
 
@@ -751,6 +768,8 @@ export const buildBase = (
     /** The Agent feedback mode: on, T3 lists its tools and its text includes the mode's line. */
     readonly agentFeedback?: Contracts.AgentFeedbackMode;
     readonly openArtifact?: boolean;
+    // bottega: Forward world.base to visibleT3Tools when building Claude bases.
+    readonly base?: boolean;
   },
 ) => {
   const t3 = visibleT3Tools(options);
@@ -848,6 +867,8 @@ const buildCodexBase = (
     /** The Agent feedback mode: on, T3 lists its tools and its text includes the mode's line. */
     readonly agentFeedback?: Contracts.AgentFeedbackMode;
     readonly openArtifact?: boolean;
+    // bottega: Forward world.base to visibleT3Tools when building Codex bases.
+    readonly base?: boolean;
   },
 ): Base => {
   const t3 = visibleT3Tools(options);
@@ -1253,6 +1274,8 @@ export const buildMessages = (sample: Sample) => {
     native
       ? "You are a subagent started by the parent agent's Agent tool. Your final message goes to the parent agent, not to the user."
       : undefined,
+    // bottega: Supply MCP Base instructions when a case enables Base tools.
+    testCase.setup.world?.base === true ? baseInstructions : undefined,
     context,
   ];
   const reminders = base.reminders.toSpliced(base.gitStatusAt, 0, reminder(gitStatus(testCase)));
@@ -2735,6 +2758,8 @@ export const gradeSample = (
     ),
   );
   checks.push(...gradeSecret(expect.secret, run, pasted));
+  // bottega: Run dedicated Base rich-media grading checks when configured on a case.
+  checks.push(...gradeBaseRichMedia(expect.baseRichMedia, run, shell));
   return checks;
 };
 
@@ -3358,6 +3383,8 @@ const main = Effect.gen(function* () {
     forge: boolean,
     agentFeedback: Contracts.AgentFeedbackMode = "off",
     openArtifact = false,
+    // bottega: Forward world.base into per-case cached base templates.
+    baseTools = false,
   ): Effect.Effect<Base, Schema.SchemaError> =>
     codex
       ? decodeCodexCapture(template).pipe(
@@ -3372,6 +3399,8 @@ const main = Effect.gen(function* () {
               browserAccess,
               agentFeedback,
               openArtifact,
+              // bottega: Pass Base tool toggle for Codex cases.
+              base: baseTools,
             }),
           ),
         )
@@ -3387,6 +3416,8 @@ const main = Effect.gen(function* () {
               browserAccess,
               agentFeedback,
               openArtifact,
+              // bottega: Pass Base tool toggle for Claude cases.
+              base: baseTools,
             });
             return role === "native-subagent"
               ? Effect.promise(() =>
@@ -3396,15 +3427,19 @@ const main = Effect.gen(function* () {
           }),
         );
   // Codex has no native subagents; its cases with that role run as top-level threads.
+  // bottega: Key cached bases by world.base so Base tools never leak into non-Base cases.
   const baseKey = ({ setup }: McpToolUseCase) =>
-    `${codex && setup.role === "native-subagent" ? "top" : setup.role}:${setup.world?.deviceAgentAccess !== false}:${setup.world?.browserAgentAccess !== false}:${setup.forge !== false}:${setup.world?.agentFeedback ?? "off"}:${setup.world?.openArtifact === true}`;
+    `${codex && setup.role === "native-subagent" ? "top" : setup.role}:${setup.world?.deviceAgentAccess !== false}:${setup.world?.browserAgentAccess !== false}:${setup.forge !== false}:${setup.world?.agentFeedback ?? "off"}:${setup.world?.openArtifact === true}:${setup.world?.base === true}`;
   const base = yield* buildFor("top", true, true, true);
-  const bases = new Map<string, Base>([["top:true:true:true:off:false", base]]);
+  // bottega: Include the default world.base=false slot in the base cache key.
+  const bases = new Map<string, Base>([["top:true:true:true:off:false:false", base]]);
   for (const testCase of selected) {
     const key = baseKey(testCase);
     if (bases.has(key)) continue;
-    const [role, device, browser, forge, feedback, openArtifact] = key.split(":") as [
+    // bottega: Unpack world.base alongside the other base cache flags.
+    const [role, device, browser, forge, feedback, openArtifact, baseTools] = key.split(":") as [
       McpToolUseCase["setup"]["role"],
+      string,
       string,
       string,
       string,
@@ -3420,6 +3455,8 @@ const main = Effect.gen(function* () {
         forge === "true",
         feedback as Contracts.AgentFeedbackMode,
         openArtifact === "true",
+        // bottega: Pass world.base when building cached templates for Base cases.
+        baseTools === "true",
       ),
     );
   }

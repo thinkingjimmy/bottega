@@ -11,6 +11,7 @@ import {
   isProviderAvailable,
   isProviderTextGenerationCapable,
   type AppChanged,
+  type AppDetail,
   type AppRef,
   type EnvironmentId,
   type ModelSelection,
@@ -28,6 +29,13 @@ import {
 import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 import * as Option from "effect/Option";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
+
+export function isAppDetailGrantExpired(
+  detail: Pick<AppDetail, "accessExpiresAt">,
+  nowMs: number,
+): boolean {
+  return detail.accessExpiresAt > 0 && detail.accessExpiresAt <= nowMs;
+}
 
 export function appAiModelOptions(providers: ReadonlyArray<ServerProvider>) {
   return providers
@@ -106,6 +114,9 @@ export function createAppRpc<R, E>(
   const appDetail = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "bottega:apps:get",
     tag: WS_METHODS.appsGet,
+    // Bucketed grants stay valid for 30-60 minutes and apps.subscribe invalidates on publish/pin/restore.
+    staleTimeMs: 20 * 60_000,
+    idleTtlMs: 15 * 60_000,
     refreshTrigger: ({ environmentId, input }) =>
       refreshFor(JSON.stringify([environmentId, "registry", input])),
   });

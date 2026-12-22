@@ -110,26 +110,7 @@ export function ThreadRouteView({
   const draftThread = useComposerDraftStore((store) =>
     serverThreadRef ? store.getDraftThreadByRef(serverThreadRef) : null,
   );
-  // Reached from the sidebar before finalize, the thread still has its draft.
-  const serverThreadDraftId = useComposerDraftStore((store) =>
-    serverThreadRef ? store.getDraftIdByRef(serverThreadRef) : null,
-  );
-  // The ChatView that carried a draft keeps its key through the redirect to its thread, and only
-  // until the route leaves that thread, so later visits reuse the shared unkeyed ChatView.
-  const [handoffKey, setHandoffKey] = useState<{ threadKey: string; key: string } | null>(null);
-  const nextHandoffKey =
-    draftId !== null && draftSession === null && draftRedirect
-      ? handoffKey?.key === draftId
-        ? handoffKey
-        : { threadKey: scopedThreadKey(draftRedirect), key: draftId }
-      : serverThreadRef && handoffKey?.threadKey === scopedThreadKey(serverThreadRef)
-        ? handoffKey
-        : serverThreadRef && serverThreadDraftId
-          ? { threadKey: scopedThreadKey(serverThreadRef), key: serverThreadDraftId }
-          : null;
-  if (nextHandoffKey !== handoffKey) {
-    setHandoffKey(nextHandoffKey);
-  }
+  // bottega: ChatView stays unkeyed across drafts, draft promotions, and server threads so same-project panel App iframes never detach when opening a new thread or leaving a promoted draft.
   // Until the shell lists the thread, its own load (HTTP, then the socket)
   // decides whether it exists. Read only then: once listed, ChatView keeps
   // this stream open and its updates need not re-render the route.
@@ -205,9 +186,9 @@ export function ThreadRouteView({
       // A draft whose thread is already live and hidden (mid-promotion): never mount it.
       redirect = <Navigate to="/" replace />;
     } else if (draftSession) {
+      // bottega: Keep ChatView unkeyed so opening an unsaved draft in the same project preserves warm panel App iframes.
       view = (
         <ChatView
-          key={target.draftId}
           draftId={target.draftId}
           environmentId={draftSession.environmentId}
           threadId={draftSession.threadId}
@@ -228,10 +209,9 @@ export function ThreadRouteView({
         />
       );
     } else if (draftRedirect) {
-      // Same slot and key as the server route renders, so the swap keeps this instance.
+      // bottega: Keep ChatView unkeyed through promotion and later thread switches.
       view = (
         <ChatView
-          key={target.draftId}
           environmentId={draftRedirect.environmentId}
           threadId={draftRedirect.threadId}
           routeKind="server"
@@ -259,9 +239,9 @@ export function ThreadRouteView({
   } else if (poppedOut) {
     view = <PoppedOutThreadState threadRef={target.threadRef} />;
   } else if (renderState === "ready" || (renderState === "loading" && serverThreadShell !== null)) {
+    // bottega: Keep ChatView unkeyed so switching between server threads and drafts shares the warm App pool.
     view = (
       <ChatView
-        key={nextHandoffKey?.key}
         environmentId={target.threadRef.environmentId}
         threadId={target.threadRef.threadId}
         routeKind="server"

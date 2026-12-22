@@ -3070,3 +3070,104 @@ it("creates _base_fields metadata from createTable fields, rolls back invalid fi
     (await multiFileLegacy.query("SELECT column_name, kind, label FROM _base_fields")).rows,
   ).toEqual([{ column_name: "amount", kind: "number", label: "支出金额" }]);
 });
+
+it("applies the storyboard-base skill SQL migration once and auto-appends rows that omit position", async () => {
+  await using db = await fixture();
+  const skillPath = NodePath.resolve(
+    import.meta.dirname,
+    "../../../../docs/bottega/examples/skills/storyboard-base/SKILL.md",
+  );
+  const skill = await NodeFSP.readFile(skillPath, "utf8");
+  const sql = /```sql\n([\s\S]+?)\n```/.exec(skill)?.[1];
+  expect(sql).toBeTruthy();
+
+  await db.migrate("storyboard_launch_video", sql!, [
+    { name: "_base_fields", description: "How Base displays each column." },
+    { name: "_base_views", description: "Saved Base views for each table." },
+    {
+      name: "storyboard_launch_video",
+      description: "Storyboard shots for the Launch Video script.",
+    },
+  ]);
+
+  await db.exec(
+    "INSERT INTO storyboard_launch_video (position, category, duration_sec, content) VALUES (?, ?, ?, ?)",
+    [1000, "A-ROLL", 5, "Opening hook"],
+  );
+  await db.exec(
+    "INSERT INTO storyboard_launch_video (position, category, duration_sec, content) VALUES (?, ?, ?, ?)",
+    [2000, "B-ROLL", 7, "Product hero reveal"],
+  );
+
+  // Simulate Base "+ Add row" omitting position so the AFTER INSERT trigger appends at MAX(position) + 1000.
+  const firstAuto = await db.run((service) =>
+    service.exec({
+      projectId,
+      sql: "INSERT INTO storyboard_launch_video (category, duration_sec, content) VALUES (?, ?, ?)",
+      params: ["B-ROLL", 4, "Closing CTA"],
+      source: "app",
+      guard: { kind: "insert", table: "storyboard_launch_video" },
+    }),
+  );
+  expect(firstAuto.changes).toBe(1);
+  expect(firstAuto.rejected).toBeUndefined();
+
+  const secondAuto = await db.run((service) =>
+    service.exec({
+      projectId,
+      sql: "INSERT INTO storyboard_launch_video (content) VALUES (?)",
+      params: ["End slate"],
+      source: "app",
+      guard: { kind: "insert", table: "storyboard_launch_video" },
+    }),
+  );
+  expect(secondAuto.changes).toBe(1);
+  expect(secondAuto.rejected).toBeUndefined();
+
+  const ordered = await db.run((service) =>
+    service.query({
+      projectId,
+      sql: "SELECT id, position, content FROM storyboard_launch_video ORDER BY position ASC, id ASC",
+      withRecordIdentity: "storyboard_launch_video",
+    }),
+  );
+  expect(ordered.rows).toEqual([
+    { id: 1, position: 1000, content: "Opening hook" },
+    { id: 2, position: 2000, content: "Product hero reveal" },
+    { id: 3, position: 3000, content: "Closing CTA" },
+    { id: 4, position: 4000, content: "End slate" },
+  ]);
+  expect(ordered.recordIdentity?.tableId).toBeTruthy();
+  expect(ordered.recordIdentity?.rowRevisions).toHaveLength(4);
+
+  // Replacing only the table name token for a second script creates isolated views and fields
+  // without overwriting the first script's saved views.
+  const secondScriptSql = sql!.replaceAll("storyboard_launch_video", "storyboard_announcement");
+  await db.migrate("storyboard_announcement", secondScriptSql, [
+    {
+      name: "storyboard_announcement",
+      description: "Storyboard shots for the Announcement script.",
+    },
+  ]);
+  const tables = await db.tables();
+  expect(tables.map((table) => table.name)).toEqual(
+    expect.arrayContaining(["storyboard_announcement", "storyboard_launch_video"]),
+  );
+  const views = await db.query(
+    "SELECT id, table_name, kind FROM _base_views ORDER BY table_name ASC, position ASC",
+  );
+  expect(views.rows).toEqual([
+    { id: "storyboard_announcement_table", table_name: "storyboard_announcement", kind: "table" },
+    {
+      id: "storyboard_announcement_gallery",
+      table_name: "storyboard_announcement",
+      kind: "gallery",
+    },
+    { id: "storyboard_launch_video_table", table_name: "storyboard_launch_video", kind: "table" },
+    {
+      id: "storyboard_launch_video_gallery",
+      table_name: "storyboard_launch_video",
+      kind: "gallery",
+    },
+  ]);
+});

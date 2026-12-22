@@ -1,6 +1,6 @@
 /**
  * [INPUT]: AppRegistry, environment authentication, runtime assets, shared media/range helpers, and an HTTP request.
- * [OUTPUT]: Authorized App and attachment GET/HEAD responses with media-src CSP, RFC 9110 Range, and sanitized ?download=1 delivery.
+ * [OUTPUT]: Authorized App and attachment GET/HEAD responses with media-src CSP, private grant-bounded caching, RFC 9110 Range, and sanitized ?download=1 delivery.
  * [POS]: Applies the sandbox and resource policy to every published App response.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,6 +19,7 @@ import {
   ProjectId,
 } from "@t3tools/contracts";
 import { bottegaDesktopScheme } from "@t3tools/shared/bottega/brand";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Mime from "effect/http/Mime";
@@ -49,14 +50,31 @@ const unauthorized = HttpServerResponse.text("Unauthorized", {
   headers: { "access-control-allow-origin": "*", "cache-control": "no-store" },
 });
 
-// no-transform stops proxies such as a Cloudflare tunnel from adding scripts that the App policy
-// then blocks and the SDK reports as the App's own failure.
-const resourceHeaders = {
+const baseResourceHeaders = {
   "access-control-allow-origin": "*",
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
+};
+
+// no-transform stops proxies such as a Cloudflare tunnel from adding scripts into HTML documents
+// that the App policy then blocks and the SDK reports as the App's own failure. Non-HTML assets
+// omit no-transform so HttpMiddleware.compression can serve zstd/br/gzip over remote tunnels.
+const entryResourceHeaders = {
+  ...baseResourceHeaders,
   "cache-control": "no-store, no-transform",
 };
+
+const noStoreHeaders = {
+  ...baseResourceHeaders,
+  "cache-control": "no-store",
+};
+
+const CONTENT_HASHED_ASSET_PATTERN = /(?:^|\/)assets\/.+-[\w-]{8,}\.[^/]+$/;
+
+function grantCacheControl(expiresAt: number, nowMs: number): string {
+  const remainingSeconds = Math.floor((expiresAt - nowMs) / 1_000);
+  return remainingSeconds > 0 ? `private, max-age=${remainingSeconds}, immutable` : "no-store";
+}
 
 export function appPolicy(
   origin: string,
@@ -100,14 +118,20 @@ const runtimeUrl = (staticDir: string | undefined, relative: string, mount?: str
     () => `${runtimePrefix}/${mount ? mount + "/" : ""}${relative}`,
   );
 
-export async function runtimeTags(staticDir: string | undefined, mount?: string) {
+export async function runtimeTags(
+  staticDir: string | undefined,
+  mount?: string,
+  options?: { readonly includeUi?: boolean },
+) {
+  const includeUi = options?.includeUi ?? true;
+  const files = includeUi ? ["tokens.css", "sdk.js", "ui/web.js"] : ["tokens.css", "sdk.js"];
   const [tokens, sdk, ui] = await Promise.all(
-    ["tokens.css", "sdk.js", "ui/web.js"].map((relative) => runtimeUrl(staticDir, relative, mount)),
+    files.map((relative) => runtimeUrl(staticDir, relative, mount)),
   );
   return [
     `<link rel="stylesheet" href="${tokens}">`,
     `<script src="${sdk}"></script>`,
-    `<script type="module" src="${ui}"></script>`,
+    ...(ui ? [`<script type="module" src="${ui}"></script>`] : []),
   ].join("\n");
 }
 
@@ -186,18 +210,15 @@ const published = (
       const asset = yield* registry.file(ref, path, grant?.snapshotId);
       if (!asset) return notFound;
       if (grant?.assetsOnly && asset.isEntry) return unauthorized;
-      const headers = {
-        ...resourceHeaders,
-        "content-security-policy": appPolicy(
-          url.value.origin,
-          grant?.embedOrigin,
-          asset.builtIn,
-          asset.manifest.network,
-          appId === BOTTEGA_BASE_APP_ID,
-        ),
-      };
+      const csp = appPolicy(
+        url.value.origin,
+        grant?.embedOrigin,
+        asset.builtIn,
+        asset.manifest.network,
+        appId === BOTTEGA_BASE_APP_ID,
+      );
+      const { staticDir } = yield* ServerConfig;
       if (asset.isEntry) {
-        const { staticDir } = yield* ServerConfig;
         const runtimeMount =
           mount ??
           (yield* registry.get(ref)).entryUrl.split("/").find((segment) => segment.startsWith("~"));
@@ -205,16 +226,41 @@ const published = (
           try: () =>
             Promise.all([
               NodeFSP.readFile(asset.filename, "utf8"),
-              runtimeTags(staticDir, runtimeMount),
+              runtimeTags(staticDir, runtimeMount, {
+                includeUi: appId !== BOTTEGA_BASE_APP_ID,
+              }),
             ]),
           catch: mapAppError,
         });
         return HttpServerResponse.text(injectRuntime(html, tags), {
           contentType: "text/html; charset=utf-8",
-          headers,
+          headers: {
+            ...entryResourceHeaders,
+            "content-security-policy": csp,
+          },
         });
       }
-      return yield* responseFile(asset.filename, headers);
+      const isHtml = /\.html?$/i.test(asset.filename);
+      if (isHtml) {
+        return yield* responseFile(asset.filename, {
+          ...entryResourceHeaders,
+          "content-security-policy": csp,
+        });
+      }
+      const immutableSnapshotAsset =
+        grant !== undefined &&
+        (!asset.builtIn || staticDir !== undefined || CONTENT_HASHED_ASSET_PATTERN.test(path));
+      const cacheControl = immutableSnapshotAsset
+        ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
+        : "private, no-cache";
+      const response = yield* responseFile(asset.filename, {
+        ...baseResourceHeaders,
+        "cache-control": cacheControl,
+        "content-security-policy": csp,
+      });
+      return notModified(request, response)
+        ? HttpServerResponse.empty({ status: 304, headers: response.headers })
+        : response;
     }).pipe(Effect.orElseSucceed(() => notFound)),
     GRANT_URL_ROUTE_OPTIONS,
   );
@@ -245,9 +291,11 @@ const runtime = (
       if (Option.isNone(url)) return notFound;
       const segments = pathParts(url.value, runtimePrefix);
       const mount = segments[0]?.startsWith("~") ? segments.shift() : undefined;
+      const grant =
+        mount === undefined ? undefined : yield* registry.resolveAssetGrant(mount, true);
       if (mount === undefined) {
         if (!(yield* canReadAppAssets(auth, request))) return unauthorized;
-      } else if (!(yield* registry.resolveAssetGrant(mount, true))) {
+      } else if (!grant) {
         return unauthorized;
       }
       const relative = segments.join("/");
@@ -272,11 +320,15 @@ const runtime = (
         catch: mapAppError,
       });
       if (!filename) return notFound;
+      const runtimeCacheControl =
+        staticDir && current
+          ? grant !== undefined
+            ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
+            : "private, max-age=31536000, immutable"
+          : "private, no-cache";
       const response = yield* responseFile(filename, {
-        ...resourceHeaders,
-        ...(staticDir
-          ? { "cache-control": current ? "private, max-age=31536000, immutable" : "no-cache" }
-          : {}),
+        ...baseResourceHeaders,
+        "cache-control": runtimeCacheControl,
         "content-security-policy": "default-src 'none'; sandbox",
       });
       return notModified(request, response)
@@ -353,8 +405,13 @@ const attachments = (
       mediaMimeByFilename(filename) ??
       Option.getOrElse(Mime.getType(filename), () => "application/octet-stream");
     const inline = !download && /^(?:image|audio|video)\//.test(detectedType);
+    const attachmentCacheControl =
+      grant !== undefined && inline
+        ? grantCacheControl(grant.expiresAt, yield* Clock.currentTimeMillis)
+        : "no-store";
     const headers: Record<string, string> = {
-      ...resourceHeaders,
+      ...baseResourceHeaders,
+      "cache-control": attachmentCacheControl,
       "access-control-expose-headers": "content-disposition",
       "accept-ranges": "bytes",
       "content-type": inline ? detectedType : "application/octet-stream",
@@ -382,7 +439,7 @@ const attachments = (
         return HttpServerResponse.empty({
           status: 416,
           headers: {
-            ...resourceHeaders,
+            ...noStoreHeaders,
             "accept-ranges": "bytes",
             "content-range": `bytes */${size}`,
             "content-security-policy": "default-src 'none'; sandbox",
@@ -399,7 +456,10 @@ const attachments = (
       }
     }
 
-    return yield* HttpServerResponse.file(filename, { status: 200, headers });
+    const response = yield* HttpServerResponse.file(filename, { status: 200, headers });
+    return grant !== undefined && inline && notModified(request, response)
+      ? HttpServerResponse.empty({ status: 304, headers: response.headers })
+      : response;
   }).pipe(Effect.orElseSucceed(() => notFound));
 
   // Effect's HttpRouter dispatches HEAD requests to GET routes with request.method === "HEAD",

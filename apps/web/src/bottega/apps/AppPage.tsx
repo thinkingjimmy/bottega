@@ -16,11 +16,12 @@ import {
   type EnvironmentId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
+import { isAppDetailGrantExpired } from "@t3tools/client-runtime/bottega/app-rpc";
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { AppWindow, ChevronLeft, Ellipsis, MessageSquareIcon, PanelRightIcon } from "lucide-react";
-import { useContext, useEffect, useRef, useState, type RefObject } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Button } from "../../components/ui/button";
 import { SidebarInset } from "../../components/ui/sidebar";
 import { Toggle } from "../../components/ui/toggle";
@@ -49,6 +50,7 @@ import { AppFrame } from "./AppFrame";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
 import type { AppOpenProjectFileStatus, AppProjectFileOpenRequest, AppSurface } from "./appBridge";
 import { AppMenu, useAppDetail, useAppSidebarToggle } from "./appNavigation";
+import type { WarmPanelAppEntry } from "./appPanelKeepAlive.logic";
 import { MultiColumnBaseCardContext } from "./baseCardContext";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
 import { appWindowPath } from "./routes/appWindowPath";
@@ -285,6 +287,7 @@ type LoadedAppViewProps = {
   environmentId: EnvironmentId;
   surface: AppSurface;
   threadRef?: ScopedThreadRef | undefined;
+  active?: boolean | undefined;
   route?: string | undefined;
   routeRevision?: number | undefined;
   routeKey?: string | undefined;
@@ -300,6 +303,7 @@ function LoadedAppView({
   environmentId,
   surface,
   threadRef,
+  active = true,
   route,
   routeRevision,
   routeKey,
@@ -325,7 +329,56 @@ function LoadedAppView({
   const activeRoute = onActiveRoute ? controlledActiveRoute : localActiveRoute;
   const setActiveRoute = onActiveRoute ?? setLocalActiveRoute;
   const [frameFailed, setFrameFailed] = useState(false);
+  const [confirmedRoute, setConfirmedRoute] = useState<string | undefined>(undefined);
   const [baseHeader, setBaseHeader] = useState<BaseHeader>({});
+  const seenRouteKeysRef = useRef<Set<string>>(new Set());
+  const reportedPanelRoute = useAppPanelRoutes((state) =>
+    routeKey ? state.routes[routeKey] : undefined,
+  );
+  const reportedPanelRevision = useAppPanelRoutes((state) =>
+    routeKey ? state.revisions?.[routeKey] : undefined,
+  );
+  // Distinguish `undefined` (no explicit/remembered route yet) from `""` (deliberate table list).
+  const explicitOrRememberedRoute =
+    surface === "panel" &&
+    routeKey &&
+    reportedPanelRoute !== undefined &&
+    reportedPanelRevision === (routeRevision ?? 0)
+      ? reportedPanelRoute
+      : route;
+  // Resolve confirmedRoute synchronously on reuse so switching to a thread without an explicit route
+  // never emits an intermediate `navigate("")` that resets Base's active table or local view state.
+  const desiredRoute =
+    surface === "panel" &&
+    active &&
+    explicitOrRememberedRoute === undefined &&
+    confirmedRoute !== undefined
+      ? confirmedRoute
+      : explicitOrRememberedRoute;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Track every thread routeKey served by this live panel frame so all confirmed Base routes clear on actual unmount while surviving same-project thread reuse.
+  useEffect(() => {
+    if (routeKey) seenRouteKeysRef.current.add(routeKey);
+  }, [routeKey]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Propagate a live reused Base frame's already-confirmed route to a newly active thread when Base won't re-emit routeChanged for the same table.
+  useEffect(() => {
+    if (!active || !routeKey || confirmedRoute === undefined) return;
+    if (explicitOrRememberedRoute === undefined || explicitOrRememberedRoute === confirmedRoute) {
+      seenRouteKeysRef.current.add(routeKey);
+      useAppPanelRoutes.getState().report(routeKey, confirmedRoute, routeRevision ?? 0);
+    }
+  }, [active, confirmedRoute, explicitOrRememberedRoute, routeKey, routeRevision]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clear all confirmed Base routes owned by this mounted frame when it actually unmounts (tab close or project switch).
+  useEffect(() => {
+    const keys = seenRouteKeysRef.current;
+    return () => {
+      const store = useAppPanelRoutes.getState();
+      for (const key of keys) store.clear(key);
+      keys.clear();
+    };
+  }, []);
   const [openMenuSignal, setOpenMenuSignal] = useState(0);
   const [backSignal, setBackSignal] = useState(0);
   const [chatFocusSignal, setChatFocusSignal] = useState(0);
@@ -451,8 +504,9 @@ function LoadedAppView({
       app={current}
       environmentId={environmentId}
       surface={surface}
+      active={active}
       reloadKey={reloadKey}
-      route={route}
+      route={desiredRoute}
       routeRevision={routeRevision}
       pin={isBase && sidebar ? { canToggle: sidebar.available, pinned: sidebar.added } : undefined}
       headerInsets={headerInsets}
@@ -469,6 +523,8 @@ function LoadedAppView({
             refreshDetail();
           }
         } else {
+          setConfirmedRoute(undefined);
+          if (routeKey) useAppPanelRoutes.getState().clear(routeKey);
           setBaseHeader({});
           if (status === "failed" || status === "navigated") {
             setFrameFailed(true);
@@ -476,12 +532,14 @@ function LoadedAppView({
         }
       }}
       reportRoute={(next) => {
+        setConfirmedRoute(next);
         if (isBasePage && !baseTableFromRoute(next)) {
           setVisitedTableList(true);
           setBaseHeader({});
         }
         if (routeKey) {
-          useAppPanelRoutes.getState().report(routeKey, next);
+          seenRouteKeysRef.current.add(routeKey);
+          useAppPanelRoutes.getState().report(routeKey, next, routeRevision ?? 0);
         } else {
           setActiveRoute(next);
           onRoute?.(next);
@@ -662,14 +720,6 @@ function LoadedBasePanelView(props: LoadedAppViewProps) {
   const reportedRoute = useAppPanelRoutes((state) =>
     props.routeKey ? state.routes[props.routeKey] : undefined,
   );
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clears confirmed Base table route on unmount so reopening Base shows host fallback menu until Base confirms a live table.
-  useEffect(() => {
-    const key = props.routeKey;
-    if (!key) return;
-    return () => {
-      useAppPanelRoutes.getState().clear(key);
-    };
-  }, [props.routeKey]);
   const currentRoute = reportedRoute ?? props.route;
   const sidebar = useAppSidebarToggle(props.current, props.environmentId, currentRoute);
   const openInNewWindow = () => {
@@ -693,11 +743,106 @@ function LoadedBasePanelView(props: LoadedAppViewProps) {
   );
 }
 
+type FreshGrantGateState =
+  | { readonly status: "refreshing" }
+  | { readonly status: "failed" }
+  | { readonly status: "ready"; readonly refreshedApp: AppDetail | null };
+
+function AppDetailFreshGate({
+  detail,
+  target,
+  cardEmbedded,
+  viewProps,
+  pendingHeader,
+  pendingView,
+}: {
+  detail: AppDetail;
+  target: LoadedAppViewProps["target"];
+  cardEmbedded: boolean;
+  viewProps: Omit<LoadedAppViewProps, "current">;
+  pendingHeader: ReactNode;
+  pendingView: ReactNode;
+}) {
+  const registry = useContext(RegistryContext);
+  const [initialDetail] = useState(detail);
+  const [gate, setGate] = useState<FreshGrantGateState>(() =>
+    isAppDetailGrantExpired(detail, Date.now())
+      ? { status: "refreshing" }
+      : { status: "ready", refreshedApp: null },
+  );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Fetch a fresh grant once before mounting a new AppFrame when the cached detail is expired; live frames renew their own grants inside AppFrame.
+  useEffect(() => {
+    if (gate.status !== "refreshing") return;
+    if (!target) {
+      let cancelled = false;
+      void Promise.resolve().then(() => {
+        if (!cancelled) setGate({ status: "failed" });
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    let cancelled = false;
+    const checkedAt = Date.now();
+    void runAppCommand(registry, getAppAccess, target).then(
+      (fresh) => {
+        if (cancelled) return;
+        if (isAppDetailGrantExpired(fresh, checkedAt)) {
+          setGate({ status: "failed" });
+          return;
+        }
+        setGate({ status: "ready", refreshedApp: fresh });
+      },
+      () => {
+        if (!cancelled) setGate({ status: "failed" });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [gate.status, registry, target]);
+
+  if (gate.status === "refreshing") return pendingView;
+  if (gate.status === "failed") {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {pendingHeader}
+        <div className="grid min-h-0 min-w-0 flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
+          <div className="flex flex-col items-center gap-3">
+            <p role="alert">
+              <T>This app is unavailable.</T>
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setGate({ status: "refreshing" });
+              }}
+            >
+              <T>Try again</T>
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const current =
+    gate.refreshedApp !== null && detail === initialDetail ? gate.refreshedApp : detail;
+  const loadedProps: LoadedAppViewProps = { ...viewProps, current };
+  if (loadedProps.surface === "page") return <LoadedPageView {...loadedProps} />;
+  if (loadedProps.surface === "panel" && cardEmbedded && current.appId === BOTTEGA_BASE_APP_ID) {
+    return <LoadedBasePanelView {...loadedProps} />;
+  }
+  return <LoadedAppView {...loadedProps} />;
+}
+
 export function AppView({
   app,
   environmentId,
   surface,
   threadRef,
+  active = true,
   route,
   routeRevision,
   routeKey,
@@ -710,6 +855,7 @@ export function AppView({
   environmentId: EnvironmentId | null;
   surface: AppSurface;
   threadRef?: ScopedThreadRef | undefined;
+  active?: boolean | undefined;
   route?: string | undefined;
   routeRevision?: number | undefined;
   routeKey?: string | undefined;
@@ -719,78 +865,104 @@ export function AppView({
   cardEmbedded?: boolean;
 }) {
   const { target, detail } = useAppDetail(app, environmentId);
-  if (detail.error || !detail.data || !environmentId) {
-    const showSpacePendingHeader =
-      surface === "page" && app.appId === BOTTEGA_BASE_APP_ID && fromSpace;
-    return (
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {showSpacePendingHeader ? (
-          <WorkspacePageHeader electron={isElectron} className="border-b border-border/60">
-            <Link
-              to="/apps/space"
-              search={spaceReturnSearch ?? {}}
-              className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <ChevronLeft className="size-4" />
-              <T>Space</T>
-            </Link>
-            <h1 className="min-w-0 flex-1 truncate text-sm font-medium">
-              <T>Base</T>
-            </h1>
-          </WorkspacePageHeader>
-        ) : null}
-        <div className="grid min-h-0 min-w-0 flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
-          {detail.error ? (
-            <p role="alert">
-              <T>This app is unavailable.</T>
-            </p>
-          ) : (
-            <p role="status">
-              <T>Loading app…</T>
-            </p>
-          )}
-        </div>
+  const showSpacePendingHeader =
+    surface === "page" && app.appId === BOTTEGA_BASE_APP_ID && fromSpace;
+  const pendingHeader = showSpacePendingHeader ? (
+    <WorkspacePageHeader electron={isElectron} className="border-b border-border/60">
+      <Link
+        to="/apps/space"
+        search={spaceReturnSearch ?? {}}
+        className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ChevronLeft className="size-4" />
+        <T>Space</T>
+      </Link>
+      <h1 className="min-w-0 flex-1 truncate text-sm font-medium">
+        <T>Base</T>
+      </h1>
+    </WorkspacePageHeader>
+  ) : null;
+  const pendingView = (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {pendingHeader}
+      <div className="grid min-h-0 min-w-0 flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
+        {detail.error ? (
+          <p role="alert">
+            <T>This app is unavailable.</T>
+          </p>
+        ) : (
+          <p role="status">
+            <T>Loading app…</T>
+          </p>
+        )}
       </div>
-    );
+    </div>
+  );
+  if (detail.error || !detail.data || !environmentId) {
+    return pendingView;
   }
-  const viewProps: LoadedAppViewProps = {
-    current: detail.data,
-    target,
-    refreshDetail: detail.refresh,
-    environmentId,
-    surface,
-    threadRef,
-    route,
-    routeRevision,
-    routeKey,
-    onRoute,
-    fromSpace,
-    spaceReturnSearch,
-  };
-  if (surface === "page") return <LoadedPageView {...viewProps} />;
-  if (surface === "panel" && cardEmbedded && detail.data.appId === BOTTEGA_BASE_APP_ID) {
-    return <LoadedBasePanelView {...viewProps} />;
-  }
-  return <LoadedAppView {...viewProps} />;
+  const snapshotKey = `${environmentId}:${detail.data.projectId}:${detail.data.appId}:${detail.data.snapshotId}`;
+  return (
+    <AppDetailFreshGate
+      key={snapshotKey}
+      detail={detail.data}
+      target={target}
+      cardEmbedded={cardEmbedded}
+      viewProps={{
+        target,
+        refreshDetail: detail.refresh,
+        environmentId,
+        surface,
+        threadRef,
+        active,
+        route,
+        routeRevision,
+        routeKey,
+        onRoute,
+        fromSpace,
+        spaceReturnSearch,
+      }}
+      pendingHeader={pendingHeader}
+      pendingView={pendingView}
+    />
+  );
 }
 
 export function AppPanelSurfaces({
   surfaces,
+  warmEntries,
   activeSurfaceId,
+  appSurfaceActive = true,
+  hostScopeKey,
   threadRef,
   cardEmbedded = false,
 }: {
   surfaces: ReadonlyArray<RightPanelSurface>;
+  warmEntries?: ReadonlyArray<WarmPanelAppEntry> | undefined;
   activeSurfaceId: string | null;
+  appSurfaceActive?: boolean;
+  hostScopeKey?: string | undefined;
   threadRef: ScopedThreadRef;
   cardEmbedded?: boolean;
 }) {
-  return surfaces.map((surface) => {
-    if (surface.kind !== "app") return null;
-    const selected = activeSurfaceId === surface.id;
+  const entries =
+    warmEntries ??
+    surfaces
+      .filter(
+        (surface): surface is Extract<RightPanelSurface, { kind: "app" }> => surface.kind === "app",
+      )
+      .toSorted((left, right) => left.id.localeCompare(right.id))
+      .map((surface) => ({
+        surface,
+        threadRef,
+        hostScopeKey: hostScopeKey ?? `${threadRef.environmentId}:${surface.projectId}`,
+        active: appSurfaceActive,
+      }));
+  return entries.map((entry) => {
+    const selected = entry.active && activeSurfaceId === entry.surface.id;
     return (
       <div
-        key={`${scopedThreadKey(threadRef)}:${surface.id}`}
+        key={`${entry.hostScopeKey}:${entry.surface.id}`}
         hidden={!selected}
         className={
           selected
@@ -802,13 +974,14 @@ export function AppPanelSurfaces({
         }
       >
         <AppView
-          app={surface}
-          environmentId={threadRef.environmentId}
+          app={entry.surface}
+          environmentId={entry.threadRef.environmentId}
           surface="panel"
-          threadRef={threadRef}
-          routeKey={appPanelRouteKey(scopedThreadKey(threadRef), surface.id)}
-          route={surface.route}
-          routeRevision={surface.routeRevision}
+          threadRef={entry.threadRef}
+          active={entry.active}
+          routeKey={appPanelRouteKey(scopedThreadKey(entry.threadRef), entry.surface.id)}
+          route={entry.surface.route}
+          routeRevision={entry.surface.routeRevision}
           cardEmbedded={cardEmbedded}
         />
       </div>

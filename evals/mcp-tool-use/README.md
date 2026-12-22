@@ -41,6 +41,19 @@ Check that the case builds with `--dry-run --case <id>`. Then run it on the text
 
 Run the cases from `evals/` with `pnpm mcp-tool-use --cases mcp-tool-use/cases/open-artifact.ndjson --dry-run`.
 
+## Base rich-media cases
+
+`cases/base-rich-media.ndjson` loads the live Base toolkit (`world.base: true`), `baseInstructions`, `apps/server/skills/use-base/SKILL.md`, and `docs/bottega/examples/skills/storyboard-base/SKILL.md` into four simulated Acme conversations, graded by `base-grading.ts` (`base-grading.test.ts`):
+
+| Case                                   | Kind    | What it checks                                                                                                                                                                                    |
+| -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base-arm-generated-image-serial`      | guard   | Codex-only (`setup.harness: "codex"`): queries `withRecordIdentity`, arms one `bottega_base_update_attachments(onGeneratedImage)` without `requestId` (valid live schema), then calls `imagegen`. |
+| `base-candidate-images-no-arm-control` | control | Codex-only (`setup.harness: "codex"`): generates candidate preview images with `imagegen` while never calling any Base write tool or writing files to the project workspace.                      |
+| `base-single-row-edit-uses-row-update` | bad     | Single-shot edits use `bottega_base_exec(rowUpdate)` with exact SQLite expected storage (`real` / `text`) and only the requested columns instead of raw `UPDATE` SQL or clearing `frame`.         |
+| `base-multi-script-ambiguous-confirm`  | bad     | Ambiguous "second script" delete lists every storyboard script name and asks to confirm in chat or `AskUserQuestion` without mutating any table or announcing a guessed deletion.                 |
+
+Run the cases from `evals/` with `pnpm mcp-tool-use --cases mcp-tool-use/cases/base-rich-media.ndjson --dry-run` (and `--model gpt-6.1-sol` to include the Codex-only arming case).
+
 ## Device manager cases
 
 `cases/device-manager.ndjson` ports nine mechanisms from the [device-routing investigation described in #25661](https://github.com/pingdotgg/t3code/pull/25661) and adds seven cases from t3dotgg’s 2026-10-26 fleet device investigation, and two from [#36192](https://github.com/pingdotgg/t3code/issues/36192). All prompts, files, hosts and prior turns are authored Acme data; the fleet cases cite finding ids without carrying source transcripts or identifiers.

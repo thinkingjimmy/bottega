@@ -120,6 +120,7 @@ import { threadTriagePermitted } from "~/state/use-orchestration-command";
 
 import { resolveMultiColumnGroupActionTargets } from "~/bottega/sidebar/multiColumnSidebarGroups.logic";
 import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
+import { type WarmPanelAppEntry } from "../apps/appPanelKeepAlive.logic";
 import { MultiColumnCardDeck } from "./MultiColumnCardDeck";
 import { useMultiColumnContainerSelection } from "./multiColumnContainerSelection";
 import {
@@ -246,10 +247,13 @@ export interface MultiColumnWorkspaceShellProps {
   readonly onCloseSurface: (surface: RightPanelSurface) => void;
   readonly onCloseSelectedSurfaces: (surfaces: ReadonlyArray<RightPanelSurface>) => void;
   readonly onReorderSurfaces?: ((orderedSurfaceIds: readonly string[]) => void) | undefined;
+  readonly warmAppEntries?: ReadonlyArray<WarmPanelAppEntry> | undefined;
   readonly renderCardSurface: (input: {
     readonly surface: RightPanelSurface;
     readonly active: boolean;
     readonly hidden: boolean;
+    readonly parked?: boolean | undefined;
+    readonly threadRef?: ScopedThreadRef | undefined;
     readonly layoutVersion: string;
   }) => ReactNode;
   readonly children: ReactNode;
@@ -1725,14 +1729,38 @@ function MultiColumnWorkspaceDeckSlot(props: {
   readonly onCloseSurface: (surface: RightPanelSurface) => void;
   readonly onCloseSelectedSurfaces: (surfaces: ReadonlyArray<RightPanelSurface>) => void;
   readonly onReorderSurfaces: (orderedSurfaceIds: readonly string[]) => void;
+  readonly warmAppEntries?: ReadonlyArray<WarmPanelAppEntry> | undefined;
   readonly renderCardSurface: (input: {
     readonly surface: RightPanelSurface;
     readonly active: boolean;
     readonly hidden: boolean;
+    readonly parked?: boolean | undefined;
+    readonly threadRef?: ScopedThreadRef | undefined;
     readonly layoutVersion: string;
   }) => ReactNode;
 }) {
-  if (props.deck.mountedCards.length === 0 && !(props.compactSheet && props.sheetOpen)) return null;
+  const mountedIds = new Set(props.deck.mountedCards.map((entry) => entry.card.id));
+  const parkedAppCards = (props.warmAppEntries ?? [])
+    .filter((entry) => !entry.active && !mountedIds.has(entry.surface.id))
+    .map((entry) => ({
+      card: {
+        id: entry.surface.id,
+        category: "app" as const,
+        surface: entry.surface,
+        surfaces: [entry.surface],
+        surfaceIds: [entry.surface.id],
+        container: false,
+      },
+      hidden: true,
+      parked: true,
+      threadRef: entry.threadRef,
+    }));
+  const effectiveMountedCards =
+    parkedAppCards.length > 0
+      ? [...props.deck.mountedCards, ...parkedAppCards]
+      : props.deck.mountedCards;
+
+  if (effectiveMountedCards.length === 0 && !(props.compactSheet && props.sheetOpen)) return null;
 
   const activeCardId =
     props.deck.visibleCards.find(
@@ -1781,7 +1809,7 @@ function MultiColumnWorkspaceDeckSlot(props: {
       surfaces={props.surfaces}
       allCards={props.deck.allCards}
       visibleCards={props.deck.visibleCards}
-      mountedCards={props.deck.mountedCards}
+      mountedCards={effectiveMountedCards}
       activeCardId={activeCardId}
       focusedColumnId={props.focusedColumnId}
       shelfActive={props.deck.shelfActive}
@@ -1832,8 +1860,15 @@ function MultiColumnWorkspaceDeckSlot(props: {
         if (peerRef) props.workspace.removeCardThreadFromGroup(peerRef);
       }}
       onReorderSurfaces={props.onReorderSurfaces}
-      renderSurface={({ card, active, hidden, layoutVersion }) =>
-        props.renderCardSurface({ surface: card.surface, active, hidden, layoutVersion })
+      renderSurface={({ card, active, hidden, parked, threadRef: cardThreadRef, layoutVersion }) =>
+        props.renderCardSurface({
+          surface: card.surface,
+          active,
+          hidden,
+          parked,
+          threadRef: cardThreadRef,
+          layoutVersion,
+        })
       }
     />
   );
@@ -1855,6 +1890,7 @@ export function MultiColumnWorkspaceShell({
   onCloseSurface,
   onCloseSelectedSurfaces,
   onReorderSurfaces,
+  warmAppEntries,
   renderCardSurface,
   children,
 }: MultiColumnWorkspaceShellProps) {
@@ -2085,6 +2121,7 @@ export function MultiColumnWorkspaceShell({
           onCloseSurface={onCloseSurface}
           onCloseSelectedSurfaces={onCloseSelectedSurfaces}
           onReorderSurfaces={handleReorderSurfaces}
+          warmAppEntries={warmAppEntries}
           renderCardSurface={renderCardSurface}
         />
       ) : null}
