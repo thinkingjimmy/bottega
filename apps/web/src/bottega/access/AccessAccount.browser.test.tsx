@@ -560,7 +560,9 @@ it("a failed host sync after the relay turn-off still refreshes and reads as not
 
   // The relay is off, but this computer may still serve same-network devices — the turn-off
   // reads as not done (the toast says so), the screens still refresh, and the card stays clean.
-  expect(result).toEqual({ ok: false, reason: null });
+  // The result says that the relay did take remote control: a purchase that stops here names
+  // this computer as off.
+  expect(result).toEqual({ ok: false, reason: null, relayTurnedOff: true });
   expect(account.events).toEqual([
     "relay",
     "sync",

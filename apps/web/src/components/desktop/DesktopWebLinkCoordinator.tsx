@@ -7,6 +7,8 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+// bottega: the checkout's return link opens the Connect page.
+import { connectPurchaseAppPath } from "@t3tools/shared/bottega/connectPurchaseReturn";
 import { promptLinkAppPath } from "@t3tools/shared/promptLinks";
 import { readPairingAppLink, resolveRemotePairingTarget } from "@t3tools/shared/remote";
 import { useRouter } from "@tanstack/react-router";
@@ -222,7 +224,8 @@ export function DesktopWebLinkCoordinator() {
       await pairFromLink(pairingUrl);
       return;
     }
-    const appPath = promptLinkAppPath(url);
+    // bottega: the checkout of Bottega Connect returns the buyer to the Connect page.
+    const appPath = promptLinkAppPath(url) ?? connectPurchaseAppPath(url);
     if (appPath !== null) {
       // router.navigate would reserialize the prompt query before history keeps it.
       router.history.push(appPath);

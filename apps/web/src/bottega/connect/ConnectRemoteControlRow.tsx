@@ -1,10 +1,11 @@
 /**
- * [INPUT]: The remote control state, its busy and denial states, the row's subject, the on/off handlers, and the guide's optional title and on-description.
- * [OUTPUT]: The Remote control switch row for this computer (no confirmation) and for another computer (with its turn-off confirmation), shared by the host card, peer cards, and the first step of the guide.
+ * [INPUT]: The remote control state, its busy and denial states, the row's subject, the on/off handlers, the guide's optional title and on-description, and whether the account's plan has ended.
+ * [OUTPUT]: The Remote control switch row for this computer (no confirmation) and for another computer (with its turn-off confirmation), shared by the host card, peer cards, and the first step of the guide. A computer that is on in an account whose plan has ended reads "Paused".
  * [POS]: Bottega Connect remote control switch row.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { isConnectPlanPaused } from "@t3tools/client-runtime/bottega/connect-plan";
 import { T, useGT } from "gt-react";
 import { type ReactNode, useState } from "react";
 
@@ -16,6 +17,7 @@ import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/Co
 import { Switch } from "~/components/ui/switch";
 import { toastManager } from "~/components/ui/toast";
 import { cn } from "~/lib/utils";
+import { useConnectPlanReading } from "./useConnectPlan";
 
 export function ConnectRemoteControlRow({
   state,
@@ -56,6 +58,9 @@ export function ConnectRemoteControlRow({
   // The operation's name comes only from the account's pending: inferring it from the state
   // would reverse it for a state that has not caught up.
   const busyOperation = busy && pending != null ? pending : null;
+  // An ended plan pauses a computer that is on; the user did not turn it off, so it does not read "off".
+  const { plan } = useConnectPlanReading();
+  const paused = state === "on" && isConnectPlanPaused(plan);
 
   const description = hostControllerOnly ? (
     <T>This computer only controls other computers.</T>
@@ -69,6 +74,8 @@ export function ConnectRemoteControlRow({
     ) : (
       <T>Turning on…</T>
     )
+  ) : paused ? (
+    <T>Paused. It comes back by itself after you buy a plan.</T>
   ) : otherComputer ? (
     state === "on" ? (
       <T>

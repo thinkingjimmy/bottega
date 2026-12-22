@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Clerk auth/load-failure state, primary host cloud link state, environments, relay discovery, host incoming access snapshot, active Settings route, and themed mobile sky artwork.
- * [OUTPUT]: Settings sidebar account card sharing ConnectAccountCard's recovery rules, buildConnectDeviceList connected peer counts, and mobile sky background.
+ * [INPUT]: Clerk auth/load-failure state, primary host cloud link state, environments, relay discovery, host incoming access snapshot, active Settings route, themed mobile sky artwork, and the account's plan while the relay bills.
+ * [OUTPUT]: Settings sidebar account card sharing ConnectAccountCard's recovery rules, buildConnectDeviceList connected peer counts, the plan state of the Connect page's account card in a short line, and mobile sky background.
  * [POS]: Mounted in SettingsSidebarNav.tsx above all settings groups.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -36,6 +36,8 @@ import {
 import { useEnvironmentQuery } from "~/state/query";
 import { useEnvironmentScope } from "~/state/session";
 import { part, plural, useGT, useMessages } from "gt-react";
+import { useConnectPlanText } from "./connectPlanText";
+import { useConnectPlan } from "./useConnectPlan";
 import {
   resolveSidebarConnectCardMode,
   resolveSidebarConnectedDeviceCount,
@@ -147,6 +149,10 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
     ? (thrownErrorMessage(discoveryErrorObj, m) ?? discoveryErrorObj.message)
     : null;
   const signInStatus = clerkLoadFailed ? "failed" : isLoaded ? "ready" : "loading";
+  // The state of the Connect page's account card in a few words, so the card's one line holds
+  // it whole. Null while the relay does not bill.
+  const plan = useConnectPlan().summary;
+  const planText = useConnectPlanText();
 
   const mode = resolveSidebarConnectCardMode({
     hosted: primaryId === null,
@@ -174,6 +180,7 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
       initial={identity.initial}
       avatar={identity.avatarUrl}
       connectedCount={connectedCount}
+      planLine={viewerSignedIn && plan !== null ? planText.shortLine(plan.line) : null}
     />
   );
 }
@@ -186,6 +193,7 @@ function SidebarConnectCardShell({
   initial,
   avatar,
   connectedCount,
+  planLine = null,
   onSelect,
   onPreload,
 }: SettingsSidebarConnectCardProps & {
@@ -195,6 +203,8 @@ function SidebarConnectCardShell({
   readonly initial: string;
   readonly avatar: string | null;
   readonly connectedCount: number;
+  /** The account's plan in a few words; it takes the place of the device count. */
+  readonly planLine?: string | null;
 }) {
   const gt = useGT();
   const { resolvedTheme } = useTheme();
@@ -234,6 +244,7 @@ function SidebarConnectCardShell({
       case "discovery-error":
         return gt`Can't load your other devices`;
       case null:
+        if (planLine !== null) return planLine;
         return signedIn
           ? connectedCount > 0
             ? gt`${plural(
