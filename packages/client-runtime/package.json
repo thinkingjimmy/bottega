@@ -1051,6 +1051,10 @@
     "./composer-editor/markdown-math": {
       "types": "./src/composerEditor/markdownMath.ts",
       "default": "./src/composerEditor/markdownMath.ts"
+    },
+    "./review-diff-reuse": {
+      "types": "./src/reviewDiffReuse.ts",
+      "default": "./src/reviewDiffReuse.ts"
     }
   },
   "scripts": {
