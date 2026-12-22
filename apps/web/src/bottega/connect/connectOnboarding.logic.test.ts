@@ -124,6 +124,19 @@ describe("resolveConnectGuideFirstStep", () => {
     { remoteControlOn: true, remoteControlPending: "on", step: "turning-on" },
     { remoteControlOn: true, remoteControlPending: "switch", step: "turning-on" },
     { remoteControlOn: false, remoteControlPending: "off", step: "off" },
+    // The account's plan paused the computer: the user did not turn it off.
+    {
+      remoteControlOn: false,
+      remoteControlPaused: true,
+      remoteControlPending: null,
+      step: "paused",
+    },
+    {
+      remoteControlOn: true,
+      remoteControlPaused: false,
+      remoteControlPending: "on",
+      step: "turning-on",
+    },
   ] as const)(
     "on=$remoteControlOn pending=$remoteControlPending is $step",
     ({ step, ...input }) => {

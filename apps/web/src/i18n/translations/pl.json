@@ -3625,6 +3625,7 @@
   "236f83dec2ef4eba": "Litery",
   "237630eaacd486b8": "Continue without an agent",
   "23777dcecbbf8789": "Dodaj",
+  "237d5f99c2049fc2": "Zdalne sterowanie jest wstrzymane na tym komputerze, więc to urządzenie nie może się z nim połączyć.",
   "23858658171de9af": [
     "Nie znaleziono ",
     [
@@ -5883,6 +5884,7 @@
   ],
   "38f796092bf8ccab": "Zamknij",
   "38fde2d59c82c5f1": "Scal pull request",
+  "390ae9aea3693dc5": "Nie udało się włączyć zdalnego sterowania.",
   "390b19792f7b1601": [
     "Zapomnić ",
     ["label"],
@@ -11013,6 +11015,7 @@
   "66181bbbc33b88fc": "Zacytuj",
   "66185fb44d236449": "Trace ID",
   "661ddbd3ed65717d": [["title"], ". Zobacz komputery"],
+  "6620c2957af34007": "Zdalne sterowanie jest nadal wstrzymane. Kup plan, aby włączyć je ponownie.",
   "66251caf5c62b282": "Nie udało się wczytać tego pliku.",
   "662e3aee2fab6995": "Zachowanie automatycznego dokańczania",
   "662ee5f0f9e31760": "Widoczność",

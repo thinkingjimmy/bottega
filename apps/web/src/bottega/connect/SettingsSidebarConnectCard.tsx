@@ -16,6 +16,7 @@ import * as Option from "effect/Option";
 import { useState } from "react";
 import skyDark from "../../../../mobile/assets/android-launch/sky-dark.png";
 import skyLight from "../../../../mobile/assets/android-launch/sky-light.png";
+import { isRemoteControlPaused } from "~/bottega/access/remoteControlState";
 import { usePrimaryCloudLinkState } from "~/cloud/cloudLinkState";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
@@ -161,7 +162,8 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
     viewerSignedIn,
     viewerUserIdKnown,
     hostLinked,
-    hostActive,
+    // As on the Connect page's card: a paused computer is on by the user's choice.
+    hostActive: hostActive || isRemoteControlPaused(linkData),
     hostLoading,
     viewerMatchesHost,
     hostDenial: turnOn.kind === "here" ? null : "denied",

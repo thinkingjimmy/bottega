@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The app's plan store (or one a caller provides), the minute clock, the app's language, and a way to take a page of the system browser.
- * [OUTPUT]: useConnectPlan (reads the plan from the relay when a screen opens and when the window returns), useConnectPlanReading (the shared plan without a request), useConnectBillingOn (the store's decision whether the relay bills), useConnectCheckout (the store's one purchase flow with what this screen knows), and the two contexts a test or a preview replaces.
+ * [OUTPUT]: useConnectPlan (reads the plan from the relay when a screen opens and when the window returns), useConnectPlanReading (the shared plan without a request), useHostPlanCheck (tells this computer's server to check the plan while it is paused or the plan has ended), useConnectBillingOn (the store's decision whether the relay bills), useConnectCheckout (the store's one purchase flow with what this screen knows), and the two contexts a test or a preview replaces.
  * [POS]: Bottega Connect billing: the React side of the one plan source. The Connect page and the settings sidebar's account card ask; rows and dialogs below them only read.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,6 +8,7 @@ import {
   type ConnectPlan,
   type ConnectPlanNotice,
   type ConnectPlanSummary,
+  isHostPlanCheckDue,
   type PendingPlanPurchase,
   resolveConnectPlanNotice,
   resolveConnectPlanSummary,
@@ -79,6 +80,22 @@ export function useConnectPlan(): ConnectPlanReading {
     return subscribeDocumentReturn(() => void store.refresh());
   }, [store]);
   return reading;
+}
+
+/**
+ * For the screen that shows this computer. While the computer is paused or the account's
+ * plan has ended, its server is told to ask the relay now: when the screen opens, and each
+ * time the window comes back. A paused computer then returns without its own timer.
+ */
+export function useHostPlanCheck(thisComputerPaused: boolean): void {
+  const { store, plan } = useConnectPlanReading();
+  const due = isHostPlanCheckDue({ thisComputerPaused, plan });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells this computer's server to check the plan when the screen opens with a paused computer or an ended plan, when either becomes true under the open screen, and each time the window returns to the foreground.
+  useEffect(() => {
+    if (!due) return;
+    store.checkHostPlan();
+    return subscribeDocumentReturn(store.checkHostPlan);
+  }, [store, due]);
 }
 
 /**

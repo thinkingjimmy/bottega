@@ -3437,6 +3437,7 @@
   "236f83dec2ef4eba": "Buchstaben",
   "237630eaacd486b8": "Ohne Agenten fortfahren",
   "23777dcecbbf8789": "Hinzufügen",
+  "237d5f99c2049fc2": "Die Fernsteuerung ist auf diesem Computer pausiert, daher kann dieses Gerät ihn nicht erreichen.",
   "23858658171de9af": [
     [
       "term",
@@ -5613,6 +5614,7 @@
   ],
   "38f796092bf8ccab": "Schließen",
   "38fde2d59c82c5f1": "Pull Request mergen",
+  "390ae9aea3693dc5": "Die Fernsteuerung konnte nicht aktiviert werden.",
   "390b19792f7b1601": [
     ["label"],
     " vergessen? Agenten hier arbeiten dort nicht mehr, und ihre Sitzung auf ",
@@ -10451,6 +10453,7 @@
   "66181bbbc33b88fc": "Zitieren",
   "66185fb44d236449": "Trace-ID",
   "661ddbd3ed65717d": [["title"], ". Rechner anzeigen"],
+  "6620c2957af34007": "Die Fernsteuerung ist weiterhin pausiert. Kaufen Sie einen Tarif, um sie wieder zu aktivieren.",
   "66251caf5c62b282": "Diese Datei konnte nicht geladen werden.",
   "662e3aee2fab6995": "Verhalten beim automatischen Erledigen",
   "662ee5f0f9e31760": "Sichtbarkeit",

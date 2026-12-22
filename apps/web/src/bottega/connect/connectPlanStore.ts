@@ -1,5 +1,5 @@
 /**
- * [INPUT]: createConnectPlanStore, the relay client's plan requests and its listing of the account's computers, the account's session, this client's local storage, and the toast manager.
+ * [INPUT]: createConnectPlanStore, the relay client's plan requests and its listing of the account's computers, the account's session, this client's local storage, the toast manager, and the request that tells this computer's server to check its plan.
  * [OUTPUT]: connectPlanStore, the app's one source of the account's plan with its one purchase flow, the list prices and the decision whether the relay bills.
  * [POS]: Bottega Connect billing: connects the plan store of packages/client-runtime to the relay, to local storage and to the user. The Connect page and the settings sidebar read it through useConnectPlan.ts.
  * [PROTOCOL]: Update this header when making changes.
@@ -15,6 +15,7 @@ import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 import { getLocale, getMessages, msg } from "gt-react";
 
+import { checkThisComputersPlan } from "~/bottega/access/pausedRemoteControl";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { toastManager } from "~/components/ui/toast";
 import {
@@ -157,6 +158,7 @@ export const connectPlanStore: ConnectPlanStore = createConnectPlanStore({
   billingWasOn: () => readLocalStorageValue(BILLING_SEEN_STORAGE_KEY, false, Schema.Boolean),
   rememberBilling: (on) =>
     writeLocalStorageValue(BILLING_SEEN_STORAGE_KEY, on, false, Schema.Boolean),
+  checkHostPlan: checkThisComputersPlan,
 });
 
 // A sign-in, a sign-out and a change of account each start from nothing.

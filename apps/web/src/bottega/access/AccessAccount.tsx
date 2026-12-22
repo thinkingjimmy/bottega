@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk, the Connect controller, the hosted web app address, and the selected environment.
- * [OUTPUT]: Client sign-in state, retryable desktop sign-in, account preferences, the setup identity, and this computer's remote control: on, off, and the switch from another computer when the account is full. Each change of remote control tells the plan store to read the plan again.
+ * [OUTPUT]: Client sign-in state, retryable desktop sign-in, account preferences, the setup identity, and this computer's remote control: on, off, paused by the account's plan, the switch from another computer when the account is full, and a turn-on that the ended plan refused. Each change of remote control tells the plan store to read the plan again.
  * [POS]: Account state shared by access onboarding and management.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -46,6 +46,7 @@ import {
   useManagedRelayEnvironments,
   useManagedTunnelUsage,
 } from "~/cloud/managedRelayState";
+import type { CloudLinkTarget } from "~/cloud/linkEnvironment";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { relayFailureReason } from "~/cloud/relayFailureReason";
 import { resolveRelayClerkTokenOptions } from "~/cloud/publicConfig";
@@ -63,7 +64,16 @@ import { ConnectPlanStoreContext } from "~/bottega/connect/useConnectPlan";
 import { isSharingAccountFull } from "./AccessAccount.logic";
 import { SHARING_OAUTH_CALLBACK, sharingConnectIntentKey } from "./accessState";
 import { SignInActions } from "./parts/SignInActions";
+import { resumePausedRemoteControl, withdrawPausedRemoteControl } from "./pausedRemoteControl";
+import {
+  hostRemoteControlState,
+  isRemoteControlPaused,
+  resolveRemoteControlReading,
+} from "./remoteControlState";
+import { type RemoteControlTurnOffResult, runRemoteControlTurnOff } from "./remoteControlTurnOff";
 import { type RemoteControlSwitchOffer, useRemoteControlTurnOn } from "./useRemoteControlTurnOn";
+
+export type { RemoteControlTurnOffResult } from "./remoteControlTurnOff";
 
 export type SocialProvider = "oauth_google" | "oauth_apple";
 export type EmailSignInFlow = "sign-in" | "sign-up";
@@ -132,6 +142,13 @@ interface SharingAccount {
   }) => Promise<void>;
   /** "on" while this computer can be used from the account's other devices: the requested operation wins over a stale link state. */
   readonly remoteControlOn: boolean;
+  /**
+   * The computer says that the account's plan paused it: the user's choice is still "on",
+   * nothing can use the computer, and it comes back by itself. Then `remoteControlOn` is false.
+   */
+  readonly remoteControlPaused: boolean;
+  /** The last turn-on ended with "the plan has ended", until the next turn-on or turn-off. */
+  readonly remoteControlRefusedByPlan: boolean;
   /** The remote control operation the user asked for while it runs, surviving row remounts. */
   readonly remoteControlPending: RemoteControlOperation | null;
   /** The switch cannot be reversed while a mutation runs or the reading waits for its confirmation. */
@@ -151,18 +168,6 @@ interface SharingAccount {
     environmentId: EnvironmentId,
   ) => Promise<RemoteControlTurnOffResult>;
 }
-
-export type RemoteControlTurnOffResult =
-  | { readonly ok: true }
-  | {
-      readonly ok: false;
-      readonly reason: string | null;
-      /**
-       * Whether the relay took remote control from the computer all the same. Absent when
-       * the relay's request failed: it may have taken it before the answer was lost.
-       */
-      readonly relayTurnedOff?: boolean;
-    };
 
 const SharingAccountContext = createContext<SharingAccount>({
   signInStatus: "unavailable",
@@ -191,6 +196,8 @@ const SharingAccountContext = createContext<SharingAccount>({
   revokeDeviceSignIn: async () => "failed",
   updatePreferences: async () => {},
   remoteControlOn: false,
+  remoteControlPaused: false,
+  remoteControlRefusedByPlan: false,
   remoteControlPending: null,
   remoteControlBusy: false,
   turnOnRemoteControl: async () => {},
@@ -291,6 +298,8 @@ function ConfiguredSharingAccount({
     if (isElectron && oauthBusy) return subscribeDocumentReturn(() => setOAuthBusy(false));
   }, [oauthBusy]);
 
+  // What the computer itself says: it is the truth about "paused".
+  const hostPaused = isRemoteControlPaused(cloud.linkState.data);
   // The ordinary turn-on, as the shared flow below asks for it.
   const linkWithRemoteControlOn = async () => {
     setMutating(true);
@@ -312,26 +321,40 @@ function ConfiguredSharingAccount({
     if (linked) planStore.remoteControlChanged();
     return linked ? "linked" : accountFull ? "account-full" : "failed";
   };
+  // The turn-on of a paused computer: it asks for its tunnel itself, and the row reads
+  // "Turning on…" until it answers.
+  const resumeRemoteControl = async (target: CloudLinkTarget) => {
+    setMutating(true);
+    setRemoteControlPending("on");
+    const link = await resumePausedRemoteControl(target);
+    setMutating(false);
+    if (link !== "linked") setRemoteControlPending(null);
+    if (link === "linked") planStore.remoteControlChanged();
+    return link;
+  };
   // A switch runs outside this screen and ends on the account's listing. That listing is
   // the relay's word on this computer, as the device list is, and it is read first after a
   // switch: with the computer's own tunnel it says "on" without waiting for the device list.
   const tunnelOn =
-    cloud.managedTunnelActive ||
-    (cloud.linkState.data !== null &&
-      isManagedTunnelActive(cloud.linkState.data, undefined) &&
-      (accountEnvironments.data?.some(
-        (environment) =>
-          environment.environmentId === environmentId &&
-          environment.endpoint.providerKind === "cloudflare_tunnel",
-      ) ??
-        false));
+    !hostPaused &&
+    (cloud.managedTunnelActive ||
+      (cloud.linkState.data !== null &&
+        isManagedTunnelActive(cloud.linkState.data, undefined) &&
+        (accountEnvironments.data?.some(
+          (environment) =>
+            environment.environmentId === environmentId &&
+            environment.endpoint.providerKind === "cloudflare_tunnel",
+        ) ??
+          false)));
   const remoteControl = useRemoteControlTurnOn({
     environmentId,
     target: cloud.linkState.target,
+    linkState: cloud.linkState.data,
     active: tunnelOn,
     tunnelLimit: cloud.tunnelLimit,
     usage,
     link: linkWithRemoteControlOn,
+    resume: resumeRemoteControl,
   });
   const { switching } = remoteControl;
   // The card says "limit reached" only where nothing better can be offered. Where this client
@@ -344,9 +367,10 @@ function ConfiguredSharingAccount({
   // active AND the relay listing itself contains the tunnel — a missing listing confirms nothing.
   const confirmed =
     remoteControlPending === "on"
-      ? cloud.managedTunnelActive && cloud.listedTunnelActive
+      ? cloud.managedTunnelActive && cloud.listedTunnelActive && !hostPaused
       : remoteControlPending === "off"
-        ? cloud.linkState.data !== null && !cloud.managedTunnelActive
+        ? // A paused computer holds no tunnel and is not off: only its own "off" confirms.
+          cloud.linkState.data !== null && !cloud.managedTunnelActive && !hostPaused
         : false;
   if (!mutating && confirmed) {
     setRemoteControlPending(null);
@@ -624,37 +648,46 @@ function ConfiguredSharingAccount({
     targetId: EnvironmentId,
     thisComputer: boolean,
   ): Promise<RemoteControlTurnOffResult> => {
-    const clerkToken = await relayClerkToken();
-    // Without a token the relay was not asked.
-    if (clerkToken === null) return { ok: false, reason: null, relayTurnedOff: false };
-    const result = await turnOffRelay({ clerkToken, environmentId: targetId });
-    if (result._tag === "Failure") {
-      const reason = isAtomCommandInterrupted(result)
-        ? null
-        : relayFailureReason(squashAtomCommandFailure(result), m);
-      return { ok: false, reason };
+    const target = thisComputer ? cloud.linkState.target : null;
+    const { result, relayAnswered } = await runRemoteControlTurnOff({
+      relayToken: relayClerkToken,
+      turnOffAtRelay: async (clerkToken) => {
+        const answer = await turnOffRelay({ clerkToken, environmentId: targetId });
+        if (answer._tag === "Success") return { ok: true };
+        return {
+          ok: false,
+          reason: isAtomCommandInterrupted(answer)
+            ? null
+            : relayFailureReason(squashAtomCommandFailure(answer), m),
+        };
+      },
+      thisComputer:
+        target === null
+          ? null
+          : {
+              paused: hostPaused,
+              sync: async () => {
+                const synced = await syncRemote({ target });
+                if (synced._tag === "Failure") return null;
+                return synced.value === null ? "off" : hostRemoteControlState(synced.value);
+              },
+              withdrawPaused: () => withdrawPausedRemoteControl(target),
+            },
+    });
+    if (relayAnswered) {
+      if (thisComputer) cloud.linkState.refresh();
+      // The relay state changed either way, so the screens re-read even when the sync failed.
+      void refreshRelayEnvironments();
+      refreshManagedTunnelUsage();
+      planStore.remoteControlChanged();
     }
-    let syncFailed = false;
-    if (thisComputer) {
-      const target = cloud.linkState.target;
-      if (target) {
-        // The relay is already off, but until the host syncs, this computer may still serve
-        // same-network devices — the turn-off did not finish, so the user hears about it.
-        const syncResult = await syncRemote({ target });
-        syncFailed = syncResult._tag === "Failure";
-      }
-      cloud.linkState.refresh();
-    }
-    // The relay state changed either way, so the screens re-read even when the sync failed.
-    void refreshRelayEnvironments();
-    refreshManagedTunnelUsage();
-    planStore.remoteControlChanged();
-    return syncFailed ? { ok: false, reason: null, relayTurnedOff: true } : { ok: true };
+    return result;
   };
 
   const turnOffRemoteControl: SharingAccount["turnOffRemoteControl"] = async () => {
     if (!environmentId) return { ok: false, reason: null, relayTurnedOff: false };
     setMutationError(null);
+    remoteControl.clearRefusal();
     setMutating(true);
     setRemoteControlPending("off");
     const result = await turnOffRemoteControlInternal(environmentId, true);
@@ -670,12 +703,13 @@ function ConfiguredSharingAccount({
 
   // The one reading of "is this computer's remote control on": the requested operation wins
   // over a link state that has not caught up yet, in both directions.
-  const remoteControlOn =
-    switching || remoteControlPending === "on"
-      ? true
-      : remoteControlPending === "off"
-        ? false
-        : tunnelOn;
+  const remoteControlReading = resolveRemoteControlReading({
+    hostPaused,
+    tunnelOn,
+    pending: remoteControlPending,
+    switching,
+  });
+  const remoteControlOn = remoteControlReading === "on";
 
   const updatePreferences: SharingAccount["updatePreferences"] = async (patch) => {
     setMutating(true);
@@ -756,6 +790,8 @@ function ConfiguredSharingAccount({
         holdWebhooks: cloud.holdWebhooksWhileOffline,
         canChangePreferences: canManageRelay && linkLoaded && !cloud.linkRevoked && !mutating,
         remoteControlOn,
+        remoteControlPaused: remoteControlReading === "paused",
+        remoteControlRefusedByPlan: remoteControl.refusedByPlan,
         remoteControlPending: switching ? "switch" : remoteControlPending,
         remoteControlBusy: mutating || remoteControlPending !== null || switching,
         turnOnRemoteControl: async () => void (await remoteControl.turnOn()),

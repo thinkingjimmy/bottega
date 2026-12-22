@@ -3426,6 +3426,7 @@
   "236f83dec2ef4eba": "Letras",
   "237630eaacd486b8": "Continuar sem agente",
   "23777dcecbbf8789": "Adicionar",
+  "237d5f99c2049fc2": "O controle remoto está pausado neste computador, então este dispositivo não consegue acessá-lo.",
   "23858658171de9af": [
     [
       "term",
@@ -5594,6 +5595,7 @@
   ],
   "38f796092bf8ccab": "Fechar",
   "38fde2d59c82c5f1": "Mesclar um pull request",
+  "390ae9aea3693dc5": "Não foi possível ativar o controle remoto.",
   "390b19792f7b1601": [
     "Esquecer ",
     ["label"],
@@ -10408,6 +10410,7 @@
   "66181bbbc33b88fc": "Citar",
   "66185fb44d236449": "ID de rastreamento",
   "661ddbd3ed65717d": [["title"], ". Ver máquinas"],
+  "6620c2957af34007": "O controle remoto continua pausado. Compre um plano para ativá-lo novamente.",
   "66251caf5c62b282": "Não foi possível carregar este arquivo.",
   "662e3aee2fab6995": "Comportamento da conclusão automática",
   "662ee5f0f9e31760": "Visibilidade",

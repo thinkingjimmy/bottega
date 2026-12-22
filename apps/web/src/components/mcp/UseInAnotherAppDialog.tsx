@@ -26,6 +26,8 @@ import { checkReachability, readLinkState } from "~/cloud/linkEnvironmentAtoms";
 // bottega: The turn-on here offers a full account the switch from another computer.
 import { useRemoteControlTurnOn } from "~/bottega/access/useRemoteControlTurnOn";
 import { ConnectAccountFullDialog } from "~/bottega/connect/ConnectAccountFullDialog";
+// bottega: A turn-on that the account's ended plan refuses says so here, as the Settings row does.
+import { RemoteControlPlanRefusal } from "~/bottega/connect/RemoteControlPlanRefusal";
 import { useManagedTunnelUsage } from "~/cloud/managedRelayState";
 import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
@@ -316,6 +318,8 @@ function useGate(environment: EnvironmentPresentation) {
   const remoteControl = useRemoteControlTurnOn({
     environmentId,
     target: controller.linkState.target,
+    // bottega: A computer that its plan paused asks for its tunnel itself; it makes no link.
+    linkState: controller.linkState.data,
     active: controller.managedTunnelActive,
     tunnelLimit: controller.tunnelLimit,
     usage: useManagedTunnelUsage(),
@@ -389,6 +393,8 @@ function useGate(environment: EnvironmentPresentation) {
     switchOffer: remoteControl.offer,
     dismissSwitchOffer: remoteControl.dismissOffer,
     switchHere,
+    // bottega: The account's plan has ended, so the turn-on was refused; it is no error.
+    refusedByPlan: remoteControl.refusedByPlan,
   };
 }
 
@@ -406,6 +412,7 @@ function GateScreen({
     switchOffer,
     dismissSwitchOffer,
     switchHere,
+    refusedByPlan,
   },
 }: {
   readonly environment: EnvironmentPresentation;
@@ -503,6 +510,11 @@ function GateScreen({
               {operationError ? (
                 <p className="text-xs text-destructive-foreground">{operationError}</p>
               ) : null}
+              {/* bottega: An ended plan is said in words, with the way to the plans. */}
+              <RemoteControlPlanRefusal
+                refused={refusedByPlan}
+                onViewPlans={closeUseInAnotherApp}
+              />
               {/* bottega: A full account switches from another computer; it is not sent to Settings. */}
               <ConnectAccountFullDialog
                 offer={switchOffer}

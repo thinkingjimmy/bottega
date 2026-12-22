@@ -37,6 +37,7 @@ import {
   useConnectionDiagnosis,
 } from "~/components/settings/ConnectionDiagnosisDetails";
 import { ServerUpdateAction, ServerUpdateProgress } from "~/components/ServerUpdateAction";
+import type { RemoteControlState } from "~/bottega/access/remoteControlState";
 import { Button } from "~/components/ui/button";
 import { RadioGroup } from "~/components/ui/radio-group";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
@@ -328,6 +329,7 @@ export function ConnectDeviceDetailPanel({
   canRename = true,
   signOutResolvable = true,
   hostRemoteControlOff = false,
+  hostRemoteControlPaused = false,
   remoteControl,
   onTurnOffDeviceRemoteControl,
   onOpenDevice,
@@ -370,10 +372,14 @@ export function ConnectDeviceDetailPanel({
   readonly signOutResolvable?: boolean;
   /** True while this computer's remote control is off; peers then have no incoming side. */
   readonly hostRemoteControlOff?: boolean;
+  /** True while the account's plan pauses this computer; `hostRemoteControlOff` is true then. */
+  readonly hostRemoteControlPaused?: boolean;
   /** Present only when the remote control row should show on this computer's card. */
   readonly remoteControl?:
     | {
-        readonly state: "on" | "off";
+        readonly state: RemoteControlState;
+        /** The last turn-on was refused because the account's plan has ended. */
+        readonly refusedByPlan?: boolean | undefined;
         readonly busy: boolean;
         readonly unavailableReason: string | null;
         readonly onTurnOn: () => void;
@@ -498,6 +504,7 @@ export function ConnectDeviceDetailPanel({
     statusWord,
     device.version ? gt`Bottega ${{ version: device.version }}` : null,
     device.role === "host" && remoteControl?.state === "off" ? gt`Remote control off` : null,
+    device.role === "host" && remoteControl?.state === "paused" ? gt`Remote control paused` : null,
     peerRemoteControlOff && statusWord !== remoteControlOffLabel ? remoteControlOffLabel : null,
   ].filter(Boolean);
 
@@ -524,9 +531,11 @@ export function ConnectDeviceDetailPanel({
     if (dir === "incoming") {
       return hostControllerOnly
         ? gt`This computer is set to only control other computers, so this device can't reach it.`
-        : hostRemoteControlOff
-          ? gt`Remote control is off on this computer, so this device can't reach it.`
-          : gt`This device can view projects and send tasks to this computer.`;
+        : hostRemoteControlPaused
+          ? gt`Remote control is paused on this computer, so this device can't reach it.`
+          : hostRemoteControlOff
+            ? gt`Remote control is off on this computer, so this device can't reach it.`
+            : gt`This device can view projects and send tasks to this computer.`;
     }
     return gt`Pause access from this device. You can turn it back on anytime.`;
   };
@@ -1021,6 +1030,7 @@ export function ConnectDeviceDetailPanel({
           <div aria-hidden="true" className="border-t border-border/60" />
           <ConnectRemoteControlRow
             state={remoteControl.state}
+            refusedByPlan={remoteControl.refusedByPlan}
             busy={remoteControl.busy}
             unavailableReason={remoteControl.unavailableReason}
             onTurnOn={remoteControl.onTurnOn}

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Unified Connect devices, active view mode, selection state, and account email.
- * [OUTPUT]: "My devices" header with anchored "+ Add device" QR popover and upper map/list stage.
+ * [OUTPUT]: "My devices" header with anchored "+ Add device" QR popover and upper map/list stage. This computer's node reads "Remote control paused" while the account's plan pauses it.
  * [POS]: Upper half of the finalized unified 14px Connect container (no tracking caret).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -29,6 +29,7 @@ import {
   computeConnectMapLayout,
   isConnectPeerActive,
   connectDevicePeerOfflineLabel,
+  connectHostRemoteControlOffLabel,
   showsRemoteControlOff,
 } from "./connectDevices.logic";
 
@@ -120,7 +121,7 @@ function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof u
   if (device.role === "host") {
     if (device.controllerOnly) return gt`Controller only`;
     // bottega: remote control is the host's reachability state once known.
-    if (device.remoteControl === "off") return gt`Remote control off`;
+    if (device.remoteControl === "off") return connectHostRemoteControlOffLabel(device, gt);
     if (device.remoteControl === "on") return gt`Remote control on`;
     return gt`Online`;
   }

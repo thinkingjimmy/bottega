@@ -3411,6 +3411,7 @@
   "236f83dec2ef4eba": "Bokstäver",
   "237630eaacd486b8": "Fortsätt utan agent",
   "23777dcecbbf8789": "Lägg till",
+  "237d5f99c2049fc2": "Fjärrstyrningen är pausad på den här datorn, så den här enheten kan inte nå den.",
   "23858658171de9af": [
     [
       "term",
@@ -5574,6 +5575,7 @@
   ],
   "38f796092bf8ccab": "Stäng",
   "38fde2d59c82c5f1": "Merga en pull request",
+  "390ae9aea3693dc5": "Det gick inte att slå på fjärrstyrningen.",
   "390b19792f7b1601": [
     "Glöm ",
     ["label"],
@@ -10350,6 +10352,7 @@
   "66181bbbc33b88fc": "Citera",
   "66185fb44d236449": "Spårnings-ID",
   "661ddbd3ed65717d": [["title"], ". Visa datorer"],
+  "6620c2957af34007": "Fjärrstyrningen är fortfarande pausad. Köp en plan för att slå på den igen.",
   "66251caf5c62b282": "Kunde inte läsa in den här filen.",
   "662e3aee2fab6995": "Beteende för automatisk markering som klar",
   "662ee5f0f9e31760": "Synlighet",

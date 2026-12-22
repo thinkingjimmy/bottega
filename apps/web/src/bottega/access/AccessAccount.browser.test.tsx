@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Desktop window focus and the results of browser sign-in attempts.
- * [OUTPUT]: Checks that a user can retry sign-in and still connect the computer, how the remote control reading follows each operation, and that a full account offers to switch to this computer and reads that switch the same after Settings was left and reopened.
+ * [OUTPUT]: Checks that a user can retry sign-in and still connect the computer, how the remote control reading follows each operation, that a full account offers to switch to this computer and reads that switch the same after Settings was left and reopened, and that a computer which its plan paused reads paused and is turned off on the computer itself when the relay cannot be told.
  * [POS]: Browser regression tests for the Sharing & access account step.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -51,6 +51,8 @@ const account = vi.hoisted(() => ({
   refreshListing: vi.fn(),
   // What this client may do for the computer; "here" turns it on from this screen.
   turnOnKind: "here" as "here" | "on-host",
+  // The computer's own withdrawal of a paused choice.
+  withdrawPaused: vi.fn<() => Promise<boolean>>(),
 }));
 
 vi.mock("@clerk/react", () => ({
@@ -116,6 +118,11 @@ vi.mock("~/cloud/linkEnvironmentAtoms", () => ({
   syncRemoteControl: account.sync,
   switchRemoteControl: account.switchLink,
   withdrawRemoteControlSwitch: account.withdrawSwitch,
+}));
+vi.mock("./pausedRemoteControl", () => ({
+  withdrawPausedRemoteControl: account.withdrawPaused,
+  resumePausedRemoteControl: vi.fn(),
+  checkThisComputersPlan: vi.fn(async () => {}),
 }));
 vi.mock("~/state/use-atom-command", () => ({
   useAtomCommand: (command: unknown) => command,
@@ -476,6 +483,39 @@ it("turnOnRemoteControl drops the on reading when the link fails", async () => {
 
   expect(view().remoteControlOn).toBe(false);
   expect(view().remoteControlPending).toBeNull();
+  account.signedIn = false;
+});
+
+it("reads a computer that its plan paused as paused, and turns it off on the computer when the relay cannot be told", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  const paused = { linked: true, cloudUserId: "account-1", managedTunnelActive: false };
+  account.linkStateData = { ...paused, remoteControl: "paused" };
+  // The sign-in gives no token for the relay.
+  account.getToken.mockResolvedValue(null);
+  account.withdrawPaused.mockReset().mockImplementation(async () => {
+    account.events.push("withdraw");
+    account.linkStateData = { ...paused, remoteControl: "off" };
+    return true;
+  });
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  await using screen = await render(remoteControlGuide(capture));
+  const view = viewOf(capture);
+
+  // Paused is the computer's word: it is neither on nor off by the user's choice.
+  expect(view()).toMatchObject({ remoteControlOn: false, remoteControlPaused: true });
+
+  const result = await act(() => view().turnOffRemoteControl());
+
+  expect(result).toEqual({ ok: true });
+  expect(account.events).toEqual(["withdraw"]);
+  // The computer says "off" now: the reading is the ordinary off one, and nothing waits.
+  await screen.rerender(remoteControlGuide(capture));
+  expect(view()).toMatchObject({
+    remoteControlOn: false,
+    remoteControlPaused: false,
+    remoteControlPending: null,
+  });
   account.signedIn = false;
 });
 

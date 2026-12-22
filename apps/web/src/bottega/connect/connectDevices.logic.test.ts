@@ -1989,10 +1989,11 @@ describe("buildConnectDeviceList remote control directions", () => {
     genericDeviceNames: GENERIC_NAMES,
   };
 
-  const buildWithHostOff = (hostRemoteControlOff: boolean) =>
+  const buildWithHostOff = (hostRemoteControlOff: boolean, hostRemoteControlPaused = false) =>
     buildConnectDeviceList({
       ...baseInput,
       hostRemoteControlOff,
+      hostRemoteControlPaused,
       discoveredEnvironments: new Map([[onId, makeOnDiscovered()]]),
       incomingDevices: [
         makeIncomingDevice({
@@ -2019,6 +2020,16 @@ describe("buildConnectDeviceList remote control directions", () => {
     const off = buildWithHostOff(true);
     expect(off.peers.find((peer) => peer.id === onId)?.direction).toBe("outgoing");
     expect(off.peers.find((peer) => peer.id === "jkt-iphone")?.direction).toBe("disconnected");
+    expect(off.host).toMatchObject({ remoteControl: "off" });
+    expect(off.host?.remoteControlPaused).toBeUndefined();
+
+    // A computer that the account's plan paused is not reached either; only its own node
+    // tells the user that it is paused and not off.
+    const paused = buildWithHostOff(true, true);
+    expect(paused.peers.map((peer) => peer.direction)).toEqual(
+      off.peers.map((peer) => peer.direction),
+    );
+    expect(paused.host).toMatchObject({ remoteControl: "off", remoteControlPaused: true });
   });
 
   it("marks a peer's remote control on, off, or unknown from the relay listing", () => {

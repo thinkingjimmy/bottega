@@ -91,6 +91,11 @@ export interface ConnectDeviceItem {
   readonly controllerOnly: boolean;
   /** Remote control of a computer; "unknown" for phones, tablets, pending requests, and unlisted peers. */
   readonly remoteControl: ConnectDeviceRemoteControl;
+  /**
+   * This computer only: the account's plan paused its remote control. It reads "off" for
+   * everything that asks whether a device can reach it, and "paused" for the user.
+   */
+  readonly remoteControlPaused?: boolean;
   /** Outgoing availability of a peer; the offline-style labels read from it. */
   readonly outgoingAvailability?: EnvironmentListAvailability;
   /** This host holds a disconnect rule for the device. */
@@ -99,13 +104,30 @@ export interface ConnectDeviceItem {
 
 /**
  * The offline-style status text of a peer in the map, the list, and the detail panel: a computer
- * whose remote control is off is not offline, everything else keeps the Offline reading.
+ * whose remote control is off, or paused by the account's plan, is not offline; everything else
+ * keeps the Offline reading.
  */
 export function connectDevicePeerOfflineLabel(
   device: Pick<ConnectDeviceItem, "outgoingAvailability">,
   gt: ReturnType<typeof useGT>,
 ): string {
-  return device.outgoingAvailability === "remoteControlOff" ? gt`Remote control off` : gt`Offline`;
+  switch (device.outgoingAvailability) {
+    case "remoteControlOff":
+      return gt`Remote control off`;
+    // The account's plan has ended: the computer is not offline, and it comes back by itself.
+    case "remoteControlPaused":
+      return gt`Remote control paused`;
+    default:
+      return gt`Offline`;
+  }
+}
+
+/** This computer's remote control line: "paused" when the account's plan paused it, else "off". */
+export function connectHostRemoteControlOffLabel(
+  host: Pick<ConnectDeviceItem, "remoteControlPaused">,
+  gt: ReturnType<typeof useGT>,
+): string {
+  return host.remoteControlPaused === true ? gt`Remote control paused` : gt`Remote control off`;
 }
 
 export function resolveConnectStage(input: {
@@ -549,6 +571,8 @@ export function buildConnectDeviceList(input: {
   // bottega: while this computer's remote control is off no peer has an incoming side,
   // mirroring how hostControllerOnly removes it.
   readonly hostRemoteControlOff: boolean;
+  /** The account's plan paused this computer; then `hostRemoteControlOff` is true as well. */
+  readonly hostRemoteControlPaused?: boolean;
   readonly hostUpdateVersion: string | null;
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
   readonly discoveredEnvironments: ReadonlyMap<string, Discovery.RelayDiscoveredEnvironment>;
@@ -623,6 +647,9 @@ export function buildConnectDeviceList(input: {
           traceId: input.hostEnvironment?.connection.traceId ?? null,
           controllerOnly: input.hostControllerOnly,
           remoteControl: hostRemoteControl,
+          ...(input.hostRemoteControlOff && input.hostRemoteControlPaused === true
+            ? { remoteControlPaused: true }
+            : {}),
           incomingBlocked: false,
         }
       : null;

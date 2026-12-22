@@ -3430,6 +3430,7 @@
   "236f83dec2ef4eba": "Letras",
   "237630eaacd486b8": "Continuar sin agente",
   "23777dcecbbf8789": "Añadir",
+  "237d5f99c2049fc2": "El control remoto está en pausa en este equipo, por lo que este dispositivo no puede acceder a él.",
   "23858658171de9af": [
     "No se encontró la ",
     [
@@ -5601,6 +5602,7 @@
   ],
   "38f796092bf8ccab": "Cerrar",
   "38fde2d59c82c5f1": "Fusionar una pull request",
+  "390ae9aea3693dc5": "No se pudo activar el control remoto.",
   "390b19792f7b1601": [
     "¿Olvidar ",
     ["label"],
@@ -10423,6 +10425,7 @@
   "66181bbbc33b88fc": "Citar",
   "66185fb44d236449": "ID de traza",
   "661ddbd3ed65717d": [["title"], ". Ver máquinas"],
+  "6620c2957af34007": "El control remoto sigue en pausa. Compra un plan para volver a activarlo.",
   "66251caf5c62b282": "No se pudo cargar este archivo.",
   "662e3aee2fab6995": "Resolución automática",
   "662ee5f0f9e31760": "Visibilidad",

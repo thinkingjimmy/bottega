@@ -3453,6 +3453,7 @@
   "236f83dec2ef4eba": "Lettres",
   "237630eaacd486b8": "Continuer sans agent",
   "23777dcecbbf8789": "Ajouter",
+  "237d5f99c2049fc2": "Le contrôle à distance est en pause sur cet ordinateur, donc cet appareil ne peut pas l'atteindre.",
   "23858658171de9af": [
     [
       "term",
@@ -5635,6 +5636,7 @@
   ],
   "38f796092bf8ccab": "Fermer",
   "38fde2d59c82c5f1": "Fusionner une pull request",
+  "390ae9aea3693dc5": "Impossible d'activer le contrôle à distance.",
   "390b19792f7b1601": [
     "Oublier ",
     ["label"],
@@ -10487,6 +10489,7 @@
   "66181bbbc33b88fc": "Citer",
   "66185fb44d236449": "ID de trace",
   "661ddbd3ed65717d": [["title"], ". Voir les machines"],
+  "6620c2957af34007": "Le contrôle à distance est toujours en pause. Achetez un forfait pour le réactiver.",
   "66251caf5c62b282": "Impossible de charger ce fichier.",
   "662e3aee2fab6995": "Comportement de la clôture automatique",
   "662ee5f0f9e31760": "Visibilité",
