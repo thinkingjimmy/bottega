@@ -224,4 +224,41 @@ describe("videoFrameCache", () => {
     ]);
     expect(cache.get("clip.mp4")).toEqual(expected);
   });
+
+  it("retains evicted ready frames for mounted consumers and revokes them on release", async () => {
+    const revoked: string[] = [];
+    const cache = createVideoFrameCache({
+      maxEntries: 2,
+      concurrency: 3,
+      resolveUrl: (id) => `https://local.test/files/${id}`,
+      revokeObjectURL: (url) => {
+        revoked.push(url);
+      },
+      extractFrame: async (url) => ({
+        status: "ready",
+        url: `blob:${url}`,
+        duration: 8,
+      }),
+    });
+
+    const a = await cache.request("a.mp4");
+    const releaseA1 = cache.retain("a.mp4");
+    const releaseA2 = cache.retain("a.mp4");
+
+    // Two newer entries evict "a.mp4" from the 2-slot LRU, but mounted consumers keep its frame valid.
+    await cache.request("b.mp4");
+    await cache.request("c.mp4");
+    expect(cache.peek("a.mp4")).toEqual(a);
+    expect(revoked).toEqual([]);
+
+    // Releasing one of two consumers keeps the object URL valid.
+    releaseA1();
+    expect(cache.peek("a.mp4")).toEqual(a);
+    expect(revoked).toEqual([]);
+
+    // Releasing the final consumer revokes the evicted object URL immediately.
+    releaseA2();
+    expect(cache.peek("a.mp4")).toBeUndefined();
+    expect(revoked).toEqual(["blob:https://local.test/files/a.mp4"]);
+  });
 });

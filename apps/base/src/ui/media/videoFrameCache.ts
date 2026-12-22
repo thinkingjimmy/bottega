@@ -27,6 +27,7 @@ export type VideoFrameCache = {
   peek(id: string): VideoFrameResult | undefined;
   get(id: string): VideoFrameResult | undefined;
   request(id: string): Promise<VideoFrameResult>;
+  retain(id: string): () => void;
   observeElement(
     element: Element,
     id: string,
@@ -266,6 +267,7 @@ export function createVideoFrameCache(options: VideoFrameCacheOptions = {}): Vid
   const concurrencyLimit = () => Math.max(1, options.concurrency ?? defaultConcurrency());
 
   const cache = new Map<string, VideoFrameResult>();
+  const retained = new Map<string, { count: number; result?: VideoFrameResult }>();
   const inflight = new Map<string, Promise<VideoFrameResult>>();
   const queue: QueueEntry[] = [];
   const activeControllers = new Set<AbortController>();
@@ -276,6 +278,21 @@ export function createVideoFrameCache(options: VideoFrameCacheOptions = {}): Vid
   let generation = 0;
   let retryEpoch = 0;
 
+  const isUrlRetained = (url: string): boolean => {
+    for (const entry of retained.values()) {
+      if (entry.result?.status === "ready" && entry.result.url === url) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const revokeIfUnused = (url: string) => {
+    if (!isUrlRetained(url)) {
+      revokeObjectURL(url);
+    }
+  };
+
   const storeResult = (id: string, result: VideoFrameResult) => {
     const existing = cache.get(id);
     if (existing) {
@@ -284,17 +301,26 @@ export function createVideoFrameCache(options: VideoFrameCacheOptions = {}): Vid
         existing.status === "ready" &&
         (result.status !== "ready" || existing.url !== result.url)
       ) {
-        revokeObjectURL(existing.url);
+        revokeIfUnused(existing.url);
       }
     }
     cache.set(id, result);
+    const retainedEntry = retained.get(id);
+    if (retainedEntry && result.status === "ready") {
+      const previousRetainedUrl =
+        retainedEntry.result?.status === "ready" ? retainedEntry.result.url : undefined;
+      retainedEntry.result = result;
+      if (previousRetainedUrl && previousRetainedUrl !== result.url) {
+        revokeIfUnused(previousRetainedUrl);
+      }
+    }
     while (cache.size > maxEntries) {
       const oldestKey = cache.keys().next().value;
       if (oldestKey === undefined) break;
       const oldest = cache.get(oldestKey);
       cache.delete(oldestKey);
       if (oldest?.status === "ready") {
-        revokeObjectURL(oldest.url);
+        revokeIfUnused(oldest.url);
       }
     }
   };
@@ -394,7 +420,8 @@ export function createVideoFrameCache(options: VideoFrameCacheOptions = {}): Vid
     return observer;
   };
 
-  const peek = (id: string): VideoFrameResult | undefined => cache.get(id);
+  const peek = (id: string): VideoFrameResult | undefined =>
+    cache.get(id) ?? retained.get(id)?.result;
 
   const get = (id: string): VideoFrameResult | undefined => {
     const existing = cache.get(id);
@@ -407,6 +434,11 @@ export function createVideoFrameCache(options: VideoFrameCacheOptions = {}): Vid
   const request = (id: string): Promise<VideoFrameResult> => {
     const cached = get(id);
     if (cached) return Promise.resolve(cached);
+    const retainedReady = retained.get(id)?.result;
+    if (retainedReady?.status === "ready") {
+      storeResult(id, retainedReady);
+      return Promise.resolve(retainedReady);
+    }
     const existingPromise = inflight.get(id);
     if (existingPromise) return existingPromise;
 
@@ -416,6 +448,36 @@ export function createVideoFrameCache(options: VideoFrameCacheOptions = {}): Vid
     inflight.set(id, promise);
     pump();
     return promise;
+  };
+
+  const retain = (id: string): (() => void) => {
+    const existing = retained.get(id);
+    const current = cache.get(id);
+    const ready = current?.status === "ready" ? current : undefined;
+    if (existing) {
+      existing.count += 1;
+      if (ready && !existing.result) {
+        existing.result = ready;
+      }
+    } else {
+      retained.set(id, ready ? { count: 1, result: ready } : { count: 1 });
+    }
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const entry = retained.get(id);
+      if (!entry) return;
+      entry.count -= 1;
+      if (entry.count > 0) return;
+      retained.delete(id);
+      if (entry.result?.status === "ready") {
+        const cachedEntry = cache.get(id);
+        if (cachedEntry?.status !== "ready" || cachedEntry.url !== entry.result.url) {
+          revokeIfUnused(entry.result.url);
+        }
+      }
+    };
   };
 
   const observeElement = (
@@ -473,7 +535,7 @@ export function createVideoFrameCache(options: VideoFrameCacheOptions = {}): Vid
     generation += 1;
     for (const entry of cache.values()) {
       if (entry.status === "ready") {
-        revokeObjectURL(entry.url);
+        revokeIfUnused(entry.url);
       }
     }
     cache.clear();
@@ -495,6 +557,7 @@ export function createVideoFrameCache(options: VideoFrameCacheOptions = {}): Vid
     peek,
     get,
     request,
+    retain,
     observeElement,
     subscribeRetry,
     getRetryEpoch,
@@ -541,17 +604,24 @@ export function useVideoFrame(
     (resolved.result.status === "ready" || resolved.epoch === retryEpoch)
       ? resolved.result
       : undefined;
-  const result = videoId ? (resolvedCurrent ?? cached) : undefined;
+  const result = videoId ? (cached ?? resolvedCurrent) : undefined;
 
   useEffect(() => {
     if (!videoId) return;
-    const hit = cache.get(videoId);
-    if (hit) return;
+    const release = cache.retain(videoId);
+    const hit = cache.get(videoId) ?? cache.peek(videoId);
+    if (hit) {
+      return release;
+    }
     const node = elementRef.current;
-    if (!node) return;
-    return cache.observeElement(node, videoId, (next) => {
+    if (!node) return release;
+    const unobserve = cache.observeElement(node, videoId, (next) => {
       setResolved({ id: videoId, epoch: retryEpoch, result: next });
     });
+    return () => {
+      unobserve();
+      release();
+    };
   }, [cache, elementRef, retryEpoch, videoId]);
 
   return result;

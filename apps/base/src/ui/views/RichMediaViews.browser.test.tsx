@@ -11,7 +11,13 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render, stubGlobal } from "../../../../web/test/render";
 import { TooltipProvider } from "../../components/overlays/tooltip";
-import type { BaseColumn, BaseRow, SqlRow, SqlValue } from "../../core/model/base-values";
+import type {
+  Attachment,
+  BaseColumn,
+  BaseRow,
+  SqlRow,
+  SqlValue,
+} from "../../core/model/base-values";
 import type { BaseTable } from "../../data/catalog";
 import { BaseLocaleProvider, initBaseLocale } from "../i18n/translate";
 
@@ -603,4 +609,79 @@ it("saves FieldEditor option color changes to _base_fields and syncs tones acros
   await expect
     .poll(() => container.querySelector('.record-gallery .tone-chip[data-tone="red"]')?.textContent)
     .toBe("Open");
+});
+
+it("keeps a cache-hit video thumbnail rendered across LRU eviction and parent rerenders until unmount", async () => {
+  const tinyMp4DataUrl =
+    "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAM5bW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAmN0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHbbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABhm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAUZzdGJsAAAAvnN0c2QAAAAAAAAAAQAAAK5hdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2My4yNC4xMDAgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAANGF2Y0MBZAAK/+EAF2dkAAqssj2AiAAAAwAIAAADACB4kTJAAQAGaOvDyyLA/fj4AAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAArgAAAAAAAAABhzdHRzAAAAAAAAAAEAAAAEAAAgAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAAEAAAAAQAAACRzdHN6AAAAAAAAAAAAAAAEAAACjQAAAAwAAAAPAAAAEAAAABRzdGNvAAAAAAAAAAEAAANpAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2My4xNi4xMDAAAAAIZnJlZQAAAsBtZGF0AAACcAYF//9s3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NSByMzIyMiBiMzU2MDVhIC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyNSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MzoweDExMyBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0wIHdlaWdodHA9MiBrZXlpbnQ9MjUwIGtleWludF9taW49MiBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmNfbG9va2FoZWFkPTQwIHJjPWNyZiBtYnRyZWU9MSBjcmY9MjMuMCBxY29tcD0wLjYwIHFwbWluPTAgcXBtYXg9NjkgcXBzdGVwPTQgaXBfcmF0aW89MS40MCBhcT0xOjEuMDAAgAAAABVliIQFP/7s2n4FNwxW+fXTIb3gAYEAAAAIQZo7EFP//vAAAAALQZpPCGTKYQU//vEAAAAMQZpyeEPJlMCCX/7g";
+  const cachedVideo: Attachment = {
+    id: `${"9".repeat(64)}.mp4`,
+    name: "cached-clip.mp4",
+    type: "video/mp4",
+    size: 1569,
+  };
+
+  using _sdk = stubGlobal("bottega", {
+    db: {
+      query: async () => ({ rows: [], hasMore: false }),
+      exec: async () => ({ changes: 0, lastInsertRowid: 0 }),
+    },
+    files: {
+      url: (id: string) => {
+        if (id === cachedVideo.id) return tinyMp4DataUrl;
+        throw new Error("eviction filler");
+      },
+      accessExpiresAt: 4_000_000_000_000,
+    },
+    ui: { downloadAttachment: async () => ({ status: "started" as const }) },
+    assets: { renew: async () => {} },
+    on: () => () => {},
+  });
+
+  const { Thumbnail } = await import("../../components/feedback/thumbnail");
+  const { getSharedVideoFrameCache } = await import("../media/videoFrameCache");
+  await initBaseLocale("en");
+
+  const cache = getSharedVideoFrameCache();
+  cache.clear();
+  const revoked: string[] = [];
+  const origRevoke = URL.revokeObjectURL.bind(URL);
+  using _revokeSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation((url) => {
+    revoked.push(url);
+    origRevoke(url);
+  });
+
+  // Pre-populate the cache before mounting so Thumbnail hits the cache on initial render.
+  const preloaded = await cache.request(cachedVideo.id);
+  expect(preloaded.status).toBe("ready");
+  const preloadedUrl = preloaded.status === "ready" ? preloaded.url : "";
+
+  function Wrapper({ tick }: { tick: number }) {
+    return (
+      <BaseLocaleProvider>
+        <div data-tick={tick} style={{ width: "240px", height: "135px" }}>
+          <Thumbnail image={{ ...cachedVideo }} />
+        </div>
+      </BaseLocaleProvider>
+    );
+  }
+
+  const screen = await render(<Wrapper tick={1} />);
+  await expect
+    .poll(() => screen.container.querySelector("img")?.getAttribute("src"))
+    .toBe(preloadedUrl);
+
+  // Evict cachedVideo from the 48-entry LRU using 48 distinct filler IDs.
+  await Promise.all(Array.from({ length: 48 }, (_, index) => cache.request(`evict-${index}.mp4`)));
+
+  // Ordinary parent rerender (e.g. live data refresh) must keep the mounted frame intact.
+  await screen.rerender(<Wrapper tick={2} />);
+  expect(screen.container.querySelector("img")?.getAttribute("src")).toBe(preloadedUrl);
+  expect(screen.container.querySelector(".vid-placeholder")).toBeNull();
+  expect(revoked).not.toContain(preloadedUrl);
+
+  // Unmounting releases the retained reference and revokes the evicted object URL.
+  await screen.unmount();
+  expect(revoked).toContain(preloadedUrl);
+  cache.clear();
 });
