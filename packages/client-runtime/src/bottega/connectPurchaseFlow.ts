@@ -38,8 +38,8 @@ export interface PurchaseSession {
 
 /**
  * What a turn-off did, as the one fact a purchase reads: true when the relay confirmed that
- * the computer is off there, false when it was not asked or not heard, absent when nobody
- * can tell. A computer that is off only by its own word still counts in the plan.
+ * the computer is off there, false when it was not asked, absent when its answer was lost.
+ * A computer that is off only by its own word still counts in the plan.
  */
 export interface PurchaseTurnOffResult {
   readonly relayTurnedOff?: boolean | undefined;
