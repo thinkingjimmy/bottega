@@ -134,6 +134,16 @@ export function makeSqlPolicy({
       ) {
         return "url";
       }
+      if (
+        /(?:^|_)(?:file|skill|script|doc|source|note|prompt)_path$|^(?:filepath|project_file)$/i.test(
+          name,
+        ) ||
+        /^(?:file|skill|script|doc|source|note|prompt)Path$|[a-z](?:File|Skill|Script|Doc|Source|Note|Prompt)Path$|^projectFile$/.test(
+          name,
+        )
+      ) {
+        return "file";
+      }
     }
     return "text";
   }

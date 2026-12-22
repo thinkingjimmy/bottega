@@ -17,7 +17,7 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { isAppDetailGrantExpired } from "@t3tools/client-runtime/bottega/app-rpc";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { AppWindow, ChevronLeft, Ellipsis, MessageSquareIcon, PanelRightIcon } from "lucide-react";
@@ -30,11 +30,12 @@ import { WorkspacePageHeader } from "../../components/WorkspacePageHeader";
 import { isElectron } from "../../env";
 import { observeResize } from "../../lib/observeResize";
 import { cn } from "../../lib/utils";
-import type { RightPanelSurface } from "../../rightPanelStore";
-import { useQuietThreadShells } from "../../state/entities";
+import { useRightPanelStore, type RightPanelSurface } from "../../rightPanelStore";
+import { useProject, useQuietThreadShells, useThreadWorkspace } from "../../state/entities";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { useEnvironmentQuery } from "../../state/query";
 import { BaseChatPane } from "../base/BaseChatPane";
+import { BaseFilePane } from "../base/BaseFilePane";
 import { useBaseChatStore } from "../base/baseChatStore";
 import {
   baseTableNameKey,
@@ -47,7 +48,7 @@ import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "../panel/insetPanelFrame"
 import type { SpaceRouteSearch } from "../space/spaceReturnLocation";
 import { AppFrame } from "./AppFrame";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
-import type { AppSurface } from "./appBridge";
+import type { AppOpenProjectFileStatus, AppProjectFileOpenRequest, AppSurface } from "./appBridge";
 import { AppMenu, useAppDetail, useAppSidebarToggle } from "./appNavigation";
 import type { WarmPanelAppEntry } from "./appPanelKeepAlive.logic";
 import { MultiColumnBaseCardContext } from "./baseCardContext";
@@ -285,6 +286,7 @@ type LoadedAppViewProps = {
   refreshDetail: () => void;
   environmentId: EnvironmentId;
   surface: AppSurface;
+  threadRef?: ScopedThreadRef | undefined;
   active?: boolean | undefined;
   route?: string | undefined;
   routeRevision?: number | undefined;
@@ -300,6 +302,7 @@ function LoadedAppView({
   refreshDetail,
   environmentId,
   surface,
+  threadRef,
   active = true,
   route,
   routeRevision,
@@ -380,10 +383,36 @@ function LoadedAppView({
   const [backSignal, setBackSignal] = useState(0);
   const [chatFocusSignal, setChatFocusSignal] = useState(0);
   const [narrowChatTableKey, setNarrowChatTableKey] = useState<string | null>(null);
+  const [openedFilePath, setOpenedFilePath] = useState<string | null | undefined>(undefined);
   const [visitedTableList, setVisitedTableList] = useState(() => !baseTableFromRoute(route ?? ""));
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const project = useProject(scopeProjectRef(environmentId, current.projectId));
+  const hostThreadWorkspace = useThreadWorkspace(threadRef ?? null);
   const isBase = current.appId === BOTTEGA_BASE_APP_ID;
   const isBasePage = surface === "page" && isBase;
+  const filePaneOpen = openedFilePath !== undefined && Boolean(project?.workspaceRoot);
+  const hostCanSplitFilePane = useCanHostBaseChat(hostRef, Boolean(project?.workspaceRoot));
+  const threadUsesProjectRoot =
+    threadRef !== undefined &&
+    hostThreadWorkspace !== null &&
+    hostThreadWorkspace.projectId === current.projectId &&
+    (!hostThreadWorkspace.worktreePath ||
+      hostThreadWorkspace.worktreePath === project?.workspaceRoot);
+  const handleOpenProjectFile =
+    threadUsesProjectRoot || project?.workspaceRoot
+      ? (request: AppProjectFileOpenRequest): AppOpenProjectFileStatus => {
+          if (threadUsesProjectRoot && threadRef) {
+            useRightPanelStore.getState().openFile(threadRef, request.relativePath);
+            return "opened";
+          }
+          if (project?.workspaceRoot) {
+            setNarrowChatTableKey(null);
+            setOpenedFilePath(request.relativePath);
+            return "opened";
+          }
+          return "unavailable";
+        }
+      : undefined;
   const currentRoute = onRoute ? route || activeRoute : (activeRoute ?? route);
   const currentTable = isBasePage && currentRoute ? baseTableFromRoute(currentRoute) : undefined;
   const currentTableEntry = currentTable
@@ -425,8 +454,9 @@ function LoadedAppView({
   const narrowMergedBase = Boolean(
     isBasePage && !frameFailed && baseHeader.narrow && baseHeader.title,
   );
-  const showSplitBaseChatPane = canAccessBaseChat && hostCanSplitBaseChat && chatOpen;
-  const showOverlayBaseChatPane = narrowChatOpen;
+  const showSplitBaseChatPane =
+    !filePaneOpen && canAccessBaseChat && hostCanSplitBaseChat && chatOpen;
+  const showOverlayBaseChatPane = !filePaneOpen && narrowChatOpen;
   const showBaseChatPane = showSplitBaseChatPane || showOverlayBaseChatPane;
   // Wide desktop split mode and wide coarse-pointer tablets (>= md, non-merged header) use the Row 1 toggle;
   // phone merged headers and narrow viewports (< md) surface the toggle inside AppPageHeader.
@@ -436,11 +466,25 @@ function LoadedAppView({
   const reloadKey = routeKey ?? appReloadKey(surface, environmentId, current);
   const handleToggleSplitChat = () => {
     if (!tableKey) return;
+    if (filePaneOpen) {
+      setOpenedFilePath(undefined);
+      if (!chatOpen) {
+        setChatFocusSignal((count) => count + 1);
+        toggleChatOpen(tableKey);
+      }
+      return;
+    }
     if (!chatOpen) setChatFocusSignal((count) => count + 1);
     toggleChatOpen(tableKey);
   };
   const handleToggleNarrowChat = () => {
     if (!tableKey) return;
+    if (filePaneOpen) {
+      setOpenedFilePath(undefined);
+      setNarrowChatTableKey(tableKey);
+      setChatFocusSignal((count) => count + 1);
+      return;
+    }
     setNarrowChatTableKey((currentKey) => {
       const nextKey = currentKey === tableKey ? null : tableKey;
       if (nextKey !== null) setChatFocusSignal((count) => count + 1);
@@ -471,6 +515,7 @@ function LoadedAppView({
       onHeader={isBasePage ? setBaseHeader : undefined}
       onTogglePin={isBase && sidebar ? sidebar.toggle : undefined}
       onOpenInNewWindow={onOpenInNewWindow}
+      onOpenProjectFile={handleOpenProjectFile}
       onStatusChange={(status) => {
         if (status === "ready") {
           setFrameFailed(false);
@@ -514,8 +559,35 @@ function LoadedAppView({
       }}
     />
   );
+  const filePane =
+    filePaneOpen && project?.workspaceRoot ? (
+      <BaseFilePane
+        environmentId={environmentId}
+        projectId={current.projectId}
+        workspaceRoot={project.workspaceRoot}
+        projectName={project.title}
+        relativePath={openedFilePath ?? null}
+        presentation={hostCanSplitFilePane ? "split" : "overlay"}
+        reserveRightSpace={
+          isBasePage && showAnchoredBaseChatToggle
+            ? hostCanSplitBaseChat
+              ? "always"
+              : "md"
+            : "none"
+        }
+        onSelectPath={(nextPath) => setOpenedFilePath(nextPath)}
+        onClose={() => setOpenedFilePath(undefined)}
+      />
+    ) : null;
   return (
-    <div ref={hostRef} className="flex min-h-0 min-w-0 flex-1 flex-col" data-app-view={surface}>
+    <div
+      ref={hostRef}
+      className={cn(
+        "relative flex min-h-0 min-w-0 flex-1",
+        surface === "panel" ? "flex-row" : "flex-col",
+      )}
+      data-app-view={surface}
+    >
       {surface === "window" ? <title>{current.name}</title> : null}
       {surface === "page" && sidebar ? (
         <AppPageHeader
@@ -564,6 +636,7 @@ function LoadedAppView({
       {isBasePage ? (
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>
+          {filePane}
           {showBaseChatPane && currentTable && currentTableId ? (
             <BaseChatPane
               key={tableKey ?? currentTableId}
@@ -608,8 +681,16 @@ function LoadedAppView({
             </div>
           ) : null}
         </div>
+      ) : surface === "panel" ? (
+        <>
+          {appFrame}
+          {filePane}
+        </>
       ) : (
-        appFrame
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>
+          {filePane}
+        </div>
       )}
     </div>
   );
@@ -760,6 +841,7 @@ export function AppView({
   app,
   environmentId,
   surface,
+  threadRef,
   active = true,
   route,
   routeRevision,
@@ -772,6 +854,7 @@ export function AppView({
   app: AppRef;
   environmentId: EnvironmentId | null;
   surface: AppSurface;
+  threadRef?: ScopedThreadRef | undefined;
   active?: boolean | undefined;
   route?: string | undefined;
   routeRevision?: number | undefined;
@@ -830,6 +913,7 @@ export function AppView({
         refreshDetail: detail.refresh,
         environmentId,
         surface,
+        threadRef,
         active,
         route,
         routeRevision,
@@ -893,6 +977,7 @@ export function AppPanelSurfaces({
           app={entry.surface}
           environmentId={entry.threadRef.environmentId}
           surface="panel"
+          threadRef={entry.threadRef}
           active={entry.active}
           routeKey={appPanelRouteKey(scopedThreadKey(entry.threadRef), entry.surface.id)}
           route={entry.surface.route}

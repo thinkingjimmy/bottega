@@ -15,6 +15,7 @@ import type { TableRowHeight } from "../../../core/model/views";
 import type { BaseTable } from "../../../data/catalog";
 import { AttachmentCell } from "../../media/AttachmentCell";
 import type { LightboxRequest } from "../../media/Lightbox";
+import { ProjectFileChip } from "../../fields/ProjectFileChip";
 import { OptionPills } from "./OptionPills";
 
 export function isRichAttachmentCell(row: BaseRow, column: BaseColumn): boolean {
@@ -41,6 +42,10 @@ export function TableCellContent({
 
   if (column.type === "select" || column.type === "multiselect") {
     return <OptionPills column={column} value={raw} emptyFallback={emptyDot} />;
+  }
+
+  if (column.type === "file") {
+    return <ProjectFileChip value={raw} emptyFallback={emptyDot} />;
   }
 
   const display = baseCellText(column, raw);
@@ -90,7 +95,8 @@ export function TableCellDisplay({
     );
   }
 
-  const isPillColumn = column.type === "select" || column.type === "multiselect";
+  const isPillColumn =
+    column.type === "select" || column.type === "multiselect" || column.type === "file";
   return (
     <span className={isPillColumn ? "cell-text cell-pills" : "cell-text"}>
       <TableCellContent row={row} column={column} />

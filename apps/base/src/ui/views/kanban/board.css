@@ -221,9 +221,11 @@
 .board-chip-label {
   opacity: 0.8;
 }
-.board-more {
+.board-more,
+.board-chips button.project-file-chip {
   pointer-events: auto;
   position: relative;
+  z-index: 1;
 }
 .board-card-move {
   position: absolute;

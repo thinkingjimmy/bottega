@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { parseProjectFilePath } from "@t3tools/contracts/baseRoutes";
 import { useId, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { es, fr, ja, zhCN } from "react-day-picker/locale";
@@ -27,6 +28,7 @@ import {
 } from "../../core/model/base-values";
 import { mergeAttachmentDelta, parseAttachmentCellStrict } from "../../data/attachments";
 import { sdk } from "../../data/sdk";
+import { ProjectFileInput } from "../fields/ProjectFileInput";
 import { useBaseText } from "../i18n/translate";
 
 // Preserves server-verified attachment metadata across form retries when a row write fails.
@@ -298,6 +300,14 @@ export function CellField({
     );
   }
 
+  if (column.type === "file") {
+    return (
+      <Field label={info} id={id}>
+        <ProjectFileInput id={id} value={text} onChange={put} />
+      </Field>
+    );
+  }
+
   if (column.type === "text" && !binary) {
     return (
       <Field label={info} id={id}>
@@ -391,6 +401,15 @@ export async function encodeDraft(
     if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(text) || !Number.isFinite(numeric))
       throw new Error(invalid);
     return /^[-+]?\d+$/.test(text) && !Number.isSafeInteger(numeric) ? text : numeric;
+  }
+  if (column.type === "file") {
+    if (value === null || value === undefined || value === "") return null;
+    if (typeof value !== "string") throw new Error(invalid);
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const parsed = parseProjectFilePath(trimmed);
+    if (!parsed.ok) throw new Error(invalid);
+    return parsed.path;
   }
   if (column.type === "date" && (value === "" || value === null)) return null;
   if (column.type === "date" && !parseBaseDate(value)) throw new Error(invalid);

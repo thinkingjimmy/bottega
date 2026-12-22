@@ -13,6 +13,7 @@ import {
   Columns3,
   Eye,
   EyeOff,
+  FileCode2,
   Hash,
   Link,
   ListChecks,
@@ -51,6 +52,7 @@ const icons: Record<ColumnKind, LucideIcon> = {
   select: CircleChevronDown,
   multiselect: ListChecks,
   url: Link,
+  file: FileCode2,
   attachment: Paperclip,
   location: MapPin,
 };

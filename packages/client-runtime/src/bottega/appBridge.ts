@@ -1,6 +1,6 @@
 /**
  * [INPUT]: An authenticated document transport, an App reference, and the scoped environment commands.
- * [OUTPUT]: A document bridge with grant renewal, optional Base cold-start catalog prefetch, subscriptions, SDK call history, unified attachment downloads, and native Base exports.
+ * [OUTPUT]: A document bridge with grant renewal, optional Base cold-start catalog prefetch, subscriptions, SDK call history, unified attachment downloads, project file opening/search, and native Base exports.
  * [POS]: Shared by Web and mobile App surfaces. The host binds the project and App ID.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,6 +13,7 @@ import {
   AppAiCall,
   AppAttachmentDownloadInput,
   AppMigrationWarningInput,
+  AppSearchProjectFilesInput,
   BaseDockPayload,
   BaseHeaderPayload,
   BaseMenuPayload,
@@ -20,10 +21,15 @@ import {
   maxBaseRouteLength,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
+  parseProjectFilePath,
   type AppAccess,
   type AppAttachmentDownloadResult,
   type AppAttachmentDownloadStatus,
   type AppCallSummary,
+  type AppOpenProjectFileResult,
+  type AppOpenProjectFileStatus,
+  type AppResolveProjectFileResult,
+  type AppSearchProjectFilesResult,
   type BaseChromeCapabilities,
   type BaseDock,
   type BaseDockAction,
@@ -55,7 +61,17 @@ import { type createAppRpc, runAppCommand } from "./appRpc.ts";
 
 export type AppTheme = "light" | "dark";
 export type AppSurface = "page" | "panel" | "window";
-export type { AppAccess, AppAttachmentDownloadResult, AppAttachmentDownloadStatus };
+export type {
+  AppAccess,
+  AppAttachmentDownloadResult,
+  AppAttachmentDownloadStatus,
+  AppOpenProjectFileResult,
+  AppOpenProjectFileStatus,
+  AppSearchProjectFilesResult,
+};
+export type AppProjectFileOpenRequest = {
+  readonly relativePath: string;
+};
 export type AppAttachmentDownloadRequest = {
   readonly id: string;
   readonly name: string;
@@ -81,8 +97,10 @@ type AppChannel = {
   tasks: Set<() => void>;
   recentCalls: ReadonlyArray<AppCallSummary>;
   context: AppContextUpdates;
+  openProjectFileSeq: number;
 };
 
+const isEnvironmentAuthorizationError = Schema.is(EnvironmentAuthorizationError);
 const queryParams = Schema.decodeUnknownSync(ProjectDbQueryOptions);
 const execParams = Schema.decodeUnknownSync(ProjectDbExecOptions);
 const updateRowParams = Schema.decodeUnknownSync(ProjectDbUpdateRowOptions);
@@ -116,6 +134,12 @@ const shareCsvParams = Schema.decodeUnknownSync(
   }),
 );
 const downloadAttachmentParams = Schema.decodeUnknownSync(AppAttachmentDownloadInput);
+const searchProjectFilesParams = Schema.decodeUnknownSync(
+  Schema.Struct({
+    query: AppSearchProjectFilesInput.fields.query,
+    limit: AppSearchProjectFilesInput.fields.limit,
+  }),
+);
 const DOWNLOAD_ACCESS_RENEW_LEAD_MS = 60_000;
 const BASE_FIELDS_TABLE = "_base_fields";
 const BASE_VIEWS_TABLE = "_base_views";
@@ -205,6 +229,13 @@ export type AppBridgeOptions = {
   onSearch?: ((state: BaseSearchState) => void) | undefined;
   onTogglePin?: (() => Promise<void> | void) | undefined;
   onOpenInNewWindow?: (() => Promise<void> | void) | undefined;
+  onOpenProjectFile?:
+    | ((
+        request: AppProjectFileOpenRequest,
+      ) => Promise<AppOpenProjectFileStatus> | AppOpenProjectFileStatus)
+    | undefined;
+  canOpenProjectFile?: boolean | undefined;
+  canSearchProjectFiles?: boolean | undefined;
   prefetchBaseCatalog?: boolean | undefined;
 };
 
@@ -214,6 +245,29 @@ export function createAppBridge(input: AppBridgeOptions) {
   const ref = { projectId, appId, version };
   let channel: AppChannel | undefined;
   let generation = 0;
+  let openProjectFileEnabled =
+    Boolean(input.onOpenProjectFile) && (input.canOpenProjectFile ?? true);
+  let searchProjectFilesEnabled =
+    appId === BOTTEGA_BASE_APP_ID && Boolean(input.canSearchProjectFiles);
+
+  function buildCapabilities(): BaseChromeCapabilities {
+    const baseCapabilities: BaseChromeCapabilities =
+      appId === BOTTEGA_BASE_APP_ID
+        ? {
+            ...(input.onHeader ? { setHeader: true } : {}),
+            ...(input.onDock ? { setDock: true } : {}),
+            ...(input.onMenu ? { setMenu: true } : {}),
+            ...(input.onSearch ? { setSearch: true } : {}),
+            ...(input.onTogglePin ? { togglePin: true } : {}),
+            ...(input.onOpenInNewWindow ? { openInNewWindow: true } : {}),
+            ...(searchProjectFilesEnabled ? { searchProjectFiles: true } : {}),
+          }
+        : {};
+    return {
+      ...baseCapabilities,
+      ...(openProjectFileEnabled ? { openProjectFile: true } : {}),
+    };
+  }
 
   const call = <W, A, E>(
     command: Parameters<typeof runAppCommand<{ environmentId: EnvironmentId; input: W }, A, E>>[1],
@@ -567,6 +621,75 @@ export function createAppBridge(input: AppBridgeOptions) {
         await input.onOpenInNewWindow();
         return {};
       }
+      case "ui.openProjectFile": {
+        if (!input.onOpenProjectFile || !openProjectFileEnabled) {
+          throw failed("method_not_found", "Opening project files is unavailable on this surface.");
+        }
+        const rawPath =
+          params && typeof params === "object" && "path" in params ? params.path : undefined;
+        const parsed = parseProjectFilePath(rawPath);
+        if (!parsed.ok) {
+          return { status: parsed.reason } satisfies AppOpenProjectFileResult;
+        }
+        const requestSeq = ++active.openProjectFileSeq;
+        let resolved: AppResolveProjectFileResult;
+        try {
+          resolved = await call(bridgeRpc.resolveProjectFile, {
+            projectId,
+            path: parsed.path,
+          });
+        } catch (cause) {
+          if (isEnvironmentAuthorizationError(cause)) {
+            return { status: "unauthorized" } satisfies AppOpenProjectFileResult;
+          }
+          const code =
+            cause && typeof cause === "object" && "code" in cause ? String(cause.code) : "";
+          const message = cause instanceof Error ? cause.message : "";
+          if (
+            code === "host_unavailable" ||
+            code === "method_not_found" ||
+            /method not found|unknown rpc|not supported/i.test(message)
+          ) {
+            return { status: "unavailable" } satisfies AppOpenProjectFileResult;
+          }
+          return { status: "failed" } satisfies AppOpenProjectFileResult;
+        }
+        if (
+          channel !== active ||
+          active.openProjectFileSeq !== requestSeq ||
+          !openProjectFileEnabled
+        ) {
+          return { status: "unavailable" } satisfies AppOpenProjectFileResult;
+        }
+        if (resolved.status !== "ok" || !resolved.relativePath) {
+          return {
+            status: resolved.status === "ok" ? "failed" : resolved.status,
+          } satisfies AppOpenProjectFileResult;
+        }
+        try {
+          const status = await input.onOpenProjectFile({
+            relativePath: resolved.relativePath,
+          });
+          return { status } satisfies AppOpenProjectFileResult;
+        } catch {
+          return { status: "failed" } satisfies AppOpenProjectFileResult;
+        }
+      }
+      case "ui.searchProjectFiles": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !searchProjectFilesEnabled) {
+          throw failed("method_not_found", "Searching project files is available in Base.");
+        }
+        const { query, limit } = searchProjectFilesParams(params ?? { query: "" });
+        try {
+          return await call(bridgeRpc.searchProjectFiles, {
+            projectId,
+            query,
+            ...(limit !== undefined ? { limit } : {}),
+          });
+        } catch {
+          return { entries: [], truncated: false } satisfies AppSearchProjectFilesResult;
+        }
+      }
       default:
         throw failed("method_not_found", "The App host does not support this method.");
     }
@@ -654,26 +777,13 @@ export function createAppBridge(input: AppBridgeOptions) {
       tasks: new Set(),
       recentCalls: [],
       context: { ...context, routeRevision },
+      openProjectFileSeq: 0,
     };
     channel = active;
     generation++;
+    const mergedCapabilities = buildCapabilities();
     const capabilities: BaseChromeCapabilities | undefined =
-      appId === BOTTEGA_BASE_APP_ID &&
-      (input.onHeader ||
-        input.onDock ||
-        input.onMenu ||
-        input.onSearch ||
-        input.onTogglePin ||
-        input.onOpenInNewWindow)
-        ? {
-            ...(input.onHeader ? { setHeader: true } : {}),
-            ...(input.onDock ? { setDock: true } : {}),
-            ...(input.onMenu ? { setMenu: true } : {}),
-            ...(input.onSearch ? { setSearch: true } : {}),
-            ...(input.onTogglePin ? { togglePin: true } : {}),
-            ...(input.onOpenInNewWindow ? { openInNewWindow: true } : {}),
-          }
-        : undefined;
+      Object.keys(mergedCapabilities).length > 0 ? mergedCapabilities : undefined;
     port.send({
       bottega: 1,
       type: "response",
@@ -703,6 +813,28 @@ export function createAppBridge(input: AppBridgeOptions) {
         type: "event",
         event: "app.access",
         payload: access,
+      });
+    },
+    updateCapabilities(next: {
+      readonly openProjectFile?: boolean | undefined;
+      readonly searchProjectFiles?: boolean | undefined;
+    }) {
+      const nextOpen =
+        next.openProjectFile !== undefined
+          ? Boolean(input.onOpenProjectFile) && next.openProjectFile
+          : openProjectFileEnabled;
+      const nextSearch =
+        next.searchProjectFiles !== undefined
+          ? appId === BOTTEGA_BASE_APP_ID && next.searchProjectFiles
+          : searchProjectFilesEnabled;
+      if (nextOpen === openProjectFileEnabled && nextSearch === searchProjectFilesEnabled) return;
+      openProjectFileEnabled = nextOpen;
+      searchProjectFilesEnabled = nextSearch;
+      channel?.port.send({
+        bottega: 1,
+        type: "event",
+        event: "capabilitieschange",
+        payload: buildCapabilities(),
       });
     },
     updateContext(next: AppContextUpdates) {

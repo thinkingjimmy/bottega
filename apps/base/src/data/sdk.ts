@@ -90,6 +90,23 @@ export type AttachmentDownloadStatus =
   | "not_found"
   | "unavailable"
   | "failed";
+export type OpenProjectFileStatus =
+  | "opened"
+  | "invalid_path"
+  | "outside_workspace"
+  | "not_found"
+  | "not_a_file"
+  | "unauthorized"
+  | "unavailable"
+  | "failed";
+export type ProjectFileSearchEntry = {
+  readonly path: string;
+  readonly parentPath?: string | undefined;
+};
+export type ProjectFileSearchResult = {
+  readonly entries: readonly ProjectFileSearchEntry[];
+  readonly truncated: boolean;
+};
 export type {
   BaseDock,
   BaseDockAction,
@@ -125,6 +142,10 @@ type Events = {
   searchcommand: BaseSearchCommand;
   bottominsetchange: number;
   headerinsetschange: BaseHeaderInsets;
+  capabilitieschange: {
+    readonly openProjectFile?: boolean | undefined;
+    readonly searchProjectFiles?: boolean | undefined;
+  };
 };
 type WriteGuard =
   | { kind: "delete"; table: string; version: string }
@@ -147,6 +168,11 @@ type Sdk = {
     setSearch?(state: BaseSearchState): Promise<void>;
     togglePin?(): Promise<void>;
     openInNewWindow?(): Promise<void>;
+    openProjectFile?(input: { path: string }): Promise<{ status: OpenProjectFileStatus }>;
+    searchProjectFiles?(input?: {
+      query: string;
+      limit?: number;
+    }): Promise<ProjectFileSearchResult>;
   };
   db: {
     tables(): Promise<TableSchema[]>;
@@ -200,3 +226,8 @@ declare global {
 }
 
 export const sdk = window.bottega;
+
+/** Reads the live injected SDK UI object, supporting tests that stub `window.bottega` dynamically. */
+export function liveSdkUi(): Sdk["ui"] | undefined {
+  return (globalThis as { bottega?: Sdk }).bottega?.ui ?? sdk?.ui;
+}

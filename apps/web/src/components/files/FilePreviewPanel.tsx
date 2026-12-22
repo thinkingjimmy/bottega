@@ -190,11 +190,12 @@ interface FilePreviewPanelProps {
   relativePath: string | null;
   attachment?: ChatFileAttachment;
   onAttachFile?: AttachPreviewFile | undefined;
-  threadRef: ScopedThreadRef;
+  // bottega: Standalone workspace previews (e.g. BaseFilePane) omit threadRef and composerDraftTarget.
+  threadRef?: ScopedThreadRef | undefined;
   // bottega: Separate panel host and checkout target when keeping checkout-scoped group file previews.
   panelThreadRef?: ScopedThreadRef | undefined;
   surfaceTargetThreadRef?: ScopedThreadRef | undefined;
-  composerDraftTarget: ScopedThreadRef | DraftId;
+  composerDraftTarget?: ScopedThreadRef | DraftId | undefined;
   keybindings: ResolvedKeybindingsConfig;
   availableEditors: ReadonlyArray<EditorId>;
   openInShortcutEnabled: boolean;
@@ -225,7 +226,8 @@ type FilePostRender = <LAnnotation>(
 
 function WorkspaceImagePreview(props: {
   readonly environmentId: EnvironmentId;
-  readonly threadRef: ScopedThreadRef;
+  // bottega: Optional for standalone workspace previews using draft-workspace-file.
+  readonly threadRef?: ScopedThreadRef | undefined;
   readonly draft: boolean;
   readonly absolutePath: string;
   readonly workspaceRoot: string;
@@ -331,7 +333,8 @@ function withRefreshRevision(
 
 export function WorkspaceBrowserPreview(props: {
   readonly environmentId: EnvironmentId;
-  readonly threadRef: ScopedThreadRef;
+  // bottega: Optional for standalone workspace previews using draft-workspace-file.
+  readonly threadRef?: ScopedThreadRef | undefined;
   readonly draft: boolean;
   readonly absolutePath: string;
   readonly workspaceRoot: string;
@@ -411,7 +414,8 @@ export function WorkspaceBrowserPreview(props: {
       </div>
     );
   }
-  const documentId = `${props.environmentId}:${resource._tag}:${props.threadRef.threadId}:${props.absolutePath}`;
+  // bottega: Standalone previews omit threadRef when building the browser document id.
+  const documentId = `${props.environmentId}:${resource._tag}:${props.threadRef?.threadId ?? "standalone"}:${props.absolutePath}`;
   return (
     <BrowserDocumentFrame
       src={`${url}${revisionSuffix}`}
@@ -477,7 +481,8 @@ function WorkspacePdfSaveAction(props: {
 
 function WorkspaceVideoPreview(props: {
   readonly environmentId: EnvironmentId;
-  readonly threadRef: ScopedThreadRef;
+  // bottega: Optional for standalone workspace previews using draft-workspace-file.
+  readonly threadRef?: ScopedThreadRef | undefined;
   readonly draft: boolean;
   readonly absolutePath: string;
   readonly workspaceRoot: string;
@@ -534,7 +539,8 @@ function WorkspaceVideoPreview(props: {
 
 function WorkspaceAudioPreview(props: {
   readonly environmentId: EnvironmentId;
-  readonly threadRef: ScopedThreadRef;
+  // bottega: Optional for standalone workspace previews using draft-workspace-file.
+  readonly threadRef?: ScopedThreadRef | undefined;
   readonly draft: boolean;
   readonly absolutePath: string;
   readonly workspaceRoot: string;
@@ -587,7 +593,8 @@ function WorkspaceAudioPreview(props: {
 
 function WorkspaceDocumentPreview(props: {
   readonly environmentId: EnvironmentId;
-  readonly threadRef: ScopedThreadRef;
+  // bottega: Optional for standalone workspace previews using draft-workspace-file.
+  readonly threadRef?: ScopedThreadRef | undefined;
   readonly draft: boolean;
   readonly document: boolean;
   readonly sourceOnly: boolean;
@@ -598,12 +605,14 @@ function WorkspaceDocumentPreview(props: {
   readonly refreshRevision: number;
   readonly actionsTarget: HTMLElement | null | undefined;
 }) {
+  // bottega: Standalone and draft previews scope both document and download assets to workspaceRoot.
   const resource =
-    props.draft && props.document
+    props.draft || props.threadRef === undefined
       ? {
           _tag: "draft-workspace-file" as const,
           cwd: props.workspaceRoot,
           path: props.absolutePath,
+          ...(props.document ? {} : { disposition: "attachment" as const }),
         }
       : {
           _tag: "media-file" as const,
@@ -970,7 +979,8 @@ interface EditableFileSurfaceProps {
   projectId?: ProjectId | undefined;
   cwd: string;
   relativePath: string;
-  composerDraftTarget: ScopedThreadRef | DraftId;
+  // bottega: Optional in standalone mode so review comments/quote controls stay hidden without a composer.
+  composerDraftTarget?: ScopedThreadRef | DraftId | undefined;
   contents: string;
   resolvedTheme: "light" | "dark";
   revealRequestId: number;
@@ -1004,10 +1014,13 @@ function EditableFileSurface({
   const messages = useMessages();
   const addReviewComment = useComposerDraftStore((store) => store.addReviewComment);
   const removeReviewComment = useComposerDraftStore((store) => store.removeReviewComment);
+  // bottega: Hide review comments when standalone preview omits composerDraftTarget.
+  const canComment = composerDraftTarget !== undefined;
   const promptCommentIds = new Set(
-    useComposerDraftStore(
-      (store) =>
-        store.getComposerDraft(composerDraftTarget)?.reviewComments ?? EMPTY_REVIEW_COMMENTS,
+    useComposerDraftStore((store) =>
+      composerDraftTarget !== undefined
+        ? (store.getComposerDraft(composerDraftTarget)?.reviewComments ?? EMPTY_REVIEW_COMMENTS)
+        : EMPTY_REVIEW_COMMENTS,
     ).map((comment) => comment.id),
   );
   const [lineAnnotations, setLineAnnotations] = useState<FileCommentLineAnnotation[]>([]);
@@ -1089,7 +1102,9 @@ function EditableFileSurface({
     setLineAnnotations((current) => (current === nextLineAnnotations ? current : remapped));
     for (const annotation of remapped) {
       for (const entry of annotation.metadata.entries) {
-        if (entry.kind !== "comment" || !promptCommentIds.has(entry.id)) continue;
+        // bottega: Skip composer comment sync in standalone mode without composerDraftTarget.
+        if (entry.kind !== "comment" || !promptCommentIds.has(entry.id) || !composerDraftTarget)
+          continue;
         addReviewComment(
           composerDraftTarget,
           buildFileReviewComment({
@@ -1107,7 +1122,8 @@ function EditableFileSurface({
 
   const removeAnnotationEntry = (entryId: string) => {
     setSelectedRange(null);
-    removeReviewComment(composerDraftTarget, entryId);
+    // bottega: Skip composer comment removal in standalone mode without composerDraftTarget.
+    if (composerDraftTarget) removeReviewComment(composerDraftTarget, entryId);
     setLineAnnotations((current) => {
       return current.flatMap((annotation) => {
         const entries = annotation.metadata.entries.filter((entry) => entry.id !== entryId);
@@ -1124,7 +1140,8 @@ function EditableFileSurface({
     const entry = lineAnnotations
       .flatMap((annotation) => annotation.metadata.entries)
       .find((candidate) => candidate.id === entryId);
-    if (entry) {
+    // bottega: Skip composer comment submission in standalone mode without composerDraftTarget.
+    if (entry && composerDraftTarget) {
       addReviewComment(
         composerDraftTarget,
         buildFileReviewComment({
@@ -1160,7 +1177,8 @@ function EditableFileSurface({
     const entry = lineAnnotations
       .flatMap((annotation) => annotation.metadata.entries)
       .find((candidate) => candidate.id === entryId);
-    if (entry) {
+    // bottega: Skip composer quoting in standalone mode without composerDraftTarget.
+    if (entry && composerDraftTarget) {
       addReviewComment(
         composerDraftTarget,
         buildFileReviewComment({
@@ -1268,6 +1286,8 @@ function EditableFileSurface({
     return placement ? { range, placement } : null;
   };
   const quoteSelectedRange = ({ startLine, endLine }: FileLineSelectionRange) => {
+    // bottega: Skip composer quoting in standalone mode without composerDraftTarget.
+    if (!composerDraftTarget) return;
     addReviewComment(
       composerDraftTarget,
       buildFileReviewComment({
@@ -1328,8 +1348,9 @@ function EditableFileSurface({
             onEditChange={handleEditChange}
             options={{
               disableFileHeader: true,
-              enableGutterUtility: !hasOpenCommentForm,
-              enableLineSelection: !hasOpenCommentForm,
+              // bottega: Disable gutter comment utility and line selection in standalone previews without a composer.
+              enableGutterUtility: canComment && !hasOpenCommentForm,
+              enableLineSelection: canComment && !hasOpenCommentForm,
               onGutterUtilityClick: setSelectedRange,
               onLineSelectionChange: setSelectedRange,
               onLineSelectionEnd: handleLineSelectionEnd,
@@ -1388,16 +1409,19 @@ function EditableFileSurface({
             className="min-h-full"
           />
         </Virtualizer>
-        <FileSelectionToolbar
-          container={scrollContainer}
-          disabled={hasOpenCommentForm}
-          resetKey={`${externalFile.cacheKey}:${selectionDismissRevision}`}
-          watchKeyboard
-          toolbarElementRef={toolbarElementRef}
-          resolveSelection={resolveEditorSelection}
-          onQuote={quoteSelectedRange}
-          onComment={commentSelectedRange}
-        />
+        {/* bottega: Omit composer selection quote/comment toolbar in standalone previews. */}
+        {canComment ? (
+          <FileSelectionToolbar
+            container={scrollContainer}
+            disabled={hasOpenCommentForm}
+            resetKey={`${externalFile.cacheKey}:${selectionDismissRevision}`}
+            watchKeyboard
+            toolbarElementRef={toolbarElementRef}
+            resolveSelection={resolveEditorSelection}
+            onQuote={quoteSelectedRange}
+            onComment={commentSelectedRange}
+          />
+        ) : null}
       </div>
     </EditProvider>
   );
@@ -1409,6 +1433,8 @@ function RenderedMarkdownSurface({
   relativePath,
   contents,
   threadRef,
+  // bottega: Forward standalone local file navigation into rendered markdown previews.
+  onOpenFile,
   workspaceMutationId,
   readOnly,
   onPendingChange,
@@ -1422,7 +1448,9 @@ function RenderedMarkdownSurface({
   | "onPostRender"
   | "onEditorChange"
 > & {
-  threadRef: ScopedThreadRef;
+  // bottega: Allow standalone markdown previews without a threadRef.
+  threadRef?: ScopedThreadRef | undefined;
+  onOpenFile?: ((relativePath: string) => void) | undefined;
   readOnly: boolean;
   workspaceMutationId: string | null;
 }) {
@@ -1445,7 +1473,10 @@ function RenderedMarkdownSurface({
       {...splitMarkdown(contents, undefined, { math, mathHtmlBlocks: true })}
       cwd={cwd}
       relativePath={relativePath}
+      // bottega: Pass environmentId and local onOpenFile for standalone markdown previews.
+      environmentId={environmentId}
       threadRef={threadRef}
+      onOpenFile={onOpenFile}
       workspaceMutationId={workspaceMutationId}
       onTaskListChange={onTaskListChange}
     />
@@ -1481,7 +1512,13 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
       : props.relativePath;
   const positionKey =
     props.attachment === undefined && relativePath !== null
-      ? previewPositionKey(props.environmentId, props.threadRef.threadId, props.cwd, relativePath)
+      ? // bottega: Derive a standalone position key when threadRef is omitted.
+        previewPositionKey(
+          props.environmentId,
+          props.threadRef?.threadId ?? `standalone:${props.projectId ?? props.cwd}`,
+          props.cwd,
+          relativePath,
+        )
       : null;
   return (
     <PreviewPositionKey value={positionKey}>
@@ -1516,8 +1553,8 @@ function FilePreviewPanelContent({
 }: FilePreviewPanelProps) {
   const handlePendingChange = useStableCallback((path: string, pending: boolean) => {
     // bottega: Keep preview files in the host panel using the surface's checkout targetThreadRef.
-    if (pending) {
-      const hostRef = panelThreadRef ?? threadRef;
+    const hostRef = panelThreadRef ?? threadRef;
+    if (pending && hostRef) {
       if (surfaceTargetThreadRef) {
         useRightPanelStore.getState().keepFile(hostRef, path, surfaceTargetThreadRef);
       } else {
@@ -1528,21 +1565,26 @@ function FilePreviewPanelContent({
   });
   const relativePath =
     attachment === undefined ? resolveFilePreviewPath(requestedPath, cwd) : requestedPath;
-  const draft = typeof composerDraftTarget === "string";
+  // bottega: Derive standalone scope key, draft asset mode, and optional read-only quote action without a threadRef.
+  const standalone = threadRef === undefined;
+  const scopeKey = threadRef?.threadId ?? `standalone:${projectId ?? cwd}`;
+  const draft = standalone || typeof composerDraftTarget === "string";
   const addReviewComment = useComposerDraftStore((store) => store.addReviewComment);
-  const quoteReadOnlySelection = (filePath: string, selection: ReadOnlySourceQuoteSelection) => {
-    addReviewComment(
-      composerDraftTarget,
-      buildFileReviewComment({
-        id: nextFileCommentId(),
-        filePath,
-        startLine: selection.startLine,
-        endLine: selection.endLine,
-        text: "",
-        contents: selection.contents,
-      }),
-    );
-  };
+  const quoteReadOnlySelection = composerDraftTarget
+    ? (filePath: string, selection: ReadOnlySourceQuoteSelection) => {
+        addReviewComment(
+          composerDraftTarget,
+          buildFileReviewComment({
+            id: nextFileCommentId(),
+            filePath,
+            startLine: selection.startLine,
+            endLine: selection.endLine,
+            text: "",
+            contents: selection.contents,
+          }),
+        );
+      }
+    : undefined;
   const gt = useGT();
   const sizeFormat = new Intl.NumberFormat(useFormattingLocale());
   const m = useMessages();
@@ -1796,6 +1838,8 @@ function FilePreviewPanelContent({
         ? setRenderTablePreferred
         : setRenderBrowserFilePreferred;
   const canOpenInBrowser =
+    // bottega: Opening in the thread preview browser requires a real threadRef.
+    !standalone &&
     canOperatePreview &&
     previewPath !== null &&
     attachment === undefined &&
@@ -1888,7 +1932,15 @@ function FilePreviewPanelContent({
   };
 
   const handleOpenInBrowser = () => {
-    if (!canReadFiles || !canOperatePreview || !absolutePath || !environmentHttpBaseUrl) return;
+    // bottega: Guard thread-scoped preview browser open in standalone mode.
+    if (
+      !threadRef ||
+      !canReadFiles ||
+      !canOperatePreview ||
+      !absolutePath ||
+      !environmentHttpBaseUrl
+    )
+      return;
     void (async () => {
       const result = await openFileInPreview({
         threadRef,
@@ -2097,11 +2149,13 @@ function FilePreviewPanelContent({
               asset={{ environmentId, attachmentId: attachment.id }}
               htmlRender={attachment.htmlRender === true}
               onAttachFile={onAttachFile}
-              threadRef={threadRef}
+              // bottega: Omit threadRef in standalone previews.
+              {...(threadRef ? { threadRef } : {})}
             />
           ) : relativePath && isVideo && absolutePath ? (
             <WorkspaceVideoPreview
-              key={`${environmentId}:${threadRef.threadId}:${absolutePath}`}
+              // bottega: Use scopeKey so standalone previews without threadRef keep distinct keys.
+              key={`${environmentId}:${scopeKey}:${absolutePath}`}
               environmentId={environmentId}
               threadRef={threadRef}
               draft={draft}
@@ -2112,7 +2166,8 @@ function FilePreviewPanelContent({
             />
           ) : relativePath && isAudio && absolutePath ? (
             <WorkspaceAudioPreview
-              key={`${environmentId}:${threadRef.threadId}:${absolutePath}`}
+              // bottega: Use scopeKey so standalone previews without threadRef keep distinct keys.
+              key={`${environmentId}:${scopeKey}:${absolutePath}`}
               environmentId={environmentId}
               threadRef={threadRef}
               draft={draft}
@@ -2147,9 +2202,11 @@ function FilePreviewPanelContent({
             />
           ) : relativePath && absolutePath && showsLargeText ? (
             <WorkspaceLargeTextPreview
-              key={`${threadRef.threadId}:${absolutePath}:${renderTable}:${renderMarkdown}:${fileRefreshRevision}`}
+              // bottega: Use scopeKey, local standalone navigation, and optional quote action without threadRef.
+              key={`${scopeKey}:${absolutePath}:${renderTable}:${renderMarkdown}:${fileRefreshRevision}`}
               environmentId={environmentId}
               threadRef={threadRef}
+              onOpenFile={standalone ? onOpenFile : undefined}
               absolutePath={absolutePath}
               draftCwd={draft ? cwd : null}
               name={relativePath}
@@ -2164,13 +2221,19 @@ function FilePreviewPanelContent({
               revealLine={revealLine}
               revealRequestId={revealRequestId}
               wordWrap={wordWrap}
-              onQuoteSelection={(selection) => quoteReadOnlySelection(relativePath, selection)}
+              {...(quoteReadOnlySelection
+                ? {
+                    onQuoteSelection: (selection) =>
+                      quoteReadOnlySelection(relativePath, selection),
+                  }
+                : {})}
             />
           ) : relativePath &&
             absolutePath &&
             (isDocument || file.readError?.failure === "binary_file") ? (
             <WorkspaceDocumentPreview
-              key={`${environmentId}:${threadRef.threadId}:${absolutePath}`}
+              // bottega: Use scopeKey so standalone previews without threadRef keep distinct keys.
+              key={`${environmentId}:${scopeKey}:${absolutePath}`}
               environmentId={environmentId}
               threadRef={threadRef}
               draft={draft}
@@ -2232,6 +2295,8 @@ function FilePreviewPanelContent({
                 cwd={cwd}
                 relativePath={relativePath}
                 threadRef={threadRef}
+                // bottega: Route markdown file links locally in standalone mode.
+                onOpenFile={standalone ? onOpenFile : undefined}
                 contents={file.data.contents}
                 // A refresh re-mints embedded images too; their cached URLs keep the old bytes.
                 workspaceMutationId={withRefreshRevision(workspaceMutationId, fileRefreshRevision)}
@@ -2242,7 +2307,8 @@ function FilePreviewPanelContent({
               />
             ) : tableDelimiter && renderTable ? (
               <DelimitedTablePreview
-                key={`${threadRef.threadId}:${relativePath}`}
+                // bottega: Use scopeKey so standalone previews without threadRef keep distinct keys.
+                key={`${scopeKey}:${relativePath}`}
                 name={relativePath}
                 text={file.data.contents}
                 truncated={file.data.truncated}
@@ -2253,18 +2319,25 @@ function FilePreviewPanelContent({
               isHostFile ||
               !canWriteFiles ? (
               <WorkspaceSourcePreview
-                key={`${threadRef.threadId}:${relativePath}`}
+                // bottega: Use scopeKey and omit composer quote action in standalone mode.
+                key={`${scopeKey}:${relativePath}`}
                 cwd={cwd}
                 name={relativePath}
                 text={file.data.contents}
                 onPostRender={fileLineReveal("codeView")}
                 wordWrap={wordWrap}
-                onQuoteSelection={(selection) => quoteReadOnlySelection(relativePath, selection)}
+                {...(quoteReadOnlySelection
+                  ? {
+                      onQuoteSelection: (selection) =>
+                        quoteReadOnlySelection(relativePath, selection),
+                    }
+                  : {})}
               />
             ) : (
               <DiffWorkerPoolProvider>
                 <EditableFileSurface
-                  key={`${threadRef.threadId}:${relativePath}:${resolvedTheme}`}
+                  // bottega: Use scopeKey so standalone previews without threadRef keep distinct keys.
+                  key={`${scopeKey}:${relativePath}:${resolvedTheme}`}
                   environmentId={environmentId}
                   projectId={projectId}
                   cwd={cwd}
@@ -2327,13 +2400,13 @@ function FilePreviewPanelContent({
   );
 }
 
-// A draft has no thread yet, so its download is scoped to the draft's workspace instead.
+// bottega: Scope standalone and draft large-file downloads to the workspace when threadRef is absent.
 function largeFileResource(
-  threadRef: ScopedThreadRef,
+  threadRef: ScopedThreadRef | undefined,
   absolutePath: string,
   draftCwd: string | null,
 ): AssetResource {
-  return draftCwd === null
+  return draftCwd === null && threadRef !== undefined
     ? {
         _tag: "media-file",
         threadId: threadRef.threadId,
@@ -2342,7 +2415,8 @@ function largeFileResource(
       }
     : {
         _tag: "draft-workspace-file",
-        cwd: draftCwd,
+        // bottega: Standalone previews supply draftCwd and omit threadRef.
+        cwd: draftCwd ?? "",
         path: absolutePath,
         disposition: "attachment",
       };
@@ -2351,7 +2425,8 @@ function largeFileResource(
 /** Copy and save for a file past the 1 MB preview, which the panel holds only in its viewer. */
 function LargeFileActions(props: {
   environmentId: EnvironmentId;
-  threadRef: ScopedThreadRef;
+  // bottega: Optional for standalone workspace previews without a threadRef.
+  threadRef?: ScopedThreadRef | undefined;
   absolutePath: string;
   draftCwd: string | null;
   name: string;
@@ -2427,7 +2502,9 @@ function LargeFileActions(props: {
 
 export function WorkspaceLargeTextPreview(props: {
   environmentId: EnvironmentId;
-  threadRef: ScopedThreadRef;
+  // bottega: Optional for standalone workspace previews without a threadRef.
+  threadRef?: ScopedThreadRef | undefined;
+  onOpenFile?: ((relativePath: string) => void) | undefined;
   absolutePath: string;
   /** The draft's workspace while the thread does not exist yet. */
   draftCwd: string | null;
@@ -2500,7 +2577,10 @@ export function WorkspaceLargeTextPreview(props: {
       sizeBytes={props.sizeBytes}
       delimiter={props.delimiter}
       markdownCwd={props.markdownCwd}
+      // bottega: Forward standalone preview environmentId and local file navigation.
+      environmentId={props.environmentId}
       threadRef={props.threadRef}
+      onOpenFile={props.onOpenFile}
       isLocalFile={isLocalFile}
       workspaceMutationId={assetRevision}
       copyContents={props.copyContents}

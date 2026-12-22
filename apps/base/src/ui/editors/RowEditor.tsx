@@ -27,6 +27,7 @@ import {
 import { FormDialog } from "./FormDialog";
 import { CellField, encodeDraft, type Draft } from "./CellFields";
 import { OptionPills } from "./table/OptionPills";
+import { ProjectFileChip } from "../fields/ProjectFileChip";
 import type { UpdateFieldKinds } from "../../data/attachments";
 import { useBaseText } from "../i18n/translate";
 import { MediaLightboxOverlay, useMediaLightbox } from "../media/Lightbox";
@@ -68,6 +69,8 @@ export function RowDetails({
                     <dd>
                       {column.type === "select" || column.type === "multiselect" ? (
                         <OptionPills column={column} value={raw} emptyFallback="–" />
+                      ) : column.type === "file" && !isBinaryCell(column, storage) ? (
+                        <ProjectFileChip value={raw} showDirectory emptyFallback="–" />
                       ) : isAttachment ? (
                         items.length ? (
                           <div className="details-attachments">

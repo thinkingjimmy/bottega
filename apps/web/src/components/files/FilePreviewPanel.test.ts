@@ -96,6 +96,12 @@ describe("workspaceAssetResource", () => {
     expect(
       workspaceAssetResource({ ...input, absolutePath: "/tmp/screenshots/shot.png", draft: true }),
     ).toEqual({ _tag: "draft-workspace-file", cwd: "/repo", path: "/tmp/screenshots/shot.png" });
+    // bottega: Standalone workspace previews omit threadRef and scope assets to workspaceRoot.
+    expect(workspaceAssetResource({ ...input, threadRef: undefined, draft: false })).toEqual({
+      _tag: "draft-workspace-file",
+      cwd: "/repo",
+      path: "/repo/docs/index.html",
+    });
   });
 });
 

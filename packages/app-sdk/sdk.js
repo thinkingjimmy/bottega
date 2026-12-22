@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The sandboxed App document, its original asset mount, and its authenticated Web or native host channel.
- * [OUTPUT]: window.bottega with database access, attachment URLs/expiry, unified downloads, resource renewal, context, and native Base exports.
+ * [OUTPUT]: window.bottega with database access, attachment URLs/expiry, unified downloads, project file opening/search, resource renewal, context, and native Base exports.
  * [POS]: Standalone browser script injected before App code.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -167,6 +167,9 @@
         typeof payload.right === "number"
       ) {
         context = Object.freeze({ ...context, headerInsets: payload });
+      } else if (event === "capabilitieschange" && payload && typeof payload === "object") {
+        currentCapabilities = { ...payload };
+        ui = makeUi(currentCapabilities);
       } else if (
         event !== "agentdone" &&
         event !== "openmenu" &&
@@ -235,14 +238,25 @@
       ...(capabilities?.openInNewWindow
         ? { openInNewWindow: () => request("ui.openInNewWindow", {}) }
         : {}),
+      ...(capabilities?.openProjectFile
+        ? { openProjectFile: (input) => request("ui.openProjectFile", input) }
+        : {}),
+      ...(capabilities?.searchProjectFiles
+        ? {
+            searchProjectFiles: (input) => request("ui.searchProjectFiles", input ?? { query: "" }),
+          }
+        : {}),
     });
   }
-  let ui = makeUi();
+  let currentCapabilities = {};
+  let ui = makeUi(currentCapabilities);
 
   const ready = send("init", { sdk: version, assetMount }).then(
     ({ entryUrl, fileUrlPrefix, expiresAt, capabilities, ...initial }) => {
       setAccess({ entryUrl, fileUrlPrefix, expiresAt });
-      ui = makeUi(capabilities);
+      currentCapabilities =
+        capabilities && typeof capabilities === "object" ? { ...capabilities } : {};
+      ui = makeUi(currentCapabilities);
       context = { route: "", canWrite: false, ...initial };
       setTheme(initial.theme);
       return context;
@@ -404,6 +418,7 @@
           "searchcommand",
           "bottominsetchange",
           "headerinsetschange",
+          "capabilitieschange",
         ].includes(event) ||
         typeof listener !== "function"
       ) {

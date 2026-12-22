@@ -1127,6 +1127,12 @@ th[aria-sort] .sort-column {
   min-width: 0;
   max-width: 100%;
 }
+.gallery-meta-file {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  pointer-events: auto;
+}
 .gallery-card-meta .tone-chip {
   padding: 1px 6px;
   font-size: 0.71rem;

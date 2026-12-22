@@ -136,6 +136,12 @@ it("infers sensible default kinds for url, date, checkbox, number, and text colu
   expect(defaultKind({ name: "pinned", type: "BOOLEAN" })).toBe("checkbox");
 
   expect(defaultKind({ name: "url_count", type: "INTEGER" })).toBe("number");
+  expect(defaultKind({ name: "skill_path", type: "TEXT" })).toBe("file");
+  expect(defaultKind({ name: "filePath", type: "TEXT" })).toBe("file");
+  expect(defaultKind({ name: "entryScriptPath", type: "TEXT" })).toBe("file");
+  expect(defaultKind({ name: "projectFile", type: "TEXT" })).toBe("file");
+  expect(defaultKind({ name: "api_path", type: "TEXT" })).toBe("text");
+  expect(defaultKind({ name: "apiPath", type: "TEXT" })).toBe("text");
   expect(defaultKind({ name: "entry_type", type: "TEXT" })).toBe("text");
   expect(defaultKind({ name: "raw_content", type: "TEXT" })).toBe("text");
   expect(defaultKind({ name: "curator", type: "TEXT" })).toBe("text");

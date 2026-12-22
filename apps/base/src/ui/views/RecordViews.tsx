@@ -19,6 +19,7 @@ import { SlimScroller } from "../../components/layout/slim-scroller";
 import { attachmentValue, baseCellText, type BaseRow } from "../../core/model/base-values";
 import type { BaseTable } from "../../data/catalog";
 import { OptionPills } from "../editors/table/OptionPills";
+import { ProjectFileChip } from "../fields/ProjectFileChip";
 import { pickCoverAttachmentIndex } from "../media/coverAttachment";
 import { MediaLightboxOverlay, useMediaLightbox } from "../media/Lightbox";
 import {
@@ -65,6 +66,13 @@ function GalleryCardMeta({
           return (
             <span key={field.id} className="gallery-meta-pills">
               <OptionPills column={field} value={raw} />
+            </span>
+          );
+        }
+        if (field.type === "file") {
+          return (
+            <span key={field.id} className="gallery-meta-file">
+              <ProjectFileChip value={raw} compact />
             </span>
           );
         }

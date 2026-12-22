@@ -644,6 +644,243 @@ it("propagates accessExpiresAt and handles read-only ui.downloadAttachment with 
   }
 });
 
+it.each(["expenses", BOTTEGA_BASE_APP_ID])(
+  "gates, updates, and cancels ui.openProjectFile and ui.searchProjectFiles (%s)",
+  async (appId) => {
+    const projectId = ProjectId.make("project-files");
+    const environmentId = EnvironmentId.make("env-1");
+    const app: AppDetail = {
+      projectId,
+      projectName: "Files",
+      appId,
+      name: "Files",
+      description: "Project files",
+      icon: "table-2",
+      pinned: false,
+      builtIn: appId === BOTTEGA_BASE_APP_ID,
+      version: 1,
+      snapshotId: "snap",
+      accessExpiresAt: 0,
+      runtimeVersion: "1",
+      entryUrl: "/app",
+      fileUrlPrefix: "/files/",
+      manifest: {
+        id: appId,
+        name: "Files",
+        description: "Project files",
+        version: 1,
+        entry: "index.html",
+        tables: [],
+        sdk: "1",
+      },
+    };
+    const runtime = Atom.runtime(
+      Layer.effect(EnvironmentRegistry, Effect.die("Unexpected live App RPC")),
+    );
+    const { bridgeRpc: rpc } = createAppRpc(runtime, Atom.make([]));
+    const resolveCalls: unknown[] = [];
+    let pendingResolve:
+      | {
+          readonly path: string;
+          readonly deferred: ReturnType<
+            typeof Promise.withResolvers<{ status: "ok"; relativePath: string }>
+          >;
+        }
+      | undefined;
+    rpc.resolveProjectFile.run = (_registry, target) => {
+      resolveCalls.push(target);
+      if (target.input.path === "missing.md") {
+        return Effect.succeed({ status: "not_found" as const });
+      }
+      if (target.input.path === "slow.md" || target.input.path === "close-while-pending.md") {
+        const deferred = Promise.withResolvers<{ status: "ok"; relativePath: string }>();
+        pendingResolve = { path: target.input.path, deferred };
+        return Effect.promise(() => deferred.promise);
+      }
+      return Effect.succeed({
+        status: "ok" as const,
+        relativePath: target.input.path,
+      });
+    };
+    rpc.searchProjectFiles.run = (_registry, target) =>
+      Effect.succeed({
+        entries:
+          target.input.projectId === projectId
+            ? [{ path: ".agents/skills/demo/SKILL.md", parentPath: ".agents/skills/demo" }]
+            : [],
+        truncated: false,
+      });
+
+    const opened: unknown[] = [];
+    const registry = AtomRegistry.make();
+    using _registry = { [Symbol.dispose]: () => registry.dispose() };
+    const bridge = createAppBridge({
+      rpc,
+      registry,
+      environmentId,
+      app,
+      context: () => ({
+        route: "",
+        routeRevision: 0,
+        locale: "en",
+        theme: "light",
+        canWrite: false,
+        surface: "panel",
+      }),
+      messages: {
+        invalidRequest: "Invalid request",
+        forbidden: "Forbidden",
+        unavailable: "Unavailable",
+      },
+      access: () => undefined,
+      renewAccess: async () => undefined,
+      taskStatus: () => Atom.make(undefined),
+      onReady: () => {},
+      onTask: () => {},
+      canOpenProjectFile: false,
+      canSearchProjectFiles: false,
+      onOpenProjectFile: (request) => {
+        opened.push(request);
+        return "opened";
+      },
+    });
+    using _bridge = { [Symbol.dispose]: () => bridge.close() };
+
+    const pendingById = new Map<number, (response: unknown) => void>();
+    const messages: unknown[] = [];
+    const receive = bridge.connect(
+      { bottega: 1, type: "request", id: 1, method: "init", params: { sdk: "1" } },
+      {
+        send: (response) => {
+          messages.push(response);
+          if (response && typeof response === "object" && "id" in response) {
+            const id = Number(response.id);
+            const resolver = pendingById.get(id);
+            if (resolver) {
+              pendingById.delete(id);
+              resolver(response);
+            }
+          }
+        },
+        close: () => {},
+      },
+    );
+    // Capabilities start disabled when grants have not arrived yet.
+    expect(
+      (messages[0] as { result?: { capabilities?: unknown } }).result?.capabilities,
+    ).toBeUndefined();
+
+    let id = 1;
+    const call = (method: string, params: unknown) => {
+      const requestId = ++id;
+      const response = Promise.withResolvers<unknown>();
+      pendingById.set(requestId, response.resolve);
+      receive!({ bottega: 1, type: "request", id: requestId, method, params });
+      return response.promise;
+    };
+
+    expect(
+      await call("ui.openProjectFile", { path: ".agents/skills/demo/SKILL.md" }),
+    ).toMatchObject({ error: { code: "method_not_found" } });
+
+    // Delayed grant arrives after mount and emits capabilitieschange.
+    bridge.updateCapabilities({ openProjectFile: true, searchProjectFiles: true });
+    expect(messages.at(-1)).toEqual({
+      bottega: 1,
+      type: "event",
+      event: "capabilitieschange",
+      payload:
+        appId === BOTTEGA_BASE_APP_ID
+          ? { openProjectFile: true, searchProjectFiles: true }
+          : { openProjectFile: true },
+    });
+
+    // Lexical traversal & absolute paths are blocked before RPC or host callback.
+    expect(await call("ui.openProjectFile", { path: "../secret.md" })).toMatchObject({
+      result: { status: "outside_workspace" },
+    });
+    expect(await call("ui.openProjectFile", { path: "/etc/passwd" })).toMatchObject({
+      result: { status: "outside_workspace" },
+    });
+    expect(await call("ui.openProjectFile", { path: "bad\0.md" })).toMatchObject({
+      result: { status: "invalid_path" },
+    });
+    expect(resolveCalls).toHaveLength(0);
+    expect(opened).toHaveLength(0);
+
+    // Missing file propagates not_found without opening host viewer.
+    expect(await call("ui.openProjectFile", { path: "missing.md" })).toMatchObject({
+      result: { status: "not_found" },
+    });
+    expect(resolveCalls).toHaveLength(1);
+    expect(opened).toHaveLength(0);
+
+    // Valid file resolves against host-bound projectId and invokes host callback.
+    expect(
+      await call("ui.openProjectFile", {
+        path: "./.agents/skills/demo/SKILL.md",
+        projectId: "ignored-project",
+      }),
+    ).toMatchObject({
+      result: { status: "opened" },
+    });
+    expect(resolveCalls.at(-1)).toMatchObject({
+      environmentId,
+      input: {
+        projectId,
+        path: ".agents/skills/demo/SKILL.md",
+      },
+    });
+    expect(opened).toEqual([{ relativePath: ".agents/skills/demo/SKILL.md" }]);
+
+    // A slower open request superseded by a newer one must not invoke the host callback.
+    const slowRequest = call("ui.openProjectFile", { path: "slow.md" });
+    const slowPending = pendingResolve!;
+    expect(slowPending.path).toBe("slow.md");
+    expect(await call("ui.openProjectFile", { path: "fast.md" })).toMatchObject({
+      result: { status: "opened" },
+    });
+    slowPending.deferred.resolve({ status: "ok", relativePath: "slow.md" });
+    expect(await slowRequest).toMatchObject({ result: { status: "unavailable" } });
+    expect(opened).toEqual([
+      { relativePath: ".agents/skills/demo/SKILL.md" },
+      { relativePath: "fast.md" },
+    ]);
+
+    // Project file search is restricted to built-in Base.
+    expect(await call("ui.searchProjectFiles", { query: "skill", limit: 5 })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID
+        ? {
+            result: {
+              entries: [
+                { path: ".agents/skills/demo/SKILL.md", parentPath: ".agents/skills/demo" },
+              ],
+              truncated: false,
+            },
+          }
+        : { error: { code: "method_not_found" } },
+    );
+
+    // Closing the bridge while resolution is pending prevents the late host callback.
+    opened.length = 0;
+    pendingResolve = undefined;
+    receive!({
+      bottega: 1,
+      type: "request",
+      id: ++id,
+      method: "ui.openProjectFile",
+      params: { path: "close-while-pending.md" },
+    });
+    const closingPending = pendingResolve!;
+    expect(closingPending.path).toBe("close-while-pending.md");
+    bridge.close();
+    closingPending.deferred.resolve({ status: "ok", relativePath: "close-while-pending.md" });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(opened).toHaveLength(0);
+  },
+);
+
 it("prefetches Base catalog tables and metadata once, invalidating on db.changed and cleaning up on close", async () => {
   const projectId = ProjectId.make("base-prefetch-project");
   const environmentId = EnvironmentId.make("first-environment");

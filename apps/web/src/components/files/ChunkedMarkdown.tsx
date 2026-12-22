@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+// bottega: Accept environmentId directly for standalone workspace previews without a threadRef.
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { classifyMarkdownImageSource } from "@t3tools/client-runtime/markdown-images";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import type { Nodes } from "hast";
@@ -251,7 +252,10 @@ export function ChunkedMarkdown(props: {
   readonly loading?: boolean;
   readonly cwd: string;
   readonly relativePath: string;
-  readonly threadRef: ScopedThreadRef;
+  // bottega: Allow standalone workspace previews without a threadRef by passing environmentId and onOpenFile.
+  readonly environmentId?: EnvironmentId | undefined;
+  readonly threadRef?: ScopedThreadRef | undefined;
+  readonly onOpenFile?: ((relativePath: string) => void) | undefined;
   readonly workspaceMutationId: string | null;
   readonly onTaskListChange?:
     | ((input: { readonly markerOffset: number; readonly checked: boolean }) => void)
@@ -274,12 +278,14 @@ export function ChunkedMarkdown(props: {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<LegendListRef | null>(null);
   const math = useClientSettings((settings) => settings.mathRenderingEnabled);
+  // bottega: Resolve environmentId and position key when threadRef is omitted in standalone previews.
+  const environmentId = props.threadRef?.environmentId ?? props.environmentId ?? null;
   const homeDirectory = useAtomValue(
-    serverEnvironment.configValueAtom(props.threadRef.environmentId),
+    serverEnvironment.configValueAtom(environmentId),
   )?.homeDirectory;
   const positionKey = previewPositionKey(
-    props.threadRef.environmentId,
-    props.threadRef.threadId,
+    environmentId ?? "standalone",
+    props.threadRef?.threadId ?? "standalone",
     props.cwd,
     props.relativePath,
   );
@@ -536,7 +542,10 @@ export function ChunkedMarkdown(props: {
                   text={item.section.text}
                   cwd={props.cwd}
                   relativePath={props.relativePath}
+                  // bottega: Forward standalone preview environmentId and local file navigation.
+                  environmentId={props.environmentId}
                   threadRef={props.threadRef}
+                  onOpenFile={props.onOpenFile}
                   workspaceMutationId={props.workspaceMutationId}
                   className="mx-auto max-w-4xl px-6"
                   extensions={CHUNK_FOOTNOTES_ONLY}
@@ -575,7 +584,10 @@ export function ChunkedMarkdown(props: {
                 text={prepared.text}
                 cwd={props.cwd}
                 relativePath={props.relativePath}
+                // bottega: Forward standalone preview environmentId and local file navigation.
+                environmentId={props.environmentId}
                 threadRef={props.threadRef}
+                onOpenFile={props.onOpenFile}
                 workspaceMutationId={props.workspaceMutationId}
                 className="mx-auto max-w-4xl px-6"
                 extensions={chunkExtensions(prepared.footnotesMode)}
