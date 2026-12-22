@@ -1,6 +1,6 @@
 /**
  * [INPUT]: What a purchase needs of the world, as ports: the sign-in of now, a fresh reading of the account's plan and of its computers, whether the relay bills and whether a payment waits, the relay's link requests, and a place where the user is told why a purchase stopped. Each call brings what the screen knows: this computer, a way to take a page of the system browser, and the account's two ways to turn a computer off.
- * [OUTPUT]: createConnectPurchaseFlow: the one owner of a purchase from the click to the open checkout. It takes the browser page inside every click that can end in a checkout, reads the plan and the computers again, checks that the offer the user clicked is still the plan's, asks which computer to keep when Basic has more than one on, turns the others off, asks for the link, says that the link was made, and opens it. Before each step it checks that the sign-in is the one that started it, that the relay still bills and that no payment began to wait. It remembers the computers it turned off and names them when the purchase stops after that.
+ * [OUTPUT]: createConnectPurchaseFlow: the one owner of a purchase from the click to the open checkout. It takes the browser page inside every click that can end in a checkout, reads the plan and the computers again, checks that the offer the user clicked is still the plan's, asks which computer to keep when Basic has more than one on, turns the others off and goes on only when the relay confirmed each turn-off, asks for the link, says that the link was made, and opens it. Before each step it checks that the sign-in is the one that started it, that the relay still bills and that no payment began to wait. It remembers the computers it turned off and names them when the purchase stops after that.
  * [POS]: Bottega Connect billing: every Buy, Renew and Upgrade of a client goes through this flow, so one purchase runs at a time and none starts while a payment waits.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -37,8 +37,10 @@ export interface PurchaseSession {
 }
 
 /**
- * What a turn-off did. When it failed, `relayTurnedOff` says whether the relay took remote
- * control from the computer all the same; without it the flow cannot tell.
+ * What a turn-off did, as two facts. `ok`: the computer is off for the user. `relayTurnedOff`:
+ * true only when the relay confirmed that it took remote control from the computer; false
+ * when it did not; absent when nobody can tell. A checkout needs the relay's confirmation:
+ * a computer that is off only by its own word still counts in the plan.
  */
 export interface PurchaseTurnOffResult {
   readonly ok: boolean;
@@ -320,9 +322,11 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
             ? surroundings.turnOffThisComputer()
             : surroundings.turnOffOtherComputer(computer.environmentId)
         ).catch(() => ({ ok: false }));
-        if (result.ok || result.relayTurnedOff === true) turnedOff.push(computer);
+        const released = result.relayTurnedOff === true;
+        if (result.ok || released) turnedOff.push(computer);
         else if (result.relayTurnedOff === undefined) maybeOff.push(computer);
-        if (!result.ok) return stop({ failedComputer: computer.name, keepStep });
+        // The checkout opens only for computers that the relay released.
+        if (!result.ok || !released) return stop({ failedComputer: computer.name, keepStep });
       }
     }
 

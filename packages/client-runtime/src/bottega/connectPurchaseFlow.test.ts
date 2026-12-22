@@ -1,6 +1,6 @@
 /**
  * [INPUT]: createConnectPurchaseFlow with ports the test controls: a sign-in that can end and begin again, a plan and a listing of computers that the relay answers anew, billing that can go off, a payment that can begin to wait, a relay whose link can wait or fail, a browser that can refuse a page, and computers whose turn-off can fail in each way.
- * [OUTPUT]: Checks the rules of one purchase: every click that can end in a checkout takes the page before anything else, and the page is closed when the purchase stops; the plan and the listing of now decide the offer, the keep step, the computers and whether this computer is named; a keep step that would do more than it said is shown again; a purchase that stops after a turn-off names the computers that are off or may be off; one purchase runs at a time; and nothing is turned off or opened for a sign-in that ended, for billing that went off, or beside a payment that waits.
+ * [OUTPUT]: Checks the rules of one purchase: every click that can end in a checkout takes the page before anything else, and the page is closed when the purchase stops; the plan and the listing of now decide the offer, the keep step, the computers and whether this computer is named; a keep step that would do more than it said is shown again; a purchase that stops after a turn-off names the computers that are off or may be off; the checkout opens only when the relay confirmed each turn-off; one purchase runs at a time; and nothing is turned off or opened for a sign-in that ended, for billing that went off, or beside a payment that waits.
  * [POS]: Unit tests for connectPurchaseFlow.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -68,9 +68,9 @@ function world(known: ConnectPlan | null = plan()) {
   const linkAsked = Promise.withResolvers<void>();
   const turnOff = (how: string) => async (environmentId: EnvironmentId) => {
     state.log.push({ [how]: environmentId });
-    const result = state.turnOffs.get(environmentId) ?? { ok: true };
+    const result = state.turnOffs.get(environmentId) ?? { ok: true, relayTurnedOff: true };
     // The relay's listing follows a turn-off that the relay took.
-    if ((result.ok || result.relayTurnedOff === true) && state.fresh !== null) {
+    if (result.relayTurnedOff === true && state.fresh !== null) {
       state.fresh = {
         ...state.fresh,
         computersOn: state.fresh.computersOn.filter(
@@ -455,6 +455,32 @@ it("counts a computer as off when the relay took it and only this computer's own
     keepStep: { choices: [studio, mini] },
   });
 });
+
+it.each([
+  ["the relay was not told", { ok: true, relayTurnedOff: false }],
+  ["the relay's answer was lost", { ok: true }],
+] as const)(
+  "opens no checkout for a computer that is off only by its own word: %s",
+  async (_, withdrawn) => {
+    const { state, flow, surroundings, happened } = world(
+      plan({ computersOn: [here, studio, mini] }),
+    );
+    await flow.buy("basic", surroundings);
+    happened();
+    // A paused computer withdrew its choice itself; the relay still counts it in the plan.
+    state.turnOffs.set(HERE, withdrawn);
+    expect(await flow.keep(MINI, surroundings)).toBe(false);
+    // No further computer is turned off and no link is asked for; the user hears what is off.
+    expect(happened()).toEqual([
+      "page taken",
+      "plan read",
+      { thisTurnedOff: HERE },
+      "page closed",
+      "plan read",
+      { report: { kind: "computers-off", computers: ["MacBook Pro"], maybeOff: [] } },
+    ]);
+  },
+);
 
 it("settles a turn-off that nobody can speak for by the plan of now, or says that the computer may be off", async () => {
   // The relay's answer was lost. The plan of now does not list the computer: it is off.
