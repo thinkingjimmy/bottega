@@ -145,6 +145,10 @@ import {
 } from "./topTabBar.logic";
 import { TopTabProjectGroup } from "./TopTabProjectGroup";
 import { TopTabProjectScopeMenu } from "./TopTabProjectScopeMenu";
+import {
+  buildProjectMoveContextMenuItems,
+  handleProjectMoveContextMenuAction,
+} from "../projectMove/projectMoveMenu";
 import { TopTabSettledMenu } from "./TopTabSettledMenu";
 import { TopTabThreadItem, classifyThreadAttention } from "./TopTabThreadItem";
 
@@ -584,6 +588,11 @@ export function TopTabBar() {
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
+              ...buildProjectMoveContextMenuItems({
+                group,
+                resolve: m,
+                environmentLabelById,
+              }),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -591,6 +600,7 @@ export function TopTabBar() {
           ),
         );
         if (clicked._tag === "Failure") return;
+        if (handleProjectMoveContextMenuAction(clicked.value, group)) return;
         switch (clicked.value) {
           case "new-thread":
             startThreadInProjectFolder(group);
@@ -850,6 +860,7 @@ export function TopTabBar() {
           onSetScopeKeys={setPersistedProjectScopeKeys}
           onToggleScopeKey={toggleScopeKey}
           onOpenProjectSettings={openProjectSettings}
+          onProjectContextMenu={handleProjectGroupContextMenu}
         />
         <SharedTooltipTrigger
           render={

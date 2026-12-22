@@ -55,6 +55,15 @@ import { MultiColumnBaseCardContext } from "./baseCardContext";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
 import { appWindowPath } from "./routes/appWindowPath";
 import { appErrors, getAppAccess, runAppCommand } from "./appRpc";
+import {
+  ProjectMoveHeaderStatusPill,
+  ProjectMoveTargetNotices,
+  ProjectMovedOutStaleView,
+} from "../projectMove/ProjectMoveBanners";
+import {
+  useIsProjectWriteLockedByMove,
+  useProjectMovedOutNotice,
+} from "../projectMove/projectMoveStore";
 
 // Keep the page header hidden for pinned Base tables while the desktop sidebar is visible
 // (where the sidebar row already provides the App menu), but show it when the sidebar is
@@ -176,12 +185,14 @@ function AppPageHeader({
       ? appErrors({ environmentId, input: { projectId: app.projectId, appId: app.appId } })
       : null,
   );
+  const writeLockedByMove = useIsProjectWriteLockedByMove(environmentId, app.projectId);
   const narrowMergedBase = Boolean(isBase && !forceShow && baseHeader?.narrow && baseHeader.title);
   const hideForPinnedBase =
     !narrowMergedBase &&
     !fromSpace &&
     isPinnedBaseTable &&
     !forceShow &&
+    !writeLockedByMove &&
     (errorHistory.data?.errors.length ?? 0) === 0;
   const spaceBackSearch = fromSpace ? (spaceReturnSearch ?? {}) : {};
   const backLink = isBase
@@ -233,6 +244,7 @@ function AppPageHeader({
           reloadKey={reloadKey}
           placement="header"
         />
+        <ProjectMoveHeaderStatusPill environmentId={environmentId} projectId={app.projectId} />
         {narrowBaseChat ? <NarrowBaseChatButton control={narrowBaseChat} /> : null}
         <Button
           type="button"
@@ -264,6 +276,7 @@ function AppPageHeader({
         {isBase ? <T>Space</T> : <T>App details</T>}
       </Link>
       <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{app.name}</h1>
+      <ProjectMoveHeaderStatusPill environmentId={environmentId} projectId={app.projectId} />
       <AppProblemIndicator
         app={app}
         environmentId={environmentId}
@@ -633,6 +646,9 @@ function LoadedAppView({
           />
         </div>
       ) : null}
+      {surface === "page" ? (
+        <ProjectMoveTargetNotices environmentId={environmentId} projectId={current.projectId} />
+      ) : null}
       {isBasePage ? (
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-row">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">{appFrame}</div>
@@ -865,6 +881,26 @@ export function AppView({
   cardEmbedded?: boolean;
 }) {
   const { target, detail } = useAppDetail(app, environmentId);
+  const movedOutNotice = useProjectMovedOutNotice(environmentId, app.projectId);
+  if (movedOutNotice && environmentId) {
+    const staleTableName =
+      app.appId === BOTTEGA_BASE_APP_ID && route ? baseTableFromRoute(route) : undefined;
+    const staleTableId = staleTableName
+      ? detail.data?.baseTables
+          ?.find((entry) => baseTableNameKey(entry.name) === baseTableNameKey(staleTableName))
+          ?.tableId?.trim() || undefined
+      : undefined;
+    return (
+      <ProjectMovedOutStaleView
+        sourceEnvironmentId={environmentId}
+        notice={movedOutNotice}
+        projectTitle={detail.data?.projectName}
+        appId={app.appId}
+        route={route}
+        sourceTableId={staleTableId}
+      />
+    );
+  }
   const showSpacePendingHeader =
     surface === "page" && app.appId === BOTTEGA_BASE_APP_ID && fromSpace;
   const pendingHeader = showSpacePendingHeader ? (

@@ -8,6 +8,8 @@ import type { DesktopAppActivationRequest } from "@t3tools/contracts";
 import { useMessages, msg } from "gt-react";
 
 import { handleDesktopAppActivationRequest } from "../desktopAppActivation";
+// bottega: Redirect reopening moved-out folders to the anti-dual-write dialog.
+import { handleProjectMovedOutError } from "~/bottega/projectMove/projectMoveMenu";
 
 import { newProjectId } from "../lib/utils";
 import { readProjects, waitForProject } from "../state/entities";
@@ -73,6 +75,8 @@ export function useOpenLocalWorkspace() {
         });
         if (result._tag === "Failure") {
           const error = squashAtomCommandFailure(result);
+          // bottega: Show the moved-out redirect dialog when reopening a moved-out folder.
+          handleProjectMovedOutError(error, environmentId, localEnvironment?.label);
           throw error instanceof Error
             ? error
             : new Error(m(msg("Bottega could not add the project.")));

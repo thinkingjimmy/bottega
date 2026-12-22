@@ -32,6 +32,7 @@ import {
 import { createAppAccessRenewal } from "./appAccessRenewal.logic";
 import { useAppReloadRequest } from "./AppProblem";
 import { AppTaskPane } from "./authoring/AppTaskPane";
+import { useIsProjectWriteLockedByMove } from "../projectMove/projectMoveStore";
 
 const grantRefreshLeadTime = 5 * 60_000;
 const grantRefreshInterval = APP_ASSET_GRANT_TTL_MS - grantRefreshLeadTime;
@@ -139,7 +140,8 @@ function AppDocument({
     bridgeRpc.searchProjectFiles.permissionAtom(environmentId),
   );
   const canOpenProjectFile = Boolean(onOpenProjectFile && canReadProjectFiles);
-  const canWrite = canWriteRows && canMigrate && canUpload;
+  const writeLockedByMove = useIsProjectWriteLockedByMove(environmentId, app.projectId);
+  const canWrite = canWriteRows && canMigrate && canUpload && !writeLockedByMove;
   const { resolvedTheme: theme } = useTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const bridge = useRef<ReturnType<typeof attachAppBridge> | undefined>(undefined);

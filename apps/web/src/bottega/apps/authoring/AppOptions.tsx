@@ -6,7 +6,8 @@
  */
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { type AppSummary, type EnvironmentId } from "@t3tools/contracts";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { type AppSummary, type AppVersion, type EnvironmentId } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
 import { T, useGT, useLocale, Var } from "gt-react";
 import { useContext, useState } from "react";
@@ -19,7 +20,9 @@ import {
   DialogPopup,
   DialogTitle,
 } from "~/components/ui/dialog";
+import { useThreadShell } from "~/state/entities";
 import { useEnvironmentQuery } from "~/state/query";
+import { threadFamilies } from "~/state/threads";
 import {
   appAiLog,
   appAiSettings,
@@ -106,46 +109,90 @@ function Versions({ app, environmentId }: { app: AppSummary; environmentId: Envi
           </p>
         ) : null}
         <ul className="divide-y divide-border">
-          {versions.data?.map(({ version, snapshotId, publishedAt, sourceThreadId, current }) => (
-            <li key={snapshotId} className="flex items-center justify-between gap-3 py-3">
-              <div className="grid min-w-0 gap-1 text-sm">
-                <span className="font-medium">
-                  <T>
-                    Version <Var>{version}</Var>
-                  </T>
-                </span>
-                <time dateTime={publishedAt} className="text-muted-foreground">
-                  {format.format(new Date(publishedAt))}
-                </time>
-                {sourceThreadId ? (
-                  <Link
-                    to="/$environmentId/$threadId"
-                    params={{ environmentId, threadId: sourceThreadId }}
-                    className="text-xs text-muted-foreground underline"
-                  >
-                    <T>Publishing conversation</T>
-                  </Link>
-                ) : null}
-              </div>
-              {current ? (
-                <span className="text-xs text-muted-foreground">
-                  <T>Current</T>
-                </span>
-              ) : (
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={!canRestore || busy}
-                  onClick={() => void restore(snapshotId)}
-                >
-                  <T>Restore</T>
-                </Button>
-              )}
-            </li>
+          {versions.data?.map((entry) => (
+            <AppVersionRow
+              key={entry.snapshotId}
+              entry={entry}
+              environmentId={environmentId}
+              format={format}
+              canRestore={canRestore}
+              busy={busy}
+              onRestore={restore}
+            />
           ))}
         </ul>
       </DialogPanel>
     </>
+  );
+}
+
+function AppVersionRow({
+  entry,
+  environmentId,
+  format,
+  canRestore,
+  busy,
+  onRestore,
+}: {
+  readonly entry: AppVersion;
+  readonly environmentId: EnvironmentId;
+  readonly format: Intl.DateTimeFormat;
+  readonly canRestore: boolean;
+  readonly busy: boolean;
+  readonly onRestore: (snapshotId: string) => Promise<void>;
+}) {
+  const { version, snapshotId, publishedAt, sourceThreadId, current } = entry;
+  const sourceThreadRef = sourceThreadId ? scopeThreadRef(environmentId, sourceThreadId) : null;
+  const sourceThread = useThreadShell(sourceThreadRef);
+  // The shell index omits older settled conversations; verify via thread-family lookup before hiding.
+  const sourceFamily = useEnvironmentQuery(
+    sourceThreadRef !== null && sourceThread === null
+      ? threadFamilies.familyAtom(environmentId, sourceThreadRef.threadId)
+      : null,
+  );
+  const resolvedSourceThread =
+    sourceThread ?? sourceFamily.data?.threads.find((row) => row.id === sourceThreadId) ?? null;
+  const showSourceThreadLink =
+    sourceThreadId !== null &&
+    resolvedSourceThread !== null &&
+    resolvedSourceThread.deletedAt === null;
+
+  return (
+    <li className="flex items-center justify-between gap-3 py-3">
+      <div className="grid min-w-0 gap-1 text-sm">
+        <span className="font-medium">
+          <T>
+            Version <Var>{version}</Var>
+          </T>
+        </span>
+        <time dateTime={publishedAt} className="text-muted-foreground">
+          {format.format(new Date(publishedAt))}
+        </time>
+        {showSourceThreadLink ? (
+          <Link
+            to="/$environmentId/$threadId"
+            params={{ environmentId, threadId: sourceThreadId }}
+            className="text-xs text-muted-foreground underline"
+          >
+            <T>Publishing conversation</T>
+          </Link>
+        ) : null}
+      </div>
+      {current ? (
+        <span className="text-xs text-muted-foreground">
+          <T>Current</T>
+        </span>
+      ) : (
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={!canRestore || busy}
+          onClick={() => void onRestore(snapshotId)}
+        >
+          <T>Restore</T>
+        </Button>
+      )}
+    </li>
   );
 }
 

@@ -305,6 +305,11 @@ import {
   threadHandoffSendBlockReason,
   useThreadHandoffBannerItem,
 } from "./chat/ThreadHandoffBanner";
+// bottega: Surface project move waiting/read-only banners and lock sends while moving or moved out.
+import {
+  projectMoveSendBlockReason,
+  useProjectMoveComposerBannerItem,
+} from "~/bottega/projectMove/ProjectMoveProposalCard";
 import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
 import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
 import { isEditableFocused } from "../lib/editableFocus";
@@ -3307,8 +3312,16 @@ export default function ChatView(props: ChatViewProps) {
     messages,
   );
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
+  // bottega: Surface project move waiting/read-only banners above the composer.
+  const projectMoveBannerItem = useProjectMoveComposerBannerItem({
+    threadShell: activeThreadShell,
+    visibleTurnItems: serverProjection?.visibleTurnItems,
+    projectTitle: activeProject?.title,
+  });
   const composerBannerItems = (() => {
     const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
+    // bottega: Include project move waiting/read-only/progress composer banners.
+    const projectMoveItems = projectMoveBannerItem === null ? [] : [projectMoveBannerItem];
     const fallbackSelection = draftFallback?.selection;
     const defaultSelection =
       draftDefaultModelSelection ??
@@ -3391,6 +3404,8 @@ export default function ChatView(props: ChatViewProps) {
         ...heldSendItems,
         ...systemComposerBannerItems,
         ...handoffItems,
+        // bottega: Surface project move composer banners when branch mismatch is hidden.
+        ...projectMoveItems,
       ];
     }
     return [
@@ -3406,6 +3421,8 @@ export default function ChatView(props: ChatViewProps) {
       ...heldSendItems,
       ...systemComposerBannerItems,
       ...handoffItems,
+      // bottega: Surface project move composer banners alongside branch mismatch banners.
+      ...projectMoveItems,
       // bottega: Keeping the current checkout returns focus to the draft.
       branchMismatchBannerItem({
         mismatchKey: activeBranchMismatchKey,
@@ -4475,6 +4492,8 @@ export default function ChatView(props: ChatViewProps) {
                   ? gt`Workspace folder missing`
                   : null) ??
                 threadHandoffSendBlockReason(activeThreadShell, messages) ??
+                // bottega: Pause sends while a project is locked by a move or has moved out.
+                projectMoveSendBlockReason(activeThreadShell, messages) ??
                 (isEnvironmentChanging
                   ? gt`Preparing machine`
                   : isRevertingCheckpoint

@@ -33,6 +33,8 @@ import { CommandPalette } from "../components/CommandPalette";
 import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
+// bottega: Mount project move dialog, subscriptions, folder-reopen notice, and recovery toasts.
+import { ProjectMoveHost, ProjectMoveSubscriptions } from "../bottega/projectMove/ProjectMoveHost";
 import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
 import { ThreadPopoutHost } from "../components/ThreadPopoutHost";
 import { GuestShareDialogHost } from "../components/chat/GuestShareControls";
@@ -209,8 +211,17 @@ function RootRouteBranch() {
     authGateState.status === "hosted-static",
   );
 
-  // bottega: Independent App windows keep authentication and omit the workspace shell.
-  if (isAppWindowPath(pathname)) return <Outlet />;
+  // bottega: Independent App windows keep authentication, subscribe to live project moves, and omit the workspace shell.
+  if (isAppWindowPath(pathname)) {
+    return (
+      <>
+        {authGateState.status === "authenticated" || authGateState.status === "hosted-static" ? (
+          <ProjectMoveSubscriptions />
+        ) : null}
+        <Outlet />
+      </>
+    );
+  }
 
   if (isShellLessPage(pathname)) return <Outlet />;
 
@@ -244,6 +255,8 @@ function RootRouteBranch() {
       <ThreadGroupDialogHost />
       <GuestShareDialogHost />
       <ThreadHandoffDialogHost />
+      {/* bottega: Mount project move dialog, live subscriptions, and non-blocking toasts. */}
+      <ProjectMoveHost />
       <ThreadWorkspaceDialogHost />
       <ProjectCloneToastCoordinator />
       <ConnectDeviceApprovalCoordinator />
