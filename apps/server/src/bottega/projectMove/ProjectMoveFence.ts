@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Host SqlClient (`bottega_project_move_outgoing`, `bottega_project_move_moved_out`, `projection_projects`) and Bottega project move contracts.
- * [OUTPUT]: `ProjectMoveFence` service, `filterActiveProjectShells`, `formatProjectMoveFenceMessage`, and `layer` providing unified cross-service write fencing, in-flight write draining, and moved-out workspace indexing.
+ * [INPUT]: Host SqlClient (`bottega_project_move_outgoing`, `bottega_project_move_moved_out`, `bottega_project_move_incoming`, `projection_projects`) and Bottega project move contracts.
+ * [OUTPUT]: `ProjectMoveFence` service, `filterActiveProjectShells`, `filterDurableActiveProjectShells`, `formatProjectMoveFenceMessage`, and `layer` providing unified cross-service write fencing, incoming workspace reservations, in-flight write draining, and moved-out workspace indexing.
  * [POS]: Single source of truth for blocking writes, scheduled tasks, auto-pull, and folder re-adds on moving or moved-out projects across ProjectDb, AppRegistry, ProjectService, Orchestrator, ScheduledTaskService, and VCS auto-pull.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -60,6 +60,18 @@ interface MovedOutHydrationRow {
   readonly moved_at: string;
 }
 
+interface IncomingWorkspaceHydrationRow {
+  readonly move_id: string;
+  readonly final_dir: string;
+  readonly target_project_id: string | null;
+}
+
+interface IncomingWorkspaceReservation {
+  readonly moveId: ProjectMoveId;
+  readonly workspaceRoot: string;
+  readonly allowedProjectId: ProjectId | null;
+}
+
 /**
  * Normalizes a workspace path for fence lookups, resolving symlinks when the path exists on disk
  * so macOS `/var/...` and `/private/var/...` aliases always map to the same key.
@@ -79,6 +91,26 @@ export function filterActiveProjectShells<T extends { readonly id: ProjectId }>(
 ): ReadonlyArray<T> {
   return fence === undefined ? shells : shells.filter((shell) => !fence.isMovedOut(shell.id));
 }
+
+/**
+ * Filters active project shells against both the durable `bottega_project_move_moved_out` table
+ * (participating in the caller's active SQLite read transaction when called inside
+ * `sql.withTransaction`) and the in-memory `ProjectMoveFence`.
+ */
+export const filterDurableActiveProjectShells = Effect.fn(
+  "ProjectMoveFence.filterDurableActiveProjectShells",
+)(function* <T extends { readonly id: ProjectId }>(
+  sql: SqlClient.SqlClient,
+  shells: ReadonlyArray<T>,
+  fence: ProjectMoveFence["Service"] | undefined,
+) {
+  if (fence === undefined || shells.length === 0) return shells;
+  const rows = yield* sql<{ readonly project_id: string }>`
+    SELECT project_id FROM bottega_project_move_moved_out
+  `.pipe(NodeSqliteClient.readOnly);
+  const durableMovedOut = new Set(rows.map((row) => row.project_id));
+  return shells.filter((shell) => !durableMovedOut.has(shell.id) && !fence.isMovedOut(shell.id));
+});
 
 export function formatProjectMoveFenceMessage(entry: ProjectMoveFenceEntry): string {
   if (entry.kind === "moving") {
@@ -116,6 +148,7 @@ export class ProjectMoveFence extends Context.Service<
     readonly isFenced: (projectId: ProjectId) => boolean;
     readonly isMoving: (projectId: ProjectId) => boolean;
     readonly isMovedOut: (projectId: ProjectId) => boolean;
+    readonly isDurablyMovedOut: (projectId: ProjectId) => Effect.Effect<boolean, SqlError.SqlError>;
     readonly isWorkspaceFenced: (workspaceRoot: string) => boolean;
     readonly listMovedOut: () => ReadonlyArray<MovedOutProjectNotice>;
     readonly assertWritable: (
@@ -124,6 +157,16 @@ export class ProjectMoveFence extends Context.Service<
     readonly assertWorkspaceNotMovedOut: (
       workspaceRoot: string,
     ) => Effect.Effect<void, ProjectMovedOutError>;
+    readonly assertWorkspaceAvailableForCreate: (
+      workspaceRoot: string,
+      projectId: ProjectId,
+    ) => Effect.Effect<void, ProjectMovedOutError | ProjectMoveInProgressError>;
+    readonly reserveIncomingWorkspace: (input: {
+      readonly workspaceRoot: string;
+      readonly moveId: ProjectMoveId;
+      readonly allowedProjectId: ProjectId | null;
+    }) => Effect.Effect<void>;
+    readonly releaseIncomingWorkspace: (moveId: ProjectMoveId) => Effect.Effect<void>;
     /**
      * Checks writability synchronously and tracks an in-flight write until completion so
      * `drainProjectWrites` can wait deterministically without sleeps or polling.
@@ -158,6 +201,8 @@ const makeProjectMoveFence = Effect.gen(function* () {
   const movedOutByRoot = new Map<string, MovedOutProjectNotice>();
   const movedOutRootKeysByProjectId = new Map<ProjectId, ReadonlyArray<string>>();
   const movingRootKeysByProjectId = new Map<ProjectId, ReadonlyArray<string>>();
+  const incomingByRoot = new Map<string, IncomingWorkspaceReservation>();
+  const incomingRootKeysByMoveId = new Map<ProjectMoveId, ReadonlyArray<string>>();
   const inFlightWrites = new Map<ProjectId, number>();
   const drainWaiters = new Map<ProjectId, Array<Deferred.Deferred<void>>>();
 
@@ -189,6 +234,28 @@ const makeProjectMoveFence = Effect.gen(function* () {
       }
       movedOutRootKeysByProjectId.delete(projectId);
     }
+  };
+
+  const removeIncomingIndex = (moveId: ProjectMoveId): void => {
+    const keys = incomingRootKeysByMoveId.get(moveId);
+    if (keys !== undefined) {
+      for (const key of keys) {
+        if (incomingByRoot.get(key)?.moveId === moveId) {
+          incomingByRoot.delete(key);
+        }
+      }
+      incomingRootKeysByMoveId.delete(moveId);
+    }
+  };
+
+  const putIncoming = (reservation: IncomingWorkspaceReservation): void => {
+    removeIncomingIndex(reservation.moveId);
+    if (reservation.workspaceRoot.trim().length === 0) return;
+    const keys = rootKeysFor(reservation.workspaceRoot);
+    for (const key of keys) {
+      incomingByRoot.set(key, reservation);
+    }
+    incomingRootKeysByMoveId.set(reservation.moveId, keys);
   };
 
   const putMoving = (entry: MovingFenceEntry): void => {
@@ -223,7 +290,7 @@ const makeProjectMoveFence = Effect.gen(function* () {
   };
 
   const reload: Effect.Effect<void, SqlError.SqlError> = Effect.gen(function* () {
-    const [outgoingRows, movedOutRows] = yield* Effect.all([
+    const [outgoingRows, movedOutRows, incomingRows] = yield* Effect.all([
       sql<OutgoingHydrationRow>`
         SELECT
           o.project_id,
@@ -246,6 +313,15 @@ const makeProjectMoveFence = Effect.gen(function* () {
         FROM bottega_project_move_moved_out
         ORDER BY moved_at DESC, project_id ASC
       `.pipe(NodeSqliteClient.readOnly),
+      sql<IncomingWorkspaceHydrationRow>`
+        SELECT
+          move_id,
+          final_dir,
+          target_project_id
+        FROM bottega_project_move_incoming
+        WHERE state IN ('committing', 'dir_moved')
+          AND final_dir IS NOT NULL
+      `.pipe(NodeSqliteClient.readOnly),
     ]);
 
     byProjectId.clear();
@@ -253,6 +329,8 @@ const makeProjectMoveFence = Effect.gen(function* () {
     movedOutByRoot.clear();
     movedOutRootKeysByProjectId.clear();
     movingRootKeysByProjectId.clear();
+    incomingByRoot.clear();
+    incomingRootKeysByMoveId.clear();
 
     for (const row of movedOutRows) {
       putMovedOut({
@@ -273,6 +351,14 @@ const makeProjectMoveFence = Effect.gen(function* () {
         targetEnvironmentId: EnvironmentId.make(row.target_environment_id),
         targetLabel: row.target_label,
         workspaceRoot: row.workspace_root,
+      });
+    }
+    for (const row of incomingRows) {
+      putIncoming({
+        moveId: ProjectMoveId.make(row.move_id),
+        workspaceRoot: row.final_dir,
+        allowedProjectId:
+          row.target_project_id === null ? null : ProjectId.make(row.target_project_id),
       });
     }
   });
@@ -310,6 +396,17 @@ const makeProjectMoveFence = Effect.gen(function* () {
       return entry === undefined ? Effect.void : Effect.fail(toFenceError(entry));
     });
 
+  const getIncomingByWorkspaceRoot = (
+    workspaceRoot: string,
+  ): IncomingWorkspaceReservation | undefined => {
+    if (workspaceRoot.trim().length === 0) return undefined;
+    for (const key of rootKeysFor(workspaceRoot)) {
+      const found = incomingByRoot.get(key);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  };
+
   const assertWorkspaceNotMovedOut = (
     workspaceRoot: string,
   ): Effect.Effect<void, ProjectMovedOutError> =>
@@ -323,6 +420,45 @@ const makeProjectMoveFence = Effect.gen(function* () {
         }),
       );
     });
+
+  const assertWorkspaceAvailableForCreate = (
+    workspaceRoot: string,
+    projectId: ProjectId,
+  ): Effect.Effect<void, ProjectMovedOutError | ProjectMoveInProgressError> =>
+    Effect.suspend<void, ProjectMovedOutError | ProjectMoveInProgressError, never>(() => {
+      const notice = getMovedOutByWorkspaceRoot(workspaceRoot);
+      if (notice !== undefined) {
+        return Effect.fail(
+          new ProjectMovedOutError({
+            notice,
+            message: formatProjectMoveFenceMessage({ kind: "moved_out", notice }),
+          }),
+        );
+      }
+      const incoming = getIncomingByWorkspaceRoot(workspaceRoot);
+      if (incoming !== undefined && incoming.allowedProjectId !== projectId) {
+        return Effect.fail(
+          new ProjectMoveInProgressError({
+            projectId: incoming.allowedProjectId ?? projectId,
+            moveId: incoming.moveId,
+            targetLabel: "this computer",
+            message:
+              "This folder is reserved by an incoming project move and cannot be added until import finishes.",
+          }),
+        );
+      }
+      return Effect.void;
+    });
+
+  const isDurablyMovedOut = Effect.fn("ProjectMoveFence.isDurablyMovedOut")(function* (
+    projectId: ProjectId,
+  ) {
+    if (byProjectId.get(projectId)?.kind === "moved_out") return true;
+    const rows = yield* sql<{ readonly project_id: string }>`
+      SELECT project_id FROM bottega_project_move_moved_out WHERE project_id = ${projectId} LIMIT 1
+    `.pipe(NodeSqliteClient.readOnly);
+    return rows.length > 0;
+  });
 
   const releaseWrite = Effect.fn("ProjectMoveFence.releaseWrite")(function* (projectId: ProjectId) {
     const remaining = (inFlightWrites.get(projectId) ?? 1) - 1;
@@ -386,6 +522,7 @@ const makeProjectMoveFence = Effect.gen(function* () {
     isFenced: (projectId) => byProjectId.has(projectId),
     isMoving: (projectId) => byProjectId.get(projectId)?.kind === "moving",
     isMovedOut: (projectId) => byProjectId.get(projectId)?.kind === "moved_out",
+    isDurablyMovedOut,
     isWorkspaceFenced: (workspaceRoot) => getByWorkspaceRoot(workspaceRoot) !== undefined,
     listMovedOut: () => {
       const seen = new Set<ProjectId>();
@@ -401,6 +538,17 @@ const makeProjectMoveFence = Effect.gen(function* () {
     },
     assertWritable,
     assertWorkspaceNotMovedOut,
+    assertWorkspaceAvailableForCreate,
+    reserveIncomingWorkspace: Effect.fn("ProjectMoveFence.reserveIncomingWorkspace")((input) =>
+      Effect.sync(() => {
+        putIncoming(input);
+      }),
+    ),
+    releaseIncomingWorkspace: Effect.fn("ProjectMoveFence.releaseIncomingWorkspace")((moveId) =>
+      Effect.sync(() => {
+        removeIncomingIndex(moveId);
+      }),
+    ),
     trackWrite,
     drainProjectWrites,
     setMoving: Effect.fn("ProjectMoveFence.setMoving")((input) =>

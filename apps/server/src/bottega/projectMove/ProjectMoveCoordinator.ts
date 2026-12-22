@@ -336,6 +336,15 @@ function isInsideOrEqual(candidate: string, root: string): boolean {
   return normCandidate === normRoot || normCandidate.startsWith(`${normRoot}/`);
 }
 
+function findExternalTrackedFolders(
+  project: Pick<ProjectStore.ProjectRow, "trackedFolders" | "workspaceRoot">,
+): string[] {
+  return project.trackedFolders
+    .filter((folder) => folder.discovered !== true)
+    .map((folder) => folder.path)
+    .filter((folderPath) => !isInsideOrEqual(folderPath, project.workspaceRoot));
+}
+
 function dedupeScripts(
   first: readonly ProjectScript[],
   second: readonly ProjectScript[],
@@ -804,10 +813,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       });
     }
 
-    const externalTracked = project.trackedFolders
-      .filter((folder) => folder.discovered !== true)
-      .map((folder) => folder.path)
-      .filter((folderPath) => !isInsideOrEqual(folderPath, project.workspaceRoot));
+    const externalTracked = findExternalTrackedFolders(project);
     if (externalTracked.length > 0) {
       blockers.push({
         code: "external_tracked_folders",
@@ -1254,6 +1260,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
         ),
       );
 
+    yield* fence.setMovedOut(notice);
     yield* serverSettings.getSettings.pipe(
       Effect.flatMap((currentSettings) =>
         serverSettings.updateSettings({
@@ -1267,7 +1274,6 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       ),
       Effect.ignore,
     );
-    yield* fence.setMovedOut(notice);
     if (appendedProjectEvent !== undefined && eventStore !== undefined) {
       yield* eventStore.publishCommitted([appendedProjectEvent]);
     }
@@ -1565,6 +1571,23 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           code: "preflight_stale",
           message: "Project workspace directory changed after preflight; please re-run preflight.",
           moveId,
+        });
+      }
+      const externalTrackedAfterDrain = findExternalTrackedFolders(liveProject);
+      if (externalTrackedAfterDrain.length > 0) {
+        return yield* new ProjectMoveError({
+          code: "preflight_blocked",
+          message:
+            "External tracked folders were added before staging; remove them and re-run preflight.",
+          moveId,
+          blockers: [
+            {
+              code: "external_tracked_folders",
+              message:
+                "Remove tracked folders outside the project root before moving this project.",
+              paths: externalTrackedAfterDrain,
+            },
+          ],
         });
       }
 
@@ -2025,6 +2048,14 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
     input: ProjectMoveStartInput,
     preflightData: Effect.Success<ReturnType<typeof runPreflightInternal>>,
     caller: ProjectMoveCaller,
+    startOptions?: {
+      /**
+       * Runs after the `moving` fence and outgoing lease are active (blocking any new user
+       * messages), and BEFORE pausing tasks or forking `runOutgoingMove`. Failing here rolls back
+       * the lease and fence cleanly so racing proposal expiration/decline always wins atomically.
+       */
+      readonly claimBeforeLaunch?: (moveId: ProjectMoveId) => Effect.Effect<void, ProjectMoveError>;
+    },
   ) {
     const mcpCtx = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
     if (Option.isSome(mcpCtx) || isMcpCaller(caller)) {
@@ -2164,6 +2195,18 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       targetEnvironmentId: input.targetEnvironmentId,
       targetLabel: outgoingRow.target_label,
     });
+
+    if (startOptions?.claimBeforeLaunch !== undefined) {
+      const claimResult = yield* startOptions.claimBeforeLaunch(moveId).pipe(Effect.result);
+      if (claimResult._tag === "Failure") {
+        yield* sql`
+          DELETE FROM bottega_project_move_outgoing
+          WHERE project_id = ${input.projectId} AND move_id = ${moveId}
+        `.pipe(Effect.ignore);
+        yield* fence.clearMoving(input.projectId, moveId);
+        return yield* claimResult.failure;
+      }
+    }
 
     if (scheduledTasks !== undefined) {
       const pauseResult = yield* Effect.forEach(
@@ -2920,6 +2963,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           return;
         }
 
+        let claimRejected = false;
         const started = yield* acquireAndStartFromPreflight(
           {
             projectId: latestCard.projectId,
@@ -2933,9 +2977,29 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
             sessionId: "proposal-settlement",
             subject: "human-client",
           },
+          {
+            claimBeforeLaunch: (moveId) =>
+              recordProposal({
+                ...latestCard,
+                turnItemId: latestCard.id,
+                runId: latestCard.runId!,
+                nodeId: latestCard.nodeId!,
+                moveStatus: "started",
+                moveId,
+              }).pipe(
+                Effect.tapError(() =>
+                  Effect.sync(() => {
+                    claimRejected = true;
+                  }),
+                ),
+              ),
+          },
         ).pipe(Effect.result);
 
         if (started._tag === "Failure") {
+          if (claimRejected) {
+            return;
+          }
           yield* recordProposal({
             ...latestCard,
             turnItemId: latestCard.id,
@@ -2946,15 +3010,6 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           }).pipe(Effect.ignore);
           return;
         }
-
-        yield* recordProposal({
-          ...latestCard,
-          turnItemId: latestCard.id,
-          runId: latestCard.runId!,
-          nodeId: latestCard.nodeId!,
-          moveStatus: "started",
-          moveId: started.success.moveId,
-        }).pipe(Effect.ignore);
       }),
     );
   });
@@ -3135,17 +3190,19 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
           },
           fresh,
           caller,
+          {
+            claimBeforeLaunch: (moveId) =>
+              recordProposal({
+                ...latest,
+                turnItemId: latest.id,
+                moveStatus: "started",
+                acceptedTargetEnvironmentId: targetEnvironmentId,
+                acceptedTargetLabel: fresh.result.targetLabel,
+                acceptedStripGit: stripGit,
+                moveId,
+              }),
+          },
         );
-
-        yield* recordProposal({
-          ...latest,
-          turnItemId: latest.id,
-          moveStatus: "started",
-          acceptedTargetEnvironmentId: targetEnvironmentId,
-          acceptedTargetLabel: fresh.result.targetLabel,
-          acceptedStripGit: stripGit,
-          moveId: move.moveId,
-        }).pipe(Effect.ignore);
 
         return { status: "started", move } satisfies ProjectMoveAcceptProposalResult;
       }),

@@ -663,9 +663,9 @@ export const make = Effect.gen(function* () {
         workspaceRoot: input.workspaceRoot,
         createIfMissing: input.createWorkspaceRootIfMissing ?? false,
       });
-      // bottega: Reject reopening a moved-out directory with structured destination metadata.
+      // bottega: Reject reopening a moved-out directory or racing an incoming move reservation.
       if (projectMoveFence !== undefined) {
-        yield* projectMoveFence.assertWorkspaceNotMovedOut(workspaceRoot);
+        yield* projectMoveFence.assertWorkspaceAvailableForCreate(workspaceRoot, input.projectId);
         yield* projectMoveFence.assertWritable(input.projectId);
       }
       yield* rejectWorktreeContainer(input.projectId, workspaceRoot);
@@ -687,7 +687,27 @@ export const make = Effect.gen(function* () {
           ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
           trackedFolders,
         },
-        undefined,
+        // bottega: Re-check moved-out and incoming workspace reservations under the workspace lock.
+        projectMoveFence === undefined
+          ? undefined
+          : () =>
+              projectMoveFence
+                .assertWorkspaceAvailableForCreate(workspaceRoot, input.projectId)
+                .pipe(
+                  Effect.andThen(projectMoveFence.assertWritable(input.projectId)),
+                  Effect.as({
+                    type: "project.create" as const,
+                    commandId: input.commandId,
+                    projectId: input.projectId,
+                    title: input.title,
+                    workspaceRoot,
+                    ...(input.defaultModelSelection === undefined
+                      ? {}
+                      : { defaultModelSelection: input.defaultModelSelection }),
+                    ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
+                    trackedFolders,
+                  }),
+                ),
         saveProjectSettings(input.projectId, {
           scripts: input.scripts,
           defaultModelSelection: input.defaultModelSelection,
@@ -722,7 +742,10 @@ export const make = Effect.gen(function* () {
               });
         if (workspaceRoot !== previousRoot) {
           if (projectMoveFence !== undefined) {
-            yield* projectMoveFence.assertWorkspaceNotMovedOut(workspaceRoot);
+            yield* projectMoveFence.assertWorkspaceAvailableForCreate(
+              workspaceRoot,
+              input.projectId,
+            );
           }
           yield* rejectWorktreeContainer(input.projectId, workspaceRoot);
         }
@@ -847,14 +870,14 @@ export const make = Effect.gen(function* () {
 
   const bootstrap: ProjectService["Service"]["bootstrap"] = Effect.fn("ProjectService.bootstrap")(
     function* (input) {
-      // bottega: Prevent auto-bootstrap from reactivating a directory that was moved to another computer.
+      // bottega: Prevent auto-bootstrap from reactivating a moved-out or incoming-reserved directory.
       if (projectMoveFence !== undefined) {
         const normalized = yield* normalizeWorkspaceRoot({
           projectId: input.projectId,
           workspaceRoot: input.workspaceRoot,
           createIfMissing: false,
         });
-        yield* projectMoveFence.assertWorkspaceNotMovedOut(normalized);
+        yield* projectMoveFence.assertWorkspaceAvailableForCreate(normalized, input.projectId);
       }
       const existing = yield* getByWorkspaceRoot(input.workspaceRoot);
       if (Option.isSome(existing)) return { project: existing.value, created: false };
@@ -1031,8 +1054,17 @@ export const make = Effect.gen(function* () {
 
   const getShell: ProjectService["Service"]["getShell"] = Effect.fn("ProjectService.getShell")(
     function* (projectId) {
-      // bottega: Hide moved-out projects from active project shells without deleting their rows or threads.
-      if (projectMoveFence?.isMovedOut(projectId)) return Option.none();
+      // bottega: Hide moved-out projects from active project shells using durable moved-out state.
+      if (projectMoveFence !== undefined) {
+        const movedOut = yield* projectMoveFence
+          .isDurablyMovedOut(projectId)
+          .pipe(
+            Effect.mapError(
+              (cause) => new ProjectOperationError({ operation: "read-project", projectId, cause }),
+            ),
+          );
+        if (movedOut) return Option.none();
+      }
       const shell = yield* projects
         .getShell(projectId)
         .pipe(

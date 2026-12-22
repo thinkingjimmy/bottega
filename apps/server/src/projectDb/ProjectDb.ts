@@ -986,11 +986,19 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     }),
     subscribe: (input) =>
       Stream.unwrap(
-        withProject(input.projectId, (connection) =>
-          Effect.tryPromise({
-            try: () => connection.call("check", null, limits.tables),
-            catch: dbError,
-          }).pipe(Effect.as(changes.subscribe(input))),
+        // bottega: Keep cold fenced subscriptions strictly read-only so they never create data.db or WAL sidecars.
+        withReadOnlyWhenFenced(
+          input.projectId,
+          (connection) =>
+            Effect.tryPromise({
+              try: () => connection.call("check", null, limits.tables),
+              catch: dbError,
+            }).pipe(Effect.as(changes.subscribe(input))),
+          (dataDirectory) =>
+            Effect.tryPromise({
+              try: () => workers.tablesReadOnly(dataDirectory, limits.tables),
+              catch: dbError,
+            }).pipe(Effect.as(changes.subscribe(input))),
         ),
       ),
   });

@@ -2525,29 +2525,14 @@ export function makeConnection({
     directory: string,
     input: VerifyAttachmentTargetInput,
   ): Promise<VerifyAttachmentTargetResult> {
-    const filename = path.join(directory, "data.db");
-    const unavailable = () => fail("db_error", "The project database files could not be accessed.");
-    if (!files.statIfPresent(directory)?.isDirectory()) {
+    const source = openReadOnlyDatabase(directory, { immutableWhenClean: true });
+    if (source === null) {
       return {
         ok: false,
         code: "row_not_found",
         message: "The project database does not exist.",
       };
     }
-    const dbStat = files.statIfPresent(filename);
-    if (dbStat === undefined) {
-      return {
-        ok: false,
-        code: "row_not_found",
-        message: "The project database does not exist.",
-      };
-    }
-    if (!dbStat.isFile()) throw unavailable();
-    for (const suffix of ["-wal", "-shm", "-journal"]) {
-      const stat = files.statIfPresent(filename + suffix);
-      if (stat !== undefined && !stat.isFile()) throw unavailable();
-    }
-    const source = new sqlite.DatabaseSync(filename, { readOnly: true });
     try {
       await policy.retryBusy(() => {
         source.exec("PRAGMA busy_timeout = 0; PRAGMA trusted_schema = OFF;");

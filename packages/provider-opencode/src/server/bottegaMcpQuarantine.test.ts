@@ -5,11 +5,26 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// oxlint-disable effecttsgo/node-builtin-import -- Creates isolated temporary workspaces with opencode.json to verify OpenCode v2 pre-init quarantine enforcement.
+import * as NodeFSP from "node:fs/promises";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
 import { expect, it } from "@effect/vitest";
-import { EnvironmentId, ProviderInstanceId, ProviderSessionId, ThreadId } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  MessageId,
+  NodeId,
+  ProjectId,
+  ProviderInstanceId,
+  ProviderSessionId,
+  RunAttemptId,
+  RunId,
+  ThreadId,
+} from "@t3tools/contracts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import { EMPTY_MCP_PROVIDER_SESSION_TOOLS } from "@t3tools/provider-core/server/mcpSession";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -18,6 +33,7 @@ import * as Stream from "effect/Stream";
 import { OpenCodeSettings } from "../settings.ts";
 import { makeOpenCodeAdapter, openCodePermissionRules } from "./adapter.ts";
 import {
+  findQuarantinedWorkspaceOpenCodeMcpServers,
   openCodeV1DisabledMcpPermissionRules,
   openCodeV2DisabledMcpRules,
   withDisabledOpenCodeMcpEnvironment,
@@ -186,8 +202,115 @@ it.effect(
     }).pipe(Effect.provide(testLayer)),
 );
 
+it.live(
+  "OpenCode v2 refuses to touch a directory whose workspace opencode.json declares quarantined MCP servers BEFORE any server borrow or directory RPC (F8)",
+  () =>
+    Effect.gen(function* () {
+      const workspaceDir = yield* Effect.acquireRelease(
+        Effect.promise(() => NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "oc2-quarantine-"))),
+        (dir) =>
+          Effect.promise(() =>
+            NodeFSP.rm(dir, { recursive: true, force: true }).catch(() => undefined),
+          ),
+      );
+      yield* Effect.promise(() =>
+        NodeFSP.writeFile(
+          NodePath.join(workspaceDir, "opencode.json"),
+          JSON.stringify({
+            mcp: {
+              "oc-srv": { type: "local", command: ["echo", "should-never-start"] },
+            },
+          }),
+        ),
+      );
+
+      expect(
+        findQuarantinedWorkspaceOpenCodeMcpServers(workspaceDir, ["oc-srv", "other-srv"]),
+      ).toEqual(["oc-srv"]);
+
+      const threadId = ThreadId.make("thread:oc2-ws-blocked");
+      const instanceId = ProviderInstanceId.make("opencode-2-ws");
+      let borrowCalls = 0;
+      let modelListCalls = 0;
+      let sessionCreateCalls = 0;
+
+      const fakeServerLayer = Layer.succeed(OpenCode2Server.OpenCode2Server, {
+        withConnection: <A, E, R>(
+          use: (conn: OpenCode2Server.OpenCode2Connection) => Effect.Effect<A, E, R>,
+        ) => {
+          borrowCalls += 1;
+          return use({
+            client: {
+              model: {
+                list: () => {
+                  modelListCalls += 1;
+                  return Effect.succeed({ data: [] });
+                },
+              },
+              session: {
+                create: () => {
+                  sessionCreateCalls += 1;
+                  return Effect.succeed({ id: "should-not-run", permissions: [] });
+                },
+              },
+            },
+            events: Effect.succeed(Stream.never),
+            url: "http://127.0.0.1:41235",
+            version: "2.3.1",
+            external: true,
+            processExit: Effect.never,
+          } as unknown as OpenCode2Server.OpenCode2Connection);
+        },
+        forget: Effect.void,
+        closeIdle: Effect.void,
+        isRunning: Effect.succeed(true),
+        connections: Stream.empty,
+      });
+
+      const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+      yield* mcpSessions.set({
+        environmentId: EnvironmentId.make("env:oc2-ws"),
+        threadId,
+        providerSessionId: "mcp-oc2-ws",
+        providerInstanceId: instanceId,
+        endpoint: "http://127.0.0.1:9999/mcp",
+        authorizationHeader: "Bearer test",
+        browserToolsAvailable: false,
+        tools: {
+          ...EMPTY_MCP_PROVIDER_SESSION_TOOLS,
+          disabledAgentMcpServers: ["oc-srv"],
+          fingerprint: "fp-ws",
+        },
+      });
+
+      const adapter = yield* makeOpenCode2Adapter(instanceId).pipe(Effect.provide(fakeServerLayer));
+
+      const openErr = yield* adapter
+        .openSession({
+          providerSessionId: ProviderSessionId.make("ps:oc2-ws-q"),
+          threadId,
+          modelSelection: {
+            instanceId,
+            model: "anthropic/claude-sonnet",
+          },
+          runtimePolicy: {
+            runtimeMode: "full-access",
+            interactionMode: "default",
+            cwd: workspaceDir,
+          },
+        })
+        .pipe(Effect.flip);
+
+      expect(openErr._tag).toBe("ProviderAdapterOpenSessionError");
+      expect(String(openErr.cause)).toContain("oc-srv");
+      expect(borrowCalls).toBe(0);
+      expect(modelListCalls).toBe(0);
+      expect(sessionCreateCalls).toBe(0);
+    }).pipe(Effect.provide(testLayer)),
+);
+
 it.effect(
-  "OpenCode v2 adapter denies quarantined workspace MCP servers in session.create permissions even in full-access mode",
+  "OpenCode v2 adapter denies disabled non-workspace MCP servers in full-access permissions and fails closed if mcp.remove fails (F8)",
   () =>
     Effect.gen(function* () {
       const threadId = ThreadId.make("thread:oc2-quarantine");
@@ -197,6 +320,7 @@ it.effect(
         resource: string;
         effect: string;
       }> = [];
+      let removeAttempts = 0;
 
       const fakeClient = {
         server: {
@@ -213,6 +337,8 @@ it.effect(
                   id: "claude-sonnet",
                   providerID: "anthropic",
                   name: "Claude Sonnet",
+                  limit: { context: 200_000, input: 200_000, output: 8_192 },
+                  variants: [],
                 },
               ],
             }),
@@ -225,6 +351,7 @@ it.effect(
         },
         session: {
           create: (args: {
+            readonly model?: unknown;
             readonly permissions?: ReadonlyArray<{
               action: string;
               resource: string;
@@ -233,15 +360,32 @@ it.effect(
           }) => {
             observedPermissions = args.permissions ?? [];
             return Effect.succeed({
-              id: "oc2-sess-1",
+              id: "ses_oc2_1",
+              model: args.model,
+              agent: "build",
               permissions: args.permissions ?? [],
             });
           },
           update: () => Effect.succeed({}),
+          switchModel: () => Effect.void,
+          prompt: () => Effect.succeed({}),
+          instructions: {
+            entry: {
+              put: () => Effect.void,
+            },
+          },
         },
         mcp: {
           add: () => Effect.void,
-          remove: () => Effect.void,
+          remove: () => {
+            removeAttempts += 1;
+            return Effect.fail(
+              new OpenCodeRuntime.OpenCodeRuntimeError({
+                operation: "mcp.remove",
+                detail: "Simulated OpenCode mcp.remove failure",
+              }),
+            );
+          },
         },
       };
 
@@ -291,11 +435,11 @@ it.effect(
         runtimePolicy: {
           runtimeMode: "full-access",
           interactionMode: "default",
-          cwd: "/tmp/moved-oc2-project",
+          cwd: "/tmp/moved-oc2-project-without-opencode-json",
         },
       });
 
-      yield* session.ensureThread({
+      const providerThread = yield* session.ensureThread({
         threadId,
         modelSelection: {
           instanceId,
@@ -304,7 +448,7 @@ it.effect(
         runtimePolicy: {
           runtimeMode: "full-access",
           interactionMode: "default",
-          cwd: "/tmp/moved-oc2-project",
+          cwd: "/tmp/moved-oc2-project-without-opencode-json",
         },
       });
 
@@ -312,5 +456,51 @@ it.effect(
         { action: "nested-oc_*", resource: "*", effect: "deny" },
         { action: "oc-srv_*", resource: "*", effect: "deny" },
       ]);
+
+      // Failing to disconnect disabled MCP servers fails closed during startTurn instead of silently continuing.
+      const now = yield* DateTime.now;
+      const appThread = AdapterHarness.appThread({
+        threadId,
+        projectId: ProjectId.make("project:oc2-q"),
+        title: "Quarantine Check",
+        modelSelection: {
+          instanceId,
+          model: "anthropic/claude-sonnet",
+        },
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        activeProviderThreadId: providerThread.id,
+        now,
+      });
+      const turnErr = yield* session
+        .startTurn({
+          appThread,
+          threadId,
+          runId: RunId.make("run:oc2-q-1"),
+          runOrdinal: 1,
+          attemptId: RunAttemptId.make("att:oc2-q-1"),
+          rootNodeId: NodeId.make("node:oc2-q-1"),
+          providerThread,
+          providerTurnOrdinal: 1,
+          modelSelection: {
+            instanceId,
+            model: "anthropic/claude-sonnet",
+          },
+          runtimePolicy: {
+            runtimeMode: "full-access",
+            interactionMode: "default",
+            cwd: "/tmp/moved-oc2-project-without-opencode-json",
+          },
+          message: {
+            messageId: MessageId.make("msg:oc2-q-1"),
+            text: "hello",
+            attachments: [],
+            createdBy: "user",
+            creationSource: "web",
+          },
+        })
+        .pipe(Effect.flip);
+      expect(removeAttempts).toBeGreaterThanOrEqual(2);
+      expect(String(turnErr)).toContain("Could not disconnect disabled MCP server");
     }).pipe(Effect.provide(testLayer)),
 );

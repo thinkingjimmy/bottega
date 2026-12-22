@@ -17,6 +17,7 @@ import { expect, it } from "@effect/vitest";
 import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
+  CheckpointId,
   CommandId,
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
@@ -27,6 +28,8 @@ import {
   ProjectMoveId,
   ProviderDriverKind,
   ProviderInstanceId,
+  ProviderThreadId,
+  RunId,
   ScheduledTaskId,
   ThreadId,
   WS_METHODS,
@@ -39,9 +42,10 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { makeScheduledTaskDepsLayer } from "../../../testkit/ScheduledTaskHarness.ts";
-import { makeThread } from "../../../testkit/PersistenceFixtures.ts";
+import { makeProviderThread, makeRun, makeThread } from "../../../testkit/PersistenceFixtures.ts";
 import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
 import { AppRegistry, layer as appRegistryLayer } from "../../apps/AppRegistry.ts";
 import * as AssetSigner from "../../assets/AssetSigner.ts";
@@ -71,6 +75,7 @@ import { VcsAutoPullPolicy, layerAutoPullPolicy } from "../../vcs/VcsStatusBroad
 import * as WorkspacePaths from "../../workspace/WorkspacePaths.ts";
 import {
   filterActiveProjectShells,
+  filterDurableActiveProjectShells,
   ProjectMoveFence,
   layer as fenceLayer,
 } from "./ProjectMoveFence.ts";
@@ -350,18 +355,30 @@ it.live(
           targetLabel: "Office Mac",
         });
 
-        const tables = yield* projectDb.tables({ projectId });
-        expect(tables.map((t) => t.name)).toContain("items");
+        // Cold fenced subscribe() uses the read-only cold path and never creates data.db or WAL files (F5).
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const sub1 = yield* Stream.runDrain(
+              projectDb.subscribe({ projectId, tables: [] }),
+            ).pipe(Effect.forkScoped({ startImmediately: true }));
+            const sub2 = yield* Stream.runDrain(
+              projectDb.subscribe({ projectId: blankProjectId, tables: [] }),
+            ).pipe(Effect.forkScoped({ startImmediately: true }));
+            // Synchronize behind each project's keyed lock so subscribe()'s unwrap completes deterministically.
+            const tables = yield* projectDb.tables({ projectId });
+            expect(tables.map((t) => t.name)).toContain("items");
+            const blankTables = yield* projectDb.tables({ projectId: blankProjectId });
+            expect(blankTables).toEqual([]);
+            yield* Fiber.interrupt(sub1);
+            yield* Fiber.interrupt(sub2);
+          }),
+        );
 
         const queryRes = yield* projectDb.query({
           projectId,
           sql: "SELECT label FROM items",
         });
         expect(queryRes.rows).toEqual([{ label: "cold-val" }]);
-
-        // Cold fenced blank project returns empty tables and creates zero files on disk.
-        const blankTables = yield* projectDb.tables({ projectId: blankProjectId });
-        expect(blankTables).toEqual([]);
         expect(NodeFS.existsSync(NodePath.join(blankRoot, ".bottega", "data.db"))).toBe(false);
       }).pipe(Effect.provide(makeLayer()));
 
@@ -715,14 +732,18 @@ it.effect(
           runEffectWorker: false,
         },
       );
-      const orchLayer = Layer.merge(replay, fence);
+      const orchLayer = Layer.mergeAll(replay, fence, sqlite);
 
       yield* Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
         const eventSink = yield* EventSink.EventSinkV2;
         const moveFence = yield* ProjectMoveFence;
+        const sql = yield* SqlClient.SqlClient;
         const projectId = ProjectId.make("project:orch-fenced");
         const threadId = ThreadId.make("thread:orch-hist");
+        const stableRunId = RunId.make("run:orch-stable-1");
+        const preparedRunId = RunId.make("run:orch-prepared-1");
+        const providerThreadId = ProviderThreadId.make("pt:orch-hist");
         const now = DateTime.makeUnsafe("2026-12-21T00:00:00.000Z");
 
         yield* eventSink.write({
@@ -734,7 +755,41 @@ it.effect(
               occurredAt: now,
               payload: makeThread(threadId, now, { projectId }),
             },
+            {
+              id: EventId.make("evt:orch-hist-pt"),
+              type: "provider-thread.updated",
+              threadId,
+              occurredAt: now,
+              payload: makeProviderThread(threadId, providerThreadId, now, {
+                providerInstanceId: ProviderInstanceId.make("codex"),
+              }),
+            },
+            {
+              id: EventId.make("evt:orch-hist-run"),
+              type: "run.created",
+              threadId,
+              runId: stableRunId,
+              occurredAt: now,
+              payload: makeRun(threadId, stableRunId, now, {
+                status: "completed",
+                providerThreadId,
+                providerInstanceId: ProviderInstanceId.make("codex"),
+                completedAt: now,
+                checkpointId: CheckpointId.make("ckpt:orch-stable-1"),
+              }),
+            },
           ],
+        });
+
+        // Prove the seeded thread is genuinely forkable BEFORE fencing (F21).
+        yield* orchestrator.dispatch({
+          type: "thread.fork",
+          commandId: CommandId.make("cmd:orch-fork-allowed"),
+          sourceThreadId: threadId,
+          targetThreadId: ThreadId.make("thread:orch-fork-ok"),
+          sourcePoint: { type: "latest_stable" },
+          createdBy: "user",
+          creationSource: "web",
         });
 
         yield* moveFence.setMoving({
@@ -765,6 +820,9 @@ it.effect(
           })
           .pipe(Effect.flip);
         expect(createErr._tag).toBe("OrchestratorDispatchError");
+        if (createErr._tag === "OrchestratorDispatchError") {
+          expect(String(createErr.cause)).toContain("moving to Target B");
+        }
 
         const sendErr = yield* orchestrator
           .dispatch({
@@ -780,8 +838,11 @@ it.effect(
           })
           .pipe(Effect.flip);
         expect(sendErr._tag).toBe("OrchestratorDispatchError");
+        if (sendErr._tag === "OrchestratorDispatchError") {
+          expect(String(sendErr.cause)).toContain("moving to Target B");
+        }
 
-        // Forking a thread inside a fenced project is also blocked at the shared boundary.
+        // Forking a valid stable source inside a fenced project fails with the fence-specific reason (F9, F21).
         const forkErr = yield* orchestrator
           .dispatch({
             type: "thread.fork",
@@ -794,6 +855,60 @@ it.effect(
           })
           .pipe(Effect.flip);
         expect(forkErr._tag).toBe("OrchestratorDispatchError");
+        if (forkErr._tag === "OrchestratorDispatchError") {
+          expect(String(forkErr.cause)).toContain("moving to Target B");
+        }
+
+        // prepared-run.release and prepared-run.retry are also blocked by the fence (F9).
+        const releaseErr = yield* orchestrator
+          .dispatch({
+            type: "prepared-run.release",
+            commandId: CommandId.make("cmd:orch-prep-release-fenced"),
+            threadId,
+            runId: preparedRunId,
+          })
+          .pipe(Effect.flip);
+        expect(releaseErr._tag).toBe("OrchestratorDispatchError");
+        if (releaseErr._tag === "OrchestratorDispatchError") {
+          expect(String(releaseErr.cause)).toContain("moving to Target B");
+        }
+
+        const retryErr = yield* orchestrator
+          .dispatch({
+            type: "prepared-run.retry",
+            commandId: CommandId.make("cmd:orch-prep-retry-fenced"),
+            threadId,
+            runId: preparedRunId,
+          })
+          .pipe(Effect.flip);
+        expect(retryErr._tag).toBe("OrchestratorDispatchError");
+        if (retryErr._tag === "OrchestratorDispatchError") {
+          expect(String(retryErr.cause)).toContain("moving to Target B");
+        }
+
+        // Durable active-shell filter excludes a project as soon as SQLite commits bottega_project_move_moved_out,
+        // even before in-memory fence.setMovedOut() runs (F10).
+        const durableMovedId = ProjectId.make("project:durable-only-moved");
+        yield* sql`
+          INSERT INTO bottega_project_move_moved_out (
+            project_id, workspace_root, move_id, target_environment_id,
+            target_label, target_project_id, moved_at
+          ) VALUES (
+            ${durableMovedId},
+            '/tmp/durable-moved',
+            'pm_durable_1',
+            'env:target-b',
+            'Target B',
+            'project:b-durable',
+            '2026-12-21T00:05:00.000Z'
+          )
+        `;
+        const durableKept = yield* filterDurableActiveProjectShells(
+          sql,
+          [{ id: durableMovedId }, { id: ProjectId.make("project:still-active") }],
+          moveFence,
+        );
+        expect(durableKept.map((p) => p.id)).toEqual([ProjectId.make("project:still-active")]);
 
         // Shared active-shell filter hides moved-out projects while retaining active ones.
         yield* moveFence.setMovedOut({

@@ -14640,6 +14640,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ["runs", "attempts", "nodes", "providerThreads", "turnItems"],
         { turnItemTypes: ["command_execution"], turnItemRunId: command.runId },
       );
+      // bottega: Block releasing a prepared run into a provider turn while the project is fenced.
+      yield* refuseFencedProject(command, projection.thread.projectId);
       const state = preparedRunState(command, projection);
       if (state === null) {
         return yield* new OrchestratorDispatchError({
@@ -14851,6 +14853,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         state: handoff.state,
       });
     }
+    // bottega: Block retrying a failed or interrupted prepared run while the project is fenced.
+    yield* refuseFencedProject(command, projection.thread.projectId);
     const state = preparedRunState(command, projection);
     const failureItem = projection.turnItems.find(
       (candidate): candidate is Extract<OrchestrationV2TurnItem, { readonly type: "error" }> =>

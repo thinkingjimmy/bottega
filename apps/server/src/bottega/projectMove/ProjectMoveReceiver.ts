@@ -66,7 +66,7 @@ import {
 } from "./sharedConfigQuarantine.ts";
 
 const INCOMING_STAGING_DIR_NAME = "project-move-staging";
-const MOVE_OWNER_MARKER_FILE = ".bottega-move-owner";
+const MOVE_OWNER_MARKER_PREFIX = ".move-owner-";
 const MIN_FREE_SPACE_BUFFER_BYTES = 256 * 1024 * 1024;
 const MAX_FOLDER_COLLISION_ATTEMPTS = 200;
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
@@ -210,13 +210,23 @@ function normalizePathSafe(target: string): string {
   }
 }
 
+function moveOwnerMarkerPath(dir: string, moveId: ProjectMoveId): string {
+  return NodePath.join(dir, ".bottega", `${MOVE_OWNER_MARKER_PREFIX}${moveId}`);
+}
+
 async function writeMoveOwnerMarker(dir: string, moveId: ProjectMoveId): Promise<void> {
-  const markerPath = NodePath.join(dir, MOVE_OWNER_MARKER_FILE);
-  await NodeFSP.writeFile(markerPath, `${moveId}\n`, { encoding: "utf8", mode: 0o600 });
+  const bottegaDir = NodePath.join(dir, ".bottega");
+  await NodeFSP.mkdir(bottegaDir, { recursive: true });
+  const markerPath = moveOwnerMarkerPath(dir, moveId);
+  await NodeFSP.writeFile(markerPath, `${moveId}\n`, {
+    encoding: "utf8",
+    mode: 0o600,
+    flag: "wx",
+  });
 }
 
 function isDirectoryOwnedByMoveSync(dir: string, moveId: ProjectMoveId): boolean {
-  const markerPath = NodePath.join(dir, MOVE_OWNER_MARKER_FILE);
+  const markerPath = moveOwnerMarkerPath(dir, moveId);
   let fd: number | undefined;
   try {
     fd = NodeFS.openSync(markerPath, READ_ONLY_NOFOLLOW_FLAGS);
@@ -237,8 +247,10 @@ function isDirectoryOwnedByMoveSync(dir: string, moveId: ProjectMoveId): boolean
   }
 }
 
-async function removeMoveOwnerMarkerQuietly(dir: string): Promise<void> {
-  await NodeFSP.unlink(NodePath.join(dir, MOVE_OWNER_MARKER_FILE)).catch(() => undefined);
+async function removeMoveOwnerMarkerQuietly(dir: string, moveId: ProjectMoveId): Promise<void> {
+  await NodeFSP.unlink(moveOwnerMarkerPath(dir, moveId)).catch(() => undefined);
+  // Only removes `.bottega/` when empty (projects that had no Base/Apps/Artifacts metadata).
+  await NodeFSP.rmdir(NodePath.join(dir, ".bottega")).catch(() => undefined);
 }
 
 export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(function* (
@@ -818,9 +830,22 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
               updated_at = ${dirMovedAt}
           WHERE move_id = ${moveId} AND state = 'committing'
         `;
+        if (projectMoveFence !== undefined) {
+          yield* projectMoveFence.reserveIncomingWorkspace({
+            workspaceRoot: finalDir,
+            moveId,
+            allowedProjectId: targetProjectId,
+          });
+        }
         return { finalDir, targetProjectId };
       }),
       moveId,
+    ).pipe(
+      Effect.onError(() =>
+        projectMoveFence === undefined
+          ? Effect.void
+          : projectMoveFence.releaseIncomingWorkspace(moveId),
+      ),
     );
   });
 
@@ -986,7 +1011,16 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
         .pipe(
           Effect.map((project) => project.id),
           Effect.catchTags({
-            ProjectConflictError: (conflict) => Effect.succeed(conflict.conflictingProjectId),
+            ProjectConflictError: (conflict) =>
+              conflict.conflictingProjectId === newProjectId
+                ? Effect.succeed(newProjectId)
+                : Effect.fail(
+                    new ProjectMoveError({
+                      code: "invalid_state",
+                      message: `Target folder ${input.finalDir} is unexpectedly owned by project ${conflict.conflictingProjectId}.`,
+                      moveId: input.moveId,
+                    }),
+                  ),
           }),
           Effect.mapError((cause) =>
             asProjectMoveError(
@@ -997,47 +1031,7 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
             ),
           ),
         );
-      if (createdId !== newProjectId) {
-        newProjectId = createdId;
-        yield* serverSettings
-          .updateSettings({
-            projectSettingsOverrides: {
-              [newProjectId]: {
-                ...whitelistedSettings,
-                defaultAutoPull: false,
-                defaultProjectScripts: [],
-              },
-            },
-          })
-          .pipe(
-            Effect.mapError((cause) =>
-              asProjectMoveError(
-                cause,
-                "internal_error",
-                "Could not apply moved project settings whitelist",
-                input.moveId,
-              ),
-            ),
-          );
-        yield* Effect.tryPromise({
-          try: () =>
-            writeProjectMoveQuarantine({
-              baseDir: config.baseDir,
-              projectId: newProjectId,
-              moveId: input.moveId,
-              finalDir: input.finalDir,
-              deferredConfirmation: input.manifest.deferredConfirmation,
-              createdAt: nowIso,
-            }),
-          catch: (cause) =>
-            asProjectMoveError(
-              cause,
-              "internal_error",
-              "Could not persist shared agent config quarantine record",
-              input.moveId,
-            ),
-        });
-      }
+      newProjectId = createdId;
 
       if (input.manifest.project.projectIcon !== null || input.manifest.project.pinnedAt !== null) {
         yield* projectService
@@ -1093,7 +1087,11 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
       input.moveId,
     );
 
-    yield* Effect.promise(() => removeMoveOwnerMarkerQuietly(input.finalDir));
+    if (projectMoveFence !== undefined) {
+      yield* projectMoveFence.releaseIncomingWorkspace(input.moveId);
+    }
+
+    yield* Effect.promise(() => removeMoveOwnerMarkerQuietly(input.finalDir, input.moveId));
 
     if (options.onCommitStage !== undefined) {
       yield* options.onCommitStage("after_committed", input.moveId);
@@ -1246,6 +1244,9 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
               `,
               moveId,
             ).pipe(Effect.ignore);
+            if (projectMoveFence !== undefined) {
+              yield* projectMoveFence.releaseIncomingWorkspace(moveId);
+            }
             yield* removeDirectoryQuietly(row.staging_dir);
           }
         }),
@@ -1461,6 +1462,9 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
             `,
             moveId,
           ).pipe(Effect.ignore);
+          if (projectMoveFence !== undefined) {
+            yield* projectMoveFence.releaseIncomingWorkspace(moveId);
+          }
           continue;
         }
 
@@ -1516,6 +1520,9 @@ export const makeProjectMoveReceiver = Effect.fn("makeProjectMoveReceiver")(func
           `,
           moveId,
         ).pipe(Effect.ignore);
+        if (projectMoveFence !== undefined) {
+          yield* projectMoveFence.releaseIncomingWorkspace(moveId);
+        }
       }
     }).pipe(Effect.withSpan("ProjectMoveReceiver.recoverIncomingOnStartup"));
 

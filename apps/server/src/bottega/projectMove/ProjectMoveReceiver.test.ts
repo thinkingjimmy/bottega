@@ -180,7 +180,7 @@ const makeReceiverHarness = (options: {
     ),
   );
 
-  return Layer.mergeAll(common, fence, projectStore, projectService, receiver);
+  return Layer.mergeAll(common, fence, managedFolders, projectStore, projectService, receiver);
 };
 
 it.live(
@@ -852,14 +852,18 @@ it.live(
 );
 
 it.live(
-  "delays project publication until mandatory settings and quarantine succeed, and retries safely on recovery (F7)",
+  "blocks concurrent ordinary folder registration while incoming dir_moved is finalizing, preserves user .bottega-move-owner files, and recovers safely (F7, F19)",
   () =>
     Effect.gen(function* () {
       const ws = yield* makeTempDir("bottega-pm-f7-ws-");
       const staging = yield* makeTempDir("bottega-pm-f7-stage-");
       const baseDirB = yield* makeTempDir("bottega-pm-f7-b-");
       const dbPathB = NodePath.join(baseDirB, "state.sqlite");
-      yield* Effect.promise(() => NodeFSP.writeFile(NodePath.join(ws, "app.ts"), "export {};\n"));
+      yield* Effect.promise(async () => {
+        await NodeFSP.writeFile(NodePath.join(ws, "app.ts"), "export {};\n");
+        // F19: A user project file literally named `.bottega-move-owner` must NEVER be overwritten or deleted!
+        await NodeFSP.writeFile(NodePath.join(ws, ".bottega-move-owner"), "user-owned-content\n");
+      });
 
       const moveId = ProjectMoveId.make("pm_f7_mandatory");
       const tarPath = NodePath.join(staging, "f7.tar");
@@ -910,9 +914,12 @@ it.live(
       });
 
       let persistedTargetId: ProjectId | undefined;
+      let reservedFinalDir: string | undefined;
       yield* Effect.gen(function* () {
         const receiver = yield* ProjectMoveReceiver;
+        const projectService = yield* ProjectService.ProjectService;
         const projectStore = yield* ProjectStore.ProjectStoreV2;
+        const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
 
         yield* receiver.init({
           moveId,
@@ -936,9 +943,23 @@ it.live(
         expect(status.targetProjectId).toBeDefined();
         persistedTargetId = status.targetProjectId;
         expect(yield* projectStore.list()).toEqual([]);
+
+        // F7: A concurrent ordinary projectService.create on the renamed incoming folder is REJECTED until commit completes!
+        reservedFinalDir = NodePath.join(managedFolders.namedProjectsRoot, "mandatory-reg");
+        const concurrentCreateErr = yield* projectService
+          .create({
+            commandId: CommandId.make("cmd:f7-racer"),
+            projectId: ProjectId.make("project:foreign-racer"),
+            title: "Foreign Racer",
+            workspaceRoot: reservedFinalDir,
+          })
+          .pipe(Effect.flip);
+        expect(concurrentCreateErr._tag).toBe("ProjectMoveInProgressError");
+        expect(yield* projectStore.list()).toEqual([]);
       }).pipe(Effect.provide(layer1));
 
-      // Restart recovery completes mandatory settings + quarantine + publication using the persisted targetProjectId.
+      // Restart recovery hydrates the incoming workspace reservation BEFORE recovery runs, blocks foreign create,
+      // and then completes mandatory settings + quarantine + publication using persistedTargetId.
       const layer2 = makeReceiverHarness({
         baseDir: baseDirB,
         dbPath: dbPathB,
@@ -956,8 +977,21 @@ it.live(
       });
       yield* Effect.gen(function* () {
         const receiver = yield* ProjectMoveReceiver;
+        const projectService = yield* ProjectService.ProjectService;
         const projectStore = yield* ProjectStore.ProjectStoreV2;
         const settingsSvc = yield* ServerSettings.ServerSettingsService;
+
+        // Even right after restart (before recoverIncomingOnStartup finishes), ordinary create on reservedFinalDir is blocked!
+        const restartRacerErr = yield* projectService
+          .create({
+            commandId: CommandId.make("cmd:f7-restart-racer"),
+            projectId: ProjectId.make("project:restart-racer"),
+            title: "Restart Racer",
+            workspaceRoot: reservedFinalDir!,
+          })
+          .pipe(Effect.flip);
+        expect(restartRacerErr._tag).toBe("ProjectMoveInProgressError");
+
         yield* receiver.recoverIncomingOnStartup;
 
         const status = yield* receiver.getStatus(moveId);
@@ -967,6 +1001,20 @@ it.live(
         const projects = yield* projectStore.list();
         expect(projects).toHaveLength(1);
         expect(projects[0]?.projectId).toBe(persistedTargetId);
+
+        // F19: User's `.bottega-move-owner` file is preserved intact and internal marker is cleaned up.
+        const userMarker = yield* Effect.promise(() =>
+          NodeFSP.readFile(
+            NodePath.join(projects[0]!.workspaceRoot, ".bottega-move-owner"),
+            "utf8",
+          ),
+        );
+        expect(userMarker).toBe("user-owned-content\n");
+        expect(
+          NodeFS.existsSync(
+            NodePath.join(projects[0]!.workspaceRoot, ".bottega", `.move-owner-${moveId}`),
+          ),
+        ).toBe(false);
 
         const resolved = resolveProjectSettings(
           yield* settingsSvc.getSettings,

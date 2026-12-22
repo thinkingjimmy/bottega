@@ -23,9 +23,9 @@ import {
   failEnvironmentNotFound,
   requireEnvironmentScope,
 } from "../auth/http.ts";
-// bottega: Share active-project shell filtering with WS snapshots so HTTP snapshots exclude moved-out projects.
+// bottega: Share durable active-project shell filtering with WS snapshots so HTTP snapshots exclude moved-out projects in the same read transaction.
 import {
-  filterActiveProjectShells,
+  filterDurableActiveProjectShells,
   ProjectMoveFence,
 } from "../bottega/projectMove/ProjectMoveFence.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
@@ -117,7 +117,11 @@ export const layer = HttpApiBuilder.group(
             }),
           listProjects: projectStore
             .listShells()
-            .pipe(Effect.map((list) => filterActiveProjectShells(list, projectMoveFence))),
+            .pipe(
+              Effect.flatMap((list) =>
+                filterDurableActiveProjectShells(sql, list, projectMoveFence),
+              ),
+            ),
           latestSequence: applicationEvents.latestApplicationSequence,
           options,
         });

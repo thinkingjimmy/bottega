@@ -21,7 +21,7 @@ import { makeSpaceWsHandlers } from "./bottega/spaceWsHandlers.ts";
 import { makeProjectMoveWsHandlers } from "./bottega/projectMove/wsHandlers.ts";
 import { ProjectMoveCoordinator } from "./bottega/projectMove/ProjectMoveCoordinator.ts";
 import {
-  filterActiveProjectShells,
+  filterDurableActiveProjectShells,
   ProjectMoveFence,
 } from "./bottega/projectMove/ProjectMoveFence.ts";
 import { ProjectMoveReceiver } from "./bottega/projectMove/ProjectMoveReceiver.ts";
@@ -1761,7 +1761,9 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
     const listActiveProjectShells = (options?: Parameters<typeof projects.listShells>[0]) =>
       projects
         .listShells(options)
-        .pipe(Effect.map((list) => filterActiveProjectShells(list, projectMoveFence)));
+        .pipe(
+          Effect.flatMap((list) => filterDurableActiveProjectShells(sql, list, projectMoveFence)),
+        );
     let subagentThreadIds = new Set<string>();
     const filterSubagentTranscript = (stored: ApplicationStoredEvent) =>
       shouldPublishShellApplicationEvent(stored, subagentThreadIds);

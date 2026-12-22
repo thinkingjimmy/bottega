@@ -68,8 +68,12 @@ import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import * as OpenCode2Client from "./OpenCode2Client.ts";
 import * as OpenCode2Server from "./OpenCode2Server.ts";
 import * as OpenCodeRuntime from "../OpenCodeRuntime.ts";
-// bottega: Enforce workspace-shared MCP server quarantine in OpenCode v2 session rules.
-import { openCodeV2DisabledMcpRules } from "../bottegaMcpQuarantine.ts";
+// bottega: Enforce workspace-shared MCP server quarantine in OpenCode v2 session rules and before touching directories.
+import {
+  findQuarantinedWorkspaceOpenCodeMcpServers,
+  formatQuarantinedWorkspaceOpenCodeMcpDetail,
+  openCodeV2DisabledMcpRules,
+} from "../bottegaMcpQuarantine.ts";
 import { readableProviderErrorMessage } from "../providerErrorMessage.ts";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
@@ -831,6 +835,24 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
     threadMcpServerName(threadId).pipe(Effect.provideService(Digest.Digest, crypto));
   const userMcpPrefixFor = (threadId: string) =>
     userMcpServerPrefix(threadId).pipe(Effect.provideService(Digest.Digest, crypto));
+
+  // bottega: Fail closed before sending any directory RPC to OpenCode v2 when workspace config declares quarantined MCP servers.
+  const assertNoQuarantinedWorkspaceMcp = Effect.fnUntraced(function* (
+    directory: string,
+    threadId: ThreadId,
+  ) {
+    const mcpSession = yield* mcpSessions.read(threadId);
+    const blocked = findQuarantinedWorkspaceOpenCodeMcpServers(
+      directory,
+      mcpSession?.tools?.disabledAgentMcpServers,
+    );
+    if (blocked.length > 0) {
+      return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+        driver,
+        detail: formatQuarantinedWorkspaceOpenCodeMcpDetail(blocked),
+      });
+    }
+  });
 
   const borrow = Effect.gen(function* () {
     const lent = yield* Deferred.make<
@@ -4867,14 +4889,22 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       // Unlike Bottega's own endpoint, the user's servers do not depend on reaching
       // Bottega, so an external OpenCode server gets them too.
       const servers = mcpSession?.tools?.servers ?? [];
-      // bottega: Disconnect any quarantined workspace-declared MCP servers on this directory.
-      const disabledAgentMcpServers = mcpSession?.tools?.disabledAgentMcpServers ?? [];
+      // bottega: Disconnect any quarantined/disabled agent MCP servers and fail closed if removal fails.
+      const disabledAgentMcpServers = (mcpSession?.tools?.disabledAgentMcpServers ?? []).filter(
+        (name) => !name.startsWith("bottega-"),
+      );
       if (disabledAgentMcpServers.length > 0) {
-        yield* Effect.forEach(
-          disabledAgentMcpServers.filter((name) => !name.startsWith("bottega-")),
-          (name) => removeMcp({ name, directory }),
-          { concurrency: 8, discard: true },
+        const failedRemovals = yield* Effect.filter(
+          disabledAgentMcpServers,
+          (name) => removeMcp({ name, directory }).pipe(Effect.map((removed) => !removed)),
+          { concurrency: 8 },
         );
+        if (failedRemovals.length > 0) {
+          return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+            driver,
+            detail: `Could not disconnect disabled MCP server(s) (${failedRemovals.join(", ")}) from OpenCode.`,
+          });
+        }
       }
       if (servers.length === 0 && state.userMcp.length === 0) return;
       const prefix = yield* userMcpPrefixFor(threadId);
@@ -4944,6 +4974,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
     ) {
       const mcpSession = yield* mcpSessions.read(turnInput.threadId);
       const directory = turnInput.runtimePolicy.cwd ?? host.paths.cwd;
+      // bottega: Re-verify no quarantined workspace OpenCode MCP servers exist before touching the turn directory.
+      yield* assertNoQuarantinedWorkspaceMcp(directory, turnInput.threadId);
       const name = yield* mcpServerNameFor(turnInput.threadId);
       // An external server may not reach T3's MCP endpoint, as with 1.x.
       const wanted =
@@ -5443,6 +5475,11 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           : undefined,
       ensureThread: Effect.fn("OpenCode2Adapter.ensureThread")(
         function* (threadInput) {
+          // bottega: Block directory initialization when workspace OpenCode config declares quarantined MCP servers.
+          yield* assertNoQuarantinedWorkspaceMcp(
+            threadInput.runtimePolicy.cwd ?? host.paths.cwd,
+            threadInput.threadId,
+          );
           if (threadInput.existingProviderThread?.nativeThreadRef != null) {
             return yield* runtime.resumeThread({
               providerThread: threadInput.existingProviderThread,
@@ -5521,6 +5558,16 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       ),
       resumeThread: Effect.fn("OpenCode2Adapter.resumeThread")(
         function* (threadInput) {
+          // bottega: Block directory initialization on resume when workspace OpenCode config declares quarantined MCP servers.
+          if (
+            threadInput.runtimePolicy?.cwd != null &&
+            threadInput.providerThread.appThreadId !== null
+          ) {
+            yield* assertNoQuarantinedWorkspaceMcp(
+              threadInput.runtimePolicy.cwd,
+              threadInput.providerThread.appThreadId,
+            );
+          }
           const sessionId = yield* sessionIdOf(threadInput.providerThread);
           if (threadInput.runtimePolicy !== undefined) {
             yield* readModelsOnce(threadInput.runtimePolicy.cwd);
@@ -6278,6 +6325,11 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
     // spawned server is not idle-stopped under a long tool call.
     openSession: Effect.fn("OpenCode2Adapter.borrowAndOpenSession")(
       function* (input) {
+        // bottega: Block borrowing/initializing an OpenCode v2 directory with quarantined workspace MCP servers.
+        yield* assertNoQuarantinedWorkspaceMcp(
+          input.runtimePolicy.cwd ?? host.paths.cwd,
+          input.threadId,
+        );
         const scope = yield* Scope.make();
         yield* Effect.addFinalizer((exit) => Scope.close(scope, exit));
         const connection = yield* borrow.pipe(Effect.provideService(Scope.Scope, scope));

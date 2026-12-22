@@ -44,6 +44,15 @@ export type ProjectMoveRequestTransitionPlan =
   | { readonly kind: "reject"; readonly reason: string }
   | { readonly kind: "emit"; readonly event: PlannedProjectMoveTurnItemEvent };
 
+const ACTIVE_PROPOSAL_RUN_STATUSES = new Set([
+  "preparing",
+  "starting",
+  "running",
+  "waiting_approval",
+  "interrupting",
+  "cancelling",
+]);
+
 /**
  * Plans the `turn-item.updated` transition for a `project_move_request.record` command.
  */
@@ -72,13 +81,32 @@ export function planProjectMoveRequestRecordTransition(input: {
     existing.moveStatus !== "pending" &&
     existing.moveStatus !== "waiting_turn_end"
   ) {
-    if (command.moveStatus === "declined" || command.moveStatus === "waiting_turn_end") {
+    if (
+      command.moveStatus === "started" ||
+      command.moveStatus === "declined" ||
+      command.moveStatus === "waiting_turn_end"
+    ) {
       return {
         kind: "reject",
         reason: "This project move proposal was already settled.",
       };
     }
     return { kind: "noop" };
+  }
+  if (existing === undefined && command.moveStatus === "started") {
+    return {
+      kind: "reject",
+      reason: "Project move proposal does not exist.",
+    };
+  }
+  if (
+    command.moveStatus === "started" &&
+    input.runs.some((candidate) => ACTIVE_PROPOSAL_RUN_STATUSES.has(candidate.status))
+  ) {
+    return {
+      kind: "reject",
+      reason: "Another run became active on this thread before the project move could start.",
+    };
   }
   if (existing !== undefined && command.moveStatus === "pending") {
     return { kind: "noop" };

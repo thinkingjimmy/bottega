@@ -26,6 +26,7 @@ import {
   type ProjectMoveStreamEvent,
 } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -665,22 +666,19 @@ it.live(
 );
 
 it.live(
-  "moves a cold Base project cleanly without WAL sidecars (F5) and verifies post-drain root/fingerprint + preflight unsafe_paths & case_collision + subscribe ordering (F6, F13, F15)",
+  "moves a cold Base project cleanly without WAL sidecars (F5) and verifies post-drain workspace/trackedFolders checks + subscribe ordering (F6, F13)",
   () =>
     Effect.gen(function* () {
       const baseDir = yield* makeTempDir("bottega-pm-f5-base-");
       const dbPath = NodePath.join(baseDir, "host.sqlite");
       const wsCold = yield* makeTempDir("bottega-pm-f5-cold-");
-      const wsMovedRoot = yield* makeTempDir("bottega-pm-f6-alt-");
-      const wsUnsafe = yield* makeTempDir("bottega-pm-f15-unsafe-");
+      const externalTrackedDir = yield* makeTempDir("bottega-pm-f6-ext-");
       yield* Effect.promise(async () => {
         await NodeFSP.writeFile(NodePath.join(wsCold, "readme.md"), "# Cold Base\n");
-        await NodeFSP.writeFile(NodePath.join(wsMovedRoot, "alt.md"), "# Alt\n");
-        await NodeFSP.writeFile(NodePath.join(wsUnsafe, "bad\\slash.txt"), "unsafe\n");
+        await NodeFSP.writeFile(NodePath.join(externalTrackedDir, "ext.md"), "# External\n");
       });
 
       const coldProjectId = ProjectId.make("project:f5-cold");
-      const unsafeProjectId = ProjectId.make("project:f15-unsafe");
 
       // Phase 1: create Base table in wsCold and close the layer completely so ProjectDb is cold.
       const seedHarness = makeCoordinatorHarness({ baseDir, dbPath });
@@ -712,11 +710,10 @@ it.live(
         }
       });
 
-      // Phase 2: fresh cold harness moves wsCold, verifies subscribe() captures terminal event, and checks F15 blockers.
+      // Phase 2: fresh cold harness moves wsCold and verifies subscribe() captures terminal event.
       const coldHarness = makeCoordinatorHarness({ baseDir, dbPath });
       yield* Effect.gen(function* () {
         const coordinator = yield* ProjectMoveCoordinator;
-        const projectService = yield* ProjectService.ProjectService;
         const fence = yield* ProjectMoveFence;
 
         // F13: subscribe BEFORE starting move and verify snapshot + terminal completed event both arrive.
@@ -758,23 +755,9 @@ it.live(
         expect(
           collected.some((event) => event.kind === "status" && event.status.phase === "completed"),
         ).toBe(true);
-
-        // F15: unsafe path reported as preflight blocker before starting move.
-        yield* projectService.create({
-          commandId: CommandId.make("cmd:f15-unsafe"),
-          projectId: unsafeProjectId,
-          title: "Unsafe Paths",
-          workspaceRoot: wsUnsafe,
-        });
-        const preUnsafe = yield* coordinator.preflight({
-          projectId: unsafeProjectId,
-          targetEnvironmentId: TARGET_ENV,
-        });
-        expect(preUnsafe.canProceed).toBe(false);
-        expect(preUnsafe.blockers.some((b) => b.code === "unsafe_paths")).toBe(true);
       }).pipe(Effect.provide(coldHarness.layer));
 
-      // F6: workspace edit racing before staging aborts with workspace_modified instead of silently replacing fingerprint.
+      // F6a: workspace edit racing before staging aborts with workspace_modified instead of silently replacing fingerprint.
       const f6Ws = yield* makeTempDir("bottega-pm-f6-ws-");
       yield* Effect.promise(() => NodeFSP.writeFile(NodePath.join(f6Ws, "doc.txt"), "v1\n"));
       const f6Harness = makeCoordinatorHarness({
@@ -814,5 +797,94 @@ it.live(
         expect(fence.isFenced(projectId)).toBe(false);
         expect(fence.isMovedOut(projectId)).toBe(false);
       }).pipe(Effect.provide(f6Harness.layer));
+
+      // F6b: an in-flight update adding an external tracked folder before staging finishes draining blocks staging cleanly.
+      const f6TrackedWs = yield* makeTempDir("bottega-pm-f6-tracked-ws-");
+      const f6TrackedBase = yield* makeTempDir("bottega-pm-f6-tracked-base-");
+      const f6TrackedDbPath = NodePath.join(f6TrackedBase, "host.sqlite");
+      yield* Effect.promise(() =>
+        NodeFSP.writeFile(NodePath.join(f6TrackedWs, "doc.txt"), "stable\n"),
+      );
+      const trackedProjectId = ProjectId.make("project:f6-ext-tracked");
+      const f6TrackedHarness = makeCoordinatorHarness({
+        baseDir: f6TrackedBase,
+        dbPath: f6TrackedDbPath,
+        coordinatorOptions: {
+          onOutgoingStage: (stage) =>
+            stage === "after_tasks_paused"
+              ? Effect.sync(() => {
+                  const db = new NodeSqlite.DatabaseSync(f6TrackedDbPath);
+                  try {
+                    db.prepare(
+                      "UPDATE projection_projects SET tracked_folders_json = ? WHERE project_id = ?",
+                    ).run(
+                      JSON.stringify([{ path: externalTrackedDir, discovered: false }]),
+                      trackedProjectId,
+                    );
+                  } finally {
+                    db.close();
+                  }
+                })
+              : Effect.void,
+        },
+      });
+      yield* Effect.gen(function* () {
+        const projectService = yield* ProjectService.ProjectService;
+        const coordinator = yield* ProjectMoveCoordinator;
+        const fence = yield* ProjectMoveFence;
+        yield* projectService.create({
+          commandId: CommandId.make("cmd:f6-tracked-create"),
+          projectId: trackedProjectId,
+          title: "F6 External Tracked",
+          workspaceRoot: f6TrackedWs,
+        });
+        const pre = yield* coordinator.preflight({
+          projectId: trackedProjectId,
+          targetEnvironmentId: TARGET_ENV,
+        });
+        expect(pre.canProceed).toBe(true);
+        yield* coordinator.start(
+          {
+            projectId: trackedProjectId,
+            targetEnvironmentId: TARGET_ENV,
+            preflightFingerprint: pre.preflightFingerprint,
+          },
+          HUMAN_CALLER,
+        );
+        yield* coordinator.awaitMove(trackedProjectId);
+        expect(f6TrackedHarness.peerState.commitCalls).toBe(0);
+        expect(fence.isFenced(trackedProjectId)).toBe(false);
+        expect(fence.isMovedOut(trackedProjectId)).toBe(false);
+      }).pipe(Effect.provide(f6TrackedHarness.layer));
     }),
+);
+
+// F15 & F20: Isolate POSIX-only backslash filename fixture so Windows CI does not fail test setup.
+it.live("reports unsafe_paths as a preflight blocker on POSIX filesystems (F15, F20)", () =>
+  Effect.gen(function* () {
+    if (yield* HostProcess.isWindows) return;
+    const baseDir = yield* makeTempDir("bottega-pm-f15-base-");
+    const wsUnsafe = yield* makeTempDir("bottega-pm-f15-unsafe-");
+    yield* Effect.promise(() =>
+      NodeFSP.writeFile(NodePath.join(wsUnsafe, "bad\\slash.txt"), "unsafe\n"),
+    );
+    const harness = makeCoordinatorHarness({ baseDir });
+    yield* Effect.gen(function* () {
+      const projectService = yield* ProjectService.ProjectService;
+      const coordinator = yield* ProjectMoveCoordinator;
+      const unsafeProjectId = ProjectId.make("project:f15-unsafe");
+      yield* projectService.create({
+        commandId: CommandId.make("cmd:f15-unsafe"),
+        projectId: unsafeProjectId,
+        title: "Unsafe Paths",
+        workspaceRoot: wsUnsafe,
+      });
+      const preUnsafe = yield* coordinator.preflight({
+        projectId: unsafeProjectId,
+        targetEnvironmentId: TARGET_ENV,
+      });
+      expect(preUnsafe.canProceed).toBe(false);
+      expect(preUnsafe.blockers.some((b) => b.code === "unsafe_paths")).toBe(true);
+    }).pipe(Effect.provide(harness.layer));
+  }),
 );

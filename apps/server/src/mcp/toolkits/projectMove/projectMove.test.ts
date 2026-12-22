@@ -767,3 +767,158 @@ it.live(
       }).pipe(Effect.provide(testLayer));
     }),
 );
+
+it.live(
+  "user message expiration serialized via Orchestrator lock prevents settleProposal from starting the move or leaving a fence (F11)",
+  () =>
+    Effect.gen(function* () {
+      const wsDir = yield* makeTempDir("bottega-pm-msg-race-");
+      const baseDir = yield* makeTempDir("bottega-pm-msg-race-base-");
+      yield* Effect.promise(() =>
+        NodeFSP.writeFile(NodePath.join(wsDir, "app.ts"), "export const y = 2;\n"),
+      );
+
+      let gateNextCapabilities = false;
+      const enteredCapabilities = yield* Deferred.make<void>();
+      const releaseCapabilities = yield* Deferred.make<void>();
+
+      const testLayer = makeProposalTestLayer(baseDir, {
+        onCapabilities: () =>
+          Effect.gen(function* () {
+            if (!gateNextCapabilities) return;
+            gateNextCapabilities = false;
+            yield* Deferred.succeed(enteredCapabilities, undefined);
+            yield* Deferred.await(releaseCapabilities);
+          }),
+      });
+
+      yield* Effect.gen(function* () {
+        const projectService = yield* ProjectService.ProjectService;
+        const eventSink = yield* EventSink.EventSinkV2;
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const threads = yield* ThreadManagementService.ThreadManagementService;
+        const coordinator = yield* ProjectMoveCoordinator;
+        const fenceSvc = yield* ProjectMoveFence;
+
+        const project = yield* projectService.create({
+          commandId: CommandId.make("cmd:msg-race-proj"),
+          projectId: ProjectId.make("project:msg-race"),
+          title: "Message Expire Race",
+          workspaceRoot: wsDir,
+        });
+        const threadId = ThreadId.make("thread:msg-race");
+        const runId = RunId.make("run:msg-race-1");
+        const now = DateTime.makeUnsafe("2026-12-21T00:00:00.000Z");
+        yield* eventSink.write({
+          events: [
+            {
+              id: EventId.make("evt:mr:t"),
+              type: "thread.created",
+              threadId,
+              occurredAt: now,
+              payload: makeThread(threadId, now, { projectId: project.id }),
+            },
+            {
+              id: EventId.make("evt:mr:pt"),
+              type: "provider-thread.updated",
+              threadId,
+              occurredAt: now,
+              payload: makeProviderThread(threadId, ProviderThreadId.make("pt:mr"), now, {
+                providerInstanceId,
+              }),
+            },
+            {
+              id: EventId.make("evt:mr:r"),
+              type: "run.created",
+              threadId,
+              runId,
+              occurredAt: now,
+              payload: makeRun(threadId, runId, now, {
+                status: "running",
+                providerInstanceId,
+                rootNodeId: NodeId.make("node:mr:1"),
+              }),
+            },
+          ],
+        });
+
+        const proposed = yield* coordinator.propose(
+          {
+            environmentId: EnvironmentId.make("env:source-a"),
+            requestNamespace: "test",
+            thread: { threadId, providerSessionId: "ps:mr", providerInstanceId },
+            client: undefined,
+            capabilities: new Set(["orchestration"]),
+            issuedAt: 0,
+          },
+          { targetEnvironmentId: targetEnvId },
+        );
+
+        const accepted = yield* coordinator.acceptProposal(
+          { threadId, turnItemId: proposed.turnItemId, targetEnvironmentId: targetEnvId },
+          humanCaller,
+        );
+        expect(accepted.status).toBe("waiting_turn_end");
+
+        const run = (yield* threads.getThreadRecords(threadId, ["runs"], { messageRoles: [] }))
+          .runs[0]!;
+        yield* eventSink.write({
+          events: [
+            {
+              id: EventId.make("evt:mr:done"),
+              type: "run.updated",
+              threadId,
+              runId,
+              occurredAt: now,
+              payload: { ...run, status: "completed", completedAt: now },
+            },
+          ],
+        });
+
+        gateNextCapabilities = true;
+        const settleFiber = yield* coordinator.settleProposal(threadId).pipe(Effect.forkChild);
+        yield* Deferred.await(enteredCapabilities);
+
+        // User sends a new message while settleProposal is in-flight -> Orchestrator atomically expires the card!
+        yield* orchestrator.dispatch({
+          type: "message.dispatch",
+          commandId: CommandId.make("cmd:mr-user-msg"),
+          threadId,
+          messageId: MessageId.make("msg:mr-user-1"),
+          text: "Actually keep working here",
+          attachments: [],
+          dispatchMode: { type: "queue_after_active" },
+          createdBy: "user",
+          creationSource: "web",
+        });
+
+        yield* Deferred.succeed(releaseCapabilities, undefined);
+        yield* Fiber.join(settleFiber);
+
+        const records = yield* threads.getThreadRecords(threadId, ["turnItems"], {
+          turnItemTypes: ["project_move_request"],
+          messageRoles: [],
+        });
+        const card = records.turnItems.find((i) => i.id === proposed.turnItemId);
+        expect(card?.type === "project_move_request" && card.moveStatus).toBe("expired");
+        expect(fenceSvc.isFenced(project.id)).toBe(false);
+        expect(yield* coordinator.getStatus({ projectId: project.id })).toBeNull();
+
+        // Direct atomic check: attempting to transition an already-expired proposal to `started` is rejected by Orchestrator.
+        const rejectedStart = yield* threads
+          .dispatch({
+            type: "project_move_request.record",
+            commandId: CommandId.make("cmd:mr-stale-start"),
+            threadId,
+            runId,
+            nodeId: NodeId.make("node:mr:1"),
+            turnItemId: proposed.turnItemId,
+            requestId: "req-stale",
+            projectId: project.id,
+            moveStatus: "started",
+          })
+          .pipe(Effect.flip);
+        expect(rejectedStart._tag).toBe("OrchestratorDispatchError");
+      }).pipe(Effect.provide(testLayer));
+    }),
+);
