@@ -11,6 +11,10 @@ import { sdk } from "../sdk";
 import { orderBy, quote } from "../sql";
 import { tableNameValid, textLiteral } from "./structure";
 
+// SQLite matches identifiers case-insensitively for ASCII letters only.
+const sqliteIdentifierKey = (name: string) =>
+  name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+
 type Cell = string | { kind: "integer" | "real" | "blob"; value: string } | null;
 const blobLiteral = /^X'((?:[0-9a-f]{2})*)'$/i;
 const integerLiteral = /^-?(?:0|[1-9]\d{0,18})$/;
@@ -77,7 +81,7 @@ function parseCsv(text: string) {
   if (
     !headers.length ||
     headers.some((header) => !header.trim()) ||
-    new Set(headers.map((header) => header.toLowerCase())).size !== headers.length ||
+    new Set(headers.map(sqliteIdentifierKey)).size !== headers.length ||
     records.some((record) => record.length !== headers.length)
   ) {
     throw invalid();
@@ -166,11 +170,11 @@ export async function importCsv(
   const keys = existing?.columns.filter(({ primaryKey }) => primaryKey) ?? [];
   if (existing && !keys.length) throw new RowWriteError("noPrimaryKey");
   const tableColumns =
-    existing && new Map(existing.columns.map((field) => [field.name.toLowerCase(), field]));
-  const columns = headers.flatMap((name, index) => {
-    const field = tableColumns?.get(name.toLowerCase());
+    existing && new Map(existing.columns.map((field) => [sqliteIdentifierKey(field.id), field]));
+  const columns = headers.flatMap((header, index) => {
+    const field = tableColumns?.get(sqliteIdentifierKey(header));
     if (tableColumns && !field) throw new RowWriteError("csvColumnsMissing");
-    return field?.generated ? [] : [{ name, index }];
+    return field?.generated ? [] : [{ name: field?.id ?? header, index }];
   });
   if (!columns.length) throw new RowWriteError("csvColumnsMissing");
 

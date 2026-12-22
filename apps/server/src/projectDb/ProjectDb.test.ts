@@ -568,6 +568,44 @@ it("tracks row-level identity via TEMP triggers without polluting main.sqlite_sc
   expect(pkRenamedInfo?.tableEpoch).toBe(2);
 });
 
+it("remaps and records dropped gallery coverColumn references in _base_views during schema migrations", async () => {
+  await using db = await fixture();
+  await db.migrate(
+    "setup_gallery_cover_reconcile",
+    `${baseMetadataMigration}
+     CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT, body TEXT);`,
+    [...baseMetadataTables, { name: "notes", description: "Reading notes" }],
+  );
+  await db.exec(
+    "INSERT INTO _base_views (id, table_name, name, kind, config, position) VALUES (?, ?, ?, ?, ?, ?)",
+    [
+      "gal-text",
+      "notes",
+      "Cards",
+      "gallery",
+      JSON.stringify({ title: "title", coverMode: "text", coverColumn: "body" }),
+      0,
+    ],
+  );
+
+  await db.migrate("rename_body_col", "ALTER TABLE notes RENAME COLUMN body TO summary");
+  const afterRename = await db.query("SELECT config FROM _base_views WHERE id = 'gal-text'");
+  expect(JSON.parse(String(afterRename.rows[0]?.config ?? ""))).toEqual({
+    title: "title",
+    coverMode: "text",
+    coverColumn: "summary",
+  });
+
+  await db.migrate("drop_summary_col", "ALTER TABLE notes DROP COLUMN summary");
+  const afterDrop = await db.query("SELECT config FROM _base_views WHERE id = 'gal-text'");
+  expect(JSON.parse(String(afterDrop.rows[0]?.config ?? ""))).toEqual({
+    title: "title",
+    coverMode: "text",
+    coverColumn: "",
+    missingColumns: ["summary"],
+  });
+});
+
 it("protects single-row edits with server-constructed ProjectDb.updateRow", async () => {
   await using db = await fixture();
   await db.migrate(
@@ -2786,3 +2824,249 @@ effectIt.live(
       }),
     ),
 );
+
+it("creates _base_fields metadata from createTable fields, rolls back invalid fields, and auto-upgrades legacy 6-column _base_fields", async () => {
+  await using db = await fixture();
+
+  // Rejects unknown columns without creating the table or writing a migration file.
+  await expect(
+    db.run((service) =>
+      service.createTable({
+        projectId,
+        name: "clippings",
+        description: "Saved clippings",
+        sql: "CREATE TABLE clippings (id INTEGER PRIMARY KEY, title TEXT, url TEXT)",
+        fields: [{ column: "missing_col", label: "Missing" }],
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "invalid_request" });
+  expect(await db.tables()).toEqual([]);
+
+  // Rejects duplicate field metadata for the same column (case-insensitive).
+  await expect(
+    db.run((service) =>
+      service.createTable({
+        projectId,
+        name: "clippings",
+        description: "Saved clippings",
+        sql: "CREATE TABLE clippings (id INTEGER PRIMARY KEY, title TEXT)",
+        fields: [
+          { column: "title", label: "标题" },
+          { column: "TITLE", label: "重复" },
+        ],
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "invalid_request" });
+  expect(await db.tables()).toEqual([]);
+
+  // Valid createTable with fields bootstraps _base_fields (with label), infers kind, and preserves column order (position NULL).
+  await db.run((service) =>
+    service.createTable({
+      projectId,
+      name: "clippings",
+      description: "Saved clippings",
+      sql: "CREATE TABLE clippings (id INTEGER PRIMARY KEY, entry_type TEXT, title TEXT, url TEXT, raw_content TEXT)",
+      fields: [
+        {
+          column: "entry_type",
+          label: "类型",
+          options: [{ value: "article", label: "文章", color: "blue" }],
+        },
+        { column: "title", label: "标题" },
+        { column: "url", label: "原文链接" },
+        { column: "raw_content", label: "原始内容", hidden: true },
+      ],
+    }),
+  );
+
+  const savedFields = (
+    await db.query(
+      "SELECT table_name, column_name, kind, options, position, hidden, label FROM _base_fields ORDER BY column_name",
+    )
+  ).rows;
+  expect(savedFields).toEqual([
+    {
+      table_name: "clippings",
+      column_name: "entry_type",
+      kind: "select",
+      options: '[{"value":"article","label":"文章","color":"blue"}]',
+      position: null,
+      hidden: 0,
+      label: "类型",
+    },
+    {
+      table_name: "clippings",
+      column_name: "raw_content",
+      kind: "text",
+      options: null,
+      position: null,
+      hidden: 1,
+      label: "原始内容",
+    },
+    {
+      table_name: "clippings",
+      column_name: "title",
+      kind: "text",
+      options: null,
+      position: null,
+      hidden: 0,
+      label: "标题",
+    },
+    {
+      table_name: "clippings",
+      column_name: "url",
+      kind: "url",
+      options: null,
+      position: null,
+      hidden: 0,
+      label: "原文链接",
+    },
+  ]);
+
+  // Renaming a physical column via migration keeps its _base_fields.label intact.
+  await db.migrate(
+    "rename_raw_content",
+    "ALTER TABLE clippings RENAME COLUMN raw_content TO body_text",
+  );
+  expect(
+    (
+      await db.query(
+        "SELECT column_name, label, hidden FROM _base_fields WHERE table_name = 'clippings' AND column_name = 'body_text'",
+      )
+    ).rows,
+  ).toEqual([{ column_name: "body_text", label: "原始内容", hidden: 1 }]);
+
+  // ALTER TABLE on an existing table validates and applies supplied fields, and label-only upserts preserve existing kind/hidden.
+  await expect(
+    db.run((service) =>
+      service.migrate({
+        projectId,
+        name: "bad_existing_table_field",
+        sql: "ALTER TABLE clippings ADD COLUMN cover TEXT",
+        tables: [
+          {
+            name: "clippings",
+            description: "Saved clippings",
+            fields: [{ column: "no_such_col", label: "Nope" }],
+          },
+        ],
+        source: "agent",
+      }),
+    ),
+  ).rejects.toMatchObject({ code: "invalid_request" });
+  await db.run((service) =>
+    service.migrate({
+      projectId,
+      name: "add_cover_column",
+      sql: "ALTER TABLE clippings ADD COLUMN cover TEXT",
+      tables: [
+        {
+          name: "clippings",
+          description: "Saved clippings",
+          fields: [{ column: "cover", label: "封面", kind: "attachment", hidden: true }],
+        },
+      ],
+      source: "agent",
+    }),
+  );
+  await db.run((service) =>
+    service.migrate({
+      projectId,
+      name: "relabel_cover_column",
+      sql: "CREATE INDEX idx_clippings_title ON clippings(title)",
+      tables: [
+        {
+          name: "clippings",
+          description: "Saved clippings",
+          fields: [{ column: "cover", label: "主图封面" }],
+        },
+      ],
+      source: "agent",
+    }),
+  );
+  expect(
+    (
+      await db.query(
+        "SELECT column_name, kind, hidden, label FROM _base_fields WHERE table_name = 'clippings' AND column_name = 'cover'",
+      )
+    ).rows,
+  ).toEqual([{ column_name: "cover", kind: "attachment", hidden: 1, label: "主图封面" }]);
+
+  // Legacy 6-column _base_fields created with a 6-value positional INSERT in the same migration succeeds and is upgraded before commit.
+  await using legacyDb = await fixture();
+  await legacyDb.create();
+  await legacyDb.migrate(
+    "legacy_base_fields",
+    `CREATE TABLE _base_fields (
+      table_name TEXT NOT NULL, column_name TEXT NOT NULL, kind TEXT NOT NULL,
+      options TEXT, position INTEGER, hidden INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (table_name, column_name)
+    ) WITHOUT ROWID;
+    INSERT INTO _base_fields VALUES ('expenses', 'amount', 'number', NULL, 0, 0);`,
+    [{ name: "_base_fields", description: "Legacy Base field metadata" }],
+  );
+  await legacyDb.exec(
+    "UPDATE _base_fields SET label = ? WHERE table_name = 'expenses' AND column_name = 'amount'",
+    ["金额"],
+  );
+  expect((await legacyDb.query("SELECT column_name, kind, label FROM _base_fields")).rows).toEqual([
+    { column_name: "amount", kind: "number", label: "金额" },
+  ]);
+
+  // An existing on-disk database with a 6-column _base_fields plus a pending legacy 6-value positional insert recovers cleanly and upgrades afterward.
+  await using diskLegacy = await fixture();
+  await diskLegacy.create();
+  await diskLegacy.restart();
+  {
+    using raw = new NodeSqlite.DatabaseSync(diskLegacy.filename);
+    raw.exec(`
+      CREATE TABLE _base_fields (
+        table_name TEXT NOT NULL, column_name TEXT NOT NULL, kind TEXT NOT NULL,
+        options TEXT, position INTEGER, hidden INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (table_name, column_name)
+      ) WITHOUT ROWID;
+      INSERT INTO _base_fields (table_name, column_name, kind, hidden)
+      VALUES ('expenses', 'amount', 'number', 0);
+    `);
+  }
+  await NodeFSP.writeFile(
+    NodePath.join(diskLegacy.migrations, "0002_legacy_positional_insert.sql"),
+    `-- bottega: {"source":"agent"}\nINSERT INTO _base_fields VALUES ('expenses', 'id', 'number', NULL, 0, 1);\n`,
+    "utf8",
+  );
+  await diskLegacy.exec(
+    "UPDATE _base_fields SET label = ? WHERE table_name = 'expenses' AND column_name = 'amount'",
+    ["消费金额"],
+  );
+  expect(
+    (
+      await diskLegacy.query(
+        "SELECT column_name, hidden, label FROM _base_fields ORDER BY column_name",
+      )
+    ).rows,
+  ).toEqual([
+    { column_name: "amount", hidden: 0, label: "消费金额" },
+    { column_name: "id", hidden: 1, label: null },
+  ]);
+
+  // A multi-file pending legacy sequence (creating 6-column _base_fields in file 1 and positional 6-value inserting in file 2) recovers cleanly and upgrades afterward.
+  await using multiFileLegacy = await fixture();
+  await NodeFSP.mkdir(multiFileLegacy.migrations, { recursive: true });
+  await NodeFSP.writeFile(
+    NodePath.join(multiFileLegacy.migrations, "0001_legacy_base_fields.sql"),
+    `-- bottega: {"source":"agent","tables":[{"name":"expenses","description":"Daily expenses"},{"name":"_base_fields","description":"Legacy Base field metadata"}]}\nCREATE TABLE expenses (id INTEGER PRIMARY KEY, amount INTEGER NOT NULL);\nCREATE TABLE _base_fields (\n  table_name TEXT NOT NULL, column_name TEXT NOT NULL, kind TEXT NOT NULL,\n  options TEXT, position INTEGER, hidden INTEGER NOT NULL DEFAULT 0,\n  PRIMARY KEY (table_name, column_name)\n) WITHOUT ROWID;\n`,
+    "utf8",
+  );
+  await NodeFSP.writeFile(
+    NodePath.join(multiFileLegacy.migrations, "0002_legacy_seed.sql"),
+    `-- bottega: {"source":"agent"}\nINSERT INTO _base_fields VALUES ('expenses', 'amount', 'number', NULL, 0, 0);\n`,
+    "utf8",
+  );
+  await multiFileLegacy.exec(
+    "UPDATE _base_fields SET label = ? WHERE table_name = 'expenses' AND column_name = 'amount'",
+    ["支出金额"],
+  );
+  expect(
+    (await multiFileLegacy.query("SELECT column_name, kind, label FROM _base_fields")).rows,
+  ).toEqual([{ column_name: "amount", kind: "number", label: "支出金额" }]);
+});

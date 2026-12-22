@@ -34,6 +34,7 @@ import {
   DropdownMenuTrigger,
 } from "../../components/overlays/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/overlays/tooltip";
+import { columnDisplayName } from "../../core/model/column-labels";
 import {
   tableRowHeights,
   viewKinds,
@@ -299,7 +300,7 @@ export function ViewToolbar({
                     disabled={savingView}
                     aria-label={
                       view.config.groupBy
-                        ? t("groupedBy", { column: view.config.groupBy })
+                        ? t("groupedBy", { column: columnDisplayName(table, view.config.groupBy) })
                         : t("groupColumn")
                     }
                     title={t("groupColumn")}

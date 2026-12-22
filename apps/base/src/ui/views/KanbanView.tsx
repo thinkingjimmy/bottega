@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Filtered SQLite groups, card presentation, typed writes, and view configuration.
- * [OUTPUT]: A responsive board with whole-card dragging, a cross-page move picker, and grouping setup.
+ * [INPUT]: Filtered SQLite groups, card presentation, typed writes, Lightbox overlay, and view configuration.
+ * [OUTPUT]: A responsive board with whole-card dragging, independent cover Lightbox preview, a cross-page move picker, and grouping setup.
  * [POS]: Retains the old Base mouse-distance and touch-hold drag behavior.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -24,6 +24,7 @@ import { laneGroups, type Lane } from "../../data/queries";
 import { ReadError } from "./common";
 import { FormDialog } from "../editors/FormDialog";
 import { useBaseText, useWriteErrorText } from "../i18n/translate";
+import { MediaLightboxOverlay, useMediaLightbox } from "../media/Lightbox";
 import { KanbanLane } from "./kanban/Lane";
 import { CardFace } from "./kanban/Card";
 import { cardFields, laneKey, labelFor, optionTone, type Board, type Item } from "./kanban/board";
@@ -148,9 +149,10 @@ function MoveDialog({
 }
 
 export function KanbanView(props: Board & { mobile?: boolean }) {
-  const { table, view, move, mobile = false } = props;
+  const { table, view, move, refresh, writable, mobile = false } = props;
   const t = useBaseText();
   const writeErrorText = useWriteErrorText();
+  const lightbox = useMediaLightbox({ refresh, mobile, writable });
   const { query, result, requestedPage, selectPage } = useGroupPage(props);
   const groups = result?.data;
   const lanes = groups?.lanes;
@@ -306,6 +308,16 @@ export function KanbanView(props: Board & { mobile?: boolean }) {
               lane={lane}
               group={group}
               fields={fields}
+              onPreviewCover={(row, column, items, index) =>
+                lightbox.open({
+                  items,
+                  index,
+                  table,
+                  row,
+                  column,
+                  canRemove: Boolean(props.writable && row.key && !column.generated),
+                })
+              }
               laneRef={(node) => {
                 if (node) laneNodes.current.set(key, node);
                 else laneNodes.current.delete(key);
@@ -343,6 +355,7 @@ export function KanbanView(props: Board & { mobile?: boolean }) {
           }}
         />
       ) : null}
+      <MediaLightboxOverlay {...lightbox.overlayProps} />
     </DndContext>
   );
 }

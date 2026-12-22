@@ -1,0 +1,186 @@
+/**
+ * [INPUT]: Base theme tokens and option tone attributes (blue, amber, green, violet, red, teal, orange, pink, gray).
+ * [OUTPUT]: Shared nine-tone color variables, colored option pills, color dots, and swatch picker styles across all Base views.
+ * [POS]: Single source of truth for Base option tones, reused by Table, Gallery, List, Kanban, RowDetails, and FieldEditor.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.board-dot,
+.board-chip,
+.tone-chip,
+.swatch-btn {
+  --tone: var(--fg-muted);
+}
+
+[data-tone="blue"] {
+  --tone: #3980de;
+}
+[data-tone="amber"] {
+  --tone: #b97d12;
+}
+[data-tone="green"] {
+  --tone: #32834d;
+}
+[data-tone="violet"] {
+  --tone: #8a58cd;
+}
+[data-tone="red"] {
+  --tone: #cc5154;
+}
+[data-tone="teal"] {
+  --tone: #1a8985;
+}
+[data-tone="orange"] {
+  --tone: #c46c24;
+}
+[data-tone="pink"] {
+  --tone: #bf5289;
+}
+[data-tone="gray"] {
+  --tone: var(--fg-muted);
+}
+
+.option-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.table-content[data-row-height="compact"] .option-pills {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.table-content[data-row-height="compact"] .option-pills .tone-chip {
+  flex: none;
+}
+
+.tone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 0.75rem;
+  font-weight: 550;
+  line-height: 18px;
+  background: var(--bg-muted);
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tone-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tone-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone, var(--fg-muted));
+  flex: none;
+}
+
+.tone-chip:not([data-tone="gray"]),
+.board-chip:not([data-tone="gray"]) {
+  background: color-mix(in srgb, var(--tone) 13%, var(--bg));
+  color: color-mix(in srgb, var(--tone) 68%, var(--fg));
+}
+
+:root[data-theme="dark"] .tone-chip:not([data-tone="gray"]),
+:root[data-theme="dark"] .board-chip:not([data-tone="gray"]) {
+  background: color-mix(in srgb, var(--tone) 22%, var(--bg));
+  color: color-mix(in srgb, var(--tone) 46%, #ffffff);
+}
+
+.workbench[data-mobile] .tone-chip {
+  padding: 2px 6px;
+  gap: 4px;
+  font-size: 0.72rem;
+}
+
+.option-color-list {
+  display: grid;
+  gap: 8px;
+}
+
+.option-edit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.option-edit-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.option-edit-tone-label {
+  color: var(--fg-muted);
+  font-size: 0.72rem;
+  flex: none;
+}
+
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch-auto {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 0.72rem;
+  color: var(--fg-muted);
+}
+
+.swatch-auto[data-active="true"] {
+  border-color: var(--accent);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.swatch-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  border: 2px solid transparent;
+  padding: 0;
+  background: transparent;
+}
+
+.swatch-btn[data-active="true"] {
+  border-color: var(--fg);
+}
+
+.swatch-circle {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--tone);
+}

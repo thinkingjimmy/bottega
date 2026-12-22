@@ -5,12 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   baseTargetFromRoute,
   baseTargetRoute,
   maxBaseRouteLength,
 } from "@t3tools/contracts/baseRoutes";
+import { localizeTableColumns } from "../core/model/column-labels";
 import { RecordTarget } from "./records/RecordTarget";
 import { ChevronLeft, Table2 } from "lucide-react";
 import { Button } from "../components/controls/button";
@@ -53,6 +54,10 @@ export function BaseApp() {
     headerInsets && (headerInsets.left > 0 || headerInsets.right > 0),
   );
   const catalog = useCatalog();
+  const tables = useMemo(
+    () => (catalog.tables ? localizeTableColumns(catalog.tables, (key) => t(key)) : undefined),
+    [catalog.tables, t],
+  );
   const narrowTouchMatches = useSyncExternalStore(
     subscribeToNarrowTouch,
     () => window.matchMedia(narrowTouch).matches,
@@ -62,13 +67,13 @@ export function BaseApp() {
   const targetTable =
     target.table ??
     (target.view
-      ? catalog.tables?.find((table) => table.views.some((view) => view.id === target.view))?.name
+      ? tables?.find((table) => table.views.some((view) => view.id === target.view))?.name
       : undefined);
   const showsTableList = usesTablePages && targetTable === undefined;
   const active =
-    catalog.tables?.find(({ name }) => name === targetTable) ??
-    catalog.tables?.find(({ name }) => name.toLowerCase() === targetTable?.toLowerCase()) ??
-    (showsTableList || target.record ? undefined : catalog.tables?.[0]);
+    tables?.find(({ name }) => name === targetTable) ??
+    tables?.find(({ name }) => name.toLowerCase() === targetTable?.toLowerCase()) ??
+    (showsTableList || target.record ? undefined : tables?.[0]);
 
   const activeName = active?.name;
   const view = activeName?.toLowerCase() === targetTable?.toLowerCase() ? target.view : undefined;
@@ -166,8 +171,8 @@ export function BaseApp() {
 
   const newTable = canWrite ? () => setDialog("create") : undefined;
   const picker = active &&
-    catalog.tables && {
-      tables: catalog.tables,
+    tables && {
+      tables,
       active,
       select: (table: string) => setTarget({ table }),
       create: newTable,
@@ -194,13 +199,13 @@ export function BaseApp() {
             </Button>
           </div>
         ) : null}
-        {!catalog.tables && !catalog.error ? (
+        {!tables && !catalog.error ? (
           <p className="load-status" role="status">
             <Spinner aria-hidden />
             {t("loading")}
           </p>
         ) : null}
-        {catalog.tables?.length === 0 ? (
+        {tables?.length === 0 ? (
           <div className="base-empty">
             <Table2 size={28} aria-hidden />
             <p>{canWrite ? t("emptyTableChoices") : t("noTables")}</p>
@@ -216,9 +221,9 @@ export function BaseApp() {
             ) : null}
           </div>
         ) : null}
-        {showsTableList && catalog.tables?.length ? (
+        {showsTableList && tables?.length ? (
           <TableList
-            tables={catalog.tables}
+            tables={tables}
             select={(table) => setTarget({ table })}
             create={newTable}
             importCsv={canWrite ? () => setDialog("import") : undefined}

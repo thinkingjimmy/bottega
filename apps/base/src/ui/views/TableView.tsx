@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Paged SQLite rows, TanStack Table and Virtual, typed cell editors, saved column widths, and live totals.
- * [OUTPUT]: A virtual table with in-cell editing, grouped totals, and resizable, frozen leading columns.
+ * [INPUT]: Paged SQLite rows, TanStack Table and Virtual, typed cell editors, unified cell display, Lightbox, saved column widths, and live totals.
+ * [OUTPUT]: A virtual table with rich-media attachment cells, colored option pills, Lightbox preview/undo, in-cell editing, grouped totals, and resizable frozen leading columns.
  * [POS]: Adapts the former Base table's rendering and resize behavior to server paging.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -33,7 +33,9 @@ import { MoreRows, ReadError, useViewPages, type ViewProps } from "./common";
 import { deleteRows } from "../../data/mutations";
 import { FormDialog } from "../editors/FormDialog";
 import { TableCell } from "../editors/table/TableCell";
+import { isRichAttachmentCell, TableCellDisplay } from "../editors/table/TableCellDisplay";
 import { editorKind, sameCell, useCellEditing } from "../editors/table/useCellEditing";
+import { MediaLightboxOverlay, useMediaLightbox } from "../media/Lightbox";
 import { ColumnMenuItems, columnIcon, type ColumnActions } from "../chrome/ColumnMenu";
 import { useBaseText } from "../i18n/translate";
 import type { TableCalculation, TableRowHeight } from "../../core/model/views";
@@ -52,7 +54,7 @@ const selectionWidth = 36;
 const actionsWidth = 48;
 
 export function TableView(
-  props: ViewProps<"table"> & {
+  props: Omit<ViewProps<"table">, "refresh"> & {
     savingView: boolean;
     refresh: () => Promise<number>;
     columnActions: ColumnActions;
@@ -91,6 +93,8 @@ export function TableView(
   const [visiblePage, setVisiblePage] = useState(0);
   const [localSelected, setLocalSelected] = useState<Record<string, BaseRow>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [mediaError, setMediaError] = useState<string>();
+  const lightbox = useMediaLightbox({ refresh: props.refresh, mobile, writable });
   const selected = mobileSelection ? mobileSelection.selected : localSelected;
   const selectedRows = Object.values(selected);
   const showSelectionColumn = writable && (!mobile || Boolean(mobileSelection?.active));
@@ -261,6 +265,14 @@ export function TableView(
           </span>
           <Button type="button" size="sm" variant="ghost" onClick={editing.cancel}>
             {t("cancel")}
+          </Button>
+        </div>
+      ) : null}
+      {mediaError ? (
+        <div className="feedback error" role="alert">
+          <span>{mediaError}</span>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setMediaError(undefined)}>
+            {t("close")}
           </Button>
         </div>
       ) : null}
@@ -490,6 +502,7 @@ export function TableView(
                       {visible.map((column) => {
                         const cell = { row, column, index };
                         const isEditingCell = sameCell(editing.active, cell);
+                        const richAttachment = isRichAttachmentCell(row, column);
                         return (
                           <td
                             key={column.id}
@@ -498,7 +511,7 @@ export function TableView(
                             data-pin={column === first ? "first" : undefined}
                             data-editing={isEditingCell ? "true" : undefined}
                           >
-                            {canEdit && !column.generated ? (
+                            {canEdit && !column.generated && !richAttachment ? (
                               <TableCell
                                 cell={cell}
                                 editing={editing}
@@ -508,11 +521,18 @@ export function TableView(
                                 errorId={errorId}
                               />
                             ) : (
-                              <span className="cell-text">
-                                <span className="cell-text-lines">
-                                  {baseCellText(column, row.values[column.id])}
-                                </span>
-                              </span>
+                              <TableCellDisplay
+                                table={table}
+                                row={row}
+                                column={column}
+                                rowHeight={rowHeight}
+                                writable={canEdit && !column.generated}
+                                mobile={mobile}
+                                columnWidth={widthFor(column)}
+                                onOpenLightbox={lightbox.open}
+                                onRefresh={props.refresh}
+                                onError={setMediaError}
+                              />
                             )}
                           </td>
                         );
@@ -648,6 +668,7 @@ export function TableView(
           <></>
         </FormDialog>
       ) : null}
+      <MediaLightboxOverlay {...lightbox.overlayProps} />
     </>
   );
 }

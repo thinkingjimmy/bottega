@@ -5304,7 +5304,6 @@
   "600bed28ef7a4e9a": "De trådarna och eventuella arkiverade trådar tas bort från Bottega. Leverantörssessioner behålls.",
   "60170ec8d73e9796": "Uppspelningshastighet",
   "602d54948e55dfc7": "Skala bifogade bilder till högst 2000px på den längsta sidan. Stäng av för att behålla originalmåtten upp till 10 MB; vissa leverantörer avvisar för stora bilder i långa trådar.",
-  "6047e80896d6a651": "Öppna i Base",
   "60558c23fb38674e": [
     ["environment"],
     " har ingen API-nyckel för ",
@@ -10961,7 +10960,6 @@
       }
     ]
   ],
-  "ba92b76ec2c60d12": ["Öppna ", ["title"], " i Base"],
   "bab82f0afb2e27af": "Tillåt användningsåtkomst för att visa agentens gränser.",
   "bac7725617e0f96f": "Redigera granskningskommentar",
   "bad8d825cfbc6c4c": "Auto",

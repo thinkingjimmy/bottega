@@ -45,15 +45,16 @@ const aliases: ReadonlyMap<string, Tone> = new Map([
   ["slate", "gray"],
   ["neutral", "gray"],
 ]);
+export function normalizeTone(color: string | undefined): Tone | undefined {
+  const declared = color?.trim().toLowerCase() ?? "";
+  if (!declared) return undefined;
+  return tones.find((tone) => tone === declared) ?? aliases.get(declared);
+}
+
 export function optionTone(column: BaseColumn, value: string | undefined): Tone {
   const index = column.options.findIndex((option) => option.value === value);
   if (index < 0) return "gray";
-  const declared = column.options[index]?.color?.trim().toLowerCase() ?? "";
-  return (
-    tones.find((tone) => tone === declared) ??
-    aliases.get(declared) ??
-    tones[index % (tones.length - 1)]!
-  );
+  return normalizeTone(column.options[index]?.color) ?? tones[index % (tones.length - 1)]!;
 }
 
 export function cardFields(

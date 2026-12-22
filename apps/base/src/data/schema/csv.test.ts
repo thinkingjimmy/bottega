@@ -183,3 +183,68 @@ it("tableHasPrimaryKey decides the read-only rule from the columns", () => {
   expect(tableHasPrimaryKey(keyed)).toBe(true);
   expect(tableHasPrimaryKey(keyless)).toBe(false);
 });
+
+it("CSV export and import round-trip by physical id and match SQLite ASCII case rules", async () => {
+  using database = new NodeSqlite.DatabaseSync(":memory:");
+  database.exec('CREATE TABLE Clippings (id INTEGER PRIMARY KEY, title TEXT, "É" TEXT, "é" TEXT)');
+  database.exec("INSERT INTO Clippings VALUES (1, 'Guide', 'upper', 'lower')");
+  mockDatabase(database);
+  let shared = "";
+  sdk.ui.shareCsv = async (_name: string, text: string) => {
+    shared = text;
+  };
+  const table = {
+    name: "Clippings",
+    columns: [
+      {
+        id: "id",
+        name: "编号",
+        type: "number",
+        sqlType: "INTEGER",
+        primaryKey: true,
+        notNull: true,
+      },
+      {
+        id: "title",
+        name: "标题",
+        type: "text",
+        sqlType: "TEXT",
+        primaryKey: false,
+        notNull: false,
+      },
+      {
+        id: "É",
+        name: "Upper accent",
+        type: "text",
+        sqlType: "TEXT",
+        primaryKey: false,
+        notNull: false,
+      },
+      {
+        id: "é",
+        name: "Lower accent",
+        type: "text",
+        sqlType: "TEXT",
+        primaryKey: false,
+        notNull: false,
+      },
+    ],
+  } as unknown as BaseTable;
+
+  await exportCsv(table);
+  expect(shared.split("\r\n")[0]).toBe('"id","title","É","é"');
+
+  // Re-importing physical headers preserves distinct non-ASCII case columns and ignores display labels.
+  database.exec("DELETE FROM Clippings");
+  await importCsv(csvFile(shared), table);
+  expect(rowsOf(database, 'SELECT id, title, "É", "é" FROM Clippings ORDER BY id')).toEqual([
+    { id: 1, title: "Guide", É: "upper", é: "lower" },
+  ]);
+
+  // ASCII case-insensitive match resolves physical columns (TITLE -> title), while É stays distinct from é.
+  await importCsv(csvFile('ID,TITLE,"É"\n2,"Notes","only-upper"\n'), table);
+  expect(rowsOf(database, 'SELECT id, title, "É", "é" FROM Clippings ORDER BY id')).toEqual([
+    { id: 1, title: "Guide", É: "upper", é: "lower" },
+    { id: 2, title: "Notes", É: "only-upper", é: null },
+  ]);
+});
