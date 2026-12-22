@@ -1,12 +1,14 @@
 /**
- * [INPUT]: Project move store status, moved-out archive notices, origin deferred confirmation records, environment connectivity/providers, and project settings groups.
+ * [INPUT]: Project move store status, moved-out archive notices, origin deferred confirmation records, Base table lookups, environment connectivity/providers, and project settings groups.
  * [OUTPUT]: ProjectMoveHeaderStatusPill, ProjectMoveTargetNotices, ProjectMovedOutStaleView, ProjectMovedOutFolderDialog, and ProjectMoveSettingsRow.
- * [POS]: Shared non-blocking banners, pills, stale-link fallbacks, folder-reopen anti-dual-write dialog, and Settings entry row for project move.
+ * [POS]: Shared non-blocking banners, pills, stale-link fallbacks (with stable tableId resolution), folder-reopen anti-dual-write dialog, and Settings entry row for project move.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import {
   BOTTEGA_BASE_APP_ID,
+  baseTableFromRoute,
+  baseTableRoute,
   type EnvironmentId,
   type MovedOutProjectNotice,
   type ProjectId,
@@ -15,6 +17,7 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { ArrowUpRightIcon, ChevronDownIcon, MonitorUpIcon, XIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { SettingsRow } from "~/components/settings/settingsLayout";
 import { Button } from "~/components/ui/button";
@@ -38,18 +41,13 @@ import {
 import { cn } from "~/lib/utils";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { useQuietThreadShells } from "~/state/entities";
-import {
-  useConnectedEnvironmentIds,
-  useEnvironmentProviders,
-  useEnvironments,
-  usePrimaryEnvironmentId,
-} from "~/state/environments";
+import { useEnvironmentProviders } from "~/state/environments";
 import { buildThreadRouteParams } from "~/threadRoutes";
 
 import {
   classifyRecoveryKind,
   filterMovableProjects,
-  isRecoveryLockedPhase,
+  isMoveInRecovery,
   projectMoveScopeKey,
 } from "./projectMove.logic";
 import { openProjectMoveForMember, resolveMemberEnvironmentLabel } from "./projectMoveMenu";
@@ -60,11 +58,16 @@ import {
   useProjectMoveStore,
   useProjectMovedOutNotice,
 } from "./projectMoveStore";
+import {
+  useProjectMoveCommands,
+  useProjectMoveEnvironmentsState,
+  useProjectMoveOrigins,
+} from "./useProjectMoveTargets";
 
 export function useNavigateToMovedTarget() {
   const navigate = useNavigate();
-  const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const connectedIds = useConnectedEnvironmentIds();
+  const { primaryEnvironmentId, connectedEnvironmentIds: connectedIds } =
+    useProjectMoveEnvironmentsState();
   const connectRoute = isHidden("environments-page")
     ? ("/settings/access" as const)
     : ("/settings/connections" as const);
@@ -145,7 +148,7 @@ export function ProjectMoveHeaderStatusPill({
   if (activeMove) {
     const scopeKey = projectMoveScopeKey(environmentId, projectId);
     const recoveryKind = classifyRecoveryKind(activeMove);
-    const isRecovery = isRecoveryLockedPhase(activeMove.phase);
+    const inRecovery = isMoveInRecovery(activeMove);
 
     const pillLabel =
       recoveryKind === "revoked"
@@ -157,14 +160,14 @@ export function ProjectMoveHeaderStatusPill({
             : gt`Moving…`;
 
     const dotClass =
-      recoveryKind === "revoked" ? "bg-destructive" : isRecovery ? "bg-warning" : "bg-info";
+      recoveryKind === "revoked" ? "bg-destructive" : inRecovery ? "bg-warning" : "bg-info";
 
     return (
       <button
         type="button"
         data-project-move-status-pill={recoveryKind ?? activeMove.phase}
         onClick={() => {
-          if (isRecovery) {
+          if (inRecovery) {
             reopenRecoveryToast(scopeKey);
           } else {
             openDialog({
@@ -219,13 +222,25 @@ export function ProjectMoveTargetNotices({
   const scopeKey = projectMoveScopeKey(environmentId, projectId);
   const dismissed = useProjectMoveStore((state) => Boolean(state.dismissedDeferredKeys[scopeKey]));
   const dismissDeferredNotice = useProjectMoveStore((state) => state.dismissDeferredNotice);
-  const { environments } = useEnvironments();
+  const { environments } = useProjectMoveEnvironmentsState();
   const providersByEnvironment = useEnvironmentProviders();
+  const targetEnv = environments.find((env) => env.environmentId === environmentId);
+  const shouldRefreshOrigins =
+    !dismissed &&
+    origin === null &&
+    targetEnv?.connection.phase === "connected" &&
+    targetEnv.serverConfig?.environment.capabilities.projectMove === true;
+  const refreshedOrigins = useProjectMoveOrigins(shouldRefreshOrigins ? environmentId : null);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes target origin records on first open even on a pre-connected receiving client
+  useEffect(() => {
+    if (!refreshedOrigins) return;
+    useProjectMoveStore.getState().setOriginsForEnvironment(environmentId, refreshedOrigins);
+  }, [environmentId, refreshedOrigins]);
 
   if (!origin || dismissed) return null;
 
-  const targetLabel =
-    environments.find((env) => env.environmentId === environmentId)?.label ?? environmentId;
+  const targetLabel = targetEnv?.label ?? environmentId;
   const deferred = origin.deferredConfirmation;
   const hasDeferredConfig = Boolean(
     deferred &&
@@ -328,6 +343,8 @@ export function ProjectMoveTargetNotices({
 
 /**
  * Stale tab / old link view shown on the source computer after a project has moved out.
+ * For Base table tabs, resolves the destination table by stable `tableId` instead of forwarding
+ * a name-based route blindly (falling back to the destination table list if unavailable).
  */
 export function ProjectMovedOutStaleView({
   sourceEnvironmentId,
@@ -335,15 +352,20 @@ export function ProjectMovedOutStaleView({
   projectTitle,
   appId,
   route,
+  sourceTableId,
 }: {
   readonly sourceEnvironmentId: EnvironmentId;
   readonly notice: MovedOutProjectNotice;
   readonly projectTitle?: string | undefined;
   readonly appId?: string | undefined;
   readonly route?: string | undefined;
+  readonly sourceTableId?: string | undefined;
 }) {
   const gt = useGT();
-  const { environments } = useEnvironments();
+  const { environments, connectedEnvironmentIds: connectedIds } = useProjectMoveEnvironmentsState();
+  const { listTables: listTargetTables } = useProjectMoveCommands();
+  const [openingTarget, setOpeningTarget] = useState(false);
+
   const sourceLabel =
     environments.find((env) => env.environmentId === sourceEnvironmentId)?.label ??
     sourceEnvironmentId;
@@ -351,6 +373,38 @@ export function ProjectMovedOutStaleView({
     projectTitle || notice.workspaceRoot.split("/").filter(Boolean).at(-1) || gt`This project`;
   const navigateToTarget = useNavigateToMovedTarget();
   const navigateToHistory = useNavigateToSourceHistory();
+
+  const handleOpenTarget = async () => {
+    if (openingTarget) return;
+    const isBaseTableTab =
+      appId === BOTTEGA_BASE_APP_ID &&
+      route !== undefined &&
+      baseTableFromRoute(route) !== undefined;
+    if (!isBaseTableTab) {
+      navigateToTarget(notice.targetEnvironmentId, notice.targetProjectId, { appId, route });
+      return;
+    }
+    if (!connectedIds.includes(notice.targetEnvironmentId) || !sourceTableId) {
+      // Never forward a stale name-based Base table route without verified tableId identity.
+      navigateToTarget(notice.targetEnvironmentId, notice.targetProjectId, {
+        appId: BOTTEGA_BASE_APP_ID,
+      });
+      return;
+    }
+    setOpeningTarget(true);
+    const result = await listTargetTables({
+      environmentId: notice.targetEnvironmentId,
+      input: { projectId: notice.targetProjectId },
+    }).finally(() => setOpeningTarget(false));
+    const matched =
+      result._tag === "Success"
+        ? result.value.find((entry) => entry.tableId?.trim() === sourceTableId)
+        : undefined;
+    navigateToTarget(notice.targetEnvironmentId, notice.targetProjectId, {
+      appId: BOTTEGA_BASE_APP_ID,
+      ...(matched ? { route: baseTableRoute(matched.name) } : {}),
+    });
+  };
 
   return (
     <div
@@ -365,15 +419,7 @@ export function ProjectMovedOutStaleView({
           {gt`This is an old tab or link from ${{ source: sourceLabel }}. Editing is disabled here to prevent conflicts.`}
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            onClick={() =>
-              navigateToTarget(notice.targetEnvironmentId, notice.targetProjectId, {
-                appId,
-                route,
-              })
-            }
-          >
+          <Button size="sm" disabled={openingTarget} onClick={() => void handleOpenTarget()}>
             {gt`Open on ${{ target: notice.targetLabel }}`}
             <ArrowUpRightIcon className="size-3.5" aria-hidden />
           </Button>
@@ -472,7 +518,7 @@ export function ProjectMoveSettingsRow({
   readonly group: Pick<SidebarProjectSnapshot, "memberProjects" | "displayName">;
 }) {
   const gt = useGT();
-  const { environments } = useEnvironments();
+  const { environments } = useProjectMoveEnvironmentsState();
   const environmentLabelById = new Map(
     environments.map((env) => [env.environmentId, env.label] as const),
   );

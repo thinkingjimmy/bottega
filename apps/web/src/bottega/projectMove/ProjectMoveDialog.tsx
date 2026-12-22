@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Active ProjectMoveDialogRequest, connected environments, Connect same-account scope, live preflight/status RPCs, and local thread shells.
- * [OUTPUT]: ProjectMoveDialog container orchestrating Step 1 confirm, Step 2 No Git / blockers, and 3-stage progress views.
- * [POS]: Rendered inside ProjectMoveHost whenever the user initiates or inspects a project move from any desktop/web entry point.
+ * [INPUT]: Active ProjectMoveDialogRequest (optional proposal ref and Step 2 state), shared target list, live preflight/start/accept/cancel RPCs, and local thread shells.
+ * [OUTPUT]: ProjectMoveDialog container orchestrating Step 1 confirm, target-bound Step 2 No Git / blockers, and 3-stage progress views.
+ * [POS]: Rendered inside ProjectMoveHost whenever the user initiates, confirms a proposal checklist for, or inspects a project move.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -12,36 +12,24 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  EnvironmentId,
-  type ProjectMovePreflightResult,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectMovePreflightResult } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useNavigate } from "@tanstack/react-router";
-import { useGT } from "gt-react";
+import { msg, useGT, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { useConnectSameAccountScope } from "~/bottega/connect/ThreadHandoffConnectLink";
 import { useQuietThreadShells } from "~/state/entities";
-import {
-  useEnvironments,
-  usePrimaryEnvironmentId,
-  useRetainedRelayEnvironments,
-} from "~/state/environments";
-import { peerLinkEnvironment } from "~/state/peerLinks";
-import { useEnvironmentQuery } from "~/state/query";
-import { useEnvironmentsWithScope } from "~/state/session";
 import { shellEnvironment } from "~/state/shell";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { buildThreadRouteParams } from "~/threadRoutes";
 
 import {
   classifyPreflightStep2,
+  extractProjectMoveError,
+  formatProjectMoveErrorMessage,
   isActiveMovePhase,
-  isRecoveryLockedPhase,
+  isMoveInRecovery,
   projectMoveScopeKey,
-  resolveProjectMoveTargets,
   type ClassifiedPreflightStep2,
   type ProjectMoveTargetCandidate,
 } from "./projectMove.logic";
@@ -50,52 +38,22 @@ import {
   ProjectMoveProgressDialog,
   ProjectMoveStep2Dialog,
 } from "./ProjectMoveDialogView";
-import { projectMoveCancel, projectMovePreflight, projectMoveStart } from "./projectMoveRpc";
 import {
   type ProjectMoveDialogRequest,
   useProjectMoveStatus,
   useProjectMoveStore,
 } from "./projectMoveStore";
+import {
+  useProjectMoveCommands,
+  useProjectMoveEnvironmentsState,
+  useProjectMoveTargets,
+} from "./useProjectMoveTargets";
 
 type DialogStep = "confirm" | "step2" | "progress";
 
-function useProjectMoveTargetList(sourceEnvironmentId: EnvironmentId) {
-  const { environments } = useEnvironments();
-  const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const writableEnvironmentIds = useEnvironmentsWithScope(
-    environments,
-    AuthOrchestrationOperateScope,
-  );
-  const connectScope = useConnectSameAccountScope();
-  const retainedRelayEnvs = useRetainedRelayEnvironments();
-  const sourcePeerLinks = useEnvironmentQuery(
-    peerLinkEnvironment.list({ environmentId: sourceEnvironmentId, input: {} }),
-  );
-
-  const sameAccountEnvironmentIds = new Set<EnvironmentId>();
-  if (connectScope.primarySameAccountId != null) {
-    sameAccountEnvironmentIds.add(connectScope.primarySameAccountId);
-  }
-  for (const id of connectScope.connect.keys()) {
-    sameAccountEnvironmentIds.add(EnvironmentId.make(id));
-  }
-
-  const discoveredConnectMachines = [...retainedRelayEnvs.values()].map((env) => ({
-    environmentId: env.environment.environmentId,
-    label: env.environment.label,
-    online: env.availability === "online",
-  }));
-
-  return resolveProjectMoveTargets({
-    sourceEnvironmentId,
-    primaryEnvironmentId,
-    environments,
-    writableEnvironmentIds,
-    sameAccountEnvironmentIds:
-      sameAccountEnvironmentIds.size > 0 ? sameAccountEnvironmentIds : null,
-    discoveredConnectMachines,
-    sourcePeerLinks: sourcePeerLinks.data?.links,
-  });
+interface BoundStep2State {
+  readonly targetEnvironmentId: EnvironmentId;
+  readonly info: ClassifiedPreflightStep2;
 }
 
 export function ProjectMoveDialog({
@@ -106,50 +64,55 @@ export function ProjectMoveDialog({
   readonly onClose: () => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const navigate = useNavigate();
-  const { environments } = useEnvironments();
+  const { environments } = useProjectMoveEnvironmentsState();
   const sourceEnv = environments.find((env) => env.environmentId === request.sourceEnvironmentId);
   const sourceLabel = sourceEnv?.label ?? request.sourceEnvironmentId;
 
-  const targets = useProjectMoveTargetList(request.sourceEnvironmentId);
+  const targets = useProjectMoveTargets(request.sourceEnvironmentId);
   const selectableTargets = targets.filter((target) => target.selectable);
 
   const activeMove = useProjectMoveStatus(request.sourceEnvironmentId, request.projectId);
   const initiatedMoveById = useProjectMoveStore((state) => state.initiatedMoveById);
   const recordInitiatedMove = useProjectMoveStore((state) => state.recordInitiatedMove);
+  const recordPendingProposal = useProjectMoveStore((state) => state.recordPendingProposal);
 
-  const runPreflight = useAtomCommand(projectMovePreflight, { reportFailure: false });
-  const runStart = useAtomCommand(projectMoveStart, { reportFailure: false });
-  const runCancel = useAtomCommand(projectMoveCancel, { reportFailure: false });
+  const {
+    preflight: runPreflight,
+    start: runStart,
+    acceptProposal: runAcceptProposal,
+    cancel: runCancel,
+  } = useProjectMoveCommands();
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const canOpenFolder = useAtomValue(
     shellEnvironment.openInEditor.permissionAtom(request.sourceEnvironmentId),
   );
 
-  const [selectedTargetId, setSelectedTargetId] = useState<EnvironmentId | null>(() => {
-    if (
-      request.initialTargetEnvironmentId &&
-      selectableTargets.some((t) => t.environmentId === request.initialTargetEnvironmentId)
-    ) {
-      return request.initialTargetEnvironmentId;
-    }
-    return selectableTargets[0]?.environmentId ?? null;
+  const [selectedTargetState, setSelectedTargetState] = useState<{
+    readonly targetId: EnvironmentId;
+    readonly label: string;
+  } | null>(() => {
+    const preferred =
+      request.initialStep2?.targetEnvironmentId ?? request.initialTargetEnvironmentId;
+    const matched =
+      (preferred ? selectableTargets.find((t) => t.environmentId === preferred) : undefined) ??
+      selectableTargets[0];
+    return matched ? { targetId: matched.environmentId, label: matched.label } : null;
   });
 
-  // Keep a valid selectable default selected when target list arrives asynchronously.
-  const effectiveTargetId =
-    selectedTargetId && selectableTargets.some((t) => t.environmentId === selectedTargetId)
-      ? selectedTargetId
-      : (selectableTargets[0]?.environmentId ?? null);
-  const selectedTarget =
-    selectableTargets.find((target) => target.environmentId === effectiveTargetId) ?? null;
-
-  const [step, setStep] = useState<DialogStep>(() =>
-    request.initialMode === "progress" ||
-    (activeMove !== null && isActiveMovePhase(activeMove.phase))
-      ? "progress"
-      : "confirm",
-  );
+  const [step, setStep] = useState<DialogStep>(() => {
+    if (
+      request.initialMode === "progress" ||
+      (activeMove !== null && isActiveMovePhase(activeMove.phase))
+    ) {
+      return "progress";
+    }
+    if (request.initialStep2) {
+      return "step2";
+    }
+    return "confirm";
+  });
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [gitChoice, setGitChoice] = useState<"install" | "strip">("install");
   const [preflightState, setPreflightState] = useState<{
@@ -157,11 +120,37 @@ export function ProjectMoveDialog({
     readonly data: ProjectMovePreflightResult | null;
     readonly error: string | null;
   }>({ targetId: null, data: null, error: null });
-  const [step2Info, setStep2Info] = useState<ClassifiedPreflightStep2 | null>(null);
+  const [step2State, setStep2State] = useState<BoundStep2State | null>(
+    () => request.initialStep2 ?? null,
+  );
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const preflightSeqRef = useRef(0);
+
+  const preferredInitialId =
+    request.initialStep2?.targetEnvironmentId ?? request.initialTargetEnvironmentId;
+  const matchedSelection =
+    selectedTargetState !== null
+      ? (selectableTargets.find((t) => t.environmentId === selectedTargetState.targetId) ?? null)
+      : null;
+  const selectionLost = selectedTargetState !== null && matchedSelection === null;
+  const autoTarget =
+    selectedTargetState === null && step === "confirm"
+      ? ((preferredInitialId
+          ? selectableTargets.find((t) => t.environmentId === preferredInitialId)
+          : undefined) ??
+        selectableTargets[0] ??
+        null)
+      : null;
+
+  // Never substitute another computer silently when the currently chosen target becomes unavailable.
+  const selectedTarget = selectionLost ? null : (matchedSelection ?? autoTarget);
+  const effectiveTargetId = selectedTarget?.environmentId ?? null;
+  const selectionLostError =
+    selectionLost && selectedTargetState !== null
+      ? gt`${{ target: selectedTargetState.label }} is no longer available. Choose another computer to continue.`
+      : null;
 
   const preflight = preflightState.targetId === effectiveTargetId ? preflightState.data : null;
   const preflightError =
@@ -192,10 +181,11 @@ export function ProjectMoveDialog({
           setPreflightState({
             targetId: targetEnvironmentId,
             data: null,
-            error:
-              failure instanceof Error
-                ? failure.message
-                : gt`Could not check transfer readiness right now.`,
+            error: formatProjectMoveErrorMessage(
+              failure,
+              m,
+              m(msg("Could not check transfer readiness right now.")),
+            ),
           });
           return null;
         }
@@ -205,7 +195,16 @@ export function ProjectMoveDialog({
           error: null,
         });
         if (result.value.activeMove && isActiveMovePhase(result.value.activeMove.phase)) {
-          setStep("progress");
+          if (isMoveInRecovery(result.value.activeMove)) {
+            useProjectMoveStore
+              .getState()
+              .reopenRecoveryToast(
+                projectMoveScopeKey(request.sourceEnvironmentId, request.projectId),
+              );
+            onClose();
+          } else {
+            setStep("progress");
+          }
         }
         return result.value;
       });
@@ -240,9 +239,98 @@ export function ProjectMoveDialog({
 
   const startMove = (target: ProjectMoveTargetCandidate, stripGit: boolean) => {
     if (submitting) return;
+    if (effectiveTargetId !== target.environmentId) return;
+    setSelectedTargetState({ targetId: target.environmentId, label: target.label });
     setSubmitting(true);
     setActionError(null);
     const execute = async () => {
+      // Preserve agent proposal identity through confirmation and Git choice so `acceptProposal`
+      // can authorize `waiting_turn_end` when the proposing turn is still running.
+      if (request.proposal) {
+        const proposal = request.proposal;
+        const result = await runAcceptProposal({
+          environmentId: request.sourceEnvironmentId,
+          input: {
+            threadId: proposal.threadId,
+            turnItemId: proposal.turnItemId,
+            targetEnvironmentId: target.environmentId,
+            ...(stripGit ? { stripGit: true } : {}),
+          },
+        });
+        if (result._tag === "Failure") {
+          if (isAtomCommandInterrupted(result)) return;
+          const failure = squashAtomCommandFailure(result);
+          const extracted = extractProjectMoveError(failure);
+          if (extracted?.code === "preflight_blocked") {
+            const blockers = extracted.blockers ?? [];
+            if (blockers.length > 0) {
+              const classified = classifyPreflightStep2({
+                blockers,
+                requiresGitChoice: false,
+              });
+              if (classified !== null) {
+                setStep2State({ targetEnvironmentId: target.environmentId, info: classified });
+                setGitChoice("install");
+                setStep("step2");
+                return;
+              }
+            } else if (!stripGit) {
+              const refreshed = await fetchPreflight(target.environmentId, false);
+              if (refreshed?.requiresGitChoice || blockers.length === 0) {
+                setStep2State({
+                  targetEnvironmentId: target.environmentId,
+                  info: { kind: "gitless", blockers: [], requiresConnectSettings: false },
+                });
+                setGitChoice("install");
+                setStep("step2");
+                return;
+              }
+            }
+          }
+          setActionError(
+            formatProjectMoveErrorMessage(
+              failure,
+              m,
+              m(msg("Could not start moving this project.")),
+            ),
+          );
+          return;
+        }
+        if (result.value.status === "waiting_turn_end") {
+          recordPendingProposal({
+            sourceEnvironmentId: request.sourceEnvironmentId,
+            projectId: request.projectId,
+            threadId: proposal.threadId,
+            turnItemId: proposal.turnItemId,
+            targetEnvironmentId: target.environmentId,
+            targetLabel: target.label,
+            projectTitle: preflight?.projectTitle ?? request.projectTitle,
+            sourceLabel,
+          });
+          onClose();
+          return;
+        }
+        if (result.value.status === "started" && result.value.move) {
+          recordInitiatedMove({
+            moveId: result.value.move.moveId,
+            sourceEnvironmentId: request.sourceEnvironmentId,
+            projectId: request.projectId,
+            projectTitle: result.value.move.projectTitle,
+            sourceLabel: result.value.move.sourceLabel,
+            targetEnvironmentId: result.value.move.targetEnvironmentId,
+            targetLabel: result.value.move.targetLabel,
+          });
+          useProjectMoveStore.getState().applyStreamEvent(request.sourceEnvironmentId, {
+            kind: "status",
+            status: result.value.move,
+          });
+          setStep("progress");
+          return;
+        }
+        onClose();
+        return;
+      }
+
       const latest =
         !stripGit && preflight && preflight.targetEnvironmentId === target.environmentId
           ? preflight
@@ -250,13 +338,22 @@ export function ProjectMoveDialog({
       if (!latest) return;
 
       if (latest.activeMove && isActiveMovePhase(latest.activeMove.phase)) {
-        setStep("progress");
+        if (isMoveInRecovery(latest.activeMove)) {
+          useProjectMoveStore
+            .getState()
+            .reopenRecoveryToast(
+              projectMoveScopeKey(request.sourceEnvironmentId, request.projectId),
+            );
+          onClose();
+        } else {
+          setStep("progress");
+        }
         return;
       }
 
       const classified = classifyPreflightStep2(latest);
       if (classified !== null) {
-        setStep2Info(classified);
+        setStep2State({ targetEnvironmentId: target.environmentId, info: classified });
         setGitChoice("install");
         setStep("step2");
         return;
@@ -278,18 +375,26 @@ export function ProjectMoveDialog({
         if (refreshed) {
           const nextStep2 = classifyPreflightStep2(refreshed);
           if (nextStep2 !== null) {
-            setStep2Info(nextStep2);
+            setStep2State({ targetEnvironmentId: target.environmentId, info: nextStep2 });
             setStep("step2");
             return;
           }
         }
         setActionError(
-          failure instanceof Error ? failure.message : gt`Could not start moving this project.`,
+          formatProjectMoveErrorMessage(failure, m, m(msg("Could not start moving this project."))),
         );
         return;
       }
 
-      recordInitiatedMove(result.value.moveId, request.sourceEnvironmentId, request.projectId);
+      recordInitiatedMove({
+        moveId: result.value.moveId,
+        sourceEnvironmentId: request.sourceEnvironmentId,
+        projectId: request.projectId,
+        projectTitle: result.value.projectTitle,
+        sourceLabel: result.value.sourceLabel,
+        targetEnvironmentId: result.value.targetEnvironmentId,
+        targetLabel: result.value.targetLabel,
+      });
       useProjectMoveStore.getState().applyStreamEvent(request.sourceEnvironmentId, {
         kind: "status",
         status: result.value,
@@ -308,11 +413,16 @@ export function ProjectMoveDialog({
     const latest = await fetchPreflight(selectedTarget.environmentId, false);
     if (!latest) return;
     const classified = classifyPreflightStep2(latest);
-    if (classified === null) {
-      setStep2Info(null);
+    if (
+      classified === null ||
+      (request.proposal !== undefined &&
+        classified.kind === "active_threads" &&
+        latest.blockers.every((blocker) => blocker.code === "active_threads"))
+    ) {
+      setStep2State(null);
       setStep("confirm");
     } else {
-      setStep2Info(classified);
+      setStep2State({ targetEnvironmentId: selectedTarget.environmentId, info: classified });
     }
   };
 
@@ -332,7 +442,11 @@ export function ProjectMoveDialog({
       if (isAtomCommandInterrupted(result)) return;
       const failure = squashAtomCommandFailure(result);
       setActionError(
-        failure instanceof Error ? failure.message : gt`Could not cancel this transfer right now.`,
+        formatProjectMoveErrorMessage(
+          failure,
+          m,
+          m(msg("Could not cancel this transfer right now.")),
+        ),
       );
       return;
     }
@@ -341,7 +455,7 @@ export function ProjectMoveDialog({
         kind: "status",
         status: result.value,
       });
-      if (isRecoveryLockedPhase(result.value.phase)) {
+      if (isMoveInRecovery(result.value)) {
         useProjectMoveStore
           .getState()
           .reopenRecoveryToast(projectMoveScopeKey(request.sourceEnvironmentId, request.projectId));
@@ -362,15 +476,14 @@ export function ProjectMoveDialog({
   );
 
   if (effectiveStep === "progress" && displayedMove) {
+    if (isMoveInRecovery(displayedMove)) {
+      return null;
+    }
     const startedFromHere = displayedMove.moveId in initiatedMoveById;
-    const targetCandidate = targets.find(
-      (candidate) => candidate.environmentId === displayedMove.targetEnvironmentId,
-    );
     return (
       <ProjectMoveProgressDialog
         move={displayedMove}
         sourceLabel={sourceLabel}
-        routeTransport={targetCandidate?.routeTransport ?? "connect_tunnel"}
         concurrentReadOnly={!startedFromHere}
         cancelling={cancelling}
         actionError={actionError}
@@ -380,14 +493,22 @@ export function ProjectMoveDialog({
     );
   }
 
-  if (effectiveStep === "step2" && step2Info && selectedTarget) {
+  const boundStep2 =
+    effectiveStep === "step2" &&
+    step2State !== null &&
+    selectedTarget !== null &&
+    step2State.targetEnvironmentId === selectedTarget.environmentId
+      ? step2State.info
+      : null;
+
+  if (boundStep2 !== null && selectedTarget !== null) {
     return (
       <ProjectMoveStep2Dialog
         projectTitle={request.projectTitle}
         sourceLabel={sourceLabel}
         target={selectedTarget}
         preflight={preflight}
-        step2={step2Info}
+        step2={boundStep2}
         gitChoice={gitChoice}
         onGitChoiceChange={setGitChoice}
         activeThreads={activeProjectThreads}
@@ -396,6 +517,8 @@ export function ProjectMoveDialog({
         actionError={actionError ?? preflightError}
         onBack={() => {
           setActionError(null);
+          setStep2State(null);
+          setGitChoice("install");
           setStep("confirm");
         }}
         onClose={onClose}
@@ -425,9 +548,16 @@ export function ProjectMoveDialog({
       preflightLoading={preflightLoading}
       detailsExpanded={detailsExpanded}
       submitting={submitting}
-      errorMessage={actionError ?? preflightError}
+      errorMessage={selectionLostError ?? actionError ?? preflightError}
       onSelectTarget={(targetId) => {
-        setSelectedTargetId(targetId);
+        const picked = targets.find((target) => target.environmentId === targetId);
+        setSelectedTargetState({
+          targetId,
+          label: picked?.label ?? targetId,
+        });
+        setStep("confirm");
+        setStep2State(null);
+        setGitChoice("install");
         setActionError(null);
       }}
       onToggleDetails={() => setDetailsExpanded((open) => !open)}

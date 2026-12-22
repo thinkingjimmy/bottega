@@ -1,13 +1,20 @@
 /**
- * [INPUT]: A sidebar/top-tab project group, environment label lookup, message resolver, and context menu selection ID.
- * [OUTPUT]: Context menu items and click handler for "Move to another computer" (supporting single-host and multi-computer source submenus while excluding scratch projects).
- * [POS]: Keeps project move menu wiring out of inherited Sidebar and TopTabBar files.
+ * [INPUT]: A sidebar/top-tab project group, environment label lookup, message resolver, context menu events, and selection IDs.
+ * [OUTPUT]: Shared project-scope menu dispatcher, context menu item builder, action handler, and ProjectMovedOutError handler.
+ * [POS]: Keeps project move menu wiring out of inherited Sidebar, SidebarProjectScopeMenu, and TopTabBar files.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ContextMenuItem, EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type {
+  ContextMenuItem,
+  ContextMenuSource,
+  EnvironmentId,
+  ProjectId,
+} from "@t3tools/contracts";
 import { msg } from "gt-react";
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
 
+import { contextMenuPositionOf, contextMenuSourceOf } from "~/contextMenuSource";
 import type { MessageResolver } from "~/i18n/messages";
 import type { SidebarProjectGroupMember, SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { readEnvironment } from "~/state/environments";
@@ -15,6 +22,7 @@ import { readEnvironment } from "~/state/environments";
 import {
   extractProjectMovedOutNotice,
   filterMovableProjects,
+  isMoveInRecovery,
   projectMoveScopeKey,
 } from "./projectMove.logic";
 import {
@@ -40,6 +48,40 @@ export function resolveMemberEnvironmentLabel(
     readEnvironment(member.environmentId)?.label ??
     member.environmentId
   );
+}
+
+/**
+ * Shared right-click / context-menu key dispatcher for SidebarProjectScopeMenu and
+ * TopTabProjectScopeMenu so inherited scope menus stay thin.
+ */
+export function dispatchProjectScopeContextMenu(input: {
+  readonly event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLInputElement>;
+  readonly group: SidebarProjectSnapshot;
+  readonly onProjectContextMenu?:
+    | ((
+        group: SidebarProjectSnapshot,
+        position: { x: number; y: number },
+        source: ContextMenuSource,
+      ) => void)
+    | undefined;
+  readonly onFallbackSettings: () => void;
+  readonly onBeforeOpenMenu: () => void;
+}): void {
+  if (!input.onProjectContextMenu) {
+    input.onFallbackSettings();
+    return;
+  }
+  input.event.preventDefault();
+  input.event.stopPropagation();
+  input.onBeforeOpenMenu();
+  const bounds = input.event.currentTarget.getBoundingClientRect();
+  const position =
+    "clientX" in input.event
+      ? contextMenuPositionOf(input.event)
+      : { x: bounds.right, y: bounds.bottom };
+  const source: ContextMenuSource =
+    "clientX" in input.event ? contextMenuSourceOf(input.event) : "keyboard";
+  input.onProjectContextMenu(input.group, position, source);
 }
 
 /**
@@ -98,7 +140,7 @@ export function buildProjectMoveContextMenuItems(input: {
 }
 
 /**
- * Opens the move dialog (or live progress view if a move is already running) for a chosen member.
+ * Opens the move dialog (or live progress view / non-blocking recovery toast if a move is active).
  */
 export function openProjectMoveForMember(
   member: Pick<
@@ -107,10 +149,12 @@ export function openProjectMoveForMember(
   >,
 ): void {
   if (member.isScratch) return;
-  const activeMove =
-    useProjectMoveStore.getState().activeMovesByKey[
-      projectMoveScopeKey(member.environmentId, member.id)
-    ];
+  const scopeKey = projectMoveScopeKey(member.environmentId, member.id);
+  const activeMove = useProjectMoveStore.getState().activeMovesByKey[scopeKey];
+  if (activeMove && isMoveInRecovery(activeMove)) {
+    useProjectMoveStore.getState().reopenRecoveryToast(scopeKey);
+    return;
+  }
   openProjectMoveDialog({
     sourceEnvironmentId: member.environmentId,
     projectId: member.id,

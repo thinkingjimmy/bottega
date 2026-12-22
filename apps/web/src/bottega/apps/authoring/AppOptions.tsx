@@ -22,6 +22,7 @@ import {
 } from "~/components/ui/dialog";
 import { useThreadShell } from "~/state/entities";
 import { useEnvironmentQuery } from "~/state/query";
+import { threadFamilies } from "~/state/threads";
 import {
   appAiLog,
   appAiSettings,
@@ -141,11 +142,20 @@ function AppVersionRow({
   readonly onRestore: (snapshotId: string) => Promise<void>;
 }) {
   const { version, snapshotId, publishedAt, sourceThreadId, current } = entry;
-  const sourceThread = useThreadShell(
-    sourceThreadId ? scopeThreadRef(environmentId, sourceThreadId) : null,
+  const sourceThreadRef = sourceThreadId ? scopeThreadRef(environmentId, sourceThreadId) : null;
+  const sourceThread = useThreadShell(sourceThreadRef);
+  // The shell index omits older settled conversations; verify via thread-family lookup before hiding.
+  const sourceFamily = useEnvironmentQuery(
+    sourceThreadRef !== null && sourceThread === null
+      ? threadFamilies.familyAtom(environmentId, sourceThreadRef.threadId)
+      : null,
   );
+  const resolvedSourceThread =
+    sourceThread ?? sourceFamily.data?.threads.find((row) => row.id === sourceThreadId) ?? null;
   const showSourceThreadLink =
-    sourceThreadId !== null && sourceThread !== null && sourceThread.deletedAt === null;
+    sourceThreadId !== null &&
+    resolvedSourceThread !== null &&
+    resolvedSourceThread.deletedAt === null;
 
   return (
     <li className="flex items-center justify-between gap-3 py-3">

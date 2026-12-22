@@ -1,7 +1,7 @@
 /**
- * [INPUT]: ProjectMoveStatus recovery/completion records, message resolver, and action callbacks.
- * [OUTPUT]: Non-blocking Bottega dark solid toast payloads (Scene 04 completion toasts & Scene 08 recovery toasts with built-in expandable export fallback).
- * [POS]: Shared toast option builders used by ProjectMoveHost and verified directly against ToastProvider in browser tests.
+ * [INPUT]: ProjectMoveStatus recovery/completion/failure records, message resolver, and action callbacks.
+ * [OUTPUT]: Non-blocking Bottega dark solid toast payloads (completion, locked recovery with collapsible export fallback, and unlocked terminal failure/cancel notices).
+ * [POS]: Shared toast option builders used by ProjectMoveHost.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -11,7 +11,11 @@ import { msg, type M } from "gt-react";
 import { Button } from "~/components/ui/button";
 import { stackedThreadToast } from "~/components/ui/toastHelpers";
 
-import type { ProjectMoveRecoveryKind } from "./projectMove.logic";
+import {
+  formatProjectMoveErrorCode,
+  isPermissionErrorCode,
+  type ProjectMoveRecoveryKind,
+} from "./projectMove.logic";
 
 function RecoveryExportFallback({
   sourceLabel,
@@ -204,6 +208,42 @@ export function buildRecoveryToastOptions(input: {
           fullDescription: true,
         },
       });
+    case "failed": {
+      const permissionFailure = isPermissionErrorCode(move.lastErrorCode);
+      const reason = move.lastErrorCode
+        ? formatProjectMoveErrorCode(move.lastErrorCode, m)
+        : m(
+            msg`No changes were applied on ${{ target: move.targetLabel }}. Previously enabled tasks and auto-pull were restored.`,
+          );
+      return stackedThreadToast({
+        type: "error",
+        title: m(msg`Move did not finish. ${{ source: move.sourceLabel }} is editable again`),
+        description: reason,
+        timeout: 14_000,
+        actionProps: permissionFailure
+          ? {
+              children: m(msg("Open Connect settings")),
+              onClick: onOpenConnect,
+            }
+          : {
+              children: m(msg("Move again")),
+              onClick: onMoveAgain,
+            },
+        data: {
+          hideCopyButton: true,
+          fullDescription: true,
+          ...(permissionFailure
+            ? {
+                secondaryActionVariant: "outline" as const,
+                secondaryActionProps: {
+                  children: m(msg("Move again")),
+                  onClick: onMoveAgain,
+                },
+              }
+            : {}),
+        },
+      });
+    }
     case "committed":
       return stackedThreadToast({
         type: "success",

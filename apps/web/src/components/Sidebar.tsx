@@ -223,12 +223,12 @@ import {
   threadActionRequiresOperate,
 } from "./threadActionMenu.logic";
 // bottega: Format the thread context menu with Bottega's adaptive quick-action bar and compact grouping.
+import { formatBottegaThreadContextMenu } from "~/bottega/menus/threadContextMenu";
 // bottega: Offer moving non-scratch projects to another computer from project menus.
 import {
   buildProjectMoveContextMenuItems,
   handleProjectMoveContextMenuAction,
 } from "~/bottega/projectMove/projectMoveMenu";
-import { formatBottegaThreadContextMenu } from "~/bottega/menus/threadContextMenu";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
 import {

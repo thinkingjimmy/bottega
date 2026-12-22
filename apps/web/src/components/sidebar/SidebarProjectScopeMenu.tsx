@@ -1,6 +1,7 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type {
+  // bottega: Forward pointer/keyboard source when opening flat-sidebar project context menus.
   ContextMenuSource,
   EnvironmentId,
   EnvironmentMachineKind,
@@ -20,8 +21,8 @@ import {
 import { useOrderWhileOpen } from "~/hooks/useOrderWhileOpen";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { shortcutLabelForCommand } from "~/keybindings";
-// bottega: Resolve pointer/keyboard anchor coordinates for project context menus.
-import { contextMenuPositionOf, contextMenuSourceOf } from "~/contextMenuSource";
+// bottega: Delegate flat-sidebar project right-click menu handling to the Bottega project move helper.
+import { dispatchProjectScopeContextMenu } from "~/bottega/projectMove/projectMoveMenu";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { textDirection } from "~/textDirection";
 import { SidebarEnvironmentFilter } from "./SidebarEnvironmentFilter";
@@ -109,6 +110,7 @@ export function SidebarProjectScopeMenu({
   onSetProjectScopeKeys,
   onToggleProjectScopeKey,
   onOpenProjectSettings,
+  // bottega: Optional project context menu handler for flat-sidebar move/pin/settings actions.
   onProjectContextMenu,
   onOpenAddProject,
 }: SidebarProjectScopeMenuProps) {
@@ -216,22 +218,18 @@ export function SidebarProjectScopeMenu({
   const handleProjectMenu = (
     event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLInputElement>,
     projectGroup: SidebarProjectSnapshot,
-  ) => {
-    if (!onProjectContextMenu) {
-      handleProjectSettings(event, projectGroup);
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    suppressNextScopeChangeRef.current = true;
-    combobox.clearHighlight();
-    dispatchMenu({ type: "project-settings-opened" });
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const position =
-      "clientX" in event ? contextMenuPositionOf(event) : { x: bounds.right, y: bounds.bottom };
-    const source: ContextMenuSource = "clientX" in event ? contextMenuSourceOf(event) : "keyboard";
-    onProjectContextMenu(projectGroup, position, source);
-  };
+  ) =>
+    dispatchProjectScopeContextMenu({
+      event,
+      group: projectGroup,
+      onProjectContextMenu,
+      onFallbackSettings: () => handleProjectSettings(event, projectGroup),
+      onBeforeOpenMenu: () => {
+        suppressNextScopeChangeRef.current = true;
+        combobox.clearHighlight();
+        dispatchMenu({ type: "project-settings-opened" });
+      },
+    });
 
   const commitKeySelection = (key: string) => {
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
@@ -389,6 +387,7 @@ export function SidebarProjectScopeMenu({
             if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) {
               return;
             }
+            // bottega: Open the full project action menu via keyboard context-menu shortcut.
             if (project) handleProjectMenu(event, project);
           }}
           onChange={(event) => {
@@ -444,6 +443,7 @@ export function SidebarProjectScopeMenu({
                 // The icon badge marks selection; Base UI's single value would shade one row.
                 data-selected={undefined}
                 onContextMenu={(event) => {
+                  // bottega: Open the full project action menu on right-click in the flat sidebar picker.
                   if (project) handleProjectMenu(event, project);
                 }}
               >

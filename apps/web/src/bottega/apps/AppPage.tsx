@@ -57,7 +57,6 @@ import {
   ProjectMoveTargetNotices,
   ProjectMovedOutStaleView,
 } from "../projectMove/ProjectMoveBanners";
-import { resolveLiveThreadId } from "../projectMove/projectMove.logic";
 import {
   useIsProjectWriteLockedByMove,
   useProjectMovedOutNotice,
@@ -530,10 +529,7 @@ function LoadedAppView({
               projectId={current.projectId}
               tableName={currentTable}
               tableId={currentTableId}
-              createdByThreadId={
-                resolveLiveThreadId(environmentId, currentTableEntry?.createdByThread, shells) ??
-                undefined
-              }
+              createdByThreadId={currentTableEntry?.createdByThread}
               focusSignal={chatFocusSignal}
               presentation={showOverlayBaseChatPane ? "overlay" : "split"}
               onClose={showOverlayBaseChatPane ? () => setNarrowChatTableKey(null) : undefined}
@@ -658,6 +654,13 @@ export function AppView({
   const { target, detail } = useAppDetail(app, environmentId);
   const movedOutNotice = useProjectMovedOutNotice(environmentId, app.projectId);
   if (movedOutNotice && environmentId) {
+    const staleTableName =
+      app.appId === BOTTEGA_BASE_APP_ID && route ? baseTableFromRoute(route) : undefined;
+    const staleTableId = staleTableName
+      ? detail.data?.baseTables
+          ?.find((entry) => baseTableNameKey(entry.name) === baseTableNameKey(staleTableName))
+          ?.tableId?.trim() || undefined
+      : undefined;
     return (
       <ProjectMovedOutStaleView
         sourceEnvironmentId={environmentId}
@@ -665,6 +668,7 @@ export function AppView({
         projectTitle={detail.data?.projectName}
         appId={app.appId}
         route={route}
+        sourceTableId={staleTableId}
       />
     );
   }

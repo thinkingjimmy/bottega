@@ -1,11 +1,10 @@
 /**
- * [INPUT]: `project_move_request` turn items, live environment presentations, preflight/proposal RPCs, and project move store state.
+ * [INPUT]: `project_move_request` turn items, shared target eligibility hook, preflight/proposal RPCs, and project move store state.
  * [OUTPUT]: ProjectMoveProposalCard (inline timeline card & WorkLogRow collapse), useProjectMoveComposerBannerItem (waiting_turn_end & moved-out read-only composer banners), and projectMoveSendBlockReason.
  * [POS]: Integrates agent project-move proposals and source read-only state into TimelineV2EventRow and ChatView.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
@@ -15,14 +14,13 @@ import type {
   EnvironmentThreadShell,
   ThreadStructureVisibleTurnItem,
 } from "@t3tools/client-runtime/state/shell";
-import {
-  AuthOrchestrationOperateScope,
+import type {
   EnvironmentId,
-  type OrchestrationV2ProjectedTurnItem,
-  type OrchestrationV2TurnItem,
-  type ProjectMovePreflightResult,
+  OrchestrationV2ProjectedTurnItem,
+  OrchestrationV2TurnItem,
+  ProjectMovePreflightResult,
 } from "@t3tools/contracts";
-import { mSource, msg, useGT } from "gt-react";
+import { mSource, msg, useGT, useMessages } from "gt-react";
 import {
   ArrowUpRightIcon,
   CheckIcon,
@@ -34,29 +32,22 @@ import {
 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { useConnectSameAccountScope } from "~/bottega/connect/ThreadHandoffConnectLink";
 import type { ComposerBannerStackItem } from "~/components/chat/ComposerBannerStack";
 import { WorkLogRow } from "~/components/chat/WorkLog";
 import { Button } from "~/components/ui/button";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import type { MessageResolver } from "~/i18n/messages";
 import { readProject, useProject } from "~/state/entities";
-import {
-  useEnvironments,
-  usePrimaryEnvironmentId,
-  useRetainedRelayEnvironments,
-} from "~/state/environments";
-import { peerLinkEnvironment } from "~/state/peerLinks";
-import { useEnvironmentQuery } from "~/state/query";
-import { useEnvironmentsWithScope } from "~/state/session";
-import { useAtomCommand } from "~/state/use-atom-command";
 
 import {
+  classifyPreflightStep2,
   classifyRecoveryKind,
+  extractProjectMoveError,
+  formatProjectMoveErrorMessage,
   isActiveMovePhase,
-  isRecoveryLockedPhase,
+  isMoveInRecovery,
   projectMoveScopeKey,
-  resolveProjectMoveTargets,
+  type ClassifiedPreflightStep2,
 } from "./projectMove.logic";
 import { useNavigateToMovedTarget } from "./ProjectMoveBanners";
 import {
@@ -64,16 +55,17 @@ import {
   WaitingProjectMoveProposalView,
 } from "./ProjectMoveProposalCardView";
 import {
-  projectMoveAcceptProposal,
-  projectMoveDeclineProposal,
-  projectMovePreflight,
-} from "./projectMoveRpc";
-import {
   openProjectMoveDialog,
   useProjectMoveStatus,
   useProjectMoveStore,
   useProjectMovedOutNotice,
 } from "./projectMoveStore";
+import {
+  useProjectMoveCanOperate,
+  useProjectMoveCommands,
+  useProjectMoveEnvironmentsState,
+  useProjectMoveTargets,
+} from "./useProjectMoveTargets";
 
 export type ProjectMoveRequestItem = Extract<
   OrchestrationV2TurnItem,
@@ -86,13 +78,49 @@ export function ProjectMoveProposalCard(props: {
   readonly visibility: OrchestrationV2ProjectedTurnItem["visibility"];
 }) {
   const gt = useGT();
-  const { environments } = useEnvironments();
+  const { environments } = useProjectMoveEnvironmentsState();
   const sourceLabel =
     environments.find((env) => env.environmentId === props.environmentId)?.label ??
     props.environmentId;
   const { item, visibility } = props;
   const projectLabel = item.projectTitle ?? gt`This project`;
   const targetLabel = item.acceptedTargetLabel ?? item.targetLabel ?? gt`another computer`;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- correlates delayed waiting_turn_end proposal starts to initiator ownership and clears pending state on decline/expiry
+  useEffect(() => {
+    if (item.moveStatus === "started" && item.moveId !== undefined) {
+      const targetEnvId = item.acceptedTargetEnvironmentId ?? item.targetEnvironmentId;
+      if (targetEnvId !== undefined) {
+        useProjectMoveStore.getState().correlateProposalMove({
+          environmentId: props.environmentId,
+          projectId: item.projectId,
+          turnItemId: item.id,
+          moveId: item.moveId,
+          targetEnvironmentId: targetEnvId,
+          targetLabel,
+          projectTitle: projectLabel,
+          sourceLabel,
+        });
+      }
+      return;
+    }
+    if (item.moveStatus === "declined" || item.moveStatus === "expired") {
+      useProjectMoveStore
+        .getState()
+        .clearPendingProposal(props.environmentId, item.projectId, item.id);
+    }
+  }, [
+    item.acceptedTargetEnvironmentId,
+    item.id,
+    item.moveId,
+    item.moveStatus,
+    item.projectId,
+    item.targetEnvironmentId,
+    projectLabel,
+    props.environmentId,
+    sourceLabel,
+    targetLabel,
+  ]);
 
   if (item.moveStatus === "pending" && visibility === "local") {
     return (
@@ -166,8 +194,9 @@ function WaitingProjectMoveProposal({
   readonly targetLabel: string;
   readonly item: ProjectMoveRequestItem;
 }) {
-  const decline = useAtomCommand(projectMoveDeclineProposal, { reportFailure: false });
-  const canOperate = useAtomValue(projectMoveDeclineProposal.permissionAtom(environmentId));
+  const m = useMessages();
+  const { declineProposal: decline } = useProjectMoveCommands();
+  const canOperate = useProjectMoveCanOperate(environmentId);
   const [cancelling, setCancelling] = useState(false);
 
   return (
@@ -181,7 +210,30 @@ function WaitingProjectMoveProposal({
         void decline({
           environmentId,
           input: { threadId: item.threadId, turnItemId: item.id },
-        }).finally(() => setCancelling(false));
+        })
+          .then((result) => {
+            if (result._tag === "Success") {
+              useProjectMoveStore
+                .getState()
+                .clearPendingProposal(environmentId, item.projectId, item.id);
+              return;
+            }
+            if (!isAtomCommandInterrupted(result)) {
+              const failure = squashAtomCommandFailure(result);
+              toastManager.add(
+                stackedThreadToast({
+                  type: "error",
+                  title: m(msg("Could not cancel move")),
+                  description: formatProjectMoveErrorMessage(
+                    failure,
+                    m,
+                    m(msg("Could not cancel this move right now.")),
+                  ),
+                }),
+              );
+            }
+          })
+          .finally(() => setCancelling(false));
       }}
     />
   );
@@ -197,46 +249,17 @@ function PendingProjectMoveProposal({
   readonly item: ProjectMoveRequestItem;
 }) {
   const gt = useGT();
-  const { environments } = useEnvironments();
-  const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const writableEnvironmentIds = useEnvironmentsWithScope(
-    environments,
-    AuthOrchestrationOperateScope,
-  );
-  const connectScope = useConnectSameAccountScope();
-  const retainedRelayEnvs = useRetainedRelayEnvironments();
-  const sourcePeerLinks = useEnvironmentQuery(
-    peerLinkEnvironment.list({ environmentId, input: {} }),
-  );
+  const m = useMessages();
   const project = useProject(scopeProjectRef(environmentId, item.projectId));
 
-  const accept = useAtomCommand(projectMoveAcceptProposal, { reportFailure: false });
-  const decline = useAtomCommand(projectMoveDeclineProposal, { reportFailure: false });
-  const runPreflight = useAtomCommand(projectMovePreflight, { reportFailure: false });
-  const canOperate = useAtomValue(projectMoveAcceptProposal.permissionAtom(environmentId));
+  const {
+    acceptProposal: accept,
+    declineProposal: decline,
+    preflight: runPreflight,
+  } = useProjectMoveCommands();
+  const canOperate = useProjectMoveCanOperate(environmentId);
 
-  const sameAccountEnvironmentIds = new Set<EnvironmentId>();
-  if (connectScope.primarySameAccountId != null) {
-    sameAccountEnvironmentIds.add(connectScope.primarySameAccountId);
-  }
-  for (const id of connectScope.connect.keys()) {
-    sameAccountEnvironmentIds.add(EnvironmentId.make(id));
-  }
-
-  const targets = resolveProjectMoveTargets({
-    sourceEnvironmentId: environmentId,
-    primaryEnvironmentId,
-    environments,
-    writableEnvironmentIds,
-    sameAccountEnvironmentIds:
-      sameAccountEnvironmentIds.size > 0 ? sameAccountEnvironmentIds : null,
-    discoveredConnectMachines: [...retainedRelayEnvs.values()].map((env) => ({
-      environmentId: env.environment.environmentId,
-      label: env.environment.label,
-      online: env.availability === "online",
-    })),
-    sourcePeerLinks: sourcePeerLinks.data?.links,
-  });
+  const targets = useProjectMoveTargets(environmentId);
   const selectableTargets = targets.filter((target) => target.selectable);
 
   const [pickedTargetId, setPickedTargetId] = useState<EnvironmentId | null>(
@@ -276,24 +299,28 @@ function PendingProjectMoveProposal({
     fetchSummary(effectiveTargetId);
   }, [effectiveTargetId]);
 
-  const openFullChecklist = () => {
+  const openFullChecklist = (initialStep2?: {
+    readonly targetEnvironmentId: EnvironmentId;
+    readonly info: ClassifiedPreflightStep2;
+  }) => {
     const liveProject = readProject(scopeProjectRef(environmentId, item.projectId));
     openProjectMoveDialog({
       sourceEnvironmentId: environmentId,
       projectId: item.projectId,
       projectTitle,
       workspaceRoot: liveProject?.workspaceRoot ?? "",
-      initialTargetEnvironmentId: effectiveTargetId ?? undefined,
+      initialTargetEnvironmentId:
+        initialStep2?.targetEnvironmentId ?? effectiveTargetId ?? undefined,
       initialMode: "confirm",
+      proposal: { threadId: item.threadId, turnItemId: item.id },
+      ...(initialStep2 ? { initialStep2 } : {}),
     });
   };
 
   const handleAccept = async () => {
     if (inFlight.current || !selectedTarget || !canOperate) return;
-    if (preflight && (!preflight.canProceed || preflight.requiresGitChoice)) {
-      openFullChecklist();
-      return;
-    }
+    // Always let `acceptProposal` decide eligibility so a running proposing reply can enter
+    // `waiting_turn_end` instead of being blocked by ordinary preflight's `active_threads`.
     inFlight.current = true;
     setSubmitting(true);
     setError(null);
@@ -311,23 +338,51 @@ function PendingProjectMoveProposal({
     if (result._tag === "Failure") {
       if (isAtomCommandInterrupted(result)) return;
       const failure = squashAtomCommandFailure(result);
-      const code =
-        failure && typeof failure === "object" && "code" in failure
-          ? (failure as { readonly code?: unknown }).code
-          : undefined;
-      if (code === "preflight_blocked") {
-        openFullChecklist();
+      const extracted = extractProjectMoveError(failure);
+      if (extracted?.code === "preflight_blocked") {
+        const blockers = extracted.blockers ?? [];
+        const step2Info: ClassifiedPreflightStep2 =
+          blockers.length > 0
+            ? (classifyPreflightStep2({ blockers, requiresGitChoice: false }) ?? {
+                kind: "connection",
+                blockers,
+                requiresConnectSettings: false,
+              })
+            : { kind: "gitless", blockers: [], requiresConnectSettings: false };
+        openFullChecklist({
+          targetEnvironmentId: selectedTarget.environmentId,
+          info: step2Info,
+        });
         return;
       }
       setError(
-        failure instanceof Error ? failure.message : gt`Could not start moving this project.`,
+        formatProjectMoveErrorMessage(failure, m, m(msg("Could not start moving this project."))),
       );
       return;
     }
+    if (result.value.status === "waiting_turn_end") {
+      useProjectMoveStore.getState().recordPendingProposal({
+        sourceEnvironmentId: environmentId,
+        projectId: item.projectId,
+        threadId: item.threadId,
+        turnItemId: item.id,
+        targetEnvironmentId: selectedTarget.environmentId,
+        targetLabel: selectedTarget.label,
+        projectTitle,
+        sourceLabel,
+      });
+      return;
+    }
     if (result.value.status === "started" && result.value.move) {
-      useProjectMoveStore
-        .getState()
-        .recordInitiatedMove(result.value.move.moveId, environmentId, item.projectId);
+      useProjectMoveStore.getState().recordInitiatedMove({
+        moveId: result.value.move.moveId,
+        sourceEnvironmentId: environmentId,
+        projectId: item.projectId,
+        projectTitle: result.value.move.projectTitle,
+        sourceLabel: result.value.move.sourceLabel,
+        targetEnvironmentId: result.value.move.targetEnvironmentId,
+        targetLabel: result.value.move.targetLabel,
+      });
       useProjectMoveStore.getState().applyStreamEvent(environmentId, {
         kind: "status",
         status: result.value.move,
@@ -347,9 +402,15 @@ function PendingProjectMoveProposal({
       inFlight.current = false;
       setSubmitting(false);
     });
-    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+    if (result._tag === "Success") {
+      useProjectMoveStore.getState().clearPendingProposal(environmentId, item.projectId, item.id);
+      return;
+    }
+    if (!isAtomCommandInterrupted(result)) {
       const failure = squashAtomCommandFailure(result);
-      setError(failure instanceof Error ? failure.message : gt`Could not decline this proposal.`);
+      setError(
+        formatProjectMoveErrorMessage(failure, m, m(msg("Could not decline this proposal."))),
+      );
     }
   };
 
@@ -369,7 +430,7 @@ function PendingProjectMoveProposal({
         setPickedTargetId(value);
         setError(null);
       }}
-      onReviewChecklist={openFullChecklist}
+      onReviewChecklist={() => openFullChecklist()}
       onDecline={() => void handleDecline()}
       onAccept={() => void handleAccept()}
     />
@@ -394,7 +455,7 @@ export function projectMoveSendBlockReason(
   }
   const activeMove = state.activeMovesByKey[scopeKey];
   if (activeMove && isActiveMovePhase(activeMove.phase)) {
-    return isRecoveryLockedPhase(activeMove.phase)
+    return isMoveInRecovery(activeMove)
       ? resolve(msg`Checking whether ${{ target: activeMove.targetLabel }} received this project`)
       : resolve(msg`Moving to ${{ target: activeMove.targetLabel }}`);
   }
@@ -413,9 +474,10 @@ export function useProjectMoveComposerBannerItem(input: {
   readonly projectTitle?: string | null | undefined;
 }): ComposerBannerStackItem | null {
   const gt = useGT();
-  const { environments } = useEnvironments();
+  const m = useMessages();
+  const { environments } = useProjectMoveEnvironmentsState();
   const navigateToTarget = useNavigateToMovedTarget();
-  const declineProposal = useAtomCommand(projectMoveDeclineProposal, { reportFailure: false });
+  const { declineProposal } = useProjectMoveCommands();
   const [cancellingProposal, setCancellingProposal] = useState(false);
 
   const envId = input.threadShell?.environmentId ?? null;
@@ -423,9 +485,7 @@ export function useProjectMoveComposerBannerItem(input: {
   const activeMove = useProjectMoveStatus(envId, projectId);
   const movedOut = useProjectMovedOutNotice(envId, projectId);
   const reopenRecoveryToast = useProjectMoveStore((state) => state.reopenRecoveryToast);
-  const canDecline = useAtomValue(
-    projectMoveDeclineProposal.permissionAtom(envId ?? ("" as EnvironmentId)),
-  );
+  const canDecline = useProjectMoveCanOperate(envId);
 
   if (!input.threadShell || !envId || !projectId) return null;
 
@@ -460,13 +520,23 @@ export function useProjectMoveComposerBannerItem(input: {
               input: { threadId: waitingProposal.threadId, turnItemId: waitingProposal.id },
             }).then((result) => {
               setCancellingProposal(false);
-              if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+              if (result._tag === "Success") {
+                useProjectMoveStore
+                  .getState()
+                  .clearPendingProposal(envId, projectId, waitingProposal.id);
+                return;
+              }
+              if (!isAtomCommandInterrupted(result)) {
                 const failure = squashAtomCommandFailure(result);
                 toastManager.add(
                   stackedThreadToast({
                     type: "error",
                     title: gt`Could not cancel move`,
-                    ...(failure instanceof Error ? { description: failure.message } : {}),
+                    description: formatProjectMoveErrorMessage(
+                      failure,
+                      m,
+                      m(msg("Could not cancel this move right now.")),
+                    ),
                   }),
                 );
               }
@@ -506,16 +576,16 @@ export function useProjectMoveComposerBannerItem(input: {
   if (activeMove && isActiveMovePhase(activeMove.phase)) {
     const scopeKey = projectMoveScopeKey(envId, projectId);
     const recoveryKind = classifyRecoveryKind(activeMove);
-    const isRecovery = isRecoveryLockedPhase(activeMove.phase);
+    const inRecovery = isMoveInRecovery(activeMove);
 
     return {
       id: `project-move-active:${activeMove.moveId}:${activeMove.phase}`,
-      variant: recoveryKind === "revoked" ? "error" : isRecovery ? "warning" : "info",
-      icon: isRecovery ? <TriangleAlertIcon /> : <MonitorUpIcon />,
+      variant: recoveryKind === "revoked" ? "error" : inRecovery ? "warning" : "info",
+      icon: inRecovery ? <TriangleAlertIcon /> : <MonitorUpIcon />,
       title:
         recoveryKind === "cancelling"
           ? gt`Cancelling transfer. Editing is temporarily locked.`
-          : isRecovery
+          : inRecovery
             ? gt`Checking whether ${{ target: activeMove.targetLabel }} received this project`
             : gt`Moving "${{ project: activeMove.projectTitle }}" to ${{ target: activeMove.targetLabel }}`,
       actions: (
@@ -523,7 +593,7 @@ export function useProjectMoveComposerBannerItem(input: {
           size="xs"
           variant="ghost"
           onClick={() => {
-            if (isRecovery) {
+            if (inRecovery) {
               reopenRecoveryToast(scopeKey);
             } else {
               const liveProject = readProject(scopeProjectRef(envId, projectId));
@@ -537,7 +607,7 @@ export function useProjectMoveComposerBannerItem(input: {
             }
           }}
         >
-          {isRecovery ? gt`Check again` : gt`View progress`}
+          {inRecovery ? gt`Check again` : gt`View progress`}
         </Button>
       ),
     };

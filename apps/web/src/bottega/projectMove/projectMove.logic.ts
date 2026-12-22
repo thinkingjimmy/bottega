@@ -1,12 +1,11 @@
 /**
- * [INPUT]: Environment presentations, Connect same-account scope, peer link summaries, preflight results, move statuses, and thread shells.
- * [OUTPUT]: Pure logic for target computer eligibility (strict Connect non-passthrough), blocker classification, three-stage progress mapping, recovery state classification, skipped path summaries, moved-out error extraction, and dangling thread-link checks.
- * [POS]: Unit-tested domain logic behind all Web/Desktop project move views and controllers.
+ * [INPUT]: Environment presentations, verified Connect same-account IDs, peer link summaries, preflight results, move statuses, stream events, and RPC failures.
+ * [OUTPUT]: Pure logic for strict same-account target eligibility, Step 2 blocker classification, three-stage chunk-accurate progress mapping, recovery vs healthy-verification classification, stream event reduction, localized error mapping, and moved-out error extraction.
+ * [POS]: Unit-tested domain logic behind all Web/Desktop project move views, controllers, and stream subscriptions.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { EnvironmentPresentation } from "~/state/environments";
-import { connectionRouteKind } from "@t3tools/client-runtime/connection";
 import type {
   EnvironmentId,
   EnvironmentMachineKind,
@@ -15,13 +14,15 @@ import type {
   ProjectId,
   ProjectMoveBlocker,
   ProjectMoveBlockerCode,
+  ProjectMoveErrorCode,
   ProjectMovePhase,
   ProjectMovePreflightResult,
   ProjectMoveSkippedItem,
   ProjectMoveStatus,
-  ThreadId,
+  ProjectMoveStreamEvent,
 } from "@t3tools/contracts";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { msg, type M } from "gt-react";
 
 export type ProjectMoveTargetAvailability =
   | "ready"
@@ -30,15 +31,12 @@ export type ProjectMoveTargetAvailability =
   | "disconnected"
   | "unsupported_version";
 
-export type ProjectMoveRouteTransport = "local_network" | "connect_tunnel";
-
 export interface ProjectMoveTargetCandidate {
   readonly environmentId: EnvironmentId;
   readonly label: string;
   readonly machine: EnvironmentMachineKind;
   readonly availability: ProjectMoveTargetAvailability;
   readonly selectable: boolean;
-  readonly routeTransport: ProjectMoveRouteTransport | null;
   readonly isThisWindow: boolean;
   readonly readOnlyBySourceLink: boolean;
 }
@@ -64,22 +62,6 @@ export interface ProjectMoveDiscoveryMachine {
   readonly machine?: EnvironmentMachineKind | undefined;
 }
 
-function detectTargetTransport(env: ProjectMoveTargetEnvironmentInput): ProjectMoveRouteTransport {
-  const routes = [
-    ...(env.entry.target && env.entry.profile
-      ? [{ target: env.entry.target, profile: env.entry.profile }]
-      : []),
-    ...(env.entry.alternateRoutes ?? []),
-  ];
-  for (const route of routes) {
-    const kind = connectionRouteKind(route);
-    if (kind === "loopback" || kind === "lan") {
-      return "local_network";
-    }
-  }
-  return env.relayManaged ? "connect_tunnel" : "local_network";
-}
-
 const AVAILABILITY_ORDER: Record<ProjectMoveTargetAvailability, number> = {
   ready: 0,
   offline: 1,
@@ -89,15 +71,15 @@ const AVAILABILITY_ORDER: Record<ProjectMoveTargetAvailability, number> = {
 };
 
 /**
- * Resolves eligible and disabled targets under strict Connect non-passthrough rules:
- * initiator must have direct write access, disconnected hosts stay disabled, and old hosts require update.
+ * Resolves eligible and disabled targets requiring verified same-account Connect membership,
+ * direct write access, non-read-only source links, and confirmed `capabilities.projectMove === true`.
  */
 export function resolveProjectMoveTargets(input: {
   readonly sourceEnvironmentId: EnvironmentId;
   readonly primaryEnvironmentId: EnvironmentId | null;
   readonly environments: ReadonlyArray<ProjectMoveTargetEnvironmentInput>;
   readonly writableEnvironmentIds: ReadonlySet<EnvironmentId>;
-  readonly sameAccountEnvironmentIds?: ReadonlySet<EnvironmentId> | null | undefined;
+  readonly sameAccountEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly discoveredConnectMachines?: ReadonlyArray<ProjectMoveDiscoveryMachine> | undefined;
   readonly sourcePeerLinks?: ReadonlyArray<PeerLinkSummary> | undefined;
 }): ReadonlyArray<ProjectMoveTargetCandidate> {
@@ -111,6 +93,10 @@ export function resolveProjectMoveTargets(input: {
     sourcePeerLinks = [],
   } = input;
 
+  if (!sameAccountEnvironmentIds.has(sourceEnvironmentId)) {
+    return [];
+  }
+
   const peerLinkById = new Map<EnvironmentId, PeerLinkSummary>(
     sourcePeerLinks.map((link) => [link.environmentId, link]),
   );
@@ -121,18 +107,9 @@ export function resolveProjectMoveTargets(input: {
   const candidates: ProjectMoveTargetCandidate[] = [];
   const seen = new Set<EnvironmentId>();
 
-  const restrictToSameAccount =
-    sameAccountEnvironmentIds != null && sameAccountEnvironmentIds.size > 0;
-
   for (const env of environments) {
     if (env.environmentId === sourceEnvironmentId) continue;
-    if (
-      restrictToSameAccount &&
-      !sameAccountEnvironmentIds.has(env.environmentId) &&
-      env.relayManaged
-    ) {
-      continue;
-    }
+    if (!sameAccountEnvironmentIds.has(env.environmentId)) continue;
     seen.add(env.environmentId);
 
     const machine = resolveEnvironmentMachineKind(env.serverConfig ?? null);
@@ -144,17 +121,14 @@ export function resolveProjectMoveTargets(input: {
 
     if (!env.entry.enabled) {
       availability = "disconnected";
-    } else if (env.connection.phase !== "connected") {
+    } else if (env.connection.phase !== "connected" || env.serverConfig === null) {
       availability = "offline";
     } else if (!writableEnvironmentIds.has(env.environmentId)) {
       availability = "read_only";
     } else if (sourceLink !== undefined && sourceLink.access !== "full-access") {
       availability = "read_only";
       readOnlyBySourceLink = true;
-    } else if (
-      env.serverConfig !== null &&
-      env.serverConfig.environment.capabilities.projectMove !== true
-    ) {
+    } else if (env.serverConfig.environment.capabilities.projectMove !== true) {
       availability = "unsupported_version";
     } else {
       availability = "ready";
@@ -166,7 +140,6 @@ export function resolveProjectMoveTargets(input: {
       machine,
       availability,
       selectable: availability === "ready",
-      routeTransport: availability === "ready" ? detectTargetTransport(env) : null,
       isThisWindow,
       readOnlyBySourceLink,
     });
@@ -176,6 +149,7 @@ export function resolveProjectMoveTargets(input: {
   // appear as disconnected/offline rather than being silently connected or traversed.
   for (const discovered of discoveredConnectMachines) {
     if (discovered.environmentId === sourceEnvironmentId) continue;
+    if (!sameAccountEnvironmentIds.has(discovered.environmentId)) continue;
     if (seen.has(discovered.environmentId) || envById.has(discovered.environmentId)) continue;
     seen.add(discovered.environmentId);
     candidates.push({
@@ -184,7 +158,6 @@ export function resolveProjectMoveTargets(input: {
       machine: discovered.machine ?? "server",
       availability: discovered.online === false ? "offline" : "disconnected",
       selectable: false,
-      routeTransport: null,
       isThisWindow: false,
       readOnlyBySourceLink: false,
     });
@@ -195,12 +168,8 @@ export function resolveProjectMoveTargets(input: {
       AVAILABILITY_ORDER[left.availability] - AVAILABILITY_ORDER[right.availability];
     if (orderDiff !== 0) return orderDiff;
     if (left.availability === "ready" && right.availability === "ready") {
-      if (left.routeTransport === "local_network" && right.routeTransport !== "local_network") {
-        return -1;
-      }
-      if (right.routeTransport === "local_network" && left.routeTransport !== "local_network") {
-        return 1;
-      }
+      if (left.isThisWindow && !right.isThisWindow) return -1;
+      if (right.isThisWindow && !left.isThisWindow) return 1;
     }
     return left.label.localeCompare(right.label);
   });
@@ -221,9 +190,11 @@ export function filterMovableProjects<T extends { readonly isScratch?: boolean |
 export type ProjectMoveStep2Kind =
   | "gitless"
   | "too_large"
+  | "too_many_entries"
   | "missing_database"
   | "active_threads"
   | "structure"
+  | "source_unavailable"
   | "connection";
 
 const STRUCTURE_BLOCKER_CODES: ReadonlySet<ProjectMoveBlockerCode> = new Set([
@@ -235,6 +206,13 @@ const STRUCTURE_BLOCKER_CODES: ReadonlySet<ProjectMoveBlockerCode> = new Set([
   "external_open_artifact",
   "unsafe_paths",
   "case_collision",
+]);
+
+const SOURCE_UNAVAILABLE_BLOCKER_CODES: ReadonlySet<ProjectMoveBlockerCode> = new Set([
+  "workspace_not_found",
+  "already_moved_out",
+  "scratch_project",
+  "move_in_progress",
 ]);
 
 export interface ClassifiedPreflightStep2 {
@@ -252,11 +230,27 @@ export function classifyPreflightStep2(
 ): ClassifiedPreflightStep2 | null {
   const { blockers, requiresGitChoice } = preflight;
   if (blockers.length > 0) {
-    const tooLarge = blockers.filter(
-      (blocker) => blocker.code === "too_large" || blocker.code === "too_many_entries",
+    const sourceUnavailable = blockers.filter((blocker) =>
+      SOURCE_UNAVAILABLE_BLOCKER_CODES.has(blocker.code),
     );
+    if (sourceUnavailable.length > 0) {
+      return {
+        kind: "source_unavailable",
+        blockers: sourceUnavailable,
+        requiresConnectSettings: false,
+      };
+    }
+    const tooLarge = blockers.filter((blocker) => blocker.code === "too_large");
     if (tooLarge.length > 0) {
       return { kind: "too_large", blockers: tooLarge, requiresConnectSettings: false };
+    }
+    const tooManyEntries = blockers.filter((blocker) => blocker.code === "too_many_entries");
+    if (tooManyEntries.length > 0) {
+      return {
+        kind: "too_many_entries",
+        blockers: tooManyEntries,
+        requiresConnectSettings: false,
+      };
     }
     const missingDb = blockers.filter((blocker) => blocker.code === "missing_database");
     if (missingDb.length > 0) {
@@ -334,7 +328,7 @@ export type ProjectMoveStepperState = {
  * Maps a live `ProjectMoveStatus` to the 3-step vertical timeline:
  * 0: Checking data and preparing snapshot (`fencing` | `staging`)
  * 1: Sending to target (`uploading`)
- * 2: Verifying files and opening project (`commit_pending` | `finalizing` | `completed`)
+ * 2: Verifying files and opening project (`commit_pending` | `cancelling` | `finalizing` | `completed`)
  */
 export function mapProjectMovePhaseToStepper(
   status: Pick<
@@ -349,9 +343,14 @@ export function mapProjectMovePhaseToStepper(
     case "staging":
       return { activeIndex: 0, percent: 60, uploadedBytes: 0, totalBytes };
     case "uploading": {
-      const totalChunks = Math.max(1, status.totalChunks);
-      const ratio = Math.min(1, Math.max(0, status.uploadedChunks / totalChunks));
-      const uploadedBytes = Math.min(totalBytes, Math.round(totalBytes * ratio));
+      const uploadedBytes = Math.min(
+        totalBytes,
+        Math.max(0, status.uploadedChunks) * status.chunkSize,
+      );
+      const ratio =
+        totalBytes > 0
+          ? Math.min(1, Math.max(0, uploadedBytes / totalBytes))
+          : Math.min(1, Math.max(0, status.uploadedChunks / Math.max(1, status.totalChunks)));
       const percent = Math.min(99, Math.max(5, Math.round(ratio * 100)));
       return { activeIndex: 1, percent, uploadedBytes, totalBytes };
     }
@@ -379,8 +378,21 @@ export function isActiveMovePhase(phase: ProjectMovePhase): boolean {
   );
 }
 
-export function isRecoveryLockedPhase(phase: ProjectMovePhase): boolean {
-  return phase === "commit_pending" || phase === "cancelling";
+/**
+ * True only when an active move has genuinely entered recovery (post-commit cancellation or an
+ * error while verifying commit). A healthy `commit_pending` move without error stays in normal
+ * Step 3 verification instead of immediately triggering a dropped-connection toast.
+ */
+export function isMoveInRecovery(
+  status: Pick<ProjectMoveStatus, "phase" | "cancelRequested" | "lastError" | "lastErrorCode">,
+): boolean {
+  if (status.phase === "cancelling") return true;
+  if (status.phase !== "commit_pending") return false;
+  return (
+    status.cancelRequested ||
+    status.lastErrorCode != null ||
+    (typeof status.lastError === "string" && status.lastError.trim().length > 0)
+  );
 }
 
 export type ProjectMoveRecoveryKind =
@@ -388,13 +400,24 @@ export type ProjectMoveRecoveryKind =
   | "cancelling"
   | "revoked"
   | "aborted"
-  | "committed";
+  | "committed"
+  | "failed";
 
 export function classifyRecoveryKind(
-  status: Pick<ProjectMoveStatus, "phase" | "cancelRequested" | "lastErrorCode">,
+  status: Pick<ProjectMoveStatus, "phase" | "cancelRequested" | "lastError" | "lastErrorCode">,
 ): ProjectMoveRecoveryKind | null {
-  if (status.phase === "completed") return "committed";
-  if (status.phase === "cancelled") return "aborted";
+  if (status.phase === "completed") {
+    return status.cancelRequested ? "committed" : null;
+  }
+  if (status.phase === "cancelled") {
+    return "aborted";
+  }
+  if (status.phase === "failed") {
+    return "failed";
+  }
+  if (!isMoveInRecovery(status)) {
+    return null;
+  }
   if (
     status.lastErrorCode === "link_revoked" ||
     status.lastErrorCode === "unauthorized" ||
@@ -405,10 +428,7 @@ export function classifyRecoveryKind(
   if (status.phase === "cancelling" || status.cancelRequested) {
     return "cancelling";
   }
-  if (status.phase === "commit_pending") {
-    return "unknown";
-  }
-  return null;
+  return "unknown";
 }
 
 export function formatMiB(bytes: number): string {
@@ -419,35 +439,81 @@ export function formatMiB(bytes: number): string {
 }
 
 /**
- * Checks whether `threadId` exists and is not deleted inside `environmentId`.
- * Prevents dangling conversation links on Base tables (`created_by_thread`) and migrated App versions (`sourceThreadId`).
+ * Accumulated per-environment stream state reduced directly inside the Effect stream (`Stream.scan`)
+ * so synchronous multi-event batches (such as `status(completed)` followed by `moved_out`) never drop
+ * the earlier terminal event before React renders.
  */
-export function hasLiveThreadInEnvironment(
-  environmentId: EnvironmentId,
-  threadId: ThreadId | null | undefined,
-  shells: ReadonlyArray<{
-    readonly environmentId: EnvironmentId;
-    readonly id: ThreadId;
-    readonly deletedAt: string | null;
-  }>,
-): boolean {
-  if (!threadId) return false;
-  return shells.some(
-    (shell) =>
-      shell.environmentId === environmentId && shell.id === threadId && shell.deletedAt === null,
-  );
+export interface ReducedEnvironmentProjectMoveState {
+  readonly activeMovesByProject: Record<string, ProjectMoveStatus>;
+  readonly movedOutByProject: Record<string, MovedOutProjectNotice>;
+  readonly terminalByMoveId: Record<string, ProjectMoveStatus>;
+  readonly snapshotToken: number;
 }
 
-export function resolveLiveThreadId(
-  environmentId: EnvironmentId,
-  threadId: ThreadId | null | undefined,
-  shells: ReadonlyArray<{
-    readonly environmentId: EnvironmentId;
-    readonly id: ThreadId;
-    readonly deletedAt: string | null;
-  }>,
-): ThreadId | null {
-  return hasLiveThreadInEnvironment(environmentId, threadId, shells) ? threadId! : null;
+export const EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE: ReducedEnvironmentProjectMoveState = {
+  activeMovesByProject: {},
+  movedOutByProject: {},
+  terminalByMoveId: {},
+  snapshotToken: 0,
+};
+
+let nextSnapshotToken = 1;
+
+export function reduceProjectMoveStreamEvent(
+  state: ReducedEnvironmentProjectMoveState,
+  event: ProjectMoveStreamEvent,
+): ReducedEnvironmentProjectMoveState {
+  if (event.kind === "snapshot") {
+    const activeMovesByProject: Record<string, ProjectMoveStatus> = {};
+    for (const move of event.moves) {
+      if (isActiveMovePhase(move.phase)) {
+        activeMovesByProject[move.projectId] = move;
+      }
+    }
+    const movedOutByProject: Record<string, MovedOutProjectNotice> = {};
+    for (const notice of event.movedOut) {
+      movedOutByProject[notice.projectId] = notice;
+    }
+    return {
+      activeMovesByProject,
+      movedOutByProject,
+      terminalByMoveId: state.terminalByMoveId,
+      snapshotToken: nextSnapshotToken++,
+    };
+  }
+
+  if (event.kind === "status") {
+    const { status } = event;
+    const activeMovesByProject = { ...state.activeMovesByProject };
+    const terminalByMoveId = { ...state.terminalByMoveId };
+    if (isActiveMovePhase(status.phase)) {
+      activeMovesByProject[status.projectId] = status;
+      delete terminalByMoveId[status.moveId];
+    } else {
+      delete activeMovesByProject[status.projectId];
+      terminalByMoveId[status.moveId] = status;
+    }
+    return {
+      activeMovesByProject,
+      movedOutByProject: state.movedOutByProject,
+      terminalByMoveId,
+      snapshotToken: state.snapshotToken,
+    };
+  }
+
+  // event.kind === "moved_out" — keep any terminal status emitted in the same batch intact.
+  const { notice } = event;
+  const activeMovesByProject = { ...state.activeMovesByProject };
+  delete activeMovesByProject[notice.projectId];
+  return {
+    activeMovesByProject,
+    movedOutByProject: {
+      ...state.movedOutByProject,
+      [notice.projectId]: notice,
+    },
+    terminalByMoveId: state.terminalByMoveId,
+    snapshotToken: state.snapshotToken,
+  };
 }
 
 /**
@@ -487,34 +553,169 @@ export function extractProjectMovedOutNotice(error: unknown): MovedOutProjectNot
   return null;
 }
 
-export function projectMoveScopeKey(environmentId: EnvironmentId, projectId: ProjectId): string {
-  return `${environmentId}:${projectId}`;
+export interface ExtractedProjectMoveError {
+  readonly code: ProjectMoveErrorCode;
+  readonly blockers?: ReadonlyArray<ProjectMoveBlocker> | undefined;
 }
 
-export function projectMoveWorkspaceKey(
-  environmentId: EnvironmentId,
-  workspaceRoot: string,
-): string {
-  return `${environmentId}:${workspaceRoot.replace(/\/+$/, "")}`;
+const KNOWN_PROJECT_MOVE_ERROR_CODES: ReadonlySet<string> = new Set<ProjectMoveErrorCode>([
+  "origin_not_allowed",
+  "unauthorized",
+  "link_revoked",
+  "read_only_link",
+  "move_tombstoned",
+  "incomplete_chunks",
+  "commit_in_progress",
+  "move_in_progress",
+  "chunk_hash_mismatch",
+  "too_large",
+  "insufficient_space",
+  "invalid_archive",
+  "invalid_manifest",
+  "not_found",
+  "project_not_found",
+  "project_move_in_progress",
+  "project_moved_out",
+  "preflight_stale",
+  "preflight_blocked",
+  "mcp_forbidden",
+  "workspace_modified",
+  "target_unsupported_version",
+  "target_unreachable",
+  "invalid_state",
+  "invalid_request",
+  "internal_error",
+]);
+
+/**
+ * Extracts structured `ProjectMoveError` code and blockers (if any) from direct or wrapped failures.
+ */
+export function extractProjectMoveError(error: unknown): ExtractedProjectMoveError | null {
+  const visited = new Set<unknown>();
+  let current: unknown = error;
+  while (current !== null && current !== undefined && typeof current === "object") {
+    if (visited.has(current)) break;
+    visited.add(current);
+    const candidate = current as {
+      readonly _tag?: unknown;
+      readonly code?: unknown;
+      readonly blockers?: unknown;
+      readonly cause?: unknown;
+      readonly error?: unknown;
+    };
+    if (
+      candidate._tag === "ProjectMoveInProgressError" ||
+      candidate.code === "project_move_in_progress"
+    ) {
+      return { code: "project_move_in_progress" };
+    }
+    if (candidate._tag === "ProjectMovedOutError" || candidate.code === "project_moved_out") {
+      return { code: "project_moved_out" };
+    }
+    if (typeof candidate.code === "string" && KNOWN_PROJECT_MOVE_ERROR_CODES.has(candidate.code)) {
+      return {
+        code: candidate.code as ProjectMoveErrorCode,
+        ...(Array.isArray(candidate.blockers)
+          ? { blockers: candidate.blockers as ReadonlyArray<ProjectMoveBlocker> }
+          : {}),
+      };
+    }
+    current = candidate.cause ?? candidate.error ?? null;
+  }
+  return null;
+}
+
+export function isPermissionErrorCode(code: ProjectMoveErrorCode | null | undefined): boolean {
+  return code === "link_revoked" || code === "unauthorized" || code === "read_only_link";
 }
 
 /**
- * Forbidden internal engineering terms that must never appear in user-facing project move copy.
+ * Maps a structured `ProjectMoveErrorCode` to clean, translated, non-technical user copy.
  */
-const PROJECT_MOVE_FORBIDDEN_COPY_TERMS = [
-  "WAL",
-  "PeerLink",
-  "moveId",
-  "tableId",
-  "workspaceRoot",
-  "SQLite",
-  "repositoryIdentity",
-  "canonicalKey",
-] as const;
+export function formatProjectMoveErrorCode(code: ProjectMoveErrorCode, m: M): string {
+  switch (code) {
+    case "link_revoked":
+    case "unauthorized":
+      return m(
+        msg(
+          "The connection to the other computer was turned off or expired. Reconnect in Connect settings and try again.",
+        ),
+      );
+    case "read_only_link":
+      return m(
+        msg(
+          "This connection only has read-only access to the other computer. Update access in Connect settings and try again.",
+        ),
+      );
+    case "target_unreachable":
+      return m(
+        msg("Could not reach the other computer right now. Check that it is online and try again."),
+      );
+    case "target_unsupported_version":
+      return m(
+        msg("Bottega on the other computer needs an update before it can receive projects."),
+      );
+    case "too_large":
+      return m(msg("This project exceeds the maximum transfer size."));
+    case "insufficient_space":
+      return m(msg("The other computer does not have enough free disk space for this project."));
+    case "workspace_modified":
+      return m(
+        msg("Files in this project changed during the transfer, so the move stopped safely."),
+      );
+    case "preflight_stale":
+      return m(
+        msg("Project files or connection status changed. Review the details and confirm again."),
+      );
+    case "preflight_blocked":
+      return m(msg("This project cannot be moved until the listed items are resolved."));
+    case "move_in_progress":
+    case "project_move_in_progress":
+      return m(msg("This project is already being moved."));
+    case "project_moved_out":
+      return m(msg("This project has already moved to another computer."));
+    case "commit_in_progress":
+      return m(
+        msg(
+          "The other computer is still verifying the transferred files. Check again in a moment.",
+        ),
+      );
+    case "move_tombstoned":
+      return m(msg("The transfer did not complete on the other computer and was safely aborted."));
+    case "incomplete_chunks":
+    case "chunk_hash_mismatch":
+    case "invalid_archive":
+    case "invalid_manifest":
+      return m(
+        msg(
+          "The transfer package could not be verified. No files were overwritten; try moving again.",
+        ),
+      );
+    case "not_found":
+    case "project_not_found":
+      return m(msg("This project or transfer could not be found anymore."));
+    case "mcp_forbidden":
+      return m(msg("Only you can confirm starting a project move from Bottega."));
+    case "origin_not_allowed":
+    case "invalid_state":
+    case "invalid_request":
+    case "internal_error":
+      return m(msg("Could not complete this request right now. Try again in a moment."));
+  }
+}
 
-export function findForbiddenCopyTerms(text: string): ReadonlyArray<string> {
-  return PROJECT_MOVE_FORBIDDEN_COPY_TERMS.filter((term) => {
-    const pattern = new RegExp(`\\b${term}\\b`, "i");
-    return pattern.test(text);
-  });
+/**
+ * Formats any RPC/command failure for user-facing display without leaking raw English server strings
+ * or internal engineering terminology.
+ */
+export function formatProjectMoveErrorMessage(error: unknown, m: M, fallback: string): string {
+  const extracted = extractProjectMoveError(error);
+  if (extracted !== null) {
+    return formatProjectMoveErrorCode(extracted.code, m);
+  }
+  return fallback;
+}
+
+export function projectMoveScopeKey(environmentId: EnvironmentId, projectId: ProjectId): string {
+  return `${environmentId}:${projectId}`;
 }

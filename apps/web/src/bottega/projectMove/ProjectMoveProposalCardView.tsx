@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Pending or waiting_turn_end project move proposal metadata, target candidates, preflight summary, and user action handlers.
  * [OUTPUT]: Pure interactive proposal card views (PendingProjectMoveProposalView and WaitingProjectMoveProposalView).
- * [POS]: Presentational layer for ProjectMoveProposalCard, keeping visual rendering decoupled from RPC hooks for direct browser testing.
+ * [POS]: Presentational layer for ProjectMoveProposalCard.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -127,9 +127,7 @@ export function PendingProjectMoveProposalView({
                 <span className="truncate font-medium text-foreground">
                   {selectedTarget.label}{" "}
                   <span className="font-normal text-success">
-                    {selectedTarget.routeTransport === "local_network"
-                      ? gt`Online · Local network`
-                      : gt`Online · Bottega Connect`}
+                    {selectedTarget.isThisWindow ? gt`Online · this window` : gt`Online`}
                   </span>
                 </span>
                 {preflight ? (

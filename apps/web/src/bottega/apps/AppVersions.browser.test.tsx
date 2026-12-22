@@ -1,7 +1,7 @@
 /**
- * [INPUT]: An App with a current version and two older published versions.
- * [OUTPUT]: Checks the version list and the snapshot sent when the user restores an older version.
- * [POS]: Browser coverage for restoring a published version from the App dialog.
+ * [INPUT]: An App with published versions referencing live, older settled, and migrated conversations.
+ * [OUTPUT]: Checks version restore and verifies publishing conversation links stay visible for older settled threads while hiding missing migrated thread references.
+ * [POS]: Browser coverage for restoring a published version and verifying sourceThreadId links in AppOptions.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -15,6 +15,13 @@ import { appDetailFixture } from "./appFixtures";
 import { appVersions, restoreApp, runAppCommand } from "./appRpc";
 import { AppMenu } from "./appNavigation";
 
+const mockState = vi.hoisted(() => ({
+  familyThreadsById: new Map<
+    string,
+    ReadonlyArray<{ readonly id: ThreadId; readonly deletedAt: string | null }>
+  >(),
+}));
+
 vi.mock("./appRpc", async () => {
   const { Atom } = await import("effect/reactivity");
   const permissionAtom = Atom.make(true);
@@ -26,7 +33,25 @@ vi.mock("./appRpc", async () => {
   };
 });
 
+vi.mock("~/state/threads", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("~/state/threads")>();
+  const { AsyncResult, Atom } = await import("effect/reactivity");
+  return {
+    ...actual,
+    threadFamilies: {
+      ...actual.threadFamilies,
+      familyAtom: ((_: EnvironmentId, threadId: ThreadId) =>
+        Atom.make(
+          AsyncResult.success({
+            threads: mockState.familyThreadsById.get(threadId) ?? [],
+          }),
+        )) as never,
+    },
+  };
+});
+
 it("lists published versions and restores the snapshot of the selected older version", async () => {
+  mockState.familyThreadsById.clear();
   const app = appDetailFixture({ appId: "ledger" });
   const environmentId = EnvironmentId.make("environment-1");
   const versions = [
@@ -80,16 +105,28 @@ it("lists published versions and restores the snapshot of the selected older ver
   });
 });
 
-it("hides the publishing conversation link when sourceThreadId does not exist in the current environment", async () => {
+it("keeps publishing conversation links for older settled threads absent from the shell while hiding missing migrated links", async () => {
+  mockState.familyThreadsById.clear();
+  const olderSettledId = ThreadId.make("thread-older-settled");
+  const missingMigratedId = ThreadId.make("thread-from-source-computer");
+  mockState.familyThreadsById.set(olderSettledId, [{ id: olderSettledId, deletedAt: null }]);
+
   const app = appDetailFixture({ appId: "ledger" });
   const environmentId = EnvironmentId.make("environment-migrated");
   const versions = [
     {
+      version: 3,
+      snapshotId: "snapshot-older-settled",
+      publishedAt: "2026-01-04T10:00:00.000Z",
+      sourceThreadId: olderSettledId,
+      current: true,
+    },
+    {
       version: 2,
       snapshotId: "snapshot-moved",
       publishedAt: "2026-01-03T10:00:00.000Z",
-      sourceThreadId: ThreadId.make("thread-from-source-computer"),
-      current: true,
+      sourceThreadId: missingMigratedId,
+      current: false,
     },
   ] satisfies AppVersion[];
   vi.mocked(appVersions).mockReturnValue(Atom.make(AsyncResult.success(versions)));
@@ -102,8 +139,14 @@ it("hides the publishing conversation link when sourceThreadId does not exist in
   await userEvent.click(page.getByRole("menuitem", { name: "Versions", exact: true }));
 
   const dialog = page.getByRole("dialog", { name: "Versions" });
-  await expect.element(dialog.getByText("Version 2", { exact: true })).toBeVisible();
+  const versionRow = (version: number) =>
+    dialog.getByRole("listitem").filter({
+      has: page.getByText(`Version ${version}`, { exact: true }),
+    });
   await expect
-    .element(dialog.getByRole("link", { name: "Publishing conversation" }))
+    .element(versionRow(3).getByRole("link", { name: "Publishing conversation" }))
+    .toBeVisible();
+  await expect
+    .element(versionRow(2).getByRole("link", { name: "Publishing conversation" }))
     .not.toBeInTheDocument();
 });

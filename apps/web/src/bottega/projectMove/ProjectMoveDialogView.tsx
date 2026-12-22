@@ -1,16 +1,17 @@
 /**
  * [INPUT]: Target candidates, preflight summary, Step 2 blocker classification, live transfer status, and action callbacks.
- * [OUTPUT]: Pure interactive dialog views: ProjectMoveConfirmDialog (Step 1), ProjectMoveStep2Dialog (Step 2 No Git & 4 blockers), and ProjectMoveProgressDialog (3-stage stepper & concurrent read-only progress).
- * [POS]: Presentational layer for ProjectMoveDialog, kept hook-free so both production containers and zero-mock browser tests share the exact rendered UI.
+ * [OUTPUT]: Pure interactive dialog views: ProjectMoveConfirmDialog (Step 1), ProjectMoveStep2Dialog (Step 2 No Git & blockers), and ProjectMoveProgressDialog (3-stage stepper & concurrent read-only progress).
+ * [POS]: Presentational layer for ProjectMoveDialog.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type {
-  EnvironmentId,
-  ProjectMoveBlocker,
-  ProjectMovePreflightResult,
-  ProjectMoveStatus,
-  ThreadId,
+import {
+  PROJECT_MOVE_MAX_ENTRIES,
+  type EnvironmentId,
+  type ProjectMoveBlocker,
+  type ProjectMovePreflightResult,
+  type ProjectMoveStatus,
+  type ThreadId,
 } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
 import {
@@ -68,6 +69,32 @@ function blockerCategoryLabel(
       return gt`Conflicting file names`;
     default:
       return gt`Unsupported item`;
+  }
+}
+
+function blockerFallbackDetail(
+  code: ProjectMoveBlocker["code"],
+  gt: ReturnType<typeof useGT>,
+): string {
+  switch (code) {
+    case "external_tracked_folders":
+      return gt`Remove linked folders outside the main project folder`;
+    case "nested_bottega_project":
+      return gt`Nested Bottega project folder found inside this project`;
+    case "git_worktrees_present":
+      return gt`Close or remove extra Git worktrees first`;
+    case "external_open_artifact":
+      return gt`Move referenced artifacts inside this project folder first`;
+    case "git_incomplete_operation":
+      return gt`Finish or cancel the in-progress merge or rebase first`;
+    case "git_corrupt_repository":
+      return gt`Check the repository's Git history before moving`;
+    case "unsafe_paths":
+      return gt`Rename paths with characters unsupported on another computer`;
+    case "case_collision":
+      return gt`Rename files that differ only by uppercase/lowercase letters`;
+    default:
+      return gt`Resolve this item on the original computer first`;
   }
 }
 
@@ -173,13 +200,6 @@ export function ProjectMoveConfirmDialog({
                             ? gt`Bottega on this computer is too old to receive projects.`
                             : null;
 
-                  const transportLabel =
-                    target.routeTransport === "local_network"
-                      ? gt`Local network`
-                      : target.routeTransport === "connect_tunnel"
-                        ? gt`Bottega Connect`
-                        : null;
-
                   return (
                     <label
                       key={target.environmentId}
@@ -194,31 +214,24 @@ export function ProjectMoveConfirmDialog({
                         disabled={!target.selectable}
                       />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex min-w-0 items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-1.5">
-                            <EnvironmentMachineIcon
-                              kind={target.machine}
-                              className="size-3.5 shrink-0 text-muted-foreground"
-                            />
-                            <span className="truncate font-medium text-foreground">
-                              {target.label}
-                            </span>
-                            <span
-                              className={cn(
-                                "shrink-0 text-xs font-normal",
-                                target.availability === "ready"
-                                  ? "text-success"
-                                  : "text-muted-foreground",
-                              )}
-                            >
-                              {statusLabel}
-                            </span>
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <EnvironmentMachineIcon
+                            kind={target.machine}
+                            className="size-3.5 shrink-0 text-muted-foreground"
+                          />
+                          <span className="truncate font-medium text-foreground">
+                            {target.label}
                           </span>
-                          {transportLabel ? (
-                            <span className="shrink-0 text-xs text-muted-foreground">
-                              {transportLabel}
-                            </span>
-                          ) : null}
+                          <span
+                            className={cn(
+                              "shrink-0 text-xs font-normal",
+                              target.availability === "ready"
+                                ? "text-success"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {statusLabel}
+                          </span>
                         </span>
                         {reason ? (
                           <span className="text-xs text-muted-foreground">
@@ -400,7 +413,11 @@ export function ProjectMoveConfirmDialog({
                 if (selectedTarget) onStartMove(selectedTarget);
               }}
             >
-              {submitting ? gt`Starting…` : gt`Move to ${{ target: selectedTarget?.label ?? "" }}`}
+              {submitting
+                ? gt`Starting…`
+                : selectedTarget
+                  ? gt`Move to ${{ target: selectedTarget.label }}`
+                  : gt`Choose a computer`}
             </Button>
           )}
         </DialogFooter>
@@ -464,6 +481,11 @@ export function ProjectMoveStep2Dialog({
     title = gt`"${{ project: projectTitle }}" exceeds ${{ limit: formatMiB(limitBytes) }}`;
     description = gt`Currently ${{ actual: formatMiB(actualBytes) }} (caches excluded). Free at least ${{ over: formatMiB(overBytes) }} first.`;
     showOpenFolder = canOpenFolder;
+  } else if (step2.kind === "too_many_entries") {
+    const actualCount = step2.blockers[0]?.count ?? preflight?.entryCount ?? 0;
+    title = gt`"${{ project: projectTitle }}" has too many files`;
+    description = gt`Currently ${{ count: actualCount.toLocaleString() }} files and folders (limit ${{ limit: PROJECT_MOVE_MAX_ENTRIES.toLocaleString() }}). Remove unnecessary items on ${{ source: sourceLabel }} first.`;
+    showOpenFolder = canOpenFolder;
   } else if (step2.kind === "missing_database") {
     title = gt`Cannot move "${{ project: projectTitle }}"`;
     description = gt`The project data file is missing on ${{ source: sourceLabel }}. Transfer stopped.`;
@@ -475,6 +497,21 @@ export function ProjectMoveStep2Dialog({
     title = gt`Unsupported items found`;
     description = gt`Only single-folder projects are supported. Resolve these items on ${{ source: sourceLabel }}:`;
     showOpenFolder = canOpenFolder;
+  } else if (step2.kind === "source_unavailable") {
+    const primaryCode = step2.blockers[0]?.code;
+    if (primaryCode === "workspace_not_found") {
+      title = gt`Project folder not found on ${{ source: sourceLabel }}`;
+      description = gt`The folder for "${{ project: projectTitle }}" is missing or unmounted on ${{ source: sourceLabel }}. Restore access to the folder, then check again.`;
+    } else if (primaryCode === "already_moved_out") {
+      title = gt`"${{ project: projectTitle }}" already moved`;
+      description = gt`This project on ${{ source: sourceLabel }} is already read-only because it moved to another computer.`;
+    } else if (primaryCode === "move_in_progress") {
+      title = gt`Move already in progress`;
+      description = gt`"${{ project: projectTitle }}" is already being moved from ${{ source: sourceLabel }}.`;
+    } else {
+      title = gt`Cannot move "${{ project: projectTitle }}"`;
+      description = gt`Personal spaces without a project folder cannot be moved as a project.`;
+    }
   } else {
     title = gt`Cannot move to ${{ target: target.label }} right now`;
     description =
@@ -628,7 +665,9 @@ export function ProjectMoveStep2Dialog({
               {step2.blockers.flatMap((blocker) => {
                 const category = blockerCategoryLabel(blocker.code, gt);
                 const paths =
-                  blocker.paths && blocker.paths.length > 0 ? blocker.paths : [blocker.message];
+                  blocker.paths && blocker.paths.length > 0
+                    ? blocker.paths
+                    : [blockerFallbackDetail(blocker.code, gt)];
                 return paths.map((entryPath) => (
                   <li
                     key={`${blocker.code}:${entryPath}`}
@@ -698,7 +737,6 @@ export function ProjectMoveStep2Dialog({
 export function ProjectMoveProgressDialog({
   move,
   sourceLabel,
-  routeTransport,
   concurrentReadOnly,
   cancelling,
   actionError,
@@ -707,7 +745,6 @@ export function ProjectMoveProgressDialog({
 }: {
   readonly move: ProjectMoveStatus;
   readonly sourceLabel: string;
-  readonly routeTransport: "local_network" | "connect_tunnel";
   readonly concurrentReadOnly: boolean;
   readonly cancelling: boolean;
   readonly actionError: string | null;
@@ -725,10 +762,7 @@ export function ProjectMoveProgressDialog({
     },
     {
       title: gt`Sending to ${{ target: move.targetLabel }}`,
-      description:
-        routeTransport === "local_network"
-          ? gt`Local network direct · never stored on Bottega servers.`
-          : gt`Bottega Connect tunnel · never stored on Bottega servers.`,
+      description: gt`Sent directly between your computers · never stored on Bottega servers.`,
       rightLabel:
         stepper.totalBytes > 0
           ? `${formatMiB(stepper.uploadedBytes)} / ${formatMiB(stepper.totalBytes)} · ${stepper.percent}%`

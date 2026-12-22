@@ -1,151 +1,90 @@
 /**
- * [INPUT]: Project move dialogs, banners, proposal cards, toast builders, and live Zustand store with zero vi.mock stubs.
- * [OUTPUT]: Browser regression coverage for entries/scratch exclusion, Step 1 & Step 2 (No Git Option A + 4 blockers), 3-stage & concurrent read-only progress, non-blocking completion & recovery toasts (with collapsible export fallback & header pill), source read-only & folder-reopen anti-dual-write dialog, and agent proposal cards/composer banners.
- * [POS]: Real Chromium browser suite for PR 4 desktop & web project move UX.
+ * [INPUT]: Real ProjectMoveProposalCard, ProjectMoveDialog, ProjectMoveHost, ProjectMoveSubscriptions, ProjectMovedOutStaleView, and ProjectMoveTargetNotices controllers wired via zero-mock ProjectMoveTestContext.
+ * [OUTPUT]: Browser regression coverage for agent proposal confirmation with running reply & delayed ownership correlation, Step 2 target-disconnection invalidation, single-batch completed+moved_out & reconnect snapshot reconciliation, healthy commit_pending vs recovery modal dismissal, terminal failure handling, independent App window read-only switch, stale Base tab tableId resolution, and pre-connected target origin refresh.
+ * [POS]: Zero-mock Chromium controller & subscription regression suite for PR 4 project move UX.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import "~/index.css";
 import {
+  BOTTEGA_BASE_APP_ID,
   EnvironmentId,
   IsoDateTime,
   ProjectId,
+  ProjectMoveError,
   ProjectMoveId,
-  ProjectMovedOutError,
   RunId,
   ThreadId,
   TurnItemId,
+  baseTableRoute,
   type MovedOutProjectNotice,
   type ProjectMoveOriginMapping,
   type ProjectMovePreflightResult,
   type ProjectMoveStatus,
+  type ProjectMoveStreamEvent,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
-import { mSource } from "gt-react";
-import { useState } from "react";
+import * as Exit from "effect/Exit";
+import { AsyncResult } from "effect/reactivity";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { ComposerNoticeStrips } from "~/bottega/composer/ComposerNoticeStrips";
-import { ToastProvider, toastManager } from "~/components/ui/toast";
-import type { SidebarProjectGroupMember } from "~/sidebarProjectGrouping";
+import { ToastProvider } from "~/components/ui/toast";
 import { act, render } from "../../../test/render";
 import {
-  classifyPreflightStep2,
-  findForbiddenCopyTerms,
-  projectMoveScopeKey,
-  type ProjectMoveTargetCandidate,
+  EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE,
+  reduceProjectMoveStreamEvent,
+  resolveProjectMoveTargets,
+  type ProjectMoveTargetEnvironmentInput,
+  type ReducedEnvironmentProjectMoveState,
 } from "./projectMove.logic";
+import { ProjectMoveTargetNotices, ProjectMovedOutStaleView } from "./ProjectMoveBanners";
+import { ProjectMoveDialog } from "./ProjectMoveDialog";
+import { ProjectMoveHost, ProjectMoveSubscriptions } from "./ProjectMoveHost";
+import { ProjectMoveProposalCard, type ProjectMoveRequestItem } from "./ProjectMoveProposalCard";
+import { useIsProjectWriteLockedByMove, useProjectMoveStore } from "./projectMoveStore";
 import {
-  ProjectMovedOutFolderDialog,
-  ProjectMovedOutStaleView,
-  ProjectMoveHeaderStatusPill,
-  ProjectMoveSettingsRow,
-  ProjectMoveTargetNotices,
-} from "./ProjectMoveBanners";
-import {
-  ProjectMoveConfirmDialog,
-  ProjectMoveProgressDialog,
-  ProjectMoveStep2Dialog,
-} from "./ProjectMoveDialogView";
-import { handleProjectMovedOutError } from "./projectMoveMenu";
-import {
-  ProjectMoveProposalCard,
-  projectMoveSendBlockReason,
-  useProjectMoveComposerBannerItem,
-  type ProjectMoveRequestItem,
-} from "./ProjectMoveProposalCard";
-import {
-  PendingProjectMoveProposalView,
-  WaitingProjectMoveProposalView,
-} from "./ProjectMoveProposalCardView";
-import { useProjectMoveStore } from "./projectMoveStore";
-import { buildCompletionToastOptions, buildRecoveryToastOptions } from "./projectMoveToasts";
+  ProjectMoveTestContext,
+  type ProjectMoveCommands,
+  type ProjectMoveEnvironmentSummary,
+  type ProjectMoveTestSnapshot,
+  type ProjectMoveTestWorld,
+} from "./useProjectMoveTargets";
 
 const ENV_MACBOOK = EnvironmentId.make("env-macbook");
 const ENV_MAC_MINI = EnvironmentId.make("env-mac-mini");
-const ENV_OFFICE = EnvironmentId.make("env-office");
-const ENV_BACKUP = EnvironmentId.make("env-backup");
-const ENV_NAS = EnvironmentId.make("env-nas");
-const ENV_OLD_AIR = EnvironmentId.make("env-old-air");
+const ENV_MAC_STUDIO = EnvironmentId.make("env-mac-studio");
+const ENV_OUTSIDE_DIRECT = EnvironmentId.make("env-outside-direct");
 
 const PROJECT_ACCOUNTING = ProjectId.make("proj-accounting");
 const PROJECT_ACCOUNTING_TARGET = ProjectId.make("proj-accounting-target");
-const PROJECT_SCRATCH = ProjectId.make("proj-scratch");
 const THREAD_ACTIVE = ThreadId.make("thread-active");
 const MOVE_ID = ProjectMoveId.make("move-1");
 
 const NOW = IsoDateTime.make("2026-12-21T10:00:00.000Z");
 const AT = DateTime.makeUnsafe("2026-12-21T10:00:00.000Z");
 
-const TARGET_MAC_MINI: ProjectMoveTargetCandidate = {
-  environmentId: ENV_MAC_MINI,
-  label: "Mac mini",
-  machine: "mac-mini",
-  availability: "ready",
-  selectable: true,
-  routeTransport: "local_network",
-  isThisWindow: false,
-  readOnlyBySourceLink: false,
-};
-
-const ALL_SIX_TARGETS: ReadonlyArray<ProjectMoveTargetCandidate> = [
-  TARGET_MAC_MINI,
-  {
-    environmentId: ENV_OFFICE,
-    label: "Office iMac",
-    machine: "desktop",
-    availability: "offline",
-    selectable: false,
-    routeTransport: null,
-    isThisWindow: false,
-    readOnlyBySourceLink: false,
-  },
-  {
-    environmentId: ENV_BACKUP,
-    label: "Backup server",
-    machine: "server",
-    availability: "read_only",
-    selectable: false,
-    routeTransport: "connect_tunnel",
-    isThisWindow: false,
-    readOnlyBySourceLink: true,
-  },
-  {
-    environmentId: ENV_NAS,
-    label: "Home NAS",
-    machine: "linux",
-    availability: "disconnected",
-    selectable: false,
-    routeTransport: null,
-    isThisWindow: false,
-    readOnlyBySourceLink: false,
-  },
-  {
-    environmentId: ENV_OLD_AIR,
-    label: "Old MacBook Air",
-    machine: "laptop",
-    availability: "unsupported_version",
-    selectable: false,
-    routeTransport: "connect_tunnel",
-    isThisWindow: false,
-    readOnlyBySourceLink: false,
-  },
-];
-
-function makeMember(
-  input: Pick<
-    SidebarProjectGroupMember,
-    "id" | "environmentId" | "environmentLabel" | "title" | "workspaceRoot" | "isScratch"
-  >,
-): SidebarProjectGroupMember {
+function makeEnvInput(
+  environmentId: EnvironmentId,
+  label: string,
+  overrides: Partial<ProjectMoveTargetEnvironmentInput> = {},
+): ProjectMoveTargetEnvironmentInput {
   return {
-    ...input,
-    physicalProjectKey: `${input.environmentId}:${input.id}`,
-    defaultModelSelection: null,
-    scripts: [],
-    createdAt: NOW,
-    updatedAt: NOW,
+    environmentId,
+    label,
+    entry: { enabled: true },
+    connection: { phase: "connected" },
+    serverConfig: {
+      environment: {
+        environmentId,
+        label,
+        platform: { os: "darwin", arch: "arm64", machine: "laptop" },
+        capabilities: { projectMove: true },
+      },
+    } as unknown as ProjectMoveTargetEnvironmentInput["serverConfig"],
+    relayManaged: true,
+    ...overrides,
   };
 }
 
@@ -166,11 +105,7 @@ function makePreflight(
     maxBytes: 200 * 1024 * 1024,
     entryCount: 42,
     largestEntries: [],
-    skippedItems: [
-      { path: ".env", reason: "env_file" },
-      { path: ".bottega/apps/ledger/.env.local", reason: "env_file", insideApp: true },
-      { path: "node_modules/", reason: "cache_directory" },
-    ],
+    skippedItems: [],
     sharedAgentConfigPaths: [],
     hasDatabase: true,
     hasGit: true,
@@ -178,9 +113,9 @@ function makePreflight(
     requiresGitChoice: false,
     sameTitleOnTarget: false,
     sameRepositoryOnTarget: false,
-    affectedScheduledTaskCount: 1,
-    publishedAppCount: 2,
-    openArtifactCount: 3,
+    affectedScheduledTaskCount: 0,
+    publishedAppCount: 1,
+    openArtifactCount: 1,
     hadAutoPull: false,
     disabledScriptCount: 0,
     ...overrides,
@@ -201,7 +136,7 @@ function makeMoveStatus(overrides: Partial<ProjectMoveStatus> = {}): ProjectMove
     stripGit: false,
     totalBytes: 64 * 1024 * 1024,
     chunkSize: 8 * 1024 * 1024,
-    uploadedChunks: 5,
+    uploadedChunks: 4,
     totalChunks: 8,
     targetProjectId: null,
     lastError: null,
@@ -251,658 +186,556 @@ function makeProposalItem(overrides: Partial<ProjectMoveRequestItem> = {}): Proj
   };
 }
 
-function resetMoveStore(): Disposable {
-  const clear = () => {
+function createTestWorld() {
+  const listeners = new Set<() => void>();
+  const emit = () => {
+    for (const listener of listeners) listener();
+  };
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+
+  let environments: ReadonlyArray<ProjectMoveTargetEnvironmentInput> = [
+    makeEnvInput(ENV_MACBOOK, "MacBook", { relayManaged: false }),
+    makeEnvInput(ENV_MAC_MINI, "Mac mini"),
+    makeEnvInput(ENV_MAC_STUDIO, "Mac Studio"),
+    makeEnvInput(ENV_OUTSIDE_DIRECT, "Outside Direct", { relayManaged: false }),
+  ];
+  let sameAccountIds: ReadonlySet<EnvironmentId> = new Set([
+    ENV_MACBOOK,
+    ENV_MAC_MINI,
+    ENV_MAC_STUDIO,
+  ]);
+  const writableIds = new Set<EnvironmentId>([
+    ENV_MACBOOK,
+    ENV_MAC_MINI,
+    ENV_MAC_STUDIO,
+    ENV_OUTSIDE_DIRECT,
+  ]);
+  const readableIds = new Set<EnvironmentId>([ENV_MACBOOK, ENV_MAC_MINI, ENV_MAC_STUDIO]);
+  const originsByEnv = new Map<EnvironmentId, ReadonlyArray<ProjectMoveOriginMapping>>();
+  const streamStateByEnv = new Map<
+    EnvironmentId,
+    AsyncResult.AsyncResult<ReducedEnvironmentProjectMoveState, never>
+  >();
+
+  const commands = {
+    preflight: vi.fn(),
+    start: vi.fn(),
+    cancel: vi.fn(),
+    recheck: vi.fn(),
+    exportArchive: vi.fn(),
+    acceptProposal: vi.fn(),
+    declineProposal: vi.fn(),
+    listTables: vi.fn(),
+  };
+
+  const buildSnapshot = (): ProjectMoveTestSnapshot => ({
+    getTargets: (sourceEnvironmentId) =>
+      resolveProjectMoveTargets({
+        sourceEnvironmentId,
+        primaryEnvironmentId: ENV_MACBOOK,
+        environments,
+        writableEnvironmentIds: writableIds,
+        sameAccountEnvironmentIds: sameAccountIds,
+      }),
+    getEnvironmentsState: () => ({
+      environments: environments as ReadonlyArray<ProjectMoveEnvironmentSummary>,
+      primaryEnvironmentId: ENV_MACBOOK,
+      connectedEnvironmentIds: environments
+        .filter((env) => env.connection.phase === "connected")
+        .map((env) => env.environmentId),
+      readableEnvironmentIds: readableIds,
+    }),
+    getStreamState: (environmentId) =>
+      streamStateByEnv.get(environmentId) ??
+      AsyncResult.initial<ReducedEnvironmentProjectMoveState, never>(true),
+    getOrigins: (environmentId) =>
+      environmentId === null ? undefined : originsByEnv.get(environmentId),
+    canOperate: () => true,
+    commands: commands as unknown as ProjectMoveCommands,
+  });
+
+  let snapshot = buildSnapshot();
+  const notify = () => {
+    snapshot = buildSnapshot();
+    emit();
+  };
+
+  const worldValue: ProjectMoveTestWorld = {
+    subscribe,
+    getSnapshot: () => snapshot,
+  };
+
+  const resetStore = () => {
     useProjectMoveStore.setState({
       activeMovesByKey: {},
       recentTerminalByKey: {},
+      acknowledgedTerminalMoveIds: {},
       movedOutByKey: {},
-      movedOutByRootKey: {},
       originsByTargetKey: {},
       dismissedDeferredKeys: {},
       dismissedRecoveryToastKeys: {},
       recoveryToastRevisionByKey: {},
       initiatedMoveById: {},
+      pendingProposalByKey: {},
+      snapshotTokenByEnv: {},
       dialogRequest: null,
       reopenNotice: null,
     });
   };
-  clear();
-  return { [Symbol.dispose]: clear };
+  resetStore();
+
+  return {
+    commands,
+    wrap: (children: ReactNode) => (
+      <ProjectMoveTestContext.Provider value={worldValue}>
+        {children}
+      </ProjectMoveTestContext.Provider>
+    ),
+    setEnvironments(next: ReadonlyArray<ProjectMoveTargetEnvironmentInput>) {
+      environments = next;
+      notify();
+    },
+    setSameAccountIds(next: ReadonlySet<EnvironmentId>) {
+      sameAccountIds = next;
+      notify();
+    },
+    setOrigins(environmentId: EnvironmentId, origins: ReadonlyArray<ProjectMoveOriginMapping>) {
+      originsByEnv.set(environmentId, origins);
+      notify();
+    },
+    pushStreamEvents(environmentId: EnvironmentId, events: ReadonlyArray<ProjectMoveStreamEvent>) {
+      const current = streamStateByEnv.get(environmentId);
+      let state =
+        current && AsyncResult.isSuccess(current)
+          ? current.value
+          : EMPTY_REDUCED_ENV_PROJECT_MOVE_STATE;
+      // Mirrors Stream.scan reducing every event in a synchronous batch before React sees the atom.
+      for (const event of events) {
+        state = reduceProjectMoveStreamEvent(state, event);
+      }
+      streamStateByEnv.set(environmentId, AsyncResult.success(state));
+      notify();
+    },
+    [Symbol.dispose]() {
+      resetStore();
+    },
+  };
 }
 
-describe("Project Move PR 4 browser flows", () => {
-  it("renders Settings entry for normal & multi-computer projects and hides it for scratch", async () => {
-    using _store = resetMoveStore();
-    const scratchGroup = {
-      displayName: "Personal",
-      memberProjects: [
-        makeMember({
-          id: PROJECT_SCRATCH,
-          environmentId: ENV_MACBOOK,
-          environmentLabel: "MacBook",
-          title: "Personal",
-          workspaceRoot: "/Users/me/.bottega/scratch",
-          isScratch: true,
+describe("Project Move PR 4 controller & subscription flows", () => {
+  it("reaches acceptProposal during a running reply despite ordinary preflight active_threads and correlates delayed move ownership", async () => {
+    using world = createTestWorld();
+    world.commands.preflight.mockResolvedValue(
+      Exit.succeed(
+        makePreflight({
+          canProceed: false,
+          blockers: [{ code: "active_threads", message: "1 running conversation", count: 1 }],
         }),
-      ],
-    };
+      ),
+    );
+    world.commands.acceptProposal.mockResolvedValue(Exit.succeed({ status: "waiting_turn_end" }));
 
-    const singleGroup = {
-      displayName: "Accounting",
-      memberProjects: [
-        makeMember({
-          id: PROJECT_ACCOUNTING,
-          environmentId: ENV_MACBOOK,
-          environmentLabel: "MacBook",
-          title: "Accounting",
-          workspaceRoot: "/Users/me/Accounting",
-        }),
-      ],
-    };
-
-    const multiGroup = {
-      displayName: "Shared Repo",
-      memberProjects: [
-        makeMember({
-          id: PROJECT_ACCOUNTING,
-          environmentId: ENV_MACBOOK,
-          environmentLabel: "MacBook",
-          title: "Shared Repo",
-          workspaceRoot: "/Users/me/SharedRepo",
-        }),
-        makeMember({
-          id: PROJECT_ACCOUNTING_TARGET,
-          environmentId: ENV_MAC_MINI,
-          environmentLabel: "Mac mini",
-          title: "Shared Repo",
-          workspaceRoot: "/Users/mini/SharedRepo",
-        }),
-      ],
-    };
-
+    const pendingItem = makeProposalItem();
     await using screen = await render(
-      <div>
-        <div data-testid="scratch-row">
-          <ProjectMoveSettingsRow group={scratchGroup} />
-        </div>
-        <div data-testid="single-row">
-          <ProjectMoveSettingsRow group={singleGroup} />
-        </div>
-        <div data-testid="multi-row">
-          <ProjectMoveSettingsRow group={multiGroup} />
-        </div>
-      </div>,
+      world.wrap(
+        <ProjectMoveProposalCard
+          environmentId={ENV_MACBOOK}
+          item={pendingItem}
+          visibility="local"
+        />,
+      ),
     );
 
-    expect(screen.getByTestId("scratch-row").element().textContent).toBe("");
-    await expect
-      .element(
-        screen.getByTestId("single-row").getByRole("button", { name: "Move to another computer" }),
+    await expect.element(screen.getByText("64.0 MiB")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Move to Mac mini" }));
+
+    expect(world.commands.acceptProposal).toHaveBeenCalledExactlyOnceWith({
+      environmentId: ENV_MACBOOK,
+      input: {
+        threadId: THREAD_ACTIVE,
+        turnItemId: pendingItem.id,
+        targetEnvironmentId: ENV_MAC_MINI,
+      },
+    });
+    expect(useProjectMoveStore.getState().dialogRequest).toBeNull();
+    expect(
+      useProjectMoveStore.getState().pendingProposalByKey[`${ENV_MACBOOK}:${PROJECT_ACCOUNTING}`]
+        ?.turnItemId,
+    ).toBe(pendingItem.id);
+
+    await screen.rerender(
+      world.wrap(
+        <ProjectMoveProposalCard
+          environmentId={ENV_MACBOOK}
+          item={makeProposalItem({ moveStatus: "started", moveId: MOVE_ID })}
+          visibility="local"
+        />,
+      ),
+    );
+    expect(MOVE_ID in useProjectMoveStore.getState().initiatedMoveById).toBe(true);
+  });
+
+  it("preserves proposal identity through Git-less Step 2 confirmation in ProjectMoveDialog", async () => {
+    using world = createTestWorld();
+    world.commands.preflight.mockResolvedValue(
+      Exit.succeed(makePreflight({ hasGit: true, gitAvailable: false, requiresGitChoice: true })),
+    );
+    world.commands.acceptProposal
+      .mockResolvedValueOnce(
+        Exit.fail(
+          new ProjectMoveError({
+            code: "preflight_blocked",
+            message:
+              "Target computer does not have Git installed; confirm stripGit before proceeding.",
+          }),
+        ),
       )
-      .toBeVisible();
+      .mockResolvedValueOnce(Exit.succeed({ status: "waiting_turn_end" }));
 
-    await userEvent.click(
-      screen.getByTestId("multi-row").getByRole("button", { name: "Move to another computer" }),
-    );
-    await expect.element(page.getByText("Choose which computer to move from")).toBeVisible();
-  });
-
-  it("renders Step 1 confirm dialog with 6 target states, explicit names, progressive details, and zero forbidden terms", async () => {
-    using _store = resetMoveStore();
-    const onOpenConnect = vi.fn();
-    const onStartMove = vi.fn();
-    const preflight = makePreflight({
-      sameTitleOnTarget: true,
-      sameRepositoryOnTarget: true,
-    });
-
-    function ConfirmHarness() {
-      const [detailsExpanded, setDetailsExpanded] = useState(false);
-      return (
-        <ProjectMoveConfirmDialog
-          projectLabel="Accounting"
-          sourceLabel="MacBook"
-          targets={ALL_SIX_TARGETS}
-          effectiveTargetId={ENV_MAC_MINI}
-          selectedTarget={TARGET_MAC_MINI}
-          preflight={preflight}
-          preflightLoading={false}
-          detailsExpanded={detailsExpanded}
-          submitting={false}
-          errorMessage={null}
-          onSelectTarget={vi.fn()}
-          onToggleDetails={() => setDetailsExpanded((v) => !v)}
-          onOpenConnect={onOpenConnect}
-          onStartMove={onStartMove}
-          onClose={vi.fn()}
-        />
-      );
-    }
-
-    await using _screen = await render(<ConfirmHarness />);
-
-    const dialog = page.getByRole("dialog");
-    await expect
-      .element(dialog.getByText('Move "Accounting" from MacBook to another computer'))
-      .toBeVisible();
-    await expect.element(dialog.getByText("The MacBook copy will become read-only.")).toBeVisible();
-    await expect.element(dialog.getByText("Mac mini", { exact: true })).toBeVisible();
-    await expect.element(dialog.getByText("Office iMac", { exact: true })).toBeVisible();
-    await expect.element(dialog.getByText("Backup server", { exact: true })).toBeVisible();
-    await expect.element(dialog.getByText("Home NAS", { exact: true })).toBeVisible();
-    await expect.element(dialog.getByText("Old MacBook Air", { exact: true })).toBeVisible();
-
-    await expect.element(dialog.getByText(/Accounting \(from MacBook\)/)).toBeVisible();
-    await expect
-      .element(dialog.getByText(/already has a checkout of this repository/i))
-      .toBeVisible();
-
-    await expect.element(dialog.getByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
-
-    const detailsBtn = dialog.getByRole("button", { name: /Details \(64\.0 MiB/ });
-    await userEvent.click(detailsBtn);
-    await expect.element(dialog.getByText(".env", { exact: true })).toBeVisible();
-    await expect
-      .element(dialog.getByText(".bottega/apps/ledger/.env.local", { exact: true }))
-      .toBeVisible();
-    await expect.element(dialog.getByText(/Skipped environment files inside an App/)).toBeVisible();
-
-    await userEvent.click(dialog.getByRole("button", { name: "Open Connect settings" }));
-    expect(onOpenConnect).toHaveBeenCalledOnce();
-
-    await userEvent.click(dialog.getByRole("button", { name: "Move to Mac mini" }));
-    expect(onStartMove).toHaveBeenCalledExactlyOnceWith(TARGET_MAC_MINI);
-
-    expect(findForbiddenCopyTerms(dialog.element().textContent ?? "")).toEqual([]);
-  });
-
-  it("renders Step 1 empty state without a nested box or Cancel button", async () => {
-    using _store = resetMoveStore();
-    const onOpenConnect = vi.fn();
-    await using _screen = await render(
-      <ProjectMoveConfirmDialog
-        projectLabel="Accounting"
-        sourceLabel="MacBook"
-        targets={[]}
-        effectiveTargetId={null}
-        selectedTarget={null}
-        preflight={null}
-        preflightLoading={false}
-        detailsExpanded={false}
-        submitting={false}
-        errorMessage={null}
-        onSelectTarget={vi.fn()}
-        onToggleDetails={vi.fn()}
-        onOpenConnect={onOpenConnect}
-        onStartMove={vi.fn()}
-        onClose={vi.fn()}
-      />,
+    const pendingItem = makeProposalItem();
+    await using screen = await render(
+      world.wrap(
+        <ToastProvider>
+          <ProjectMoveHost />
+          <ProjectMoveProposalCard
+            environmentId={ENV_MACBOOK}
+            item={pendingItem}
+            visibility="local"
+          />
+        </ToastProvider>,
+      ),
     );
 
-    const dialog = page.getByRole("dialog");
-    await expect.element(dialog.getByText("No other computers connected yet")).toBeVisible();
-    await userEvent.click(dialog.getByRole("button", { name: "Open Connect settings" }));
-    expect(onOpenConnect).toHaveBeenCalledOnce();
-  });
-
-  it("renders Step 2 No Git Option A and confirms stripGit when chosen", async () => {
-    using _store = resetMoveStore();
-    const onConfirmStripGit = vi.fn();
-    const onBack = vi.fn();
-    const gitlessPreflight = makePreflight({
-      hasGit: true,
-      gitAvailable: false,
-      requiresGitChoice: true,
-    });
-    const step2 = classifyPreflightStep2(gitlessPreflight)!;
-
-    function GitlessHarness() {
-      const [choice, setChoice] = useState<"install" | "strip">("install");
-      return (
-        <ProjectMoveStep2Dialog
-          projectTitle="Accounting"
-          sourceLabel="MacBook"
-          target={TARGET_MAC_MINI}
-          preflight={gitlessPreflight}
-          step2={step2}
-          gitChoice={choice}
-          onGitChoiceChange={setChoice}
-          activeThreads={[]}
-          canOpenFolder
-          submitting={false}
-          actionError={null}
-          onBack={onBack}
-          onClose={vi.fn()}
-          onOpenFolder={vi.fn()}
-          onOpenConnect={vi.fn()}
-          onOpenThread={vi.fn()}
-          onRecheck={vi.fn()}
-          onConfirmStripGit={onConfirmStripGit}
-        />
-      );
-    }
-
-    await using _screen = await render(<GitlessHarness />);
-
+    await userEvent.click(screen.getByRole("button", { name: "Move to Mac mini" }));
     const dialog = page.getByRole("dialog");
     await expect.element(dialog.getByText("Mac mini does not have Git installed")).toBeVisible();
-    await expect.element(dialog.getByRole("button", { name: "Got it" })).toBeVisible();
 
     await userEvent.click(dialog.getByText(/Continue without commit history \(strip \.git\/\)/));
     await userEvent.click(dialog.getByRole("button", { name: "Move without history to Mac mini" }));
-    expect(onConfirmStripGit).toHaveBeenCalledOnce();
 
-    await userEvent.click(dialog.getByRole("button", { name: "Back" }));
-    expect(onBack).toHaveBeenCalledOnce();
+    expect(world.commands.acceptProposal).toHaveBeenNthCalledWith(2, {
+      environmentId: ENV_MACBOOK,
+      input: {
+        threadId: THREAD_ACTIVE,
+        turnItemId: pendingItem.id,
+        targetEnvironmentId: ENV_MAC_MINI,
+        stripGit: true,
+      },
+    });
+    expect(world.commands.start).not.toHaveBeenCalled();
   });
 
-  it("renders all 4 Step 2 pre-flight blockers cleanly with zero forbidden terms", async () => {
-    using _store = resetMoveStore();
-    const scenarios = [
-      {
-        preflight: makePreflight({
-          canProceed: false,
-          estimatedBytes: 245 * 1024 * 1024,
-          largestEntries: [
-            { path: "assets/raw-scans/", kind: "directory", sizeBytes: 140 * 1024 * 1024 },
-            { path: ".bottega/attachments/", kind: "directory", sizeBytes: 62 * 1024 * 1024 },
-          ],
-          blockers: [
-            {
-              code: "too_large",
-              message: "Too large",
-              actualBytes: 245 * 1024 * 1024,
-              limitBytes: 200 * 1024 * 1024,
-            },
-          ],
-        }),
-        expectedText: 'Accounting" exceeds 200 MiB',
-        extraText: "assets/raw-scans/",
-      },
-      {
-        preflight: makePreflight({
-          canProceed: false,
-          blockers: [{ code: "missing_database", message: "Missing db" }],
-        }),
-        expectedText: "The project data file is missing on MacBook. Transfer stopped.",
-        extraText: "Check if cloud sync set this folder to online-only",
-      },
-      {
-        preflight: makePreflight({
-          canProceed: false,
-          blockers: [{ code: "active_threads", message: "Running" }],
-        }),
-        expectedText: "A conversation is running",
-        extraText: "Monthly reconciliation",
-      },
-      {
-        preflight: makePreflight({
-          canProceed: false,
-          blockers: [
-            { code: "git_worktrees_present", message: "Worktree", paths: ["../accounting-wt"] },
-            { code: "external_tracked_folders", message: "External", paths: ["/Volumes/Shared"] },
-          ],
-        }),
-        expectedText: "Unsupported items found",
-        extraText: "../accounting-wt",
-      },
-    ] as const;
+  it("invalidates Step 2 when a Git-less target disconnects instead of substituting another computer, and localizes RPC failures", async () => {
+    using world = createTestWorld();
+    world.commands.preflight.mockImplementation(
+      ({ input }: { readonly input: { readonly targetEnvironmentId: EnvironmentId } }) =>
+        Promise.resolve(
+          Exit.succeed(
+            makePreflight({
+              targetEnvironmentId: input.targetEnvironmentId,
+              targetLabel: input.targetEnvironmentId === ENV_MAC_MINI ? "Mac mini" : "Mac Studio",
+              hasGit: true,
+              gitAvailable: input.targetEnvironmentId !== ENV_MAC_MINI,
+              requiresGitChoice: input.targetEnvironmentId === ENV_MAC_MINI,
+            }),
+          ),
+        ),
+    );
 
-    for (const scenario of scenarios) {
-      const step2 = classifyPreflightStep2(scenario.preflight)!;
-      await using _screen = await render(
-        <ProjectMoveStep2Dialog
-          projectTitle="Accounting"
-          sourceLabel="MacBook"
-          target={TARGET_MAC_MINI}
-          preflight={scenario.preflight}
-          step2={step2}
-          gitChoice="install"
-          onGitChoiceChange={vi.fn()}
-          activeThreads={[{ id: THREAD_ACTIVE, title: "Monthly reconciliation" }]}
-          canOpenFolder
-          submitting={false}
-          actionError={null}
-          onBack={vi.fn()}
+    await using _screen = await render(
+      world.wrap(
+        <ProjectMoveDialog
+          request={{
+            id: 1,
+            sourceEnvironmentId: ENV_MACBOOK,
+            projectId: PROJECT_ACCOUNTING,
+            projectTitle: "Accounting",
+            workspaceRoot: "/Users/me/Accounting",
+            initialTargetEnvironmentId: ENV_MAC_MINI,
+          }}
           onClose={vi.fn()}
-          onOpenFolder={vi.fn()}
-          onOpenConnect={vi.fn()}
-          onOpenThread={vi.fn()}
-          onRecheck={vi.fn()}
-          onConfirmStripGit={vi.fn()}
         />,
-      );
-
-      const dialog = page.getByRole("dialog");
-      await expect.element(dialog.getByText(new RegExp(scenario.expectedText))).toBeVisible();
-      await expect
-        .element(
-          dialog.getByText(new RegExp(scenario.extraText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))),
-        )
-        .toBeVisible();
-      expect(findForbiddenCopyTerms(dialog.element().textContent ?? "")).toEqual([]);
-    }
-  });
-
-  it("renders 3-stage vertical progress stepper and concurrent read-only progress view", async () => {
-    using _store = resetMoveStore();
-    const onCancel = vi.fn();
-    const move = makeMoveStatus({ phase: "uploading" });
-
-    await using screen = await render(
-      <ProjectMoveProgressDialog
-        move={move}
-        sourceLabel="MacBook"
-        routeTransport="local_network"
-        concurrentReadOnly={false}
-        cancelling={false}
-        actionError={null}
-        onCancel={onCancel}
-        onClose={vi.fn()}
-      />,
+      ),
     );
 
     const dialog = page.getByRole("dialog");
-    await expect.element(dialog.getByText("Checking data and preparing snapshot")).toBeVisible();
-    await expect.element(dialog.getByText("Sending to Mac mini")).toBeVisible();
-    await expect.element(dialog.getByText("Verifying files and opening project")).toBeVisible();
-    await expect.element(dialog.getByRole("progressbar")).toBeVisible();
+    await expect.element(dialog.getByText("Outside Direct")).not.toBeInTheDocument();
 
-    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
-    expect(onCancel).toHaveBeenCalledOnce();
+    await userEvent.click(dialog.getByRole("button", { name: "Move to Mac mini" }));
+    await expect.element(dialog.getByText("Mac mini does not have Git installed")).toBeVisible();
+    await userEvent.click(dialog.getByText(/Continue without commit history \(strip \.git\/\)/));
 
-    await screen.rerender(
-      <ProjectMoveProgressDialog
-        move={move}
-        sourceLabel="MacBook"
-        routeTransport="local_network"
-        concurrentReadOnly
-        cancelling={false}
-        actionError={null}
-        onCancel={onCancel}
-        onClose={vi.fn()}
-      />,
-    );
-    await expect
-      .element(dialog.getByText(/is already running\. Showing live progress only\./))
-      .toBeVisible();
-    await expect.element(dialog.getByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
-    await expect.element(dialog.getByText("Close", { exact: true })).toBeVisible();
-  });
-
-  it("surfaces non-blocking completion & recovery toasts with collapsible export fallback and header pill reopen", async () => {
-    using _store = resetMoveStore();
-    const onRecheck = vi.fn();
-    const onExport = vi.fn();
-    const onOpenTarget = vi.fn();
-
-    const commitPending = makeMoveStatus({ phase: "commit_pending" });
-    useProjectMoveStore
-      .getState()
-      .applyStreamEvent(ENV_MACBOOK, { kind: "status", status: commitPending });
-
-    await using screen = await render(
-      <ToastProvider>
-        <ProjectMoveHeaderStatusPill environmentId={ENV_MACBOOK} projectId={PROJECT_ACCOUNTING} />
-      </ToastProvider>,
-    );
-
-    const pill = screen.getByRole("button", { name: "Read-only · verifying" });
-    await expect.element(pill).toBeVisible();
-    const scopeKey = projectMoveScopeKey(ENV_MACBOOK, PROJECT_ACCOUNTING);
-    const beforeRev = useProjectMoveStore.getState().recoveryToastRevisionByKey[scopeKey] ?? 0;
-    await userEvent.click(pill);
-    expect(useProjectMoveStore.getState().recoveryToastRevisionByKey[scopeKey]).toBe(beforeRev + 1);
-
-    let recoveryToastId = "";
     await act(() => {
-      recoveryToastId = toastManager.add(
-        buildRecoveryToastOptions({
-          kind: "unknown",
-          move: commitPending,
-          onRecheck,
-          onExport,
-          onOpenConnect: vi.fn(),
-          onOpenTarget,
-          onOpenHistory: vi.fn(),
-          onMoveAgain: vi.fn(),
-          m: mSource,
-        }),
-      );
+      world.setEnvironments([
+        makeEnvInput(ENV_MACBOOK, "MacBook", { relayManaged: false }),
+        makeEnvInput(ENV_MAC_MINI, "Mac mini", { connection: { phase: "offline" } }),
+        makeEnvInput(ENV_MAC_STUDIO, "Mac Studio"),
+      ]);
     });
 
+    await expect
+      .element(
+        dialog.getByText("Mac mini is no longer available. Choose another computer to continue."),
+      )
+      .toBeVisible();
+    await expect.element(dialog.getByRole("button", { name: "Choose a computer" })).toBeDisabled();
+    expect(world.commands.start).not.toHaveBeenCalled();
+
+    world.commands.start.mockResolvedValueOnce(
+      Exit.fail(
+        new ProjectMoveError({
+          code: "preflight_stale",
+          message: "Project contents changed since preflight; please re-run preflight.",
+        }),
+      ),
+    );
+    await userEvent.click(dialog.getByText("Mac Studio", { exact: true }));
+    await userEvent.click(dialog.getByRole("button", { name: "Move to Mac Studio" }));
+    const alert = dialog.getByRole("alert");
+    await expect.element(alert).toBeVisible();
+    expect(alert.element().textContent?.toLowerCase()).not.toContain("preflight");
+  });
+
+  it("handles healthy commit_pending, recovery modal dismissal, single-batch completed+moved_out, and terminal failure without recheck/export", async () => {
+    using world = createTestWorld();
+    useProjectMoveStore.getState().recordInitiatedMove({
+      moveId: MOVE_ID,
+      sourceEnvironmentId: ENV_MACBOOK,
+      projectId: PROJECT_ACCOUNTING,
+      projectTitle: "Accounting",
+      sourceLabel: "MacBook",
+      targetEnvironmentId: ENV_MAC_MINI,
+      targetLabel: "Mac mini",
+    });
+    useProjectMoveStore.getState().openDialog({
+      sourceEnvironmentId: ENV_MACBOOK,
+      projectId: PROJECT_ACCOUNTING,
+      projectTitle: "Accounting",
+      workspaceRoot: "/Users/me/Accounting",
+      initialMode: "progress",
+    });
+
+    await using _screen = await render(
+      world.wrap(
+        <ToastProvider>
+          <ProjectMoveHost />
+        </ToastProvider>,
+      ),
+    );
+
+    // 1. Healthy commit_pending keeps the progress modal open and never flashes dropped-connection copy.
+    await act(() => {
+      world.pushStreamEvents(ENV_MACBOOK, [
+        { kind: "status", status: makeMoveStatus({ phase: "commit_pending", lastError: null }) },
+      ]);
+    });
+    const progressModal = page.getByRole("dialog", { name: 'Moving "Accounting" to Mac mini' });
+    await expect.element(progressModal).toBeVisible();
+    await expect.element(page.getByText("Verifying…")).toBeVisible();
+    await expect.element(page.getByText(/Connection dropped/)).not.toBeInTheDocument();
+
+    // 2. Genuine error during commit_pending dismisses the modal so the read-only table stays unobstructed.
+    await act(() => {
+      world.pushStreamEvents(ENV_MACBOOK, [
+        {
+          kind: "status",
+          status: makeMoveStatus({
+            phase: "commit_pending",
+            lastError: "Connection dropped",
+            lastErrorCode: "target_unreachable",
+          }),
+        },
+      ]);
+    });
+    await expect.element(progressModal).not.toBeInTheDocument();
+    expect(useProjectMoveStore.getState().dialogRequest).toBeNull();
     await expect
       .element(page.getByText('Checking if Mac mini received "Accounting"'))
       .toBeVisible();
-    await userEvent.click(page.getByRole("button", { name: "Check again" }));
-    expect(onRecheck).toHaveBeenCalledOnce();
+    await expect.element(page.getByRole("button", { name: "Check again" })).toBeVisible();
 
-    await userEvent.click(page.getByRole("button", { name: "Can't reach Mac mini anymore?" }));
-    await userEvent.click(page.getByRole("button", { name: "View / export files" }));
-    expect(onExport).toHaveBeenCalledOnce();
-
-    await act(() => toastManager.close(recoveryToastId));
-
-    let completeToastId = "";
+    // 3. Single synchronous batch containing status(completed) + moved_out surfaces completion toast cleanly.
     await act(() => {
-      completeToastId = toastManager.add(
-        buildCompletionToastOptions({
-          move: makeMoveStatus({
+      world.pushStreamEvents(ENV_MACBOOK, [
+        {
+          kind: "status",
+          status: makeMoveStatus({
             phase: "completed",
             targetProjectId: PROJECT_ACCOUNTING_TARGET,
           }),
-          includeOpenAction: true,
-          onOpenTarget,
-          onOpenHistory: vi.fn(),
-          m: mSource,
-        }),
-      );
-    });
-
-    await expect.element(page.getByText('"Accounting" moved to Mac mini')).toBeVisible();
-    await expect
-      .element(page.getByText(/To use on your phone, confirm it is connected to Mac mini/))
-      .toBeVisible();
-    await userEvent.click(page.getByRole("button", { name: "Open", exact: true }));
-    expect(onOpenTarget).toHaveBeenCalledOnce();
-
-    await act(() => toastManager.close(completeToastId));
-  });
-
-  it("renders source moved-out stale view, folder-reopen anti-dual-write dialog, and target deferred notices", async () => {
-    using _store = resetMoveStore();
-    const notice = makeMovedOutNotice();
-    const error = new ProjectMovedOutError({
-      message: "Already moved",
-      notice,
-    });
-    expect(handleProjectMovedOutError(error, ENV_MACBOOK, "MacBook")).toBe(true);
-    const reopenRequest = useProjectMoveStore.getState().reopenNotice;
-    expect(reopenRequest).not.toBeNull();
-
-    const origin: ProjectMoveOriginMapping = {
-      projectId: PROJECT_ACCOUNTING_TARGET,
-      moveId: MOVE_ID,
-      sourceEnvironmentId: ENV_MACBOOK,
-      sourceLabel: "MacBook",
-      sourceProjectId: PROJECT_ACCOUNTING,
-      movedAt: NOW,
-      deferredConfirmation: {
-        sharedAgentConfigPaths: [".mcp.json"],
-        disabledScripts: [
-          {
-            id: "script-1",
-            name: "Seed",
-            command: "echo seed",
-            icon: "play",
-            runOnWorktreeCreate: false,
-          },
-          {
-            id: "script-2",
-            name: "Lint",
-            command: "echo lint",
-            icon: "lint",
-            runOnWorktreeCreate: false,
-          },
-        ],
-        hadAutoPull: true,
-      },
-    };
-    useProjectMoveStore.getState().setOriginsForEnvironment(ENV_MAC_MINI, [origin]);
-
-    await using screen = await render(
-      <div>
-        <ProjectMovedOutStaleView
-          sourceEnvironmentId={ENV_MACBOOK}
-          notice={notice}
-          projectTitle="Accounting"
-        />
-        <ProjectMoveTargetNotices
-          environmentId={ENV_MAC_MINI}
-          projectId={PROJECT_ACCOUNTING_TARGET}
-        />
-      </div>,
-    );
-
-    await expect.element(screen.getByText('"Accounting" moved to Mac mini')).toBeVisible();
-    await expect.element(screen.getByText("Shared config & scripts off")).toBeVisible();
-    await expect
-      .element(screen.getByText(/\.mcp\.json, scripts, and auto-pull stay off until approved/))
-      .toBeVisible();
-
-    await screen.rerender(
-      reopenRequest ? (
-        <ProjectMovedOutFolderDialog request={reopenRequest} onClose={vi.fn()} />
-      ) : null,
-    );
-
-    const dialog = page.getByRole("dialog");
-    await expect.element(dialog.getByText("This folder already moved to Mac mini")).toBeVisible();
-    await expect
-      .element(
-        dialog.getByText(/Original disk files remain untouched until you decide to remove them/),
-      )
-      .toBeVisible();
-    expect(findForbiddenCopyTerms(dialog.element().textContent ?? "")).toEqual([]);
-  });
-
-  it("renders agent proposal card, waiting_turn_end composer banner, moved-out read-only banner, and expired WorkLogRow", async () => {
-    using _store = resetMoveStore();
-    const onAccept = vi.fn();
-    const onDecline = vi.fn();
-    const onReview = vi.fn();
-    const waitingItem = makeProposalItem({
-      moveStatus: "waiting_turn_end",
-      acceptedTargetEnvironmentId: ENV_MAC_MINI,
-      acceptedTargetLabel: "Mac mini",
-    });
-    const expiredItem = makeProposalItem({
-      id: TurnItemId.make("item-move-expired"),
-      moveStatus: "expired",
-    });
-
-    function ComposerBannerHarness({
-      items,
-    }: {
-      readonly items: ReadonlyArray<{
-        readonly position: number;
-        readonly visibility: "local";
-        readonly sourceThreadId: ThreadId;
-        readonly sourceItemId: TurnItemId;
-        readonly item: ProjectMoveRequestItem;
-      }>;
-    }) {
-      const banner = useProjectMoveComposerBannerItem({
-        threadShell: {
-          environmentId: ENV_MACBOOK,
-          id: THREAD_ACTIVE,
-          projectId: PROJECT_ACCOUNTING,
         },
-        visibleTurnItems: items,
-        projectTitle: "Accounting",
+        { kind: "moved_out", notice: makeMovedOutNotice() },
+      ]);
+    });
+    await expect.element(page.getByText('"Accounting" moved to Mac mini')).toBeVisible();
+
+    // 4. Terminal permission failure on another project closes its progress modal and reports editing resumed without recheck/export.
+    const failedProjectId = ProjectId.make("proj-payroll");
+    const failedMoveId = ProjectMoveId.make("move-failed-1");
+    const failedProgressModal = page.getByRole("dialog", { name: 'Moving "Payroll" to Mac mini' });
+    await act(() => {
+      world.pushStreamEvents(ENV_MACBOOK, [
+        {
+          kind: "status",
+          status: makeMoveStatus({
+            moveId: failedMoveId,
+            projectId: failedProjectId,
+            projectTitle: "Payroll",
+            phase: "uploading",
+          }),
+        },
+      ]);
+      useProjectMoveStore.getState().openDialog({
+        sourceEnvironmentId: ENV_MACBOOK,
+        projectId: failedProjectId,
+        projectTitle: "Payroll",
+        workspaceRoot: "/Users/me/Payroll",
+        initialMode: "progress",
       });
-      return <ComposerNoticeStrips items={banner ? [banner] : []} />;
+    });
+    await expect.element(failedProgressModal).toBeVisible();
+    await act(() => {
+      world.pushStreamEvents(ENV_MACBOOK, [
+        {
+          kind: "status",
+          status: makeMoveStatus({
+            moveId: failedMoveId,
+            projectId: failedProjectId,
+            projectTitle: "Payroll",
+            phase: "failed",
+            lastError: "Link revoked",
+            lastErrorCode: "link_revoked",
+          }),
+        },
+      ]);
+    });
+    await expect.element(failedProgressModal).not.toBeInTheDocument();
+    expect(useProjectMoveStore.getState().dialogRequest).toBeNull();
+    await expect
+      .element(page.getByText("Move did not finish. MacBook is editable again"))
+      .toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Check again" })).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "Can't reach Mac mini anymore?" }))
+      .not.toBeInTheDocument();
+  });
+
+  it("switches an independent App window to read-only, resolves stale Base tabs by tableId, and refreshes target origins on first open", async () => {
+    using world = createTestWorld();
+
+    function IndependentWindowProbe() {
+      const writeLocked = useIsProjectWriteLockedByMove(ENV_MACBOOK, PROJECT_ACCOUNTING);
+      return <div data-testid="window-can-write">{writeLocked ? "read-only" : "writable"}</div>;
     }
 
     await using screen = await render(
-      <div>
-        <PendingProjectMoveProposalView
-          projectTitle="Accounting"
-          sourceLabel="MacBook"
-          displayTargetLabel="Mac mini"
-          targets={[TARGET_MAC_MINI]}
-          effectiveTargetId={ENV_MAC_MINI}
-          selectedTarget={TARGET_MAC_MINI}
-          preflight={makePreflight()}
-          canOperate
-          submitting={false}
-          error={null}
-          onSelectTarget={vi.fn()}
-          onReviewChecklist={onReview}
-          onDecline={onDecline}
-          onAccept={onAccept}
-        />
-        <WaitingProjectMoveProposalView
-          sourceLabel="MacBook"
-          targetLabel="Mac mini"
-          canOperate
-          cancelling={false}
-          onCancel={onDecline}
-        />
-        <ProjectMoveProposalCard
-          environmentId={ENV_MACBOOK}
-          item={expiredItem}
-          visibility="local"
-        />
-        <ComposerBannerHarness
-          items={[
-            {
-              position: 0,
-              visibility: "local",
-              sourceThreadId: THREAD_ACTIVE,
-              sourceItemId: waitingItem.id,
-              item: waitingItem,
-            },
-          ]}
-        />
-      </div>,
+      world.wrap(
+        <div>
+          <ProjectMoveSubscriptions />
+          <IndependentWindowProbe />
+        </div>,
+      ),
     );
 
-    await expect
-      .element(screen.getByText('Move "Accounting" from MacBook to Mac mini'))
-      .toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Move to Mac mini" }));
-    expect(onAccept).toHaveBeenCalledOnce();
-    await userEvent.click(screen.getByRole("button", { name: "Review full checklist" }));
-    expect(onReview).toHaveBeenCalledOnce();
-
-    expect(
-      projectMoveSendBlockReason({ environmentId: ENV_MACBOOK, projectId: PROJECT_ACCOUNTING }),
-    ).toBeNull();
-    await expect
-      .element(screen.getByText("Waiting for this reply to finish before moving to Mac mini"))
-      .toBeVisible();
-
-    await expect
-      .element(
-        screen.getByText("Previous move confirmation cancelled. Project or conversation changed."),
-      )
-      .toBeVisible();
-
+    await expect.element(screen.getByTestId("window-can-write")).toHaveTextContent("writable");
     await act(() => {
-      useProjectMoveStore
-        .getState()
-        .applyStreamEvent(ENV_MACBOOK, { kind: "moved_out", notice: makeMovedOutNotice() });
+      world.pushStreamEvents(ENV_MACBOOK, [
+        { kind: "status", status: makeMoveStatus({ phase: "uploading" }) },
+      ]);
     });
-    await screen.rerender(<ComposerBannerHarness items={[]} />);
+    await expect.element(screen.getByTestId("window-can-write")).toHaveTextContent("read-only");
 
-    await expect.element(screen.getByText('"Accounting" moved to Mac mini')).toBeVisible();
-    await expect
-      .element(screen.getByText(/copy is read-only; auto-pull and scheduled tasks are paused\./))
-      .toBeVisible();
-    expect(
-      projectMoveSendBlockReason({ environmentId: ENV_MACBOOK, projectId: PROJECT_ACCOUNTING }),
-    ).toBe("Moved to Mac mini");
+    // Stale Base tab resolves renamed table by tableId instead of forwarding stale name "Expenses".
+    world.commands.listTables.mockResolvedValueOnce(
+      Exit.succeed([
+        {
+          name: "Expenses",
+          tableId: "tbl-new-expenses",
+          description: "",
+          columns: [],
+          rowCount: 0,
+        },
+        {
+          name: "2026 Archive",
+          tableId: "tbl-original-expenses",
+          description: "",
+          columns: [],
+          rowCount: 5,
+        },
+      ]),
+    );
+    await screen.rerender(
+      world.wrap(
+        <ProjectMovedOutStaleView
+          sourceEnvironmentId={ENV_MACBOOK}
+          notice={makeMovedOutNotice()}
+          projectTitle="Accounting"
+          appId={BOTTEGA_BASE_APP_ID}
+          route={baseTableRoute("Expenses")}
+          sourceTableId="tbl-original-expenses"
+        />,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open on Mac mini" }));
+    await vi.waitFor(() => {
+      expect(screen.router?.state.location.pathname).toBe(
+        `/apps/${PROJECT_ACCOUNTING_TARGET}/${BOTTEGA_BASE_APP_ID}`,
+      );
+      expect(screen.router?.state.location.search).toMatchObject({
+        environmentId: ENV_MAC_MINI,
+        route: baseTableRoute("2026 Archive"),
+      });
+    });
+
+    // Without stable tableId, stale Base tab opens the destination table list (never name-based route).
+    await screen.rerender(
+      world.wrap(
+        <ProjectMovedOutStaleView
+          sourceEnvironmentId={ENV_MACBOOK}
+          notice={makeMovedOutNotice()}
+          projectTitle="Accounting"
+          appId={BOTTEGA_BASE_APP_ID}
+          route={baseTableRoute("Expenses")}
+        />,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open on Mac mini" }));
+    await vi.waitFor(() => {
+      expect(screen.router?.state.location.pathname).toBe(
+        `/apps/${PROJECT_ACCOUNTING_TARGET}/${BOTTEGA_BASE_APP_ID}`,
+      );
+      expect(
+        (screen.router?.state.location.search as { route?: string } | undefined)?.route,
+      ).toBeUndefined();
+    });
+
+    // Target first-open refreshes origins even on a pre-connected receiving client with empty store.
+    world.setOrigins(ENV_MAC_MINI, [
+      {
+        projectId: PROJECT_ACCOUNTING_TARGET,
+        moveId: MOVE_ID,
+        sourceEnvironmentId: ENV_MACBOOK,
+        sourceLabel: "MacBook",
+        sourceProjectId: PROJECT_ACCOUNTING,
+        movedAt: NOW,
+        deferredConfirmation: {
+          sharedAgentConfigPaths: [".mcp.json"],
+          disabledScripts: [],
+          hadAutoPull: true,
+        },
+      },
+    ]);
+    await screen.rerender(
+      world.wrap(
+        <ProjectMoveTargetNotices
+          environmentId={ENV_MAC_MINI}
+          projectId={PROJECT_ACCOUNTING_TARGET}
+        />,
+      ),
+    );
+    await expect.element(screen.getByText("Shared config & scripts off")).toBeVisible();
   });
 });

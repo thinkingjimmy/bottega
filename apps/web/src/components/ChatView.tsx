@@ -3305,6 +3305,7 @@ export default function ChatView(props: ChatViewProps) {
   });
   const composerBannerItems = (() => {
     const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
+    // bottega: Include project move waiting/read-only/progress composer banners.
     const projectMoveItems = projectMoveBannerItem === null ? [] : [projectMoveBannerItem];
     const fallbackSelection = draftFallback?.selection;
     const defaultSelection =
@@ -3388,6 +3389,7 @@ export default function ChatView(props: ChatViewProps) {
         ...heldSendItems,
         ...systemComposerBannerItems,
         ...handoffItems,
+        // bottega: Surface project move composer banners when branch mismatch is hidden.
         ...projectMoveItems,
       ];
     }
@@ -3404,6 +3406,7 @@ export default function ChatView(props: ChatViewProps) {
       ...heldSendItems,
       ...systemComposerBannerItems,
       ...handoffItems,
+      // bottega: Surface project move composer banners alongside branch mismatch banners.
       ...projectMoveItems,
       // bottega: Keeping the current checkout returns focus to the draft.
       branchMismatchBannerItem({

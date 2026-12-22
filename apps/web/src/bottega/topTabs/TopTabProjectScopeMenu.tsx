@@ -22,7 +22,7 @@ import {
 } from "react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
-import { contextMenuPositionOf, contextMenuSourceOf } from "~/contextMenuSource";
+import { dispatchProjectScopeContextMenu } from "~/bottega/projectMove/projectMoveMenu";
 import { SidebarEnvironmentFilter } from "~/components/sidebar/SidebarEnvironmentFilter";
 import { ProjectRowActions } from "~/components/ProjectComboboxRow";
 import { ProjectEnvironmentBadge } from "~/components/ProjectEnvironmentBadge";
@@ -205,21 +205,17 @@ export function TopTabProjectScopeMenu({
   const handleProjectMenu = (
     event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLInputElement>,
     group: SidebarProjectSnapshot,
-  ) => {
-    if (!onProjectContextMenu) {
-      handleProjectSettings(event, group);
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    suppressNextChangeRef.current = true;
-    dispatchMenu({ type: "project-settings-opened" });
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const position =
-      "clientX" in event ? contextMenuPositionOf(event) : { x: bounds.right, y: bounds.bottom };
-    const source: ContextMenuSource = "clientX" in event ? contextMenuSourceOf(event) : "keyboard";
-    onProjectContextMenu(group, position, source);
-  };
+  ) =>
+    dispatchProjectScopeContextMenu({
+      event,
+      group,
+      onProjectContextMenu,
+      onFallbackSettings: () => handleProjectSettings(event, group),
+      onBeforeOpenMenu: () => {
+        suppressNextChangeRef.current = true;
+        dispatchMenu({ type: "project-settings-opened" });
+      },
+    });
 
   const projectLabel =
     scopedProjectGroups.length > 0

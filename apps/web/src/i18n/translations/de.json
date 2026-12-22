@@ -498,6 +498,7 @@
   "05061234284028f9": "Startet nicht",
   "050628720a77ba21": "Seitenleisten-Bewegung und Einklapp-Timing in der geteilten Ansicht überarbeiten",
   "050b22cc7940fd2c": "Größe der PR-Code-Dateien ändern",
+  "050b5b987c11bc09": "Schließe oder entferne zuerst zusätzliche Git-Worktrees",
   "050c92d7ab3abe95": [["provider"], " wird gestartet"],
   "05100e67460b0231": "Pfad zur Binärdatei des Pi-Coding-Agenten.",
   "0511908e0194c518": [
@@ -731,6 +732,15 @@
   "07b671fbea6d8929": "Diese Änderung ist zu groß. Wähle einen kleineren Bereich aus.",
   "07b88f0e514ec75b": "Farbschema",
   "07bd953b903252a7": "Heute Nachmittag",
+  "07bf59b9949d243d": [
+    "Aktuell ",
+    ["count"],
+    " Dateien und Ordner (Limit ",
+    ["limit"],
+    "). Entferne zuerst nicht benötigte Elemente auf ",
+    ["source"],
+    "."
+  ],
   "07c842b71b071d03": [["tooltipLead"], ": ", ["title"]],
   "07cd3e723ffbe3d9": "Dieser Entwurf ist nicht mehr verfügbar.",
   "07d016d3da7b46d3": "Account sign-in is not configured in this build.",
@@ -774,6 +784,7 @@
   "08374c527f7053a1": "In jedem Thread dieselbe Breite für das rechte Panel verwenden. Wenn deaktiviert, behält jeder Thread seine eigene Breite. Gilt nicht für das Layout „Mehrspaltig“.",
   "083d5ea0ddfdc86c": "Diese Datei konnte nicht gelesen werden.",
   "08434be2072a0dad": "Noch keine Favoriten",
+  "08438fa26ca3468e": "Projektdateien oder Verbindungsstatus haben sich geändert. Prüfe die Details und bestätige erneut.",
   "08450a53b35a1bec": [["count"], " Umgebungen werden aktualisiert…"],
   "084c02a1fa1468b4": [
     "Stelle sicher, dass ",
@@ -826,6 +837,11 @@
   "08a665e9d68c0120": "Verbindung zur Live-Transkription fehlgeschlagen.",
   "08b028810a47dcf4": "Typografie",
   "08b6c2cfe79acd94": "Wird verschoben…",
+  "08b70d83badc5654": [
+    "Auf ",
+    ["target"],
+    " wurden keine Änderungen übernommen. Zuvor aktivierte Aufgaben und automatisches Pullen wurden wiederhergestellt."
+  ],
   "08b8901d288e71c7": "Systemtools (zurückgestellt)",
   "08bf5d38d337eac1": [
     "Alle Base-Tabellen und Daten, Anhänge, ",
@@ -1426,7 +1442,6 @@
   "0e2fac3a29f00795": "Befehl gestoppt",
   "0e3160abf579fbe3": "Die Prüfsummenantwort von Open VSX ist ungültig.",
   "0e32cc7d63961210": "Nicht gefunden",
-  "0e365965ad5e857d": "Online · Lokales Netzwerk",
   "0e3886b02fb92ae3": "Agent reagiert nicht auf Stopp",
   "0e3e43dd1a4b9723": "Schwebende Browservorschau",
   "0e40afc9b250553b": "Projekt",
@@ -2169,6 +2184,7 @@
   "16145d56041713d5": "Radierer",
   "162c2231ff3c1679": "Dateien im Arbeitsbereich werden durchsucht...",
   "1643933e3ad3ea2c": "Neue Commits laden",
+  "1645081e09be5377": ["„", ["project"], "“ wurde bereits verschoben"],
   "1645b77c83242e88": [
     "Die CLI von Bottega als `bottega` in jedem Terminal in WSL (",
     ["distro"],
@@ -3533,6 +3549,7 @@
   ],
   "238e97d628be7d44": "Voll",
   "23a019c5631983d3": "Hochgeladene Datei ist abgelaufen.",
+  "23a70d7d417cc53c": "Schließe den laufenden Merge oder Rebase zuerst ab oder brich ihn ab",
   "23a9c15713cc081c": "Minimiert",
   "23aec268bfdb8bfa": "Name ist erforderlich.",
   "23af08cd040b3075": "Fertige Absätze anzeigen",
@@ -4148,6 +4165,7 @@
   "29fb3b6df867952f": "Kommentar",
   "29ffdc53eef2674d": "Stockholm",
   "2a0148ea9068a814": "HTTPS-Port",
+  "2a04d87ffaa47efa": "Entferne verknüpfte Ordner außerhalb des Hauptprojektordners",
   "2a10055efb49728d": "Designsystem",
   "2a1064967909956d": "Das Modell konnte nicht ausgewählt werden",
   "2a1bb6d6e945a5e9": "Details kopieren",
@@ -5847,6 +5865,7 @@
     " in einem Terminal auf diesem Rechner aus."
   ],
   "39ca71ea767d048c": "Die Zwischenablage-API ist beim Kopieren der fehlgeschlagenen Nachricht nicht verfügbar.",
+  "39ce3cad9b4ce0ce": "Verschiebung läuft bereits",
   "39d9f538dcb99b23": [
     [
       "status",
@@ -6680,7 +6699,6 @@
   "4051af9bdf152942": "Symbol speichern",
   "4051b99c803e882a": "Nur Ordner löschen",
   "4056f66b38454358": "Ihr Tarif konnte nicht gelesen werden:",
-  "40650419cf841ffd": "Direkt im lokalen Netzwerk · wird nie auf Bottega-Servern gespeichert.",
   "4066a6fa46581d96": "Die Claude-Einstellungen schalten den Auto-Modus ab.",
   "40672ba298cf084b": [["provider"], "-Sitzung wird fortgesetzt"],
   "4067c2b276d30df2": "Standarddarstellung des Browsers",
@@ -6810,6 +6828,7 @@
   "41a2829acf1b4b06": ["Von ", ["source"]],
   "41a56c46e2dd681d": "Gruppe lösen",
   "41ac21fdaa637d6d": "Die Anmerkung wurde ohne Screenshot behalten.",
+  "41b352210a46bacd": ["Projektordner auf ", ["source"], " nicht gefunden"],
   "41b6d988e2415a3f": "Vorschau auf das erste 1 MB begrenzt. Speichere die Datei, um sie vollständig zu lesen.",
   "41c978af6006ea19": "Weitere Agenten in der ACP Registry",
   "41d0b1af4ffb4911": [
@@ -7449,6 +7468,7 @@
   "46f3ce2313cc1fbf": "Mit Thread verknüpfen",
   "46f452f48c809231": "Wähle die Varianten, die du entfernen möchtest. Du kannst sie wiederherstellen, indem du die Erweiterung erneut importierst.",
   "46f608cd8fa95054": "Worktree bereit, Setup-Skript fehlgeschlagen",
+  "4700b413236cd7a2": "Dieses Projekt wurde bereits auf einen anderen Computer verschoben.",
   "470973131e369710": "Dieses Erweiterungspaket überschreitet entpackt das sichere Importlimit.",
   "47108fe98735eb17": [
     [
@@ -7885,6 +7905,7 @@
   "4b1741f3c194a123": "Unveränderte Worktrees löschen",
   "4b1d10bc052bf149": "Threads werden geladen...",
   "4b20f4873b1cf837": "Keiner deiner Rechner kann gerade einen Thread ohne Projekt starten.",
+  "4b27721455e1e34c": "Verschiebe referenzierte Artefakte zuerst in diesen Projektordner",
   "4b286598d9c558e5": "Sonstiges",
   "4b2f52e1b5de48cb": "Aktualisiere die ausgewählten Umgebungen, um die Speicherbereinigung zu nutzen, oder wähle einen Rechner, der sie unterstützt.",
   "4b38d6d240fa28ea": "Argumente, eines pro Zeile",
@@ -8036,6 +8057,7 @@
   "4c5ece9751576cc4": [["company"], "-API-Schlüssel"],
   "4c6daf4dc3fc84a8": "Eine Runde mit dieser Nachricht starten",
   "4c81b8e758c01f57": "Ready to connect",
+  "4c92ecc3fb7886ba": "Das Übertragungspaket konnte nicht verifiziert werden. Es wurden keine Dateien überschrieben; versuche das Verschieben erneut.",
   "4c9d23857ae8ff93": "Artefakte und Logs",
   "4ca87c4e87b59c95": [
     "„",
@@ -9057,6 +9079,7 @@
   "55ea4384a5bea291": "Speichern",
   "55f0ea2207e185b2": "Oktopus",
   "55f8f70546539bcb": "Bottega registriert selbst einen Client, wenn sich der Server per OAuth anmeldet und das erlaubt.",
+  "55fa53b8c4cddb73": "Bottega auf dem anderen Computer benötigt ein Update, bevor es Projekte empfangen kann.",
   "55faeb9d7bd3c7ba": "Angesehene Dateien konnten nicht aktualisiert werden",
   "55ff2c88b363c8d0": ["Helle Variante wählen, ", ["length"], " Optionen, aktuell ", ["label"]],
   "5601350626e8cfe9": "Lässt sich nicht laden",
@@ -9718,6 +9741,7 @@
   "5cf1711f75abaf49": "Live ansehen",
   "5cf1904d8d2547e8": "Der Office-Betrachter konnte nicht geladen werden.",
   "5cf4c79bd08492bb": "Das Relay hat Anmeldedaten für einen anderen Endpunktanbieter zurückgegeben.",
+  "5cf6559b1d01ea4d": "Nur du kannst den Start einer Projektverschiebung in Bottega bestätigen.",
   "5cf7212ba26f2046": "Seitenleiste skalieren",
   "5cfdb20e75da14b5": "Agenten-Berechtigungen aktualisiert, Bereinigung unvollständig",
   "5cfe84c84ebab779": ["Mit ", ["environment"], " verbinden"],
@@ -10913,6 +10937,7 @@
     " aus. Dabei kann sich dein Browser öffnen. Danach prüft Bottega erneut."
   ],
   "69477dd7cbc6c8ee": "Dauer erhöhen",
+  "69481f69e2b050fa": "Benenne Dateien um, die sich nur durch Groß-/Kleinschreibung unterscheiden",
   "6951b24a1cc5ff95": [
     "Gespeichert als „",
     ["renamed"],
@@ -11411,6 +11436,7 @@
   "6cb54d08789d796f": "Instabile Tests beobachten",
   "6cb5e268412dbce5": [["count"], " KB"],
   "6cb5f2443c1202cc": "Noch keine Textgeneratoren",
+  "6cb6128dac5964b3": "Der andere Computer ist gerade nicht erreichbar. Prüfe, ob er online ist, und versuche es erneut.",
   "6cbed79da5c82edb": "Fasse dein Review zusammen (erforderlich, um Änderungen anzufordern)",
   "6cc017d9a8cb9ab3": "Squash und Merge",
   "6cc80e231e32f6d3": "Tastenkürzel",
@@ -11577,6 +11603,7 @@
   "6df173423afc9e8e": "Bevor der Cache abläuft (Beta)",
   "6df3345c815af545": "Ordner ohne Git",
   "6df4c22a9ae17336": "Nutzung verwalten",
+  "6df526b26287ab21": ["Verschiebung nicht abgeschlossen. ", ["source"], " ist wieder bearbeitbar"],
   "6df5a5badc04a75a": "Dieser Computer ist aus",
   "6df768015a79947c": "Projektaktionen",
   "6df8a4887307f8cb": "Zu groß zum Kopieren.",
@@ -12082,6 +12109,7 @@
   "72dba8a6224b38cf": "Ausführung fehlgeschlagen",
   "72dea87608e4858d": ["Auf ", ["version"], " aktualisieren"],
   "72ed38b42795f9db": [["used"], " von ", ["limit"], " Tunneln in Gebrauch"],
+  "72ed4337e02cd70d": "Dateien in diesem Projekt wurden während der Übertragung geändert, daher wurde der Vorgang sicher angehalten.",
   "72f8e14b1246d224": "Auf diese Antwort antworten",
   "72ff7998c0bc5796": "Dateien werden ausgecheckt",
   "73002d07c97d5cdf": "Gemeinsame Panelbreite auf Standard zurücksetzen",
@@ -12891,6 +12919,7 @@
     }
   ],
   "79ebd059191bd73e": "Eingabefeld: Modus",
+  "79f03d13fb366557": "Dieses Projekt kann erst verschoben werden, wenn die aufgeführten Punkte behoben sind.",
   "79f4de2e5f7f5a95": "Wie neue Worktrees in diesem Projekt Git-Submodule befüllen.",
   "79f4f5308329d5ec": "Die vorherige Anfrage wurde möglicherweise gestartet. Öffne ihren Thread und prüfe das, bevor du erneut sendest.",
   "79f568585b54bc50": "Kontext und Nutzung liegen beide im gesunden Bereich.",
@@ -13363,6 +13392,7 @@
     "; seine Nutzung wird nicht in die Summen einbezogen."
   ],
   "7d86ce2f9b8d5ef9": "Magic Keyboard anbringen",
+  "7d871eb5d1252426": "Persönliche Bereiche ohne Projektordner können nicht als Projekt verschoben werden.",
   "7d87cf28496f22d7": "Eine Zeile",
   "7d8c4fc69eb08bd8": "agenten cli codex claude cursor grok fx kiro opencode antigravity google anmelden abmelden installieren abonnement instanzen authentifizierung api-schlüssel modelle konfiguration binärdatei pfad konfigurationsverzeichnis codex_home shadow home endpunkt argumente umgebungsvariablen anzeigename akzentfarbe benutzerdefiniert favorit ausgeblendet automatisch komprimieren native sitzungen import fortsetzen",
   "7d8ffe2859155d11": "Benutzerdefiniert",
@@ -14149,6 +14179,7 @@
   "8660908b4c4be271": "Paket",
   "8666717172688da8": "Anbieterstatus wird geprüft",
   "866b2e7be2433828": "Standard",
+  "8673815532930f76": "Diese Verbindung hat nur Lesezugriff auf den anderen Computer. Aktualisiere den Zugriff in den Connect-Einstellungen und versuche es erneut.",
   "867635f7b1a0258b": "Stunde",
   "867cd06c54968cc5": "Verfügbar, wenn ein Projekt geöffnet ist.",
   "867dca6444e71536": [["label"], "-Anmeldedaten"],
@@ -15683,6 +15714,7 @@
   "9576ed9e37ba8a78": "Einstellungssuche leeren",
   "95773595a18f152c": ["Sign ", ["device"], " out of your account?"],
   "957f597e50409e51": "Thread abgeschlossen",
+  "95873c4ad1cb22f4": "Behebe diesen Punkt zuerst auf dem ursprünglichen Computer",
   "9588289bb956e0d6": "Doku",
   "9589508432b3f913": "Klicke auf das Zitat, um es erneut zu versuchen.",
   "958dcbd234eef168": "Kurzanleitung aktualisieren",
@@ -17265,6 +17297,7 @@
       }
     ]
   ],
+  "a5b31f20efe79cad": "Der andere Computer prüft die übertragenen Dateien noch. Prüfe in einem Moment erneut.",
   "a5c1aee697204304": "Erstellungsdatum",
   "a5c773ea160bd33a": "Suche schließen",
   "a5cbec569b4e2cbb": "Suchen",
@@ -17872,6 +17905,7 @@
   "aaf2510c07249f3b": "Der Pfad verweist auf einen Ort außerhalb des Arbeitsbereichs.",
   "aafd11c2573b140b": "Geschlossen",
   "aafff7419638bdb2": "Du",
+  "ab0174b93fec53bc": "Direkt zwischen deinen Computern gesendet · niemals auf Bottega-Servern gespeichert.",
   "ab01f9bb26df7457": "Alle",
   "ab07483ed2400b52": ["Konto-ID ", ["id"]],
   "ab1791be94df42b5": "Die Konnektivität des verwalteten Relays prüfen.",
@@ -18210,6 +18244,10 @@
   "adf5b34fa8c2558e": "Video konnte nicht gespeichert werden",
   "ae019410a77801db": "Aufgaben des Agenten",
   "ae0a862d2f967394": "Vorhandenes Profil",
+  "ae1052b50876fe67": [
+    ["target"],
+    " ist nicht mehr verfügbar. Wähle einen anderen Computer, um fortzufahren."
+  ],
   "ae124aa65fba2a3e": "Alles läuft lokal in dieser Umgebung und dauert in der Regel nur wenige Sekunden.",
   "ae183d0f5f35342f": "Route",
   "ae211d5b43d0bd29": "Blendet das Projekt in der Projektauswahl aus. Threads und Dateien bleiben erhalten.",
@@ -19202,6 +19240,7 @@
   "b6869b3b65c5f86c": "Nicht unterstützter Pfad",
   "b689fecbf96f33a1": "Auf der Seite suchen ist für diese Seite nicht verfügbar",
   "b68af0dcf56ec1c2": [["count"], " fehlgeschlagen"],
+  "b68c128c03decf4d": "Diese Anfrage konnte gerade nicht abgeschlossen werden. Versuche es gleich noch einmal.",
   "b69219430257ae7e": "Warte auf generiertes Bild",
   "b69b7d542a6b90d3": "Laden des Diffs wiederholen",
   "b6a1413775d8b651": "Die CLI startet nicht. Eine benötigte Datei fehlt.",
@@ -19283,6 +19322,7 @@
     " Versuchen nicht gelesen werden."
   ],
   "b7aabade6ad73139": "Zeile entfernen",
+  "b7ad414eeeaf5de6": "Diese Verschiebung konnte gerade nicht abgebrochen werden.",
   "b7aedb07ed89a954": "Es ließ sich nicht feststellen, ob diese Umgebung auf diesem Computer läuft.",
   "b7b65f4451c1812c": "Vorschau: Umschalten",
   "b7cab25c9b19ac13": [
@@ -20155,6 +20195,7 @@
   "bfc21e2e57c739c5": "Erneuten Versuch erlauben",
   "bfc39d8ddada60e9": "Puzzle",
   "bfcd466afe454f60": "Bottega auf Ihrem Telefon öffnen",
+  "bfd084b13a7d05c1": ["„", ["project"], "“ wird bereits von ", ["source"], " verschoben."],
   "bfd4ecb7c3b3287e": "Downloads öffnen",
   "bfd67f86669476ae": "Modell für Versionskontrolltexte nicht gespeichert",
   "bfdccecd97e6868e": "Geräte, die sich bei deinem Bottega-Connect-Konto anmelden, warten, bis jemand, der hier bereits verbunden ist, sie genehmigt.",
@@ -20472,6 +20513,7 @@
   "c363f865fafdad87": "Erstellungsdatum",
   "c36548f319d7bfff": "neues Modell",
   "c3663b92cc1a3f5c": "Viewport-Abmessungen",
+  "c36bef12fdb15f02": "Verschachtelter Bottega-Projektordner in diesem Projekt gefunden",
   "c36d8cc2ca5c87b3": "Anbieter-Update fehlgeschlagen",
   "c378c8beacc25fb8": ["Relay-Zugriff der Umgebung konnte nicht konfiguriert werden: ", ["detail"]],
   "c37f52d84a975050": "Kompakt",
@@ -20797,7 +20839,6 @@
   "c64f1a6c7665a085": [["device"], " erhält ", ["permission"], " als Zugriffsstufe"],
   "c64f9defbc09b0ce": "Optionsbezeichnung",
   "c654435483563cc5": "Reset einlösen",
-  "c658c30c9b59fceb": "Lokales Netzwerk",
   "c65abbd37077ac5b": ["Nicht unterstützter Anbieter (", ["kind"], ")"],
   "c65de112b48a66ed": "Kopplungslink hinzufügen",
   "c6605c20bec259fd": "Link kann nicht geöffnet werden",
@@ -21324,6 +21365,11 @@
   "caecd20be763c401": "Neue Geräte bestätigen",
   "caf3f25b645c4205": "Ziel erreicht",
   "caf5107100e16d87": "Verknüpfe eine Umgebung in ihren lokalen Einstellungen, um sie über Bottega Connect verfügbar zu machen.",
+  "caf676909a81b404": [
+    "Dieses Projekt auf ",
+    ["source"],
+    " ist bereits schreibgeschützt, da es auf einen anderen Computer verschoben wurde."
+  ],
   "caf9568007bac953": "Integrierte Vorgaben",
   "cafb1572aed1f86a": "Nachricht einreihen",
   "cafc2ce42bda1f8e": [
@@ -21547,6 +21593,7 @@
   ],
   "cd29db2808e23bcb": ["Zurückgezogen von ", ["by"], "."],
   "cd2acbace965052d": "Ein oder zwei Buchstaben oder Ziffern.",
+  "cd2fcf3a19c3f674": "Prüfe vor dem Verschieben den Git-Verlauf des Repositorys",
   "cd31d4062208981f": "Alle Anbieter",
   "cd3933c4d1740135": "Worktree",
   "cd3a5d96dda4cc72": "Die Frage konnte nicht beantwortet werden",
@@ -21908,7 +21955,6 @@
   "d01be46a5dda7091": "Der Host hat einen Teil dieses Diffs zurückgehalten: eine Binärdatei oder eine Änderung, die zu groß zum Einbetten ist.",
   "d01cbbcbbb3545c6": "Nach oben",
   "d02690dfa6033e39": "Erneut anhängen",
-  "d0277965eca5f125": "Bottega-Connect-Tunnel · wird nie auf Bottega-Servern gespeichert.",
   "d0318fa3dbd215cf": [
     [
       "attachments",
@@ -21958,7 +22004,6 @@
   "d06cdbf2d15062e4": "Wähle eine Uhrzeit.",
   "d07e2b7e8fb4477a": "Die Datei konnte nicht geladen werden. Verbinde dich erneut und versuch es noch einmal.",
   "d08ccb18ce9f350f": "Die HTTP-Verbindung der Umgebung ist nicht bereit.",
-  "d093e6a8ef636bfa": "Online · Bottega Connect",
   "d09775b3946ffc98": "Assembly",
   "d09966287c279086": "Thread-Zeilen der Seitenleiste",
   "d0a0164715a12a4f": "Aufnahmeeinstellungen konnten nicht gespeichert werden",
@@ -23121,6 +23166,7 @@
     ["environments"],
     " zu ändern."
   ],
+  "db691d96b0fed8c3": "Dieses Projekt überschreitet die maximale Übertragungsgröße.",
   "db6a463e0ab588d4": [["name"], " wird entpackt."],
   "db71c0643c33a4eb": "Der gewählte Lauf",
   "db7510b9fd01d062": "Überschreibungen",
@@ -23385,6 +23431,7 @@
   "de0e3d2eecc3ba36": "Tastenkürzel entfernt.",
   "de111af2fe5653a6": "Mobile Clients konnten nicht geladen werden",
   "de15a761c845d969": "Vorheriger Treffer",
+  "de1ab999350d5271": "Die Verbindung zum anderen Computer wurde deaktiviert oder ist abgelaufen. Verbinde sie in den Connect-Einstellungen neu und versuche es erneut.",
   "de1b66b3f8ddaec7": [
     "Die Sitzung dieses Geräts auf ",
     ["host"],
@@ -23417,6 +23464,7 @@
       }
     ]
   ],
+  "de48b197011d8dc0": "Dieses Projekt wird bereits verschoben.",
   "de5331276861cb54": "Nachricht kopieren",
   "de57709b5c104ab0": "Braucht ein Projekt und den Anbieter Replay (dev), den Dev-Server starten.",
   "de68b0eb1b13d027": "Erneut committen",
@@ -24086,6 +24134,7 @@
     "."
   ],
   "e5a415ec6e6134ad": "Eingereiht",
+  "e5b509b5b752259f": "Dieses Projekt oder diese Übertragung wurde nicht mehr gefunden.",
   "e5ba045957d50f0e": "Keine Threads gefunden.",
   "e5c53813e256fccc": "heute",
   "e5c6ef0aac4e9a37": "Schließe zuerst die Bearbeitung dieser Nachricht ab.",
@@ -24301,6 +24350,13 @@
   "e7ce28b2a641cb6e": "Der andere Computer ist gerade nicht erreichbar.",
   "e7daed778fd4247a": [["label"], ": ", ["scopes"], " anzeigen"],
   "e7de4d2221b810ec": "Mobil",
+  "e7e1c042b1af1f3a": [
+    "Der Ordner für „",
+    ["project"],
+    "“ fehlt oder ist auf ",
+    ["source"],
+    " nicht eingehängt. Stelle den Zugriff auf den Ordner wieder her und prüfe erneut."
+  ],
   "e7ed649228ac3e85": [
     "Cloud-Verknüpfungsstatus der Umgebung konnte nicht gelesen werden: ",
     ["detail"]
@@ -24459,6 +24515,7 @@
   "e912f0e5c452958a": "Der Host hat den Rebase abgelehnt. Ein Rebase hält beim ersten Commit an, der sich nicht sauber anwenden lässt.",
   "e913ae62f3907911": "Du wirst von den zugehörigen Websites abgemeldet. Server-Browser-Tabs in diesem Profil werden sofort geschlossen.",
   "e91952ce5869d80c": "jetzt",
+  "e91cdb8f7a27cf32": "Benenne Pfade mit Zeichen um, die auf einem anderen Computer nicht unterstützt werden",
   "e91d7f236678f00d": ["Pull-Request-Routing für ", ["environment"]],
   "e92a5ec017519378": [
     "Diese Umgebung läuft auf diesem Computer, daher erreicht localhost:",
@@ -25336,6 +25393,7 @@
   "f0e943bdf993c7da": "Über sein Menü in der Seitenleiste.",
   "f0f10661820bdfea": "Kopiert",
   "f0f60d747f7bcd07": "Das Issue konnte nicht aktualisiert werden",
+  "f0f7172a6dbab2ff": "Auf dem anderen Computer ist nicht genügend freier Speicherplatz für dieses Projekt vorhanden.",
   "f1002e7e5d33605c": "Stattdessen einen Anmeldecode verwenden",
   "f1026d907399cab9": "Subagent öffnen",
   "f102a16f17b6936f": [["name"], " muss noch aktualisiert werden"],
@@ -25829,6 +25887,7 @@
   "f6386ab1adfc0f0a": "Im aktuellen Thread suchen",
   "f63f7adfba08c279": "Systemeinstellungen konnten nicht geöffnet werden",
   "f63fb71a692af97e": "Dateiinhalt",
+  "f648b3c86eb818f5": "Die Übertragung wurde auf dem anderen Computer nicht abgeschlossen und sicher abgebrochen.",
   "f64cfb78d6194173": "beta alpha simlock callstack simulator emulator ios android pool lease gateway",
   "f64edbc1f7a8bab3": "Schwebende Gerätevorschau",
   "f652df7b3176c9d3": ["Von ", ["branch"], " (Remote)"],
@@ -26589,6 +26648,7 @@
   "fdce7a834dd0dc4e": "In eigenem Fenster öffnen",
   "fdd298e5952bda51": "Beantworte die Frage, um Nachrichten in der Warteschlange zu bearbeiten",
   "fddda8ab066bb6b8": "GCP-Standort",
+  "fddf818efff88ca6": ["„", ["project"], "“ enthält zu viele Dateien"],
   "fde0b8ee0bfb8838": [
     [
       "count",
