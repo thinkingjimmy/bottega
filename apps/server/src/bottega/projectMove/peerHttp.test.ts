@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Dedicated Peer HTTP routes (`peerHttp.ts`), `ProjectMoveReceiver`, `ProjectMoveCoordinator`, live `EnvironmentAuth` / `SessionStore` peer link sessions, and isolated source/target workspaces.
- * [OUTPUT]: Verifies Origin rejection, read-only link enforcement, T3-Mode-Limit enforcement, no-store + T3-Link-Expires-At headers, chunk integrity checks, and live link revocation at all 3 timing points (mid-upload, post-upload pre-commit, post-commit pre-receipt).
+ * [OUTPUT]: Verifies Origin rejection, full-access link requirement, managed policy maxRuntimeMode & linkedEnvironments checks, T3-Mode-Limit enforcement, no-store + T3-Link-Expires-At headers, chunk integrity checks, and live link revocation at all 3 timing points (mid-upload, post-upload pre-commit, post-commit pre-receipt).
  * [POS]: Security and live-revocation test suite for `/api/peer-link/project-move/*`.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -213,7 +213,7 @@ it.live(
         token: "tok-valid",
         revoked: false,
         peerLink: true,
-        access: "auto",
+        access: "full-access",
         expiresAt,
       });
       const host = makeTargetPeerHost({ baseDir: baseDirB, sessionState });
@@ -264,26 +264,38 @@ it.live(
         error: "not_a_link_session",
       });
 
-      // 4. Read-only peerLink rejected on write routes (/capabilities) with 403 read_only_link,
-      //    but allowed on read route (/:moveId/status -> 200 not_found).
+      // 4. Every link access level below full-access is rejected on write routes (/capabilities) with 403 read_only_link,
+      //    while read-only links remain allowed on read routes (/:moveId/status -> 200 not_found).
+      for (const blockedAccess of [
+        "read-only",
+        "approval-required",
+        "auto-accept-edits",
+        "auto",
+      ] as const) {
+        yield* Ref.update(sessionState, (s) => ({
+          ...s,
+          peerLink: true,
+          access: blockedAccess,
+        }));
+        const r4 = yield* awaitLike(
+          web.handler(
+            new Request(url("/capabilities"), {
+              method: "GET",
+              headers: { authorization: "Bearer tok-valid" },
+            }),
+          ),
+        );
+        expect(r4.status).toBe(403);
+        expect((yield* Effect.promise(() => r4.json())) as { error: string }).toMatchObject({
+          error: "read_only_link",
+        });
+      }
+
       yield* Ref.update(sessionState, (s) => ({
         ...s,
         peerLink: true,
         access: "read-only" as const,
       }));
-      const r4 = yield* awaitLike(
-        web.handler(
-          new Request(url("/capabilities"), {
-            method: "GET",
-            headers: { authorization: "Bearer tok-valid" },
-          }),
-        ),
-      );
-      expect(r4.status).toBe(403);
-      expect((yield* Effect.promise(() => r4.json())) as { error: string }).toMatchObject({
-        error: "read_only_link",
-      });
-
       const r4Status = yield* awaitLike(
         web.handler(
           new Request(url("/pm_missing/status"), {
@@ -299,23 +311,25 @@ it.live(
       );
       expect(yield* Effect.promise(() => r4Status.json())).toMatchObject({ state: "not_found" });
 
-      // 5. Write link with plan T3-Mode-Limit rejected (403 read_only_link); malformed header -> 400.
-      yield* Ref.update(sessionState, (s) => ({ ...s, access: "auto" as const }));
-      const r5Plan = yield* awaitLike(
-        web.handler(
-          new Request(url("/capabilities"), {
-            method: "GET",
-            headers: {
-              authorization: "Bearer tok-valid",
-              [McpInvocationContext.MODE_LIMIT_HEADER]: "auto/plan",
-            },
-          }),
-        ),
-      );
-      expect(r5Plan.status).toBe(403);
-      expect((yield* Effect.promise(() => r5Plan.json())) as { error: string }).toMatchObject({
-        error: "read_only_link",
-      });
+      // 5. Full-access link with plan or sub-full-access T3-Mode-Limit rejected (403 read_only_link); malformed header -> 400.
+      yield* Ref.update(sessionState, (s) => ({ ...s, access: "full-access" as const }));
+      for (const blockedModeLimit of ["full-access/plan", "auto/default"] as const) {
+        const r5Blocked = yield* awaitLike(
+          web.handler(
+            new Request(url("/capabilities"), {
+              method: "GET",
+              headers: {
+                authorization: "Bearer tok-valid",
+                [McpInvocationContext.MODE_LIMIT_HEADER]: blockedModeLimit,
+              },
+            }),
+          ),
+        );
+        expect(r5Blocked.status).toBe(403);
+        expect((yield* Effect.promise(() => r5Blocked.json())) as { error: string }).toMatchObject({
+          error: "read_only_link",
+        });
+      }
 
       const r5Bad = yield* awaitLike(
         web.handler(
@@ -330,14 +344,14 @@ it.live(
       );
       expect(r5Bad.status).toBe(400);
 
-      // 6. Valid write link succeeds with capabilities, no-store, and T3-Link-Expires-At.
+      // 6. Valid full-access write link succeeds with capabilities, no-store, and T3-Link-Expires-At.
       const r6 = yield* awaitLike(
         web.handler(
           new Request(url("/capabilities"), {
             method: "GET",
             headers: {
               authorization: "Bearer tok-valid",
-              [McpInvocationContext.MODE_LIMIT_HEADER]: "auto/default",
+              [McpInvocationContext.MODE_LIMIT_HEADER]: "full-access/default",
             },
           }),
         ),
@@ -378,6 +392,45 @@ it.live(
       expect((yield* Effect.promise(() => r7.json())) as { error: string }).toMatchObject({
         error: "linked_environments_off",
       });
+
+      // 8. Managed policy capping maxRuntimeMode below full-access rejects write routes while keeping read status available.
+      const cappedPolicyHost = makeTargetPeerHost({
+        baseDir: baseDirB,
+        sessionState,
+        managedPolicy: {
+          organization: "Acme",
+          limits: { maxRuntimeMode: "auto" },
+        } as unknown as ManagedPolicySummary,
+      });
+      const cappedPolicyWeb = yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          HttpRouter.toWebHandler(cappedPolicyHost.routes, { disableLogger: true }),
+        ),
+        (handle) => Effect.promise(() => handle.dispose()),
+      );
+      const r8Write = yield* awaitLike(
+        cappedPolicyWeb.handler(
+          new Request(url("/capabilities"), {
+            method: "GET",
+            headers: { authorization: "Bearer tok-valid" },
+          }),
+        ),
+      );
+      expect(r8Write.status).toBe(403);
+      expect((yield* Effect.promise(() => r8Write.json())) as { error: string }).toMatchObject({
+        error: "read_only_link",
+      });
+
+      const r8Read = yield* awaitLike(
+        cappedPolicyWeb.handler(
+          new Request(url("/pm_missing/status"), {
+            method: "GET",
+            headers: { authorization: "Bearer tok-valid" },
+          }),
+        ),
+      );
+      expect(r8Read.status).toBe(200);
+      expect(yield* Effect.promise(() => r8Read.json())).toMatchObject({ state: "not_found" });
     }),
 );
 
@@ -455,7 +508,7 @@ const makeSourceCoordinatorHarness = (options: {
           ? Option.some({
               environmentId: options.targetEnvId,
               label: "Target Mac",
-              access: "auto",
+              access: "full-access",
             } as never)
           : Option.none(),
       ),
@@ -524,7 +577,7 @@ it.live(
           token: "tok-1",
           revoked: false,
           peerLink: true,
-          access: "auto",
+          access: "full-access",
           expiresAt,
         });
         const hostB = makeTargetPeerHost({ baseDir: baseDirB, sessionState });
@@ -589,7 +642,7 @@ it.live(
           token: "tok-2",
           revoked: false,
           peerLink: true,
-          access: "auto",
+          access: "full-access",
           expiresAt,
         });
         const hostB = makeTargetPeerHost({ baseDir: baseDirB, sessionState });
@@ -663,7 +716,7 @@ it.live(
           token: "tok-3",
           revoked: false,
           peerLink: true,
-          access: "auto",
+          access: "full-access",
           expiresAt,
         });
         const bCommitted = yield* Deferred.make<void>();

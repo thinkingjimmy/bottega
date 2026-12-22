@@ -1,16 +1,16 @@
 /**
  * [INPUT]: Provider session `OPENCODE_CONFIG_CONTENT` environment record, workspace directory, and quarantined/disabled agent MCP server names (`tools.disabledAgentMcpServers`).
  * [OUTPUT]: Pure helpers (`withDisabledOpenCodeMcpEnvironment`, `openCodeV1DisabledMcpPermissionRules`, `openCodeV2DisabledMcpRules`, `findQuarantinedWorkspaceOpenCodeMcpServers`, `formatQuarantinedWorkspaceOpenCodeMcpDetail`) enforcing workspace-shared MCP quarantine for OpenCode v1 and v2.
- * [POS]: Keeps Bottega's OpenCode MCP quarantine enforcement out of inherited provider adapter files so each adapter only adds minimal marked calls.
+ * [POS]: Lives in Bottega's shared directory so inherited OpenCode v1 and v2 provider adapters only need minimal marked calls.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 // oxlint-disable effecttsgo/node-builtin-import -- Synchronous O_NOFOLLOW inspection of workspace opencode.json before touching a shared OpenCode 2 server.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
-import { fromLenientJson } from "@t3tools/shared/schemaJson";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import { fromLenientJson } from "../schemaJson.ts";
 
 const MAX_WORKSPACE_OPENCODE_CONFIG_BYTES = 1024 * 1024;
 const WORKSPACE_OPENCODE_CONFIG_RELATIVE_PATHS = [
@@ -46,7 +46,7 @@ function normalizeDisabledServerNames(
     const trimmed = name.trim();
     if (trimmed.length > 0) unique.add(trimmed);
   }
-  return [...unique].toSorted();
+  return [...unique].sort();
 }
 
 /**
@@ -63,13 +63,14 @@ export function withDisabledOpenCodeMcpEnvironment(
   let baseConfig: Record<string, unknown> = {};
   const existingRaw = environment.OPENCODE_CONFIG_CONTENT;
   if (typeof existingRaw === "string" && existingRaw.trim().length > 0) {
-    try {
-      const parsed: unknown = JSON.parse(existingRaw);
-      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-        baseConfig = { ...(parsed as Record<string, unknown>) };
-      }
-    } catch {
-      baseConfig = {};
+    const decoded = decodeLenientJson(existingRaw);
+    if (
+      Option.isSome(decoded) &&
+      typeof decoded.value === "object" &&
+      decoded.value !== null &&
+      !Array.isArray(decoded.value)
+    ) {
+      baseConfig = { ...(decoded.value as Record<string, unknown>) };
     }
   }
 
@@ -198,7 +199,7 @@ export function findQuarantinedWorkspaceOpenCodeMcpServers(
     }
   }
 
-  return [...blocked].toSorted();
+  return [...blocked].sort();
 }
 
 export function formatQuarantinedWorkspaceOpenCodeMcpDetail(

@@ -164,11 +164,19 @@ const admitProjectMovePeer = Effect.fn("ProjectMovePeerHttp.admit")(function* (
   }
 
   if (requiredAccess === "write") {
-    if (client.access === "read-only") {
+    if (client.access !== "full-access") {
       return refusal(
         403,
         "read_only_link",
-        "Read-only linked environment sessions cannot move projects to this computer.",
+        "Only linked environment sessions with full-access authority may move projects to this computer.",
+      );
+    }
+    const maxRuntimeMode = settings.managedPolicy?.limits?.maxRuntimeMode;
+    if (maxRuntimeMode !== undefined && maxRuntimeMode !== "full-access") {
+      return refusal(
+        403,
+        "read_only_link",
+        `Managed policy limits runtime mode to ${maxRuntimeMode}, below the full-access authority required for project imports.`,
       );
     }
     const modeLimitHeader = request.headers[McpInvocationContext.MODE_LIMIT_HEADER];
@@ -178,14 +186,14 @@ const admitProjectMovePeer = Effect.fn("ProjectMovePeerHttp.admit")(function* (
         return refusal(
           400,
           "invalid_mode_limit",
-          "T3-Mode-Limit must be <runtimeMode>/<interactionMode>, e.g. auto/default.",
+          "T3-Mode-Limit must be <runtimeMode>/<interactionMode>, e.g. full-access/default.",
         );
       }
-      if (parsed.value.interactionMode === "plan") {
+      if (parsed.value.interactionMode === "plan" || parsed.value.runtimeMode !== "full-access") {
         return refusal(
           403,
           "read_only_link",
-          "Plan-mode T3-Mode-Limit does not permit write project moves.",
+          "T3-Mode-Limit must allow full-access/default for project imports.",
         );
       }
     }

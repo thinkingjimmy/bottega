@@ -76,7 +76,7 @@ import * as OpenCodeRuntime from "./OpenCodeRuntime.ts";
 import {
   openCodeV1DisabledMcpPermissionRules,
   withDisabledOpenCodeMcpEnvironment,
-} from "./bottegaMcpQuarantine.ts";
+} from "@t3tools/shared/bottega/openCodeMcpQuarantine";
 import { readableProviderErrorMessage } from "./providerErrorMessage.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";

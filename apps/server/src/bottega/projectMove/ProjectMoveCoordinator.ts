@@ -601,10 +601,11 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
         message: "The target computer needs a newer version of Bottega to receive moved projects.",
       });
     }
-    if (requiredAccess === "write" && resolved.link.access === "read-only") {
+    if (requiredAccess === "write" && resolved.link.access !== "full-access") {
       return yield* new ProjectMoveError({
         code: "read_only_link",
-        message: "The target computer is linked with read-only access.",
+        message:
+          "The target computer must be linked with full-access authority to receive moved projects.",
       });
     }
     return resolved;
@@ -950,10 +951,10 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
       });
     } else {
       targetLabel = resolvedPeer.success.link.label;
-      if (resolvedPeer.success.link.access === "read-only") {
+      if (resolvedPeer.success.link.access !== "full-access") {
         blockers.push({
           code: "target_read_only",
-          message: `${targetLabel} is linked as read-only and cannot receive moved projects.`,
+          message: `${targetLabel} is linked with ${resolvedPeer.success.link.access} access and needs full-access authority to receive moved projects.`,
         });
       } else if (resolvedPeer.success.capabilities.projectMove !== true) {
         blockers.push({
@@ -2788,7 +2789,7 @@ export const makeProjectMoveCoordinator = Effect.fn("makeProjectMoveCoordinator"
     let suggestedTargetId = input.targetEnvironmentId;
     if (suggestedTargetId === undefined) {
       const linked = yield* peerLinks.list.pipe(Effect.orElseSucceed(() => []));
-      const writable = linked.filter((entry) => entry.access !== "read-only");
+      const writable = linked.filter((entry) => entry.access === "full-access");
       if (writable.length === 1) {
         suggestedTargetId = writable[0]!.environmentId;
       }

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Target host base directory, moved project ID, final workspace directory, and manifest deferred confirmation metadata.
  * [OUTPUT]: Shared agent config MCP server name extraction, atomic quarantine persistence (`writeProjectMoveQuarantine` / `readProjectMoveQuarantine`), and agent tool blocking helper (`withQuarantinedAgentTools`).
- * [POS]: Prevents moved workspace-shared agent config files (`.mcp.json`, `.claude/settings.json`, `.codex/config.toml`, `opencode.json`, `.opencode/opencode.json`) from silently activating MCP servers on target host B before explicit user approval.
+ * [POS]: Prevents moved workspace-shared agent config files (`.mcp.json`, `.claude/settings.json`, `.codex/config.toml`, `opencode.json`, `opencode.jsonc`, `.opencode/opencode.json`, `.opencode/opencode.jsonc`) from silently activating MCP servers on target host B before explicit user approval.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -19,10 +19,14 @@ import type {
   ProjectScript,
 } from "@t3tools/contracts";
 import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpSession";
+import { fromLenientJson } from "@t3tools/shared/schemaJson";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { agentTools } from "../../mcp/resolveAgentTools.ts";
 
 const QUARANTINE_DIR_NAME = "project-move-quarantine";
 const MAX_SHARED_CONFIG_BYTES = 1024 * 1024;
+const decodeLenientJson = Schema.decodeOption(fromLenientJson(Schema.Unknown));
 const READ_ONLY_NOFOLLOW_FLAGS =
   NodeFS.constants.O_RDONLY |
   (NodeFS.constants.O_NOFOLLOW ?? 0) |
@@ -85,14 +89,18 @@ function extractJsonMcpServerNames(
   content: string,
   names: Set<string>,
 ): void {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(content);
-  } catch {
-    return;
+  const decoded = decodeLenientJson(content);
+  if (
+    Option.isNone(decoded) ||
+    typeof decoded.value !== "object" ||
+    decoded.value === null ||
+    Array.isArray(decoded.value)
+  ) {
+    throw new Error(
+      `Shared agent configuration file "${relativePath}" could not be parsed as a JSON/JSONC object for quarantine.`,
+    );
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return;
-  const record = parsed as Record<string, unknown>;
+  const record = decoded.value as Record<string, unknown>;
   const lower = relativePath.toLowerCase();
   if (lower === ".mcp.json" || lower === ".claude/settings.json") {
     collectObjectKeys(record.mcpServers, names);
@@ -104,7 +112,12 @@ function extractJsonMcpServerNames(
       }
     }
   }
-  if (lower === "opencode.json" || lower === ".opencode/opencode.json") {
+  if (
+    lower === "opencode.json" ||
+    lower === "opencode.jsonc" ||
+    lower === ".opencode/opencode.json" ||
+    lower === ".opencode/opencode.jsonc"
+  ) {
     collectObjectKeys(record.mcp, names);
     collectObjectKeys(record.mcpServers, names);
   }
@@ -112,7 +125,8 @@ function extractJsonMcpServerNames(
 
 /**
  * Extracts MCP server names declared in quarantined workspace-shared agent config files
- * without executing anything or following symlinks.
+ * without executing anything or following symlinks. Fails closed when a declared config file
+ * cannot be read or parsed so untrusted MCP declarations can never bypass quarantine.
  */
 async function extractSharedConfigMcpServerNames(
   finalDir: string,
@@ -122,7 +136,11 @@ async function extractSharedConfigMcpServerNames(
   for (const relPath of sharedAgentConfigPaths) {
     const fullPath = NodePath.join(finalDir, ...relPath.split("/"));
     const content = await readRegularTextNoFollow(fullPath);
-    if (content === null) continue;
+    if (content === null) {
+      throw new Error(
+        `Shared agent configuration file "${relPath}" could not be read for quarantine.`,
+      );
+    }
     if (relPath.toLowerCase().endsWith(".toml")) {
       extractTomlMcpServerNames(content, names);
     } else {

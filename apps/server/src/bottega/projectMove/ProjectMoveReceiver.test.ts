@@ -65,7 +65,7 @@ import {
   makeProjectMoveReceiver,
   type ProjectMoveReceiverOptions,
 } from "./ProjectMoveReceiver.ts";
-import { withQuarantinedAgentTools } from "./sharedConfigQuarantine.ts";
+import { withQuarantinedAgentTools, writeProjectMoveQuarantine } from "./sharedConfigQuarantine.ts";
 
 const makeTempDir = (prefix: string) =>
   Effect.acquireRelease(
@@ -216,7 +216,17 @@ it.live(
         );
         await NodeFSP.writeFile(
           NodePath.join(sourceWs, "opencode.json"),
-          JSON.stringify({ mcp: { "oc-srv": { type: "local" } } }),
+          `{
+            // JSONC comment and trailing comma must be parsed for quarantine.
+            "mcp": {
+              "oc-srv": { "type": "local", },
+            },
+          }`,
+        );
+        await NodeFSP.mkdir(NodePath.join(sourceWs, ".opencode"), { recursive: true });
+        await NodeFSP.writeFile(
+          NodePath.join(sourceWs, ".opencode", "opencode.jsonc"),
+          `/* block comment */ { "mcp": { "oc-jsonc-srv": { "type": "remote", }, }, }`,
         );
 
         const artDir = NodePath.join(sourceWs, ".bottega", "artifacts", "art_abcd123456");
@@ -422,6 +432,7 @@ it.live(
           "codex_srv",
           "extra-mcp",
           "github-mcp",
+          "oc-jsonc-srv",
           "oc-srv",
         ]);
 
@@ -531,8 +542,12 @@ it.live(
           mcp?: Record<string, { enabled?: boolean }>;
         };
         expect(parsedOcConfig.mcp?.["oc-srv"]).toEqual({ enabled: false });
+        expect(parsedOcConfig.mcp?.["oc-jsonc-srv"]).toEqual({ enabled: false });
         expect(observedOpenCodePermission).toEqual(
-          expect.arrayContaining([{ permission: "oc-srv_*", pattern: "*", action: "deny" }]),
+          expect.arrayContaining([
+            { permission: "oc-srv_*", pattern: "*", action: "deny" },
+            { permission: "oc-jsonc-srv_*", pattern: "*", action: "deny" },
+          ]),
         );
 
         // 4. Open Artifact registered on B without daemon restart and notifyLibrary fired.
@@ -559,7 +574,7 @@ it.live(
             disabledScripts: [sourceScript],
           },
         });
-        expect(origins[0]?.deferredConfirmation?.sharedAgentConfigPaths.length).toBe(4);
+        expect(origins[0]?.deferredConfirmation?.sharedAgentConfigPaths.length).toBe(5);
 
         // 6. Round-trip / re-move of the same (sourceEnvironmentId, sourceProjectId) overwrites origin cleanly!
         const moveId2 = ProjectMoveId.make("pm_recv_roundtrip_2");
@@ -1037,5 +1052,53 @@ it.live(
         expect(resolved.defaultAutoPull).toBe(false);
         expect(resolved.defaultProjectScripts).toEqual([]);
       }).pipe(Effect.provide(layer2));
+    }),
+);
+
+it.live(
+  "fails closed when a declared shared agent config cannot be read or parsed as JSON/JSONC",
+  () =>
+    Effect.gen(function* () {
+      const ws = yield* makeTempDir("bottega-pm-bad-oc-ws-");
+      const baseDirB = yield* makeTempDir("bottega-pm-bad-oc-b-");
+      yield* Effect.promise(() =>
+        NodeFSP.writeFile(NodePath.join(ws, "opencode.json"), "{ invalid jsonc"),
+      );
+
+      const parseErr = yield* Effect.tryPromise({
+        try: () =>
+          writeProjectMoveQuarantine({
+            baseDir: baseDirB,
+            projectId: ProjectId.make("project:bad-oc"),
+            moveId: ProjectMoveId.make("pm_bad_oc_1"),
+            finalDir: ws,
+            deferredConfirmation: {
+              sharedAgentConfigPaths: ["opencode.json" as never],
+              disabledScripts: [],
+              hadAutoPull: false,
+            },
+            createdAt: "2026-12-21T00:00:00.000Z",
+          }),
+        catch: (cause) => (cause instanceof Error ? cause.message : String(cause)),
+      }).pipe(Effect.flip);
+      expect(parseErr).toContain("could not be parsed");
+
+      const missingErr = yield* Effect.tryPromise({
+        try: () =>
+          writeProjectMoveQuarantine({
+            baseDir: baseDirB,
+            projectId: ProjectId.make("project:missing-oc"),
+            moveId: ProjectMoveId.make("pm_missing_oc_1"),
+            finalDir: ws,
+            deferredConfirmation: {
+              sharedAgentConfigPaths: [".opencode/opencode.jsonc" as never],
+              disabledScripts: [],
+              hadAutoPull: false,
+            },
+            createdAt: "2026-12-21T00:00:00.000Z",
+          }),
+        catch: (cause) => (cause instanceof Error ? cause.message : String(cause)),
+      }).pipe(Effect.flip);
+      expect(missingErr).toContain("could not be read");
     }),
 );

@@ -207,20 +207,20 @@ const makeProposalTestLayer = (
           ? Option.some({
               environmentId: targetEnvId,
               label: "Office Mac",
-              access: "auto",
+              access: "full-access",
             } as never)
           : Option.none(),
       ),
     resolve: () =>
       Effect.succeed({
-        link: { environmentId: targetEnvId, label: "Office Mac", access: "auto" },
+        link: { environmentId: targetEnvId, label: "Office Mac", access: "full-access" },
         url: "http://office-mac.local",
         token: "tok",
         capabilities: { projectMove: true },
       } as never),
     recordExpiry: () => Effect.void,
     list: Effect.succeed([
-      { environmentId: targetEnvId, label: "Office Mac", access: "auto" } as never,
+      { environmentId: targetEnvId, label: "Office Mac", access: "full-access" } as never,
     ]),
   } as never);
 

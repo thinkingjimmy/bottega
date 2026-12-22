@@ -45,7 +45,9 @@ const SHARED_AGENT_CONFIG_PATHS: ReadonlySet<string> = new Set([
   ".claude/settings.json",
   ".codex/config.toml",
   "opencode.json",
+  "opencode.jsonc",
   ".opencode/opencode.json",
+  ".opencode/opencode.jsonc",
 ]);
 
 const BOTTEGA_SQLITE_SIDECAR_PATTERN = /^\.bottega\/data\.db-(?:wal|shm|journal)$/;

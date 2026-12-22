@@ -1,7 +1,7 @@
 /**
- * [INPUT]: OpenCode v1 `makeOpenCodeAdapter` / `openCodePermissionRules`, OpenCode v2 `make` (`v2/adapter.ts`), and `bottegaMcpQuarantine` helpers.
- * [OUTPUT]: Verifies that quarantined workspace-shared `opencode.json` MCP servers are disabled before OpenCode server startup and denied in permission rules for both OpenCode v1 and v2, even in `full-access` mode.
- * [POS]: Regression tests for workspace-shared MCP quarantine enforcement across OpenCode provider adapters.
+ * [INPUT]: OpenCode v1 `OpenCodeAdapterDriver`, OpenCode v2 `make` (`@t3tools/provider-opencode/server/v2/adapter`), and `@t3tools/shared/bottega/openCodeMcpQuarantine`.
+ * [OUTPUT]: Integration tests verifying OpenCode v1 pre-launch config/permission quarantine and OpenCode v2 pre-directory-init blocking + fail-closed disconnection.
+ * [POS]: Bottega-owned adapter quarantine test suite under `apps/server/src/bottega/projectMove`.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -22,69 +22,27 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import { EMPTY_MCP_PROVIDER_SESSION_TOOLS } from "@t3tools/provider-core/server/mcpSession";
+import { OpenCodeDriver } from "@t3tools/provider-opencode/server/driver";
+import { OpenCodeAdapterDriver } from "@t3tools/provider-opencode/server";
+import * as OpenCodeRuntime from "@t3tools/provider-opencode/server/OpenCodeRuntime";
+import * as OpenCode2Server from "@t3tools/provider-opencode/server/v2/OpenCode2Server";
+import { make as makeOpenCode2Adapter } from "@t3tools/provider-opencode/server/v2/adapter";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
+import { findQuarantinedWorkspaceOpenCodeMcpServers } from "@t3tools/shared/bottega/openCodeMcpQuarantine";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import { OpenCodeSettings } from "../settings.ts";
-import { makeOpenCodeAdapter, openCodePermissionRules } from "./adapter.ts";
-import {
-  findQuarantinedWorkspaceOpenCodeMcpServers,
-  openCodeV1DisabledMcpPermissionRules,
-  openCodeV2DisabledMcpRules,
-  withDisabledOpenCodeMcpEnvironment,
-} from "./bottegaMcpQuarantine.ts";
-import * as OpenCodeRuntime from "./OpenCodeRuntime.ts";
-import * as OpenCode2Server from "./v2/OpenCode2Server.ts";
-import { make as makeOpenCode2Adapter } from "./v2/adapter.ts";
-
-const testLayer = AdapterHarness.testLayer();
-const TEST_SETTINGS = Schema.decodeSync(OpenCodeSettings)({});
-
-it("merges quarantined MCP server disables into OPENCODE_CONFIG_CONTENT and builds deny rules", () => {
-  const env = withDisabledOpenCodeMcpEnvironment(
-    {
-      OPENCODE_CONFIG_CONTENT: JSON.stringify({
-        theme: "dark",
-        mcp: {
-          keepMe: { type: "local", enabled: true },
-          quarantined: { type: "local", enabled: true },
-        },
-      }),
-    },
-    ["quarantined", "nested-srv"],
-  );
-  const parsed = JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? "{}") as {
-    theme?: string;
-    mcp?: Record<string, { enabled?: boolean; type?: string }>;
-  };
-  expect(parsed.theme).toBe("dark");
-  expect(parsed.mcp?.keepMe).toEqual({ type: "local", enabled: true });
-  expect(parsed.mcp?.quarantined).toEqual({ type: "local", enabled: false });
-  expect(parsed.mcp?.["nested-srv"]).toEqual({ enabled: false });
-
-  expect(openCodeV1DisabledMcpPermissionRules(["oc-srv"])).toEqual([
-    { permission: "oc-srv_*", pattern: "*", action: "deny" },
-  ]);
-  expect(openCodeV2DisabledMcpRules(["oc-srv"])).toEqual([
-    { action: "oc-srv_*", resource: "*", effect: "deny" },
-  ]);
-
-  const fullAccessRules = openCodePermissionRules(
-    { runtimeMode: "full-access", interactionMode: "default", cwd: "/tmp/proj" },
-    [],
-    ["oc-srv"],
-  );
-  expect(fullAccessRules.at(-1)).toEqual({
-    permission: "oc-srv_*",
-    pattern: "*",
-    action: "deny",
-  });
-});
+const testLayer = Layer.mergeAll(
+  AdapterHarness.testLayer(),
+  Layer.succeed(
+    ProviderEventLoggers.ProviderEventLoggers,
+    ProviderEventLoggers.NoOpProviderEventLoggers,
+  ),
+);
 
 it.effect(
   "OpenCode v1 adapter disables quarantined MCP servers in server env before launch and denies their tools on session.create",
@@ -152,10 +110,12 @@ it.effect(
         },
       });
 
-      const adapter = yield* makeOpenCodeAdapter({
+      const adapter = yield* OpenCodeAdapterDriver.create({
         instanceId,
-        settings: TEST_SETTINGS,
-        environment: {},
+        environment: [],
+        displayName: undefined,
+        enabled: true,
+        config: OpenCodeDriver.defaultConfig(),
       }).pipe(Effect.provide(runtimeLayer));
 
       const session = yield* adapter.openSession({
@@ -203,7 +163,7 @@ it.effect(
 );
 
 it.live(
-  "OpenCode v2 refuses to touch a directory whose workspace opencode.json declares quarantined MCP servers BEFORE any server borrow or directory RPC (F8)",
+  "OpenCode v2 refuses to touch a directory whose workspace opencode.json declares quarantined MCP servers BEFORE any server borrow or directory RPC",
   () =>
     Effect.gen(function* () {
       const workspaceDir = yield* Effect.acquireRelease(
@@ -315,7 +275,7 @@ it.live(
 );
 
 it.effect(
-  "OpenCode v2 adapter denies disabled non-workspace MCP servers in full-access permissions and fails closed if mcp.remove fails (F8)",
+  "OpenCode v2 adapter denies disabled non-workspace MCP servers in full-access permissions and fails closed if mcp.remove fails",
   () =>
     Effect.gen(function* () {
       const threadId = ThreadId.make("thread:oc2-quarantine");
@@ -462,7 +422,6 @@ it.effect(
         { action: "oc-srv_*", resource: "*", effect: "deny" },
       ]);
 
-      // Failing to disconnect disabled MCP servers fails closed during startTurn instead of silently continuing.
       const now = yield* DateTime.now;
       const appThread = AdapterHarness.appThread({
         threadId,

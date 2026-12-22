@@ -201,7 +201,7 @@ function makeCoordinatorHarness(options: {
       Effect.succeedSome({
         environmentId: TARGET_ENV,
         label: "Target B",
-        access: "auto",
+        access: "full-access",
       }),
     resolve: () =>
       Effect.gen(function* () {
@@ -210,7 +210,7 @@ function makeCoordinatorHarness(options: {
           yield* options.onResolvePeer(idx);
         }
         return {
-          link: { environmentId: TARGET_ENV, label: "Target B", access: "auto" },
+          link: { environmentId: TARGET_ENV, label: "Target B", access: "full-access" },
           url: "http://127.0.0.1:49888",
           token: "tok-test",
           capabilities: { projectMove: true },

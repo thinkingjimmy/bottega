@@ -4636,6 +4636,7 @@
   "3067f0998a85baff": ["Open ", ["login"], "'s profile"],
   "306998211e8d0b54": "Instrumented application I/O",
   "306dc7a7b3d1ea18": [["host"], " froze for ", ["seconds"], "s"],
+  "306fadc1136bb013": "Move this project",
   "3072c92e9db11229": "Device name (optional)",
   "30744965b7824336": "Off",
   "3077560fdab78024": "Manage scheduled tasks",

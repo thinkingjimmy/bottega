@@ -73,7 +73,7 @@ import {
   findQuarantinedWorkspaceOpenCodeMcpServers,
   formatQuarantinedWorkspaceOpenCodeMcpDetail,
   openCodeV2DisabledMcpRules,
-} from "../bottegaMcpQuarantine.ts";
+} from "@t3tools/shared/bottega/openCodeMcpQuarantine";
 import { readableProviderErrorMessage } from "../providerErrorMessage.ts";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";

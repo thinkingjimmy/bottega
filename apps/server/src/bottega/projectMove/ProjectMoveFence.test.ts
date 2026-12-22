@@ -15,6 +15,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import {
+  AuthFilesystemWriteScope,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   CheckpointId,
@@ -33,6 +34,7 @@ import {
   ScheduledTaskId,
   ThreadId,
   WS_METHODS,
+  WsRpcGroup,
 } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
@@ -41,6 +43,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as RpcTest from "effect/rpc/RpcTest";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
@@ -49,7 +52,7 @@ import { makeProviderThread, makeRun, makeThread } from "../../../testkit/Persis
 import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
 import { AppRegistry, layer as appRegistryLayer } from "../../apps/AppRegistry.ts";
 import * as AssetSigner from "../../assets/AssetSigner.ts";
-import { RPC_REQUIRED_SCOPES } from "../../auth/RpcAuthorization.ts";
+import * as RpcAuthorization from "../../auth/RpcAuthorization.ts";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../../config.ts";
 import * as GitWorkflowService from "../../git/GitWorkflowService.ts";
@@ -976,31 +979,102 @@ it.effect(
         expect(kept.map((p) => p.id)).toEqual([ProjectId.make("project:still-active")]);
       }).pipe(Effect.provide(orchLayer));
 
-      // 2. Verify WS RPC scopes separate operate vs read accurately.
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMovePreflight]).toBe(
+      // 2. Verify WS RPC scopes separate operate vs read accurately, and require filesystem:write for custom export paths.
+      expect(RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMovePreflight]).toBe(
         AuthOrchestrationOperateScope,
       );
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveStart]).toBe(AuthOrchestrationOperateScope);
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveCancel]).toBe(AuthOrchestrationOperateScope);
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveRecheck]).toBe(
+      expect(RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveStart]).toBe(
         AuthOrchestrationOperateScope,
       );
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveAcceptProposal]).toBe(
+      expect(RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveCancel]).toBe(
         AuthOrchestrationOperateScope,
       );
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveDeclineProposal]).toBe(
+      expect(RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveRecheck]).toBe(
         AuthOrchestrationOperateScope,
       );
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveGetStatus]).toBe(AuthOrchestrationReadScope);
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveSubscribe]).toBe(AuthOrchestrationReadScope);
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveListMovedOut]).toBe(
+      expect(RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveAcceptProposal]).toBe(
+        AuthOrchestrationOperateScope,
+      );
+      expect(RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveDeclineProposal]).toBe(
+        AuthOrchestrationOperateScope,
+      );
+      expect(RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveGetStatus]).toBe(
         AuthOrchestrationReadScope,
       );
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveListOrigins]).toBe(
+      expect(RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveSubscribe]).toBe(
         AuthOrchestrationReadScope,
       );
-      expect(RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveExportReadOnlyArchive]).toBe(
+      expect(RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveListMovedOut]).toBe(
         AuthOrchestrationReadScope,
       );
+      expect(RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveListOrigins]).toBe(
+        AuthOrchestrationReadScope,
+      );
+      expect(
+        RpcAuthorization.RPC_REQUIRED_SCOPES[WS_METHODS.projectMoveExportReadOnlyArchive],
+      ).toBe(AuthOrchestrationReadScope);
+
+      const exportGroup = WsRpcGroup.omit(
+        ...[...WsRpcGroup.requests.keys()].filter(
+          (
+            tag,
+          ): tag is Exclude<
+            keyof typeof RpcAuthorization.RPC_REQUIRED_SCOPES,
+            typeof WS_METHODS.projectMoveExportReadOnlyArchive
+          > => tag !== WS_METHODS.projectMoveExportReadOnlyArchive,
+        ),
+      );
+      const handledExports: Array<string | undefined> = [];
+      const exportHandler = exportGroup.toLayerHandler(
+        WS_METHODS.projectMoveExportReadOnlyArchive,
+        (input) =>
+          Effect.sync(() => {
+            handledExports.push(input.destinationPath);
+            return {
+              archivePath: input.destinationPath ?? "/server-owned/export.tar",
+              sizeBytes: 128,
+              sha256: "a".repeat(64),
+              entryCount: 1,
+            };
+          }),
+      );
+
+      const readOnlyClient = yield* RpcTest.makeClient(exportGroup).pipe(
+        Effect.provide(
+          Layer.merge(exportHandler, RpcAuthorization.layer([AuthOrchestrationReadScope])),
+        ),
+      );
+      // Exporting to the server-owned default export directory only requires orchestration:read.
+      const defaultExport = yield* readOnlyClient[WS_METHODS.projectMoveExportReadOnlyArchive]({
+        projectId: ProjectId.make("project:export-1"),
+      });
+      expect(defaultExport.archivePath).toBe("/server-owned/export.tar");
+      expect(handledExports).toEqual([undefined]);
+
+      // Writing to a caller-selected destinationPath requires filesystem:write as well.
+      const missingFsWrite = yield* readOnlyClient[WS_METHODS.projectMoveExportReadOnlyArchive]({
+        projectId: ProjectId.make("project:export-1"),
+        destinationPath: "/tmp/custom-export.tar",
+      }).pipe(Effect.flip);
+      expect(missingFsWrite).toMatchObject({
+        _tag: "EnvironmentAuthorizationError",
+        requiredPermission: AuthFilesystemWriteScope,
+      });
+      expect(handledExports).toEqual([undefined]);
+
+      const fsWriterClient = yield* RpcTest.makeClient(exportGroup).pipe(
+        Effect.provide(
+          Layer.merge(
+            exportHandler,
+            RpcAuthorization.layer([AuthOrchestrationReadScope, AuthFilesystemWriteScope]),
+          ),
+        ),
+      );
+      const customExport = yield* fsWriterClient[WS_METHODS.projectMoveExportReadOnlyArchive]({
+        projectId: ProjectId.make("project:export-1"),
+        destinationPath: "/tmp/custom-export.tar",
+      });
+      expect(customExport.archivePath).toBe("/tmp/custom-export.tar");
+      expect(handledExports).toEqual([undefined, "/tmp/custom-export.tar"]);
     }),
 );

@@ -194,7 +194,7 @@ async function runTargetHost(args: TargetFixtureArgs): Promise<void> {
         return {
           sessionId: AuthSessionId.make("peer-runtime-session"),
           label: "Bottega · Source A",
-          access: "auto" as const,
+          access: "full-access" as const,
           peerLink: true,
           linkExpiresAt: DateTime.makeUnsafe("2027-01-01T00:00:00.000Z"),
         };
@@ -312,7 +312,7 @@ async function runSourceHost(args: SourceFixtureArgs): Promise<void> {
           ? Option.some({
               environmentId: envId,
               label: envId === targetEnvId ? "Target B" : "Target C",
-              access: "auto",
+              access: "full-access",
             } as never)
           : Option.none(),
       ),
@@ -321,7 +321,7 @@ async function runSourceHost(args: SourceFixtureArgs): Promise<void> {
         link: {
           environmentId: envId,
           label: envId === targetEnvId ? "Target B" : "Target C",
-          access: "auto",
+          access: "full-access",
         },
         url: args.targetUrl,
         token: args.targetToken,
