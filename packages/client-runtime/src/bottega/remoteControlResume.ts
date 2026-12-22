@@ -11,9 +11,16 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import type { ConnectionAttemptError } from "../connection/model.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
+import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import * as RelayEnvironmentDiscovery from "../relay/discovery.ts";
 import { isRelayOnlyConnection } from "./connectCompatibility.ts";
 import { environmentListingOf, isPauseLifted } from "./environmentAvailability.ts";
+
+const supervisorStateChanges = Stream.unwrap(
+  EnvironmentSupervisor.EnvironmentSupervisor.pipe(
+    Effect.map((supervisor) => SubscriptionRef.changes(supervisor.state)),
+  ),
+);
 
 /**
  * A connection that the relay refused for an ended plan is blocked, so nothing tries it
@@ -51,20 +58,25 @@ export const retryUnpausedEnvironments = Effect.fn("bottega.retryUnpausedEnviron
     });
 
     // The relay's refusal gets its time when the relay answers, and the connection is
-    // blocked a moment later. A listing that ends the pause can arrive in between: the
-    // connection is still connecting then, and no later listing has to follow. So each
-    // connection that becomes blocked is looked at too, against the listing of that moment.
+    // blocked a moment later. A listing that ends the pause can arrive in between and no
+    // later one has to follow, so a connection that becomes blocked starts a look too.
+    // A changed entry gets a new supervisor, so its state is followed from the start again.
     const connectionsBecomeBlocked = SubscriptionRef.changes(registry.entries).pipe(
-      Stream.map((saved) => [...saved.keys()]),
+      Stream.map((saved) =>
+        [...saved].filter(([, entry]) => entry.enabled && isRelayOnlyConnection(entry)),
+      ),
       Stream.changesWith(
         (previous, current) =>
           previous.length === current.length &&
-          previous.every((id, index) => id === current[index]),
+          previous.every(
+            ([environmentId, entry], index) =>
+              environmentId === current[index]![0] && entry === current[index]![1],
+          ),
       ),
-      Stream.switchMap((environmentIds) =>
+      Stream.switchMap((connections) =>
         Stream.mergeAll(
-          environmentIds.map((environmentId) =>
-            registry.stateChanges(environmentId).pipe(
+          connections.map(([environmentId]) =>
+            registry.runStream(environmentId, supervisorStateChanges).pipe(
               Stream.filter((state) => state.phase === "blocked"),
               // The connection was removed: the saved connections change next.
               Stream.catch(() => Stream.empty),

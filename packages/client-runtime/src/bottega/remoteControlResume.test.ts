@@ -18,6 +18,7 @@ import {
   type SupervisorConnectionState,
 } from "../connection/model.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
+import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import * as RelayEnvironmentDiscovery from "../relay/discovery.ts";
 import { retryUnpausedEnvironments } from "./remoteControlResume.ts";
 
@@ -76,8 +77,16 @@ const makeHarness = Effect.fnUntraced(function* (initial: ConnectionState) {
         : SubscriptionRef.update(looks, (count) => count + 1).pipe(
             Effect.as({ phase: "connected" as const, lastFailure: null }),
           ),
-    stateChanges: (id: string) =>
-      id === environmentId ? SubscriptionRef.changes(connection) : Stream.never,
+    // As the registry does: the stream runs with the connection's supervisor.
+    runStream: <A, E>(
+      id: string,
+      stream: Stream.Stream<A, E, EnvironmentSupervisor.EnvironmentSupervisor>,
+    ) =>
+      id === environmentId
+        ? Stream.provideService(stream, EnvironmentSupervisor.EnvironmentSupervisor, {
+            state: connection,
+          } as unknown as EnvironmentSupervisor.EnvironmentSupervisor["Service"])
+        : Stream.never,
     retryNow: () =>
       SubscriptionRef.get(discoveryState).pipe(
         Effect.flatMap(({ listedAt }) =>
