@@ -1,4 +1,5 @@
 import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
+import type { ThreadListMessageMatches } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { useLocale, useMessages } from "gt-react-native";
@@ -161,7 +162,7 @@ export function useThreadList(input: {
   readonly selectedPendingKey?: string | null | undefined;
   readonly searchQuery: string;
   /** Threads that match the search by content, keyed like `threadSearchMatchKey`. */
-  readonly searchMatches: ReadonlyMap<string, unknown>;
+  readonly searchMatches: ThreadListMessageMatches;
   readonly projectTitleByKey?: LayoutInput["projectTitleByKey"];
   readonly environmentLabelById?: LayoutInput["environmentLabelById"];
   readonly settlementEnvironmentIds: ReadonlySet<EnvironmentId>;
@@ -286,7 +287,7 @@ export function useThreadList(input: {
         environmentId: input.environmentId,
         projectRefs: input.projectRefs,
         searchQuery: input.searchQuery,
-        matchedThreadKeys: new Set(input.searchMatches.keys()),
+        messageMatches: input.searchMatches,
         ...(input.projectTitleByKey === undefined
           ? {}
           : { projectTitleByKey: input.projectTitleByKey }),

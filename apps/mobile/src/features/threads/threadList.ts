@@ -55,6 +55,7 @@ import {
   createMemoizedSettledThreadSorter,
   resolveThreadListSection,
   searchThreadList,
+  type ThreadListMessageMatches,
   type ThreadListSection,
 } from "@t3tools/client-runtime/state/thread-list";
 import {
@@ -1134,7 +1135,7 @@ export function buildThreadListItems(input: {
     readonly projectId: ProjectId;
   }> | null;
   readonly searchQuery: string;
-  readonly matchedThreadKeys?: ReadonlySet<string>;
+  readonly messageMatches?: ThreadListMessageMatches;
   readonly projectTitleByKey?: ReadonlyMap<string, string>;
   readonly environmentLabelById?: ReadonlyMap<EnvironmentId, string>;
   readonly settledLimit?: number;
@@ -1196,7 +1197,7 @@ export function buildThreadListItems(input: {
       ? searchThreadList(
           filterSearchableThreads(listedThreads),
           input.searchQuery,
-          input.matchedThreadKeys,
+          input.messageMatches,
           nowMs,
           {
             ...(input.projectTitleByKey === undefined
@@ -1215,10 +1216,7 @@ export function buildThreadListItems(input: {
           },
         )
       : null;
-  const searchResultThreads =
-    searchResult === null
-      ? null
-      : new Set([...searchResult.titleMatches, ...searchResult.contentMatches]);
+  const searchResultThreads = searchResult === null ? null : new Set(searchResult.results);
   // Threads listed only because their messages match; only their rows show
   // the message and open at it.
   const contentOnlyThreadKeys = new Set(
@@ -1288,7 +1286,7 @@ export function buildThreadListItems(input: {
     const slim = new Set([...snoozed, ...settled]);
     const snoozedThreads = new Set(snoozed);
     const pinnedThreads = new Set(pinned);
-    const results = [...searchResult.titleMatches, ...searchResult.contentMatches];
+    const { results } = searchResult;
     return {
       items: results.map((thread, index) => ({
         thread,
