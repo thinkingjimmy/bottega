@@ -1263,7 +1263,7 @@ const make = Effect.gen(function* () {
             cursor === undefined ? input.artifact : undefined,
           )),
         };
-      }),
+      }).pipe(pullRequests.withSharedProjectReads),
     ),
     pull_request_list: McpToolAccess.reads((input) =>
       Effect.gen(function* () {
