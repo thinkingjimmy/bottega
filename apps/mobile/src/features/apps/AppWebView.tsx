@@ -51,6 +51,7 @@ import {
   mobileShellPath,
 } from "./appDocument";
 import {
+  mobileAppWebViewMediaProps,
   nextMobileAppDocumentStatus,
   readMobileAppMessage,
   type MobileAppDocumentEvent,
@@ -527,8 +528,7 @@ function AppDocument({
         setSupportMultipleWindows={false}
         javaScriptCanOpenWindowsAutomatically={false}
         allowFileAccess={false}
-        allowsInlineMediaPlayback
-        allowsFullscreenVideo
+        {...mobileAppWebViewMediaProps(isBase)}
         sharedCookiesEnabled={false}
         thirdPartyCookiesEnabled={false}
         onMessage={onMessage}

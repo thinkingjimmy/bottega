@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A project App grant, attachment storage, media/download HTTP requests, and environment RPC scopes.
- * [OUTPUT]: Checks App resource scoping, media-src CSP isolation, HTTP Range/HEAD/?download=1 delivery, and read-only permissions.
+ * [OUTPUT]: Checks App resource scoping, media-src CSP isolation, HTTP Range/HEAD/?download=1 delivery, browser CORS integration, and read-only permissions.
  * [POS]: Tests for App asset routes and authoring permissions.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -30,7 +30,8 @@ import * as TestClock from "effect/testing/TestClock";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as RpcAuthorization from "../auth/RpcAuthorization.ts";
 import * as ServerConfig from "../config.ts";
-import { layerHttpCompression } from "../http.ts";
+import { layerBrowserApiCors, layerHttpCompression } from "../http.ts";
+import { isGrantMountedAppAssetPath } from "./appAssetCors.ts";
 import * as AppAssets from "./AppAssets.ts";
 import { putAttachment, readAttachment } from "./AppFiles.ts";
 import { AppRegistry } from "./AppRegistry.ts";
@@ -46,7 +47,7 @@ it("serves a granted attachment only under its original project and App mount", 
   const grant = { projectId, appId, snapshotId: "original", expiresAt: 1, assetsOnly: false };
   const mount = "~app-grant.signature";
   const { handler, dispose } = HttpRouter.toWebHandler(
-    AppAssets.layer.pipe(
+    Layer.mergeAll(AppAssets.layer, layerBrowserApiCors).pipe(
       Layer.provide(
         Layer.mock(AppRegistry)({
           resolveAssetGrant: (candidate) => Effect.succeed(candidate === mount ? grant : undefined),
@@ -106,7 +107,7 @@ it("applies media-src CSP isolation and serves attachments with Range, HEAD, .fl
   const grant = { projectId, appId, snapshotId: "original", expiresAt: 1, assetsOnly: false };
   const mount = "~app-grant.signature";
   const { handler, dispose } = HttpRouter.toWebHandler(
-    AppAssets.layer.pipe(
+    Layer.mergeAll(AppAssets.layer, layerBrowserApiCors).pipe(
       Layer.provide(
         Layer.mock(AppRegistry)({
           resolveAssetGrant: (candidate) => Effect.succeed(candidate === mount ? grant : undefined),
@@ -145,7 +146,11 @@ it("applies media-src CSP isolation and serves attachments with Range, HEAD, .fl
     expect(full.headers.get("content-type")).toBe("audio/flac");
     expect(full.headers.get("accept-ranges")).toBe("bytes");
     expect(full.headers.get("content-disposition")).toBe("inline");
-    expect(full.headers.get("access-control-expose-headers")).toBe("content-disposition");
+    expect(
+      (full.headers.get("access-control-expose-headers") ?? "")
+        .split(",")
+        .map((header) => header.trim().toLowerCase()),
+    ).toContain("content-disposition");
     expect(full.headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
     expect(new Uint8Array(await full.arrayBuffer())).toEqual(payload);
 
@@ -577,5 +582,231 @@ it("caches and compresses non-entry App/runtime/inline assets while keeping HTML
     ).toBe(200);
   } finally {
     await dispose();
+  }
+});
+
+it("preserves Content-Disposition exposure, HEAD/Range preflights, and dev-mode CORS boundaries across AppAssets routes", async () => {
+  expect(isGrantMountedAppAssetPath("/api/app-files/project-1/~grant.sig/clip.mp4")).toBe(true);
+  expect(isGrantMountedAppAssetPath("/api/app-files/project-1/%7Egrant.sig/clip.mp4")).toBe(true);
+  expect(isGrantMountedAppAssetPath("/api/apps/project-1/bottega.base/~grant.sig/index.html")).toBe(
+    true,
+  );
+  expect(
+    isGrantMountedAppAssetPath(`/api/app-runtime/${APP_RUNTIME_VERSION}/~grant.sig/sdk.js`),
+  ).toBe(true);
+  expect(
+    isGrantMountedAppAssetPath("/api/apps/project-1/bottega.base/~grant.sig/../index.html"),
+  ).toBe(false);
+  expect(isGrantMountedAppAssetPath("/api/app-files/project-1/~grant.sig/../clip.mp4")).toBe(false);
+  expect(
+    isGrantMountedAppAssetPath("//evil.example/api/app-files/project-1/~grant.sig/clip.mp4"),
+  ).toBe(false);
+  expect(isGrantMountedAppAssetPath("/api/app-files/project-1/clip.mp4")).toBe(false);
+
+  await using temp = await NodeFSP.mkdtempDisposable(NodePath.join(NodeOS.tmpdir(), "app-cors-"));
+  const payload = new TextEncoder().encode("0123456789");
+  const { id } = await putAttachment(temp.path, {
+    projectId,
+    name: "clip.mp4",
+    bytes: Buffer.from(payload).toString("base64"),
+  });
+  const entryHtml = NodePath.join(temp.path, "index.html");
+  await NodeFSP.writeFile(entryHtml, "<!doctype html><html><head></head><body>ok</body></html>");
+  const grant = { projectId, appId, snapshotId: "original", expiresAt: 1, assetsOnly: false };
+  const mount = "~app-grant.signature";
+  const encodedMount = "%7Eapp-grant.signature";
+
+  const makeHandler = (devUrl?: URL) => {
+    const baseConfig = ServerConfig.layerTest(temp.path, { prefix: "app-cors-route-" });
+    const configLayer = devUrl
+      ? Layer.effect(
+          ServerConfig.ServerConfig,
+          Effect.map(ServerConfig.ServerConfig, (config) => ({ ...config, devUrl })),
+        ).pipe(Layer.provide(baseConfig))
+      : baseConfig;
+    return HttpRouter.toWebHandler(
+      Layer.mergeAll(AppAssets.layer, layerBrowserApiCors).pipe(
+        Layer.provide(
+          Layer.mock(AppRegistry)({
+            resolveAssetGrant: (candidate) =>
+              Effect.succeed(candidate === mount ? grant : undefined),
+            attachment: (_projectId, fileId) =>
+              Effect.promise(() => readAttachment(temp.path, fileId)),
+            file: (_ref, path) =>
+              Effect.succeed(
+                path === "index.html"
+                  ? {
+                      filename: entryHtml,
+                      isEntry: true,
+                      builtIn: false,
+                      manifest: {
+                        version: 1,
+                        id: appId,
+                        name: "Expenses",
+                        description: "Expenses app",
+                        entry: "index.html",
+                        tables: [],
+                        sdk: APP_RUNTIME_VERSION,
+                        network: [],
+                      },
+                    }
+                  : undefined,
+              ),
+            get: () =>
+              Effect.succeed({
+                entryUrl: `${APP_ASSET_ROUTE_PREFIX}/${projectId}/${appId}/${mount}/index.html`,
+              } as never),
+          }),
+        ),
+        Layer.provide(
+          Layer.mock(EnvironmentAuth.EnvironmentAuth)({
+            authenticateHttpRequest: (request) =>
+              request.headers.authorization === "Bearer read-token"
+                ? Effect.succeed({ scopes: [AuthOrchestrationReadScope] } as never)
+                : Effect.fail(new Error("Unauthorized") as never),
+          }),
+        ),
+        Layer.provideMerge(configLayer),
+        Layer.provideMerge(NodeHttpServer.layerHttpServices),
+      ),
+      { disableLogger: true },
+    );
+  };
+
+  // Production mode: wildcard CORS exposes Content-Disposition and allows HEAD + Range preflights.
+  const prod = makeHandler();
+  const signedUrl = `https://host.example${APP_FILE_ROUTE_PREFIX}/${projectId}/${mount}/${id}`;
+  try {
+    const preflight = await prod.handler(
+      new Request(signedUrl, {
+        method: "OPTIONS",
+        headers: {
+          origin: "null",
+          "access-control-request-method": "HEAD",
+          "access-control-request-headers": "range",
+        },
+      }),
+    );
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
+    expect(preflight.headers.get("access-control-allow-methods")).toContain("HEAD");
+    expect(preflight.headers.get("access-control-allow-headers")?.toLowerCase()).toContain("range");
+
+    const download = await prod.handler(
+      new Request(`${signedUrl}?download=1&name=${encodeURIComponent("镜头01.mp4")}`, {
+        method: "GET",
+        headers: { origin: "https://app.getbottega.app" },
+      }),
+    );
+    expect(download.status).toBe(200);
+    expect(download.headers.get("access-control-allow-origin")).toBe("*");
+    expect(download.headers.get("content-disposition")).toContain(
+      `filename*=UTF-8''${encodeURIComponent("镜头01.mp4")}`,
+    );
+    const exposedHeaders = new Set(
+      (download.headers.get("access-control-expose-headers") ?? "")
+        .split(",")
+        .map((header) => header.trim().toLowerCase()),
+    );
+    expect(exposedHeaders.has("content-disposition")).toBe(true);
+    expect(exposedHeaders.has("etag")).toBe(true);
+  } finally {
+    await prod.dispose();
+  }
+
+  // Dev mode: grant-mounted App routes use non-credentialed wildcard CORS for sandboxed iframes
+  // (Origin: null) and cross-origin downloads; unsigned routes stay restricted to dev origins
+  // without leaking Access-Control-Allow-Origin: * alongside Allow-Credentials: true.
+  const dev = makeHandler(new URL("http://127.0.0.1:5733"));
+  try {
+    for (const grantPath of [
+      `${APP_FILE_ROUTE_PREFIX}/${projectId}/${mount}/${id}`,
+      `${APP_FILE_ROUTE_PREFIX}/${projectId}/${encodedMount}/${id}`,
+      `${APP_ASSET_ROUTE_PREFIX}/${projectId}/${appId}/${mount}/index.html`,
+      `/api/app-runtime/${APP_RUNTIME_VERSION}/${mount}/sdk.js`,
+    ]) {
+      const preflight = await dev.handler(
+        new Request(`https://dev.example${grantPath}`, {
+          method: "OPTIONS",
+          headers: {
+            origin: "null",
+            "access-control-request-method": "HEAD",
+            "access-control-request-headers": "range",
+          },
+        }),
+      );
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
+      expect(preflight.headers.get("access-control-allow-credentials")).toBeNull();
+      expect(preflight.headers.get("access-control-allow-methods")).toContain("HEAD");
+      expect(preflight.headers.get("access-control-allow-headers")?.toLowerCase()).toContain(
+        "range",
+      );
+
+      const getRes = await dev.handler(
+        new Request(`https://dev.example${grantPath}`, {
+          method: "GET",
+          headers: { origin: "http://127.0.0.1:5733" },
+        }),
+      );
+      expect(getRes.status).toBe(200);
+      expect(getRes.headers.get("access-control-allow-origin")).toBe("*");
+      expect(getRes.headers.get("access-control-allow-credentials")).toBeNull();
+      expect(getRes.headers.get("access-control-expose-headers")?.toLowerCase()).toContain(
+        "content-disposition",
+      );
+    }
+
+    for (const unsignedPath of [
+      `${APP_FILE_ROUTE_PREFIX}/${projectId}/${id}`,
+      `${APP_ASSET_ROUTE_PREFIX}/${projectId}/${appId}/index.html`,
+      `/api/app-runtime/${APP_RUNTIME_VERSION}/sdk.js`,
+    ]) {
+      const opaquePreflight = await dev.handler(
+        new Request(`https://dev.example${unsignedPath}`, {
+          method: "OPTIONS",
+          headers: { origin: "null", "access-control-request-method": "GET" },
+        }),
+      );
+      expect(opaquePreflight.headers.get("access-control-allow-origin")).toBeNull();
+
+      for (const method of ["GET", "HEAD"] as const) {
+        const evilUnauth = await dev.handler(
+          new Request(`https://dev.example${unsignedPath}`, {
+            method,
+            headers: { origin: "https://evil.example" },
+          }),
+        );
+        expect(evilUnauth.status).toBe(401);
+        expect(evilUnauth.headers.get("access-control-allow-origin")).toBeNull();
+
+        const evilAuth = await dev.handler(
+          new Request(`https://dev.example${unsignedPath}`, {
+            method,
+            headers: {
+              origin: "https://evil.example",
+              authorization: "Bearer read-token",
+            },
+          }),
+        );
+        expect(evilAuth.status).toBe(200);
+        expect(evilAuth.headers.get("access-control-allow-origin")).toBeNull();
+      }
+
+      const devAllowed = await dev.handler(
+        new Request(`https://dev.example${unsignedPath}`, {
+          method: "GET",
+          headers: {
+            origin: "http://127.0.0.1:5733",
+            authorization: "Bearer read-token",
+          },
+        }),
+      );
+      expect(devAllowed.status).toBe(200);
+      expect(devAllowed.headers.get("access-control-allow-origin")).toBe("http://127.0.0.1:5733");
+      expect(devAllowed.headers.get("access-control-allow-credentials")).toBe("true");
+    }
+  } finally {
+    await dev.dispose();
   }
 });

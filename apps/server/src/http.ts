@@ -2,6 +2,8 @@ import * as NodeZlib from "node:zlib";
 
 // bottega: Built-in App files are served through the authenticated sandbox route.
 import { builtInAssetDirectory } from "./apps/builtIn/assets.ts";
+// bottega: Identify grant-mounted App asset paths for dev-mode wildcard CORS.
+import { isGrantMountedAppAssetPath } from "./apps/appAssetCors.ts";
 // bottega: Share RFC 9110 single byte-range parsing with AppAssets.
 import { parseSingleByteRange } from "./bottega/byteRange.ts";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
@@ -576,6 +578,9 @@ export const layerBrowserApiCors = Layer.unwrap(
           const path = request.url.split("?", 1)[0];
           if (path === MCP_HTTP_PATH || path?.startsWith(`${MCP_HTTP_PATH}/up/`)) return httpEffect;
           if (!withDevCors) return withWildcardCors;
+          // bottega: Grant-mounted App assets authenticate via their signed path token rather than
+          // cookies, so sandboxed App iframes (Origin: null) and cross-origin downloads use wildcard CORS in dev.
+          if (isGrantMountedAppAssetPath(path)) return withWildcardCors;
           if (request.headers.origin !== undefined) return withDevCors;
           if (request.method === "OPTIONS") {
             return Effect.map(withWildcardCors, withVaryOrigin);
