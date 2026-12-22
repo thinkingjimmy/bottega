@@ -5370,6 +5370,7 @@
   "5d330bbc9723eef1": "Ambiente",
   "5d3da5cb08b16c80": ["Não foi possível carregar a saída: ", ["error"]],
   "5d3ec9d6b326fe06": "Não foi possível iniciar a triagem",
+  "5d4bc25be26e6736": "Excluir chamadas de ferramenta antigas",
   "5d4dcc8a1fbee6bf": "Pré-visualização",
   "5d50041794c781db": "Citação aninhada",
   "5d5780a305e11a0b": "Fazer um snapshot da página de pré-visualização",
@@ -6882,6 +6883,7 @@
       }
     ]
   ],
+  "770555c758a61386": "Exclui permanentemente chamadas de ferramenta e raciocínio quando um subagente fica 2 dias inativo ou outra thread fica 30 dias, e as entradas e saídas longas de ferramentas anteriores a uma compactação após 2 dias. Mensagens e respostas permanecem. Só é executado quando o banco de dados passa de 1 GiB.",
   "770878424f70f1ce": "Ler a configuração da thread",
   "771962ef67527f6f": "Espaço para usar",
   "772245fdd12318ab": "barras de uso",

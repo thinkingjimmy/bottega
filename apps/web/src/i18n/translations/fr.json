@@ -595,6 +595,7 @@
   "05766f1d708a32a9": "Monter",
   "05853523f71247da": "Filtrer par gestionnaire de tickets",
   "058666c8064ee0d4": "Demande d’invité",
+  "058e1fec997e39e2": "bêta base de données taille disque stockage nettoyage conservation outil sortie raisonnement",
   "0591b6893eeba4d0": "Inconnu",
   "0599067c924212bd": "Design · 3 plans de travail",
   "05a88654eabf48e5": "Erreurs d’analyse",
@@ -9864,6 +9865,7 @@
   "5d425a19a50fc757": "Période de l’historique des processus",
   "5d487cad716be4b0": "Impossible de copier le chemin relatif",
   "5d4b16777d8d0444": "Annulation…",
+  "5d4bc25be26e6736": "Supprimer les anciens appels d’outils",
   "5d4ce58a69bafd3b": "téléchargement",
   "5d56ded941bcc4d3": "Utilisez les projets, terminaux et agents d’ici depuis un autre ordinateur.",
   "5d5780a305e11a0b": "Prendre un instantané de la page d’aperçu",
@@ -12687,6 +12689,7 @@
     },
     ". Les secrets eux-mêmes ne sont pas touchés."
   ],
+  "770555c758a61386": "Supprime définitivement les appels d’outils et le raisonnement après 2 jours d’inactivité d’un sous-agent ou 30 jours pour un autre fil, et les longues entrées et sorties d’outils antérieures à un compactage après 2 jours. Les messages et les réponses restent. S’exécute seulement quand la base de données dépasse 1 Gio.",
   "77073122a060f708": [
     "Envoi de ",
     {

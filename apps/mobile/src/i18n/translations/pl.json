@@ -5600,6 +5600,7 @@
   "5d330bbc9723eef1": "Środowisko",
   "5d3da5cb08b16c80": ["Nie udało się załadować wyjścia: ", ["error"]],
   "5d3ec9d6b326fe06": "Nie udało się uruchomić triage",
+  "5d4bc25be26e6736": "Usuwaj stare wywołania narzędzi",
   "5d4dcc8a1fbee6bf": "Podgląd",
   "5d50041794c781db": "Zagnieżdżony cytat blokowy",
   "5d5780a305e11a0b": "Wykonaj snapshot strony podglądu",
@@ -7259,6 +7260,7 @@
       }
     ]
   ],
+  "770555c758a61386": "Trwale usuwa wywołania narzędzi i rozumowanie, gdy subagent jest nieaktywny przez 2 dni, a inny wątek przez 30 dni, oraz długie dane wejściowe i wyjściowe narzędzi sprzed kompaktowania po 2 dniach. Wiadomości i odpowiedzi pozostają. Działa tylko wtedy, gdy baza danych przekracza 1 GiB.",
   "770878424f70f1ce": "Przeczytaj konfigurację wątku",
   "771962ef67527f6f": "Spacja, by użyć",
   "772245fdd12318ab": "paski użycia",

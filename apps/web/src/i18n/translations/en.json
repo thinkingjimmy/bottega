@@ -595,6 +595,7 @@
   "05766f1d708a32a9": "Move up",
   "05853523f71247da": "Filter by tracker",
   "058666c8064ee0d4": "Guest Request",
+  "058e1fec997e39e2": "beta database size disk storage cleanup retention tool output reasoning",
   "0591b6893eeba4d0": "Unknown",
   "0599067c924212bd": "Design · 3 artboards",
   "05a88654eabf48e5": "Parse Errors",
@@ -9660,6 +9661,7 @@
   "5d425a19a50fc757": "Process history period",
   "5d487cad716be4b0": "Could not copy relative path",
   "5d4b16777d8d0444": "Cancelling…",
+  "5d4bc25be26e6736": "Delete old tool calls",
   "5d4ce58a69bafd3b": "downloading",
   "5d56ded941bcc4d3": "Use the projects, terminals, and agents here from another computer.",
   "5d5780a305e11a0b": "Snapshot the preview page",
@@ -12440,6 +12442,7 @@
     },
     ". The secrets themselves are untouched."
   ],
+  "770555c758a61386": "Permanently delete tool calls and reasoning after a subagent is idle for 2 days or another thread for 30 days, and long tool input and output from before a compaction after 2 days. Messages and answers stay. Runs only when the database is over 1 GiB.",
   "77073122a060f708": [
     "Sending ",
     {

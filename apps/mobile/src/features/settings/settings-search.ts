@@ -258,6 +258,8 @@ const SETTINGS_SEARCH_TERMS = {
     ...(isHidden("background-compaction")
       ? []
       : [msg({ context: "settings search keyword" })`background compaction`]),
+    // bottega: Delete old tool calls stays hidden until Bottega decides on the feature.
+    ...(isHidden("step-retention-labs") ? [] : [msg("Delete old tool calls")]),
     msg({ context: "settings search keyword" })`agent feedback`,
   ],
   SettingsEnvironmentMaintenance: [

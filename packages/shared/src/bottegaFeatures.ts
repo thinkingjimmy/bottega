@@ -89,6 +89,7 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "mobile-chat-file-open-diff",
   "mobile-tools-settings",
   "thread-origin-links",
+  "step-retention-labs",
 ]);
 
 export function isHidden(feature: string): boolean {

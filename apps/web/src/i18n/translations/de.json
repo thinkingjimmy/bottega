@@ -596,6 +596,7 @@
   "05766f1d708a32a9": "Nach oben",
   "05853523f71247da": "Nach Tracker filtern",
   "058666c8064ee0d4": "Gastanfrage",
+  "058e1fec997e39e2": "beta datenbank größe festplatte speicher bereinigung aufbewahrung tool ausgabe denkschritte",
   "0591b6893eeba4d0": "Unbekannt",
   "0599067c924212bd": "Design · 3 Zeichenflächen",
   "05a88654eabf48e5": "Parse-Fehler",
@@ -9848,6 +9849,7 @@
   "5d425a19a50fc757": "Zeitraum des Prozessverlaufs",
   "5d487cad716be4b0": "Relativer Pfad konnte nicht kopiert werden",
   "5d4b16777d8d0444": "Wird abgebrochen…",
+  "5d4bc25be26e6736": "Alte Tool-Aufrufe löschen",
   "5d4ce58a69bafd3b": "Wird heruntergeladen",
   "5d56ded941bcc4d3": "Nutze die Projekte, Terminals und Agenten hier von einem anderen Computer aus.",
   "5d5780a305e11a0b": "Snapshot der Vorschauseite erstellen",
@@ -12668,6 +12670,7 @@
     },
     ". Die Geheimnisse selbst bleiben unberührt."
   ],
+  "770555c758a61386": "Löscht Tool-Aufrufe und Denkschritte dauerhaft, wenn ein Subagent 2 Tage oder ein anderer Thread 30 Tage inaktiv war, und lange Tool-Eingaben und -Ausgaben von vor einer Komprimierung nach 2 Tagen. Nachrichten und Antworten bleiben. Läuft nur, wenn die Datenbank größer als 1 GiB ist.",
   "77073122a060f708": [
     "Sende ",
     {

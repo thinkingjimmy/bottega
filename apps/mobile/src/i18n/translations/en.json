@@ -5302,6 +5302,7 @@
   "5d330bbc9723eef1": "Environment",
   "5d3da5cb08b16c80": ["Couldn't load output: ", ["error"]],
   "5d3ec9d6b326fe06": "Could not start triage",
+  "5d4bc25be26e6736": "Delete old tool calls",
   "5d4dcc8a1fbee6bf": "Preview",
   "5d50041794c781db": "Nested blockquote",
   "5d5780a305e11a0b": "Snapshot the preview page",
@@ -6800,6 +6801,7 @@
       }
     ]
   ],
+  "770555c758a61386": "Permanently delete tool calls and reasoning after a subagent is idle for 2 days or another thread for 30 days, and long tool input and output from before a compaction after 2 days. Messages and answers stay. Runs only when the database is over 1 GiB.",
   "770878424f70f1ce": "Read thread configuration",
   "771962ef67527f6f": "Space to use",
   "772245fdd12318ab": "usage bars",

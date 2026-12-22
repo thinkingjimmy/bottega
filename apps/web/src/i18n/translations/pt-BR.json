@@ -589,6 +589,7 @@
   "05766f1d708a32a9": "Mover para cima",
   "05853523f71247da": "Filtrar por rastreador",
   "058666c8064ee0d4": "Pedido de convidado",
+  "058e1fec997e39e2": "beta banco de dados tamanho disco armazenamento limpeza retenção ferramenta saída raciocínio",
   "0591b6893eeba4d0": "Desconhecido",
   "0599067c924212bd": "Design · 3 pranchetas",
   "05a88654eabf48e5": "Erros de análise",
@@ -9780,6 +9781,7 @@
   "5d425a19a50fc757": "Período do histórico de processos",
   "5d487cad716be4b0": "Não foi possível copiar o caminho relativo",
   "5d4b16777d8d0444": "Cancelando…",
+  "5d4bc25be26e6736": "Excluir chamadas de ferramenta antigas",
   "5d4ce58a69bafd3b": "baixando",
   "5d56ded941bcc4d3": "Use os projetos, terminais e agentes daqui em outro computador.",
   "5d5780a305e11a0b": "Fazer um snapshot da página de pré-visualização",
@@ -12616,6 +12618,7 @@
     },
     ". Os segredos em si não são afetados."
   ],
+  "770555c758a61386": "Exclui permanentemente chamadas de ferramenta e raciocínio quando um subagente fica 2 dias inativo ou outra thread fica 30 dias, e as entradas e saídas longas de ferramentas anteriores a uma compactação após 2 dias. Mensagens e respostas permanecem. Só é executado quando o banco de dados passa de 1 GiB.",
   "77073122a060f708": [
     "Enviando ",
     {

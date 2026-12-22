@@ -586,6 +586,7 @@
   "05766f1d708a32a9": "Flytta upp",
   "05853523f71247da": "Filtrera efter ärendehanterare",
   "058666c8064ee0d4": "Gästbegäran",
+  "058e1fec997e39e2": "beta databas storlek disk lagring rensning lagringstid verktyg utdata resonemang",
   "0591b6893eeba4d0": "Okänd",
   "0599067c924212bd": "Design · 3 ritytor",
   "05a88654eabf48e5": "Tolkningsfel",
@@ -9734,6 +9735,7 @@
   "5d425a19a50fc757": "Period för processhistorik",
   "5d487cad716be4b0": "Kunde inte kopiera den relativa sökvägen",
   "5d4b16777d8d0444": "Avbryter…",
+  "5d4bc25be26e6736": "Ta bort gamla verktygsanrop",
   "5d4ce58a69bafd3b": "laddar ned",
   "5d56ded941bcc4d3": "Använd projekten, terminalerna och agenterna här från en annan dator.",
   "5d5780a305e11a0b": "Ta en ögonblicksbild av förhandsvisningssidan",
@@ -12529,6 +12531,7 @@
     },
     ". Själva hemligheterna påverkas inte."
   ],
+  "770555c758a61386": "Tar permanent bort verktygsanrop och resonemang när en subagent har varit inaktiv i 2 dagar eller en annan tråd i 30 dagar, och lång verktygsindata och utdata från före en komprimering efter 2 dagar. Meddelanden och svar finns kvar. Körs bara när databasen är större än 1 GiB.",
   "77073122a060f708": [
     "Skickar ",
     {

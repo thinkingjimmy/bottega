@@ -589,6 +589,7 @@
   "05766f1d708a32a9": "Subir",
   "05853523f71247da": "Filtrar por gestor de issues",
   "058666c8064ee0d4": "Solicitud de invitado",
+  "058e1fec997e39e2": "beta base de datos tamaño disco almacenamiento limpieza retención herramienta salida razonamiento",
   "0591b6893eeba4d0": "Desconocido",
   "0599067c924212bd": "Diseño · 3 mesas de trabajo",
   "05a88654eabf48e5": "Errores de análisis",
@@ -9800,6 +9801,7 @@
   "5d425a19a50fc757": "Periodo del historial de procesos",
   "5d487cad716be4b0": "No se pudo copiar la ruta relativa",
   "5d4b16777d8d0444": "Cancelando…",
+  "5d4bc25be26e6736": "Eliminar llamadas a herramientas antiguas",
   "5d4ce58a69bafd3b": "descargando",
   "5d56ded941bcc4d3": "Usa los proyectos, terminales y agentes de aquí desde otro ordenador.",
   "5d5780a305e11a0b": "Hacer una instantánea de la página de vista previa",
@@ -12622,6 +12624,7 @@
     },
     ". Los secretos en sí no se tocan."
   ],
+  "770555c758a61386": "Elimina de forma permanente las llamadas a herramientas y el razonamiento cuando un subagente lleva 2 días inactivo u otro hilo lleva 30 días, y las entradas y salidas largas de herramientas anteriores a una compactación después de 2 días. Los mensajes y las respuestas se conservan. Solo se ejecuta cuando la base de datos supera 1 GiB.",
   "77073122a060f708": [
     "Enviando ",
     {

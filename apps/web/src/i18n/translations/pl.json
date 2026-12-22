@@ -636,6 +636,7 @@
   "05766f1d708a32a9": "Przenieś w górę",
   "05853523f71247da": "Filtruj według trackera",
   "058666c8064ee0d4": "Prośba gościa",
+  "058e1fec997e39e2": "beta baza danych rozmiar dysk pamięć czyszczenie przechowywanie narzędzie dane wyjściowe rozumowanie",
   "0591b6893eeba4d0": "Nieznane",
   "0599067c924212bd": "Projekt · 3 obszary robocze",
   "05a88654eabf48e5": "Błędy parsowania",
@@ -10327,6 +10328,7 @@
   "5d425a19a50fc757": "Okres historii procesów",
   "5d487cad716be4b0": "Nie udało się skopiować ścieżki względnej",
   "5d4b16777d8d0444": "Anulowanie…",
+  "5d4bc25be26e6736": "Usuwaj stare wywołania narzędzi",
   "5d4ce58a69bafd3b": "pobieranie",
   "5d56ded941bcc4d3": "Korzystaj z projektów, terminali i agentów stąd na innym komputerze.",
   "5d5780a305e11a0b": "Wykonaj migawkę strony podglądu",
@@ -13346,6 +13348,7 @@
     },
     ". Sekrety pozostają nietknięte."
   ],
+  "770555c758a61386": "Trwale usuwa wywołania narzędzi i rozumowanie, gdy subagent jest nieaktywny przez 2 dni, a inny wątek przez 30 dni, oraz długie dane wejściowe i wyjściowe narzędzi sprzed kompaktowania po 2 dniach. Wiadomości i odpowiedzi pozostają. Działa tylko wtedy, gdy baza danych przekracza 1 GiB.",
   "77073122a060f708": [
     "Wysyłanie: ",
     {

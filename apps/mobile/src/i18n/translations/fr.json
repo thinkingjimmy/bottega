@@ -5386,6 +5386,7 @@
   "5d330bbc9723eef1": "Environnement",
   "5d3da5cb08b16c80": ["Impossible de charger la sortie : ", ["error"]],
   "5d3ec9d6b326fe06": "Impossible de lancer le tri",
+  "5d4bc25be26e6736": "Supprimer les anciens appels d’outils",
   "5d4dcc8a1fbee6bf": "Aperçu",
   "5d50041794c781db": "Citation imbriquée",
   "5d5780a305e11a0b": "Prendre un instantané de la page d’aperçu",
@@ -6908,6 +6909,7 @@
       }
     ]
   ],
+  "770555c758a61386": "Supprime définitivement les appels d’outils et le raisonnement après 2 jours d’inactivité d’un sous-agent ou 30 jours pour un autre fil, et les longues entrées et sorties d’outils antérieures à un compactage après 2 jours. Les messages et les réponses restent. S’exécute seulement quand la base de données dépasse 1 Gio.",
   "770878424f70f1ce": "Lire la configuration du fil",
   "771962ef67527f6f": "Espace pour utiliser",
   "772245fdd12318ab": "barres d’utilisation",
