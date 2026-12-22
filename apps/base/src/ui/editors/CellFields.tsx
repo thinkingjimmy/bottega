@@ -25,8 +25,12 @@ import {
   type BaseColumn,
   type SqlValue,
 } from "../../core/model/base-values";
+import { mergeAttachmentDelta, parseAttachmentCellStrict } from "../../data/attachments";
 import { sdk } from "../../data/sdk";
 import { useBaseText } from "../i18n/translate";
+
+// Preserves server-verified attachment metadata across form retries when a row write fails.
+const uploadedFiles = new WeakMap<File, Attachment>();
 
 type LocationDraft = { lat: string; lng: string; label: string };
 export type Draft = {
@@ -294,6 +298,20 @@ export function CellField({
     );
   }
 
+  if (column.type === "text" && !binary) {
+    return (
+      <Field label={info} id={id}>
+        <textarea
+          id={id}
+          className="base-field-textarea"
+          rows={2}
+          value={text}
+          onChange={(event) => put(event.target.value)}
+        />
+      </Field>
+    );
+  }
+
   const input = (
     <Input
       id={id}
@@ -324,13 +342,27 @@ export async function encodeDraft(
   invalid: string,
 ): Promise<SqlValue> {
   const value = draft.value;
-  if (column.type === "attachment" && draft.files?.length) {
-    const attachments: Attachment[] = attachmentValue(value);
-    for (const file of draft.files) {
-      const { id } = await sdk.files.put(file, file.name);
-      attachments.push({ id, name: file.name, type: file.type, size: file.size });
+  if (column.type === "attachment") {
+    const existing = parseAttachmentCellStrict(value, column.name);
+    if (!draft.files?.length) {
+      return value === null && existing.length === 0 ? null : JSON.stringify(existing);
     }
-    return JSON.stringify(attachments);
+    const added: Attachment[] = [];
+    for (const file of draft.files) {
+      let uploaded = uploadedFiles.get(file);
+      if (!uploaded) {
+        const result = await sdk.files.put(file, file.name);
+        uploaded = {
+          id: result.id,
+          name: file.name,
+          type: result.type?.trim() || "application/octet-stream",
+          size: result.size ?? file.size,
+        };
+        uploadedFiles.set(file, uploaded);
+      }
+      added.push(uploaded);
+    }
+    return JSON.stringify(mergeAttachmentDelta(existing, { add: added, position: "append" }));
   }
   if (column.type === "location" && draft.location) {
     const { lat, lng, label } = draft.location;

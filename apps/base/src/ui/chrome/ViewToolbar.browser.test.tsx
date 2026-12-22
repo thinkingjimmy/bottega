@@ -10,7 +10,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../../web/test/render";
 import { TooltipProvider } from "../../components/overlays/tooltip";
-import type { SqlRow } from "../../core/model/base-values";
+import type { SqlRow, SqlValue } from "../../core/model/base-values";
 import type { BaseTable } from "../../data/catalog";
 import { BaseLocaleProvider, initBaseLocale } from "../i18n/translate";
 import { TableHeader } from "./TableHeader";
@@ -752,4 +752,528 @@ it("delegates the mobile action dock to the native host when nativeDock is enabl
     emit("dockaction", "selection-clear");
   });
   expect(docks.at(-1)).toMatchObject({ mode: "actions", canAdd: true });
+});
+
+it("persists desktop row height and gallery sort across ViewEditor and column resize, and keeps read-only changes session-local", async () => {
+  const rows = [
+    { id: 1, title: "Bravo", media: "[]", __base_storage: "itt" },
+    { id: 2, title: "Alpha", media: "[]", __base_storage: "itt" },
+  ];
+  const queriedSql: string[] = [];
+  const execCalls: Array<{ sql: string; params: SqlValue[] }> = [];
+
+  const mockQuery = async <Row extends SqlRow>(sql: string) => {
+    queriedSql.push(sql);
+    if (sql.includes("COUNT(*)")) {
+      return { rows: [{ count: rows.length }] as unknown as Row[], hasMore: false };
+    }
+    if (sql.includes("matched_count")) {
+      return {
+        rows: [{ matched_count: rows.length, r0: 2, r1: 0, r2: 2 }] as unknown as Row[],
+        hasMore: false,
+      };
+    }
+    return {
+      rows: rows as unknown as Row[],
+      hasMore: false,
+      tableVersion: "v1",
+      recordIdentity: {
+        tableId: "tbl-views",
+        tableEpoch: 0,
+        rowRevisions: rows.map((r) => `0:${r.id}`),
+      },
+    };
+  };
+  let liveTable: BaseTable = {
+    name: "Catalog",
+    tableId: "tbl-views",
+    description: "Catalog items",
+    rowCount: rows.length,
+    columns: [
+      {
+        id: "id",
+        name: "ID",
+        type: "number",
+        sqlType: "INTEGER",
+        notNull: true,
+        primaryKey: true,
+        hidden: true,
+        options: [],
+      },
+      {
+        id: "title",
+        name: "Title",
+        type: "text",
+        sqlType: "TEXT",
+        notNull: false,
+        primaryKey: false,
+        hidden: false,
+        options: [],
+      },
+      {
+        id: "media",
+        name: "Media",
+        type: "attachment",
+        sqlType: "TEXT",
+        notNull: false,
+        primaryKey: false,
+        hidden: false,
+        options: [],
+      },
+    ],
+    views: [
+      {
+        kind: "table",
+        id: "grid",
+        name: "Grid",
+        config: { mediaAspect: "16:9", orderColumn: "id" },
+      },
+      {
+        kind: "gallery",
+        id: "wall",
+        name: "Wall",
+        config: { image: "media", title: "title" },
+      },
+    ],
+  };
+
+  const mockExec = async (sql: string, params: SqlValue[] = []) => {
+    execCalls.push({ sql, params });
+    if (sql.includes("INSERT INTO _base_views")) {
+      const [id, _tableName, name, kind, configJson] = params;
+      const parsedConfig = JSON.parse(String(configJson)) as Record<string, unknown>;
+      liveTable = {
+        ...liveTable,
+        views: liveTable.views.map((v) =>
+          v.id === id
+            ? ({
+                ...v,
+                name: String(name),
+                kind: kind as typeof v.kind,
+                config: {
+                  ...parsedConfig,
+                  ...(v.kind === "table" && v.config.columnWidths
+                    ? { columnWidths: v.config.columnWidths }
+                    : {}),
+                },
+              } as typeof v)
+            : v,
+        ),
+      };
+    } else if (sql.includes("json_patch(config, json_object('columnWidths'")) {
+      const [column, width, id] = params;
+      liveTable = {
+        ...liveTable,
+        views: liveTable.views.map((v) =>
+          v.id === id && v.kind === "table"
+            ? {
+                ...v,
+                config: {
+                  ...v.config,
+                  columnWidths: { ...v.config.columnWidths, [String(column)]: Number(width) },
+                },
+              }
+            : v,
+        ),
+      };
+    }
+    return { changes: 1, lastInsertRowid: 0 };
+  };
+
+  const stubSdk = {
+    context: { locale: "en", theme: "light", route: "", canWrite: true },
+    ui: {
+      routeChanged: async () => {},
+      togglePin: async () => {},
+    },
+    db: {
+      query: mockQuery,
+      exec: mockExec,
+    },
+    on: () => () => {},
+  };
+  using _sdk = stubGlobal("bottega", stubSdk);
+  const { Workbench } = await import("../Workbench");
+  const { sdk } = await import("../../data/sdk");
+  await initBaseLocale("en");
+  using _querySpy = vi.spyOn(sdk.db, "query").mockImplementation(mockQuery);
+  using _execSpy = vi.spyOn(sdk.db, "exec").mockImplementation(mockExec);
+
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    width: "760px",
+    height: "480px",
+    display: "flex",
+    flexDirection: "column",
+  });
+  const noop = () => {};
+  let currentViewId = "grid";
+  let currentRevision = 1;
+  const renderBench = (canWrite: boolean) => (
+    <BaseLocaleProvider>
+      <TooltipProvider>
+        <Workbench
+          table={liveTable}
+          switcher={null}
+          changeStructure={noop}
+          importCsv={noop}
+          revision={currentRevision}
+          refresh={async () => {
+            currentRevision += 1;
+            return currentRevision;
+          }}
+          targetView={currentViewId}
+          targetRecord={undefined}
+          selectRecord={() => false}
+          choose={(id) => {
+            currentViewId = id;
+          }}
+          canWrite={canWrite}
+          theme="light"
+        />
+      </TooltipProvider>
+    </BaseLocaleProvider>
+  );
+
+  await using screen = await render(renderBench(true), { container });
+  await expect.element(screen.getByText("Bravo")).toBeVisible();
+
+  // 1. Desktop row height switch persists rowHeight="tall" into _base_views.
+  await userEvent.click(screen.getByRole("button", { name: "Row height" }));
+  await userEvent.click(page.getByRole("menuitemradio", { name: /Tall/ }));
+  await expect.poll(() => execCalls.length).toBe(1);
+  expect(JSON.parse(String(execCalls[0]?.params[4]))).toMatchObject({
+    rowHeight: "tall",
+    mediaAspect: "16:9",
+    orderColumn: "id",
+  });
+  await screen.rerender(renderBench(true));
+  expect(container.querySelector(".table-content")?.getAttribute("data-row-height")).toBe("tall");
+
+  // 2. Renaming the table view via ViewEditor preserves rowHeight, mediaAspect, and orderColumn.
+  await userEvent.click(screen.getByRole("button", { name: "View actions" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Edit view" }));
+  const viewNameInput = page.getByRole("dialog").getByLabelText("View name");
+  await userEvent.fill(viewNameInput, "Renamed Grid");
+  await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Save" }));
+  await expect.poll(() => execCalls.length).toBe(2);
+  expect(JSON.parse(String(execCalls[1]?.params[4]))).toMatchObject({
+    rowHeight: "tall",
+    mediaAspect: "16:9",
+    orderColumn: "id",
+  });
+  await screen.rerender(renderBench(true));
+
+  // 3. Column resize (via keyboard on resize handle) preserves rowHeight.
+  const resizeHandle = container.querySelector<HTMLElement>('[aria-label="Resize Title"]')!;
+  resizeHandle.focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await expect.poll(() => execCalls.length).toBe(3);
+  await screen.rerender(renderBench(true));
+  expect(liveTable.views[0]?.kind === "table" && liveTable.views[0].config.rowHeight).toBe("tall");
+  expect(
+    liveTable.views[0]?.kind === "table" && liveTable.views[0].config.columnWidths?.title,
+  ).toBeGreaterThan(0);
+
+  // 4. Gallery independent sorting persists and survives ViewEditor rename.
+  currentViewId = "wall";
+  await screen.rerender(renderBench(true));
+  await userEvent.click(screen.getByRole("button", { name: "Sort by" }));
+  await userEvent.click(page.getByRole("menuitem", { name: /Title/ }));
+  await expect.poll(() => execCalls.length).toBe(4);
+  expect(JSON.parse(String(execCalls[3]?.params[4]))).toMatchObject({
+    sort: [{ column: "title", dir: "asc" }],
+  });
+  await screen.rerender(renderBench(true));
+  await expect
+    .poll(() => queriedSql.some((sql) => sql.includes('ORDER BY "title" ASC')))
+    .toBe(true);
+
+  await userEvent.click(screen.getByRole("button", { name: "View actions" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Edit view" }));
+  const galleryNameInput = page.getByRole("dialog").getByLabelText("View name");
+  await userEvent.fill(galleryNameInput, "Sorted Wall");
+  await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Save" }));
+  await expect.poll(() => execCalls.length).toBe(5);
+  expect(JSON.parse(String(execCalls[4]?.params[4]))).toMatchObject({
+    sort: [{ column: "title", dir: "asc" }],
+  });
+
+  // 5. Read-only mode changes row height in-session via overrides without calling sdk.db.exec.
+  currentViewId = "grid";
+  execCalls.length = 0;
+  await screen.rerender(renderBench(false));
+  await userEvent.click(screen.getByRole("button", { name: "Row height" }));
+  await userEvent.click(page.getByRole("menuitemradio", { name: /Extra tall/ }));
+  expect(container.querySelector(".table-content")?.getAttribute("data-row-height")).toBe(
+    "extraTall",
+  );
+  expect(execCalls).toHaveLength(0);
+});
+
+it("exposes mobile 4-tier row height in fields sheet, gallery sort in mobile dock, and multiline RowEditor/RowDetails", async () => {
+  const rows = [{ id: 1, title: "Line A\nLine B", media: "[]", __base_storage: "itt" }];
+  const docks: unknown[] = [];
+  const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
+  const execCalls: Array<{ sql: string; params: SqlValue[] }> = [];
+
+  const mockQuery = async <Row extends SqlRow>(sql: string) => {
+    if (sql.includes("COUNT(*)")) {
+      return { rows: [{ count: rows.length }] as unknown as Row[], hasMore: false };
+    }
+    return {
+      rows: rows as unknown as Row[],
+      hasMore: false,
+      tableVersion: "v1",
+      recordIdentity: { tableId: "tbl-mob", tableEpoch: 0, rowRevisions: ["0:1"] },
+    };
+  };
+  const mockExec = async (sql: string, params: SqlValue[] = []) => {
+    execCalls.push({ sql, params });
+    return { changes: 1, lastInsertRowid: 0 };
+  };
+  const mockOn = (event: string, listener: (...args: unknown[]) => void) => {
+    const group = listeners.get(event) ?? new Set();
+    group.add(listener);
+    listeners.set(event, group);
+    return () => group.delete(listener);
+  };
+  const emit = (event: string, payload?: unknown) => {
+    for (const listener of listeners.get(event) ?? []) listener(payload);
+  };
+  const stubSdk = {
+    context: { locale: "en", theme: "light", route: "", canWrite: true },
+    ui: {
+      routeChanged: async () => {},
+      setHeader: async () => {},
+      setDock: async (dock: unknown) => {
+        docks.push(dock);
+      },
+      togglePin: async () => {},
+    },
+    db: {
+      query: mockQuery,
+      exec: mockExec,
+    },
+    on: mockOn,
+  };
+  using _sdk = stubGlobal("bottega", stubSdk);
+  const { Workbench } = await import("../Workbench");
+  const { RowDetails, RowEditor } = await import("../editors/RowEditor");
+  const { sdk } = await import("../../data/sdk");
+  await initBaseLocale("en");
+  using _querySpy = vi.spyOn(sdk.db, "query").mockImplementation(mockQuery);
+  using _execSpy = vi.spyOn(sdk.db, "exec").mockImplementation(mockExec);
+  using _onSpy = vi.spyOn(sdk, "on").mockImplementation(mockOn as typeof sdk.on);
+  const hadSetDock = Object.hasOwn(sdk.ui, "setDock");
+  const previousSetDock = sdk.ui.setDock;
+  (sdk.ui as { setDock?: (dock: unknown) => Promise<void> }).setDock = async (dock) => {
+    docks.push(dock);
+  };
+  using _restoreDock = {
+    [Symbol.dispose]() {
+      if (hadSetDock) {
+        (sdk.ui as { setDock?: unknown }).setDock = previousSetDock;
+      } else {
+        delete (sdk.ui as { setDock?: unknown }).setDock;
+      }
+    },
+  };
+
+  const mobileTable: BaseTable = {
+    name: "Items",
+    tableId: "tbl-mob",
+    description: "Mobile test",
+    rowCount: 1,
+    columns: [
+      {
+        id: "id",
+        name: "ID",
+        type: "number",
+        sqlType: "INTEGER",
+        notNull: true,
+        primaryKey: true,
+        hidden: true,
+        options: [],
+      },
+      {
+        id: "title",
+        name: "Title",
+        type: "text",
+        sqlType: "TEXT",
+        notNull: false,
+        primaryKey: false,
+        hidden: false,
+        options: [],
+      },
+      {
+        id: "media",
+        name: "Media",
+        type: "attachment",
+        sqlType: "TEXT",
+        notNull: false,
+        primaryKey: false,
+        hidden: false,
+        options: [],
+      },
+    ],
+    views: [
+      { kind: "table", id: "grid", name: "Grid", config: {} },
+      { kind: "gallery", id: "wall", name: "Wall", config: { image: "media", title: "title" } },
+    ],
+  };
+
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    width: "390px",
+    height: "560px",
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+  });
+  const noop = () => {};
+  const renderMobile = (targetView: string, nativeDock = false) => (
+    <BaseLocaleProvider>
+      <TooltipProvider>
+        <Workbench
+          table={mobileTable}
+          mobileLayout
+          nativeHeader
+          nativeDock={nativeDock}
+          switcher={null}
+          changeStructure={noop}
+          importCsv={noop}
+          revision={1}
+          refresh={async () => 1}
+          targetView={targetView}
+          targetRecord={undefined}
+          selectRecord={() => false}
+          choose={noop}
+          canWrite
+          theme="light"
+        />
+      </TooltipProvider>
+    </BaseLocaleProvider>
+  );
+
+  await using screen = await render(renderMobile("grid", false), { container });
+  await expect.element(screen.getByText(/Line A/)).toBeVisible();
+  expect(container.querySelectorAll(".mobile-dock-bar")).toHaveLength(1);
+
+  // Mobile fields sheet embeds the 4-button >=44px row-height radiogroup at the top.
+  await userEvent.click(screen.getByRole("button", { name: "Fields" }));
+  const radioGroup = page.getByRole("radiogroup", { name: "Row height" }).element();
+  const radios = Array.from(radioGroup.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+  expect(radios).toHaveLength(4);
+  for (const radio of radios) {
+    expect(radio.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  }
+  await userEvent.click(page.getByRole("radio", { name: /Tall.*120px/ }));
+  await expect.poll(() => execCalls.length).toBe(1);
+  expect(JSON.parse(String(execCalls[0]?.params[4]))).toMatchObject({ rowHeight: "tall" });
+  await userEvent.keyboard("{Escape}");
+
+  // Gallery exposes the sort slot in the mobile native dock without modifying baseRoutes.ts.
+  await screen.rerender(renderMobile("wall", true));
+  await expect
+    .poll(() => {
+      const last = docks.at(-1) as { mode?: string; items?: Array<{ id: string }> } | undefined;
+      return last?.mode === "actions" && last.items?.some((item) => item.id === "sort");
+    })
+    .toBe(true);
+  await act(() => {
+    emit("dockaction", "sort");
+  });
+  await expect.element(page.getByRole("dialog")).toBeVisible();
+  await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Title" }));
+  await expect.poll(() => execCalls.length).toBe(2);
+  expect(JSON.parse(String(execCalls[1]?.params[4]))).toMatchObject({
+    sort: [{ column: "title", dir: "asc" }],
+  });
+
+  // RowEditor uses adaptive <textarea> for non-binary text and RowDetails preserves pre-wrap.
+  const savedForm: SqlRow[] = [];
+  {
+    await using _editorScreen = await render(
+      <BaseLocaleProvider>
+        <RowEditor
+          columns={mobileTable.columns}
+          onSave={async (values) => {
+            savedForm.push(values);
+          }}
+          onClose={noop}
+        />
+      </BaseLocaleProvider>,
+    );
+    const editorDialog = page.getByRole("dialog");
+    await expect.element(editorDialog).toBeVisible();
+    const formTextarea = editorDialog.getByLabelText("Title").element();
+    expect(formTextarea.tagName).toBe("TEXTAREA");
+    await userEvent.type(formTextarea, "First line{Enter}Second line");
+    await userEvent.click(editorDialog.getByRole("button", { name: "Save" }));
+    await expect.poll(() => savedForm.at(-1)).toEqual({ title: "First line\nSecond line" });
+  }
+
+  // RowEditor keeps binary BLOB fields on a single-line Base64 <input> even though RowEditor maps binary columns to text.
+  {
+    const blobColumn = {
+      id: "payload",
+      name: "Payload",
+      type: "text" as const,
+      sqlType: "BLOB",
+      notNull: false,
+      primaryKey: false,
+      hidden: false,
+      options: [],
+    };
+    await using _binaryScreen = await render(
+      <BaseLocaleProvider>
+        <RowEditor
+          columns={[...mobileTable.columns, blobColumn]}
+          row={{
+            id: "1",
+            values: { id: 1, title: "Plain", media: "[]", payload: "AQID" },
+            key: [{ column: "id", storage: "integer", value: 1 }],
+            snapshot: [
+              { column: "id", storage: "integer", value: 1 },
+              { column: "title", storage: "text", value: "Plain" },
+              { column: "media", storage: "text", value: "[]" },
+              { column: "payload", storage: "blob", value: "AQID" },
+            ],
+          }}
+          onSave={async () => {}}
+          onClose={noop}
+        />
+      </BaseLocaleProvider>,
+    );
+    const binaryDialog = page.getByRole("dialog");
+    await expect.element(binaryDialog).toBeVisible();
+    const payloadControl = binaryDialog.getByLabelText("Payload").element();
+    expect(payloadControl.tagName).toBe("INPUT");
+    expect(binaryDialog.getByLabelText("Title").element().tagName).toBe("TEXTAREA");
+    await expect.element(binaryDialog.getByText("Enter the binary value in Base64.")).toBeVisible();
+  }
+
+  await using _detailsScreen = await render(
+    <BaseLocaleProvider>
+      <RowDetails
+        columns={mobileTable.columns}
+        row={{
+          id: "1",
+          values: { id: 1, title: "Line A\nLine B", media: "[]" },
+          key: [{ column: "id", storage: "integer", value: 1 }],
+          snapshot: [
+            { column: "id", storage: "integer", value: 1 },
+            { column: "title", storage: "text", value: "Line A\nLine B" },
+            { column: "media", storage: "text", value: "[]" },
+          ],
+        }}
+        onClose={noop}
+      />
+    </BaseLocaleProvider>,
+  );
+  const detailsDialog = page.getByRole("dialog");
+  await expect.element(detailsDialog).toBeVisible();
+  const dd = detailsDialog.getByText(/Line A/).element();
+  expect(window.getComputedStyle(dd).whiteSpace).toBe("pre-wrap");
 });

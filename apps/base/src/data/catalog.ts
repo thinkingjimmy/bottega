@@ -48,10 +48,17 @@ async function readMetadata(name: string, order: string) {
 export async function readCatalog(previous: BaseTable[] | undefined, refreshMetadata: boolean) {
   const tables = await sdk.db.tables();
   if (previous && !refreshMetadata) {
-    const counts = new Map(tables.map(({ name, rowCount }) => [name, rowCount]));
+    const info = new Map(tables.map((table) => [table.name, table]));
     return previous.flatMap((table) => {
-      const rowCount = counts.get(table.name);
-      return rowCount === undefined ? [] : [{ ...table, rowCount }];
+      const current = info.get(table.name);
+      if (!current) return [];
+      return [
+        {
+          ...table,
+          rowCount: current.rowCount,
+          ...(current.tableId !== undefined ? { tableId: current.tableId } : {}),
+        },
+      ];
     });
   }
   const names = new Set(tables.map((table) => table.name));

@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ConfirmationDialog } from "../../components/overlays/app-dialog";
 import type { BaseColumn, BaseRow, SqlField, SqlRow } from "../../core/model/base-values";
 import type { View, ViewKind } from "../../core/model/views";
+import type { UpdateFieldKinds } from "../../data/attachments";
 import type { BaseTable } from "../../data/catalog";
 import { addColumn, deleteView, insertRow, saveField, saveView } from "../../data/mutations";
 import { addBoardGroupColumn } from "../../data/schema/structure";
@@ -39,7 +40,7 @@ export function WorkspaceDialog({
   table: BaseTable;
   refresh: (metadata?: boolean) => Promise<number>;
   close: () => void;
-  update: (row: BaseRow, patch: SqlRow) => Promise<void>;
+  update: (row: BaseRow, patch: SqlRow, fieldKinds?: UpdateFieldKinds) => Promise<void>;
   remove: (row: BaseRow) => Promise<void>;
   choose: (id: string) => void;
   writable: boolean;
@@ -64,9 +65,9 @@ export function WorkspaceDialog({
           single={editing.column}
           seed={editing.seed}
           onClose={close}
-          onSave={async (values) => {
+          onSave={async (values, fieldKinds) => {
             requireWrite(writable);
-            if (editing.row) return update(editing.row, values);
+            if (editing.row) return update(editing.row, values, fieldKinds);
             const seed = editing.seed;
             const seeded = seed && !Object.hasOwn(values, seed.column);
             await insertRow(
@@ -75,6 +76,7 @@ export function WorkspaceDialog({
               seed && (seeded || seed.storage === "blob")
                 ? { [seed.column]: seed.storage }
                 : undefined,
+              fieldKinds,
             );
             await refresh();
           }}

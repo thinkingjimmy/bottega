@@ -33,15 +33,17 @@ import { MoreRows, ReadError, useViewPages, type ViewProps } from "./common";
 import { deleteRows } from "../../data/mutations";
 import { FormDialog } from "../editors/FormDialog";
 import { TableCell } from "../editors/table/TableCell";
-import { editorKind, useCellEditing } from "../editors/table/useCellEditing";
+import { editorKind, sameCell, useCellEditing } from "../editors/table/useCellEditing";
 import { ColumnMenuItems, columnIcon, type ColumnActions } from "../chrome/ColumnMenu";
 import { useBaseText } from "../i18n/translate";
-import type { TableCalculation } from "../../core/model/views";
+import type { TableCalculation, TableRowHeight } from "../../core/model/views";
 import { groupRows } from "./table/groupRows";
 import {
+  isRichMediaTableLayout,
   resolveTableColumnWidth,
   shouldFreezeFirstColumn,
   tableRowHeight,
+  tableTextClampLines,
 } from "./table/mobileTableLayout.logic";
 import { GroupSubtotal, TableSummary } from "./TableSummary";
 
@@ -154,11 +156,34 @@ export function TableView(
     autoResetAll: false,
   });
   const rows = grid.getRowModel().rows;
-  const activeRowHeight = tableRowHeight(mobile);
+  const rowHeight: TableRowHeight = view.config.rowHeight ?? "compact";
+  const activeRowHeight = tableRowHeight(mobile, rowHeight);
+  const compactRowHeight = tableRowHeight(mobile, "compact");
+  const textClampLines = tableTextClampLines[rowHeight];
+  const richMediaLayout = isRichMediaTableLayout(rowHeight, visible);
+  const [viewportWidth, setViewportWidth] = useState<number | undefined>(() =>
+    typeof window === "undefined" ? undefined : window.innerWidth,
+  );
+  useEffect(() => {
+    if (!mobile || !richMediaLayout) return;
+    const viewport = scroll.current;
+    if (!viewport) return;
+    const updateWidth = () => {
+      const width = Math.round(viewport.clientWidth);
+      if (width > 0) setViewportWidth((current) => (current === width ? current : width));
+    };
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [mobile, richMediaLayout]);
   const virtual = useVirtualizer({
     count: layout?.length ?? rows.length,
     getScrollElement: () => scroll.current,
-    estimateSize: () => activeRowHeight,
+    estimateSize: (index) => {
+      const item = layout?.[index];
+      return item && item.kind !== "row" ? compactRowHeight : activeRowHeight;
+    },
     rangeExtractor,
     getItemKey: (index) => layout?.[index]?.id ?? rows[index]?.id ?? index,
     initialRect: { width: 320, height: 480 },
@@ -168,7 +193,7 @@ export function TableView(
   });
   useEffect(() => {
     virtual.measure();
-  }, [activeRowHeight, virtual]);
+  }, [activeRowHeight, compactRowHeight, virtual]);
   const items = virtual.getVirtualItems();
   const padEnd = Math.max(0, virtual.getTotalSize() - (items.at(-1)?.end ?? 0));
   const separateSummaryBar = Boolean(props.footerRowCount);
@@ -180,7 +205,11 @@ export function TableView(
       (separateSummaryBar ? 1 : 0),
   );
   const widths = view.config.columnWidths;
-  const widthFor = (column: BaseColumn) => resolveTableColumnWidth(column, widths, preview, mobile);
+  const widthOptions = richMediaLayout
+    ? { richMedia: true, ...(mobile ? { viewportWidth } : {}) }
+    : undefined;
+  const widthFor = (column: BaseColumn) =>
+    resolveTableColumnWidth(column, widths, preview, mobile, widthOptions);
   const first = visible[0];
   const firstWidth = first ? widthFor(first) : 0;
   const freezeFirst = shouldFreezeFirstColumn(firstWidth, mobile);
@@ -271,11 +300,14 @@ export function TableView(
         <div
           className="table-content"
           data-freeze-first={freezeFirst || undefined}
+          data-row-height={rowHeight}
           style={
             {
               inlineSize: tableWidth,
               "--base-leading-width": `${leadingWidth}px`,
               "--base-row-height": `${activeRowHeight}px`,
+              "--base-chrome-row-height": `${compactRowHeight}px`,
+              "--base-text-lines": String(textClampLines),
             } as CSSProperties
           }
         >
@@ -455,28 +487,36 @@ export function TableView(
                           </label>
                         </td>
                       ) : null}
-                      {visible.map((column) => (
-                        <td
-                          key={column.id}
-                          data-column-id={column.id}
-                          data-column-type={column.type}
-                          data-pin={column === first ? "first" : undefined}
-                        >
-                          {canEdit && !column.generated ? (
-                            <TableCell
-                              cell={{ row, column, index }}
-                              editing={editing}
-                              coarse={coarse}
-                              openSheet={() => edit(row, column)}
-                              errorId={errorId}
-                            />
-                          ) : (
-                            <span className="cell-text">
-                              {baseCellText(column, row.values[column.id])}
-                            </span>
-                          )}
-                        </td>
-                      ))}
+                      {visible.map((column) => {
+                        const cell = { row, column, index };
+                        const isEditingCell = sameCell(editing.active, cell);
+                        return (
+                          <td
+                            key={column.id}
+                            data-column-id={column.id}
+                            data-column-type={column.type}
+                            data-pin={column === first ? "first" : undefined}
+                            data-editing={isEditingCell ? "true" : undefined}
+                          >
+                            {canEdit && !column.generated ? (
+                              <TableCell
+                                cell={cell}
+                                editing={editing}
+                                coarse={coarse}
+                                rowHeight={rowHeight}
+                                openSheet={() => edit(row, column)}
+                                errorId={errorId}
+                              />
+                            ) : (
+                              <span className="cell-text">
+                                <span className="cell-text-lines">
+                                  {baseCellText(column, row.values[column.id])}
+                                </span>
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
                       {writable ? (
                         <td className="row-actions-cell">
                           <DropdownMenu>

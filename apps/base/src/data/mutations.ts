@@ -17,6 +17,7 @@ import {
   type SqlValue,
 } from "../core/model/base-values";
 import type { View } from "../core/model/views";
+import { saveRowChanges, type SaveRowChangesResult, type UpdateFieldKinds } from "./attachments";
 import { fieldsTable, viewsTable, type BaseTable } from "./catalog";
 import { sdk } from "./sdk";
 import { bindCell, quote, rowIdentity, rowSnapshot } from "./sql";
@@ -98,30 +99,26 @@ export async function updateRow(
   row: BaseRow,
   values: SqlRow,
   storage?: Record<string, SqlStorage>,
-) {
-  const original = rowSnapshot(table, row);
-  const fields = inputFields(table, values, row, storage);
-  for (const { column, value } of fields) {
-    if (column.primaryKey && missingKey(value)) {
-      throw new RowWriteError("primaryKeyRequired", column.name);
-    }
-  }
-  if (!fields.length) {
-    if (!(await hasRow(table, original))) await rejectUnmatchedWrite(table, row);
-    return;
-  }
-  const { changes } = await sdk.db.exec(
-    `UPDATE ${quote(table.name)} SET ${fields.map(({ column, binding }) => `${quote(column.id)} = ${binding.sql}`).join(", ")} WHERE ${original.text}`,
-    [...fields.map(({ binding }) => binding.value), ...original.params],
-  );
-  if (changes === 0) await rejectUnmatchedWrite(table, row);
+  fieldKinds?: UpdateFieldKinds,
+): Promise<SaveRowChangesResult> {
+  return saveRowChanges({ table, row, values, storage, fieldKinds });
 }
 
 export async function insertRow(
   table: BaseTable,
   values: SqlRow,
   storage?: Record<string, SqlStorage>,
+  fieldKinds?: UpdateFieldKinds,
 ) {
+  if (fieldKinds) {
+    for (const column of table.columns) {
+      if (!Object.hasOwn(fieldKinds, column.id)) continue;
+      const liveKind = column.type === "attachment" ? "attachment" : "non_attachment";
+      if (fieldKinds[column.id] !== liveKind) {
+        throw new RowWriteError("fieldTypeChanged", column.name);
+      }
+    }
+  }
   const fields = inputFields(table, values, undefined, storage).filter(
     ({ column, value }) => !column.primaryKey || !missingKey(value),
   );

@@ -16,11 +16,20 @@ import {
 } from "../core/model/base-values";
 import type { Filter, Sort } from "../core/model/views";
 import type { BaseTable } from "./catalog";
+import type { RecordIdentity } from "./sdk";
 
 export const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 export const hasColumn = (table: BaseTable, name: string) =>
   table.columns.some(({ id }) => id === name);
 const keyColumns = (table: BaseTable) => table.columns.filter((column) => column.primaryKey);
+
+export function keySignature(parts: readonly Pick<SqlField, "column" | "storage" | "value">[]) {
+  return JSON.stringify(
+    [...parts]
+      .sort((a, b) => (a.column < b.column ? -1 : a.column > b.column ? 1 : 0))
+      .map(({ column, storage, value }) => [column, storage, value]),
+  );
+}
 const storageByInitial: Readonly<Record<string, SqlStorage>> = {
   b: "blob",
   i: "integer",
@@ -47,7 +56,15 @@ export function rowProjection(table: BaseTable) {
   );
   return {
     columns: types ? `*, ${types} AS ${quote(alias)}` : "*",
-    rows(values: SqlRow[], offset: number, tableVersion?: string): BaseRow[] {
+    rows(
+      values: readonly SqlRow[],
+      offset: number,
+      tableVersion?: string,
+      recordIdentity?: RecordIdentity,
+    ): BaseRow[] {
+      const hasAlignedRevisions =
+        recordIdentity !== undefined && recordIdentity.rowRevisions.length === values.length;
+      const tableId = recordIdentity?.tableId ?? table.tableId;
       return values.map((record, index) => {
         const cells = { ...record };
         const storage = String(cells[alias] ?? "");
@@ -63,12 +80,16 @@ export function rowProjection(table: BaseTable) {
           return part;
         });
         const key = parts.length && parts.every(({ value }) => value !== null) ? parts : null;
+        const recordRevision =
+          key !== null && hasAlignedRevisions ? recordIdentity.rowRevisions[index] : undefined;
         return {
           id: key === null ? `row:${offset + index}` : JSON.stringify(key),
           values: cells,
           key,
           snapshot,
           ...(tableVersion === undefined ? {} : { tableVersion }),
+          ...(tableId === undefined ? {} : { tableId }),
+          ...(recordRevision === undefined ? {} : { recordRevision }),
         };
       });
     },

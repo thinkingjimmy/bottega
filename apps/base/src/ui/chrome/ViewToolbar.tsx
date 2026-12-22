@@ -14,6 +14,7 @@ import {
   List,
   ListTree,
   Map as MapIcon,
+  Rows3,
   Search,
   Pencil,
   Plus,
@@ -33,9 +34,17 @@ import {
   DropdownMenuTrigger,
 } from "../../components/overlays/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/overlays/tooltip";
-import { viewKinds, type Filter, type View, type ViewKind } from "../../core/model/views";
+import {
+  tableRowHeights,
+  viewKinds,
+  type Filter,
+  type TableRowHeight,
+  type View,
+  type ViewKind,
+} from "../../core/model/views";
 import type { BaseTable } from "../../data/catalog";
 import { useBaseText } from "../i18n/translate";
+import { desktopTableRowHeights } from "../views/table/mobileTableLayout.logic";
 import { FieldsMenu, type ColumnActions } from "./ColumnMenu";
 import { Filters } from "./Filters";
 import { BoardFieldsMenu } from "../views/kanban/FieldsMenu";
@@ -48,6 +57,13 @@ const viewIcons: Record<ViewKind, LucideIcon> = {
   chart: ChartPie,
   gallery: Images,
 };
+
+const rowHeightLabels = {
+  compact: "rowHeightCompact",
+  medium: "rowHeightMedium",
+  tall: "rowHeightTall",
+  extraTall: "rowHeightExtraTall",
+} as const satisfies Record<TableRowHeight, string>;
 
 export function ViewToolbar({
   table,
@@ -66,6 +82,7 @@ export function ViewToolbar({
   findRecords,
   changeSort,
   changeGroup,
+  changeRowHeight,
   compact = false,
   mobile = false,
 }: {
@@ -85,12 +102,15 @@ export function ViewToolbar({
   findRecords: () => void;
   changeSort: (column: string) => void;
   changeGroup: (column: string) => void;
+  changeRowHeight?: ((rowHeight: TableRowHeight) => void) | undefined;
   compact?: boolean | undefined;
   mobile?: boolean | undefined;
 }) {
   const t = useBaseText();
   const activeTabRef = useRef<HTMLDivElement>(null);
-  const list = view.kind === "list" ? view.config : undefined;
+  const sortable = view.kind === "list" || view.kind === "gallery" ? view.config : undefined;
+  const currentRowHeight: TableRowHeight =
+    view.kind === "table" ? (view.config.rowHeight ?? "compact") : "compact";
   const reason = !canWrite ? t("readOnly") : !writable ? t("noPrimaryKey") : undefined;
 
   useEffect(() => {
@@ -205,7 +225,7 @@ export function ViewToolbar({
         {tabs}
         {mobile ? null : (
           <div className="view-actions">
-            {list ? (
+            {sortable ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button type="button" size="sm" variant="ghost" disabled={savingView}>
@@ -216,13 +236,56 @@ export function ViewToolbar({
                   {table.columns.map(({ id, name }) => (
                     <DropdownMenuItem key={id} onSelect={() => changeSort(id)}>
                       {name}{" "}
-                      {list.sort?.[0]?.column === id
-                        ? list.sort[0].dir === "asc"
+                      {sortable.sort?.[0]?.column === id
+                        ? sortable.sort[0].dir === "asc"
                           ? "↑"
                           : "↓"
                         : ""}
                     </DropdownMenuItem>
                   ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+            {view.kind === "table" && changeRowHeight ? (
+              <DropdownMenu>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="relative"
+                        disabled={savingView}
+                        aria-label={t("rowHeight")}
+                      >
+                        <Rows3 size={15} aria-hidden />
+                        {currentRowHeight !== "compact" ? (
+                          <span className="control-dot" aria-hidden />
+                        ) : null}
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("rowHeight")}</TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent align="end" className="w-auto min-w-44">
+                  <DropdownMenuLabel>{t("rowHeight")}</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={currentRowHeight}
+                    onValueChange={(value) => {
+                      const tier = tableRowHeights.find((item) => item === value);
+                      if (tier) changeRowHeight(tier);
+                    }}
+                  >
+                    {tableRowHeights.map((tier) => (
+                      <DropdownMenuRadioItem key={tier} value={tier}>
+                        <span>{t(rowHeightLabels[tier])}</span>
+                        <small className="ml-auto pl-3 text-xs text-muted-foreground tabular-nums">
+                          {desktopTableRowHeights[tier]}px
+                        </small>
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}

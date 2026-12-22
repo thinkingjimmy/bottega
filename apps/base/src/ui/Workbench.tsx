@@ -23,8 +23,10 @@ import {
   type Filter,
   type Sort,
   type TableCalculation,
+  type TableRowHeight,
   type View,
 } from "../core/model/views";
+import type { UpdateFieldKinds } from "../data/attachments";
 import { tableHasPrimaryKey, type BaseTable } from "../data/catalog";
 import { useResource } from "../data/live";
 import { exportCsv } from "../data/schema/csv";
@@ -70,7 +72,7 @@ const OPEN_OVERLAY_SELECTOR = `${NON_EDITABLE_OVERLAY_SELECTOR}, .table-cell-inp
 const EDITABLE_OVERLAY_SELECTOR = '[data-base-form-dialog][data-state="open"], .table-cell-input';
 const withFilter = (view: View, filter: Filter[]): View =>
   ({ ...view, config: { ...view.config, filter } }) as View;
-const withSort = <T extends Extract<View, { kind: "table" | "list" | "kanban" }>>(
+const withSort = <T extends Extract<View, { kind: "table" | "list" | "kanban" | "gallery" }>>(
   view: T,
   sort: Sort[],
 ): T => ({ ...view, config: { ...view.config, sort } });
@@ -203,7 +205,7 @@ export function Workbench({
   }
 
   function changeSort(column: string, append = false) {
-    if (view.kind !== "table" && view.kind !== "list") return;
+    if (view.kind !== "table" && view.kind !== "list" && view.kind !== "gallery") return;
     const sort = view.config.sort ?? [];
     const index = sort.findIndex((item) => item.column === column);
     const direction = append || index === 0 ? sort[index]?.dir : undefined;
@@ -222,10 +224,21 @@ export function Workbench({
 
   // A column menu sets one sort order; Shift-clicking a header still adds a secondary order.
   function setSort(column: string, dir?: "asc" | "desc") {
-    if (view.kind !== "table" && view.kind !== "list" && view.kind !== "kanban") return;
+    if (
+      view.kind !== "table" &&
+      view.kind !== "list" &&
+      view.kind !== "kanban" &&
+      view.kind !== "gallery"
+    )
+      return;
     const rest = (view.config.sort ?? []).filter((item) => item.column !== column);
     const sort = dir ? [{ column, dir }] : rest;
     editView(withSort(view, sort));
+  }
+
+  function changeRowHeight(rowHeight: TableRowHeight) {
+    if (view.kind !== "table") return;
+    editView({ ...view, config: { ...view.config, rowHeight } });
   }
 
   function toggleHidden(column: string) {
@@ -248,7 +261,10 @@ export function Workbench({
   }
 
   const sorted =
-    view.kind === "table" || view.kind === "list" || view.kind === "kanban"
+    view.kind === "table" ||
+    view.kind === "list" ||
+    view.kind === "kanban" ||
+    view.kind === "gallery"
       ? (view.config.sort ?? [])
       : undefined;
   const visibility =
@@ -322,13 +338,15 @@ export function Workbench({
     });
   }
 
-  function update(row: BaseRow, patch: SqlRow) {
-    return apply(row, patch, () => updateRow(table, row, patch));
+  async function update(row: BaseRow, patch: SqlRow, fieldKinds?: UpdateFieldKinds) {
+    await apply(row, patch, () => updateRow(table, row, patch, undefined, fieldKinds));
   }
 
-  function move(row: BaseRow, column: string, { storage, value }: SqlCell) {
+  async function move(row: BaseRow, column: string, { storage, value }: SqlCell) {
     const patch = { [column]: value };
-    return apply(row, patch, () => updateRow(table, row, patch, { [column]: storage }));
+    await apply(row, patch, () =>
+      updateRow(table, row, patch, { [column]: storage }, { [column]: "non_attachment" }),
+    );
   }
 
   function openRecord(row: BaseRow) {
@@ -725,6 +743,7 @@ export function Workbench({
         addRow={() => setEditing({ kind: "row" })}
         onFilter={(filter) => editView(withFilter(view, filter))}
         changeSort={changeSort}
+        changeRowHeight={changeRowHeight}
         changeGroup={(groupBy) => {
           if (view.kind === "table")
             editView({ ...view, config: { ...view.config, groupBy: groupBy || undefined } });
@@ -858,6 +877,7 @@ export function Workbench({
           addRow={() => setEditing({ kind: "row" })}
           onFilter={(filter) => editView(withFilter(view, filter))}
           changeSort={changeSort}
+          changeRowHeight={changeRowHeight}
           changeGroup={(groupBy) => {
             if (view.kind === "table")
               editView({ ...view, config: { ...view.config, groupBy: groupBy || undefined } });

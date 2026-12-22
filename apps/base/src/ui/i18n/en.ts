@@ -242,4 +242,14 @@ export const en = {
   selectedRowsCount: "{{count}} rows selected",
   selectedRowsCount_one: "{{count}} row selected",
   selectRowsHint: "Select rows to delete",
+  rowHeight: "Row height",
+  rowHeightCompact: "Compact",
+  rowHeightMedium: "Medium",
+  rowHeightTall: "Tall",
+  rowHeightExtraTall: "Extra tall",
+  rowIdentityChanged: "This record was replaced in another session. Reopen it to continue.",
+  fieldTypeChanged: "This field’s type changed in another session. Refresh before saving again.",
+  triggerConflict: "A database rule rejected this change. Review your draft and try again.",
+  invalidAttachmentCell:
+    "This attachment field contains invalid data and couldn’t be updated. Fix or clear it before saving.",
 };

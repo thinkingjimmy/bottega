@@ -453,7 +453,7 @@
 
 .table-group,
 .group-subtotal {
-  height: var(--base-row-height, 40px);
+  height: var(--base-chrome-row-height, 40px);
 }
 .data-table .table-group th {
   padding-inline: 12px;
@@ -486,7 +486,7 @@
   border-block-end: 1px solid var(--border);
 }
 .group-subtotal .summary-trigger {
-  min-block-size: calc(var(--base-row-height, 40px) - 1px);
+  min-block-size: calc(var(--base-chrome-row-height, 40px) - 1px);
   padding: 6px 10px;
 }
 .subtotal-label {
@@ -728,6 +728,9 @@
   position: relative;
   color: var(--fg-muted);
 }
+.data-table tbody td {
+  position: relative;
+}
 :is(.table-content, .table-summary-content) [data-pin="selection"],
 :is(.table-content, .table-summary-content)[data-freeze-first] [data-pin="first"] {
   position: sticky;
@@ -737,6 +740,10 @@
 }
 :is(.table-content, .table-summary-content)[data-freeze-first] [data-pin="first"] {
   inset-inline-start: var(--base-leading-width);
+}
+.table-content .data-table td[data-editing="true"] {
+  overflow: visible;
+  z-index: 20;
 }
 .row-selection {
   display: grid;
@@ -828,6 +835,48 @@ th[aria-sort] .sort-column {
 .cell-button:hover {
   background: var(--bottega-bg-elevated);
   color: var(--accent);
+}
+.cell-text-lines {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table-content[data-row-height]:not([data-row-height="compact"]) .data-table tbody td {
+  vertical-align: top;
+}
+.table-content[data-row-height]:not([data-row-height="compact"]) .cell-text,
+.table-content[data-row-height]:not([data-row-height="compact"]) .cell-button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  box-sizing: border-box;
+  height: calc(var(--base-row-height, 40px) - 1px);
+  padding: 9px 12px;
+  line-height: 1.4;
+  white-space: normal;
+}
+.table-content[data-row-height="medium"]:not([data-row-height="compact"]) .cell-text,
+.table-content[data-row-height="medium"]:not([data-row-height="compact"]) .cell-button {
+  padding: 7px 12px 6px;
+  line-height: 1.32;
+}
+.table-content[data-row-height]:not([data-row-height="compact"]) .cell-text-lines {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--base-text-lines, 3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.table-content[data-row-height]:not([data-row-height="compact"]) .row-selection {
+  align-items: start;
+  padding-block-start: 10px;
+}
+.table-content[data-row-height]:not([data-row-height="compact"]) .data-table td.row-actions-cell {
+  padding-block-start: 5px;
 }
 .empty-cell {
   color: var(--fg-muted);
@@ -933,6 +982,9 @@ th[aria-sort] .sort-column {
 .record-fields dd {
   display: inline;
   overflow-wrap: anywhere;
+}
+.record-details-fields dd {
+  white-space: pre-wrap;
 }
 .record-actions {
   position: absolute;
@@ -1082,6 +1134,14 @@ th[aria-sort] .sort-column {
 }
 .form-field select {
   min-width: 0;
+}
+.form-field textarea.base-field-textarea {
+  min-height: 54px;
+  max-height: 14rem;
+  padding: 7px 10px;
+  line-height: 1.45;
+  field-sizing: content;
+  resize: vertical;
 }
 .form-grid {
   display: grid;
@@ -1300,8 +1360,18 @@ th[aria-sort] .sort-column {
 .workbench[data-mobile] .cell-text,
 .workbench[data-mobile] .cell-button {
   padding: 0 9px;
-  line-height: calc(var(--base-row-height, 44px) - 2px);
+  line-height: calc(var(--base-chrome-row-height, 44px) - 2px);
   font-size: 0.84rem;
+}
+.workbench[data-mobile] .table-content[data-row-height]:not([data-row-height="compact"]) .cell-text,
+.workbench[data-mobile]
+  .table-content[data-row-height]:not([data-row-height="compact"])
+  .cell-button {
+  box-sizing: border-box;
+  height: calc(var(--base-row-height, 44px) - 1px);
+  padding: 8px 8px;
+  line-height: 1.4;
+  white-space: normal;
 }
 .workbench[data-mobile] .data-table td[data-column-type="number"] .cell-text,
 .workbench[data-mobile] .data-table td[data-column-type="number"] .cell-button {
@@ -1670,4 +1740,54 @@ th[aria-sort] .sort-column {
 .mobile-sheet-add-col {
   margin-block-start: 6px;
   min-height: 42px;
+}
+.mobile-row-height-section {
+  display: grid;
+  gap: 8px;
+  padding-block-end: 4px;
+}
+.mobile-sheet-section-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--fg-muted);
+  padding-inline: 2px;
+}
+.mobile-row-height-seg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.mobile-row-height-seg button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--fg);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.mobile-row-height-seg button small {
+  font-size: 0.68rem;
+  font-weight: 400;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.mobile-row-height-seg button[data-active] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  color: var(--accent);
+  font-weight: 600;
+}
+.mobile-row-height-seg button[data-active] small {
+  color: var(--accent);
+}
+.mobile-row-height-seg button:disabled {
+  opacity: 0.45;
+  pointer-events: none;
 }
