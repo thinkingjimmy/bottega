@@ -61,10 +61,7 @@ import {
   useMobileProjectMoveStatus,
 } from "../projectMove/mobileProjectMoveStore";
 import { removeRelocatedPersistedPinnedAppEntry } from "../projectMove/persistedPinnedShortcuts";
-import {
-  selectScopedConfirmedFallback,
-  type MobileMovedTargetTableFallback,
-} from "../projectMove/resolveMovedTarget";
+import type { MobileMovedTargetTableFallback } from "../projectMove/resolveMovedTarget";
 import { useMobileMovedTargetResolution } from "../projectMove/useMobileMovedTargetResolution";
 import { SpaceBrandIcon, SpaceCreationIcon } from "./SpaceArtwork";
 import { SpaceCardThumbnail } from "./SpaceCardThumbnail";
@@ -261,9 +258,10 @@ function SpaceSplitBasePreview(props: {
   const {
     checking: movedChecking,
     resolution: movedResolution,
-    probeKey: movedProbeKey,
+    opening: openingTarget,
+    activeFallback,
     recheck: recheckMovedTarget,
-    confirmMatchedTarget,
+    openMatchedTarget,
   } = useMobileMovedTargetResolution({
     environmentId: props.item.environmentId,
     projectId: props.item.projectId,
@@ -275,45 +273,6 @@ function SpaceSplitBasePreview(props: {
     hasLoadedApp: Boolean(app && origin),
     enabled: props.live,
   });
-
-  const [confirmedFallbackState, setConfirmedFallbackState] = useState<{
-    readonly probeKey: string;
-    readonly fallback: MobileMovedTargetTableFallback;
-  } | null>(null);
-  const [pendingOpen, setPendingOpen] = useState<{
-    readonly requestSeq: number;
-    readonly probeKey: string;
-    readonly matchKey: string;
-  } | null>(null);
-  const matchKey =
-    movedResolution?.kind === "matched"
-      ? `${movedResolution.targetEnvironmentId}:${movedResolution.targetProjectId}:${movedResolution.appId}:${movedResolution.tableId ?? ""}:${movedResolution.route}`
-      : null;
-  const openingTarget =
-    pendingOpen !== null &&
-    movedProbeKey !== null &&
-    matchKey !== null &&
-    pendingOpen.probeKey === movedProbeKey &&
-    pendingOpen.matchKey === matchKey;
-  const mountedRef = useRef(true);
-  const openRequestSeqRef = useRef(0);
-  const latestMatchKeyRef = useRef<string | null>(null);
-  const latestProbeKeyRef = useRef<string | null>(null);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks mount lifetime so pre-open target revalidation never navigates after unmount
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      openRequestSeqRef.current += 1;
-    };
-  }, []);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- invalidates in-flight pre-open confirmation if the resolved match or probe changes
-  useEffect(() => {
-    latestMatchKeyRef.current = matchKey;
-    latestProbeKeyRef.current = movedProbeKey;
-    openRequestSeqRef.current += 1;
-  }, [matchKey, movedProbeKey]);
 
   const wasBlurredRef = useRef(false);
   const recheckOnFocus = useEffectEvent(() => {
@@ -335,12 +294,6 @@ function SpaceSplitBasePreview(props: {
     };
   }, [navigation]);
 
-  const activeFallback = selectScopedConfirmedFallback({
-    probeKey: movedProbeKey,
-    checking: movedChecking,
-    resolution: movedResolution,
-    confirmed: confirmedFallbackState,
-  });
   const prunedFallbackKeyRef = useRef<string | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the relocated source shortcut once the split preview lands on the target project's TableList fallback
   useEffect(() => {
@@ -366,39 +319,8 @@ function SpaceSplitBasePreview(props: {
   ]);
 
   const handleOpenMatchedTarget = async () => {
-    if (
-      movedChecking ||
-      openingTarget ||
-      movedResolution?.kind !== "matched" ||
-      matchKey === null ||
-      movedProbeKey === null
-    ) {
-      return;
-    }
-    const match = movedResolution;
-    const currentMatchKey = matchKey;
-    const currentProbeKey = movedProbeKey;
-    const requestSeq = openRequestSeqRef.current + 1;
-    openRequestSeqRef.current = requestSeq;
-    setPendingOpen({ requestSeq, probeKey: currentProbeKey, matchKey: currentMatchKey });
-    const confirmed = await confirmMatchedTarget(match).finally(() => {
-      if (mountedRef.current) {
-        setPendingOpen((current) => (current?.requestSeq === requestSeq ? null : current));
-      }
-    });
-    if (
-      !mountedRef.current ||
-      openRequestSeqRef.current !== requestSeq ||
-      latestMatchKeyRef.current !== currentMatchKey ||
-      latestProbeKeyRef.current !== currentProbeKey
-    ) {
-      return;
-    }
-
-    if (confirmed.kind === "unconfirmed") {
-      recheckMovedTarget();
-      return;
-    }
+    const confirmed = await openMatchedTarget({ retainConfirmedFallback: true });
+    if (!confirmed) return;
 
     removeRelocatedPersistedPinnedAppEntry({
       environmentId: props.item.environmentId,
@@ -410,7 +332,6 @@ function SpaceSplitBasePreview(props: {
     });
 
     if (confirmed.kind === "table_fallback") {
-      setConfirmedFallbackState({ probeKey: currentProbeKey, fallback: confirmed });
       return;
     }
 

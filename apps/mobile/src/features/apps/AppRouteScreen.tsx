@@ -181,11 +181,6 @@ function AppPage({
   const [currentRoute, setCurrentRoute] = useState<string>();
   const [hasChangedTable, setHasChangedTable] = useState(false);
   const [runtimeTableMissing, setRuntimeTableMissing] = useState(false);
-  const [pendingOpen, setPendingOpen] = useState<{
-    readonly requestSeq: number;
-    readonly probeKey: string;
-    readonly matchKey: string;
-  } | null>(null);
   const [fallbackDismissed, setFallbackDismissed] = useState(false);
   const [rememberedTable, setRememberedTable] = useState<{
     readonly tableName: string | undefined;
@@ -300,9 +295,9 @@ function AppPage({
   const {
     checking: movedChecking,
     resolution: movedResolution,
-    probeKey: movedProbeKey,
+    opening: openingTarget,
     recheck: recheckMovedTarget,
-    confirmMatchedTarget,
+    openMatchedTarget,
   } = useMobileMovedTargetResolution({
     environmentId,
     projectId,
@@ -315,35 +310,6 @@ function AppPage({
     fallbackSourceLabel: routeEnvironmentName,
     hasLoadedApp: Boolean(app && origin),
   });
-
-  const matchKey =
-    movedResolution?.kind === "matched"
-      ? `${movedResolution.targetEnvironmentId}:${movedResolution.targetProjectId}:${movedResolution.appId}:${movedResolution.tableId ?? ""}:${movedResolution.route}`
-      : null;
-  const openingTarget =
-    pendingOpen !== null &&
-    movedProbeKey !== null &&
-    matchKey !== null &&
-    pendingOpen.probeKey === movedProbeKey &&
-    pendingOpen.matchKey === matchKey;
-  const mountedRef = useRef(true);
-  const openRequestSeqRef = useRef(0);
-  const latestMatchKeyRef = useRef<string | null>(null);
-  const latestProbeKeyRef = useRef<string | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks mount lifetime so in-flight pre-open table revalidation never navigates after unmount
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      openRequestSeqRef.current += 1;
-    };
-  }, []);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- invalidates in-flight pre-open confirmation if connectivity or permissions invalidate the matched target
-  useEffect(() => {
-    latestMatchKeyRef.current = matchKey;
-    latestProbeKeyRef.current = movedProbeKey;
-    openRequestSeqRef.current += 1;
-  }, [matchKey, movedProbeKey]);
 
   const wasBlurredRef = useRef(false);
   const recheckOnFocus = useEffectEvent(() => {
@@ -858,39 +824,8 @@ function AppPage({
       : undefined;
 
   const handleOpenMatchedTarget = async () => {
-    if (
-      movedChecking ||
-      openingTarget ||
-      movedResolution?.kind !== "matched" ||
-      matchKey === null ||
-      movedProbeKey === null
-    ) {
-      return;
-    }
-    const match = movedResolution;
-    const currentMatchKey = matchKey;
-    const currentProbeKey = movedProbeKey;
-    const requestSeq = openRequestSeqRef.current + 1;
-    openRequestSeqRef.current = requestSeq;
-    setPendingOpen({ requestSeq, probeKey: currentProbeKey, matchKey: currentMatchKey });
-    const confirmed = await confirmMatchedTarget(match).finally(() => {
-      if (mountedRef.current) {
-        setPendingOpen((current) => (current?.requestSeq === requestSeq ? null : current));
-      }
-    });
-    if (
-      !mountedRef.current ||
-      openRequestSeqRef.current !== requestSeq ||
-      latestMatchKeyRef.current !== currentMatchKey ||
-      latestProbeKeyRef.current !== currentProbeKey
-    ) {
-      return;
-    }
-
-    if (confirmed.kind === "unconfirmed") {
-      recheckMovedTarget();
-      return;
-    }
+    const confirmed = await openMatchedTarget();
+    if (!confirmed) return;
 
     removeRelocatedPersistedPinnedAppEntry({
       environmentId,

@@ -1825,7 +1825,11 @@ export function SpaceScreen(
                     testID={`space-quick-create-${kind}`}
                     accessibilityRole="button"
                     accessibilityLabel={label}
-                    accessibilityHint={isArtifact ? gt`Long press to start from chat` : undefined}
+                    accessibilityHint={
+                      isArtifact && preferredRealProject
+                        ? gt`Long press to start from chat`
+                        : undefined
+                    }
                     onPress={() => handleSelectCreateKind(kind)}
                     onLongPress={
                       isArtifact && preferredRealProject

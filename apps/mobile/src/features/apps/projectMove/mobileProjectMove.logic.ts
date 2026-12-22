@@ -19,8 +19,16 @@ import {
 } from "@t3tools/contracts";
 
 import { collectPublishedDirectoryApps } from "../space/mobileAppsDirectory.logic";
-import type { PinnedFloorCard, PinnedFloorLabels } from "../space/pinnedFloor.logic";
-import { buildBaseSpaceItems, type HostBaseCatalogSnapshot } from "../space/spaceScreen.logic";
+import {
+  buildPinnedFloorCards,
+  type PinnedFloorCard,
+  type PinnedFloorLabels,
+} from "../space/pinnedFloor.logic";
+import {
+  buildBaseSpaceItems,
+  mergeSpaceItems,
+  type HostBaseCatalogSnapshot,
+} from "../space/spaceScreen.logic";
 
 export type ProjectMoveRequestItem = Extract<
   OrchestrationV2TurnItem,
@@ -530,7 +538,7 @@ function formatOfflineCardSubtitle(input: {
  * Projects persisted pinned app/Base entries belonging to offline/unloaded hosts into Pinned floor
  * cards so tapping them triggers offline relocation with their persisted `tableId`.
  */
-export function mergeOfflinePersistedPinnedCards(input: {
+function mergeOfflinePersistedPinnedCards(input: {
   readonly liveCards: ReadonlyArray<PinnedFloorCard>;
   readonly persistedEntries: ReadonlyArray<PersistedPinnedAppEntry>;
   readonly loadedEnvironmentIds: ReadonlySet<EnvironmentId>;
@@ -590,6 +598,43 @@ export function mergeOfflinePersistedPinnedCards(input: {
       return right.sortTimestamp - left.sortTimestamp;
     }
     return left.title.localeCompare(right.title) || left.key.localeCompare(right.key);
+  });
+}
+
+/**
+ * Builds Pinned floor cards using only settled live Base catalogs (`readyEnvironmentIds`) so
+ * retained stale catalogs from offline or refreshing hosts never hide newly persisted shortcuts.
+ */
+export function buildPinnedFloorCardsWithPersistedFallback(input: {
+  readonly baseCatalogState: {
+    readonly catalogs: ReadonlyArray<HostBaseCatalogSnapshot>;
+    readonly readyEnvironmentIds: ReadonlySet<EnvironmentId>;
+  };
+  readonly artifactItems: Parameters<typeof mergeSpaceItems>[1];
+  readonly trashedKeys: ReadonlySet<string>;
+  readonly openedAtByKey: ReadonlyMap<string, number>;
+  readonly persistedEntries: ReadonlyArray<PersistedPinnedAppEntry>;
+  readonly environmentNames: ReadonlyMap<EnvironmentId, string>;
+  readonly labels: PinnedFloorLabels;
+}): readonly PinnedFloorCard[] {
+  const readyCatalogs = input.baseCatalogState.catalogs.filter((catalog) =>
+    input.baseCatalogState.readyEnvironmentIds.has(catalog.environmentId),
+  );
+  const baseItems = buildBaseSpaceItems(readyCatalogs, input.openedAtByKey);
+  const spaceItems = mergeSpaceItems(baseItems, input.artifactItems, input.trashedKeys);
+  const liveCards = buildPinnedFloorCards({
+    spaceItems,
+    baseCatalogs: readyCatalogs,
+    openedAtByKey: input.openedAtByKey,
+    environmentNames: input.environmentNames,
+    labels: input.labels,
+  });
+  return mergeOfflinePersistedPinnedCards({
+    liveCards,
+    persistedEntries: input.persistedEntries,
+    loadedEnvironmentIds: input.baseCatalogState.readyEnvironmentIds,
+    environmentNames: input.environmentNames,
+    labels: input.labels,
   });
 }
 

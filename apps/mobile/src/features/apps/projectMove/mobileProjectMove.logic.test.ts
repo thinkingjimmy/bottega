@@ -23,8 +23,8 @@ import { afterEach } from "vite-plus/test";
 
 import {
   EMPTY_REDUCED_MOBILE_ENV_PROJECT_MOVE_STATE,
+  buildPinnedFloorCardsWithPersistedFallback,
   isMobileAppWriteAllowed,
-  mergeOfflinePersistedPinnedCards,
   mergePersistedPinnedAppEntriesFromCatalogs,
   parsePersistedPinnedAppEntries,
   pruneRelocatedPersistedPinnedAppEntry,
@@ -306,8 +306,9 @@ describe("persisted pinned shortcut entries with tableId compatibility", () => {
     expect(upserted).toHaveLength(4);
     expect(upserted[0]?.sortTimestamp).toBe(2000);
 
-    // If connectivity drops right after pinning while a stale pre-pin catalog remains cached (envA not in readyEnvironmentIds),
-    // merging offline shortcuts against readyEnvironmentIds surfaces the newly persisted entry instead of hiding it.
+    // If connectivity drops right after pinning while a stale pre-pin catalog for A remains cached
+    // in baseCatalogState.catalogs (only B is in readyEnvironmentIds), the overlay selector ignores
+    // A's stale cached catalog and surfaces the newly persisted shortcut from persistedEntries.
     const newlyPinnedEntry = {
       key: "base:env-a:proj-1:FreshPin",
       environmentId: envA,
@@ -322,11 +323,28 @@ describe("persisted pinned shortcut entries with tableId compatibility", () => {
       sortTimestamp: 3000,
     };
     const withFreshPin = upsertPersistedPinnedAppEntryInList(upserted, newlyPinnedEntry);
-    const cardsWhenDisconnectedBeforeRefresh = mergeOfflinePersistedPinnedCards({
-      liveCards: [],
+    const stalePrePinCatalogOnA: AppSummary = {
+      ...baseAppOnA,
+      pinned: false,
+      baseTablePins: [],
+      baseTablePinIds: {},
+    };
+    const cardsWhenDisconnectedBeforeRefresh = buildPinnedFloorCardsWithPersistedFallback({
+      baseCatalogState: {
+        catalogs: [
+          { environmentId: envA, apps: [stalePrePinCatalogOnA] },
+          { environmentId: envB, apps: [] },
+        ],
+        readyEnvironmentIds: new Set([envB]),
+      },
+      artifactItems: [],
+      trashedKeys: new Set(),
+      openedAtByKey: new Map(),
       persistedEntries: withFreshPin,
-      loadedEnvironmentIds: new Set([envB]),
-      environmentNames: new Map([[envA, "MacBook"]]),
+      environmentNames: new Map([
+        [envA, "MacBook"],
+        [envB, "Mac mini"],
+      ]),
       labels: { kindLabel: () => "Base", app: "App" },
     });
     expect(
@@ -353,10 +371,15 @@ describe("persisted pinned shortcut entries with tableId compatibility", () => {
     });
     expect(mergedAfterColdStart).toEqual(upserted);
 
-    const cards = mergeOfflinePersistedPinnedCards({
-      liveCards: [],
+    const cards = buildPinnedFloorCardsWithPersistedFallback({
+      baseCatalogState: {
+        catalogs: [{ environmentId: envB, apps: [] }],
+        readyEnvironmentIds: new Set([envB]),
+      },
+      artifactItems: [],
+      trashedKeys: new Set(),
+      openedAtByKey: new Map(),
       persistedEntries: mergedAfterColdStart,
-      loadedEnvironmentIds: new Set([envB]),
       environmentNames: new Map([[envA, "MacBook"]]),
       labels: { kindLabel: () => "Base", app: "App" },
     });

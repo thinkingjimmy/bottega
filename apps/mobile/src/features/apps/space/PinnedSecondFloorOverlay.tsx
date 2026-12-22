@@ -46,13 +46,12 @@ import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../../native/native-glass";
 import { useNativeWorkspaceColumnsSupported } from "../../../native/NativeWorkspaceColumns";
 import { useSavedEnvironmentLabels } from "../../../state/use-remote-environment-registry";
 import { workspaceListFilterIcon } from "../../layout/workspace/WorkspaceListHeader.types";
-import { mergeOfflinePersistedPinnedCards } from "../projectMove/mobileProjectMove.logic";
+import { buildPinnedFloorCardsWithPersistedFallback } from "../projectMove/mobileProjectMove.logic";
 import { persistedPinnedAppEntriesAtom } from "../projectMove/persistedPinnedShortcuts";
 import { ThreadWorkspaceBrand } from "../workspace/ThreadHomeChrome";
 import {
   PINNED_IOS_NAV_ROW_HEIGHT,
   PINNED_IOS_PARKED_HEADER_HEIGHT,
-  buildPinnedFloorCards,
   pinnedCardPalette,
   resolveIosCurtainSync,
   resolveIosPinnedHeaderMetrics,
@@ -72,7 +71,6 @@ import {
   spaceOpenedAtAtom,
   spaceOptimisticTrashedKeysAtom,
 } from "./spaceAdapter";
-import { buildBaseSpaceItems, mergeSpaceItems } from "./spaceScreen.logic";
 import { useOpenPinnedFloorItem } from "./useOpenPinnedFloorItem";
 
 export const PINNED_CURTAIN_RADIUS = 26;
@@ -437,48 +435,25 @@ export function PinnedSecondFloorBody(props: {
     [gt, kindLabel],
   );
 
-  const readyBaseCatalogs = useMemo(
-    () =>
-      baseCatalogState.catalogs.filter((catalog) =>
-        baseCatalogState.readyEnvironmentIds.has(catalog.environmentId),
-      ),
-    [baseCatalogState.catalogs, baseCatalogState.readyEnvironmentIds],
-  );
-  const baseItems = useMemo(
-    () => buildBaseSpaceItems(readyBaseCatalogs, openedAtByKey),
-    [openedAtByKey, readyBaseCatalogs],
-  );
-  const spaceItems = useMemo(
-    () => mergeSpaceItems(baseItems, artifactCatalogState.items, trashedKeys),
-    [artifactCatalogState.items, baseItems, trashedKeys],
-  );
-  const liveCards = useMemo(
-    () =>
-      buildPinnedFloorCards({
-        spaceItems,
-        baseCatalogs: readyBaseCatalogs,
-        openedAtByKey,
-        environmentNames,
-        labels,
-      }),
-    [environmentNames, labels, openedAtByKey, readyBaseCatalogs, spaceItems],
-  );
-
   const cards = useMemo(
     () =>
-      mergeOfflinePersistedPinnedCards({
-        liveCards,
+      buildPinnedFloorCardsWithPersistedFallback({
+        baseCatalogState,
+        artifactItems: artifactCatalogState.items,
+        trashedKeys,
+        openedAtByKey,
         persistedEntries: persistedPinnedEntries,
-        loadedEnvironmentIds: baseCatalogState.readyEnvironmentIds,
         environmentNames,
         labels,
       }),
     [
-      baseCatalogState.readyEnvironmentIds,
+      artifactCatalogState.items,
+      baseCatalogState,
       environmentNames,
       labels,
-      liveCards,
+      openedAtByKey,
       persistedPinnedEntries,
+      trashedKeys,
     ],
   );
   const loading = baseCatalogState.isPending || artifactCatalogState.isPending;

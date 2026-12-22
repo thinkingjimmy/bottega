@@ -214,29 +214,104 @@ export function selectMovedTargetResolutionState(input: {
   return { checking, resolution: null };
 }
 
-/**
- * Keeps an interactive pre-open fallback (from tapping "Open on B") scoped to the active probe
- * so connectivity or permission changes immediately clear it instead of overriding `unconfirmed`.
- */
-export function selectScopedConfirmedFallback(input: {
+export interface MobileMovedTargetInteractionState {
   readonly probeKey: string | null;
+  readonly matchKey: string | null;
+  readonly openRequestSeq: number;
+  readonly activeOpenRequestSeq: number | null;
+  readonly confirmedFallback: MobileMovedTargetTableFallback | null;
+}
+
+export const EMPTY_MOVED_TARGET_INTERACTION_STATE: MobileMovedTargetInteractionState = {
+  probeKey: null,
+  matchKey: null,
+  openRequestSeq: 0,
+  activeOpenRequestSeq: null,
+  confirmedFallback: null,
+};
+
+export function movedTargetMatchKey(resolution: MobileMovedTargetResolution | null): string | null {
+  if (resolution?.kind !== "matched") return null;
+  return `${resolution.targetEnvironmentId}:${resolution.targetProjectId}:${resolution.appId}:${resolution.tableId ?? ""}:${resolution.route}`;
+}
+
+/**
+ * Invalidates in-flight Open requests whenever the active probe or matched target changes, and
+ * clears any previously confirmed pre-open fallback on probe change so reconnecting with a
+ * restored `probeKey` never revives stale pending state or stale fallbacks.
+ */
+export function syncMovedTargetInteractionState(
+  state: MobileMovedTargetInteractionState,
+  input: {
+    readonly probeKey: string | null;
+    readonly matchKey: string | null;
+  },
+): MobileMovedTargetInteractionState {
+  if (state.probeKey === input.probeKey && state.matchKey === input.matchKey) {
+    return state;
+  }
+  const probeChanged = state.probeKey !== input.probeKey;
+  return {
+    probeKey: input.probeKey,
+    matchKey: input.matchKey,
+    openRequestSeq: state.openRequestSeq + 1,
+    activeOpenRequestSeq: null,
+    confirmedFallback: probeChanged ? null : state.confirmedFallback,
+  };
+}
+
+export function beginMovedTargetOpen(state: MobileMovedTargetInteractionState): {
+  readonly state: MobileMovedTargetInteractionState;
+  readonly requestSeq: number;
+} {
+  const requestSeq = state.openRequestSeq + 1;
+  return {
+    requestSeq,
+    state: {
+      ...state,
+      openRequestSeq: requestSeq,
+      activeOpenRequestSeq: requestSeq,
+    },
+  };
+}
+
+export function finishMovedTargetOpen(
+  state: MobileMovedTargetInteractionState,
+  requestSeq: number,
+  confirmedFallback?: MobileMovedTargetTableFallback | null,
+): {
+  readonly state: MobileMovedTargetInteractionState;
+  readonly stale: boolean;
+} {
+  if (state.openRequestSeq !== requestSeq) {
+    return {
+      stale: true,
+      state:
+        state.activeOpenRequestSeq === requestSeq
+          ? { ...state, activeOpenRequestSeq: null }
+          : state,
+    };
+  }
+  return {
+    stale: false,
+    state: {
+      ...state,
+      activeOpenRequestSeq: null,
+      ...(confirmedFallback !== undefined ? { confirmedFallback } : {}),
+    },
+  };
+}
+
+export function selectActiveMovedTargetFallback(input: {
   readonly checking: boolean;
   readonly resolution: MobileMovedTargetResolution | null;
-  readonly confirmed: {
-    readonly probeKey: string;
-    readonly fallback: MobileMovedTargetTableFallback;
-  } | null;
+  readonly interaction: MobileMovedTargetInteractionState;
 }): MobileMovedTargetTableFallback | null {
   if (input.resolution?.kind === "table_fallback") {
     return input.resolution;
   }
-  if (
-    input.probeKey !== null &&
-    !input.checking &&
-    input.resolution?.kind === "matched" &&
-    input.confirmed?.probeKey === input.probeKey
-  ) {
-    return input.confirmed.fallback;
+  if (!input.checking && input.resolution?.kind === "matched") {
+    return input.interaction.confirmedFallback;
   }
   return null;
 }

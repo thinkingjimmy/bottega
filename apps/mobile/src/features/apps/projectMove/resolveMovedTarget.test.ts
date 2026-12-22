@@ -18,12 +18,17 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  EMPTY_MOVED_TARGET_INTERACTION_STATE,
+  beginMovedTargetOpen,
+  finishMovedTargetOpen,
+  movedTargetMatchKey,
   resolveMovedTarget,
   revalidateMatchedTargetForOpen,
+  selectActiveMovedTargetFallback,
   selectMovedTargetResolutionState,
   selectOriginQueryEnvironments,
-  selectScopedConfirmedFallback,
   shouldProbeMovedTarget,
+  syncMovedTargetInteractionState,
   type MobileDirectEnvironment,
   type MobileMovedTableSummary,
   type MobileMovedTargetMatch,
@@ -749,7 +754,7 @@ describe("selectMovedTargetResolutionState", () => {
   });
 });
 
-describe("selectScopedConfirmedFallback", () => {
+describe("moved target interaction lifecycle across reconnect", () => {
   const matched: MobileMovedTargetMatch = {
     kind: "matched",
     entryKind: "base_table",
@@ -764,9 +769,9 @@ describe("selectScopedConfirmedFallback", () => {
     tableId: "tbl-orig",
     tableName: "Expenses",
   };
-  const confirmedFallback: MobileMovedTargetTableFallback = {
+  const lookupFailedFallback: MobileMovedTargetTableFallback = {
     kind: "table_fallback",
-    reason: "table_deleted",
+    reason: "table_lookup_failed",
     targetEnvironmentId: envMacMini,
     targetEnvironmentLabel: "Mac mini",
     targetMachine: "desktop",
@@ -778,40 +783,69 @@ describe("selectScopedConfirmedFallback", () => {
     originalTableName: "Expenses",
   };
 
-  it("scopes an interactive pre-open fallback to the active probe and drops it when access or probe state changes", () => {
-    expect(
-      selectScopedConfirmedFallback({
-        probeKey: "probe-1",
-        checking: false,
-        resolution: matched,
-        confirmed: { probeKey: "probe-1", fallback: confirmedFallback },
-      }),
-    ).toBe(confirmedFallback);
+  it("clears confirmed fallback and pending Open across connected → disconnected → connected even when the restored probeKey matches", () => {
+    const restoredMatchKey = movedTargetMatchKey(matched);
+    expect(restoredMatchKey).not.toBeNull();
 
-    // Probe invalidated by connectivity/permission change -> stale fallback must not override checking or unconfirmed.
+    // 1. Connected: Open fails transiently with table_lookup_failed and stores a confirmed fallback.
+    let interaction = syncMovedTargetInteractionState(EMPTY_MOVED_TARGET_INTERACTION_STATE, {
+      probeKey: "probe-connected",
+      matchKey: restoredMatchKey,
+    });
+    const firstOpen = beginMovedTargetOpen(interaction);
+    interaction = finishMovedTargetOpen(
+      firstOpen.state,
+      firstOpen.requestSeq,
+      lookupFailedFallback,
+    ).state;
     expect(
-      selectScopedConfirmedFallback({
-        probeKey: "probe-2",
-        checking: false,
-        resolution: {
-          kind: "unconfirmed",
-          reason: "target_disconnected",
-          sourceLabel: "MacBook",
-          sourceMachine: "laptop",
-          projectTitle: "Accounting",
-        },
-        confirmed: { probeKey: "probe-1", fallback: confirmedFallback },
-      }),
+      selectActiveMovedTargetFallback({ checking: false, resolution: matched, interaction }),
+    ).toBe(lookupFailedFallback);
+
+    // 2. Disconnected: probe changes -> confirmed fallback is dropped.
+    interaction = syncMovedTargetInteractionState(interaction, {
+      probeKey: "probe-disconnected",
+      matchKey: null,
+    });
+    expect(interaction.confirmedFallback).toBeNull();
+
+    // 3. Reconnected with the exact same restored probeKey and matchKey -> old fallback does NOT revive.
+    interaction = syncMovedTargetInteractionState(interaction, {
+      probeKey: "probe-connected",
+      matchKey: restoredMatchKey,
+    });
+    expect(
+      selectActiveMovedTargetFallback({ checking: false, resolution: matched, interaction }),
     ).toBeNull();
 
-    expect(
-      selectScopedConfirmedFallback({
-        probeKey: "probe-1",
-        checking: true,
-        resolution: matched,
-        confirmed: { probeKey: "probe-1", fallback: confirmedFallback },
-      }),
-    ).toBeNull();
+    // 4. Connected → in-flight Open → disconnected → reconnected before old request settles:
+    //    Open is immediately re-enabled, a fresh Open can start, and the stale request settling does not disturb it.
+    const inFlight = beginMovedTargetOpen(interaction);
+    expect(inFlight.state.activeOpenRequestSeq).toBe(inFlight.requestSeq);
+
+    const disconnected = syncMovedTargetInteractionState(inFlight.state, {
+      probeKey: "probe-disconnected",
+      matchKey: null,
+    });
+    expect(disconnected.activeOpenRequestSeq).toBeNull();
+
+    const reconnected = syncMovedTargetInteractionState(disconnected, {
+      probeKey: "probe-connected",
+      matchKey: restoredMatchKey,
+    });
+    expect(reconnected.activeOpenRequestSeq).toBeNull();
+
+    const freshOpen = beginMovedTargetOpen(reconnected);
+    expect(freshOpen.state.activeOpenRequestSeq).toBe(freshOpen.requestSeq);
+
+    const staleSettle = finishMovedTargetOpen(
+      freshOpen.state,
+      inFlight.requestSeq,
+      lookupFailedFallback,
+    );
+    expect(staleSettle.stale).toBe(true);
+    expect(staleSettle.state.activeOpenRequestSeq).toBe(freshOpen.requestSeq);
+    expect(staleSettle.state.confirmedFallback).toBeNull();
   });
 });
 

@@ -14,7 +14,7 @@ import {
   type EnvironmentId,
   type ProjectId,
 } from "@t3tools/contracts";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { appAtomRegistry } from "../../../state/atom-registry";
 import { useEnvironments } from "../../../state/environments";
@@ -25,14 +25,21 @@ import { mobileApps } from "../mobileApps";
 import { mobileProjectMoveListApps, mobileProjectMoveListOrigins } from "./mobileProjectMoveRpc";
 import { useMobileProjectMovedOutNotice } from "./mobileProjectMoveStore";
 import {
+  EMPTY_MOVED_TARGET_INTERACTION_STATE,
+  beginMovedTargetOpen,
+  finishMovedTargetOpen,
+  movedTargetMatchKey,
   resolveMovedTarget,
   revalidateMatchedTargetForOpen,
+  selectActiveMovedTargetFallback,
   selectMovedTargetResolutionState,
   selectOriginQueryEnvironments,
   shouldProbeMovedTarget,
+  syncMovedTargetInteractionState,
   type MobileDirectEnvironment,
   type MobileMovedTargetMatch,
   type MobileMovedTargetResolution,
+  type MobileMovedTargetTableFallback,
 } from "./resolveMovedTarget";
 
 async function listTargetTables(environmentId: EnvironmentId, projectId: ProjectId) {
@@ -218,11 +225,90 @@ export function useMobileMovedTargetResolution(input: {
     allowUnconfirmedFallback: decision.allowUnconfirmedFallback,
   });
 
+  const matchKey = movedTargetMatchKey(visible.resolution);
+  const [interaction, setInteraction] = useState(EMPTY_MOVED_TARGET_INTERACTION_STATE);
+  const syncedInteraction = syncMovedTargetInteractionState(interaction, { probeKey, matchKey });
+  if (syncedInteraction !== interaction) {
+    setInteraction(syncedInteraction);
+  }
+  const interactionRef = useRef(syncedInteraction);
+  const mountedRef = useRef(true);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps imperative Open confirmation lifecycle synced with the latest probe and match state
+  useEffect(() => {
+    interactionRef.current = syncedInteraction;
+  }, [syncedInteraction]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks mount lifetime so in-flight pre-open table revalidation never updates state after unmount
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      interactionRef.current = {
+        ...interactionRef.current,
+        openRequestSeq: interactionRef.current.openRequestSeq + 1,
+        activeOpenRequestSeq: null,
+      };
+    };
+  }, []);
+
+  const openMatchedTarget = async (options?: {
+    readonly retainConfirmedFallback?: boolean | undefined;
+  }): Promise<MobileMovedTargetMatch | MobileMovedTargetTableFallback | null> => {
+    const current = syncMovedTargetInteractionState(interactionRef.current, {
+      probeKey,
+      matchKey,
+    });
+    if (
+      visible.checking ||
+      current.activeOpenRequestSeq !== null ||
+      visible.resolution?.kind !== "matched" ||
+      matchKey === null ||
+      probeKey === null
+    ) {
+      return null;
+    }
+    const match = visible.resolution;
+    const begun = beginMovedTargetOpen(current);
+    interactionRef.current = begun.state;
+    setInteraction(begun.state);
+
+    const confirmed = await confirmMatchedTarget(match).finally(() => {
+      if (!mountedRef.current) return;
+      if (interactionRef.current.activeOpenRequestSeq === begun.requestSeq) {
+        const cleared = { ...interactionRef.current, activeOpenRequestSeq: null };
+        interactionRef.current = cleared;
+        setInteraction(cleared);
+      }
+    });
+    if (!mountedRef.current) return null;
+
+    const finished = finishMovedTargetOpen(
+      interactionRef.current,
+      begun.requestSeq,
+      confirmed.kind === "table_fallback" && options?.retainConfirmedFallback
+        ? confirmed
+        : undefined,
+    );
+    interactionRef.current = finished.state;
+    setInteraction(finished.state);
+    if (finished.stale) return null;
+
+    if (confirmed.kind === "unconfirmed") {
+      recheck();
+      return null;
+    }
+    return confirmed;
+  };
+
   return {
     checking: visible.checking,
     resolution: visible.resolution,
-    probeKey,
+    opening: syncedInteraction.activeOpenRequestSeq !== null,
+    activeFallback: selectActiveMovedTargetFallback({
+      checking: visible.checking,
+      resolution: visible.resolution,
+      interaction: syncedInteraction,
+    }),
     recheck,
-    confirmMatchedTarget,
+    openMatchedTarget,
   } as const;
 }

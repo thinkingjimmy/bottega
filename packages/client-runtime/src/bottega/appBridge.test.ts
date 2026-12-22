@@ -107,6 +107,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     const docks: unknown[] = [];
     const menus: unknown[] = [];
     const searches: unknown[] = [];
+    const routes: string[] = [];
     let pinToggles = 0;
     let windowOpens = 0;
     const bridge = createAppBridge({
@@ -132,6 +133,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       taskStatus: () => Atom.make(undefined),
       onReady: () => {},
       onTask: () => {},
+      onRoute: (route) => routes.push(route),
       onHeader: (header) => headers.push(header),
       onDock: (dock) => docks.push(dock),
       onMenu: (menu) => menus.push(menu),
@@ -293,6 +295,18 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     );
     expect(await call("ui.openInNewWindow", {})).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(await call("ui.routeChanged", { route: BASE_TABLE_LIST_ROUTE })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "invalid_request" } },
+    );
+    expect(await call("ui.routeChanged", { route: "table/Expenses" })).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "invalid_request" } },
+    );
+    expect(await call("ui.routeChanged", { route: "invalid/route" })).toMatchObject({
+      error: { code: "invalid_request" },
+    });
+    expect(routes).toEqual(
+      appId === BOTTEGA_BASE_APP_ID ? [BASE_TABLE_LIST_ROUTE, "table/Expenses"] : [],
     );
     expect(headers).toEqual(
       appId === BOTTEGA_BASE_APP_ID
@@ -1116,91 +1130,4 @@ it("prefetches Base catalog tables and metadata once, invalidating on db.changed
   };
   expect(await call3("db.tables", {})).toMatchObject({ result: sampleTables });
   expect(tablesCalls).toBe(2);
-});
-
-it("accepts BASE_TABLE_LIST_ROUTE in ui.routeChanged for Base and rejects invalid Base routes", async () => {
-  const projectId = ProjectId.make("base-routes-project");
-  const environmentId = EnvironmentId.make("env-base-routes");
-  const app: AppDetail = {
-    projectId,
-    projectName: "Base",
-    appId: BOTTEGA_BASE_APP_ID,
-    name: "Base",
-    description: "Project tables",
-    icon: "table-2",
-    pinned: false,
-    builtIn: true,
-    version: 1,
-    snapshotId: "snapshot-base-routes",
-    accessExpiresAt: 0,
-    runtimeVersion: "1",
-    entryUrl: "/app",
-    fileUrlPrefix: "/files/",
-    manifest: {
-      id: BOTTEGA_BASE_APP_ID,
-      name: "Base",
-      description: "Project tables",
-      version: 1,
-      entry: "index.html",
-      tables: [],
-      sdk: "1",
-    },
-  };
-  const runtime = Atom.runtime(
-    Layer.effect(EnvironmentRegistry, Effect.die("Unexpected live App RPC")),
-  );
-  const { bridgeRpc: rpc } = createAppRpc(runtime, Atom.make([]));
-  const registry = AtomRegistry.make();
-  using _registry = { [Symbol.dispose]: () => registry.dispose() };
-
-  const routes: string[] = [];
-  const bridge = createAppBridge({
-    rpc,
-    registry,
-    environmentId,
-    app,
-    context: () => ({
-      route: BASE_TABLE_LIST_ROUTE,
-      routeRevision: 0,
-      locale: "en",
-      theme: "light",
-      canWrite: true,
-      surface: "page",
-    }),
-    messages: {
-      invalidRequest: "Invalid request",
-      forbidden: "Forbidden",
-      unavailable: "Unavailable",
-    },
-    access: () => undefined,
-    renewAccess: async () => undefined,
-    taskStatus: () => Atom.make(undefined),
-    onReady: () => {},
-    onTask: () => {},
-    onRoute: (route) => routes.push(route),
-  });
-  using _bridge = { [Symbol.dispose]: () => bridge.close() };
-
-  let pending: ((response: unknown) => void) | undefined;
-  const receive = bridge.connect(
-    { bottega: 1, type: "request", id: 1, method: "init", params: { sdk: "1" } },
-    { send: (response) => pending?.(response), close: () => {} },
-  )!;
-  let id = 1;
-  const call = (method: string, params: unknown) => {
-    const response = Promise.withResolvers<unknown>();
-    pending = response.resolve;
-    receive({ bottega: 1, type: "request", id: ++id, method, params });
-    return response.promise;
-  };
-
-  expect(await call("ui.routeChanged", { route: BASE_TABLE_LIST_ROUTE })).toMatchObject({
-    result: {},
-  });
-  expect(await call("ui.routeChanged", { route: "" })).toMatchObject({ result: {} });
-  expect(await call("ui.routeChanged", { route: "table/Expenses" })).toMatchObject({ result: {} });
-  expect(await call("ui.routeChanged", { route: "invalid/route" })).toMatchObject({
-    error: { code: "invalid_request" },
-  });
-  expect(routes).toEqual([BASE_TABLE_LIST_ROUTE, "", "table/Expenses"]);
 });
