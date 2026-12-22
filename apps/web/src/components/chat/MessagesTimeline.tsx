@@ -1960,6 +1960,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
               currentIndex={minimapCurrentIndex}
               atEnd={minimapAtEnd}
               stripMap={minimapStripMap}
+              // bottega: Pass user timestamp format for single-turn minimap previews.
+              timestampFormat={timestampFormat}
               onWheel={forwardMinimapWheel}
               onSelect={(item) => scrollToMinimapRow(item.rowIndex)}
             />

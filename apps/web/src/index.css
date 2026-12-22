@@ -600,8 +600,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     );
 }
 
-/* bottega: Toasts are a dark island on every theme, so they stand out from the page. Children
-   read the island's own palette (island-* in tokens.css) through the usual tokens. */
+/* bottega: Toasts and the timeline minimap are dark islands on every theme, so they stand out
+   from the page. Children read the island's own palette (island-* in tokens.css) through the
+   usual tokens. */
 @utility toast-solid {
   color-scheme: dark;
   --popover: var(--bottega-island-bg);
@@ -615,6 +616,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --input: var(--bottega-island-border);
   --primary: var(--bottega-island-accent);
   --primary-foreground: var(--bottega-island-accent-fg);
+  --ring: var(--bottega-island-accent);
   --destructive: var(--bottega-island-danger);
   --error-surface: color-mix(in srgb, var(--destructive) 16%, transparent);
   --contrast-foreground: var(--foreground);
@@ -625,6 +627,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --contrast-icon-muted: var(--muted-foreground);
   --contrast-border: var(--border);
   --contrast-input: var(--input);
+  --contrast-ring: var(--ring);
+  --app-scrollbar-thumb: var(--border);
   background: var(--popover);
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 7%),

@@ -4,6 +4,9 @@
  * [POS]: Presents the MessagesTimeline minimap without owning scroll position.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Format single-turn preview timestamps inside Bottega's minimap preview card.
+import type { TimestampFormat } from "@t3tools/contracts/settings";
+import { TimelineMinimapPreview } from "~/bottega/TimelineMinimapPreview";
 import {
   resolveTimelineMinimapPreview,
   type TimelineMinimapItem,
@@ -48,6 +51,8 @@ export function TimelineMinimap({
   items,
   markers,
   stripMap,
+  // bottega: Pass user timestamp format to Bottega's single-turn minimap preview.
+  timestampFormat,
   onWheel,
   onSelect,
 }: {
@@ -58,6 +63,8 @@ export function TimelineMinimap({
   items: ReadonlyArray<TimelineMinimapItem>;
   markers: ReadonlyArray<TimelineMinimapMarker>;
   stripMap: Map<string, HTMLSpanElement>;
+  // bottega: Pass user timestamp format to Bottega's single-turn minimap preview.
+  timestampFormat: TimestampFormat;
   onWheel: (event: WheelEvent) => void;
   onSelect: (item: TimelineMinimapItem) => void;
 }) {
@@ -239,9 +246,10 @@ export function TimelineMinimap({
                   <PopoverPopup
                     align="start"
                     padding="compact"
-                    shadow={false}
                     side="right"
                     sideOffset={8}
+                    // bottega: Match the dark island surface used by single-turn minimap previews.
+                    variant="island"
                     width="md"
                   >
                     <TimelineMinimapDay
@@ -275,22 +283,12 @@ export function TimelineMinimap({
             );
           })}
           {activeItem ? (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-8 w-80 -translate-y-1/2"
-              style={{ top: `${resolveTimelineMinimapTopPercent(activeIndex, markers.length)}%` }}
-            >
-              <div className="dropdown-glass rounded-xl p-3 text-left text-popover-foreground">
-                <div className="truncate text-sm font-medium leading-5">
-                  {activeItem.userText ?? <T>User message</T>}
-                </div>
-                {activeItem.assistantText ? (
-                  <div className="mt-1 line-clamp-3 text-sm leading-5 text-muted-foreground">
-                    {activeItem.assistantText}
-                  </div>
-                ) : null}
-              </div>
-            </div>
+            // bottega: Dark island card showing only the turn's timestamp and user message.
+            <TimelineMinimapPreview
+              item={activeItem}
+              timestampFormat={timestampFormat}
+              topPercent={resolveTimelineMinimapTopPercent(activeIndex, markers.length)}
+            />
           ) : null}
           <TimelineMinimapNavigationButton
             direction="next"

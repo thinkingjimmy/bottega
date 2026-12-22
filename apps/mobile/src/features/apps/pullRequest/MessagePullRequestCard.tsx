@@ -87,6 +87,15 @@ import { requestPullRequestSection } from "./pullRequestSectionIntent";
 
 const MAX_VISIBLE_THREADS = 5;
 
+const OUTLINE_COLLAPSED_BUTTON_CLASS =
+  "flex-row items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 active:opacity-70";
+const OUTLINE_FOOTER_BUTTON_CLASS =
+  "flex-row items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 active:opacity-70";
+const SOLID_MERGE_CONFIRM_BUTTON_CLASS =
+  "flex-row items-center gap-1.5 rounded-lg border border-emerald-600 bg-emerald-600 px-3 py-1.5 active:opacity-80";
+const SOLID_AUTO_MERGE_CONFIRM_BUTTON_CLASS =
+  "flex-row items-center gap-1.5 rounded-lg bg-prominent-action px-3 py-1.5 active:opacity-80";
+
 type ConfirmableMergeAction = "merge" | "enable-auto-merge";
 
 function mergeMethodShortLabel(
@@ -636,7 +645,7 @@ export function MessagePullRequestCard({
         <Pressable
           accessibilityRole="button"
           onPress={() => void handOffToComposer("conflicts")}
-          className="flex-row items-center gap-1 rounded-lg border border-warning-foreground/30 bg-warning/15 px-2.5 py-1 active:opacity-70"
+          className="flex-row items-center gap-1 rounded-lg border border-warning-border bg-warning px-2.5 py-1 active:opacity-70"
         >
           <SymbolView
             name={PullRequestGlyph.conflicting}
@@ -654,7 +663,7 @@ export function MessagePullRequestCard({
         <Pressable
           accessibilityRole="button"
           onPress={() => void handOffToComposer("feedback")}
-          className="flex-row items-center gap-1 rounded-lg border border-danger-foreground/30 bg-danger px-2.5 py-1 active:opacity-70"
+          className="flex-row items-center gap-1 rounded-lg border border-danger-border bg-danger px-2.5 py-1 active:opacity-70"
         >
           <SymbolView
             name="wrench.and.screwdriver"
@@ -672,7 +681,7 @@ export function MessagePullRequestCard({
         <Pressable
           accessibilityRole="button"
           onPress={() => void handOffToComposer("feedback")}
-          className="flex-row items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 active:opacity-70"
+          className={OUTLINE_COLLAPSED_BUTTON_CLASS}
         >
           <SymbolView name="wrench.and.screwdriver" size={12} tintColorClassName="accent-icon" />
           <Text className="text-xs font-t3-medium text-foreground">
@@ -686,7 +695,7 @@ export function MessagePullRequestCard({
         <Pressable
           accessibilityRole="button"
           onPress={() => openPullRequestSection(effectiveUrl, "overview")}
-          className="flex-row items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 active:opacity-70"
+          className={OUTLINE_COLLAPSED_BUTTON_CLASS}
         >
           <SymbolView name={PullRequestGlyph.stack} size={12} tintColorClassName="accent-icon" />
           <Text className="text-xs font-t3-medium text-foreground">
@@ -711,7 +720,7 @@ export function MessagePullRequestCard({
           accessibilityRole="button"
           disabled={pendingAction !== null}
           onPress={() => armConfirm("enable-auto-merge")}
-          className="flex-row items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 active:opacity-70"
+          className={OUTLINE_COLLAPSED_BUTTON_CLASS}
         >
           <SymbolView name="clock" size={12} tintColorClassName="accent-icon" />
           <Text className="text-xs font-t3-medium text-foreground">
@@ -732,7 +741,7 @@ export function MessagePullRequestCard({
               void performAction("disable-auto-merge");
             }
           }}
-          className="flex-row items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 active:opacity-70"
+          className={OUTLINE_COLLAPSED_BUTTON_CLASS}
         >
           <SymbolView name="clock" size={12} tintColorClassName="accent-icon" />
           <Text className="text-xs font-t3-medium text-foreground">
@@ -747,7 +756,7 @@ export function MessagePullRequestCard({
           accessibilityRole="button"
           disabled={pendingAction !== null}
           onPress={() => void performAction("ready")}
-          className="flex-row items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 active:opacity-70"
+          className={OUTLINE_COLLAPSED_BUTTON_CLASS}
         >
           <SymbolView name="checkmark" size={12} tintColorClassName="accent-icon" />
           <Text className="text-xs font-t3-medium text-foreground">
@@ -821,7 +830,7 @@ export function MessagePullRequestCard({
         <Pressable
           accessibilityRole="button"
           onPress={() => void handOffToComposer("conflicts")}
-          className="flex-row items-center gap-1.5 rounded-lg border border-warning-foreground/30 bg-warning/15 px-3 py-1.5 active:opacity-70"
+          className="flex-row items-center gap-1.5 rounded-lg border border-warning-border bg-warning px-3 py-1.5 active:opacity-70"
         >
           <SymbolView
             name={PullRequestGlyph.conflicting}
@@ -839,7 +848,7 @@ export function MessagePullRequestCard({
         <Pressable
           accessibilityRole="button"
           onPress={() => void handOffToComposer("feedback")}
-          className="flex-row items-center gap-1.5 rounded-lg border border-danger-foreground/30 bg-danger px-3 py-1.5 active:opacity-70"
+          className="flex-row items-center gap-1.5 rounded-lg border border-danger-border bg-danger px-3 py-1.5 active:opacity-70"
         >
           <SymbolView
             name="wrench.and.screwdriver"
@@ -857,7 +866,7 @@ export function MessagePullRequestCard({
         <Pressable
           accessibilityRole="button"
           onPress={() => void handOffToComposer("feedback")}
-          className="flex-row items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 active:opacity-70"
+          className={OUTLINE_FOOTER_BUTTON_CLASS}
         >
           <SymbolView name="wrench.and.screwdriver" size={13} tintColorClassName="accent-icon" />
           <Text className="text-xs font-t3-medium text-foreground">
@@ -881,7 +890,7 @@ export function MessagePullRequestCard({
         <Pressable
           accessibilityRole="button"
           onPress={() => openPullRequestSection(effectiveUrl, "activity")}
-          className="flex-row items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 active:opacity-70"
+          className={OUTLINE_FOOTER_BUTTON_CLASS}
         >
           <SymbolView name="bubble.left" size={13} tintColorClassName="accent-icon" />
           <Text className="text-xs font-t3-medium text-foreground">
@@ -895,7 +904,7 @@ export function MessagePullRequestCard({
         <Pressable
           accessibilityRole="button"
           onPress={() => openPullRequestSection(effectiveUrl, "overview")}
-          className="flex-row items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 active:opacity-70"
+          className={OUTLINE_FOOTER_BUTTON_CLASS}
         >
           <SymbolView name={PullRequestGlyph.stack} size={13} tintColorClassName="accent-icon" />
           <Text className="text-xs font-t3-medium text-foreground">
@@ -926,7 +935,7 @@ export function MessagePullRequestCard({
               void performAction("disable-auto-merge");
             }
           }}
-          className="flex-row items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 active:opacity-70"
+          className={OUTLINE_FOOTER_BUTTON_CLASS}
         >
           <SymbolView name="clock" size={13} tintColorClassName="accent-icon" />
           <Text className="text-xs font-t3-medium text-foreground">
@@ -941,7 +950,7 @@ export function MessagePullRequestCard({
           accessibilityRole="button"
           disabled={pendingAction !== null}
           onPress={() => void performAction("ready")}
-          className="flex-row items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 active:opacity-70"
+          className={OUTLINE_FOOTER_BUTTON_CLASS}
         >
           <SymbolView name="checkmark" size={13} tintColorClassName="accent-icon" />
           <Text className="text-xs font-t3-medium text-foreground">
@@ -973,6 +982,7 @@ export function MessagePullRequestCard({
     if (cardAction !== "merge" && cardAction !== "enable-auto-merge") return null;
 
     if (activeConfirm !== null) {
+      const isMergeConfirm = activeConfirm.action === "merge";
       return (
         <View className="flex-row items-center gap-1.5">
           <Pressable
@@ -988,15 +998,26 @@ export function MessagePullRequestCard({
             accessibilityRole="button"
             disabled={pendingAction !== null}
             onPress={executeConfirm}
-            className="flex-row items-center gap-1.5 rounded-lg bg-prominent-action px-3 py-1.5 active:opacity-80"
+            className={
+              isMergeConfirm
+                ? SOLID_MERGE_CONFIRM_BUTTON_CLASS
+                : SOLID_AUTO_MERGE_CONFIRM_BUTTON_CLASS
+            }
           >
             <SymbolView
-              name={activeConfirm.action === "merge" ? PullRequestGlyph.merged : "clock"}
+              name={isMergeConfirm ? PullRequestGlyph.merged : "clock"}
               size={13}
-              tintColorClassName="accent-prominent-action-foreground"
+              tintColorClassName={
+                isMergeConfirm ? "accent-white" : "accent-prominent-action-foreground"
+              }
             />
-            <Text className="text-xs font-t3-semibold text-prominent-action-foreground">
-              {activeConfirm.action === "merge"
+            <Text
+              className={cn(
+                "text-xs font-t3-semibold",
+                isMergeConfirm ? "text-white" : "text-prominent-action-foreground",
+              )}
+            >
+              {isMergeConfirm
                 ? gt`Confirm ${{ method: shortMethod }}`
                 : gt`Confirm auto-merge (${{ method: shortMethod }})`}
             </Text>
@@ -1013,7 +1034,7 @@ export function MessagePullRequestCard({
             accessibilityRole="button"
             disabled={pendingAction !== null}
             onPress={() => armConfirm("enable-auto-merge")}
-            className="flex-row items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 active:opacity-70"
+            className={OUTLINE_FOOTER_BUTTON_CLASS}
           >
             <SymbolView name="clock" size={13} tintColorClassName="accent-icon" />
             <Text className="text-xs font-t3-medium text-foreground">{autoLabel}</Text>
@@ -1021,7 +1042,7 @@ export function MessagePullRequestCard({
         );
       }
       return (
-        <View className="flex-row items-stretch overflow-hidden rounded-lg border border-border-subtle bg-surface">
+        <View className="flex-row items-stretch overflow-hidden rounded-lg border border-border bg-card">
           <Pressable
             accessibilityRole="button"
             disabled={pendingAction !== null}
@@ -1031,7 +1052,7 @@ export function MessagePullRequestCard({
             <SymbolView name="clock" size={13} tintColorClassName="accent-icon" />
             <Text className="text-xs font-t3-medium text-foreground">{autoLabel}</Text>
           </Pressable>
-          <View className="my-1 w-px bg-border-subtle" />
+          <View className="my-1 w-px bg-border" />
           {renderMergeMethodMenu("accent-icon-muted")}
         </View>
       );
