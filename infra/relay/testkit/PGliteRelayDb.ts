@@ -47,6 +47,9 @@ const execSql = (pg: PGlite, sqlText: string) =>
 // It is how a story lets time pass, or a notice arrive, between a read and the locked decision.
 interface TransactionHooks {
   beforeNext: Effect.Effect<void> | null;
+  // bottega: what arrives while the next transaction is open, as on another connection: it is
+  // started once, right after that transaction began, and its queries wait until it ended.
+  whileNextHolds: Effect.Effect<void> | null;
 }
 
 const makeWithTransaction = (pg: PGlite, lock: Semaphore.Semaphore, hooks: TransactionHooks) => {
@@ -65,6 +68,10 @@ const makeWithTransaction = (pg: PGlite, lock: Semaphore.Semaphore, hooks: Trans
           Effect.uninterruptibleMask((restore) =>
             Effect.gen(function* () {
               yield* execSql(pg, "BEGIN");
+              // bottega: see TransactionHooks.
+              const arriving = hooks.whileNextHolds;
+              hooks.whileNextHolds = null;
+              if (arriving !== null) yield* Effect.forkChild(restore(arriving));
               const exit = yield* Effect.exit(
                 restore(effect).pipe(
                   Effect.provideService(TxDepth, 1),
@@ -196,7 +203,7 @@ export const makePgliteRelayDb = Effect.gen(function* () {
   const db = drizzle({ client: pg });
   const lock = Semaphore.makeUnsafe(1);
   // bottega: see TransactionHooks.
-  const hooks: TransactionHooks = { beforeNext: null };
+  const hooks: TransactionHooks = { beforeNext: null, whileNextHolds: null };
   const withTransaction = makeWithTransaction(pg, lock, hooks);
   const effectDb = asEffects(db, withTransaction, lock) as RelayDb.RelayDb["Service"];
   const layerDb = Layer.succeed(RelayDb.RelayDb, effectDb);
@@ -207,6 +214,9 @@ export const makePgliteRelayDb = Effect.gen(function* () {
     // bottega: see TransactionHooks.
     beforeNextTransaction: (effect: Effect.Effect<void>) => {
       hooks.beforeNext = effect;
+    },
+    whileNextTransactionHolds: (effect: Effect.Effect<void>) => {
+      hooks.whileNextHolds = effect;
     },
     layer: Layer.merge(layerDb, RelayDb.RelayTransactions.layer.pipe(Layer.provide(layerDb))),
   };

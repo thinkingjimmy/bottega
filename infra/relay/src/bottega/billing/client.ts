@@ -45,6 +45,8 @@ export const Entitlement = Schema.Struct({
   expiredAt: Schema.NullOr(WireTime),
   nextChangeAt: Schema.NullOr(WireTime),
   version: NonNegativeInt,
+  /** The computers to keep when more are on than `limit`, in order. */
+  candidates: Schema.Array(Schema.String),
   offers: Schema.Array(BillingOfferView),
 });
 export type Entitlement = typeof Entitlement.Type;

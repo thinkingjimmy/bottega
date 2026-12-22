@@ -184,6 +184,13 @@ them by hand before billing is turned on again.
 
 No value can fail a deployment: a value the relay cannot read leaves billing off.
 
+With billing on, the relay's five-minute cron also acts by itself. It removes the tunnels of an
+account whose trial or plan has ended, removes the hostnames and DNS records a day later, turns
+off the computers that a smaller plan has no place for, and removes the tunnels that links which
+are off or gone left behind. When the billing service cannot be asked, it changes nothing. Turning billing off stops this work and does not undo it: a computer
+that was turned off stays off until its user turns it on. See
+[the plan pass in the architecture note](../internals/t3-connect.md#the-relay-acts-when-a-plan-ends-or-shrinks).
+
 When the billing service does not answer within 5 seconds, or answers something the relay cannot
 read, the relay has no plan for that request. It then allows three computers, as with billing off,
 and refuses a fourth with the tunnel limit's own answer. See
