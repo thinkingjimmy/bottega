@@ -351,6 +351,33 @@ describe("Project Move PR 4 controller & subscription flows", () => {
     );
 
     await expect.element(screen.getByText("64.0 MiB")).toBeVisible();
+
+    // If the chosen proposal target disconnects while another eligible computer stays online,
+    // clear selection and disable confirmation instead of silently substituting the other computer.
+    await act(() => {
+      world.setEnvironments([
+        makeEnvInput(ENV_MACBOOK, "MacBook", { relayManaged: false }),
+        makeEnvInput(ENV_MAC_MINI, "Mac mini", { connection: { phase: "offline" } }),
+        makeEnvInput(ENV_MAC_STUDIO, "Mac Studio"),
+      ]);
+    });
+    await expect
+      .element(
+        screen.getByText("Mac mini is no longer available. Choose another computer to continue."),
+      )
+      .toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Move project" })).toBeDisabled();
+    expect(world.commands.acceptProposal).not.toHaveBeenCalled();
+
+    // Once Mac mini reconnects, confirm reaches acceptProposal despite ordinary preflight active_threads.
+    await act(() => {
+      world.setEnvironments([
+        makeEnvInput(ENV_MACBOOK, "MacBook", { relayManaged: false }),
+        makeEnvInput(ENV_MAC_MINI, "Mac mini"),
+        makeEnvInput(ENV_MAC_STUDIO, "Mac Studio"),
+      ]);
+    });
+    await expect.element(screen.getByRole("button", { name: "Move to Mac mini" })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Move to Mac mini" }));
 
     expect(world.commands.acceptProposal).toHaveBeenCalledExactlyOnceWith({

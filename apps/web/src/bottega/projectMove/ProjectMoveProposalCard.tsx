@@ -262,40 +262,71 @@ function PendingProjectMoveProposal({
   const targets = useProjectMoveTargets(environmentId);
   const selectableTargets = targets.filter((target) => target.selectable);
 
-  const [pickedTargetId, setPickedTargetId] = useState<EnvironmentId | null>(
-    item.targetEnvironmentId ?? null,
-  );
-  const effectiveTargetId =
-    pickedTargetId && selectableTargets.some((t) => t.environmentId === pickedTargetId)
-      ? pickedTargetId
-      : item.targetEnvironmentId &&
-          selectableTargets.some((t) => t.environmentId === item.targetEnvironmentId)
-        ? item.targetEnvironmentId
-        : (selectableTargets[0]?.environmentId ?? null);
-  const selectedTarget =
-    selectableTargets.find((target) => target.environmentId === effectiveTargetId) ?? null;
-  const displayTargetLabel = selectedTarget?.label ?? item.targetLabel ?? gt`another computer`;
+  const [selectedTargetState, setSelectedTargetState] = useState<{
+    readonly targetId: EnvironmentId;
+    readonly label: string;
+  } | null>(() => {
+    if (item.targetEnvironmentId) {
+      const matched = targets.find((target) => target.environmentId === item.targetEnvironmentId);
+      return {
+        targetId: item.targetEnvironmentId,
+        label: matched?.label ?? item.targetLabel ?? item.targetEnvironmentId,
+      };
+    }
+    const firstSelectable = selectableTargets[0];
+    return firstSelectable
+      ? { targetId: firstSelectable.environmentId, label: firstSelectable.label }
+      : null;
+  });
+
+  const matchedSelection =
+    selectedTargetState !== null
+      ? (selectableTargets.find((t) => t.environmentId === selectedTargetState.targetId) ?? null)
+      : null;
+  const selectionLost = selectedTargetState !== null && matchedSelection === null;
+  const autoTarget = selectedTargetState === null ? (selectableTargets[0] ?? null) : null;
+
+  // Never silently substitute another computer when the proposed or selected target becomes unavailable.
+  const selectedTarget = selectionLost ? null : (matchedSelection ?? autoTarget);
+  const effectiveTargetId = selectedTarget?.environmentId ?? null;
+  const selectionLostError =
+    selectionLost && selectedTargetState !== null
+      ? gt`${{ target: selectedTargetState.label }} is no longer available. Choose another computer to continue.`
+      : null;
+  const displayTargetLabel =
+    selectedTarget?.label ??
+    (selectionLost ? gt`another computer` : (item.targetLabel ?? gt`another computer`));
   const projectTitle = project?.title ?? item.projectTitle ?? gt`This project`;
 
-  const [preflight, setPreflight] = useState<ProjectMovePreflightResult | null>(null);
+  const [preflightState, setPreflightState] = useState<{
+    readonly targetId: EnvironmentId | null;
+    readonly data: ProjectMovePreflightResult | null;
+  }>({ targetId: null, data: null });
+  const preflight = preflightState.targetId === effectiveTargetId ? preflightState.data : null;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const preflightSeqRef = useRef(0);
 
   const fetchSummary = useEffectEvent((targetId: EnvironmentId) => {
+    const seq = ++preflightSeqRef.current;
     void runPreflight({
       environmentId,
       input: { projectId: item.projectId, targetEnvironmentId: targetId },
     }).then((result) => {
+      if (seq !== preflightSeqRef.current) return;
       if (result._tag === "Success") {
-        setPreflight(result.value);
+        setPreflightState({ targetId, data: result.value });
       }
     });
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads live preflight estimate for the proposal card's selected target
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads live preflight estimate and invalidates in-flight lookups when the selected target changes or disconnects
   useEffect(() => {
-    if (!effectiveTargetId) return;
+    if (!effectiveTargetId) {
+      preflightSeqRef.current += 1;
+      return;
+    }
     fetchSummary(effectiveTargetId);
   }, [effectiveTargetId]);
 
@@ -425,9 +456,13 @@ function PendingProjectMoveProposal({
       preflight={preflight}
       canOperate={canOperate}
       submitting={submitting}
-      error={error}
+      error={selectionLostError ?? error}
       onSelectTarget={(value) => {
-        setPickedTargetId(value);
+        const picked = targets.find((target) => target.environmentId === value);
+        setSelectedTargetState({
+          targetId: value,
+          label: picked?.label ?? value,
+        });
         setError(null);
       }}
       onReviewChecklist={() => openFullChecklist()}
