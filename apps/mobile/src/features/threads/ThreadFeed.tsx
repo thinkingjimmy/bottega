@@ -325,6 +325,7 @@ import {
   failedFeedRunIds,
   deriveThreadFeedPresentation,
   threadFeedRunIsUnsettled,
+  isAsyncFeedMessage,
   isContextCompactionActivityGroup,
   isContextHandoffActivityGroup,
   isLinkRequestActivityGroup,
@@ -5121,7 +5122,12 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const terminalAssistantMessageIds = (() => {
     const terminalIdsByTurn = new Map<RunId, string>();
     for (const entry of props.feed) {
-      if (entry.type === "message" && entry.message.role === "assistant" && entry.message.runId) {
+      if (
+        entry.type === "message" &&
+        entry.message.role === "assistant" &&
+        entry.message.runId &&
+        !isAsyncFeedMessage(entry.message)
+      ) {
         terminalIdsByTurn.set(entry.message.runId, entry.message.id);
       }
     }
