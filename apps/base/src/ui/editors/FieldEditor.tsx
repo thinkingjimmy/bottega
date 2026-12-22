@@ -20,6 +20,7 @@ import {
   type ColumnKind,
   type SelectOption,
 } from "../../core/model/base-values";
+import { defaultColumnLabel } from "../../core/model/column-labels";
 import { FormDialog } from "./FormDialog";
 import { useBaseText } from "../i18n/translate";
 import { normalizeTone, optionTone, tones, type Tone } from "../views/kanban/board";
@@ -28,8 +29,10 @@ import "../../styles/tones.css";
 function parseOptionLines(rawText: string): Array<{ value: string; label: string }> {
   const choices = new Map<string, { value: string; label: string }>();
   for (const line of rawText.split("\n")) {
-    const [raw, rawLabel] = line.split("|", 2);
-    const value = raw?.trim();
+    const splitAt = line.indexOf("|");
+    const raw = splitAt === -1 ? line : line.slice(0, splitAt);
+    const rawLabel = splitAt === -1 ? undefined : line.slice(splitAt + 1);
+    const value = raw.trim();
     if (!value) continue;
     const label = rawLabel?.trim() || value;
     choices.set(value, { value, label });
@@ -53,11 +56,13 @@ export function FieldEditor({
     type: ColumnKind,
     hidden: boolean,
     options: SelectOption[],
+    label?: string | null,
   ) => Promise<void>;
 }) {
   const t = useBaseText();
   const id = useId();
-  const [name, setName] = useState(field?.name ?? "");
+  const [name, setName] = useState(field?.id ?? "");
+  const [label, setLabel] = useState(field?.label ?? "");
   const [kind, setKind] = useState<ColumnKind>(field?.type ?? initialKind ?? "text");
   const [hidden, setHidden] = useState(field?.hidden ?? false);
   const [options, setOptions] = useState(
@@ -65,6 +70,7 @@ export function FieldEditor({
       .map(({ label, value }) => (label === value ? value : `${value} | ${label}`))
       .join("\n") ?? "",
   );
+  const [optionsEdited, setOptionsEdited] = useState(false);
   const [optionColors, setOptionColors] = useState<ReadonlyMap<string, Tone>>(() => {
     const initial = new Map<string, Tone>();
     for (const option of field?.options ?? []) {
@@ -74,14 +80,25 @@ export function FieldEditor({
     return initial;
   });
   const withOptions = kind === "select" || kind === "multiselect";
+  const preserveOriginalOptions =
+    Boolean(field) &&
+    !optionsEdited &&
+    withOptions &&
+    (field?.type === "select" || field?.type === "multiselect");
   const parsedOptions = withOptions ? parseOptionLines(options) : [];
   const previewOptions: SelectOption[] = parsedOptions.map(({ value, label }) => {
     const color = optionColors.get(value);
     return color ? { value, label, color } : { value, label };
   });
+  const savedOptions: SelectOption[] = withOptions
+    ? preserveOriginalOptions
+      ? [...(field?.options ?? [])]
+      : previewOptions
+    : [];
+  const placeholderLabel = field ? defaultColumnLabel(field.id, (key) => t(key)) : "";
   const previewColumn: BaseColumn = {
     id: field?.id ?? (name.trim() || "preview"),
-    name: field?.name ?? (name.trim() || "preview"),
+    name: field ? label.trim() || placeholderLabel : name.trim() || "preview",
     type: kind,
     sqlType: field?.sqlType ?? "TEXT",
     notNull: field?.notNull ?? false,
@@ -91,6 +108,7 @@ export function FieldEditor({
   };
 
   function setOptionColor(optionValue: string, tone: Tone | undefined) {
+    setOptionsEdited(true);
     setOptionColors((current) => {
       const next = new Map(current);
       if (tone) next.set(optionValue, tone);
@@ -104,19 +122,36 @@ export function FieldEditor({
       title={field ? t("editField") : t("addColumn")}
       onClose={onClose}
       onSave={async () => {
+        if (field) {
+          if (label.includes("\0")) {
+            throw new Error(t("invalidValue"));
+          }
+          await onSave(field.id, kind, hidden, savedOptions, label.trim() || null);
+          return;
+        }
         const columnName = name.trim();
         if (
           !columnName ||
           columnName.includes("\0") ||
-          (!field && columns.some(({ name }) => name.toLowerCase() === columnName.toLowerCase()))
+          columns.some(({ id }) => id.toLowerCase() === columnName.toLowerCase())
         ) {
           throw new Error(t("invalidValue"));
         }
-        await onSave(columnName, kind, hidden, withOptions ? previewOptions : []);
+        await onSave(columnName, kind, hidden, savedOptions);
       }}
     >
       {field ? (
-        <p className="field-name">{field.name}</p>
+        <div className="form-field">
+          <label htmlFor={id}>{t("displayName")}</label>
+          <Input
+            id={id}
+            value={label}
+            maxLength={120}
+            placeholder={placeholderLabel}
+            onChange={(event) => setLabel(event.target.value)}
+          />
+          <small className="field-key-hint">{t("fieldKeyHint", { column: field.id })}</small>
+        </div>
       ) : (
         <div className="form-field">
           <label htmlFor={id}>{t("columnName")}</label>
@@ -146,7 +181,10 @@ export function FieldEditor({
               id={id + "-options"}
               rows={4}
               value={options}
-              onChange={(event) => setOptions(event.target.value)}
+              onChange={(event) => {
+                setOptionsEdited(true);
+                setOptions(event.target.value);
+              }}
             />
           </div>
           {parsedOptions.length > 0 ? (

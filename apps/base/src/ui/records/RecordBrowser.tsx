@@ -10,6 +10,7 @@ import { Button } from "../../components/controls/button";
 import { Input } from "../../components/controls/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/overlays/dialog";
 import { baseCellText, type BaseRow } from "../../core/model/base-values";
+import { columnDisplayName } from "../../core/model/column-labels";
 import type { View } from "../../core/model/views";
 import type { BaseTable } from "../../data/catalog";
 import { useResource } from "../../data/live";
@@ -92,7 +93,9 @@ export function RecordBrowser({
             <p role="status">{t("noMatchingRecords")}</p>
           ) : (
             rows.map((row, index) => {
-              const key = row.key?.map(({ column, value }) => `${column}: ${value}`).join(" · ");
+              const key = row.key
+                ?.map(({ column, value }) => `${columnDisplayName(table, column)}: ${value}`)
+                .join(" · ");
               const label =
                 (title && baseCellText(title, row.values[title.id])) ||
                 key ||

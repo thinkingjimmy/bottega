@@ -78,6 +78,10 @@ export function initBaseLocale(locale: string) {
   });
 }
 
+export function translateBase(key: keyof typeof en): string {
+  return translations.isInitialized ? translations.t(key) : en[key];
+}
+
 export function useBaseText() {
   return useTranslation().t;
 }

@@ -89,12 +89,18 @@ export function WorkspaceDialog({
           initialKind={editing.groupView ? "select" : undefined}
           columns={table.columns}
           onClose={close}
-          onSave={async (name, type, hidden, options) => {
+          onSave={async (name, type, hidden, options, label) => {
             requireWrite(writable);
             if (editing.groupView)
               await addBoardGroupColumn(table.name, editing.groupView.id, name, options);
             else if (editing.field)
-              await saveField(table, { id: editing.field.id, type, hidden, options });
+              await saveField(table, {
+                id: editing.field.id,
+                type,
+                hidden,
+                options,
+                ...(label !== undefined ? { label } : {}),
+              });
             else await addColumn(table, name, type, options);
             await refresh(true);
           }}

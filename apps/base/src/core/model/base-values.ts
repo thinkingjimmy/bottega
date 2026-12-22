@@ -51,6 +51,7 @@ export type BaseCellValue = SqlValue | string[] | Attachment[] | BaseLocation;
 export type BaseColumn = {
   id: string;
   name: string;
+  label?: string | undefined;
   type: ColumnKind;
   sqlType: string;
   notNull: boolean;

@@ -12,7 +12,7 @@ import type { Attachment, SqlRow, SqlValue } from "../core/model/base-values";
 import { encodeDraft } from "../ui/editors/CellFields";
 import { mergeAttachmentDelta, parseAttachmentCellStrict, saveRowChanges } from "./attachments";
 import { readCatalog } from "./catalog";
-import { deleteRows, insertRow, updateRow } from "./mutations";
+import { deleteRows, insertRow, saveField, updateRow } from "./mutations";
 import { mapRows, pageRows } from "./queries";
 import { findRecord } from "./records/search";
 import { sdk, type TableSchema, type UpdateRowInput, type UpdateRowResult } from "./sdk";
@@ -985,4 +985,120 @@ it("insertRow rejects opening fieldKinds that disagree with live column types be
     insertRow(liveTable, { media: "plain text" }, undefined, { media: "non_attachment" }),
   ).rejects.toMatchObject({ messageKey: "fieldTypeChanged" });
   expect(execSpy).not.toHaveBeenCalled();
+});
+
+it("readCatalog resolves _base_fields.label, defaults, and saveField saves or clears label without altering position", async () => {
+  using database = new NodeSqlite.DatabaseSync(":memory:");
+  database.exec(`
+    CREATE TABLE clippings (
+      id INTEGER PRIMARY KEY,
+      entry_type TEXT,
+      title TEXT,
+      url TEXT,
+      raw_content TEXT,
+      is_pinned BOOLEAN,
+      created_at TEXT
+    );
+    CREATE TABLE _base_fields (
+      table_name TEXT NOT NULL,
+      column_name TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      options TEXT,
+      position INTEGER,
+      hidden INTEGER NOT NULL DEFAULT 0,
+      label TEXT,
+      PRIMARY KEY (table_name, column_name)
+    ) WITHOUT ROWID;
+    CREATE TABLE _base_views (
+      id TEXT PRIMARY KEY,
+      table_name TEXT NOT NULL,
+      name TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      config TEXT NOT NULL,
+      position INTEGER NOT NULL
+    );
+    INSERT INTO _base_fields VALUES
+      ('clippings', 'entry_type', 'select', '[{"value":"article","label":"Article"}]', 1, 0, 'Entry category'),
+      ('clippings', 'raw_content', 'text', '[]', 4, 0, 'Original text');
+  `);
+  using _query = mockQuery(database);
+  const clippingsSchema: TableSchema = {
+    name: "clippings",
+    tableId: "tbl:clippings",
+    description: "Saved clippings",
+    rowCount: 0,
+    columns: [
+      column("id", "INTEGER", true),
+      column("entry_type", "TEXT"),
+      column("title", "TEXT"),
+      column("url", "TEXT"),
+      column("raw_content", "TEXT"),
+      column("is_pinned", "BOOLEAN"),
+      column("created_at", "TEXT"),
+    ],
+  };
+  const metaTables: TableSchema[] = ["_base_fields", "_base_views"].map((name) => ({
+    name,
+    description: "",
+    columns: [],
+    rowCount: 0,
+  }));
+  using _tables = vi.spyOn(sdk.db, "tables").mockResolvedValue([clippingsSchema, ...metaTables]);
+  using _exec = vi.spyOn(sdk.db, "exec").mockImplementation(async (sql, params = []) => ({
+    changes: Number(database.prepare(sql).run(...bindings(params)).changes),
+    lastInsertRowid: 0,
+  }));
+
+  const [initial] = await readCatalog(undefined, true);
+  expect(initial?.columns.map(({ id, name, label, type }) => ({ id, name, label, type }))).toEqual([
+    { id: "entry_type", name: "Entry category", label: "Entry category", type: "select" },
+    { id: "raw_content", name: "Original text", label: "Original text", type: "text" },
+    { id: "id", name: "ID", label: undefined, type: "number" },
+    { id: "title", name: "Title", label: undefined, type: "text" },
+    { id: "url", name: "URL", label: undefined, type: "url" },
+    { id: "is_pinned", name: "Is pinned", label: undefined, type: "checkbox" },
+    { id: "created_at", name: "Created", label: undefined, type: "date" },
+  ]);
+
+  // Updating without a label preserves existing label and position.
+  await saveField(initial!, {
+    id: "raw_content",
+    type: "text",
+    hidden: true,
+    options: [],
+  });
+  expect(
+    database
+      .prepare("SELECT label, position, hidden FROM _base_fields WHERE column_name = 'raw_content'")
+      .get(),
+  ).toEqual({ label: "Original text", position: 4, hidden: 1 });
+
+  // Saving an explicit label updates it and preserves position; passing null clears it back to default.
+  await saveField(initial!, {
+    id: "raw_content",
+    type: "text",
+    hidden: false,
+    options: [],
+    label: "  Body  ",
+  });
+  expect(
+    database
+      .prepare("SELECT label, position FROM _base_fields WHERE column_name = 'raw_content'")
+      .get(),
+  ).toEqual({ label: "Body", position: 4 });
+
+  await saveField(initial!, {
+    id: "raw_content",
+    type: "text",
+    hidden: false,
+    options: [],
+    label: null,
+  });
+  const [afterClear] = await readCatalog(undefined, true);
+  const clearedCol = afterClear?.columns.find(({ id }) => id === "raw_content");
+  expect(clearedCol?.label).toBeUndefined();
+  expect(clearedCol?.name).toBe("Raw content");
+  expect(
+    database.prepare("SELECT position FROM _base_fields WHERE column_name = 'raw_content'").get(),
+  ).toEqual({ position: 4 });
 });

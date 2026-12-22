@@ -1393,8 +1393,10 @@ th[aria-sort] .sort-column {
   gap: 5px;
   min-width: 0;
 }
-.field-name {
-  font-weight: 650;
+.field-key-hint {
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .field-list {
