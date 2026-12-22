@@ -93,7 +93,7 @@ export function ThreadDetailsTasksSection({
         <ul
           id="thread-details-tasks-list"
           data-thread-details-task-list
-          className="flex max-h-48 flex-col overflow-y-auto pt-0.5 text-xs"
+          className="relative flex max-h-48 flex-col overflow-y-auto pt-0.5 text-xs"
         >
           {(expanded ? plan.steps : current ? [current] : []).map((step) => (
             <li key={step.id} className="flex min-w-0 items-start gap-2.5 px-2.5 py-1">
