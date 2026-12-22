@@ -5347,7 +5347,6 @@
   "600bed28ef7a4e9a": "Essas threads e as threads arquivadas são excluídas do Bottega. As sessões do provedor são mantidas.",
   "60170ec8d73e9796": "Velocidade de reprodução",
   "602d54948e55dfc7": "Redimensiona imagens anexadas para no máximo 2000px no lado maior. Desative para manter as dimensões originais até 10 MB; alguns provedores rejeitam imagens grandes em threads longas.",
-  "6047e80896d6a651": "Abrir no Base",
   "60558c23fb38674e": [
     ["environment"],
     " não tem uma chave de API da ",
@@ -11038,7 +11037,6 @@
       }
     ]
   ],
-  "ba92b76ec2c60d12": ["Abrir ", ["title"], " no Base"],
   "bab82f0afb2e27af": "Permita o acesso ao uso para mostrar os limites deste agente.",
   "bac7725617e0f96f": "Editar comentário de revisão",
   "bad8d825cfbc6c4c": "Automático",

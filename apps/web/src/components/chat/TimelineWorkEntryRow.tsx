@@ -7,8 +7,8 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// bottega: Database notices and tool calls can open their table in Base.
-import { BaseTableCard, BaseToolAction } from "../../bottega/base/BaseToolAction";
+// bottega: Database notices can open their table in Base.
+import { BaseTableCard } from "../../bottega/base/BaseToolAction";
 // bottega: Offer restoration on completed App publications.
 import { AppPublishAction } from "../../bottega/apps/authoring/AppPublishAction";
 // bottega: Designs have a saved card alongside the conversation's messages.
@@ -733,8 +733,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       }
       actions={
         <>
-          {/* bottega: Keep Base navigation on the tool card. */}
-          <BaseToolAction item={workEntry.projectedItem?.item} threadRef={threadRef} />
           {/* bottega: App versions are restored directly from the App tool result. */}
           <AppPublishAction projectedItem={workEntry.projectedItem} threadRef={threadRef} />
           {createdThread ? (
