@@ -1,7 +1,7 @@
 /**
- * [INPUT]: A parent thread and a side chat with a saved artifact.
- * [OUTPUT]: Checks that the card opens its artifact in the parent's panel in both default and Labs Multi-column layouts.
- * [POS]: Browser coverage for artifacts in side chats.
+ * [INPUT]: Side chats with saved artifacts and grouped conversations in a multi-column workspace.
+ * [OUTPUT]: Checks artifact ownership and access to thread details when another column is hidden.
+ * [POS]: Browser coverage for embedded conversations in ChatView.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -26,6 +26,10 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
+// bottega: Exercise the same focus controller as the application entry point.
+import { startWorkspaceFocus } from "~/lib/workspaceFocus";
+// bottega: A reload starts with the saved layout and a fresh shell.
+import { setMultiColumnGroupLayout } from "~/bottega/panel/multiColumnGroupWorkspace.logic";
 import { MultiColumnArtifactCardContext } from "~/bottega/artifacts/artifactCardContext";
 import { useMultiColumnArtifactToolbarSync } from "~/bottega/artifacts/artifactWebviewBridge";
 // Load the lazy route before the test starts so its first transform cannot delay the render.
@@ -40,6 +44,7 @@ import {
   ENVIRONMENT_ID,
   answerRpc,
   installFakeEnvironment,
+  publishThreadFixtures,
   threadWithHistory,
   type FakeDriver,
 } from "../../test/fakeEnvironment";
@@ -253,6 +258,8 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   );
   const embeddedChatColumn = sideCard?.querySelector<HTMLElement>("[data-chat-column]");
   expect(sideCardHeader).not.toBeNull();
+  // bottega: Only full group members have their own details control.
+  expect(sideCardHeader!.querySelector("[data-thread-panel-toggle]")).toBeNull();
   expect(sideCardTitle).not.toBeNull();
   const addToChatButton = Array.from(sideCardHeader!.querySelectorAll("button")).find((button) =>
     button.textContent?.includes("Add to chat"),
@@ -372,6 +379,228 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   } finally {
     document.documentElement.style.fontSize = prevRootFontSize;
   }
+
+  // bottega: The compact sheet keeps the side chat action without an inline title.
+  await page.viewport(900, 900);
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-preview-panel-mode="sheet"]')).not.toBeNull(),
+  );
+  await expect.element(screen.getByRole("button", { name: "Add to chat" })).toBeVisible();
+});
+
+// bottega: An old settled member may be available only through its on-demand family.
+it("retains an older settled thread after following its link into a group", async () => {
+  await page.viewport(1820, 900);
+  const group = { id: "older-work", name: "Older work" };
+  const older = { ...threadWithHistory("older", 1), group, olderSettled: true as const };
+  using _environment = installFakeEnvironment(
+    [older, { ...threadWithHistory("active", 1), group }],
+    { settings: { threadGroupsEnabled: true } },
+  );
+  resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${older.id}`] }),
+  );
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/groups/${group.id}`));
+  const olderCard = screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${older.id}`);
+  await expect.element(olderCard.getByText("older: question 0")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Thread active", exact: true }));
+  await expect.element(screen.getByText("active: question 0")).toBeVisible();
+  await expect.element(olderCard.getByText("older: question 0")).toBeVisible();
+});
+
+// bottega: Older settled members are absent until the group restores their saved references.
+it.each([false, true])(
+  "restores the saved columns on a group URL with an active sibling (%s)",
+  async (withActive) => {
+    await page.viewport(1900, 900);
+    const group = { id: withActive ? "mixed-group" : "settled-group", name: "Saved work" };
+    const older = {
+      ...threadWithHistory(withActive ? "older-mixed" : "older-only", 1),
+      group,
+      olderSettled: true as const,
+    };
+    const active = { ...threadWithHistory("sibling", 1), group };
+    const members = withActive ? [older, active] : [older];
+    using _environment = installFakeEnvironment(members, {
+      settings: { threadGroupsEnabled: true },
+    });
+    resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+    const keys = members.map((thread) => `${ENVIRONMENT_ID}:${thread.id}`);
+    const columns = keys.map((key) => `group-thread:${key}`);
+    setMultiColumnGroupLayout(group.id, {
+      knownMemberKeys: keys,
+      visibleColumnKeys: columns,
+      activeMemberKeys: keys.slice(1),
+      weightsByColumnKey: {},
+      updatedAt: 1,
+    });
+    const path = `/groups/${group.id}`;
+    const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+    await router.load();
+    await using screen = await render(<AppRoot router={router} />, { router: false });
+    for (const [index, member] of members.entries()) {
+      await expect
+        .element(screen.getByTestId(columns[index]!).getByText(`${member.id}: question 0`))
+        .toBeVisible();
+    }
+    expect(router.state.location.pathname).toBe(path);
+  },
+);
+
+// bottega: Turning groups back on should not treat an existing sibling as a live spawn.
+it("keeps existing work on the shelf when groups are enabled", async () => {
+  await page.viewport(1900, 900);
+  const group = { id: "restored-group", name: "Restored group" };
+  const entry = { ...threadWithHistory("opened", 1), group };
+  const sibling = { ...threadWithHistory("existing", 1), group, createdBy: "agent" as const };
+  using _disabled = installFakeEnvironment([entry, sibling], {
+    settings: { threadGroupsEnabled: false },
+  });
+  resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${entry.id}`] }),
+  );
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(screen.getByTestId("composer-editor")).toBeVisible();
+  using _enabled = installFakeEnvironment([entry, sibling], {
+    settings: { threadGroupsEnabled: true },
+  });
+  await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/groups/${group.id}`));
+  await expect
+    .element(screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${entry.id}`))
+    .toBeVisible();
+  await expect
+    .element(screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${sibling.id}`))
+    .not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: sibling.title, exact: true }))
+    .toBeVisible();
+});
+
+// bottega: Find must not move from the first Files panel to the second one.
+it("keeps Find in the Files panel whose header has focus", async () => {
+  await page.viewport(2600, 900);
+  const group = { id: "group-files", name: "Shared files" };
+  const first = { ...threadWithHistory("alpha", 1), group };
+  const second = { ...threadWithHistory("bravo", 1), group };
+  using _environment = installFakeEnvironment([first, second], {
+    settings: { threadGroupsEnabled: true },
+  });
+  resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/groups/${group.id}`] }));
+  await router.load();
+  using _focus = { [Symbol.dispose]: startWorkspaceFocus(router) };
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  await expect
+    .element(screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${second.id}`))
+    .toBeVisible();
+  const openFiles = async (thread: typeof first) => {
+    useRightPanelStore.getState().open(scopeThreadRef(ENVIRONMENT_ID, thread.id), "files");
+    const owner = `[data-workspace-panel-owner="${ENVIRONMENT_ID}:${thread.id}"]`;
+    await vi.waitFor(
+      () =>
+        expect(document.querySelector(owner + ' input[name="project-files-search"]')).toBeTruthy(),
+      { timeout: 5000 },
+    );
+    return document.querySelector<HTMLElement>(owner)!;
+  };
+  const files = await openFiles(first);
+  await openFiles(second);
+  const header = files.querySelector<HTMLButtonElement>("[data-multi-column-card-header] button")!;
+  header.focus();
+  await expect.element(header).toHaveFocus();
+  await userEvent.keyboard("{ControlOrMeta>}f{/ControlOrMeta}");
+  await expect
+    .element(files.querySelector<HTMLInputElement>('input[name="project-files-search"]')!)
+    .toHaveFocus();
+});
+
+// bottega: The remaining column must keep its own controls when the route thread leaves the canvas.
+it("keeps thread details on the focused group member before and after hiding the entry thread", async () => {
+  await page.viewport(2880, 900);
+  const group = { id: "design-review", name: "Design review" };
+  const entry = { ...threadWithHistory("draft", 1), group };
+  const review = { ...threadWithHistory("review", 1), group };
+  using _environment = installFakeEnvironment([entry, review], {
+    settings: { threadGroupsEnabled: true },
+  });
+  resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+  useRightPanelStore
+    .getState()
+    .setThreadPanelOpen(scopeThreadRef(ENVIRONMENT_ID, review.id), "inline", false);
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${entry.id}`] }),
+  );
+  await router.load();
+  using _focus = { [Symbol.dispose]: startWorkspaceFocus(router) };
+  await using screen = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/groups/${group.id}`));
+  const entryCard = screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${entry.id}`);
+  await expect.element(entryCard.getByTestId("composer-editor")).toHaveFocus();
+  await userEvent.click(screen.getByRole("button", { name: review.title, exact: true }));
+  const peer = screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${review.id}`);
+  await expect.element(peer.getByTestId("composer-editor")).toBeVisible();
+  expect(document.querySelector("[data-side-chat-pane]")).toBeNull();
+  for (const thread of [entry, review]) {
+    const key = `${ENVIRONMENT_ID}:${thread.id}`;
+    expect(useRightPanelStore.getState().byThreadKey[key]?.surfaces ?? []).toEqual([]);
+  }
+  const details = peer.getByRole("region", { name: "Thread details" });
+  const toggleDetails = () =>
+    userEvent.keyboard("{ControlOrMeta>}{Shift>}B{/Shift}{/ControlOrMeta}");
+  await expect.element(screen.getByRole("region", { name: "Thread details" })).toBeVisible();
+  await userEvent.click(peer.getByTestId("composer-editor"));
+  await toggleDetails();
+  await expect.element(details).toBeVisible();
+  await vi.waitFor(() => expect(details.element().contains(document.activeElement)).toBe(true));
+  await toggleDetails();
+  await expect.element(details).not.toBeInTheDocument();
+  await expect.element(peer.getByTestId("composer-editor")).toHaveFocus();
+
+  await userEvent.click(screen.getByRole("button", { name: `Hide ${entry.title}` }));
+  expect(router.state.location.pathname).toBe(`/groups/${group.id}`);
+  const toggle = screen.getByRole("button", { name: "Toggle thread details panel" });
+  await expect.element(toggle).toBeVisible();
+  // The header and conversation must handle the same shortcut, even with the entry column hidden.
+  toggle.element().focus();
+  await toggleDetails();
+  await expect.element(details).toBeVisible();
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(toggle);
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+
+  // A thread link reveals that column once. Group navigation honours the saved layout.
+  await router.navigate({
+    to: "/$environmentId/$threadId",
+    params: { environmentId: ENVIRONMENT_ID, threadId: entry.id },
+    hash: "message-reference",
+  });
+  await expect
+    .element(screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${entry.id}`))
+    .toBeVisible();
+  await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/groups/${group.id}`));
+  expect(router.state.location.hash).toBe("message-reference");
+  publishThreadFixtures([{ ...entry, group: null }, review]);
+  await expect
+    .element(screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${entry.id}`))
+    .not.toBeInTheDocument();
+  expect(router.state.location.pathname).toBe(`/groups/${group.id}`);
+  await expect.element(peer.getByTestId("composer-editor")).toBeVisible();
+  publishThreadFixtures([
+    { ...entry, group: null },
+    { ...review, group: null },
+  ]);
+  await vi.waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${review.id}`),
+  );
+  expect(document.querySelector("[data-multi-column-top-shelf-mode=group]")).toBeNull();
 });
 
 // bottega: Verify Server thread artifact merged-header sync retries after an initial Loading/not_found failure, reconciles pending RPCs on rapid switches or exit, and stays silent for non-controlling viewers.

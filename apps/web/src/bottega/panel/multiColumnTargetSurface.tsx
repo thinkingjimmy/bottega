@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Active host thread ref, optional cross-checkout targetThreadRef on diff/files/terminal surfaces, peer thread refs, and project/thread entity stores.
- * [OUTPUT]: Cross-checkout action callbacks (onAddFilesForThread, onAddDiffForThread, onAddTerminalForThread), group-peer parent-panel bindings, checkout-separated panel terminal actions, and targeted file-surface resolver for Multi-column thread groups.
- * [POS]: Isolates cross-worktree panel targeting and peer checkout binding from inherited ChatView.tsx, SideThreadPane.tsx, PersistentThreadTerminals.tsx, and RightPanelSurfaceContent.tsx.
+ * [INPUT]: Thread panels, checkout targets and project state.
+ * [OUTPUT]: File, diff and terminal actions for each checkout, plus preview session lookups.
+ * [POS]: Resolves the correct execution environment for tools launched from the workspace.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -18,13 +18,13 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
+
 import { projectScriptCwd, projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import { nextTerminalId } from "@t3tools/shared/terminalLabels";
 
 import type { DraftId } from "~/composerDraftStore";
-import { useDiffPanelStore, type ToolCallDiffTarget } from "~/diffPanelStore";
-import type { SideChatParentPanel } from "~/lib/sideChatPane";
+import { useDiffPanelStore } from "~/diffPanelStore";
+
 import { focusActivePanelTerminal, focusTerminal } from "~/lib/terminalFocus";
 import { randomUUID } from "~/lib/utils";
 import { previewStateAtom } from "~/previewStateStore";
@@ -42,7 +42,7 @@ import {
   useQuietThreadShell,
   useThreadWorkspace,
 } from "~/state/entities";
-import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
+import { readEnvironmentScope } from "~/state/session";
 import { terminalEnvironment } from "~/state/terminal";
 import { knownTerminalSessionsAtom, useTerminalDrawerSessions } from "~/state/terminalSessions";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -86,35 +86,24 @@ function allocateScopedPanelTerminalId(
   return nextTerminalId([...existingIds], canReuse ? undefined : randomUUID());
 }
 
-/**
- * Provides cross-checkout Files / Diff / Terminal open callbacks for a group's host workspace.
- * Keeps inherited ChatView.tsx minimal while supporting Track 2's Option B worktree submenus.
- */
-export function useMultiColumnGroupTargetActions(input: {
-  readonly hostThreadRef: ScopedThreadRef | null;
-  readonly onDiffPanelOpen?: (() => void) | undefined;
-}): {
+/** Opens tools in the selected checkout's own panel. */
+export function useMultiColumnGroupTargetActions(): {
   readonly onAddFilesForThread: (targetRef: ScopedThreadRef) => void;
   readonly onAddDiffForThread: (targetRef: ScopedThreadRef) => void;
   readonly onAddTerminalForThread: (targetRef: ScopedThreadRef) => void;
 } {
   const openTerminalCommand = useAtomCommand(terminalEnvironment.open, "terminal open");
-  const { hostThreadRef, onDiffPanelOpen } = input;
 
   const onAddFilesForThread = (targetRef: ScopedThreadRef) => {
-    if (!hostThreadRef) return;
-    useRightPanelStore.getState().open(hostThreadRef, "files", targetRef);
+    useRightPanelStore.getState().open(targetRef, "files");
   };
 
   const onAddDiffForThread = (targetRef: ScopedThreadRef) => {
-    if (!hostThreadRef) return;
     useDiffPanelStore.getState().selectDefaultScope(targetRef);
-    useRightPanelStore.getState().open(hostThreadRef, "diff", targetRef);
-    onDiffPanelOpen?.();
+    useRightPanelStore.getState().open(targetRef, "diff");
   };
 
   const onAddTerminalForThread = (targetRef: ScopedThreadRef) => {
-    if (!hostThreadRef) return;
     if (!readEnvironmentScope(targetRef.environmentId, AuthTerminalOperateScope)) return;
     const targetShell = readThreadShell(targetRef);
     if (!targetShell) return;
@@ -126,9 +115,9 @@ export function useMultiColumnGroupTargetActions(input: {
       project: { cwd: project.workspaceRoot },
       worktreePath,
     });
-    const terminalId = allocateScopedPanelTerminalId(hostThreadRef, targetRef);
+    const terminalId = allocateScopedPanelTerminalId(targetRef, targetRef);
 
-    useRightPanelStore.getState().openTerminal(hostThreadRef, terminalId, targetRef);
+    useRightPanelStore.getState().openTerminal(targetRef, terminalId);
     void openTerminalCommand({
       environmentId: targetRef.environmentId,
       input: {
@@ -194,73 +183,6 @@ export function useLaunchTargetedPanelTerminal() {
   };
 }
 
-/**
- * Binds an embedded group-peer ChatView's tool-diff and shell-command actions to the peer thread's
- * own environment, project, and checkout (instead of inheriting the host thread's handlers).
- * Disables unsupported operations when the peer has no workspace or lacks terminal write access.
- */
-export function useGroupPeerParentPanel(input: {
-  readonly parentRef: ScopedThreadRef;
-  readonly threadRef: ScopedThreadRef;
-  readonly isGroupPeer: boolean;
-  readonly fallbackParentPanel: SideChatParentPanel;
-}): SideChatParentPanel {
-  const { parentRef, threadRef, isGroupPeer, fallbackParentPanel } = input;
-  const peerRef = isGroupPeer ? threadRef : null;
-  const peerWorkspace = useThreadWorkspace(peerRef);
-  const peerProjectRef =
-    peerRef !== null && peerWorkspace !== null
-      ? scopeProjectRef(peerRef.environmentId, peerWorkspace.projectId)
-      : null;
-  const peerProject = useProject(peerProjectRef);
-  const canOperatePeerTerminal = useEnvironmentScope(
-    peerRef?.environmentId ?? null,
-    AuthTerminalOperateScope,
-  );
-  const peerTerminalActions = useThreadTerminalActions(peerRef);
-
-  if (!isGroupPeer) return fallbackParentPanel;
-
-  const hasPeerWorkspace = peerProject !== null;
-  const canOpenPeerDiff = !isHidden("diff") && hasPeerWorkspace && !peerProject.isScratch;
-  const canRunPeerShell = canOperatePeerTerminal && hasPeerWorkspace;
-
-  const openToolDiff = canOpenPeerDiff
-    ? (target: ToolCallDiffTarget) => {
-        useDiffPanelStore.getState().selectToolCall(threadRef, target);
-        useRightPanelStore.getState().open(parentRef, "diff", threadRef);
-      }
-    : undefined;
-
-  const runShellCommand = canRunPeerShell
-    ? (command: string) => {
-        const terminalId = allocateScopedPanelTerminalId(parentRef, threadRef);
-        const launched = peerTerminalActions.launchTerminal({
-          terminalId,
-          place: (id) => useRightPanelStore.getState().openTerminal(parentRef, id, threadRef),
-        });
-        if (!launched) return;
-        focusTerminal(threadRef, launched.terminalId);
-        void launched.result.then((result) => {
-          if (result._tag === "Success") {
-            void peerTerminalActions.writeToTerminal(launched.terminalId, `${command}\r`);
-          }
-        });
-      }
-    : undefined;
-
-  return {
-    hostRef: parentRef,
-    checkoutBoundToThread: true,
-    ...(openToolDiff ? { openToolDiff } : {}),
-    ...(runShellCommand ? { runShellCommand } : {}),
-  };
-}
-
-/**
- * Separates panel store ownership (`panelThreadRef`) from terminal execution ownership
- * (`surface.targetThreadRef ?? panelThreadRef`) for a panel terminal card's split/new/activate/close lifecycle.
- */
 export function useTargetedPanelTerminalActions(input: {
   readonly panelThreadRef: ScopedThreadRef;
   readonly surface: Extract<RightPanelSurface, { kind: "terminal" }>;

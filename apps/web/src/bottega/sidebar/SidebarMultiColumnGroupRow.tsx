@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Projected MultiColumnSidebarGroup, live member shells, snooze presets, and whole-group action callbacks.
  * [OUTPUT]: SidebarMultiColumnGroupRow, SidebarMultiColumnGroupItem, and SidebarMultiColumnProjectFolders components.
- * [POS]: Renders integrated Multi-column × Thread groups rows inside Sidebar.tsx without tree sub-rows.
+ * [POS]: Renders one sidebar row and one navigation target per group.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -113,7 +113,7 @@ export interface SidebarMultiColumnGroupRowProps {
   readonly canSnooze: boolean;
   readonly timestampFormat: TimestampFormat;
   readonly snoozeNow: string;
-  readonly onOpenGroup: (anchorThread: EnvironmentThreadShell) => void;
+  readonly onOpenGroup: (groupId: string) => void;
   readonly onPin: () => void;
   readonly onSettle: () => void;
   readonly onSnooze: (choice: SnoozeChoice) => void;
@@ -333,7 +333,7 @@ export function SidebarMultiColumnGroupRow(props: SidebarMultiColumnGroupRowProp
               data-sidebar-row={id}
               data-sidebar-parent={props.navigationParent}
               aria-current={isActive ? "page" : undefined}
-              onClick={() => props.onOpenGroup(model.anchorThread)}
+              onClick={() => props.onOpenGroup(group.id)}
               className={cn(
                 "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-(--sidebar-control-gap) rounded-md px-(--sidebar-row-content-inset) text-left text-sm outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 props.variant === "folder" && "ps-(--sidebar-child-content-inset)",
@@ -656,7 +656,7 @@ export function SidebarMultiColumnGroupRow(props: SidebarMultiColumnGroupRowProp
 }
 
 export interface SidebarMultiColumnGroupRowBindings {
-  readonly routeRowThreadKey: string | null;
+  readonly routeThreadKey: string | null;
   readonly showJumpHints: boolean;
   readonly jumpLabelByKey: ReadonlyMap<string, string>;
   readonly groupTintEnabled: boolean;
@@ -678,7 +678,7 @@ export interface SidebarMultiColumnGroupRowBindings {
     threads: ReadonlyArray<Pick<SidebarThreadSummary, "environmentId">>,
     triage?: boolean,
   ) => boolean;
-  readonly navigateToThread: (ref: ScopedThreadRef) => unknown;
+  readonly navigateToGroup: (groupId: string) => unknown;
   readonly requestThreadGroupUnpinConfirmation: (
     name: string,
   ) => ReturnType<ReturnType<typeof useThreadActions>["requestThreadGroupUnpinConfirmation"]>;
@@ -726,12 +726,8 @@ export function SidebarMultiColumnGroupItem(props: {
       group={mcGroup}
       variant={props.variant}
       navigationParent={props.navigationParent}
-      routeThreadKey={bindings.routeRowThreadKey}
-      jumpLabel={
-        bindings.showJumpHints
-          ? (bindings.jumpLabelByKey.get(mcGroup.anchorThreadKey) ?? null)
-          : null
-      }
+      routeThreadKey={bindings.routeThreadKey}
+      jumpLabel={bindings.showJumpHints ? (bindings.jumpLabelByKey.get(mcGroup.id) ?? null) : null}
       tint={bindings.groupTintEnabled ? groupIconColor(mcGroup.group.icon) : undefined}
       canEdit={allGroupMembers.length > 0 && bindings.canOperateThreads(allGroupMembers)}
       canSettle={settleTargets.length > 0 && bindings.canOperateThreads(settleTargets, true)}
@@ -751,9 +747,7 @@ export function SidebarMultiColumnGroupItem(props: {
       }
       timestampFormat={bindings.timestampFormat}
       snoozeNow={bindings.snoozeNow}
-      onOpenGroup={(anchorThread) => {
-        void bindings.navigateToThread(scopeThreadRef(anchorThread.environmentId, anchorThread.id));
-      }}
+      onOpenGroup={bindings.navigateToGroup}
       onPin={() => {
         if (!bindings.checkThreadOperations(pinTargets, undefined)) return;
         const refs = pinTargets.map((member) => scopeThreadRef(member.environmentId, member.id));

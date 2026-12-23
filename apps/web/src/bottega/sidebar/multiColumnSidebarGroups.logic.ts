@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Partitioned sidebar threads, environment thread-group flags, workspace layout settings, and project folder metadata.
- * [OUTPUT]: Pure gating, non-splitting single-row group projection, status aggregation, anchor resolution, action targets, and project-folder placement.
+ * [OUTPUT]: Pure gating, non-splitting single-row group projection, status aggregation, group navigation, action targets, and project-folder placement.
  * [POS]: Core pure logic for Phase 1 Multi-column × Thread groups sidebar integration.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -33,6 +33,32 @@ const MULTI_COLUMN_GROUP_ROW_PREFIX = "mc-group:";
 
 export function multiColumnGroupRowId(groupId: string): string {
   return `${MULTI_COLUMN_GROUP_ROW_PREFIX}${groupId}`;
+}
+
+export function groupIdFromRowKey(key: string) {
+  return key.startsWith(MULTI_COLUMN_GROUP_ROW_PREFIX)
+    ? key.slice(MULTI_COLUMN_GROUP_ROW_PREFIX.length)
+    : null;
+}
+
+/** A folder or status change must not turn a group destination into a thread link. */
+export function groupHasAvailableMember(
+  groupId: string,
+  threads: Iterable<MultiColumnGroupThreadInput>,
+  now: string,
+  excluded?: ReadonlySet<string>,
+) {
+  for (const thread of threads) {
+    if (
+      thread.group?.id === groupId &&
+      thread.archivedAt === null &&
+      !excluded?.has(threadKeyOf(thread)) &&
+      thread.settledOverride !== "settled" &&
+      !effectiveSnoozed(thread, { now })
+    )
+      return true;
+  }
+  return false;
 }
 
 // Lower is more urgent. Matches SidebarThreadGroup's HEADING_STATUS_RANK.
@@ -135,15 +161,10 @@ export interface MultiColumnSidebarGroup<
   readonly headingStatus: MultiColumnGroupHeadingStatus | null;
   /** Shared or nearest future wake time when section === "snoozed". */
   readonly wakeAt: string | null;
-  /** Thread opened when clicking this group row. */
-  readonly anchorThread: TThread;
-  readonly anchorThreadKey: string;
   /** True when the currently open route thread belongs to this group. */
   readonly isActive: boolean;
   /** True when members span two or more distinct project folders/projects. */
   readonly isCrossProject: boolean;
-  /** Earliest-created member used for primary-project placement. */
-  readonly primaryMember: TThread;
   /** Assigned folder projectKey in Project folders mode, or null when in top Groups / inbox mode. */
   readonly folderProjectKey: string | null;
 }
@@ -425,82 +446,6 @@ export function resolveMultiColumnGroupWakeAt<TThread extends MultiColumnGroupTh
   return earliest?.value ?? null;
 }
 
-/** Primary member of a group: earliest createdAt, deterministic tie-breaker on environmentId/id. */
-function resolveMultiColumnGroupPrimaryMember<TThread extends MultiColumnGroupThreadInput>(
-  members: readonly TThread[],
-): TThread {
-  let primary = members[0]!;
-  for (let index = 1; index < members.length; index += 1) {
-    const candidate = members[index]!;
-    if (compareCreatedAsc(candidate, primary) < 0) {
-      primary = candidate;
-    }
-  }
-  return primary;
-}
-
-/**
- * Anchor thread navigated to when clicking a single-row group:
- * 1. Currently open route thread if it is in the eligible pool
- * 2. Most recently visited eligible member
- * 3. Most recently active eligible member (tie-broken by primary / earliest created)
- */
-export function resolveMultiColumnGroupAnchorThread<TThread extends MultiColumnGroupThreadInput>(
-  members: readonly TThread[],
-  section: MultiColumnGroupSection,
-  options: {
-    readonly now: string;
-    readonly routeThreadKey: string | null;
-    readonly localLastVisitedAtById: Readonly<Record<string, string>>;
-  },
-): TThread {
-  const pool =
-    section === "pinned" || section === "active"
-      ? members.filter((m) => resolveMultiColumnGroupMemberState(m, options.now) === "active")
-      : section === "snoozed"
-        ? members.filter((m) => resolveMultiColumnGroupMemberState(m, options.now) === "snoozed")
-        : members;
-  const eligible = pool.length > 0 ? pool : members;
-
-  if (options.routeThreadKey !== null) {
-    const activeRouteMember = eligible.find(
-      (member) => threadKeyOf(member) === options.routeThreadKey,
-    );
-    if (activeRouteMember !== undefined) return activeRouteMember;
-  }
-
-  let bestVisited: { readonly member: TThread; readonly visitedAt: string } | null = null;
-  for (const member of eligible) {
-    const visitedAt = resolveThreadLastVisitedAt(
-      member.lastVisitedAt,
-      options.localLastVisitedAtById[threadKeyOf(member)],
-    );
-    if (!visitedAt || !Number.isFinite(parseMs(visitedAt))) continue;
-    if (
-      bestVisited === null ||
-      compareTimestampDesc(visitedAt, bestVisited.visitedAt) < 0 ||
-      (compareTimestampDesc(visitedAt, bestVisited.visitedAt) === 0 &&
-        compareCreatedAsc(member, bestVisited.member) < 0)
-    ) {
-      bestVisited = { member, visitedAt };
-    }
-  }
-  if (bestVisited !== null) return bestVisited.member;
-
-  let bestRecent = eligible[0]!;
-  let bestActivity = resolveThreadActivityTimestamp(bestRecent);
-  for (let index = 1; index < eligible.length; index += 1) {
-    const candidate = eligible[index]!;
-    const candidateActivity = resolveThreadActivityTimestamp(candidate);
-    const cmp = compareTimestampDesc(candidateActivity, bestActivity);
-    if (cmp < 0 || (cmp === 0 && compareCreatedAsc(candidate, bestRecent) < 0)) {
-      bestRecent = candidate;
-      bestActivity = candidateActivity;
-    }
-  }
-  return bestRecent;
-}
-
 const MEMBER_STATE_ORDER: Record<MultiColumnGroupMemberState, number> = {
   active: 0,
   snoozed: 1,
@@ -620,10 +565,13 @@ function emptyInactiveProjection<
 }
 
 function isRouteInGroup<TThread extends MultiColumnGroupThreadInput>(
-  group: Pick<MultiColumnSidebarGroup<TThread>, "members">,
+  group: Pick<MultiColumnSidebarGroup<TThread>, "id" | "members">,
   routeKey: string | null,
 ): boolean {
-  return routeKey !== null && group.members.some((member) => threadKeyOf(member) === routeKey);
+  return (
+    routeKey === group.id ||
+    (routeKey !== null && group.members.some((member) => threadKeyOf(member) === routeKey))
+  );
 }
 
 function routeThreadOnly<TThread extends Pick<EnvironmentThreadShell, "environmentId" | "id">>(
@@ -734,13 +682,6 @@ export function projectMultiColumnSidebar<
     }
 
     const isCrossProject = distinctProjects.size > 1;
-    const primaryMember = resolveMultiColumnGroupPrimaryMember(sortedMembers);
-    const anchorThread = resolveMultiColumnGroupAnchorThread(sortedMembers, section, {
-      now: input.now,
-      routeThreadKey: input.routeRowThreadKey,
-      localLastVisitedAtById: input.localLastVisitedAtById,
-    });
-    const anchorThreadKey = threadKeyOf(anchorThread);
     const headingStatus = resolveMultiColumnGroupHeadingStatus(
       sortedMembers,
       section,
@@ -751,34 +692,23 @@ export function projectMultiColumnSidebar<
       section === "snoozed" ? resolveMultiColumnGroupWakeAt(sortedMembers, input.now) : null;
     const pullRequestCount = threadGroupPullRequestCount(sortedMembers);
     const isActive =
-      input.routeRowThreadKey !== null &&
-      sortedMembers.some((member) => threadKeyOf(member) === input.routeRowThreadKey);
+      input.routeRowThreadKey === multiColumnGroupRowId(groupId) ||
+      (input.routeRowThreadKey !== null &&
+        sortedMembers.some((member) => threadKeyOf(member) === input.routeRowThreadKey));
 
+    // The folder preference determines placement only. Navigation always uses the group ID.
     let folderProjectKey: string | null = null;
-    if (input.folderGroups !== null && section === "active") {
-      if (!isCrossProject) {
-        const singleKey = folderKeyByProjectRef.get(
-          `${primaryMember.environmentId}:${primaryMember.projectId}`,
-        );
-        folderProjectKey = singleKey && availableFolderKeys.has(singleKey) ? singleKey : null;
-      } else if (input.crossProjectGroupPlacement === "primary-project") {
-        const primaryFolderKey = folderKeyByProjectRef.get(
-          `${primaryMember.environmentId}:${primaryMember.projectId}`,
-        );
-        if (primaryFolderKey && availableFolderKeys.has(primaryFolderKey)) {
-          folderProjectKey = primaryFolderKey;
-        } else {
-          // If a project filter hides the earliest member's folder, fall back to the earliest visible member's folder.
-          const fallback = sortedMembers.toSorted(compareCreatedAsc).find((member) => {
-            const key = folderKeyByProjectRef.get(`${member.environmentId}:${member.projectId}`);
-            return key !== undefined && availableFolderKeys.has(key);
-          });
-          folderProjectKey = fallback
-            ? (folderKeyByProjectRef.get(`${fallback.environmentId}:${fallback.projectId}`) ?? null)
-            : null;
+    if (
+      input.folderGroups !== null &&
+      section === "active" &&
+      (!isCrossProject || input.crossProjectGroupPlacement === "primary-project")
+    ) {
+      for (const member of sortedMembers.toSorted(compareCreatedAsc)) {
+        const key = folderKeyByProjectRef.get(`${member.environmentId}:${member.projectId}`);
+        if (key && availableFolderKeys.has(key)) {
+          folderProjectKey = key;
+          break;
         }
-      } else {
-        folderProjectKey = null;
       }
     }
 
@@ -793,11 +723,10 @@ export function projectMultiColumnSidebar<
       pullRequestCount,
       headingStatus,
       wakeAt,
-      anchorThread,
-      anchorThreadKey,
+
       isActive,
       isCrossProject,
-      primaryMember,
+
       folderProjectKey,
     };
     groupById.set(groupId, projectedGroup);
@@ -998,25 +927,22 @@ export function projectMultiColumnSidebar<
   }
 
   const orderedRowThreadKeys: string[] = [
-    ...pinnedGroups.map((group) => group.anchorThreadKey),
+    ...pinnedGroups.map((group) => group.id),
     ...ungroupedPinnedThreads.map(threadKeyOf),
     ...(projectFolders !== null
       ? [
-          ...topSectionGroups.map((group) => group.anchorThreadKey),
+          ...topSectionGroups.map((group) => group.id),
           ...projectFolders.flatMap((folder) =>
             folder.entries.map((entry) =>
-              entry.kind === "group" ? entry.group.anchorThreadKey : threadKeyOf(entry.thread),
+              entry.kind === "group" ? entry.group.id : threadKeyOf(entry.thread),
             ),
           ),
         ]
-      : [
-          ...activeGroups.map((group) => group.anchorThreadKey),
-          ...ungroupedActiveThreads.map(threadKeyOf),
-        ]),
+      : [...activeGroups.map((group) => group.id), ...ungroupedActiveThreads.map(threadKeyOf)]),
     ...visibleUngroupedWorkingThreads.map(threadKeyOf),
-    ...visibleSnoozedGroups.map((group) => group.anchorThreadKey),
+    ...visibleSnoozedGroups.map((group) => group.id),
     ...visibleUngroupedSnoozedThreads.map(threadKeyOf),
-    ...visibleSettledGroups.map((group) => group.anchorThreadKey),
+    ...visibleSettledGroups.map((group) => group.id),
     ...visibleUngroupedSettledThreads.map(threadKeyOf),
   ];
 

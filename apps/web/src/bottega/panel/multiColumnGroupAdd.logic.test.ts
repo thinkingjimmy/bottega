@@ -431,11 +431,7 @@ describe("multiColumnGroupAdd.logic", () => {
       ],
     });
 
-    const aggregated = aggregateGroupLinkedItems(scopeThreadRef(ENV_LOCAL, host.id), [
-      host,
-      siblingSameEnv,
-      remoteMember,
-    ]);
+    const aggregated = aggregateGroupLinkedItems([host, siblingSameEnv, remoteMember]);
 
     expect(
       aggregated.rawPullRequests.map((link) => ({ number: link.number, source: link.source })),

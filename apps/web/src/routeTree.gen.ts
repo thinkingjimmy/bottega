@@ -56,6 +56,7 @@ import { Route as ChatSettingsArchivedRouteImport } from './routes/_chat.setting
 import { Route as ChatSettingsAppearanceRouteImport } from './routes/_chat.settings.appearance'
 import { Route as ChatSettingsAccessRouteImport } from './routes/_chat.settings.access'
 import { Route as ChatSettingsAboutRouteImport } from './routes/_chat.settings.about'
+import { Route as ChatGroupsGroupIdRouteImport } from './routes/_chat.groups.$groupId'
 import { Route as ChatDraftDraftIdRouteImport } from './routes/_chat.draft.$draftId'
 import { Route as ChatAppsSpaceRouteImport } from './routes/_chat.apps_.space'
 import { Route as ChatAppsBaseRouteImport } from './routes/_chat.apps_.base'
@@ -306,6 +307,11 @@ const ChatSettingsAboutRoute = ChatSettingsAboutRouteImport.update({
   path: '/about',
   getParentRoute: () => ChatSettingsRoute,
 } as any)
+const ChatGroupsGroupIdRoute = ChatGroupsGroupIdRouteImport.update({
+  id: '/groups/$groupId',
+  path: '/groups/$groupId',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatDraftDraftIdRoute = ChatDraftDraftIdRouteImport.update({
   id: '/draft/$draftId',
   path: '/draft/$draftId',
@@ -384,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/apps/base': typeof ChatAppsBaseRoute
   '/apps/space': typeof ChatAppsSpaceRoute
   '/draft/$draftId': typeof ChatDraftDraftIdRoute
+  '/groups/$groupId': typeof ChatGroupsGroupIdRoute
   '/settings/about': typeof ChatSettingsAboutRoute
   '/settings/access': typeof ChatSettingsAccessRoute
   '/settings/appearance': typeof ChatSettingsAppearanceRoute
@@ -442,6 +449,7 @@ export interface FileRoutesByTo {
   '/apps/base': typeof ChatAppsBaseRoute
   '/apps/space': typeof ChatAppsSpaceRoute
   '/draft/$draftId': typeof ChatDraftDraftIdRoute
+  '/groups/$groupId': typeof ChatGroupsGroupIdRoute
   '/settings/about': typeof ChatSettingsAboutRoute
   '/settings/access': typeof ChatSettingsAccessRoute
   '/settings/appearance': typeof ChatSettingsAppearanceRoute
@@ -502,6 +510,7 @@ export interface FileRoutesById {
   '/_chat/apps_/base': typeof ChatAppsBaseRoute
   '/_chat/apps_/space': typeof ChatAppsSpaceRoute
   '/_chat/draft/$draftId': typeof ChatDraftDraftIdRoute
+  '/_chat/groups/$groupId': typeof ChatGroupsGroupIdRoute
   '/_chat/settings/about': typeof ChatSettingsAboutRoute
   '/_chat/settings/access': typeof ChatSettingsAccessRoute
   '/_chat/settings/appearance': typeof ChatSettingsAppearanceRoute
@@ -562,6 +571,7 @@ export interface FileRouteTypes {
     | '/apps/base'
     | '/apps/space'
     | '/draft/$draftId'
+    | '/groups/$groupId'
     | '/settings/about'
     | '/settings/access'
     | '/settings/appearance'
@@ -620,6 +630,7 @@ export interface FileRouteTypes {
     | '/apps/base'
     | '/apps/space'
     | '/draft/$draftId'
+    | '/groups/$groupId'
     | '/settings/about'
     | '/settings/access'
     | '/settings/appearance'
@@ -679,6 +690,7 @@ export interface FileRouteTypes {
     | '/_chat/apps_/base'
     | '/_chat/apps_/space'
     | '/_chat/draft/$draftId'
+    | '/_chat/groups/$groupId'
     | '/_chat/settings/about'
     | '/_chat/settings/access'
     | '/_chat/settings/appearance'
@@ -1062,6 +1074,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatSettingsAboutRouteImport
       parentRoute: typeof ChatSettingsRoute
     }
+    '/_chat/groups/$groupId': {
+      id: '/_chat/groups/$groupId'
+      path: '/groups/$groupId'
+      fullPath: '/groups/$groupId'
+      preLoaderRoute: typeof ChatGroupsGroupIdRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/draft/$draftId': {
       id: '/_chat/draft/$draftId'
       path: '/draft/$draftId'
@@ -1216,6 +1235,7 @@ interface ChatRouteChildren {
   ChatAppsBaseRoute: typeof ChatAppsBaseRoute
   ChatAppsSpaceRoute: typeof ChatAppsSpaceRoute
   ChatDraftDraftIdRoute: typeof ChatDraftDraftIdRoute
+  ChatGroupsGroupIdRoute: typeof ChatGroupsGroupIdRoute
   ChatAppsProjectIdAppIdRoute: typeof ChatAppsProjectIdAppIdRoute
   ChatAppsCatalogEntryRoute: typeof ChatAppsCatalogEntryRoute
   ChatAppsCatalogIssuesSettingsRoute: typeof ChatAppsCatalogIssuesSettingsRoute
@@ -1237,6 +1257,7 @@ const ChatRouteChildren: ChatRouteChildren = {
   ChatAppsBaseRoute: ChatAppsBaseRoute,
   ChatAppsSpaceRoute: ChatAppsSpaceRoute,
   ChatDraftDraftIdRoute: ChatDraftDraftIdRoute,
+  ChatGroupsGroupIdRoute: ChatGroupsGroupIdRoute,
   ChatAppsProjectIdAppIdRoute: ChatAppsProjectIdAppIdRoute,
   ChatAppsCatalogEntryRoute: ChatAppsCatalogEntryRoute,
   ChatAppsCatalogIssuesSettingsRoute: ChatAppsCatalogIssuesSettingsRoute,

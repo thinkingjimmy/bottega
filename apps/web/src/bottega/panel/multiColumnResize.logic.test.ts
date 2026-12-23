@@ -11,7 +11,6 @@ import {
   __resetMultiColumnWeightsStoreForTests,
   computeAdjacentMultiColumnBounds,
   getMultiColumnWeightsSnapshot,
-  remapMultiColumnWeights,
   resetMultiColumnWeights,
   resizeAdjacentMultiColumns,
   resolveMultiColumnFractions,
@@ -142,17 +141,5 @@ describe("multiColumnResize.logic", () => {
 
     resetMultiColumnWeights("env:thread-1");
     expect(getMultiColumnWeightsSnapshot("env:thread-1")).toEqual({});
-
-    expect(
-      remapMultiColumnWeights(
-        { "group-thread:env:a": 1.4, "group-thread:env:b": 0.6, diff: 1 },
-        (key) =>
-          key === "group-thread:env:a" ? "chat" : key === "group-thread:env:b" ? "thread:b" : key,
-      ),
-    ).toEqual({
-      chat: 1.4,
-      "thread:b": 0.6,
-      diff: 1,
-    });
   });
 });

@@ -247,6 +247,10 @@ export interface FakeThread {
   readonly id: ThreadId;
   // bottega: Optional project override for testing cross-project isolation across threads.
   readonly projectId?: ProjectId;
+  // bottega: Group members can share the canvas across projects.
+  readonly group?: OrchestrationV2ThreadShell["group"];
+  // bottega: Group members can be created independently of a provider subagent.
+  readonly createdBy?: OrchestrationV2ThreadShell["createdBy"];
   readonly title: string;
   /** Defaults to GPT-5.4 on Codex. */
   readonly modelSelection?: ModelSelection;
@@ -298,6 +302,8 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
     id: thread.id,
     // bottega: Honor optional FakeThread projectId for cross-project isolation tests.
     projectId: thread.projectId ?? PROJECT_ID,
+    // bottega: Keep group membership in the shell and the thread projection.
+    ...(thread.group === undefined ? {} : { group: thread.group }),
     title: thread.title,
     providerInstanceId: modelSelection.instanceId,
     modelSelection,
@@ -317,7 +323,8 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
       ...(thread.sideChatOf ? { sideChat: true } : {}),
     },
     forkedFrom: null,
-    createdBy: thread.providerSubagentOf ? "agent" : "user",
+    // bottega: Distinguish an existing group member from newly spawned work.
+    createdBy: thread.createdBy ?? (thread.providerSubagentOf ? "agent" : "user"),
     creationSource: thread.providerSubagentOf ? "provider" : "web",
     latestRunId: latest?.id ?? null,
     activeRunId: null,
@@ -355,6 +362,8 @@ function projectionOf(thread: FakeThread): OrchestrationV2ThreadProjection {
     thread: {
       id: shell.id,
       projectId: shell.projectId,
+      // bottega: Loading a thread must preserve its group.
+      ...(shell.group === undefined ? {} : { group: shell.group }),
       title: shell.title,
       providerInstanceId: shell.providerInstanceId,
       modelSelection: shell.modelSelection,
@@ -686,6 +695,12 @@ export function installFakeEnvironment(
       pendingDispatches = [];
     },
   };
+}
+
+// bottega: Model a remote membership change without replacing the environment.
+export function publishThreadFixtures(next: readonly FakeThread[]) {
+  threads = next;
+  publishShell();
 }
 
 /** Answers the oldest unanswered command with the server's rejection. */

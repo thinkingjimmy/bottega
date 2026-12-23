@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Shared contract types, EnvironmentThreadShell, ThreadGroupDestination, and SnoozePreset definitions.
- * [OUTPUT]: Shared Track 2 <-> Track 3 interface contracts for Multi-column thread group integration.
+ * [OUTPUT]: Group actions and checkout options shared by the shelf and Add menu.
  * [POS]: Contract module consumed by MultiColumnTopShelf, MultiColumnAddMenu, and MultiColumnWorkspaceShell.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,9 +27,9 @@ export interface MultiColumnGroupCheckoutTarget {
 export interface MultiColumnGroupContext {
   readonly group: ThreadGroup;
   readonly members: readonly EnvironmentThreadShell[];
-  /** Scoped thread keys currently visible on the multi-column canvas (including main chat if visible). */
+  /** Scoped thread keys currently visible on the multi-column canvas. */
   readonly visibleThreadKeys: ReadonlySet<string>;
-  readonly activeThreadRef: ScopedThreadRef;
+  readonly focusedThreadRef: ScopedThreadRef;
   readonly canEdit: boolean;
   readonly canPin: boolean;
   readonly canSettle: boolean;

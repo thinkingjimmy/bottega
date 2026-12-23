@@ -57,7 +57,7 @@ export function MultiColumnGroupHeaderPill({ groupContext }: MultiColumnGroupHea
   const [presets, setPresets] = useState<readonly SnoozePreset[]>([]);
   const [cutOffName, setCutOffName] = useState<string | null>(null);
 
-  const environmentId = groupContext.activeThreadRef.environmentId;
+  const environmentId = groupContext.focusedThreadRef.environmentId;
   const showPin = groupContext.isPinned || (!groupContext.isSettled && !groupContext.isSnoozed);
   const snoozeEligibleMembers = groupContext.members.filter(
     (member) =>

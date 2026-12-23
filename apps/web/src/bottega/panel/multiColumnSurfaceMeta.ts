@@ -31,7 +31,6 @@ import {
   Files,
   Globe2,
   MessageCircle,
-  MessageSquareIcon,
   Smartphone,
   TerminalSquare,
   WorkflowIcon,
@@ -136,7 +135,7 @@ export function resolveCardDisplay(input: {
   switch (surface.kind) {
     case "thread": {
       const isSubagent = card.category === "subagent";
-      const isGroupThread = card.category === "group-thread";
+
       const running = threadShell !== null && threadRuntimeIsActive(threadShell.runtime);
       const title =
         threadShell === null
@@ -147,13 +146,9 @@ export function resolveCardDisplay(input: {
             ? formatSubagentDisplayTitle(threadShell.title)
             : threadShell.title.trim() || resolve(msg("New Chat"));
       return {
-        typeLabel: isSubagent
-          ? resolve(msg("Subagent"))
-          : isGroupThread
-            ? resolve(msg("Thread"))
-            : resolve(msg("Chat")),
+        typeLabel: isSubagent ? resolve(msg("Subagent")) : resolve(msg("Chat")),
         title,
-        icon: isSubagent ? Bot : isGroupThread ? MessageSquareIcon : MessageCircle,
+        icon: isSubagent ? Bot : MessageCircle,
         artifactInfo: null,
         previewFaviconUrl: null,
         previewHost: null,

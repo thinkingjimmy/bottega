@@ -187,15 +187,6 @@ export function useSidebarMultiColumnGroups(
   });
 
   const active = projection.active;
-  const threadByKey = !active
-    ? input.baseThreadByKey
-    : new Map([
-        ...input.baseThreadByKey,
-        ...[...projection.groupById.values()].map(
-          (group) => [group.anchorThreadKey, group.anchorThread] as const,
-        ),
-      ]);
-
   const folderMotionKey = active
     ? [
         projection.orderedRowThreadKeys.join(","),
@@ -223,7 +214,7 @@ export function useSidebarMultiColumnGroups(
   return {
     projection,
     active,
-    threadByKey,
+    threadByKey: input.baseThreadByKey,
     pinnedThreads: active ? projection.ungroupedPinnedThreads : input.pinnedThreads,
     activeThreads: active ? projection.ungroupedActiveThreads : input.activeThreads,
     workingThreads: active ? projection.ungroupedWorkingThreads : input.workingThreads,

@@ -140,7 +140,7 @@ function TestMultiColumnHarness({
     <div className="flex h-dvh w-screen overflow-hidden">
       <MultiColumnWorkspaceShell
         workspace={workspace}
-        mainThreadTitle="Build multi-column layout"
+        threadTitle="Build multi-column layout"
         activeSurfaceId={rightPanelState.activeSurfaceId}
         rightPanelOpen={rightPanelState.isOpen}
         previewSessions={previewSessions}

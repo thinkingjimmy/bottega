@@ -39,14 +39,12 @@ import {
   applyMultiColumnQuotaTrim,
   applyReorderSurfaces,
   applyRestoreSurfaces,
-  applySyncGroupWorkspaceSurfaces,
   checkoutFilesSurfaceId,
   checkoutFileSurfaceId,
   reconcileMinimizedPanelState,
   sameCheckoutTarget,
   sanitizePersistedMinimizedIds,
   sanitizePersistedTargetThreadRef,
-  type SyncGroupWorkspaceSurfacesInput,
   unminimizePanelSurface,
   upsertTargetedSingletonSurface,
 } from "./bottega/panel/multiColumnStore.logic";
@@ -191,23 +189,17 @@ export type ThreadSurface = {
   id: `thread:${string}`;
   kind: "thread";
   threadId: ThreadId;
-  // bottega: Optional environmentId and peer marker for cross-environment or same-group Multi-column cards.
+  // bottega: Side chats may refer to another environment.
   environmentId?: EnvironmentId;
-  groupPeer?: true;
 };
 
-const threadSurface = (
-  threadId: ThreadId,
-  environmentId?: EnvironmentId,
-  groupPeer?: true,
-): ThreadSurface => ({
+const threadSurface = (threadId: ThreadId, environmentId?: EnvironmentId): ThreadSurface => ({
   id: environmentId
     ? (`thread:${environmentId}:${threadId}` as const)
     : (`thread:${threadId}` as const),
   kind: "thread",
   threadId,
   ...(environmentId ? { environmentId } : {}),
-  ...(groupPeer ? { groupPeer: true as const } : {}),
 });
 
 /**
@@ -215,15 +207,15 @@ const threadSurface = (
  * subagents opened here saved it as `side-chat`.
  */
 export function decodeThreadSurface(surface: object): ThreadSurface | null {
-  // bottega: Preserve optional cross-environment id and groupPeer flag for Multi-column group peers.
+  // bottega: Discard obsolete group placeholders so they never open as side chats.
   const { kind, threadId, environmentId, groupPeer } = surface as Record<string, unknown>;
   if ((kind !== "thread" && kind !== "side-chat") || typeof threadId !== "string") return null;
-  if (threadId === "") return null;
+  if (threadId === "" || groupPeer === true) return null;
   const parsedEnv =
     typeof environmentId === "string" && environmentId.length > 0
       ? EnvironmentId.make(environmentId)
       : undefined;
-  return threadSurface(ThreadId.make(threadId), parsedEnv, groupPeer === true ? true : undefined);
+  return threadSurface(ThreadId.make(threadId), parsedEnv);
 }
 
 const RIGHT_PANEL_STORAGE_KEY = "t3code:right-panel-state:v2";
@@ -321,7 +313,7 @@ interface RightPanelStoreState {
   // bottega: Return a powered-off device tab to the Device List without closing the right panel.
   returnDeviceToPicker: (ref: ScopedThreadRef, surfaceId: string) => void;
   renameDevice: (ref: ScopedThreadRef, surfaceId: string, title: string, fallback: string) => void;
-  // bottega: Optional targetThreadRef separates server preview ownership from panel placement for cross-environment group peers.
+  // bottega: Optional targetThreadRef separates server preview ownership from panel placement for cross-environment side chats.
   openBrowser: (
     ref: ScopedThreadRef,
     tabId: string | null,
@@ -413,10 +405,6 @@ interface RightPanelStoreState {
   ) => void;
   reorderSurfaces: (ref: ScopedThreadRef, orderedSurfaceIds: readonly string[]) => void;
   reconcileMultiColumnQuotas: (ref: ScopedThreadRef) => void;
-  syncGroupWorkspaceSurfaces: (
-    ref: ScopedThreadRef,
-    input: SyncGroupWorkspaceSurfacesInput,
-  ) => void;
   reconcileBrowserSurfaces: (
     ref: ScopedThreadRef,
     tabIds: readonly string[],
@@ -743,37 +731,15 @@ const automaticUpdate = (
 
 // A side chat pane has no panel of its own, so its panel actions open in its parent's panel.
 const panelHosts = new Map<string, ScopedThreadRef>();
-// bottega: Embedded group peers can own distinct checkouts even while hosted in the active thread's panel.
-const hostedGuestCheckoutKeys = new Set<string>();
-
 /** Routes `guest`'s panel actions to `host`'s panel until the returned cleanup runs. */
-export function hostRightPanel(
-  guest: ScopedThreadRef,
-  host: ScopedThreadRef,
-  options?: { readonly preserveGuestCheckout?: boolean },
-): () => void {
+export function hostRightPanel(guest: ScopedThreadRef, host: ScopedThreadRef): () => void {
   const guestKey = scopedThreadKey(guest);
   panelHosts.set(guestKey, host);
-  if (options?.preserveGuestCheckout) hostedGuestCheckoutKeys.add(guestKey);
-  else hostedGuestCheckoutKeys.delete(guestKey);
   return () => {
     if (panelHosts.get(guestKey) === host) {
       panelHosts.delete(guestKey);
-      hostedGuestCheckoutKeys.delete(guestKey);
     }
   };
-}
-
-// bottega: Preserve the guest thread's checkout when a group peer calls panel file/diff actions without an explicit target.
-function resolveHostedCheckoutTarget(
-  ref: ScopedThreadRef,
-  explicitTarget?: ScopedThreadRef,
-): ScopedThreadRef | undefined {
-  if (explicitTarget !== undefined) return explicitTarget;
-  const refKey = scopedThreadKey(ref);
-  if (!hostedGuestCheckoutKeys.has(refKey)) return undefined;
-  const host = panelHosts.get(refKey);
-  return host !== undefined && scopedThreadKey(host) !== refKey ? ref : undefined;
 }
 
 /** The thread whose panel shows `ref`'s panel actions, so it also owns their browser tabs. */
@@ -1274,8 +1240,8 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               const existing = current.surfaces.find((surface) => surface.kind === "preview");
               return upsertSurface(current, existing ?? browserSurface(null));
             }
-            // bottega: Always update diff targetThreadRef (clearing stale peer targets when omitted) and scope targeted Files cards.
-            const effectiveTarget = resolveHostedCheckoutTarget(ref, targetThreadRef);
+            // bottega: Always update diff targetThreadRef (clearing stale targets when omitted) and scope targeted Files cards.
+            const effectiveTarget = targetThreadRef;
             if (kind === "diff") {
               const surface: RightPanelSurface =
                 effectiveTarget !== undefined
@@ -1503,8 +1469,8 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             const host = rightPanelHostRef(ref);
-            // bottega: Preserve peer or explicit checkout targetThreadRef and isolate file IDs, explorer roots, and preview replacement per checkout.
-            const effectiveTarget = resolveHostedCheckoutTarget(ref, targetThreadRef);
+            // bottega: Preserve explicit checkout targetThreadRef and isolate file IDs, explorer roots, and preview replacement per checkout.
+            const effectiveTarget = targetThreadRef;
             if (requestedPath === ".") {
               return effectiveTarget !== undefined
                 ? upsertTargetedSingletonSurface(current, {
@@ -1566,7 +1532,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           const threadKey = scopedThreadKey(host);
           const normalizedPath = normalizeWorkspaceFilePath(requestedPath);
           // bottega: Match peer or explicit checkout-scoped file surface IDs when keeping a preview file.
-          const effectiveTarget = resolveHostedCheckoutTarget(ref, targetThreadRef);
+          const effectiveTarget = targetThreadRef;
           const surfaceId = checkoutFileSurfaceId(normalizedPath, effectiveTarget);
           const existing = state.byThreadKey[threadKey]?.surfaces.find(
             (surface): surface is FileSurface & { tabMode: "preview" } =>
@@ -1821,15 +1787,6 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         set((state) =>
           updateThread(state, threadKey, (current) =>
             applyMultiColumnQuotaTrim(threadKey, current),
-          ),
-        );
-      },
-      // bottega: Synchronize group peer thread cards and portable tool surfaces without touching closed-view history.
-      syncGroupWorkspaceSurfaces: (ref, input) => {
-        const threadKey = scopedThreadKey(ref);
-        set((state) =>
-          automaticUpdate(state, threadKey, (current) =>
-            applySyncGroupWorkspaceSurfaces(current, input),
           ),
         );
       },

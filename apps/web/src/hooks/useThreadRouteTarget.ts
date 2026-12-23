@@ -1,3 +1,5 @@
+// bottega: Thread commands in a group follow the focused column.
+import { useGroupFocusTarget } from "~/bottega/panel/groupWorkspaceFocus";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useParams } from "@tanstack/react-router";
 
@@ -10,7 +12,10 @@ import {
 function useThreadRouteIds() {
   const environmentId = useParams({ strict: false, select: (params) => params.environmentId });
   const threadId = useParams({ strict: false, select: (params) => params.threadId });
-  return { environmentId, threadId };
+  // bottega: A group URL contains no thread ID.
+  const groupId = useParams({ strict: false, select: (params) => params.groupId });
+  const focused = useGroupFocusTarget(groupId);
+  return focused ?? { environmentId, threadId };
 }
 
 export function useThreadRouteTarget(): ThreadRouteTarget | null {

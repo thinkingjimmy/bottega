@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Ordered visible column IDs, persisted per-thread or group column weights, drag deltas, and container dimensions.
- * [OUTPUT]: Proportional column fractions, adjacent-pair resize clamping, weight key remapping, CSS Grid template/track helpers, and a bounded localStorage-backed column weights store.
+ * [OUTPUT]: Proportional column fractions, adjacent-pair resize clamping, CSS Grid template/track helpers, and a bounded localStorage-backed column weights store.
  * [POS]: Pure layout math and lightweight persistence for dragging gaps between Labs Multi-column cards.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -263,21 +263,4 @@ export function multiColumnCardGridColumn(visualOrder: number): number {
 
 export function multiColumnGutterGridColumn(gapIndex: number): number {
   return (gapIndex + 1) * 2;
-}
-
-/**
- * Remaps a column-weight record through a key transform (for mapping between local `"chat"`/card IDs
- * and canonical group-level column keys when switching between members of a thread group).
- */
-export function remapMultiColumnWeights(
-  weightsById: Readonly<Record<string, number>>,
-  mapKey: (key: string) => string,
-): Record<string, number> {
-  const mapped: Record<string, number> = {};
-  for (const [key, value] of Object.entries(weightsById)) {
-    if (Number.isFinite(value) && value > 0) {
-      mapped[mapKey(key)] = Number(value.toFixed(6));
-    }
-  }
-  return mapped;
 }

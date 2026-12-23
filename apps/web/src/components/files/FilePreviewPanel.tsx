@@ -2381,7 +2381,8 @@ function FilePreviewPanelContent({
                   setRenderMarkdownPreferred(true);
                   onOpenFile(path);
                 }}
-                answersPanelFind={!previewPath}
+                // bottega: Only the focused card handles Find. Standalone panes have no panel owner.
+                answersPanelFind={!previewPath && (!panelThreadRef || openInShortcutEnabled)}
                 workspaceMutationId={workspaceMutationId}
                 {...(previewPath
                   ? {

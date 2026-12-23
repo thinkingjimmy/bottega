@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Previous and next Multi-column layout snapshots (thread/group key, card mode, shelf state, ordered column IDs, pixel widths/gutters, and container dimensions), plus motion settings.
- * [OUTPUT]: Pure CSS Grid pixel-track transition plans (preserving full container width for the top shelf, supporting peer main chat reordering/hiding and single-card maximize), entering card IDs, and positioned exit ghost descriptors.
+ * [OUTPUT]: Pure CSS Grid pixel-track transition plans (preserving full container width for the top shelf, supporting column reordering, hiding and single-card maximize), entering card IDs, and positioned exit ghost descriptors.
  * [POS]: Pure motion planner for apps/web/src/bottega/panel/useMultiColumnTransition.ts so all geometry math is testable without a DOM.
  * [PROTOCOL]: Update this header when making changes.
  */

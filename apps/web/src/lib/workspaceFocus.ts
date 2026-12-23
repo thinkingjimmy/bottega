@@ -230,7 +230,14 @@ export function createWorkspaceFocusController(doc: Document) {
           ) ??
           areas.find((element) => element.dataset.workspaceArea === "conversation") ??
           areas.find((element) => element.dataset.workspaceArea === "panel"))
-        : areas.find((element) => element.dataset.workspaceArea === name);
+        : // bottega: Several columns can show the same area. Its focus key names one instance.
+          areas.find(
+            (element) =>
+              element.dataset.workspaceArea === name ||
+              element.dataset.workspaceFocusKey === name ||
+              (element.dataset.workspacePanelOwner !== undefined &&
+                name === `panel:${element.dataset.workspacePanelOwner}`),
+          );
     if (!area) return false;
     const surface = area.querySelector("[data-right-panel-surface-content]");
     // A lazy surface's Suspense fallback is empty. Wait for its content instead
@@ -460,7 +467,11 @@ export function startWorkspaceFocus(router: AnyRouter): () => void {
         // The panel of a thread in its own window is in that window.
         const threadRef = parseScopedThreadKey(threadKey);
         const view = threadRef ? threadPopoutWindow(threadRef) : undefined;
-        requestWorkspaceFocus({ area: "panel" }, view?.document);
+        // bottega: Several group members can have a visible panel. Target the one that changed.
+        const grouped =
+          !view &&
+          document.querySelector("[data-multi-column-canvas][data-multi-column-group]") !== null;
+        requestWorkspaceFocus({ area: grouped ? `panel:${threadKey}` : "panel" }, view?.document);
       }
     }
   });

@@ -7,7 +7,6 @@
 
 import {
   DEFAULT_CLIENT_SETTINGS,
-  EnvironmentId,
   ProjectId,
   ThreadId,
   TurnItemId,
@@ -333,15 +332,13 @@ describe("multiColumnDeck.logic", () => {
     expect(menuWithoutQuotas.device).toMatchObject({ limit: null, canAddNew: true });
   });
 
-  it("keeps shelfActive always on in group mode, classifies group-thread cards separately, and reorders column IDs", () => {
-    const envId = EnvironmentId.make("env-1");
+  it("keeps shelfActive always on in group mode, keeps ownership of side chats, and reorders column IDs", () => {
     const emptyGroupDeck = deriveMultiColumnDeck({
       surfaces: [],
       minimizedSurfaceIds: [],
       activeSurfaceId: null,
       rightPanelOpen: false,
       groupMode: true,
-      activeEnvironmentId: envId,
       previewSessions: {},
     });
     expect(emptyGroupDeck.shelfActive).toBe(true);
@@ -350,32 +347,21 @@ describe("multiColumnDeck.logic", () => {
 
     const groupDeck = deriveMultiColumnDeck({
       surfaces: [
-        { id: "thread:peer-1", kind: "thread", threadId: ThreadId.make("peer-1"), groupPeer: true },
         { id: "thread:side-1", kind: "thread", threadId: ThreadId.make("side-1") },
         { id: "diff", kind: "diff" },
       ],
-      minimizedSurfaceIds: ["thread:peer-1", "diff"],
+      minimizedSurfaceIds: ["diff"],
       activeSurfaceId: "thread:side-1",
       rightPanelOpen: true,
       groupMode: true,
-      groupMemberThreadKeys: new Set(["env-1:peer-1"]),
-      activeEnvironmentId: envId,
       previewSessions: {},
       sideChatThreadIds: new Set(["side-1"]),
     });
     expect(groupDeck.allCards.map((card) => [card.id, card.category])).toEqual([
-      ["thread:peer-1", "group-thread"],
       ["thread:side-1", "chat"],
       ["diff", "diff"],
     ]);
-    // Group threads stay off the right-side minimized tool dock.
     expect(groupDeck.minimizedCards.map((card) => card.id)).toEqual(["diff"]);
-    expect(canRevealMultiColumnCard(groupDeck, "group-thread")).toEqual({
-      allowed: true,
-      visibleCount: 0,
-      limit: null,
-    });
-
     expect(reorderMultiColumnColumnIds(["chat", "thread:peer-1", "diff"], "chat", "diff")).toEqual([
       "thread:peer-1",
       "diff",

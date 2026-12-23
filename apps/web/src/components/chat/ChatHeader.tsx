@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Active thread and project state, thread actions, and navigation callbacks.
  * [OUTPUT]: ChatHeader.
- * [POS]: Renders the conversation breadcrumb, title actions, and inline rename field.
+ * [POS]: Renders the conversation breadcrumb, title actions and inline rename field in a window or group card.
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
@@ -71,6 +71,8 @@ interface ChatHeaderProps {
   parentThreadLink: { threadId: ThreadId; title: string } | null;
   onOpenThread: (threadId: ThreadId) => void;
   rightPanelOpen: boolean;
+  // bottega: Card actions occupy their own space beside the breadcrumb.
+  groupCard?: boolean;
   /** Omitted where the project is a plain label: a thread pop-out starts no threads. */
   onNewThreadInProject?: (() => void) | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
@@ -97,6 +99,8 @@ export const ChatHeader = memo(function ChatHeader({
   parentThreadLink,
   onOpenThread,
   rightPanelOpen,
+  // bottega: Leave space for the title on narrow group cards.
+  groupCard,
   onNewThreadInProject,
   onOpenProjectSettings,
   onFindInThread,
@@ -297,7 +301,8 @@ export const ChatHeader = memo(function ChatHeader({
       ref={breadcrumbContainerRef}
       className={cn(
         "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
-        rightPanelOpen ? "pr-10" : "pr-24",
+        // bottega: Only overlaid window controls require a reserved inset.
+        !groupCard && (rightPanelOpen ? "pr-10" : "pr-24"),
       )}
       onContextMenu={handleHeaderContextMenu}
     >
@@ -307,7 +312,8 @@ export const ChatHeader = memo(function ChatHeader({
       >
         {activeProject ? (
           <>
-            <WorkspaceBreadcrumbItem className="shrink">
+            {/* bottega: Long project names must not squeeze out the group member title. */}
+            <WorkspaceBreadcrumbItem className={groupCard ? "max-w-2/5 shrink" : "shrink"}>
               {onNewThreadInProject === undefined ? (
                 <Tooltip>
                   <TooltipTrigger

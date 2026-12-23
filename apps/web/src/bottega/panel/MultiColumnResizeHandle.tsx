@@ -42,7 +42,7 @@ export function MultiColumnResizeHandle(props: {
   const gt = useGT();
   const [resizing, setResizing] = useState(false);
 
-  const resize = useResizeDrag<HTMLDivElement>((event) => {
+  const { ref: handleRef, ...drag } = useResizeDrag<HTMLDivElement>((event) => {
     const container = event.currentTarget.parentElement;
     if (!(container instanceof HTMLDivElement)) return null;
     const columnIds = [...props.columnIds];
@@ -110,7 +110,6 @@ export function MultiColumnResizeHandle(props: {
     props.onCommitWeights(result.nextWeights);
   };
 
-  const { ref: handleRef, ...drag } = resize;
   const leftPercent = Math.round((props.fractions[props.gapIndex] ?? 0.5) * 100);
 
   return (
@@ -136,7 +135,11 @@ export function MultiColumnResizeHandle(props: {
         "after:pointer-events-none after:absolute after:inset-y-4 after:left-1/2 after:w-[2px] after:-translate-x-1/2 after:rounded-full after:bg-transparent after:transition-colors after:duration-150",
         "hover:after:bg-sidebar-border focus-visible:after:bg-primary/60 data-[resizing=true]:after:bg-primary/60",
       )}
-      {...drag}
+      onPointerDown={drag.onPointerDown}
+      onPointerMove={drag.onPointerMove}
+      onPointerUp={drag.onPointerUp}
+      onPointerCancel={drag.onPointerCancel}
+      onLostPointerCapture={drag.onLostPointerCapture}
       onDoubleClick={props.onResetWeights}
       onKeyDown={handleKeyDown}
     />

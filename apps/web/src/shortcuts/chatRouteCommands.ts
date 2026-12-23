@@ -38,7 +38,8 @@ import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { readEnvironmentScope } from "../state/session";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
-import { resolveThreadRouteTarget } from "../threadRoutes";
+// bottega: Commands in a group follow the focused conversation.
+import { readThreadCommandTarget } from "~/bottega/panel/groupWorkspaceFocus";
 import { useUiStateStore } from "../uiStateStore";
 import { type CommandHandler, registerCommands } from "./dispatcher";
 
@@ -61,7 +62,8 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
     handleNewThread,
   });
 
-  const readRouteTarget = () => resolveThreadRouteTarget(router.state.matches.at(-1)?.params ?? {});
+  // bottega: Read focus when the shortcut fires.
+  const readRouteTarget = () => readThreadCommandTarget(router);
   const readRouteThreadRef = () => {
     const target = readRouteTarget();
     return target?.kind === "server" ? target.threadRef : null;

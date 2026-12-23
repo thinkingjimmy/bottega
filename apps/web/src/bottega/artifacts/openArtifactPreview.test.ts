@@ -1,6 +1,6 @@
 /**
  * [INPUT]: openArtifactPreview, rightPanelStore hosting helpers, previewStateStore, and previewEnvironment.open command.
- * [OUTPUT]: Unit test verifying cross-environment hosted peer artifact previews open on the source environment using the source thread ID while placing the card in the host panel.
+ * [OUTPUT]: Unit test verifying cross-environment side chat artifact previews open on the source environment using the source thread ID while placing the card in the host panel.
  * [POS]: Unit coverage beside apps/web/src/bottega/artifacts/openArtifactPreview.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,7 +17,7 @@ import { previewEnvironment } from "~/state/preview";
 import { openArtifactPreview } from "./openArtifactPreview";
 
 describe("openArtifactPreview", () => {
-  it("opens cross-environment hosted peer artifacts against the source server thread and places the card in the host panel", async () => {
+  it("opens cross-environment side chat artifacts against the source server thread and places the card in the host panel", async () => {
     useRightPanelStore.setState({ byThreadKey: {} });
     const hostLocal = scopeThreadRef(EnvironmentId.make("env-local"), ThreadId.make("host-a"));
     const peerRemote = scopeThreadRef(EnvironmentId.make("env-remote"), ThreadId.make("peer-b"));
@@ -43,7 +43,7 @@ describe("openArtifactPreview", () => {
       }) as never;
     });
 
-    const unhost = hostRightPanel(peerRemote, hostLocal, { preserveGuestCheckout: true });
+    const unhost = hostRightPanel(peerRemote, hostLocal);
     try {
       const result = await openArtifactPreview(peerRemote, itemId);
       expect(result._tag).toBe("Success");

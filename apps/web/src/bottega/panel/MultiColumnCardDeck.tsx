@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Mounted MultiColumnCards (visible + hidden retained Apps + maximized-hidden cards), responsive sheet state, active and focused card IDs, group-mode callbacks, preview metadata, and card lifecycle callbacks.
- * [OUTPUT]: MultiColumnCardDeck rendering resizable draggable rounded cards (with merged single-row header chrome for Base/Open Artifact, silent multi-column focus title/action reveal, and unified [⋯][×] card header controls for group threads and tool/artifact cards) on desktop widths and a single-panel overlay sheet on narrow widths under one stable DOM host so App iframes never reload across breakpoints.
- * [POS]: Hosts all multi-column cards and responsive narrow-screen sheet beside the main conversation when Labs Multi-column workspace layout is selected.
+ * [INPUT]: Mounted MultiColumnCards (visible + hidden retained Apps + maximized-hidden cards), responsive sheet state, active and focused card IDs, preview metadata, and card lifecycle callbacks.
+ * [OUTPUT]: MultiColumnCardDeck rendering resizable draggable rounded cards (with merged single-row header chrome for Base/Open Artifact, silent multi-column focus title/action reveal) on desktop widths and a single-panel overlay sheet on narrow widths under one stable DOM host so App iframes never reload across breakpoints.
+ * [POS]: Hosts tool cards and the responsive narrow-screen sheet beside a conversation when Labs Multi-column workspace layout is selected.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -27,14 +27,11 @@ import {
 } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import {
-  CircleCheckIcon,
   EllipsisIcon,
   GripVerticalIcon,
   Maximize2Icon,
   Minimize2Icon,
   MinusIcon,
-  Undo2Icon,
-  UngroupIcon,
   XIcon,
 } from "lucide-react";
 import {
@@ -60,7 +57,7 @@ import { usePreviewAvailable, useRendersServerTabNatively } from "~/browser/prev
 import { previewRuntimeTabId } from "~/browser/previewRuntimeTabId";
 import { HiddenThreadContext } from "~/components/chat/backgroundThread";
 import { Button } from "~/components/ui/button";
-import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { observeResize } from "~/lib/observeResize";
 import { useOwnerWindow } from "~/lib/ownerWindow";
@@ -175,18 +172,12 @@ function MultiColumnCardFrame(props: {
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
   readonly terminalLabelsById: ReadonlyMap<string, string>;
-  readonly canSettleGroupThread: boolean;
-  readonly canEditGroupThread: boolean;
   readonly onFocus: (card: MultiColumnCard) => void;
   readonly onSelectContainerSurface: (card: MultiColumnCard, surface: RightPanelSurface) => void;
   readonly onCloseSingleSurface: (surface: RightPanelSurface) => void;
   readonly onMinimize: (card: MultiColumnCard) => void;
   readonly onClose: (card: MultiColumnCard) => void;
   readonly onToggleMaximize?: ((cardId: string) => void) | undefined;
-  readonly onHideGroupThread?: ((card: MultiColumnCard) => void) | undefined;
-  readonly onSettleGroupThread?: ((card: MultiColumnCard) => void) | undefined;
-  readonly onReopenGroupThread?: ((card: MultiColumnCard) => void) | undefined;
-  readonly onRemoveGroupThreadFromGroup?: ((card: MultiColumnCard) => void) | undefined;
   readonly renderSurface: (input: {
     readonly card: MultiColumnCard;
     readonly active: boolean;
@@ -199,7 +190,6 @@ function MultiColumnCardFrame(props: {
   const gt = useGT();
   const messages = useMessages();
   const [previewMenuTarget, setPreviewMenuTarget] = useState<HTMLDivElement | null>(null);
-  const [titleActionTarget, setTitleActionTarget] = useState<HTMLDivElement | null>(null);
   const [mergedHeaderEl, setMergedHeaderEl] = useState<HTMLDivElement | null>(null);
   const [mergedLeftEl, setMergedLeftEl] = useState<HTMLDivElement | null>(null);
   const [mergedRightEl, setMergedRightEl] = useState<HTMLDivElement | null>(null);
@@ -237,10 +227,10 @@ function MultiColumnCardFrame(props: {
     resolve: messages,
   });
 
+  const [titleActionTarget, setTitleActionTarget] = useState<HTMLDivElement | null>(null);
+  const fullTitle = `${display.typeLabel} / ${display.title}`;
   const parentHiddenThread = use(HiddenThreadContext);
   const effectivelyHidden = props.hidden || props.hiddenByMaximize;
-  const isGroupThreadCard = props.groupMode && props.card.category === "group-thread";
-  const isGroupThreadSettled = threadShell?.settledOverride === "settled";
   const canDismissCard = !props.groupMode || props.totalVisibleColumns > 1;
   const canToggleMaximize =
     !props.compactSheet &&
@@ -252,7 +242,6 @@ function MultiColumnCardFrame(props: {
     disabled: effectivelyHidden || props.compactSheet || props.isMaximized,
   });
 
-  const fullTitle = isGroupThreadCard ? display.title : `${display.typeLabel} / ${display.title}`;
   const activePanelArea =
     props.active && !effectivelyHidden ? workspaceAreaProps("panel", 4, fullTitle) : null;
   const showContainerChildren =
@@ -404,81 +393,7 @@ function MultiColumnCardFrame(props: {
     </MenuItem>
   ) : null;
 
-  const groupThreadActions = (
-    <>
-      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
-        <SharedTooltipTrigger
-          label={gt`More actions`}
-          side="bottom"
-          render={
-            <MenuTrigger
-              render={
-                <Button
-                  variant="ghost-muted"
-                  size="icon-xs"
-                  data-multi-column-card-more={props.card.id}
-                  aria-label={gt`More actions for ${{ label: display.title }}`}
-                />
-              }
-            />
-          }
-        >
-          <EllipsisIcon />
-        </SharedTooltipTrigger>
-        <MenuPopup align="end" side="bottom" sideOffset={6}>
-          {isGroupThreadSettled ? (
-            <MenuItem
-              disabled={!props.canSettleGroupThread}
-              data-multi-column-reopen-card={props.card.id}
-              onClick={() => props.onReopenGroupThread?.(props.card)}
-            >
-              <Undo2Icon />
-              <span>{gt`Reopen`}</span>
-            </MenuItem>
-          ) : (
-            <MenuItem
-              disabled={!props.canSettleGroupThread}
-              data-multi-column-settle-card={props.card.id}
-              onClick={() => props.onSettleGroupThread?.(props.card)}
-            >
-              <CircleCheckIcon />
-              <span>{gt`Settle`}</span>
-            </MenuItem>
-          )}
-          {maximizeMenuItem}
-          <MenuSeparator />
-          <MenuItem
-            disabled={!props.canEditGroupThread}
-            onClick={() => props.onRemoveGroupThreadFromGroup?.(props.card)}
-          >
-            <UngroupIcon />
-            <span>{gt`Remove from group`}</span>
-          </MenuItem>
-        </MenuPopup>
-      </Menu>
-      <SharedTooltipTrigger
-        label={canDismissCard ? gt`Hide from canvas` : gt`At least one card must stay visible`}
-        side="bottom"
-        disabled={false}
-        render={
-          <Button
-            variant="ghost-muted"
-            size="icon-xs"
-            disabled={!canDismissCard}
-            data-multi-column-hide-card={props.card.id}
-            aria-label={gt`Hide ${{ title: display.title }}`}
-            onClick={() => {
-              if (canDismissCard) props.onHideGroupThread?.(props.card);
-            }}
-          >
-            <XIcon />
-          </Button>
-        }
-      />
-    </>
-  );
-
-  const toolCardWindowActions = (
+  const cardWindowActions = (
     <>
       <Menu open={menuOpen} onOpenChange={setMenuOpen}>
         <SharedTooltipTrigger
@@ -528,8 +443,6 @@ function MultiColumnCardFrame(props: {
     </>
   );
 
-  const cardWindowActions = isGroupThreadCard ? groupThreadActions : toolCardWindowActions;
-
   return (
     <section
       ref={setNodeRef}
@@ -551,6 +464,7 @@ function MultiColumnCardFrame(props: {
       data-preview-panel-mode={
         effectivelyHidden ? undefined : props.compactSheet ? "sheet" : "inline"
       }
+      data-workspace-panel-owner={props.groupMode ? scopedThreadKey(props.threadRef) : undefined}
       data-workspace-focus-key={
         effectivelyHidden ? undefined : `panel:${props.threadRef.environmentId}:${props.card.id}`
       }
@@ -592,7 +506,7 @@ function MultiColumnCardFrame(props: {
         <div
           data-multi-column-card-header={props.card.id}
           onDoubleClick={handleHeaderDoubleClick}
-          className="flex h-10 min-h-10 shrink-0 items-center gap-1.5 px-2.5"
+          className="flex h-10 min-h-10 shrink-0 items-center gap-1.5 px-2.5 [-webkit-app-region:no-drag]"
         >
           {dragHandle}
 
@@ -601,41 +515,25 @@ function MultiColumnCardFrame(props: {
               data-multi-column-card-title={props.card.id}
               className="flex min-w-0 items-center gap-1.5 truncate"
             >
-              {isGroupThreadCard ? (
-                <span
-                  className={cn(
-                    "min-w-0 truncate transition-colors duration-150",
-                    props.focused || props.totalVisibleColumns <= 1
-                      ? "font-medium text-foreground"
-                      : "font-normal text-muted-foreground",
-                  )}
-                  dir={textDirection(display.title)}
-                >
-                  {display.title}
-                </span>
-              ) : (
-                <>
-                  <span
-                    className={cn(
-                      "shrink-0 transition-colors duration-150",
-                      props.focused || props.totalVisibleColumns <= 1
-                        ? "font-medium text-foreground"
-                        : "font-normal text-muted-foreground",
-                    )}
-                  >
-                    {display.typeLabel}
-                  </span>
-                  <span aria-hidden className="shrink-0 text-muted-foreground/50">
-                    /
-                  </span>
-                  <span
-                    className="min-w-0 truncate text-muted-foreground"
-                    dir={textDirection(display.title)}
-                  >
-                    {display.title}
-                  </span>
-                </>
-              )}
+              <span
+                className={cn(
+                  "shrink-0 transition-colors duration-150",
+                  props.focused || props.totalVisibleColumns <= 1
+                    ? "font-medium text-foreground"
+                    : "font-normal text-muted-foreground",
+                )}
+              >
+                {display.typeLabel}
+              </span>
+              <span aria-hidden className="shrink-0 text-muted-foreground/50">
+                /
+              </span>
+              <span
+                className="min-w-0 truncate text-muted-foreground"
+                dir={textDirection(display.title)}
+              >
+                {display.title}
+              </span>
             </div>
             <div
               ref={setTitleActionTarget}
@@ -848,8 +746,6 @@ export function MultiColumnCardDeck(props: {
   readonly totalVisibleColumns?: number | undefined;
   readonly groupMode?: boolean | undefined;
   readonly maximizedColumnId?: string | null | undefined;
-  readonly canSettleGroupThread?: boolean | undefined;
-  readonly canEditGroupThread?: boolean | undefined;
   readonly layoutRevision?: number | undefined;
   readonly previewServerEpoch: string | null;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
@@ -863,10 +759,6 @@ export function MultiColumnCardDeck(props: {
   readonly onMinimizeCard: (card: MultiColumnCard) => void;
   readonly onCloseCard: (card: MultiColumnCard) => void;
   readonly onToggleMaximizeCard?: ((cardId: string) => void) | undefined;
-  readonly onHideGroupThreadCard?: ((card: MultiColumnCard) => void) | undefined;
-  readonly onSettleGroupThreadCard?: ((card: MultiColumnCard) => void) | undefined;
-  readonly onReopenGroupThreadCard?: ((card: MultiColumnCard) => void) | undefined;
-  readonly onRemoveGroupThreadFromGroup?: ((card: MultiColumnCard) => void) | undefined;
   readonly onReorderSurfaces: (orderedSurfaceIds: readonly string[]) => void;
   readonly renderSurface: (input: {
     readonly card: MultiColumnCard;
@@ -899,7 +791,12 @@ export function MultiColumnCardDeck(props: {
         previewRuntimeTabId(props.threadRef, props.previewServerEpoch, card.surface.resourceId) ===
           runtimeTabId,
     );
-    if (owningCard && owningCard.id !== props.activeCardId) {
+    // Each group member can have an active preview, but only one owns window commands.
+    if (
+      owningCard &&
+      (owningCard.id !== props.activeCardId ||
+        (props.groupMode && owningCard.id !== props.focusedColumnId))
+    ) {
       props.onFocusCard(owningCard);
     }
   });
@@ -1003,18 +900,12 @@ export function MultiColumnCardDeck(props: {
             previewSessions={props.previewSessions}
             desktopByTabId={props.desktopByTabId}
             terminalLabelsById={props.terminalLabelsById}
-            canSettleGroupThread={props.canSettleGroupThread ?? true}
-            canEditGroupThread={props.canEditGroupThread ?? true}
             onFocus={props.onFocusCard}
             onSelectContainerSurface={props.onSelectContainerSurface}
             onCloseSingleSurface={props.onCloseSingleSurface}
             onMinimize={props.onMinimizeCard}
             onClose={props.onCloseCard}
             onToggleMaximize={props.onToggleMaximizeCard}
-            onHideGroupThread={props.onHideGroupThreadCard}
-            onSettleGroupThread={props.onSettleGroupThreadCard}
-            onReopenGroupThread={props.onReopenGroupThreadCard}
-            onRemoveGroupThreadFromGroup={props.onRemoveGroupThreadFromGroup}
             renderSurface={props.renderSurface}
           />
         );

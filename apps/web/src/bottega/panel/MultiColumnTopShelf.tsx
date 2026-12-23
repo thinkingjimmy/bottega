@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
 import type { PreviewSessionSnapshot, ScopedThreadRef } from "@t3tools/contracts";
 import { MessageSquareIcon } from "lucide-react";
 
@@ -25,7 +27,7 @@ import { MultiColumnMinimizedChip } from "./MultiColumnMinimizedChip";
 export function MultiColumnTopShelf(props: {
   readonly threadRef: ScopedThreadRef;
   readonly deck: MultiColumnDeck;
-  readonly mainThreadTitle: string;
+  readonly threadTitle: string;
   readonly previewSessions: Readonly<Record<string, PreviewSessionSnapshot>>;
   readonly desktopByTabId: Readonly<Record<string, DesktopPreviewOverlay>>;
   readonly terminalLabelsById: ReadonlyMap<string, string>;
@@ -34,6 +36,7 @@ export function MultiColumnTopShelf(props: {
   readonly onCloseCard: (card: MultiColumnCard) => void;
   readonly groupContext?: MultiColumnGroupContext | undefined;
   readonly className?: string | undefined;
+  readonly dock?: HTMLDivElement | null | undefined;
 }) {
   const minimizedCards = filterNonGroupMinimizedCards(
     props.deck.minimizedCards,
@@ -41,6 +44,47 @@ export function MultiColumnTopShelf(props: {
     props.groupContext,
   );
 
+  const chips = (
+    <>
+      {minimizedCards.map((card) => (
+        <MultiColumnMinimizedChip
+          key={card.id}
+          threadRef={props.threadRef}
+          deck={props.deck}
+          card={card}
+          previewSessions={props.previewSessions}
+          desktopByTabId={props.desktopByTabId}
+          terminalLabelsById={props.terminalLabelsById}
+          artifactThumbnailByArtifactId={props.artifactThumbnailByArtifactId}
+          onRestore={props.onRestoreCard}
+          onClose={props.onCloseCard}
+        />
+      ))}
+    </>
+  );
+  if (props.dock !== undefined)
+    return props.dock && minimizedCards.length ? createPortal(chips, props.dock) : null;
+  return (
+    <MultiColumnShelfFrame
+      groupContext={props.groupContext}
+      threadTitle={props.threadTitle}
+      className={props.className}
+    >
+      {chips}
+    </MultiColumnShelfFrame>
+  );
+}
+
+export function MultiColumnShelfFrame({
+  dockRef,
+  ...props
+}: {
+  readonly groupContext?: MultiColumnGroupContext | undefined;
+  readonly threadTitle?: string | undefined;
+  readonly className?: string | undefined;
+  readonly children?: ReactNode;
+  readonly dockRef?: (node: HTMLDivElement | null) => void;
+}) {
   return (
     <div
       data-multi-column-top-shelf=""
@@ -62,13 +106,13 @@ export function MultiColumnTopShelf(props: {
         </div>
       ) : (
         <SharedTooltipTrigger
-          label={props.mainThreadTitle}
+          label={props.threadTitle ?? ""}
           side="bottom"
           render={
             <div className="mb-1 flex h-7 max-w-60 shrink-0 items-center gap-1.5 rounded-full border border-border/75 bg-background/85 px-3 text-xs font-medium text-foreground shadow-xs/5 [-webkit-app-region:no-drag]">
               <MessageSquareIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 truncate" dir={textDirection(props.mainThreadTitle)}>
-                {props.mainThreadTitle}
+              <span className="min-w-0 truncate" dir={textDirection(props.threadTitle ?? "")}>
+                {props.threadTitle}
               </span>
             </div>
           }
@@ -78,21 +122,9 @@ export function MultiColumnTopShelf(props: {
       <div
         className="flex h-full min-w-0 flex-1 items-end justify-end gap-2.5 overflow-x-auto px-1.5 pt-1.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-multi-column-minimized-dock=""
+        ref={dockRef}
       >
-        {minimizedCards.map((card) => (
-          <MultiColumnMinimizedChip
-            key={card.id}
-            threadRef={props.threadRef}
-            deck={props.deck}
-            card={card}
-            previewSessions={props.previewSessions}
-            desktopByTabId={props.desktopByTabId}
-            terminalLabelsById={props.terminalLabelsById}
-            artifactThumbnailByArtifactId={props.artifactThumbnailByArtifactId}
-            onRestore={props.onRestoreCard}
-            onClose={props.onCloseCard}
-          />
-        ))}
+        {props.children}
       </div>
 
       {/* Reserve the exact footprint (and Electron no-drag region) of the pinned top-right + Add trigger. */}

@@ -567,7 +567,8 @@ function EnabledThreadPullRequestsPanel({
   // bottega: Aggregate PRs and issues across same-environment group members when provided.
   const aggregatedGroup =
     groupMembers && groupMembers.length > 0
-      ? aggregateGroupLinkedItems(threadRef, groupMembers)
+      ? // bottega: The group owns the linked item list regardless of which column opened it.
+        aggregateGroupLinkedItems(groupMembers)
       : null;
   const issues = aggregatedGroup ? aggregatedGroup.issues : (thread?.issues ?? []);
   const projects = useProjects();
