@@ -29,7 +29,8 @@ import {
   type VcsStatusResult,
 } from "@t3tools/contracts";
 import { mSource, msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
-import { FolderGit2Icon, TerminalIcon } from "lucide-react";
+// bottega: Keep the terminal and worktree indicators consistent with the sidebar.
+import { FolderGitIcon as FolderGit2Icon, TerminalIcon } from "~/bottega/icons";
 import type { MessageResolver } from "../i18n/messages";
 import {
   useEnvironment,

@@ -8,7 +8,9 @@ import {
 import { PROJECT_APPROVAL_LABEL } from "@t3tools/client-runtime/state/thread-requests";
 import { msg, useGT, useMessages } from "gt-react";
 import { memo } from "react";
-import { EllipsisIcon, TriangleAlertIcon } from "lucide-react";
+import { TriangleAlertIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { EllipsisIcon } from "~/bottega/icons";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { composerFloatingLayerProps } from "./composerEventScope";

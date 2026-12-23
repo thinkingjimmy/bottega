@@ -7,7 +7,8 @@ import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
 
 import { useRightPanelStore } from "~/rightPanelStore";
-import { SKILL_CHIP_ICON_SVG } from "../composerInlineChip";
+// bottega: The selected skill uses its command menu icon.
+import { SkillIcon } from "~/bottega/icons";
 import { ContextChipPopover } from "../contextChipParts";
 import { Button } from "../ui/button";
 import { PopoverClose } from "../ui/popover";
@@ -152,12 +153,7 @@ export function SkillChipPopover(props: {
   );
 }
 
+// bottega: Keep the inline chip in its original text-sized box.
 export function SkillChipIcon() {
-  return (
-    <span
-      aria-hidden="true"
-      className="contents"
-      dangerouslySetInnerHTML={{ __html: SKILL_CHIP_ICON_SVG }}
-    />
-  );
+  return <SkillIcon aria-hidden="true" size="100%" />;
 }

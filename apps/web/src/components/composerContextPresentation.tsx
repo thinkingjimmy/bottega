@@ -20,7 +20,8 @@ import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { videoMimeType } from "@t3tools/shared/video";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { InlineAudioPreview } from "./files/InlineAudioPreview";
-import { MessageCircleIcon, MousePointerClickIcon, QuoteIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { MessageCircleIcon, MousePointerClickIcon, QuoteIcon } from "~/bottega/icons";
 import { createContext, type ReactElement, type ReactNode, use } from "react";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";

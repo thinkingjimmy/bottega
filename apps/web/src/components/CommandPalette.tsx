@@ -77,29 +77,32 @@ import {
   ArrowLeftIcon,
   BotIcon,
   BugIcon,
-  ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
   CornerLeftUpIcon,
   FileSearchIcon,
   FolderGit2Icon,
   FolderIcon,
-  FolderPlusIcon,
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
   PaletteIcon,
   RotateCcwIcon,
-  SettingsIcon,
   MonitorIcon,
   PinIcon,
   PinOffIcon,
   PlugIcon,
-  SquarePenIcon,
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
 } from "lucide-react";
+// bottega: Match sidebar actions when invoked from the palette.
+import {
+  GaugeIcon as ChartNoAxesColumnIcon,
+  FolderPlusIcon,
+  SettingsIcon,
+  SquarePenIcon,
+} from "~/bottega/icons";
 import { openThreadFind } from "./chat/threadFindStore";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";

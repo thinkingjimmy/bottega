@@ -19,7 +19,7 @@ import {
 import { Link, useLocation } from "@tanstack/react-router";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT } from "gt-react";
-import { AppWindow, PencilIcon, Trash2Icon } from "lucide-react";
+import { AppWindowIcon, PencilIcon, TrashIcon, PaletteIcon } from "~/bottega/icons";
 import { useContext, useState } from "react";
 import { MenuItem } from "../../components/ui/menu";
 import {
@@ -39,7 +39,7 @@ import { baseTableSideThreadAttention, isBaseTableSideThread } from "../base/bas
 import { SidebarDeveloperApps } from "../directory/SidebarDeveloperApps";
 import { useDirectorySidebarEntry } from "../directory/directorySettings";
 import { RenameItemDialog } from "../space/RenameItemDialog";
-import { SpaceGlyph, SpaceTypeIcon } from "../space/spaceTypes";
+import { SpaceTypeIcon } from "../space/spaceTypes";
 import { usePinnedOpenArtifacts } from "../space/useSpaceCatalog";
 import { rememberOpenArtifactSummary } from "../space/spaceArtifactSummaryCache.logic";
 import { AppActionsMenu, AppMenu, AppSidebarMenuItem, SidebarAppRow } from "./appNavigation";
@@ -183,7 +183,7 @@ function SidebarSpaceEntry({ path, dismiss }: { path: string; dismiss: () => voi
         onClick={dismiss}
         render={<Link to="/apps/space" activeOptions={{ exact: true }} />}
       >
-        <SpaceGlyph />
+        <PaletteIcon />
         <span>{label}</span>
       </SidebarAppRow>
     </SidebarMenuItem>
@@ -270,7 +270,7 @@ function SidebarPinnedOpenArtifactRow({
               <T>Rename</T>
             </MenuItem>
             <MenuItem variant="destructive" onClick={() => void handleDelete()}>
-              <Trash2Icon />
+              <TrashIcon />
               <T>Delete</T>
             </MenuItem>
           </AppActionsMenu>
@@ -420,7 +420,7 @@ function SidebarEnvironmentApps({
             />
           }
         >
-          <AppWindow />
+          <AppWindowIcon />
           <span>{app.name}</span>
         </SidebarAppRow>
         {tasks ? (

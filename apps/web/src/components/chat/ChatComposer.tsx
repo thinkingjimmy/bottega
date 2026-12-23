@@ -330,7 +330,9 @@ import { observeResize } from "~/lib/observeResize";
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
 
-import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react";
+import { PlayIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { ArrowRightIcon, BuildingIcon, ReplyIcon, SendIcon } from "~/bottega/icons";
 import { useNavigate } from "@tanstack/react-router";
 import { openAssistantCitation } from "../../lib/assistantCitationNavigation";
 import { Button } from "../ui/button";
@@ -5246,21 +5248,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     ) : showResumeAction ? (
                       <PlayIcon className="size-4 fill-current" aria-hidden="true" />
                     ) : (
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M8 3L8 13M8 3L4 7M8 3L12 7"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
+                      // bottega: Share the send arrow across compact and full-size composers.
+                      <SendIcon className="size-4" aria-hidden="true" />
                     )}
                   </button>
                 </CollapsedComposerStopAction>

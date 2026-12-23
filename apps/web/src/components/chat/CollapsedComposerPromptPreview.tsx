@@ -6,16 +6,17 @@ import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { msg, useMessages } from "gt-react";
 import { fileDisplayName } from "@t3tools/shared/path";
+import { CircleDashedIcon } from "lucide-react";
+// bottega: Use the composer icon set.
 import {
-  CircleDashedIcon,
   ImageIcon,
   MessageCircleIcon,
-  MessagesSquareIcon,
-  MonitorIcon,
+  MessageCircleIcon as MessagesSquareIcon,
+  ServerIcon as MonitorIcon,
   MousePointerClickIcon,
   QuoteIcon,
   TerminalIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import type { ReactElement, ReactNode } from "react";
 
 import { splitPromptIntoComposerSegments } from "@t3tools/client-runtime/composer-editor/mentions";

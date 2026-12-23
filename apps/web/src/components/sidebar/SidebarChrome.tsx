@@ -7,7 +7,8 @@
 
 // bottega: Gate sidebar warnings moved to bottom-right toasts via BOTTEGA_HIDDEN_FEATURES.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
-import { ArrowLeftIcon, ArrowRightIcon, SettingsIcon } from "lucide-react";
+// bottega: Use the sidebar icon set.
+import { ArrowLeftIcon, ArrowRightIcon, SettingsIcon } from "~/bottega/icons";
 // bottega: Labeled Back actions share their optical alignment with Settings.
 import { SidebarBackIcon } from "~/bottega/sidebar/SidebarRowIcons";
 // bottega: Footer usage entry switches between the icon shortcut and per-agent usage rings.

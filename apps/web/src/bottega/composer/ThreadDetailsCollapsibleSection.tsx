@@ -4,7 +4,7 @@
  * [POS]: Single disclosure grammar for Bottega's thread details inspector sections.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon } from "~/bottega/icons";
 import type { ComponentProps, ReactNode } from "react";
 
 import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";

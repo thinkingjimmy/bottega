@@ -9,7 +9,7 @@ import type { LimitPace } from "@t3tools/shared/usageLimits";
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { msg, part, plural, useGT, useMessages } from "gt-react";
-import { ArrowUpRightIcon, GaugeIcon } from "lucide-react";
+import { ArrowUpRightIcon, GaugeIcon } from "~/bottega/icons";
 import { Fragment, type ReactNode, useId } from "react";
 
 import {

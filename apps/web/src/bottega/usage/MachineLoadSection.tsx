@@ -12,7 +12,7 @@ import {
 } from "@t3tools/contracts";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { part, plural, useGT } from "gt-react";
-import { CpuIcon } from "lucide-react";
+import { CpuIcon } from "~/bottega/icons";
 import { Fragment } from "react";
 
 import { ThreadDetailsCollapsibleHeader } from "~/bottega/composer/ThreadDetailsCollapsibleSection";

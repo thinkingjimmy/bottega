@@ -3,7 +3,8 @@ import {
   DesktopAppActivationPlatform,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { FolderPlusIcon } from "lucide-react";
+// bottega: Use the sidebar icon set.
+import { FolderPlusIcon } from "~/bottega/icons";
 import { useGT } from "gt-react";
 import { useState, type DragEvent, type ReactNode } from "react";
 

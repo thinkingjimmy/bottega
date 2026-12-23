@@ -1,10 +1,11 @@
+import { PanelBottomIcon } from "lucide-react";
+// bottega: Use the details, panel and window controls from the same set.
 import {
-  PanelBottomIcon,
-  PanelRightIcon,
-  SquareMenuIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-} from "lucide-react";
+  ThreadDetailsIcon as SquareMenuIcon,
+  MaximizeIcon as Maximize2Icon,
+  MinimizeIcon as Minimize2Icon,
+} from "~/bottega/icons";
+import { RightPanelToggleIcon } from "~/bottega/composer/ThreadControlIcons";
 import { useGT } from "gt-react";
 import { memo, type ReactNode, useLayoutEffect, useRef } from "react";
 
@@ -173,7 +174,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
               size="sm"
               disabled={!rightPanelAvailable}
             >
-              <PanelRightIcon className="size-4" />
+              {/* bottega: The arrow points in the direction the panel will move. */}
+              <RightPanelToggleIcon open={rightPanelOpen} />
             </Toggle>
           </SharedTooltipTrigger>
         )

@@ -11,7 +11,7 @@ import {
 import type { EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { WifiOffIcon } from "lucide-react";
+import { WifiOffIcon } from "~/bottega/icons";
 import type { ReactNode } from "react";
 
 import type { ComposerBannerVariant } from "~/components/chat/ComposerBanner";

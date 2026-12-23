@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { msg, useMessages, plural, part } from "gt-react";
-import { Undo2Icon } from "lucide-react";
+// bottega: Use the sidebar icon set.
+import { Undo2Icon } from "~/bottega/icons";
 import { useState } from "react";
 
 import {

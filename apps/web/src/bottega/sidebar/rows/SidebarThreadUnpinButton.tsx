@@ -4,7 +4,7 @@
  * [POS]: Replaces the persistent pin icon on sidebar thread rows so project icons stay aligned.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { PinOffIcon } from "lucide-react";
+import { PinOffIcon } from "~/bottega/icons";
 import { T, useGT } from "gt-react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 

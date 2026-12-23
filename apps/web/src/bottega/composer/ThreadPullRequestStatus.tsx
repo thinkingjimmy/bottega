@@ -6,22 +6,24 @@
  */
 import { T, useGT, useMessages } from "gt-react";
 import {
+  CircleDashedIcon,
+  LockKeyholeIcon,
+  TriangleAlertIcon,
+  type LucideIcon,
+} from "lucide-react";
+import {
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CircleCheckIcon,
-  CircleDashedIcon,
-  Clock3Icon,
+  ClockIcon,
   GitBranchIcon,
   GitCompareIcon,
-  LockKeyholeIcon,
   MessageCircleIcon,
-  RefreshCwIcon,
+  SyncIcon,
   RotateCcwIcon,
-  TriangleAlertIcon,
   WrenchIcon,
-  type LucideIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import { useRef, type MouseEvent } from "react";
 
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
@@ -79,7 +81,7 @@ function usePresentation(lifecycle: PullRequestLifecycle, fallback: string | und
     );
   if (detail.state === "closed") return status(gt`Closed`, PullRequestGlyph.closed, muted, null);
   if (actionPending && rowAction === "merge")
-    return status(gt`Waiting for the host`, Clock3Icon, muted, "merge");
+    return status(gt`Waiting for the host`, ClockIcon, muted, "merge");
   if (!lifecycle.canWrite) return status(gt`Read only`, LockKeyholeIcon, muted, null);
   if (rowAction === "resolve")
     return status(gt`Conflicts with ${{ branch }}`, TriangleAlertIcon, warning, "resolve");
@@ -91,7 +93,7 @@ function usePresentation(lifecycle: PullRequestLifecycle, fallback: string | und
     const failed = checksRollup === "failing";
     return status(
       pullRequestChecksCountLabel(detail.checks, messages) ?? gt`Checks`,
-      failed ? TriangleAlertIcon : Clock3Icon,
+      failed ? TriangleAlertIcon : ClockIcon,
       failed ? "text-destructive" : warning,
       failed ? "fix" : null,
       true,
@@ -100,9 +102,8 @@ function usePresentation(lifecycle: PullRequestLifecycle, fallback: string | und
   if (detail.reviewDecision === "changes-requested")
     return status(gt`Changes requested`, MessageCircleIcon, warning, null);
   if (detail.reviewDecision === "review-required")
-    return status(gt`Awaiting approval`, Clock3Icon, muted, null);
-  if (rowAction === "update")
-    return status(gt`Behind ${{ branch }}`, RefreshCwIcon, warning, "update");
+    return status(gt`Awaiting approval`, ClockIcon, muted, null);
+  if (rowAction === "update") return status(gt`Behind ${{ branch }}`, SyncIcon, warning, "update");
   if (rowAction !== "merge")
     return detail.viewerPermissions.actions.includes("merge")
       ? status(gt`Merge restricted`, LockKeyholeIcon, muted, null)
@@ -152,13 +153,13 @@ function PrAction({
         : gt`Fix the failing checks in a new thread`,
     ],
     update: [
-      RefreshCwIcon,
+      SyncIcon,
       gt`Update branch`,
       lifecycle.updateBranch,
       gt`Merge ${{ base: detail?.baseBranch ?? "" }} into ${{ head: detail?.headBranch ?? "" }} and rerun checks?`,
     ],
     merge: [
-      PullRequestGlyph.merged,
+      PullRequestGlyph.merge,
       busy ? gt`Merging...` : gt({ context: "verb, merges a pull request" })`Merge`,
     ],
     retry: [RotateCcwIcon, gt`Retry`],
@@ -330,7 +331,7 @@ export function ThreadPullRequestStatus({
                     />
                   }
                 >
-                  <PullRequestGlyph.merged aria-hidden className="size-3.5" />
+                  <PullRequestGlyph.merge aria-hidden className="size-3.5" />
                   <T>Merge remote only</T>
                 </PopoverClose>
               </div>

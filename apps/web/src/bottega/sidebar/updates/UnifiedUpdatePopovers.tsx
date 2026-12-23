@@ -7,13 +7,8 @@
 
 import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import {
-  ArrowUpRightIcon,
-  CircleCheckIcon,
-  DownloadIcon,
-  TriangleAlertIcon,
-  XIcon,
-} from "lucide-react";
+import { TriangleAlertIcon } from "lucide-react";
+import { ArrowUpRightIcon, CircleCheckIcon, DownloadIcon, XIcon } from "~/bottega/icons";
 
 import { SidebarUpdateReleaseNotes } from "~/components/sidebar/SidebarUpdateReleaseNotes";
 import { Button } from "~/components/ui/button";

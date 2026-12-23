@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useGT, plural, part } from "gt-react";
-import { FileIcon, Trash2Icon } from "lucide-react";
+import { FileIcon, TrashIcon } from "~/bottega/icons";
 
 import { cn } from "~/lib/utils";
 import type { PromptStashEntry } from "~/promptStashStore";
@@ -106,7 +106,7 @@ export function ComposerStashRow({
         onPointerDown={(event) => event.preventDefault()}
         onClick={onDelete}
       >
-        <Trash2Icon className="size-3.5" aria-hidden="true" />
+        <TrashIcon className="size-3.5" aria-hidden="true" />
       </button>
     </li>
   );

@@ -13,7 +13,8 @@ import {
   CHATGPT_USAGE_LIMIT_CODE,
   CHATGPT_WORKSPACE_USAGE_LIMIT_CODE,
 } from "@t3tools/shared/usageLimits";
-import { AlarmClockIcon, AlarmClockOffIcon, GaugeIcon } from "lucide-react";
+// bottega: Match the usage, snooze and wake controls in the sidebar.
+import { ClockIcon, GaugeIcon, WakeIcon } from "~/bottega/icons";
 import { useState } from "react";
 import { NoticeIconAction } from "~/bottega/composer/ComposerNoticeStrips";
 import { cn } from "~/lib/utils";
@@ -235,7 +236,8 @@ function RecoveryActions({
         </InlineButton>
       ) : (
         <NoticeIconAction
-          icon={snoozed ? <AlarmClockOffIcon /> : <AlarmClockIcon />}
+          // bottega: The crossed-out alarm dismisses a notification.
+          icon={snoozed ? <WakeIcon /> : <ClockIcon />}
           label={snoozeLabel}
           disabled={snoozeDisabled}
           onClick={() => void toggle("snooze")}

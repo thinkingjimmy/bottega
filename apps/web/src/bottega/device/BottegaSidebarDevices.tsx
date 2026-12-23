@@ -8,7 +8,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import { T, useGT, plural, part } from "gt-react";
-import { PowerIcon, SmartphoneIcon } from "lucide-react";
+import { PowerIcon, SmartphoneIcon } from "~/bottega/icons";
 import { useState } from "react";
 
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";

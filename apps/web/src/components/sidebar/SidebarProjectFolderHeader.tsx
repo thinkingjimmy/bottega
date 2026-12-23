@@ -8,7 +8,8 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type { ContextMenuSource } from "@t3tools/contracts";
-import { EllipsisIcon, PlusIcon } from "lucide-react";
+// bottega: Use the same new-thread action as the sidebar header.
+import { EllipsisIcon, SquarePenIcon as PlusIcon } from "~/bottega/icons";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { memo, type MouseEvent as ReactMouseEvent } from "react";
 

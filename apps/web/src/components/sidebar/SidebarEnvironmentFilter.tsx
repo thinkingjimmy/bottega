@@ -1,6 +1,7 @@
 import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { ChevronDownIcon, ChevronUpIcon, ServerIcon } from "lucide-react";
+// bottega: Use the sidebar icon set.
+import { ChevronDownIcon, ChevronUpIcon, ServerIcon } from "~/bottega/icons";
 import { useId, useState } from "react";
 
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";

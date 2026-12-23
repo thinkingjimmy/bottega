@@ -7,7 +7,7 @@
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import type { PullRequestChangeBreakdown, ScopedThreadRef } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { ChevronRightIcon, FileDiffIcon } from "lucide-react";
+import { ChevronRightIcon, FileDiffIcon } from "~/bottega/icons";
 import { useId } from "react";
 
 import { ChangeBreakdownGrid } from "~/components/pullRequest/ChangeBreakdownGrid";

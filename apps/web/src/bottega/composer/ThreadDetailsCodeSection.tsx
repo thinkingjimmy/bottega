@@ -33,7 +33,7 @@ import type {
 } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { msg, T, useGT, useMessages } from "gt-react";
-import { FolderGit2Icon, FolderGitIcon, PinOffIcon, PlusIcon } from "lucide-react";
+import { FolderGitIcon, PinOffIcon, PlusIcon } from "~/bottega/icons";
 import { memo, useState, type ComponentProps, type ReactNode } from "react";
 
 import { BranchToolbar } from "~/components/BranchToolbar";
@@ -807,7 +807,7 @@ export function ThreadDetailsCodeSection({
       bodyId="thread-details-branch-group-body"
       title={headerTitle}
       accessibleTitle={headerTitle}
-      icon={<FolderGit2Icon aria-hidden />}
+      icon={<FolderGitIcon aria-hidden />}
       actions={addActionButton}
       summary={collapsedSummary}
       expanded={codeExpanded}

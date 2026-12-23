@@ -27,8 +27,7 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { part, plural, T, useGT, useMessages } from "gt-react";
 import {
-  AlarmClockOffIcon,
-  CheckIcon,
+  WakeIcon,
   CircleCheckIcon,
   ClockIcon,
   EllipsisIcon,
@@ -38,7 +37,7 @@ import {
   SquarePenIcon,
   Undo2Icon,
   UngroupIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import { useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
 // bottega: One picker for notes and plain snoozes.
@@ -509,7 +508,7 @@ export function SidebarMultiColumnGroupRow(props: SidebarMultiColumnGroupRowProp
                 />
               }
             >
-              <AlarmClockOffIcon aria-hidden />
+              <WakeIcon aria-hidden />
             </TooltipTrigger>
             <TooltipPopup>
               <T>Wake group</T>
@@ -533,7 +532,7 @@ export function SidebarMultiColumnGroupRow(props: SidebarMultiColumnGroupRowProp
                 />
               }
             >
-              {settled ? <Undo2Icon aria-hidden /> : <CheckIcon aria-hidden />}
+              {settled ? <Undo2Icon aria-hidden /> : <CircleCheckIcon aria-hidden />}
             </TooltipTrigger>
             <TooltipPopup>{settled ? <T>Reopen group</T> : <T>Settle group</T>}</TooltipPopup>
           </Tooltip>
@@ -619,7 +618,7 @@ export function SidebarMultiColumnGroupRow(props: SidebarMultiColumnGroupRowProp
             </MenuItem>
             {snoozed ? (
               <MenuItem disabled={!props.canSettle} onClick={props.onWake}>
-                <AlarmClockOffIcon />
+                <WakeIcon />
                 <T>Wake group</T>
               </MenuItem>
             ) : (

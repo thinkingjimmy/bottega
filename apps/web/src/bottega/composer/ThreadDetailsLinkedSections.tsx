@@ -23,7 +23,7 @@ import type {
 } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { select, useGT, useMessages } from "gt-react";
-import { CircleDotIcon } from "lucide-react";
+import { CircleDotIcon } from "~/bottega/icons";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
 import {
@@ -342,7 +342,7 @@ export function ThreadDetailsLinkedSections({
           bodyId="thread-details-pull-requests-body"
           title={prSectionTitle}
           accessibleTitle={prSectionTitle}
-          icon={<PullRequestGlyph.pullRequest aria-hidden />}
+          icon={<PullRequestGlyph.create aria-hidden />}
           summary={<span>{prTotalCount}</span>}
           expanded={prsExpanded}
           onToggle={togglePrs}

@@ -8,7 +8,14 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
+// bottega: Use the sidebar icon set.
+import {
+  CheckIcon,
+  FolderIcon,
+  FolderPlusIcon,
+  ProjectFilterIcon as ListFilterIcon,
+  SettingsIcon,
+} from "~/bottega/icons";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,

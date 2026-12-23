@@ -18,7 +18,7 @@ import type {
 import { AuthSourceControlWriteScope } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { select, T, useGT } from "gt-react";
-import { ArrowRightIcon, GitBranchIcon } from "lucide-react";
+import { ArrowRightIcon, GitBranchIcon } from "~/bottega/icons";
 import { useRef, useState, type ReactNode } from "react";
 
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
@@ -463,7 +463,7 @@ export function usePullRequestLifecycle(input: {
                 void perform("merge", selectedMergeMethod);
               }}
             >
-              <PullRequestGlyph.merged aria-hidden className="size-3.5" />
+              <PullRequestGlyph.merge aria-hidden className="size-3.5" />
               <T>Confirm merge</T>
             </ThreadDetailsControl>
           </div>

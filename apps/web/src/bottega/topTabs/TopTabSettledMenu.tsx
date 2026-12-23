@@ -13,7 +13,7 @@ import type {
 import { resolveSettledThreadTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
-import { AlarmClockOffIcon, CircleCheckIcon, ClockIcon, Undo2Icon } from "lucide-react";
+import { WakeIcon, CircleCheckIcon, ClockIcon, Undo2Icon } from "~/bottega/icons";
 import type { ReactNode } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";
@@ -257,7 +257,7 @@ export function TopTabSettledMenu({
                         isActive={routeRowThreadKey === key}
                         actionLabel={gt`Wake`}
                         actionAriaLabel={gt`Wake ${{ title: thread.title }}`}
-                        actionIcon={<AlarmClockOffIcon className="size-3.5" />}
+                        actionIcon={<WakeIcon className="size-3.5" />}
                         onSelect={() => {
                           onSelectThread(ref);
                           onOpenChange(false);

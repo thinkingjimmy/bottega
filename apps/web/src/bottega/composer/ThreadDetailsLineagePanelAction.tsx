@@ -6,7 +6,7 @@
  */
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { ArrowUpRightIcon, GitForkIcon } from "lucide-react";
+import { ArrowUpRightIcon, GitForkIcon } from "~/bottega/icons";
 
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";

@@ -11,7 +11,8 @@ import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitation
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { T, useGT, useMessages, plural, part } from "gt-react";
-import { EllipsisIcon } from "lucide-react";
+// bottega: Use the sidebar icon set.
+import { EllipsisIcon } from "~/bottega/icons";
 import {
   memo,
   useState,

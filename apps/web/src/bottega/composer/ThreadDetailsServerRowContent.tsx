@@ -4,7 +4,7 @@
  * [POS]: Bottega presentation for ThreadServersPanel rows in the thread details inspector.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { ArrowUpRightIcon } from "lucide-react";
+import { ArrowUpRightIcon } from "~/bottega/icons";
 
 import { cn } from "~/lib/utils";
 

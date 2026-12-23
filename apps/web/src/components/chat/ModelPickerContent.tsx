@@ -27,7 +27,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { ChevronRightIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { ChevronRightIcon } from "~/bottega/icons";
 // bottega: Expand search over the provider tabs without resizing the model list.
 import {
   ModelPickerHeader,

@@ -4,7 +4,13 @@ import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages, Var } from "gt-react";
 import type { MessageResolver } from "~/i18n/messages";
-import { CalendarClockIcon, PencilIcon, PlayIcon, Settings2Icon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import {
+  CalendarClockIcon,
+  PencilIcon,
+  PlayIcon,
+  SlidersHorizontalIcon as Settings2Icon,
+} from "~/bottega/icons";
 import { useState } from "react";
 import { textDirection } from "~/textDirection";
 import {

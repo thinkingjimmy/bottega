@@ -16,7 +16,7 @@ import {
   type VcsRef,
 } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
-import { GitBranchIcon } from "lucide-react";
+import { GitBranchIcon } from "~/bottega/icons";
 import { useState, useTransition } from "react";
 
 import { BranchPicker, BranchPickerRefItem } from "~/components/BranchPicker";

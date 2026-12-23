@@ -8,11 +8,16 @@ import {
   Unlink2Icon,
   TriangleAlertIcon,
 } from "lucide-react";
+// bottega: Action icons are independent of the provider lifecycle badges.
+import { GitMergeIcon as MergeActionIcon, GitPullRequestIcon } from "~/bottega/icons";
 import type { PullRequestState } from "@t3tools/contracts";
 import { msg } from "gt-react";
 import type { Unresolved } from "~/i18n/messages";
 
 export const PullRequestGlyph = {
+  // bottega: Use the same controls in the details header and the Git menu.
+  create: GitPullRequestIcon,
+  merge: MergeActionIcon,
   pullRequest: GitPullRequestArrowIcon,
   reopen: GitPullRequestArrowIcon,
   draft: GitPullRequestDraftIcon,

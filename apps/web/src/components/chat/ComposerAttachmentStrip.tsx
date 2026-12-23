@@ -15,15 +15,16 @@ import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments"
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { T, useGT, useMessages, plural, part } from "gt-react";
+import { CircleAlertIcon, PlayIcon } from "lucide-react";
+// bottega: Use the composer icon set.
 import {
-  CircleAlertIcon,
   FileIcon,
   FolderIcon,
   ImageIcon,
   PaperclipIcon,
-  PlayIcon,
+  RotateCcwIcon as RefreshIcon,
   XIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 // bottega: The plus menu shares the same file picker as question answers.
 import { ComposerSkillMenu } from "~/bottega/skills/ComposerSkillMenu";
 import type { ComposerContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
@@ -51,7 +52,6 @@ import {
 } from "../../lib/snapShotAnimation";
 import { cn } from "~/lib/utils";
 import { getRestingComposerImagePreviewCounts } from "../composerFooterLayout";
-import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { AttachmentFilePreview } from "../files/AttachmentFilePreview";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
 import { AttachmentImage } from "../media/AttachmentImage";

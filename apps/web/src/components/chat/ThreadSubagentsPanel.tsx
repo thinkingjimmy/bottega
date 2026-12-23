@@ -37,14 +37,15 @@ import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
 import { useNavigate } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
 import { part, plural, T, useGT, useMessages, Var } from "gt-react";
+import { SquareIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
 import {
   ArrowUpRightIcon,
   BotIcon,
   ChevronDownIcon,
   GitBranchIcon,
   GitForkIcon,
-  SquareIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import { createContext, Fragment, use, useState, type ReactNode } from "react";
 
 import { RelativeTime } from "~/components/RelativeTime";

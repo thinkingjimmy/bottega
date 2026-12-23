@@ -22,7 +22,7 @@ import { hasUnseenRunFailure } from "@t3tools/client-runtime/state/thread-settle
 import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
 import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
-import { AlarmClockOffIcon, CheckIcon, PinIcon, Undo2Icon } from "lucide-react";
+import { WakeIcon, CircleCheckIcon, PinIcon, Undo2Icon } from "~/bottega/icons";
 import { memo, useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
 
 import { useThreadRunningDevices } from "~/bottega/device/BottegaSidebarDevices";
@@ -455,7 +455,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
               label={gt`Wake`}
               side="bottom"
             >
-              <AlarmClockOffIcon className="size-3" />
+              <WakeIcon className="size-3" />
             </SharedTooltipTrigger>
           ) : (
             <SharedTooltipTrigger
@@ -474,7 +474,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
               label={gt`Settle`}
               side="bottom"
             >
-              <CheckIcon className="size-3" />
+              <CircleCheckIcon className="size-3" />
             </SharedTooltipTrigger>
           )}
         </span>

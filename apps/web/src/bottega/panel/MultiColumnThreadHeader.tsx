@@ -8,12 +8,12 @@ import { useGT } from "gt-react";
 import {
   CircleCheckIcon,
   EllipsisIcon,
-  Maximize2Icon,
-  Minimize2Icon,
+  MaximizeIcon,
+  MinimizeIcon,
   Undo2Icon,
   UngroupIcon,
   XIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -116,7 +116,7 @@ export function MultiColumnThreadActions({
             ) : null}
             {canToggleMaximize ? (
               <MenuItem data-multi-column-maximize-card={columnId} onClick={onToggleMaximize}>
-                {isMaximized ? <Minimize2Icon /> : <Maximize2Icon />}
+                {isMaximized ? <MinimizeIcon /> : <MaximizeIcon />}
                 <span>{isMaximized ? gt`Restore` : gt`Maximize`}</span>
               </MenuItem>
             ) : null}

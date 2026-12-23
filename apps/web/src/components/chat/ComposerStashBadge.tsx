@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useGT } from "gt-react";
-import { BookmarkIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { BookmarkIcon, ChevronDownIcon, ChevronUpIcon } from "~/bottega/icons";
 import { memo, type Ref } from "react";
 
 import { Button } from "~/components/ui/button";

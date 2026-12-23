@@ -14,7 +14,8 @@ import type { ProviderOptionDescriptor } from "@t3tools/contracts";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
 import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
-import { WorkflowIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { WorkflowIcon } from "~/bottega/icons";
 import type { ReactNode } from "react";
 // bottega: Reasoning levels show as one stepped slider.
 import { ReasoningSlider } from "~/bottega/composer/ReasoningSlider";

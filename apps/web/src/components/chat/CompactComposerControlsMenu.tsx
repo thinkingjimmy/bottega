@@ -7,7 +7,8 @@
 import type { RuntimeMode } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { memo, useRef } from "react";
-import { EllipsisIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { EllipsisIcon } from "~/bottega/icons";
 // bottega: The overflow trigger opens the same permission slider as the main toolbar.
 import {
   PermissionSliderPopup,

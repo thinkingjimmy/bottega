@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Leading quick-action context menu entries, icon factory, and interaction callbacks.
- * [OUTPUT]: Menu icons, a compact quick-action bar with floating shortcut tooltips, aligned row icons, and keyboard navigation.
+ * [OUTPUT]: A compact quick-action bar with floating shortcut tooltips, aligned row icons, and keyboard navigation.
  * [POS]: Bottega presentation for the shared web and desktop context menu.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,45 +8,11 @@ import type { ContextMenuItem } from "@t3tools/contracts";
 
 import { cn } from "~/lib/utils";
 
-export type ContextMenuIconPath = {
-  readonly tag: string;
-  readonly attrs: Record<string, string>;
-};
-
 export type ContextMenuIconFactory = (
   name: string,
   tone: "neutral" | "destructive",
+  actionId?: string,
 ) => SVGSVGElement | null;
-
-/** Icons specific to Bottega's quick actions and submenus. */
-export const BOTTEGA_CONTEXT_MENU_ICONS: Record<string, ReadonlyArray<ContextMenuIconPath>> = {
-  "undo-2": [
-    { tag: "path", attrs: { d: "M9 14 4 9l5-5" } },
-    {
-      tag: "path",
-      attrs: { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" },
-    },
-  ],
-  mail: [
-    { tag: "rect", attrs: { x: "2.5", y: "4.75", width: "19", height: "14.5", rx: "2.5" } },
-    { tag: "path", attrs: { d: "m3 6.2 8 6a1.65 1.65 0 0 0 2 0l8-6" } },
-  ],
-  "square-arrow-out-up-right": [
-    { tag: "path", attrs: { d: "M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6" } },
-    { tag: "path", attrs: { d: "m21 3-9 9" } },
-    { tag: "path", attrs: { d: "M15 3h6v6" } },
-  ],
-  "square-arrow-down-left": [
-    { tag: "rect", attrs: { width: "18", height: "18", x: "3", y: "3", rx: "2" } },
-    { tag: "path", attrs: { d: "m16 8-8 8" } },
-    { tag: "path", attrs: { d: "M16 16H8V8" } },
-  ],
-  ellipsis: [
-    { tag: "circle", attrs: { cx: "12", cy: "12", r: "1" } },
-    { tag: "circle", attrs: { cx: "19", cy: "12", r: "1" } },
-    { tag: "circle", attrs: { cx: "5", cy: "12", r: "1" } },
-  ],
-};
 
 function extractLeadingQuickActions<T extends string>(
   entries: readonly ContextMenuItem<T>[],
@@ -249,9 +215,8 @@ function buildQuickActionBar<T extends string>(input: {
     button.style.borderRadius = "0.4375rem";
 
     if (typeof item.icon === "string") {
-      const icon = input.createIcon(item.icon, isDestructive ? "destructive" : "neutral");
+      const icon = input.createIcon(item.icon, isDestructive ? "destructive" : "neutral", item.id);
       if (icon) {
-        icon.setAttribute("stroke-width", "1.7");
         icon.setAttribute("class", "size-[15px] shrink-0");
         button.appendChild(icon);
       }
@@ -388,7 +353,7 @@ export function appendContextMenuLeadingSlot<T extends string>(input: {
     button.style.fontSize = "0.8125rem";
     button.style.lineHeight = "1.125rem";
     button.className +=
-      " [&>svg]:stroke-[1.7] [&>[aria-hidden]:first-child]:size-[15px] [&>[data-context-menu-chevron]]:me-0 [&>[data-context-menu-chevron]]:size-3.5 [&>[data-context-menu-chevron]]:opacity-65";
+      " [&>[aria-hidden]:first-child]:size-[15px] [&>[data-context-menu-chevron]]:me-0 [&>[data-context-menu-chevron]]:size-3.5 [&>[data-context-menu-chevron]]:opacity-65";
   }
 
   if (typeof item.checked === "boolean") {
@@ -407,7 +372,7 @@ export function appendContextMenuLeadingSlot<T extends string>(input: {
     button.appendChild(image);
     appendedLeading = true;
   } else if (typeof item.icon === "string") {
-    const icon = createIcon(item.icon, isLeafDestructive ? "destructive" : "neutral");
+    const icon = createIcon(item.icon, isLeafDestructive ? "destructive" : "neutral", item.id);
     if (icon) {
       button.appendChild(icon);
       appendedLeading = true;

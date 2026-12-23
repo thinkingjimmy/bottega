@@ -28,6 +28,13 @@
       ]
     },
     {
+      "name": "Kubai Icons",
+      "bundles": ["desktop", "web"],
+      "license": "MIT",
+      "sourceUrl": "https://github.com/kubai087/kubai-icons",
+      "noticeFile": "apps/web/src/bottega/icons/LICENSE.kubai"
+    },
+    {
       "name": "opencode Office viewers",
       "bundles": ["web"],
       "license": "MIT",

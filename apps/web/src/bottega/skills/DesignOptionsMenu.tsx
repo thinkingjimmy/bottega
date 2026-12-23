@@ -26,7 +26,7 @@ import {
   formatBottegaDesignStyleSummary,
 } from "@t3tools/shared/bottega/designOptionsCopy";
 import { useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, XIcon } from "~/bottega/icons";
 import { createContext, type ReactNode } from "react";
 import { ContextChip, ContextChipAction, ContextChipLabel } from "~/components/ContextChip";
 import {

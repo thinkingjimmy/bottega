@@ -1,6 +1,7 @@
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { PinIcon, PinOffIcon } from "lucide-react";
+// bottega: Use the sidebar pin pair in the project picker.
+import { PinIcon, PinOffIcon } from "~/bottega/icons";
 import type { KeyboardEvent } from "react";
 
 import { resolveShortcutCommand } from "../keybindings";
