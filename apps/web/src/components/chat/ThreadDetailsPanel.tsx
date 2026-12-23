@@ -147,6 +147,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
     serverConfig !== undefined &&
     project !== null &&
     !isScratchProject(project, serverConfig.scratchWorkspaceRoot);
+  // Until its new worktree exists, `gitCwd` is the project's checkout, whose changes it won't get.
+  const awaitsNewWorktree =
+    props.offersWorkspaceModes &&
+    (props.forceNewWorktree || (props.envMode === "worktree" && props.worktreePath === null));
+  const showChanges = visible.changes && !awaitsNewWorktree;
   const branchToolbarProps = {
     showGitControls: folderIsRepo,
     environmentId: props.environmentId,
@@ -203,6 +208,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
     forceNewWorktree: props.forceNewWorktree ?? false,
     activeThreadBranchOverride: props.activeThreadBranchOverride,
     visible,
+    showChanges,
     branchToolbarProps,
     onOpenChanges: props.onOpenChanges,
   });
@@ -214,7 +220,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       handle={props.handle}
       contentKey={`${order.join()}:${THREAD_DETAILS_ITEMS.filter((item) => visible[item.id])
         .map((item) => item.id)
-        .join()}:${collapseVersion}`}
+        .join()}:${collapseVersion}:${showChanges}`}
       onContextMenu={(event) => {
         // Popups the card opens bubble here through React; they, fields, links, and selected text
         // keep their own menus.
@@ -247,7 +253,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             offersGit &&
             props.activeProjectName !== undefined &&
             (folderIsRepo || (!tracksFolders && taskFolder === null)) &&
-            (visible.gitActions || (visible.changes && folderIsRepo)),
+            (visible.gitActions || (showChanges && folderIsRepo)),
           // Also for a project that tracks nothing: a thread can change a submodule.
           repositories: offersGit && density !== "essential" && visible.repositories,
         };
@@ -309,7 +315,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               <GitActionsControl
                 compact={density !== "full"}
                 showActions={visible.gitActions}
-                showChanges={!isHidden("diff") && visible.changes}
+                showChanges={!isHidden("diff") && showChanges}
                 // bottega: Position Changes above the primary Git split action inside Code.
                 changesFirst
                 gitCwd={props.gitCwd}

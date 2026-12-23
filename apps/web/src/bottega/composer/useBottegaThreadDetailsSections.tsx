@@ -46,6 +46,7 @@ export function useBottegaThreadDetailsSections(input: {
   readonly forceNewWorktree: boolean;
   readonly activeThreadBranchOverride?: string | null | undefined;
   readonly visible: ThreadDetailsVisibility;
+  readonly showChanges: boolean;
   readonly branchToolbarProps: Omit<
     ComponentProps<typeof BranchToolbar>,
     "layout" | "panelSection" | "showLinkedItems"
@@ -95,7 +96,7 @@ export function useBottegaThreadDetailsSections(input: {
       !input.offersGit ||
       (!input.visible.branch &&
         !input.visible.gitActions &&
-        !input.visible.changes &&
+        !input.showChanges &&
         !input.visible.repositories)
     ) {
       return null;
@@ -120,7 +121,7 @@ export function useBottegaThreadDetailsSections(input: {
         folderIsRepo={input.folderIsRepo}
         tracksFolders={input.tracksFolders}
         showBranch={input.visible.branch}
-        showChanges={input.visible.changes}
+        showChanges={input.showChanges}
         showGitActions={input.visible.gitActions}
         showPrs={input.visible.branch}
         codeBranchSummary={codeBranchSummary}
