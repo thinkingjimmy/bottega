@@ -1063,7 +1063,8 @@
     "./review-diff-reuse": {
       "types": "./src/reviewDiffReuse.ts",
       "default": "./src/reviewDiffReuse.ts"
-    }
+    },
+    "./state/saved-drafts": "./src/state/savedDrafts.ts"
   },
   "scripts": {
     "test": "vp test run",
