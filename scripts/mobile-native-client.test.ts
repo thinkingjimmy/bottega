@@ -71,7 +71,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, FetchHttpClient.la
 
     it.effect("still uses a client that is already cached here", () =>
       Effect.gen(function* () {
-        const { fs, path, env, home } = yield* isolatedHome({ T3_NATIVE_CLIENT_BUILD: "remote" });
+        // bottega: The simulator cache must not affect Android resolution.
+        const { fs, path, env, home } = yield* isolatedHome({
+          T3_NATIVE_CLIENT_BUILD: "remote",
+          BOTTEGA_IOS_SIMULATOR_CACHE_DIR: "relative",
+        });
         const directory = path.join(
           home,
           ".cache/t3code/native-clients/artifacts/android/development-x86_64",

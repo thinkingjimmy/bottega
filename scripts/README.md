@@ -14,6 +14,10 @@
 - `ci-shard-weights.ts`: Records how long each server test file takes on the CI runners. It reads the `server-tests` job logs of the given CI runs with `gh` and writes `apps/server/src/bottega/ciShardWeights.json`, which the weighted sequencer uses to give each shard the same load.
 - `export-bottega-tokens.ts`: Exports the shared theme tokens as the stylesheet used by the shell and the App runtime.
 - `export-android-icons.ts`: Exports the shared Icon Composer layers and Android system splash drawables for the mobile build.
+- `bottega-mobile-release.ts` checks the version and full commit against the fetched main branch for both mobile release commands.
+- `bottega-android-release.ts` prepares the frozen device APK source offline. With `--submit` it starts or recovers a signed internal EAS build and returns its ID.
+- `bottega-ios-acceptance.ts` runs M7 in a disposable checkout and a fresh iOS simulator. [Release order and commands](../docs/operations/release.md#steps).
+- `bottega-ios-simulator-cache.ts` verifies the development client before reusing it across isolated release runs.
 - `mobile-native-client.ts` checks and installs a dev client that matches the Expo native fingerprint. Its prepare mode returns the resolved artifact path.
 - `mobile-e2e/journey.ts` waits for the Bottega workspace, pairs the device, and checks the thread and composer screens.
 - `scenarios/t3-mobile.ts` installs the prepared iOS client, pairs it, and opens Threads for mobile scenarios.

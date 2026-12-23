@@ -20,7 +20,9 @@ import {
 import { BUNDLE_ID, run } from "../../mobile-e2e/device.ts";
 import { reserveAvailablePort, stopProcess, waitForPort } from "../../mobile-showcase.ts";
 import { configureAi } from "./ai.ts";
-import { baseId, createProject, publishLedger } from "./setup.ts";
+import { checkAttachments, iosJourney, seedBaseReply, verifyWrite } from "./ios-journey.ts";
+import { connectIos, iosSession } from "./ios-session.ts";
+import { baseId, createProject, publishLedger, type Project } from "./setup.ts";
 import { appFrame, baseTableAction, openWorkspace, rpc, startStack } from "./support.ts";
 
 const root = NodePath.join(import.meta.dirname, "..", "..", "..");
@@ -75,7 +77,9 @@ async function createLinkedThread(page: Page, projectId: string) {
 }
 
 async function runM7(target: NativeTarget | undefined) {
-  const directory = NodePath.join(output, target?.platform ?? "web");
+  const directory = process.env.BOTTEGA_M7_REPORT_DIR
+    ? NodePath.resolve(process.env.BOTTEGA_M7_REPORT_DIR)
+    : NodePath.join(output, target?.platform ?? "web");
   const checks: string[] = [];
   const home = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-m7-"));
   if (target) {
@@ -106,9 +110,33 @@ async function runM7(target: NativeTarget | undefined) {
   let failure: unknown;
   let syncDurationMs: number | undefined;
   try {
-    browser = await chromium.launch();
+    browser = await chromium.launch(
+      target?.platform === "ios"
+        ? {
+            channel: "chromium",
+            headless: true,
+            args: ["--disable-gpu", "--enable-features=ForceMacVSyncTimerForDebugging"],
+          }
+        : {},
+    );
     const desktop = await browser.newPage({ locale: "en-US" });
     const pairing = await host.pairing;
+    if (target?.platform === "ios") {
+      // A non-empty workspace enters the same project navigation as a returning user.
+      const starter = await NodeFSP.mkdtemp(NodePath.join(home, "onboarding-fixture-"));
+      await run(
+        process.execPath,
+        [
+          NodePath.join(root, "apps/server/src/bin.ts"),
+          "project",
+          "add",
+          starter,
+          "--base-dir",
+          home,
+        ],
+        { cwd: root, timeoutMs: 30_000 },
+      );
+    }
     await openWorkspace(desktop, pairing);
     const project = await createProject(desktop, projectName);
     const { projectId } = project;
@@ -130,6 +158,7 @@ async function runM7(target: NativeTarget | undefined) {
       const port = host.serverPort;
       NodeAssert.ok(port, "The fixture server returned its port.");
       await createLinkedThread(desktop, projectId);
+      if (target.platform === "ios") await seedBaseReply(root, home, project);
       await rpc(desktop, "server.updateSettings", {
         patch: {
           appAiModelOverrides: {
@@ -142,15 +171,7 @@ async function runM7(target: NativeTarget | undefined) {
       });
       await desktop.goto(urlFor("hello-app"));
       await appFrame(desktop, "page").getByText("Lunch", { exact: true }).waitFor();
-      syncDurationMs = await nativeJourney(
-        target,
-        desktop,
-        home,
-        port,
-        projectId,
-        directory,
-        checks,
-      );
+      syncDurationMs = await nativeJourney(target, desktop, home, port, project, directory, checks);
     } else {
       const touch = await browser.newPage({
         ...devices["iPhone 15"],
@@ -259,10 +280,11 @@ async function nativeJourney(
   desktop: Page,
   home: string,
   hostPort: number,
-  projectId: string,
+  project: Project,
   directory: string,
   checks: string[],
 ) {
+  const { projectId } = project;
   const metroPort = await reserveAvailablePort();
   const phoneHost = target.platform === "ios" ? "127.0.0.1" : "10.0.2.2";
   const session = `bottega-m7-${process.pid}`;
@@ -320,88 +342,49 @@ async function nativeJourney(
     launch.searchParams.set("url", metroUrl);
     for (const flag of ["disableOnboarding", "disableAutoLaunch", "disableFab"])
       launch.searchParams.set(flag, "1");
-    await phone(["open", BUNDLE_ID, "--launch-url", launch.href, "--foreground"]);
-    await phone(["wait", "text", "Connect an environment", "120000"]);
-    await run(
-      "bash",
-      [
-        ".agents/skills/test-t3-mobile/scripts/pair-client.sh",
-        String(hostPort),
-        home,
-        `http://${phoneHost}:${hostPort}`,
+    const ios =
+      target.platform === "ios"
+        ? iosSession({ phone, capture, directory, device: target.device, checks })
+        : undefined;
+    if (ios) {
+      await connectIos(ios, {
         agent,
-        ...agentArgs,
-      ],
-      { cwd: root, timeoutMs: 90_000 },
-    );
-    await phone(["wait", "absent", 'id="first-environment-setup"', "20000"]);
+        agentArgs,
+        root,
+        home,
+        origin: `http://${phoneHost}:${hostPort}`,
+        launch: launch.href,
+      });
+    } else {
+      await phone(["open", BUNDLE_ID, "--launch-url", launch.href, "--foreground"]);
+      await phone(["wait", "text", "Connect an environment", "120000"]);
+      await run(
+        "bash",
+        [
+          ".agents/skills/test-t3-mobile/scripts/pair-client.sh",
+          String(hostPort),
+          home,
+          `http://${phoneHost}:${hostPort}`,
+          agent,
+          ...agentArgs,
+        ],
+        { cwd: root, timeoutMs: 90_000 },
+      );
+      await phone(["wait", "absent", 'id="first-environment-setup"', "20000"]);
+      checks.push(
+        "The Device pairing helper opened Bottega Dev and paired with the isolated host.",
+      );
+    }
     paired = true;
-    checks.push("The Device pairing helper opened Bottega Dev and paired with the isolated host.");
-
     await phone(["wait", "text", linkedThread, "60000"]);
     await capture("linked-prs");
-    if (target.platform === "android") {
-      await phone(["press", 'role=button label="Bottega, Threads"']);
-      await phone(["find", "text", "Projects and Apps", "click", "--first"]);
-    } else {
-      await phone(["press", 'label="Bottega, Threads"']);
-      await phone(["press", 'role=button label="Projects and Apps"']);
+    const journey = ios ? await iosJourney(ios, desktop, project) : undefined;
+    if (journey) await journey.enterRecord(newEntry);
+    else {
+      await openAndroidLedger(phone, capture, projectId, checks);
+      await phone(["press", 'role=text-field label="Entry"', "--settle"]);
+      await phone(["type", newEntry]);
     }
-    await phone(["wait", `id="bottega-app-${projectId}-${baseId}"`, "60000"]);
-    await capture("projects-and-apps");
-    checks.push("The thread with two fixture pull requests appeared in the native list.");
-
-    await phone(["press", `id="bottega-app-${projectId}-${baseId}"`]);
-    await phone(["wait", "text", "Records household expenses.", "20000"]);
-    await phone(["wait", "stable"]);
-    await capture("base-tables");
-    await phone(["find", "text", "Records household expenses.", "click", "--first"]);
-    await phone(["wait", "text", "Lunch", "15000"]);
-    await capture("base-rows");
-    checks.push("Native Base opened the project table and read the seeded row.");
-    if (target.platform === "ios") {
-      await phone(["find", "text", "Table actions", "click", "--first"]);
-      await phone(["find", "text", "Export CSV", "click", "--first"]);
-      await phone(["wait", "text", "entries.csv", "15000"]);
-      await capture("base-csv-share");
-      checks.push("Native Base opened the iOS share sheet with entries.csv.");
-      await phone(["press", 'role=other label="dismiss popup"']);
-      await phone(["wait", 'role=button label="Add to navigation"', "10000"]);
-    }
-    await phone(["press", 'role=button label="Add to navigation"']);
-    await phone(["wait", 'role=button label="Remove from navigation"', "10000"]);
-    await phone(["press", 'role=button label="Back"']);
-    await phone(["press", 'role=button label="entries"']);
-    await phone(["wait", "text", "Lunch", "15000"]);
-    await phone(["press", 'role=button label="Remove from navigation"']);
-    await phone(["wait", 'role=button label="Add to navigation"', "10000"]);
-    await phone(["press", 'role=button label="Back"']);
-    await phone(["wait", "absent", 'role=button label="entries"', "10000"]);
-    checks.push("The phone added, opened, and removed a Base table shortcut.");
-    const pinnedLedger = `id="bottega-app-${projectId}-hello-app"`;
-    const openLedgerFromCatalog = async () => {
-      await phone(["press", `id="bottega-catalog-${projectId}"`]);
-      const entry = `id="bottega-catalog-${projectId}-hello-app"`;
-      await phone(["wait", entry, "10000"]);
-      await phone(["press", entry]);
-      await phone(["wait", "text", "Lunch", "15000"]);
-    };
-    await phone(["press", pinnedLedger]);
-    await phone(["wait", 'role=button label="Remove from navigation"', "10000"]);
-    await phone(["press", 'role=button label="Remove from navigation"']);
-    await phone(["wait", 'role=button label="Add to navigation"', "10000"]);
-    await phone(["press", 'role=button label="Back"']);
-    await phone(["wait", "absent", pinnedLedger, "10000"]);
-    await openLedgerFromCatalog();
-    checks.push("Removing the ledger shortcut hides it from navigation and keeps it in All Apps.");
-    await phone(["press", 'role=button label="Add to navigation"']);
-    await phone(["wait", 'role=button label="Remove from navigation"', "10000"]);
-    await phone(["press", 'role=button label="Back"']);
-    await phone(["wait", pinnedLedger, "10000"]);
-    await phone(["press", pinnedLedger]);
-    await phone(["wait", "text", "Lunch", "15000"]);
-    await phone(["press", 'role=text-field label="Entry"', "--settle"]);
-    await phone(["type", newEntry]);
     const desktopEntry = appFrame(desktop, "page").getByText(newEntry, { exact: true });
     NodeAssert.ok(!(await desktopEntry.isVisible()));
     // oxlint-disable-next-line t3code/no-wall-clock-in-tests -- This acceptance step measures live device-to-desktop latency.
@@ -419,13 +402,17 @@ async function nativeJourney(
     checks.push(
       `The desktop ledger showed the phone entry in ${syncDurationMs} ms. Timing began before the native tap command.`,
     );
+    if (ios && journey) {
+      await verifyWrite(ios, desktop, project, home, newEntry, syncDurationMs);
+      await journey.checkShortcuts(linkedThread, newEntry);
+    }
     await checkAppSettings(phone, capture, desktop, projectId, checks, target.platform === "ios");
     if (target.platform === "ios") {
       await publishLedger(desktop, await createProject(desktop, otherProjectName));
     }
     await phone(["press", 'role=button label="Edit"']);
-    await phone(["wait", "text", "Add to message", "15000"]);
-    if (target.platform === "ios") {
+    await phone(["wait", "text", ios ? "Add attachment" : "Add to message", "15000"]);
+    if (ios) {
       const editChip = 'role=button label="Create App"';
       const editor = 'role=text-view label="Ask anything"';
       const draftNote = "Keep this draft note";
@@ -443,13 +430,15 @@ async function nativeJourney(
       checks.push(
         "Switching to a project with the same App ID clears the App target and keeps the draft text.",
       );
+      await checkAttachments(ios);
+    } else {
+      await phone(["press", 'role=button label="Add to message"']);
+      for (const label of ["Create App", "Design options first", "Use Base to record"]) {
+        await phone(["wait", "text", label, "10000"]);
+      }
+      await capture("composer-skills");
+      checks.push("Edit opened a composer with all three App skills in its plus menu.");
     }
-    await phone(["press", 'role=button label="Add to message"']);
-    for (const label of ["Create App", "Design options first", "Use Base to record"]) {
-      await phone(["wait", "text", label, "10000"]);
-    }
-    await capture("composer-skills");
-    checks.push("Edit opened a composer with all three App skills in its plus menu.");
     return syncDurationMs;
   } catch (error) {
     if (paired) {
@@ -468,6 +457,60 @@ async function nativeJourney(
     } catch {}
     await stopProcess(metro);
   }
+}
+
+async function openAndroidLedger(
+  phone: (args: string[]) => ReturnType<typeof run>,
+  capture: (name: string) => ReturnType<typeof run>,
+  projectId: string,
+  checks: string[],
+) {
+  await phone(["press", 'role=button label="Bottega, Threads"']);
+  await phone(["find", "text", "Projects and Apps", "click", "--first"]);
+  await phone(["wait", `id="bottega-app-${projectId}-${baseId}"`, "60000"]);
+  await capture("projects-and-apps");
+  checks.push("The thread with two fixture pull requests appeared in the native list.");
+
+  await phone(["press", `id="bottega-app-${projectId}-${baseId}"`]);
+  await phone(["wait", "text", "Records household expenses.", "20000"]);
+  await phone(["wait", "stable"]);
+  await capture("base-tables");
+  await phone(["find", "text", "Records household expenses.", "click", "--first"]);
+  await phone(["wait", "text", "Lunch", "15000"]);
+  await capture("base-rows");
+  checks.push("Native Base opened the project table and read the seeded row.");
+  await phone(["press", 'role=button label="Add to navigation"']);
+  await phone(["wait", 'role=button label="Remove from navigation"', "10000"]);
+  await phone(["press", 'role=button label="Back"']);
+  await phone(["press", 'role=button label="entries"']);
+  await phone(["wait", "text", "Lunch", "15000"]);
+  await phone(["press", 'role=button label="Remove from navigation"']);
+  await phone(["wait", 'role=button label="Add to navigation"', "10000"]);
+  await phone(["press", 'role=button label="Back"']);
+  await phone(["wait", "absent", 'role=button label="entries"', "10000"]);
+  checks.push("The phone added, opened, and removed a Base table shortcut.");
+  const pinnedLedger = `id="bottega-app-${projectId}-hello-app"`;
+  const openLedgerFromCatalog = async () => {
+    await phone(["press", `id="bottega-catalog-${projectId}"`]);
+    const entry = `id="bottega-catalog-${projectId}-hello-app"`;
+    await phone(["wait", entry, "10000"]);
+    await phone(["press", entry]);
+    await phone(["wait", "text", "Lunch", "15000"]);
+  };
+  await phone(["press", pinnedLedger]);
+  await phone(["wait", 'role=button label="Remove from navigation"', "10000"]);
+  await phone(["press", 'role=button label="Remove from navigation"']);
+  await phone(["wait", 'role=button label="Add to navigation"', "10000"]);
+  await phone(["press", 'role=button label="Back"']);
+  await phone(["wait", "absent", pinnedLedger, "10000"]);
+  await openLedgerFromCatalog();
+  checks.push("Removing the ledger shortcut hides it from navigation and keeps it in All Apps.");
+  await phone(["press", 'role=button label="Add to navigation"']);
+  await phone(["wait", 'role=button label="Remove from navigation"', "10000"]);
+  await phone(["press", 'role=button label="Back"']);
+  await phone(["wait", pinnedLedger, "10000"]);
+  await phone(["press", pinnedLedger]);
+  await phone(["wait", "text", "Lunch", "15000"]);
 }
 
 async function editorValues(phone: (args: string[]) => ReturnType<typeof run>) {
