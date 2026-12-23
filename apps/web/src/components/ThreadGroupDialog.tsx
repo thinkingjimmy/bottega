@@ -1,6 +1,7 @@
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { randomUUID } from "../lib/utils";
+import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -15,15 +16,17 @@ import {
   useSetThreadGroupsWithFailures,
 } from "../bottega/panel/useSetThreadGroups";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import { T, useGT } from "gt-react";
 import { ListTreeIcon } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { create } from "zustand";
 
+import { environmentCatalog } from "../connection/catalog";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { readEnvironmentThreadGroupsEnabled, readThreadShells } from "../state/entities";
-import { environmentThreadShells } from "../state/threads";
+import { environmentThreadShells, threadFamilies } from "../state/threads";
 import { textDirection } from "../textDirection";
 import { Button } from "./ui/button";
 import { DialogWindow } from "./DialogWindow";
@@ -115,6 +118,50 @@ const visibleGroupMemberCountAtom = Atom.family((groupId: string) =>
   ),
 );
 
+// The server's row. The shown one already has the group a save in flight asks for.
+function serverThread(get: <A>(atom: Atom.Atom<A>) => A, { environmentId, id }: Thread) {
+  return get(threadFamilies.snapshotAtom(environmentId))?.threads.find((t) => t.id === id);
+}
+
+// A partially created group may be settled or still in flight. Respect a subsequent rename.
+const createdGroupsAtom = Atom.family((created: readonly ThreadGroup[]) =>
+  Atom.make((get) => {
+    const previous = Option.getOrElse(get.self<readonly ThreadGroup[]>(), () => created);
+    const environmentIds = [...enabledEnvironmentIds(get(environmentCatalog.catalogValueAtom))];
+    return previous.map((group) => {
+      const members = environmentIds.flatMap((id) =>
+        (get(threadFamilies.snapshotAtom(id))?.threads ?? []).filter(
+          (thread) => thread.archivedAt === null && thread.group?.id === group.id,
+        ),
+      );
+      return (members.find((thread) => thread.group?.icon) ?? members[0])?.group ?? group;
+    });
+  }),
+);
+
+type PendingThread = { thread: Thread; conflict: boolean };
+
+// The conflict can arrive before the shell update. Capture only the first move so a later
+// change while the dialog is open still fails the next membership check.
+const pendingThreadsAtom = Atom.family((failed: readonly PendingThread[]) =>
+  Atom.make((get) => {
+    const previous = Option.getOrElse(get.self<readonly PendingThread[]>(), () => failed);
+    return previous.map((entry) => {
+      if (!entry.conflict) return entry;
+      const { thread } = entry;
+      const current = serverThread(get, thread);
+      // A missing row is not a move. It returns when the thread leaves the archive.
+      if (
+        !current ||
+        (current.group?.id === thread.group?.id && current.group?.name === thread.group?.name)
+      ) {
+        return entry;
+      }
+      return { thread: { ...thread, group: current.group }, conflict: false };
+    });
+  }),
+);
+
 function ThreadGroupDialog({ request, close }: { request: Request; close: () => void }) {
   const gt = useGT();
   const listedGroups = useAtomValue(
@@ -139,19 +186,19 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   // A new group is in the list before the reply, but the dialog that makes it must not offer it.
   const [groups, setOfferedGroups] = useState(listedGroups);
   if (!busy && groups !== listedGroups) setOfferedGroups(listedGroups);
-  // After a partial failure, retry only the threads that did not move: the moved ones no longer
-  // match their snapshot group, so resending them would fail the server's membership check.
-  const [pendingThreads, setPendingThreads] = useState(
-    request.kind === "add" ? request.threads : [],
-  );
+  const [failedThreads, setFailedThreads] = useState<readonly PendingThread[]>([]);
+  const pending = useAtomValue(pendingThreadsAtom(failedThreads));
+  const pendingThreads =
+    pending.length > 0 ? pending.map((entry) => entry.thread) : request.threads;
+  const [created, setCreated] = useState<readonly ThreadGroup[]>([]);
+  const retryGroups = useAtomValue(createdGroupsAtom(created));
   const setGroups = useSetThreadGroupsWithFailures();
   const removing = request.kind === "dissolve";
   const groupName = threadGroupName(name);
-  // Match only offered groups so typing a name cannot silently reopen a settled group.
+  // Only groups created by this dialog can be retried outside the list of offered groups.
   const namedGroup =
-    request.kind === "add"
-      ? groups.find((g) => g.lowercaseName === groupName?.toLowerCase())?.group
-      : undefined;
+    groups.find((g) => g.lowercaseName === groupName?.toLowerCase())?.group ??
+    retryGroups.find((g) => g.name === groupName);
   const matchesSearch = threadGroupSearch(groupName ?? "");
 
   const apply = async (target: ThreadGroup | null) => {
@@ -161,12 +208,47 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
       request.kind === "add"
         ? pendingThreads
         : readThreadShells().filter((thread) => thread.group?.id === request.group.id);
+    // A thread may move away and back while another server is still saving.
+    const attempt = pendingThreadsAtom(
+      request.kind === "add" ? targets.map((thread) => ({ thread, conflict: true })) : [],
+    );
+    // A new group can be renamed and hidden before the last server replies.
+    const creating =
+      request.kind === "add" &&
+      targets.length > 1 &&
+      target &&
+      !groups.some((g) => g.group.id === target.id) &&
+      !retryGroups.some((g) => g.id === target.id)
+        ? createdGroupsAtom([target, ...retryGroups])
+        : undefined;
+    const releaseCreated = creating && appAtomRegistry.mount(creating);
+    const release = appAtomRegistry.mount(attempt);
     const failed = await setGroups(targets.map((thread) => ({ thread, group: target })));
+    const duringSave = appAtomRegistry.get(attempt);
+    const observed = creating && appAtomRegistry.get(creating);
+    releaseCreated?.();
+    release();
     if (failed.length === 0) {
       close();
       return;
     }
-    setPendingThreads(failed.map((change) => change.thread));
+    if (request.kind === "add") {
+      if (observed && failed.length < targets.length) setCreated(observed);
+      setFailedThreads(
+        failed.map((failure) => {
+          const firstMove = duringSave[failure.index];
+          if (!failure.conflict || !firstMove || firstMove.conflict) return failure;
+          const { thread } = failure;
+          const current = serverThread((atom) => appAtomRegistry.get(atom), thread);
+          // Only a return to the submitted membership supersedes the first move.
+          return current &&
+            current.group?.id === thread.group?.id &&
+            current.group?.name === thread.group?.name
+            ? { thread, conflict: false }
+            : firstMove;
+        }),
+      );
+    }
     setBusy(false);
   };
 
@@ -254,7 +336,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
                 {groups
                   .filter(
                     (g) =>
-                      request.threads.some((t) => t.group?.id !== g.group.id) && matchesSearch(g),
+                      pendingThreads.some((t) => t.group?.id !== g.group.id) && matchesSearch(g),
                   )
                   .map(({ group: g }) => (
                     <button

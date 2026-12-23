@@ -33,27 +33,34 @@ function useApplyThreadGroupUpdate() {
         }),
       focusRemainingGroupMember,
     );
-    const failed = results.find((result) => result._tag === "Failure");
-    if (failed) {
+    const failures = results.flatMap((result, index) => {
+      if (result._tag !== "Failure") return [];
+      const error = squashAtomCommandFailure(result);
+      const conflict =
+        error instanceof Error && error.message.startsWith("The thread group changed.");
+      const message = thrownErrorMessage(error, m) ?? m(msg("Check the connection and try again."));
+      return [{ index, conflict, message }];
+    });
+    if (failures.length > 0) {
+      const conflict = failures.find((failure) => failure.conflict);
+      const other = failures.find((failure) => !failure.conflict);
       toastManager.add({
         type: "error",
         title:
           results.length === 1
             ? m(msg("Failed to update the thread group"))
             : m(msg("Some threads could not be updated")),
-        description:
-          thrownErrorMessage(squashAtomCommandFailure(failed), m) ??
-          m(msg("Check the connection and try again.")),
+        description: [conflict?.message, other?.message].filter(Boolean).join(" "),
       });
     }
-    return results;
+    return { results, failures };
   };
 }
 
 export function useSetThreadGroups() {
   const applyUpdate = useApplyThreadGroupUpdate();
   return async (update: ThreadGroupUpdate) => {
-    const results = await applyUpdate(update);
+    const { results } = await applyUpdate(update);
     const failed = results.find((result) => result._tag === "Failure");
     if (!failed) return true;
     // A failed cleanup must not fly a successfully moved card back into the group.
@@ -63,9 +70,15 @@ export function useSetThreadGroups() {
 
 export function useSetThreadGroupsWithFailures() {
   const applyUpdate = useApplyThreadGroupUpdate();
-  return async (changes: readonly ThreadGroupChange[]): Promise<readonly ThreadGroupChange[]> => {
-    const results = await applyUpdate(changes);
-    return changes.filter((_, index) => results[index]?._tag === "Failure");
+  return async (changes: readonly ThreadGroupChange[]) => {
+    const { failures } = await applyUpdate(changes);
+    const failureByIndex = new Map(failures.map((failure) => [failure.index, failure]));
+    return changes.flatMap(({ thread }, index) => {
+      const failure = failureByIndex.get(index);
+      return failure
+        ? [{ index, thread, conflict: failure.conflict, message: failure.message }]
+        : [];
+    });
   };
 }
 
