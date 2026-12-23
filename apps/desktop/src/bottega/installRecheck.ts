@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { DesktopUpdateState } from "@t3tools/contracts";
+import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -23,11 +24,8 @@ interface RecheckInstallResult {
 export function makeInstallRecheck(input: {
   readonly updateStateRef: Ref.Ref<DesktopUpdateState>;
   readonly scope: Scope.Scope;
-  readonly checkForUpdates: (
-    reason: string,
-    reservation: "acquire" | "held",
-    allowDowngrade: boolean,
-  ) => Effect.Effect<boolean, never, never>;
+  /** The quiet look of makeUpdateChecks: it joins a running request and publishes nothing. */
+  readonly look: (allowDowngrade: boolean) => Effect.Effect<boolean, never, never>;
   readonly installRetained: (
     expectedVersion?: string,
   ) => Effect.Effect<RecheckInstallResult, never, never>;
@@ -50,17 +48,19 @@ export function makeInstallRecheck(input: {
       return yield* input.installRetained(expectedVersion);
     }
 
-    // "held": electron-updater shares one running request, so this joins a poll or a manual
-    // check that runs, without needing the reservation. Ten seconds at most: a slow network
-    // must not stall the install. It is never interrupted — Electron's request cannot be
-    // cancelled — so a look that outlives the wait finishes on its own.
-    const look = input.checkForUpdates("install", "held", false).pipe(
-      Effect.ensuring(
-        Effect.sync(() => {
-          pending = false;
-        }),
-      ),
-    );
+    // "held" joins a poll or a manual check that runs, without needing the reservation — ten
+    // seconds at most. Never interrupted: Electron's request cannot be cancelled, so a look
+    // that outlives the wait finishes on its own. The downgrade rule is the explicit
+    // download's: a build of another track may be offered one.
+    const look = input
+      .look(retained.channel !== desktopUpdateChannelOf(retained.currentVersion))
+      .pipe(
+        Effect.ensuring(
+          Effect.sync(() => {
+            pending = false;
+          }),
+        ),
+      );
     pending = true;
     const check = yield* Effect.forkIn(look, input.scope);
     yield* Fiber.join(check).pipe(
@@ -70,15 +70,22 @@ export function makeInstallRecheck(input: {
 
     // The state alone decides: being offline never blocks an install, and neither does a
     // check that failed, never answered, or found nothing newer.
-    const state = yield* Ref.get(input.updateStateRef);
-    const newerVersion =
+    const newerOffered = (state: DesktopUpdateState) =>
       state.status === "available" &&
       state.availableVersion !== null &&
       compareSemverVersions(state.availableVersion, retainedVersion) > 0
         ? state.availableVersion
         : null;
+    const newerVersion = newerOffered(yield* Ref.get(input.updateStateRef));
     if (newerVersion === null) {
-      return yield* input.installRetained(expectedVersion);
+      const refused = yield* input.installRetained(expectedVersion);
+      if (refused.accepted) return refused;
+      // The look can have answered after the wait, while the install was refused: a newer
+      // release the state offers now downloads exactly as in the first case.
+      const offeredNow = newerOffered(yield* Ref.get(input.updateStateRef));
+      if (offeredNow === null) return refused;
+      yield* Effect.forkIn(input.downloadAvailable(offeredNow), input.scope);
+      return { ...refused, state: yield* Ref.get(input.updateStateRef) };
     }
 
     // The newer release downloads now, but nothing installs by itself: the user confirms again

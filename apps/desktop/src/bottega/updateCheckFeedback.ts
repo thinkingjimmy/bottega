@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A desktop update check and the current update state.
- * [OUTPUT]: Automatic and explicit checks that can share an active request.
+ * [OUTPUT]: Automatic and explicit checks that can share an active request, and the install's quiet look that publishes nothing.
  * [POS]: Keeps a poll quiet until its retry fails or a user asks for the result.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -62,5 +62,13 @@ export function makeUpdateChecks(
       ? join
       : run(reason, reservation, allowDowngrade, immediate);
 
-  return { poll, checkForUpdates };
+  // The install's look for a newer release is nobody's answer: it publishes neither the
+  // checking state nor a failure, so a retained download stays installable while it runs.
+  const look = (allowDowngrade: boolean) =>
+    run("install", "held", allowDowngrade, {
+      showFailure: false,
+      onStart: () => Effect.void,
+    });
+
+  return { poll, checkForUpdates, look };
 }

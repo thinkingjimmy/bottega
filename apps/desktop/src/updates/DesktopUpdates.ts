@@ -1260,13 +1260,13 @@ export const make = Effect.gen(function* () {
   });
 
   // bottega: The manual check button stays enabled during a silent poll.
-  const { poll, checkForUpdates } = makeUpdateChecks(runCheck, Ref.get(updateStateRef));
+  const { poll, checkForUpdates, look } = makeUpdateChecks(runCheck, Ref.get(updateStateRef));
 
   // bottega: Installing a retained download first checks whether a newer release replaced it.
   const { installLocal, checkPending: installCheckPending } = makeInstallRecheck({
     updateStateRef,
     scope: serviceScope,
-    checkForUpdates,
+    look,
     installRetained: (expectedVersion) =>
       installWithExpectedVersion(expectedVersion).pipe(
         Effect.map(({ accepted, completed, state }) => ({ accepted, completed, state })),
@@ -1434,16 +1434,19 @@ export const make = Effect.gen(function* () {
     }
 
     if (Option.isNone(activeAction)) {
-      const checkedAt = yield* currentIsoTimestamp;
-      yield* updateState(({ trackMismatch: _trackMismatch, ...current }) => ({
-        ...current,
-        status: "error",
-        message: error.message,
-        checkedAt,
-        downloadPercent: null,
-        errorContext: current.errorContext,
-        canRetry: getCanRetryFromState(current),
-      }));
+      // bottega: The look runs beside no action; its failure publishes no error state.
+      if (!installCheckPending()) {
+        const checkedAt = yield* currentIsoTimestamp;
+        yield* updateState(({ trackMismatch: _trackMismatch, ...current }) => ({
+          ...current,
+          status: "error",
+          message: error.message,
+          checkedAt,
+          downloadPercent: null,
+          errorContext: current.errorContext,
+          canRetry: getCanRetryFromState(current),
+        }));
+      }
     }
 
     yield* logUpdaterError(error.message, {
@@ -1633,11 +1636,14 @@ export const make = Effect.gen(function* () {
         runEffect(handleUpdateNotAvailable);
       });
       yield* electronUpdater.on("error", (error: unknown) => {
-        // bottega: An error of the install's own look for a newer release is that look's, not the install's.
-        if (installCheckPending()) return;
-        // A forwarded native error must not restart a backend that is still stopping.
-        if (preparingInstall) preparingInstall.error = Option.some(error);
-        else runEffect(handleUpdaterError(error));
+        // bottega: While the install's look for a newer release runs, an error is the look's.
+        // During the preparation it is not recorded as the install's — prepareInstall's own
+        // failure reaches the install through the preparation's exit, not through this event.
+        if (preparingInstall) {
+          if (!installCheckPending()) preparingInstall.error = Option.some(error);
+        } else {
+          runEffect(handleUpdaterError(error));
+        }
       });
       if (manualInstall) return yield* startUpdatePollers;
       yield* electronUpdater.on("download-progress", (progress: unknown) => {

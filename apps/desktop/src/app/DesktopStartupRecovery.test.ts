@@ -119,7 +119,7 @@ it.effect.each([false, true])("shows a refusal after a crash (started: %s)", (st
 it.effect("installs the build the update action downloaded, not the one it offered", () =>
   Effect.scoped(
     Effect.gen(function* () {
-      const installed = yield* Deferred.make<string | undefined>();
+      const installed = yield* Deferred.make<string>();
       const shown = yield* Deferred.make<void>();
       let navigate: ((event: { preventDefault: () => void }, url: string) => void) | undefined;
       const recovery = {
@@ -167,7 +167,8 @@ it.effect("installs the build the update action downloaded, not the one it offer
                 completed: true,
                 state: updateState({ status: "downloaded", downloadedVersion: "0.1.5" }),
               }),
-              installLocal: (version?: string) => Deferred.succeed(installed, version),
+              // bottega: The recovery's install goes through the local user's install.
+              installLocal: (version: string) => Deferred.succeed(installed, version),
             } as unknown as DesktopUpdates.DesktopUpdates["Service"]),
           ),
         ),

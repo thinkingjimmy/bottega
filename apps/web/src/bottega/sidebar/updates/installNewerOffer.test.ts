@@ -40,6 +40,18 @@ describe("newer install offer", () => {
     expect(getDesktopUpdateNewerInstallOffer(refused("1.2.3"), "1.2.4")).toBeNull();
     expect(getDesktopUpdateNewerInstallOffer(refused(null), "1.2.4")).toBeNull();
     expect(getDesktopUpdateNewerInstallOffer(refused("1.2.5", true), "1.2.4")).toBeNull();
+    // A state with an error keeps its error message: nothing is offered.
+    const failed = {
+      accepted: false,
+      completed: false,
+      state: {
+        ...baseState,
+        status: "available" as const,
+        availableVersion: "1.2.5",
+        errorContext: "download" as const,
+      },
+    };
+    expect(getDesktopUpdateNewerInstallOffer(failed, "1.2.4")).toBeNull();
   });
 
   it("answers nothing when the replacement is downloaded already", () => {

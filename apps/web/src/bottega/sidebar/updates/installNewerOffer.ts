@@ -23,6 +23,9 @@ export function getDesktopUpdateNewerInstallOffer(
 ): string | null {
   if (result.accepted) return null;
   if (result.state.downloadedVersion !== null) return null;
+  // A state with an error — the download of the newer release failed — keeps the error
+  // message it has today.
+  if (result.state.errorContext !== null) return null;
   const offered = result.state.availableVersion;
   if (offered === null) return null;
   return compareSemverVersions(offered, expectedVersion) > 0 ? offered : null;
