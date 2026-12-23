@@ -255,17 +255,35 @@ it("a late 'on' of a request sent before the newest 'off' does not turn billing 
   const readSecond = store.readOffers();
 
   // The first answers "off": the hour starts over. The second was sent before that answer,
-  // so its late "on" is not the relay's word of now and changes nothing.
+  // so its late "on" is not the relay's word of now and changes nothing — also not after a
+  // pause lifted the hold: it is no answer at all, at the offers site and at the plan site.
   first.resolve({ billing: "off", offers: [] });
   await readFirst;
+  store.checkHostPlan();
   second.resolve({ billing: "on", offers });
-  await readSecond;
+  expect(await readSecond).toBeNull();
   expect(store.billingOn()).toBe(false);
   expect(state.remembered).toBe(false);
+
+  state.now += BILLING_OFF_HOLD_MS;
+  const planAnswer = Promise.withResolvers<RelayClientPlanResponse | null>();
+  state.plan = planAnswer.promise;
+  const readPlan = store.refresh({ force: true });
+  // Sent before the newest "off", answered after it: no answer at all.
+  state.offers = { billing: "off", offers: [] };
+  await store.readOffers();
+  planAnswer.resolve(PLAN);
+  expect(await readPlan).toBeNull();
+  expect(store.billingOn()).toBe(false);
+  expect(store.getState().plan).not.toEqual(PLAN);
 });
 
 it("a paused computer lifts what is left of the hour", async () => {
   const { state, store } = world();
+  // An "on" answer, then an "off" within its five seconds: the "off" ends the stamp, so
+  // nothing of the "on" answer's freshness survives it.
+  state.plan = PLAN;
+  await store.refresh();
   state.plan = OFF;
   await store.refresh({ force: true });
   expect(store.billingOn()).toBe(false);

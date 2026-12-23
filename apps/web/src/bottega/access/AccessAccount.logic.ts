@@ -52,9 +52,9 @@ export function planAnswerReadsFull(
 }
 
 /**
- * The plan's count for a turn-on, reconciled with the account's listing: a stale full plan
- * does not override a newer listing that shows a free place. Only a listing that is not
- * loaded leaves the plan's count the last word.
+ * The plan's count for a turn-on: full only when the account's listing is loaded AND shows
+ * no free place. A listing that is not loaded reads nothing — the turn-on goes the ordinary
+ * way, and the relay decides; a stale plan count never decides in its place.
  */
 export function planAnswerReadsFullForTurnOn(
   plan: RelayClientPlanResponse | null,
@@ -63,8 +63,8 @@ export function planAnswerReadsFullForTurnOn(
   usage: TunnelUsage,
 ): boolean {
   if (!planAnswerReadsFull(plan, thisEnvironmentId, now)) return false;
-  if (plan?.billing === "on" && usage.used !== null && usage.used < plan.limit) return false;
-  return true;
+  if (plan?.billing !== "on") return false;
+  return usage.used !== null && usage.used >= plan.limit;
 }
 
 /**

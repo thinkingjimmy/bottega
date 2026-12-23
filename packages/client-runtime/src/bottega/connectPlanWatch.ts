@@ -297,9 +297,10 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
   };
 
   const acceptPlan = (plan: RelayClientPlanResponse) => {
-    // A billing-off answer is not stamped: while the hold serves it no request is made
-    // anyway, and after the hour the first ordinary refresh must ask again.
-    if (plan.billing !== "off") planReadAt = ports.now();
+    // A billing-off answer is not stamped, and it ends the stamp of the answer before it:
+    // while the hold serves it no request is made anyway, and after it — or after a pause
+    // that lifts the hold — the first ordinary refresh must ask again.
+    planReadAt = plan.billing === "off" ? null : ports.now();
     if (plan.billing === "off") {
       // A relay that does not bill is asked nothing more about a change that was expected.
       expectations = [];

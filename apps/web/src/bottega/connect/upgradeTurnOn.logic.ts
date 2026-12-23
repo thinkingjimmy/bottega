@@ -6,6 +6,7 @@
  */
 import {
   type ConnectPlan,
+  connectPlanStatusAt,
   PAYMENT_CONFIRMATION_WINDOW_MS,
 } from "@t3tools/client-runtime/bottega/connect-plan";
 import type { EnvironmentId } from "@t3tools/contracts";
@@ -65,13 +66,19 @@ export function resolveUpgradeTurnOnEligibility(input: {
   readonly mayManage: boolean;
   /** Remote control reads "off" or "paused" here. */
   readonly computerOffOrPaused: boolean;
+  /** The turn-on can be done here, without action on the computer itself. */
+  readonly turnOnHere: boolean;
+  /** The computer is linked to no account, or to the viewer's own. */
+  readonly linkedToViewerOrNoAccount: boolean;
 }): boolean {
   return (
     input.thisEnvironmentId !== null &&
     !input.controllerOnly &&
     input.linkLoaded &&
     input.mayManage &&
-    input.computerOffOrPaused
+    input.computerOffOrPaused &&
+    input.turnOnHere &&
+    input.linkedToViewerOrNoAccount
   );
 }
 
@@ -94,6 +101,12 @@ export function resolveUpgradeTurnOn(input: {
   readonly linkLoaded: boolean;
   /** A remote control operation or switch is in progress. */
   readonly operationPending: boolean;
+  /** The account may manage this computer's remote control. */
+  readonly mayManage: boolean;
+  /** The turn-on can be done here, without action on the computer itself. */
+  readonly turnOnHere: boolean;
+  /** The computer is linked to no account, or to the viewer's own. */
+  readonly linkedToViewerOrNoAccount: boolean;
 }): "turn-on" | "wait" | "drop" {
   const { intent: stored } = input;
   if (stored === null) return "wait";
@@ -101,12 +114,14 @@ export function resolveUpgradeTurnOn(input: {
   if (input.thisEnvironmentId === null) return "wait";
   if (input.thisEnvironmentId !== stored.environmentId) return "drop";
   if (input.now - stored.at >= PAYMENT_CONFIRMATION_WINDOW_MS) return "drop";
+  // What can still arrive waits: the link state, the end of an operation, the permission.
+  if (!input.linkLoaded || input.operationPending || !input.mayManage) return "wait";
   if (input.computerOn) return "drop";
-  if (!input.linkLoaded || input.operationPending) return "wait";
+  if (!input.turnOnHere || !input.linkedToViewerOrNoAccount) return "drop";
   if (
     input.plan !== null &&
     input.plan.version > stored.planVersion &&
-    input.plan.status === "paid" &&
+    connectPlanStatusAt(input.plan, input.now) === "paid" &&
     input.plan.plan === "pro"
   ) {
     return "turn-on";

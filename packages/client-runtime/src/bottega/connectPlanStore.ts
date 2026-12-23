@@ -89,17 +89,21 @@ export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPla
     billing === "off" &&
     billingOffHeardAt !== null &&
     ports.now() - billingOffHeardAt < BILLING_OFF_HOLD_MS;
-  const heard = (answer: "on" | "off", offCountAtSend: number) => {
-    if (answer === "on" && offCountAtSend !== offAnswers) return;
+  // True when the answer counts. A late "on" of a request sent before the newest "off" does
+  // not: the caller returns it as no answer at all, so a stale plan or stale prices never
+  // reach the watch.
+  const heard = (answer: "on" | "off", offCountAtSend: number): boolean => {
+    if (answer === "on" && offCountAtSend !== offAnswers) return false;
     if (answer === "off") offAnswers += 1;
     if (billing === answer) {
       if (answer === "off") billingOffHeardAt = ports.now();
-      return;
+      return true;
     }
     billing = answer;
     billingOffHeardAt = answer === "off" ? ports.now() : null;
     ports.rememberBilling(answer === "on");
     for (const listener of billingListeners) listener();
+    return true;
   };
 
   // A paused computer asks the relay at the relay's pace, which is up to a day. The client
@@ -124,7 +128,7 @@ export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPla
       const offCountAtSend = offAnswers;
       const plan = await ports.readPlan();
       if (plan === null) return null;
-      heard(plan.billing, offCountAtSend);
+      if (!heard(plan.billing, offCountAtSend)) return null;
       return billingOff() ? NO_BILLING_PLAN : plan;
     },
   });
@@ -173,7 +177,7 @@ export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPla
       const offCountAtSend = offAnswers;
       const offers = await ports.readOffers();
       if (offers === null) return null;
-      heard(offers.billing, offCountAtSend);
+      if (!heard(offers.billing, offCountAtSend)) return null;
       if (!billingOff()) return offers;
       // A screen that still shows the account's plan takes the decision, without a request.
       // Not awaited: a plan read that is on its way must not hold the prices back.

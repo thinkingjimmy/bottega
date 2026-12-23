@@ -1186,9 +1186,19 @@ it("a place that was freed meanwhile turns remote control on the ordinary way", 
 it("an upgrade to Pro turns this computer on when the plan reads a paid Pro with a newer version, once", async () => {
   resetRemoteControlAccount();
   account.signedIn = true;
+  account.userId = "account-1";
   const signIn = { accountId: "account-1", readClerkToken: () => Effect.succeed(null) } as never;
   appAtomRegistry.set(managedRelaySessionAtom, signIn);
-  // The computer is off; the user started the upgrade seeing Basic v7.
+  // The computer is off; the user started the upgrade seeing Basic v7. The cached numbers
+  // read full in both ways (the listing's usage and the plan's own count): the automatic
+  // turn-on must still ask the relay, which decides the capacity itself.
+  account.usage = { used: 1, limit: 1 };
+  account.linkStateData = {
+    linked: true,
+    cloudUserId: "account-1",
+    managedTunnelActive: false,
+    remoteControl: "off",
+  };
   const planOf = (plan: "basic" | "pro", version: number): ConnectPlan => ({
     billing: "on",
     status: "paid",
@@ -1198,7 +1208,7 @@ it("an upgrade to Pro turns this computer on when the plan reads a paid Pro with
     validUntil: "2027-12-20T10:00:00.000Z",
     expiredAt: null,
     version,
-    computersOn: [],
+    computersOn: plan === "basic" ? ["env-other" as never] : [],
     offers: [],
   });
   const state: { plan: ConnectPlan } = { plan: planOf("basic", 7) };
@@ -1250,12 +1260,15 @@ it("an upgrade to Pro turns this computer on when the plan reads a paid Pro with
     expect(account.connect).toHaveBeenCalledTimes(1);
   });
 
-  // The answer the turn-on caused notifies again; the intent was used once.
+  // The answer the turn-on caused notifies again; the intent was used once. And no dialog:
+  // an automatic turn-on opens neither the switch offer nor a refusal line.
   await act(async () => {
     for (const listener of listeners) listener();
   });
   expect(account.connect).toHaveBeenCalledTimes(1);
+  expect(capture.current?.remoteControlSwitchOffer).toBeNull();
   clearUpgradeTurnOnIntent();
   appAtomRegistry.set(managedRelaySessionAtom, null);
   account.signedIn = false;
+  account.userId = null;
 });

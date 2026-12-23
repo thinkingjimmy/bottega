@@ -41,13 +41,13 @@ export const pendingRemoteControlSwitchAtom = Atom.make<PendingRemoteControlSwit
 const quietly = { reportFailure: false } as const;
 
 /**
- * The replaced computers of successful switches whose turn-off the listing does not show yet.
- * Added when the switch succeeds — the listing can confirm the swap while its record still
- * shows the replaced computer's tunnel — and dropped where the listing confirms it.
+ * The replaced computers of successful switches whose off the listing does not show yet,
+ * each with the moment of its success and the sign-in the switch was made in. The overlay
+ * belongs to that sign-in and ends with the first discovery listing newer than the success.
  */
-export const switchReplacedOffIdsAtom = Atom.make<ReadonlySet<EnvironmentId>>(
-  new Set<EnvironmentId>(),
-).pipe(Atom.keepAlive, Atom.withLabel("bottega:remote-control-switch-replaced-off"));
+export const switchReplacedOffIdsAtom = Atom.make<
+  ReadonlyMap<EnvironmentId, { readonly at: number; readonly session: unknown }>
+>(new Map()).pipe(Atom.keepAlive, Atom.withLabel("bottega:remote-control-switch-replaced-off"));
 
 /** The account session's current token, read from the session and not from a screen. */
 const freshClerkToken = async () => {
@@ -78,13 +78,15 @@ const reportEnd = async (
     quietly,
   );
   if (end.kind === "switched") {
-    // A successful switch's replaced computer reads off until the listing confirms it;
-    // a failed one's overlay ends here, with the pending switch.
+    // A successful switch's replaced computer reads off until the first listing that the
+    // discovery makes after this moment; a failed one's overlay ends with the pending switch.
     const current = appAtomRegistry.get(switchReplacedOffIdsAtom);
-    void appAtomRegistry.set(
-      switchReplacedOffIdsAtom,
-      new Set([...current, pending.replacedEnvironmentId]),
-    );
+    const next = new Map(current);
+    next.set(pending.replacedEnvironmentId, {
+      at: Date.now(),
+      session: appAtomRegistry.get(managedRelaySessionAtom),
+    });
+    void appAtomRegistry.set(switchReplacedOffIdsAtom, next);
   }
   if (quiet || end.kind === "switched") return;
 

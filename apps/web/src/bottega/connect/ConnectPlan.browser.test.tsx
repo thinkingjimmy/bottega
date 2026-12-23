@@ -477,26 +477,18 @@ it("page 1 compares the plans for Basic and its Upgrade button asks for the upgr
       seenVersion: 7,
     },
   });
-});
 
-it("page 1 sells the upgrade at its own price also when the yearly offers are missing", async () => {
-  const { ui, happened } = world(
-    paidPlan({
-      offers: [UPGRADE_OFFER],
-    }),
-  );
-  using _date = atFixedDate();
-  await using screen = await render(ui);
+  // Without the yearly offers no column prices a year, and the upgrade sells at its own price.
+  const minimal = world(paidPlan({ offers: [UPGRADE_OFFER] }));
+  await using second = await render(minimal.ui);
+  await second.getByRole("button", { name: "Manage" }).click();
+  const reopened = page.getByRole("dialog");
+  await expect.element(reopened.getByText("Your plan").first()).toBeVisible();
+  await expect.element(reopened.getByText("/ year")).not.toBeInTheDocument();
+  await expect.element(reopened.getByRole("button", { name: "Current plan" })).toBeDisabled();
 
-  await screen.getByRole("button", { name: "Manage" }).click();
-  const dialog = page.getByRole("dialog");
-  await expect.element(dialog.getByText("Your plan").first()).toBeVisible();
-  // No column prices a year; the upgrade names the difference it costs.
-  await expect.element(dialog.getByText("/ year")).not.toBeInTheDocument();
-  await expect.element(dialog.getByRole("button", { name: "Current plan" })).toBeDisabled();
-
-  await dialog.getByRole("button", { name: /Upgrade · pay / }).click();
-  expect(happened()).toContainEqual({
+  await reopened.getByRole("button", { name: /Upgrade · pay / }).click();
+  expect(minimal.happened()).toContainEqual({
     purchaseLink: {
       offer: "upgrade-pro",
       environmentId: HERE,

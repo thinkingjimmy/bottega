@@ -28,6 +28,7 @@ import {
   computeConnectMapLayout,
   executeConnectDirectionChange,
   mergeIncompleteSignOutDevices,
+  switchReplacedOffActive,
   turnedOffIdsUnconfirmed,
   resolveConnectAccountCardNotice,
   resolveConnectStage,
@@ -2323,6 +2324,26 @@ describe("turnedOffIdsUnconfirmed", () => {
     expect(turnedOffIdsUnconfirmed(new Set([overlayMiniId]), discoveredWith("manual")).size).toBe(
       0,
     );
+  });
+});
+
+describe("switchReplacedOffActive", () => {
+  const overlayMiniId = envId("overlay-mini");
+  const signIn = { accountId: "account-1" };
+  const entries = new Map([[overlayMiniId, { at: 1_000, session: signIn }]]);
+
+  it("holds while no listing newer than the success arrived, and ends with the first one", () => {
+    // Switched, and nobody lists: the overlay holds, also when a listing predates the success.
+    expect(switchReplacedOffActive(entries, signIn, undefined).has(overlayMiniId)).toBe(true);
+    expect(switchReplacedOffActive(entries, signIn, 999).has(overlayMiniId)).toBe(true);
+    // The other computer is turned on again later, and the next listing shows its tunnel:
+    // the overlay ends with that first post-success listing, whatever it says — it reads on.
+    expect(switchReplacedOffActive(entries, signIn, 1_001).has(overlayMiniId)).toBe(false);
+  });
+
+  it("belongs to the sign-in the switch was made in", () => {
+    expect(switchReplacedOffActive(entries, { accountId: "account-1" }, undefined).size).toBe(0);
+    expect(switchReplacedOffActive(entries, null, undefined).size).toBe(0);
   });
 });
 

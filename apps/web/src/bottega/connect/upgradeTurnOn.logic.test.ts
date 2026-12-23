@@ -52,6 +52,9 @@ const input = (patch: Partial<Parameters<typeof resolveUpgradeTurnOn>[0]>) => ({
   computerOn: false,
   linkLoaded: true,
   operationPending: false,
+  mayManage: true,
+  turnOnHere: true,
+  linkedToViewerOrNoAccount: true,
   ...patch,
 });
 
@@ -75,6 +78,31 @@ describe("resolveUpgradeTurnOn", () => {
     ["the computer already on", input({ computerOn: true }), "drop"],
     ["the link state still loading", input({ linkLoaded: false }), "wait"],
     ["an operation in progress", input({ operationPending: true }), "wait"],
+    // The waits come first: a computer that reads on while an operation pends is undecided.
+    [
+      "the computer on while an operation pends",
+      input({ computerOn: true, operationPending: true }),
+      "wait",
+    ],
+    [
+      "the computer on while the link state loads",
+      input({ computerOn: true, linkLoaded: false }),
+      "wait",
+    ],
+    ["the permission not there yet", input({ mayManage: false }), "wait"],
+    [
+      "the permission missing while the computer reads on",
+      input({ mayManage: false, computerOn: true }),
+      "wait",
+    ],
+    ["a turn-on that needs the computer itself", input({ turnOnHere: false }), "drop"],
+    ["the computer linked to another account", input({ linkedToViewerOrNoAccount: false }), "drop"],
+    // The time-aware end: a cached paid Pro whose validUntil passed is ended, not paid.
+    [
+      "a cached paid Pro past its end",
+      input({ plan: plan({ validUntil: "2026-11-20T10:00:00.000Z" }) }),
+      "wait",
+    ],
   ] as const)("%s: %s", (_name, given, expected) => {
     expect(resolveUpgradeTurnOn(given)).toBe(expected);
   });
@@ -87,6 +115,8 @@ describe("resolveUpgradeTurnOnEligibility", () => {
     linkLoaded: true,
     mayManage: true,
     computerOffOrPaused: true,
+    turnOnHere: true,
+    linkedToViewerOrNoAccount: true,
   };
   it.each([
     ["off on its own computer", eligible, true],
@@ -95,6 +125,8 @@ describe("resolveUpgradeTurnOnEligibility", () => {
     ["still loading", { ...eligible, linkLoaded: false }, false],
     ["the account may not manage it", { ...eligible, mayManage: false }, false],
     ["already on", { ...eligible, computerOffOrPaused: false }, false],
+    ["the turn-on needs the computer itself", { ...eligible, turnOnHere: false }, false],
+    ["linked to another account", { ...eligible, linkedToViewerOrNoAccount: false }, false],
   ] as const)("%s: %s", (_name, given, expected) => {
     expect(resolveUpgradeTurnOnEligibility(given)).toBe(expected);
   });
@@ -105,23 +137,12 @@ describe("the in-memory intent", () => {
     clearUpgradeTurnOnIntent();
   });
 
-  it("a write lands when nothing cleared it since the click", () => {
-    const atClick = readUpgradeTurnOnGeneration();
-    writeUpgradeTurnOnIntent(intent, atClick);
-    expect(readUpgradeTurnOnIntent()).toBe(intent);
-  });
-
-  it("a clearing while the checkout opens voids the write that finishes after it", () => {
+  it("a clearing while the checkout opens voids the write, and a fresh generation succeeds", () => {
     const atClick = readUpgradeTurnOnGeneration();
     clearUpgradeTurnOnIntent();
     writeUpgradeTurnOnIntent(intent, atClick);
     expect(readUpgradeTurnOnIntent()).toBeNull();
-  });
-
-  it("a write after the clearing starts a fresh intent", () => {
-    clearUpgradeTurnOnIntent();
-    const atClick = readUpgradeTurnOnGeneration();
-    writeUpgradeTurnOnIntent(intent, atClick);
+    writeUpgradeTurnOnIntent(intent, readUpgradeTurnOnGeneration());
     expect(readUpgradeTurnOnIntent()).toBe(intent);
   });
 });

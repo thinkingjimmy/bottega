@@ -23,6 +23,7 @@ import {
   RelayConnectionTarget,
 } from "@t3tools/client-runtime/connection";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { linkableMachines, offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import {
@@ -125,6 +126,7 @@ import {
   type ConnectDeviceItem,
   executeConnectDirectionChange,
   mergeIncompleteSignOutDevices,
+  switchReplacedOffActive,
   turnedOffIdsUnconfirmed,
   resolveConnectStage,
   resolveOutgoingUnavailableReason,
@@ -277,13 +279,23 @@ function ConnectSettingsPageContent() {
   // adds it to `switchReplacedOffIdsAtom`, which holds until the listing confirms the turn-off.
   const pendingSwitch = useAtomValue(pendingRemoteControlSwitchAtom);
   const switchReplacedId = pendingSwitch?.replacedEnvironmentId ?? null;
-  const switchReplacedOffIds = useAtomValue(switchReplacedOffIdsAtom);
+  const switchReplacedOffEntries = useAtomValue(switchReplacedOffIdsAtom);
+  const relaySession = useAtomValue(managedRelaySessionAtom);
+  const switchReplacedOffActiveIds = switchReplacedOffActive(
+    switchReplacedOffEntries,
+    relaySession,
+    discovery.listedAt,
+  );
+  // A pending switch's replaced computer and a successful one's active overlay read off
+  // whatever the listing says; only the turn-offs this page started wait for the listing.
   const overlaidIds = new Set([
     ...peerTurnedOffIds,
-    ...switchReplacedOffIds,
     ...(switchReplacedId !== null ? [switchReplacedId] : []),
   ]);
-  const unconfirmedTurnedOffIds = turnedOffIdsUnconfirmed(overlaidIds, discoveredEnvironments);
+  const unconfirmedTurnedOffIds = new Set([
+    ...turnedOffIdsUnconfirmed(overlaidIds, discoveredEnvironments),
+    ...switchReplacedOffActiveIds,
+  ]);
 
   const { host: hostNode, peers: livePeers } = buildConnectDeviceList({
     primaryEnvironmentId: primaryId,
@@ -326,14 +338,19 @@ function ConnectSettingsPageContent() {
     incompleteDevices: incompleteSignOutDevices,
   });
 
-  // A successful switch's replaced computer reads off until the listing confirms it.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Drops the ids the listing confirms.
+  // A successful switch's overlay ends with the first discovery listing newer than the
+  // success, and with the sign-in it belongs to.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Drops the overlays the sign-in or a fresh listing retires.
   useEffect(() => {
-    const kept = new Set([...switchReplacedOffIds].filter((id) => unconfirmedTurnedOffIds.has(id)));
-    if (kept.size !== switchReplacedOffIds.size) {
+    if (switchReplacedOffActiveIds.size !== switchReplacedOffEntries.size) {
+      const kept = new Map(
+        [...switchReplacedOffEntries.entries()].filter(([id]) =>
+          switchReplacedOffActiveIds.has(id),
+        ),
+      );
       void appAtomRegistry.set(switchReplacedOffIdsAtom, kept);
     }
-  }, [switchReplacedOffIds, unconfirmedTurnedOffIds]);
+  }, [switchReplacedOffEntries, switchReplacedOffActiveIds]);
 
   // bottega: the guide is about this computer, so it needs one that
   // the signed-in account can share.

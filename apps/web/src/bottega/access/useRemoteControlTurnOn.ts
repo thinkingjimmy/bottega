@@ -73,8 +73,10 @@ export function useRemoteControlTurnOn(input: {
 
   // A link that the relay refuses because the account is full is not a failure: the user is
   // offered to switch remote control to this computer instead. Nor is a plan that refuses
-  // the computer: the control says so where the user asked.
-  const settle = (outcome: RemoteControlTurnOnOutcome, startedIn: unknown) => {
+  // the computer: the control says so where the user asked. An automatic turn-on (the
+  // upgrade's) changes no state for either: no offer, no refusal line, the switch stays off.
+  const settle = (outcome: RemoteControlTurnOnOutcome, startedIn: unknown, automatic = false) => {
+    if (automatic) return outcome === "turning-on";
     if (outcome === "offer-switch") setOffered(true);
     if (outcome === "refused-by-plan") {
       // Captured before the refresh: the refusal is newer than this answer, so a cached
@@ -99,9 +101,10 @@ export function useRemoteControlTurnOn(input: {
     /** The last turn-on of this sign-in ended with "the account's plan has ended". */
     refusedByPlan: refusalShown({ refusal, session, plan: planNow }) && !active && !switching,
     clearRefusal: () => setRefusal(null),
-    /** True when a link was made, so the computer is turning on. */
-    turnOn: async (): Promise<boolean> => {
+    /** True when a link was made, so the computer is turning on. `automatic` is the upgrade's own turn-on: the relay decides the capacity, and a refusal opens nothing. */
+    turnOn: async (options?: { readonly automatic?: boolean }): Promise<boolean> => {
       if (active || switching) return false;
+      const automatic = options?.automatic === true;
       // At the click: the user turning this computer on ends an upgrade's intent with it.
       clearUpgradeTurnOnIntent();
       setRefusal(null);
@@ -113,17 +116,24 @@ export function useRemoteControlTurnOn(input: {
         planReadsEnded: () => planAnswerReadsEnded(planStore.getState().plan),
         planEndedNow: async () => isConnectPlanPaused(await planStore.refresh({ force: true })),
         // The plan's last answer saves the refused request too: a full plan that this client
-        // already knows opens the offer at once.
-        accountReadsFull:
-          sharingAccountReadsFull(tunnelLimit, usage) ||
-          planAnswerReadsFullForTurnOn(planStore.getState().plan, environmentId, Date.now(), usage),
+        // already knows opens the offer at once. The automatic one never reads capacity from
+        // cached numbers: the relay decides.
+        accountReadsFull: automatic
+          ? false
+          : sharingAccountReadsFull(tunnelLimit, usage) ||
+            planAnswerReadsFullForTurnOn(
+              planStore.getState().plan,
+              environmentId,
+              Date.now(),
+              usage,
+            ),
         resume: () =>
           target === null
             ? Promise.resolve("failed")
             : (input.resume ?? resumePausedRemoteControl)(target),
         link: input.link,
       });
-      return settle(outcome, startedIn);
+      return settle(outcome, startedIn, automatic);
     },
     /** True when the switch waits for its outcome, or the account had room and the link was made. */
     switchHere: async (replacedEnvironmentId: EnvironmentId): Promise<boolean> => {

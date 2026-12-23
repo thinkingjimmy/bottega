@@ -764,6 +764,10 @@ function ConfiguredSharingAccount({
     },
   );
   const upgradeOperationPending = mutating || remoteControlPending !== null || switching;
+  // The computer the upgrade was started on is the viewer's own: linked to no account yet,
+  // or to the account the viewer is signed in with.
+  const upgradeLinkedToViewerOrNoAccount =
+    cloud.linkState.data?.cloudUserId == null || cloud.linkState.data.cloudUserId === user?.id;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Acts on the in-memory upgrade intent once the account reads a paid Pro plan: a purchase can complete while no screen is open.
   useEffect(() => {
     const decision = resolveUpgradeTurnOn({
@@ -775,6 +779,9 @@ function ConfiguredSharingAccount({
       computerOn: remoteControlReading.state === "on",
       linkLoaded,
       operationPending: upgradeOperationPending,
+      mayManage: canManageRelay,
+      turnOnHere: turnOn.kind === "here",
+      linkedToViewerOrNoAccount: upgradeLinkedToViewerOrNoAccount,
     });
     if (decision === "drop") {
       clearUpgradeTurnOnIntent();
@@ -784,7 +791,7 @@ function ConfiguredSharingAccount({
       // Cleared before the call, so the intent is used once whatever the outcome: a refusal
       // reads like a click that did not turn on — the switch stays off, and no dialog opens.
       clearUpgradeTurnOnIntent();
-      void remoteControl.turnOn();
+      void remoteControl.turnOn({ automatic: true });
     }
   });
   const upgradeTurnOnEligible = resolveUpgradeTurnOnEligibility({
@@ -793,6 +800,8 @@ function ConfiguredSharingAccount({
     linkLoaded,
     mayManage: canManageRelay,
     computerOffOrPaused: remoteControlReading.state !== "on",
+    turnOnHere: turnOn.kind === "here",
+    linkedToViewerOrNoAccount: upgradeLinkedToViewerOrNoAccount,
   });
 
   const updatePreferences: SharingAccount["updatePreferences"] = async (patch) => {

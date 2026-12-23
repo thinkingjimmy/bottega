@@ -1323,3 +1323,24 @@ export function turnedOffIdsUnconfirmed(
     }),
   );
 }
+
+/**
+ * The replaced computers whose off-overlay still holds. The overlay belongs to the sign-in
+ * the switch was made in, and it ends with the first discovery listing requested after the
+ * success, whatever that listing says — without the ending, a replaced computer that is
+ * turned on again would read off forever.
+ */
+export function switchReplacedOffActive(
+  entries: ReadonlyMap<EnvironmentId, { readonly at: number; readonly session: unknown }>,
+  session: unknown,
+  listedAt: number | undefined,
+): ReadonlySet<EnvironmentId> {
+  return new Set(
+    [...entries.entries()]
+      .filter(
+        ([, entry]) =>
+          entry.session === session && (listedAt === undefined || listedAt <= entry.at),
+      )
+      .map(([id]) => id),
+  );
+}

@@ -113,8 +113,8 @@ it("a newer listing with a free place outweighs the plan's stale full count", ()
   const full = () => planAnswer({});
   const reads = (usage: { used: number | null; limit: number | null }) =>
     planAnswerReadsFullForTurnOn(full(), "env-here" as never, NOW, usage);
-  // The listing is not loaded: the plan's count is the last word.
-  expect(reads({ used: null, limit: null })).toBe(true);
+  // The listing is not loaded: nothing reads full — the turn-on goes the ordinary way.
+  expect(reads({ used: null, limit: null })).toBe(false);
   // A free place in the newer listing allows the ordinary turn-on.
   expect(reads({ used: 0, limit: 1 })).toBe(false);
   // No free place: both readings agree.
