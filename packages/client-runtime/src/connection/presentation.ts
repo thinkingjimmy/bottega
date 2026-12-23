@@ -5,7 +5,7 @@ import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 // bottega: Expose host-enforced Connect refusals on the connection presentation.
-import { connectRefusalFromState } from "../bottega/connectRefusal.ts";
+import { connectRefusalFromState, isRetryableHostRefusal } from "../bottega/connectRefusal.ts";
 
 import { type MarkedText, resolveMarkedText } from "../errors/translatable.ts";
 import type { ConnectionCatalogEntry } from "./catalog.ts";
@@ -44,6 +44,9 @@ export interface EnvironmentConnectionPresentation {
   readonly failureCause?: ConnectionFailureCause;
   // bottega: When the relay refused for an ended plan; a listing read after it can end the pause.
   readonly refusedAt?: number;
+  // bottega: A blocked host refusal that a fresh listing can repair — never a sign-out, which
+  // only pairing again fixes. The recovery watch of a displayed computer reads this.
+  readonly retryableHostRefusal?: boolean;
 }
 
 /**
@@ -121,6 +124,7 @@ export function presentConnectionState(
         phase: state.lastFailure?.reason === "unsupported" ? "unsupported" : "error",
         ...failureError(state.lastFailure),
         ...(connectRefusal !== undefined ? { connectRefusal } : {}),
+        ...(isRetryableHostRefusal(state.lastFailure) ? { retryableHostRefusal: true } : {}),
       };
     }
   }

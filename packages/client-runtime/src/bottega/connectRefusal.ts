@@ -6,6 +6,8 @@
  */
 
 import type { ConnectPeerRefusalReason } from "@t3tools/contracts";
+
+import { isHostCredentialRefusal } from "../connection/errors.ts";
 import type { RelayEnvironmentStatusResponse } from "@t3tools/contracts/relay";
 import { mSource, msg, type M } from "gt-i18n";
 
@@ -55,6 +57,21 @@ export function mapConnectRefusalError(
     via: connectionMethod,
     failureCause: "device_disconnected",
   });
+}
+
+/**
+ * True when a blocked refusal by the host is worth one retry per fresh online check. The host
+ * answered and refused this device's credential — authentication or permission, never clock
+ * skew — but the refusal is not a sign-out, which only a new sign-in repairs. A disconnect the
+ * user has since allowed again accepts the retried session.
+ */
+export function isRetryableHostRefusal(error: ConnectionAttemptError | null | undefined): boolean {
+  return (
+    error !== null &&
+    error !== undefined &&
+    isHostCredentialRefusal(error) &&
+    error.failureCause !== "device_signed_out"
+  );
 }
 
 /** Returns the error when it is a structured host Connect sign-out or disconnect refusal. */
@@ -122,6 +139,11 @@ export function connectRefusalDiagnosisHeadline(
   if (cause === "device_disconnected") {
     return resolve(msg`${{ host }} disconnected this device`);
   }
+  // The relay gives no credential while the account's plan has ended. This copy reaches the
+  // phone too, so it names no purchase.
+  if (cause === "remote_control_paused") {
+    return resolve(msg`Remote control is paused on ${{ host }}`);
+  }
   return null;
 }
 
@@ -140,6 +162,9 @@ export function connectRefusalDiagnosisSteps(
     return [
       resolve(msg`On ${{ host }}, open Settings > Connect, select this device, and reconnect it.`),
     ];
+  }
+  if (cause === "remote_control_paused") {
+    return [resolve(msg("Open Bottega on a computer of your account to see why."))];
   }
   return null;
 }

@@ -119,6 +119,7 @@ import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
 import { useConnectPlan, useHostPlanCheck } from "./useConnectPlan";
 import { useConnectPurchaseReturn } from "./useConnectPurchaseReturn";
+import { showRemoteControlRecoveryRelisting } from "./connectRelisting";
 import { sharingClientMetadata } from "~/bottega/access/accessState";
 import {
   buildConnectDeviceList,
@@ -173,6 +174,17 @@ function ConnectSettingsPageContent() {
   const primaryEnvironment = usePrimaryEnvironment();
   const { environments, isReady } = useEnvironments();
   const discovery = useRelayEnvironmentDiscovery();
+
+  // bottega: While the page shows a computer the host refused, the recovery watch relists
+  // the account — a disconnect the user re-allows there is invisible until the next listing.
+  const refusalBlockedShown = environments.some(
+    (env) => env.relayManaged && env.connection.retryableHostRefusal === true,
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keeps the relisting registry's count of watched screens in step with this page while mounted.
+  useEffect(() => {
+    if (!refusalBlockedShown) return;
+    return showRemoteControlRecoveryRelisting();
+  }, [refusalBlockedShown]);
   const discoveredEnvironments = useRetainedRelayEnvironments();
   const host = useSharingAccess(primaryId, false);
   const account = useSharingAccount();

@@ -505,6 +505,25 @@ With billing on, these rules hold, and each is enforced in one place.
   not make the phone ask as fast as the network answers. The phone shows no
   price and no way to buy, and a test reads the strings and the link targets
   of its Connect screens for them in every language.
+- **Web and the desktop relist in two more cases, only while the window is
+  visible.** A listing where a computer has a tunnel whose allocation the
+  relay still answers `managed_endpoint_allocation_not_ready` lists again
+  after 3 seconds, until the computer reads online or 2 minutes have passed
+  since it first read as not-ready; a computer out of its 2 minutes does not
+  start them again when an unchanged listing republishes. And the recovery
+  watch lists every 10 seconds for the first 2 minutes, then every 60,
+  because the computer's return is the one change nobody can see coming.
+  Three screens ask: the composer's bar of an off or paused computer on a
+  displayed thread (the connecting bar needs no listing, because it already
+  read the return), a displayed thread whose computer the host refused —
+  a disconnect the user re-allows there is invisible until the next
+  listing — and the Connect page while it shows such a computer. Both send
+  the same `account-recheck` wakeup as the phone
+  ([connectRelisting.ts](../../apps/web/src/bottega/connect/connectRelisting.ts)).
+  A client hears nothing when its own computer's remote control is turned
+  off elsewhere: the link state is an answer of the Connect page's own
+  request, and no channel of the always-on connection carries it, so the
+  computer reads off at the next wakeup's listing.
 - **Off, then ended, then full, the same for both recovery requests.** A
   computer that asks for its tunnel reads `remote_control_off` first: a
   computer that was turned off does not wait for a plan. Then the place

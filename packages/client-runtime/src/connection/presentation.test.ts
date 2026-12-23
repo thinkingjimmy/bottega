@@ -9,6 +9,7 @@ import {
 } from "./catalog.ts";
 import {
   BearerConnectionTarget,
+  ConnectionBlockedError,
   ConnectionTransientError,
   type SupervisorConnectionState,
 } from "./model.ts";
@@ -157,5 +158,51 @@ describe("connection presentation", () => {
       "Approve this device on Mac mini. It shows code K7QM-2XFD.",
     );
     expect(connectionStatusTitle(awaitingApproval)).toBe("Waiting for approval");
+  });
+});
+
+describe("the retryable host refusal of a blocked computer", () => {
+  it("a blocked authentication refusal without a structured cause carries the retryable flag, a sign-out never does", () => {
+    // bottega: The owner's own case: "Bottega on MacBook Pro did not accept this device" — a
+    // refusal without the device_disconnected cause — must still start the recovery watch.
+    const refused = presentConnectionState(
+      supervisorState({
+        phase: "blocked",
+        lastFailure: new ConnectionBlockedError({
+          reason: "authentication",
+          detail: "Bottega on MacBook Pro did not accept this device.",
+          hop: "server",
+        }),
+      }),
+    );
+    expect(refused.retryableHostRefusal).toBe(true);
+
+    const signedOut = presentConnectionState(
+      supervisorState({
+        phase: "blocked",
+        lastFailure: new ConnectionBlockedError({
+          reason: "authentication",
+          detail: "This device was signed out on that computer.",
+          hop: "server",
+          failureCause: "device_signed_out",
+        }),
+      }),
+    );
+    expect(signedOut.retryableHostRefusal).toBeUndefined();
+
+    // Only a blocked computer carries it: a backoff ladder retries on its own.
+    const backingOff = presentConnectionState(
+      supervisorState({
+        phase: "backoff",
+        attempt: 2,
+        retryAt: 1,
+        lastFailure: new ConnectionBlockedError({
+          reason: "authentication",
+          detail: "Bottega on MacBook Pro did not accept this device.",
+          hop: "server",
+        }),
+      }),
+    );
+    expect(backingOff.retryableHostRefusal).toBeUndefined();
   });
 });
