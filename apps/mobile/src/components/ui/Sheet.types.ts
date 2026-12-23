@@ -4,9 +4,12 @@ import type { AppBarConfirm } from "./AppBar.types";
 
 /** A page pushed over a sheet's content, with its own title and a back button. */
 export interface SheetPage {
+  readonly key: string;
   readonly title: string;
   readonly children: ReactNode;
   readonly onBack: () => void;
+  /** The trailing action of this page, such as Next. */
+  readonly confirm?: AppBarConfirm | undefined;
 }
 
 export interface SheetProps {
@@ -27,6 +30,11 @@ export interface SheetProps {
   readonly initialDetent?: number;
   /** Blocks the close button and the swipe, such as while a submit is in flight. */
   readonly dismissDisabled?: boolean;
+  /**
+   * Takes over the close button, the swipe and Android's Back, such as to ask before what was
+   * entered is lost. The caller then closes the sheet with `open`.
+   */
+  readonly onCloseRequest?: (() => void) | undefined;
   // bottega: Opt-in header chrome for Android sheets that mirror iOS centered-title + trailing-close sheets.
   readonly headerStyle?: "default" | "centered-close";
   // bottega: Opt-in iOS Inset Grouped canvas tone so elevated white cards sit on a subtle grouped sheet background across iOS and Android.
@@ -35,5 +43,6 @@ export interface SheetProps {
   readonly confirm?: AppBarConfirm;
   /** Opens at full height, for a long form. */
   readonly fullHeight?: boolean;
-  readonly page?: SheetPage | undefined;
+  /** From the first pushed to the one on top. */
+  readonly pages?: ReadonlyArray<SheetPage>;
 }

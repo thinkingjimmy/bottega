@@ -188,6 +188,10 @@
       "types": "./src/toolsMatrix.ts",
       "default": "./src/toolsMatrix.ts"
     },
+    "./environment-form": {
+      "types": "./src/environmentForm.ts",
+      "default": "./src/environmentForm.ts"
+    },
     "./environment-matrix": {
       "types": "./src/environmentMatrix.ts",
       "default": "./src/environmentMatrix.ts"
@@ -259,6 +263,10 @@
     "./user-message": {
       "types": "./src/userMessage.ts",
       "default": "./src/userMessage.ts"
+    },
+    "./new-provider": {
+      "types": "./src/newProvider.ts",
+      "default": "./src/newProvider.ts"
     },
     "./prompt-links": {
       "types": "./src/promptLinks.ts",
