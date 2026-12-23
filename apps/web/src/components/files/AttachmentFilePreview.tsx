@@ -49,6 +49,8 @@ import { useFileContextMenu } from "~/fileContextMenu";
 import { cn } from "~/lib/utils";
 
 import type { AttachPreviewFile } from "../media/mediaContent";
+// bottega: Append file-preview bridge script to local HTML preview blobs while keeping source/download blobs untouched.
+import { prepareLocalHtmlPreviewBlob } from "~/bottega/htmlRender/filePreviewLinkHandler";
 import { localFileUrl } from "./archiveImageUrl";
 import { BinaryFilePreview } from "./BinaryFilePreview";
 import { previewFailureText } from "./previewFailureMessages";
@@ -144,6 +146,8 @@ export function AttachmentFilePreview(props: {
   onAttachFile?: AttachPreviewFile | undefined;
   onRemove?: () => void;
   onClose?: () => void;
+  // bottega: Optional callback invoked when an HTML preview link opens in Bottega so modal previews can dismiss.
+  onInAppLinkOpen?: (() => void) | undefined;
   /**
    * Set when a host header already names the file: the preview drops its own breadcrumb row and
    * renders its actions into this element. `null` while the host's slot is mounting.
@@ -244,7 +248,12 @@ export function AttachmentFilePreview(props: {
     setError(null);
     let revoke: (() => void) | undefined;
     let disposed = false;
-    void localFileUrl(file, props.name).then(
+    // bottega: Inject file-preview link bridge into rendered local HTML blobs without altering raw source or downloads.
+    const previewFile = prepareLocalHtmlPreviewBlob(
+      file,
+      kind === "html" && props.htmlRender !== true,
+    );
+    void localFileUrl(previewFile, props.name).then(
       (local) => {
         if (disposed) return local.revoke();
         revoke = local.revoke;
@@ -259,8 +268,9 @@ export function AttachmentFilePreview(props: {
       revoke?.();
       setLocalUrl(null);
     };
+    // bottega: Recompute the local HTML preview blob if file kind or htmlRender mode changes.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Retry must read the local file again.
-  }, [props.file, props.name, revision]);
+  }, [props.file, props.name, kind, props.htmlRender, revision]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- authorizes a remote attachment URL from the server and ignores the result after cleanup
   useEffect(() => {
     if (props.file) return;
@@ -475,6 +485,8 @@ export function AttachmentFilePreview(props: {
       isLocalFile={isLocalFile}
       htmlRender={props.htmlRender === true}
       threadRef={props.threadRef}
+      // bottega: Dismiss modal attachment previews once a clicked link opens inside Bottega.
+      onInAppLinkOpen={props.onInAppLinkOpen}
       // Each mount signs or creates a new URL, so the URL cannot identify the file across visits.
       // A draft keeps its Blob key after upload, so finishing the upload does not reload the PDF.
       documentKey={

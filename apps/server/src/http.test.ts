@@ -148,6 +148,68 @@ describe("workspace page preview responses", () => {
       expect(yield* read({ path: style, renderIntent: "file-preview" })).toBe("body{}");
     }).pipe(Effect.provide(layerFileResponse)),
   );
+
+  // bottega: Verify oversized file-preview HTML streams the file-preview bridge and HEAD/download stay intact.
+  it.effect(
+    "streams the file-preview script for oversized HTML previews while keeping HEAD and downloads intact",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-file-preview-stream-" });
+        const oversizedPage = path.join(directory, "huge.html");
+        const oversizedHtml = `<!doctype html><html><body>${"x".repeat(MCP_APP_MAX_HTML_BYTES + 128 * 1024 + 1)}</body></html>`;
+        yield* fs.writeFileString(oversizedPage, oversizedHtml);
+
+        const streamed = HttpServerResponse.toWeb(
+          yield* assetFileResponse({ path: oversizedPage, renderIntent: "file-preview" }),
+        );
+        expect(streamed.status).toBe(200);
+        expect(streamed.headers.get("cache-control")).toBe("private, no-cache");
+        expect(streamed.headers.get("etag")).toBeNull();
+        expect(streamed.headers.get("last-modified")).toBeNull();
+        const streamedText = yield* Effect.promise(() => streamed.text());
+        expect(streamedText.length).toBe(oversizedHtml.length + FILE_PREVIEW_SCROLL_SCRIPT.length);
+        expect(streamedText.endsWith(FILE_PREVIEW_SCROLL_SCRIPT)).toBe(true);
+
+        const headOversized = HttpServerResponse.toWeb(
+          yield* assetFileResponse(
+            { path: oversizedPage, renderIntent: "file-preview" },
+            undefined,
+            undefined,
+            "HEAD",
+          ),
+        );
+        expect(headOversized.status).toBe(200);
+        expect(yield* Effect.promise(() => headOversized.text())).toBe("");
+
+        const downloadedOversized = HttpServerResponse.toWeb(
+          yield* assetFileResponse({
+            path: oversizedPage,
+            renderIntent: "file-preview",
+            download: true,
+          }),
+        );
+        expect(yield* Effect.promise(() => downloadedOversized.text())).toBe(oversizedHtml);
+
+        const forwardedPage = path.join(directory, "forwarded.html");
+        yield* fs.writeFileString(forwardedPage, "<!doctype html><p>preview</p>");
+        const headForwarded = HttpServerResponse.toWeb(
+          yield* assetFileResponse(
+            {
+              path: forwardedPage,
+              mimeType: "text/html",
+              forwardFilePreviewScript: true,
+            },
+            undefined,
+            undefined,
+            "HEAD",
+          ),
+        );
+        expect(headForwarded.status).toBe(200);
+        expect(yield* Effect.promise(() => headForwarded.text())).toBe("");
+      }).pipe(Effect.provide(layerFileResponse)),
+  );
 });
 
 describe("browser API CORS", () => {

@@ -592,10 +592,14 @@ export function ComposerAttachmentFileList({
 
 export function ComposerFilePreviewDialog({
   file,
+  // bottega: Forward threadRef so draft HTML attachment previews can open external links in Bottega's browser.
+  threadRef,
   onRemove,
   onPreviewFileIdChange,
 }: {
   readonly file: ComposerFileAttachment;
+  // bottega: Thread context for routing links from draft HTML attachment previews.
+  readonly threadRef?: ScopedThreadRef | undefined;
   readonly onRemove: (fileId: string) => void;
   readonly onPreviewFileIdChange: (fileId: string | null) => void;
 }) {
@@ -620,6 +624,8 @@ export function ComposerFilePreviewDialog({
           mimeType={file.mimeType}
           sizeBytes={file.sizeBytes}
           file={file.file}
+          // bottega: Pass threadRef so local HTML draft previews can route links into the thread's browser panel.
+          {...(threadRef ? { threadRef } : {})}
           origin={gt({ context: "where an attachment comes from: the unsent message" })`Draft`}
           {...(file.uploadedAttachmentId && file.uploadEnvironmentId
             ? {
@@ -634,6 +640,8 @@ export function ComposerFilePreviewDialog({
             onClose();
           }}
           onClose={onClose}
+          // bottega: Close the composer preview dialog once a link opens in Bottega's built-in browser or PR/Issue panel.
+          onInAppLinkOpen={onClose}
         />
       </DialogPopup>
     </Dialog>
