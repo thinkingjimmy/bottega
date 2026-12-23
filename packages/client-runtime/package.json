@@ -1064,7 +1064,11 @@
       "types": "./src/reviewDiffReuse.ts",
       "default": "./src/reviewDiffReuse.ts"
     },
-    "./state/saved-drafts": "./src/state/savedDrafts.ts"
+    "./state/saved-drafts": "./src/state/savedDrafts.ts",
+    "./work-log/run-folds": {
+      "types": "./src/work-log/runFolds.ts",
+      "default": "./src/work-log/runFolds.ts"
+    }
   },
   "scripts": {
     "test": "vp test run",
