@@ -221,7 +221,8 @@ export const listen: Effect.Effect<
           state = download.state;
         }
         if (state.downloadedVersion !== null && isRecoveryUpdate(state, state.downloadedVersion)) {
-          yield* updates.installPrepared(state.downloadedVersion);
+          // bottega: The install looks for a newer release first, as the user's own install does.
+          yield* updates.installLocal(state.downloadedVersion);
         }
         return;
       }

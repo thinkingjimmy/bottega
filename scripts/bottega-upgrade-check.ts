@@ -65,7 +65,11 @@ function waitUntilGone(directory: string): void {
   const deadline = Date.now() + 30_000;
   for (;;) {
     const found = NodeChildProcess.spawnSync("pgrep", ["-f", directory], { encoding: "utf8" });
-    if (found.status !== 0) return;
+    // Exit code 1 is "no process matched"; anything else that went wrong is the check's to say.
+    if (found.status === 1) return;
+    if (found.status !== 0) {
+      throw new Error(`pgrep -f ${directory} failed with code ${found.status}: ${found.stderr}`);
+    }
     if (Date.now() > deadline) {
       throw new Error(
         `The previous app did not end: a process still runs from ${directory} after 30 seconds.`,
@@ -114,14 +118,16 @@ const tags = (
 )
   .filter((release) => !release.isPrerelease && !release.isDraft)
   .map((release) => release.tagName);
+// A candidate version can carry a suffix ("0.2.8-rc.1"); the release it upgrades from is
+// chosen by its X.Y.Z part.
+const xyz = /^\d+\.\d+\.\d+/.exec(version)?.[0];
+if (xyz === undefined) throw new Error(`The version ${version} has no X.Y.Z part.`);
 const previous = await Effect.runPromise(
-  resolvePreviousReleaseTag("stable", `v${version}`, tags).pipe(Effect.orDie),
+  resolvePreviousReleaseTag("stable", `v${xyz}`, tags).pipe(Effect.orDie),
 );
 if (previous === undefined) {
-  console.log(
-    `No published release before ${version}: the candidate has nothing to upgrade from. Passing.`,
-  );
-  process.exit(0);
+  // Never pass without upgrading: the gate would say nothing about the candidate.
+  throw new Error(`No published release before ${version}: there is nothing to upgrade from.`);
 }
 
 const workDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "bottega-upgrade-check-"));
@@ -161,6 +167,14 @@ try {
     NodePath.join(releaseDir, candidateInstaller),
     platform,
     NodePath.join(workDir, "candidate-app"),
+  );
+
+  // The home is seeded once: the previous release migrates it forward, and the candidate
+  // then starts on what the previous release leaves — the upgrade this check proves.
+  NodeFS.mkdirSync(NodePath.join(home, "t3", "userdata"), { recursive: true });
+  NodeFS.copyFileSync(
+    NodePath.join(import.meta.dirname, "fixtures/desktop-launch/statev2.sqlite"),
+    NodePath.join(home, "t3", "userdata", "statev2.sqlite"),
   );
 
   const smoke = ["scripts/smoke-desktop-app.ts", "--home", home] as Array<string>;

@@ -182,7 +182,9 @@ jobs:
       - name: Check the upgrade from the last release
         # The candidate must start on the database the last release leaves behind before
         # it may be published. Windows is checked by hand; see docs/operations/release.md.
-        if: matrix.platform != 'win' && env.VERSION != ''
+        # On macOS only a signed candidate: an unsigned one cannot read the keychain entry
+        # of the signed release and would hang on a dialog.
+        if: matrix.platform != 'win' && env.VERSION != '' && (matrix.platform != 'mac' || github.event_name == 'push' || inputs.sign_macos)
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/bottega-upgrade-check.ts --platform ${{ matrix.platform }} --version "$VERSION" --release-dir release

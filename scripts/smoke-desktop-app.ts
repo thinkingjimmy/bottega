@@ -41,11 +41,9 @@ const home = givenHome
   : NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-desktop-launch-"));
 const t3Home = NodePath.join(home, "t3");
 NodeFS.mkdirSync(NodePath.join(t3Home, "userdata"), { recursive: true });
-// bottega: The first run on a reused home seeds the fixture; later runs start on what the
-// app before them left, as an upgrade does.
-if (!NodeFS.existsSync(NodePath.join(t3Home, "userdata/statev2.sqlite"))) {
-  NodeFS.copyFileSync(FIXTURE_DB, NodePath.join(t3Home, "userdata/statev2.sqlite"));
-}
+// bottega: A given home is used as it is — the upgrade check seeds it once itself — so a
+// second run starts on what the app before it left, as an upgrade does.
+if (!givenHome) NodeFS.copyFileSync(FIXTURE_DB, NodePath.join(t3Home, "userdata/statev2.sqlite"));
 
 let step = "launching the app";
 let app: ElectronApplication | undefined;

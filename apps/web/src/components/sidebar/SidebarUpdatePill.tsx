@@ -29,7 +29,6 @@ import {
   canCheckForUpdate,
   getArm64IntelBuildWarningDescription,
   getDesktopUpdateActionError,
-  getDesktopUpdateNewerInstallOffer,
   getDesktopUpdateDisabledReason,
   getDesktopUpdateDownloadedVersion,
   getDesktopUpdateInstallConfirmationMessage,
@@ -38,6 +37,8 @@ import {
   shouldShowArm64IntelBuildWarning,
 } from "../desktopUpdate.logic";
 import { showDesktopUpdateDownloadedToast } from "../desktopUpdate.toast";
+// bottega: The install that finds a newer release shows its own toast.
+import { showDesktopUpdateNewerInstallOfferToast } from "~/bottega/sidebar/updates/installNewerOffer";
 import { useCheckProviderUpdates } from "../ProviderUpdatesAction";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
@@ -189,15 +190,7 @@ export async function installLocalUpdate(
     if (result.completed && result.accepted) return true;
     const m = await getMessages();
     // bottega: A newer release replaces the install: it downloads now and is not an error.
-    const newerOffer = getDesktopUpdateNewerInstallOffer(result, expectedVersion);
-    if (newerOffer !== null) {
-      toastManager.add(
-        stackedThreadToast({
-          type: "info",
-          title: m(msg`Bottega ${{ version: newerOffer }} is available`),
-          description: m(msg("It downloads now. Install it when the download is done.")),
-        }),
-      );
+    if (showDesktopUpdateNewerInstallOfferToast({ result, expectedVersion, resolve: m })) {
       return false;
     }
     const actionError = getDesktopUpdateActionError(result, expectedVersion, m);

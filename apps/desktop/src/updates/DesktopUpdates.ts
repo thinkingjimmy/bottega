@@ -250,7 +250,7 @@ export class DesktopUpdates extends Context.Service<
     readonly installPrepared: (
       expectedVersion: string,
     ) => Effect.Effect<DesktopPreparedUpdateInstallResult>;
-    /** The local user's install: it looks for a newer release before installing an old download. */
+    // bottega: The local user's install looks for a newer release before installing an old download.
     readonly installLocal: (expectedVersion?: string) => Effect.Effect<DesktopUpdateActionResult>;
   }
 >()("@t3tools/desktop/updates/DesktopUpdates") {}
@@ -432,6 +432,7 @@ export const make = Effect.gen(function* () {
   // Any user can set the mock flag, so it never replaces an administrator's update source.
   const mockUpdates = config.mockUpdates && policy.message === null;
 
+  // bottega: The install's look for a newer release outlives the install that asked for it.
   const serviceScope = yield* Scope.Scope;
   const activeUpdateActionRef = yield* Ref.make<Option.Option<UpdateAction>>(Option.none());
   const installRunningBackendsRef = yield* Ref.make<
@@ -1262,16 +1263,15 @@ export const make = Effect.gen(function* () {
   const { poll, checkForUpdates } = makeUpdateChecks(runCheck, Ref.get(updateStateRef));
 
   // bottega: Installing a retained download first checks whether a newer release replaced it.
-  const installLocal = makeInstallRecheck({
+  const { installLocal, checkPending: installCheckPending } = makeInstallRecheck({
     updateStateRef,
-    lastCheckFailedRef,
     scope: serviceScope,
     checkForUpdates,
     installRetained: (expectedVersion) =>
       installWithExpectedVersion(expectedVersion).pipe(
         Effect.map(({ accepted, completed, state }) => ({ accepted, completed, state })),
       ),
-    downloadAvailable: downloadAvailableUpdate("explicit"),
+    downloadAvailable: (minimumVersion) => downloadAvailableUpdate("explicit", minimumVersion),
   });
 
   // A check can fire before the network is back, as right after a wake. It gets one retry.
@@ -1633,6 +1633,8 @@ export const make = Effect.gen(function* () {
         runEffect(handleUpdateNotAvailable);
       });
       yield* electronUpdater.on("error", (error: unknown) => {
+        // bottega: An error of the install's own look for a newer release is that look's, not the install's.
+        if (installCheckPending()) return;
         // A forwarded native error must not restart a backend that is still stopping.
         if (preparingInstall) preparingInstall.error = Option.some(error);
         else runEffect(handleUpdaterError(error));
@@ -1745,6 +1747,7 @@ export const make = Effect.gen(function* () {
     installPrepared: Effect.fn("DesktopUpdates.installPrepared")(function (expectedVersion) {
       return installWithExpectedVersion(expectedVersion);
     }),
+    // bottega: The local user's install goes through the recheck.
     installLocal,
   });
 });
