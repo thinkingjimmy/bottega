@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Uses Locale, slug, SiteCatalog, createDemoData, readBlogPost, readBlogPosts, resolveSeriesNeighbors, resolveRelatedPosts, MdxContent, FeatureSidebar, DownloadSection, icons, and site chrome.
- * [OUTPUT]: Exports BlogPostPageView rendering one MDX blog post with topic breadcrumb link, updated date, sticky right-rail TOC + Author profile, optional series prev/next bar, full-width Keep reading cover band, and closing DownloadSection.
+ * [INPUT]: Uses Locale, slug, SiteCatalog, createDemoData, readBlogPost, readBlogPosts, resolveRelatedPosts, MdxContent, FeatureSidebar, DownloadSection, icons, and site chrome.
+ * [OUTPUT]: Exports BlogPostPageView rendering one MDX blog post with topic breadcrumb link, updated date, sticky right-rail TOC + Author profile, full-width Keep reading cover band, and closing DownloadSection.
  * [POS]: Locale-neutral Blog article composition.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,12 +11,7 @@ import { notFound } from "next/navigation";
 import { createDemoData } from "@/lib/agents";
 import { MdxContent } from "@/lib/blog/mdx";
 import { blogTopicLogicalPath } from "@/lib/blog/pagination";
-import {
-  blogOpenGraphImage,
-  readBlogPost,
-  readBlogPosts,
-  resolveSeriesNeighbors,
-} from "@/lib/blog/posts";
+import { blogOpenGraphImage, readBlogPost, readBlogPosts } from "@/lib/blog/posts";
 import { resolveRelatedPosts } from "@/lib/blog/related";
 import { getCatalog, type Locale } from "@/lib/i18n";
 import { localizedPath } from "@/lib/i18n/locale";
@@ -43,7 +38,6 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
   const logicalPath = `/blog/${post.slug}/`;
   const allPosts = readBlogPosts(locale);
   const relatedPosts = resolveRelatedPosts(post.slug, allPosts);
-  const series = resolveSeriesNeighbors(post.slug, allPosts);
 
   return (
     <div className="content">
@@ -112,51 +106,6 @@ export async function BlogPostPageView({ locale, slug }: { locale: Locale; slug:
               <div className="blog-post-divider" />
 
               <MdxContent source={post.body} locale={locale} catalog={catalog} demo={demo} />
-
-              {series ? (
-                <nav className="blog-series-nav" aria-label={copy.seriesNav.label}>
-                  <div className="blog-series-nav-head">
-                    <span className="mono blog-series-nav-label">
-                      {copy.seriesNav.label} · {series.index + 1} / {series.total}
-                    </span>
-                    <Link
-                      className="blog-series-nav-all"
-                      href={localizedPath(locale, blogTopicLogicalPath("craft"))}
-                    >
-                      <span>{copy.seriesNav.allInTopic}</span>
-                      <Stroke d={D.arrowRight} size={13} width={1.8} />
-                    </Link>
-                  </div>
-                  <div className="blog-series-nav-links">
-                    {series.previous ? (
-                      <Link
-                        className="blog-series-nav-item"
-                        href={localizedPath(locale, `/blog/${series.previous.slug}/`)}
-                      >
-                        <span className="mono blog-series-nav-dir">
-                          <Stroke d={D.arrowLeft} size={13} width={1.8} />
-                          <span>{copy.seriesNav.previous}</span>
-                        </span>
-                        <strong>{series.previous.title}</strong>
-                      </Link>
-                    ) : (
-                      <span className="blog-series-nav-spacer" aria-hidden="true" />
-                    )}
-                    {series.next ? (
-                      <Link
-                        className="blog-series-nav-item blog-series-nav-item--next"
-                        href={localizedPath(locale, `/blog/${series.next.slug}/`)}
-                      >
-                        <span className="mono blog-series-nav-dir">
-                          <span>{copy.seriesNav.next}</span>
-                          <Stroke d={D.arrowRight} size={13} width={1.8} />
-                        </span>
-                        <strong>{series.next.title}</strong>
-                      </Link>
-                    ) : null}
-                  </div>
-                </nav>
-              ) : null}
             </div>
           </article>
 

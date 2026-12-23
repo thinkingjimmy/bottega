@@ -2,24 +2,47 @@
 
 /**
  * [INPUT]: Uses React effects/refs; trigger and panel markup arrive as server-rendered children
- * [OUTPUT]: Exports Disclosure, a persistent-DOM details shell with outside-click, Escape, and opt-in hover opening
- * [POS]: Shared client behavior for the header feature menu, the download platform menu, and the header language selector
+ * [OUTPUT]: Exports Disclosure with outside-click and Escape dismissal, optional arrow navigation and optional hover opening.
+ * [POS]: Shared client behavior for site navigation, download platforms and language selection.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 /* 指针离开与重新进入之间要留一点余地：面板与触发器之间有 8px 的缝，
    穿过它的那一两帧里指针谁也不在，没有这段延迟菜单就会在缝上闪一下。 */
 const LEAVE_GRACE = 140;
 
+function navigateMenu(event: ReactKeyboardEvent<HTMLDetailsElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const { currentTarget: menu, key, target } = event;
+  const fromTrigger = target === menu.querySelector("summary");
+  if (fromTrigger && key !== "ArrowDown" && key !== "ArrowUp") return;
+  if (!["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End"].includes(key)) return;
+
+  event.preventDefault();
+  menu.open = true;
+  const links = Array.from(menu.querySelectorAll<HTMLAnchorElement>("a[href]")).filter(
+    (link) => link.getClientRects().length > 0,
+  );
+  if (fromTrigger || key === "Home" || key === "End") {
+    links.at(key === "ArrowUp" || key === "End" ? -1 : 0)?.focus();
+    return;
+  }
+  const step = key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1;
+  const current = links.findIndex((link) => link === target);
+  links.at((current + step) % links.length)?.focus();
+}
+
 export function Disclosure({
   children,
   className,
   hover = false,
+  navigateLinks = false,
 }: {
   children: ReactNode;
   className: string;
+  navigateLinks?: boolean;
   /**
    * 让指针悬停也能打开它。悬停区域是最近的 [data-hover-group] 祖先——
    * 拆分按钮把主操作放在 details 之外，于是「什么算悬停在这颗按钮上」
@@ -97,6 +120,16 @@ export function Disclosure({
       className={className}
       ref={ref}
       suppressHydrationWarning
+      onKeyDown={navigateLinks ? navigateMenu : undefined}
+      onBlur={(event) => {
+        if (
+          navigateLinks &&
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          event.currentTarget.open = false;
+        }
+      }}
       onClickCapture={(event) => {
         if (event.target instanceof Element && event.target.closest("a") && ref.current) {
           ref.current.open = false;

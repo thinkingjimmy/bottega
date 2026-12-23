@@ -1,40 +1,28 @@
 /**
- * [INPUT]: Website tokens, the design notes page, and the model picker clips and posters.
- * [OUTPUT]: Styles the long-form notes, responsive comparison, and accessible playback controls.
- * [POS]: Shared presentation for the five localized design notes pages.
+ * [INPUT]: Website tokens, the Design Details page, picker clips, and a pair of blog covers.
+ * [OUTPUT]: Styles the responsive comparisons, playback, image stack, preview dialog, and guide links.
+ * [POS]: Shared presentation for the five localized Design Details pages.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-.design-notes {
-  --note-inset: clamp(16px, 3.4vw, 48px);
-  padding-bottom: 32px;
-}
-
-.design-notes-intro {
-  padding: clamp(26px, 2.4vw, 32px) var(--note-inset) 24px;
-  border-bottom: 1px solid var(--line);
-}
-
-.design-notes-intro h1 {
-  font-size: clamp(40px, 4.6vw, 60px);
-  line-height: 1.2;
-  letter-spacing: -0.04em;
-}
-
 .design-notes p {
+  max-width: 76ch;
   color: var(--ink-2);
-  line-height: 1.75;
+  line-height: 1.65;
   text-wrap: pretty;
 }
 
-.design-notes-intro p {
-  max-width: 40em;
-  margin-top: 10px;
-  font-size: clamp(15px, 1.2vw, 16px);
+.design-notes .page-intro p {
+  margin-top: 12px;
+  font-size: 16px;
 }
 
 .design-note {
-  padding: 24px var(--note-inset) 0;
+  padding: 32px var(--edge);
+}
+
+.design-note + .design-note {
+  border-top: 1px solid var(--line);
 }
 
 .design-note h2 {
@@ -44,13 +32,29 @@
   letter-spacing: -0.025em;
 }
 
-.design-note p + p {
-  margin-top: 2px;
+.design-note-caption {
+  margin-top: 12px;
+  font-size: 14px;
 }
 
-.picker-comparison {
+.design-note-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  min-height: 36px;
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.design-note-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.picker-comparison,
+.image-comparison {
   --t3-background: #fcfcfc;
-  --poster: url("/design-notes/model-picker-light.webp");
   --heading-height: 40px;
   position: relative;
   isolation: isolate;
@@ -61,14 +65,26 @@
   background: var(--app-bg);
 }
 
-[data-theme="dark"] .picker-comparison {
+[data-theme="dark"] :is(.picker-comparison, .image-comparison) {
   --t3-background: #000;
+}
+
+.picker-comparison {
+  --poster: url("/design-notes/model-picker-light.webp");
+}
+
+[data-theme="dark"] .picker-comparison {
   --poster: url("/design-notes/model-picker-dark.webp");
 }
 
-.picker-comparison figcaption {
+.picker-comparison figcaption,
+.image-comparison {
   display: grid;
-  grid-template-columns: 638fr 546fr;
+  grid-template-columns: minmax(0, 638fr) minmax(0, 546fr);
+}
+
+.picker-comparison figcaption,
+.image-comparison figcaption {
   height: var(--heading-height);
   text-align: center;
   font-size: 15px;
@@ -76,15 +92,18 @@
   line-height: 24px;
 }
 
-.picker-comparison figcaption span {
+.picker-comparison figcaption span,
+.image-comparison figcaption {
   padding: 14px 0 2px;
 }
 
-.picker-comparison figcaption span:first-child {
+.picker-comparison figcaption span:first-child,
+.image-comparison figure:first-child {
   background: var(--t3-background);
 }
 
-.picker-comparison::after {
+.picker-comparison::after,
+.image-comparison::after {
   position: absolute;
   inset-block: 0;
   left: calc(100% * 638 / 1184);
@@ -153,6 +172,233 @@
   outline-offset: -3px;
 }
 
+.image-comparison figure {
+  margin: 0;
+  padding: 0 var(--edge) 28px;
+  color: var(--app-fg);
+}
+
+.image-message {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: 4px;
+  max-width: 25rem;
+  margin: 24px auto 0;
+  font-size: 14px;
+}
+
+.image-question {
+  max-width: 80%;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--app-accent);
+}
+
+.image-collage {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  width: 80%;
+  height: 12rem;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--line);
+}
+
+.image-collage + .image-question {
+  border-radius: 16px 4px 16px 16px;
+}
+
+.image-message button,
+.image-preview button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.image-thumbnail:enabled {
+  cursor: zoom-in;
+}
+
+.image-thumbnail img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.image-collage .image-thumbnail {
+  min-height: 0;
+  outline-offset: -4px;
+}
+
+.image-collage img {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The two covers have the same aspect ratio. Only the second row changes height. */
+.image-stack {
+  --duration: 180ms;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 16rem);
+  grid-template-rows: auto 0fr;
+  column-gap: 10px;
+  max-width: 100%;
+}
+
+.image-stack[data-expanded="true"] {
+  --duration: 220ms;
+  grid-template-rows: auto 1fr;
+}
+
+.image-stack .image-stack-toggle {
+  display: grid;
+  align-self: center;
+  place-items: center end;
+  min-height: 44px;
+  padding-right: 12px;
+  border-radius: 99px;
+}
+
+.image-stack-toggle span {
+  grid-area: 1 / 1;
+  padding: 4px 12px;
+  border-radius: inherit;
+  background: var(--app-accent);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.image-stack-toggle span:first-child {
+  translate: 12px;
+}
+
+.image-stack-toggle span[aria-hidden="true"] {
+  opacity: 0;
+}
+
+.image-stack-toggle:hover span {
+  background: var(--ground-2);
+  color: var(--ink);
+}
+
+/* The closed cover and the label are a single target. */
+.image-stack-toggle[aria-expanded="false"]::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  content: "";
+}
+
+.image-stack .image-thumbnail {
+  position: relative;
+  width: 100%;
+  border-radius: 8px;
+  transform-origin: right;
+}
+
+.image-stack .image-thumbnail img {
+  border-radius: inherit;
+}
+
+/* Both illustrations have light paper edges, including in dark mode. */
+.image-collage::after,
+.image-stack .image-thumbnail::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid rgb(0 0 0 / 12%);
+  border-radius: inherit;
+  content: "";
+}
+
+.image-stack > .image-thumbnail {
+  z-index: 1;
+}
+
+.image-stack-back {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+}
+
+.image-stack-back .image-thumbnail {
+  margin-top: 8px;
+  clip-path: inset(0 round 8px);
+  outline-offset: -4px;
+}
+
+.image-stack[data-expanded="false"] > .image-thumbnail {
+  transform: translateX(-12px);
+}
+
+.image-stack[data-expanded="false"] .image-stack-back .image-thumbnail {
+  transform: translate(-3px, calc(-50% - 4px)) rotate(2deg);
+  clip-path: inset(5% 0 5% 6% round 8px);
+}
+
+html:has(.image-preview[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.image-preview {
+  max-width: calc(100% - 24px);
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: white;
+}
+
+.image-preview::backdrop {
+  background: rgb(0 0 0 / 85%);
+}
+
+.image-preview img {
+  display: block;
+  width: auto;
+  max-height: calc(100dvh - 112px);
+  height: auto;
+  border-radius: 8px;
+}
+
+.image-preview-controls,
+.image-preview button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.image-preview button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  outline-color: white;
+  outline-offset: -3px;
+}
+
+.image-preview > button {
+  margin-left: auto;
+}
+
+.image-preview button:hover {
+  background: rgb(255 255 255 / 15%);
+}
+
 @media (hover: hover) {
   .picker-comparison:not(:hover) .picker-control[data-playback="playing"]:not(:focus-visible) {
     opacity: 0;
@@ -160,6 +406,21 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .image-stack,
+  .image-stack .image-thumbnail {
+    transition-duration: var(--duration);
+    transition-timing-function: cubic-bezier(0.645, 0.045, 0.355, 1);
+    transition-property: grid-template-rows, transform, clip-path;
+  }
+
+  .image-stack-toggle span {
+    transition: opacity 80ms ease var(--duration);
+  }
+
+  .image-stack-toggle span[aria-hidden="true"] {
+    transition: opacity 50ms ease;
+  }
+
   .picker-control,
   .picker-media video {
     transition: opacity 150ms ease-out;
@@ -168,12 +429,11 @@
 
 @media (max-width: 780px) {
   .design-notes {
-    --note-inset: clamp(16px, 4vw, 24px);
     font-size: 15px;
   }
 
-  .design-note p + p {
-    margin-top: 8px;
+  .design-note {
+    padding-block: 24px;
   }
 
   .picker-comparison {
@@ -184,12 +444,22 @@
     --poster: url("/design-notes/model-picker-dark-mobile.webp");
   }
 
-  .picker-comparison::after {
+  .picker-comparison::after,
+  .image-comparison::after {
     display: none;
   }
 
-  .picker-comparison figcaption {
+  .picker-comparison figcaption,
+  .image-comparison {
     grid-template-columns: 1fr;
+  }
+
+  .image-comparison figure + figure {
+    border-top: 1px solid var(--line);
+  }
+
+  .image-message {
+    margin-top: 14px;
   }
 
   /* The portrait clip leaves a 96px label band after the 786px T3 view. */

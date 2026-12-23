@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Every page request to getbottega.app and www.getbottega.app, plus the static export bound as ASSETS
- * [OUTPUT]: A 301 to the canonical https www, renamed feature route, or trailing-slash URL, private no-store caching on /auth/ callbacks, the exported HTML with Referrer-Policy: no-referrer on the purchase return routes, or public HTML / Accept: text/markdown responses with Vary: Accept
+ * [OUTPUT]: A 301 to the canonical https www, renamed page, or trailing-slash URL, private no-store caching on /auth/ callbacks, the exported HTML with Referrer-Policy: no-referrer on the purchase return routes, or public HTML / Accept: text/markdown responses with Vary: Accept
  * [POS]: Cloudflare Worker in front of the exported pages; wrangler.jsonc sends files past it, and public/_headers sets their headers
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,7 +15,7 @@ import { stripLocale } from "./lib/i18n/locale.ts";
 import { SITE_URL } from "./lib/seo/site.ts";
 
 const CANONICAL_HOST = new URL(SITE_URL).host;
-const LEGACY_AGENTS_ROUTE = /^(\/(?:zh-CN|ja|fr|es))?\/features\/agents\/?$/;
+const RENAMED_PAGE = /^(\/(?:zh-CN|ja|fr|es))?\/(features\/agents|blog\/topic\/craft)\/?$/;
 const AUTH_ROUTE_PREFIX = "/auth/";
 const AUTH_HTML_CACHE_CONTROL = "private, no-store";
 const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
@@ -37,11 +37,13 @@ interface Env {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const legacyMatch = LEGACY_AGENTS_ROUTE.exec(url.pathname);
+    const legacyMatch = RENAMED_PAGE.exec(url.pathname);
     if (legacyMatch) {
       url.protocol = "https:";
       url.host = CANONICAL_HOST;
-      url.pathname = `${legacyMatch[1] ?? ""}/features/why-all-in-one/`;
+      const path =
+        legacyMatch[2] === "features/agents" ? "/features/why-all-in-one/" : "/design-notes/";
+      url.pathname = (legacyMatch[1] ?? "") + path;
       return Response.redirect(url.toString(), 301);
     }
 

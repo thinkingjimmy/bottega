@@ -31,8 +31,13 @@ function createAssetsStub(
   };
 }
 
-test("legacy /features/agents routes permanently redirect to /features/why-all-in-one/ across all locales", async () => {
+test("renamed pages redirect directly to their localized canonical URLs", async () => {
   const cases = [
+    ["https://www.getbottega.app/blog/topic/craft/", "https://www.getbottega.app/design-notes/"],
+    [
+      "http://getbottega.app/zh-CN/blog/topic/craft?ref=blog",
+      "https://www.getbottega.app/zh-CN/design-notes/?ref=blog",
+    ],
     [
       "https://www.getbottega.app/features/agents",
       "https://www.getbottega.app/features/why-all-in-one/",
@@ -94,6 +99,8 @@ test("legacy /features/agents routes permanently redirect to /features/why-all-i
 
 test("canonical routes pass through and non-matching paths do not redirect to /features/why-all-in-one/", async () => {
   const passthrough = [
+    "https://www.getbottega.app/fr/blog/topic/workflow/",
+    "https://www.getbottega.app/ja/design-notes/",
     "https://www.getbottega.app/features/why-all-in-one/",
     "https://www.getbottega.app/zh-CN/features/why-all-in-one/",
     "https://www.getbottega.app/features/agents-extra/",

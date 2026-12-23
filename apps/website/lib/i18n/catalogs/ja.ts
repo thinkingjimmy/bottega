@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Japanese website catalog, including Design Notes
+ * [OUTPUT]: Exports the complete Japanese website catalog, including the illustrated Features menu
  * [POS]: Japanese translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,29 +27,57 @@ export const ja = {
     menu: "サイトメニュー",
     features: "機能",
     pricing: "料金",
-    designNotes: "デザインノート",
-    designNotesCopy: "T3 Code との画面比較とデザインの意図",
-    exploreLabel: "さらに詳しく",
-    craft: "デザインと使い方",
-    craftCopy: "こだわりの設計とすぐ使える実践ガイド",
-    compare: "製品比較",
-    compareCopy: "T3 Code・Codex・Claude・Cursor との比較",
+    designNotes: "デザインの工夫",
+    designNotesCopy: "毎日使うモデル選択画面の工夫を紹介します。",
+    compare: "Bottega と他のツールの違いは？",
+    artwork: {
+      ask: "質問を入力",
+      effort: "推論の強度",
+      high: "高",
+      speed: "速度",
+      fast: "高速",
+    },
     blog: "ブログ",
     changelog: "更新履歴",
   },
   designNotes: {
     metaDescription:
-      "Bottega と T3 Code のモデル選択画面を比べながら、モデル、推論の強度、応答速度を縦に並べた理由を紹介します。",
-    introduction:
-      "Bottega は T3 Code から生まれました。ここでは、私がどんな理由でデザインを決めたのかを書いていきます。",
+      "Bottega と T3 Code でモデルの選び方やチャットの画像の表示を比べ、同じ会話の中で Agent を切り替える方法を紹介します。",
+    introduction: "毎日使う機能の仕組みと、私がそう設計した理由を紹介します。",
     modelPicker: {
-      title: "モデル選択パネル",
+      title: "3 つの設定を縦一列に",
       rationale:
-        "T3 Code では、モデルを選んだあと、右を見て推論の強度を調整し、また左下に視線を戻して速度を選びます。そこで、視線を上から下に動かすだけで済むように、操作する順に縦一列に並べました。",
+        "T3 Code では、モデルを選んだあと、右を見て推論の強度を調整し、左下に戻って速度を選びます。Bottega では上から順に選べるように、3 つの設定を縦に並べました。",
       motion:
         "推論の強度を変えると、スライダーの色も変わります。「高速」を選ぶと光の筋が流れ、「超高速」にすると光も速くなります。",
       description:
         "白い線が視線の動きを示します。T3 Code では左右に移動し、Bottega ではプロバイダー、モデル、推論の強度、応答速度の順に真下へ進みます。",
+    },
+    imageStack: {
+      title: "1 つのメッセージに 2 枚の画像",
+      rationale:
+        "T3 Code では表紙が 2 枚並び、右端のコンパスが一部切れます。Bottega では、質問のすぐ上に 1 枚目が丸ごと収まるように画像を重ねました。",
+      caption:
+        "1 枚目を押してみてください。T3 Code ではすぐにプレビューが開きます。Bottega では 2 枚が縦に並び、見たい方を選べます。",
+      demo: {
+        question: "この記事の表紙、どっちがいい？",
+        tools: "製図道具とコンパス",
+        paper: "紙と筆と墨つぼ",
+        expand: "展開 2",
+        collapse: "折りたたむ",
+        expandImages: "画像を 2 枚展開",
+        collapseImages: "画像を折りたたむ",
+        preview: "「{image}」をプレビュー",
+        close: "プレビューを閉じる",
+        previous: "前の画像",
+        next: "次の画像",
+      },
+    },
+    switching: {
+      title: "会話を続けたまま Agent を切り替える",
+      description:
+        "同じ会話で別の Agent を選ぶと、それまでのやり取りを引き継ぎます。ある Agent にコードを書いてもらい、別の Agent にレビューを頼むときも、背景を説明し直す必要はありません。",
+      link: "Agent を切り替えるタイミング",
     },
     controls: {
       play: "比較を再生",
@@ -62,7 +90,7 @@ export const ja = {
       title: "なぜ 3 列を 1 列にまとめたのか？",
       description:
         "2 つの画面を見比べながら、モデル一覧、推論の強度、応答速度の配置を変えた理由を紹介します。",
-      link: "デザインノートを読む",
+      link: "デザインの工夫を見る",
     },
   },
   download: {
@@ -101,8 +129,7 @@ export const ja = {
       pricing: "料金",
       compare: "すべての比較",
       blog: "ブログ",
-      craft: "デザインと使い方",
-      designNotes: "デザインノート",
+      designNotes: "デザインの工夫",
       changelog: "更新履歴",
       privacy: "プライバシー",
       terms: "利用規約",
@@ -583,13 +610,13 @@ export const ja = {
     },
   },
   blog: {
-    metaTitle: "Bottega ブログ — ローカル優先 AI とマルチ Agent 記事",
+    metaTitle: "Bottega をつくる",
     metaDescription:
-      "Bottega の設計思想、ローカル優先のアーキテクチャ、マルチ Agent ワークフローに関する記事。",
+      "最初のスケッチから最後のコードレビューまで、私がコーディングエージェントとどう開発を進めているかを紹介します。",
     eyebrow: "ブログ",
-    title: "工房からのノート。",
+    title: "Bottega をつくる",
     introduction:
-      "なぜ Bottega をこの形で作っているのか——プロダクトの考え方、ローカル設計、Agent 活用の実践を記録します。",
+      "最初のスケッチから最後のコードレビューまで、私がコーディングエージェントとどう開発を進めているかを紹介します。",
     readPost: "記事を読む",
     leadSectionLabel: "注目の記事",
     morePostsLabel: "その他の記事",
@@ -598,25 +625,7 @@ export const ja = {
     topicNavLabel: "記事カテゴリー",
     allTopics: "すべて",
     updatedLabel: "更新: {date}",
-    seriesNav: {
-      label: "この連載の記事",
-      previous: "前の記事",
-      next: "次の記事",
-      allInTopic: "すべてのデザインと使い方",
-    },
     topics: {
-      craft: {
-        label: "デザインと使い方",
-        metaTitle: "Bottega デザインと使い方 — こだわり機能と実践ガイド",
-        metaDescription:
-          "お気に入りの Bottega の設計と機能を紹介。なぜその形にしたのかと、日々の実践的な使い方をまとめました。",
-        seriesBanner:
-          "日々愛用している Bottega の設計と機能を、意図と使い方の両面から紹介する連載です。",
-        designNotesCta: "モデル選択 UI 比較ノートを見る",
-        pageTitle: "Bottega デザインと使い方 — {page} ページ",
-        pageDescription:
-          "Bottega デザインと使い方 {page} / {total} ページ — こだわりの設計意図と日々の実践ガイド。",
-      },
       workflow: {
         label: "ワークフロー",
         metaTitle: "Bottega ワークフロー — マルチ Agent 開発とレビュー",
@@ -653,9 +662,9 @@ export const ja = {
       next: "次へ",
       pageIndicator: "{page} / {total} ページ",
       pageLabel: "{page} ページ",
-      pageTitle: "Bottega ブログ — {page} ページ",
+      pageTitle: "Bottega をつくる — {page} ページ目",
       pageDescription:
-        "Bottega ブログ {page} / {total} ページ — 開発チームによるストーリー、アーキテクチャメモ、ワークフローガイド。",
+        "全 {total} ページ中 {page} ページ目 — 最初のスケッチから最後のコードレビューまで、私がコーディングエージェントとどう開発を進めているかを紹介します。",
     },
   },
   changelog: {
@@ -932,7 +941,7 @@ export const ja = {
       metaDescription:
         "契約済みの各社 Agent をつなぎ、同じスレッド内でモデルを切り替え。仕様作成、画面設計、実機プレビュー、/review-ui 検証、Base データ、スマホ遠隔操作までひとつに集約します。",
       label: "All-in-one",
-      menuCopy: "複数モデル連携・全工程ワークフロー・スマホ遠隔操作",
+      menuCopy: "同じ会話の中で Agent を切り替えられます。",
       deck: "すでに契約している各社の Agent をつなぎ、仕様書作成、画面設計、実機プレビュー、リリース前検証、スマホからの遠隔操作までひとつのアプリに集約。文脈が 1 か所に残り、ツールを行き来する必要がなくなります。",
     },
     "remote-control": {
@@ -940,7 +949,7 @@ export const ja = {
       metaDescription:
         "同じ Bottega アカウントでサインインするだけで自動接続。スマホからのタスク指示やコマンド承認、Canvas とシミュレーターの同期操作に対応し、ファイルはローカルに留まります。",
       label: "リモート操作",
-      menuCopy: "スマホでコマンド承認、Canvas と実機シミュレーターも同期",
+      menuCopy: "Mac で作業を続けながら、スマホやタブレットで進捗を確認。",
       title: "席を離れても、スマホや別の PC からローカル作業をそのまま前へ。",
       deck: "同じ Bottega アカウントにサインインするだけで端末同士が自動接続します。外出先からスマホで指示を出し、ローカルコマンドを承認し、スレッドや PR の進捗を確認しても、実行とファイルは常にあなたの PC 側に留まります。",
       rows: {

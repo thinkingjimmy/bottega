@@ -76,8 +76,8 @@ export const compareJa = {
     sectionSummary: "ひと目でわかる結論",
     sectionDesign: "デザインと操作体験の違い",
     designExperienceBody:
-      "Bottega は T3 Code のエンジンを共有しつつ、デスクトップとモバイルの UI を独自に設計しています。デザインノートでは、その一部の設計判断を画面比較とともに紹介しています。",
-    readDesignNotes: "デザインノートを読む",
+      "Bottega と T3 Code は同じエンジンを使っています。2 つのモデル選択画面を比べると、レイアウトによって操作の流れがどう変わるかがわかります。",
+    readDesignNotes: "デザインの工夫を見る",
     sectionMatrix: "機能比較",
     sectionDifferences: "主な違い",
     sectionFaq: "よくある質問",

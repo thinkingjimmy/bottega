@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses site colors, type, page geometry, and the Bottega wordmark asset.
- * [OUTPUT]: Defines global typography, the centered page frame, shared rules, and the responsive sticky header with current-page styling.
+ * [OUTPUT]: Defines typography, the page frame, shared page introductions and rules, and the responsive sticky header.
  * [POS]: Foundation layer consumed by every route before feature- or section-specific presentation
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -111,18 +111,31 @@ h3 {
 }
 
 .site-header,
-.site-hero {
+.site-hero,
+.page-intro {
   border-block-end: 1px solid var(--line);
 }
 
 .site-header,
 .site-hero,
 .pricing-hero,
+.page-intro,
 #faq,
 .download-band,
 .site-footer {
   /* Extend the rule past the page frame without widening the scroll area. */
   border-image: linear-gradient(var(--line), var(--line)) 1 / 1 / 0 100vmax;
+}
+
+.page-intro {
+  padding: clamp(40px, 4vw, 52px) var(--edge) 32px;
+}
+
+.page-intro h1 {
+  font-size: clamp(36px, 4vw, 46px);
+  font-weight: 580;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }
 
 .site-header-brand {

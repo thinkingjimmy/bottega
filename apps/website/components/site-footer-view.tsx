@@ -67,7 +67,6 @@ export function SiteFooterView({
       heading: copy.footer.groups.resources,
       links: [
         { label: copy.footer.links.blog, href: localizedPath(locale, "/blog/") },
-        { label: copy.footer.links.craft, href: localizedPath(locale, "/blog/topic/craft/") },
         { label: copy.footer.links.designNotes, href: localizedPath(locale, "/design-notes/") },
         { label: copy.footer.links.privacy, href: localizedPath(locale, "/privacy-policy/") },
         { label: copy.footer.links.terms, href: localizedPath(locale, "/terms-of-service/") },

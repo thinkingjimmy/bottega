@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses node:fs, node:path, localized MDX files under content/blog/<slug>/<locale>.mdx, blog topic helpers, and optional cover assets under public/blog/.
- * [OUTPUT]: Exports BlogPostMeta, BlogPost, BlogHeading, BlogSeriesNeighbors, BLOG_COVER_DIMENSIONS, blogOpenGraphImage, getBlogSlugs, parseBlogMarkdown, readBlogPost, readBlogPosts, and resolveSeriesNeighbors.
+ * [OUTPUT]: Exports BlogPostMeta, BlogPost, BlogHeading, BLOG_COVER_DIMENSIONS, blogOpenGraphImage, getBlogSlugs, parseBlogMarkdown, readBlogPost, and readBlogPosts.
  * [POS]: Build-time MDX blog content loader and heading/cover/frontmatter/topic/pinning extractor.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -26,18 +26,10 @@ export type BlogPostMeta = {
   category: string;
   topic: BlogTopic;
   pinned: boolean;
-  seriesOrder?: number;
   author: string;
   readingTime: string;
   cover: string | null;
   headings: BlogHeading[];
-};
-
-export type BlogSeriesNeighbors<T> = {
-  previous: T | null;
-  next: T | null;
-  index: number;
-  total: number;
 };
 
 export type BlogPost = BlogPostMeta & {
@@ -146,18 +138,10 @@ function parseBooleanFlag(value: string | undefined): boolean {
   return value?.trim().toLowerCase() === "true";
 }
 
-function parsePositiveInteger(value: string | undefined): number | undefined {
-  const trimmed = value?.trim();
-  if (!trimmed || !/^[1-9]\d*$/.test(trimmed)) return undefined;
-  const parsed = Number(trimmed);
-  return Number.isSafeInteger(parsed) ? parsed : undefined;
-}
-
 export function parseBlogMarkdown(slug: string, raw: string): BlogPost {
   const { fields, body } = parseFrontmatter(raw);
   const description = fields.description ?? "";
   const category = fields.category ?? "";
-  const seriesOrder = parsePositiveInteger(fields.seriesOrder);
   return {
     slug,
     title: fields.title ?? slug,
@@ -168,7 +152,6 @@ export function parseBlogMarkdown(slug: string, raw: string): BlogPost {
     category,
     topic: inferBlogTopic(fields.topic, category),
     pinned: parseBooleanFlag(fields.pinned),
-    ...(seriesOrder !== undefined ? { seriesOrder } : {}),
     author: fields.author ?? "Bottega",
     readingTime: fields.readingTime ?? "",
     cover: resolveCover(slug, fields.cover),
@@ -206,7 +189,6 @@ export function readBlogPosts(locale: Locale): BlogPostMeta[] {
         category,
         topic,
         pinned,
-        seriesOrder,
         author,
         readingTime,
         cover,
@@ -221,7 +203,6 @@ export function readBlogPosts(locale: Locale): BlogPostMeta[] {
         category,
         topic,
         pinned,
-        ...(seriesOrder !== undefined ? { seriesOrder } : {}),
         author,
         readingTime,
         cover,
@@ -230,22 +211,4 @@ export function readBlogPosts(locale: Locale): BlogPostMeta[] {
     );
 
   return sortBlogPosts(posts);
-}
-
-export function resolveSeriesNeighbors<
-  T extends Pick<BlogPostMeta, "slug" | "topic" | "date" | "pinned" | "seriesOrder">,
->(currentSlug: string, posts: readonly T[]): BlogSeriesNeighbors<T> | null {
-  const ordered = sortBlogPosts(
-    posts.filter((post) => post.topic === "craft"),
-    "craft",
-    { ignorePinned: true },
-  );
-  const index = ordered.findIndex((post) => post.slug === currentSlug);
-  if (index < 0 || ordered.length <= 1) return null;
-  return {
-    previous: index > 0 ? ordered[index - 1] : null,
-    next: index < ordered.length - 1 ? ordered[index + 1] : null,
-    index,
-    total: ordered.length,
-  };
 }

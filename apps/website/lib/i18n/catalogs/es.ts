@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Spanish website catalog, including Design Notes
+ * [OUTPUT]: Exports the complete Spanish website catalog, including the illustrated Features menu
  * [POS]: Spanish translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,28 +27,57 @@ export const es = {
     menu: "Menú del sitio",
     features: "Funciones",
     pricing: "Precios",
-    designNotes: "Notas de diseño",
-    designNotesCopy: "Comparativas de interfaz y decisiones frente a T3 Code",
-    exploreLabel: "Explorar más",
-    craft: "Diseño y guías",
-    craftCopy: "Decisiones de diseño y guías prácticas breves",
-    compare: "Comparar",
-    compareCopy: "Bottega frente a T3 Code, Codex, Claude y Cursor",
+    designNotes: "Detalles de diseño",
+    designNotesCopy: "Mira de cerca los controles que usas a diario.",
+    compare: "¿En qué se diferencia Bottega?",
+    artwork: {
+      ask: "Pregunta algo",
+      effort: "Esfuerzo",
+      high: "Alto",
+      speed: "Velocidad",
+      fast: "Rápido",
+    },
     blog: "Blog",
     changelog: "Novedades",
   },
   designNotes: {
     metaDescription:
-      "Compara los selectores de modelos de Bottega y T3 Code y descubre por qué agrupé el modelo, el esfuerzo de razonamiento y la velocidad en una columna.",
-    introduction: "Bottega nació de T3 Code. Aquí cuento por qué tomé estas decisiones de diseño.",
+      "Compara cómo se eligen los modelos y cómo se ven las imágenes del chat en Bottega y T3 Code. Descubre cómo cambiar de agente en una misma conversación.",
+    introduction: "Cómo funcionan las herramientas que usas a diario y por qué las diseñé así.",
     modelPicker: {
-      title: "Selector de modelos",
+      title: "Tres ajustes en una sola columna",
       rationale:
-        "En T3 Code, elijo un modelo, miro a la derecha para ajustar el esfuerzo de razonamiento y vuelvo a mirar abajo a la izquierda para elegir la velocidad. Puse los controles en una sola columna para que la mirada vaya de arriba abajo.",
+        "En T3 Code, miro a la derecha para ajustar el razonamiento y vuelvo a la izquierda para elegir la velocidad. En Bottega, puse el modelo, el razonamiento y la velocidad en una columna para recorrerla de arriba abajo.",
       motion:
         "El control deslizante cambia de color al ajustar el esfuerzo de razonamiento. Con la opción rápida, unas líneas de luz recorren la barra. Con la ultrarrápida, la luz también se acelera.",
       description:
         "La línea blanca muestra el recorrido de la mirada. En T3 Code va en zigzag. En Bottega baja del proveedor al modelo, al esfuerzo de razonamiento y a la velocidad.",
+    },
+    imageStack: {
+      title: "Dos imágenes en un mensaje",
+      rationale:
+        "T3 Code muestra las dos portadas una al lado de la otra y recorta parte del compás. En Bottega las apilé para ver la primera entera justo encima de mi pregunta.",
+      caption:
+        "Pulsa la primera portada. T3 Code abre la vista previa. Bottega despliega las dos para que elijas cuál ampliar.",
+      demo: {
+        question: "¿Qué portada elegirías para el artículo?",
+        tools: "Instrumentos de dibujo y compás",
+        paper: "Papel, pincel y tintero",
+        expand: "Expandir 2",
+        collapse: "Contraer",
+        expandImages: "Expandir 2 imágenes",
+        collapseImages: "Contraer imágenes",
+        preview: "Vista previa de «{image}»",
+        close: "Cerrar vista previa",
+        previous: "Imagen anterior",
+        next: "Imagen siguiente",
+      },
+    },
+    switching: {
+      title: "Cambia de agente sin empezar de nuevo",
+      description:
+        "Elige otro agente en la misma conversación. El nuevo agente recibe el contexto del hilo, así que puedes pedirle a uno que escriba el código y a otro que lo revise.",
+      link: "Cuándo cambiar de agente",
     },
     controls: {
       play: "Reproducir la comparación",
@@ -61,7 +90,7 @@ export const es = {
       title: "¿Por qué pasé de tres columnas a una?",
       description:
         "Compara ambas interfaces y descubre cómo reorganicé la lista de modelos, el esfuerzo de razonamiento y la velocidad de respuesta.",
-      link: "Leer las notas de diseño",
+      link: "Ver los detalles de diseño",
     },
   },
   download: {
@@ -100,8 +129,7 @@ export const es = {
       pricing: "Precios",
       compare: "Todas las comparativas",
       blog: "Blog",
-      craft: "Diseño y guías",
-      designNotes: "Notas de diseño",
+      designNotes: "Detalles de diseño",
       changelog: "Novedades",
       privacy: "Privacidad",
       terms: "Términos",
@@ -587,13 +615,13 @@ export const es = {
     },
   },
   blog: {
-    metaTitle: "Blog de Bottega — IA local y flujos multi-agente",
+    metaTitle: "Así desarrollo Bottega",
     metaDescription:
-      "Historias, notas de arquitectura y guías de flujo de trabajo del equipo detrás de Bottega.",
+      "Te cuento cómo trabajo con agentes de programación, desde el primer boceto hasta la revisión final del código.",
     eyebrow: "Blog",
-    title: "Notas del taller.",
+    title: "Así desarrollo Bottega",
     introduction:
-      "Por qué construimos Bottega así: decisiones de producto, arquitectura local y flujos multi-Agente.",
+      "Te cuento cómo trabajo con agentes de programación, desde el primer boceto hasta la revisión final del código.",
     readPost: "Leer artículo",
     leadSectionLabel: "Artículo destacado",
     morePostsLabel: "Más artículos",
@@ -602,25 +630,7 @@ export const es = {
     topicNavLabel: "Temas del blog",
     allTopics: "Todo",
     updatedLabel: "Actualizado el {date}",
-    seriesNav: {
-      label: "En esta serie",
-      previous: "Anterior",
-      next: "Siguiente",
-      allInTopic: "Ver todo Diseño y guías",
-    },
     topics: {
-      craft: {
-        label: "Diseño y guías",
-        metaTitle: "Diseño y guías de Bottega — Funciones y consejos",
-        metaDescription:
-          "Las funciones y detalles de diseño de Bottega que más uso: por qué existen y cómo aprovecharlos en el día a día.",
-        seriesBanner:
-          "Los detalles y funciones de Bottega que uso a diario: decisiones de diseño y guías breves.",
-        designNotesCta: "Ver comparativa del selector",
-        pageTitle: "Diseño y guías de Bottega — Página {page}",
-        pageDescription:
-          "Página {page} de {total} de Diseño y guías de Bottega — detalles de diseño y consejos prácticos.",
-      },
       workflow: {
         label: "Flujo de trabajo",
         metaTitle: "Flujo de trabajo en Bottega — Desarrollo multi-agente",
@@ -657,9 +667,9 @@ export const es = {
       next: "Siguiente",
       pageIndicator: "Página {page} de {total}",
       pageLabel: "Página {page}",
-      pageTitle: "Blog de Bottega — Página {page}",
+      pageTitle: "Así desarrollo Bottega — Página {page}",
       pageDescription:
-        "Página {page} de {total} del blog de Bottega: historias, notas de arquitectura y guías de flujo del equipo.",
+        "Página {page} de {total} — Te cuento cómo trabajo con agentes de programación, desde el primer boceto hasta la revisión final del código.",
     },
   },
   changelog: {
@@ -937,7 +947,7 @@ export const es = {
       metaDescription:
         "Conecta tus Agentes actuales, cambia de modelo en el hilo y reúne specs, diseño UI, /review-ui, Base local y control móvil en una sola app.",
       label: "All-in-one",
-      menuCopy: "Relevo multimodelo, flujo completo y control móvil",
+      menuCopy: "Cambia de agente en la misma conversación.",
       deck: "Conecta los Agentes a los que ya estás suscrito y reúne especificaciones, diseño UI, vistas previas en vivo, validación previa al lanzamiento y control móvil en una sola app. Tu contexto queda en un solo lugar y dejas de saltar entre herramientas.",
     },
     "remote-control": {
@@ -945,7 +955,7 @@ export const es = {
       metaDescription:
         "Inicia sesión con tu cuenta de Bottega para conectar equipo y móvil: aprueba comandos, consulta Canvas sincronizado y mantén archivos en local.",
       label: "Control remoto",
-      menuCopy: "Aprueba comandos y usa Canvas y Device desde el móvil",
+      menuCopy: "Sigue el progreso de tu Mac desde el móvil o la tableta.",
       title:
         "Aléjate del escritorio y sigue avanzando tareas locales desde el móvil u otro ordenador.",
       deck: "Inicia sesión con la misma cuenta de Bottega y tus dispositivos se enlazan solos. Envía tareas, aprueba comandos locales y sigue hilos y PR fuera del escritorio — siempre ejecutándose sobre tus CLI de Agente y archivos locales.",

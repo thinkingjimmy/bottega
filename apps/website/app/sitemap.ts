@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses the public site origin, five locales, localized paths, design notes, features, comparisons, blog posts/pagination, changelog entries, and legal/compare dates
+ * [INPUT]: Uses the public site origin, five locales, localized paths, Design Details, features, comparisons, blog posts/pagination, changelog entries, and legal/compare dates
  * [OUTPUT]: Exports a static sitemap containing all self-canonical localized pages with deterministic YYYY-MM-DD lastModified dates
  * [POS]: Search discovery map for the complete localized static site
  * [PROTOCOL]: Update this header when making changes.
@@ -27,7 +27,7 @@ const ISO_DATE_RE = /\b(\d{4}-\d{2}-\d{2})\b/;
 const STATIC_LAST_MODIFIED = {
   "/": "2026-12-22",
   "/pricing/": "2026-12-22",
-  "/design-notes/": "2026-12-21",
+  "/design-notes/": "2026-12-23",
   "/thanks/": "2026-12-03",
 } as const;
 
