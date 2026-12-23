@@ -164,8 +164,11 @@ const promisedLess = (shown: KeepComputerStep, now: KeepComputerStep) =>
 export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): ConnectPurchaseFlow {
   let state = idle(null);
   let session: PurchaseSession | null = null;
-  /** The offer of Basic as the user saw it when the keep step began. */
-  let keepOffer: BillingOfferView | null = null;
+  /** The offer of Basic as the user saw it when the keep step began, with the version of the plan the step was made from. */
+  let keepShown: {
+    readonly offer: BillingOfferView | null;
+    readonly version: number;
+  } | null = null;
   const listeners = new Set<() => void>();
 
   const show = (patch: Partial<ConnectPurchaseFlowState>) => {
@@ -178,7 +181,7 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     const now = ports.session();
     if (now !== session) {
       session = now;
-      keepOffer = null;
+      keepShown = null;
       state = idle(now?.accountId ?? null);
       for (const listener of listeners) listener();
     }
@@ -210,6 +213,8 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     readonly offer: BillingOffer;
     /** The offer as the screen showed it when the user clicked. */
     readonly shown: BillingOfferView | null;
+    /** The version of the plan the screen showed. Null when it showed none: nothing matches then. */
+    readonly seenVersion: number | null;
     readonly page: PlanPage;
     readonly surroundings: PurchaseSurroundings;
     readonly keep: {
@@ -228,6 +233,8 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
      * bills, and no payment of the account that began to wait meanwhile.
      */
     const still = () => sameSession() && !ports.billingOff() && !ports.paymentWaits();
+    /** The plan the screens show moved from the one the user agreed to. */
+    const planMoved = () => ports.plan()?.version !== input.seenVersion;
     const keepStepOf = (plan: ConnectPlan) =>
       resolveKeepComputerStep({ offer, plan, thisEnvironmentId: surroundings.thisEnvironmentId });
 
@@ -259,7 +266,7 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
       const touched = turnedOff.length > 0 || maybeOff.length > 0;
       if (sync() === input.session) {
         if (!still()) keepStep = null;
-        if (keepStep === null) keepOffer = null;
+        if (keepStep === null) keepShown = null;
         show({
           opening: null,
           keepStep,
@@ -287,8 +294,12 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     ]);
     if (!still()) return stop();
     if (plan === null) return stop({ report: "plan-failed" });
-    if (!sameOffer(input.shown, findPlanOffer(plan, offer))) {
-      // The user agreed to another offer or another price than the plan has now.
+    if (
+      !sameOffer(input.shown, findPlanOffer(plan, offer)) ||
+      plan.version !== input.seenVersion ||
+      planMoved()
+    ) {
+      // The user agreed to another offer, another price, or another plan than the plan has now.
       return stop({ report: "plan-changed", keepStep: null });
     }
 
@@ -296,7 +307,7 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     if (input.keep === null) {
       if (keepStep !== null) {
         // The user chooses first. That click takes its own page.
-        keepOffer = input.shown;
+        keepShown = { offer: input.shown, version: plan.version };
         return stop({ keepStep });
       }
     } else {
@@ -315,6 +326,7 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
       for (const computer of keepStep.choices) {
         if (computer.environmentId === kept) continue;
         if (!still()) return stop();
+        if (planMoved()) return stop({ report: "plan-changed", keepStep: null });
         const result: PurchaseTurnOffResult = await (
           computer.environmentId === surroundings.thisEnvironmentId
             ? surroundings.turnOffThisComputer()
@@ -332,6 +344,8 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     }
 
     if (!still()) return stop();
+    // The plan can have moved while the computers turned off: the user agreed to the old one.
+    if (planMoved()) return stop({ report: "plan-changed", keepStep: null });
     // The relay refuses a link that names a computer of another account, so this computer is
     // named only when the listing of now has it.
     const { thisEnvironmentId } = surroundings;
@@ -349,6 +363,8 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     // A link that arrives for a sign-in that ended, for billing that went off, or beside a
     // payment that began to wait is not opened.
     if (!still()) return stop();
+    // The plan can have moved while the link was made: the user agreed to the old one.
+    if (planMoved()) return stop({ report: "plan-changed", keepStep: null });
     if (url === null) return stop({ report: "page-failed" });
     ports.purchaseLinkCreated?.();
     const opened = await page.open(url).then(
@@ -358,7 +374,7 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     if (!opened) return stop({ report: "page-failed" });
     if (!sameSession()) return false;
     ports.checkoutOpened();
-    keepOffer = null;
+    keepShown = null;
     show({ opening: null, keepStep: null, failedComputer: null });
     return true;
   };
@@ -381,6 +397,7 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
         session: started,
         offer,
         shown: known === null ? null : findPlanOffer(known, offer),
+        seenVersion: known?.version ?? null,
         page,
         surroundings,
         keep: null,
@@ -395,7 +412,8 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
       return run({
         session: started,
         offer: "basic",
-        shown: keepOffer,
+        shown: keepShown?.offer ?? null,
+        seenVersion: keepShown?.version ?? null,
         page,
         surroundings,
         keep: { environmentId, step },
@@ -403,7 +421,7 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     },
     leaveKeepStep: () => {
       if (state.opening === null && (state.keepStep !== null || state.failedComputer !== null)) {
-        keepOffer = null;
+        keepShown = null;
         show({ keepStep: null, failedComputer: null });
       }
     },

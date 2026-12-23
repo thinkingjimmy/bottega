@@ -102,7 +102,10 @@ function world(plan: RelayClientPlanResponse, thisComputer?: RemoteControlState)
       state.log.push({ purchaseStatus: purchaseId });
       return state.purchase;
     },
-    loadPurchase: () => null,
+    loadPurchases: () => [],
+    loadReturns: () => [],
+    saveReturn: () => undefined,
+    clearReturn: () => undefined,
     savePurchase: () => undefined,
     clearPurchase: () => undefined,
     // The relay lists this computer for the account.
@@ -208,6 +211,30 @@ it("Buy opens the checkout of that plan for this computer, in the app's language
     { purchaseLink: { offer: "pro", environmentId: HERE, locale: "en", seenVersion: 7 } },
     { pageOpened: CHECKOUT_URL },
   ]);
+});
+
+it("an open dialog follows the plan: nothing is bought once the account is paid", async () => {
+  const { state, ui } = world(trial());
+  using _date = atFixedDate();
+  await using screen = await render(ui);
+
+  await screen.getByRole("button", { name: "View plans" }).click();
+  await expect.element(page.getByRole("button", { name: "Buy Pro" })).toBeVisible();
+
+  // The account is paid in another window meanwhile; the next reading shows it.
+  state.plan = trial({
+    status: "paid",
+    plan: "pro",
+    version: 8,
+    validUntil: new Date(NOW + 365 * DAY_MS).toISOString(),
+  });
+  state.now += 60_000;
+  window.dispatchEvent(new Event("focus"));
+
+  // The dialog is the paid account's now: nothing in it is bought anymore.
+  await expect.element(page.getByRole("button", { name: "Buy Pro" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "Buy Basic" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("dialog").getByText(/^Pro · valid until /)).toBeVisible();
 });
 
 it("Basic with three computers on asks which one to keep, turns the others off, then asks for the checkout", async () => {

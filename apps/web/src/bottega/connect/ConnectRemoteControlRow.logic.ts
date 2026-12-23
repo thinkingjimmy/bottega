@@ -19,8 +19,11 @@ export interface RemoteControlRowInput {
   readonly canWithdraw: boolean;
   /** The last turn-on of this computer was refused because the account's plan has ended. */
   readonly refusedByPlan: boolean;
-  /** The plan as this client last read it. */
-  readonly plan: "ended" | "not-ended";
+  /**
+   * The plan as this client last read it. "billing-off": the relay does not bill, so no
+   * plan can be bought or ended. "unknown": none read while billing may be on.
+   */
+  readonly plan: "ended" | "not-ended" | "unknown" | "billing-off";
   /** A payment of the account waits for its confirmation. */
   readonly paymentWaits: boolean;
 }
@@ -28,8 +31,10 @@ export interface RemoteControlRowInput {
 export interface RemoteControlRow {
   /** The row says the denial in place of anything else. */
   readonly denied: boolean;
-  /** The row says "Paused. It comes back by itself after you buy a plan." */
+  /** The row says the paused sentence. */
   readonly paused: boolean;
+  /** The sentence is "It comes back by itself in a moment.", not the one that buys a plan. */
+  readonly pausedSoon: boolean;
   /** The switch shows the user's choice, "on", and cannot move. */
   readonly locked: boolean;
   /** "Turn off" withdraws the choice of a paused computer. */
@@ -54,9 +59,15 @@ export function resolveRemoteControlRow(input: RemoteControlRowInput): RemoteCon
   // said while the computer is off and nothing else is in the way.
   const refused =
     input.refusedByPlan && input.state === "off" && thisComputer && !input.busy && !denied;
+  // The buy sentence belongs to a plan that can have ended. Where none can — billing is
+  // off, or the plan reads not ended — the pause is the relay's or a stale one, and the
+  // computer comes back by itself.
+  const pausedSoon =
+    input.state === "paused" && (input.plan === "not-ended" || input.plan === "billing-off");
   return {
     denied,
     paused: input.state === "paused" || pausedByPlan,
+    pausedSoon,
     locked,
     withdraw: withdrawable && !input.busy,
     refused,

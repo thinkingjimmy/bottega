@@ -30,16 +30,19 @@ export const PAYMENT_CONFIRMATION_WINDOW_MS = 60 * 60_000;
 
 const DAY_MS = 24 * 60 * 60_000;
 
+/** A purchase return nobody has claimed is dropped a day after it arrived. */
+export const PURCHASE_RETURN_KEPT_MS = DAY_MS;
+
 /** The purchase the buyer came back from, and when. */
 export interface PendingPlanPurchase {
   readonly purchaseId: string;
   readonly since: number;
   /**
    * Set when the relay recorded the purchase for a check instead of giving the plan.
-   * `atVersion` is the plan's version at that moment, or null until a plan was read: the
-   * wait ends when the version changes.
+   * `atVersion` is the plan's version from before the status request: what the check's
+   * answer speaks for. A newer version means the check ended meanwhile and is asked again.
    */
-  readonly review?: { readonly atVersion: number | null };
+  readonly review?: { readonly atVersion: number };
 }
 
 const startOfLocalDay = (time: number) => {

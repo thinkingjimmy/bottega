@@ -1,24 +1,40 @@
 /**
- * [INPUT]: The account id, the purchase a buyer came back from, and the record this client keeps about plans.
- * [OUTPUT]: The stored record of the Connect page's plan state (the purchase each account waits for and the accounts that closed the trial notice), its updates, the dates the plan's lines show, and resolveHostPlanCheckOnOpen: whether a screen that opens tells this computer's server to check the plan.
+ * [INPUT]: The account id, the purchases buyers came back from, and the record this client keeps about plans.
+ * [OUTPUT]: The stored record of the Connect page's plan state (the purchases each account waits for, the purchase returns no account has claimed, and the accounts that closed the trial notice), its updates, the dates the plan's lines show, and resolveHostPlanCheckOnOpen: whether a screen that opens tells this computer's server to check the plan.
  * [POS]: Pure web-side model of Bottega Connect's plan: what local storage keeps and how a date reads. The plan's rules are in packages/client-runtime/src/bottega/connectPlan.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { PendingPlanPurchase } from "@t3tools/client-runtime/bottega/connect-plan";
+import {
+  type PendingPlanPurchase,
+  PURCHASE_RETURN_KEPT_MS,
+} from "@t3tools/client-runtime/bottega/connect-plan";
 import * as Schema from "effect/Schema";
 
 // A sign-out clears environments, so the record lives in its own key, by account.
-export const CONNECT_PLAN_STORAGE_KEY = "bottega:connect-plan:v1";
+export const CONNECT_PLAN_STORAGE_KEY = "bottega:connect-plan:v2";
+
+export const PurchaseReturnSchema = Schema.Struct({
+  purchaseId: Schema.String,
+  since: Schema.Number,
+});
+
+export type PurchaseReturn = typeof PurchaseReturnSchema.Type;
 
 export const ConnectPlanStorageSchema = Schema.Struct({
   pendingPurchases: Schema.Record(
     Schema.String,
-    Schema.Struct({
-      purchaseId: Schema.String,
-      since: Schema.Number,
-      review: Schema.optionalKey(Schema.Struct({ atVersion: Schema.NullOr(Schema.Number) })),
-    }),
+    Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        purchaseId: Schema.String,
+        since: Schema.Number,
+        review: Schema.optionalKey(Schema.Struct({ atVersion: Schema.Number })),
+      }),
+    ),
   ),
+  // A return link can belong to another account than the one that is signed in: the id waits
+  // here until a sign-in confirms it, for a day.
+  returns: Schema.Array(PurchaseReturnSchema),
   trialNoticeClosedAccounts: Schema.Array(Schema.String),
 });
 
@@ -26,26 +42,70 @@ export type ConnectPlanStorage = typeof ConnectPlanStorageSchema.Type;
 
 export const EMPTY_CONNECT_PLAN_STORAGE: ConnectPlanStorage = {
   pendingPurchases: {},
+  returns: [],
   trialNoticeClosedAccounts: [],
 };
 
+export function purchaseReturnsKept(
+  returns: ReadonlyArray<PurchaseReturn>,
+  now: number,
+): ReadonlyArray<PurchaseReturn> {
+  return returns.filter((ret) => now - ret.since < PURCHASE_RETURN_KEPT_MS);
+}
+
+/** Adds the purchase or replaces the one with its id. */
 export function withPendingPurchase(
   storage: ConnectPlanStorage,
   accountId: string,
   purchase: PendingPlanPurchase,
 ): ConnectPlanStorage {
-  return { ...storage, pendingPurchases: { ...storage.pendingPurchases, [accountId]: purchase } };
+  const account = storage.pendingPurchases[accountId] ?? {};
+  return {
+    ...storage,
+    pendingPurchases: {
+      ...storage.pendingPurchases,
+      [accountId]: { ...account, [purchase.purchaseId]: purchase },
+    },
+  };
 }
 
-/** Removes the account's purchase when it is this one. A newer one, of another window, stays. */
+/** Removes the purchase with this id; the account's other purchases stay. */
 export function withoutPendingPurchase(
   storage: ConnectPlanStorage,
   accountId: string,
   purchaseId: string,
 ): ConnectPlanStorage {
-  if (storage.pendingPurchases[accountId]?.purchaseId !== purchaseId) return storage;
-  const { [accountId]: _ended, ...others } = storage.pendingPurchases;
+  const account = storage.pendingPurchases[accountId];
+  if (!account || !(purchaseId in account)) return storage;
+  const { [purchaseId]: _ended, ...rest } = account;
+  if (Object.keys(rest).length > 0) {
+    return { ...storage, pendingPurchases: { ...storage.pendingPurchases, [accountId]: rest } };
+  }
+  const { [accountId]: _empty, ...others } = storage.pendingPurchases;
   return { ...storage, pendingPurchases: others };
+}
+
+/** Adds the return unless its id is there already: the first arrival keeps its time. */
+export function withPurchaseReturn(
+  storage: ConnectPlanStorage,
+  ret: PurchaseReturn,
+  now: number,
+): ConnectPlanStorage {
+  const kept = purchaseReturnsKept(storage.returns, now);
+  if (kept.some((existing) => existing.purchaseId === ret.purchaseId)) {
+    return kept.length === storage.returns.length ? storage : { ...storage, returns: kept };
+  }
+  return { ...storage, returns: [...kept, ret] };
+}
+
+export function withoutPurchaseReturn(
+  storage: ConnectPlanStorage,
+  purchaseId: string,
+): ConnectPlanStorage {
+  return {
+    ...storage,
+    returns: storage.returns.filter((ret) => ret.purchaseId !== purchaseId),
+  };
 }
 
 export function withTrialNoticeClosed(

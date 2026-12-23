@@ -837,7 +837,7 @@ export const zhCN = {
     states: {
       paid: {
         title: "已收到付款",
-        body: "回到 Bottega 就可以了。远程控制会在几分钟内自动恢复。",
+        body: "回到 Bottega 就可以了。远程控制会在几分钟内自动恢复。如果你保留的是另一台电脑，在那台电脑上打开 Bottega，会马上恢复。",
       },
       recorded: {
         title: "这笔购买已经记下",

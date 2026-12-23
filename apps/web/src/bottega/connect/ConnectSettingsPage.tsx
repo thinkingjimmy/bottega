@@ -628,6 +628,8 @@ function ConnectSettingsPageContent() {
     device: ConnectDeviceItem,
     nextDirection: ConnectDirection,
   ): Promise<void> => {
+    // The card stays on the device the user acts on, also when the sort order moves it.
+    setSelectedId(device.id);
     const wantOutgoing = nextDirection === "both" || nextDirection === "outgoing";
     const wantIncoming = nextDirection === "both" || nextDirection === "incoming";
     const toStepStatus = (
