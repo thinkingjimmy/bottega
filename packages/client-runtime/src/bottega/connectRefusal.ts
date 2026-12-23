@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Environment auth errors, supervisor states, mixed-route failures, catalog entries, and relay discovery status.
- * [OUTPUT]: Structured Connect refusal error mapping, mixed-route refusal retention, presentation state, diagnosis copy, and live host version resolution.
+ * [OUTPUT]: Structured Connect refusal error mapping, mixed-route refusal retention, which connections a fresh online check tries again, presentation state, diagnosis copy, and live host version resolution.
  * [POS]: Bottega's Connect refusal and diagnosis helpers, kept out of inherited connection-runtime modules.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -72,6 +72,24 @@ export function isRetryableHostRefusal(error: ConnectionAttemptError | null | un
     isHostCredentialRefusal(error) &&
     error.failureCause !== "device_signed_out"
   );
+}
+
+/**
+ * True when a fresh online check of the account's listing tries the connection again now: it
+ * waits in backoff, or it is blocked by remote control that was off and has its tunnel again,
+ * or by a host refusal that can be over. A sign-out is not woken; its own backoff goes on.
+ */
+export function isWokenByOnlineCheck(
+  state: Pick<SupervisorConnectionState, "phase" | "lastFailure"> | undefined,
+  endpointProviderKind: string,
+): boolean {
+  const failure = state?.lastFailure;
+  if (failure?.failureCause === "device_signed_out") return false;
+  if (state?.phase === "backoff") return true;
+  if (state?.phase !== "blocked") return false;
+  return failure?.failureCause === "tunnel_not_enabled"
+    ? endpointProviderKind === "cloudflare_tunnel"
+    : isRetryableHostRefusal(failure);
 }
 
 /** Returns the error when it is a structured host Connect sign-out or disconnect refusal. */

@@ -22,8 +22,8 @@ import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as RpcSession from "../rpc/session.ts";
 // bottega: A connection blocked on an ended plan is tried again when the plan is back.
 import { retryUnpausedEnvironments } from "../bottega/remoteControlResume.ts";
-// bottega: The retry of a host-refused connection reuses the shared credential-refusal classes.
-import { isRetryableHostRefusal } from "../bottega/connectRefusal.ts";
+// bottega: Which connections a fresh online check tries again.
+import { isWokenByOnlineCheck } from "../bottega/connectRefusal.ts";
 
 const watchDiscoveredCompatibility = Effect.fn("connection.watchDiscoveredCompatibility")(
   function* () {
@@ -117,27 +117,9 @@ export const wakeBackedOffDiscoveredEnvironments = Effect.fn(
               EnvironmentNotRegisteredError: () => Effect.undefined,
             }),
           );
-          // bottega: A connection refused because remote control was off never enters backoff,
-          // so the wake above misses it; retry it once the listing offers the tunnel again.
-          const blocked = connectionState?.phase === "blocked";
-          const blockedOnRemoteControlOff =
-            blocked &&
-            connectionState?.lastFailure?.failureCause === "tunnel_not_enabled" &&
-            entry.environment.endpoint.providerKind === "cloudflare_tunnel";
-          // bottega: A host that refused this device accepts it again once the user re-allows
-          // it, so each fresh online check earns one retry of a blocked connection; a sign-out
-          // never does, and a connecting supervisor keeps its attempt in progress.
-          const blockedOnHostRefusal =
-            blocked && isRetryableHostRefusal(connectionState?.lastFailure);
-          // bottega: A sign-out is never woken by discovery — only pairing again repairs it —
-          // and its own backoff ladder goes on undisturbed, also for a mixed-route failure.
-          const signedOut = connectionState?.lastFailure?.failureCause === "device_signed_out";
-          if (
-            !signedOut &&
-            (connectionState?.phase === "backoff" ||
-              blockedOnRemoteControlOff ||
-              blockedOnHostRefusal)
-          ) {
+          // bottega: This also wakes a connection that remote control off or the host's refusal
+          // blocked, and never one that was signed out.
+          if (isWokenByOnlineCheck(connectionState, entry.environment.endpoint.providerKind)) {
             yield* registry.retryNow(environmentId);
           }
         }

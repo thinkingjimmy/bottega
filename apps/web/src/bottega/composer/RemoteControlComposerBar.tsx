@@ -159,14 +159,12 @@ export function useRemoteControlComposerBar(input: {
   const bar = resolveRemoteControlComposerBar({ availability, connected, offLiftedAt, now });
 
   // bottega: The recovery watch relists the account while this displayed thread shows a
-  // computer that can come back by itself: any bar — the connecting one included, because
-  // its first health check can still read offline — or a retryable refusal of a computer
-  // the account lists. A bar under Settings or a hidden chat does not ask.
+  // computer that can come back by itself. A chat under Settings or a hidden one does not ask.
   const relisting = remoteControlRecoveryRelistingActive({
     displayed: input.displayed,
-    retryableHostRefusal:
-      environment?.relayManaged === true && environment.connection.retryableHostRefusal === true,
     bar,
+    relayManaged: environment?.relayManaged === true,
+    connection: environment?.connection ?? null,
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keeps the relisting registry's count of watched screens in step with this thread while mounted.
   useEffect(() => {

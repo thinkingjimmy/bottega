@@ -513,11 +513,12 @@ With billing on, these rules hold, and each is enforced in one place.
   start them again when an unchanged listing republishes. And the recovery
   watch lists every 10 seconds for the first 2 minutes, then every 60,
   because the computer's return is the one change nobody can see coming.
-  Three screens ask: the composer's bar of an off or paused computer on a
-  displayed thread (the connecting bar needs no listing, because it already
-  read the return), a displayed thread whose computer the host refused —
-  a disconnect the user re-allows there is invisible until the next
-  listing — and the Connect page while it shows such a computer. Both send
+  Three screens ask: a displayed thread with the composer's bar (off,
+  paused or connecting), a displayed thread whose connection only a new
+  listing brings back, and the Connect page while the host of a computer on
+  it refuses this device. The second case is a refusal of the host, or a
+  tunnel that is still not up after the connecting bar ended: such a
+  connection stays blocked until a listing reads the computer online. Both send
   the same `account-recheck` wakeup as the phone
   ([connectRelisting.ts](../../apps/web/src/bottega/connect/connectRelisting.ts)).
   A client hears nothing when its own computer's remote control is turned

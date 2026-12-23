@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { EnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
+import type { EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
 
 /** The computer is back but not connected yet: the bar reads "Connecting" for this long. */
 export const CONNECTING_COMPOSER_BAR_GRACE_MS = 60_000;
@@ -88,15 +89,24 @@ export function nextComposerLiftClock(input: {
 }
 
 /**
- * True while the recovery relisting watch runs for a displayed thread: any bar — the
- * connecting one included, because its first health check can still read offline — or a
- * retryable host refusal of a computer the account lists. A bar that is not displayed asks nothing.
+ * True while the recovery relisting watch runs for a displayed thread: any bar shows, or only a
+ * new listing brings the computer's connection back. That is so after a retryable refusal, and
+ * after remote control was off: such a connection stays blocked when the computer needs longer
+ * than the connecting bar lasts. A chat that is not displayed asks nothing.
  */
 export function remoteControlRecoveryRelistingActive(input: {
   readonly displayed: boolean;
-  /** relayManaged and the presentation's retryableHostRefusal, both already scoped to this computer. */
-  readonly retryableHostRefusal: boolean;
   readonly bar: RemoteControlComposerBarKind | null;
+  /** The account lists the computer. */
+  readonly relayManaged: boolean;
+  readonly connection: Pick<
+    EnvironmentConnectionPresentation,
+    "retryableHostRefusal" | "failureCause"
+  > | null;
 }): boolean {
-  return input.displayed && (input.retryableHostRefusal || input.bar !== null);
+  const waitsForListing =
+    input.relayManaged &&
+    (input.connection?.retryableHostRefusal === true ||
+      input.connection?.failureCause === "tunnel_not_enabled");
+  return input.displayed && (input.bar !== null || waitsForListing);
 }
