@@ -39,8 +39,16 @@ const connected = {
   hostname: "env.example.test",
   origin: null,
   protocol: "quic",
+  connectedOrConfiguredAt: Effect.succeed(0),
 };
-const notConnected = { pid: 1, readyConnections: 0, hostname: null, origin: null, protocol: null };
+const notConnected = {
+  pid: 1,
+  readyConnections: 0,
+  hostname: null,
+  origin: null,
+  protocol: null,
+  connectedOrConfiguredAt: Effect.succeed(0),
+};
 const facts = (overrides: Partial<ReachabilityFacts>): ReachabilityFacts => ({
   managedTunnelConfigured: true,
   connector: connected,
@@ -48,6 +56,7 @@ const facts = (overrides: Partial<ReachabilityFacts>): ReachabilityFacts => ({
   edgeReachable: null,
   edgeAddress: null,
   exitNode: null,
+  connectorStalled: false,
   ...overrides,
 });
 
