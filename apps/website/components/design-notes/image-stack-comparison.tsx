@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Localized labels and two public blog illustrations.
- * [OUTPUT]: Compares a two-image collage and a folding stack with a shared preview dialog.
+ * [OUTPUT]: Compares a collage and a folding stack in HTML with a shared dialog named for the selected image.
  * [POS]: Interactive example in the image section of Design Details.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,6 +9,7 @@
 
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { SiteCatalog } from "@/lib/i18n";
 import { D, Stroke } from "../icons";
 
@@ -49,7 +50,8 @@ export function ImageStackComparison({ copy }: { copy: DemoCopy }) {
         aria-haspopup="dialog"
         aria-label={copy.preview.replace("{image}", image.alt)}
         onClick={() => {
-          setIndex(position);
+          // showModal moves focus immediately, so the dialog must already name this cover.
+          flushSync(() => setIndex(position));
           dialog.current!.showModal();
         }}
       >
@@ -63,7 +65,7 @@ export function ImageStackComparison({ copy }: { copy: DemoCopy }) {
   }
 
   return (
-    <div className="image-comparison">
+    <div className="image-comparison" data-markdown-ignore="true">
       <figure>
         <figcaption>T3 Code</figcaption>
         <div className="image-message">
