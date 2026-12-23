@@ -10,12 +10,14 @@ import * as SqlError from "effect/sql/SqlError";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
 import {
+  BUILD_MIGRATION_HEAD,
   checkMigrations,
   checkDatabaseFile,
-  hasPendingMigrations,
   isDatabaseBusy,
   runMigrations,
 } from "./Migrations.ts";
+// bottega: The gate below also asks Bottega's own sequence.
+import { hasPendingBottegaMigrations } from "./bottega/BottegaMigrations.ts";
 import { missingDatabaseError } from "./databaseMigrationHead.ts";
 import { initializeV2Database } from "./initializeV2Database.ts";
 import * as ServerConfig from "../config.ts";
@@ -81,7 +83,7 @@ const makeLayerSetup = <E, R>(migrate: Effect.Effect<unknown, E, R>) =>
       const sql = yield* SqlClient.SqlClient;
       // CLI and server write from separate processes; wait rather than fail with SQLITE_BUSY.
       yield* sql`PRAGMA busy_timeout = 5000;`;
-      yield* checkMigrations();
+      const { latest } = yield* checkMigrations();
       yield* sql`PRAGMA foreign_keys = ON;`;
       // Existing databases need doctor's offline VACUUM to add pointer maps for this mode.
       const tables = yield* sql<{
@@ -97,7 +99,7 @@ const makeLayerSetup = <E, R>(migrate: Effect.Effect<unknown, E, R>) =>
       // PASSIVE checkpoints retain peak WAL size until the last connection closes.
       yield* sql.unsafe(`PRAGMA journal_size_limit = ${WAL_SIZE_LIMIT_BYTES};`);
       // bottega: Bottega's own sequence can have work while the upstream one is current.
-      if (yield* hasPendingMigrations()) {
+      if (latest < BUILD_MIGRATION_HEAD || (yield* hasPendingBottegaMigrations())) {
         // Index builds sort the entire history. Let SQLite spill to disk on the writer worker.
         yield* sql`PRAGMA temp_store = FILE;`;
         yield* migrate;
