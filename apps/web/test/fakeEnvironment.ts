@@ -249,6 +249,8 @@ export interface FakeThread {
   readonly projectId?: ProjectId;
   // bottega: Group members can share the canvas across projects.
   readonly group?: OrchestrationV2ThreadShell["group"];
+  // bottega: Group members can be created independently of a provider subagent.
+  readonly createdBy?: OrchestrationV2ThreadShell["createdBy"];
   readonly title: string;
   /** Defaults to GPT-5.4 on Codex. */
   readonly modelSelection?: ModelSelection;
@@ -321,7 +323,8 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
       ...(thread.sideChatOf ? { sideChat: true } : {}),
     },
     forkedFrom: null,
-    createdBy: thread.providerSubagentOf ? "agent" : "user",
+    // bottega: Distinguish an existing group member from newly spawned work.
+    createdBy: thread.createdBy ?? (thread.providerSubagentOf ? "agent" : "user"),
     creationSource: thread.providerSubagentOf ? "provider" : "web",
     latestRunId: latest?.id ?? null,
     activeRunId: null,

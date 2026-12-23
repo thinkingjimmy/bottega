@@ -175,12 +175,6 @@ vi.mock("@effect/atom-react", () => ({
       ? { newWorktreesStartFromOrigin: !testState.targetSettings.newWorktreesStartFromOrigin }
       : testServerConfigs(),
 }));
-vi.mock("@t3tools/client-runtime/environment", () => ({
-  scopedProjectKey: (ref: { environmentId: string; projectId: string }) =>
-    `${ref.environmentId}:${ref.projectId}`,
-  scopeProjectRef: (environmentId: string, projectId: string) => ({ environmentId, projectId }),
-  scopeThreadRef: (environmentId: string, threadId: string) => ({ environmentId, threadId }),
-}));
 vi.mock("@t3tools/shared/projectSettings", () => ({
   resolveProjectSettings: (
     settings: Record<string, unknown>,
@@ -254,7 +248,9 @@ vi.mock("../state/entities", () => {
   };
   return {
     readProjects: () => [project],
-    readThreadShell: () => null,
+    // bottega: Only one member is in Plan mode.
+    readThreadShell: (ref: { threadId: string }) =>
+      ref.threadId === "bravo" ? { interactionMode: "plan" } : null,
     readThreadShells: () => [],
     useProjects: () => [],
     useThread: () => null,
@@ -278,8 +274,31 @@ vi.mock("../uiStateStore", () => ({
 }));
 vi.mock("./useSettings", () => ({ getClientSettings: () => ({}) }));
 
+// bottega: Test draft inheritance from the focused column.
+import { focusGroupMember } from "~/bottega/panel/groupWorkspaceFocus";
 import { readPendingWorkspaceDefault } from "../lib/draftWorkspaceDefaults";
 import { resolveDefaultProjectRef, useNewThreadHandler } from "./useHandleNewThread";
+
+// bottega: A group URL has no conversation ID.
+it("carries the focused group member’s Plan mode into a new draft", async () => {
+  testState.reset(null);
+  testState.router.state.matches = [{ params: { groupId: "planning" } }];
+  focusGroupMember("planning", "environment-ssh:bravo");
+  try {
+    await useNewThreadHandler()({
+      environmentId: "environment-ssh",
+      projectId: "project-remote",
+    } as never);
+    expect(testState.draftStore.setLogicalProjectDraftThreadId).toHaveBeenCalledWith(
+      "remote-project",
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ interactionMode: "plan" }),
+    );
+  } finally {
+    testState.router.state.matches = [{ params: {} }];
+  }
+});
 
 describe.each([
   ["new", null],

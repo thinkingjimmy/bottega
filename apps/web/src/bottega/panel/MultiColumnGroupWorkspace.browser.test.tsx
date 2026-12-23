@@ -44,6 +44,7 @@ import { environmentSessionStatesAtom } from "~/state/session";
 import { environmentThreadShells } from "~/state/threads";
 import { render } from "../../../test/render";
 
+import { previewRuntimeTabId } from "~/browser/previewRuntimeTabId";
 import { startWorkspaceFocus } from "~/lib/workspaceFocus";
 import { requestGroupMember, useGroupFocusTarget } from "./groupWorkspaceFocus";
 import { GroupWorkspace } from "./GroupWorkspaceRoute";
@@ -450,6 +451,39 @@ it("keeps identical tools in their own panels and exposes a single group dock", 
   }
 });
 
+it("routes guest interactions to the right browser when both previews are active", async () => {
+  await page.viewport(2300, 900);
+  resetStores();
+  const registry = createGroupTestRegistry([a, b]);
+  try {
+    await using _screen = await render(<View registry={registry} members={[a, b]} />);
+    const store = useRightPanelStore.getState();
+    for (const thread of [a, b]) store.openBrowser(ref(thread), "local-tab");
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('[data-multi-column-card-active="true"]')).toHaveLength(2),
+    );
+    await userEvent.click(column(a).getByTestId("draft"));
+    // Desktop guest events are delivered outside the owning card's DOM subtree.
+    const guest = document.createElement("button");
+    guest.dataset.previewTab = previewRuntimeTabId(ref(b), null, "local-tab");
+    document.body.append(guest);
+    try {
+      guest.focus();
+      await vi.waitFor(() =>
+        expect(
+          document.querySelector<HTMLElement>(
+            '[data-multi-column-card-active="true"][data-multi-column-focused="true"]',
+          )?.dataset.workspacePanelOwner,
+        ).toBe(scopedThreadKey(ref(b))),
+      );
+    } finally {
+      guest.remove();
+    }
+  } finally {
+    registry.dispose();
+  }
+});
+
 it("preserves saved columns while another environment is still loading", async () => {
   await page.viewport(1800, 900);
   resetStores();
@@ -461,12 +495,22 @@ it("preserves saved columns while another environment is still loading", async (
     await screen.rerender(<View registry={registry} members={[a, b, c]} />);
     await expect.element(column(b)).toBeVisible();
     expect(visible()).toEqual([id(a), id(b), id(c)]);
-    await userEvent.click(column(c).getByRole("button", { name: "Hide Charlie" }));
-    await screen.rerender(<View registry={registry} members={[a, c]} ready={false} />);
-    requestGroupMember(GROUP_ONE.id, scopedThreadKey(ref(c)));
-    await expect.element(column(c)).toBeVisible();
+    const revealWhileLoading = async () => {
+      await userEvent.click(column(c).getByRole("button", { name: "Hide Charlie" }));
+      await screen.rerender(<View registry={registry} members={[a, c]} ready={false} />);
+      requestGroupMember(GROUP_ONE.id, scopedThreadKey(ref(c)));
+      await expect.element(column(c)).toBeVisible();
+    };
+    await revealWhileLoading();
     await screen.rerender(<View registry={registry} members={[a, b, c]} />);
     expect(visible()).toEqual([id(a), id(b), id(c)]);
+    await revealWhileLoading();
+    await userEvent.click(column(c).getByRole("button", { name: "Hide Charlie" }));
+    await vi.waitFor(() => expect(visible()).toEqual([id(a), id(b)]));
+    await expect.element(column(c)).not.toBeVisible();
+    await screen.rerender(<View registry={registry} members={[a, b, c]} />);
+    await expect.element(column(b)).toBeVisible();
+    expect(visible()).toEqual([id(a), id(b)]);
   } finally {
     registry.dispose();
   }

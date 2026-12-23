@@ -362,6 +362,21 @@ export function reconcileMultiColumnGroupLayout(input: {
   };
 }
 
+/** Keep unloaded columns in their saved positions when editing a partially restored group. */
+export function groupLayoutForEdit(
+  saved: MultiColumnGroupLayoutRecord | null,
+  current: MultiColumnGroupLayoutRecord,
+): MultiColumnGroupLayoutRecord {
+  if (!saved) return current;
+  return {
+    ...current,
+    visibleColumnKeys: [...new Set([...saved.visibleColumnKeys, ...current.visibleColumnKeys])],
+    knownMemberKeys: [...new Set([...saved.knownMemberKeys, ...current.knownMemberKeys])],
+    activeMemberKeys: [...new Set([...saved.activeMemberKeys, ...current.activeMemberKeys])],
+    weightsByColumnKey: { ...saved.weightsByColumnKey, ...current.weightsByColumnKey },
+  };
+}
+
 export function focusedGroupColumn(rendered: readonly string[], focusedId: string | null) {
   return focusedId && rendered.includes(focusedId) ? focusedId : (rendered[0] ?? null);
 }

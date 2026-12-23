@@ -36,6 +36,7 @@ import { deriveMultiColumnDeck } from "./multiColumnDeck.logic";
 import {
   getMultiColumnGroupLayoutSnapshot,
   groupMemberKey,
+  groupLayoutForEdit,
   groupThreadColumnKey,
   groupToolColumnKey,
   planHideColumnFromGroupLayout,
@@ -197,6 +198,7 @@ export function GroupWorkspace({
     sidebarExpanded,
     live,
   });
+  const editableLayout = ready ? layout : groupLayoutForEdit(previous, layout);
   const orderedColumnIds = layout.visibleColumnKeys;
   const { maximizedColumnId, renderedColumnIds, toggleMaximizeColumn, clearMaximize } =
     useColumnMaximize(groupId, orderedColumnIds);
@@ -247,8 +249,12 @@ export function GroupWorkspace({
     clearMaximize,
   });
   const hideColumn = (id: string) => {
-    const next = planHideColumnFromGroupLayout(layout, id);
+    if (orderedColumnIds.length <= 1) return;
+    const next = planHideColumnFromGroupLayout(editableLayout, id);
     if (!next) return;
+    // Explicitly hiding a deep-linked conversation consumes its pending reveal.
+    if (request && request.key === scopedThreadKey(owners.get(id)!))
+      focusGroupMember(groupId, focusedKey);
     clearMaximize();
     setMultiColumnGroupLayout(groupId, next);
   };
@@ -272,7 +278,11 @@ export function GroupWorkspace({
       sortableItems={[...renderedColumnIds]}
       onDragEnd={({ active, over }) => {
         if (!over) return;
-        const next = planReorderGroupLayoutColumns(layout, String(active.id), String(over.id));
+        const next = planReorderGroupLayoutColumns(
+          editableLayout,
+          String(active.id),
+          String(over.id),
+        );
         if (next) setMultiColumnGroupLayout(groupId, next);
       }}
       onCommitWeights={(weights) => updateMultiColumnGroupWeights(groupId, weights)}

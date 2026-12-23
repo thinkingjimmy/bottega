@@ -791,7 +791,12 @@ export function MultiColumnCardDeck(props: {
         previewRuntimeTabId(props.threadRef, props.previewServerEpoch, card.surface.resourceId) ===
           runtimeTabId,
     );
-    if (owningCard && owningCard.id !== props.activeCardId) {
+    // Each group member can have an active preview, but only one owns window commands.
+    if (
+      owningCard &&
+      (owningCard.id !== props.activeCardId ||
+        (props.groupMode && owningCard.id !== props.focusedColumnId))
+    ) {
       props.onFocusCard(owningCard);
     }
   });

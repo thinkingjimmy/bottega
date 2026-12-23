@@ -409,6 +409,75 @@ it("retains an older settled thread after following its link into a group", asyn
   await expect.element(olderCard.getByText("older: question 0")).toBeVisible();
 });
 
+// bottega: Turning groups back on should not treat an existing sibling as a live spawn.
+it("keeps existing work on the shelf when groups are enabled", async () => {
+  await page.viewport(1900, 900);
+  const group = { id: "restored-group", name: "Restored group" };
+  const entry = { ...threadWithHistory("opened", 1), group };
+  const sibling = { ...threadWithHistory("existing", 1), group, createdBy: "agent" as const };
+  using _disabled = installFakeEnvironment([entry, sibling], {
+    settings: { threadGroupsEnabled: false },
+  });
+  resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${entry.id}`] }),
+  );
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(screen.getByTestId("composer-editor")).toBeVisible();
+  using _enabled = installFakeEnvironment([entry, sibling], {
+    settings: { threadGroupsEnabled: true },
+  });
+  await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/groups/${group.id}`));
+  await expect
+    .element(screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${entry.id}`))
+    .toBeVisible();
+  await expect
+    .element(screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${sibling.id}`))
+    .not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: sibling.title, exact: true }))
+    .toBeVisible();
+});
+
+// bottega: Find must not move from the first Files panel to the second one.
+it("keeps Find in the Files panel whose header has focus", async () => {
+  await page.viewport(2600, 900);
+  const group = { id: "group-files", name: "Shared files" };
+  const first = { ...threadWithHistory("alpha", 1), group };
+  const second = { ...threadWithHistory("bravo", 1), group };
+  using _environment = installFakeEnvironment([first, second], {
+    settings: { threadGroupsEnabled: true },
+  });
+  resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/groups/${group.id}`] }));
+  await router.load();
+  using _focus = { [Symbol.dispose]: startWorkspaceFocus(router) };
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  await expect
+    .element(screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${second.id}`))
+    .toBeVisible();
+  const openFiles = async (thread: typeof first) => {
+    useRightPanelStore.getState().open(scopeThreadRef(ENVIRONMENT_ID, thread.id), "files");
+    const owner = `[data-workspace-panel-owner="${ENVIRONMENT_ID}:${thread.id}"]`;
+    await vi.waitFor(
+      () =>
+        expect(document.querySelector(owner + ' input[name="project-files-search"]')).toBeTruthy(),
+      { timeout: 5000 },
+    );
+    return document.querySelector<HTMLElement>(owner)!;
+  };
+  const files = await openFiles(first);
+  await openFiles(second);
+  const header = files.querySelector<HTMLButtonElement>("[data-multi-column-card-header] button")!;
+  header.focus();
+  await expect.element(header).toHaveFocus();
+  await userEvent.keyboard("{ControlOrMeta>}f{/ControlOrMeta}");
+  await expect
+    .element(files.querySelector<HTMLInputElement>('input[name="project-files-search"]')!)
+    .toHaveFocus();
+});
+
 // bottega: The remaining column must keep its own controls when the route thread leaves the canvas.
 it("keeps thread details on the focused group member before and after hiding the entry thread", async () => {
   await page.viewport(2880, 900);

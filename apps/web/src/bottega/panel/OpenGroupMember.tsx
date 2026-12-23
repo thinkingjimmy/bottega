@@ -26,13 +26,11 @@ export function useGroupWorkspaceEnabled() {
 export function useGroupDestination(thread: EnvironmentThreadShell | null) {
   const enabled = useGroupWorkspaceEnabled();
   const groups = useAtomValue(
-    thread?.group && enabled
-      ? serverEnvironment.threadGroupsEnabledAtom(thread.environmentId)
-      : disabled,
+    thread && enabled ? serverEnvironment.threadGroupsEnabledAtom(thread.environmentId) : disabled,
   );
-  // A live first spawn can group the open thread and create its sibling in one update.
+  // Until the environment enables groups, the shell hides existing memberships.
   const key =
-    enabled && thread
+    groups && thread
       ? scopedThreadKey({ environmentId: thread.environmentId, threadId: thread.id })
       : null;
   const [standalone, setStandalone] = useState<string | null>(null);
