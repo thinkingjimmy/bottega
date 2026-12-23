@@ -14,6 +14,7 @@ import { useOwnerWindow } from "~/lib/ownerWindow";
 // Closed keepMounted popups must stop blocking shortcuts once their exit transition ends.
 export const LAUNCHER_SHORTCUT_BLOCKING_LAYERS = [
   "dialog-popup",
+  "media-dialog-popup",
   "alert-dialog-popup",
   "command-dialog-popup",
   "menu-popup",
