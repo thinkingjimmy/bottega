@@ -4,6 +4,7 @@
  * [POS]: Bottega Connect "switch to this computer": the app-wide state of a pending switch, kept outside Settings like other long-lived Connect state, and the ports that connect the driver to the relay, the host and the user.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { EnvironmentId } from "@t3tools/contracts";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import {
@@ -39,6 +40,15 @@ export const pendingRemoteControlSwitchAtom = Atom.make<PendingRemoteControlSwit
 
 const quietly = { reportFailure: false } as const;
 
+/**
+ * The replaced computers of successful switches whose turn-off the listing does not show yet.
+ * Added when the switch succeeds — the listing can confirm the swap while its record still
+ * shows the replaced computer's tunnel — and dropped where the listing confirms it.
+ */
+export const switchReplacedOffIdsAtom = Atom.make<ReadonlySet<EnvironmentId>>(
+  new Set<EnvironmentId>(),
+).pipe(Atom.keepAlive, Atom.withLabel("bottega:remote-control-switch-replaced-off"));
+
 /** The account session's current token, read from the session and not from a screen. */
 const freshClerkToken = async () => {
   const session = appAtomRegistry.get(managedRelaySessionAtom);
@@ -67,6 +77,15 @@ const reportEnd = async (
     undefined,
     quietly,
   );
+  if (end.kind === "switched") {
+    // A successful switch's replaced computer reads off until the listing confirms it;
+    // a failed one's overlay ends here, with the pending switch.
+    const current = appAtomRegistry.get(switchReplacedOffIdsAtom);
+    void appAtomRegistry.set(
+      switchReplacedOffIdsAtom,
+      new Set([...current, pending.replacedEnvironmentId]),
+    );
+  }
   if (quiet || end.kind === "switched") return;
 
   const m = await getMessages();

@@ -61,6 +61,7 @@ describe("ElectronShell", () => {
     }).pipe(Effect.provide(ElectronShell.layer)),
   );
 
+  // bottega: the support mailto of the plan dialogs is the one mailto the desktop client opens.
   it.effect("opens exactly the Connect support mailto, no other address or query", () =>
     Effect.gen(function* () {
       openExternalMock.mockResolvedValue(undefined);

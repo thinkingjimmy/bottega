@@ -127,26 +127,6 @@ it("one computer without an upgrade asks once, with a mailto way to ask for more
   await expect.element(page.getByText("support@getbottega.app")).toBeVisible();
 });
 
-it("a full Basic account with an upgrade offer does not ask for more", async () => {
-  const onSwitch = vi.fn();
-  await using _screen = await render(
-    <Caller
-      choices={[choice("studio", "Studio Mac")]}
-      onSwitch={onSwitch}
-      upgrade={upgradeButton}
-    />,
-  );
-  await expect.element(page.getByRole("link", { name: "Need more?" })).not.toBeInTheDocument();
-});
-
-it("billing off does not ask for more either", async () => {
-  const onSwitch = vi.fn();
-  await using _screen = await render(
-    <Caller choices={[choice("studio", "Studio Mac")]} onSwitch={onSwitch} />,
-  );
-  await expect.element(page.getByRole("link", { name: "Need more?" })).not.toBeInTheDocument();
-});
-
 it("a long list scrolls inside the dialog, and the buttons stay in view", async () => {
   await page.viewport(1280, 600);
   const onSwitch = vi.fn();

@@ -117,10 +117,28 @@ describe("the account card's plan line", () => {
     expect(
       summary({ status: "expired", trialEndsAt: iso(at(12, 1)), expiredAt: iso(at(12, 18)) }),
     ).toEqual({ line: { kind: "plan-ended" }, action: "renew" });
-    // A payment voided later the same day ends before the trial did: the trial is what ended.
+    // A payment voided later the same day: the trial ended AT the payment (09:47), and the
+    // void's later time (11:03) is what `expiredAt` carries — the plan is what ended.
     expect(
-      summary({ status: "expired", trialEndsAt: iso(at(12, 25)), expiredAt: iso(at(12, 18)) }),
-    ).toEqual({ line: { kind: "trial-ended" }, action: "view-plans" });
+      summary({
+        status: "expired",
+        trialEndsAt: iso(at(12, 18, 9)),
+        expiredAt: iso(at(12, 18, 11)),
+      }),
+    ).toEqual({ line: { kind: "plan-ended" }, action: "renew" });
+    // The clock crossed the end of a cached answer that still says "paid", with a previous
+    // trial's date beside it: the answer knows what ended, and `expiredAt` is still null.
+    expect(
+      summary(
+        {
+          status: "paid",
+          validUntil: iso(at(12, 18)),
+          trialEndsAt: iso(at(11, 18)),
+          expiredAt: null,
+        },
+        at(12, 19),
+      ),
+    ).toEqual({ line: { kind: "plan-ended" }, action: "renew" });
     // No trial at all: only a paid plan can have ended.
     expect(summary({ status: "expired", expiredAt: iso(at(12, 18)) })).toEqual({
       line: { kind: "plan-ended" },
@@ -363,17 +381,6 @@ describe("resolveConnectPlanManage", () => {
     expect(resolved?.opensOn).toBe(opensOn);
     expect(resolved?.upgrade).toEqual(upgrade);
     expect(resolved?.renewal).toEqual(renewal);
-  });
-
-  it("opens on the plan page when the renewal has no offer, though the plan expires", () => {
-    const resolved = manage({
-      plan: "basic" as const,
-      limit: 1,
-      validUntil: iso(at(12, 27, 10, 2026)),
-      offers: [PRO, UPGRADE],
-    });
-    expect(resolved?.expiring).toBe(true);
-    expect(resolved?.opensOn).toBe("plan");
   });
 
   it("prices nothing from an offer whose currency cannot be written", () => {

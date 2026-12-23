@@ -11,8 +11,9 @@ import type { EnvironmentCloudLinkStateResult, EnvironmentId } from "@t3tools/co
 import { use, useState, useSyncExternalStore } from "react";
 
 import { ConnectPlanStoreContext } from "~/bottega/connect/useConnectPlan";
+import { clearUpgradeTurnOnIntent } from "~/bottega/connect/upgradeTurnOn.logic";
 import type { CloudLinkTarget } from "~/cloud/linkEnvironment";
-import { planAnswerReadsFull, sharingAccountReadsFull } from "./AccessAccount.logic";
+import { planAnswerReadsFullForTurnOn, sharingAccountReadsFull } from "./AccessAccount.logic";
 import { resumePausedRemoteControl } from "./pausedRemoteControl";
 import { hostKnowsPlans, isRemoteControlPaused } from "./remoteControlState";
 import {
@@ -101,6 +102,8 @@ export function useRemoteControlTurnOn(input: {
     /** True when a link was made, so the computer is turning on. */
     turnOn: async (): Promise<boolean> => {
       if (active || switching) return false;
+      // At the click: the user turning this computer on ends an upgrade's intent with it.
+      clearUpgradeTurnOnIntent();
       setRefusal(null);
       const startedIn = registry.get(managedRelaySessionAtom);
       const outcome = await runRemoteControlTurnOn({
@@ -113,7 +116,7 @@ export function useRemoteControlTurnOn(input: {
         // already knows opens the offer at once.
         accountReadsFull:
           sharingAccountReadsFull(tunnelLimit, usage) ||
-          planAnswerReadsFull(planStore.getState().plan, environmentId, Date.now()),
+          planAnswerReadsFullForTurnOn(planStore.getState().plan, environmentId, Date.now(), usage),
         resume: () =>
           target === null
             ? Promise.resolve("failed")
@@ -124,6 +127,8 @@ export function useRemoteControlTurnOn(input: {
     },
     /** True when the switch waits for its outcome, or the account had room and the link was made. */
     switchHere: async (replacedEnvironmentId: EnvironmentId): Promise<boolean> => {
+      // At the click: a switch turns this computer on, so it ends an upgrade's intent too.
+      clearUpgradeTurnOnIntent();
       setOffered(false);
       setRefusal(null);
       if (target === null || active) return false;

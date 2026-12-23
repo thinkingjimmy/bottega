@@ -213,11 +213,18 @@ export function ConnectPlanDialogs({
   ...surroundings
 }: CheckoutSurroundings & { readonly children: ReactNode }) {
   const { plan, accountId, purchase } = useConnectPlanReading();
-  const checkout = useConnectCheckout(surroundings);
-  // The upgrade's sentence names this computer only when its remote control is off or paused.
+  // The upgrade's sentence and its intent share the account provider's one eligibility answer.
   const account = useSharingAccount();
-  const thisComputerOff = !(account.remoteControlOn && !account.remoteControlPaused);
+  const checkout = useConnectCheckout({
+    ...surroundings,
+    upgradeTurnOnEligible: account.upgradeTurnOnEligible,
+  });
+  const thisComputerOff = account.upgradeTurnOnEligible;
   const [open, setOpen] = useState<string | null>(null);
+  // The manage dialog's page and the plan its renewal is written for live here, not in the
+  // content: the keep step covers the content, and Back from it returns to the same renewal.
+  const [managePage, setManagePage] = useState<"plan" | "renew" | null>(null);
+  const [renewAs, setRenewAs] = useState<BillingPlan | null>(null);
   // A dialog is the account's that opened it, and none stays open over a payment that
   // waits: there is nothing more to buy then.
   if (open !== null && (open !== accountId || purchase !== null)) setOpen(null);
@@ -236,12 +243,17 @@ export function ConnectPlanDialogs({
 
   const close = () => {
     checkout.leaveKeepStep();
+    setManagePage(null);
+    setRenewAs(null);
     setOpen(null);
   };
   const run = (action: ConnectPlanAction) => {
     if (action === "orders") return void checkout.openOrders();
     if (accountId === null) return;
     checkout.leaveKeepStep();
+    // Each opening starts without an earlier choice.
+    setManagePage(null);
+    setRenewAs(null);
     setOpen(accountId);
   };
   const closeWhenOpened = (opened: boolean) => {
@@ -279,6 +291,10 @@ export function ConnectPlanDialogs({
                   checkout={checkout}
                   onBuy={buy}
                   thisComputerOff={thisComputerOff}
+                  page={managePage}
+                  onPage={setManagePage}
+                  renewAs={renewAs}
+                  onRenewAs={setRenewAs}
                 />
               )}
             </DialogPopup>

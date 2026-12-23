@@ -1,10 +1,11 @@
 /**
  * [INPUT]: Desktop window focus and the results of browser sign-in attempts.
- * [OUTPUT]: Checks that a user can retry sign-in and still connect the computer, how the remote control reading follows each operation, that a full account offers to switch to this computer and reads that switch the same after Settings was left and reopened, that a computer which its plan paused reads paused and is turned off on the computer itself when the relay cannot be told, that a turn-off is done only when the computer's own state reads off, and that a turn-on which the relay refuses for an ended plan is an answer for the sign-in that asked, not an error.
+ * [OUTPUT]: Checks that a user can retry sign-in and still connect the computer, how the remote control reading follows each operation, that a full account offers to switch to this computer and reads that switch the same after Settings was left and reopened, that a computer which its plan paused reads paused and is turned off on the computer itself when the relay cannot be told, that a turn-off is done only when the computer's own state reads off, and that a turn-on which the relay refuses for an ended plan is an answer for the sign-in that asked, not an error, and that an upgrade to Pro turns this computer on when the plan reads a paid Pro with a newer version.
  * [POS]: Browser regression tests for the Sharing & access account step.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { ConnectPlan } from "@t3tools/client-runtime/bottega/connect-plan";
 import { EnvironmentId } from "@t3tools/contracts";
 import { ManagedRelay, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import * as Cause from "effect/Cause";
@@ -18,6 +19,12 @@ import { toastManager } from "~/components/ui/toast";
 import { AppAtomRegistryProvider, appAtomRegistry } from "~/rpc/atomRegistry";
 import { SharingAccountProvider, SharingSignIn, useSharingAccount } from "./AccessAccount";
 import { pendingRemoteControlSwitchAtom } from "./remoteControlSwitchStore";
+import { ConnectPlanStoreContext } from "~/bottega/connect/useConnectPlan";
+import {
+  clearUpgradeTurnOnIntent,
+  readUpgradeTurnOnGeneration,
+  writeUpgradeTurnOnIntent,
+} from "~/bottega/connect/upgradeTurnOn.logic";
 
 const account = vi.hoisted(() => ({
   redirect: vi.fn<() => Promise<void>>(),
@@ -1173,5 +1180,82 @@ it("a place that was freed meanwhile turns remote control on the ordinary way", 
     },
   );
   expect(view().remoteControlPending).toBe("on");
+  account.signedIn = false;
+});
+
+it("an upgrade to Pro turns this computer on when the plan reads a paid Pro with a newer version, once", async () => {
+  resetRemoteControlAccount();
+  account.signedIn = true;
+  const signIn = { accountId: "account-1", readClerkToken: () => Effect.succeed(null) } as never;
+  appAtomRegistry.set(managedRelaySessionAtom, signIn);
+  // The computer is off; the user started the upgrade seeing Basic v7.
+  const planOf = (plan: "basic" | "pro", version: number): ConnectPlan => ({
+    billing: "on",
+    status: "paid",
+    plan,
+    limit: plan === "pro" ? 3 : 1,
+    trialEndsAt: null,
+    validUntil: "2027-12-20T10:00:00.000Z",
+    expiredAt: null,
+    version,
+    computersOn: [],
+    offers: [],
+  });
+  const state: { plan: ConnectPlan } = { plan: planOf("basic", 7) };
+  const listeners = new Set<() => void>();
+  const testStore = {
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    getState: () => ({ accountId: "account-1", plan: state.plan, purchases: [], purchase: null }),
+    refresh: async () => state.plan,
+    remoteControlChanged: () => {},
+  } as never;
+  clearUpgradeTurnOnIntent();
+  writeUpgradeTurnOnIntent(
+    {
+      session: signIn,
+      environmentId: EnvironmentId.make("desktop"),
+      planVersion: 7,
+      // oxlint-disable-next-line t3code/no-wall-clock-in-tests -- The consumption compares it with the real clock, inside the payment window.
+      at: Date.now(),
+    },
+    readUpgradeTurnOnGeneration(),
+  );
+  const capture: { current: ReturnType<typeof useSharingAccount> | null } = { current: null };
+  const tree = (
+    <AppAtomRegistryProvider>
+      <ConnectPlanStoreContext value={testStore}>
+        <SharingAccountProvider environmentId={EnvironmentId.make("desktop")}>
+          <RemoteControlProbe
+            onRender={(value) => {
+              capture.current = value;
+            }}
+          />
+        </SharingAccountProvider>
+      </ConnectPlanStoreContext>
+    </AppAtomRegistryProvider>
+  );
+  await using _screen = await render(tree);
+  await act(async () => {});
+  expect(account.connect).not.toHaveBeenCalled();
+
+  // The payment is recorded: the plan moves to Pro v8, and the computer turns itself on.
+  state.plan = planOf("pro", 8);
+  await act(async () => {
+    for (const listener of listeners) listener();
+  });
+  await vi.waitFor(() => {
+    expect(account.connect).toHaveBeenCalledTimes(1);
+  });
+
+  // The answer the turn-on caused notifies again; the intent was used once.
+  await act(async () => {
+    for (const listener of listeners) listener();
+  });
+  expect(account.connect).toHaveBeenCalledTimes(1);
+  clearUpgradeTurnOnIntent();
+  appAtomRegistry.set(managedRelaySessionAtom, null);
   account.signedIn = false;
 });

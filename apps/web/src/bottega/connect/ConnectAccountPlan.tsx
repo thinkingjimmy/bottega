@@ -14,16 +14,15 @@ import { useConnectPlanOpen } from "./ConnectPlanDialogs";
 import { useConnectPlanText } from "./connectPlanText";
 import { useConnectPlanReading } from "./useConnectPlan";
 
-/**
- * The card's second line. `fallback` is the line of an account without a plan to show. With
- * a null fallback the card shows a notice of its own in that place, and only what the buyer
- * has to know about a payment is added below it. A card that names another account than the
- * viewer's (`viewerAccount` false) shows nothing of the viewer's plan or payment.
- */
 /** The lines that warn: an end that pauses remote control, or the trial's last days before it. */
 const isWarningPlanLine = (line: ConnectPlanLine): boolean =>
   line.kind === "trial-ending" || line.kind === "trial-ended" || line.kind === "plan-ended";
 
+/**
+ * The card's second line. With a null fallback the line stands on its own, and a payment or
+ * warning line is added below it. A card of another account (`viewerAccount` false) shows
+ * nothing of the viewer's plan or payment.
+ */
 export function ConnectAccountPlanLine({
   fallback,
   viewerAccount = true,
@@ -37,7 +36,7 @@ export function ConnectAccountPlanLine({
   // A payment's line is a sentence the user has to read to its end; a warning's the same.
   const payment = summary !== null && isPaymentLine(summary.line);
   const warning = summary !== null && isWarningPlanLine(summary.line);
-  if (fallback === null && !payment) return null;
+  if (fallback === null && !payment && !warning) return null;
   return (
     <p
       className={cn(

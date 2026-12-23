@@ -1,25 +1,28 @@
 /**
- * [INPUT]: resolveUpgradeTurnOn with an intent and the readings around it.
- * [OUTPUT]: The matrix of turn-on, wait and drop: the upgrade turns this computer on once the account reads Pro, and every wrong sign — another account, another computer, an old intent, a computer already on, a controller, a renewal's version — keeps or drops it.
- * [POS]: Unit test of upgradeTurnOn.logic.ts.
+ * [INPUT]: resolveUpgradeTurnOn, resolveUpgradeTurnOnEligibility, and the in-memory intent store.
+ * [OUTPUT]: The matrix of turn-on, wait and drop: the upgrade turns this computer on once the account reads a paid Pro plan, and every wrong sign — another session, another computer, an old intent, a computer already on, a trial that only reads like Pro, an unloaded link state, a pending operation — keeps or drops it. The memory: a clearing while the checkout opens voids the write that finishes after it.
+ * [POS]: Table test of upgradeTurnOn.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ConnectPlan } from "@t3tools/client-runtime/bottega/connect-plan";
 import { EnvironmentId } from "@t3tools/contracts";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { resolveUpgradeTurnOn, type UpgradeTurnOnIntent } from "./upgradeTurnOn.logic";
+import {
+  clearUpgradeTurnOnIntent,
+  readUpgradeTurnOnGeneration,
+  readUpgradeTurnOnIntent,
+  resolveUpgradeTurnOn,
+  resolveUpgradeTurnOnEligibility,
+  writeUpgradeTurnOnIntent,
+} from "./upgradeTurnOn.logic";
 
-const NOW = Date.UTC(2026, 11, 20, 10);
 const HERE = EnvironmentId.make("here");
-const intent = (overrides: Partial<UpgradeTurnOnIntent> = {}): UpgradeTurnOnIntent => ({
-  accountId: "account-1",
-  environmentId: HERE as string,
-  planVersion: 3,
-  at: NOW - 5 * 60_000,
-  ...overrides,
-});
-const proPlan = (version: number): ConnectPlan => ({
+const THERE = EnvironmentId.make("there");
+const NOW = Date.UTC(2026, 11, 20, 10);
+const SESSION = { accountId: "account-1" };
+
+const plan = (patch: Partial<ConnectPlan>): ConnectPlan => ({
   billing: "on",
   status: "paid",
   plan: "pro",
@@ -27,56 +30,98 @@ const proPlan = (version: number): ConnectPlan => ({
   trialEndsAt: null,
   validUntil: "2027-12-20T10:00:00.000Z",
   expiredAt: null,
-  version,
+  version: 8,
   computersOn: [],
   offers: [],
+  ...patch,
 });
-const reading = (overrides: Partial<Parameters<typeof resolveUpgradeTurnOn>[0]> = {}) => ({
-  intent: intent(),
-  accountId: "account-1",
-  thisEnvironmentId: HERE as EnvironmentId,
-  plan: proPlan(4),
+
+const intent = {
+  session: SESSION,
+  environmentId: HERE,
+  planVersion: 7,
+  at: NOW - 5 * 60_000,
+};
+
+const input = (patch: Partial<Parameters<typeof resolveUpgradeTurnOn>[0]>) => ({
+  intent,
+  session: SESSION,
+  thisEnvironmentId: HERE,
+  plan: plan({}),
   now: NOW,
   computerOn: false,
-  controllerOnly: false,
-  ...overrides,
+  linkLoaded: true,
+  operationPending: false,
+  ...patch,
 });
 
 describe("resolveUpgradeTurnOn", () => {
   it.each([
-    { name: "the account reads Pro with a newer version", is: "turn-on" },
-    { name: "no intent stored", intent: null, is: "wait" },
-    { name: "the plan is not read yet", plan: null, is: "wait" },
-    {
-      name: "the plan is Pro but the version is the one the user saw",
-      plan: proPlan(3),
-      is: "wait",
-    },
-    {
-      name: "the plan version is newer but the plan is still Basic",
-      plan: { ...proPlan(4), plan: "basic" as const, limit: 1 },
-      is: "wait",
-    },
-    { name: "another account is signed in", accountId: "account-2", is: "drop" },
-    { name: "signed out", accountId: null, is: "drop" },
-    {
-      name: "a browser that is not on the computer",
-      thisEnvironmentId: null,
-      is: "drop",
-    },
-    {
-      name: "another computer of the same account",
-      thisEnvironmentId: EnvironmentId.make("other") as EnvironmentId,
-      is: "drop",
-    },
-    {
-      name: "the window has passed",
-      intent: intent({ at: NOW - 61 * 60_000 }),
-      is: "drop",
-    },
-    { name: "the computer is already on", computerOn: true, is: "drop" },
-    { name: "a controller-only computer", controllerOnly: true, is: "drop" },
-  ] as const)("$name: $is", ({ is, ...overrides }) => {
-    expect(resolveUpgradeTurnOn(reading(overrides))).toBe(is);
+    ["the account reads paid Pro with a newer version", input({}), "turn-on"],
+    ["no intent", input({ intent: null }), "wait"],
+    ["the version the user saw", input({ plan: plan({ version: 7 }) }), "wait"],
+    ["an older version", input({ plan: plan({ version: 6 }) }), "wait"],
+    ["no plan yet", input({ plan: null }), "wait"],
+    // A trial with three slots is not the paid upgrade: `paidPlanOf` would read it as Pro.
+    ["a trial that reads like Pro", input({ plan: plan({ status: "trial" }) }), "wait"],
+    ["a plan without its name", input({ plan: plan({ plan: null }) }), "wait"],
+    ["a paid Basic year", input({ plan: plan({ plan: "basic" }) }), "wait"],
+    ["an ended plan", input({ plan: plan({ status: "expired" }) }), "wait"],
+    ["signed out", input({ session: null }), "drop"],
+    ["another session of the same account", input({ session: { accountId: "account-1" } }), "drop"],
+    ["the computer still loading", input({ thisEnvironmentId: null }), "wait"],
+    ["another computer", input({ thisEnvironmentId: THERE }), "drop"],
+    ["too old", input({ intent: { ...intent, at: NOW - 61 * 60_000 } }), "drop"],
+    ["the computer already on", input({ computerOn: true }), "drop"],
+    ["the link state still loading", input({ linkLoaded: false }), "wait"],
+    ["an operation in progress", input({ operationPending: true }), "wait"],
+  ] as const)("%s: %s", (_name, given, expected) => {
+    expect(resolveUpgradeTurnOn(given)).toBe(expected);
+  });
+});
+
+describe("resolveUpgradeTurnOnEligibility", () => {
+  const eligible = {
+    thisEnvironmentId: HERE,
+    controllerOnly: false,
+    linkLoaded: true,
+    mayManage: true,
+    computerOffOrPaused: true,
+  };
+  it.each([
+    ["off on its own computer", eligible, true],
+    ["hosted web: no computer of its own", { ...eligible, thisEnvironmentId: null }, false],
+    ["controller-only", { ...eligible, controllerOnly: true }, false],
+    ["still loading", { ...eligible, linkLoaded: false }, false],
+    ["the account may not manage it", { ...eligible, mayManage: false }, false],
+    ["already on", { ...eligible, computerOffOrPaused: false }, false],
+  ] as const)("%s: %s", (_name, given, expected) => {
+    expect(resolveUpgradeTurnOnEligibility(given)).toBe(expected);
+  });
+});
+
+describe("the in-memory intent", () => {
+  afterEach(() => {
+    clearUpgradeTurnOnIntent();
+  });
+
+  it("a write lands when nothing cleared it since the click", () => {
+    const atClick = readUpgradeTurnOnGeneration();
+    writeUpgradeTurnOnIntent(intent, atClick);
+    expect(readUpgradeTurnOnIntent()).toBe(intent);
+  });
+
+  it("a clearing while the checkout opens voids the write that finishes after it", () => {
+    const atClick = readUpgradeTurnOnGeneration();
+    clearUpgradeTurnOnIntent();
+    writeUpgradeTurnOnIntent(intent, atClick);
+    expect(readUpgradeTurnOnIntent()).toBeNull();
+  });
+
+  it("a write after the clearing starts a fresh intent", () => {
+    clearUpgradeTurnOnIntent();
+    const atClick = readUpgradeTurnOnGeneration();
+    writeUpgradeTurnOnIntent(intent, atClick);
+    expect(readUpgradeTurnOnIntent()).toBe(intent);
   });
 });

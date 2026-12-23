@@ -43,7 +43,10 @@ function world() {
     session: { accountId: "account-1" } as PurchaseSession | null,
     /** The relay's answer about the plan; a promise lets the test decide when. */
     plan: PLAN as RelayClientPlanResponse | null | Promise<RelayClientPlanResponse | null>,
-    offers: { billing: "on", offers } as RelayPublicOffersResponse | null,
+    offers: { billing: "on", offers } as
+      | RelayPublicOffersResponse
+      | null
+      | Promise<RelayPublicOffersResponse | null>,
     link: URL as string | null | Promise<string | null>,
     /** The record of waiting purchases, which every window of the client reads. */
     saved: new Map<string, Record<string, PendingPlanPurchase>>(),
@@ -202,18 +205,26 @@ it("asks again after the hour, and the answer decides what the relay does", asyn
   await store.readOffers();
   expect(store.billingOn()).toBe(false);
 
+  // Within the hour a screen opens: the hold answers without a request, and that answer
+  // does not stamp the freshness — the first ordinary refresh after the hour asks again.
+  const opened = await store.refresh();
+  expect(opened).toBeNull();
+  expect(state.planReads).toBe(0);
+
   // The hour passes with the screen closed: nothing asks by a timer.
   state.now += BILLING_OFF_HOLD_MS;
   expect({ plans: state.planReads, offers: state.offerReads }).toEqual({ plans: 0, offers: 1 });
 
-  // A screen that would ask anyway asks again: the relay bills meanwhile, and the plan shows.
+  // A screen that would ask anyway asks again — an ordinary refresh, without force: the
+  // relay bills meanwhile, and the plan shows.
   state.plan = PLAN;
-  expect(await store.refresh({ force: true })).toEqual(PLAN);
+  expect(await store.refresh()).toEqual(PLAN);
   expect(store.billingOn()).toBe(true);
   expect(state.planReads).toBe(1);
 
   // Off again, and the hour passes: the relay still does not bill, so the hour starts over.
   state.plan = OFF;
+  state.now += 10_000;
   await store.refresh({ force: true });
   expect(store.billingOn()).toBe(false);
   state.now += BILLING_OFF_HOLD_MS;
@@ -228,6 +239,31 @@ it("asks again after the hour, and the answer decides what the relay does", asyn
   expect(state.planReads).toBe(planReadsAfter);
 });
 
+it("a late 'on' of a request sent before the newest 'off' does not turn billing back on", async () => {
+  const { state, store } = world();
+  state.offers = { billing: "off", offers: [] };
+  await store.readOffers();
+  expect(store.billingOn()).toBe(false);
+
+  // The hour passes, and two overlapping asks go out before either answers.
+  state.now += BILLING_OFF_HOLD_MS;
+  const first = Promise.withResolvers<RelayPublicOffersResponse | null>();
+  const second = Promise.withResolvers<RelayPublicOffersResponse | null>();
+  state.offers = first.promise;
+  const readFirst = store.readOffers();
+  state.offers = second.promise;
+  const readSecond = store.readOffers();
+
+  // The first answers "off": the hour starts over. The second was sent before that answer,
+  // so its late "on" is not the relay's word of now and changes nothing.
+  first.resolve({ billing: "off", offers: [] });
+  await readFirst;
+  second.resolve({ billing: "on", offers });
+  await readSecond;
+  expect(store.billingOn()).toBe(false);
+  expect(state.remembered).toBe(false);
+});
+
 it("a paused computer lifts what is left of the hour", async () => {
   const { state, store } = world();
   state.plan = OFF;
@@ -238,9 +274,9 @@ it("a paused computer lifts what is left of the hour", async () => {
   // Well within the hour: a screen with a paused computer asks for the host's plan check.
   state.now += 10 * 60_000;
   store.checkHostPlan();
-  // The next refresh asks the relay again, and its answer turns billing back on.
+  // The next ordinary refresh asks the relay again, and its answer turns billing back on.
   state.plan = PLAN;
-  expect(await store.refresh({ force: true })).toEqual(PLAN);
+  expect(await store.refresh()).toEqual(PLAN);
   expect(state.planReads).toBe(planReads + 1);
   expect(store.billingOn()).toBe(true);
 });

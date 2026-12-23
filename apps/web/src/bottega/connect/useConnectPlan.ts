@@ -18,6 +18,8 @@ import type {
   PurchaseSurroundings,
 } from "@t3tools/client-runtime/bottega/connect-purchase-flow";
 import type { BillingOffer, EnvironmentId } from "@t3tools/contracts";
+import { RegistryContext } from "@effect/atom-react";
+import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { useLocale } from "gt-react";
 import { createContext, use, useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
 
@@ -25,7 +27,7 @@ import { useNowMinute } from "~/hooks/useNowMinute";
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
 import { resolveHostPlanCheckOnOpen } from "./connectPlan.logic";
 import { connectPlanStore } from "./connectPlanStore";
-import { writeUpgradeTurnOnIntent } from "./upgradeTurnOn.logic";
+import { readUpgradeTurnOnGeneration, writeUpgradeTurnOnIntent } from "./upgradeTurnOn.logic";
 import { reservePlanPage } from "./openPlanPage";
 
 /** The app's store by default. A test or a preview provides its own. */
@@ -141,7 +143,14 @@ export function useConnectBillingOn(): boolean {
 }
 
 /** What the screen around a purchase knows about this computer and the account's actions. */
-export type CheckoutSurroundings = Omit<PurchaseSurroundings, "locale" | "reservePage">;
+export type CheckoutSurroundings = Omit<PurchaseSurroundings, "locale" | "reservePage"> & {
+  /**
+   * True when an upgrade to Pro started here turns this computer's remote control on: the
+   * account provider's one eligibility answer. Without it no intent is written. The dialog of
+   * a full account passes true by itself: the user just tried to turn this computer on.
+   */
+  readonly upgradeTurnOnEligible?: boolean;
+};
 
 export interface ConnectCheckout extends ConnectPurchaseFlowState {
   /** False while a purchase runs or a payment waits: no entry starts another one. */
@@ -158,6 +167,7 @@ export interface ConnectCheckout extends ConnectPurchaseFlowState {
 export function useConnectCheckout(surroundings: CheckoutSurroundings): ConnectCheckout {
   const locale = useLocale();
   const reservePage = use(PlanPageContext);
+  const registry = use(RegistryContext);
   const { store, accountId, purchase } = useConnectPlanReading();
   const flow = store.purchases;
   const state = useSyncExternalStore(flow.subscribe, flow.getState, flow.getState);
@@ -171,26 +181,32 @@ export function useConnectCheckout(surroundings: CheckoutSurroundings): ConnectC
     failedComputer: own ? state.failedComputer : null,
     canBuy: accountId !== null && purchase === null && state.opening === null,
     buy: (offer) => {
-      // An upgrade started on this computer means it: when the account reads Pro, this
-      // computer turns remote control on by itself. The intent is stored only when the
-      // checkout opened, never for a renewal or a first purchase.
+      // An upgrade started on an eligible computer means it: when the account reads a paid
+      // Pro plan, this computer turns remote control on by itself. The intent is written
+      // only when the checkout opened, never for a renewal or a first purchase, and a
+      // clearing since the click — a turn-off, turn-on or switch the user started — voids it.
       const planSeen = store.getState().plan;
       const seenVersion = planSeen?.billing === "on" ? planSeen.version : null;
-      const startedFor = accountId;
+      const generationAtClick = readUpgradeTurnOnGeneration();
       return flow.buy(offer, all).then((opened) => {
+        const session = registry.get(managedRelaySessionAtom);
         if (
           opened &&
           offer === "upgrade-pro" &&
-          startedFor !== null &&
+          surroundings.upgradeTurnOnEligible === true &&
           surroundings.thisEnvironmentId !== null &&
-          seenVersion !== null
+          seenVersion !== null &&
+          session !== null
         ) {
-          writeUpgradeTurnOnIntent({
-            accountId: startedFor,
-            environmentId: surroundings.thisEnvironmentId,
-            planVersion: seenVersion,
-            at: Date.now(),
-          });
+          writeUpgradeTurnOnIntent(
+            {
+              session,
+              environmentId: surroundings.thisEnvironmentId,
+              planVersion: seenVersion,
+              at: Date.now(),
+            },
+            generationAtClick,
+          );
         }
         return opened;
       });

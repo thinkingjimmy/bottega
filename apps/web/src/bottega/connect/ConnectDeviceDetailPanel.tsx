@@ -820,6 +820,7 @@ export function ConnectDeviceDetailPanel({
           <ConnectRemoteControlRow
             subject="other-computer"
             peerName={device.name}
+            environmentId={device.environmentId}
             state={device.remoteControl}
             busy={false}
             unavailableReason={null}
@@ -1017,6 +1018,7 @@ export function ConnectDeviceDetailPanel({
           <div aria-hidden="true" className="border-t border-border/60" />
           <ConnectRemoteControlRow
             state={remoteControl.state}
+            environmentId={device.environmentId}
             refusedByPlan={remoteControl.refusedByPlan}
             stateFromHost={remoteControl.stateFromHost}
             canWithdraw={remoteControl.canWithdraw}

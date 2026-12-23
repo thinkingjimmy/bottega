@@ -28,7 +28,7 @@ import {
   computeConnectMapLayout,
   executeConnectDirectionChange,
   mergeIncompleteSignOutDevices,
-  overlayPeerTurnedOffRemoteControl,
+  turnedOffIdsUnconfirmed,
   resolveConnectAccountCardNotice,
   resolveConnectStage,
   resolveOutgoingUnavailableReason,
@@ -2303,93 +2303,152 @@ describe("buildConnectDeviceList remote control directions", () => {
   });
 });
 
-describe("overlayPeerTurnedOffRemoteControl", () => {
-  const overlayMiniId = EnvironmentId.make("overlay-mini");
-  const peerOn: ConnectDeviceItem = {
-    id: "overlay-mini",
-    role: "computer",
-    name: "Overlay mini",
-    icon: "laptop",
-    os: "macOS",
-    version: null,
-    updateVersion: null,
-    status: "online",
-    direction: "incoming",
-    online: true,
-    compatible: true,
-    incompatibility: null,
-    connectRefusal: null,
-    signInId: null,
-    lastSeenAt: null,
-    environmentId: overlayMiniId,
-    environment: null,
-    discovered: null,
-    incoming: null,
-    pendingRequest: null,
-    proofKeyThumbprint: null,
-    relayManaged: true,
-    traceId: null,
-    controllerOnly: false,
-    remoteControl: "on",
-    incomingBlocked: false,
-  };
+describe("turnedOffIdsUnconfirmed", () => {
+  const overlayMiniId = envId("overlay-mini");
   const discoveredWith = (providerKind: string) =>
     new Map([[overlayMiniId as string, { environment: { endpoint: { providerKind } } }]]);
 
-  it("reads a turned-off peer as off while the listing still shows its tunnel", () => {
-    const { peers, unconfirmedIds } = overlayPeerTurnedOffRemoteControl(
-      [peerOn],
-      new Set([overlayMiniId]),
-      discoveredWith("cloudflare_tunnel"),
+  it("is unconfirmed while the listing still shows the tunnel or the computer is missing", () => {
+    expect(
+      turnedOffIdsUnconfirmed(new Set([overlayMiniId]), discoveredWith("cloudflare_tunnel")).has(
+        overlayMiniId,
+      ),
+    ).toBe(true);
+    expect(turnedOffIdsUnconfirmed(new Set([overlayMiniId]), new Map()).has(overlayMiniId)).toBe(
+      true,
     );
-    expect(peers[0]?.remoteControl).toBe("off");
-    expect(unconfirmedIds.has(overlayMiniId)).toBe(true);
   });
 
-  it("lifts the overlay once the listing itself reads the computer as off", () => {
-    const { peers, unconfirmedIds } = overlayPeerTurnedOffRemoteControl(
-      [{ ...peerOn, remoteControl: "off" as const }],
-      new Set([overlayMiniId]),
-      discoveredWith("manual"),
+  it("is confirmed once the listing itself reads the computer as off", () => {
+    expect(turnedOffIdsUnconfirmed(new Set([overlayMiniId]), discoveredWith("manual")).size).toBe(
+      0,
     );
-    expect(unconfirmedIds.size).toBe(0);
-    expect(peers[0]?.remoteControl).toBe("off");
+  });
+});
+
+// bottega: a computer this client turned off — its own switch's or the switch to this
+// computer's replaced one — reads exactly like a computer the listing shows as off while the
+// listing does not show it yet. A relay-only peer loses direction, status and remote control
+// with it; a peer with its own direct route keeps the route's reading.
+describe("buildConnectDeviceList turn-off overlay", () => {
+  const miniId = envId("overlay-mini");
+
+  const makeDiscovered = (providerKind: string) =>
+    ({
+      environment: {
+        environmentId: miniId,
+        label: "Overlay mini",
+        endpoint: {
+          httpBaseUrl: "https://overlay.example",
+          wsBaseUrl: "wss://overlay.example",
+          providerKind,
+        },
+        linkedAt: DateTime.makeUnsafe(1000),
+      },
+      availability: "online",
+      status: Option.none(),
+      error: Option.none(),
+    }) as unknown as Discovery.RelayDiscoveredEnvironment;
+
+  const relayPeerEnv = {
+    environmentId: miniId,
+    label: "Overlay mini",
+    relayManaged: true,
+    entry: {
+      enabled: true,
+      target: {
+        _tag: "RelayConnectionTarget",
+        environmentId: miniId,
+        label: "Overlay mini",
+      },
+      profile: Option.none(),
+    },
+    connection: { phase: "connected", error: null, traceId: null },
+    serverConfig: null,
+  } as never;
+
+  const baseInput = {
+    primaryEnvironmentId: envId("host"),
+    hostEnvironment: null,
+    hostConfig: makeHostConfig(),
+    hostControllerOnly: false,
+    hostRemoteControlOff: false,
+    hostUpdateVersion: null,
+    pendingRequests: [],
+    removedEnvironmentIds: new Set<EnvironmentId>(),
+    hostFallbackName: "MacBook Pro",
+    genericDeviceNames: GENERIC_NAMES,
+    incomingDevices: [],
+  };
+
+  it("a relay-only peer this client turned off reads exactly like the listing's own off", () => {
+    const natural = buildConnectDeviceList({
+      ...baseInput,
+      environments: [relayPeerEnv],
+      discoveredEnvironments: new Map([[miniId, makeDiscovered("manual")]]),
+    });
+    const overlaid = buildConnectDeviceList({
+      ...baseInput,
+      environments: [relayPeerEnv],
+      discoveredEnvironments: new Map([[miniId, makeDiscovered("cloudflare_tunnel")]]),
+      turnedOffIds: new Set([miniId]),
+    });
+    const overlaidPeer = overlaid.peers.find((item) => item.id === miniId);
+    const naturalPeer = natural.peers.find((item) => item.id === miniId);
+    expect(overlaidPeer).toBeDefined();
+    expect(naturalPeer).toBeDefined();
+    for (const field of [
+      "direction",
+      "status",
+      "online",
+      "remoteControl",
+      "connectRefusal",
+      "outgoingAvailability",
+    ] as const) {
+      expect(overlaidPeer?.[field]).toBe(naturalPeer?.[field]);
+    }
+    expect(showsRemoteControlOff(overlaidPeer!)).toBe(true);
   });
 
-  it("keeps the overlay while the computer is missing from the listing", () => {
-    const { unconfirmedIds } = overlayPeerTurnedOffRemoteControl(
-      [peerOn],
-      new Set([overlayMiniId]),
-      new Map(),
-    );
-    expect(unconfirmedIds.has(overlayMiniId)).toBe(true);
+  it("without the overlay the same relay-only peer still reads on through its tunnel", () => {
+    const plain = buildConnectDeviceList({
+      ...baseInput,
+      environments: [relayPeerEnv],
+      discoveredEnvironments: new Map([[miniId, makeDiscovered("cloudflare_tunnel")]]),
+    });
+    const peer = plain.peers.find((item) => item.id === miniId);
+    expect(peer?.direction).toBe("outgoing");
+    expect(peer?.remoteControl).toBe("on");
+    expect(showsRemoteControlOff(peer!)).toBe(false);
   });
 
-  it("a pruned id lets a later tunnel listing read on again", () => {
-    // The listing confirms the off reading: the id leaves the unconfirmed set.
-    const confirmed = overlayPeerTurnedOffRemoteControl(
-      [{ ...peerOn, remoteControl: "off" as const }],
-      new Set([overlayMiniId]),
-      discoveredWith("manual"),
-    );
-    expect(confirmed.unconfirmedIds.size).toBe(0);
-    // The computer is turned back on at its own keyboard and the listing shows the tunnel again:
-    // with the id pruned, nothing holds the row off.
-    const backOn = overlayPeerTurnedOffRemoteControl(
-      [peerOn],
-      new Set(confirmed.unconfirmedIds),
-      discoveredWith("cloudflare_tunnel"),
-    );
-    expect(backOn.peers[0]?.remoteControl).toBe("on");
-  });
-
-  it("does not touch peers the page did not turn off", () => {
-    const { peers } = overlayPeerTurnedOffRemoteControl(
-      [peerOn],
-      new Set(),
-      discoveredWith("cloudflare_tunnel"),
-    );
-    expect(peers[0]?.remoteControl).toBe("on");
-    expect(peers[0]).toBe(peerOn);
+  it("a peer with its own direct route keeps the route's reading and only reads remote control off", () => {
+    const directPeerEnv = {
+      environmentId: miniId,
+      label: "Overlay mini",
+      relayManaged: false,
+      entry: {
+        enabled: true,
+        target: {
+          _tag: "BearerConnectionTarget",
+          environmentId: miniId,
+          connectionId: "bearer:overlay-mini",
+          label: "Overlay mini",
+        },
+        profile: Option.none(),
+      },
+      connection: { phase: "connected", error: null, traceId: null },
+      serverConfig: null,
+    } as never;
+    const result = buildConnectDeviceList({
+      ...baseInput,
+      environments: [directPeerEnv],
+      discoveredEnvironments: new Map([[miniId, makeDiscovered("cloudflare_tunnel")]]),
+      turnedOffIds: new Set([miniId]),
+    });
+    const peer = result.peers.find((item) => item.id === miniId);
+    expect(peer?.direction).toBe("outgoing");
+    expect(peer?.online).toBe(true);
+    expect(peer?.remoteControl).toBe("off");
   });
 });

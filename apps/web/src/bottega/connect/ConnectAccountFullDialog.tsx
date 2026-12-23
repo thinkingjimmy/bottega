@@ -6,14 +6,10 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import {
-  CONNECT_SUPPORT_EMAIL,
-  findPlanOffer,
-  paidPlanOf,
-} from "@t3tools/client-runtime/bottega/connect-plan";
+import { CONNECT_SUPPORT_EMAIL } from "@t3tools/client-runtime/bottega/connect-plan";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { T, part, plural, useGT } from "gt-react";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import type { RemoteControlSwitchOffer } from "~/bottega/access/useRemoteControlTurnOn";
 import { useManagedRelayEnvironments } from "~/cloud/managedRelayState";
@@ -29,11 +25,13 @@ import {
 import { Radio, RadioGroup } from "~/components/ui/radio-group";
 import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
+import { useNowMinute } from "~/hooks/useNowMinute";
 import { relayEnvironmentDiscovery } from "~/state/relay";
 import {
   type AccountFullChoice,
   accountFullChoices,
   resolveAccountFullChoice,
+  upgradeOfferAt,
 } from "./ConnectAccountFullDialog.logic";
 import { useConnectPlanText } from "./connectPlanText";
 import { useConnectCheckout, useConnectPlanReading } from "./useConnectPlan";
@@ -93,6 +91,7 @@ function AccountFullView({
   choices,
   upgrade,
   showNeedMore,
+  switchDisabled = false,
   onSwitch,
 }: {
   readonly limit: number | null;
@@ -101,6 +100,8 @@ function AccountFullView({
   readonly upgrade: ReactNode;
   /** Asking for more makes sense only while the relay bills and no upgrade can be offered. */
   readonly showNeedMore: boolean;
+  /** The upgrade's checkout is opening: nothing is switched beside it. */
+  readonly switchDisabled?: boolean;
   readonly onSwitch: (replacedEnvironmentId: EnvironmentId) => void;
 }) {
   const gt = useGT();
@@ -126,7 +127,7 @@ function AccountFullView({
           <DialogHeader>
             <DialogTitle>{gt`Basic can have 1 computer on`}</DialogTitle>
           </DialogHeader>
-          <DialogPanel ref={panelRef} tabIndex={-1} scrollFade={false}>
+          <DialogPanel ref={panelRef} tabIndex={-1} scrollFade={false} noFocusOutline>
             <div className="grid gap-2.5 min-[420px]:grid-cols-2">
               <div className="flex flex-col rounded-xl border border-border p-3.5">
                 <p className="text-sm font-medium text-foreground">
@@ -135,7 +136,11 @@ function AccountFullView({
                 <p className="mt-0.5 mb-3.5 flex-1 text-xs leading-relaxed text-muted-foreground">
                   {turnsOffSentence}
                 </p>
-                <Button className="w-full" onClick={() => onSwitch(one.environmentId)}>
+                <Button
+                  className="w-full"
+                  disabled={switchDisabled}
+                  onClick={() => onSwitch(one.environmentId)}
+                >
                   {gt`Switch to this computer`}
                 </Button>
               </div>
@@ -160,7 +165,7 @@ function AccountFullView({
               )}`}
             </DialogTitle>
           </DialogHeader>
-          <DialogPanel ref={panelRef} tabIndex={-1} scrollFade={false}>
+          <DialogPanel ref={panelRef} tabIndex={-1} scrollFade={false} noFocusOutline>
             <p className="text-sm text-muted-foreground">
               <T>No computer to turn off was found. Try again in a moment.</T>
             </p>
@@ -171,9 +176,13 @@ function AccountFullView({
           <DialogHeader>
             <DialogTitle>{gt`Switch to this computer?`}</DialogTitle>
           </DialogHeader>
-          <DialogPanel ref={panelRef} tabIndex={-1} scrollFade={false}>
+          <DialogPanel ref={panelRef} tabIndex={-1} scrollFade={false} noFocusOutline>
             <p className="text-xs leading-relaxed text-muted-foreground">{turnsOffSentence}</p>
-            <Button className="mt-3.5 w-full" onClick={() => onSwitch(one.environmentId)}>
+            <Button
+              className="mt-3.5 w-full"
+              disabled={switchDisabled}
+              onClick={() => onSwitch(one.environmentId)}
+            >
               {gt`Switch to this computer`}
             </Button>
             {needMore}
@@ -193,7 +202,7 @@ function AccountFullView({
               )} can be on. The one you turn off stays signed in.`}
             </p>
           </DialogHeader>
-          <DialogPanel ref={panelRef} tabIndex={-1} scrollFade={false}>
+          <DialogPanel ref={panelRef} tabIndex={-1} scrollFade={false} noFocusOutline>
             {/* A long list scrolls here, so the buttons below stay in view. */}
             <div className="max-h-[min(19rem,40dvh)] overflow-y-auto overscroll-contain">
               <RadioGroup
@@ -219,7 +228,7 @@ function AccountFullView({
               {upgrade}
               <Button
                 className="flex-1"
-                disabled={picked === null}
+                disabled={switchDisabled || resolveAccountFullChoice(choices, picked) === null}
                 onClick={() => {
                   const chosen = resolveAccountFullChoice(choices, picked);
                   if (chosen !== null) onSwitch(chosen);
@@ -243,6 +252,7 @@ export function ConnectAccountFullDialogView({
   choices,
   upgrade,
   showNeedMore = false,
+  switchDisabled = false,
   onSwitch,
   onCancel,
 }: {
@@ -251,6 +261,7 @@ export function ConnectAccountFullDialogView({
   readonly choices: ReadonlyArray<AccountFullChoice>;
   readonly upgrade?: ReactNode;
   readonly showNeedMore?: boolean;
+  readonly switchDisabled?: boolean;
   readonly onSwitch: (replacedEnvironmentId: EnvironmentId) => void;
   readonly onCancel: () => void;
 }) {
@@ -268,6 +279,7 @@ export function ConnectAccountFullDialogView({
           choices={choices}
           upgrade={upgrade ?? null}
           showNeedMore={showNeedMore}
+          switchDisabled={switchDisabled}
           onSwitch={onSwitch}
         />
       ) : null}
@@ -277,49 +289,6 @@ export function ConnectAccountFullDialogView({
 
 /** Never called: an upgrade keeps every computer on. */
 const noTurnOff = async () => ({});
-
-/**
- * The upgrade's button with the price of this one order, for a Basic account the relay offers
- * it to; null while the relay does not bill or offers none. It goes through the account's one
- * purchase flow: no second purchase starts beside one that runs or a payment that waits.
- */
-function AccountFullUpgrade({
-  environmentId,
-  onOpened,
-}: {
-  /** The computer the user wants to turn on: the purchase is started on it. */
-  readonly environmentId: EnvironmentId;
-  /** The checkout is open in the browser; the limit is asked about again after the payment. */
-  readonly onOpened: () => void;
-}) {
-  const gt = useGT();
-  const { billing, plan } = useConnectPlanReading();
-  const text = useConnectPlanText();
-  const checkout = useConnectCheckout({
-    thisEnvironmentId: environmentId,
-    turnOffThisComputer: noTurnOff,
-    turnOffOtherComputer: noTurnOff,
-  });
-  const offer =
-    billing === "on" && plan !== null && plan.status === "paid" && paidPlanOf(plan) === "basic"
-      ? findPlanOffer(plan, "upgrade-pro")
-      : null;
-  if (offer === null) return null;
-  return (
-    <Button
-      variant="outline"
-      disabled={!checkout.canBuy}
-      onClick={() => {
-        void checkout.buy("upgrade-pro").then((opened) => {
-          if (opened) onOpened();
-        });
-      }}
-    >
-      {checkout.opening === "upgrade-pro" ? <Spinner /> : null}
-      {gt`Upgrade · pay ${{ price: text.price(offer) }} more`}
-    </Button>
-  );
-}
 
 /** Rendered once beside each control that turns this computer's remote control on. */
 export function ConnectAccountFullDialog({
@@ -331,9 +300,28 @@ export function ConnectAccountFullDialog({
   readonly onSwitch: (replacedEnvironmentId: EnvironmentId) => void;
   readonly onCancel: () => void;
 }) {
-  const { billing, plan } = useConnectPlanReading();
+  const gt = useGT();
+  const { store, plan } = useConnectPlanReading();
+  const text = useConnectPlanText();
+  // The minute clock: the upgrade's guard is the time-aware one, so a cached paid plan that
+  // is past its end offers nothing here.
+  const now = Date.parse(`${useNowMinute()}Z`);
   const listed = useManagedRelayEnvironments().data;
   const discovered = useAtomValue(relayEnvironmentDiscovery.stateValueAtom).environments;
+  // The dialog reads the plan when it opens without one: the comparison it shows is decided
+  // by what the account has, and "Use Bottega in another app" can open it before any screen did.
+  const open = offer !== null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Reads the plan once for a dialog that opens without it.
+  useEffect(() => {
+    if (open && plan === null) void store.refresh();
+  }, [open, plan, store]);
+  const checkout = useConnectCheckout({
+    thisEnvironmentId: offer?.environmentId ?? null,
+    turnOffThisComputer: noTurnOff,
+    turnOffOtherComputer: noTurnOff,
+    // The user just tried to turn this computer on, so the upgrade is eligible by itself.
+    upgradeTurnOnEligible: true,
+  });
   const choices =
     offer === null
       ? []
@@ -342,24 +330,33 @@ export function ConnectAccountFullDialog({
           availability: (environmentId) => discovered.get(environmentId)?.availability,
           thisEnvironmentId: offer.environmentId,
         });
-  const upgradeOffered =
-    billing === "on" &&
-    plan !== null &&
-    plan.status === "paid" &&
-    paidPlanOf(plan) === "basic" &&
-    findPlanOffer(plan, "upgrade-pro") !== null;
+  const upgrade = upgradeOfferAt(plan, now);
   return (
     <ConnectAccountFullDialogView
-      open={offer !== null}
+      open={open}
       limit={offer?.limit ?? null}
       choices={choices}
       upgrade={
-        offer !== null && upgradeOffered ? (
-          <AccountFullUpgrade environmentId={offer.environmentId} onOpened={onCancel} />
+        upgrade !== null ? (
+          <Button
+            variant="outline"
+            disabled={!checkout.canBuy}
+            onClick={() => {
+              void checkout.buy("upgrade-pro").then((opened) => {
+                if (opened) onCancel();
+              });
+            }}
+          >
+            {checkout.opening === "upgrade-pro" ? <Spinner /> : null}
+            {gt`Upgrade · pay ${{ price: text.price(upgrade) }} more`}
+          </Button>
         ) : null
       }
+      // The switch is one alternative of two: while the upgrade's checkout opens, it is not
+      // chosen beside it.
+      switchDisabled={checkout.opening !== null}
       showNeedMore={
-        plan !== null && (plan.status === "trial" || plan.status === "paid") && !upgradeOffered
+        plan !== null && (plan.status === "trial" || plan.status === "paid") && upgrade === null
       }
       onSwitch={onSwitch}
       onCancel={onCancel}

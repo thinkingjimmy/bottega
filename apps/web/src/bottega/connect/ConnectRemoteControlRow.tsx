@@ -6,6 +6,7 @@
  */
 
 import { connectPlanStatusAt } from "@t3tools/client-runtime/bottega/connect-plan";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { type ReactNode, useState } from "react";
 
@@ -42,6 +43,7 @@ export function ConnectRemoteControlRow({
   refusedByPlan = false,
   stateFromHost = false,
   canWithdraw,
+  environmentId = null,
 }: {
   /** "paused": the computer says that the account's plan paused it. Another computer is never read so. */
   readonly state: RemoteControlState;
@@ -68,6 +70,8 @@ export function ConnectRemoteControlRow({
   readonly stateFromHost?: boolean | undefined;
   /** This client may turn a paused computer off. Without it, as far as it may turn it on. */
   readonly canWithdraw?: boolean | undefined;
+  /** The computer the row belongs to: it is one of the plan's computers itself, also while paused. */
+  readonly environmentId?: EnvironmentId | null | undefined;
 }) {
   const gt = useGT();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -90,13 +94,13 @@ export function ConnectRemoteControlRow({
       unavailableReason,
       canWithdraw: canWithdraw ?? unavailableReason === null,
       refusedByPlan,
-      // The time-aware end: a cached trial or paid plan
-      // that is past its end reads "ended" here too. A paused computer holds no tunnel, so
-      // it is never one of the plan's computers itself, and a full plan reads "full".
+      // The time-aware end: a cached trial or paid plan that is past its end reads "ended"
+      // here too. The relay counts a paused computer as one of the plan's computers, so the
+      // row's own computer is taken out of the count: it needs no free place for itself.
       plan:
         plan !== null && connectPlanStatusAt(plan, now) === "expired"
           ? "ended"
-          : plan !== null && planAnswerReadsFull(plan, null, now)
+          : plan !== null && planAnswerReadsFull(plan, environmentId, now)
             ? "full"
             : plan !== null
               ? "not-ended"

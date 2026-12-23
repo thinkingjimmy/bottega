@@ -13,7 +13,7 @@ import {
 import type { BillingOffer, BillingPlan } from "@t3tools/contracts";
 import { useGT, part, plural } from "gt-react";
 import { ChevronLeftIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { Button } from "~/components/ui/button";
 import { DialogHeader, DialogPanel, DialogTitle } from "~/components/ui/dialog";
@@ -58,21 +58,30 @@ export function ConnectPlanManageContent({
   checkout,
   onBuy,
   thisComputerOff = false,
+  page,
+  onPage,
+  renewAs,
+  onRenewAs,
 }: {
   readonly plan: ConnectPlan;
   readonly checkout: ConnectCheckout;
   readonly onBuy: (offer: BillingOffer) => void;
   /** True when this computer's remote control is off or paused: the upgrade turns it on. */
   readonly thisComputerOff?: boolean;
+  /**
+   * The page and the plan the renewal is written for live in the parent: the keep step
+   * covers this content, and Back from it returns to the same renewal, not a fresh one.
+   */
+  readonly page: "plan" | "renew" | null;
+  readonly onPage: (page: "plan" | "renew" | null) => void;
+  readonly renewAs: BillingPlan | null;
+  readonly onRenewAs: (plan: BillingPlan | null) => void;
 }) {
   const gt = useGT();
   const text = useConnectPlanText();
   // The minute clock, the same the reading uses: the days left agree with the account card.
   const now = Date.parse(`${useNowMinute()}Z`);
   const manage = resolveConnectPlanManage({ plan, now });
-  // The opening decides the first page; what the user does after is theirs.
-  const [page, setPage] = useState<"plan" | "renew" | null>(null);
-  const [renewAs, setRenewAs] = useState<BillingPlan | null>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const renewLinkRef = useRef<HTMLButtonElement>(null);
   const shown = manage === null ? null : (page ?? manage.opensOn);
@@ -124,7 +133,9 @@ export function ConnectPlanManageContent({
   if (shown === "plan") {
     const basic = yearly.basic;
     const pro = yearly.pro;
-    const compares = upgrade !== null && basic !== null && pro !== null;
+    // The upgrade sells at its own price also when a yearly offer is missing; a column
+    // without one then has no yearly price.
+    const compares = upgrade !== null;
     return (
       <>
         {head}
@@ -134,12 +145,14 @@ export function ConnectPlanManageContent({
               <div className="mt-1 grid gap-2.5 sm:grid-cols-2">
                 <div className="flex flex-col rounded-xl border border-border bg-muted/30 p-3.5">
                   <p className="text-sm font-medium text-foreground">{CONNECT_PLAN_NAMES.basic}</p>
-                  <p className="mt-1.5 flex items-baseline gap-1 text-xl font-semibold tracking-tight text-foreground tabular-nums">
-                    {text.price(basic)}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {gt({ context: "after a yearly price" })`/ year`}
-                    </span>
-                  </p>
+                  {basic !== null ? (
+                    <p className="mt-1.5 flex items-baseline gap-1 text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                      {text.price(basic)}
+                      <span className="text-xs font-normal text-muted-foreground">
+                        {gt({ context: "after a yearly price" })`/ year`}
+                      </span>
+                    </p>
+                  ) : null}
                   <p className="mt-0.5 mb-3.5 flex-1 text-xs leading-relaxed text-muted-foreground">
                     {text.includes("basic")}
                   </p>
@@ -149,12 +162,14 @@ export function ConnectPlanManageContent({
                 </div>
                 <div className="flex flex-col rounded-xl border border-border p-3.5">
                   <p className="text-sm font-medium text-foreground">{CONNECT_PLAN_NAMES.pro}</p>
-                  <p className="mt-1.5 flex items-baseline gap-1 text-xl font-semibold tracking-tight text-foreground tabular-nums">
-                    {text.price(pro)}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {gt({ context: "after a yearly price" })`/ year`}
-                    </span>
-                  </p>
+                  {pro !== null ? (
+                    <p className="mt-1.5 flex items-baseline gap-1 text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                      {text.price(pro)}
+                      <span className="text-xs font-normal text-muted-foreground">
+                        {gt({ context: "after a yearly price" })`/ year`}
+                      </span>
+                    </p>
+                  ) : null}
                   <p className="mt-0.5 mb-3.5 flex-1 text-xs leading-relaxed text-muted-foreground">
                     {gt`${{ includes: text.includes("pro") }} It starts when you pay. The valid-until date stays the same.`}
                     {thisComputerOff ? (
@@ -181,7 +196,7 @@ export function ConnectPlanManageContent({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             {ordersLink}
             {renewal !== null ? (
-              <TextLink ref={renewLinkRef} disabled={busy} onClick={() => setPage("renew")}>
+              <TextLink ref={renewLinkRef} disabled={busy} onClick={() => onPage("renew")}>
                 {gt`Renew`}
               </TextLink>
             ) : null}
@@ -214,8 +229,8 @@ export function ConnectPlanManageContent({
             type="button"
             aria-label={gt`Back`}
             onClick={() => {
-              setRenewAs(null);
-              setPage("plan");
+              onRenewAs(null);
+              onPage("plan");
             }}
             className="-ml-1 rounded-md p-1 text-muted-foreground hover:text-foreground"
           >
@@ -269,7 +284,7 @@ export function ConnectPlanManageContent({
               <Button
                 variant="outline"
                 disabled={busy}
-                onClick={() => setRenewAs(switched ? null : alternative.plan)}
+                onClick={() => onRenewAs(switched ? null : alternative.plan)}
               >
                 {switched ? gt`Stay with Pro` : gt`Use Basic`}
               </Button>

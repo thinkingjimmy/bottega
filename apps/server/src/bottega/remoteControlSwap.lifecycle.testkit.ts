@@ -144,9 +144,8 @@ export function describeRemoteControlSwapLifecycle<HarnessError>(
           expect(requests.some((request) => request.url === PUBLIC_ADDRESS)).toBe(true);
           expect(requests.filter(isConfirm)).toHaveLength(0);
 
-          // The address is asked again one second after the first failure, then every three.
           addressAnswers = true;
-          yield* TestClock.adjust("3 seconds");
+          yield* TestClock.adjust("5 seconds");
           yield* Deferred.await(removed);
           const confirmations = requests.filter(isConfirm);
           expect(confirmations.map(jsonBody)).toEqual([confirmation]);

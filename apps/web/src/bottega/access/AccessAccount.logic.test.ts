@@ -11,6 +11,7 @@ import {
   isSharingAccountFull,
   linkedAccountLabel,
   planAnswerReadsFull,
+  planAnswerReadsFullForTurnOn,
   sharingAccountReadsFull,
 } from "./AccessAccount.logic";
 
@@ -106,4 +107,20 @@ it("reads the plan's own answer as full only while the plan is alive and every p
       NOW,
     ),
   ).toBe(false);
+});
+
+it("a newer listing with a free place outweighs the plan's stale full count", () => {
+  const full = () => planAnswer({});
+  const reads = (usage: { used: number | null; limit: number | null }) =>
+    planAnswerReadsFullForTurnOn(full(), "env-here" as never, NOW, usage);
+  // The listing is not loaded: the plan's count is the last word.
+  expect(reads({ used: null, limit: null })).toBe(true);
+  // A free place in the newer listing allows the ordinary turn-on.
+  expect(reads({ used: 0, limit: 1 })).toBe(false);
+  // No free place: both readings agree.
+  expect(reads({ used: 1, limit: 1 })).toBe(true);
+  // A plan that does not read full stays not full whatever the listing says.
+  expect(planAnswerReadsFullForTurnOn(null, "env-here" as never, NOW, { used: 1, limit: 1 })).toBe(
+    false,
+  );
 });

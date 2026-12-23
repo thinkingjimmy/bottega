@@ -30,10 +30,8 @@ export const CLOUD_REMOTE_CONTROL_SWAP_SECRET = "cloud-remote-control-swap";
 // The relay keeps a pending swap for 15 minutes. After that its answer is a refusal, and
 // asking again cannot change it.
 const SWAP_WINDOW = Duration.minutes(15);
-const CONNECTOR_POLL_INTERVAL = Duration.millis(250);
-// The reachability check asks the public address, so a failed one waits longer. The first
-// retry is sooner: a tunnel that is up answers within a moment, and the user is waiting.
-const REACHABILITY_FIRST_RETRY_INTERVAL = Duration.seconds(1);
+const CONNECTOR_POLL_INTERVAL = Duration.seconds(1);
+// The reachability check asks the public address, so a failed one waits longer.
 const REACHABILITY_RETRY_INTERVAL = Duration.seconds(3);
 const CONFIRM_RETRY_MAX_DELAY = Duration.seconds(30);
 // With the delay capped at 30 seconds, this many retries cover the relay's window.
@@ -126,24 +124,14 @@ export const makeRemoteControlSwapConfirmation = Effect.fnUntraced(function* <Ch
   /** The proof the relay asks for: this computer answers at its public address. */
   const awaitReachable = Effect.fnUntraced(function* (link: PendingLink) {
     const deadline = (yield* Clock.currentTimeMillis) + Duration.toMillis(SWAP_WINDOW);
-    let reachabilityTries = 0;
     while (true) {
       if (!(yield* isCurrent(link))) return "superseded" as const;
       const ready = yield* connectorReady;
-      if (ready) {
-        reachabilityTries += 1;
-        if ((yield* deps.checkReachability).status === "reachable") {
-          return "reachable" as const;
-        }
+      if (ready && (yield* deps.checkReachability).status === "reachable") {
+        return "reachable" as const;
       }
       if ((yield* Clock.currentTimeMillis) >= deadline) return "expired" as const;
-      yield* Effect.sleep(
-        !ready
-          ? CONNECTOR_POLL_INTERVAL
-          : reachabilityTries === 1
-            ? REACHABILITY_FIRST_RETRY_INTERVAL
-            : REACHABILITY_RETRY_INTERVAL,
-      );
+      yield* Effect.sleep(ready ? REACHABILITY_RETRY_INTERVAL : CONNECTOR_POLL_INTERVAL);
     }
   });
 

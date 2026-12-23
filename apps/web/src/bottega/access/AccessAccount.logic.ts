@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The host's linked account ID, known profiles, and computer slot usage.
- * [OUTPUT]: The linked account label and whether the account has room for another computer.
+ * [OUTPUT]: The linked account label, whether the account has room for another computer, and the plan-and-listing reconciliation of "full" for a turn-on.
  * [POS]: Shared account state for the guide and device management.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -49,6 +49,22 @@ export function planAnswerReadsFull(
     (computer) => computer.environmentId !== thisEnvironmentId,
   ).length;
   return others >= plan.limit;
+}
+
+/**
+ * The plan's count for a turn-on, reconciled with the account's listing: a stale full plan
+ * does not override a newer listing that shows a free place. Only a listing that is not
+ * loaded leaves the plan's count the last word.
+ */
+export function planAnswerReadsFullForTurnOn(
+  plan: RelayClientPlanResponse | null,
+  thisEnvironmentId: EnvironmentId | null,
+  now: number,
+  usage: TunnelUsage,
+): boolean {
+  if (!planAnswerReadsFull(plan, thisEnvironmentId, now)) return false;
+  if (plan?.billing === "on" && usage.used !== null && usage.used < plan.limit) return false;
+  return true;
 }
 
 /**

@@ -8,6 +8,7 @@
 import "~/index.css";
 import { createConnectPlanStore } from "@t3tools/client-runtime/bottega/connect-plan-store";
 import type { PurchaseFlowReport } from "@t3tools/client-runtime/bottega/connect-purchase-flow";
+import { planRenewalEnd } from "@t3tools/client-runtime/bottega/connect-plan";
 import {
   EnvironmentId,
   type RelayClientPlanResponse,
@@ -19,6 +20,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { act, fakeTimers, render } from "../../../test/render";
+import { formatPlanDate } from "./connectPlan.logic";
 import type { RemoteControlState } from "~/bottega/access/remoteControlState";
 import { ConnectAccountPlanButton, ConnectAccountPlanLine } from "./ConnectAccountPlan";
 import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
@@ -477,6 +479,33 @@ it("page 1 compares the plans for Basic and its Upgrade button asks for the upgr
   });
 });
 
+it("page 1 sells the upgrade at its own price also when the yearly offers are missing", async () => {
+  const { ui, happened } = world(
+    paidPlan({
+      offers: [UPGRADE_OFFER],
+    }),
+  );
+  using _date = atFixedDate();
+  await using screen = await render(ui);
+
+  await screen.getByRole("button", { name: "Manage" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect.element(dialog.getByText("Your plan").first()).toBeVisible();
+  // No column prices a year; the upgrade names the difference it costs.
+  await expect.element(dialog.getByText("/ year")).not.toBeInTheDocument();
+  await expect.element(dialog.getByRole("button", { name: "Current plan" })).toBeDisabled();
+
+  await dialog.getByRole("button", { name: /Upgrade · pay / }).click();
+  expect(happened()).toContainEqual({
+    purchaseLink: {
+      offer: "upgrade-pro",
+      environmentId: HERE,
+      locale: "en",
+      seenVersion: 7,
+    },
+  });
+});
+
 it("page 1 leads to the renewal page and back, with the year added to the end", async () => {
   const { ui } = world(paidPlan());
   using _date = atFixedDate();
@@ -486,23 +515,15 @@ it("page 1 leads to the renewal page and back, with the year added to the end", 
   const dialog = page.getByRole("dialog");
   await expect.element(dialog.getByText("Your plan").first()).toBeVisible();
   const until = new Date(NOW + 365 * DAY_MS);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  const stamp = (time: number) => {
-    const date = new Date(time);
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  };
+  const renewalEnd = planRenewalEnd(until.toISOString());
+  expect(renewalEnd).not.toBeNull();
 
   await dialog.getByRole("button", { name: "Renew" }).click();
-  // The rows: the plan, its end now, and the end one calendar year later.
+  // The rows: the plan, its end now, and the end one calendar year later. The dates come from
+  // the production functions — the calendar arithmetic itself is the unit tests' to pin down.
   await expect.element(dialog.getByText("Basic · 1 computer")).toBeVisible();
-  await expect.element(dialog.getByText(`until ${stamp(until.getTime())}`)).toBeVisible();
-  await expect
-    .element(
-      dialog.getByText(
-        `until ${stamp(Date.UTC(until.getUTCFullYear() + 1, until.getUTCMonth(), until.getUTCDate()))}`,
-      ),
-    )
-    .toBeVisible();
+  await expect.element(dialog.getByText(`until ${formatPlanDate(until.getTime())}`)).toBeVisible();
+  await expect.element(dialog.getByText(`until ${formatPlanDate(renewalEnd!)}`)).toBeVisible();
   await expect.element(dialog.getByRole("button", { name: /Renew Basic · / })).toBeVisible();
 
   await dialog.getByRole("button", { name: "Back" }).click();
@@ -551,4 +572,67 @@ it("Pro's renewal offers the change to Basic with its warning, and buys the basi
   expect(happened()).toContainEqual({
     purchaseLink: expect.objectContaining({ offer: "basic" }),
   });
+});
+
+it("a warning line shows also where the card has no fallback line of its own", async () => {
+  const { store } = world(ended());
+  using _date = atFixedDate();
+  function Harness() {
+    useConnectPlan();
+    return <ConnectAccountPlanLine fallback={null} />;
+  }
+  await using screen = await render(
+    <ConnectPlanStoreContext value={store}>
+      <Harness />
+    </ConnectPlanStoreContext>,
+  );
+  await expect.element(screen.getByText(/remote control is paused/)).toBeInTheDocument();
+});
+
+it("a paused computer that is the plan's only computer does not read that all places are taken", async () => {
+  // The relay counts a paused computer as one of computersOn; the row's own computer is
+  // taken out of the count, so a renewed Basic computer does not accuse itself.
+  const paidBasic = (computersOn: (typeof here)[]): Plan =>
+    trial({
+      status: "paid",
+      plan: "basic",
+      limit: 1,
+      trialEndsAt: null,
+      validUntil: new Date(NOW + 300 * DAY_MS).toISOString(),
+      computersOn,
+    });
+  const renderRow = (computersOn: (typeof here)[]) => {
+    const { store } = world(paidBasic(computersOn));
+    function Harness() {
+      useConnectPlan();
+      return (
+        <ConnectRemoteControlRow
+          state="paused"
+          busy={false}
+          unavailableReason={null}
+          onTurnOff={async () => ({ ok: true })}
+          environmentId={HERE}
+        />
+      );
+    }
+    return { store, Harness };
+  };
+
+  const own = renderRow([here]);
+  using _date = atFixedDate();
+  await using screen = await render(
+    <ConnectPlanStoreContext value={own.store}>
+      <own.Harness />
+    </ConnectPlanStoreContext>,
+  );
+  await expect.element(screen.getByText(/comes back by itself in a moment/)).toBeInTheDocument();
+  await screen.unmount();
+
+  const other = renderRow([studio]);
+  await using screenTwo = await render(
+    <ConnectPlanStoreContext value={other.store}>
+      <other.Harness />
+    </ConnectPlanStoreContext>,
+  );
+  await expect.element(screenTwo.getByText(/all in use/)).toBeInTheDocument();
 });

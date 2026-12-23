@@ -1,6 +1,6 @@
 /**
  * [INPUT]: createConnectPlanWatch, createConnectPurchaseFlow and createHostPlanCheck, and what they need of the world as ports: the sign-in of now, the relay's plan, purchase and price requests, the record of the waiting purchase, what the relay last said about billing on this client, a place for the one message a stopped purchase leaves, and the request that tells this computer's server to check its plan.
- * [OUTPUT]: createConnectPlanStore: an account's plan with its one purchase flow, the list prices, and the decision whether the relay bills, which a surface can subscribe to. "It does not bill" holds for one hour: after it, the next moment that would ask anyway asks again, and a paused computer lifts what is left of it. A late answer of a request sent before the "off" never turns billing on; only the answer of a re-ask can. While the relay bills and this computer's server knows plans, the store tells that server to check its plan when the plan's version or status changes, when the relay made a purchase link, when the buyer comes back, and when a screen asks. A check that waits belongs to the sign-in that asked for it.
+ * [OUTPUT]: createConnectPlanStore: an account's plan with its one purchase flow, the list prices, and the decision whether the relay bills, which a surface can subscribe to. "It does not bill" holds for one hour: after it, the next moment that would ask anyway asks again, and a paused computer lifts what is left of it. A late "on" of a request that was sent before the newest "off" never turns billing on: each request remembers the count of "off" answers when it is sent, and its "on" counts only while the count is still the same. While the relay bills and this computer's server knows plans, the store tells that server to check its plan when the plan's version or status changes, when the relay made a purchase link, when the buyer comes back, and when a screen asks. A check that waits belongs to the sign-in that asked for it.
  * [POS]: Bottega Connect billing: the composition a client makes once. The web client gives it the relay, local storage and the toasts in apps/web/src/bottega/connect/connectPlanStore.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -80,14 +80,18 @@ export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPla
   // "off" does not turn billing on again — only the answer of a re-ask can.
   let billing: "on" | "off" | null = null;
   let billingOffHeardAt: number | null = null;
+  // Every "off" answer moves the count. A request remembers the count when it is sent, and
+  // its "on" counts only when no newer "off" was heard since: a late answer of a request
+  // that went out before the "off" never turns billing on again.
+  let offAnswers = 0;
   const billingListeners = new Set<() => void>();
   const billingOff = () =>
     billing === "off" &&
     billingOffHeardAt !== null &&
     ports.now() - billingOffHeardAt < BILLING_OFF_HOLD_MS;
-  const heard = (answer: "on" | "off", reask: boolean) => {
-    // A late answer of a request that went out before the "off" changes nothing.
-    if (billing === "off" && !reask) return;
+  const heard = (answer: "on" | "off", offCountAtSend: number) => {
+    if (answer === "on" && offCountAtSend !== offAnswers) return;
+    if (answer === "off") offAnswers += 1;
     if (billing === answer) {
       if (answer === "off") billingOffHeardAt = ports.now();
       return;
@@ -117,11 +121,10 @@ export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPla
     planChanged: hostPlanCheck.request,
     readPlan: async () => {
       if (billingOff()) return NO_BILLING_PLAN;
-      // The hold ended or was lifted, so this answer may revise the "off".
-      const reask = billing === "off";
+      const offCountAtSend = offAnswers;
       const plan = await ports.readPlan();
       if (plan === null) return null;
-      heard(plan.billing, reask);
+      heard(plan.billing, offCountAtSend);
       return billingOff() ? NO_BILLING_PLAN : plan;
     },
   });
@@ -167,10 +170,10 @@ export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPla
     },
     readOffers: async () => {
       if (billingOff()) return NO_BILLING_OFFERS;
-      const reask = billing === "off";
+      const offCountAtSend = offAnswers;
       const offers = await ports.readOffers();
       if (offers === null) return null;
-      heard(offers.billing, reask);
+      heard(offers.billing, offCountAtSend);
       if (!billingOff()) return offers;
       // A screen that still shows the account's plan takes the decision, without a request.
       // Not awaited: a plan read that is on its way must not hold the prices back.

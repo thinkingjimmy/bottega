@@ -174,10 +174,19 @@ export function resolveConnectPlanSummary(input: {
         : { line: { kind: "paid", plan: paidPlan, validUntil }, action: "manage" };
     }
     default: {
-      // What ended, from the times the service sends: an account that had a paid plan has no
-      // trial's end, or its plan outlived it. `plan` and `validUntil` say nothing here: an
-      // ended account reads null for both. A payment that was voided the same day ends before
-      // the trial did, so the trial is what ended.
+      // The clock crossed the end of an answer that still says what it was: that answer knows
+      // what ended, and the timestamps of an expired answer are never asked. `plan` and
+      // `validUntil` say nothing either: an ended account reads null for both.
+      if (plan.status === "paid") {
+        return { line: { kind: "plan-ended" }, action: "renew" };
+      }
+      if (plan.status === "trial") {
+        return { line: { kind: "trial-ended" }, action: "view-plans" };
+      }
+      // The service's own "expired": what ended is read from the times it sends. An account
+      // that had a paid plan has no trial's end, or its plan outlived it — the trial ends at
+      // the first payment, so even a payment that was voided the same day leaves the void's
+      // later time in `expiredAt`, and the plan is what ended.
       const trialEnd = parseTime(plan.trialEndsAt);
       const expired = parseTime(plan.expiredAt);
       const hadPaid = trialEnd === null || (expired !== null && expired > trialEnd);

@@ -52,7 +52,10 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 import { useSharingAccount, type RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
 import { remoteControlStateOf } from "~/bottega/access/remoteControlState";
-import { pendingRemoteControlSwitchAtom } from "~/bottega/access/remoteControlSwitchStore";
+import {
+  pendingRemoteControlSwitchAtom,
+  switchReplacedOffIdsAtom,
+} from "~/bottega/access/remoteControlSwitchStore";
 import { useSharingAccess } from "~/bottega/access/useSharingAccess";
 import { useCloudLinkState } from "~/cloud/cloudLinkState";
 import { deregisterManagedRelayEnvironmentCommand } from "~/cloud/managedRelayState";
@@ -122,7 +125,7 @@ import {
   type ConnectDeviceItem,
   executeConnectDirectionChange,
   mergeIncompleteSignOutDevices,
-  overlayPeerTurnedOffRemoteControl,
+  turnedOffIdsUnconfirmed,
   resolveConnectStage,
   resolveOutgoingUnavailableReason,
   retainAccountComputersListed,
@@ -268,6 +271,20 @@ function ConnectSettingsPageContent() {
     thisComputerKnown: hostLinkState.data !== null,
   });
 
+  // bottega: the overlay holds until the listing itself reads the computer as off. The computer
+  // a switch replaces reads off from the moment the user chose the switch; its id is not kept
+  // in `peerTurnedOffIds`, because a failed switch puts the computer back. A successful switch
+  // adds it to `switchReplacedOffIdsAtom`, which holds until the listing confirms the turn-off.
+  const pendingSwitch = useAtomValue(pendingRemoteControlSwitchAtom);
+  const switchReplacedId = pendingSwitch?.replacedEnvironmentId ?? null;
+  const switchReplacedOffIds = useAtomValue(switchReplacedOffIdsAtom);
+  const overlaidIds = new Set([
+    ...peerTurnedOffIds,
+    ...switchReplacedOffIds,
+    ...(switchReplacedId !== null ? [switchReplacedId] : []),
+  ]);
+  const unconfirmedTurnedOffIds = turnedOffIdsUnconfirmed(overlaidIds, discoveredEnvironments);
+
   const { host: hostNode, peers: livePeers } = buildConnectDeviceList({
     primaryEnvironmentId: primaryId,
     hostEnvironment: primaryEnvironment,
@@ -281,6 +298,7 @@ function ConnectSettingsPageContent() {
     incomingDevices: host.devices,
     pendingRequests: host.requests,
     removedEnvironmentIds,
+    turnedOffIds: unconfirmedTurnedOffIds,
     updateVersionsById,
     hostFallbackName: gt`This computer`,
     genericDeviceNames: {
@@ -293,19 +311,10 @@ function ConnectSettingsPageContent() {
     },
   });
 
-  // bottega: the overlay holds until the listing itself reads the computer as off. The computer
-  // a switch replaces reads off from the moment the user chose the switch; its id is not kept
-  // in `peerTurnedOffIds`, because a failed switch puts the computer back.
-  const pendingSwitch = useAtomValue(pendingRemoteControlSwitchAtom);
-  const switchReplacedId = pendingSwitch?.replacedEnvironmentId ?? null;
-  const overlaidIds =
-    switchReplacedId !== null && !peerTurnedOffIds.has(switchReplacedId)
-      ? new Set([...peerTurnedOffIds, switchReplacedId])
-      : peerTurnedOffIds;
-  const { peers: overlaidPeers, unconfirmedIds: unconfirmedTurnedOffIds } =
-    overlayPeerTurnedOffRemoteControl(livePeers, overlaidIds, discoveredEnvironments);
+  // Turn-offs this page started end with the listing's own reading; the pending switch's id
+  // never enters this set, because a failed switch puts the computer back.
   const unconfirmedKeptIds = new Set(
-    [...unconfirmedTurnedOffIds].filter((id) => id !== switchReplacedId),
+    [...peerTurnedOffIds].filter((id) => unconfirmedTurnedOffIds.has(id)),
   );
   if (unconfirmedKeptIds.size !== peerTurnedOffIds.size) {
     setPeerTurnedOffIds(unconfirmedKeptIds);
@@ -313,9 +322,18 @@ function ConnectSettingsPageContent() {
 
   const { peers, all } = mergeIncompleteSignOutDevices({
     host: hostNode,
-    peers: overlaidPeers,
+    peers: livePeers,
     incompleteDevices: incompleteSignOutDevices,
   });
+
+  // A successful switch's replaced computer reads off until the listing confirms it.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Drops the ids the listing confirms.
+  useEffect(() => {
+    const kept = new Set([...switchReplacedOffIds].filter((id) => unconfirmedTurnedOffIds.has(id)));
+    if (kept.size !== switchReplacedOffIds.size) {
+      void appAtomRegistry.set(switchReplacedOffIdsAtom, kept);
+    }
+  }, [switchReplacedOffIds, unconfirmedTurnedOffIds]);
 
   // bottega: the guide is about this computer, so it needs one that
   // the signed-in account can share.
