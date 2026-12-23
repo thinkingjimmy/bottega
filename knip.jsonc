@@ -202,7 +202,6 @@
       // and ignore knip 6.34 false positives on dual named+namespace re-export barrels.
       "ignoreIssues": {
         "src/mobileThreadTitle.ts": ["exports"],
-        "src/newProvider.ts": ["exports"],
         "src/state/environmentShells.ts": ["exports"],
         "src/state/previewTunnel.ts": ["exports"],
         "src/state/pullRequestRefreshes.ts": ["exports"],
