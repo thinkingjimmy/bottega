@@ -12,6 +12,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ServerOwnership from "../serverOwnership.ts";
+import { BOTTEGA_LEDGER, bottegaMigrationManifest } from "./bottega/BottegaMigrations.ts";
 import { BUILD_MIGRATION_HEAD, migrationManifest, runMigrations } from "./Migrations.ts";
 import * as SqlitePersistence from "./Sqlite.ts";
 
@@ -129,6 +130,25 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("layerCliConfig",
         assert.instanceOf(opened.failure, SqlitePersistence.ServerOwnsDatabaseError);
       }
     }).pipe(Effect.scoped, Effect.provide(layerT3Home)),
+  );
+
+  // An upgrade between two builds with the same upstream migrations has only these to run.
+  it.effect("runs pending Bottega migrations when the upstream sequence is current", () =>
+    Effect.gen(function* () {
+      yield* migrateTo(BUILD_MIGRATION_HEAD);
+
+      const rows = yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        return yield* sql<{ readonly migration_id: number; readonly name: string }>`
+          SELECT migration_id, name FROM ${sql(BOTTEGA_LEDGER)} ORDER BY migration_id
+        `;
+      }).pipe(Effect.provide(SqlitePersistence.layerCliConfig));
+
+      assert.deepStrictEqual(
+        rows.map((row) => [row.migration_id, row.name] as const),
+        bottegaMigrationManifest,
+      );
+    }).pipe(Effect.provide(layerT3Home)),
   );
 
   it.effect("rejects a newer schema before changing the journal mode or clearing statistics", () =>
