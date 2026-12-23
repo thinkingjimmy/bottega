@@ -247,6 +247,8 @@ export interface FakeThread {
   readonly id: ThreadId;
   // bottega: Optional project override for testing cross-project isolation across threads.
   readonly projectId?: ProjectId;
+  // bottega: Group members can share the canvas across projects.
+  readonly group?: OrchestrationV2ThreadShell["group"];
   readonly title: string;
   /** Defaults to GPT-5.4 on Codex. */
   readonly modelSelection?: ModelSelection;
@@ -298,6 +300,8 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
     id: thread.id,
     // bottega: Honor optional FakeThread projectId for cross-project isolation tests.
     projectId: thread.projectId ?? PROJECT_ID,
+    // bottega: Keep group membership in the shell and the thread projection.
+    ...(thread.group === undefined ? {} : { group: thread.group }),
     title: thread.title,
     providerInstanceId: modelSelection.instanceId,
     modelSelection,
@@ -355,6 +359,8 @@ function projectionOf(thread: FakeThread): OrchestrationV2ThreadProjection {
     thread: {
       id: shell.id,
       projectId: shell.projectId,
+      // bottega: Loading a thread must preserve its group.
+      ...(shell.group === undefined ? {} : { group: shell.group }),
       title: shell.title,
       providerInstanceId: shell.providerInstanceId,
       modelSelection: shell.modelSelection,
@@ -686,6 +692,12 @@ export function installFakeEnvironment(
       pendingDispatches = [];
     },
   };
+}
+
+// bottega: Model a remote membership change without replacing the environment.
+export function publishThreadFixtures(next: readonly FakeThread[]) {
+  threads = next;
+  publishShell();
 }
 
 /** Answers the oldest unanswered command with the server's rejection. */

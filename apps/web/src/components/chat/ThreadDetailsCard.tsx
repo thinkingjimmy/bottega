@@ -46,6 +46,8 @@ export function ThreadDetailsCard({
   const gt = useGT();
   const ownerDocument = useOwnerWindow().document;
   const detailsArea = workspaceAreaProps("details", 3, gt`Thread details`);
+  // bottega: Focus the requested thread even if another column has an inline details panel.
+  const detailsKey = `details:${threadRef.environmentId}:${threadRef.threadId}`;
   const canvas = useChatCanvas();
   const preferredPlacement = canvas?.preferredDetailsCard ?? null;
   const placement = canvas?.detailsCardPlacement ?? null;
@@ -175,7 +177,7 @@ export function ThreadDetailsCard({
       {placement && inlineOpen ? (
         <aside
           {...detailsArea}
-          data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
+          data-workspace-focus-key={detailsKey}
           // Skip the return transition to avoid overlapping the rising preview.
           className={cn(
             "absolute z-20",
@@ -199,9 +201,9 @@ export function ThreadDetailsCard({
       <PopoverPopup
         {...(mode === "popover" ? detailsArea : {})}
         role="dialog"
-        data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
+        data-workspace-focus-key={detailsKey}
         initialFocus={() => {
-          requestWorkspaceFocus({ area: "details" }, ownerDocument);
+          requestWorkspaceFocus({ area: detailsKey }, ownerDocument);
           return false;
         }}
         anchor={anchor}

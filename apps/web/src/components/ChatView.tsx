@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Thread projections, composer drafts, message edits, panel state, and route visibility.
  * [OUTPUT]: ChatView for server threads, local drafts, and embedded conversations.
- * [POS]: Composes the timeline, the composer with its background work shelf, and thread-owned panels.
+ * [POS]: Composes the timeline, the composer with its background work shelf, and panels owned by each conversation, including group cards.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -16,20 +16,13 @@ import {
   MULTI_COLUMN_CHAT_COLUMN_CLASS,
   MULTI_COLUMN_CHAT_HEADER_CLASS,
   MultiColumnHeaderAddTrigger,
-  MultiColumnMainChatColumn,
-  MultiColumnMainChatHeader,
-  MultiColumnMainChatHeaderLeading,
-  MultiColumnMainChatHeaderTrailing,
+  MultiColumnChatColumn,
+  MultiColumnChatHeader,
+  MultiColumnChatHeaderLeading,
+  MultiColumnChatHeaderTrailing,
   MultiColumnWorkspaceShell,
   useMultiColumnWorkspace,
 } from "~/bottega/panel/MultiColumnWorkspaceShell";
-// bottega: Cross-checkout target actions (Files / Diff / Terminal) for Multi-column thread groups.
-import { useMultiColumnGroupTargetActions } from "~/bottega/panel/multiColumnTargetSurface";
-// bottega: Keep inactive Multi-column groupPeer surfaces out of the ordinary right panel.
-import {
-  filterInactiveGroupPeerPanelState,
-  filterInactiveGroupPeerSurfaces,
-} from "~/bottega/panel/multiColumnStore.logic";
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { isVisiblePanel } from "~/bottega/featureVisibility";
@@ -1467,11 +1460,6 @@ export default function ChatView(props: ChatViewProps) {
   // bottega: Keep activePreviewState for Multi-column preview cards.
   const activePreviewState = useThreadPreviewState(activeThreadRef);
   const rightPanelOpen = rightPanelState.isOpen;
-  // bottega: Cross-checkout Files / Diff / Terminal actions for Multi-column thread groups.
-  const multiColumnGroupTargetActions = useMultiColumnGroupTargetActions({
-    hostThreadRef: activeThreadRef,
-    onDiffPanelOpen,
-  });
   // bottega: Resolve Labs Multi-column workspace state and sync effective card-layout quotas.
   const multiColumn = useMultiColumnWorkspace({
     embedded,
@@ -1480,7 +1468,6 @@ export default function ChatView(props: ChatViewProps) {
     threadRef: activeThreadRef,
     rightPanelState,
     previewSessions: activePreviewState.sessions,
-    ...multiColumnGroupTargetActions,
   });
   // bottega: Electron draws the browser outside the thread, so it needs the thread's visibility.
   const hiddenThread = use(HiddenThreadContext);
@@ -1498,10 +1485,7 @@ export default function ChatView(props: ChatViewProps) {
   );
   const rightPanelPresent = rightPanelPresence.present;
   // bottega: Keep same-project App/Base iframes warm across thread switches while strictly clearing on project change or explicit tab close.
-  const currentThreadPanelSurfaces = filterInactiveGroupPeerSurfaces(
-    rightPanelState.surfaces,
-    multiColumn.cardsActive,
-  );
+  const currentThreadPanelSurfaces = rightPanelState.surfaces;
   const warmPanelApps = useWarmPanelApps({
     projectId: embedded ? null : activeThread?.projectId,
     threadRef: embedded ? null : activeThreadRef,
@@ -1516,13 +1500,10 @@ export default function ChatView(props: ChatViewProps) {
     multiColumn.cardsActive ||
     (!multiColumn.selected && rightPanelPresent && !shouldUsePlanSidebarSheet);
   // What the panel draws, which outlives `rightPanelState` while the panel animates closed.
-  // bottega: Never leak Multi-column groupPeer surfaces into the ordinary right panel when group cards are inactive.
-  const renderedRightPanelState = filterInactiveGroupPeerPanelState(
+  const renderedRightPanelState =
     rightPanelPresence.value !== null && poppedOut
       ? withoutConversationSurfaces(rightPanelPresence.value)
-      : rightPanelPresence.value,
-    multiColumn.cardsActive,
-  );
+      : rightPanelPresence.value;
   // bottega: Keep current thread surfaces available while warm same-project App tabs stay mounted.
   const renderedRightPanelSurfaces =
     renderedRightPanelState?.surfaces ?? (retainAppTabs ? currentThreadPanelSurfaces : []);
@@ -2450,8 +2431,12 @@ export default function ChatView(props: ChatViewProps) {
   const onInterruptStable = useStableCallback(onInterrupt);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window listener for the desktop snapshot event that focuses the composer
   useEffect(
-    () => (embedded || poppedOut ? undefined : subscribeSnapShotComposerFocus(focusComposerStable)),
-    [embedded, poppedOut, focusComposerStable],
+    // bottega: The desktop capture shortcut follows the focused group column.
+    () =>
+      embedded || poppedOut || backgroundThread
+        ? undefined
+        : subscribeSnapShotComposerFocus(focusComposerStable),
+    [embedded, poppedOut, backgroundThread, focusComposerStable],
   );
   const insertArtifactTemplate = (template: CodexArtifactTemplate) => {
     const composer = composerRef.current;
@@ -2553,7 +2538,12 @@ export default function ChatView(props: ChatViewProps) {
   const canvasPreview = useThreadPreviewCanvasSource(activeThreadRef, shownPreviewMiniPlayer);
   // bottega: A new thread starts with its details card closed.
   useNewThreadDetailsClosed(activeThreadRef, isDraftHeroState);
-  const detailsCardThread = embedded ? null : activeThreadRef;
+  // bottega: Each visible conversation owns its header and details.
+  const inGroupColumn = multiColumn.groupMode;
+  const ownsThreadDetails = !embedded;
+  const showThreadDetails =
+    ownsThreadDetails && (!inGroupColumn || (!hiddenThread && !multiColumn.chatHidden));
+  const detailsCardThread = ownsThreadDetails ? activeThreadRef : null;
   const threadPanelInlineOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, detailsCardThread, "inline"),
   );
@@ -2812,7 +2802,8 @@ export default function ChatView(props: ChatViewProps) {
   useFocusComposerOnThreadOpen(
     activeThreadRef,
     workspaceLayoutElement,
-    !embedded,
+    // bottega: Only the focused conversation may move keyboard focus.
+    !embedded && !backgroundThread,
     terminalUiState.terminalOpen,
     isCoarsePointer ? ignoreComposerEvent : focusComposerStable,
   );
@@ -2820,6 +2811,8 @@ export default function ChatView(props: ChatViewProps) {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window focus listener that refocuses the composer after the window regains focus on a fine pointer
   useEffect(() => {
     if (
+      // bottega: Sibling conversations must not compete for focus when the window activates.
+      backgroundThread ||
       embedded ||
       !activeThread?.id ||
       terminalUiState.terminalOpen ||
@@ -2863,6 +2856,8 @@ export default function ChatView(props: ChatViewProps) {
     };
   }, [
     activeThread?.id,
+    // bottega: Rebind the window listener when focus moves to another column.
+    backgroundThread,
     embedded,
     focusComposerStable,
     isCoarsePointer,
@@ -3619,7 +3614,8 @@ export default function ChatView(props: ChatViewProps) {
     copyActiveThreadReferenceStable,
   ]);
 
-  usePasteToFocusComposer(embedded ? null : activeThreadId, composerRef);
+  // bottega: Only the focused conversation handles paste outside an editor.
+  usePasteToFocusComposer(embedded || backgroundThread ? null : activeThreadId, composerRef);
   // A delegated task is a remote thread's subagent.
   const isSubagentThread =
     activeThread?.lineage.relationshipToParent === "subagent" || delegatedFrom !== null;
@@ -4363,7 +4359,7 @@ export default function ChatView(props: ChatViewProps) {
   const panelToggleControls = (
     <PanelLayoutControls
       {...panelToggleControlProps}
-      // bottega: Thread details moves into the main chat card header while the Multi-column top shelf is active.
+      // bottega: Thread details moves into the chat header while the Multi-column top shelf is active.
       showThreadPanelControl={!inlineRightPanelOwnsTitleBar && !multiColumn.shelfActive}
     />
   );
@@ -4602,14 +4598,40 @@ export default function ChatView(props: ChatViewProps) {
     projectId: detailsProjectId,
     worktreePath: detailsWorktreePath,
   } = activeThread;
-  const detailsTaskList = embedded ? null : findLatestTaskList(serverProjection);
+  // bottega: The same title, project actions and task list follow each member's own thread.
+  const detailsTaskList = ownsThreadDetails ? findLatestTaskList(serverProjection) : null;
+  const chatHeader = (
+    <ChatHeader
+      activeThreadEnvironmentId={activeThread.environmentId}
+      activeThreadId={activeThread.id}
+      isServerThread={isServerThread}
+      activeThreadTitle={activeThread.title}
+      activeThreadLinkOrigin={
+        activeThreadShell?.linkOrigin == null
+          ? null
+          : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label)
+      }
+      activeProject={activeProject ?? null}
+      parentThreadLink={headerParentThreadLink}
+      onOpenThread={onOpenRelatedThreadStable}
+      // bottega: Group card actions sit in the row and need no reserved overlay space.
+      groupCard={inGroupColumn}
+      rightPanelOpen={inlineRightPanelOwnsTitleBar || multiColumn.shelfActive}
+      // A pop-out is pinned to its thread, so its project is a label there.
+      {...(poppedOut ? {} : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
+      {...(activeDraftLogicalProjectKey
+        ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
+        : {})}
+      {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
+    />
+  );
 
   // bottega: Delegate Multi-column shelf, equal-width card deck, and responsive narrow-sheet composition to the Bottega shell.
   const content = (
     <MultiColumnWorkspaceShell
       workspace={multiColumn}
       containerRef={setWorkspaceLayoutElement}
-      mainThreadTitle={activeThread.title}
+      threadTitle={activeThread.title}
       activeSurfaceId={rightPanelState.activeSurfaceId}
       rightPanelOpen={rightPanelOpen}
       previewServerEpoch={activePreviewState.serverEpoch}
@@ -4659,15 +4681,16 @@ export default function ChatView(props: ChatViewProps) {
           <BottegaDeviceCloseDialogHost threadKey={activeThreadKey} />
         </>
       )}
-      {rightPanelControlsAtRoot && !embedded && showPanelLayoutControls
+      {/* bottega: Only the focused column supplies the common Add menu. */}
+      {multiColumn.ownsControls && rightPanelControlsAtRoot && !embedded && showPanelLayoutControls
         ? panelLayoutControls
         : null}
-      {/* bottega: Frame and bind the main conversation column as a peer sortable/hideable/maximizable card in Multi-column mode. */}
-      <MultiColumnMainChatColumn
+      {/* bottega: Frame and bind the conversation column as a sortable card in Multi-column mode. */}
+      <MultiColumnChatColumn
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
           rightPanelMaximized ? "w-0 flex-none" : "flex-1",
-          // bottega: Frame only the main conversation as a rounded card when the Multi-column top shelf is active.
+          // bottega: Frame only the conversation as a rounded card when the Multi-column top shelf is active.
           !embedded && MULTI_COLUMN_CHAT_COLUMN_CLASS,
         )}
         data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
@@ -4686,8 +4709,8 @@ export default function ChatView(props: ChatViewProps) {
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
         {embedded ? null : (
-          // bottega: Render main Chat header inside MultiColumnMainChatHeader so it participates in peer card header chrome and drag reorder.
-          <MultiColumnMainChatHeader
+          // bottega: Render chat header inside MultiColumnChatHeader so it participates in the shared card controls and drag reorder.
+          <MultiColumnChatHeader
             ref={threadPanelPopoverAnchorRef}
             data-chat-header
             className={cn(
@@ -4705,8 +4728,8 @@ export default function ChatView(props: ChatViewProps) {
               MULTI_COLUMN_CHAT_HEADER_CLASS,
             )}
           >
-            {/* bottega: Peer drag handle for the main Chat card in Multi-column group mode. */}
-            <MultiColumnMainChatHeaderLeading />
+            {/* bottega: Each group member has a drag handle. */}
+            <MultiColumnChatHeaderLeading />
             {/* bottega: The active Multi-column top shelf owns its no-drag region, so skip the header's fixed overlay. */}
             {isElectron && rightPanelControlsAtRoot && !multiColumn.shelfActive ? (
               <span
@@ -4724,35 +4747,14 @@ export default function ChatView(props: ChatViewProps) {
             {inlineRightPanelOwnsTitleBar && !multiColumn.shelfActive
               ? threadPanelHeaderControl
               : null}
-            <ChatHeader
-              activeThreadEnvironmentId={activeThread.environmentId}
-              activeThreadId={activeThread.id}
-              isServerThread={isServerThread}
-              activeThreadTitle={activeThread.title}
-              activeThreadLinkOrigin={
-                activeThreadShell?.linkOrigin == null
-                  ? null
-                  : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label)
-              }
-              activeProject={activeProject ?? null}
-              parentThreadLink={headerParentThreadLink}
-              onOpenThread={onOpenRelatedThreadStable}
-              // bottega: Reserve single-button header padding when Multi-column top shelf places thread details inside the thread card.
-              rightPanelOpen={inlineRightPanelOwnsTitleBar || multiColumn.shelfActive}
-              // A pop-out is pinned to its thread, so its project is a label there.
-              {...(poppedOut ? {} : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
-              {...(activeDraftLogicalProjectKey
-                ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
-                : {})}
-              {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
-            />
-            {/* bottega: Keep thread details toggle alongside main Chat card actions (Maximize, and in group mode Settle/Hide/Remove) when Multi-column top shelf is active. */}
+            {chatHeader}
+            {/* bottega: Keep thread details alongside the column actions. */}
             {multiColumn.shelfActive ? (
-              <MultiColumnMainChatHeaderTrailing>
+              <MultiColumnChatHeaderTrailing>
                 {threadPanelHeaderControl}
-              </MultiColumnMainChatHeaderTrailing>
+              </MultiColumnChatHeaderTrailing>
             ) : null}
-          </MultiColumnMainChatHeader>
+          </MultiColumnChatHeader>
         )}
 
         <div className="relative flex min-h-0 min-w-0 flex-1">
@@ -4949,6 +4951,12 @@ export default function ChatView(props: ChatViewProps) {
                 2,
                 showProviderSubagentBar ? "Subagent" : undefined,
               )}
+              // bottega: Closing a group member's details returns focus to its own composer.
+              data-workspace-focus-key={
+                multiColumn.cardsActive && activeThreadKey
+                  ? `composer:${activeThreadKey}`
+                  : undefined
+              }
               ref={(overlay: HTMLDivElement | null) => {
                 setComposerOverlayElement(overlay);
                 attachFollowComposerOverlay(overlay);
@@ -5126,7 +5134,8 @@ export default function ChatView(props: ChatViewProps) {
               />
             ) : null}
 
-            {embedded ? null : (
+            {/* bottega: A hidden column must not leave a details popover over another thread. */}
+            {showThreadDetails && (
               <>
                 <BranchRestoreConfirmHost
                   threadKey={activeThreadKey}
@@ -5136,6 +5145,7 @@ export default function ChatView(props: ChatViewProps) {
                 />
 
                 <ThreadDetailsPanel
+                  // bottega: Anchor the popover to the header of the owning column.
                   anchor={threadPanelPopoverAnchorRef}
                   handle={threadPanelPopoverHandle}
                   forceNewWorktree={multipleModelSelections !== null}
@@ -5235,7 +5245,7 @@ export default function ChatView(props: ChatViewProps) {
         {activeThreadRef && !embedded ? (
           <RightPanelTerminalReconciler threadRef={activeThreadRef} />
         ) : null}
-      </MultiColumnMainChatColumn>
+      </MultiColumnChatColumn>
 
       {/* bottega: Keep the existing panel container around the sandboxed App iframe when not in Multi-column mode. */}
       {(rightPanelPresent || retainAppTabs) &&
@@ -5328,7 +5338,7 @@ export default function ChatView(props: ChatViewProps) {
         <ThreadHandoffFollower shell={activeThreadShell} />
       )}
       {/* bottega: Gate visit tracking on actual card visibility while keeping the hidden editor mounted. */}
-      {hiddenThread || multiColumn.mainChatHidden ? null : (
+      {hiddenThread || multiColumn.chatHidden ? null : (
         <ThreadVisitWatermark threadRef={routeThreadRef} />
       )}
       <ExpandedImageDialogHost

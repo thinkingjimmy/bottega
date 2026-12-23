@@ -102,6 +102,13 @@ import {
   SidebarMultiColumnSectionGroups,
   useSidebarMultiColumnGroups,
 } from "~/bottega/sidebar/useSidebarMultiColumnGroups";
+// bottega: Group rows have their own navigation keys.
+import { readGroupFocusKey } from "~/bottega/panel/groupWorkspaceFocus";
+import {
+  groupIdFromRowKey,
+  groupHasAvailableMember,
+  multiColumnGroupRowId,
+} from "~/bottega/sidebar/multiColumnSidebarGroups.logic";
 import {
   memo,
   useEffect,
@@ -992,7 +999,10 @@ const threadSearchResultId = (index: number) => `sidebar-thread-search-result-${
 
 // Continuations that outlive a render read the open thread from the router.
 function readRouteThreadKey(router: AnyRouter): string | null {
-  const target = resolveThreadRouteTarget(router.state.matches.at(-1)?.params ?? {});
+  // bottega: Route-level commands can target whichever conversation currently has focus.
+  const params = router.state.matches.at(-1)?.params;
+  if (params && "groupId" in params && params.groupId) return readGroupFocusKey(params.groupId);
+  const target = resolveThreadRouteTarget(params ?? {});
   const draft =
     target?.kind === "draft"
       ? useComposerDraftStore.getState().getDraftSession(target.draftId)
@@ -1106,7 +1116,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const toggleThreadSelection = useThreadSelectionStore((s) => s.toggleThread);
   const rangeSelectTo = useThreadSelectionStore((s) => s.rangeSelectTo);
   // A Settings or Usage modal keeps the thread behind it current.
-  const routeTarget = useShownThreadRouteTarget().shownTarget;
+  // bottega: The highlighted row and keyboard navigation follow the group, not a member.
+  const { shownTarget: routeTarget, shownGroupId } = useShownThreadRouteTarget();
   // Read matches, not location, so this agrees with the params routeTarget reads.
   const routeUtilityPathname = useMatches({
     select: (matches) =>
@@ -1231,8 +1242,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
-  const routeRowThreadKey =
-    routeThreadRef === null
+  // bottega: Keep a stable sidebar row while focus moves between columns.
+  const routeRowThreadKey = shownGroupId
+    ? multiColumnGroupRowId(shownGroupId)
+    : routeThreadRef === null
       ? null
       : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
   // The open draft's first send names its thread in place; a finalized draft reached by
@@ -1678,6 +1691,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     return mapping;
   })();
 
+  // bottega: Clicking a group never resolves or opens a member's thread route.
+  const navigateToGroup = (groupId: string) => {
+    clearSelection();
+    if (isMobile) setOpenMobile(false);
+    return router.navigate({ to: "/groups/$groupId", params: { groupId } });
+  };
   const navigateToThread = (threadRef: ScopedThreadRef, state?: HistoryState) => {
     if (useThreadSelectionStore.getState().selectedThreadKeys.size > 0) {
       clearSelection();
@@ -1858,36 +1877,53 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const orderedKeys = orderedThreadKeysRef.current;
     const settledKeys = settledThreadKeysRef.current;
     const snoozedKeys = snoozedThreadKeysRef.current;
-    const anchorKey = routeThreadKey === threadKey ? routeRowThreadKey : null;
-    const currentIndex = orderedKeys.indexOf(anchorKey ?? threadKey);
-    const nextCardRefs =
+    // bottega: Park a conversation in place while the rest of its group stays active.
+    if (
+      wrap &&
+      shownGroupId &&
+      groupHasAvailableMember(
+        shownGroupId,
+        threadByKeyRef.current.values(),
+        new Date().toISOString(),
+        new Set([threadKey, ...(coParkingKeys ?? [])]),
+      )
+    )
+      return null;
+    const currentIndex = orderedKeys.indexOf(
+      routeThreadKey === threadKey ? (routeRowThreadKey ?? threadKey) : threadKey,
+    );
+    const candidates =
       currentIndex === -1
         ? []
         : [
             ...orderedKeys.slice(currentIndex + 1),
             ...(wrap ? orderedKeys.slice(0, currentIndex) : []),
-          ].flatMap((key) => {
-            const thread = threadByKeyRef.current.get(key);
-            return thread &&
-              !settledKeys.has(key) &&
-              !snoozedKeys.has(key) &&
-              !coParkingKeys?.has(key)
-              ? [scopeThreadRef(thread.environmentId, thread.id)]
-              : [];
-          });
+          ].filter(
+            (key) => !settledKeys.has(key) && !snoozedKeys.has(key) && !coParkingKeys?.has(key),
+          );
     return () => {
-      // Another client can delete, settle or snooze a candidate while the park is pending.
+      // bottega: Resolve the next row after the write. Its group may have lost a member.
       const now = new Date().toISOString();
-      const nextRef = nextCardRefs.find((ref) => {
+      for (const key of candidates) {
+        const groupId = groupIdFromRowKey(key);
+        if (groupId !== null) {
+          if (
+            !groupHasAvailableMember(groupId, threadByKeyRef.current.values(), now, coParkingKeys)
+          )
+            continue;
+          void navigateToGroup(groupId);
+          return;
+        }
+        const candidate = threadByKeyRef.current.get(key);
+        if (!candidate) continue;
+        const ref = scopeThreadRef(candidate.environmentId, candidate.id);
         const thread = readThreadShell(ref);
-        return (
-          thread !== null &&
-          thread.settledOverride !== "settled" &&
-          !effectiveSnoozed(thread, { now })
-        );
-      });
-      if (nextRef) navigateToThread(nextRef);
-      else if (shell) void handleNewThread(scopeProjectRef(shell.environmentId, shell.projectId));
+        if (thread && thread.settledOverride !== "settled" && !effectiveSnoozed(thread, { now })) {
+          navigateToThread(ref);
+          return;
+        }
+      }
+      if (shell) void handleNewThread(scopeProjectRef(shell.environmentId, shell.projectId));
       else void router.navigate({ to: "/" });
     };
   };
@@ -3645,6 +3681,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       });
       const navigateToThreadKey = (targetThreadKey: string | null) => {
         if (!targetThreadKey) return false;
+        // bottega: Jumps and traversal share the sidebar's group destinations.
+        const groupId = groupIdFromRowKey(targetThreadKey);
+        if (groupId !== null) {
+          event.preventDefault();
+          event.stopPropagation();
+          void navigateToGroup(groupId);
+          return true;
+        }
         const targetThread = threadByKey.get(targetThreadKey);
         if (!targetThread) return false;
         event.preventDefault();
@@ -3681,6 +3725,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     };
   }, [
     keybindings,
+    navigateToGroup,
     navigateToThread,
     orderedThreadKeys,
     routeRowThreadKey,
@@ -4120,7 +4165,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       };
                       // bottega: Shared whole-group action bindings for single-row Multi-column groups.
                       const multiColumnGroupBindings = {
-                        routeRowThreadKey,
+                        routeThreadKey,
                         showJumpHints,
                         jumpLabelByKey,
                         groupTintEnabled,
@@ -4139,7 +4184,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           targets: ReadonlyArray<Pick<SidebarThreadSummary, "environmentId">>,
                           triage?: boolean,
                         ) => checkThreadOperations(targets, triage, messages),
-                        navigateToThread,
+                        navigateToGroup,
                         requestThreadGroupUnpinConfirmation,
                         attemptPin,
                         attemptUnpin,

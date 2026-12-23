@@ -1,11 +1,10 @@
 /**
  * [INPUT]: Synthetic thread shells, folder groups, and multiColumnSidebarGroups.logic pure functions.
- * [OUTPUT]: Unit tests covering gating, non-splitting section priority, status ranking, wake time, anchor selection, action targets, and project-folder placement.
+ * [OUTPUT]: Unit tests covering gating, non-splitting section priority, status ranking, wake time, group navigation, action targets, and project-folder placement.
  * [POS]: Unit test suite beside apps/web/src/bottega/sidebar/multiColumnSidebarGroups.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
 import {
   EnvironmentId,
@@ -18,10 +17,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "~/test-fixtures";
 import {
+  groupHasAvailableMember,
   isMultiColumnSidebarGroupsActive,
   projectMultiColumnSidebar,
   resolveMultiColumnGroupActionTargets,
-  resolveMultiColumnGroupAnchorThread,
   resolveMultiColumnGroupHeadingStatus,
   resolveMultiColumnGroupSection,
   resolveMultiColumnGroupWakeAt,
@@ -319,7 +318,7 @@ describe("non-splitting single-row section ownership", () => {
   });
 });
 
-describe("status aggregation, PR count, anchor thread, and action targets", () => {
+describe("status aggregation, PR count, and action targets", () => {
   const group: ThreadGroup = {
     id: "g-meta",
     name: "Release",
@@ -369,7 +368,7 @@ describe("status aggregation, PR count, anchor thread, and action targets", () =
     ).toBeNull();
   });
 
-  it("deduplicates shared PR links across members and picks the right anchor thread", () => {
+  it("deduplicates shared PR links across members and keeps one stable navigation key", () => {
     const sharedPr: ThreadPullRequestLink = {
       host: "github.com",
       repository: "acme/repo",
@@ -402,20 +401,14 @@ describe("status aggregation, PR count, anchor thread, and action targets", () =
     const projected = projectWithDefaults([t1, t2, t3]);
     const g = projected.activeGroups[0]!;
     expect(g.pullRequestCount).toBe(1);
-    // Primary member is earliest createdAt (t3)
-    expect(g.primaryMember.id).toBe(t3.id);
-    // Anchor picks most recently visited ACTIVE member (t2), skipping settled t3
-    expect(g.anchorThread.id).toBe(t2.id);
-
-    // If user is currently viewing t1, anchor stays on t1
-    const routeKey = scopedThreadKey(scopeThreadRef(t1.environmentId, t1.id));
-    expect(
-      resolveMultiColumnGroupAnchorThread([t1, t2, t3], "active", {
-        now: NOW,
-        routeThreadKey: routeKey,
-        localLastVisitedAtById: {},
-      }).id,
-    ).toBe(t1.id);
+    expect(projected.orderedRowThreadKeys).toEqual([g.id]);
+    const viewed = projectWithDefaults([t1, t2, t3], { routeRowThreadKey: g.id });
+    expect(viewed.activeGroups[0]?.isActive).toBe(true);
+    expect(viewed.orderedRowThreadKeys).toEqual([g.id]);
+    const leaving = new Set([t1.environmentId + ":" + t1.id]);
+    expect(groupHasAvailableMember(group.id, g.members, NOW, leaving)).toBe(true);
+    leaving.add(t2.environmentId + ":" + t2.id);
+    expect(groupHasAvailableMember(group.id, g.members, NOW, leaving)).toBe(false);
 
     // Whole-group action targets exclude already-settled members for pin/settle/snooze
     const targets = resolveMultiColumnGroupActionTargets(g, NOW);

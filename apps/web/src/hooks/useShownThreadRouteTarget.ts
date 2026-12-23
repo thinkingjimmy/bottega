@@ -1,5 +1,5 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { useMatches } from "@tanstack/react-router";
+import { useMatches, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 
 import {
@@ -27,5 +27,13 @@ export function useShownThreadRouteTarget() {
   if (!modalOpen && threadRouteTargetKey(backgroundTarget) !== threadRouteTargetKey(routeTarget)) {
     setBackgroundTarget(routeTarget);
   }
-  return { shownTarget: modalOpen ? backgroundTarget : routeTarget, modalOpen };
+  // bottega: A modal retains the whole group even if no column has focus.
+  const groupId = useParams({ strict: false, select: (p) => p.groupId ?? null });
+  const [backgroundGroupId, setBackgroundGroupId] = useState(groupId);
+  if (!modalOpen && backgroundGroupId !== groupId) setBackgroundGroupId(groupId);
+  return {
+    shownGroupId: modalOpen ? backgroundGroupId : groupId,
+    shownTarget: modalOpen ? backgroundTarget : routeTarget,
+    modalOpen,
+  };
 }

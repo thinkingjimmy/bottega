@@ -325,7 +325,7 @@ export function MultiColumnAddMenu(props: MultiColumnAddMenuProps) {
     ? deriveMultiColumnGroupPullRequests(props.groupContext.members)
     : null;
   const groupLinkedItems = props.groupContext
-    ? aggregateGroupLinkedItems(props.threadRef, props.groupContext.members)
+    ? aggregateGroupLinkedItems(props.groupContext.members)
     : null;
   const hasGroupLinkedItems =
     groupLinkedItems !== null &&

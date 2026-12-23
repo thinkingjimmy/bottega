@@ -1,11 +1,11 @@
 /**
- * [INPUT]: Synthetic EnvironmentThreadShell members, group layouts, RightPanelSurfaces, and projects.
- * [OUTPUT]: Unit tests for group-level stable layout persistence, manual-merge initial state, 4-column Agent auto-open rule, peer main-chat reorder/hide safety floor, maximize resolution, single-thread settle, dissolution cleanup, and checkout target deduplication.
+ * [INPUT]: Synthetic EnvironmentThreadShell members, group layouts, tool keys, and projects.
+ * [OUTPUT]: Unit tests for group-level stable layout persistence, manual-merge initial state, 4-column Agent auto-open rule, independent column visibility, maximize resolution, single-thread settle, dissolution cleanup, and checkout target deduplication.
  * [POS]: Unit test suite beside apps/web/src/bottega/panel/multiColumnGroupWorkspace.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -13,27 +13,20 @@ import type {
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import type { RightPanelSurface } from "~/rightPanelStore";
-
-import { MULTI_COLUMN_CHAT_COLUMN_ID } from "./multiColumnResize.logic";
 import {
   __resetMultiColumnGroupLayoutsForTests,
   buildMultiColumnGroupCheckoutTargets,
-  canonicalKeyToLocalColumnId,
-  createInitialMultiColumnGroupLayout,
   getMultiColumnGroupLayoutSnapshot,
-  groupPeerThreadSurface,
   groupThreadColumnKey,
-  isAgentCreatedGroupThread,
-  isPortableGroupToolSurface,
-  planGroupDissolutionSurfaceIds,
+  groupToolColumnKey,
+  groupMemberKey,
+  resolveGroupColumns,
   planHideColumnFromGroupLayout,
   planOpenGroupThreadInLayout,
   planReorderGroupLayoutColumns,
   planSettleGroupThreadInLayout,
   reconcileMultiColumnGroupLayout,
   resetMultiColumnGroupWeights,
-  resolveMultiColumnWorkspaceColumns,
   setMultiColumnGroupLayout,
   updateMultiColumnGroupWeights,
 } from "./multiColumnGroupWorkspace.logic";
@@ -97,498 +90,142 @@ describe("multiColumnGroupWorkspace.logic", () => {
     __resetMultiColumnGroupLayoutsForTests();
   });
 
-  it("seeds manual-merge groups with only the anchor thread and open tool cards on canvas", () => {
-    const refA = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-a"));
-    const refB = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-b"));
-    const refC = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-c"));
-    const members = [makeMember("t-a"), makeMember("t-b"), makeMember("t-c")];
-    const diffSurface: RightPanelSurface = { id: "diff", kind: "diff" };
+  const a = makeMember("a"),
+    b = makeMember("b"),
+    c = makeMember("c"),
+    d = makeMember("d");
+  const ref = (m: EnvironmentThreadShell) => scopeThreadRef(m.environmentId, m.id);
+  const column = (m: EnvironmentThreadShell) => groupThreadColumnKey(ref(m));
+  const input = {
+    members: [b, a, c, d],
+    existingLayout: null,
+    sidebarExpanded: true,
+    visibleToolKeys: [],
+    live: true,
+  };
+  const initial = reconcileMultiColumnGroupLayout(input);
 
-    const result = reconcileMultiColumnGroupLayout({
-      existingLayout: null,
-      activeThreadRef: refA,
-      members,
-      liveToolCardIds: ["diff"],
-      liveToolSurfaces: [diffSurface],
-      liveMinimizedToolSurfaceIds: [],
-      seedWeightsByLocalId: { chat: 1.4, diff: 0.6 },
-      sidebarExpanded: true,
-      isLiveSameGroup: false,
-      isLiveEntryFromUngrouped: false,
-      mirrorLiveTools: false,
-      now: 1000,
+  it("opens a fresh group in stable order without ranking members by activity", () => {
+    expect(initial.visibleColumnKeys).toEqual([column(a), column(b), column(c)]);
+    const refreshed = reconcileMultiColumnGroupLayout({
+      ...input,
+      existingLayout: initial,
+      members: [d, c, b, { ...a, updatedAt: "2026-12-23T01:00:00.000Z" }],
     });
-
-    expect(result.changed).toBe(true);
-    expect(result.autoOpenedThreadRefs).toEqual([]);
-    expect(result.layout.visibleColumnKeys).toEqual([groupThreadColumnKey(refA), "diff"]);
-    expect(result.layout.knownMemberKeys).toEqual([
-      scopedThreadKey(refA),
-      scopedThreadKey(refB),
-      scopedThreadKey(refC),
-    ]);
-    expect(result.layout.weightsByColumnKey).toEqual({
-      [groupThreadColumnKey(refA)]: 1.4,
-      diff: 0.6,
-    });
-    expect(result.layout.toolSurfaces).toEqual([{ ...diffSurface, targetThreadRef: refA }]);
+    expect(refreshed).toBe(initial);
+    expect(
+      reconcileMultiColumnGroupLayout({ ...input, sidebarExpanded: false }).visibleColumnKeys,
+    ).toHaveLength(4);
   });
-
-  it("preserves stable group layout across member switches, returning from Sidebar, and background errors without reordering", () => {
-    const refA = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-a"));
-    const refB = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-b"));
-    const members = [makeMember("t-a"), makeMember("t-b"), makeMember("t-c")];
-
-    const initial = createInitialMultiColumnGroupLayout({
-      activeThreadRef: refA,
-      members,
-      visibleToolCardIds: ["diff"],
-      toolSurfaces: [{ id: "diff", kind: "diff" }],
-      seedWeightsByLocalId: { chat: 1.2, diff: 0.8 },
-      now: 1000,
+  it("uses a direct member link once, preserves tool ownership, and never evicts an open column", () => {
+    const ta = groupToolColumnKey(ref(a), "diff"),
+      tb = groupToolColumnKey(ref(b), "diff");
+    const first = reconcileMultiColumnGroupLayout({
+      ...input,
+      visibleToolKeys: [ta, tb],
+      reveal: groupMemberKey(b),
     });
-
-    // User opens tB, drags tB before tA, hides tA so [tB, diff] stay on canvas, and adjusts weights.
-    const openedB = planOpenGroupThreadInLayout(initial, refB, 1100).layout;
-    const reordered = planReorderGroupLayoutColumns(
-      openedB,
-      groupThreadColumnKey(refB),
-      groupThreadColumnKey(refA),
-      1200,
-    )!;
-    expect(reordered.visibleColumnKeys).toEqual([
-      groupThreadColumnKey(refB),
-      groupThreadColumnKey(refA),
-      "diff",
+    expect(first.visibleColumnKeys).toEqual([column(b), ta, tb]);
+    const opened = planOpenGroupThreadInLayout(first, ref(a)).layout;
+    expect(planOpenGroupThreadInLayout(opened, ref(b)).layout).toBe(opened);
+    expect(
+      reconcileMultiColumnGroupLayout({ ...input, existingLayout: opened, visibleToolKeys: [tb] })
+        .visibleColumnKeys,
+    ).toEqual([column(b), tb, column(a)]);
+    expect(planOpenGroupThreadInLayout(initial, ref(d)).layout.visibleColumnKeys).toHaveLength(4);
+  });
+  it("keeps the order and widths after hiding any conversation and reopening the group", () => {
+    const reordered = planReorderGroupLayoutColumns(initial, column(a), column(c))!;
+    expect(reordered.visibleColumnKeys).toEqual([column(b), column(c), column(a)]);
+    setMultiColumnGroupLayout("g", reordered);
+    updateMultiColumnGroupWeights("g", { [column(a)]: 0.7, [column(c)]: 1.3 });
+    const stored = getMultiColumnGroupLayoutSnapshot("g")!;
+    const hidden = planHideColumnFromGroupLayout(stored, column(a))!;
+    const returned = reconcileMultiColumnGroupLayout({ ...input, existingLayout: hidden });
+    expect(returned.visibleColumnKeys).toEqual([column(b), column(c)]);
+    expect(returned.weightsByColumnKey[column(a)]).toBe(0.7);
+    resetMultiColumnGroupWeights("g", [column(c)]);
+    expect(getMultiColumnGroupLayoutSnapshot("g")?.weightsByColumnKey).toEqual({
+      [column(a)]: 0.7,
+    });
+    expect(
+      planHideColumnFromGroupLayout(planHideColumnFromGroupLayout(hidden, column(c))!, column(b)),
+    ).toBeNull();
+  });
+  it("auto-opens new live agent work within the limit and does not reopen hidden members", () => {
+    const first = reconcileMultiColumnGroupLayout({ ...input, members: [a] });
+    const added = {
+      ...input,
+      existingLayout: first,
+      members: [
+        a,
+        makeMember("b", { createdBy: "agent" }),
+        makeMember("c", { creationSource: "mcp" }),
+        makeMember("d", { creationSource: "server" }),
+      ],
+    };
+    expect(reconcileMultiColumnGroupLayout({ ...added, live: false }).visibleColumnKeys).toEqual([
+      column(a),
     ]);
-
-    setMultiColumnGroupLayout("grp-1", reordered);
-    updateMultiColumnGroupWeights("grp-1", {
-      [groupThreadColumnKey(refB)]: 1.5,
-      [groupThreadColumnKey(refA)]: 0.75,
-      diff: 0.75,
+    const live = reconcileMultiColumnGroupLayout(added);
+    expect(live.visibleColumnKeys).toEqual([column(a), column(b), column(c)]);
+    const hidden = planHideColumnFromGroupLayout(live, column(b))!;
+    expect(reconcileMultiColumnGroupLayout({ ...added, existingLayout: hidden })).toBe(hidden);
+  });
+  it("drops removed or archived members without moving the surviving columns", () => {
+    const next = reconcileMultiColumnGroupLayout({
+      ...input,
+      existingLayout: initial,
+      members: [{ ...c, archivedAt: c.createdAt }, d, b],
     });
-
-    // Reloading from localStorage preserves the saved group layout.
-    const persisted = getMultiColumnGroupLayoutSnapshot("grp-1")!;
-    expect(persisted.visibleColumnKeys).toEqual(reordered.visibleColumnKeys);
-    expect(persisted.weightsByColumnKey).toEqual({
-      [groupThreadColumnKey(refB)]: 1.5,
-      [groupThreadColumnKey(refA)]: 0.75,
-      diff: 0.75,
+    expect(next.visibleColumnKeys).toEqual([column(b)]);
+    expect(next.knownMemberKeys).toEqual([groupMemberKey(b), groupMemberKey(d)]);
+    expect(
+      reconcileMultiColumnGroupLayout({ ...input, existingLayout: next, members: [d] })
+        .visibleColumnKeys,
+    ).toEqual([column(d)]);
+  });
+  it("hides newly settled conversations, keeps reopened history visible and advances only on the last settlement", () => {
+    const settled = { ...a, settledOverride: "settled" as const };
+    const next = reconcileMultiColumnGroupLayout({
+      ...input,
+      existingLayout: initial,
+      members: [settled, b],
     });
-
-    // Switching to member tB maps canonical keys so tB is "chat" at column 0 and tA is a peer card at column 1.
-    const peerAId = groupPeerThreadSurface(refA, ENV_LOCAL).id;
-    const resolvedOnB = resolveMultiColumnWorkspaceColumns({
-      groupMode: true,
-      activeThreadRef: refB,
-      groupLayout: persisted,
-      visibleDeckCardIds: [peerAId, "diff"],
-      groupThreadRefByCardId: new Map([[peerAId, refA]]),
+    expect(next.visibleColumnKeys).toEqual([column(b)]);
+    const history = planOpenGroupThreadInLayout(next, ref(a)).layout;
+    expect(
+      reconcileMultiColumnGroupLayout({ ...input, existingLayout: history, members: [settled, b] }),
+    ).toBe(history);
+    const last = planSettleGroupThreadInLayout({
+      layout: next,
+      settledThreadRef: ref(b),
+      members: [settled, b],
+    });
+    expect(last.isLastActiveThread).toBe(true);
+    const another = planSettleGroupThreadInLayout({
+      layout: next,
+      settledThreadRef: ref(b),
+      members: [a, b],
+    });
+    expect(another.isLastActiveThread).toBe(false);
+    expect(another.nextLayout.visibleColumnKeys).toEqual([column(a)]);
+  });
+  it("moves focus only if the focused column is no longer shown", () => {
+    expect(resolveGroupColumns(initial.visibleColumnKeys, null, column(c)).focusedColumnId).toEqual(
+      column(c),
+    );
+    expect(
+      resolveGroupColumns(initial.visibleColumnKeys, column(b), column(c)).renderedColumnIds,
+    ).toEqual([column(b)]);
+    expect(resolveGroupColumns([column(c)], column(b), column(a))).toEqual({
+      renderedColumnIds: [column(c)],
+      focusedColumnId: column(c),
       maximizedColumnId: null,
     });
-    expect(resolvedOnB.orderedColumnIds).toEqual([MULTI_COLUMN_CHAT_COLUMN_ID, peerAId, "diff"]);
-    expect(resolvedOnB.mainChatVisible).toBe(true);
-    expect(resolvedOnB.visibleThreadKeys).toEqual(
-      new Set([scopedThreadKey(refB), scopedThreadKey(refA)]),
-    );
-    expect(canonicalKeyToLocalColumnId(groupThreadColumnKey(refB), refB)).toBe(
-      MULTI_COLUMN_CHAT_COLUMN_ID,
-    );
-    expect(canonicalKeyToLocalColumnId(groupThreadColumnKey(refA), refB)).toBe(peerAId);
-
-    // Background errors / timestamp updates on off-canvas member tC never reorder or auto-open tC.
-    const erroredMembers = [
-      makeMember("t-a"),
-      makeMember("t-b"),
-      makeMember("t-c", {
-        updatedAt: "2026-12-21T02:00:00.000Z",
-      }),
-    ];
-    const afterBackgroundError = reconcileMultiColumnGroupLayout({
-      existingLayout: persisted,
-      activeThreadRef: refB,
-      members: erroredMembers,
-      liveToolCardIds: ["diff"],
-      liveToolSurfaces: [{ id: "diff", kind: "diff", targetThreadRef: refA }],
-      sidebarExpanded: true,
-      isLiveSameGroup: true,
-      isLiveEntryFromUngrouped: false,
-      mirrorLiveTools: true,
-      now: 2000,
-    });
-    expect(afterBackgroundError.changed).toBe(false);
-    expect(afterBackgroundError.layout.visibleColumnKeys).toEqual(persisted.visibleColumnKeys);
-    expect(afterBackgroundError.autoOpenedThreadRefs).toEqual([]);
-
-    // Resetting weights clears only the requested keys.
-    resetMultiColumnGroupWeights("grp-1", [groupThreadColumnKey(refB)]);
-    expect(getMultiColumnGroupLayoutSnapshot("grp-1")?.weightsByColumnKey).toEqual({
-      [groupThreadColumnKey(refA)]: 0.75,
-      diff: 0.75,
-    });
   });
-
-  it("enforces the 4-column rule for live Agent threads without capping manual opens", () => {
-    const refA = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-a"));
-    const refB = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-b"));
-    const refC = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-c"));
-    const refD = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-d"));
-    const refE = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-e"));
-
-    const memberA = makeMember("t-a", { createdAt: "2026-12-21T01:00:00.000Z" });
-    const agentB = makeMember("t-b", {
-      createdAt: "2026-12-21T01:01:00.000Z",
-      createdBy: "agent",
-      creationSource: "mcp",
-    });
-    const agentC = makeMember("t-c", {
-      createdAt: "2026-12-21T01:02:00.000Z",
-      createdBy: "agent",
-      creationSource: "provider",
-    });
-    const agentD = makeMember("t-d", {
-      createdAt: "2026-12-21T01:03:00.000Z",
-      createdBy: "agent",
-      creationSource: "mcp",
-    });
-    const agentE = makeMember("t-e", {
-      createdAt: "2026-12-21T01:04:00.000Z",
-      createdBy: "agent",
-      creationSource: "mcp",
-    });
-
-    expect(isAgentCreatedGroupThread(memberA)).toBe(false);
-    expect(isAgentCreatedGroupThread(agentB)).toBe(true);
-    expect(isAgentCreatedGroupThread(agentC)).toBe(true);
-
-    // Parent thread transitions from ungrouped -> group when Agent spawns first child (1 + 1 = 2 < 4).
-    const firstSpawn = reconcileMultiColumnGroupLayout({
-      existingLayout: null,
-      activeThreadRef: refA,
-      members: [memberA, agentB],
-      liveToolCardIds: [],
-      sidebarExpanded: true,
-      isLiveSameGroup: false,
-      isLiveEntryFromUngrouped: true,
-      mirrorLiveTools: false,
-      now: 1000,
-    });
-    expect(firstSpawn.layout.visibleColumnKeys).toEqual([
-      groupThreadColumnKey(refA),
-      groupThreadColumnKey(refB),
-    ]);
-    expect(firstSpawn.autoOpenedThreadRefs).toEqual([refB]);
-
-    // Batch Agent spawn of C & D with Sidebar expanded (1 sidebar + 2 cards = 3 < 4):
-    // C fills slot 4 (3rd canvas card), D stays off-canvas without disturbing [tA, tB, tC].
-    const batchSpawn = reconcileMultiColumnGroupLayout({
-      existingLayout: firstSpawn.layout,
-      activeThreadRef: refA,
-      members: [memberA, agentB, agentC, agentD],
-      liveToolCardIds: [],
-      sidebarExpanded: true,
-      isLiveSameGroup: true,
-      isLiveEntryFromUngrouped: false,
-      mirrorLiveTools: true,
-      now: 1100,
-    });
-    expect(batchSpawn.layout.visibleColumnKeys).toEqual([
-      groupThreadColumnKey(refA),
-      groupThreadColumnKey(refB),
-      groupThreadColumnKey(refC),
-    ]);
-    expect(batchSpawn.autoOpenedThreadRefs).toEqual([refC]);
-    expect(batchSpawn.layout.knownMemberKeys).toContain(scopedThreadKey(refD));
-
-    // With Sidebar collapsed (0 sidebar + 3 cards = 3 < 4), a new Agent thread E auto-opens to reach 4 columns.
-    const collapsedSpawn = reconcileMultiColumnGroupLayout({
-      existingLayout: batchSpawn.layout,
-      activeThreadRef: refA,
-      members: [memberA, agentB, agentC, agentD, agentE],
-      liveToolCardIds: [],
-      sidebarExpanded: false,
-      isLiveSameGroup: true,
-      isLiveEntryFromUngrouped: false,
-      mirrorLiveTools: true,
-      now: 1200,
-    });
-    expect(collapsedSpawn.layout.visibleColumnKeys).toEqual([
-      groupThreadColumnKey(refA),
-      groupThreadColumnKey(refB),
-      groupThreadColumnKey(refC),
-      groupThreadColumnKey(refE),
-    ]);
-    expect(collapsedSpawn.autoOpenedThreadRefs).toEqual([refE]);
-
-    // Manual open has no hard 4-column cap: opening D yields 5 cards without evicting any existing column.
-    const manuallyOpened = planOpenGroupThreadInLayout(collapsedSpawn.layout, refD, 1300);
-    expect(manuallyOpened.alreadyVisible).toBe(false);
-    expect(manuallyOpened.layout.visibleColumnKeys).toEqual([
-      groupThreadColumnKey(refA),
-      groupThreadColumnKey(refB),
-      groupThreadColumnKey(refC),
-      groupThreadColumnKey(refE),
-      groupThreadColumnKey(refD),
-    ]);
-  });
-
-  it("hides main chat cleanly when other cards are visible and blocks hiding the last visible card", () => {
-    const refA = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-a"));
-    const refB = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-b"));
-    const layout = planOpenGroupThreadInLayout(
-      createInitialMultiColumnGroupLayout({
-        activeThreadRef: refA,
-        members: [makeMember("t-a"), makeMember("t-b")],
-      }),
-      refB,
-    ).layout;
-
-    // Hide main chat -> only tB remains visible; mainChatVisible becomes false.
-    const afterHideMain = planHideColumnFromGroupLayout(layout, groupThreadColumnKey(refA))!;
-    expect(afterHideMain.visibleColumnKeys).toEqual([groupThreadColumnKey(refB)]);
-
-    const peerBId = groupPeerThreadSurface(refB, ENV_LOCAL).id;
-    const resolved = resolveMultiColumnWorkspaceColumns({
-      groupMode: true,
-      activeThreadRef: refA,
-      groupLayout: afterHideMain,
-      visibleDeckCardIds: [peerBId],
-      groupThreadRefByCardId: new Map([[peerBId, refB]]),
-      maximizedColumnId: null,
-    });
-    expect(resolved.mainChatVisible).toBe(false);
-    expect(resolved.orderedColumnIds).toEqual([peerBId]);
-    expect(resolved.visibleThreadKeys).toEqual(new Set([scopedThreadKey(refB)]));
-
-    // Safety floor: refusing to hide the sole remaining card returns null.
-    expect(planHideColumnFromGroupLayout(afterHideMain, groupThreadColumnKey(refB))).toBeNull();
-  });
-
-  it("resolves single-card maximize only when >= 2 visible columns exist", () => {
-    const refA = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-a"));
-    const refB = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-b"));
-    const peerBId = groupPeerThreadSurface(refB, ENV_LOCAL).id;
-    const layout = planOpenGroupThreadInLayout(
-      createInitialMultiColumnGroupLayout({
-        activeThreadRef: refA,
-        members: [makeMember("t-a"), makeMember("t-b")],
-      }),
-      refB,
-    ).layout;
-
-    const maximized = resolveMultiColumnWorkspaceColumns({
-      groupMode: true,
-      activeThreadRef: refA,
-      groupLayout: layout,
-      visibleDeckCardIds: [peerBId],
-      groupThreadRefByCardId: new Map([[peerBId, refB]]),
-      maximizedColumnId: peerBId,
-    });
-    expect(maximized.orderedColumnIds).toEqual([MULTI_COLUMN_CHAT_COLUMN_ID, peerBId]);
-    expect(maximized.renderedColumnIds).toEqual([peerBId]);
-    expect(maximized.effectiveMaximizedColumnId).toBe(peerBId);
-
-    // With only 1 visible column, maximize clears automatically.
-    const single = resolveMultiColumnWorkspaceColumns({
-      groupMode: false,
-      activeThreadRef: refA,
-      groupLayout: null,
-      visibleDeckCardIds: [],
-      groupThreadRefByCardId: new Map(),
-      maximizedColumnId: MULTI_COLUMN_CHAT_COLUMN_ID,
-    });
-    expect(single.effectiveMaximizedColumnId).toBeNull();
-    expect(single.renderedColumnIds).toEqual([MULTI_COLUMN_CHAT_COLUMN_ID]);
-  });
-
-  it("handles single-thread settle, fallback reveal, last-active detection, and external settle vs history inspection", () => {
-    const refA = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-a"));
-    const refB = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-b"));
-    const members = [makeMember("t-a"), makeMember("t-b"), makeMember("t-c")];
-
-    // Canvas shows only tA while tB & tC are off-canvas -> settling tA removes tA and reveals tB.
-    const singleVisibleLayout = createInitialMultiColumnGroupLayout({
-      activeThreadRef: refA,
-      members,
-    });
-    const settleA = planSettleGroupThreadInLayout({
-      layout: singleVisibleLayout,
-      settledThreadRef: refA,
-      members,
-      activeThreadRef: refA,
-    });
-    expect(settleA.isLastActiveThread).toBe(false);
-    expect(settleA.revealedFallbackRef).toEqual(refB);
-    expect(settleA.nextLayout.visibleColumnKeys).toEqual([groupThreadColumnKey(refB)]);
-
-    // Settling the last active thread flags isLastActiveThread = true.
-    const almostDoneMembers = [
-      makeMember("t-a", { settledOverride: "settled" }),
-      makeMember("t-b"),
-      makeMember("t-c", { settledOverride: "settled" }),
-    ];
-    const settleLast = planSettleGroupThreadInLayout({
-      layout: settleA.nextLayout,
-      settledThreadRef: refB,
-      members: almostDoneMembers,
-      activeThreadRef: refA,
-    });
-    expect(settleLast.isLastActiveThread).toBe(true);
-
-    // External settle transition removes a visible card, while manually reopening a settled history thread stays visible.
-    const twoVisible = planOpenGroupThreadInLayout(singleVisibleLayout, refB).layout;
-    const afterExternalSettle = reconcileMultiColumnGroupLayout({
-      existingLayout: twoVisible,
-      activeThreadRef: refA,
-      members: [
-        makeMember("t-a"),
-        makeMember("t-b", { settledOverride: "settled" }),
-        makeMember("t-c"),
-      ],
-      liveToolCardIds: [],
-      sidebarExpanded: true,
-      isLiveSameGroup: true,
-      isLiveEntryFromUngrouped: false,
-      mirrorLiveTools: true,
-    });
-    expect(afterExternalSettle.layout.visibleColumnKeys).toEqual([groupThreadColumnKey(refA)]);
-
-    const manuallyOpenedHistory = planOpenGroupThreadInLayout(
-      afterExternalSettle.layout,
-      refB,
-    ).layout;
-    const afterReconcileHistory = reconcileMultiColumnGroupLayout({
-      existingLayout: manuallyOpenedHistory,
-      activeThreadRef: refA,
-      members: [
-        makeMember("t-a"),
-        makeMember("t-b", { settledOverride: "settled" }),
-        makeMember("t-c"),
-      ],
-      liveToolCardIds: [],
-      sidebarExpanded: true,
-      isLiveSameGroup: true,
-      isLiveEntryFromUngrouped: false,
-      mirrorLiveTools: true,
-    });
-    expect(afterReconcileHistory.layout.visibleColumnKeys).toEqual([
-      groupThreadColumnKey(refA),
-      groupThreadColumnKey(refB),
-    ]);
-  });
-
-  it("cleans up removed members and group dissolution peer surfaces while keeping side chats, subagents, and tools", () => {
-    const refA = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-a"));
-    const refB = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-b"));
-    const refSide = scopeThreadRef(ENV_LOCAL, ThreadId.make("side-1"));
-    const refSub = scopeThreadRef(ENV_LOCAL, ThreadId.make("sub-1"));
-
-    const layout = planOpenGroupThreadInLayout(
-      createInitialMultiColumnGroupLayout({
-        activeThreadRef: refA,
-        members: [makeMember("t-a"), makeMember("t-b")],
-      }),
-      refB,
-    ).layout;
-
-    // Removing tB from the group strips tB from visibleColumnKeys.
-    const afterRemove = reconcileMultiColumnGroupLayout({
-      existingLayout: layout,
-      activeThreadRef: refA,
-      members: [makeMember("t-a")],
-      liveToolCardIds: [],
-      sidebarExpanded: true,
-      isLiveSameGroup: true,
-      isLiveEntryFromUngrouped: false,
-      mirrorLiveTools: true,
-    });
-    expect(afterRemove.layout.visibleColumnKeys).toEqual([groupThreadColumnKey(refA)]);
-    expect(afterRemove.removedPeerThreadKeys).toEqual([scopedThreadKey(refB)]);
-
-    // Dissolution strips peer thread surfaces while keeping side chats, subagents, and tools.
-    const surfaces: RightPanelSurface[] = [
-      groupPeerThreadSurface(refB, ENV_LOCAL),
-      { id: "thread:side-1", kind: "thread", threadId: refSide.threadId },
-      { id: "thread:sub-1", kind: "thread", threadId: refSub.threadId },
-      { id: "diff", kind: "diff" },
-      { id: `files:${scopedThreadKey(refB)}`, kind: "files", targetThreadRef: refB },
-      {
-        id: "terminal:term-host",
-        kind: "terminal",
-        resourceId: "term-host",
-        terminalIds: ["term-host"],
-        activeTerminalId: "term-host",
-      },
-    ];
-    expect(isPortableGroupToolSurface(surfaces[4]!)).toBe(true);
-    expect(isPortableGroupToolSurface(surfaces[5]!)).toBe(true);
-    expect(isPortableGroupToolSurface(surfaces[0]!)).toBe(false);
-
-    // Persisting host-owned Files, Diff, and Terminal into group layout stamps refA as owner across route switch to project B.
-    const memberA = makeMember("t-a", { projectId: PROJECT_A });
-    const memberB = makeMember("t-b", { projectId: PROJECT_B });
-    const stamped = reconcileMultiColumnGroupLayout({
-      existingLayout: null,
-      activeThreadRef: refA,
-      members: [memberA, memberB],
-      liveToolCardIds: ["diff", "container:files", "container:terminal"],
-      liveToolSurfaces: [
-        { id: "diff", kind: "diff" },
-        { id: "files", kind: "files" },
-        {
-          id: "terminal:term-host",
-          kind: "terminal",
-          resourceId: "term-host",
-          terminalIds: ["term-host"],
-          activeTerminalId: "term-host",
-        },
-      ],
-      liveMinimizedToolSurfaceIds: ["files"],
-      sidebarExpanded: true,
-      isLiveSameGroup: false,
-      isLiveEntryFromUngrouped: false,
-      mirrorLiveTools: true,
-    });
-    expect(stamped.layout.toolSurfaces).toEqual([
-      { id: "diff", kind: "diff", targetThreadRef: refA },
-      { id: `files:${scopedThreadKey(refA)}`, kind: "files", targetThreadRef: refA },
-      {
-        id: "terminal:term-host",
-        kind: "terminal",
-        resourceId: "term-host",
-        terminalIds: ["term-host"],
-        activeTerminalId: "term-host",
-        targetThreadRef: refA,
-      },
-    ]);
-    expect(stamped.layout.minimizedToolSurfaceIds).toEqual([`files:${scopedThreadKey(refA)}`]);
-    // Switching active route to refB preserves refA as the owning checkout on all three cards.
-    const afterSwitchToB = reconcileMultiColumnGroupLayout({
-      existingLayout: stamped.layout,
-      activeThreadRef: refB,
-      members: [memberA, memberB],
-      liveToolCardIds: [],
-      sidebarExpanded: true,
-      isLiveSameGroup: false,
-      isLiveEntryFromUngrouped: false,
-      mirrorLiveTools: false,
-    });
-    expect(afterSwitchToB.layout.toolSurfaces).toEqual(stamped.layout.toolSurfaces);
-
-    const removed = planGroupDissolutionSurfaceIds({
-      surfaces,
-      activeThreadRef: refA,
-      sideChatThreadIds: new Set(["side-1"]),
-      previousGroupMemberKeys: new Set([scopedThreadKey(refA), scopedThreadKey(refB)]),
-      isSubagentThread: (ref) => ref.threadId === refSub.threadId,
-    });
-    expect(removed).toEqual(["thread:t-b"]);
-  });
-
-  it("deduplicates cross-worktree and cross-project checkout targets with active thread first", () => {
-    const refMain = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-main"));
+  it("deduplicates cross-worktree and cross-project checkout targets with focused checkout first", () => {
+    const focusedRef = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-main"));
     const refSameWt = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-same-wt"));
     const refWt2 = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-wt2"));
     const refProjB = scopeThreadRef(ENV_REMOTE, ThreadId.make("t-proj-b"));
@@ -629,7 +266,7 @@ describe("multiColumnGroupWorkspace.logic", () => {
 
     const targets = buildMultiColumnGroupCheckoutTargets({
       members,
-      activeThreadRef: refMain,
+      focusedThreadRef: focusedRef,
       projectByKey,
       terminalHidden: false,
       canOperateTerminal: (envId) => envId === ENV_LOCAL,
@@ -639,7 +276,7 @@ describe("multiColumnGroupWorkspace.logic", () => {
     expect(targets).toEqual([
       {
         key: `${ENV_LOCAL}:${PROJECT_A}:/repo/wt-1`,
-        threadRef: refMain,
+        threadRef: focusedRef,
         label: "Active checkout",
         sublabel: "Web App · feat/a",
         filesAvailable: true,

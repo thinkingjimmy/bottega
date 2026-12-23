@@ -259,7 +259,7 @@ it("keeps App frames mounted with the same DOM element through Multi-column mini
     return (
       <MultiColumnWorkspaceShell
         workspace={workspace}
-        mainThreadTitle="Main"
+        threadTitle="Main"
         activeSurfaceId={state.activeSurfaceId}
         rightPanelOpen={state.isOpen}
         previewSessions={{}}
@@ -404,7 +404,7 @@ function ResponsiveAppHarness({ compactSheet = false }: { readonly compactSheet?
     <div className="flex h-dvh w-screen overflow-hidden">
       <MultiColumnWorkspaceShell
         workspace={workspace}
-        mainThreadTitle="Main"
+        threadTitle="Main"
         activeSurfaceId={state.activeSurfaceId}
         rightPanelOpen={state.isOpen}
         previewSessions={{}}
@@ -685,7 +685,7 @@ it("routes Base project files to the thread panel when sharing the project root 
     return (
       <MultiColumnWorkspaceShell
         workspace={workspace}
-        mainThreadTitle="Main"
+        threadTitle="Main"
         activeSurfaceId={state.activeSurfaceId}
         rightPanelOpen={state.isOpen}
         previewSessions={{}}

@@ -35,11 +35,7 @@ import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { AsyncResult, AtomRegistry } from "effect/reactivity";
 import * as Schema from "effect/Schema";
-import {
-  scopeProjectRef,
-  scopeThreadRef,
-  scopedThreadKey,
-} from "@t3tools/client-runtime/environment";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -169,7 +165,6 @@ function makeGroupModel(
   overrides: Partial<MultiColumnSidebarGroup> = {},
 ): MultiColumnSidebarGroup {
   const section = overrides.section ?? "active";
-  const anchorThread = overrides.anchorThread ?? members[0]!;
   return {
     id: multiColumnGroupRowId(group.id),
     group,
@@ -181,11 +176,8 @@ function makeGroupModel(
     pullRequestCount: 0,
     headingStatus: resolveMultiColumnGroupHeadingStatus(members, section, {}, NOW),
     wakeAt: null,
-    anchorThread,
-    anchorThreadKey: scopedThreadKey(scopeThreadRef(anchorThread.environmentId, anchorThread.id)),
     isActive: false,
     isCrossProject: false,
-    primaryMember: members[0]!,
     folderProjectKey: null,
     ...overrides,
   };
@@ -331,7 +323,7 @@ function setupSidebarState(
 }
 
 describe("SidebarMultiColumnGroupRow", () => {
-  it("renders a single row without collapse chevron, opens anchor thread on click, and previews all members on hover", async () => {
+  it("opens the group by ID and previews all members on hover", async () => {
     using stack = new DisposableStack();
     const registry = createSidebarRegistry({ projects: [], threads: [] });
     stack.defer(() => registry.dispose());
@@ -351,7 +343,6 @@ describe("SidebarMultiColumnGroupRow", () => {
       settledAt: "2026-06-10T10:30:00.000Z",
     });
     const model = makeGroupModel(group, [activeMember, settledMember], {
-      anchorThread: activeMember,
       pullRequestCount: 2,
     });
     const onOpenGroup = vi.fn();
@@ -405,9 +396,8 @@ describe("SidebarMultiColumnGroupRow", () => {
     await expect.element(hoverCard).toMatchTextContent("Approval");
     await expect.element(hoverCard).toMatchTextContent("Draft schema");
 
-    // Clicking the row opens the group's anchor thread
     await userEvent.click(rowButton);
-    expect(onOpenGroup).toHaveBeenCalledExactlyOnceWith(activeMember);
+    expect(onOpenGroup).toHaveBeenCalledExactlyOnceWith(group.id);
   });
 
   it("exposes whole-group quick hover actions and context menu actions", async () => {

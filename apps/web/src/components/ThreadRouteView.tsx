@@ -1,3 +1,5 @@
+// bottega: Resolve direct member links into the group workspace.
+import { useGroupDestination, OpenGroupMember } from "~/bottega/panel/OpenGroupMember";
 import { useAtomValue } from "@effect/atom-react";
 import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
@@ -101,6 +103,8 @@ export function ThreadRouteView({
   const serverThreadRef = target.kind === "server" ? target.threadRef : null;
   const serverThreadShell = useQuietThreadShell(serverThreadRef);
   // One view per thread: its own window has the chat, so this one offers the way back.
+  // bottega: A link may reveal one column without changing the group URL or layout order.
+  const destination = useGroupDestination(serverThreadShell);
   const poppedOut = useThreadPopout(serverThreadRef) !== undefined;
   const shellStatus = useEnvironmentShellStatus(serverThreadRef?.environmentId ?? null);
   const environmentUnreachable = useAtomValue(
@@ -239,6 +243,9 @@ export function ThreadRouteView({
   } else if (poppedOut) {
     view = <PoppedOutThreadState threadRef={target.threadRef} />;
   } else if (renderState === "ready" || (renderState === "loading" && serverThreadShell !== null)) {
+    // bottega: Never redirect an obscured or popped-out conversation.
+    if (destination && !background)
+      return <OpenGroupMember groupId={destination} threadRef={target.threadRef} />;
     // bottega: Keep ChatView unkeyed so switching between server threads and drafts shares the warm App pool.
     view = (
       <ChatView

@@ -1,3 +1,5 @@
+// bottega: Groups own their canvas and survive member navigation.
+import { GroupWorkspaceRoute } from "~/bottega/panel/GroupWorkspaceRoute";
 import { Outlet, createFileRoute, redirect, useLocation } from "@tanstack/react-router";
 
 import { isSettingsPage } from "../bottega/sidebar/SidebarSurfaces";
@@ -12,7 +14,7 @@ import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
-  const { shownTarget, modalOpen } = useShownThreadRouteTarget();
+  const { shownTarget, shownGroupId, modalOpen } = useShownThreadRouteTarget();
   // bottega: Settings is a page over the kept thread, not a modal. The wrapper is always
   // rendered so the thread keeps its place in the tree; it only lays out while Settings is open.
   // The thread stays laid out but invisible, so its fixed controls cannot show through and it
@@ -30,7 +32,10 @@ function ChatRouteLayout() {
             : "contents"
         }
       >
-        {shownTarget ? (
+        {/* bottega: A focused thread is a command target only. */}
+        {shownGroupId ? (
+          <GroupWorkspaceRoute key={shownGroupId} groupId={shownGroupId} background={modalOpen} />
+        ) : shownTarget ? (
           <ThreadRouteView target={shownTarget} background={modalOpen} />
         ) : modalOpen ? (
           <SidebarInset className="h-dvh" />

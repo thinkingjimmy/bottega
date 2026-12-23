@@ -32,8 +32,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
 // bottega: Portal Multi-column side-chat header actions beside the card title.
 import { SideChatCardTitleAction } from "~/bottega/panel/PreviewControlMenu";
-// bottega: Bind embedded group-peer ChatView tool-diff and shell-command actions to the peer thread's own checkout.
-import { useGroupPeerParentPanel } from "~/bottega/panel/multiColumnTargetSurface";
 import { useClosedViewStore } from "../../closedViewStore";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { ComposerHandleContext } from "../../composerHandleContext";
@@ -158,7 +156,7 @@ export default function SideThreadPane(props: {
   const { threadId } = surface;
   const gt = useGT();
   const m = useMessages();
-  // bottega: Support peer threads from another connected environment in Multi-column thread groups.
+  // bottega: Resolve side conversations in the environment that serves them.
   const targetEnvironmentId = surface.environmentId ?? parentRef.environmentId;
   const threadRef = scopeThreadRef(targetEnvironmentId, threadId);
   const poppedOut = useThreadPopout(threadRef) !== undefined;
@@ -167,12 +165,7 @@ export default function SideThreadPane(props: {
     // A popped-out thread is not shown here, so its panel actions stay its own.
     if (poppedOut) return;
     const ref = scopeThreadRef(targetEnvironmentId, threadId);
-    // bottega: Preserve peer checkout ownership for files/diffs opened from embedded group peer chats.
-    const unhost = hostRightPanel(
-      ref,
-      parentRef,
-      surface.groupPeer ? { preserveGuestCheckout: true } : undefined,
-    );
+    const unhost = hostRightPanel(ref, parentRef);
     return () => {
       unhost();
       // Crossing the sheet breakpoint remounts the pane in the same commit, which re-hosts it.
@@ -180,8 +173,7 @@ export default function SideThreadPane(props: {
         if (rightPanelHostRef(ref) === ref) closeThreadFindIn(scopedThreadKey(ref));
       });
     };
-  }, [parentRef, poppedOut, surface.groupPeer, targetEnvironmentId, threadId]);
-  // bottega: Support cross-environment group peers via targetEnvironmentId and peer-bound checkout callbacks.
+  }, [parentRef, poppedOut, targetEnvironmentId, threadId]);
   const shell = useQuietThreadShell(threadRef);
   const bootstrapComplete = isThreadRouteSnapshotAuthoritative(
     useEnvironmentShellStatus(targetEnvironmentId),
@@ -215,19 +207,9 @@ export default function SideThreadPane(props: {
       ? scopeThreadRef(targetEnvironmentId, ownerParentId)
       : parentRef;
   const ownerParentProjection = useQuietThreadProjection(ownerParentRef)?.projection;
-  // bottega: Peer threads in a Multi-column thread group own their card header and skip SubagentPaneHeader.
-  const isGroupPeer =
-    surface.groupPeer === true || (threadMeta !== null && sideThreadKindOf(threadMeta) === null);
-  // bottega: Bind group-peer diff and shell operations to the peer's own environment, project, and checkout.
-  const effectiveParentPanel = useGroupPeerParentPanel({
-    parentRef,
-    threadRef,
-    isGroupPeer,
-    fallbackParentPanel: props.parentPanel,
-  });
   // A tab opens for side chats and subagents only, so an unloaded one is still one of them.
   const kind = sideThreadKindOf(threadMeta) ?? "subagent";
-  const isSideChat = !isGroupPeer && kind === "side-chat";
+  const isSideChat = kind === "side-chat";
   const canOperate = useEnvironmentScope(targetEnvironmentId, AuthOrchestrationOperateScope);
   const canOperateWorkflow = useAtomValue(
     orchestrationEnvironment.stopWorkflow.permissionAtom(targetEnvironmentId),
@@ -382,7 +364,7 @@ export default function SideThreadPane(props: {
         !props.cardEmbedded && INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
       )}
     >
-      {isGroupPeer && props.cardEmbedded ? null : isSideChat && props.cardEmbedded ? (
+      {isSideChat && props.cardEmbedded ? (
         // bottega: In Multi-column cards, place Add to chat beside the card title and hide the delete button.
         <SideChatCardTitleAction canAddToChat={canAddToChat} onAddToChat={addToChat} />
       ) : isSideChat ? (
@@ -523,7 +505,7 @@ export default function SideThreadPane(props: {
               environmentId={targetEnvironmentId}
               threadId={threadId}
               routeKind="server"
-              embedded={effectiveParentPanel}
+              embedded={props.parentPanel}
             />
           </ComposerHandleContext>
         </BackgroundThreadContext>

@@ -4,10 +4,7 @@ import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { toggleMultiColumnPreview } from "./bottega/panel/multiColumnActions.logic";
-import {
-  filterInactiveGroupPeerPanelState,
-  registerMultiColumnQuotaHost,
-} from "./bottega/panel/multiColumnStore.logic";
+import { registerMultiColumnQuotaHost } from "./bottega/panel/multiColumnStore.logic";
 import { collectOwnedPanelTerminalIds } from "./bottega/panel/multiColumnTargetSurface";
 import { readThreadPreviewState } from "./previewStateStore";
 
@@ -1197,7 +1194,7 @@ describe("rightPanelStore", () => {
     expect(migrated.byThreadKey["env-1:thread-A"]?.minimizedSurfaceIds).toEqual(["diff"]);
   });
 
-  it("supports checkout-scoped targetThreadRef on diff, files, file, and terminal surfaces plus silent group workspace sync", () => {
+  it("supports checkout-scoped targetThreadRef on diff, files, file, and terminal surfaces", () => {
     const store = useRightPanelStore.getState();
     const state = () =>
       selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
@@ -1287,59 +1284,7 @@ describe("rightPanelStore", () => {
       kind: "diff",
     });
 
-    // syncGroupWorkspaceSurfaces adds/removes groupPeer surfaces (including cross-environment) without closing revision bump.
-    const closeRevBefore =
-      useRightPanelStore.getState().closeRevisionByThreadKey["env-1:thread-A"] ?? 0;
-    const remoteEnv = EnvironmentId.make("env-remote");
-    store.syncGroupWorkspaceSurfaces(refA, {
-      addSurfaces: [
-        {
-          id: "thread:env-remote:peer-remote",
-          kind: "thread",
-          threadId: ThreadId.make("peer-remote"),
-          environmentId: remoteEnv,
-          groupPeer: true,
-        },
-      ],
-      activateSurfaceId: "thread:env-remote:peer-remote",
-      openIfVisibleSurfaces: true,
-    });
-    expect(
-      state().surfaces.find((surface) => surface.id === "thread:env-remote:peer-remote"),
-    ).toEqual({
-      id: "thread:env-remote:peer-remote",
-      kind: "thread",
-      threadId: ThreadId.make("peer-remote"),
-      environmentId: remoteEnv,
-      groupPeer: true,
-    });
-
-    store.syncGroupWorkspaceSurfaces(refA, {
-      removeSurfaceIds: ["thread:env-remote:peer-remote"],
-      addSurfaces: [
-        {
-          id: "thread:peer-local",
-          kind: "thread",
-          threadId: ThreadId.make("peer-local"),
-          groupPeer: true,
-        },
-      ],
-      activateSurfaceId: "thread:peer-local",
-      openIfVisibleSurfaces: true,
-    });
-    expect(state().surfaces.map((surface) => surface.id)).toContain("thread:peer-local");
-    expect(state().surfaces.map((surface) => surface.id)).not.toContain(
-      "thread:env-remote:peer-remote",
-    );
-    expect(state().activeSurfaceId).toBe("thread:peer-local");
-    expect(
-      filterInactiveGroupPeerPanelState(state(), false)?.surfaces.map((surface) => surface.id),
-    ).not.toContain("thread:peer-local");
-    expect(useRightPanelStore.getState().closeRevisionByThreadKey["env-1:thread-A"] ?? 0).toBe(
-      closeRevBefore,
-    );
-
-    // Persisted migration preserves valid targetThreadRef / groupPeer / environmentId, normalizes IDs, and drops malformed ones.
+    // Legacy group placeholders must not become side conversations after reload.
     const migrated = migratePersistedRightPanelState({
       byThreadKey: {
         "env-1:thread-A": {
@@ -1380,51 +1325,13 @@ describe("rightPanelStore", () => {
         revealRequestId: 1,
         targetThreadRef: refB,
       },
-      {
-        id: "thread:env-remote:peer-remote",
-        kind: "thread",
-        threadId: ThreadId.make("peer-remote"),
-        environmentId: remoteEnv,
-        groupPeer: true,
-      },
     ]);
-  });
-
-  it("preserves peer checkout ownership for files opened from hosted group peers", () => {
-    const store = useRightPanelStore.getState();
-    store.openFile(refA, "README.md");
-    const unhost = hostRightPanel(refB, refA, { preserveGuestCheckout: true });
-    try {
-      store.openFile(refB, "README.md", undefined, "preview");
-      const surfaces = selectThreadRightPanelState(
-        useRightPanelStore.getState().byThreadKey,
-        refA,
-      ).surfaces;
-      expect(surfaces.some((surface) => surface.id === "file:README.md")).toBe(true);
-      const peerFile = surfaces.find((surface) => surface.id === "file:env-1:thread-B:README.md");
-      expect(peerFile).toMatchObject({
-        kind: "file",
-        relativePath: "README.md",
-        tabMode: "preview",
-        targetThreadRef: refB,
-      });
-
-      store.keepFile(refB, "README.md");
-      const keptPeerFile = selectThreadRightPanelState(
-        useRightPanelStore.getState().byThreadKey,
-        refA,
-      ).surfaces.find((surface) => surface.id === "file:env-1:thread-B:README.md");
-      expect(keptPeerFile).toBeDefined();
-      expect(isPreviewFileSurface(keptPeerFile!)).toBe(false);
-    } finally {
-      unhost();
-    }
   });
 
   it("isolates cross-environment preview surfaces during host and peer reconciliation", () => {
     const store = useRightPanelStore.getState();
     const remotePeer = scopeThreadRef(EnvironmentId.make("env-remote"), ThreadId.make("peer-r"));
-    const unhost = hostRightPanel(remotePeer, refA, { preserveGuestCheckout: true });
+    const unhost = hostRightPanel(remotePeer, refA);
     try {
       store.openBrowser(refA, "tab-local");
       store.openBrowser(refA, "tab-remote", remotePeer);

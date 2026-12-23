@@ -121,12 +121,12 @@ function makeRuntime(
 function makeGroupContext(
   overrides: Partial<MultiColumnGroupContext> = {},
 ): MultiColumnGroupContext {
-  const mainThread = makeThread("t-main", { title: "Main thread" });
+  const focusedThread = makeThread("t-main", { title: "Design review" });
   return {
     group: TEST_GROUP,
-    members: [mainThread],
-    visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, mainThread.id))]),
-    activeThreadRef: scopeThreadRef(ENV_LOCAL, mainThread.id),
+    members: [focusedThread],
+    visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, focusedThread.id))]),
+    focusedThreadRef: scopeThreadRef(ENV_LOCAL, focusedThread.id),
     canEdit: true,
     canPin: true,
     canSettle: true,
@@ -179,7 +179,7 @@ function makeDeckWithMinimized(cards: readonly MultiColumnCard[]): MultiColumnDe
 describe("MultiColumnTopShelf group mode", () => {
   it("renders two-zone shelf, filters minimized group threads out of right dock, and wires group pill menu actions", async () => {
     setup();
-    const mainThread = makeThread("t-main", { title: "Main chat" });
+    const focusedThread = makeThread("t-main", { title: "Design review" });
     const memberThread = makeThread("t-member", { title: "Backend migration" });
     const onNewThread = vi.fn();
     const onPinGroup = vi.fn();
@@ -189,8 +189,8 @@ describe("MultiColumnTopShelf group mode", () => {
     const onEditGroup = vi.fn();
 
     const groupContext = makeGroupContext({
-      members: [mainThread, memberThread],
-      visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, mainThread.id))]),
+      members: [focusedThread, memberThread],
+      visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, focusedThread.id))]),
       onNewThread,
       onPinGroup,
       onSettleGroup,
@@ -220,9 +220,9 @@ describe("MultiColumnTopShelf group mode", () => {
     const renderShelf = (ctx: MultiColumnGroupContext | undefined) => (
       <div className="h-11 w-[960px]">
         <MultiColumnTopShelf
-          threadRef={scopeThreadRef(ENV_LOCAL, mainThread.id)}
+          threadRef={scopeThreadRef(ENV_LOCAL, focusedThread.id)}
           deck={deck}
-          mainThreadTitle="Main chat"
+          threadTitle="Design review"
           previewSessions={{}}
           desktopByTabId={{}}
           terminalLabelsById={new Map()}
@@ -304,7 +304,7 @@ describe("MultiColumnTopShelf group mode", () => {
     // Without groupContext -> single-thread pill and all minimized cards remain in right dock.
     await screen.rerender(renderShelf(undefined));
     expect(document.querySelector("[data-multi-column-group-header-pill]")).toBeNull();
-    await expect.element(screen.getByText("Main chat")).toBeVisible();
+    await expect.element(screen.getByText("Design review")).toBeVisible();
     expect(
       document.querySelector(`[data-multi-column-minimized-chip="thread:${memberThread.id}"]`),
     ).not.toBeNull();
@@ -312,7 +312,7 @@ describe("MultiColumnTopShelf group mode", () => {
 
   it("renders single-display direct chips and aggregate popovers with active/settled sections", async () => {
     setup();
-    const visibleMain = makeThread("t-main", { title: "Main thread" });
+    const visibleMember = makeThread("t-main", { title: "Design review" });
     const approvalThread = makeThread("t-approval", {
       title: "Approve schema",
       hasPendingApprovals: true,
@@ -337,8 +337,8 @@ describe("MultiColumnTopShelf group mode", () => {
     const onReopenGroupThread = vi.fn();
 
     const groupContext = makeGroupContext({
-      members: [visibleMain, otherSettled, workingB, otherActive, approvalThread, workingA],
-      visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, visibleMain.id))]),
+      members: [visibleMember, otherSettled, workingB, otherActive, approvalThread, workingA],
+      visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, visibleMember.id))]),
       onOpenGroupThread,
       onSettleGroupThread,
       onReopenGroupThread,

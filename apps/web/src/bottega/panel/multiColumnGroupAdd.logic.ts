@@ -411,7 +411,6 @@ export interface AggregatedGroupLinkedItems {
  * owning thread ref and ensuring visible PR links always win over `stack-dismissed` entries.
  */
 export function aggregateGroupLinkedItems(
-  hostThreadRef: ScopedThreadRef,
   groupMembers: readonly EnvironmentThreadShell[],
 ): AggregatedGroupLinkedItems {
   const rawPullRequests: ThreadPullRequestLink[] = [];
@@ -428,19 +427,9 @@ export function aggregateGroupLinkedItems(
   const seenIssueKeys = new Set<string>();
   const ownerEnvironmentByIssueKey = new Map<string, EnvironmentId>();
 
-  const hostKey = scopedThreadKey(hostThreadRef);
-  const orderedMembers = [...groupMembers]
-    .filter((member) => isLiveMember(member))
-    .toSorted((left, right) => {
-      const leftIsHost =
-        scopedThreadKey(scopeThreadRef(left.environmentId, left.id)) === hostKey ? 0 : 1;
-      const rightIsHost =
-        scopedThreadKey(scopeThreadRef(right.environmentId, right.id)) === hostKey ? 0 : 1;
-      return leftIsHost - rightIsHost;
-    });
+  const orderedMembers = groupMembers.filter(isLiveMember);
 
-  // Collect visible PR links first so a host's `stack-dismissed` entry cannot suppress
-  // another member's visible link to the same PR.
+  // A dismissed stack entry must never suppress another member's visible link.
   for (const member of orderedMembers) {
     const memberRef = scopeThreadRef(member.environmentId, member.id);
     for (const link of visibleThreadPullRequests(member.pullRequests)) {

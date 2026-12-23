@@ -233,12 +233,12 @@ function makeGroupContext(
   overrides: Partial<MultiColumnGroupContext> = {},
 ): MultiColumnGroupContext {
   const group: ThreadGroup = { id: "g-1", name: "Release Prep" };
-  const mainThread = makeThread("t-main", { title: "Design exploration" });
+  const focusedThread = makeThread("t-main", { title: "Design exploration" });
   return {
     group,
-    members: [mainThread],
-    visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, mainThread.id))]),
-    activeThreadRef: scopeThreadRef(ENV_LOCAL, mainThread.id),
+    members: [focusedThread],
+    visibleThreadKeys: new Set([scopedThreadKey(scopeThreadRef(ENV_LOCAL, focusedThread.id))]),
+    focusedThreadRef: scopeThreadRef(ENV_LOCAL, focusedThread.id),
     canEdit: true,
     canPin: true,
     canSettle: true,
@@ -277,7 +277,7 @@ describe("MultiColumnAddMenu group mode", () => {
       pullRequests: [makePrLink(202, "Update pricing table")],
     });
     const outsider = makeThread("t-unrelated", { title: "Unrelated thread" });
-    const mainThreadRef = scopeThreadRef(ENV_LOCAL, memberA.id);
+    const focusedThreadRef = scopeThreadRef(ENV_LOCAL, memberA.id);
 
     const turnItems = [makeArtifactTurnItem("item-a", "art_design123456", "Landing mock")];
     const openArtifacts = [
@@ -338,7 +338,7 @@ describe("MultiColumnAddMenu group mode", () => {
     const onRestoreCard = vi.fn();
     const groupContext = makeGroupContext({
       members: [memberA, memberB],
-      visibleThreadKeys: new Set([scopedThreadKey(mainThreadRef)]),
+      visibleThreadKeys: new Set([scopedThreadKey(focusedThreadRef)]),
     });
 
     await using screen = await render(
@@ -358,7 +358,7 @@ describe("MultiColumnAddMenu group mode", () => {
             { skipInitialRun: true },
           ],
           [
-            environmentThreadDetails.timelineVisibleTurnItemsAtom(mainThreadRef),
+            environmentThreadDetails.timelineVisibleTurnItemsAtom(focusedThreadRef),
             turnItems,
             { skipInitialRun: true },
           ],
@@ -406,7 +406,7 @@ describe("MultiColumnAddMenu group mode", () => {
         Effect.promise(async () => {
           openedPreviews.push(input);
           return {
-            threadId: mainThreadRef.threadId,
+            threadId: focusedThreadRef.threadId,
             tabId: "art-tab-sibling",
             runtime: "server" as const,
             artifactThreadId: memberB.id,
@@ -433,7 +433,7 @@ describe("MultiColumnAddMenu group mode", () => {
     expect(openedPreviews[0]).toMatchObject({
       environmentId: ENV_LOCAL,
       input: {
-        threadId: mainThreadRef.threadId,
+        threadId: focusedThreadRef.threadId,
         artifactThreadId: memberB.id,
         artifactItemId: groupArtifactCardItemId("art_sheets123456"),
       },
@@ -441,7 +441,7 @@ describe("MultiColumnAddMenu group mode", () => {
     expect(
       selectThreadRightPanelState(
         useRightPanelStore.getState().byThreadKey,
-        mainThreadRef,
+        focusedThreadRef,
       ).surfaces.some((surface) => surface.id === "browser:art-tab-sibling"),
     ).toBe(true);
     openRunSpy.mockRestore();
@@ -453,7 +453,7 @@ describe("MultiColumnAddMenu group mode", () => {
     expect(
       selectThreadRightPanelState(
         useRightPanelStore.getState().byThreadKey,
-        mainThreadRef,
+        focusedThreadRef,
       ).surfaces.some((surface) => surface.id === "pull-requests"),
     ).toBe(true);
 
@@ -467,7 +467,7 @@ describe("MultiColumnAddMenu group mode", () => {
 
     const panelState = selectThreadRightPanelState(
       useRightPanelStore.getState().byThreadKey,
-      mainThreadRef,
+      focusedThreadRef,
     );
     expect(
       panelState.surfaces.some(
