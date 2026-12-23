@@ -76,6 +76,7 @@
   "00659cc1f70ba570": "Échec du désépinglage du fil",
   "0065f3caf86e60a1": "Impossible de préparer la transcription vocale.",
   "006696ad3b4cd3fd": "Retirer le projet",
+  "006b053db4eb2a81": ["Importer les cookies de ", ["browser"]],
   "007822d7fd32df98": "Mettez de côté à nouveau une fois la compression terminée.",
   "007a765ab70443ef": "À l’heure prévue",
   "007d60ba5506e8a4": "a désassigné quelqu’un",
@@ -1746,14 +1747,6 @@
   "118c91c9bd1d0bd3": "Durée de collecte",
   "11940688ec3a7047": "Connexion",
   "11abf926b7c35e41": "Plus tard",
-  "11b0461e33ff1463": [
-    "Choisissez les cookies à importer pour ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "."
-  ],
   "11c0cd6577972f59": [
     [
       "status",
@@ -2416,6 +2409,7 @@
   "17cd422cc04c96ad": [["name"], " manque de mémoire"],
   "17d60a07476eb42f": "Relecteurs",
   "17d92bc7d0d96b75": "Changer de compte",
+  "17ddaefcb296e6fc": ["Nom du profil : ", ["name"]],
   "17fa2f20e4ca5c3f": "Certaines tâches attendent la fin des lectures ou écritures sur le disque.",
   "1802ae99e5708939": ["Utiliser ", ["name"], " pour la dictée ?"],
   "1803b485908a2ff4": "Note rapide sur le texte de sortie",
@@ -5890,7 +5884,6 @@
   ],
   "39840ea873e76873": "Accès refusé",
   "3988622e7c9694b3": "Importer",
-  "39960648c227d717": "aucun cookie",
   "39986ae823a295a6": ["Améliorer · ", ["price"], " en plus"],
   "39aaa5d9fd739713": "Effacer",
   "39adbae8d6cc5a6e": ["dans ", ["duration"]],
@@ -6972,6 +6965,7 @@
   "427e93936e9b1b90": ["Utilisez ", ["shortcut"], " depuis une autre app."],
   "4289aa2fe13992f5": "Langue",
   "42939dde597c8912": "Plier l’appareil",
+  "4297973a8d1f5b64": "Nouveau profil",
   "429806bd3a8acdea": "Ce prompt ne contenait que des caractères masqués, il est peut-être malveillant. Bottega ne l’a pas ouvert.",
   "42a45d7d7b15a0df": [
     "Mis à jour il y a",
@@ -12065,16 +12059,6 @@
     "."
   ],
   "71d1d90667fb6bae": "Chargement des applications…",
-  "71d689a2e5a69553": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " cookie"],
-        "other": [["formatted"], " cookies"]
-      }
-    ]
-  ],
   "71d8b593668d2106": "Aucun langage correspondant.",
   "71d97f138542bbf4": [["field"], " est requis sur ", ["target"], "."],
   "71eba0368e8e3de1": "Lire les préférences de l’environnement",
@@ -12601,6 +12585,7 @@
   "76dc133052545af2": "Impossible de fusionner la pile",
   "76e01f9d1b2f07b4": "Running devices",
   "76f2993bccd14fef": "Répondre aux questions en attente",
+  "76f5c77e1d65b55f": "Choisir un profil",
   "76f973099c6a6d74": ["Scénario de replay inconnu « ", ["model"], " »."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter pour les prompts multilignes"],
   "7701f3e9568afec7": [
@@ -14198,7 +14183,6 @@
   "85a6cb9f64c8d2a2": "Via le compte",
   "85abacfc1b8d1398": [["provider"], " mis à jour"],
   "85ac30df7483e3fa": "Statut uniquement",
-  "85ad4f28189b521f": "Depuis",
   "85aedcd69539b7b2": "Cela remplace ses variantes installées, y compris vos modifications locales. Les variantes qui ne sont plus dans l’extension seront supprimées.",
   "85b4df059dc1ae93": "Cet appareil ne parvient pas à joindre Bottega Connect",
   "85bc02790a389d5b": "Tentative de vérification des tickets associés",
@@ -15067,6 +15051,7 @@
   "8dabcdb67e306bd5": "Personne ne peut être assigné ici.",
   "8daf99417e8bf8ee": "Les valeurs sensibles sont stockées séparément et ne sont jamais renvoyées à l’app.",
   "8db02b98d4297404": ["Actions du fil ", ["title"]],
+  "8db17a9adcaed927": "Importer dans Bottega",
   "8db692db25eed387": "L’enregistrement redémarre le hub d’appareils local et agent-device, puis analyse de nouveau le répertoire sélectionné.",
   "8db7b32d3b7bc51e": "Impossible de renommer cet élément.",
   "8dbf2dcb39fe9180": ["Dupliquer ", ["label"]],
@@ -15168,6 +15153,7 @@
   "8f3906e1adcda127": "Dernier tour",
   "8f3d078ad0b3d58a": "Contraste",
   "8f4182aab157ad54": "Foreground",
+  "8f44805bacb79e72": "Créer un profil",
   "8f4547d7366e4b98": "(HEAD détachée)",
   "8f4856b31829e80b": "Apparence du thème",
   "8f4c3f16439debac": "Afficher ou masquer la barre latérale",
@@ -19075,6 +19061,16 @@
     ]
   ],
   "b406fdff78ca6204": "Vitesse de lecture.",
+  "b408cb4820719fca": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Importer ", ["formatted"], " cookie"],
+        "other": ["Importer ", ["formatted"], " cookies"]
+      }
+    ]
+  ],
   "b40c8b13dee08ca5": "Utilisés récemment",
   "b40e476b23c85e10": "Générez un lien à usage unique qu’un autre appareil peut utiliser pour s’appairer avec ce backend en tant que client autorisé.",
   "b40f317a248dc666": "Enregistrement",
@@ -22629,7 +22625,6 @@
   ],
   "d619870e078d6648": "en cours",
   "d619bbb1d51bb16b": "Utiliser les appareils",
-  "d61bde17529b8cf1": "Vers",
   "d62145682f19ece0": "Ouvrir la conversation source",
   "d623762e04508b76": [
     {
@@ -23600,13 +23595,6 @@
   "ded875ce84c22d60": "Jeton",
   "dee7577532a78229": "Changer de compte",
   "def7dcb6fea2cf69": "Augmenter l’intervalle d’énergie de l’hôte actif",
-  "defcbc970d66a405": [
-    "Importer depuis ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "defd1e4eedbc1afe": [
     "Installez l’outil en ligne de commande GitHub (",
     ["cli"],
@@ -26136,7 +26124,6 @@
     ["host"],
     "."
   ],
-  "f74db2a7ffe4b455": "Créé pour ces cookies",
   "f7551c16659295e4": ["Commentaires (", ["count"], ")"],
   "f76ea65218a25f9f": "Vérification SSH requise",
   "f77ac1fe59643605": "Les en-têtes doivent être un JSON valide.",
@@ -26511,6 +26498,7 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Connecté ou déjà disponible localement dans chaque environnement sélectionné.",
   "fb333d76045b519b": "Cet appareil n’est plus disponible. Rouvrez-le pour continuer.",
+  "fb374cf818d56d04": "Cookies",
   "fb3a186ff945c604": "Retirer de la barre latérale",
   "fb3d7fe2ca54e8d6": [
     [

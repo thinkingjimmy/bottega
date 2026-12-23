@@ -10,6 +10,8 @@ import { DeviceHostUpdates } from "../device/DeviceHostUpdates";
 import { DeviceToolVersions } from "../device/DeviceToolVersions";
 // bottega: Render device close-action and flat-frame preference rows inside Settings → Devices.
 import { BottegaDevicePreferenceRows } from "~/bottega/device/BottegaDeviceSettings";
+// bottega: Preview and save browser profile names with the same collision rules.
+import { nextBrowserProfileName } from "~/bottega/settings/browserProfileName.logic";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { ScopedSwitch } from "./ScopedSwitch";
 import { DeviceSourcesSettings } from "./DeviceSourcesSettings";
@@ -252,11 +254,11 @@ async function importBrowserCookiesIntoTarget(
             if (current.browserProfiles.length >= BROWSER_PROFILE_MAX_COUNT) {
               throw new ProfileLimitReachedError();
             }
-            const taken = new Set(
-              resolveBrowserProfiles(current.browserProfiles).map((profile) => profile.name),
+            // bottega: Recheck the previewed name against the latest profiles.
+            const name = nextBrowserProfileName(
+              source.name,
+              resolveBrowserProfiles(current.browserProfiles),
             );
-            let name = source.name;
-            for (let index = 2; taken.has(name); index += 1) name = `${source.name} ${index}`;
             return {
               ...current,
               browserProfiles: [
@@ -1224,10 +1226,8 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
     const currentProfiles = getClientSettings().browserProfiles;
     // Check live settings; repeated clicks before render can bypass the disabled control.
     if (currentProfiles.length >= BROWSER_PROFILE_MAX_COUNT) return undefined;
-    const resolvedProfiles = resolveBrowserProfiles(currentProfiles);
-    const taken = new Set(resolvedProfiles.map((profile) => profile.name));
-    let name = baseName;
-    for (let index = 2; taken.has(name); index += 1) name = `${baseName} ${index}`;
+    // bottega: Blank and imported profiles share the same naming rules.
+    const name = nextBrowserProfileName(baseName, resolveBrowserProfiles(currentProfiles));
     const profile = { id: `profile-${randomUUID()}`, name, kind: "persistent" as const };
     updateSettings({ browserProfiles: [...currentProfiles, profile] });
     return profile;

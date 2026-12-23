@@ -76,6 +76,7 @@
   "00659cc1f70ba570": "Failed to unpin thread",
   "0065f3caf86e60a1": "Could not prepare voice transcription.",
   "006696ad3b4cd3fd": "Remove project",
+  "006b053db4eb2a81": ["Import cookies from ", ["browser"]],
   "007822d7fd32df98": "Stash again once it finishes compressing.",
   "007a765ab70443ef": "On schedule",
   "007d60ba5506e8a4": "unassigned someone",
@@ -1710,14 +1711,6 @@
   "118c91c9bd1d0bd3": "Collection time",
   "11940688ec3a7047": "Connect",
   "11abf926b7c35e41": "Later",
-  "11b0461e33ff1463": [
-    "Choose which cookies to import for ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "."
-  ],
   "11c0cd6577972f59": [
     [
       "status",
@@ -2378,6 +2371,7 @@
   "17cd422cc04c96ad": [["name"], " is low on memory"],
   "17d60a07476eb42f": "Reviewers",
   "17d92bc7d0d96b75": "Switch account",
+  "17ddaefcb296e6fc": ["Named ", ["name"]],
   "17fa2f20e4ca5c3f": "Some tasks are waiting for disk reads or writes.",
   "1802ae99e5708939": ["Use ", ["name"], " for dictation?"],
   "1803b485908a2ff4": "Quick note on release copy",
@@ -5794,7 +5788,6 @@
   ],
   "39840ea873e76873": "Permission denied",
   "3988622e7c9694b3": "Import",
-  "39960648c227d717": "no cookies",
   "39986ae823a295a6": ["Upgrade · pay ", ["price"], " more"],
   "39aaa5d9fd739713": "Erase",
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
@@ -6845,6 +6838,7 @@
   "427e93936e9b1b90": ["Use ", ["shortcut"], " from another app."],
   "4289aa2fe13992f5": "Language",
   "42939dde597c8912": "Fold device",
+  "4297973a8d1f5b64": "New profile",
   "429806bd3a8acdea": "This prompt had only hidden characters, so it may be malicious. Bottega did not open it.",
   "42a45d7d7b15a0df": [
     "Updated",
@@ -11827,16 +11821,6 @@
     "."
   ],
   "71d1d90667fb6bae": "Loading apps…",
-  "71d689a2e5a69553": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " cookie"],
-        "other": [["formatted"], " cookies"]
-      }
-    ]
-  ],
   "71d8b593668d2106": "No matching languages.",
   "71d97f138542bbf4": [["field"], " is required on ", ["target"], "."],
   "71eba0368e8e3de1": "Read environment preferences",
@@ -12354,6 +12338,7 @@
   "76dc133052545af2": "Could not merge the stack",
   "76e01f9d1b2f07b4": "Running devices",
   "76f2993bccd14fef": "Answer pending questions",
+  "76f5c77e1d65b55f": "Choose a profile",
   "76f973099c6a6d74": ["Unknown replay scenario \"", ["model"], "\"."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter for multiline prompts"],
   "7701f3e9568afec7": [
@@ -13928,7 +13913,6 @@
   "85a6cb9f64c8d2a2": "Through account",
   "85abacfc1b8d1398": [["provider"], " updated"],
   "85ac30df7483e3fa": "Status only",
-  "85ad4f28189b521f": "From",
   "85aedcd69539b7b2": "This replaces its installed variants, including any local edits. Variants no longer in the extension will be removed.",
   "85b4df059dc1ae93": "This device can't reach Bottega Connect",
   "85bc02790a389d5b": "Tried to check linked issues",
@@ -14779,6 +14763,7 @@
   "8dabcdb67e306bd5": "Nobody can be assigned here.",
   "8daf99417e8bf8ee": "Sensitive values are stored separately and never returned to the app.",
   "8db02b98d4297404": ["Thread actions for ", ["title"]],
+  "8db17a9adcaed927": "Import into Bottega",
   "8db692db25eed387": "Saving restarts the local device hub and agent-device, then rescans devices in the selected directory.",
   "8db7b32d3b7bc51e": "Could not rename this item.",
   "8dbf2dcb39fe9180": ["Duplicate ", ["label"]],
@@ -14872,6 +14857,7 @@
   "8f3906e1adcda127": "Latest turn",
   "8f3d078ad0b3d58a": "Contrast",
   "8f4182aab157ad54": "Foreground",
+  "8f44805bacb79e72": "Create profile",
   "8f4547d7366e4b98": "(detached HEAD)",
   "8f4856b31829e80b": "Theme appearance",
   "8f4c3f16439debac": "Toggle Sidebar",
@@ -18704,6 +18690,16 @@
     ]
   ],
   "b406fdff78ca6204": "Playback speed.",
+  "b408cb4820719fca": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Import ", ["formatted"], " cookie"],
+        "other": ["Import ", ["formatted"], " cookies"]
+      }
+    ]
+  ],
   "b40c8b13dee08ca5": "Recently used",
   "b40e476b23c85e10": "Generate a one-time link that another device can use to pair with this backend as an authorized client.",
   "b40f317a248dc666": "Recording",
@@ -22195,7 +22191,6 @@
   ],
   "d619870e078d6648": "running",
   "d619bbb1d51bb16b": "Use devices",
-  "d61bde17529b8cf1": "Into",
   "d62145682f19ece0": "Open source conversation",
   "d623762e04508b76": [
     {
@@ -23151,13 +23146,6 @@
   "ded875ce84c22d60": "Token",
   "dee7577532a78229": "Change account",
   "def7dcb6fea2cf69": "Increase active host power interval",
-  "defcbc970d66a405": [
-    "Import from ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "defd1e4eedbc1afe": [
     "Install the GitHub command-line tool (",
     ["cli"],
@@ -25637,7 +25625,6 @@
     ["host"],
     "."
   ],
-  "f74db2a7ffe4b455": "Created for these cookies",
   "f7551c16659295e4": ["Comments (", ["count"], ")"],
   "f76ea65218a25f9f": "SSH verification required",
   "f77ac1fe59643605": "Headers must be valid JSON.",
@@ -26002,6 +25989,7 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Connected or already available locally on each selected environment.",
   "fb333d76045b519b": "This device is no longer available. Open it again to continue.",
+  "fb374cf818d56d04": "Cookies",
   "fb3a186ff945c604": "Remove from sidebar",
   "fb3d7fe2ca54e8d6": [
     [

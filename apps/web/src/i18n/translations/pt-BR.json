@@ -76,6 +76,7 @@
   "00659cc1f70ba570": "Falha ao desafixar a thread",
   "0065f3caf86e60a1": "Não foi possível preparar a transcrição de voz.",
   "006696ad3b4cd3fd": "Remover projeto",
+  "006b053db4eb2a81": ["Importar cookies do ", ["browser"]],
   "007822d7fd32df98": "Guarde novamente quando a compressão terminar.",
   "007a765ab70443ef": "No horário",
   "007d60ba5506e8a4": "removeu a atribuição de alguém",
@@ -1728,14 +1729,6 @@
   "118c91c9bd1d0bd3": "Tempo de coleta",
   "11940688ec3a7047": "Conectar",
   "11abf926b7c35e41": "Mais tarde",
-  "11b0461e33ff1463": [
-    "Escolha quais cookies importar para ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "."
-  ],
   "11c0cd6577972f59": [
     [
       "status",
@@ -2397,6 +2390,7 @@
   "17cd422cc04c96ad": [["name"], " está com pouca memória"],
   "17d60a07476eb42f": "Revisores",
   "17d92bc7d0d96b75": "Trocar conta",
+  "17ddaefcb296e6fc": ["Nome: ", ["name"]],
   "17fa2f20e4ca5c3f": "Algumas tarefas aguardam a conclusão de leituras ou gravações em disco.",
   "1802ae99e5708939": ["Usar ", ["name"], " para ditado?"],
   "1803b485908a2ff4": "Nota rápida sobre o texto de lançamento",
@@ -5849,7 +5843,6 @@
   ],
   "39840ea873e76873": "Permissão negada",
   "3988622e7c9694b3": "Importar",
-  "39960648c227d717": "nenhum cookie",
   "39986ae823a295a6": ["Fazer upgrade · pague ", ["price"], " a mais"],
   "39aaa5d9fd739713": "Apagar",
   "39adbae8d6cc5a6e": ["em ", ["duration"]],
@@ -6917,6 +6910,7 @@
   "427e93936e9b1b90": ["Use ", ["shortcut"], " a partir de outro app."],
   "4289aa2fe13992f5": "Idioma",
   "42939dde597c8912": "Dobrar o dispositivo",
+  "4297973a8d1f5b64": "Novo perfil",
   "429806bd3a8acdea": "Este prompt tinha apenas caracteres ocultos e pode ser malicioso. O Bottega não o abriu.",
   "42a45d7d7b15a0df": [
     "Atualizado há",
@@ -11997,16 +11991,6 @@
     "."
   ],
   "71d1d90667fb6bae": "Carregando aplicativos…",
-  "71d689a2e5a69553": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " cookie"],
-        "other": [["formatted"], " cookies"]
-      }
-    ]
-  ],
   "71d8b593668d2106": "Nenhuma linguagem correspondente.",
   "71d97f138542bbf4": [["field"], " é obrigatório em ", ["target"], "."],
   "71eba0368e8e3de1": "Ler as preferências do ambiente",
@@ -12530,6 +12514,7 @@
   "76dc133052545af2": "Não foi possível mesclar a pilha",
   "76e01f9d1b2f07b4": "Running devices",
   "76f2993bccd14fef": "Responder perguntas pendentes",
+  "76f5c77e1d65b55f": "Escolha um perfil",
   "76f973099c6a6d74": ["Cenário de replay desconhecido \"", ["model"], "\"."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter para prompts de várias linhas"],
   "7701f3e9568afec7": [
@@ -14125,7 +14110,6 @@
   "85a6cb9f64c8d2a2": "Pela conta",
   "85abacfc1b8d1398": [["provider"], " atualizado"],
   "85ac30df7483e3fa": "Só status",
-  "85ad4f28189b521f": "De",
   "85aedcd69539b7b2": "Isso substitui as variantes instaladas dele, incluindo edições locais. As variantes que não estão mais na extensão serão removidas.",
   "85b4df059dc1ae93": "Este dispositivo não consegue acessar o Bottega Connect",
   "85bc02790a389d5b": "Tentou verificar as issues vinculadas",
@@ -14988,6 +14972,7 @@
   "8dabcdb67e306bd5": "Ninguém pode ser atribuído aqui.",
   "8daf99417e8bf8ee": "Valores sensíveis são armazenados separadamente e nunca são devolvidos ao app.",
   "8db02b98d4297404": ["Ações da thread ", ["title"]],
+  "8db17a9adcaed927": "Importar para o Bottega",
   "8db692db25eed387": "Salvar reinicia o hub local de dispositivos e o agent-device, e busca novamente os dispositivos no diretório selecionado.",
   "8db7b32d3b7bc51e": "Não foi possível renomear este item.",
   "8dbf2dcb39fe9180": ["Duplicar ", ["label"]],
@@ -15089,6 +15074,7 @@
   "8f3906e1adcda127": "Último turno",
   "8f3d078ad0b3d58a": "Contraste",
   "8f4182aab157ad54": "Foreground",
+  "8f44805bacb79e72": "Criar perfil",
   "8f4547d7366e4b98": "(HEAD desanexado)",
   "8f4856b31829e80b": "Aparência do tema",
   "8f4c3f16439debac": "Alternar barra lateral",
@@ -18973,6 +18959,16 @@
     ]
   ],
   "b406fdff78ca6204": "Velocidade de reprodução.",
+  "b408cb4820719fca": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Importar ", ["formatted"], " cookie"],
+        "other": ["Importar ", ["formatted"], " cookies"]
+      }
+    ]
+  ],
   "b40c8b13dee08ca5": "Usados recentemente",
   "b40e476b23c85e10": "Gera um link de uso único que outro dispositivo pode usar para parear com este backend como cliente autorizado.",
   "b40f317a248dc666": "Gravando",
@@ -22520,7 +22516,6 @@
   ],
   "d619870e078d6648": "em execução",
   "d619bbb1d51bb16b": "Usar dispositivos",
-  "d61bde17529b8cf1": "Para",
   "d62145682f19ece0": "Abrir a conversa de origem",
   "d623762e04508b76": [
     {
@@ -23487,13 +23482,6 @@
   "ded875ce84c22d60": "Token",
   "dee7577532a78229": "Trocar de conta",
   "def7dcb6fea2cf69": "Aumentar o intervalo de energia do host ativo",
-  "defcbc970d66a405": [
-    "Importar do ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "defd1e4eedbc1afe": [
     "Instale a ferramenta de linha de comando do GitHub (",
     ["cli"],
@@ -26007,7 +25995,6 @@
     ["host"],
     "."
   ],
-  "f74db2a7ffe4b455": "Criado para estes cookies",
   "f7551c16659295e4": ["Comentários (", ["count"], ")"],
   "f76ea65218a25f9f": "Verificação SSH necessária",
   "f77ac1fe59643605": "Os headers precisam ser um JSON válido.",
@@ -26382,6 +26369,7 @@
   "fb1c3394deeeedd6": "atalho /btw",
   "fb297f2e39e7f83f": "Conectado ou já disponível localmente em cada ambiente selecionado.",
   "fb333d76045b519b": "Este dispositivo não está mais disponível. Abra-o novamente para continuar.",
+  "fb374cf818d56d04": "Cookies",
   "fb3a186ff945c604": "Remover da barra lateral",
   "fb3d7fe2ca54e8d6": [
     [

@@ -1,0 +1,12 @@
+<!--
+  [INPUT]: The Chrome brand colors.
+  [OUTPUT]: A local browser mark with no network request.
+  [POS]: Browser import dialog source icon.
+  [PROTOCOL]: Update this header when making changes.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <path fill="#ea4335" d="M1.61 6a12 12 0 0 1 20.78 0H12a6 6 0 0 0-5.2 9Z" />
+  <path fill="#fbbc04" d="M22.39 6A12 12 0 0 1 12 24l5.2-9A6 6 0 0 0 12 6Z" />
+  <path fill="#34a853" d="M12 24A12 12 0 0 1 1.61 6l5.19 9a6 6 0 0 0 10.4 0Z" />
+  <circle cx="12" cy="12" r="5" fill="#4285f4" stroke="white" stroke-width="1.75" />
+</svg>
