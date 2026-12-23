@@ -1,6 +1,6 @@
 /**
  * [INPUT]: createConnectPlanStore with ports the test controls: a sign-in that can end and begin again, a relay whose answers about the plan, the prices and a purchase link can wait, the record of the waiting purchase with its change notice, and what the client remembers about billing.
- * [OUTPUT]: Checks what the store adds to its watch and its purchase flow: "the relay does not bill" is final for the session and is not turned back by a late answer; nothing more is asked after it; surfaces that follow the decision are told when it changes; and a purchase link that arrives late is not opened for a sign-in that ended, for billing that went off, or beside a payment that another window began to wait for.
+ * [OUTPUT]: Checks what the store adds to its watch and its purchase flow: "the relay does not bill" holds for an hour and is not turned back by a late answer; nothing more is asked within it; surfaces that follow the decision are told when it changes; and a purchase link that arrives late is not opened for a sign-in that ended, for billing that went off, or beside a payment that another window began to wait for.
  * [POS]: Unit tests for connectPlanStore.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,7 +12,7 @@ import {
 import { expect, it } from "vite-plus/test";
 
 import type { ConnectPlan, PendingPlanPurchase } from "./connectPlan.ts";
-import { createConnectPlanStore } from "./connectPlanStore.ts";
+import { BILLING_OFF_HOLD_MS, createConnectPlanStore } from "./connectPlanStore.ts";
 import type { PurchaseSession, PurchaseSurroundings } from "./connectPurchaseFlow.ts";
 
 const HERE = EnvironmentId.make("here");
@@ -39,10 +39,14 @@ const OFF: RelayClientPlanResponse = { billing: "off" };
 /** The sign-in, the relay, the client's storage and the browser, as one store sees them. */
 function world() {
   const state = {
+    now: 0,
     session: { accountId: "account-1" } as PurchaseSession | null,
     /** The relay's answer about the plan; a promise lets the test decide when. */
     plan: PLAN as RelayClientPlanResponse | null | Promise<RelayClientPlanResponse | null>,
-    offers: { billing: "on", offers } as RelayPublicOffersResponse | null,
+    offers: { billing: "on", offers } as
+      | RelayPublicOffersResponse
+      | null
+      | Promise<RelayPublicOffersResponse | null>,
     link: URL as string | null | Promise<string | null>,
     /** The record of waiting purchases, which every window of the client reads. */
     saved: new Map<string, Record<string, PendingPlanPurchase>>(),
@@ -59,7 +63,7 @@ function world() {
   /** Resolves when the store has asked the relay for a purchase link. */
   const linkAsked = Promise.withResolvers<void>();
   const store = createConnectPlanStore({
-    now: () => 0,
+    now: () => state.now,
     session: () => state.session,
     readPlan: async () => {
       state.planReads += 1;
@@ -161,7 +165,7 @@ it("follows the relay's answers about billing, and tells the surfaces that follo
   expect(state.remembered).toBe(false);
 });
 
-it("takes that the relay does not bill as final, and asks nothing more in the session", async () => {
+it("takes that the relay does not bill for an hour, and asks nothing more within it", async () => {
   const { state, store, surroundings } = world();
   // The first account's plan is on its way and will say that the relay bills.
   const late = Promise.withResolvers<RelayClientPlanResponse | null>();
@@ -193,6 +197,106 @@ it("takes that the relay does not bill as final, and asks nothing more in the se
   expect({ plans: state.planReads, offers: state.offerReads }).toEqual(asked);
   expect(state.purchaseReads).toBe(0);
   expect(store.getState().plan).toEqual(OFF);
+});
+
+it("asks again after the hour, and the answer decides what the relay does", async () => {
+  const { state, store } = world();
+  state.offers = { billing: "off", offers: [] };
+  await store.readOffers();
+  expect(store.billingOn()).toBe(false);
+
+  // Within the hour a screen opens: the hold answers without a request, and that answer
+  // does not stamp the freshness — the first ordinary refresh after the hour asks again.
+  const opened = await store.refresh();
+  expect(opened).toBeNull();
+  expect(state.planReads).toBe(0);
+
+  // The hour passes with the screen closed: nothing asks by a timer.
+  state.now += BILLING_OFF_HOLD_MS;
+  expect({ plans: state.planReads, offers: state.offerReads }).toEqual({ plans: 0, offers: 1 });
+
+  // A screen that would ask anyway asks again — an ordinary refresh, without force: the
+  // relay bills meanwhile, and the plan shows.
+  state.plan = PLAN;
+  expect(await store.refresh()).toEqual(PLAN);
+  expect(store.billingOn()).toBe(true);
+  expect(state.planReads).toBe(1);
+
+  // Off again, and the hour passes: the relay still does not bill, so the hour starts over.
+  state.plan = OFF;
+  state.now += 10_000;
+  await store.refresh({ force: true });
+  expect(store.billingOn()).toBe(false);
+  state.now += BILLING_OFF_HOLD_MS;
+  state.offers = { billing: "off", offers: [] };
+  const offerReads = state.offerReads;
+  expect(await store.readOffers()).toEqual({ billing: "off", offers: [] });
+  expect(state.offerReads).toBe(offerReads + 1);
+  // The fresh "off" holds again: nothing is asked within the new hour.
+  state.plan = PLAN;
+  const planReadsAfter = state.planReads;
+  expect(await store.refresh({ force: true })).toBeNull();
+  expect(state.planReads).toBe(planReadsAfter);
+});
+
+it("a late 'on' of a request sent before the newest 'off' does not turn billing back on", async () => {
+  const { state, store } = world();
+  state.offers = { billing: "off", offers: [] };
+  await store.readOffers();
+  expect(store.billingOn()).toBe(false);
+
+  // The hour passes, and two overlapping asks go out before either answers.
+  state.now += BILLING_OFF_HOLD_MS;
+  const first = Promise.withResolvers<RelayPublicOffersResponse | null>();
+  const second = Promise.withResolvers<RelayPublicOffersResponse | null>();
+  state.offers = first.promise;
+  const readFirst = store.readOffers();
+  state.offers = second.promise;
+  const readSecond = store.readOffers();
+
+  // The first answers "off": the hour starts over. The second was sent before that answer,
+  // so its late "on" is not the relay's word of now and changes nothing — also not after a
+  // pause lifted the hold: it is no answer at all, at the offers site and at the plan site.
+  first.resolve({ billing: "off", offers: [] });
+  await readFirst;
+  store.checkHostPlan();
+  second.resolve({ billing: "on", offers });
+  expect(await readSecond).toBeNull();
+  expect(store.billingOn()).toBe(false);
+  expect(state.remembered).toBe(false);
+
+  state.now += BILLING_OFF_HOLD_MS;
+  const planAnswer = Promise.withResolvers<RelayClientPlanResponse | null>();
+  state.plan = planAnswer.promise;
+  const readPlan = store.refresh({ force: true });
+  // Sent before the newest "off", answered after it: no answer at all.
+  state.offers = { billing: "off", offers: [] };
+  await store.readOffers();
+  planAnswer.resolve(PLAN);
+  expect(await readPlan).toBeNull();
+  expect(store.billingOn()).toBe(false);
+  expect(store.getState().plan).not.toEqual(PLAN);
+});
+
+it("a paused computer lifts what is left of the hour", async () => {
+  const { state, store } = world();
+  // An "on" answer, then an "off" within its five seconds: the "off" ends the stamp, so
+  // nothing of the "on" answer's freshness survives it.
+  state.plan = PLAN;
+  await store.refresh();
+  state.plan = OFF;
+  await store.refresh({ force: true });
+  expect(store.billingOn()).toBe(false);
+  const planReads = state.planReads;
+
+  // Well within the hour: a screen with a paused computer asks for the host's plan check.
+  state.now += 10 * 60_000;
+  store.checkHostPlan();
+  // The next ordinary refresh asks the relay again, and its answer turns billing back on.
+  state.plan = PLAN;
+  expect(await store.refresh()).toEqual(PLAN);
+  expect(state.planReads).toBe(planReads + 1);
+  expect(store.billingOn()).toBe(true);
 });
 
 it("takes the plan off an open screen when the prices say that the relay does not bill", async () => {

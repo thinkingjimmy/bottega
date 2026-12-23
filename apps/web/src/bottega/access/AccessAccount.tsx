@@ -5,9 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useAtomValue } from "@effect/atom-react";
 import { useAuth, useClerk, useUser } from "@clerk/react";
 import { isClerkAPIResponseError } from "@clerk/react/errors";
 import { useSignIn, useSignUp } from "@clerk/react/legacy";
+import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import {
   revokeClerkSignInSession,
   type ClerkLikeForSignOut,
@@ -31,6 +33,7 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 import { resolveClerkSignInProps } from "~/components/clerk/authRedirect";
@@ -55,12 +58,19 @@ import { isManagedTunnelActive } from "~/cloud/t3ConnectState";
 import { useT3ConnectTurnOn } from "~/cloud/useT3ConnectTurnOn";
 import { Button } from "~/components/ui/button";
 import { isElectron } from "~/env";
+import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import { configuredHostedAppUrl, isHostedStaticApp } from "~/hostedPairing";
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
 import { relayEnvironmentDiscovery } from "~/state/relay";
 import { useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { ConnectPlanStoreContext } from "~/bottega/connect/useConnectPlan";
+import {
+  clearUpgradeTurnOnIntent,
+  readUpgradeTurnOnIntent,
+  resolveUpgradeTurnOn,
+  resolveUpgradeTurnOnEligibility,
+} from "~/bottega/connect/upgradeTurnOn.logic";
 import { isSharingAccountFull } from "./AccessAccount.logic";
 import { SHARING_OAUTH_CALLBACK, sharingConnectIntentKey } from "./accessState";
 import { SignInActions } from "./parts/SignInActions";
@@ -145,6 +155,12 @@ interface SharingAccount {
   /** "on" while this computer can be used from the account's other devices: the requested operation wins over a stale link state. */
   readonly remoteControlOn: boolean;
   /**
+   * The one eligibility answer of the upgrade turn-on: this client runs on its own computer,
+   * the account may manage it, and its remote control is off or paused. It drives both the
+   * upgrade's sentence ("This computer also turns remote control on.") and the intent.
+   */
+  readonly upgradeTurnOnEligible: boolean;
+  /**
    * The computer says that the account's plan paused it: the user's choice is still "on",
    * nothing can use the computer, and it comes back by itself. Then `remoteControlOn` is false.
    */
@@ -210,6 +226,7 @@ const SharingAccountContext = createContext<SharingAccount>({
   revokeDeviceSignIn: async () => "failed",
   updatePreferences: async () => {},
   remoteControlOn: false,
+  upgradeTurnOnEligible: false,
   remoteControlPaused: false,
   remoteControlReachable: false,
   remoteControlFromHost: false,
@@ -703,6 +720,9 @@ function ConfiguredSharingAccount({
 
   const turnOffRemoteControl: SharingAccount["turnOffRemoteControl"] = async () => {
     if (!environmentId) return { ok: false, reason: null, relayTurnedOff: false };
+    // At the click, before any answer: the automatic turn-on must not fight an explicit
+    // choice, also not one a paused computer makes good without the relay.
+    clearUpgradeTurnOnIntent();
     setMutationError(null);
     remoteControl.clearRefusal();
     setMutating(true);
@@ -727,6 +747,62 @@ function ConfiguredSharingAccount({
     switching,
   });
   const remoteControlOn = remoteControlReading.state === "on";
+
+  // The upgrade turn-on: the intent lives in memory, is consumed here where the turn-on
+  // already lives, and fires through the same turnOn as the switch. When the provider is
+  // not mounted the intent waits; a restart of the app drops it, which is accepted.
+  const relaySession = useAtomValue(managedRelaySessionAtom);
+  const planForUpgrade = useSyncExternalStore(
+    planStore.subscribe,
+    () => {
+      const read = planStore.getState().plan;
+      return read?.billing === "on" ? read : null;
+    },
+    () => {
+      const read = planStore.getState().plan;
+      return read?.billing === "on" ? read : null;
+    },
+  );
+  const upgradeOperationPending = mutating || remoteControlPending !== null || switching;
+  // The computer the upgrade was started on is the viewer's own: linked to no account yet,
+  // or to the account the viewer is signed in with.
+  const upgradeLinkedToViewerOrNoAccount =
+    cloud.linkState.data?.cloudUserId == null || cloud.linkState.data.cloudUserId === user?.id;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Acts on the in-memory upgrade intent once the account reads a paid Pro plan: a purchase can complete while no screen is open.
+  useEffect(() => {
+    const decision = resolveUpgradeTurnOn({
+      intent: readUpgradeTurnOnIntent(),
+      session: relaySession,
+      thisEnvironmentId: environmentId,
+      plan: planForUpgrade,
+      now: Date.now(),
+      computerOn: remoteControlReading.state === "on",
+      linkLoaded,
+      operationPending: upgradeOperationPending,
+      mayManage: canManageRelay,
+      turnOnHere: turnOn.kind === "here",
+      linkedToViewerOrNoAccount: upgradeLinkedToViewerOrNoAccount,
+    });
+    if (decision === "drop") {
+      clearUpgradeTurnOnIntent();
+      return;
+    }
+    if (decision === "turn-on") {
+      // Cleared before the call, so the intent is used once whatever the outcome: a refusal
+      // reads like a click that did not turn on — the switch stays off, and no dialog opens.
+      clearUpgradeTurnOnIntent();
+      void remoteControl.turnOn({ automatic: true });
+    }
+  });
+  const upgradeTurnOnEligible = resolveUpgradeTurnOnEligibility({
+    thisEnvironmentId: environmentId,
+    controllerOnly: isLocalEnvironmentDisabled(),
+    linkLoaded,
+    mayManage: canManageRelay,
+    computerOffOrPaused: remoteControlReading.state !== "on",
+    turnOnHere: turnOn.kind === "here",
+    linkedToViewerOrNoAccount: upgradeLinkedToViewerOrNoAccount,
+  });
 
   const updatePreferences: SharingAccount["updatePreferences"] = async (patch) => {
     setMutating(true);
@@ -807,6 +883,7 @@ function ConfiguredSharingAccount({
         holdWebhooks: cloud.holdWebhooksWhileOffline,
         canChangePreferences: canManageRelay && linkLoaded && !cloud.linkRevoked && !mutating,
         remoteControlOn,
+        upgradeTurnOnEligible,
         remoteControlPaused: remoteControlReading.state === "paused",
         remoteControlReachable: remoteControlReading.reachable,
         remoteControlFromHost: hostKnowsPlans(cloud.linkState.data),

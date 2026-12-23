@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Local host state, outgoing environments, relay-discovered computers, incoming access devices, and persisted removed environment IDs.
- * [OUTPUT]: Unified Connect stage, the retained account-list reading, deduplicated device list, active peer predicate, sidebar connected-device count, account/outgoing recovery state resolvers, sequenced direction-change runner, map coordinates, role/direction helpers, and the peer turn-off overlay.
+ * [OUTPUT]: Unified Connect stage, the retained account-list reading, deduplicated device list, active peer predicate, sidebar connected-device count, account/outgoing recovery state resolvers, sequenced direction-change runner, map coordinates, role/direction helpers, and the turn-off overlay that reads a computer the listing has not caught up with like one the listing shows as off.
  * [POS]: Pure presentation and orchestration model for the redesigned desktop and web Connect page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -587,6 +587,12 @@ export function buildConnectDeviceList(input: {
   readonly incomingDevices: ReadonlyArray<IncomingDevice>;
   readonly pendingRequests: ReadonlyArray<AuthPairingLink>;
   readonly removedEnvironmentIds: ReadonlySet<EnvironmentId>;
+  /**
+   * Computers this client turned off, or a successful switch replaced, whose turn-off the
+   * listing does not show yet. A relay-only one reads exactly like a computer the listing
+   * shows as off — direction, status and remote control; one with its own direct route keeps it.
+   */
+  readonly turnedOffIds?: ReadonlySet<EnvironmentId>;
   readonly updateVersionsById?: ReadonlyMap<EnvironmentId, string>;
   readonly hostFallbackName: string;
   readonly genericDeviceNames: Readonly<Record<GenericConnectDeviceName, string>>;
@@ -780,13 +786,15 @@ export function buildConnectDeviceList(input: {
     const hasIncoming = incoming !== null || discRecord !== null;
     const role = inferRoleFromComputer(machineKind, hasIncoming);
 
-    // bottega: two facts stay separate. The account's remote control status comes from the
-    // relay listing alone; the route-level flag says this client has no usable relay route
-    // AND no route of its own, and keeps deciding outgoing/online/direction.
+    // bottega: a computer this client turned off reads like one the listing shows as off
+    // until the listing confirms it — for a relay-only peer only; a peer with its own
+    // direct route keeps it. The route-level flag still decides outgoing/online/direction.
+    const relayOnly = env === null || isRelayOnlyConnection(env.entry, env.relayManaged);
+    const turnedOff = input.turnedOffIds?.has(envId) === true;
     const relayRouteOff =
-      disc !== null &&
-      disc.environment.endpoint.providerKind !== "cloudflare_tunnel" &&
-      (env === null || isRelayOnlyConnection(env.entry, env.relayManaged));
+      relayOnly &&
+      (turnedOff ||
+        (disc !== null && disc.environment.endpoint.providerKind !== "cloudflare_tunnel"));
 
     const outgoingEnabled =
       !relayRouteOff &&
@@ -821,8 +829,19 @@ export function buildConnectDeviceList(input: {
     // direction, and controls above keep the listing-based rule.
     const outgoingAvailability = resolveEnvironmentAvailability({
       connection: env?.connection ?? null,
-      relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
-      listing: { record: disc?.environment, availability: disc?.availability },
+      relayOnly,
+      // A turn-off the listing does not show yet reads as the listing's own "off" does:
+      // the record it computes with has no tunnel.
+      listing: {
+        record:
+          turnedOff && relayOnly && disc !== null
+            ? {
+                ...disc.environment,
+                endpoint: { ...disc.environment.endpoint, providerKind: "manual" },
+              }
+            : disc?.environment,
+        availability: disc?.availability,
+      },
     });
     // bottega: the relay may still reach a computer whose remote control is off, but no route
     // of ours can use it; only its incoming side can make it online here.
@@ -893,8 +912,9 @@ export function buildConnectDeviceList(input: {
       relayManaged: env ? env.relayManaged : disc !== null,
       traceId: env?.connection.traceId ?? null,
       controllerOnly: false,
-      remoteControl:
-        disc === null
+      remoteControl: turnedOff
+        ? "off"
+        : disc === null
           ? "unknown"
           : disc.environment.endpoint.providerKind === "cloudflare_tunnel"
             ? ("on" as const)
@@ -1282,38 +1302,45 @@ export function computeConnectMapLayout(peers: ReadonlyArray<ConnectDeviceItem>)
   return { height, centerY, positions };
 }
 
-/**
- * Rows with `remoteControl` overlaid to "off" for the computers this client turned off, and the
- * ids still unconfirmed. The overlay ends when the listing itself reads the computer as off —
- * an entry that already reads off confirms the operation, and anything else still needs it.
- */
 type PeerTurnedOffListing = ReadonlyMap<
   string,
   { readonly environment: { readonly endpoint: { readonly providerKind: string } } }
 >;
 
-export function overlayPeerTurnedOffRemoteControl(
-  peers: ReadonlyArray<ConnectDeviceItem>,
+/**
+ * The turn-offs the listing does not confirm yet: an entry that reads off confirms the
+ * operation, and anything else — a tunnel the listing still shows, or no entry at all —
+ * still needs the overlay that buildConnectDeviceList projects for `turnedOffIds`.
+ */
+export function turnedOffIdsUnconfirmed(
   turnedOffIds: ReadonlySet<EnvironmentId>,
   discoveredEnvironments: PeerTurnedOffListing,
-): {
-  readonly peers: ReadonlyArray<ConnectDeviceItem>;
-  readonly unconfirmedIds: ReadonlySet<EnvironmentId>;
-} {
-  const unconfirmedIds = new Set(
+): ReadonlySet<EnvironmentId> {
+  return new Set(
     [...turnedOffIds].filter((id) => {
       const entry = discoveredEnvironments.get(id);
       return entry === undefined || entry.environment.endpoint.providerKind === "cloudflare_tunnel";
     }),
   );
-  return {
-    unconfirmedIds,
-    peers: peers.map((peer) =>
-      peer.environmentId !== null &&
-      unconfirmedIds.has(peer.environmentId) &&
-      peer.remoteControl === "on"
-        ? { ...peer, remoteControl: "off" as const }
-        : peer,
-    ),
-  };
+}
+
+/**
+ * The replaced computers whose off-overlay still holds. The overlay belongs to the sign-in
+ * the switch was made in, and it ends with the first discovery listing requested after the
+ * success, whatever that listing says — without the ending, a replaced computer that is
+ * turned on again would read off forever.
+ */
+export function switchReplacedOffActive(
+  entries: ReadonlyMap<EnvironmentId, { readonly at: number; readonly session: unknown }>,
+  session: unknown,
+  listedAt: number | undefined,
+): ReadonlySet<EnvironmentId> {
+  return new Set(
+    [...entries.entries()]
+      .filter(
+        ([, entry]) =>
+          entry.session === session && (listedAt === undefined || listedAt <= entry.at),
+      )
+      .map(([id]) => id),
+  );
 }

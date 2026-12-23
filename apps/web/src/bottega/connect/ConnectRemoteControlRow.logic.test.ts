@@ -29,6 +29,7 @@ const ordinary = {
   denied: false,
   paused: false,
   pausedSoon: false,
+  pausedFull: false,
   locked: false,
   withdraw: false,
   refused: false,
@@ -54,6 +55,11 @@ it.each<[string, Partial<RemoteControlRowInput>, Partial<typeof ordinary>]>([
     "a computer that says paused, where the relay does not bill",
     { state: "paused", plan: "billing-off" },
     { paused: true, pausedSoon: true, locked: true, withdraw: true },
+  ],
+  [
+    "a computer that says paused, under a plan whose places other computers take",
+    { state: "paused", plan: "full" },
+    { paused: true, pausedFull: true, locked: true, withdraw: true },
   ],
   [
     "a computer that says paused, before the plan was read",

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The relay's answer about an account's plan, the purchase this client waits for, and the time.
- * [OUTPUT]: What a screen says about the plan, without words: the account card's line and its action, the days left, the notice that is due, the offers a client can show, the computers of the keep step, a formatted price, the lowest yearly price, and the sign-in page's trial line.
+ * [OUTPUT]: What a screen says about the plan, without words: the account card's line and its action, the days left, the notice that is due, the offers a client can show, what the dialog of a paid plan recommends, the computers of the keep step, a formatted price, the lowest yearly price, and the sign-in page's trial line.
  * [POS]: Pure model of Bottega Connect's plan in the clients. connectPlanWatch.ts keeps the state it reads, connectPurchaseFlow.ts runs a purchase over it, and the Connect page of the web client renders it.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,7 +22,7 @@ export const CONNECT_PLAN_NAMES: Record<BillingPlan, string> = { basic: "Basic",
 export const CONNECT_SUPPORT_EMAIL = "support@getbottega.app";
 
 /** A paid plan with this many days left, or fewer, offers "Renew" instead of "Manage". */
-const PLAN_EXPIRING_DAYS = 30;
+const PLAN_EXPIRING_DAYS = 7;
 /** A trial with this many days left, or fewer, shows its notice. */
 const TRIAL_NOTICE_DAYS = 2;
 /** How long a payment may stay unconfirmed before the user is told to write to support. */
@@ -79,7 +79,7 @@ export function planEndsAt(plan: Pick<ConnectPlan, "status" | "trialEndsAt" | "v
  * The status at `now`. An answer that was read before the plan's end still says "trial" or
  * "paid" after it; the end has come all the same.
  */
-function statusAt(plan: ConnectPlan, now: number): ConnectPlan["status"] {
+export function connectPlanStatusAt(plan: ConnectPlan, now: number): ConnectPlan["status"] {
   const endsAt = planEndsAt(plan);
   return endsAt !== null && endsAt <= now ? "expired" : plan.status;
 }
@@ -101,6 +101,8 @@ function paymentWait(purchase: PendingPlanPurchase | null, now: number): Payment
 export type ConnectPlanLine =
   /** `endsAt` is null when the relay gave no end. */
   | { readonly kind: "trial"; readonly daysLeft: number | null; readonly endsAt: number | null }
+  /** The trial's last days: the line warns that remote control is paused after them. */
+  | { readonly kind: "trial-ending"; readonly daysLeft: number; readonly endsAt: number }
   | { readonly kind: "paid"; readonly plan: BillingPlan; readonly validUntil: number | null }
   | {
       readonly kind: "paid-expiring";
@@ -148,15 +150,15 @@ export function resolveConnectPlanSummary(input: {
   if (plan.status === "none") return null;
   const payment = paymentWait(input.purchase, now);
   if (payment !== null) return { line: { kind: PAYMENT_LINES[payment] }, action: "orders" };
-  switch (statusAt(plan, now)) {
+  switch (connectPlanStatusAt(plan, now)) {
     case "trial": {
       const endsAt = parseTime(plan.trialEndsAt);
+      const daysLeft = endsAt === null ? null : planDaysLeft(endsAt, now);
       return {
-        line: {
-          kind: "trial",
-          daysLeft: endsAt === null ? null : planDaysLeft(endsAt, now),
-          endsAt,
-        },
+        line:
+          endsAt !== null && daysLeft !== null && daysLeft <= TRIAL_NOTICE_DAYS
+            ? { kind: "trial-ending", daysLeft, endsAt }
+            : { kind: "trial", daysLeft, endsAt },
         action: "view-plans",
       };
     }
@@ -171,43 +173,34 @@ export function resolveConnectPlanSummary(input: {
           }
         : { line: { kind: "paid", plan: paidPlan, validUntil }, action: "manage" };
     }
-    default:
-      // An account that paid once had a plan; one that never did had only its trial.
+    default: {
+      // The clock crossed the end of an answer that still says what it was: that answer knows
+      // what ended, and the timestamps of an expired answer are never asked. `plan` and
+      // `validUntil` say nothing either: an ended account reads null for both.
+      if (plan.status === "paid") {
+        return { line: { kind: "plan-ended" }, action: "renew" };
+      }
+      if (plan.status === "trial") {
+        return { line: { kind: "trial-ended" }, action: "view-plans" };
+      }
+      // The service's own "expired": what ended is read from the times it sends. An account
+      // that had a paid plan has no trial's end, or its plan outlived it — the trial ends at
+      // the first payment, so even a payment that was voided the same day leaves the void's
+      // later time in `expiredAt`, and the plan is what ended.
+      const trialEnd = parseTime(plan.trialEndsAt);
+      const expired = parseTime(plan.expiredAt);
+      const hadPaid = trialEnd === null || (expired !== null && expired > trialEnd);
       return {
-        line: {
-          kind: plan.plan !== null || plan.validUntil !== null ? "plan-ended" : "trial-ended",
-        },
-        action: "view-plans",
+        line: { kind: hadPaid ? "plan-ended" : "trial-ended" },
+        action: hadPaid ? "renew" : "view-plans",
       };
+    }
   }
 }
 
 /** The plan of a paid account. An answer without its name is read from the computers it allows. */
 export function paidPlanOf(plan: Pick<ConnectPlan, "plan" | "limit">): BillingPlan {
   return plan.plan ?? (plan.limit > 1 ? "pro" : "basic");
-}
-
-/** The notice at the top of the Connect page, when one is due. */
-export type ConnectPlanNotice =
-  | { readonly kind: "trial-ending"; readonly daysLeft: number }
-  /** `canBuy` is false while a payment waits. */
-  | { readonly kind: "paused"; readonly canBuy: boolean };
-
-export function resolveConnectPlanNotice(input: {
-  readonly plan: ConnectPlan;
-  readonly now: number;
-  readonly purchase: PendingPlanPurchase | null;
-}): ConnectPlanNotice | null {
-  const { plan, now } = input;
-  const waiting = input.purchase !== null;
-  const status = statusAt(plan, now);
-  if (status === "expired") return { kind: "paused", canBuy: !waiting };
-  if (status !== "trial" || waiting) return null;
-  const endsAt = parseTime(plan.trialEndsAt);
-  const daysLeft = endsAt === null ? null : planDaysLeft(endsAt, now);
-  return daysLeft !== null && daysLeft <= TRIAL_NOTICE_DAYS
-    ? { kind: "trial-ending", daysLeft }
-    : null;
 }
 
 /** Remote control of every computer is paused: the plan has ended. */
@@ -271,6 +264,98 @@ export function yearlyPlanOffers(
     const offer = findPlanOffer(plan, name);
     return offer === null ? [] : [{ plan: name, offer }];
   });
+}
+
+/** What the dialog of a paid plan shows, decided without words. */
+export interface ConnectPlanManage {
+  readonly current: BillingPlan;
+  readonly validUntil: number | null;
+  /** Days left when the end is within the same days the summary uses; the head warns then. */
+  readonly daysLeft: number | null;
+  readonly expiring: boolean;
+  /** The dialog opens on the renewal page in the plan's last days, else on the plan page. */
+  readonly opensOn: "plan" | "renew";
+  /**
+   * Page 1 compares the plans and sells the upgrade at this price. Null without the offer,
+   * and for Pro: nothing is above it.
+   */
+  readonly upgrade: BillingOfferView | null;
+  /**
+   * The renewal of the current plan: its offer, and the one quieter choice a Pro plan has.
+   * Null when the relay offers no year of the current plan; the way to the renewal is not
+   * shown then.
+   */
+  readonly renewal: {
+    readonly plan: BillingPlan;
+    readonly offer: BillingOfferView;
+    readonly alternative: { readonly plan: BillingPlan; readonly offer: BillingOfferView } | null;
+  } | null;
+  /** The yearly offer of each plan page 1 prices its column with, null when unusable or absent. */
+  readonly yearly: {
+    readonly basic: BillingOfferView | null;
+    readonly pro: BillingOfferView | null;
+  };
+}
+
+/**
+ * What the dialog of a paid plan recommends: the upgrade sale of page 1, and the renewal
+ * as a page of its own, which the dialog opens on in the plan's last days. Only Pro offers
+ * the change to Basic; the upgrade of a Basic plan covers the renewed year already.
+ */
+export function resolveConnectPlanManage(input: {
+  readonly plan: ConnectPlan;
+  readonly now: number;
+}): ConnectPlanManage | null {
+  const { plan, now } = input;
+  if (plan.status !== "paid") return null;
+  const current = paidPlanOf(plan);
+  const validUntil = parseTime(plan.validUntil);
+  const daysLeft = validUntil === null ? null : planDaysLeft(validUntil, now);
+  const expiring = validUntil !== null && daysLeft !== null && daysLeft <= PLAN_EXPIRING_DAYS;
+  const upgrade = current === "basic" ? findPlanOffer(plan, "upgrade-pro") : null;
+  const own = findPlanOffer(plan, current);
+  const other = current === "pro" ? findPlanOffer(plan, "basic") : null;
+  return {
+    current,
+    validUntil,
+    daysLeft,
+    expiring,
+    // A renewal page without a yearly offer has nothing to press: stay on the plan page.
+    opensOn: expiring && own !== null ? "renew" : "plan",
+    upgrade,
+    renewal:
+      own === null
+        ? null
+        : {
+            plan: current,
+            offer: own,
+            alternative: other === null ? null : { plan: "basic", offer: other },
+          },
+    yearly: { basic: findPlanOffer(plan, "basic"), pro: findPlanOffer(plan, "pro") },
+  };
+}
+
+/**
+ * The end of the renewed year: the same UTC moment one calendar year later, as the billing
+ * service counts it. 29 February becomes 28 February. Null when the answer names no end.
+ */
+export function planRenewalEnd(validUntil: string | null): number | null {
+  const time = parseTime(validUntil);
+  if (time === null) return null;
+  // oxlint-disable-next-line effecttsgo/global-date -- one moment in UTC, outside any Effect.
+  const date = new Date(time);
+  const renewed = Date.UTC(
+    date.getUTCFullYear() + 1,
+    date.getUTCMonth(),
+    date.getUTCDate(),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+    date.getUTCSeconds(),
+    date.getUTCMilliseconds(),
+  );
+  // Only a 29th of February can land in the next month: then the year ends on the 28th.
+  // oxlint-disable-next-line effecttsgo/global-date -- one moment in UTC, outside any Effect.
+  return new Date(renewed).getUTCMonth() !== date.getUTCMonth() ? renewed - DAY_MS : renewed;
 }
 
 export interface KeepComputerStep {

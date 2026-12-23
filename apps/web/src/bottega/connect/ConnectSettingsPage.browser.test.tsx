@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Finalized desktop Connect UI components (Signed-Out B3, Unified Map/List, Detail Panel, Advanced).
- * [OUTPUT]: Browser tests covering all 3 stages, inline email OTP, direction switching, popover, rename, the one-time onboarding hint, Advanced load balancing disclosure, and PRD §8.6 copy rules.
+ * [OUTPUT]: Browser tests covering all 3 stages, inline email OTP, direction switching, popover, rename, Advanced load balancing disclosure, and PRD §8.6 copy rules.
  * [POS]: Component-level browser regression suite for the redesigned Connect experience.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,7 +22,6 @@ import { useState } from "react";
 import { render, stubGlobal } from "../../../test/render";
 import { ToastProvider } from "~/components/ui/toast";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
-import { removeLocalStorageItem } from "~/hooks/useLocalStorage";
 import {
   __resetClientSettingsPersistenceForTests,
   __setClientSettingsForTests,
@@ -39,10 +38,8 @@ import { ConnectDevicesHeader, ConnectDeviceStage } from "./ConnectDeviceMap";
 import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
 import { ConnectMoreSettings } from "./ConnectMoreSettings";
 import { ConnectNoDevicesView } from "./ConnectNoDevicesView";
-import { ConnectOnboardingNotice } from "./ConnectOnboardingNotice";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
 import type { ConnectDeviceItem } from "./connectDevices.logic";
-import { CONNECT_ONBOARDING_HINTS_STORAGE_KEY } from "./connectOnboarding.logic";
 
 const accountMock = vi.hoisted(() => ({
   signInStatus: "ready" as "unavailable" | "loading" | "failed" | "ready",
@@ -1519,39 +1516,5 @@ describe("no-devices remote control row and standalone controller-only row", () 
     await vi.waitFor(() => {
       expect(onToggleControllerOnly).toHaveBeenCalledWith(false);
     });
-  });
-});
-
-describe("onboarding hint", () => {
-  it("shows once for each account, and only while its device is connected", async () => {
-    removeLocalStorageItem(CONNECT_ONBOARDING_HINTS_STORAGE_KEY);
-    const notice = (accountId: string, phone: ConnectDeviceItem = iphoneDevice) => (
-      <ConnectOnboardingNotice
-        accountId={accountId}
-        remoteControl="on"
-        peers={[phone]}
-        openableComputerIds={new Set()}
-        onOpenComputer={vi.fn()}
-      />
-    );
-    await using screen = await render(notice("acct_1"));
-    const hint = screen.getByRole("status");
-    await expect.element(hint).toBeVisible();
-    await screen.getByRole("button").click();
-    await expect.element(hint).not.toBeInTheDocument();
-
-    // Another account on the same page gets its own hint: the closed one does not carry over.
-    await screen.rerender(notice("acct_2"));
-    await expect.element(hint).toBeVisible();
-
-    // The hint follows its device: it goes when the phone disconnects and does not come back.
-    await screen.rerender(notice("acct_2", { ...iphoneDevice, status: "offline", online: false }));
-    await expect.element(hint).not.toBeInTheDocument();
-    await screen.rerender(notice("acct_2"));
-    expect(hint.query()).toBeNull();
-
-    // The first account's hint was recorded when it showed.
-    await screen.rerender(notice("acct_1"));
-    expect(hint.query()).toBeNull();
   });
 });

@@ -1,11 +1,16 @@
 /**
  * [INPUT]: The account's relay listing, the relay discovery's reading of each computer, this computer's id, and the relay's refusal of a link.
- * [OUTPUT]: Whether a refused link means "the account is full" and with which limit, the computers a full account offers to replace, and the one that is chosen before the user chooses.
+ * [OUTPUT]: Whether a refused link means "the account is full" and with which limit, the computers a full account offers to replace, the one that is chosen before the user chooses, and the one time-aware answer whether an upgrade can be offered.
  * [POS]: Pure logic of the "switch to this computer" dialog (ConnectAccountFullDialog.tsx).
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId } from "@t3tools/contracts";
+import {
+  connectPlanStatusAt,
+  findPlanOffer,
+  paidPlanOf,
+} from "@t3tools/client-runtime/bottega/connect-plan";
+import type { BillingOfferView, EnvironmentId, RelayClientPlanResponse } from "@t3tools/contracts";
 import type { RelayClientEnvironmentRecord, RelayProtectedError } from "@t3tools/contracts/relay";
 
 /**
@@ -64,4 +69,19 @@ export function resolveAccountFullChoice(
 ): EnvironmentId | null {
   if (choices.length === 1) return choices[0]!.environmentId;
   return choices.some((choice) => choice.environmentId === chosen) ? chosen : null;
+}
+
+/**
+ * The one time-aware answer whether an upgrade can be offered here: the plan reads "paid" at
+ * this moment (a cached paid plan past its end offers nothing), it is Basic, and the relay's
+ * upgrade offer can be written as a price. Both guards of the dialog read this one answer.
+ */
+export function upgradeOfferAt(
+  plan: RelayClientPlanResponse | null,
+  now: number,
+): BillingOfferView | null {
+  if (plan === null || plan.billing !== "on") return null;
+  if (connectPlanStatusAt(plan, now) !== "paid") return null;
+  if (paidPlanOf(plan) !== "basic") return null;
+  return findPlanOffer(plan, "upgrade-pro");
 }

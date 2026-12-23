@@ -12,6 +12,9 @@ import * as Option from "effect/Option";
 
 import * as Electron from "electron";
 
+// bottega: The plan dialogs link exactly the support address; only it may open a mail program.
+import { CONNECT_SUPPORT_EMAIL } from "@t3tools/client-runtime/bottega/connect-plan";
+
 // Remote editor deep links and local editor file links must reach the OS handler.
 const SAFE_WEB_PROTOCOLS = new Set(["http:", "https:"]);
 const REMOTE_EDITOR_PROTOCOLS = new Set(
@@ -59,7 +62,9 @@ export function parseSafeExternalUrl(rawUrl: unknown): Option.Option<string> {
     return SAFE_WEB_PROTOCOLS.has(url.protocol) ||
       isAppLaunchUrl(url) ||
       isRemoteEditorUrl(url) ||
-      isLocalEditorFileUrl(url)
+      isLocalEditorFileUrl(url) ||
+      // bottega: Exactly the support address, with no query and no other recipient.
+      url.href === `mailto:${CONNECT_SUPPORT_EMAIL}`
       ? Option.some(url.href)
       : Option.none();
   } catch {

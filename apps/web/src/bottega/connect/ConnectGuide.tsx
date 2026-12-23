@@ -11,6 +11,7 @@ import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useSharingAccount } from "~/bottega/access/AccessAccount";
+import { usePrimaryEnvironmentId } from "~/state/environments";
 import { remoteControlStateOf } from "~/bottega/access/remoteControlState";
 import { QRCodeSvg } from "~/components/ui/qr-code";
 import { cn } from "~/lib/utils";
@@ -88,6 +89,7 @@ function StepText({
 export function ConnectGuide() {
   const gt = useGT();
   const account = useSharingAccount();
+  const thisEnvironmentId = usePrimaryEnvironmentId();
   const firstStep = resolveConnectGuideFirstStep({
     remoteControlOn: account.remoteControlOn,
     remoteControlPaused: account.remoteControlPaused,
@@ -103,6 +105,7 @@ export function ConnectGuide() {
         <GuideStep index={1} state={ready ? "done" : "current"}>
           <ConnectRemoteControlRow
             variant="step"
+            environmentId={thisEnvironmentId}
             title={
               ready ? (
                 <T>This computer is ready</T>

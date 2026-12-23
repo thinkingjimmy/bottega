@@ -4,7 +4,7 @@
  * [POS]: Bottega Connect billing: the plan on the Connect page's account card.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { isPaymentLine } from "@t3tools/client-runtime/bottega/connect-plan";
+import { type ConnectPlanLine, isPaymentLine } from "@t3tools/client-runtime/bottega/connect-plan";
 import { useGT } from "gt-react";
 import { XIcon } from "lucide-react";
 
@@ -14,11 +14,14 @@ import { useConnectPlanOpen } from "./ConnectPlanDialogs";
 import { useConnectPlanText } from "./connectPlanText";
 import { useConnectPlanReading } from "./useConnectPlan";
 
+/** The lines that warn: an end that pauses remote control, or the trial's last days before it. */
+const isWarningPlanLine = (line: ConnectPlanLine): boolean =>
+  line.kind === "trial-ending" || line.kind === "trial-ended" || line.kind === "plan-ended";
+
 /**
- * The card's second line. `fallback` is the line of an account without a plan to show. With
- * a null fallback the card shows a notice of its own in that place, and only what the buyer
- * has to know about a payment is added below it. A card that names another account than the
- * viewer's (`viewerAccount` false) shows nothing of the viewer's plan or payment.
+ * The card's second line. With a null fallback the line stands on its own, and a payment or
+ * warning line is added below it. A card of another account (`viewerAccount` false) shows
+ * nothing of the viewer's plan or payment.
  */
 export function ConnectAccountPlanLine({
   fallback,
@@ -30,11 +33,18 @@ export function ConnectAccountPlanLine({
   const reading = useConnectPlanReading();
   const summary = viewerAccount ? reading.summary : null;
   const text = useConnectPlanText();
-  // A payment's line is a sentence the user has to read to its end.
+  // A payment's line is a sentence the user has to read to its end; a warning's the same.
   const payment = summary !== null && isPaymentLine(summary.line);
-  if (fallback === null && !payment) return null;
+  const warning = summary !== null && isWarningPlanLine(summary.line);
+  if (fallback === null && !payment && !warning) return null;
   return (
-    <p className={cn("mt-0.5 text-xs text-muted-foreground", !payment && "truncate")}>
+    <p
+      className={cn(
+        "mt-0.5 text-xs",
+        warning ? "text-warning-foreground" : "text-muted-foreground",
+        !payment && !warning && "truncate",
+      )}
+    >
       {summary !== null ? text.line(summary.line) : fallback}
     </p>
   );
@@ -51,7 +61,7 @@ export function ConnectAccountPlanButton() {
     <>
       <Button
         size="sm"
-        variant="outline"
+        variant={isWarningPlanLine(summary.line) ? "default" : "outline"}
         disabled={planOpen.opening !== null}
         onClick={() => planOpen.run(summary.action)}
       >

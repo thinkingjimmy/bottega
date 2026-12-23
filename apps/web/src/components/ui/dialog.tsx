@@ -292,13 +292,17 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
 function DialogPanel({
   className,
   scrollFade = true,
+  // bottega: A panel that takes the focus itself (the full-account choice) shows no ring.
+  // The lint forbids the className way, so the design's one exception is a variant here.
+  noFocusOutline = false,
   ...props
-}: React.ComponentProps<"div"> & { scrollFade?: boolean }) {
+}: React.ComponentProps<"div"> & { scrollFade?: boolean; noFocusOutline?: boolean }) {
   return (
     <ScrollArea scrollFade={scrollFade}>
       <div
         className={cn(
           "space-y-4 p-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-header])]:pt-1 in-[[data-slot=dialog-popup]:has([data-slot=dialog-footer]:not(.border-t))]:pb-1",
+          noFocusOutline && "outline-none",
           className,
         )}
         data-slot="dialog-panel"

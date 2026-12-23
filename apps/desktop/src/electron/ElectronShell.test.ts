@@ -61,6 +61,29 @@ describe("ElectronShell", () => {
     }).pipe(Effect.provide(ElectronShell.layer)),
   );
 
+  // bottega: the support mailto of the plan dialogs is the one mailto the desktop client opens.
+  it.effect("opens exactly the Connect support mailto, no other address or query", () =>
+    Effect.gen(function* () {
+      openExternalMock.mockResolvedValue(undefined);
+
+      const electronShell = yield* ElectronShell.ElectronShell;
+      const support = yield* electronShell.openExternal("mailto:support@getbottega.app");
+      const others = yield* Effect.forEach(
+        [
+          "mailto:other@getbottega.app",
+          "mailto:support@getbottega.app?subject=plan",
+          "mailto:support@getbottega.app.evil.test",
+          "mailto:",
+        ],
+        (url) => electronShell.openExternal(url),
+      );
+
+      assert.equal(support, true);
+      assert.deepEqual(others, [false, false, false, false]);
+      assert.deepEqual(openExternalMock.mock.calls, [["mailto:support@getbottega.app"]]);
+    }).pipe(Effect.provide(ElectronShell.layer)),
+  );
+
   it.effect("does not open editor URLs that are not absolute local file links", () =>
     Effect.gen(function* () {
       openExternalMock.mockResolvedValue(undefined);

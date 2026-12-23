@@ -5,18 +5,16 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
+  connectPlanStatusAt,
   CONNECT_PLAN_NAMES,
   type ConnectPlan,
   type ConnectPlanAction,
-  findPlanOffer,
   type KeepComputerStep,
-  paidPlanOf,
   yearlyPlanOffers,
 } from "@t3tools/client-runtime/bottega/connect-plan";
 import type { BillingOffer, BillingPlan, EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { ExternalLinkIcon } from "lucide-react";
-import { createContext, type ReactNode, use, useId, useState } from "react";
+import { createContext, type ReactNode, use, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -28,10 +26,12 @@ import {
   DialogPopup,
   DialogTitle,
 } from "~/components/ui/dialog";
-import { Radio, RadioGroup } from "~/components/ui/radio-group";
+import { RadioGroup } from "~/components/ui/radio-group";
 import { Spinner } from "~/components/ui/spinner";
-import { cn } from "~/lib/utils";
+import { useNowMinute } from "~/hooks/useNowMinute";
 import { ComputerChoiceRow } from "./ConnectAccountFullDialog";
+import { useSharingAccount } from "~/bottega/access/AccessAccount";
+import { ConnectPlanManageContent } from "./ConnectPlanManage";
 import { useConnectPlanText } from "./connectPlanText";
 import {
   type CheckoutSurroundings,
@@ -204,136 +204,6 @@ function PlansContent({ plan, checkout, onBuy }: ContentProps) {
   );
 }
 
-function RenewChoice({
-  plan,
-  price,
-  active,
-}: {
-  readonly plan: BillingPlan;
-  readonly price: string;
-  readonly active: boolean;
-}) {
-  const text = useConnectPlanText();
-  const nameId = useId();
-  return (
-    <label
-      className={cn(
-        "flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2.5 transition-colors",
-        active
-          ? "border-foreground bg-card ring-1 ring-inset ring-foreground"
-          : "border-border bg-muted/30 hover:border-foreground/35 hover:bg-muted/50",
-      )}
-    >
-      <Radio value={plan} aria-labelledby={nameId} />
-      <span className="min-w-0 flex-1">
-        <span id={nameId} className="block text-sm font-medium text-foreground">
-          {CONNECT_PLAN_NAMES[plan]}
-        </span>
-        <span className="block text-xs text-muted-foreground">{text.includes(plan)}</span>
-      </span>
-      <span className="shrink-0 text-sm font-medium text-foreground tabular-nums">{price}</span>
-    </label>
-  );
-}
-
-function ManageContent({ plan, checkout, onBuy }: ContentProps) {
-  const gt = useGT();
-  const text = useConnectPlanText();
-  const current = paidPlanOf(plan);
-  const renewals = yearlyPlanOffers(plan);
-  const [picked, setPicked] = useState<BillingPlan>(current);
-  const renewal = renewals.find((choice) => choice.plan === picked) ?? renewals[0] ?? null;
-  const upgrade = current === "basic" ? findPlanOffer(plan, "upgrade-pro") : null;
-  const validUntil = plan.validUntil === null ? Number.NaN : Date.parse(plan.validUntil);
-  const busy = checkout.opening !== null;
-
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle>{gt`Your plan`}</DialogTitle>
-        <DialogDescription>
-          {Number.isNaN(validUntil)
-            ? CONNECT_PLAN_NAMES[current]
-            : gt`${{ plan: CONNECT_PLAN_NAMES[current] }} · valid until ${{ date: text.validUntil(validUntil) }}`}
-        </DialogDescription>
-      </DialogHeader>
-      <DialogPanel scrollFade={false}>
-        <div className="divide-y divide-border/60 rounded-xl border border-border/80 bg-card">
-          {renewal !== null ? (
-            <div className="space-y-3 px-3.5 py-3">
-              <div>
-                <p className="text-sm font-medium leading-snug text-foreground">
-                  {gt`Renew for a year`}
-                </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  {gt`The new year starts after the current one ends.`}
-                </p>
-              </div>
-              <RadioGroup
-                aria-label={gt`Plan for the new year`}
-                value={renewal.plan}
-                disabled={busy}
-                onValueChange={(next) => {
-                  const choice = renewals.find((candidate) => candidate.plan === next);
-                  if (choice) setPicked(choice.plan);
-                }}
-              >
-                {renewals.map(({ plan: name, offer }) => (
-                  <RenewChoice
-                    key={name}
-                    plan={name}
-                    price={text.price(offer)}
-                    active={name === renewal.plan}
-                  />
-                ))}
-              </RadioGroup>
-              <div className="flex justify-end">
-                <Button disabled={!checkout.canBuy} onClick={() => onBuy(renewal.plan)}>
-                  {checkout.opening === renewal.plan ? <Spinner /> : null}
-                  {text.action("renew")}
-                </Button>
-              </div>
-            </div>
-          ) : null}
-          {upgrade !== null ? (
-            <div className="flex items-center justify-between gap-4 px-3.5 py-3">
-              <div className="min-w-0">
-                <p className="text-sm font-medium leading-snug text-foreground">
-                  {text.includes("pro")}
-                </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  {gt`It starts when you pay. The valid-until date stays the same.`}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                className="shrink-0"
-                disabled={!checkout.canBuy}
-                onClick={() => onBuy("upgrade-pro")}
-              >
-                {checkout.opening === "upgrade-pro" ? <Spinner /> : null}
-                {gt`Upgrade to Pro · ${{ price: text.price(upgrade) }}`}
-              </Button>
-            </div>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy}
-            onClick={() => void checkout.openOrders()}
-          >
-            {checkout.opening === "orders" ? <Spinner /> : <ExternalLinkIcon aria-hidden="true" />}
-            {gt`Orders and receipts`}
-          </Button>
-        </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">{text.terms}</p>
-      </DialogPanel>
-    </>
-  );
-}
-
 /**
  * Holds the plan dialogs for the screen around `children`. It renders no dialog while the
  * relay does not bill.
@@ -342,19 +212,30 @@ export function ConnectPlanDialogs({
   children,
   ...surroundings
 }: CheckoutSurroundings & { readonly children: ReactNode }) {
-  const { plan, accountId, purchase, notice } = useConnectPlanReading();
-  const checkout = useConnectCheckout(surroundings);
+  const { plan, accountId, purchase } = useConnectPlanReading();
+  // The upgrade's sentence and its intent share the account provider's one eligibility answer.
+  const account = useSharingAccount();
+  const checkout = useConnectCheckout({
+    ...surroundings,
+    upgradeTurnOnEligible: account.upgradeTurnOnEligible,
+  });
+  const thisComputerOff = account.upgradeTurnOnEligible;
   const [open, setOpen] = useState<string | null>(null);
+  // The manage dialog's page and the plan its renewal is written for live here, not in the
+  // content: the keep step covers the content, and Back from it returns to the same renewal.
+  const [managePage, setManagePage] = useState<"plan" | "renew" | null>(null);
+  const [renewAs, setRenewAs] = useState<BillingPlan | null>(null);
   // A dialog is the account's that opened it, and none stays open over a payment that
   // waits: there is nothing more to buy then.
   if (open !== null && (open !== accountId || purchase !== null)) setOpen(null);
   // What the dialog shows follows the plan, not the button that opened it: an account that
   // became paid has nothing to buy, and a plan that ended has nothing to manage. The end is
   // the time-aware one the notice knows: a cached paid plan that is past its end buys again.
+  const now = Date.parse(`${useNowMinute()}Z`);
   const shown =
     plan === null || open === null || open !== accountId || purchase !== null
       ? null
-      : notice?.kind === "paused"
+      : connectPlanStatusAt(plan, now) === "expired"
         ? "plans"
         : plan.status === "paid"
           ? "manage"
@@ -362,12 +243,17 @@ export function ConnectPlanDialogs({
 
   const close = () => {
     checkout.leaveKeepStep();
+    setManagePage(null);
+    setRenewAs(null);
     setOpen(null);
   };
   const run = (action: ConnectPlanAction) => {
     if (action === "orders") return void checkout.openOrders();
     if (accountId === null) return;
     checkout.leaveKeepStep();
+    // Each opening starts without an earlier choice.
+    setManagePage(null);
+    setRenewAs(null);
     setOpen(accountId);
   };
   const closeWhenOpened = (opened: boolean) => {
@@ -400,7 +286,16 @@ export function ConnectPlanDialogs({
               ) : shown === "plans" ? (
                 <PlansContent plan={plan} checkout={checkout} onBuy={buy} />
               ) : (
-                <ManageContent plan={plan} checkout={checkout} onBuy={buy} />
+                <ConnectPlanManageContent
+                  plan={plan}
+                  checkout={checkout}
+                  onBuy={buy}
+                  thisComputerOff={thisComputerOff}
+                  page={managePage}
+                  onPage={setManagePage}
+                  renewAs={renewAs}
+                  onRenewAs={setRenewAs}
+                />
               )}
             </DialogPopup>
           ) : null}

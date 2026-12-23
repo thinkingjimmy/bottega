@@ -960,6 +960,23 @@ describe("DesktopWindow", () => {
 
         assert.isTrue(prevented);
         assert.deepEqual(openedExternalUrls, ["https://accounts.microsoft.com/oauth"]);
+
+        // bottega: The plan dialogs' support mailto reaches the system mail program.
+        let mailtoPrevented = false;
+        willNavigate(
+          {
+            preventDefault: () => {
+              mailtoPrevented = true;
+            },
+          },
+          "mailto:support@getbottega.app",
+        );
+        yield* Effect.promise(() => Promise.resolve());
+        assert.isTrue(mailtoPrevented);
+        assert.deepEqual(openedExternalUrls, [
+          "https://accounts.microsoft.com/oauth",
+          "mailto:support@getbottega.app",
+        ]);
       }).pipe(Effect.provide(layer));
     }),
   );

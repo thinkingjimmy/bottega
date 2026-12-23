@@ -1,6 +1,6 @@
 /**
  * [INPUT]: What the Remote control row knows: the state it shows, whose computer it is, whether this computer's own server reported that state, what this client may do, the denial it has, an operation in progress, a turn-on that the ended plan refused, and the account's plan.
- * [OUTPUT]: resolveRemoteControlRow: which sentence the row says (denied, paused, refused) and which controls it has (the locked switch, "Turn off", "View plans").
+ * [OUTPUT]: resolveRemoteControlRow: which sentence the row says (denied, paused, full, refused) and which controls it has (the locked switch, "Turn off", "View plans").
  * [POS]: Pure model of ConnectRemoteControlRow.tsx. For this computer the row follows the computer's own state; the plan decides only for a computer that reports none, and for another computer.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,9 +21,10 @@ export interface RemoteControlRowInput {
   readonly refusedByPlan: boolean;
   /**
    * The plan as this client last read it. "billing-off": the relay does not bill, so no
-   * plan can be bought or ended. "unknown": none read while billing may be on.
+   * plan can be bought or ended. "unknown": none read while billing may be on. "full": the
+   * plan is alive but other computers take every place, so the relay refuses this one.
    */
-  readonly plan: "ended" | "not-ended" | "unknown" | "billing-off";
+  readonly plan: "ended" | "not-ended" | "unknown" | "billing-off" | "full";
   /** A payment of the account waits for its confirmation. */
   readonly paymentWaits: boolean;
 }
@@ -35,6 +36,8 @@ export interface RemoteControlRow {
   readonly paused: boolean;
   /** The sentence is "It comes back by itself in a moment.", not the one that buys a plan. */
   readonly pausedSoon: boolean;
+  /** The sentence is "The computers of your plan are all in use.": it does not come back. */
+  readonly pausedFull: boolean;
   /** The switch shows the user's choice, "on", and cannot move. */
   readonly locked: boolean;
   /** "Turn off" withdraws the choice of a paused computer. */
@@ -68,6 +71,9 @@ export function resolveRemoteControlRow(input: RemoteControlRowInput): RemoteCon
     denied,
     paused: input.state === "paused" || pausedByPlan,
     pausedSoon,
+    // A full plan does not come back by itself: the relay refuses the computer with
+    // plan_full and turns it off at its next pass.
+    pausedFull: input.state === "paused" && input.plan === "full",
     locked,
     withdraw: withdrawable && !input.busy,
     refused,

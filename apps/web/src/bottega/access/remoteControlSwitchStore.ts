@@ -4,6 +4,7 @@
  * [POS]: Bottega Connect "switch to this computer": the app-wide state of a pending switch, kept outside Settings like other long-lived Connect state, and the ports that connect the driver to the relay, the host and the user.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { EnvironmentId } from "@t3tools/contracts";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import {
@@ -39,6 +40,15 @@ export const pendingRemoteControlSwitchAtom = Atom.make<PendingRemoteControlSwit
 
 const quietly = { reportFailure: false } as const;
 
+/**
+ * The replaced computers of successful switches whose off the listing does not show yet,
+ * each with the moment of its success and the sign-in the switch was made in. The overlay
+ * belongs to that sign-in and ends with the first discovery listing newer than the success.
+ */
+export const switchReplacedOffIdsAtom = Atom.make<
+  ReadonlyMap<EnvironmentId, { readonly at: number; readonly session: unknown }>
+>(new Map()).pipe(Atom.keepAlive, Atom.withLabel("bottega:remote-control-switch-replaced-off"));
+
 /** The account session's current token, read from the session and not from a screen. */
 const freshClerkToken = async () => {
   const session = appAtomRegistry.get(managedRelaySessionAtom);
@@ -67,6 +77,17 @@ const reportEnd = async (
     undefined,
     quietly,
   );
+  if (end.kind === "switched") {
+    // A successful switch's replaced computer reads off until the first listing that the
+    // discovery makes after this moment; a failed one's overlay ends with the pending switch.
+    const current = appAtomRegistry.get(switchReplacedOffIdsAtom);
+    const next = new Map(current);
+    next.set(pending.replacedEnvironmentId, {
+      at: Date.now(),
+      session: appAtomRegistry.get(managedRelaySessionAtom),
+    });
+    void appAtomRegistry.set(switchReplacedOffIdsAtom, next);
+  }
   if (quiet || end.kind === "switched") return;
 
   const m = await getMessages();
