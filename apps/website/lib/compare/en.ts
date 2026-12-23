@@ -66,6 +66,10 @@ export const compareEn = {
     updated: "Updated 2026-11-29",
     methodology: "Based on public documentation and Bottega’s shipped features.",
     sectionSummary: "At a glance",
+    sectionDesign: "Design & experience",
+    designExperienceBody:
+      "Bottega shares T3 Code’s underlying engine, but designs its own desktop and mobile interfaces. See side-by-side comparisons and the thinking behind some of these choices in Design notes.",
+    readDesignNotes: "Read design notes",
     sectionMatrix: "Feature comparison",
     sectionDifferences: "Key differences",
     sectionFaq: "Common questions",

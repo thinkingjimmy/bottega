@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses site tokens, hairline borders, and shared .feature-layout / .faq-list classes.
- * [OUTPUT]: Styles the comparison cards, design note link, overview table, verdict split, matrix, differences, and CTA bands.
+ * [OUTPUT]: Styles the comparison cards, hub design note link, T3 Code design-experience guide card, overview table, verdict split, matrix, differences, and CTA bands.
  * [POS]: Presentation layer for /compare/ and /compare/[slug]/ pages.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -190,6 +190,110 @@
 
   .compare-design-preview {
     width: min(100%, 356px);
+  }
+}
+
+/* ── Design & experience guide card (/compare/t3-code/) ──────── */
+.compare-design-card {
+  display: grid;
+  grid-template-columns: 316px minmax(0, 1fr);
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.compare-design-artwork {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 176px;
+  border-inline-end: 1px solid var(--line);
+  background: color-mix(in srgb, var(--ground) 56%, var(--card));
+}
+
+.compare-design-artwork svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.compare-design-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  padding: 26px 28px;
+}
+
+.compare-design-copy p {
+  max-width: 52ch;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.68;
+  text-wrap: pretty;
+}
+
+.compare-design-cta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  margin-top: 20px;
+  padding: 0 18px;
+  border-radius: var(--site-control-radius);
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.compare-design-cta:hover {
+  background: var(--ink-2);
+}
+
+.compare-design-cta:focus-visible {
+  outline: 2px solid var(--ink-3);
+  outline-offset: 2px;
+}
+
+.compare-design-cta svg {
+  flex: none;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.compare-design-cta:hover svg {
+  transform: translateX(2.5px);
+}
+
+@media (max-width: 720px) {
+  .compare-design-card {
+    grid-template-columns: 1fr;
+  }
+
+  .compare-design-artwork {
+    min-height: 164px;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--line);
+  }
+
+  .compare-design-copy {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-design-cta,
+  .compare-design-cta svg {
+    transition: none;
   }
 }
 

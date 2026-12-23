@@ -68,6 +68,10 @@ export const compareFr = {
     updated: "Mis à jour le 2026-11-29",
     methodology: "Basé sur la documentation publique et les fonctions livrées dans Bottega.",
     sectionSummary: "En résumé",
+    sectionDesign: "Design et expérience",
+    designExperienceBody:
+      "Bottega partage le moteur de T3 Code, mais conçoit ses propres interfaces sur ordinateur et mobile. Retrouvez certains de ces choix, avec comparaisons à l’appui, dans les notes de design.",
+    readDesignNotes: "Lire les notes de design",
     sectionMatrix: "Tableau comparatif",
     sectionDifferences: "Différences clés",
     sectionFaq: "Questions fréquentes",
