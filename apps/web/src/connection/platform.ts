@@ -68,6 +68,8 @@ import * as ConnectionStorage from "./storage";
 import { browserThreadTriageOutboxStore } from "./threadTriageOutboxStore";
 import { clientPresentationMetadata } from "./clientMetadata";
 import { translatableDetail } from "@t3tools/client-runtime/errors";
+// bottega: The relisting watches of a tunnel being set up and of the off/paused composer bar.
+import { accountRechecks as connectRelistingAccountRechecks } from "../bottega/connect/connectRelisting";
 
 // bottega: Remember this desktop's local host identity so outgoing Connect handshakes carry it.
 let localDesktopHostIdentity: {
@@ -185,6 +187,8 @@ const layerWakeups = Layer.effect(
         Stream.map(() => "credentials-changed" as const),
       ),
       networkPathChanges,
+      // bottega: The tunnel-readiness and composer-bar relisting watches ask through here.
+      connectRelistingAccountRechecks,
     ],
     { concurrency: "unbounded" },
   ).pipe(
