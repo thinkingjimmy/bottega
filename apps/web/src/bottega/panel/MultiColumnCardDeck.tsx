@@ -706,7 +706,9 @@ function MultiColumnCardFrame(props: {
           </div>
         ) : null}
         <PreviewMenuTarget.Provider value={previewMenuTarget}>
-          <CardTitleActionTarget.Provider value={titleActionTarget}>
+          <CardTitleActionTarget.Provider
+            value={props.compactSheet ? previewMenuTarget : titleActionTarget}
+          >
             <MultiColumnBaseCardContext.Provider value={mergedBaseInsets}>
               <MultiColumnArtifactCardContext.Provider value={artifactCardContextValue}>
                 <HiddenThreadContext value={parentHiddenThread || effectivelyHidden}>

@@ -70,8 +70,8 @@ interface RightPanelActionsInput {
   readonly pullRequestPanelTarget: ReturnType<typeof threadPullRequestPanelTarget> | null;
   readonly threadPanelPresentation: ThreadPanelPresentation;
   readonly isServerThread: boolean;
-  /** A side chat pane; the main view already answers preview bus actions. */
-  readonly embedded: boolean;
+  // bottega: The foreground chat handles the window preview bus.
+  readonly ownsPreviewActions: boolean;
   /** The thread has a diff to show: a Git folder, or turns that changed tracked repositories. */
   readonly diffAvailable: boolean;
   readonly browserAvailable: boolean;
@@ -114,7 +114,8 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     pullRequestPanelTarget,
     threadPanelPresentation,
     isServerThread,
-    embedded,
+    // bottega: Sibling chats keep their own panels open.
+    ownsPreviewActions,
     diffAvailable,
     browserAvailable,
     canOperatePreview,
@@ -396,12 +397,13 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the preview action bus to toggle the preview panel
   useEffect(
     () =>
-      embedded
+      // bottega: Toggle the browser for one conversation only.
+      !ownsPreviewActions
         ? undefined
         : subscribePreviewAction((action) => {
             if (action === "toggle-panel") togglePreviewPanelStable();
           }, view),
-    [embedded, togglePreviewPanelStable, view],
+    [ownsPreviewActions, togglePreviewPanelStable, view],
   );
 
   const shortcuts = {

@@ -21,7 +21,8 @@ import { getThemeSnapshot, setAppearanceMode } from "../hooks/useTheme";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { type CommandHandler, type CommandScopeOptions, registerCommands } from "./dispatcher";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
-import { resolveThreadRouteTarget } from "../threadRoutes";
+// bottega: Commands in a group follow the focused conversation.
+import { readThreadCommandTarget } from "~/bottega/panel/groupWorkspaceFocus";
 
 function consume(event: KeyboardEvent): void {
   event.preventDefault();
@@ -55,7 +56,8 @@ export function installCommandPaletteCommands(
   options: Pick<CommandScopeOptions, "keybindings"> & { messages?: M } = {},
 ): () => void {
   const m = options.messages ?? mSource;
-  const readRouteTarget = () => resolveThreadRouteTarget(router.state.matches.at(-1)?.params ?? {});
+  // bottega: Read focus when the shortcut fires.
+  const readRouteTarget = () => readThreadCommandTarget(router);
 
   // A child search (files, contents) goes back to the palette on Escape before
   // its own widgets or the dialog can treat the key as a close.

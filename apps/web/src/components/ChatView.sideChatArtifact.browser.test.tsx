@@ -377,6 +377,36 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   } finally {
     document.documentElement.style.fontSize = prevRootFontSize;
   }
+
+  // bottega: The compact sheet keeps the side chat action without an inline title.
+  await page.viewport(900, 900);
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-preview-panel-mode="sheet"]')).not.toBeNull(),
+  );
+  await expect.element(screen.getByRole("button", { name: "Add to chat" })).toBeVisible();
+});
+
+// bottega: An old settled member may be available only through its on-demand family.
+it("retains an older settled thread after following its link into a group", async () => {
+  await page.viewport(1820, 900);
+  const group = { id: "older-work", name: "Older work" };
+  const older = { ...threadWithHistory("older", 1), group, olderSettled: true as const };
+  using _environment = installFakeEnvironment(
+    [older, { ...threadWithHistory("active", 1), group }],
+    { settings: { threadGroupsEnabled: true } },
+  );
+  resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${older.id}`] }),
+  );
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/groups/${group.id}`));
+  const olderCard = screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${older.id}`);
+  await expect.element(olderCard.getByText("older: question 0")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Thread active", exact: true }));
+  await expect.element(screen.getByText("active: question 0")).toBeVisible();
+  await expect.element(olderCard.getByText("older: question 0")).toBeVisible();
 });
 
 // bottega: The remaining column must keep its own controls when the route thread leaves the canvas.

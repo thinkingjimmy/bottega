@@ -79,7 +79,7 @@ import {
 import { GroupMemberContext, type GroupMember } from "./GroupMemberContext";
 import {
   groupToolColumnKey,
-  resolveGroupColumns,
+  focusedGroupColumn,
   type MultiColumnGroupWorkspaceContext,
 } from "./multiColumnGroupWorkspace.logic";
 import { MULTI_COLUMN_TOP_SHELF_HEIGHT } from "./multiColumnMotion.logic";
@@ -1049,9 +1049,7 @@ export function MultiColumnWorkspaceShell({
   const { renderedColumnIds, orderedColumnIds } = workspace;
 
   const effectiveFocusedColumnId =
-    member?.focusedColumnId ??
-    resolveGroupColumns(renderedColumnIds, null, focusedColumnId).focusedColumnId ??
-    columnId;
+    member?.focusedColumnId ?? focusedGroupColumn(renderedColumnIds, focusedColumnId) ?? columnId;
   const retainColumnIds = [columnId, ...workspace.deck.allCards.map((card) => card.id)];
   const visualOrderById = new Map<string, number>(
     renderedColumnIds.map((id, index) => [id, index]),
@@ -1201,6 +1199,7 @@ export function MultiColumnWorkspaceShell({
 }
 
 export function MultiColumnCanvas(props: {
+  groupId?: string;
   scope: string | null;
   cardsActive: boolean;
   shelfActive: boolean;
@@ -1281,6 +1280,7 @@ export function MultiColumnCanvas(props: {
   return (
     <div
       ref={attachShellRef}
+      data-multi-column-group={props.groupId}
       data-multi-column-canvas={props.cardsActive ? "true" : undefined}
       data-multi-column-chat-hidden={props.chatHidden ? "true" : undefined}
       data-multi-column-maximized={props.maximizedColumnId ?? undefined}

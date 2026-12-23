@@ -294,6 +294,7 @@ export function reconcileMultiColumnGroupLayout(input: {
   readonly live: boolean;
   /** A direct link can reveal a specific conversation once, without changing its role. */
   readonly reveal?: string | null;
+  readonly fromUngrouped?: boolean | undefined;
   readonly now?: number;
 }): MultiColumnGroupLayoutRecord {
   const { existingLayout: previous, visibleToolKeys, sidebarExpanded, reveal } = input;
@@ -334,7 +335,7 @@ export function reconcileMultiColumnGroupLayout(input: {
       visible.add(column(key));
   }
   for (const id of tools) visible.add(id);
-  if (input.live && previous) {
+  if (input.live && (previous || input.fromUngrouped)) {
     for (const member of members) {
       if (visible.size >= limit) break;
       const key = groupMemberKey(member);
@@ -361,18 +362,10 @@ export function reconcileMultiColumnGroupLayout(input: {
   };
 }
 
-export function resolveGroupColumns(
-  ordered: readonly string[],
-  maximizedId: string | null,
-  focusedId: string | null,
-) {
-  const maximizedColumnId =
-    ordered.length > 1 && maximizedId && ordered.includes(maximizedId) ? maximizedId : null;
-  const renderedColumnIds = maximizedColumnId ? [maximizedColumnId] : ordered;
-  const focusedColumnId =
-    focusedId && renderedColumnIds.includes(focusedId) ? focusedId : (renderedColumnIds[0] ?? null);
-  return { renderedColumnIds, maximizedColumnId, focusedColumnId };
+export function focusedGroupColumn(rendered: readonly string[], focusedId: string | null) {
+  return focusedId && rendered.includes(focusedId) ? focusedId : (rendered[0] ?? null);
 }
+
 /**
  * Manually opens (or focuses if already visible) a group member thread on canvas.
  * Never enforces a hard column cap or evicts existing cards.

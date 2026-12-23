@@ -1,3 +1,5 @@
+// bottega: Check command routing after focus changes without a URL change.
+import { focusGroupMember } from "~/bottega/panel/groupWorkspaceFocus";
 import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
 import type { AnyRouter } from "@tanstack/react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -19,6 +21,8 @@ type Match = {
   readonly pathname: string;
   readonly params?:
     | { readonly environmentId: string; readonly threadId: string }
+    // bottega: Group routes contain only a group ID.
+    | { readonly groupId: string }
     | { readonly draftId: string };
 };
 
@@ -102,7 +106,7 @@ describe("chat route commands", () => {
   });
 
   it("leaves Find unclaimed on Diff but routes it to Files and Browser on a thread", () => {
-    const { router } = routerAt([
+    const { router, navigate } = routerAt([
       ...CHAT,
       {
         routeId: "/_chat/$environmentId/$threadId",
@@ -143,6 +147,19 @@ describe("chat route commands", () => {
     browser.focus();
 
     expect(pressMod("f").defaultPrevented).toBe(true);
+    expect(actions.splice(0)).toEqual(["find"]);
+
+    // bottega: A group keeps its URL while shortcuts follow the focused environment.
+    navigate([
+      ...CHAT,
+      { routeId: "/_chat/groups/$groupId", pathname: "/groups/g", params: { groupId: "g" } },
+    ]);
+    _scope.mockImplementation((environmentId) => environmentId === "remote");
+    focusGroupMember("g", "remote:second");
+    expect(pressMod("f").defaultPrevented).toBe(true);
+    expect(actions).toEqual(["find"]);
+    focusGroupMember("g", "local:first");
+    expect(pressMod("f").defaultPrevented).toBe(false);
     expect(actions).toEqual(["find"]);
   });
 

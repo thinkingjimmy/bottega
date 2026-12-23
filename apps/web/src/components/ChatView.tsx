@@ -3089,7 +3089,8 @@ export default function ChatView(props: ChatViewProps) {
     pullRequestPanelTarget,
     threadPanelPresentation,
     isServerThread,
-    embedded,
+    // bottega: Only the foreground conversation handles preview commands for this window.
+    ownsPreviewActions: !embedded && !backgroundThread,
     diffAvailable,
     browserAvailable,
     canOperatePreview,
@@ -4669,7 +4670,8 @@ export default function ChatView(props: ChatViewProps) {
             visible={!hiddenThread && !hidden}
             cardEmbedded
             layoutVersion={layoutVersion}
-            actionBusActive={active}
+            // bottega: Multiple conversations can each have an active panel.
+            actionBusActive={active && multiColumn.ownsControls}
           />
         ) : null
       }
@@ -5331,7 +5333,8 @@ export default function ChatView(props: ChatViewProps) {
           onEdit={(target, restoreFiles) => void onEditMessage(target, restoreFiles)}
         />
       ) : null}
-      {embedded ? null : <LinkPullRequestDialogHost />}
+      {/* bottega: Only one column hosts this window-level dialog. */}
+      {!embedded && multiColumn.ownsControls ? <LinkPullRequestDialogHost /> : null}
       {/* bottega: Keep Chat threads and unsent drafts intact while installing or signing in to an agent. */}
       {chatProviderSetup.renderDialog(scheduleComposerFocusStable)}
       {embedded || backgroundThread || poppedOut ? null : (

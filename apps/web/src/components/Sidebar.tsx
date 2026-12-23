@@ -103,10 +103,10 @@ import {
   useSidebarMultiColumnGroups,
 } from "~/bottega/sidebar/useSidebarMultiColumnGroups";
 // bottega: Group rows have their own navigation keys.
-import { readGroupFocusKey } from "~/bottega/panel/groupWorkspaceFocus";
+import { planSidebarNavigation } from "~/bottega/sidebar/planSidebarNavigation";
+import { readThreadCommandTarget } from "~/bottega/panel/groupWorkspaceFocus";
 import {
   groupIdFromRowKey,
-  groupHasAvailableMember,
   multiColumnGroupRowId,
 } from "~/bottega/sidebar/multiColumnSidebarGroups.logic";
 import {
@@ -216,11 +216,7 @@ import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
 import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
-import {
-  buildThreadRouteParams,
-  resolveActiveThreadRouteRef,
-  resolveThreadRouteTarget,
-} from "../threadRoutes";
+import { buildThreadRouteParams, resolveActiveThreadRouteRef } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
 import { cn } from "~/lib/utils";
 import {
@@ -1000,9 +996,7 @@ const threadSearchResultId = (index: number) => `sidebar-thread-search-result-${
 // Continuations that outlive a render read the open thread from the router.
 function readRouteThreadKey(router: AnyRouter): string | null {
   // bottega: Route-level commands can target whichever conversation currently has focus.
-  const params = router.state.matches.at(-1)?.params;
-  if (params && "groupId" in params && params.groupId) return readGroupFocusKey(params.groupId);
-  const target = resolveThreadRouteTarget(params ?? {});
+  const target = readThreadCommandTarget(router);
   const draft =
     target?.kind === "draft"
       ? useComposerDraftStore.getState().getDraftSession(target.draftId)
@@ -1874,58 +1868,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   ): (() => void) | null => {
     if (readRouteThreadKey(router) !== threadKey) return null;
     const shell = threadByKeyRef.current.get(threadKey);
-    const orderedKeys = orderedThreadKeysRef.current;
-    const settledKeys = settledThreadKeysRef.current;
-    const snoozedKeys = snoozedThreadKeysRef.current;
-    // bottega: Park a conversation in place while the rest of its group stays active.
-    if (
-      wrap &&
-      shownGroupId &&
-      groupHasAvailableMember(
-        shownGroupId,
-        threadByKeyRef.current.values(),
-        new Date().toISOString(),
-        new Set([threadKey, ...(coParkingKeys ?? [])]),
-      )
-    )
-      return null;
-    const currentIndex = orderedKeys.indexOf(
-      routeThreadKey === threadKey ? (routeRowThreadKey ?? threadKey) : threadKey,
-    );
-    const candidates =
-      currentIndex === -1
-        ? []
-        : [
-            ...orderedKeys.slice(currentIndex + 1),
-            ...(wrap ? orderedKeys.slice(0, currentIndex) : []),
-          ].filter(
-            (key) => !settledKeys.has(key) && !snoozedKeys.has(key) && !coParkingKeys?.has(key),
-          );
-    return () => {
-      // bottega: Resolve the next row after the write. Its group may have lost a member.
-      const now = new Date().toISOString();
-      for (const key of candidates) {
-        const groupId = groupIdFromRowKey(key);
-        if (groupId !== null) {
-          if (
-            !groupHasAvailableMember(groupId, threadByKeyRef.current.values(), now, coParkingKeys)
-          )
-            continue;
-          void navigateToGroup(groupId);
-          return;
-        }
-        const candidate = threadByKeyRef.current.get(key);
-        if (!candidate) continue;
-        const ref = scopeThreadRef(candidate.environmentId, candidate.id);
-        const thread = readThreadShell(ref);
-        if (thread && thread.settledOverride !== "settled" && !effectiveSnoozed(thread, { now })) {
-          navigateToThread(ref);
-          return;
-        }
-      }
-      if (shell) void handleNewThread(scopeProjectRef(shell.environmentId, shell.projectId));
-      else void router.navigate({ to: "/" });
-    };
+    // bottega: A filtered sidebar can hide other active members of the current group.
+    return planSidebarNavigation({
+      threadKey,
+      rowKey: routeThreadKey === threadKey ? (routeRowThreadKey ?? threadKey) : threadKey,
+      orderedKeys: orderedThreadKeysRef.current,
+      settledKeys: settledThreadKeysRef.current,
+      snoozedKeys: snoozedThreadKeysRef.current,
+      coParkingKeys,
+      wrap,
+      navigateToGroup,
+      navigateToThread,
+      onEmpty: () => {
+        if (shell) void handleNewThread(scopeProjectRef(shell.environmentId, shell.projectId));
+        else void router.navigate({ to: "/" });
+      },
+    });
   };
 
   const attemptSettle = (

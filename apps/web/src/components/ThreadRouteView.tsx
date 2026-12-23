@@ -245,7 +245,7 @@ export function ThreadRouteView({
   } else if (renderState === "ready" || (renderState === "loading" && serverThreadShell !== null)) {
     // bottega: Never redirect an obscured or popped-out conversation.
     if (destination && !background)
-      return <OpenGroupMember groupId={destination} threadRef={target.threadRef} />;
+      return <OpenGroupMember {...destination} threadRef={target.threadRef} />;
     // bottega: Keep ChatView unkeyed so switching between server threads and drafts shares the warm App pool.
     view = (
       <ChatView

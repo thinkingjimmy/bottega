@@ -6,24 +6,44 @@
  */
 
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { AnyRouter } from "@tanstack/react-router";
+import { resolveThreadRouteTarget } from "~/threadRoutes";
 import { create } from "zustand";
 
-const useGroupFocus = create<{ groupId: string; key: string; reveal?: boolean } | null>(() => null);
+interface GroupFocus {
+  readonly groupId: string;
+  readonly key: string;
+  readonly request?: { readonly key: string; readonly fromUngrouped: boolean } | undefined;
+}
+const useGroupFocus = create<GroupFocus | null>(() => null);
 
-export function requestGroupMember(groupId: string, key: string) {
-  useGroupFocus.setState({ groupId, key, reveal: true }, true);
+export function requestGroupMember(groupId: string, key: string, fromUngrouped = false) {
+  useGroupFocus.setState({ groupId, key, request: { key, fromUngrouped } }, true);
 }
 export function useRequestedMember(groupId: string) {
-  return useGroupFocus((state) => (state?.groupId === groupId && state.reveal ? state.key : null));
+  return useGroupFocus((state) => (state?.groupId === groupId ? state.request : undefined));
 }
 
-export function focusGroupMember(groupId: string, key: string) {
-  useGroupFocus.setState({ groupId, key }, true);
+export function focusGroupMember(groupId: string, key: string, layoutReady = true) {
+  // The focused column can change while other environments are still loading the saved layout.
+  useGroupFocus.setState(
+    (state) => ({
+      groupId,
+      key,
+      request: !layoutReady && state?.groupId === groupId ? state.request : undefined,
+    }),
+    true,
+  );
 }
 
-export function readGroupFocusKey(groupId: string) {
+export function readThreadCommandTarget(router: AnyRouter) {
+  const params: Record<string, string | undefined> = router.state.matches.at(-1)?.params ?? {};
   const focus = useGroupFocus.getState();
-  return focus?.groupId === groupId ? focus.key : null;
+  if (focus && params.groupId === focus.groupId) {
+    const threadRef = parseScopedThreadKey(focus.key);
+    if (threadRef) return { kind: "server" as const, threadRef };
+  }
+  return resolveThreadRouteTarget(params);
 }
 
 export function useGroupFocusTarget(groupId: string | undefined) {

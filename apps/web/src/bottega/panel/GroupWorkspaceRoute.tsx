@@ -25,7 +25,10 @@ import {
   useServerConfigs,
   useVisibleThreadShells,
 } from "~/state/entities";
-import { liveShellEnvironmentIdsAtom } from "~/state/shell";
+import { environmentShell, liveShellEnvironmentIdsAtom } from "~/state/shell";
+import { threadFamilies } from "~/state/threads";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
+import * as Option from "effect/Option";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { GroupMemberContext } from "./GroupMemberContext";
 import { focusGroupMember, useRequestedMember, useGroupFocusTarget } from "./groupWorkspaceFocus";
@@ -40,7 +43,7 @@ import {
   planReorderGroupLayoutColumns,
   reconcileMultiColumnGroupLayout,
   resetMultiColumnGroupWeights,
-  resolveGroupColumns,
+  focusedGroupColumn,
   setMultiColumnGroupLayout,
   subscribeMultiColumnGroupLayouts,
   updateMultiColumnGroupWeights,
@@ -57,6 +60,18 @@ import { useGroupWorkspaceActions } from "./useGroupWorkspaceActions";
 
 function refOf(thread: EnvironmentThreadShell) {
   return scopeThreadRef(thread.environmentId, thread.id);
+}
+
+function GroupConversation({ thread }: { thread: EnvironmentThreadShell }) {
+  const { environmentId, id: threadId } = thread;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- retain on-demand rows before the previous route releases its family
+  useLayoutEffect(() => {
+    const { snapshot } = appAtomRegistry.get(environmentShell.stateValueAtom(environmentId));
+    if (Option.isSome(snapshot) && !snapshot.value.threads.some((row) => row.id === threadId)) {
+      return threadFamilies.mount(appAtomRegistry, environmentId, threadId);
+    }
+  }, [environmentId, threadId]);
+  return <ChatView routeKind="server" environmentId={environmentId} threadId={threadId} />;
 }
 
 export function GroupWorkspaceRoute({
@@ -110,9 +125,7 @@ export function GroupWorkspaceRoute({
         background={background}
         live={members.every((m) => live.has(m.environmentId))}
       >
-        {(thread) => (
-          <ChatView routeKind="server" environmentId={thread.environmentId} threadId={thread.id} />
-        )}
+        {(thread) => <GroupConversation thread={thread} />}
       </GroupWorkspace>
     </SidebarInset>
   );
@@ -174,9 +187,10 @@ export function GroupWorkspace({
     }
     for (const card of deck.minimizedCards) minimizedCardIds.push(card.id);
   }
-  const reveal = useRequestedMember(groupId);
+  const request = useRequestedMember(groupId);
   const layout = reconcileMultiColumnGroupLayout({
-    reveal,
+    reveal: request?.key ?? null,
+    fromUngrouped: request?.fromUngrouped,
     existingLayout: previous,
     members,
     visibleToolKeys,
@@ -193,23 +207,21 @@ export function GroupWorkspace({
   const interactive = renderedColumnIds.filter(
     (id) => !inOwnWindow.has(scopedThreadKey(owners.get(id)!)),
   );
-  const requested = reveal && initialFocus ? groupThreadColumnKey(initialFocus) : focused;
-  const focusedColumnId = resolveGroupColumns(
+  const focusedColumnId = focusedGroupColumn(
     interactive.length ? interactive : renderedColumnIds,
-    null,
-    requested,
-  ).focusedColumnId!;
+    focused,
+  )!;
   const focusedThreadRef = owners.get(focusedColumnId)!;
   const focusedKey = scopedThreadKey(focusedThreadRef);
-  if (focused !== focusedColumnId) setFocused(focusedColumnId);
+  if (focused !== focusedColumnId && (ready || !request)) setFocused(focusedColumnId);
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const [layoutRevision, setLayoutRevision] = useState(0);
   const composer = useComposerHandleContext();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publish focus to keyboard commands outside the group
   useLayoutEffect(() => {
-    if (ready || reveal === focusedKey) focusGroupMember(groupId, focusedKey);
-  }, [ready, reveal, groupId, focusedKey]);
+    focusGroupMember(groupId, focusedKey, ready);
+  }, [ready, groupId, focusedKey]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- save reconciled geometry only after the group has committed
   useLayoutEffect(() => {
     // Other environments may still be restoring their columns.
@@ -249,6 +261,7 @@ export function GroupWorkspace({
     setMounted(needed);
   return (
     <MultiColumnCanvas
+      groupId={groupId}
       scope={`group:${groupId}`}
       cardsActive
       shelfActive

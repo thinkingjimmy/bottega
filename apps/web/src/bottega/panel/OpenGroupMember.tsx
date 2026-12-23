@@ -10,7 +10,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import { resolveDesktopWorkspaceLayout, type ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { Atom } from "effect/reactivity";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useRightPanelSheetLayout } from "~/hooks/useRightPanelSheetLayout";
 import { useClientSettings } from "~/hooks/useSettings";
 import { serverEnvironment } from "~/state/server";
@@ -30,14 +30,26 @@ export function useGroupDestination(thread: EnvironmentThreadShell | null) {
       ? serverEnvironment.threadGroupsEnabledAtom(thread.environmentId)
       : disabled,
   );
-  return groups && thread?.archivedAt === null ? thread.group?.id : null;
+  // A live first spawn can group the open thread and create its sibling in one update.
+  const key =
+    enabled && thread
+      ? scopedThreadKey({ environmentId: thread.environmentId, threadId: thread.id })
+      : null;
+  const [standalone, setStandalone] = useState<string | null>(null);
+  const next = thread?.group && standalone !== key ? null : key;
+  if (next !== standalone) setStandalone(next);
+  return groups && thread?.group && thread.archivedAt === null
+    ? { groupId: thread.group.id, fromUngrouped: standalone === key }
+    : null;
 }
 
 export function OpenGroupMember({
   groupId,
+  fromUngrouped,
   threadRef,
 }: {
   groupId: string;
+  fromUngrouped: boolean;
   threadRef: ScopedThreadRef;
 }) {
   const navigate = useNavigate();
@@ -45,7 +57,7 @@ export function OpenGroupMember({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- resolve the requested column before the group route mounts
   useLayoutEffect(() => {
     const ref = { environmentId, threadId };
-    requestGroupMember(groupId, scopedThreadKey(ref));
+    requestGroupMember(groupId, scopedThreadKey(ref), fromUngrouped);
     void navigate({
       to: "/groups/$groupId",
       params: { groupId },
@@ -53,6 +65,6 @@ export function OpenGroupMember({
       resetScroll: false,
       replace: true,
     });
-  }, [groupId, environmentId, threadId, navigate]);
+  }, [groupId, environmentId, threadId, fromUngrouped, navigate]);
   return null;
 }

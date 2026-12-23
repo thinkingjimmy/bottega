@@ -44,6 +44,8 @@ import { environmentSessionStatesAtom } from "~/state/session";
 import { environmentThreadShells } from "~/state/threads";
 import { render } from "../../../test/render";
 
+import { startWorkspaceFocus } from "~/lib/workspaceFocus";
+import { requestGroupMember, useGroupFocusTarget } from "./groupWorkspaceFocus";
 import { GroupWorkspace } from "./GroupWorkspaceRoute";
 import {
   __resetMultiColumnGroupLayoutsForTests,
@@ -282,6 +284,7 @@ function GroupWorkspaceHarness({
             <div data-rendered-surface={surface.id} className="flex flex-col gap-2 p-3 text-sm">
               <span>Surface: {surface.id}</span>
               <input
+                data-workspace-focus-default=""
                 data-testid={`card-input-${surface.id}`}
                 aria-label={`Draft for ${surface.id}`}
                 className="border px-2 py-1"
@@ -352,7 +355,7 @@ function View({
           <GroupWorkspace
             group={GROUP_ONE}
             members={members}
-            initialFocus={null}
+            initialFocus={useGroupFocusTarget(GROUP_ONE.id)}
             background={false}
             ready={ready}
             live
@@ -411,9 +414,15 @@ it("keeps identical tools in their own panels and exposes a single group dock", 
   const registry = createGroupTestRegistry([a, b, c]);
   try {
     await using screen = await render(<View registry={registry} members={[a, b, c]} />);
+    using _focus = { [Symbol.dispose]: startWorkspaceFocus(screen.router!) };
+    const focusedOwner = () =>
+      document.activeElement?.closest<HTMLElement>("[data-workspace-panel-owner]")?.dataset
+        .workspacePanelOwner;
     const store = useRightPanelStore.getState();
     store.open(ref(a), "files");
+    await vi.waitFor(() => expect(focusedOwner()).toBe(scopedThreadKey(ref(a))));
     store.open(ref(b), "files");
+    await vi.waitFor(() => expect(focusedOwner()).toBe(scopedThreadKey(ref(b))));
     const files = (thread: EnvironmentThreadShell) =>
       groupToolColumnKey(ref(thread), "container:files");
     await vi.waitFor(() => expect(visible()).toEqual([id(a), id(b), id(c), files(a), files(b)]));
@@ -451,6 +460,12 @@ it("preserves saved columns while another environment is still loading", async (
     expect(visible()).toEqual([id(a), id(b), id(c)]);
     await screen.rerender(<View registry={registry} members={[a, b, c]} />);
     await expect.element(column(b)).toBeVisible();
+    expect(visible()).toEqual([id(a), id(b), id(c)]);
+    await userEvent.click(column(c).getByRole("button", { name: "Hide Charlie" }));
+    await screen.rerender(<View registry={registry} members={[a, c]} ready={false} />);
+    requestGroupMember(GROUP_ONE.id, scopedThreadKey(ref(c)));
+    await expect.element(column(c)).toBeVisible();
+    await screen.rerender(<View registry={registry} members={[a, b, c]} />);
     expect(visible()).toEqual([id(a), id(b), id(c)]);
   } finally {
     registry.dispose();

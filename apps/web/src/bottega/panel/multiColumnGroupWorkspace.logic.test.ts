@@ -20,7 +20,7 @@ import {
   groupThreadColumnKey,
   groupToolColumnKey,
   groupMemberKey,
-  resolveGroupColumns,
+  focusedGroupColumn,
   planHideColumnFromGroupLayout,
   planOpenGroupThreadInLayout,
   planReorderGroupLayoutColumns,
@@ -167,6 +167,11 @@ describe("multiColumnGroupWorkspace.logic", () => {
     expect(reconcileMultiColumnGroupLayout({ ...added, live: false }).visibleColumnKeys).toEqual([
       column(a),
     ]);
+    const fresh = { ...added, existingLayout: null, reveal: groupMemberKey(a) };
+    expect(reconcileMultiColumnGroupLayout(fresh).visibleColumnKeys).toEqual([column(a)]);
+    expect(
+      reconcileMultiColumnGroupLayout({ ...fresh, fromUngrouped: true }).visibleColumnKeys,
+    ).toEqual([column(a), column(b), column(c)]);
     const live = reconcileMultiColumnGroupLayout(added);
     expect(live.visibleColumnKeys).toEqual([column(a), column(b), column(c)]);
     const hidden = planHideColumnFromGroupLayout(live, column(b))!;
@@ -211,18 +216,9 @@ describe("multiColumnGroupWorkspace.logic", () => {
     expect(another.isLastActiveThread).toBe(false);
     expect(another.nextLayout.visibleColumnKeys).toEqual([column(a)]);
   });
-  it("moves focus only if the focused column is no longer shown", () => {
-    expect(resolveGroupColumns(initial.visibleColumnKeys, null, column(c)).focusedColumnId).toEqual(
-      column(c),
-    );
-    expect(
-      resolveGroupColumns(initial.visibleColumnKeys, column(b), column(c)).renderedColumnIds,
-    ).toEqual([column(b)]);
-    expect(resolveGroupColumns([column(c)], column(b), column(a))).toEqual({
-      renderedColumnIds: [column(c)],
-      focusedColumnId: column(c),
-      maximizedColumnId: null,
-    });
+  it("keeps focus on a visible column and chooses a survivor after removal", () => {
+    expect(focusedGroupColumn(initial.visibleColumnKeys, column(c))).toBe(column(c));
+    expect(focusedGroupColumn([column(b)], column(c))).toBe(column(b));
   });
   it("deduplicates cross-worktree and cross-project checkout targets with focused checkout first", () => {
     const focusedRef = scopeThreadRef(ENV_LOCAL, ThreadId.make("t-main"));
