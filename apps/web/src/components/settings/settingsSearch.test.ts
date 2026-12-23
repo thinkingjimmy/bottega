@@ -1,9 +1,5 @@
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { describe, expect, it } from "vite-plus/test";
 import { mSource, type Msg } from "gt-react";
-
-// bottega: Verify Tools settings visibility when an agent MCP server is turned off while the gateway is off.
-import { hasVisibleToolsEnvironment } from "~/bottega/featureVisibility";
 
 import {
   filterAvailableSettingsSearchItems,
@@ -14,7 +10,6 @@ import {
   SETTINGS_NAV_LABELS,
   SETTINGS_SEARCH_ITEMS,
   SETTINGS_SECTION_LABELS,
-  settingsNavGroups,
   type SettingsSearchItem,
 } from "./settingsSearch";
 
@@ -90,76 +85,6 @@ describe("searchSettings", () => {
         scope: "environment-defaults",
       });
     }
-  });
-
-  it("shows the Tools page in nav and search only when an environment has the Labs MCP gateway on", () => {
-    for (const enabled of [false, true]) {
-      const navPaths = settingsNavGroups(false, enabled).flatMap((group) => group.paths);
-      const searchPaths = searchSettings(
-        "mcp",
-        filterAvailableSettingsSearchItems({
-          hasCloudPublicConfig: false,
-          hasEnvironment: true,
-          hasProviderSettingsEnvironment: true,
-          canManageLocalBackend: false,
-          isWslSettingsRowVisible: false,
-          hasThreadAutoSettlement: false,
-          hasMcpGatewayEnvironment: enabled,
-        }),
-      ).map((item) => item.to);
-      expect(navPaths.includes("/settings/tools")).toBe(enabled);
-      // bottega: Settings → Tools stays hidden from search while mcp-gateway is hidden.
-      expect(searchPaths.includes("/settings/tools")).toBe(enabled && !isHidden("mcp-gateway"));
-    }
-
-    // bottega: Keep Settings → Tools reachable to restore a turned-off agent MCP server even with MCP gateway off.
-    expect(
-      hasVisibleToolsEnvironment([
-        {
-          serverConfig: {
-            settings: {
-              mcpGatewayEnabled: false,
-              disabledAgentMcpServers: [],
-              mcpServers: {},
-              projectSettingsOverrides: {},
-            },
-          },
-        },
-      ]),
-    ).toBe(false);
-    expect(
-      hasVisibleToolsEnvironment([
-        {
-          serverConfig: {
-            settings: {
-              mcpGatewayEnabled: false,
-              disabledAgentMcpServers: ["github"],
-              mcpServers: {},
-              projectSettingsOverrides: {},
-            },
-          },
-        },
-      ]),
-    ).toBe(!isHidden("mcp-gateway") && !isHidden("mcp-sign-in-disable-server"));
-    expect(
-      hasVisibleToolsEnvironment([
-        {
-          serverConfig: {
-            settings: {
-              mcpGatewayEnabled: false,
-              disabledAgentMcpServers: ["github"],
-              mcpServers: {
-                github: {
-                  enabled: true,
-                  transport: { type: "http", url: "https://example.com/mcp", headers: [] },
-                },
-              },
-              projectSettingsOverrides: {},
-            },
-          },
-        },
-      ]),
-    ).toBe(false);
   });
 
   it("finds settings by the section heading they sit under", () => {
@@ -306,7 +231,6 @@ describe("searchSettings", () => {
       hasAgentFeedbackEnvironment: true,
       hasTextGeneratorsEnvironment: true,
       hasSecretProvidersEnvironment: true,
-      hasMcpGatewayEnvironment: true,
     }).filter((item) => item.to === "/settings/labs");
 
     const blockedInAllScope = labsItems
