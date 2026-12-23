@@ -1,6 +1,6 @@
 /**
  * [INPUT]: ProjectDb backed by an isolated SQLite database.
- * [OUTPUT]: Checks that failed schema and row writes leave a consistent database and recoverable backup.
+ * [OUTPUT]: Checks that failed schema and row writes leave a consistent database, and that a migration leaves a recoverable backup.
  * [POS]: Daily tests for the ProjectDb service.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -59,6 +59,13 @@ it("keeps the catalog, migration number, and pre-migration data after a failed r
   expect(await db.tables()).toEqual(catalog);
   expect(await NodeFSP.readdir(db.migrations)).toEqual(["0001_expenses.sql"]);
   expect((await db.query("SELECT amount FROM expenses")).rows).toEqual([{ amount: 35 }]);
+  // The rollback left the database as it was, so the attempt keeps no copy of it.
+  expect(await NodeFSP.readdir(backups)).toEqual(previousBackups);
+  expect(
+    await db.migrate("rename_expenses", "ALTER TABLE expenses RENAME TO spending"),
+  ).toMatchObject({
+    id: 2,
+  });
   const newBackups = (await NodeFSP.readdir(backups)).filter(
     (name) => !previousBackups.includes(name),
   );
@@ -67,11 +74,6 @@ it("keeps the catalog, migration number, and pre-migration data after a failed r
     readOnly: true,
   });
   expect(backup.prepare("SELECT amount FROM expenses").all()).toEqual([{ amount: 35 }]);
-  expect(
-    await db.migrate("rename_expenses", "ALTER TABLE expenses RENAME TO spending"),
-  ).toMatchObject({
-    id: 2,
-  });
   expect(await db.tables()).toMatchObject([{ name: "spending", description: "Daily expenses" }]);
 });
 
