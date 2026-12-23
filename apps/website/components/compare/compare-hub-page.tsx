@@ -34,7 +34,12 @@ export function CompareHubPageView({ locale }: { locale: Locale }) {
         title={hub.metaTitle}
         description={hub.metaDescription}
       />
-      <SiteHeader locale={locale} catalog={catalog} features={featuresFor(catalog)} />
+      <SiteHeader
+        locale={locale}
+        catalog={catalog}
+        features={featuresFor(catalog)}
+        currentPath={LOGICAL_PATH}
+      />
       <main className="compare-hub">
         <div className="wrap compare-hub-intro">
           <p className="mono eyebrow eyebrow--num">{hub.eyebrow}</p>

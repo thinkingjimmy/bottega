@@ -28,6 +28,12 @@ export const ja = {
     features: "機能",
     pricing: "料金",
     designNotes: "デザインノート",
+    designNotesCopy: "T3 Code との画面比較とデザインの意図",
+    exploreLabel: "さらに詳しく",
+    craft: "デザインと使い方",
+    craftCopy: "こだわりの設計とすぐ使える実践ガイド",
+    compare: "製品比較",
+    compareCopy: "T3 Code・Codex・Claude・Cursor との比較",
     blog: "ブログ",
     changelog: "更新履歴",
   },
@@ -95,6 +101,8 @@ export const ja = {
       pricing: "料金",
       compare: "すべての比較",
       blog: "ブログ",
+      craft: "デザインと使い方",
+      designNotes: "デザインノート",
       changelog: "更新履歴",
       privacy: "プライバシー",
       terms: "利用規約",
@@ -586,7 +594,48 @@ export const ja = {
     leadSectionLabel: "注目の記事",
     morePostsLabel: "その他の記事",
     outlineLabel: "この記事の構成",
+    pinnedLabel: "固定",
+    topicNavLabel: "記事カテゴリー",
+    allTopics: "すべて",
     updatedLabel: "更新: {date}",
+    seriesNav: {
+      label: "この連載の記事",
+      previous: "前の記事",
+      next: "次の記事",
+      allInTopic: "すべてのデザインと使い方",
+    },
+    topics: {
+      craft: {
+        label: "デザインと使い方",
+        metaTitle: "Bottega デザインと使い方 — こだわり機能と実践ガイド",
+        metaDescription:
+          "お気に入りの Bottega の設計と機能を紹介。なぜその形にしたのかと、日々の実践的な使い方をまとめました。",
+        seriesBanner:
+          "日々愛用している Bottega の設計と機能を、意図と使い方の両面から紹介する連載です。",
+        designNotesCta: "モデル選択 UI 比較ノートを見る",
+        pageTitle: "Bottega デザインと使い方 — {page} ページ",
+        pageDescription:
+          "Bottega デザインと使い方 {page} / {total} ページ — こだわりの設計意図と日々の実践ガイド。",
+      },
+      workflow: {
+        label: "ワークフロー",
+        metaTitle: "Bottega ワークフロー — マルチ Agent 開発とレビュー",
+        metaDescription:
+          "Bottega で複数 Agent を組み合わせて開発する実践ワークフロー。仕様整理、UI 検証、クロスモデルレビューまで。",
+        pageTitle: "Bottega ワークフロー — {page} ページ",
+        pageDescription:
+          "Bottega ワークフロー {page} / {total} ページ — マルチ Agent 開発とレビューの実践記事。",
+      },
+      philosophy: {
+        label: "プロダクトと思想",
+        metaTitle: "Bottega プロダクトと思想 — ローカル優先の設計哲学",
+        metaDescription:
+          "T3 Code を基盤にテレメトリーなしのローカル優先ワークスペースを作る理由、All-in-one 設計、料金の考え方。",
+        pageTitle: "Bottega プロダクトと思想 — {page} ページ",
+        pageDescription:
+          "Bottega プロダクトと思想 {page} / {total} ページ — ローカル優先の哲学とプロダクト設計の背景。",
+      },
+    },
     authorCard: {
       eyebrow: "著者",
       role: "Bottega 開発者・メンテナー",

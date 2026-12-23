@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the locale, optional current path, navigation and download copy, feature links, repository URL, and shared icons.
- * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with the Bottega wordmark home link, navigation, GitHub link, and optional download control.
+ * [OUTPUT]: Exports SiteHeaderFeature and the shared SiteHeader with four top-level links, a two-section Features dropdown (core pillars + deeper design/guide/compare links), GitHub link, and optional download control.
  * [POS]: Persistent navigation at the top of every website page, including utility routes that omit the download action.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -37,10 +37,30 @@ export function SiteHeader({
   const visibleFeatures = features.filter((feature) => !HIDDEN_HEADER_FEATURES.has(feature.slug));
   const links = [
     { path: "/pricing/", label: catalog.nav.pricing },
-    { path: "/design-notes/", label: catalog.nav.designNotes },
     { path: "/blog/", label: catalog.nav.blog },
     { path: "/changelog/", label: catalog.nav.changelog },
   ];
+  const exploreLinks = [
+    {
+      path: "/blog/topic/craft/",
+      icon: D.sparkle,
+      label: catalog.nav.craft,
+      copy: catalog.nav.craftCopy,
+    },
+    {
+      path: "/design-notes/",
+      icon: D.sliders,
+      label: catalog.nav.designNotes,
+      copy: catalog.nav.designNotesCopy,
+    },
+    {
+      path: "/compare/",
+      icon: D.columns3,
+      label: catalog.nav.compare,
+      copy: catalog.nav.compareCopy,
+    },
+  ];
+  const isBlogSection = Boolean(currentPath?.startsWith("/blog/") && currentPath !== "/blog/");
 
   return (
     <header className="site-header">
@@ -61,18 +81,43 @@ export function SiteHeader({
           </summary>
           <div className="nav-menu-panel">
             <ul>
-              {visibleFeatures.map((feature) => (
-                <li key={feature.slug}>
-                  <Link href={localizedPath(locale, `/features/${feature.slug}/`)}>
-                    <FeatureIcon feature={feature} />
-                    <span>
-                      <strong>{feature.label}</strong>
-                      <small>{feature.menuCopy}</small>
-                    </span>
-                  </Link>
-                </li>
-              ))}
+              {visibleFeatures.map((feature) => {
+                const featurePath = `/features/${feature.slug}/`;
+                return (
+                  <li key={feature.slug}>
+                    <Link
+                      href={localizedPath(locale, featurePath)}
+                      aria-current={currentPath === featurePath ? "page" : undefined}
+                    >
+                      <FeatureIcon feature={feature} />
+                      <span>
+                        <strong>{feature.label}</strong>
+                        <small>{feature.menuCopy}</small>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
+            <div className="nav-menu-secondary">
+              <p className="mono nav-menu-section-label">{catalog.nav.exploreLabel}</p>
+              <ul>
+                {exploreLinks.map(({ path, icon, label, copy }) => (
+                  <li key={path}>
+                    <Link
+                      href={localizedPath(locale, path)}
+                      aria-current={currentPath === path ? "page" : undefined}
+                    >
+                      <Stroke d={icon} size={17} width={1.8} />
+                      <span>
+                        <strong>{label}</strong>
+                        <small>{copy}</small>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <ul className="nav-menu-compact-links">
               {links.map(({ path, label }) => (
                 <li key={path}>
@@ -93,6 +138,7 @@ export function SiteHeader({
             className="nav-link"
             href={localizedPath(locale, path)}
             aria-current={currentPath === path ? "page" : undefined}
+            data-section-active={path === "/blog/" && isBlogSection ? "true" : undefined}
           >
             {label}
           </Link>

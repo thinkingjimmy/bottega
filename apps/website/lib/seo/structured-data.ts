@@ -44,7 +44,8 @@ const SOFTWARE_KEYWORDS = [
   "Open Artifact",
 ].join(", ");
 
-const BLOG_DETAIL_OR_PAGE_RE = /^\/blog\/(?:page\/\d+|(?!page\/)[^/]+)\/$/;
+const BLOG_DETAIL_OR_PAGE_RE =
+  /^\/blog\/(?:page\/\d+|topic\/[^/]+(?:\/page\/\d+)?|(?!page\/|topic\/)[^/]+)\/$/;
 const COMPARE_DETAIL_RE = /^\/compare\/[^/]+\/$/;
 
 function buildBreadcrumbItems(

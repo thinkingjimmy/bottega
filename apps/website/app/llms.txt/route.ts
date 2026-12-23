@@ -79,6 +79,8 @@ function buildLlmsTxt(): string {
     "## Blog",
     "",
     `- [Blog](${absoluteUrl("/blog/")}): ${catalog.blog.metaDescription}`,
+    `- [${catalog.blog.topics.craft.label}](${absoluteUrl("/blog/topic/craft/")}): ${catalog.blog.topics.craft.metaDescription}`,
+    `- [${catalog.nav.designNotes}](${absoluteUrl("/design-notes/")}): ${catalog.designNotes.metaDescription}`,
     ...posts.map(
       (post) =>
         `- [${post.title}](${absoluteUrl(`/blog/${post.slug}/`)})${post.date ? ` (${post.date})` : ""}: ${post.description}`,

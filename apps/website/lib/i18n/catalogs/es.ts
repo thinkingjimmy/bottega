@@ -28,6 +28,12 @@ export const es = {
     features: "Funciones",
     pricing: "Precios",
     designNotes: "Notas de diseño",
+    designNotesCopy: "Comparativas de interfaz y decisiones frente a T3 Code",
+    exploreLabel: "Explorar más",
+    craft: "Diseño y guías",
+    craftCopy: "Decisiones de diseño y guías prácticas breves",
+    compare: "Comparar",
+    compareCopy: "Bottega frente a T3 Code, Codex, Claude y Cursor",
     blog: "Blog",
     changelog: "Novedades",
   },
@@ -94,6 +100,8 @@ export const es = {
       pricing: "Precios",
       compare: "Todas las comparativas",
       blog: "Blog",
+      craft: "Diseño y guías",
+      designNotes: "Notas de diseño",
       changelog: "Novedades",
       privacy: "Privacidad",
       terms: "Términos",
@@ -590,7 +598,48 @@ export const es = {
     leadSectionLabel: "Artículo destacado",
     morePostsLabel: "Más artículos",
     outlineLabel: "En este artículo",
+    pinnedLabel: "Fijado",
+    topicNavLabel: "Temas del blog",
+    allTopics: "Todo",
     updatedLabel: "Actualizado el {date}",
+    seriesNav: {
+      label: "En esta serie",
+      previous: "Anterior",
+      next: "Siguiente",
+      allInTopic: "Ver todo Diseño y guías",
+    },
+    topics: {
+      craft: {
+        label: "Diseño y guías",
+        metaTitle: "Diseño y guías de Bottega — Funciones y consejos",
+        metaDescription:
+          "Las funciones y detalles de diseño de Bottega que más uso: por qué existen y cómo aprovecharlos en el día a día.",
+        seriesBanner:
+          "Los detalles y funciones de Bottega que uso a diario: decisiones de diseño y guías breves.",
+        designNotesCta: "Ver comparativa del selector",
+        pageTitle: "Diseño y guías de Bottega — Página {page}",
+        pageDescription:
+          "Página {page} de {total} de Diseño y guías de Bottega — detalles de diseño y consejos prácticos.",
+      },
+      workflow: {
+        label: "Flujo de trabajo",
+        metaTitle: "Flujo de trabajo en Bottega — Desarrollo multi-agente",
+        metaDescription:
+          "Flujos prácticos con varios agentes en Bottega: desde especificaciones y verificación visual hasta revisiones cruzadas.",
+        pageTitle: "Flujo de trabajo en Bottega — Página {page}",
+        pageDescription:
+          "Página {page} de {total} de Flujo de trabajo en Bottega — prácticas de desarrollo y revisión.",
+      },
+      philosophy: {
+        label: "Producto y visión",
+        metaTitle: "Producto y visión de Bottega — Filosofía local",
+        metaDescription:
+          "Por qué Bottega parte de T3 Code sin telemetría, por qué apostamos por el todo en uno y cómo planteamos el precio.",
+        pageTitle: "Producto y visión de Bottega — Página {page}",
+        pageDescription:
+          "Página {page} de {total} de Producto y visión de Bottega — filosofía local, decisiones y precios.",
+      },
+    },
     authorCard: {
       eyebrow: "Escrito por",
       role: "Creador de Bottega",

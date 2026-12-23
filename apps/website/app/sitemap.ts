@@ -7,8 +7,13 @@
 
 import type { MetadataRoute } from "next";
 import { FEATURE_SLUGS, type FeatureSlug } from "@/components/features/catalog";
-import { blogPageLogicalPath, getBlogExtraPageNumbers } from "@/lib/blog/pagination";
+import {
+  blogPageLogicalPath,
+  blogTopicLogicalPath,
+  getBlogExtraPageNumbers,
+} from "@/lib/blog/pagination";
 import { getBlogSlugs, readBlogPosts } from "@/lib/blog/posts";
+import { countPostsByTopic, getActiveBlogTopics, type BlogTopic } from "@/lib/blog/topics";
 import { readEntries } from "@/lib/changelog";
 import { COMPARE_SLUGS, getCompareCatalog } from "@/lib/compare";
 import { getCatalog } from "@/lib/i18n";
@@ -45,6 +50,9 @@ function extractIsoDate(text: string, label: string): string {
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const blogSlugs = getBlogSlugs();
+  const canonicalPosts = readBlogPosts("en");
+  const activeTopics = getActiveBlogTopics(canonicalPosts);
+  const topicCounts = countPostsByTopic(canonicalPosts);
   const localeDates = new Map(
     LOCALES.map((locale) => {
       const catalog = getCatalog(locale);
@@ -55,10 +63,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       if (!latestBlogDate) {
         throw new Error(`Expected at least one blog post date for ${locale} sitemap`);
       }
+      const topicDates = new Map<BlogTopic, string>(
+        activeTopics.map((topic) => {
+          const latestTopicDate = posts
+            .filter((post) => post.topic === topic)
+            .map((post) => post.updated ?? post.date)
+            .sort()
+            .at(-1);
+          if (!latestTopicDate) {
+            throw new Error(`Expected at least one blog post date for ${locale} topic ${topic}`);
+          }
+          return [topic, latestTopicDate] as const;
+        }),
+      );
       return [
         locale,
         {
           postDates,
+          topicDates,
           latestBlogDate,
           changelog: extractIsoDate(readEntries(locale)[0]?.date ?? "", `changelog.${locale}.md`),
           privacy: extractIsoDate(catalog.privacy.updated, `${locale}.privacy.updated`),
@@ -81,6 +103,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       logicalPath: blogPageLogicalPath(page),
       lastModified: (locale: Locale) => localeDates.get(locale)!.latestBlogDate,
     })),
+    ...activeTopics.flatMap((topic) => [
+      {
+        logicalPath: blogTopicLogicalPath(topic),
+        lastModified: (locale: Locale) => localeDates.get(locale)!.topicDates.get(topic)!,
+      },
+      ...getBlogExtraPageNumbers(topicCounts[topic]).map((page) => ({
+        logicalPath: blogTopicLogicalPath(topic, page),
+        lastModified: (locale: Locale) => localeDates.get(locale)!.topicDates.get(topic)!,
+      })),
+    ]),
     ...blogSlugs.map((slug) => ({
       logicalPath: `/blog/${slug}/`,
       lastModified: (locale: Locale) => {
