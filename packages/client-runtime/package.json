@@ -292,6 +292,10 @@
       "types": "./src/providerStatus.ts",
       "default": "./src/providerStatus.ts"
     },
+    "./providers-matrix": {
+      "types": "./src/providersMatrix.ts",
+      "default": "./src/providersMatrix.ts"
+    },
     "./secret-request": {
       "types": "./src/secretRequest.ts",
       "default": "./src/secretRequest.ts"
