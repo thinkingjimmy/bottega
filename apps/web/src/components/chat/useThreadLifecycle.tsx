@@ -6,7 +6,11 @@
  */
 import { type M, msg, useGT, useMessages } from "gt-react";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import {
+  errorDisplayMessage,
+  gitCommandErrorDetail,
+  thrownErrorMessage,
+} from "@t3tools/client-runtime/errors";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
@@ -108,7 +112,11 @@ import type { useLocalDispatchState } from "./useLocalDispatchState";
 const RELATED_THREAD_SHELL_WAIT_MS = 1_000;
 
 function actionErrorMessage(error: unknown, m: M): string {
-  return errorDisplayMessage(error, m) ?? chatActionErrorMessage(error, m);
+  return (
+    gitCommandErrorDetail(error) ??
+    errorDisplayMessage(error, m) ??
+    chatActionErrorMessage(error, m)
+  );
 }
 
 const NO_RUN_STOP_ATOM = Atom.make<RunStopPresentation | null>(null).pipe(
