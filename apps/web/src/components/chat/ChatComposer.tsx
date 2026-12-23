@@ -317,6 +317,8 @@ import {
   type ComposerStopHandle,
 } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
+import { FileLinkOpenerContext } from "../files/fileLinkOpener";
+import { openFileLinkFromChat } from "../files/FilePreviewDialog";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
@@ -5371,22 +5373,24 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           <ComposerNoticeStrips items={shelfItems}>
             {showComposerTopDrawer ? (
               <ComposerQuestionFrame>
-                <ComposerPendingUserInputPanel
-                  pendingUserInputs={pendingUserInputs}
-                  cwd={gitCwd ?? undefined}
-                  threadRef={routeThreadRef}
-                  disabled={!canOperateThread}
-                  respondingRequestIds={
-                    activePendingIsResponding && activePendingUserInput
-                      ? [...respondingRequestIds, activePendingUserInput.requestId]
-                      : respondingRequestIds
-                  }
-                  answers={activePendingDraftAnswers}
-                  questionIndex={activePendingQuestionIndex}
-                  onToggleOption={onSelectActivePendingUserInputOption}
-                  onAdvance={onAdvanceActivePendingUserInput}
-                  onDismiss={onDismissActivePendingUserInput}
-                />
+                <FileLinkOpenerContext value={openFileLinkFromChat}>
+                  <ComposerPendingUserInputPanel
+                    pendingUserInputs={pendingUserInputs}
+                    cwd={gitCwd ?? undefined}
+                    threadRef={routeThreadRef}
+                    disabled={!canOperateThread}
+                    respondingRequestIds={
+                      activePendingIsResponding && activePendingUserInput
+                        ? [...respondingRequestIds, activePendingUserInput.requestId]
+                        : respondingRequestIds
+                    }
+                    answers={activePendingDraftAnswers}
+                    questionIndex={activePendingQuestionIndex}
+                    onToggleOption={onSelectActivePendingUserInputOption}
+                    onAdvance={onAdvanceActivePendingUserInput}
+                    onDismiss={onDismissActivePendingUserInput}
+                  />
+                </FileLinkOpenerContext>
               </ComposerQuestionFrame>
             ) : null}
           </ComposerNoticeStrips>

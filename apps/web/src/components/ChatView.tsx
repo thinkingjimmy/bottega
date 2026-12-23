@@ -111,6 +111,7 @@ import { useStableCallback } from "../hooks/useStableCallback";
 import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
 import {
   ThreadDetailsPanelHost,
+  ThreadFilePreviewDialogHost,
   ThreadRightPanelSurfaceContent,
   ThreadWorkspaceMutationIdProvider,
 } from "./chat/ThreadWorkspaceReaders";
@@ -5505,6 +5506,24 @@ export default function ChatView(props: ChatViewProps) {
       ) : null}
       {/* bottega: Only one column hosts this window-level dialog. */}
       {!embedded && multiColumn.ownsControls ? <LinkPullRequestDialogHost /> : null}
+      {/* A side chat's files open over its parent. A workflow step's thread has no parent chat. */}
+      {!activeThreadRef ||
+      (parentPanel && scopedThreadKey(parentPanel.hostRef) !== activeThreadKey) ? null : (
+        <ThreadFilePreviewDialogHost
+          threadRef={activeThreadRef}
+          panelOnThreadPage={embedded}
+          workspaceRoot={activeWorkspaceRoot}
+          projectName={activeProject?.title ?? null}
+          projectId={activeProject?.id}
+          composerDraftTarget={composerDraftTarget}
+          keybindings={keybindings}
+          availableEditors={availableEditors}
+          pendingSurfaceIds={pendingFileSurfaceIds}
+          onPendingChange={handleFilePendingChangeStable}
+          workspace={threadWorkspace}
+          filesHead={filesHead}
+        />
+      )}
       {/* bottega: Keep Chat threads and unsent drafts intact while installing or signing in to an agent. */}
       {chatProviderSetup.renderDialog(scheduleComposerFocusStable)}
       {embedded || backgroundThread || poppedOut ? null : (
