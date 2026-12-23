@@ -16,7 +16,7 @@ import {
 } from "@dnd-kit/core";
 import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { CSS, useCombinedRefs } from "@dnd-kit/utilities";
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -202,6 +202,7 @@ const EMPTY_SIDE_CHATS_ATOM = Atom.make(EMPTY_SIDE_CHATS);
 const EMPTY_SURFACES: ReadonlyArray<RightPanelSurface> = [];
 
 interface MultiColumnChatColumnContextValue {
+  readonly containerRef?: ((node: HTMLDivElement | null) => void) | undefined;
   readonly columnId: string;
   readonly cardsActive: boolean;
   readonly shelfActive: boolean;
@@ -237,6 +238,8 @@ interface ChatDragHandleBinding {
 
 const MultiColumnChatDragHandleContext = createContext<ChatDragHandleBinding | null>(null);
 
+const ignoreColumnRef = () => {};
+
 function MultiColumnSortableChatColumn({
   chatColumn,
   className,
@@ -259,6 +262,10 @@ function MultiColumnSortableChatColumn({
       chatColumn.isMaximized,
   });
 
+  const columnRef = useCombinedRefs<HTMLDivElement | null>(
+    setNodeRef,
+    chatColumn.containerRef ?? ignoreColumnRef,
+  );
   const mergedStyle: CSSProperties | undefined =
     chatColumn.cardsActive && !effectivelyHidden
       ? {
@@ -275,7 +282,7 @@ function MultiColumnSortableChatColumn({
     <MultiColumnChatDragHandleContext value={{ attributes, listeners }}>
       <div
         {...rest}
-        ref={setNodeRef}
+        ref={columnRef}
         data-testid={chatColumn.groupMode ? chatColumn.columnId : undefined}
         data-multi-column-card={
           chatColumn.groupMode && !effectivelyHidden ? chatColumn.columnId : undefined
@@ -1087,7 +1094,9 @@ export function MultiColumnWorkspaceShell({
 
   const stageContent = (
     <>
-      <MultiColumnChatColumnContext value={chatColumnContextValue}>
+      <MultiColumnChatColumnContext
+        value={member ? { ...chatColumnContextValue, containerRef } : chatColumnContextValue}
+      >
         {children}
       </MultiColumnChatColumnContext>
 

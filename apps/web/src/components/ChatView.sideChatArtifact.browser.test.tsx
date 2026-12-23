@@ -28,6 +28,8 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "~/AppRoot";
 // bottega: Exercise the same focus controller as the application entry point.
 import { startWorkspaceFocus } from "~/lib/workspaceFocus";
+// bottega: A reload starts with the saved layout and a fresh shell.
+import { setMultiColumnGroupLayout } from "~/bottega/panel/multiColumnGroupWorkspace.logic";
 import { MultiColumnArtifactCardContext } from "~/bottega/artifacts/artifactCardContext";
 import { useMultiColumnArtifactToolbarSync } from "~/bottega/artifacts/artifactWebviewBridge";
 // Load the lazy route before the test starts so its first transform cannot delay the render.
@@ -409,6 +411,45 @@ it("retains an older settled thread after following its link into a group", asyn
   await expect.element(olderCard.getByText("older: question 0")).toBeVisible();
 });
 
+// bottega: Older settled members are absent until the group restores their saved references.
+it.each([false, true])(
+  "restores the saved columns on a group URL with an active sibling (%s)",
+  async (withActive) => {
+    await page.viewport(1900, 900);
+    const group = { id: withActive ? "mixed-group" : "settled-group", name: "Saved work" };
+    const older = {
+      ...threadWithHistory(withActive ? "older-mixed" : "older-only", 1),
+      group,
+      olderSettled: true as const,
+    };
+    const active = { ...threadWithHistory("sibling", 1), group };
+    const members = withActive ? [older, active] : [older];
+    using _environment = installFakeEnvironment(members, {
+      settings: { threadGroupsEnabled: true },
+    });
+    resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+    const keys = members.map((thread) => `${ENVIRONMENT_ID}:${thread.id}`);
+    const columns = keys.map((key) => `group-thread:${key}`);
+    setMultiColumnGroupLayout(group.id, {
+      knownMemberKeys: keys,
+      visibleColumnKeys: columns,
+      activeMemberKeys: keys.slice(1),
+      weightsByColumnKey: {},
+      updatedAt: 1,
+    });
+    const path = `/groups/${group.id}`;
+    const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+    await router.load();
+    await using screen = await render(<AppRoot router={router} />, { router: false });
+    for (const [index, member] of members.entries()) {
+      await expect
+        .element(screen.getByTestId(columns[index]!).getByText(`${member.id}: question 0`))
+        .toBeVisible();
+    }
+    expect(router.state.location.pathname).toBe(path);
+  },
+);
+
 // bottega: Turning groups back on should not treat an existing sibling as a live spawn.
 it("keeps existing work on the shelf when groups are enabled", async () => {
   await page.viewport(1900, 900);
@@ -501,6 +542,8 @@ it("keeps thread details on the focused group member before and after hiding the
     router: false,
   });
   await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/groups/${group.id}`));
+  const entryCard = screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${entry.id}`);
+  await expect.element(entryCard.getByTestId("composer-editor")).toHaveFocus();
   await userEvent.click(screen.getByRole("button", { name: review.title, exact: true }));
   const peer = screen.getByTestId(`group-thread:${ENVIRONMENT_ID}:${review.id}`);
   await expect.element(peer.getByTestId("composer-editor")).toBeVisible();

@@ -117,6 +117,11 @@ test(
     await expect(notesCard).toBeVisible();
     await expect(designCard).toBeVisible();
     expect(new URL(await browser.url()).pathname).toBe("/groups/launch-review");
+    await expect(
+      browser.locator(
+        '[data-multi-column-card-category="group-thread"][data-multi-column-focused="true"] [data-testid="composer-editor"]',
+      ),
+    ).toBeFocused();
     await composer.focus();
     await browser.setViewport({ width: 900, height: 840 });
     await expect(browser).not.toHaveURL(/\/groups\/launch-review$/);

@@ -1,15 +1,23 @@
 /**
- * [INPUT]: A group URL, live group membership and each member's own right panel.
+ * [INPUT]: A group URL, saved member references, live membership and each thread's right panel.
  * [OUTPUT]: A resizable canvas with sibling conversation and tool columns.
  * [POS]: Owns group navigation, placement and focus independently of any conversation.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import {
+  parseScopedThreadKey,
+  scopeThreadRef,
+  scopedThreadKey,
+} from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
+import { threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 import type { ScopedThreadRef, ThreadGroup } from "@t3tools/contracts";
 import { Navigate } from "@tanstack/react-router";
+import * as Option from "effect/Option";
+import { Atom } from "effect/reactivity";
+import { T } from "gt-react";
 import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useShallow } from "zustand/react/shallow";
 import ChatView from "~/components/ChatView";
@@ -27,8 +35,10 @@ import {
 } from "~/state/entities";
 import { environmentShell, liveShellEnvironmentIdsAtom } from "~/state/shell";
 import { threadFamilies } from "~/state/threads";
+import { environmentServerConfigsAtom } from "~/state/server";
+import { Button } from "~/components/ui/button";
+import { Empty, EmptyTitle, EmptyHeader } from "~/components/ui/empty";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import * as Option from "effect/Option";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { GroupMemberContext } from "./GroupMemberContext";
 import { focusGroupMember, useRequestedMember, useGroupFocusTarget } from "./groupWorkspaceFocus";
@@ -63,17 +73,40 @@ function refOf(thread: EnvironmentThreadShell) {
   return scopeThreadRef(thread.environmentId, thread.id);
 }
 
-function GroupConversation({ thread }: { thread: EnvironmentThreadShell }) {
-  const { environmentId, id: threadId } = thread;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- retain on-demand rows before the previous route releases its family
-  useLayoutEffect(() => {
-    const { snapshot } = appAtomRegistry.get(environmentShell.stateValueAtom(environmentId));
-    if (Option.isSome(snapshot) && !snapshot.value.threads.some((row) => row.id === threadId)) {
-      return threadFamilies.mount(appAtomRegistry, environmentId, threadId);
+// The initial shell can omit older settled threads. Keep their rows mounted as long as the
+// group is open, even if the sidebar collapses its Settled section.
+const savedMembershipAtom = Atom.family((keysJson: string) => {
+  const refs = (JSON.parse(keysJson) as string[])
+    .map(parseScopedThreadKey)
+    .filter((ref) => ref !== null);
+  return Atom.make((get) => {
+    const configs = get(environmentServerConfigsAtom);
+    let pending = false;
+    const failed: ScopedThreadRef[] = [];
+    for (const ref of refs) {
+      const { environmentId, threadId } = ref;
+      const shell = get(environmentShell.stateValueAtom(environmentId));
+      if (
+        Option.isNone(shell.snapshot) ||
+        shell.removedAt.has(threadId) ||
+        shell.snapshot.value.threads.some((thread) => thread.id === threadId)
+      )
+        continue;
+      const config = configs.get(environmentId);
+      if (!config) {
+        if (shell.status === "live") pending = true;
+        continue;
+      }
+      if (!config.shellThreadFamilies || !config.settings.threadGroupsEnabled) continue;
+      get(threadFamilies.mountAtom(environmentId, threadId, "group"));
+      const state = threadFamilyRead(get(threadFamilies.familyAtom(environmentId, threadId)));
+      if (state === "pending") pending = true;
+      if (state === "failed") failed.push(ref);
     }
-  }, [environmentId, threadId]);
-  return <ChatView routeKind="server" environmentId={environmentId} threadId={threadId} />;
-}
+    if (!failed.length) return pending ? "pending" : "ready";
+    return failed;
+  }).pipe(Atom.setIdleTTL(0));
+});
 
 export function GroupWorkspaceRoute({
   groupId,
@@ -82,6 +115,15 @@ export function GroupWorkspaceRoute({
   groupId: string;
   background: boolean;
 }) {
+  const requested = useRequestedMember(groupId);
+  const savedKeys = useSyncExternalStore(
+    subscribeMultiColumnGroupLayouts,
+    () => getMultiColumnGroupLayoutSnapshot(groupId)?.knownMemberKeys,
+  );
+  const keys = new Set(savedKeys);
+  if (requested) keys.add(requested.key);
+  // Mount before reading the list. A cached response can add rows synchronously.
+  const restored = useAtomValue(savedMembershipAtom(JSON.stringify([...keys].sort())));
   const shells = useVisibleThreadShells();
   const delegatedUnderParent = useDelegatedUnderParent();
   const ready = useAllEnvironmentShellsBootstrapped();
@@ -96,10 +138,32 @@ export function GroupWorkspaceRoute({
   const members = all.filter(
     (m) => configs.get(m.environmentId)?.settings.threadGroupsEnabled === true,
   );
-  const membershipReady = ready && all.every((m) => configs.has(m.environmentId));
+
+  const membershipReady =
+    ready && restored === "ready" && all.every((m) => configs.has(m.environmentId));
+
   const group = members.find((m) => m.group?.icon)?.group ?? members[0]?.group;
   if (!enabled || !group) {
-    if (background || !membershipReady) return null;
+    if (background) return null;
+    if (Array.isArray(restored))
+      return (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>
+              <T>Could not load this thread</T>
+            </EmptyTitle>
+          </EmptyHeader>
+          <Button
+            onClick={() => {
+              for (const ref of restored)
+                threadFamilies.refresh(appAtomRegistry, ref.environmentId, ref.threadId);
+            }}
+          >
+            <T>Retry</T>
+          </Button>
+        </Empty>
+      );
+    if (!membershipReady) return null;
     // A dissolved group can return to the surviving conversation the user was interacting with.
     const current = focused && listed.find((m) => groupMemberKey(m) === scopedThreadKey(focused));
     const destination = current ?? all[0];
@@ -126,7 +190,9 @@ export function GroupWorkspaceRoute({
         background={background}
         live={members.every((m) => live.has(m.environmentId))}
       >
-        {(thread) => <GroupConversation thread={thread} />}
+        {(thread) => (
+          <ChatView routeKind="server" environmentId={thread.environmentId} threadId={thread.id} />
+        )}
       </GroupWorkspace>
     </SidebarInset>
   );

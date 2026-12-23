@@ -195,7 +195,13 @@ export function restoreFocusOnThreadEnter(
   content.root.ownerDocument.addEventListener("focusin", onFocusIn);
   content.root.ownerDocument.addEventListener("pointerdown", onPointerDown, true);
   content.root.ownerDocument.addEventListener("keydown", onKeyDown, true);
-  if (!requestedByHandler) {
+  // bottega: Entering another column with the keyboard or pointer already chose a focus target.
+  const keepFocus =
+    requestedByHandler ||
+    content.root.ownerDocument.activeElement
+      ?.closest("[data-multi-column-group]")
+      ?.contains(content.root);
+  if (!keepFocus) {
     const drawer = selectThreadTerminalUiState(
       useTerminalUiStateStore.getState().terminalUiStateByThreadKey,
       threadRef,
@@ -220,7 +226,8 @@ export function restoreFocusOnThreadEnter(
       focusTerminal(threadRef, drawer.activeTerminalId);
     } else content.focusComposer();
   }
-  if (requestedByHandler) remember();
+  // bottega: The new column can receive focus before this listener mounts.
+  if (keepFocus) remember();
   return () => {
     content.root.ownerDocument.removeEventListener("focusin", onFocusIn);
     content.root.ownerDocument.removeEventListener("pointerdown", onPointerDown, true);
