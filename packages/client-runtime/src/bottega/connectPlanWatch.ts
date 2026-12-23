@@ -12,6 +12,7 @@ import {
   PAYMENT_CONFIRMATION_WINDOW_MS,
   type PendingPlanPurchase,
   planEndsAt,
+  PURCHASE_RETURN_KEPT_MS,
 } from "./connectPlan.ts";
 
 /** How often the plan and a waiting purchase are read while something is expected to change. */
@@ -180,6 +181,7 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
       state.accountId !== null &&
       billedPlan() !== null &&
       ret.tries < RETURN_CHECK_TRIES &&
+      ports.now() - ret.since < PURCHASE_RETURN_KEPT_MS &&
       !unknownReturns.has(purchaseId)
     );
   };
@@ -240,7 +242,11 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
       unknownReturns.clear();
       for (const ret of returns.values()) ret.tries = 0;
       for (const stored of ports.loadReturns()) {
-        if (!returns.has(stored.purchaseId)) {
+        // One that is older than a day is nobody's now: nothing asks about it again.
+        if (
+          !returns.has(stored.purchaseId) &&
+          ports.now() - stored.since < PURCHASE_RETURN_KEPT_MS
+        ) {
           returns.set(stored.purchaseId, { since: stored.since, tries: 0, reading: false });
         }
       }
@@ -261,14 +267,11 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
 
   const setPurchase = (accountId: string, purchase: PendingPlanPurchase) => {
     // Shown first: the record's own change notice then finds nothing new.
-    show({
-      ...state,
-      purchases: [purchase, ...state.purchases.filter((p) => p.purchaseId !== purchase.purchaseId)],
-      purchase: deriveShown([
-        purchase,
-        ...state.purchases.filter((p) => p.purchaseId !== purchase.purchaseId),
-      ]),
-    });
+    const purchases = [
+      purchase,
+      ...state.purchases.filter((p) => p.purchaseId !== purchase.purchaseId),
+    ];
+    show({ ...state, purchases, purchase: deriveShown(purchases) });
     ports.savePurchase(accountId, purchase);
     schedule();
   };
@@ -354,8 +357,9 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     accountId: string,
     purchase: PendingPlanPurchase,
     status: RelayPlanPurchaseStatusResponse,
+    /** The plan's version from before the status request: what the answer speaks for. */
+    versionBefore: number | null,
   ) => {
-    if (status.state === "pending") return setPurchase(accountId, purchase);
     if (status.state !== "recorded") return forgetPurchase(accountId, purchase.purchaseId);
     if (status.outcome !== "review") {
       const plan = await readPlanAfterChange();
@@ -365,15 +369,13 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
       forgetPurchase(accountId, purchase.purchaseId);
       return;
     }
-    // The plan read can be slow. A purchase that is accepted while it runs (a second return,
-    // or another window's change of the record) is newer than this answer and stays.
-    await readPlanAfterChange();
-    if (state.accountId !== accountId || stillMine(purchase) === null) return;
+    // The saved version is the plan's from before the status was asked: a read that brings a
+    // newer one asks again through the recheck, and a recheck whose version did not move saves
+    // it, so nothing loops. Nothing is written after the read: a purchase that another window
+    // ended meanwhile does not come back.
     heldRechecks.delete(purchase.purchaseId);
-    setPurchase(accountId, {
-      ...purchase,
-      review: { atVersion: billedPlan()?.version ?? null },
-    });
+    setPurchase(accountId, { ...purchase, review: { atVersion: versionBefore } });
+    await readPlanAfterChange();
   };
 
   const readPurchase = async (purchase: PendingPlanPurchase): Promise<void> => {
@@ -384,13 +386,20 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     if (billedPlan() === null) return;
     if (purchase.review !== undefined && !heldRechecks.has(purchase.purchaseId)) return;
     purchaseReads.set(purchase.purchaseId, purchase);
+    const versionBefore = billedPlan()?.version ?? null;
     const status = await ports.readPurchaseStatus(purchase.purchaseId).catch(() => null);
-    if (purchaseReads.get(purchase.purchaseId) === purchase) {
-      purchaseReads.delete(purchase.purchaseId);
+    // Marked as being read until it is settled, so two reads of one purchase cannot overlap.
+    try {
+      if (state.accountId !== accountId || stillMine(purchase) === null) return;
+      // No answer keeps a recheck marked: the next tick asks again.
+      if (status !== null && status.state !== "pending") {
+        await settle(accountId, purchase, status, versionBefore);
+      }
+    } finally {
+      if (purchaseReads.get(purchase.purchaseId) === purchase) {
+        purchaseReads.delete(purchase.purchaseId);
+      }
     }
-    if (state.accountId !== accountId || stillMine(purchase) === null) return;
-    // No answer keeps a recheck marked: the next tick asks again.
-    if (status !== null && status.state !== "pending") await settle(accountId, purchase, status);
   };
 
   /** Asks the relay about a return before anything of it shows. */
@@ -399,6 +408,7 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     const asked = returns.get(purchaseId);
     if (accountId === null || asked === undefined || asked.reading) return;
     asked.reading = true;
+    const versionBefore = billedPlan()?.version ?? null;
     const status = await ports.readPurchaseStatus(purchaseId).catch(() => null);
     asked.reading = false;
     // The answer is the account's that was asked; another sign-in asks for itself.
@@ -421,7 +431,7 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     // return's own start, so its hour is the buyer's and not the confirmation's.
     const purchase: PendingPlanPurchase = { purchaseId, since: asked.since };
     setPurchase(accountId, purchase);
-    if (status.state !== "pending") await settle(accountId, purchase, status);
+    if (status.state !== "pending") await settle(accountId, purchase, status, versionBefore);
   };
 
   const refreshNow = async (afterChange = false) => {

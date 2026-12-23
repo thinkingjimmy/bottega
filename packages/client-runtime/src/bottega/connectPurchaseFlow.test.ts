@@ -61,6 +61,8 @@ function world(known: ConnectPlan | null = plan()) {
     link: URL as string | null | Promise<string | null>,
     /** How the turn-off of a computer ends when it does not simply work. */
     turnOffs: new Map<EnvironmentId, PurchaseTurnOffResult>(),
+    /** While set, the listing of the computers waits for it. */
+    holdListing: null as Promise<void> | null,
     /** Everything that happened, in order. */
     log: [] as Array<unknown>,
   };
@@ -102,7 +104,10 @@ function world(known: ConnectPlan | null = plan()) {
       state.known = state.fresh ?? state.known;
       return state.fresh;
     },
-    readAccountComputers: async () => state.listed,
+    readAccountComputers: async () => {
+      if (state.holdListing !== null) await state.holdListing;
+      return state.listed;
+    },
     billingOff: () => state.billingOff,
     paymentWaits: () => state.paymentWaits,
     createPurchaseLink: async (payload) => {
@@ -674,4 +679,25 @@ it("turns no further computer off once the purchase is no longer the one that wa
     "plan read",
     { report },
   ]);
+
+  // The plan moves while the listing is still loading: nothing is turned off, no link is made.
+  const { state, flow, surroundings, happened } = world(
+    plan({ computersOn: [here, studio, mini] }),
+  );
+  await flow.buy("basic", surroundings);
+  happened();
+  const gate = Promise.withResolvers<void>();
+  state.holdListing = gate.promise;
+  const keeping = flow.keep(MINI, surroundings);
+  // The reads began, and the account was paid in another window while the listing loads.
+  state.known = plan({ version: 8, computersOn: [here, studio, mini] });
+  gate.resolve();
+  expect(await keeping).toBe(false);
+  expect(happened()).toEqual([
+    "page taken",
+    "plan read",
+    "page closed",
+    { report: { kind: "plan-changed" } },
+  ]);
+  expect(state.fresh?.computersOn).toHaveLength(3);
 });

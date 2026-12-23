@@ -15,6 +15,7 @@ import {
   type ConnectPlan,
   PAYMENT_CONFIRMATION_WINDOW_MS,
   type PendingPlanPurchase,
+  PURCHASE_RETURN_KEPT_MS,
 } from "./connectPlan.ts";
 import { createConnectPlanWatch } from "./connectPlanWatch.ts";
 
@@ -450,6 +451,28 @@ it("asks a held purchase's status again when the plan's version moves, and keeps
   await vi.advanceTimersByTimeAsync(5_000);
   expect(watch.getState().purchase).toBeNull();
   expect(state.saved.has("account-1")).toBe(false);
+
+  // The status was asked at version 1 while the check ended at version 2 before the plan was
+  // read: the answer spoke for version 1, so version 2 is not saved as checked — the status
+  // is asked again, once, and a check that still lasts is then kept at version 2.
+  const race = world();
+  await race.watch.refresh();
+  race.state.purchases = { "purchase-1": REVIEW };
+  const slow = Promise.withResolvers<RelayClientPlanResponse | null>();
+  race.state.plan = slow.promise;
+  race.watch.purchaseReturned("purchase-1");
+  await vi.advanceTimersByTimeAsync(0);
+  // Held already, at the version the answer speaks for, while the plan is still being read.
+  expect(one(race.state.saved, "account-1", "purchase-1")?.review).toEqual({ atVersion: 1 });
+  // The check ends meanwhile: the plan the read brings has moved past the answer.
+  slow.resolve(planAt(2, { status: "paid", plan: "basic", limit: 1 }));
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(race.state.purchaseReads.filter((id) => id === "purchase-1")).toHaveLength(2);
+  expect(one(race.state.saved, "account-1", "purchase-1")?.review).toEqual({ atVersion: 2 });
+  // It does not loop: the recheck spoke for version 2, and the plan is still version 2.
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(race.state.purchaseReads.filter((id) => id === "purchase-1")).toHaveLength(2);
+  expect(one(race.state.saved, "account-1", "purchase-1")?.review).toEqual({ atVersion: 2 });
 });
 
 it("does not let a slow answer about one purchase replace what was accepted while it waited", async () => {
@@ -728,6 +751,22 @@ it("confirms a return of another account when that account signs in", async () =
   await vi.advanceTimersByTimeAsync(0);
   expect(watch.getState().purchase?.purchaseId).toBe("purchase-b");
   expect(one(state.saved, "account-b", "purchase-b")).not.toBeUndefined();
+
+  // More than a day after the return arrived, a sign-in asks nothing about it anymore.
+  const late = world();
+  await late.watch.refresh();
+  late.state.purchases = {};
+  late.watch.purchaseReturned("purchase-c");
+  await vi.advanceTimersByTimeAsync(0);
+  expect(late.state.purchaseReads).toContain("purchase-c");
+  vi.setSystemTime(now() + PURCHASE_RETURN_KEPT_MS + 60_000);
+  late.state.accountId = "account-b";
+  late.state.purchases = { "purchase-c": PENDING };
+  const askedLate = late.state.purchaseReads.filter((id) => id === "purchase-c").length;
+  late.watch.accountChanged();
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(late.state.purchaseReads.filter((id) => id === "purchase-c")).toHaveLength(askedLate);
+  expect(late.watch.getState().purchase).toBeNull();
 });
 
 it("asks about an unanswered return twelve times, keeps it, and asks again on refresh", async () => {

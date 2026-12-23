@@ -344,19 +344,18 @@ export function ConnectPlanDialogs({
 }: CheckoutSurroundings & { readonly children: ReactNode }) {
   const { plan, accountId, purchase } = useConnectPlanReading();
   const checkout = useConnectCheckout(surroundings);
-  const [open, setOpen] = useState<{
-    readonly kind: "plans" | "manage";
-    readonly accountId: string;
-  } | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   // A dialog is the account's that opened it, and none stays open over a payment that
   // waits: there is nothing more to buy then.
-  if (open !== null && (open.accountId !== accountId || purchase !== null)) setOpen(null);
+  if (open !== null && (open !== accountId || purchase !== null)) setOpen(null);
+  // What the dialog shows follows the plan, not the button that opened it: an account that
+  // became paid has nothing to buy, and a plan that ended has nothing to manage.
   const shown =
-    plan === null || open === null || open.accountId !== accountId || purchase !== null
+    plan === null || open === null || open !== accountId || purchase !== null
       ? null
-      : open.kind === "manage" && plan.status !== "paid"
-        ? "plans"
-        : open.kind;
+      : plan.status === "paid"
+        ? "manage"
+        : "plans";
 
   const close = () => {
     checkout.leaveKeepStep();
@@ -365,9 +364,8 @@ export function ConnectPlanDialogs({
   const run = (action: ConnectPlanAction) => {
     if (action === "orders") return void checkout.openOrders();
     if (accountId === null) return;
-    // Each opening starts at the list of plans.
     checkout.leaveKeepStep();
-    setOpen({ kind: action === "view-plans" ? "plans" : "manage", accountId });
+    setOpen(accountId);
   };
   const closeWhenOpened = (opened: boolean) => {
     if (opened) close();

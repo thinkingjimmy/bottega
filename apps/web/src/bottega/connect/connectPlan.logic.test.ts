@@ -6,9 +6,10 @@
  */
 import { expect, it } from "vite-plus/test";
 
+import { PURCHASE_RETURN_KEPT_MS } from "@t3tools/client-runtime/bottega/connect-plan";
+
 import {
   EMPTY_CONNECT_PLAN_STORAGE,
-  PURCHASE_RETURN_KEPT_MS,
   purchaseReturnsKept,
   resolveHostPlanCheckOnOpen,
   withoutPendingPurchase,

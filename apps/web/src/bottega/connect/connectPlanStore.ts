@@ -138,10 +138,7 @@ export const connectPlanStore: ConnectPlanStore = createConnectPlanStore({
   readPlan: () => askAsAccount((relay, clerkToken) => relay.getPlan({ clerkToken })),
   readPurchaseStatus: (purchaseId) =>
     askAsAccount((relay, clerkToken) => relay.getPlanPurchaseStatus({ clerkToken, purchaseId })),
-  loadPurchases: (accountId) =>
-    Object.values(readStorage().pendingPurchases[accountId] ?? {}).sort(
-      (a, b) => b.since - a.since,
-    ),
+  loadPurchases: (accountId) => Object.values(readStorage().pendingPurchases[accountId] ?? {}),
   savePurchase: (accountId, purchase) =>
     updateStorage((storage) => withPendingPurchase(storage, accountId, purchase)),
   clearPurchase: (accountId, purchaseId) =>

@@ -4,7 +4,10 @@
  * [POS]: Pure web-side model of Bottega Connect's plan: what local storage keeps and how a date reads. The plan's rules are in packages/client-runtime/src/bottega/connectPlan.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { PendingPlanPurchase } from "@t3tools/client-runtime/bottega/connect-plan";
+import {
+  type PendingPlanPurchase,
+  PURCHASE_RETURN_KEPT_MS,
+} from "@t3tools/client-runtime/bottega/connect-plan";
 import * as Schema from "effect/Schema";
 
 // A sign-out clears environments, so the record lives in its own key, by account.
@@ -42,9 +45,6 @@ export const EMPTY_CONNECT_PLAN_STORAGE: ConnectPlanStorage = {
   returns: [],
   trialNoticeClosedAccounts: [],
 };
-
-/** A return nobody has claimed is dropped a day after it arrived. */
-export const PURCHASE_RETURN_KEPT_MS = 24 * 60 * 60 * 1000;
 
 export function purchaseReturnsKept(
   returns: ReadonlyArray<PurchaseReturn>,

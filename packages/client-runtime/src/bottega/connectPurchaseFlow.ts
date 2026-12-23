@@ -233,6 +233,8 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
      * bills, and no payment of the account that began to wait meanwhile.
      */
     const still = () => sameSession() && !ports.billingOff() && !ports.paymentWaits();
+    /** The plan the screens show moved from the one the user agreed to. */
+    const planMoved = () => ports.plan()?.version !== input.seenVersion;
     const keepStepOf = (plan: ConnectPlan) =>
       resolveKeepComputerStep({ offer, plan, thisEnvironmentId: surroundings.thisEnvironmentId });
 
@@ -292,7 +294,11 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     ]);
     if (!still()) return stop();
     if (plan === null) return stop({ report: "plan-failed" });
-    if (!sameOffer(input.shown, findPlanOffer(plan, offer)) || plan.version !== input.seenVersion) {
+    if (
+      !sameOffer(input.shown, findPlanOffer(plan, offer)) ||
+      plan.version !== input.seenVersion ||
+      planMoved()
+    ) {
       // The user agreed to another offer, another price, or another plan than the plan has now.
       return stop({ report: "plan-changed", keepStep: null });
     }
@@ -320,6 +326,7 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
       for (const computer of keepStep.choices) {
         if (computer.environmentId === kept) continue;
         if (!still()) return stop();
+        if (planMoved()) return stop({ report: "plan-changed", keepStep: null });
         const result: PurchaseTurnOffResult = await (
           computer.environmentId === surroundings.thisEnvironmentId
             ? surroundings.turnOffThisComputer()
@@ -337,6 +344,8 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     }
 
     if (!still()) return stop();
+    // The plan can have moved while the computers turned off: the user agreed to the old one.
+    if (planMoved()) return stop({ report: "plan-changed", keepStep: null });
     // The relay refuses a link that names a computer of another account, so this computer is
     // named only when the listing of now has it.
     const { thisEnvironmentId } = surroundings;
