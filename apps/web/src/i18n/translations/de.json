@@ -8615,6 +8615,7 @@
   ],
   "511a085c49cbfd46": "Die App und ihren Entwurf auf eine veröffentlichte Version zurücksetzen.",
   "511b791064ea575c": "Noch keine Design-Systeme in diesem Projekt",
+  "511f52d456acc5d1": ["Die Fernsteuerung ist auf ", ["computer"], " pausiert"],
   "512373bedfc9726f": "Konto wird hinzugefügt…",
   "512f8a349811f09b": "Design hinzufügen",
   "51324bcc72e741d1": "Softwareupdates",
@@ -11314,6 +11315,7 @@
     ["login"],
     " aus."
   ],
+  "6afedcb84cefa3f8": ["Die Fernsteuerung ist auf ", ["host"], " pausiert"],
   "6b03a76101be7b38": [["done"], " von ", ["total"], " aktualisiert"],
   "6b15826a94660c9d": "Vorlesen pausieren",
   "6b1b2a61ea19e415": "Alle deaktivieren",
@@ -14063,6 +14065,11 @@
   "849be05c37ee95a4": "Ordner ablegen erfordert die Desktop-App",
   "849d98121b8e81c5": [["host"], " ist nicht verbunden."],
   "84a51776fda6da9b": "Der Agent steuert diese Browser gerade. Das Schließen kann die aktuellen Browseraktionen unterbrechen.",
+  "84ab3cdb67a9b0fa": [
+    "Ihre Testphase ist beendet. Die Fernsteuerung ist auf ",
+    ["computer"],
+    " pausiert"
+  ],
   "84abaaf04253aea5": "Die Arbeit wartet auf eine freie CPU oder auf die Festplatte, daher laufen Agents langsam.",
   "84b2fe140aecc2ea": [
     [
@@ -15138,6 +15145,7 @@
     ]
   ],
   "8f66127ac7b35a99": "Enthält einen 1,2 MB großen Stilleerkenner.",
+  "8f6a6324a1b65c96": "Öffnen Sie Bottega auf einem Computer Ihres Kontos, um den Grund zu sehen.",
   "8f6d43742110dd63": "Vom Agenten verknüpft",
   "8f769eaef1b7d7e8": "Nie",
   "8f7b84b12d9832f2": "Projekt konnte nicht losgelöst werden",
@@ -19554,6 +19562,11 @@
   "b94341b87c064d6e": [["target"], " ist in Bottega nicht online."],
   "b94750dcbef2bb4d": ["Loslösen (", ["count"], ")"],
   "b94d9d1478f25f44": "Der Wechsel der Fernsteuerung zu diesem Computer hat zu lange gedauert.",
+  "b95736015b8dbdb5": [
+    "Ihr Tarif ist abgelaufen. Die Fernsteuerung ist auf ",
+    ["computer"],
+    " pausiert"
+  ],
   "b9581c6450f30308": "Geräte-Tools",
   "b95a220c0339e4a2": "Präsentationsvorlage",
   "b964f298bb5a040b": "Für hell und dunkel verwenden",
@@ -21516,6 +21529,7 @@
   "cbf46839bd191a3b": "Nach 1 Stunde",
   "cbf6a6bbc17e75e1": "Einen Hinweis anzeigen, wenn ein anderer Thread fertig ist, fehlschlägt oder auf Eingabe oder Genehmigung wartet, während die App aktiv ist.",
   "cbf7bfa25528c7cd": "Beim Zurücksetzen der Dateien gehen auch deine Änderungen im Arbeitsbaum dieses Threads verloren.",
+  "cbfe160828e3769a": ["Verbindung mit ", ["computer"], " wird hergestellt…"],
   "cbff27b770de81c2": "Einrichtung erforderlich",
   "cbff403bb81f8934": ["Unterprozess ", ["name"]],
   "cbffef669b8d6c8f": "Noch nie gelaufen.",
@@ -25647,6 +25661,7 @@
   "f2fd6e03515d9abc": "Nach Beteiligung filtern",
   "f3076e7057c87fa6": "Dienstag",
   "f307cbaa3fb7f248": [["branch"], " ist jetzt auf ", ["provider"], " verfügbar."],
+  "f31479389d20e811": "So schalten Sie sie ein",
   "f3198ade4e95d5ae": "Dieses Intervall wird hier konfiguriert; danach entscheidet die gemeinsame Richtlinie für Hintergrundaktivität, ob Anbieterprüfungen beim Ablauf des Timers laufen dürfen. Benutzerdefinierte Intervalle erscheinen in den Wartungseinstellungen als „Erweitert“.",
   "f3208165e06efd92": "Nach unten",
   "f3232d0fa98c4014": "Schließe diese Seite und starte die Anmeldung erneut über deinen Agenten.",
@@ -25822,6 +25837,11 @@
   "f4a7346fa861118f": "Hosts durchsuchen oder devbox eingeben",
   "f4abbd30baa9742f": "OpenRouter hat diesen Code nicht akzeptiert. Melde dich erneut an.",
   "f4ae9e9654a0e0dc": "Textgröße",
+  "f4b178b794572fc3": [
+    "Öffnen Sie Bottega auf ",
+    ["computer"],
+    ", gehen Sie zu Einstellungen → Connect und aktivieren Sie die Fernsteuerung."
+  ],
   "f4b1dbf0f214c2f8": "Nachricht kopiert",
   "f4b48e0340de7571": "Top-Modelle",
   "f4baf8deafbb227d": "Übersprungen",
@@ -26621,6 +26641,7 @@
   "fd1d2853467e6195": "Version kopieren",
   "fd20cbeba4cbe4f3": "Standardmäßig das zuletzt verwendete Projekt. In einem Projektordner werden Ordner direkt dort erstellt.",
   "fd2df00c9bfff819": "Steuern diesen Computer",
+  "fd38019cf679151f": ["Die Fernsteuerung ist auf ", ["computer"], " deaktiviert"],
   "fd3f23d69c14248f": "Snoozed",
   "fd4641ee78daf931": "Einen Rechner auf der Karte finden",
   "fd4eb211c6821a97": "Häufigste Span-Namen",

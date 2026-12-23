@@ -7,6 +7,7 @@
 
 import {
   isOfflineLikeAvailability,
+  isRemoteControlCarriedAvailability,
   type EnvironmentListIssue,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentMachineKind } from "@t3tools/contracts";
@@ -53,12 +54,32 @@ export function resolveSidebarConnectionTopStatus(
     status === "offline" && isOfflineLikeAvailability(environmentAvailability)
       ? environmentAvailability
       : (status as EnvironmentListIssue);
+  // Remote control off and paused carry no visible status: the row is dimmed instead, and
+  // the reason stays in the tooltip and the accessible label.
+  if (isRemoteControlCarriedAvailability(issue)) return null;
   return {
     label: environmentAvailabilityLabel(issue, gt),
     icon: "connection",
     className: "text-muted-foreground font-normal",
     availability: issue,
   };
+}
+
+/**
+ * The live run states — working, waiting, approval, input, action and request — cannot be
+ * true of a computer whose remote control is off or paused. Draft, done, woke, failed and
+ * limited are facts that stay; the row shows its time instead.
+ */
+export function suppressRemoteControlRowLiveStatus<T extends { readonly icon: string } | null>(
+  topStatus: T,
+  availability: EnvironmentListIssue | undefined,
+): T | null {
+  if (topStatus === null || !isRemoteControlCarriedAvailability(availability)) return topStatus;
+  return (["working", "waiting", "approval", "input", "action", "request"] as const).includes(
+    topStatus.icon as never,
+  )
+    ? null
+    : topStatus;
 }
 
 export function useSidebarRowEnvironmentAvailability(input: {
@@ -85,7 +106,11 @@ export function useSidebarRowEnvironmentAvailability(input: {
     !input.pendingSync &&
     (isCard ||
       (inFolderRow && !(input.variantAction === "unsnooze" && input.snoozeWakeLabelText !== null)));
-  const badge = showsPrimaryConnectionStatus ? null : (input.environmentAvailability ?? null);
+  const badge =
+    showsPrimaryConnectionStatus ||
+    isRemoteControlCarriedAvailability(input.environmentAvailability)
+      ? null
+      : (input.environmentAvailability ?? null);
 
   const baseStatusLabel = input.isDraftStatus
     ? gt`Unsent draft`

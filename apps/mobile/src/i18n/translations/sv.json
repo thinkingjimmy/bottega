@@ -6023,6 +6023,7 @@
     ["login"],
     "."
   ],
+  "6afedcb84cefa3f8": ["Fjärrstyrningen är pausad på ", ["host"]],
   "6b02d0bb48326582": "Lägg till ett namn, en prompt, ett projekt, en modell, ett giltigt schema och vid behov en sökväg till utcheckningen.",
   "6b2743e5e1d65c18": "Bara den som kan köra agenter på den här datorn kan flytta tråden eller avböja.",
   "6b2f7deb47aa1b0f": "Agentstatus inaktuell",
@@ -8410,6 +8411,7 @@
   "8f4547d7366e4b98": "(frånkopplat HEAD)",
   "8f4c4946ba647529": ["Uppladdningen misslyckades för '", ["name"], "' (", ["status"], ")."],
   "8f650c2c0ab967fd": "Resonerande styrs av prompten",
+  "8f6a6324a1b65c96": "Öppna Bottega på en dator i ditt konto för att se varför.",
   "8f7ea3c09713225a": "Avsluta granskningen",
   "8f820ec6dbabefd2": ["Den här enheten når inte tunneln för ", ["host"]],
   "8f8642c009bcb299": [["environment"], " är avstängd"],

@@ -8625,6 +8625,7 @@
   ],
   "511a085c49cbfd46": "Restaurer l’application et son brouillon à une version publiée.",
   "511b791064ea575c": "Aucun design system dans ce projet pour l'instant",
+  "511f52d456acc5d1": ["Le contrôle à distance est en pause sur ", ["computer"]],
   "512373bedfc9726f": "Ajout du compte…",
   "512f8a349811f09b": "Ajouter le thème",
   "51324bcc72e741d1": "Mises à jour logicielles",
@@ -11330,6 +11331,7 @@
     ["login"],
     "."
   ],
+  "6afedcb84cefa3f8": ["Le contrôle à distance est en pause sur ", ["host"]],
   "6b03a76101be7b38": [["done"], " sur ", ["total"], " mis à jour"],
   "6b15826a94660c9d": "Mettre la narration en pause",
   "6b1b2a61ea19e415": "Tout désactiver",
@@ -14095,6 +14097,10 @@
   "849be05c37ee95a4": "Déposer des dossiers nécessite l’app de bureau",
   "849d98121b8e81c5": [["host"], " n’est pas connecté."],
   "84a51776fda6da9b": "L’agent contrôle activement ces navigateurs. Les fermer peut interrompre les actions en cours.",
+  "84ab3cdb67a9b0fa": [
+    "Votre essai est terminé. Le contrôle à distance est en pause sur ",
+    ["computer"]
+  ],
   "84abaaf04253aea5": "Le travail attend un processeur libre ou le disque, les agents sont donc lents.",
   "84b2fe140aecc2ea": [
     [
@@ -15182,6 +15188,7 @@
     ]
   ],
   "8f66127ac7b35a99": "Inclut un détecteur de silence de 1,2 Mo.",
+  "8f6a6324a1b65c96": "Ouvrez Bottega sur un ordinateur de votre compte pour voir pourquoi.",
   "8f6d43742110dd63": "Associée par l’agent",
   "8f769eaef1b7d7e8": "Jamais",
   "8f7b84b12d9832f2": "Échec du désépinglage du projet",
@@ -19599,6 +19606,10 @@
   "b94341b87c064d6e": [["target"], " n’est pas en ligne dans Bottega."],
   "b94750dcbef2bb4d": ["Désépingler (", ["count"], ")"],
   "b94d9d1478f25f44": "Le passage du contrôle à distance vers cet ordinateur a expiré.",
+  "b95736015b8dbdb5": [
+    "Votre forfait est terminé. Le contrôle à distance est en pause sur ",
+    ["computer"]
+  ],
   "b9581c6450f30308": "Outils de l’appareil",
   "b95a220c0339e4a2": "Modèle de présentation",
   "b964f298bb5a040b": "Utiliser pour le mode clair et le mode sombre",
@@ -21563,6 +21574,7 @@
   "cbf46839bd191a3b": "Après 1 heure",
   "cbf6a6bbc17e75e1": "Affiche une notification quand un autre fil se termine, échoue ou attend une réponse ou une approbation pendant que l’app est active.",
   "cbf7bfa25528c7cd": "Rétablir les fichiers annule aussi vos modifications dans l’arbre de travail de cette conversation.",
+  "cbfe160828e3769a": ["Connexion à ", ["computer"], "…"],
   "cbff27b770de81c2": "Configuration requise",
   "cbff403bb81f8934": ["Processus enfant ", ["name"]],
   "cbffef669b8d6c8f": "Pas encore exécuté.",
@@ -25723,6 +25735,7 @@
   "f2fd6e03515d9abc": "Filtrer par participation",
   "f3076e7057c87fa6": "Mardi",
   "f307cbaa3fb7f248": [["branch"], " est maintenant en ligne sur ", ["provider"], "."],
+  "f31479389d20e811": "Comment l'activer",
   "f3198ade4e95d5ae": "Cet intervalle se configure ici, puis la règle commune d’activité en arrière-plan décide si les sondes du fournisseur peuvent s’exécuter quand le minuteur se déclenche. Les intervalles personnalisés apparaissent comme Avancé dans les paramètres de maintenance.",
   "f3208165e06efd92": "Descendre",
   "f3232d0fa98c4014": "Fermez cette page et relancez la connexion depuis votre agent.",
@@ -25898,6 +25911,11 @@
   "f4a7346fa861118f": "Rechercher des hôtes ou saisir devbox",
   "f4abbd30baa9742f": "OpenRouter n’a pas accepté ce code. Reconnectez-vous.",
   "f4ae9e9654a0e0dc": "Taille du texte",
+  "f4b178b794572fc3": [
+    "Ouvrez Bottega sur ",
+    ["computer"],
+    ", allez dans Réglages → Connect et activez le contrôle à distance."
+  ],
   "f4b1dbf0f214c2f8": "Message copié",
   "f4b48e0340de7571": "Modèles principaux",
   "f4baf8deafbb227d": "Ignorés",
@@ -26695,6 +26713,7 @@
   "fd1d2853467e6195": "Copier la version",
   "fd20cbeba4cbe4f3": "Utilise par défaut le dernier projet ouvert. Dans un projet, les dossiers sont créés directement sur place.",
   "fd2df00c9bfff819": "Contrôlent cet ordinateur",
+  "fd38019cf679151f": ["Le contrôle à distance est désactivé sur ", ["computer"]],
   "fd3f23d69c14248f": "Snoozed",
   "fd4641ee78daf931": "Trouver une machine sur la carte",
   "fd4eb211c6821a97": "Noms de spans les plus fréquents",

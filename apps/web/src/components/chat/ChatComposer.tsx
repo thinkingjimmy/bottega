@@ -604,6 +604,9 @@ export interface ChatComposerProps {
   composerFilesRef: React.RefObject<ComposerFileAttachment[]>;
   composerTerminalContextsRef: React.RefObject<TerminalContextDraft[]>;
   composerRef: React.RefObject<ChatComposerHandle | null>;
+  // bottega: Set while the remote-control bar owns the composer: its own window shortcuts
+  // (the Mod+S stash, which clears the draft) do not fire for a composer nobody sees.
+  windowShortcutsDisabled?: boolean;
   onPageScrollKeyDown: (key: TimelineScrollKey, repeat: boolean) => boolean;
   onPageScrollKeyUp: (key: string) => void;
   onPageScrollRelease: () => void;
@@ -802,6 +805,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     onComposerOverlayHeightChange,
     promptRef,
     composerRef,
+    windowShortcutsDisabled,
     composerImagesRef,
     composerFilesRef,
     composerTerminalContextsRef,
@@ -3440,6 +3444,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     deleteStashEntryStable,
     toggleStashMenuStable,
   } = useComposerStash({
+    windowShortcutsDisabled: windowShortcutsDisabled === true,
     environmentId,
     linkedEnvironments,
     composerDraftTarget,

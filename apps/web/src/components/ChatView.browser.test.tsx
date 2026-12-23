@@ -38,6 +38,10 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { act, render, stubGlobal } from "../../test/render";
+// bottega: The remote-control composer-bar tests drive the real availability atom's node.
+import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
+import { environmentAvailabilityByIdAtom } from "~/bottega/sidebar/environmentAvailabilityAtom";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
 
 const PNG = Uint8Array.from(
   atob(
@@ -1048,4 +1052,177 @@ it("leaves a deleted thread's link when the environment has no other threads", a
   });
 
   expect(await leftDeletedThread).toBe("/");
+});
+
+// bottega: The composer bar of a computer whose remote control is off or paused, end to end
+// through its one marked call in ChatView. The fake environment is a local computer with a
+// direct route, where the account's remote control never applies, so no real seam can read
+// "remoteControlOff" for it; the tests drive the mounted atom's node and refresh it on disposal.
+function availabilityOverride() {
+  let disposed = false;
+  return {
+    set(value: EnvironmentListIssue | undefined) {
+      act(() => {
+        appAtomRegistry
+          .ensureNode(environmentAvailabilityByIdAtom)
+          .setInitialValue(value === undefined ? new Map() : new Map([[ENVIRONMENT_ID, value]]));
+      });
+    },
+    [Symbol.dispose]() {
+      if (disposed) return;
+      disposed = true;
+      act(() => {
+        appAtomRegistry.refresh(environmentAvailabilityByIdAtom);
+      });
+    },
+  };
+}
+
+async function openOffThread(threadId: string) {
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${threadId}`] }),
+  );
+  await router.load();
+  const rendered = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+  return rendered;
+}
+
+function expectNoComposerEditorVisible() {
+  const editors = Array.from(document.querySelectorAll('[data-testid="composer-editor"]'));
+  expect(editors.length).toBeGreaterThan(0);
+  expect(editors.every((el) => !(el as HTMLElement).checkVisibility())).toBe(true);
+}
+
+it("the bar replaces the composer while the computer is off, and the draft survives off -> on", async () => {
+  const thread = threadWithHistory("off-thread", 1);
+  using _environment = installFakeEnvironment([thread]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  using availability = availabilityOverride();
+  await using _app = await openOffThread(thread.id);
+
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await insertText("A draft that must survive");
+  expect(editor.element().textContent).toContain("A draft that must survive");
+
+  availability.set("remoteControlOff");
+  await expect.element(page.getByText("Remote control is off on Render scenarios")).toBeVisible();
+  expectNoComposerEditorVisible();
+
+  await userEvent.click(page.getByRole("button", { name: "How to turn it on" }));
+  await expect
+    .element(
+      page.getByText(
+        "Open Bottega on Render scenarios, go to Settings → Connect, and turn on remote control.",
+      ),
+    )
+    .toBeVisible();
+  await userEvent.keyboard("{Escape}");
+
+  // Nothing outside may drive the hidden composer: typing anywhere, paste and the composer's
+  // own Mod+S all take the path they have for "no composer".
+  await userEvent.click(page.getByText("Remote control is off on Render scenarios"));
+  await userEvent.keyboard("x");
+  const clipboardData = new DataTransfer();
+  clipboardData.setData("text/plain", "pasted text");
+  document
+    .querySelector("[data-chat-workspace-drop-target]")
+    ?.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+    );
+  await userEvent.keyboard("{Meta>}s{/Meta}");
+
+  availability.set(undefined);
+  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+  expect(editor.element().textContent).toBe("A draft that must survive");
+});
+
+it("an inline edit and its attachment survive off -> on, with every editor hidden in between", async () => {
+  const thread = threadWithHistory("off-thread-inline", 1);
+  using _environment = installFakeEnvironment([thread]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  using availability = availabilityOverride();
+  await using _app = await openOffThread(thread.id);
+
+  // The edit starts through the same seam the popover's confirm calls: the harness's fake
+  // driver offers no conversation rollback, so the row's "Edit from here" never renders.
+  const { beginMessageEdit, readMessageEdit, finishMessageEdit } =
+    await import("~/bottega/messageEdit/useMessageEdit");
+  const { useComposerDraftStore } = await import("~/composerDraftStore");
+  const { scopeThreadRef } = await import("@t3tools/client-runtime/environment");
+  const { MessageId } = await import("@t3tools/contracts");
+  const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  const attachment = new File(["report"], "report.pdf", { type: "application/pdf" });
+  await act(() => {
+    beginMessageEdit(
+      threadRef,
+      { messageId: MessageId.make("off-thread-inline-user-0"), turnCount: 1 },
+      {
+        id: "off-thread-inline-user-0",
+        role: "user",
+        text: "off-thread-inline: question 0",
+        attachments: [{ type: "file", id: "attachment:report", name: "report.pdf" }],
+      } as never,
+      false,
+      [attachment],
+    );
+  });
+  const editDraftFiles = () => {
+    const edit = readMessageEdit(threadRef);
+    if (edit === null) return [];
+    return useComposerDraftStore.getState().getComposerDraft(edit.draftId)?.files ?? [];
+  };
+  expect(readMessageEdit(threadRef)).not.toBeNull();
+  expect(editDraftFiles().map((file) => file.name)).toContain("report.pdf");
+
+  try {
+    availability.set("remoteControlOff");
+    await expect.element(page.getByText("Remote control is off on Render scenarios")).toBeVisible();
+    // The inline editor is a portal outside the hidden host: it is hidden and inert too.
+    expectNoComposerEditorVisible();
+
+    // The click that must not activate the bottom composer: activation would clear the edit.
+    await userEvent.click(page.getByText("Remote control is off on Render scenarios"));
+    expect(readMessageEdit(threadRef)).not.toBeNull();
+    expect(editDraftFiles().map((file) => file.name)).toContain("report.pdf");
+
+    availability.set(undefined);
+    await expect.element(page.getByTestId("composer-editor").first()).toBeVisible();
+    expect(readMessageEdit(threadRef)).not.toBeNull();
+    expect(editDraftFiles().map((file) => file.name)).toContain("report.pdf");
+  } finally {
+    // The edit atom is module state shared across tests; always release it.
+    await act(() => {
+      finishMessageEdit(threadRef, readMessageEdit(threadRef)?.draftId as never);
+    });
+  }
+  expect(readMessageEdit(threadRef)).toBeNull();
+});
+
+it("a paused computer's bar offers View plans", async () => {
+  const thread = threadWithHistory("off-thread-paused", 1);
+  using _environment = installFakeEnvironment([thread]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  using availability = availabilityOverride();
+  await using _app = await openOffThread(thread.id);
+
+  availability.set("remoteControlPaused");
+  await expect
+    .element(page.getByText("Remote control is paused on Render scenarios"))
+    .toBeVisible();
+  await expect.element(page.getByRole("button", { name: "View plans" })).toBeVisible();
+  expectNoComposerEditorVisible();
 });

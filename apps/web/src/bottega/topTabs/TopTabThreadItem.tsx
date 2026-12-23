@@ -50,6 +50,7 @@ import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
 import { contextMenuPositionOf, contextMenuSourceOf } from "~/contextMenuSource";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { shortcutLabelForCommand } from "~/keybindings";
+import { isRemoteControlCarriedAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import { cn } from "~/lib/utils";
 import { shouldShowInstanceBadge } from "~/providerInstances";
 import { useThreadShell } from "~/state/entities";
@@ -283,17 +284,22 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
       ? environmentAvailability
       : normalizedConnectionStatus;
   const hostStatusIndicator = normalizedConnectionIssue ?? environmentAvailability ?? null;
-  const statusLabel = hasUrgentAttention
-    ? statusPill
-      ? messages(statusPill.label)
-      : null
-    : normalizedConnectionIssue !== null
-      ? environmentAvailabilityLabel(normalizedConnectionIssue, gt)
-      : suppressStaleWorking
-        ? null
-        : statusPill
-          ? messages(statusPill.label)
-          : null;
+  // A thread whose computer has its remote control off or paused is dimmed and shows no
+  // visible status, as in the sidebar; the reason stays in the tooltip and the tab's name.
+  const remoteControlRowCarried = isRemoteControlCarriedAvailability(environmentAvailability);
+  const statusLabel = remoteControlRowCarried
+    ? null
+    : hasUrgentAttention
+      ? statusPill
+        ? messages(statusPill.label)
+        : null
+      : normalizedConnectionIssue !== null
+        ? environmentAvailabilityLabel(normalizedConnectionIssue, gt)
+        : suppressStaleWorking
+          ? null
+          : statusPill
+            ? messages(statusPill.label)
+            : null;
   const hostStatusAccessibleLabel =
     hostStatusIndicator === null || (!hasUrgentAttention && normalizedConnectionStatus !== null)
       ? null
@@ -302,7 +308,17 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
   const isTransient = variant === "transient-settled" || variant === "transient-snoozed";
   const showProjectIcon = variant === "tab" || variant === "pinned" || isTransient;
 
-  const accessibleLabel = [thread.title, projectDisplayName, statusLabel, hostStatusAccessibleLabel]
+  // The off or paused reason is named exactly once: the duplicate-label guard above clears
+  // hostStatusAccessibleLabel for the same computer, so the carried reason takes its place.
+  const remoteControlAccessibleReason = isRemoteControlCarriedAvailability(environmentAvailability)
+    ? environmentAvailabilityLabel(environmentAvailability, gt)
+    : null;
+  const accessibleLabel = [
+    thread.title,
+    projectDisplayName,
+    statusLabel,
+    remoteControlAccessibleReason ?? hostStatusAccessibleLabel,
+  ]
     .filter(Boolean)
     .join(", ");
 
@@ -383,7 +399,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
           ) : isPinned ? (
             <PinIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
           ) : null}
-          {hostStatusIndicator ? (
+          {hostStatusIndicator && !remoteControlRowCarried ? (
             <span
               data-top-tab-host-status={hostStatusIndicator}
               className="inline-flex shrink-0 items-center"
@@ -391,7 +407,10 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
               <SidebarEnvironmentStatusDot availability={hostStatusIndicator} />
             </span>
           ) : null}
-          <span className="min-w-0 flex-1 truncate" dir={textDirection(thread.title)}>
+          <span
+            className={cn("min-w-0 flex-1 truncate", remoteControlRowCarried && "opacity-60")}
+            dir={textDirection(thread.title)}
+          >
             {thread.title}
           </span>
         </TooltipTrigger>

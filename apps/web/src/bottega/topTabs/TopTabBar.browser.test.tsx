@@ -43,6 +43,7 @@ import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 const envId = EnvironmentId.make("env-1");
 const projA = ProjectId.make("proj-a");
 const projB = ProjectId.make("proj-b");
+const projC = ProjectId.make("proj-c");
 
 function makeProject(id: ProjectId, title: string): EnvironmentProject {
   return {
@@ -696,19 +697,23 @@ describe("TopTabBar", () => {
     setupFixture({ topTabBarEnabled: true, boringSidebarEnabled: false });
     const offlineEnvId = EnvironmentId.make("env-offline");
     const connectingEnvId = EnvironmentId.make("env-connecting");
+    const offEnvId = EnvironmentId.make("env-remote-off");
     const offlineProject = { ...makeProject(projA, "Offline App"), environmentId: offlineEnvId };
     const connectingProject = {
       ...makeProject(projB, "Connecting App"),
       environmentId: connectingEnvId,
     };
-    mockState.projects = [offlineProject, connectingProject];
+    const offProject = { ...makeProject(projC, "Off App"), environmentId: offEnvId };
+    mockState.projects = [offlineProject, connectingProject, offProject];
     mockState.projectGroups = [
       makeProjectGroup(offlineProject),
       makeProjectGroup(connectingProject),
+      makeProjectGroup(offProject),
     ];
     mockState.environmentAvailabilityById = new Map<EnvironmentId, EnvironmentListIssue>([
       [offlineEnvId, "offline"],
       [connectingEnvId, "connecting"],
+      [offEnvId, "remoteControlOff"],
     ]);
     mockState.threads = [
       makeThread("tab-offline-idle", projA, "Idle Offline Tab", {
@@ -729,6 +734,11 @@ describe("TopTabBar", () => {
       makeThread("tab-connecting", projB, "Connecting Tab", {
         environmentId: connectingEnvId,
         connectionPhase: "connecting",
+      }),
+      makeThread("tab-remote-off-running", projC, "Running Off Tab", {
+        environmentId: offEnvId,
+        connectionPhase: "reconnecting",
+        runtime: { status: "running" } as EnvironmentThreadShell["runtime"],
       }),
     ];
 
@@ -768,6 +778,17 @@ describe("TopTabBar", () => {
     expect(
       connectingBtn.element().querySelector('[data-top-tab-host-status="connecting"]'),
     ).not.toBeNull();
+
+    // A running thread on a computer whose remote control is off names the reason exactly
+    // once — the live status is gone and the duplicate-label guard does not eat the reason.
+    const runningOffBtn = screen.getByRole("button", {
+      name: /^Running Off Tab.*Remote control off/,
+    });
+    await expect.element(runningOffBtn).toBeVisible();
+    const accessibleName = runningOffBtn.element().getAttribute("aria-label") ?? "";
+    expect(accessibleName.match(/Remote control off/g)).toHaveLength(1);
+    expect(accessibleName).not.toMatch(/Working/);
+    expect(runningOffBtn.element().querySelector("[data-top-tab-host-status]")).toBeNull();
   });
 
   it("shows keyboard shortcuts in a top tab menu only when that exact thread is open, not when highlighted for a child thread", async () => {

@@ -37,6 +37,17 @@ export function isOfflineLikeAvailability(
   return value === "offline" || value === "remoteControlOff" || value === "remoteControlPaused";
 }
 
+/**
+ * The computer is there but its remote control is not: the user turned it off, or its plan
+ * paused it. Surfaces that carry these two states by themselves (the composer bar, the
+ * dimmed sidebar row) read them through this predicate, never as offline.
+ */
+export function isRemoteControlCarriedAvailability(
+  value: string | undefined,
+): value is "remoteControlOff" | "remoteControlPaused" {
+  return value === "remoteControlOff" || value === "remoteControlPaused";
+}
+
 function sameAvailabilityMap(
   left: ReadonlyMap<EnvironmentId, EnvironmentListIssue>,
   right: ReadonlyMap<EnvironmentId, EnvironmentListIssue>,

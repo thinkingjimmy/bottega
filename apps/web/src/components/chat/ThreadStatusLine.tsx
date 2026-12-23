@@ -22,6 +22,9 @@ export function ThreadStatusLine(props: {
   readonly actionDisabled?: boolean;
   readonly onAction: () => void;
   readonly variant?: "inline" | "composer";
+  // bottega: The composer variant renders this node in the button's place when it is given;
+  // null is no action at all. The remote-control composer bar's popover action needs it.
+  readonly action?: ReactNode;
   // Set for clock-dependent labels to trigger updates.
   readonly clockMinute?: string;
 }) {
@@ -42,16 +45,21 @@ export function ThreadStatusLine(props: {
           </span>
           <span>{props.label}</span>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={props.actionDisabled}
-          onClick={props.onAction}
-          data-workspace-focus-default
-        >
-          {props.actionLabel}
-          <ArrowRightIcon aria-hidden="true" />
-        </Button>
+        {/* bottega: A given action node replaces the button; the settled bar's keeps its shape. */}
+        {"action" in props ? (
+          props.action
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={props.actionDisabled}
+            onClick={props.onAction}
+            data-workspace-focus-default
+          >
+            {props.actionLabel}
+            <ArrowRightIcon aria-hidden="true" />
+          </Button>
+        )}
       </div>
     );
   }

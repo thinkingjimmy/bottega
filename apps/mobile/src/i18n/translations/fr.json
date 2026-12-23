@@ -6101,6 +6101,7 @@
     ["login"],
     "."
   ],
+  "6afedcb84cefa3f8": ["Le contrôle à distance est en pause sur ", ["host"]],
   "6b02d0bb48326582": "Ajoutez un nom, un prompt, un projet, un modèle, une planification valide et un chemin de checkout si nécessaire.",
   "6b2743e5e1d65c18": "Seule une personne autorisée à exécuter des agents sur cette machine peut le déplacer ou refuser.",
   "6b2f7deb47aa1b0f": "Statut de l’agent obsolète",
@@ -8509,6 +8510,7 @@
   "8f4547d7366e4b98": "(HEAD détachée)",
   "8f4c4946ba647529": ["Échec de l’envoi de « ", ["name"], " » (", ["status"], ")."],
   "8f650c2c0ab967fd": "Raisonnement contrôlé par le prompt",
+  "8f6a6324a1b65c96": "Ouvrez Bottega sur un ordinateur de votre compte pour voir pourquoi.",
   "8f7ea3c09713225a": "Terminer la revue",
   "8f820ec6dbabefd2": ["Cet appareil ne parvient pas à joindre le tunnel de ", ["host"]],
   "8f8642c009bcb299": [["environment"], " est désactivé"],

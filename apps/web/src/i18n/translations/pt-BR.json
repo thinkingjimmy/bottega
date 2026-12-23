@@ -8546,6 +8546,7 @@
   ],
   "511a085c49cbfd46": "Restaure o app e seu rascunho para uma versão publicada.",
   "511b791064ea575c": "Ainda não há sistemas de design neste projeto",
+  "511f52d456acc5d1": ["O controle remoto está pausado em ", ["computer"]],
   "512373bedfc9726f": "Adicionando a conta…",
   "512f8a349811f09b": "Adicionar tema",
   "51324bcc72e741d1": "Atualizações de software",
@@ -11260,6 +11261,7 @@
     ]
   ],
   "6af062189346cfa1": ["Instale a CLI do Origin com ", ["install"], " e execute ", ["login"], "."],
+  "6afedcb84cefa3f8": ["O controle remoto está pausado em ", ["host"]],
   "6b03a76101be7b38": [["done"], " de ", ["total"], " atualizados"],
   "6b15826a94660c9d": "Pausar narração",
   "6b1b2a61ea19e415": "Desativar todos",
@@ -14022,6 +14024,7 @@
   "849be05c37ee95a4": "Soltar pastas exige o app desktop",
   "849d98121b8e81c5": [["host"], " não está conectado."],
   "84a51776fda6da9b": "O agente está controlando estes navegadores. Fechá-los pode interromper as ações atuais nos navegadores.",
+  "84ab3cdb67a9b0fa": ["Seu teste terminou. O controle remoto está pausado em ", ["computer"]],
   "84abaaf04253aea5": "O trabalho espera por uma CPU livre ou pelo disco, então os agentes ficam lentos.",
   "84b2fe140aecc2ea": [
     [
@@ -15103,6 +15106,7 @@
     ]
   ],
   "8f66127ac7b35a99": "Inclui um detector de silêncio de 1,2 MB.",
+  "8f6a6324a1b65c96": "Abra o Bottega em um computador da sua conta para ver o motivo.",
   "8f6d43742110dd63": "Vinculado pelo agente",
   "8f769eaef1b7d7e8": "Nunca",
   "8f7b84b12d9832f2": "Falha ao desafixar o projeto",
@@ -19497,6 +19501,7 @@
   "b94341b87c064d6e": [["target"], " não está online no Bottega."],
   "b94750dcbef2bb4d": ["Desafixar (", ["count"], ")"],
   "b94d9d1478f25f44": "A troca do controle remoto para este computador expirou.",
+  "b95736015b8dbdb5": ["Seu plano terminou. O controle remoto está pausado em ", ["computer"]],
   "b9581c6450f30308": "Ferramentas do dispositivo",
   "b95a220c0339e4a2": "Modelo de apresentação",
   "b964f298bb5a040b": "Usar para claro e escuro",
@@ -21456,6 +21461,7 @@
   "cbf46839bd191a3b": "Após 1 hora",
   "cbf6a6bbc17e75e1": "Mostra um aviso quando outra thread termina, falha ou precisa de uma resposta ou aprovação enquanto o app está em foco.",
   "cbf7bfa25528c7cd": "Reverter os arquivos também desfaz as suas alterações na árvore de trabalho desta conversa.",
+  "cbfe160828e3769a": ["Conectando a ", ["computer"], "…"],
   "cbff27b770de81c2": "Configuração necessária",
   "cbff403bb81f8934": ["Processo filho ", ["name"]],
   "cbffef669b8d6c8f": "Ainda não foi executado.",
@@ -25594,6 +25600,7 @@
   "f2fd6e03515d9abc": "Filtrar por envolvimento",
   "f3076e7057c87fa6": "Terça-feira",
   "f307cbaa3fb7f248": [["branch"], " já está publicado no ", ["provider"], "."],
+  "f31479389d20e811": "Como ativar",
   "f3198ade4e95d5ae": "Este intervalo é configurado aqui, e a política compartilhada de atividade em segundo plano decide se as verificações do provedor podem rodar quando o timer dispara. Intervalos personalizados aparecem como Avançado nas configurações de Manutenção.",
   "f3208165e06efd92": "Mover para baixo",
   "f3232d0fa98c4014": "Feche esta página e inicie o login novamente pelo seu agente.",
@@ -25769,6 +25776,11 @@
   "f4a7346fa861118f": "Pesquise hosts ou digite devbox",
   "f4abbd30baa9742f": "O OpenRouter não aceitou este código. Entre novamente.",
   "f4ae9e9654a0e0dc": "Tamanho do texto",
+  "f4b178b794572fc3": [
+    "Abra o Bottega em ",
+    ["computer"],
+    ", vá em Ajustes → Connect e ative o controle remoto."
+  ],
   "f4b1dbf0f214c2f8": "Mensagem copiada",
   "f4b48e0340de7571": "Principais modelos",
   "f4baf8deafbb227d": "Ignorado",
@@ -26569,6 +26581,7 @@
   "fd1d2853467e6195": "Copiar versão",
   "fd20cbeba4cbe4f3": "Usa o último projeto utilizado por padrão. Dentro de um projeto, as pastas são criadas diretamente no local.",
   "fd2df00c9bfff819": "Controlam este computador",
+  "fd38019cf679151f": ["O controle remoto está desativado em ", ["computer"]],
   "fd3f23d69c14248f": "Snoozed",
   "fd4641ee78daf931": "Encontrar uma máquina no mapa",
   "fd4eb211c6821a97": "Nomes de span mais frequentes",
