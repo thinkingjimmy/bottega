@@ -144,6 +144,8 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
         settledAt: null,
         snoozedUntil: null,
         snoozedAt: null,
+        // bottega: A fork must not inherit the source thread’s letter.
+        snoozeLetter: null,
         lastSnoozeWakeAt: null,
         pinnedAt: null,
         pinOrderKey: null,

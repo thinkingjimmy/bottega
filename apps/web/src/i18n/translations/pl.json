@@ -462,6 +462,7 @@
       }
     ]
   ],
+  "042bb7f8c8903ee8": "Dziś u Ciebie",
   "042d266419921ea6": "W razie potrzeby przywróć plik danych projektu z kopii zapasowej",
   "042daad18931b56a": "Wyświetl listę oczekujących pytań",
   "0433d09e488ada99": ["Najpierw połącz się z ", ["environment"], "."],
@@ -484,6 +485,7 @@
     ["usage"],
     ", gdy tej maszynie brakuje pamięci. Zatrzymanie go pomoże pozostałym."
   ],
+  "047912e442e3be26": "Z powrotem w skrzynce",
   "047c980f665d118c": [
     "Premier · do ",
     {
@@ -923,6 +925,7 @@
   "08ee131f304c3cfa": "Commit",
   "08ef681bba89e0dc": "Zdalne sterowanie wyłączone",
   "08f39c0fb3e4e22b": "Context nearly full",
+  "08f7eac977f783a0": "Napisz do siebie w przyszłości",
   "08f979c38ed4282d": ["Użycie ", ["model"]],
   "08fe32f007e788f1": "Skonfiguruj ręcznie",
   "08fe3f80641d31db": "Wykonano checkout",
@@ -1669,6 +1672,7 @@
     ["limit"],
     " załączników."
   ],
+  "0fd0f13f921410ce": ["Dotrze ", ["date"]],
   "0fd4ccd2f7765a83": "Nie znaleziono powtarzających się niepowodzeń.",
   "0fd73b26bb7d56d5": "Przywróć ten prompt, gdy jego obrazy zostaną zapisane.",
   "0fd8078faacdee97": ["Rozwiń ", ["count"]],
@@ -3696,6 +3700,7 @@
       }
     ]
   ],
+  "235d71b9577e9ab9": "Wysłano",
   "235ddeb998383690": "Na Twoim koncie nie ma wolnego miejsca na komputer, więc ten komputer nie dołączył",
   "235efc13ab0959f1": ["Otwórz ", ["kind"], " ", ["label"], ": ", ["title"]],
   "23604cafef636979": ["Najdokładniejszy w ", ["language"]],
@@ -4229,6 +4234,7 @@
   "2808dc7e629ca6a2": "Nieprawidłowy wskaźnik metadanych TIFF.",
   "280f5129804c69ed": [["label"], " (opcjonalnie)"],
   "2817cd8f9d90912d": "Generowanie tekstu",
+  "2819ed3b427c32df": ["Napisz list · ", ["time"]],
   "281d3070965b1ad3": "Czytaj ukończone odpowiedzi przyciskiem odtwarzania obok Kopiuj. Dostawcy hostowani otrzymują tekst odpowiedzi przez wybrane środowisko; model lokalny działa w nim.",
   "281e7a169c6ed2e3": "Preset…",
   "28245cf117e2dba3": "Domyślna metoda scalania",
@@ -5785,6 +5791,7 @@
   "36e52cafc2686202": "Połącz się z tym środowiskiem, aby zmienić jego ikonę.",
   "36e77667a9ed5c1a": "Purpurowy",
   "36e79f10e316305e": "Podgląd ograniczony do 1000 stron.",
+  "36e83c954c6c6e7e": "Napisz coś do siebie…",
   "36ea866e0aebcd5a": "Tylko do odczytu · anulowanie",
   "36ece9a6a959f73c": "Nie udało się rozpocząć klonowania.",
   "36f90da0385c22bf": ["Łączenie z ", ["target"], "…"],
@@ -7313,6 +7320,7 @@
   "43641551d79f7e37": "szeroko pełna szerokość w linii strona renderowanie wykres kokpit artefakt wyśrodkowany",
   "4366cec76d6e7174": "Nie udało się zatrzymać subagenta",
   "43679dd7aa6c6db3": "Brak dostępnego komputera",
+  "436898b8a75ff12e": "Od Ciebie sprzed chwili",
   "4383f8235fe132bf": "To środowisko jest dostępne przez Bottega Connect.",
   "438599b5d62a2f50": [
     ["label"],
@@ -8094,6 +8102,7 @@
   "497919553714c876": "Token agenta",
   "497969cde318496d": "Wczytywanie ustawień dostępu tego komputera",
   "497c9e51db9e4bce": "Tylko wersje robocze",
+  "497cf1a8e970447e": ["Od Ciebie, ", ["elapsed"]],
   "497d24b440a0a956": "Rozłóż urządzenie",
   "497de5948b2f22db": [["provider"], " zaktualizowany: ", ["version"]],
   "49811d498a77ce28": "Główne środowisko",
@@ -8154,6 +8163,7 @@
     ". Bottega nigdy nie przechowuje ani nie loguje Twojego klucza."
   ],
   "4a1a459e284d0d3e": "Ograniczaj tytuły do kilku słów. Zaczynaj od głównego tematu.",
+  "4a1a94d3cc14ed0e": "Pokaż czas wysłania i doręczenia",
   "4a1d5f1d22d4ecb4": "Notatki prelegenta",
   "4a1e6124e121d54f": "Skopiuj Trace ID",
   "4a235d1b7925d25e": "OTel OTLP telemetria eksport punkty końcowe logi trace'y metryki Grafana",
@@ -10527,6 +10537,7 @@
     "· uruchomienie czeka na Ciebie"
   ],
   "5ff891d376a6312e": "Zakończono pomyślnie",
+  "5ffbd7e56d31dd1b": "Notatka na powrót wątku",
   "5fff69737b24d87d": "Wersja robocza",
   "5fff6d6605a12a3a": [["host"], " rozłączył to urządzenie"],
   "6000c9d9d237a5f1": "Podaj ścieżkę obszaru roboczego",
@@ -12417,6 +12428,7 @@
   "6f1c7414253a4eeb": "Cofanie dokończenia...",
   "6f260bda07e34519": "composer rich text tiptap pogrubienie kursywa markdown stylizowany wysiwyg",
   "6f2675f0185e0a7c": "Nagraj ponownie",
+  "6f2e438c18a44dfa": ["List z ", ["date"]],
   "6f35ce6463235127": "Try it",
   "6f3a7b3922cc79e5": "Już poproszono",
   "6f41b7f6200f26b2": "Upgraded",
@@ -16098,6 +16110,7 @@
   "90f531e74be9f1ea": ["Co mamy zbudować w ", ["project"], "?"],
   "90fb00d7799dd2a1": "Prześlij",
   "90fc5f40ed8b2f39": "Wył.",
+  "90fd3904213bd41a": "Do mnie w przyszłości",
   "91024f68f8908901": "Brak serwerów MCP",
   "91036859cbc457cc": "Wklejanie do terminala przerwane. Wklej ponownie, gdy terminal będzie gotowy.",
   "9118979e7d982335": "Gotowy do przeglądu",
@@ -16307,6 +16320,7 @@
   "93bcc448d9f131d0": "Kontrolki paska bocznego",
   "93cd1976850fed52": ["Relay odrzucił żądanie komputera (", ["reason"], ")."],
   "93d04f9d5961e823": "Wyślij do wątku T3",
+  "93d09b982a05c1cd": "Doręczono",
   "93da381284a75ab3": ["Twoja niezapisana edycja w “", ["title"], "” została odrzucona."],
   "93df0db4a795b0c2": "Cytat nie odnosi się do odpowiedzi asystenta",
   "93e0eb836924340b": "Wybierz plik ikony projektu",
@@ -17259,6 +17273,7 @@
   "9d1ac088112b7b51": "Uruchamianie oficjalnego instalatora…",
   "9d1b5fc49478c312": "Rozpoczęty przez pierwsze uruchomienie",
   "9d1c65bf768ada62": "Dodawaj karty obok siebie za pomocą „+ Dodaj”, zmieniaj ich kolejność przeciąganiem i minimalizuj je na górną półkę.",
+  "9d1e0b2a79c58fa8": "Po wznowieniu",
   "9d272cd97e977ff6": [["host"], " nie odpowiedział na kontrolę stanu połączenia."],
   "9d28d58651b90271": "Oznacz jako nieprzeczytane",
   "9d29cf02acbd8f57": "Poprzednie potwierdzenie przeniesienia zostało anulowane. Projekt lub rozmowa uległy zmianie.",
@@ -17593,6 +17608,7 @@
       "v": "v"
     }
   ],
+  "9fb06cea56002723": "Wyślij",
   "9fb0b1b5ec96a578": "Widok płaski",
   "9fb429fda3b1ce10": "Zresetuj czcionkę promptu do domyślnej",
   "9fb98cdaf4b1fde3": "Wczytywanie wideo",
@@ -18247,6 +18263,7 @@
   ],
   "a5b31f20efe79cad": "Drugi komputer nadal weryfikuje przesłane pliki. Sprawdź ponownie za chwilę.",
   "a5c1aee697204304": "Utworzono",
+  "a5c2ee56974e4d81": ["Do mnie na ", ["date"]],
   "a5c773ea160bd33a": "Zamknij wyszukiwanie",
   "a5cbec569b4e2cbb": "Wyszukaj",
   "a5d0450a81e31cfa": "Wklej sekret",
@@ -20313,6 +20330,7 @@
   "b657e8b493467eb8": ["Łączenie ponownie z ", ["environment"]],
   "b65827a0bb2842d9": "wymaga ręcznej aktualizacji",
   "b65e73db003e86f6": "Nie udało się zaktualizować dostępu Bottega Connect.",
+  "b65e8e5ff1dfdfc8": "Od Ciebie z wczoraj",
   "b665a3402d3b6132": "Odśwież pull requesty",
   "b667ece21d884a48": ["Zapisz i wyślij (", ["shortcut"], ")"],
   "b6696b946a92478c": [["name"], " (konfiguracja, po zakończeniu)"],
@@ -21728,6 +21746,7 @@
   "c39262527ef4b7a0": "Przekazywanie i delegowanie agentów",
   "c39d3d15fe08b066": "To uruchomienie już go nie listuje.",
   "c3a48b9bbe9004ae": "Pokaż wykorzystane limity",
+  "c3aeaa45820bf6e8": "Odebrano",
   "c3b322e041dd88da": "Utwórz token",
   "c3b53d05717c10dd": "Kontrola wersji",
   "c3b9d0afcb711282": "Próbki procesów trzymane w pamięci przez serwer. Serwer zbiera próbki tylko podczas otwartej diagnostyki, a dane resetują się po ponownym uruchomieniu serwera.",
@@ -22961,6 +22980,7 @@
   "cdda050d769e26c1": "Przełącz panel szczegółów wątku",
   "cddc988a3dec56bf": "Używa najnowszego commita gałęzi zdalnej śledzonej przez gałąź bazową, nawet gdy jej nazwa się różni. W przeciwnym razie używa gałęzi o tej samej nazwie na origin. Jeśli takiej gałęzi zdalnej nie ma, używa Twojej gałęzi lokalnej.",
   "cddefc89c74b753c": "Aktualizacje dostawców nie powiodły się",
+  "cde8a8ab3737dea3": "List schowany",
   "cdea84304882e4b6": [
     "Login, jako który odczytywane i zapisywane są pull requesty w ",
     ["repository"],
@@ -24298,6 +24318,7 @@
     ]
   ],
   "d898082a9245a9ad": "Wybierz swój skrót",
+  "d8a431a88ca81214": "Napisz list",
   "d8a8a0cad598b743": "Zainstaluj Bottega na telefonie i zaloguj się do Bottega Connect, aby otrzymywać powiadomienia push i Live Activities.",
   "d8aa38c63052c605": "Ponów monitor",
   "d8acbd125d2486c5": [
@@ -26173,6 +26194,7 @@
   "ea64e3280d1052b1": "Inne wątki",
   "ea6854b703167275": "Migawka nie jest gotowa do skopiowania.",
   "ea6c1f6091fa653a": "Co najmniej jedna karta musi pozostać widoczna",
+  "ea8061af469044b2": "Do mnie na jutro",
   "ea854dbad6af20c2": [
     [
       "status",
@@ -27995,6 +28017,7 @@
   "fb632a01cf5ff680": "Na przykład 192.168.1.10:3773",
   "fb68ae7ea4686b5e": "Połącz wybrane środowisko i spróbuj ponownie.",
   "fb6aec30fa6cb71c": "Plik tożsamości",
+  "fb74f822e9af39a0": "Dotrze jutro",
   "fb761922741fe1c4": "Wyrejestrowanie urządzenia mobilnego z relay przekroczyło limit czasu.",
   "fb7f161a96a63695": "Wczytywanie różnic…",
   "fb81ab8ccef840ae": "Zwiększ",
@@ -28172,6 +28195,7 @@
   "fd863349018b1913": "Wersja robocza niedostępna",
   "fd895c390f33d87d": "Przenieś ten wątek",
   "fd8f43bc63f03412": "Nadpisane przez",
+  "fd8f6e4bcc88bf19": "Bezterminowo",
   "fd93f4720ff70aaf": "Brak",
   "fd99201d73f2bd1d": "okno przechwytywanie zrzut ekranu",
   "fd9f4d3d3f64f954": "w kolejce",

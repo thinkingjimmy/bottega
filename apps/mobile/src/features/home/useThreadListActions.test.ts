@@ -208,6 +208,9 @@ import { appAtomRegistry } from "../../state/atom-registry";
 import { composerDraftsAtom } from "../../state/use-composer-drafts";
 import { dismissThreadUndoNotice, readThreadUndoNotice } from "./thread-undo-notice";
 import { useThreadListActions } from "./useThreadListActions";
+// bottega: Exercise the same dismissal registry as the hidden Home list.
+import { scopedThreadKey } from "../../lib/scopedEntities";
+import { registerThreadDismissal } from "./thread-dismissal";
 
 const primaryEnvironmentId = EnvironmentId.make("primary");
 const otherEnvironmentId = EnvironmentId.make("other");
@@ -458,6 +461,23 @@ describe("thread reorder connection availability", () => {
 });
 
 describe("thread action undo", () => {
+  // bottega: Home misses both intermediate states while a detail screen covers it.
+  it("keeps the inbox row visible after snoozing and waking in the thread header", async () => {
+    const actions = useThreadListActions("header");
+    const thread = makeThread();
+    const key = scopedThreadKey(thread.environmentId, thread.id);
+    const unregister = registerThreadDismissal(key, () => {
+      throw new Error("Home cannot restore a row it never saw move.");
+    });
+    try {
+      const until = "2099-01-01T09:00:00.000Z";
+      expect(await actions.snoozeThread(thread, until, "Read this")).toBe(true);
+      expect(await actions.unsnoozeThread(thread)).toBe(true);
+    } finally {
+      unregister();
+    }
+  });
+
   it.each([
     ["settleThread", "settle", "Settled", "unsettle"],
     ["snoozeThread", "snooze", "Snoozed", "unsnooze"],

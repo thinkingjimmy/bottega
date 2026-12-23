@@ -611,6 +611,8 @@ it.effect("marks a never-visited thread's first completion unread", () =>
 const completeAndSnoozeThread = Effect.fn("test.completeAndSnoozeThread")(function* (
   name: string,
   snoozeMinutes: number,
+  // bottega: Exercise the same snooze with and without a private note.
+  snoozeNote?: string,
 ) {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
@@ -655,9 +657,185 @@ const completeAndSnoozeThread = Effect.fn("test.completeAndSnoozeThread")(functi
     commandId: CommandId.make(`snooze-${name}`),
     threadId,
     snoozedUntil: DateTime.formatIso(snoozedUntil),
+    // bottega: Attach the note at the original snooze time.
+    ...(snoozeNote ? { snoozeNote } : {}),
   });
   return { threadId, completedAt, snoozedUntil };
 });
+
+// bottega: Letters are metadata, never conversation history. Only an intentional wake delivers one.
+it.effect(
+  "keeps a snooze letter across shell reads and distinguishes wake, undo and replacement",
+  () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const { threadId, snoozedUntil } = yield* completeAndSnoozeThread("letter", 60);
+      const snooze = {
+        type: "thread.snooze" as const,
+        threadId,
+        snoozedUntil: DateTime.formatIso(snoozedUntil),
+      };
+      const wake = { type: "thread.unsnooze" as const, threadId, reason: "user" as const };
+      const letter = {
+        text: "Check mobile\nthen ship",
+        sentAt: DateTime.formatIso(yield* DateTime.now),
+      };
+      const before = yield* orchestrator.getThreadProjection(threadId);
+      yield* orchestrator.dispatch({
+        ...snooze,
+        commandId: CommandId.make("letter-post"),
+        snoozeNote: letter.text,
+      });
+      assert.deepEqual((yield* projections.getThreadShell(threadId))?.snoozeLetter, letter);
+      yield* TestClock.adjust("1 minute");
+      yield* orchestrator.dispatch({ ...wake, commandId: CommandId.make("letter-wake") });
+      const projection = yield* orchestrator.getThreadProjection(threadId);
+      assert.deepEqual(projection.messages, before.messages);
+      assert.deepEqual(projection.thread.snoozeLetter, {
+        ...letter,
+        wokeAt: DateTime.formatIso(yield* DateTime.now),
+      });
+      assert.deepEqual(
+        (yield* projections.getThreadShell(threadId))?.snoozeLetter,
+        projection.thread.snoozeLetter,
+      );
+      const visit = {
+        type: "thread.visit" as const,
+        threadId,
+        visitedAt: DateTime.formatIso(yield* DateTime.now),
+      };
+      yield* orchestrator.dispatch({ ...visit, commandId: CommandId.make("passive-read") });
+      assert.deepEqual(
+        (yield* projections.getThread(threadId)).snoozeLetter,
+        projection.thread.snoozeLetter,
+      );
+      yield* orchestrator.dispatch({
+        type: "thread.auto-settle",
+        commandId: CommandId.make("letter-auto-settle"),
+        snapshotAt: projection.thread.updatedAt,
+        threadId,
+      });
+      assert.deepEqual(
+        (yield* projections.getThreadShell(threadId))?.snoozeLetter,
+        projection.thread.snoozeLetter,
+      );
+      const receipt = { ...visit, acknowledgeLetterSentAt: letter.sentAt };
+      yield* orchestrator.dispatch({ ...receipt, commandId: CommandId.make("read-letter") });
+      assert.isNull((yield* projections.getThread(threadId)).snoozeLetter);
+      yield* orchestrator.dispatch({
+        ...snooze,
+        commandId: CommandId.make("replacement"),
+        snoozeNote: "New note",
+      });
+      yield* orchestrator.dispatch({ ...receipt, commandId: CommandId.make("old-receipt") });
+      assert.equal((yield* projections.getThread(threadId)).snoozeLetter?.text, "New note");
+      yield* orchestrator.dispatch({ ...snooze, commandId: CommandId.make("plain-replacement") });
+      assert.isNull((yield* projections.getThread(threadId)).snoozeLetter);
+      yield* orchestrator.dispatch({
+        ...snooze,
+        commandId: CommandId.make("letter-second"),
+        snoozeNote: "cancel this",
+      });
+      yield* orchestrator.dispatch({
+        ...wake,
+        commandId: CommandId.make("letter-undo"),
+        discardLetter: true,
+      });
+      assert.isNull((yield* projections.getThread(threadId)).snoozeLetter);
+
+      yield* orchestrator.dispatch({
+        ...snooze,
+        commandId: CommandId.make("scheduled-letter"),
+        snoozeNote: letter.text,
+      });
+      const mailed = (yield* projections.getThread(threadId)).snoozeLetter;
+      assert.ok(mailed);
+      yield* TestClock.adjust("1 hour");
+      for (const action of [
+        { type: "thread.settle" },
+        { type: "thread.unsettle", reason: "user" },
+        { type: "thread.pin" },
+      ] as const) {
+        yield* orchestrator.dispatch({
+          ...action,
+          commandId: CommandId.make(action.type),
+          threadId,
+        });
+        assert.deepEqual((yield* projections.getThread(threadId)).snoozeLetter, {
+          ...mailed,
+          wokeAt: snooze.snoozedUntil,
+        });
+      }
+    }).pipe(Effect.provide(layerTest)),
+);
+
+// bottega: Pinning drops the timer. Only a delivered letter should survive it.
+it.effect.each([
+  { activity: "command", fresh: true },
+  { activity: "user_input", fresh: true },
+  { activity: "failed", fresh: true },
+  { activity: "user_input", fresh: false },
+  { activity: "failed", fresh: false },
+  { activity: "none", fresh: false },
+] as const)(
+  "pinning preserves a letter only after a wake ($activity, fresh=$fresh)",
+  ({ activity, fresh }) =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const text = "Check the mobile view";
+      const { threadId, completedAt } = yield* completeAndSnoozeThread("early-letter", 60, text);
+      const sentAt = DateTime.formatIso(yield* DateTime.now);
+      yield* TestClock.adjust("1 minute");
+      const now = yield* DateTime.now;
+      const activityAt = fresh ? now : completedAt;
+      if (activity === "failed") {
+        const run = (yield* projections.getThreadRecords(threadId, ["runs"])).runs[0]!;
+        yield* projections.apply({
+          id: EventId.make("letter-failure"),
+          type: "run.updated",
+          threadId,
+          runId: run.id,
+          occurredAt: now,
+          payload: { ...run, status: "failed", completedAt: activityAt },
+        });
+      } else if (activity !== "none") {
+        yield* projections.apply({
+          id: EventId.make("letter-request"),
+          type: "runtime-request.updated",
+          threadId,
+          occurredAt: now,
+          payload: {
+            id: RuntimeRequestId.make("request:early"),
+            nodeId: NodeId.make("node:early"),
+            providerTurnId: null,
+            nativeRequestRef: null,
+            kind: activity,
+            status: "pending",
+            responseCapability: { type: "message" },
+            createdAt: activityAt,
+            resolvedAt: null,
+          },
+        });
+      }
+      const beforePin = yield* projections.getThreadShell(threadId);
+      assert.ok(beforePin);
+      assert.equal(ProjectionStore.isSnoozed(beforePin, DateTime.toEpochMillis(now)), !fresh);
+      yield* TestClock.adjust("1 minute");
+      yield* orchestrator.dispatch({
+        type: "thread.pin",
+        commandId: CommandId.make("pin-letter"),
+        threadId,
+      });
+      const pinned = yield* projections.getThreadShell(threadId);
+      assert.isNull(pinned?.snoozedUntil);
+      assert.deepEqual(
+        pinned?.snoozeLetter,
+        fresh ? { text, sentAt, wokeAt: DateTime.formatIso(activityAt) } : null,
+      );
+    }).pipe(Effect.provide(layerTest)),
+);
 
 it.effect("mark unread leaves a future snooze untouched", () =>
   Effect.gen(function* () {

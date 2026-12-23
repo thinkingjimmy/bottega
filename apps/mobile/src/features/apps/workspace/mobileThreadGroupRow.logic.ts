@@ -53,6 +53,8 @@ export interface MobileGroupActionCallbacks {
   readonly onSnoozeThread: (
     thread: EnvironmentThreadShell,
     snoozedUntil: string,
+    // bottega: The picker may attach one private letter.
+    snoozeNote?: string,
   ) => Promise<boolean>;
   readonly onUnsnoozeThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
 }
@@ -149,6 +151,7 @@ export function executeMobileGroupAction(input: {
   readonly targets: ReadonlyArray<EnvironmentThreadShell>;
   readonly action: MobileGroupActionKind;
   readonly snoozedUntil?: string | undefined;
+  readonly snoozeNote?: string | undefined;
   readonly callbacks: MobileGroupActionCallbacks;
 }): number {
   const { targets, action, snoozedUntil, callbacks } = input;
@@ -168,7 +171,9 @@ export function executeMobileGroupAction(input: {
       return targets.length;
     case "snooze":
       if (!snoozedUntil) return 0;
-      void Promise.all(targets.map((thread) => callbacks.onSnoozeThread(thread, snoozedUntil)));
+      void Promise.all(
+        targets.map((thread) => callbacks.onSnoozeThread(thread, snoozedUntil, input.snoozeNote)),
+      );
       return targets.length;
     case "wake":
       void Promise.all(targets.map((thread) => callbacks.onUnsnoozeThread(thread)));

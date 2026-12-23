@@ -247,11 +247,17 @@ function confirmThreadDeletion(
   });
 }
 
-export function useThreadListActions(): {
+// bottega: A header snooze must not collapse a row in the hidden inbox.
+export function useThreadListActions(origin: "list" | "header" = "list"): {
   readonly archiveThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
   readonly confirmDeleteThread: (thread: EnvironmentThreadShell) => void;
   readonly settleThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
-  readonly snoozeThread: (thread: EnvironmentThreadShell, snoozedUntil: string) => Promise<boolean>;
+  // bottega: Carry a letter in the same action as its delivery time.
+  readonly snoozeThread: (
+    thread: EnvironmentThreadShell,
+    snoozedUntil: string,
+    snoozeNote?: string,
+  ) => Promise<boolean>;
   readonly unsnoozeThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
   readonly unsettleThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
   readonly pinThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
@@ -323,7 +329,8 @@ export function useThreadListActions(): {
                     cancelledOnDevice = ThreadUndo.cancelledOnDevice(value);
                   });
                 case "unsnooze":
-                  return unsnoozeThread(thread);
+                  // bottega: Undo recalls the letter.
+                  return unsnoozeThread(thread, true);
                 case "pin":
                   return pinThread(thread, step.orderKey);
                 case "reorderActive": {
@@ -342,7 +349,17 @@ export function useThreadListActions(): {
                   if (!checkThreadOperationPermission(m, thread, failureTitle, true)) return false;
                   const result = await snoozeMutation({
                     environmentId: thread.environmentId,
-                    input: { threadId: thread.id, snoozedUntil: step.snoozedUntil },
+                    // bottega: Undoing settlement restores the original note.
+                    input: {
+                      threadId: thread.id,
+                      snoozedUntil: step.snoozedUntil,
+                      ...(step.snoozeNote
+                        ? {
+                            snoozeNote: step.snoozeNote,
+                            restoreLetterSentAt: step.restoreLetterSentAt,
+                          }
+                        : {}),
+                    },
                   });
                   if (result._tag === "Failure") {
                     const error = Cause.squash(result.cause);
@@ -385,7 +402,12 @@ export function useThreadListActions(): {
     }
     return succeeded;
   };
-  const snoozeThread = async (thread: EnvironmentThreadShell, snoozedUntil: string) => {
+  // bottega: One command schedules the letter and the thread.
+  const snoozeThread = async (
+    thread: EnvironmentThreadShell,
+    snoozedUntil: string,
+    snoozeNote?: string,
+  ) => {
     if (!checkThreadOperationPermission(m, thread, m(msg("Could not snooze thread")), true)) {
       return false;
     }
@@ -423,13 +445,16 @@ export function useThreadListActions(): {
       selectionHaptic();
       const claim = ThreadUndo.begin("snooze", key);
       const result = await withThreadDismissal(
-        key,
+        // bottega: Only list actions animate the row away.
+        origin === "list" ? key : null,
         () =>
           snoozeMutation({
             environmentId: thread.environmentId,
             input: {
               threadId: thread.id,
               snoozedUntil,
+              // bottega: A plain snooze has no letter.
+              ...(snoozeNote ? { snoozeNote } : {}),
             },
           }),
         (result) => result._tag === "Success",
@@ -451,7 +476,8 @@ export function useThreadListActions(): {
     snoozeInFlightThreadKeys.current.delete(key);
     return succeeded;
   };
-  const unsnoozeThread = async (thread: EnvironmentThreadShell) => {
+  // bottega: Only undo discards a posted letter.
+  const unsnoozeThread = async (thread: EnvironmentThreadShell, discardLetter = false) => {
     if (!checkThreadOperationPermission(m, thread, m(msg("Could not wake thread")), true)) {
       return false;
     }
@@ -476,11 +502,17 @@ export function useThreadListActions(): {
       selectionHaptic();
       ThreadUndo.invalidate("snooze", key);
       const result = await withThreadDismissal(
-        key,
+        // bottega: Only list actions animate the row away.
+        origin === "list" ? key : null,
         () =>
           unsnoozeMutation({
             environmentId: thread.environmentId,
-            input: { threadId: thread.id, reason: "user" },
+            // bottega: An explicit wake delivers the note.
+            input: {
+              threadId: thread.id,
+              reason: "user",
+              ...(discardLetter ? { discardLetter } : {}),
+            },
           }),
         (result) => result._tag === "Success",
       );
@@ -868,8 +900,10 @@ export function useThreadListActions(): {
     settleThread: useStableCallback((thread: EnvironmentThreadShell) =>
       settleThread(liveThread(thread)),
     ),
-    snoozeThread: useStableCallback((thread: EnvironmentThreadShell, snoozedUntil: string) =>
-      snoozeThread(liveThread(thread), snoozedUntil),
+    // bottega: Keep the note when re-reading a recycled row.
+    snoozeThread: useStableCallback(
+      (thread: EnvironmentThreadShell, snoozedUntil: string, snoozeNote?: string) =>
+        snoozeThread(liveThread(thread), snoozedUntil, snoozeNote),
     ),
     unsnoozeThread: useStableCallback((thread: EnvironmentThreadShell) =>
       unsnoozeThread(liveThread(thread)),

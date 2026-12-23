@@ -197,7 +197,24 @@ it.effect("streams the owner's thread events after the share and a snapshot", ()
   Effect.gen(function* () {
     const { orchestrator, guestShares, credential } = yield* shareThread;
     const { token: session } = yield* guestShares.redeem({ credential, name: "Sam" });
+    // bottega: Both the opening snapshot and live changes are visible to the guest.
+    const snooze = {
+      type: "thread.snooze" as const,
+      threadId,
+      snoozedUntil: "2100-01-01T00:00:00.000Z",
+    };
+    yield* orchestrator.dispatch({
+      ...snooze,
+      commandId: CommandId.make("before-stream"),
+      snoozeNote: "Private opening note",
+    });
     const events = yield* guestShares.stream(session);
+    // bottega: Change the letter after the snapshot to exercise live delivery.
+    yield* orchestrator.dispatch({
+      ...snooze,
+      commandId: CommandId.make("during-stream"),
+      snoozeNote: "Private live note",
+    });
     yield* orchestrator.dispatch({
       type: "message.dispatch",
       commandId: CommandId.make("owner-message"),
@@ -216,6 +233,9 @@ it.effect("streams the owner's thread events after the share and a snapshot", ()
     });
     const received = Array.from(yield* Stream.runCollect(events));
     assert.equal(received.at(-1)?.type, "ended");
+    // bottega: Never send private letter bodies with the shared conversation.
+    assert.notInclude(JSON.stringify(received), "Private opening note");
+    assert.notInclude(JSON.stringify(received), "Private live note");
     const turnItems = received.flatMap((event) =>
       event.type === "thread" &&
       event.item.kind === "event" &&

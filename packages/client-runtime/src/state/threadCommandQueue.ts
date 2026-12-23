@@ -271,7 +271,16 @@ const make = Effect.gen(function* () {
           ? [ThreadShellUpdates.settle, settleThread({ threadId, commandId })]
           : [
               ThreadShellUpdates.snooze(action),
-              snoozeThread({ threadId, commandId, snoozedUntil: action.snoozedUntil }),
+              // bottega: Reconnect must deliver the same letter.
+              snoozeThread({
+                threadId,
+                commandId,
+                snoozedUntil: action.snoozedUntil,
+                ...(action.snoozeNote ? { snoozeNote: action.snoozeNote } : {}),
+                ...(action.restoreLetterSentAt
+                  ? { restoreLetterSentAt: action.restoreLetterSentAt }
+                  : {}),
+              }),
             ];
       return optimistic(
         thread,

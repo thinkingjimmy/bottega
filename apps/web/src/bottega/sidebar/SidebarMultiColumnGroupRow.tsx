@@ -41,7 +41,9 @@ import {
 } from "lucide-react";
 import { useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
-import { requestCustomSnooze } from "~/components/customSnoozeDialogStore";
+// bottega: One picker for notes and plain snoozes.
+import { SnoozeMenuItems } from "~/bottega/snooze/SnoozeMenuItems";
+import type { SnoozeChoice } from "~/components/customSnoozeDialogStore";
 import { ThreadGroupIcon } from "~/components/ProjectFavicon";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import {
@@ -50,7 +52,6 @@ import {
   type ThreadGroupDestination,
 } from "~/components/Sidebar.logic";
 import {
-  pickSnoozePreset,
   resolveSnoozePresets,
   snoozeWakeLabel,
   type SnoozePreset,
@@ -115,7 +116,7 @@ export interface SidebarMultiColumnGroupRowProps {
   readonly onOpenGroup: (anchorThread: EnvironmentThreadShell) => void;
   readonly onPin: () => void;
   readonly onSettle: () => void;
-  readonly onSnooze: (choice: Pick<SnoozePreset, "snoozedUntil">) => void;
+  readonly onSnooze: (choice: SnoozeChoice) => void;
   readonly onWake: () => void;
   readonly onEdit: (action: "rename" | "dissolve") => void;
   readonly newThreadDestinations: () => readonly ThreadGroupDestination[];
@@ -483,35 +484,13 @@ export function SidebarMultiColumnGroupRow(props: SidebarMultiColumnGroupRowProp
               </TooltipPopup>
             </Tooltip>
             <MenuPopup side="bottom" align="start">
-              {presets.map((preset) => (
-                <MenuItem
-                  key={preset.id}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    const choice = pickSnoozePreset(
-                      presets,
-                      preset.id,
-                      props.timestampFormat,
-                      environmentId,
-                      m,
-                    );
-                    if (choice) props.onSnooze(choice);
-                  }}
-                >
-                  {preset.label}
-                  <MenuItemDetail>{preset.whenLabel}</MenuItemDetail>
-                </MenuItem>
-              ))}
-              {presets.length > 0 ? <MenuSeparator /> : null}
-              <MenuItem
-                onClick={async (event) => {
-                  event.stopPropagation();
-                  const choice = await requestCustomSnooze();
-                  if (choice) props.onSnooze(choice);
-                }}
-              >
-                <T>Custom…</T>
-              </MenuItem>
+              {/* bottega: Keep the letter button separate from immediate snooze. */}
+              <SnoozeMenuItems
+                presets={presets}
+                timestampFormat={props.timestampFormat}
+                environmentId={environmentId}
+                onSnooze={props.onSnooze}
+              />
             </MenuPopup>
           </Menu>
         ) : showWakeQuick ? (
@@ -650,33 +629,13 @@ export function SidebarMultiColumnGroupRow(props: SidebarMultiColumnGroupRowProp
                   <T>Snooze group</T>
                 </MenuSubTrigger>
                 <MenuSubPopup>
-                  {presets.map((preset) => (
-                    <MenuItem
-                      key={preset.id}
-                      onClick={() => {
-                        const choice = pickSnoozePreset(
-                          presets,
-                          preset.id,
-                          props.timestampFormat,
-                          environmentId,
-                          m,
-                        );
-                        if (choice) props.onSnooze(choice);
-                      }}
-                    >
-                      {preset.label}
-                      <MenuItemDetail>{preset.whenLabel}</MenuItemDetail>
-                    </MenuItem>
-                  ))}
-                  {presets.length > 0 ? <MenuSeparator /> : null}
-                  <MenuItem
-                    onClick={async () => {
-                      const choice = await requestCustomSnooze();
-                      if (choice) props.onSnooze(choice);
-                    }}
-                  >
-                    <T>Custom…</T>
-                  </MenuItem>
+                  {/* bottega: Keep the letter button separate from immediate snooze. */}
+                  <SnoozeMenuItems
+                    presets={presets}
+                    timestampFormat={props.timestampFormat}
+                    environmentId={environmentId}
+                    onSnooze={props.onSnooze}
+                  />
                 </MenuSubPopup>
               </MenuSub>
             )}
@@ -737,7 +696,7 @@ export interface SidebarMultiColumnGroupRowBindings {
   readonly attemptUnsettle: (ref: ScopedThreadRef) => void;
   readonly snoozeThreads: (
     threads: readonly EnvironmentThreadShell[],
-    choice: Pick<SnoozePreset, "snoozedUntil">,
+    choice: SnoozeChoice,
   ) => Promise<void>;
   readonly attemptUnsnooze: (ref: ScopedThreadRef) => void;
   readonly handleNewThread: (

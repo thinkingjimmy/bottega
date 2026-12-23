@@ -15,11 +15,14 @@ export function registerThreadDismissal(key: string, dismiss: () => ThreadDismis
   };
 }
 
+// bottega: A command outside the list has no visible row to dismiss.
 export async function withThreadDismissal<T>(
-  key: string,
+  key: string | null,
   action: () => Promise<T>,
   succeeded: (result: T) => boolean,
 ): Promise<T> {
+  // bottega: Home can miss the intermediate snoozed state while a thread covers it.
+  if (key === null) return action();
   const dismissals = Array.from(rows.get(key) ?? [], (dismiss) => dismiss());
   let committed = false;
   try {

@@ -5483,6 +5483,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     );
   }
 
+  // bottega: With no rows the list aligns its footer behind the composer. Let
+  // a standalone status or postcard take the space of the empty placeholder.
+  const statusOnly = presentedFeed.length === 0 && Boolean(props.statusLines?.length);
   return (
     <PresentationSource identifier={fileShareSourceIdentifier} style={{ flex: 1 }}>
       <View ref={viewportRef} className="flex-1" onLayout={handleViewportLayout}>
@@ -5552,7 +5555,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               : {})}
             scrollToOverflowEnabled
             estimatedItemSize={180}
-            alignItemsAtEnd
+            // bottega: Keep a standalone footer in the visible area.
+            alignItemsAtEnd={!statusOnly}
             {...(resumeScroll
               ? {
                   // The position was read from the viewport's top, which the content inset covers.
@@ -5647,7 +5651,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             }}
           />
         </View>
+        {/* bottega: A delivered letter is content in an otherwise empty conversation. */}
         {presentedFeed.length === 0 &&
+        !statusOnly &&
         !props.worktreeSetup &&
         props.activeWorkStartedAt === null &&
         props.contentPresentation.kind === "ready" ? (

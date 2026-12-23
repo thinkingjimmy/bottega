@@ -419,6 +419,9 @@ export function createThreadEnvironmentAtoms<R, E>(
       optimistic.queueWhenOffline(commands.snooze, (input) => ({
         type: "snooze" as const,
         snoozedUntil: input.snoozedUntil,
+        // bottega: Include the letter in the durable action.
+        ...(input.snoozeNote ? { snoozeNote: input.snoozeNote } : {}),
+        ...(input.restoreLetterSentAt ? { restoreLetterSentAt: input.restoreLetterSentAt } : {}),
       })),
       ThreadShellUpdates.snooze,
     ),

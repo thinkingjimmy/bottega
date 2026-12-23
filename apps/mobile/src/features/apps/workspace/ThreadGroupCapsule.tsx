@@ -62,6 +62,7 @@ import { environmentThreadShells } from "../../../state/threads";
 import { useThreadListActions } from "../../home/useThreadListActions";
 import { useWorkspaceBackNavigation } from "../../layout/workspace/useAndroidWorkspaceNavigation";
 import { useSelectWorkspaceDetail } from "../../layout/workspace/useSelectWorkspaceDetail";
+import { useHeaderLetter } from "./MobileSnoozeLetter";
 import { CustomSnoozeSheet } from "../../threads/CustomSnoozeSheet";
 import { ThreadGroupIcon } from "../../threads/ThreadGroupEditSheet";
 import { ThreadInspectorNavigationContext } from "../../threads/thread-inspector-navigation";
@@ -1229,7 +1230,7 @@ export function useThreadGroupHeaderControl(input: {
   const selectDetail = useSelectWorkspaceDetail();
   const goBack = useWorkspaceBackNavigation();
   const openInInspector = use(ThreadInspectorNavigationContext);
-  const triage = useThreadListActions();
+  const triage = useThreadListActions("header");
   const serverConfigs = useServerConfigs();
 
   const environmentId = input.thread?.environmentId;
@@ -1250,6 +1251,7 @@ export function useThreadGroupHeaderControl(input: {
   const now = new Date(Math.max(Date.parse(listNow), gateNow)).toISOString();
   const { resolveProjectLabel, resolveEnvironmentLabel } = useGroupDestinationHelpers();
 
+  const letter = useHeaderLetter(activeGroupId, serverConfig?.settings.snoozePresets, m);
   const [customSnoozeGroupId, setCustomSnoozeGroupId] = useState<string | null>(null);
   if (customSnoozeGroupId !== null && customSnoozeGroupId !== activeGroupId) {
     setCustomSnoozeGroupId(null);
@@ -1333,9 +1335,9 @@ export function useThreadGroupHeaderControl(input: {
     );
   };
 
-  const snoozeGroupUntil = (until: string) => {
+  const snoozeGroupUntil = (until: string, note?: string) => {
     void Promise.all(
-      headerState.snoozableMembers.map((member) => triage.snoozeThread(member, until)),
+      headerState.snoozableMembers.map((member) => triage.snoozeThread(member, until, note)),
     );
   };
 
@@ -1418,6 +1420,7 @@ export function useThreadGroupHeaderControl(input: {
           title: gt({ context: "custom snooze time" })`Custom…`,
           onPress: () => setCustomSnoozeGroupId(headerState.group.id),
         },
+        letter.item,
       ],
     });
   }
@@ -1502,7 +1505,9 @@ export function useThreadGroupHeaderControl(input: {
           onSnooze={(until) => snoozeGroupUntil(until)}
         />
       </View>
-    ) : null;
+    ) : (
+      letter.sheet(snoozeGroupUntil)
+    );
 
   return {
     active: true,

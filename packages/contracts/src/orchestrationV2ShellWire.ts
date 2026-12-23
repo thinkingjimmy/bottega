@@ -114,6 +114,8 @@ export const THREAD_SHELL_WIRE_POLICY = {
   unsettledAt: "null",
   snoozedUntil: "null",
   snoozedAt: "null",
+  // bottega: No letter is the default.
+  snoozeLetter: "null",
   limitRecovery: "null",
   pinnedAt: "null",
   autoSettleDisabledAt: "null",

@@ -1,10 +1,11 @@
 /**
  * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, and Bottega project move contracts.
- * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, project move, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, the remote control state of a computer, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
+ * [OUTPUT]: Snooze letters, shared message image stack settings and host contracts for Apps, project data, project move, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, the remote control state of a computer, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
  * [POS]: Bottega contracts shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import {
   maxBaseHeaderTextLength,
@@ -28,6 +29,7 @@ import {
   TurnItemId,
 } from "./baseSchemas.ts";
 import { ModelSelection } from "./modelSelection.ts";
+import type { OrchestrationV2AppThread, OrchestrationV2ThreadShell } from "./orchestrationV2.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
 import {
   PREVIEW_URL_MAX_LENGTH,
@@ -41,6 +43,63 @@ export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactType
 export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
 export * from "./bottegaProjectMove.ts";
 export * from "./projectFilePath.ts";
+
+export const MAX_SNOOZE_NOTE_LENGTH = 2000;
+export const SnoozeNote = TrimmedNonEmptyString.check(Schema.isMaxLength(MAX_SNOOZE_NOTE_LENGTH));
+export const SnoozeLetter = Schema.Struct({
+  text: SnoozeNote,
+  sentAt: IsoDateTime,
+  /** Keep the delivery time when a later action clears the snooze. */
+  wokeAt: Schema.optional(IsoDateTime),
+});
+export type SnoozeLetter = typeof SnoozeLetter.Type;
+
+export function makeSnoozeLetter(
+  input: {
+    readonly snoozeNote?: string | undefined;
+    readonly restoreLetterSentAt?: string | undefined;
+  },
+  now: DateTime.Utc,
+): SnoozeLetter | null {
+  return input.snoozeNote
+    ? { text: input.snoozeNote, sentAt: input.restoreLetterSentAt ?? DateTime.formatIso(now) }
+    : null;
+}
+
+/** A question or failure already present at snooze time must not deliver a new letter. */
+function attentionWakeAt(thread: OrchestrationV2ThreadShell): DateTime.Utc | null {
+  const request = thread.pendingRuntimeRequest;
+  const since = thread.snoozedAt;
+  const fresh = (time: DateTime.Utc) => !since || DateTime.isGreaterThan(time, since);
+  let wokeAt =
+    request && (request.kind !== "user_input" || fresh(request.createdAt))
+      ? request.createdAt
+      : null;
+  const failedAt = thread.status === "failed" ? thread.latestRunCompletedAt : null;
+  if (failedAt && fresh(failedAt)) wokeAt = wokeAt ? DateTime.max(wokeAt, failedAt) : failedAt;
+  for (const task of thread.pendingBackgroundTasks ?? []) {
+    if (!task.needsUserAction) continue;
+    const at = task.needsUserActionAt
+      ? DateTime.makeUnsafe(task.needsUserActionAt)
+      : thread.updatedAt;
+    if (fresh(at)) wokeAt = wokeAt ? DateTime.max(wokeAt, at) : at;
+  }
+  return wokeAt ?? ((thread.pendingGuestMessageCount ?? 0) > 0 ? thread.updatedAt : null);
+}
+
+/** Removing a timer must preserve a letter already shown to the user and its original wake time. */
+export function deliveredSnoozeLetter(
+  thread: OrchestrationV2ThreadShell | OrchestrationV2AppThread,
+  now: DateTime.Utc,
+): SnoozeLetter | null {
+  const letter = thread.snoozeLetter;
+  if (!letter || letter.wokeAt) return letter ?? null;
+  const deadline = thread.snoozedUntil;
+  if (!deadline) return null;
+  const early = "pendingRuntimeRequest" in thread ? attentionWakeAt(thread) : null;
+  const wokeAt = early ?? (DateTime.isLessThanOrEqualTo(deadline, now) ? deadline : null);
+  return wokeAt ? { ...letter, wokeAt: DateTime.formatIso(wokeAt) } : null;
+}
 
 export const ConnectPeerRefusalReason = Schema.Literals(["signed_out", "disconnected"]);
 export type ConnectPeerRefusalReason = typeof ConnectPeerRefusalReason.Type;

@@ -242,6 +242,22 @@ describe("threadWokeAt", () => {
   });
 });
 
+// bottega: A manual delivery must still resolve after the scheduled timestamp is cleared.
+it("shows a letter at the manual wake time until it is acknowledged", () => {
+  const shell = {
+    ...makeShell({}),
+    snoozeLetter: { text: "test", sentAt: SNOOZED_AT, wokeAt: PAST_WAKE },
+  };
+  const wokeAt = threadWokeAt(shell, { now: NOW });
+  expect(wokeAt).toBe(PAST_WAKE);
+  const status = { wokeAt, settled: false, latestRunCompletedAt: NOW, lastVisitedAt: NOW };
+  expect(isThreadWokeUnseen(status)).toBe(false);
+  const pending = { ...status, snoozeLetter: shell.snoozeLetter };
+  expect(isThreadWokeUnseen(pending)).toBe(true);
+  expect(isThreadWokeUnseen({ ...pending, settled: true })).toBe(true);
+  expect(isThreadWokeUnseen({ ...pending, wokeAt: null })).toBe(false);
+});
+
 describe("resolveSnoozePresets", () => {
   const formatTime = (date: Date) =>
     `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
@@ -302,6 +318,22 @@ it("dismisses a wake at its timestamp without hiding a later wake", () => {
 });
 
 describe("planThreadUndo snooze restoration", () => {
+  // bottega: An undo keeps the date printed on the postcard.
+  it("restores the original letter and its postmark after a settle", () => {
+    const letter = { text: "Pick up here", sentAt: SNOOZED_AT };
+    expect(
+      planThreadUndo("settle", {
+        pinnedAt: null,
+        snoozedUntil: FUTURE_WAKE,
+        snoozeLetter: letter,
+      }).at(-1),
+    ).toEqual({
+      action: "snooze",
+      snoozedUntil: FUTURE_WAKE,
+      snoozeNote: letter.text,
+      restoreLetterSentAt: letter.sentAt,
+    });
+  });
   it("restores a pinned thread's active order before its pin when undoing settle", () => {
     const pinned = {
       pinnedAt: SNOOZED_AT,

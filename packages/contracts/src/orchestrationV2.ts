@@ -7,7 +7,8 @@
 
 import { OrchestrationMessageContext } from "./composerContext.ts";
 // bottega: Share App thread origins, Base table bounds, and saved artifact card types.
-import { AppThreadOrigin, OpenArtifactTypeIdSchema } from "./bottega.ts";
+// bottega: A letter is thread metadata, never a user turn.
+import { AppThreadOrigin, OpenArtifactTypeIdSchema, SnoozeLetter, SnoozeNote } from "./bottega.ts";
 // bottega: Share project move proposal statuses and IDs for agent proposal cards.
 import { ProjectMoveId, ProjectMoveProposalStatus } from "./bottegaProjectMove.ts";
 import { maxBaseTableNameLength } from "./baseRoutes.ts";
@@ -658,6 +659,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   unsettledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   snoozedUntil: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   snoozedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
+  // bottega: Persist letters across snapshots and wakes.
+  snoozeLetter: Schema.optional(Schema.NullOr(SnoozeLetter)),
   lastSnoozeWakeAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),
   guestShare: Schema.optional(Schema.NullOr(ThreadGuestShare)),
@@ -712,6 +715,8 @@ export type OrchestrationV2AppThread = typeof OrchestrationV2AppThread.Type;
 export const OrchestrationV2ThreadVisit = Schema.Struct({
   lastVisitedAt: OrchestrationV2AppThread.fields.lastVisitedAt,
   opens: OrchestrationV2AppThread.fields.opens,
+  // bottega: Only an explicit receipt retires a letter.
+  letterRead: Schema.optional(Schema.Literal(true)),
 });
 export type OrchestrationV2ThreadVisit = typeof OrchestrationV2ThreadVisit.Type;
 
@@ -722,6 +727,8 @@ export function applyOrchestrationV2ThreadVisit<Thread extends OrchestrationV2Ap
   return {
     ...thread,
     lastVisitedAt: visit.lastVisitedAt,
+    // bottega: Apply the same receipt to client and host projections.
+    ...(visit.letterRead ? { snoozeLetter: null } : {}),
     ...(visit.opens === undefined ? {} : { opens: visit.opens }),
   };
 }
@@ -2831,6 +2838,8 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   unsettledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   snoozedUntil: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   snoozedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
+  // bottega: Persist letters across snapshots and wakes.
+  snoozeLetter: Schema.optional(Schema.NullOr(SnoozeLetter)),
   limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),
   pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   autoSettleDisabledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
@@ -2925,6 +2934,8 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   unsettledAt: OrchestrationV2ThreadShell.fields.unsettledAt,
   snoozedUntil: OrchestrationV2ThreadShell.fields.snoozedUntil,
   snoozedAt: OrchestrationV2ThreadShell.fields.snoozedAt,
+  // bottega: Include letter changes in incremental shell updates.
+  snoozeLetter: OrchestrationV2ThreadShell.fields.snoozeLetter,
   limitRecovery: OrchestrationV2ThreadShell.fields.limitRecovery,
   pinnedAt: OrchestrationV2ThreadShell.fields.pinnedAt,
   autoSettleDisabledAt: OrchestrationV2ThreadShell.fields.autoSettleDisabledAt,
@@ -3183,6 +3194,8 @@ export type OrchestrationV2AppThreadJson = typeof OrchestrationV2AppThreadJson.T
 export const OrchestrationV2ThreadVisitJson = Schema.Struct({
   lastVisitedAt: OrchestrationV2AppThreadJson.fields.lastVisitedAt,
   opens: OrchestrationV2AppThreadJson.fields.opens,
+  // bottega: Replay the owner's receipt.
+  letterRead: OrchestrationV2ThreadVisit.fields.letterRead,
 });
 
 export const OrchestrationV2RunJson = OrchestrationV2Run.mapFields((fields) => ({
@@ -3704,12 +3717,18 @@ export const OrchestrationV2Command = Schema.Union([
     commandId: CommandId,
     threadId: ThreadId,
     snoozedUntil: IsoDateTime,
+    // bottega: Send a note atomically with its snooze.
+    snoozeNote: Schema.optional(SnoozeNote),
+    // bottega: Undo preserves the original postmark.
+    restoreLetterSentAt: Schema.optional(IsoDateTime),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.unsnooze"),
     commandId: CommandId,
     threadId: ThreadId,
     reason: Schema.Literal("user"),
+    // bottega: Undo cancels a letter instead of delivering it early.
+    discardLetter: Schema.optional(Schema.Boolean),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.auto-settle.set"),
@@ -3767,6 +3786,8 @@ export const OrchestrationV2Command = Schema.Union([
     commandId: CommandId,
     threadId: ThreadId,
     visitedAt: IsoDateTime,
+    // bottega: An acknowledgement for an old delivery cannot retire a new one.
+    acknowledgeLetterSentAt: Schema.optional(IsoDateTime),
     // The user opened the thread, as opposed to new activity on an open one.
     // Older servers ignore both fields and only move the read watermark.
     opened: Schema.optional(Schema.Boolean),

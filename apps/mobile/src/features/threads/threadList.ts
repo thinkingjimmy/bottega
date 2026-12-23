@@ -378,6 +378,8 @@ export function resolveThreadListWokeAt(
   options: { readonly now: string },
 ): string | null {
   // Older servers cannot persist an acknowledgement.
+  // bottega: A visit cannot acknowledge a letter.
+  if (thread.snoozeLetter) return threadWokeAt(thread, options);
   if (thread.lastVisitedAt === undefined || thread.settledOverride === "settled") return null;
   const wokeAt = threadWokeAt(thread, options);
   if (wokeAt === null) return null;

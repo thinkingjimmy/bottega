@@ -10,7 +10,7 @@ import type { ScopedProjectRef, ScopedThreadRef, ThreadGroup } from "@t3tools/co
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 
 import type { ThreadGroupDestination } from "~/components/Sidebar.logic";
-import type { SnoozePreset } from "~/components/Sidebar.snooze";
+import type { SnoozeChoice } from "~/components/customSnoozeDialogStore";
 
 export type MultiColumnGroupChipBucket = "attention" | "working" | "other";
 
@@ -43,7 +43,7 @@ export interface MultiColumnGroupContext {
   readonly onNewThread: (projectRef: ScopedProjectRef) => void;
   readonly onPinGroup: () => void;
   readonly onSettleGroup: () => void;
-  readonly onSnoozeGroup: (choice: Pick<SnoozePreset, "snoozedUntil">) => void;
+  readonly onSnoozeGroup: (choice: SnoozeChoice) => void;
   readonly onWakeGroup: () => void;
   readonly onEditGroup: (action: "rename" | "dissolve") => void;
   readonly onOpenGroupThread: (thread: EnvironmentThreadShell) => void;

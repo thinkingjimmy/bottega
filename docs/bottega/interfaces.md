@@ -12,6 +12,8 @@ Browser 预览的控制权通过预览串流连接传递。桌面原生预览可
 
 会话详情通过只读的 `orchestration.getContextBreakdown` 查询当前对话和 provider 线程。支持 `reportsContextBreakdown` 的实例可以从现有会话返回分类、token 数、容量、压缩阈值和工具及记忆文件的数量。Claude Code 使用本地摘要。会话不可用或没有分类时返回 `null`，客户端沿用已记录的用量。手动压缩复用会话的 `/compact` 操作。
 
+稍后处理的 `thread.snooze` 可以带 `snoozeNote`。主机把正文和寄出时间保存为线程的 `snoozeLetter`，不写入聊天消息或模型输入。访客收到的快照和实时事件都不含信件。定时唤醒沿用原定时间，手动唤醒记录实际送达时间。审批、新问题或运行失败提前唤醒对话时，置顶和完成操作保留已送达的信及唤醒时间。点击「收到」时，`thread.visit` 用 `acknowledgeLetterSentAt` 指定要收起的信。普通访问和后台任务完成都不会收起信件。再次稍后处理会替换这封信，撤销稍后处理会丢弃它。关闭写信弹窗不发命令。
+
 约定：
 
 - "必须"表示实现和验收都要满足。

@@ -77,6 +77,8 @@ export interface ThreadSnoozeShell extends QueuedThreadShell {
   readonly source?: Pick<EnvironmentThreadShell["source"], "pendingRuntimeRequest">;
   readonly snoozedUntil?: string | null;
   readonly snoozedAt?: string | null;
+  // bottega: Manual delivery can outlive the timer.
+  readonly snoozeLetter?: EnvironmentThreadShell["snoozeLetter"];
   readonly hasPendingApprovals: boolean;
   readonly hasPendingUserInput: boolean;
   readonly pendingUserInputAt?: string | null;
@@ -174,7 +176,8 @@ export function threadWokeAt(
   shell: ThreadSnoozeShell,
   options: { readonly now: string },
 ): string | null {
-  if (shell.snoozedUntil == null) return null;
+  // bottega: Plain manual wakes still have no notification.
+  if (shell.snoozedUntil == null) return shell.snoozeLetter?.wokeAt ?? null;
   const wakeAtMs = Date.parse(shell.snoozedUntil);
   if (Number.isNaN(wakeAtMs)) return null;
   // An early hand-raise wake stays authoritative even after the scheduled
@@ -508,10 +511,14 @@ export function localSnoozeTime(date: Date): string {
  */
 export function isThreadWokeUnseen(input: {
   readonly wokeAt: string | null;
+  // bottega: A letter stays in the projection until explicitly acknowledged.
+  readonly snoozeLetter?: ThreadSnoozeShell["snoozeLetter"];
   readonly settled: boolean;
   readonly lastVisitedAt: string | null | undefined;
   readonly latestRunCompletedAt: string | null;
 }): boolean {
+  // bottega: Background runs, passive visits and settlement do not read letters.
+  if (input.snoozeLetter) return input.wokeAt !== null;
   if (input.wokeAt === null || input.settled) return false;
   const wokeAtMs = Date.parse(input.wokeAt);
   if (Number.isNaN(wokeAtMs)) return false;

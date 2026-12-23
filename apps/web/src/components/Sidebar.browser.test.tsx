@@ -969,6 +969,23 @@ describe("sidebar thread card layout", () => {
     vi.mocked(readEnvironmentServerConfigLoaded).mockReturnValue(true);
     vi.mocked(readThreadShell).mockReturnValue(thread);
     try {
+      // bottega: Only the postcard itself can acknowledge an unread letter.
+      {
+        await using unread = await renderCardWithLayout(
+          {},
+          {
+            ...thread,
+            snoozeLetter: { text: "Read me first", sentAt: thread.snoozedAt },
+          },
+        );
+        const row = unread.screen.getByTestId("sidebar-row-card");
+        await expect.element(row.getByText("Woke", { exact: true })).toBeVisible();
+        await userEvent.hover(row);
+        await expect
+          .element(row.getByRole("button", { name: "Dismiss Woke notification" }))
+          .not.toBeInTheDocument();
+        await commands.resetPointer();
+      }
       await using rendered = await renderCardWithLayout({}, thread);
       const card = rendered.screen.getByTestId("sidebar-row-card");
       const woke = card.getByText("Woke", { exact: true });

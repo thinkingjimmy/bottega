@@ -25,6 +25,8 @@ import {
 } from "@t3tools/shared/orchestrationV2ThreadError";
 import { isListedThreadLineage, sameThreadGroup, threadIssueKeysEqual } from "@t3tools/contracts";
 import { canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-definitions/registry";
+// bottega: Keep postcard transitions in the host's snooze module.
+import * as SnoozeLetter from "../bottega/snoozeLetter.ts";
 // bottega: Keep Base side-chat origin predicate outside inherited Orchestrator.ts.
 import { isBaseTableOrigin } from "../bottega/baseSideChatOrigin.ts";
 // bottega: Block new threads and messages on projects currently moving or moved to another computer.
@@ -4829,7 +4831,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           command.searchQuery,
         )
       : null;
-    if (!movesForward && opens === null) return;
+    // bottega: A receipt can arrive after a newer visit.
+    const receipt = SnoozeLetter.receipt(thread, command.acknowledgeLetterSentAt);
+    if (!movesForward && opens === null && !receipt) return;
     // Viewing a thread changes read state only. Loading its transcript, bumping
     // updatedAt, or copying the thread into the event makes a read receipt scale with it.
     yield* emit(
@@ -4842,6 +4846,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       occurredAt,
       payload: {
         lastVisitedAt: movesForward ? visitedAt.value : thread.lastVisitedAt,
+        // bottega: Only an explicit receipt retires the letter.
+        ...receipt,
         ...(opens ? { opens } : {}),
       },
     });
@@ -6519,7 +6525,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       threadId: command.threadId,
       providerInstanceId: updatedThread.providerInstanceId,
       occurredAt: now,
-      payload: updatedThread,
+      // bottega: Commit the letter and its timer in the same event.
+      payload: yield* SnoozeLetter.applyMutation(
+        command,
+        thread,
+        updatedThread,
+        now,
+        projectionStore.getThreadShell,
+      ).pipe(mapDispatchError(command)),
     });
     // Archiving ends the guest share, so its waiting files go too.
     yield* releaseGuestAttachments(command, thread.guestShare, updatedThread.guestShare, effects);
@@ -8617,14 +8630,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.notification !== undefined ||
       command.delegatedCompletion !== undefined ||
       command.scheduledTaskId !== undefined;
-    if (projection.thread.snoozedUntil != null && !automaticWake) {
+    // bottega: A user message resumes the thread even after a manual delivery.
+    if (SnoozeLetter.hasReminder(projection.thread) && !automaticWake) {
       const now = yield* DateTime.now;
-      const thread: OrchestrationV2AppThread = {
-        ...projection.thread,
-        snoozedUntil: null,
-        snoozedAt: null,
-        updatedAt: now,
-      };
+      const thread = SnoozeLetter.resume(projection.thread, now);
       const event = yield* emit(
         events,
         command,
@@ -12716,7 +12725,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           threadId: command.threadId,
           providerInstanceId: projection.thread.providerInstanceId,
           occurredAt: now,
-          payload: { ...projection.thread, snoozedUntil: null, snoozedAt: null, updatedAt: now },
+          // bottega: A completed user action ends the reminder.
+          payload: SnoozeLetter.resume(projection.thread, now),
         });
       }
       yield* emit(
@@ -13083,7 +13093,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           threadId: command.threadId,
           providerInstanceId: projection.thread.providerInstanceId,
           occurredAt: now,
-          payload: { ...projection.thread, snoozedUntil: null, snoozedAt: null, updatedAt: now },
+          // bottega: A completed user action ends the reminder.
+          payload: SnoozeLetter.resume(projection.thread, now),
         });
       }
       yield* emit(
@@ -13650,7 +13661,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             threadId: command.threadId,
             providerInstanceId: thread.providerInstanceId,
             occurredAt: now,
-            payload: { ...thread, snoozedUntil: null, snoozedAt: null, updatedAt: now },
+            // bottega: A completed reply ends the reminder.
+            payload: SnoozeLetter.resume(thread, now),
           });
         }
       }

@@ -48,6 +48,8 @@ const units = [
 
 export function CustomSnoozeSheet(props: {
   readonly onClose: () => void;
+  // bottega: Writing a letter has one more step before snoozing.
+  readonly submitLabel?: string;
   readonly onSnooze: (snoozedUntil: string) => void;
 }) {
   const gt = useGT();
@@ -107,6 +109,8 @@ export function CustomSnoozeSheet(props: {
             height={popoverHeight}
             onClose={props.onClose}
             onSubmit={submit}
+            // bottega: A custom delivery time can lead to a letter.
+            submitLabel={props.submitLabel}
           >
             <Host
               matchContents={{ vertical: true }}
@@ -221,6 +225,8 @@ function SnoozePopoverNavigation(props: {
   readonly height: number;
   readonly onClose: () => void;
   readonly onSubmit: () => void;
+  // bottega: The letter composer follows a custom date.
+  readonly submitLabel?: string | undefined;
   readonly children: ReactNode;
 }) {
   const gt = useGT();
@@ -234,7 +240,8 @@ function SnoozePopoverNavigation(props: {
               onCancel={props.onClose}
               accessibilityLabel={gt`Cancel custom snooze`}
               confirm={{
-                label: gt({ context: "verb, confirm button" })`Snooze`,
+                // bottega: Name the next action before opening the composer.
+                label: props.submitLabel ?? gt({ context: "verb, confirm button" })`Snooze`,
                 onPress: props.onSubmit,
               }}
             />
