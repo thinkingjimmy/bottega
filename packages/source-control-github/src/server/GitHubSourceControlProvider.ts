@@ -427,6 +427,7 @@ function fromGitHubApiError(
         error,
       );
     case "GitHubCliFailedError":
+    case "GitHubCliOutdatedError":
     case "GitHubCliTimeoutError":
     case "GitHubAppSessionError":
     case "GitHubApiResponseError":
