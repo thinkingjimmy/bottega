@@ -16329,6 +16329,7 @@
   "9c010b165435c01c": "Die fehlgeschlagene Nachricht konnte nicht in die Zwischenablage kopiert werden.",
   "9c015d3d034316cb": "Verwende die Pfeiltasten, um den fokussierten Wert anzupassen. Halte Shift für größere Schritte. Pos1 und Ende setzen Minimum und Maximum. Mit Tab wechselst du zwischen Sättigung und Helligkeit.",
   "9c02cb24883723b8": "Neu",
+  "9c0640662d7ea39f": [["plan"], ", bis ", ["date"]],
   "9c0c2b3c20e3c78b": [
     [
       "count",

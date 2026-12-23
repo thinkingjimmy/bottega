@@ -12,7 +12,7 @@ import {
 } from "@t3tools/client-runtime/bottega/connect-plan";
 import type { BillingOffer, BillingPlan } from "@t3tools/contracts";
 import { useGT, part, plural } from "gt-react";
-import { ChevronLeftIcon, ExternalLinkIcon } from "lucide-react";
+import { ChevronLeftIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -29,7 +29,6 @@ function TextLink({
   disabled = false,
   className,
   children,
-  external = false,
   ref,
 }: {
   readonly onClick: () => void;
@@ -37,7 +36,6 @@ function TextLink({
   readonly className?: string;
   readonly children: React.ReactNode;
   readonly ref?: React.Ref<HTMLButtonElement>;
-  readonly external?: boolean;
 }) {
   return (
     <button
@@ -50,7 +48,6 @@ function TextLink({
         className,
       )}
     >
-      {external ? <ExternalLinkIcon aria-hidden="true" className="size-3" /> : null}
       {children}
     </button>
   );
@@ -82,11 +79,9 @@ export function ConnectPlanManageContent({
     if (page === "plan") renewLinkRef.current?.focus();
   }, [page]);
   if (manage === null) return null;
-  const { current, validUntil, daysLeft, expiring, upgrade, renewal } = manage;
+  const { current, validUntil, daysLeft, expiring, upgrade, renewal, yearly } = manage;
   const name = CONNECT_PLAN_NAMES[current];
   const busy = checkout.opening !== null;
-  const yearly = (name_: BillingPlan) =>
-    plan.offers.find((candidate) => candidate.offer === name_) ?? null;
   const computersShort = (name_: BillingPlan) =>
     name_ === "basic" ? gt`1 computer` : gt`3 computers`;
   const dateOf = (time: number) => text.validUntil(time);
@@ -100,7 +95,7 @@ export function ConnectPlanManageContent({
       <div className="flex items-baseline gap-2.5">
         <span className="text-2xl font-semibold tracking-tight text-foreground">{name}</span>
         {validUntil === null ? null : expiring && daysLeft !== null ? (
-          <span className="font-medium text-warning">
+          <span className="font-medium text-warning-foreground">
             {gt`${plural(
               { days: daysLeft },
               {
@@ -117,20 +112,15 @@ export function ConnectPlanManageContent({
   );
 
   const ordersLink = (
-    <TextLink
-      disabled={busy}
-      external
-      className="no-underline hover:underline"
-      onClick={() => void checkout.openOrders()}
-    >
+    <TextLink disabled={busy} onClick={() => void checkout.openOrders()}>
       {checkout.opening === "orders" ? <Spinner /> : null}
       {gt`Orders and receipts`}
     </TextLink>
   );
 
   if (shown === "plan") {
-    const basic = yearly("basic");
-    const pro = yearly("pro");
+    const basic = yearly.basic;
+    const pro = yearly.pro;
     const compares = upgrade !== null && basic !== null && pro !== null;
     return (
       <>
@@ -198,7 +188,12 @@ export function ConnectPlanManageContent({
   // Page 2: the renewal. The plan it renews is the current one, or the one quieter change a
   // Pro plan offers.
   const renewPlan = renewAs ?? current;
-  const renewOffer = yearly(renewPlan);
+  const renewOffer =
+    renewal === null
+      ? null
+      : renewPlan === current
+        ? renewal.offer
+        : (renewal.alternative?.offer ?? null);
   const renewalEnd = planRenewalEnd(plan.validUntil);
   const alternative = renewal?.alternative ?? null;
   const switched = renewPlan !== current;
@@ -234,28 +229,28 @@ export function ConnectPlanManageContent({
           <div className="flex items-center justify-between gap-4 border-t border-border/70 py-2.5">
             <span className="text-xs text-muted-foreground">{gt`Valid now`}</span>
             <span className="text-sm font-medium text-foreground">
-              {switched ? `${CONNECT_PLAN_NAMES[current]}, ` : ""}
-              {untilPart(validUntil)}
+              {switched && validUntil !== null
+                ? gt`${{ plan: CONNECT_PLAN_NAMES[current] }}, until ${{ date: dateOf(validUntil) }}`
+                : untilPart(validUntil)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-4 border-t border-border/70 py-2.5">
             <span className="text-xs text-muted-foreground">{gt`After renewal`}</span>
             <span className="text-sm font-medium text-foreground">
-              {switched ? `${CONNECT_PLAN_NAMES[renewPlan]}, ` : ""}
-              {untilPart(renewalEnd)}
+              {switched && renewalEnd !== null
+                ? gt`${{ plan: CONNECT_PLAN_NAMES[renewPlan] }}, until ${{ date: dateOf(renewalEnd) }}`
+                : untilPart(renewalEnd)}
             </span>
           </div>
         </div>
         {switched && validUntil !== null ? (
-          <p className="mt-2.5 px-0.5 text-xs font-medium text-warning">
+          <p className="mt-2.5 px-0.5 text-xs font-medium text-warning-foreground">
             {gt`From ${{ date: dateOf(validUntil) }}, only 1 computer can have remote control on.`}
           </p>
         ) : null}
         {renewOffer !== null ? (
           alternative !== null ? (
-            // Pro: the choice is as wide as its text, the primary button takes the rest. The
-            // left one only changes what the page shows, so it names no price. Row-reverse with wrap: side by side the choice is on the
-            // left; stacked, the primary button is first.
+            // Row-reverse with wrap: side by side the view-only choice is on the left; stacked, the primary button is first.
             <div className="mt-3.5 flex flex-row-reverse flex-wrap gap-2.5">
               <Button
                 className="min-w-28 flex-1"
@@ -267,7 +262,7 @@ export function ConnectPlanManageContent({
               </Button>
               <Button
                 variant="outline"
-                disabled={!checkout.canBuy}
+                disabled={busy}
                 onClick={() => setRenewAs(switched ? null : alternative.plan)}
               >
                 {switched ? gt`Stay with Pro` : gt`Use Basic`}

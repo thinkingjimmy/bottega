@@ -358,7 +358,9 @@ export function ConnectAccountFullDialog({
           <AccountFullUpgrade environmentId={offer.environmentId} onOpened={onCancel} />
         ) : null
       }
-      showNeedMore={billing === "on" && !upgradeOffered}
+      showNeedMore={
+        plan !== null && (plan.status === "trial" || plan.status === "paid") && !upgradeOffered
+      }
       onSwitch={onSwitch}
       onCancel={onCancel}
     />

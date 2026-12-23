@@ -297,6 +297,11 @@ export interface ConnectPlanManage {
     readonly offer: BillingOfferView;
     readonly alternative: { readonly plan: BillingPlan; readonly offer: BillingOfferView } | null;
   } | null;
+  /** The yearly offer of each plan page 1 prices its column with, null when unusable or absent. */
+  readonly yearly: {
+    readonly basic: BillingOfferView | null;
+    readonly pro: BillingOfferView | null;
+  };
 }
 
 /**
@@ -322,7 +327,8 @@ export function resolveConnectPlanManage(input: {
     validUntil,
     daysLeft,
     expiring,
-    opensOn: expiring ? "renew" : "plan",
+    // A renewal page without a yearly offer has nothing to press: stay on the plan page.
+    opensOn: expiring && own !== null ? "renew" : "plan",
     upgrade,
     renewal:
       own === null
@@ -332,6 +338,7 @@ export function resolveConnectPlanManage(input: {
             offer: own,
             alternative: other === null ? null : { plan: "basic", offer: other },
           },
+    yearly: { basic: findPlanOffer(plan, "basic"), pro: findPlanOffer(plan, "pro") },
   };
 }
 

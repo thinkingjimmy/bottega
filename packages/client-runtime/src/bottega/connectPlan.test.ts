@@ -361,7 +361,7 @@ describe("resolveConnectPlanManage", () => {
         validUntil: iso(at(12, 27, 10, 2026)),
         offers: [PRO, UPGRADE],
       },
-      opensOn: "renew",
+      opensOn: "plan",
       upgrade: UPGRADE,
       renewal: null,
     },
@@ -370,7 +370,28 @@ describe("resolveConnectPlanManage", () => {
     expect(resolved?.opensOn).toBe(opensOn);
     expect(resolved?.upgrade).toEqual(upgrade);
     expect(resolved?.renewal).toEqual(renewal);
-    expect(resolved?.expiring).toBe(opensOn === "renew");
+  });
+
+  it("opens on the plan page when the renewal has no offer, though the plan expires", () => {
+    const resolved = manage({
+      plan: "basic" as const,
+      limit: 1,
+      validUntil: iso(at(12, 27, 10, 2026)),
+      offers: [PRO, UPGRADE],
+    });
+    expect(resolved?.expiring).toBe(true);
+    expect(resolved?.opensOn).toBe("plan");
+  });
+
+  it("prices nothing from an offer whose currency cannot be written", () => {
+    const resolved = manage({
+      plan: "pro" as const,
+      limit: 3,
+      validUntil: iso(at(12, 27, 10, 2026)),
+      offers: [offer("pro", 5000, "not-a-currency"), offer("basic", 3000, "USD")],
+    });
+    expect(resolved?.yearly).toEqual({ basic: offer("basic", 3000, "USD"), pro: null });
+    expect(resolved?.renewal).toBeNull();
   });
 
   it("is null for a plan that is not paid", () => {
