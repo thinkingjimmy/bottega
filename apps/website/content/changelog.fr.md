@@ -2,6 +2,31 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-23 — v0.2.6
+
+- Dans le menu du projet, choisissez Déplacer vers un autre ordinateur pour transférer les fichiers, les tables Base, les applications publiées et les documents vers un autre ordinateur du même compte.
+- Avant de confirmer le transfert, consultez la liste des éléments qui resteront sur l’ordinateur d’origine, dont les anciennes conversations en lecture seule.
+- Après le transfert, les raccourcis épinglés sur votre téléphone peuvent retrouver la même application ou table Base dès que vous vous connectez directement au nouvel ordinateur.
+- Quand vous reportez une conversation, choisissez Écrire à mon futur moi pour laisser une carte postale qui apparaîtra sous le dernier message au retour de la conversation.
+- Touchez une pile d’images dans un message pour les déployer dans l’ordre d’ajout, puis touchez-la à nouveau pour les regrouper.
+  ![Trois captures d’itinéraires se déploient dans le même ordre sur ordinateur et sur iOS.](/changelog/v0.2.6/image-stack.gif)
+- Activez Groupes de fils et Multi-colonnes dans Labs pour suivre côte à côte plusieurs conversations d’un même groupe.
+- Sur mobile, passez à une autre conversation du groupe sans revenir à la barre latérale.
+- Dans le sélecteur de modèles sur ordinateur, utilisez les icônes du haut pour changer de fournisseur ou ouvrez Plus de fournisseurs pour voir les autres.
+- Dans Espace, classez les documents et les tables Base de chaque projet dans des dossiers et des sous-dossiers.
+- Définissez un système de design par défaut pour un dossier afin que les nouvelles maquettes et présentations reprennent ses styles.
+- Ouvrez une nouvelle conversation dans le même projet et demandez à Bottega de retrouver et de modifier un document ou une présentation.
+- Dans Base, prévisualisez les images et les vidéos jointes directement dans la table et ouvrez-les en plein écran.
+- Le champ Fichier du projet de Base permet de lier le fichier d’origine et de l’ouvrir depuis une ligne sans importer de copie.
+- Quand vous changez de conversation dans un projet, la même application ou table Base reste ouverte dans le panneau latéral.
+- Les liens externes dans l’aperçu d’un fichier HTML s’ouvrent dans le navigateur intégré de Bottega.
+- Dans Connect, désactivez Contrôle à distance pour empêcher les autres appareils d’utiliser un ordinateur tout en y gardant votre session ouverte.
+- Si vous atteignez le nombre d’ordinateurs autorisé par votre forfait, vous pouvez transférer l’accès à distance d’un autre ordinateur vers celui que vous utilisez.
+- Dans Utilisation, ouvrez Limites pour comparer côte à côte les quotas sur cinq heures et sur une semaine, avec l’heure de réinitialisation au-dessus de chaque barre.
+  ![Chaque modèle affiche le quota sur cinq heures à gauche et le quota hebdomadaire à droite, avec les heures de réinitialisation au-dessus.](/changelog/v0.2.6/usage-limits.png)
+- Dans Répartition, triez les modèles par coût ou par nombre de tokens et sélectionnez-en un pour suivre son utilisation au fil du temps.
+- Si la recherche de mises à jour en arrière-plan échoue, l’application de bureau réessaie avant d’afficher une alerte.
+
 ## 2026-12-20 — v0.2.5
 
 - Saisissez /fork pour essayer une autre piste dans une nouvelle discussion qui repart de la dernière réponse.
