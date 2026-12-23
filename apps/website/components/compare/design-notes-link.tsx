@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Locale, localized design notes copy, and a themed crop of the model picker.
- * [OUTPUT]: Links to the model picker note from the comparison index and T3 Code detail.
+ * [OUTPUT]: Links to the model picker note from the comparison index page.
  * [POS]: Shared entry to Design Notes within the website comparison pages.
  * [PROTOCOL]: Update this header when making changes.
  */

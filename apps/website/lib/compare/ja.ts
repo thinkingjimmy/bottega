@@ -74,6 +74,10 @@ export const compareJa = {
     updated: "最終更新：2026-11-29",
     methodology: "公開ドキュメントおよび Bottega の現行リリース機能に基づいています。",
     sectionSummary: "ひと目でわかる結論",
+    sectionDesign: "デザインと操作体験の違い",
+    designExperienceBody:
+      "Bottega は T3 Code のエンジンを共有しつつ、デスクトップとモバイルの UI を独自に設計しています。デザインノートでは、その一部の設計判断を画面比較とともに紹介しています。",
+    readDesignNotes: "デザインノートを読む",
     sectionMatrix: "機能比較",
     sectionDifferences: "主な違い",
     sectionFaq: "よくある質問",

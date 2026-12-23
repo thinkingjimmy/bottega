@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses Locale, CompareSlug, SiteCatalog, CompareCatalog, FeatureSidebar, DownloadSection, icons, and site chrome
- * [OUTPUT]: Renders a localized comparison with a verdict, matrix, differences, FAQ, and a related design note for T3 Code
+ * [OUTPUT]: Renders a localized comparison with a verdict, optional T3 Code design-experience section, matrix, differences, and FAQ
  * [POS]: Locale-neutral competitor comparison detail page
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,7 +18,7 @@ import { D, Stroke } from "../icons";
 import { PageStructuredData } from "../pages/structured-data";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
-import { DesignNotesLink } from "./design-notes-link";
+import { CompareDesignSection } from "./compare-design-section";
 
 export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: string }) {
   const match = compareBySlug(locale, slug);
@@ -30,6 +30,7 @@ export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: 
   const ui = compare.ui;
   const sections = [
     { id: "summary", label: ui.sectionSummary },
+    ...(compareSlug === "t3-code" ? [{ id: "design", label: ui.sectionDesign }] : []),
     { id: "matrix", label: ui.sectionMatrix },
     { id: "differences", label: ui.sectionDifferences },
     { id: "faq", label: ui.sectionFaq },
@@ -59,8 +60,6 @@ export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: 
             <span>{ui.methodology}</span>
           </p>
 
-          {compareSlug === "t3-code" && <DesignNotesLink locale={locale} />}
-
           <section className="compare-section" id="summary">
             <h2>{ui.sectionSummary}</h2>
             <div className="compare-verdict">
@@ -88,6 +87,15 @@ export function CompareDetailPageView({ locale, slug }: { locale: Locale; slug: 
               </div>
             </div>
           </section>
+
+          {compareSlug === "t3-code" && (
+            <CompareDesignSection
+              locale={locale}
+              title={ui.sectionDesign}
+              body={ui.designExperienceBody}
+              ctaLabel={ui.readDesignNotes}
+            />
+          )}
 
           <section className="compare-section" id="matrix">
             <h2>{ui.sectionMatrix}</h2>
