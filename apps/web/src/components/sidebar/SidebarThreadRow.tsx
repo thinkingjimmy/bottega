@@ -23,7 +23,9 @@ import {
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
 import { projectIconTintClassName } from "../../projectIconColors";
 import { contextMenuPositionOf, contextMenuSourceOf } from "../../contextMenuSource";
-import { requestCustomSnooze } from "../customSnoozeDialogStore";
+// bottega: One picker for notes and plain snoozes.
+import { SnoozeMenuItems } from "~/bottega/snooze/SnoozeMenuItems";
+import type { SnoozeChoice } from "~/components/customSnoozeDialogStore";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useClientSettings } from "../../hooks/useSettings";
@@ -191,7 +193,8 @@ import {
   useLinkedThreadPullRequestWithSupport,
   ThreadSearchPullRequestNumber,
 } from "../ThreadStatusIndicators";
-import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "../Sidebar.snooze";
+// bottega: The shared rows resolve selections from these displayed times.
+import { resolveSnoozePresets } from "../Sidebar.snooze";
 import { useThreadShell } from "../../state/entities";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
@@ -202,7 +205,8 @@ import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../provi
 import { useThreadRunningTerminalIds } from "../../state/terminalSessions";
 import { Button, InlineButton } from "../ui/button";
 import { Kbd } from "../ui/kbd";
-import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
+// bottega: The row component owns time details and letter buttons.
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -550,7 +554,8 @@ export function SidebarThreadTooltip({
 function SnoozeMenuButton(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSnooze: (preset: Pick<SnoozePreset, "snoozedUntil">) => void;
+  // bottega: A user can attach a letter to the selected time.
+  onSnooze: (preset: SnoozeChoice) => void;
   timestampFormat: TimestampFormat;
   environmentId: EnvironmentId;
   /** Set while the thread shows Woke: the button turns into the Woke alarm and the menu leads with Dismiss. */
@@ -604,35 +609,13 @@ function SnoozeMenuButton(props: {
             <MenuSeparator />
           </>
         ) : null}
-        {presets.map((preset) => (
-          <MenuItem
-            key={preset.id}
-            onClick={(event) => {
-              event.stopPropagation();
-              const picked = pickSnoozePreset(
-                presets,
-                preset.id,
-                timestampFormat,
-                environmentId,
-                messages,
-              );
-              if (picked) onSnooze(picked);
-            }}
-          >
-            {preset.label}
-            <MenuItemDetail>{preset.whenLabel}</MenuItemDetail>
-          </MenuItem>
-        ))}
-        {presets.length > 0 ? <MenuSeparator /> : null}
-        <MenuItem
-          onClick={async (event) => {
-            event.stopPropagation();
-            const choice = await requestCustomSnooze();
-            if (choice) onSnooze(choice);
-          }}
-        >
-          <T>Custom…</T>
-        </MenuItem>
+        {/* bottega: Keep the letter button separate from immediate snooze. */}
+        <SnoozeMenuItems
+          presets={presets}
+          timestampFormat={timestampFormat}
+          environmentId={environmentId}
+          onSnooze={onSnooze}
+        />
       </MenuPopup>
     </Menu>
   );
@@ -905,10 +888,12 @@ export function resolveSidebarThreadStatus(
   );
   const wokeAtDate = wokeAt === null ? null : parseTimestampDate(wokeAt);
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
+  // bottega: A pending postcard survives ordinary read markers.
   const isWoke =
     wokeAtDate !== null &&
-    (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
-    thread.settledOverride !== "settled";
+    (thread.snoozeLetter != null ||
+      ((lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
+        thread.settledOverride !== "settled"));
   // bottega: Share Bottega's quiet connection status presentation with RecentThreadSwitcher.
   const topStatus =
     resolveSidebarConnectionTopStatus(status, gt, environmentAvailability) ??
@@ -1031,7 +1016,8 @@ type SidebarThreadRowProps = {
     event: PointerEvent,
   ) => void;
   onUnsettle: (threadRef: ScopedThreadRef) => void;
-  onSnooze: (threadRef: ScopedThreadRef, preset: Pick<SnoozePreset, "snoozedUntil">) => void;
+  // bottega: Keep the note paired with its target thread.
+  onSnooze: (threadRef: ScopedThreadRef, preset: SnoozeChoice) => void;
   onUnsnooze: (threadRef: ScopedThreadRef) => void;
   onUnpin: (threadRef: ScopedThreadRef) => void;
   onAcknowledgeWoke?: ((threadRef: ScopedThreadRef, wokeAt: string) => void) | undefined;
@@ -1187,13 +1173,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   );
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const wokeAtDate = props.wokeAt === null ? null : parseTimestampDate(props.wokeAt);
+  // bottega: A pending postcard survives ordinary read markers.
   const isWoke =
     wokeAtDate !== null &&
-    (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
-    thread.settledOverride !== "settled";
+    (thread.snoozeLetter != null ||
+      ((lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
+        thread.settledOverride !== "settled"));
   const wokeAt = isWoke ? props.wokeAt : null;
+  // bottega: A letter can only be dismissed where the user can read it.
   const handleDismissWoke =
-    wokeAt === null || !onAcknowledgeWoke ? null : () => onAcknowledgeWoke(threadRef, wokeAt);
+    wokeAt === null || thread.snoozeLetter || !onAcknowledgeWoke
+      ? null
+      : () => onAcknowledgeWoke(threadRef, wokeAt);
   const shouldRecede = shouldRecedeThreadListRow({
     status,
     isUnread,
@@ -1341,7 +1332,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     event.stopPropagation();
     onUnpin(threadRef);
   };
-  const handleSnoozePreset = (preset: Pick<SnoozePreset, "snoozedUntil">) => {
+  // bottega: Handle a confirmed postcard like a direct snooze.
+  const handleSnoozePreset = (preset: SnoozeChoice) => {
     onSnooze(threadRef, preset);
   };
   const [snoozeMenuOpenRaw, setSnoozeMenuOpen] = useState(false);

@@ -268,6 +268,26 @@ function withShortcutDetails(
   });
 }
 
+// bottega: System context menus and the palette cannot show two buttons in a row.
+export function buildSnoozeActions(
+  presets: ReadonlyArray<SnoozePreset>,
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<`snooze:${string}`>> {
+  const times = [
+    ...presets.map(({ id, label, whenLabel }) => ({ id, label, detail: whenLabel })),
+    { id: "custom", label: resolve(msg("Custom…")), separatorBefore: presets.length > 0 },
+  ];
+  return [
+    ...times.map((time) => ({ ...time, id: `snooze:${time.id}` as const })),
+    {
+      id: "snooze:letter",
+      label: resolve(msg("Write to your future self")),
+      separatorBefore: true,
+      children: times.map((time) => ({ ...time, id: `snooze:letter:${time.id}` as const })),
+    },
+  ];
+}
+
 export function buildThreadActionMenuItems(
   state: ThreadActionMenuState,
   resolve: MessageResolver = mSource,
@@ -331,18 +351,8 @@ export function buildThreadActionMenuItems(
                 label: resolve(msg({ context: "verb, snooze the thread" })`Snooze`),
                 icon: "clock",
                 disabled: !state.canSnoozeNow,
-                children: [
-                  ...state.snoozePresets.map((preset) => ({
-                    id: `snooze:${preset.id}` as const,
-                    label: preset.label,
-                    detail: preset.whenLabel,
-                  })),
-                  {
-                    id: "snooze:custom" as const,
-                    label: resolve(msg("Custom…")),
-                    separatorBefore: state.snoozePresets.length > 0,
-                  },
-                ],
+                // bottega: Menus with one target per row group letter times in a submenu.
+                children: buildSnoozeActions(state.snoozePresets, resolve),
               },
         ]
       : []),

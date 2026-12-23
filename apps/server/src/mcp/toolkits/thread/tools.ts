@@ -13,6 +13,8 @@ import {
   RuntimeRequestId,
   ProviderUserInputAnswers,
   IsoDateTime,
+  // bottega: Share the same limits as interactive snoozes.
+  SnoozeNote,
   OrchestratorMcpFailure,
   OrchestratorMcpModelSelection,
   OrchestrationV2DispatchCommandResult,
@@ -52,6 +54,8 @@ const ThreadOrganizeTool = Tool.make("t3_thread_organize", {
       "mark_unread",
     ]),
     snoozedUntil: Schema.optional(IsoDateTime),
+    // bottega: Optional reminder, never a model prompt.
+    snoozeNote: Schema.optional(SnoozeNote),
   }),
   success: Schema.Union([
     OrchestrationV2DispatchCommandResult,

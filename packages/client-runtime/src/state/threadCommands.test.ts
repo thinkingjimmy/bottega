@@ -551,26 +551,31 @@ describe("settle and snooze while the environment is offline", () => {
     yield* Fiber.join(pin);
   });
 
+  // bottega: A queued letter must be present both before and after reconnect.
+  const letter = { snoozeNote: "Check one-handed use." };
   it.effect.each([
-    ["settle", { settledOverride: "settled" }],
-    ["snooze", { snoozedUntil: FUTURE }],
-  ] as const)("shows a %s at once and sends it once the shell is live", ([action, shown]) =>
+    ["settle", { settledOverride: "settled" }, {}],
+    ["snooze", { snoozedUntil: FUTURE }, {}],
+    ["snooze", { snoozedUntil: FUTURE, snoozeLetter: { text: letter.snoozeNote } }, letter],
+  ] as const)("shows %s and syncs on reconnect %#", ([action, shown, note]) =>
     Effect.gen(function* () {
       const h = yield* makeHarness({ connected: false });
       const run =
         action === "settle"
           ? h.commands.settle.run(h.registry, target)
-          : h.commands.snooze.run(h.registry, snooze);
+          : h.commands.snooze.run(h.registry, { ...snooze, input: { ...snooze.input, ...note } });
       expect(Exit.isSuccess(yield* Effect.exit(run))).toBe(true);
       expect(h.registry.get(h.visibleAtom)?.threads[0]).toMatchObject(shown);
       expect([...h.registry.get(h.pendingSyncAtom)]).toEqual([THREAD_ID]);
       const entries = yield* queued(h);
       expect(entries).toHaveLength(1);
+      expect(entries[0]?.action).toMatchObject({ type: action, ...note });
 
       yield* h.reconnect();
       const request = yield* Queue.take(h.requests);
       expect(request.command).toMatchObject({
         type: `thread.${action}`,
+        ...note,
         threadId: THREAD_ID,
         commandId: entries[0]!.commandId,
       });

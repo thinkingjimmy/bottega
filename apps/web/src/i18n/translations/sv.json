@@ -418,6 +418,7 @@
       }
     ]
   ],
+  "042bb7f8c8903ee8": "Kommer idag",
   "042d266419921ea6": "Återställ projektets datafil från säkerhetskopia vid behov",
   "042daad18931b56a": "Lista väntande frågor",
   "0433d09e488ada99": ["Anslut till ", ["environment"], " först."],
@@ -440,6 +441,7 @@
     ["usage"],
     " medan den här datorn har ont om minne. Att stoppa agenten hjälper resten."
   ],
+  "047912e442e3be26": "Tillbaka i inkorgen",
   "047c980f665d118c": [
     "Premier · upp till ",
     {
@@ -867,6 +869,7 @@
   "08ee131f304c3cfa": "Committa",
   "08ef681bba89e0dc": "Fjärrstyrning av",
   "08f39c0fb3e4e22b": "Kontexten nästan full",
+  "08f7eac977f783a0": "Skriv till ditt framtida jag",
   "08f979c38ed4282d": ["Använder ", ["model"]],
   "08fe32f007e788f1": "Konfigurera manuellt",
   "08fe3f80641d31db": "Utcheckad",
@@ -1556,6 +1559,7 @@
     ["limit"],
     " bilagor."
   ],
+  "0fd0f13f921410ce": ["Kommer ", ["date"]],
   "0fd4ccd2f7765a83": "Inga återkommande fel hittades.",
   "0fd73b26bb7d56d5": "Återställ den här prompten när dess bilder har sparats.",
   "0fd8078faacdee97": ["Visa ", ["count"]],
@@ -3478,6 +3482,7 @@
       }
     ]
   ],
+  "235d71b9577e9ab9": "Skickat",
   "235ddeb998383690": "Ditt konto har ingen ledig datorplats, så den här datorn har inte anslutits",
   "235efc13ab0959f1": ["Öppna ", ["kind"], " ", ["label"], ": ", ["title"]],
   "23604cafef636979": ["Mest exakt på ", ["language"]],
@@ -3988,6 +3993,7 @@
   "2808dc7e629ca6a2": "Ogiltig TIFF-metadatapekare.",
   "280f5129804c69ed": [["label"], " (valfritt)"],
   "2817cd8f9d90912d": "Textgenerering",
+  "2819ed3b427c32df": ["Skriv ett brev · ", ["time"]],
   "281d3070965b1ad3": "Läs upp färdiga svar med uppspelningsknappen bredvid Kopiera. Värdbaserade leverantörer tar emot svarstexten via den valda miljön; en lokal modell körs på den.",
   "281e7a169c6ed2e3": "Förval…",
   "28245cf117e2dba3": "Standardmetod för merge",
@@ -5482,6 +5488,7 @@
   "36e52cafc2686202": "Anslut till den här miljön för att ändra dess ikon.",
   "36e77667a9ed5c1a": "Lila",
   "36e79f10e316305e": "Förhandsvisningen är begränsad till 1 000 sidor.",
+  "36e83c954c6c6e7e": "Skriv en anteckning till dig själv…",
   "36ea866e0aebcd5a": "Skrivskyddad · avbryter",
   "36ece9a6a959f73c": "Kunde inte starta kloningen.",
   "36f90da0385c22bf": ["Ansluter till ", ["target"], "…"],
@@ -6921,6 +6928,7 @@
   "43641551d79f7e37": "bred full bredd inbäddad sida rendera diagram instrumentpanel artefakt centrerad",
   "4366cec76d6e7174": "Kunde inte stoppa subagenten",
   "43679dd7aa6c6db3": "Ingen dator tillgänglig",
+  "436898b8a75ff12e": "Från dig för en stund sedan",
   "4383f8235fe132bf": "Miljön är tillgänglig via Bottega Connect.",
   "438599b5d62a2f50": [["label"], ": ", ["remaining"], " % kvar över ", ["accounts"], " konton"],
   "438717cb520d3941": [
@@ -7624,6 +7632,7 @@
   "497919553714c876": "Agenttoken",
   "497969cde318496d": "Läser in datorns åtkomstinställningar",
   "497c9e51db9e4bce": "Bara utkast",
+  "497cf1a8e970447e": ["Från dig ", ["elapsed"]],
   "497d24b440a0a956": "Fäll ut enheten",
   "497de5948b2f22db": [["provider"], " uppdaterad: ", ["version"]],
   "49811d498a77ce28": "Primär miljö",
@@ -7682,6 +7691,7 @@
     ". Bottega lagrar eller loggar aldrig din nyckel."
   ],
   "4a1a459e284d0d3e": "Håll titlarna till några ord. Börja med huvudämnet.",
+  "4a1a94d3cc14ed0e": "Visa när brevet skickades och kom fram",
   "4a1d5f1d22d4ecb4": "Talaranteckningar",
   "4a1e6124e121d54f": "Kopiera spårnings-ID",
   "4a235d1b7925d25e": "OTel OTLP telemetri export slutpunkter loggar spår mätvärden Grafana",
@@ -9915,6 +9925,7 @@
     "· körningen väntar på dig"
   ],
   "5ff891d376a6312e": "Lyckades",
+  "5ffbd7e56d31dd1b": "Anteckning när tråden kommer tillbaka",
   "5fff69737b24d87d": "Utkast",
   "5fff6d6605a12a3a": [["host"], " kopplade från den här enheten"],
   "6000c9d9d237a5f1": "Ange en sökväg i arbetsytan",
@@ -11654,6 +11665,7 @@
   "6f1c7414253a4eeb": "Markerar som ej klar...",
   "6f260bda07e34519": "inmatningsfält formaterad text tiptap fet kursiv markdown formaterad wysiwyg",
   "6f2675f0185e0a7c": "Spela in igen",
+  "6f2e438c18a44dfa": ["Ett brev från ", ["date"]],
   "6f35ce6463235127": "Prova",
   "6f3a7b3922cc79e5": "Redan tillfrågad",
   "6f41b7f6200f26b2": "Uppdaterat",
@@ -15122,6 +15134,7 @@
   "90f531e74be9f1ea": ["Vad ska vi bygga i ", ["project"], "?"],
   "90fb00d7799dd2a1": "Skicka",
   "90fc5f40ed8b2f39": "Av",
+  "90fd3904213bd41a": "Till mitt framtida jag",
   "91024f68f8908901": "Inga MCP-servrar",
   "91036859cbc457cc": "Inklistringen i terminalen avbröts. Klistra in igen när terminalen är redo.",
   "9118979e7d982335": "Redo för granskning",
@@ -15329,6 +15342,7 @@
   "93bcc448d9f131d0": "Sidofältets kontroller",
   "93cd1976850fed52": ["Relay avvisade datorbegäran (", ["reason"], ")."],
   "93d04f9d5961e823": "Skicka till en Bottega-tråd",
+  "93d09b982a05c1cd": "Levererat",
   "93da381284a75ab3": ["Din osparade ändring i ”", ["title"], "” kastades."],
   "93df0db4a795b0c2": "Citatet hänvisar inte till ett assistentsvar",
   "93e0eb836924340b": "Välj en fil för projektikonen",
@@ -16215,6 +16229,7 @@
   "9d1ac088112b7b51": "Kör det officiella installationsprogrammet…",
   "9d1b5fc49478c312": "Startas av den första körningen",
   "9d1c65bf768ada62": "Lägg till kort sida vid sida via ”+ Lägg till”, ändra ordning genom att dra och minimera kort till den övre hyllan.",
+  "9d1e0b2a79c58fa8": "Vid återkomst",
   "9d272cd97e977ff6": [["host"], " svarade inte på en hälsokontroll av anslutningen."],
   "9d28d58651b90271": "Markera som oläst",
   "9d29cf02acbd8f57": "Tidigare flyttbekräftelse avbröts. Projektet eller konversationen ändrades.",
@@ -16520,6 +16535,7 @@
       "v": "v"
     }
   ],
+  "9fb06cea56002723": "Skicka",
   "9fb0b1b5ec96a578": "Platt vy",
   "9fb429fda3b1ce10": "Återställ promptens typsnitt till standard",
   "9fb98cdaf4b1fde3": "Läser in video",
@@ -17139,6 +17155,7 @@
   ],
   "a5b31f20efe79cad": "Den andra datorn verifierar fortfarande de överförda filerna. Kontrollera igen om en stund.",
   "a5c1aee697204304": "Skapad",
+  "a5c2ee56974e4d81": ["Till mig den ", ["date"]],
   "a5c773ea160bd33a": "Stäng sökningen",
   "a5cbec569b4e2cbb": "Slå upp",
   "a5d0450a81e31cfa": "Klistra in hemligheten",
@@ -19015,6 +19032,7 @@
   "b657e8b493467eb8": ["Återansluter till ", ["environment"]],
   "b65827a0bb2842d9": "behöver uppdateras manuellt",
   "b65e73db003e86f6": "Kunde inte uppdatera åtkomsten till Bottega Connect.",
+  "b65e8e5ff1dfdfc8": "Från dig igår",
   "b665a3402d3b6132": "Uppdatera pull requests",
   "b667ece21d884a48": ["Spara och skicka (", ["shortcut"], ")"],
   "b6696b946a92478c": [["name"], " (installation, när klar)"],
@@ -20310,6 +20328,7 @@
   "c39262527ef4b7a0": "Agentöverlämning och delegering",
   "c39d3d15fe08b066": "Körningen listar det inte längre.",
   "c3a48b9bbe9004ae": "Visa förbrukad användning",
+  "c3aeaa45820bf6e8": "Läst",
   "c3b322e041dd88da": "Skapa en token",
   "c3b53d05717c10dd": "Versionshantering",
   "c3b9d0afcb711282": "Processampel som servern håller i minnet. Servern samplar bara medan diagnostiken är öppen, och detta nollställs när servern startar om.",
@@ -21439,6 +21458,7 @@
   "cdda050d769e26c1": "Växla panelen med tråddetaljer",
   "cddc988a3dec56bf": "Använder den senaste commiten i basgrenens spårade fjärrgren, även om namnet skiljer sig. Annars används grenen med samma namn på origin. Använder din lokala gren om fjärrgrenen saknas.",
   "cddefc89c74b753c": "Leverantörsuppdateringarna misslyckades",
+  "cde8a8ab3737dea3": "Brevet har lagts undan",
   "cdea84304882e4b6": [
     "Inloggningen som pull requests i ",
     ["repository"],
@@ -22672,6 +22692,7 @@
     ]
   ],
   "d898082a9245a9ad": "Välj ditt kortkommando",
+  "d8a431a88ca81214": "Skriv ett brev",
   "d8a8a0cad598b743": "Installera Bottega på telefonen och logga in på Bottega Connect för att få push-aviseringar och liveaktiviteter.",
   "d8aa38c63052c605": "Försök starta övervakaren igen",
   "d8acbd125d2486c5": [
@@ -24446,6 +24467,7 @@
   "ea64e3280d1052b1": "Andra trådar",
   "ea6854b703167275": "Ögonblicksbilden är inte redo att kopieras.",
   "ea6c1f6091fa653a": "Minst ett kort måste förbli synligt",
+  "ea8061af469044b2": "Till mig imorgon",
   "ea854dbad6af20c2": [
     [
       "status",
@@ -26182,6 +26204,7 @@
   "fb632a01cf5ff680": "Till exempel 192.168.1.10:3773",
   "fb68ae7ea4686b5e": "Anslut den valda miljön och försök igen.",
   "fb6aec30fa6cb71c": "Identitetsfil",
+  "fb74f822e9af39a0": "Kommer imorgon",
   "fb761922741fe1c4": "Tidsgränsen nåddes vid avregistrering av mobil enhet hos reläet.",
   "fb7f161a96a63695": "Läser in diff…",
   "fb81ab8ccef840ae": "Öka",
@@ -26351,6 +26374,7 @@
   "fd863349018b1913": "Utkastet är inte tillgängligt",
   "fd895c390f33d87d": "Flytta den här tråden",
   "fd8f43bc63f03412": "Åsidosatt av",
+  "fd8f6e4bcc88bf19": "Tills vidare",
   "fd93f4720ff70aaf": "Inga",
   "fd99201d73f2bd1d": "fönster fånga skärmbild",
   "fd9f4d3d3f64f954": "köade",

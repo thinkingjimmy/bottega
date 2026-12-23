@@ -848,10 +848,14 @@ function ThreadDetailBody(
   }, [snoozed, snoozedUntil, lifecycleNow]);
   // The usage-limit recovery card shows this snooze and its Wake now.
   const lifecycleSnoozed = snoozed && !threadLimitRecoveryOwnsSnooze(props.selectedThread);
-  const settled = configLoaded && props.selectedThread.settledOverride === "settled";
   const wokeAt = configLoaded ? threadWokeAt(props.selectedThread, { now: lifecycleNow }) : null;
+  // bottega: A delivered letter takes precedence over the settled status line.
+  const letter = wokeAt ? props.selectedThread.snoozeLetter : null;
+  const settled = configLoaded && !letter && props.selectedThread.settledOverride === "settled";
   const woke = isThreadWokeUnseen({
     wokeAt,
+    // bottega: A run finishing cannot acknowledge the postcard.
+    snoozeLetter: letter,
     settled,
     lastVisitedAt: props.selectedThread.lastVisitedAt,
     latestRunCompletedAt: props.selectedThread.latestRun?.completedAt ?? null,
@@ -887,7 +891,12 @@ function ThreadDetailBody(
             ? await unsettleThread({ ...target, input: { ...target.input, reason: "user" } })
             : await visitThread({
                 ...target,
-                input: { ...target.input, visitedAt: wokeAt ?? lifecycleNow },
+                // bottega: Acknowledge this delivery, even after a later passive visit.
+                input: {
+                  ...target.input,
+                  visitedAt: wokeAt ?? lifecycleNow,
+                  ...(letter ? { acknowledgeLetterSentAt: letter.sentAt } : {}),
+                },
               });
     props.setStatusRequests((current) =>
       current[request.threadKey] !== request
@@ -991,6 +1000,8 @@ function ThreadDetailBody(
         : null;
     return {
       key: "lifecycle",
+      // bottega: Only the delivered letter replaces the wake line.
+      ...(letter && wokeAt && !lifecycleSnoozed ? { delivery: { letter, time: wokeAt } } : {}),
       icon: settled && !lifecycleSnoozed ? "checkmark.circle" : "alarm",
       label: lifecycleSnoozed
         ? wake === null

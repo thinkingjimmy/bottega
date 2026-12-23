@@ -49,7 +49,11 @@ vi.mock("gt-react", async (importOriginal) => {
   };
 });
 vi.mock("../components/customSnoozeDialogStore", () => ({
-  requestCustomSnooze: async () => ({ snoozedUntil: "2099-01-02T00:00:00Z" }),
+  // bottega: A confirmed postcard adds a note to the time chosen in the menu.
+  requestCustomSnooze: async (letter?: { snoozedUntil?: string }) => ({
+    snoozedUntil: letter?.snoozedUntil ?? "2099-01-02T00:00:00Z",
+    ...(letter ? { snoozeNote: "Try one-handed use" } : {}),
+  }),
 }));
 vi.mock("../components/ThreadGroupDialog", () => ({
   joinableGroups: () => [],
@@ -315,16 +319,22 @@ describe("thread menu settle", () => {
 });
 
 describe("thread menu snooze", () => {
+  // bottega: Presets and custom times must carry the whole choice to the sidebar.
+  const hour = "2099-01-01T00:00:00Z";
+  const custom = "2099-01-02T00:00:00Z";
+  const snoozeNote = "Try one-handed use";
   it.each([
-    ["snooze:hour", "2099-01-01T00:00:00Z"],
-    ["snooze:custom", "2099-01-02T00:00:00Z"],
+    ["snooze:hour", { id: "hour", label: "In 1 hour", whenLabel: "3 PM", snoozedUntil: hour }],
+    ["snooze:custom", { snoozedUntil: custom }],
+    ["snooze:letter:hour", { snoozedUntil: hour, snoozeNote }],
+    ["snooze:letter:custom", { snoozedUntil: custom, snoozeNote }],
   ] as const)(
     "%s snoozes through the sidebar so it can move to the next thread",
-    async (action, snoozedUntil) => {
+    async (action, expected) => {
       state.granted.add("secondary");
       const snoozed: unknown[] = [];
       const unregister = registerSnoozeAndAdvance((threadRef, choice) => {
-        snoozed.push([threadRef, choice.snoozedUntil]);
+        snoozed.push([threadRef, choice]);
         recordEffect("snooze-and-advance");
       });
       state.show.mockResolvedValue(action);
@@ -332,7 +342,7 @@ describe("thread menu snooze", () => {
       await state.completed.promise;
       unregister();
       expect(state.effects).toEqual(["snooze-and-advance"]);
-      expect(snoozed).toEqual([[target, snoozedUntil]]);
+      expect(snoozed).toEqual([[target, expected]]);
     },
   );
 

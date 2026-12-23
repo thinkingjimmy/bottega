@@ -78,6 +78,8 @@ import { vcsEnvironment } from "../../state/vcs";
 import { useChildThreadInputs, readThreadShell, waitForThreadShell } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";
 import { environmentShell } from "../../state/shell";
+// bottega: A delivered note takes the place of the plain wake reminder.
+import { SnoozeLetterNotice } from "~/bottega/snooze/SnoozeLetterNotice";
 import {
   SettledThreadStatusLine,
   SnoozedThreadStatusLine,
@@ -265,9 +267,14 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       ? threadWokeAt(activeThreadShell, { now: snoozeClock })
       : null;
   const markThreadVisited = useMarkThreadVisited();
-  const acknowledgeActiveThreadWoke = () => {
-    if (activeThreadRef === null || activeThreadWokeAt === null) return;
-    markThreadVisited(activeThreadRef, activeThreadWokeAt);
+  // bottega: Only a confirmed receipt retires a letter.
+  const acknowledgeActiveThreadWoke = async () => {
+    if (activeThreadRef === null || activeThreadWokeAt === null) return false;
+    return markThreadVisited(
+      activeThreadRef,
+      activeThreadWokeAt,
+      activeThreadShell?.snoozeLetter?.sentAt,
+    );
   };
   const acknowledgeActiveThreadWokeStable = useStableCallback(acknowledgeActiveThreadWoke);
   const activeThreadLocalVisitedAt = useUiStateStore((store) =>
@@ -279,6 +286,8 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   );
   const activeThreadWokeVisible = isThreadWokeUnseen({
     wokeAt: activeThreadWokeAt,
+    // bottega: Completion and passive visits only dismiss plain wake notices.
+    snoozeLetter: activeThreadShell?.snoozeLetter,
     settled: activeThreadShell?.settledOverride === "settled",
     lastVisitedAt: activeThreadLastVisitedAt,
     latestRunCompletedAt: activeLatestRun?.completedAt ?? null,
@@ -741,6 +750,14 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
         onAction={() => void handleUnsnoozeActiveThreadStable()}
       />
     )
+  ) : // bottega: A group member can receive a letter while staying settled.
+  activeThreadWokeVisible && activeThreadWokeAt && activeThreadShell?.snoozeLetter ? (
+    <SnoozeLetterNotice
+      key={`${activeThreadKey}:${activeThreadWokeAt}`}
+      letter={activeThreadShell.snoozeLetter}
+      wokeAt={activeThreadWokeAt}
+      onAcknowledge={acknowledgeActiveThreadWoke}
+    />
   ) : activeThreadSettled ? (
     showSettledComposer ? null : (
       settledStatus

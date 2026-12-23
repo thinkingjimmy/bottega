@@ -41,7 +41,13 @@ export type ThreadUndoStep =
   /** `orderKey: null` restores a pin saved without a manual order; omitted pins at the top. */
   | { readonly action: "pin"; readonly orderKey?: string | null }
   | { readonly action: "reorderActive"; readonly orderKey: string }
-  | { readonly action: "snooze"; readonly snoozedUntil: string };
+  // bottega: Restore a letter when undo restores its snooze.
+  | {
+      readonly action: "snooze";
+      readonly snoozedUntil: string;
+      readonly snoozeNote?: string;
+      readonly restoreLetterSentAt?: string;
+    };
 
 export type ThreadUndoPlan = readonly [ThreadUndoStep, ...ThreadUndoStep[]];
 
@@ -53,6 +59,8 @@ export function planThreadUndo(
     readonly activeOrderKey?: string | null;
     readonly unsettledAt?: string | null;
     readonly snoozedUntil?: string | null;
+    // bottega: Carry the user’s note through settle and pin undo.
+    readonly snoozeLetter?: { readonly text: string; readonly sentAt: string } | null;
   } | null,
 ): ThreadUndoPlan {
   if (action === "snooze") return [{ action: "unsnooze" }];
@@ -63,7 +71,19 @@ export function planThreadUndo(
   // Pinning clears snooze on the server; restore it after restoring pin placement.
   const snooze =
     thread?.snoozedUntil != null
-      ? [{ action: "snooze" as const, snoozedUntil: thread.snoozedUntil }]
+      ? // bottega: Do not manufacture a letter for a plain snooze.
+        [
+          {
+            action: "snooze" as const,
+            snoozedUntil: thread.snoozedUntil,
+            ...(thread.snoozeLetter
+              ? {
+                  snoozeNote: thread.snoozeLetter.text,
+                  restoreLetterSentAt: thread.snoozeLetter.sentAt,
+                }
+              : {}),
+          },
+        ]
       : [];
   if (action === "unpin") return [pin, ...snooze];
   // Settling clears the pin and the manual active position; a pinned thread keeps both for unpin.

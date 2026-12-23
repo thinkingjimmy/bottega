@@ -286,18 +286,28 @@ function useMarkThreadUnread() {
 export function useMarkThreadVisited() {
   const visitThreadMutation = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const markThreadVisited = useUiStateStore((state) => state.markThreadVisited);
-  return (target: ScopedThreadRef, visitedAt: string) => {
+  // bottega: Only explicit dismissals carry the displayed postmark.
+  return async (target: ScopedThreadRef, visitedAt: string, acknowledgeLetterSentAt?: string) => {
     if (
       readEnvironmentServerConfigLoaded(target.environmentId) &&
       readThreadShell(target)?.lastVisitedAt !== undefined
     ) {
-      void visitThreadMutation({
+      // bottega: Return the receipt result so a failed read can be retried.
+      const result = await visitThreadMutation({
         environmentId: target.environmentId,
-        input: { threadId: target.threadId, visitedAt },
+        // bottega: A delayed acknowledgement targets its original letter.
+        input: {
+          threadId: target.threadId,
+          visitedAt,
+          ...(acknowledgeLetterSentAt ? { acknowledgeLetterSentAt } : {}),
+        },
       });
-      return;
+      return result._tag === "Success";
     }
+    // bottega: A local visit cannot confirm delivery to the host.
+    if (acknowledgeLetterSentAt) return false;
     markThreadVisited(scopedThreadKey(target), visitedAt);
+    return true;
   };
 }
 
@@ -1120,7 +1130,8 @@ export function useThreadActions() {
     });
   };
 
-  const unsnoozeThread = async (target: ScopedThreadRef) => {
+  // bottega: Cancelling a snooze must not deliver the letter.
+  const unsnoozeThread = async (target: ScopedThreadRef, discardLetter = false) => {
     if (!readEnvironmentServerConfigLoaded(target.environmentId)) {
       return AsyncResult.failure(
         Cause.fail(
@@ -1134,11 +1145,21 @@ export function useThreadActions() {
     ThreadUndo.invalidate("snooze", scopedThreadKey(target));
     return unsnoozeThreadMutation({
       environmentId: target.environmentId,
-      input: { threadId: target.threadId, reason: "user" },
+      // bottega: Only undo discards the letter.
+      input: {
+        threadId: target.threadId,
+        reason: "user",
+        ...(discardLetter ? { discardLetter: true } : {}),
+      },
     });
   };
 
-  const snoozeThread = async (target: ScopedThreadRef, snoozedUntil: string) => {
+  // bottega: Attach the optional text to the existing action.
+  const snoozeThread = async (
+    target: ScopedThreadRef,
+    snoozedUntil: string,
+    snoozeNote?: string,
+  ) => {
     if (!readEnvironmentServerConfigLoaded(target.environmentId)) {
       return AsyncResult.failure(
         Cause.fail(
@@ -1163,7 +1184,8 @@ export function useThreadActions() {
     const action = ThreadUndo.begin("snooze", scopedThreadKey(target));
     const result = await snoozeThreadMutation({
       environmentId: target.environmentId,
-      input: { threadId: target.threadId, snoozedUntil },
+      // bottega: Publish the note and snooze together.
+      input: { threadId: target.threadId, snoozedUntil, ...(snoozeNote ? { snoozeNote } : {}) },
     });
     if (result._tag !== "Success") {
       action.finish();
@@ -1197,7 +1219,8 @@ export function useThreadActions() {
             return result;
           }
           case "unsnooze":
-            return unsnoozeThread(target);
+            // bottega: The undo path retracts, rather than wakes, a letter.
+            return unsnoozeThread(target, true);
           case "pin":
             return sendPin(target, step.orderKey === undefined ? {} : { orderKey: step.orderKey });
           case "reorderActive":
@@ -1205,7 +1228,14 @@ export function useThreadActions() {
           case "snooze":
             return snoozeThreadMutation({
               environmentId: target.environmentId,
-              input: { threadId: target.threadId, snoozedUntil: step.snoozedUntil },
+              // bottega: Undo restores the original message.
+              input: {
+                threadId: target.threadId,
+                snoozedUntil: step.snoozedUntil,
+                ...(step.snoozeNote
+                  ? { snoozeNote: step.snoozeNote, restoreLetterSentAt: step.restoreLetterSentAt }
+                  : {}),
+              },
             });
         }
       },

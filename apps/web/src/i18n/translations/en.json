@@ -427,6 +427,7 @@
       }
     ]
   ],
+  "042bb7f8c8903ee8": "Arrives today",
   "042d266419921ea6": "Restore the project data file from backup if needed",
   "042daad18931b56a": "List pending questions",
   "0433d09e488ada99": ["Connect to ", ["environment"], " first."],
@@ -449,6 +450,7 @@
     ["usage"],
     " while this machine is low on memory. Stopping it helps the rest."
   ],
+  "047912e442e3be26": "Back in your inbox",
   "047c980f665d118c": [
     "Premier · up to ",
     {
@@ -876,6 +878,7 @@
   "08ee131f304c3cfa": "Commit",
   "08ef681bba89e0dc": "Remote control off",
   "08f39c0fb3e4e22b": "Context nearly full",
+  "08f7eac977f783a0": "Write to your future self",
   "08f979c38ed4282d": ["Using ", ["model"]],
   "08fe32f007e788f1": "Configure manually",
   "08fe3f80641d31db": "Checked out",
@@ -1555,6 +1558,7 @@
     ["limit"],
     "-attachment limit."
   ],
+  "0fd0f13f921410ce": ["Arrives ", ["date"]],
   "0fd4ccd2f7765a83": "No repeated failures found.",
   "0fd73b26bb7d56d5": "Restore this prompt once its images are saved.",
   "0fd8078faacdee97": ["Expand ", ["count"]],
@@ -3462,6 +3466,7 @@
       }
     ]
   ],
+  "235d71b9577e9ab9": "Mailed",
   "235ddeb998383690": "Your account has no free computer slot, so this computer hasn’t joined",
   "235efc13ab0959f1": ["Open ", ["kind"], " ", ["label"], ": ", ["title"]],
   "23604cafef636979": ["Most accurate in ", ["language"]],
@@ -3961,6 +3966,7 @@
   "2808dc7e629ca6a2": "Invalid TIFF metadata pointer.",
   "280f5129804c69ed": [["label"], " (optional)"],
   "2817cd8f9d90912d": "Text generation",
+  "2819ed3b427c32df": ["Write a letter · ", ["time"]],
   "281d3070965b1ad3": "Read completed replies with the play button beside Copy. Hosted providers receive the response text through the selected environment; a local model runs on it.",
   "281e7a169c6ed2e3": "Preset…",
   "28245cf117e2dba3": "Default merge method",
@@ -5453,6 +5459,7 @@
   "36e52cafc2686202": "Connect to this environment to change its icon.",
   "36e77667a9ed5c1a": "Purple",
   "36e79f10e316305e": "Preview limited to 1,000 pages.",
+  "36e83c954c6c6e7e": "Write a note to yourself…",
   "36ea866e0aebcd5a": "Read-only · cancelling",
   "36ece9a6a959f73c": "Could not start the clone.",
   "36f90da0385c22bf": ["Connecting to ", ["target"], "…"],
@@ -6882,6 +6889,7 @@
   "43641551d79f7e37": "wide full width inline page render chart dashboard artifact centered",
   "4366cec76d6e7174": "Could not stop subagent",
   "43679dd7aa6c6db3": "No machine available",
+  "436898b8a75ff12e": "From you a moment ago",
   "4383f8235fe132bf": "This environment is available through Bottega Connect.",
   "438599b5d62a2f50": [["label"], ": ", ["remaining"], "% left across ", ["accounts"], " accounts"],
   "438717cb520d3941": [
@@ -7579,6 +7587,7 @@
   "497919553714c876": "Agent token",
   "497969cde318496d": "Loading this computer’s access settings",
   "497c9e51db9e4bce": "Drafts only",
+  "497cf1a8e970447e": ["From you ", ["elapsed"]],
   "497d24b440a0a956": "Unfold device",
   "497de5948b2f22db": [["provider"], " updated: ", ["version"]],
   "49811d498a77ce28": "Primary environment",
@@ -7637,6 +7646,7 @@
     ". Bottega never stores or logs your key."
   ],
   "4a1a459e284d0d3e": "Keep titles to a few words. Lead with the main subject.",
+  "4a1a94d3cc14ed0e": "View mailing and delivery times",
   "4a1d5f1d22d4ecb4": "Speaker notes",
   "4a1e6124e121d54f": "Copy trace ID",
   "4a235d1b7925d25e": "OTel OTLP telemetry export endpoints logs traces metrics Grafana",
@@ -9841,6 +9851,7 @@
     "· the run waits for you"
   ],
   "5ff891d376a6312e": "Succeeded",
+  "5ffbd7e56d31dd1b": "Note to show when this thread wakes",
   "5fff69737b24d87d": "Draft",
   "5fff6d6605a12a3a": [["host"], " disconnected this device"],
   "6000c9d9d237a5f1": "Enter a workspace path",
@@ -11569,6 +11580,7 @@
   "6f1c7414253a4eeb": "Un-settling...",
   "6f260bda07e34519": "composer rich text tiptap bold italic markdown styled wysiwyg",
   "6f2675f0185e0a7c": "Record again",
+  "6f2e438c18a44dfa": ["A letter from ", ["date"]],
   "6f35ce6463235127": "Try it",
   "6f3a7b3922cc79e5": "Already asked",
   "6f41b7f6200f26b2": "Upgraded",
@@ -15015,6 +15027,7 @@
   "90f531e74be9f1ea": ["What should we build in ", ["project"], "?"],
   "90fb00d7799dd2a1": "Submit",
   "90fc5f40ed8b2f39": "Off",
+  "90fd3904213bd41a": "To my future self",
   "91024f68f8908901": "No MCP servers",
   "91036859cbc457cc": "Terminal paste interrupted. Paste again when the terminal is ready.",
   "9118979e7d982335": "Ready for review",
@@ -15222,6 +15235,7 @@
   "93bcc448d9f131d0": "Sidebar controls",
   "93cd1976850fed52": ["Relay rejected the machine request (", ["reason"], ")."],
   "93d04f9d5961e823": "Send to a Bottega thread",
+  "93d09b982a05c1cd": "Delivered",
   "93da381284a75ab3": ["Your unsaved edit in “", ["title"], "” was discarded."],
   "93df0db4a795b0c2": "The citation does not refer to an assistant response",
   "93e0eb836924340b": "Choose a project icon file",
@@ -16114,6 +16128,7 @@
   "9d1ac088112b7b51": "Running the official installer…",
   "9d1b5fc49478c312": "Started by the first run",
   "9d1c65bf768ada62": "Add side-by-side cards from + Add, reorder them by dragging, and minimize cards into the top shelf.",
+  "9d1e0b2a79c58fa8": "On wake",
   "9d272cd97e977ff6": [["host"], " did not respond to a connection health check."],
   "9d28d58651b90271": "Mark unread",
   "9d29cf02acbd8f57": "Previous move confirmation cancelled. Project or conversation changed.",
@@ -16407,6 +16422,7 @@
       "v": "v"
     }
   ],
+  "9fb06cea56002723": "Send",
   "9fb0b1b5ec96a578": "Flat view",
   "9fb429fda3b1ce10": "Reset prompt font to default",
   "9fb98cdaf4b1fde3": "Loading video",
@@ -17027,6 +17043,7 @@
   ],
   "a5b31f20efe79cad": "The other computer is still verifying the transferred files. Check again in a moment.",
   "a5c1aee697204304": "Created at",
+  "a5c2ee56974e4d81": ["To myself on ", ["date"]],
   "a5c773ea160bd33a": "Close find",
   "a5cbec569b4e2cbb": "Lookup",
   "a5d0450a81e31cfa": "Paste the secret",
@@ -18893,6 +18910,7 @@
   "b657e8b493467eb8": ["Reconnecting to ", ["environment"]],
   "b65827a0bb2842d9": "needs a manual update",
   "b65e73db003e86f6": "Could not update Bottega Connect access.",
+  "b65e8e5ff1dfdfc8": "From you yesterday",
   "b665a3402d3b6132": "Refresh pull requests",
   "b667ece21d884a48": ["Save and send (", ["shortcut"], ")"],
   "b6696b946a92478c": [["name"], " (setup, on settle)"],
@@ -20162,6 +20180,7 @@
   "c39262527ef4b7a0": "Agent handoff & delegation",
   "c39d3d15fe08b066": "This run no longer lists it.",
   "c3a48b9bbe9004ae": "Show usage consumed",
+  "c3aeaa45820bf6e8": "Got it",
   "c3b322e041dd88da": "Create a token",
   "c3b53d05717c10dd": "Source control",
   "c3b9d0afcb711282": "In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.",
@@ -21287,6 +21306,7 @@
   "cdda050d769e26c1": "Toggle thread details panel",
   "cddc988a3dec56bf": "Uses the latest commit of the base branch’s tracked remote branch, even if its name differs. Otherwise uses the same-named branch on origin. Uses your local branch if that remote branch is missing.",
   "cddefc89c74b753c": "Provider updates failed",
+  "cde8a8ab3737dea3": "Letter put away",
   "cdea84304882e4b6": [
     "The login pull requests in ",
     ["repository"],
@@ -22511,6 +22531,7 @@
     ]
   ],
   "d898082a9245a9ad": "Choose your shortcut",
+  "d8a431a88ca81214": "Write a letter",
   "d8a8a0cad598b743": "Install Bottega on your phone and sign in to Bottega Connect to get push notifications and Live Activities.",
   "d8aa38c63052c605": "Retry monitor",
   "d8acbd125d2486c5": [
@@ -24272,6 +24293,7 @@
   "ea64e3280d1052b1": "Other threads",
   "ea6854b703167275": "The snapshot is not ready to copy.",
   "ea6c1f6091fa653a": "At least one card must stay visible",
+  "ea8061af469044b2": "To myself tomorrow",
   "ea854dbad6af20c2": [
     [
       "status",
@@ -25997,6 +26019,7 @@
   "fb632a01cf5ff680": "For example, 192.168.1.10:3773",
   "fb68ae7ea4686b5e": "Connect the selected environment and try again.",
   "fb6aec30fa6cb71c": "Identity file",
+  "fb74f822e9af39a0": "Arrives tomorrow",
   "fb761922741fe1c4": "Relay mobile device unregistration timed out.",
   "fb7f161a96a63695": "Loading diff…",
   "fb81ab8ccef840ae": "Increase",
@@ -26166,6 +26189,7 @@
   "fd863349018b1913": "Draft unavailable",
   "fd895c390f33d87d": "Move this thread",
   "fd8f43bc63f03412": "Overridden by",
+  "fd8f6e4bcc88bf19": "Indefinitely",
   "fd93f4720ff70aaf": "None",
   "fd99201d73f2bd1d": "window capture screenshot",
   "fd9f4d3d3f64f954": "queued",

@@ -43,6 +43,7 @@ import { useSwipeRowDormant } from "../../home/swipe-row-activation";
 import { ThreadSwipeable } from "../../home/thread-swipe-actions";
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 import { useScaledTextRole } from "../../settings/appearance/useScaledTextRole";
+import { chooseLetterTime, LETTER_ACTION, MobileSnoozeLetterSheet } from "./MobileSnoozeLetter";
 import { CustomSnoozeSheet } from "../../threads/CustomSnoozeSheet";
 import { ThreadGroupIcon } from "../../threads/ThreadGroupEditSheet";
 import {
@@ -143,6 +144,8 @@ export interface MobileThreadGroupRowProps {
   readonly onSnoozeThread: (
     thread: EnvironmentThreadShell,
     snoozedUntil: string,
+    // bottega: The picker may attach one private letter.
+    snoozeNote?: string,
   ) => Promise<boolean>;
   readonly onUnsnoozeThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
   readonly onPinThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
@@ -183,10 +186,12 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
 
   const rowIdentity = `group:${section}:${group.id}`;
   const [boundIdentity, setBoundIdentity] = useState(rowIdentity);
+  const [letter, setLetter] = useState<{ row: string; time: string } | null>(null);
   const [customSnoozeOpen, setCustomSnoozeOpen] = useState(false);
   if (boundIdentity !== rowIdentity) {
     setBoundIdentity(rowIdentity);
     setCustomSnoozeOpen(false);
+    setLetter(null);
   }
   const rowIdentityRef = useRef<string | null>(rowIdentity);
   const pressStartX = useRef<number | null>(null);
@@ -242,8 +247,11 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
   );
 
   const snoozePresetActions = useMemo(
-    () => buildMobileGroupSnoozePresetActions(snoozePresets, m),
-    [m, snoozePresets],
+    () => [
+      ...buildMobileGroupSnoozePresetActions(snoozePresets, m),
+      { id: LETTER_ACTION, title: gt`Write to your future self`, image: "envelope", subtitle: "" },
+    ],
+    [gt, m, snoozePresets],
   );
 
   const destinations = useMemo(
@@ -266,7 +274,7 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
   );
 
   const runGroupAction = useCallback(
-    (action: MobileGroupActionKind, snoozedUntil?: string) => {
+    (action: MobileGroupActionKind, snoozedUntil?: string, snoozeNote?: string) => {
       const targets = resolveLiveMobileGroupTargets({
         liveThreads: readLiveThreadShells(),
         fallbackMembers: members,
@@ -278,6 +286,7 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
         targets,
         action,
         snoozedUntil,
+        snoozeNote,
         callbacks: {
           onPinThread,
           onUnpinThread,
@@ -302,6 +311,10 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
 
   const handleMenuAction = useCallback(
     ({ nativeEvent }: { readonly nativeEvent: { readonly event: string } }) => {
+      if (nativeEvent.event === LETTER_ACTION) {
+        chooseLetterTime(props.snoozePresets, m, (time) => setLetter({ row: rowIdentity, time }));
+        return;
+      }
       const result = resolveMobileGroupMenuDispatch(
         {
           event: nativeEvent.event,
@@ -348,6 +361,7 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
       onNewThreadInGroup,
       props.snoozePresets,
       runGroupAction,
+      rowIdentity,
       snoozePresets,
     ],
   );
@@ -771,6 +785,13 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
 
   return (
     <View collapsable={false}>
+      {letter?.row === rowIdentity ? (
+        <MobileSnoozeLetterSheet
+          time={letter.time}
+          onClose={() => setLetter(null)}
+          onSend={(time, text) => runGroupAction("snooze", time, text)}
+        />
+      ) : null}
       {customSnoozeOpen ? (
         <CustomSnoozeSheet
           onClose={() => setCustomSnoozeOpen(false)}

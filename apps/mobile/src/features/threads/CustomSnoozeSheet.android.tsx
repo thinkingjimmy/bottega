@@ -44,6 +44,8 @@ import {
 
 type Props = {
   readonly onClose: () => void;
+  // bottega: Writing a letter has one more step before snoozing.
+  readonly submitLabel?: string;
   readonly onSnooze: (snoozedUntil: string) => void;
 };
 
@@ -264,7 +266,8 @@ export function CustomSnoozeSheet(props: Props) {
                     colors={{ contentColor: colors["--color-foreground"] }}
                   >
                     <Text style={bodyTypography}>
-                      {gt({ context: "verb, confirm button" })`Snooze`}
+                      {/* bottega: A letter still needs confirmation in the composer. */}
+                      {props.submitLabel ?? gt({ context: "verb, confirm button" })`Snooze`}
                     </Text>
                   </TextButton>
                 </Row>

@@ -74,7 +74,7 @@ import { isVisiblePanel } from "~/bottega/featureVisibility";
 import { recallCheckoutIsRepo } from "~/components/ChatView.logic";
 import { dockFloatingPreviewInPanel } from "~/components/preview/agentOpenedPreviews";
 import { threadGroupDestinations, useSnoozeWakeClock } from "~/components/Sidebar.logic";
-import type { SnoozePreset } from "~/components/Sidebar.snooze";
+import type { SnoozeChoice } from "~/components/customSnoozeDialogStore";
 import {
   openThreadGroupDialog,
   ungrouped,
@@ -1512,10 +1512,14 @@ export function useMultiColumnWorkspace(input: {
           }
         }
       },
-      onSnoozeGroup: (choice: Pick<SnoozePreset, "snoozedUntil">) => {
+      onSnoozeGroup: (choice: SnoozeChoice) => {
         if (!canSettle) return;
         for (const member of groupActionTargets.snooze) {
-          void snoozeThread(scopeThreadRef(member.environmentId, member.id), choice.snoozedUntil);
+          void snoozeThread(
+            scopeThreadRef(member.environmentId, member.id),
+            choice.snoozedUntil,
+            choice.snoozeNote,
+          );
         }
       },
       onWakeGroup: () => {

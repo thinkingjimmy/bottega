@@ -12,7 +12,13 @@ export const PendingThreadTriage = Schema.Struct({
   commandId: CommandId,
   action: Schema.Union([
     Schema.Struct({ type: Schema.Literal("settle") }),
-    Schema.Struct({ type: Schema.Literal("snooze"), snoozedUntil: Schema.String }),
+    // bottega: Keep the note with its time while the host is offline.
+    Schema.Struct({
+      type: Schema.Literal("snooze"),
+      snoozedUntil: Schema.String,
+      snoozeNote: Schema.optionalKey(Schema.String),
+      restoreLetterSentAt: Schema.optionalKey(Schema.String),
+    }),
   ]),
   queuedAt: Schema.DateTimeUtcFromString,
   /** The thread as the user saw it; if it shows otherwise on reconnect, the change is dropped. */

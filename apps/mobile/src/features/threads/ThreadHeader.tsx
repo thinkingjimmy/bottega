@@ -27,6 +27,8 @@ import {
 } from "../../state/session";
 import { useNowAfter } from "../../lib/clock";
 import { useThreadListActions } from "../home/useThreadListActions";
+// bottega: Offer the same postcard action in the header and the thread list.
+import { useHeaderLetter } from "../apps/workspace/MobileSnoozeLetter";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import { threadTitleActions, threadTitleDeadline, threadTitleSnoozes } from "./threadList";
 import { useThreadListNow } from "./use-thread-list-now";
@@ -157,7 +159,8 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const denied = useEnvironmentScopeDenied(environmentId, AuthOrchestrationOperateScope);
   const thread = !denied && serverConfig ? props.thread : undefined;
-  const triage = useThreadListActions();
+  // bottega: The inbox can stay mounted behind this thread.
+  const triage = useThreadListActions("header");
   const [customFor, setCustomFor] = useState<string | null>(null);
   const listNow = useThreadListNow(thread ? [thread] : []);
   const gateNow = useNowAfter(threadTitleDeadline(thread ?? null));
@@ -165,6 +168,8 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const menu = thread && threadTitleActions(thread, now);
   const snoozeKey = thread && menu?.snooze ? `${environmentId}:${thread.id}` : null;
   if (customFor !== null && customFor !== snoozeKey) setCustomFor(null);
+  // bottega: Changing threads cancels an unsent letter.
+  const letter = useHeaderLetter(snoozeKey, serverConfig?.settings.snoozePresets, m);
   const titleMenu: AppBarMenuItem[] = [];
   if (thread && menu && serverConfig) {
     const pin = menu.pin;
@@ -200,6 +205,8 @@ export function ThreadHeader(props: ThreadHeaderProps) {
             title: gt({ context: "custom snooze time" })`Custom…`,
             onPress: () => setCustomFor(snoozeKey),
           },
+          // bottega: Native menus have a single target per item.
+          letter.item,
         ],
       });
     }
@@ -439,6 +446,10 @@ export function ThreadHeader(props: ThreadHeaderProps) {
       {inspectorControl.launcherSheet}
       {/* bottega: Group custom snooze picker when snoozing an entire group from the header menu. */}
       {groupHeader.customSnoozeSheet}
+      {/* bottega: A group header handles its own recipients. */}
+      {!groupHeader.active && thread
+        ? letter.sheet((until, note) => void triage.snoozeThread(thread, until, note))
+        : null}
       {!groupHeader.active && thread && customFor && customFor === snoozeKey ? (
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1 }}>
           <CustomSnoozeSheet

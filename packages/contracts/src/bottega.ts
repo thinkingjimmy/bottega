@@ -1,10 +1,11 @@
 /**
  * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, and Bottega project move contracts.
- * [OUTPUT]: Shared message image stack settings and host contracts for Apps, project data, project move, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, the remote control state of a computer, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
+ * [OUTPUT]: Snooze letters, shared message image stack settings and host contracts for Apps, project data, project move, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, the remote control state of a computer, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
  * [POS]: Bottega contracts shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import {
   maxBaseHeaderTextLength,
@@ -41,6 +42,31 @@ export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactType
 export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
 export * from "./bottegaProjectMove.ts";
 export * from "./projectFilePath.ts";
+
+export const MAX_SNOOZE_NOTE_LENGTH = 2000;
+export const SnoozeNote = TrimmedNonEmptyString.check(Schema.isMaxLength(MAX_SNOOZE_NOTE_LENGTH));
+export const SnoozeLetter = Schema.Struct({
+  text: SnoozeNote,
+  sentAt: IsoDateTime,
+  /** Keep the delivery time when a later action clears the snooze. */
+  wokeAt: Schema.optional(IsoDateTime),
+});
+export type SnoozeLetter = typeof SnoozeLetter.Type;
+
+/** Settling or pinning cancels a future delivery, but cannot acknowledge a delivered note. */
+export function deliveredSnoozeLetter(
+  thread: {
+    readonly snoozeLetter?: SnoozeLetter | null | undefined;
+    readonly snoozedUntil?: DateTime.Utc | null | undefined;
+  },
+  now: DateTime.Utc,
+): SnoozeLetter | null {
+  const letter = thread.snoozeLetter;
+  if (!letter || letter.wokeAt) return letter ?? null;
+  return thread.snoozedUntil && DateTime.isLessThanOrEqualTo(thread.snoozedUntil, now)
+    ? { ...letter, wokeAt: DateTime.formatIso(thread.snoozedUntil) }
+    : null;
+}
 
 export const ConnectPeerRefusalReason = Schema.Literals(["signed_out", "disconnected"]);
 export type ConnectPeerRefusalReason = typeof ConnectPeerRefusalReason.Type;

@@ -1,3 +1,5 @@
+// bottega: Use one dialog request through the calendar and letter steps.
+import { SnoozeLetterDialog } from "~/bottega/snooze/SnoozeLetterDialog";
 import { useId, useRef, useState } from "react";
 import { T, useGT } from "gt-react";
 import { useNavigate } from "@tanstack/react-router";
@@ -61,6 +63,17 @@ export function CustomSnoozeDialog({ request }: { readonly request: CustomSnooze
   const amountInputRef = useRef<HTMLInputElement>(null);
   // Base UI reports no number for text it can't parse, so remember what was typed since the last one.
   const unparsedAmounts = useRef(new Set<string>());
+  // bottega: Presets open the letter directly. No snooze is committed until Send.
+  const [letterTime, setLetterTime] = useState(request.letter?.snoozedUntil);
+  if (request.letter && letterTime) {
+    return (
+      <SnoozeLetterDialog
+        snoozedUntil={letterTime}
+        timestampFormat={request.letter.timestampFormat}
+        onFinish={(choice) => finishCustomSnooze(choice, request)}
+      />
+    );
+  }
   const input: CustomSnoozeInput =
     mode === "date" ? { mode, date: localSnoozeDate(date), time } : { mode, amount, unit };
   return (
@@ -87,7 +100,9 @@ export function CustomSnoozeDialog({ request }: { readonly request: CustomSnooze
               );
               return;
             }
-            finishCustomSnooze({ snoozedUntil }, request);
+            // bottega: The date picker is only the first step for a letter.
+            if (request.letter) setLetterTime(snoozedUntil);
+            else finishCustomSnooze({ snoozedUntil }, request);
           }}
         >
           <DialogHeader>
@@ -266,7 +281,8 @@ export function CustomSnoozeDialog({ request }: { readonly request: CustomSnooze
               <T>Cancel</T>
             </Button>
             <Button type="submit">
-              <T context="verb">Snooze</T>
+              {/* bottega: State the next action before opening the editor. */}
+              {request.letter ? <T>Write a letter</T> : <T context="verb">Snooze</T>}
             </Button>
           </DialogFooter>
         </form>

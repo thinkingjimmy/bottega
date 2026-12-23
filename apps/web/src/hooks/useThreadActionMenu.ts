@@ -6,7 +6,8 @@ import {
 } from "../components/ThreadGroupDialog";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
+// bottega: Keep the letter through the header and palette action paths.
+import { chooseSnooze } from "~/bottega/snooze/chooseSnooze";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
 import {
   type AtomCommandResult,
@@ -24,7 +25,8 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { type M, msg, useMessages } from "gt-react";
 
-import { pickSnoozePreset, resolveSnoozePresets } from "../components/Sidebar.snooze";
+// bottega: All menu picks are resolved by chooseSnooze.
+import { resolveSnoozePresets } from "../components/Sidebar.snooze";
 import {
   buildThreadActionMenuItems,
   canMarkLatestRunUnread,
@@ -207,18 +209,17 @@ export function useThreadActionMenu(input: {
         return;
       }
       if (action.startsWith("snooze:")) {
-        const preset =
-          action === "snooze:custom"
-            ? await requestCustomSnooze()
-            : pickSnoozePreset(
-                snoozePresets,
-                action.slice("snooze:".length),
-                timestampFormat,
-                threadRef.environmentId,
-                m,
-              );
+        // bottega: Detached windows send the same complete choice as the sidebar.
+        const preset = await chooseSnooze(
+          action,
+          snoozePresets,
+          timestampFormat,
+          threadRef.environmentId,
+          m,
+        );
         if (!preset || snoozeAndAdvance(threadRef, preset)) return;
-        const result = await snoozeThread(threadRef, preset.snoozedUntil);
+        // bottega: In-place snoozes have no sidebar handler to forward the note.
+        const result = await snoozeThread(threadRef, preset.snoozedUntil, preset.snoozeNote);
         if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
           failureToast(m(msg("Failed to snooze thread")), squashAtomCommandFailure(result), m);
         }

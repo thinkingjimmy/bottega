@@ -225,6 +225,13 @@ const threadOf = (event: OrchestrationV2DomainEvent): OrchestrationV2AppThread |
   }
 };
 
+// bottega: Guest streams use cached owner events. Strip private metadata on a copy.
+function guestEvent<Event extends { readonly payload: object }>(event: Event): Event {
+  if (!("snoozeLetter" in event.payload)) return event;
+  const { snoozeLetter: _letter, ...payload } = event.payload;
+  return { ...event, payload };
+}
+
 /** A guest sees that a file changed, never the text of the change, whatever its status. */
 const withoutFileText = (item: OrchestrationV2TurnItem): OrchestrationV2TurnItem => {
   if (item.type !== "file_change") return item;
@@ -589,7 +596,8 @@ const make = Effect.gen(function* () {
           const shown =
             item.event.type === "turn-item.updated"
               ? { ...item, event: { ...item.event, payload: withoutFileText(item.event.payload) } }
-              : item;
+              : // bottega: A letter can travel on any full thread update.
+                { ...item, event: guestEvent(item.event) };
           const updated = threadOf(item.event);
           const view = updated === null ? null : viewOf(updated);
           return view === null
@@ -607,10 +615,14 @@ const make = Effect.gen(function* () {
     const untilExpiry = Effect.sleep(
       Math.max(0, Date.parse(share.expiresAt) - DateTime.toEpochMillis(yield* DateTime.now)),
     );
+    // bottega: The opening snapshot has the same privacy boundary as live events.
+    const { snoozeLetter: _letter, ...sharedThread } = snapshot.projection.thread;
     const bounded = buildBoundedThreadProjection({
       snapshotSequence: snapshot.snapshotSequence,
       projection: projectThreadProjectionForWire({
         ...snapshot.projection,
+        // bottega: Include only the owner metadata guests can see.
+        thread: sharedThread,
         turnItems: snapshot.projection.turnItems.map(withoutFileText),
         visibleTurnItems: snapshot.projection.visibleTurnItems.map(rowWithoutFileText),
       }),

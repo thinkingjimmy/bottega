@@ -19,6 +19,12 @@ import {
   getThreadListRowAppearance,
 } from "./thread-list-row-appearance";
 import { RowPressable } from "../../components/ui/RowPressable";
+// bottega: Native menus support one action per row.
+import {
+  chooseLetterTime,
+  LETTER_ACTION,
+  MobileSnoozeLetterSheet,
+} from "../apps/workspace/MobileSnoozeLetter";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
@@ -1127,7 +1133,12 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   readonly onRenameThread: (thread: EnvironmentThreadShell) => void;
   readonly onRegenerateThreadTitle: (thread: EnvironmentThreadShell) => void;
   readonly onSettleThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
-  readonly onSnoozeThread: (thread: EnvironmentThreadShell, snoozedUntil: string) => void;
+  // bottega: A letter is optional.
+  readonly onSnoozeThread: (
+    thread: EnvironmentThreadShell,
+    snoozedUntil: string,
+    snoozeNote?: string,
+  ) => void;
   readonly onUnsnoozeThread: (thread: EnvironmentThreadShell) => void;
   readonly onUnsettleThread: (thread: EnvironmentThreadShell) => void;
   readonly onArchiveThread: (thread: EnvironmentThreadShell) => void;
@@ -1325,6 +1336,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   );
   const handleSettle = useCallback(() => onSettleThread(thread), [onSettleThread, thread]);
   // bottega: Bind the custom snooze sheet to the thread that opened it so recycling cannot target another thread.
+  // bottega: A recycled row must never inherit an open letter.
+  const [letter, setLetter] = useState<{ row: string; time: string } | null>(null);
   const [customSnoozeThread, setCustomSnoozeThread] = useState<EnvironmentThreadShell | null>(null);
   // Recycling changes identity without remounting; clear local UI directly because equality may skip the render closure.
   const rowIdentity = `${thread.environmentId}:${thread.id}`;
@@ -1332,6 +1345,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   if (boundIdentity !== rowIdentity) {
     setBoundIdentity(rowIdentity);
     setCustomSnoozeThread(null);
+    // bottega: Discard a draft when the row is recycled.
+    setLetter(null);
   }
   const handleSnooze = useCallback(
     (snoozedUntil: string) => onSnoozeThread(thread, snoozedUntil),
@@ -1387,6 +1402,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         subtitle: preset.whenLabel,
       })),
       { id: "snooze:custom", title: gt({ context: "custom snooze time" })`Custom…` },
+      // bottega: Open the letter flow without changing the preset actions.
+      { id: LETTER_ACTION, title: gt`Write to your future self`, image: "envelope" },
     ],
     [gt, snoozePresets],
   );
@@ -1747,6 +1764,11 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         });
       }
       if (nativeEvent.event === "delete") handleDelete();
+      // bottega: Only posting the letter schedules this thread.
+      if (nativeEvent.event === LETTER_ACTION) {
+        chooseLetterTime(props.snoozePresets, m, (time) => setLetter({ row: rowIdentity, time }));
+        return;
+      }
       if (nativeEvent.event === "snooze:custom") {
         setCustomSnoozeThread(thread);
         return;
@@ -1785,6 +1807,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       handlePin,
       handleSettle,
       handleSnooze,
+      // bottega: Scope the date picker to the originating row.
+      rowIdentity,
       handleSetAutoSettle,
       handleUnpin,
       handleUnsettle,
@@ -2352,6 +2376,14 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
 
   return (
     <View collapsable={false}>
+      {/* bottega: Canceling leaves the thread untouched. */}
+      {letter?.row === rowIdentity ? (
+        <MobileSnoozeLetterSheet
+          time={letter.time}
+          onClose={() => setLetter(null)}
+          onSend={(time, text) => onSnoozeThread(thread, time, text)}
+        />
+      ) : null}
       {customSnoozeThread && (
         <CustomSnoozeSheet
           onClose={() => setCustomSnoozeThread(null)}

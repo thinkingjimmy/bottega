@@ -427,6 +427,7 @@
       }
     ]
   ],
+  "042bb7f8c8903ee8": "Kommt heute an",
   "042d266419921ea6": "Stelle die Projektdatendatei bei Bedarf aus einer Sicherung wieder her",
   "042daad18931b56a": "Offene Fragen auflisten",
   "0433d09e488ada99": ["Verbinde dich zuerst mit ", ["environment"], "."],
@@ -449,6 +450,7 @@
     ["usage"],
     ", während dieser Rechner wenig Arbeitsspeicher hat. Diesen Agenten zu stoppen hilft den übrigen."
   ],
+  "047912e442e3be26": "Zurück im Posteingang",
   "047c980f665d118c": [
     "Premier · bis zu ",
     {
@@ -876,6 +878,7 @@
   "08ee131f304c3cfa": "Committen",
   "08ef681bba89e0dc": "Fernsteuerung deaktiviert",
   "08f39c0fb3e4e22b": "Kontext fast voll",
+  "08f7eac977f783a0": "Schreib deinem zukünftigen Ich",
   "08f979c38ed4282d": ["Verwendet ", ["model"]],
   "08fe32f007e788f1": "Manuell konfigurieren",
   "08fe3f80641d31db": "Ausgecheckt",
@@ -1572,6 +1575,7 @@
     ["limit"],
     " Anhängen erreicht."
   ],
+  "0fd0f13f921410ce": ["Ankunft am ", ["date"]],
   "0fd4ccd2f7765a83": "Keine wiederholten Fehler gefunden.",
   "0fd73b26bb7d56d5": "Stelle diesen Prompt wieder her, sobald seine Bilder gespeichert sind.",
   "0fd8078faacdee97": ["Aufklappen ", ["count"]],
@@ -3517,6 +3521,7 @@
       }
     ]
   ],
+  "235d71b9577e9ab9": "Abgeschickt",
   "235ddeb998383690": "Dein Konto hat keinen freien Computerplatz, daher ist dieser Computer nicht beigetreten",
   "235efc13ab0959f1": [["kind"], " ", ["label"], " öffnen: ", ["title"]],
   "23604cafef636979": ["Am genauesten auf ", ["language"]],
@@ -4029,6 +4034,7 @@
   "2808dc7e629ca6a2": "Ungültiger TIFF-Metadatenzeiger.",
   "280f5129804c69ed": [["label"], " (optional)"],
   "2817cd8f9d90912d": "Textgenerierung",
+  "2819ed3b427c32df": ["Brief schreiben · ", ["time"]],
   "281d3070965b1ad3": "Lesen Sie fertige Antworten mit der Wiedergabe-Schaltfläche neben „Kopieren“ vor. Gehostete Anbieter erhalten den Antworttext über die ausgewählte Umgebung; ein lokales Modell läuft darauf.",
   "281e7a169c6ed2e3": "Vorlage…",
   "28245cf117e2dba3": "Standard-Merge-Methode",
@@ -5530,6 +5536,7 @@
   "36e52cafc2686202": "Verbinde dich mit dieser Umgebung, um ihr Symbol zu ändern.",
   "36e77667a9ed5c1a": "Lila",
   "36e79f10e316305e": "Vorschau auf 1.000 Seiten begrenzt.",
+  "36e83c954c6c6e7e": "Schreib dir eine Notiz…",
   "36ea866e0aebcd5a": "Schreibgeschützt · Abbruch läuft",
   "36ece9a6a959f73c": "Das Klonen konnte nicht gestartet werden.",
   "36f90da0385c22bf": ["Verbindung zu ", ["target"], " wird hergestellt…"],
@@ -7013,6 +7020,7 @@
   "43641551d79f7e37": "breit volle breite inline seite rendern diagramm dashboard artefakt zentriert",
   "4366cec76d6e7174": "Subagent konnte nicht gestoppt werden",
   "43679dd7aa6c6db3": "Kein Rechner verfügbar",
+  "436898b8a75ff12e": "Von dir, gerade eben",
   "4383f8235fe132bf": "Diese Umgebung ist über Bottega Connect verfügbar.",
   "438599b5d62a2f50": [["label"], ": ", ["remaining"], " % übrig über ", ["accounts"], " Konten"],
   "438717cb520d3941": [
@@ -7721,6 +7729,7 @@
   "497919553714c876": "Agent-Token",
   "497969cde318496d": "Zugriffseinstellungen dieses Computers werden geladen",
   "497c9e51db9e4bce": "Nur Entwürfe",
+  "497cf1a8e970447e": ["Von dir, ", ["elapsed"]],
   "497d24b440a0a956": "Gerät aufklappen",
   "497de5948b2f22db": [["provider"], " aktualisiert: ", ["version"]],
   "49811d498a77ce28": "Primäre Umgebung",
@@ -7779,6 +7788,7 @@
     " gespeichert. Bottega speichert oder protokolliert deinen Schlüssel niemals."
   ],
   "4a1a459e284d0d3e": "Titel auf wenige Wörter beschränken. Mit dem Hauptthema beginnen.",
+  "4a1a94d3cc14ed0e": "Versand- und Zustellzeit anzeigen",
   "4a1d5f1d22d4ecb4": "Sprechernotizen",
   "4a1e6124e121d54f": "Trace-ID kopieren",
   "4a235d1b7925d25e": "OTel OTLP telemetrie export endpunkte logs traces metriken Grafana",
@@ -10028,6 +10038,7 @@
     "· die Ausführung wartet auf dich"
   ],
   "5ff891d376a6312e": "Erfolgreich",
+  "5ffbd7e56d31dd1b": "Notiz für die Rückkehr dieses Chats",
   "5fff69737b24d87d": "Entwurf",
   "5fff6d6605a12a3a": [["host"], " hat dieses Gerät getrennt"],
   "6000c9d9d237a5f1": "Gib einen Arbeitsbereichspfad ein",
@@ -11785,6 +11796,7 @@
   "6f1c7414253a4eeb": "Erledigt wird aufgehoben...",
   "6f260bda07e34519": "eingabefeld rich text tiptap fett kursiv markdown formatiert wysiwyg",
   "6f2675f0185e0a7c": "Erneut aufnehmen",
+  "6f2e438c18a44dfa": ["Ein Brief vom ", ["date"]],
   "6f35ce6463235127": "Ausprobieren",
   "6f3a7b3922cc79e5": "Bereits angefragt",
   "6f41b7f6200f26b2": "Aktualisiert",
@@ -15274,6 +15286,7 @@
   "90f531e74be9f1ea": ["Was sollen wir in ", ["project"], " bauen?"],
   "90fb00d7799dd2a1": "Senden",
   "90fc5f40ed8b2f39": "Aus",
+  "90fd3904213bd41a": "An mein zukünftiges Ich",
   "91024f68f8908901": "Keine MCP-Server",
   "91036859cbc457cc": "Einfügen ins Terminal unterbrochen. Füge erneut ein, sobald das Terminal bereit ist.",
   "9118979e7d982335": "Bereit für Review",
@@ -15485,6 +15498,7 @@
   "93bcc448d9f131d0": "Bedienelemente der Seitenleiste",
   "93cd1976850fed52": ["Relay hat die Rechneranfrage abgelehnt (", ["reason"], ")."],
   "93d04f9d5961e823": "An einen Bottega-Thread senden",
+  "93d09b982a05c1cd": "Zugestellt",
   "93da381284a75ab3": ["Deine nicht gespeicherte Änderung in „", ["title"], "“ wurde verworfen."],
   "93df0db4a795b0c2": "Das Zitat bezieht sich nicht auf eine Antwort des Assistenten",
   "93e0eb836924340b": "Datei für Projektsymbol auswählen",
@@ -16378,6 +16392,7 @@
   "9d1ac088112b7b51": "Offizielles Installationsprogramm wird ausgeführt…",
   "9d1b5fc49478c312": "Wird bei der ersten Ausführung gestartet",
   "9d1c65bf768ada62": "Füge Karten über „+ Hinzufügen“ nebeneinander hinzu, ordne sie per Ziehen neu und minimiere sie in die obere Leiste.",
+  "9d1e0b2a79c58fa8": "Bei der Rückkehr",
   "9d272cd97e977ff6": [["host"], " hat auf eine Verbindungsprüfung nicht geantwortet."],
   "9d28d58651b90271": "Als ungelesen markieren",
   "9d29cf02acbd8f57": "Vorherige Verschiebebestätigung abgebrochen. Projekt oder Gespräch hat sich geändert.",
@@ -16682,6 +16697,7 @@
       "v": "v"
     }
   ],
+  "9fb06cea56002723": "Abschicken",
   "9fb0b1b5ec96a578": "Flache Ansicht",
   "9fb429fda3b1ce10": "Prompt-Schrift auf Standard zurücksetzen",
   "9fb98cdaf4b1fde3": "Video wird geladen",
@@ -17303,6 +17319,7 @@
   ],
   "a5b31f20efe79cad": "Der andere Computer prüft die übertragenen Dateien noch. Prüfe in einem Moment erneut.",
   "a5c1aee697204304": "Erstellungsdatum",
+  "a5c2ee56974e4d81": ["An mein Ich am ", ["date"]],
   "a5c773ea160bd33a": "Suche schließen",
   "a5cbec569b4e2cbb": "Suchen",
   "a5d0450a81e31cfa": "Geheimnis einfügen",
@@ -19218,6 +19235,7 @@
   "b657e8b493467eb8": ["Verbindung zu ", ["environment"], " wird wiederhergestellt"],
   "b65827a0bb2842d9": "erfordert manuelles Update",
   "b65e73db003e86f6": "Der Zugriff auf Bottega Connect konnte nicht aktualisiert werden.",
+  "b65e8e5ff1dfdfc8": "Von deinem gestrigen Ich",
   "b665a3402d3b6132": "Pull Requests aktualisieren",
   "b667ece21d884a48": ["Speichern und senden (", ["shortcut"], ")"],
   "b6696b946a92478c": [["name"], " (Setup, beim Erledigen)"],
@@ -20525,6 +20543,7 @@
   "c39262527ef4b7a0": "Agenten-Übergabe & Delegierung",
   "c39d3d15fe08b066": "Diese Ausführung führt es nicht mehr auf.",
   "c3a48b9bbe9004ae": "Verbrauchte Nutzung anzeigen",
+  "c3aeaa45820bf6e8": "Gelesen",
   "c3b322e041dd88da": "Token erstellen",
   "c3b53d05717c10dd": "Versionskontrolle",
   "c3b9d0afcb711282": "Vom Server im Speicher gehaltene Prozessmesswerte. Der Server misst nur, solange die Diagnose geöffnet ist, und die Werte werden beim Neustart des Servers zurückgesetzt.",
@@ -21651,6 +21670,7 @@
   "cdda050d769e26c1": "Thread-Detailpanel umschalten",
   "cddc988a3dec56bf": "Verwendet den neuesten Commit des verfolgten Remote-Branches des Basis-Branches, auch wenn der Name abweicht. Andernfalls den gleichnamigen Branch auf origin. Fehlt dieser Remote-Branch, wird dein lokaler Branch verwendet.",
   "cddefc89c74b753c": "Anbieter-Updates fehlgeschlagen",
+  "cde8a8ab3737dea3": "Brief abgelegt",
   "cdea84304882e4b6": [
     "Die Anmeldung, mit der Pull Requests in ",
     ["repository"],
@@ -22885,6 +22905,7 @@
     ]
   ],
   "d898082a9245a9ad": "Tastenkürzel wählen",
+  "d8a431a88ca81214": "Brief schreiben",
   "d8a8a0cad598b743": "Installiere Bottega auf deinem Smartphone und melde dich bei Bottega Connect an, um Push-Benachrichtigungen und Live-Aktivitäten zu erhalten.",
   "d8aa38c63052c605": "Monitor erneut versuchen",
   "d8acbd125d2486c5": [
@@ -24683,6 +24704,7 @@
   "ea64e3280d1052b1": "Weitere Threads",
   "ea6854b703167275": "Der Snapshot ist noch nicht bereit zum Kopieren.",
   "ea6c1f6091fa653a": "Mindestens eine Karte muss sichtbar bleiben",
+  "ea8061af469044b2": "An mein Ich von morgen",
   "ea854dbad6af20c2": [
     [
       "status",
@@ -26427,6 +26449,7 @@
   "fb632a01cf5ff680": "Zum Beispiel 192.168.1.10:3773",
   "fb68ae7ea4686b5e": "Verbinde die ausgewählte Umgebung und versuche es erneut.",
   "fb6aec30fa6cb71c": "Identitätsdatei",
+  "fb74f822e9af39a0": "Kommt morgen an",
   "fb761922741fe1c4": "Zeitüberschreitung beim Abmelden des Mobilgeräts vom Relay.",
   "fb7f161a96a63695": "Diff wird geladen…",
   "fb81ab8ccef840ae": "Erhöhen",
@@ -26596,6 +26619,7 @@
   "fd863349018b1913": "Entwurf nicht verfügbar",
   "fd895c390f33d87d": "Diesen Thread verschieben",
   "fd8f43bc63f03412": "Überschrieben von",
+  "fd8f6e4bcc88bf19": "Unbefristet",
   "fd93f4720ff70aaf": "Keine",
   "fd99201d73f2bd1d": "fenster aufnahme bildschirmfoto",
   "fd9f4d3d3f64f954": "gewartet",

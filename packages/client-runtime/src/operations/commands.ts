@@ -147,14 +147,21 @@ export interface ReorderActiveThreadInput extends ThreadCommandInput {
 
 export interface SnoozeThreadInput extends ThreadCommandInput {
   readonly snoozedUntil: string;
+  // bottega: Commit a note with this snooze only.
+  readonly snoozeNote?: string;
+  readonly restoreLetterSentAt?: string;
 }
 
 export interface UnsnoozeThreadInput extends ThreadCommandInput {
+  // bottega: Undo is different from early delivery.
+  readonly discardLetter?: boolean;
   readonly reason: "user";
 }
 
 export interface VisitThreadInput extends ThreadCommandInput {
   readonly visitedAt: string;
+  // bottega: Passive visits never include a letter receipt.
+  readonly acknowledgeLetterSentAt?: string;
   /** Counts toward search frecency; `searchQuery` is the palette query that picked it. */
   readonly opened?: boolean;
   readonly searchQuery?: string;
@@ -763,6 +770,9 @@ export const snoozeThread = Effect.fn("EnvironmentCommands.snoozeThread")(functi
     commandId: yield* allocateCommandId(input),
     threadId: input.threadId,
     snoozedUntil: input.snoozedUntil,
+    // bottega: Preserve plain snooze commands when there is no note.
+    ...(input.snoozeNote ? { snoozeNote: input.snoozeNote } : {}),
+    ...(input.restoreLetterSentAt ? { restoreLetterSentAt: input.restoreLetterSentAt } : {}),
   });
 });
 
@@ -771,6 +781,8 @@ export const unsnoozeThread = Effect.fn("EnvironmentCommands.unsnoozeThread")(fu
 ) {
   return yield* dispatch({
     type: "thread.unsnooze",
+    // bottega: An undo does not send a letter.
+    ...(input.discardLetter ? { discardLetter: true } : {}),
     commandId: yield* allocateCommandId(input),
     threadId: input.threadId,
     reason: input.reason,
@@ -785,6 +797,10 @@ export const visitThread = Effect.fn("EnvironmentCommands.visitThread")(function
     commandId: yield* allocateCommandId(input),
     threadId: input.threadId,
     visitedAt: input.visitedAt,
+    // bottega: A receipt is specific to the postcard the user saw.
+    ...(input.acknowledgeLetterSentAt
+      ? { acknowledgeLetterSentAt: input.acknowledgeLetterSentAt }
+      : {}),
     ...(input.opened ? { opened: true } : {}),
     ...(input.searchQuery ? { searchQuery: input.searchQuery } : {}),
   });

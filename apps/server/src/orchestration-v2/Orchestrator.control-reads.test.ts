@@ -659,6 +659,113 @@ const completeAndSnoozeThread = Effect.fn("test.completeAndSnoozeThread")(functi
   return { threadId, completedAt, snoozedUntil };
 });
 
+// bottega: Letters are metadata, never conversation history. Only an intentional wake delivers one.
+it.effect(
+  "keeps a snooze letter across shell reads and distinguishes wake, undo and replacement",
+  () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const { threadId, snoozedUntil } = yield* completeAndSnoozeThread("letter", 60);
+      const snooze = {
+        type: "thread.snooze" as const,
+        threadId,
+        snoozedUntil: DateTime.formatIso(snoozedUntil),
+      };
+      const wake = { type: "thread.unsnooze" as const, threadId, reason: "user" as const };
+      const letter = {
+        text: "Check mobile\nthen ship",
+        sentAt: DateTime.formatIso(yield* DateTime.now),
+      };
+      const before = yield* orchestrator.getThreadProjection(threadId);
+      yield* orchestrator.dispatch({
+        ...snooze,
+        commandId: CommandId.make("letter-post"),
+        snoozeNote: letter.text,
+      });
+      assert.deepEqual((yield* projections.getThreadShell(threadId))?.snoozeLetter, letter);
+      yield* TestClock.adjust("1 minute");
+      yield* orchestrator.dispatch({ ...wake, commandId: CommandId.make("letter-wake") });
+      const projection = yield* orchestrator.getThreadProjection(threadId);
+      assert.deepEqual(projection.messages, before.messages);
+      assert.deepEqual(projection.thread.snoozeLetter, {
+        ...letter,
+        wokeAt: DateTime.formatIso(yield* DateTime.now),
+      });
+      assert.deepEqual(
+        (yield* projections.getThreadShell(threadId))?.snoozeLetter,
+        projection.thread.snoozeLetter,
+      );
+      const visit = {
+        type: "thread.visit" as const,
+        threadId,
+        visitedAt: DateTime.formatIso(yield* DateTime.now),
+      };
+      yield* orchestrator.dispatch({ ...visit, commandId: CommandId.make("passive-read") });
+      assert.deepEqual(
+        (yield* projections.getThread(threadId)).snoozeLetter,
+        projection.thread.snoozeLetter,
+      );
+      yield* orchestrator.dispatch({
+        type: "thread.auto-settle",
+        commandId: CommandId.make("letter-auto-settle"),
+        snapshotAt: projection.thread.updatedAt,
+        threadId,
+      });
+      assert.deepEqual(
+        (yield* projections.getThreadShell(threadId))?.snoozeLetter,
+        projection.thread.snoozeLetter,
+      );
+      const receipt = { ...visit, acknowledgeLetterSentAt: letter.sentAt };
+      yield* orchestrator.dispatch({ ...receipt, commandId: CommandId.make("read-letter") });
+      assert.isNull((yield* projections.getThread(threadId)).snoozeLetter);
+      yield* orchestrator.dispatch({
+        ...snooze,
+        commandId: CommandId.make("replacement"),
+        snoozeNote: "New note",
+      });
+      yield* orchestrator.dispatch({ ...receipt, commandId: CommandId.make("old-receipt") });
+      assert.equal((yield* projections.getThread(threadId)).snoozeLetter?.text, "New note");
+      yield* orchestrator.dispatch({ ...snooze, commandId: CommandId.make("plain-replacement") });
+      assert.isNull((yield* projections.getThread(threadId)).snoozeLetter);
+      yield* orchestrator.dispatch({
+        ...snooze,
+        commandId: CommandId.make("letter-second"),
+        snoozeNote: "cancel this",
+      });
+      yield* orchestrator.dispatch({
+        ...wake,
+        commandId: CommandId.make("letter-undo"),
+        discardLetter: true,
+      });
+      assert.isNull((yield* projections.getThread(threadId)).snoozeLetter);
+
+      yield* orchestrator.dispatch({
+        ...snooze,
+        commandId: CommandId.make("scheduled-letter"),
+        snoozeNote: letter.text,
+      });
+      const mailed = (yield* projections.getThread(threadId)).snoozeLetter;
+      assert.ok(mailed);
+      yield* TestClock.adjust("1 hour");
+      for (const action of [
+        { type: "thread.settle" },
+        { type: "thread.unsettle", reason: "user" },
+        { type: "thread.pin" },
+      ] as const) {
+        yield* orchestrator.dispatch({
+          ...action,
+          commandId: CommandId.make(action.type),
+          threadId,
+        });
+        assert.deepEqual((yield* projections.getThread(threadId)).snoozeLetter, {
+          ...mailed,
+          wokeAt: snooze.snoozedUntil,
+        });
+      }
+    }).pipe(Effect.provide(layerTest)),
+);
+
 it.effect("mark unread leaves a future snooze untouched", () =>
   Effect.gen(function* () {
     const orchestrator = yield* Orchestrator.OrchestratorV2;

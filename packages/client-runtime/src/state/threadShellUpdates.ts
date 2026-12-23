@@ -1,3 +1,5 @@
+// bottega: Apply the same delivery rules as the host.
+import { deliveredSnoozeLetter } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
 import type {
@@ -30,6 +32,8 @@ export const settle: ThreadShellUpdate = (thread, now, accepted) =>
         pinnedAt: null,
         pinOrderKey: null,
         snoozedAt: null,
+        // bottega: Settling cannot acknowledge a delivered note.
+        snoozeLetter: deliveredSnoozeLetter(thread, now),
         snoozedUntil: null,
       };
 
@@ -50,24 +54,36 @@ export const unsettle =
   });
 
 export const snooze =
-  (input: Pick<SnoozeThreadInput, "snoozedUntil">): ThreadShellUpdate =>
-  (thread, now, accepted) =>
-    (!accepted &&
-      ((thread.pendingRuntimeRequest !== null &&
-        thread.pendingRuntimeRequest.kind !== "user_input") ||
-        ["preparing", "queued", "starting"].includes(thread.status))) ||
-    !(Date.parse(input.snoozedUntil) > DateTime.toEpochMillis(now))
-      ? thread
-      : {
-          ...thread,
-          snoozedUntil: DateTime.makeUnsafe(input.snoozedUntil),
-          snoozedAt: now,
-        };
+  // bottega: Match optimistic and queued letters to the active snooze.
+  (
+    input: Pick<SnoozeThreadInput, "snoozedUntil" | "snoozeNote" | "restoreLetterSentAt">,
+  ): ThreadShellUpdate =>
+    (thread, now, accepted) =>
+      (!accepted &&
+        ((thread.pendingRuntimeRequest !== null &&
+          thread.pendingRuntimeRequest.kind !== "user_input") ||
+          ["preparing", "queued", "starting"].includes(thread.status))) ||
+      !(Date.parse(input.snoozedUntil) > DateTime.toEpochMillis(now))
+        ? thread
+        : {
+            ...thread,
+            snoozedUntil: DateTime.makeUnsafe(input.snoozedUntil),
+            snoozedAt: now,
+            // bottega: Clear the old note even when the new choice is plain.
+            snoozeLetter: input.snoozeNote
+              ? {
+                  text: input.snoozeNote,
+                  sentAt: input.restoreLetterSentAt ?? DateTime.formatIso(now),
+                }
+              : null,
+          };
 
 export const unsnooze: ThreadShellUpdate = (thread) => ({
   ...thread,
   snoozedUntil: null,
   snoozedAt: null,
+  // bottega: Only the host can confirm a manual delivery.
+  snoozeLetter: null,
 });
 
 export const setAutoSettle =
@@ -88,6 +104,8 @@ export const pin =
       : {}),
     snoozedUntil: null,
     snoozedAt: null,
+    // bottega: Preserve delivered mail on pin and undo.
+    snoozeLetter: deliveredSnoozeLetter(thread, now),
   });
 
 export const unpin: ThreadShellUpdate = (thread) => ({

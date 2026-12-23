@@ -281,13 +281,15 @@ describe("settle and snooze Undo", () => {
   it("wakes the thread from the snooze notice", async () => {
     const add = vi.spyOn(toastManager, "add").mockReturnValue("toast");
     const actions = useThreadActions();
-    await actions.snoozeThread(target, "2100-01-01T00:00:00.000Z");
+    // bottega: Undo retracts the letter, while a manual wake delivers it.
+    await actions.snoozeThread(target, "2100-01-01T00:00:00.000Z", "Check the drop target");
     expect(useThreadUndoNotice.getState().notice).toMatchObject({ action: "Snoozed", count: 1 });
     expect(add).not.toHaveBeenCalled();
     await currentUndo()();
     expect(commands.unsnooze).toHaveBeenCalledExactlyOnceWith({
       environmentId: target.environmentId,
-      input: { threadId: target.threadId, reason: "user" },
+      // bottega: The host must know this was an undo.
+      input: { threadId: target.threadId, reason: "user", discardLetter: true },
     });
   });
 });

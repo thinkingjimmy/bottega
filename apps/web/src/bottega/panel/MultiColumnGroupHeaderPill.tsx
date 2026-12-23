@@ -22,14 +22,11 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-import { requestCustomSnooze } from "~/components/customSnoozeDialogStore";
+// bottega: One picker for notes and plain snoozes.
+import { SnoozeMenuItems } from "~/bottega/snooze/SnoozeMenuItems";
 import { ThreadGroupIcon } from "~/components/ProjectFavicon";
 import type { ThreadGroupDestination } from "~/components/Sidebar.logic";
-import {
-  pickSnoozePreset,
-  resolveSnoozePresets,
-  type SnoozePreset,
-} from "~/components/Sidebar.snooze";
+import { resolveSnoozePresets, type SnoozePreset } from "~/components/Sidebar.snooze";
 import {
   Menu,
   MenuItem,
@@ -180,33 +177,13 @@ export function MultiColumnGroupHeaderPill({ groupContext }: MultiColumnGroupHea
               <T>Snooze group</T>
             </MenuSubTrigger>
             <MenuSubPopup>
-              {presets.map((preset) => (
-                <MenuItem
-                  key={preset.id}
-                  onClick={() => {
-                    const choice = pickSnoozePreset(
-                      presets,
-                      preset.id,
-                      groupContext.timestampFormat,
-                      environmentId,
-                      m,
-                    );
-                    if (choice) groupContext.onSnoozeGroup(choice);
-                  }}
-                >
-                  {preset.label}
-                  <MenuItemDetail>{preset.whenLabel}</MenuItemDetail>
-                </MenuItem>
-              ))}
-              {presets.length > 0 ? <MenuSeparator /> : null}
-              <MenuItem
-                onClick={async () => {
-                  const choice = await requestCustomSnooze();
-                  if (choice) groupContext.onSnoozeGroup(choice);
-                }}
-              >
-                <T>Custom…</T>
-              </MenuItem>
+              {/* bottega: Keep the letter button separate from immediate snooze. */}
+              <SnoozeMenuItems
+                presets={presets}
+                timestampFormat={groupContext.timestampFormat}
+                environmentId={environmentId}
+                onSnooze={groupContext.onSnoozeGroup}
+              />
             </MenuSubPopup>
           </MenuSub>
         )}

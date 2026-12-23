@@ -5,6 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Delivered snooze letters occupy the existing lifecycle slot.
+import type { SnoozeLetter } from "@t3tools/contracts";
+import { MobileSnoozeLetterNotice } from "../apps/workspace/MobileSnoozeLetter";
 import type { ReactElement, ReactNode } from "react";
 import { Pressable, View, type ColorValue } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -61,6 +64,8 @@ export function ThreadContextDivider(props: {
 }
 
 export interface ThreadStatusLineModel {
+  // bottega: Plain status lines retain the original layout.
+  readonly delivery?: { letter: SnoozeLetter; time: string };
   readonly key: string;
   readonly icon: AppSymbolName;
   readonly label: string;
@@ -82,6 +87,9 @@ export function ThreadStatusLine(props: {
 }) {
   const { line } = props;
   const { action } = line;
+  // bottega: Keep the same dismiss permission and visit action.
+  if (line.delivery && action)
+    return <MobileSnoozeLetterNotice {...line.delivery} action={action} />;
   const body = (
     <>
       <SymbolView name={line.icon} size={13} tintColor={props.iconColor} type="monochrome" />

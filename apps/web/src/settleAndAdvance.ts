@@ -18,7 +18,8 @@ export function settleAndAdvance(threadRef: ScopedThreadRef): boolean {
   return true;
 }
 
-type SnoozeChoice = { readonly snoozedUntil: string };
+// bottega: Forward the optional note to the sidebar as part of the same operation.
+type SnoozeChoice = import("./components/customSnoozeDialogStore").SnoozeChoice;
 type SnoozeAndAdvance = (threadRef: ScopedThreadRef, choice: SnoozeChoice) => void;
 
 let registeredSnoozeAndAdvance: SnoozeAndAdvance | null = null;

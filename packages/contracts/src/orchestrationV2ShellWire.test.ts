@@ -122,6 +122,8 @@ function makeFullThreadShell(
     unsettledAt: null,
     snoozedUntil: null,
     snoozedAt: null,
+    // bottega: Full shell reads restore the compact default for an absent letter.
+    snoozeLetter: null,
     limitRecovery: null,
     pinnedAt: null,
     autoSettleDisabledAt: null,
@@ -237,6 +239,8 @@ describe("compact shell wire codec", () => {
 
   it("round-trips shell stream items and keeps thread.patched sparse without array defaults", () => {
     const thread = makeFullThreadShell("thread:stream-1", {
+      // bottega: A letter survives compaction across devices.
+      snoozeLetter: { text: "Check the mobile layout", sentAt: "2026-10-01T00:00:00.000Z" },
       itemCount: 4,
       visibleItemCount: 4,
       updatedAt: t1,
@@ -295,6 +299,8 @@ describe("compact shell wire codec", () => {
       location: "active",
       threadId: thread.id,
       patch: {
+        // bottega: Clearing the letter must survive a sparse patch.
+        snoozeLetter: null,
         itemCount: 5,
         visibleItemCount: 5,
         updatedAt: t1,

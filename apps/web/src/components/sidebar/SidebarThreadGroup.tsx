@@ -18,13 +18,10 @@ import { useLayoutEffect, useState } from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { observeResize } from "~/lib/observeResize";
 import { useUiStateStore } from "../../uiStateStore";
-import {
-  pickSnoozePreset,
-  resolveSnoozePresets,
-  snoozeWakeLabel,
-  type SnoozePreset,
-} from "../Sidebar.snooze";
-import { requestCustomSnooze } from "../customSnoozeDialogStore";
+// bottega: One picker for notes and plain snoozes.
+import { resolveSnoozePresets, snoozeWakeLabel, type SnoozePreset } from "../Sidebar.snooze";
+import { SnoozeMenuItems } from "~/bottega/snooze/SnoozeMenuItems";
+import type { SnoozeChoice } from "~/components/customSnoozeDialogStore";
 import type { ProjectIconColor, ScopedProjectRef, ThreadGroup } from "@t3tools/contracts";
 // bottega: Hide upstream Sync 14 thread-group-appearance entry point pending product decision.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
@@ -256,7 +253,8 @@ export function SidebarThreadGroup(props: {
   onSettle: () => void;
   timestampFormat: TimestampFormat;
   snoozeNow: string;
-  onSnooze: (choice: Pick<SnoozePreset, "snoozedUntil">) => void;
+  // bottega: Forward one confirmed postcard to the group.
+  onSnooze: (choice: SnoozeChoice) => void;
   onWake: () => void;
   onEdit: (action: "rename" | "dissolve") => void;
   /** Read when the menu opens: the projects and machines a new thread in the group can start in. */
@@ -531,33 +529,13 @@ export function SidebarThreadGroup(props: {
                 <T>Snooze group</T>
               </MenuSubTrigger>
               <MenuSubPopup>
-                {presets.map((preset) => (
-                  <MenuItem
-                    key={preset.id}
-                    onClick={() => {
-                      const choice = pickSnoozePreset(
-                        presets,
-                        preset.id,
-                        props.timestampFormat,
-                        environmentId,
-                        m,
-                      );
-                      if (choice) props.onSnooze(choice);
-                    }}
-                  >
-                    {preset.label}
-                    <MenuItemDetail>{preset.whenLabel}</MenuItemDetail>
-                  </MenuItem>
-                ))}
-                {presets.length ? <MenuSeparator /> : null}
-                <MenuItem
-                  onClick={async () => {
-                    const choice = await requestCustomSnooze();
-                    if (choice) props.onSnooze(choice);
-                  }}
-                >
-                  <T>Custom…</T>
-                </MenuItem>
+                {/* bottega: Keep the letter button separate from immediate snooze. */}
+                <SnoozeMenuItems
+                  presets={presets}
+                  timestampFormat={props.timestampFormat}
+                  environmentId={environmentId}
+                  onSnooze={props.onSnooze}
+                />
               </MenuSubPopup>
             </MenuSub>
           )}

@@ -521,6 +521,8 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
             ...common,
             type: "thread.snooze",
             snoozedUntil: input.snoozedUntil ?? INDEFINITE_SNOOZE_UNTIL,
+            // bottega: Schedule letters through the same command as the UI.
+            ...(input.snoozeNote ? { snoozeNote: input.snoozeNote } : {}),
           };
           break;
         case "unsnooze":
