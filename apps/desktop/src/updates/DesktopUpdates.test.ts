@@ -654,6 +654,107 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
+  // bottega: Installing a retained download first looks for a newer release.
+  it.effect("defers a stale download's install to the newer release that replaced it", () => {
+    const harness = makeHarness({
+      checkForUpdates: Effect.sync(() => harness.emit("update-available", { version: "1.2.5" })),
+      downloadUpdate: Effect.sync(() => harness.emit("update-downloaded", { version: "1.2.5" })),
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        harness.emit("update-downloaded", { version: "1.2.4", downloadedFile: "/cache/update" });
+        yield* flushCallbacks;
+
+        const downloaded = yield* Stream.runHead(
+          Stream.filter(
+            (yield* updates.subscribe).changes,
+            (state) => state.downloadedVersion === "1.2.5",
+          ),
+        ).pipe(Effect.forkChild);
+        const result = yield* updates.installLocal("1.2.4");
+        assert.isFalse(result.accepted);
+        assert.isFalse(result.completed);
+        assert.equal(result.state.availableVersion, "1.2.5");
+        assert.equal(harness.quitAndInstalls(), 0);
+
+        // The newer release downloads in the background; nothing installs by itself.
+        yield* Fiber.join(downloaded);
+        assert.equal((yield* updates.getState).downloadedVersion, "1.2.5");
+        assert.equal(harness.quitAndInstalls(), 0);
+
+        // The user confirms again, and the download the check just made installs without re-checking.
+        const install = yield* updates.installLocal("1.2.5");
+        assert.isTrue(install.accepted);
+        assert.equal(harness.quitAndInstalls(), 1);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("installs the retained download when the re-check fails", () => {
+    const cause = new Error("net::ERR_INTERNET_DISCONNECTED");
+    const harness = makeHarness({
+      checkForUpdates: Effect.fail(
+        new ElectronUpdater.ElectronUpdaterCheckForUpdatesError({ channel: "latest", cause }),
+      ),
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        harness.emit("update-downloaded", { version: "1.2.4", downloadedFile: "/cache/update" });
+        yield* flushCallbacks;
+
+        const result = yield* updates.installLocal("1.2.4");
+        assert.isTrue(result.accepted);
+        assert.equal(harness.quitAndInstalls(), 1);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("installs the retained download when the re-check never answers", () => {
+    const harness = makeHarness({ checkForUpdates: Effect.never });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        harness.emit("update-downloaded", { version: "1.2.4", downloadedFile: "/cache/update" });
+        yield* flushCallbacks;
+
+        const install = yield* updates.installLocal("1.2.4").pipe(Effect.forkChild);
+        yield* flushCallbacks;
+        // Ten seconds without an answer is offline enough: the download installs as today.
+        yield* TestClock.adjust("10 seconds");
+        const result = yield* Fiber.join(install);
+        assert.isTrue(result.accepted);
+        assert.equal(harness.quitAndInstalls(), 1);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("installs without a re-check when a check just ran", () => {
+    const harness = makeHarness({
+      checkForUpdates: Effect.sync(() => harness.emit("update-not-available", {})),
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        const check = yield* updates.check("web-ui");
+        assert.isTrue(check.checked);
+        harness.emit("update-downloaded", { version: "1.2.4", downloadedFile: "/cache/update" });
+        yield* flushCallbacks;
+        const checksBefore = harness.checkCount();
+
+        const result = yield* updates.installLocal("1.2.4");
+        assert.isTrue(result.accepted);
+        assert.equal(harness.checkCount(), checksBefore);
+        assert.equal(harness.quitAndInstalls(), 1);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
   it.effect("restores download state and permits retry after interruption", () =>
     Effect.gen(function* () {
       const actionStarted = yield* Deferred.make<void>();

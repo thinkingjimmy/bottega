@@ -90,7 +90,7 @@ shows the tunnel zone replacement and the adoption of the API zone; this is expe
 A candidate builds once and is published as it is; nothing is built twice.
 
 1. Fetch `origin/main` and freeze its full commit ID as `SHA`. Set `VERSION` to the requested version without the `v`. When Android device delivery is requested, [start the APK submission](#android-device-build) immediately in a separate terminal. Keep the terminal until it reports its build ID.
-2. Without waiting for the APK upload, run `build-desktop.yml` on the same `main` commit with `version` set to `X.Y.Z` and `sign_macos` on. Start the [native check](#native-mobile-check), other checks and website preparation in parallel. Neither device discovery nor the cloud build holds up the desktop checks.
+2. Without waiting for the APK upload, run `build-desktop.yml` on the same `main` commit with `version` set to `X.Y.Z` and `sign_macos` on. Start the [native check](#native-mobile-check), other checks and website preparation in parallel. Neither device discovery nor the cloud build holds up the desktop checks. The macOS and Linux legs check the candidate as an upgrade: they start the newest published release on a seeded home, then start the candidate on the home it leaves. A candidate that cannot start there fails its leg, and nothing is published. Windows has no such check in the workflow; test the upgrade on it by hand before the promotion, as [Testing an update](#testing-an-update) says.
 3. When the run ends green, run `build-desktop.yml` again with `promote_run_id` set to the candidate's run id. With `promote_dry_run` on it verifies the candidate and reports only. With `promote_dry_run` off it verifies the candidate again, creates the tag `vX.Y.Z` at the candidate's commit, and publishes the GitHub Release from the candidate's artifacts. It refuses a candidate whose macOS build was not signed. The tag the workflow makes does not start a second build: GitHub never starts workflows for refs the workflow token creates.
 4. If a platform fails, no release is published. Fix the cause and start a new candidate. A tag is never moved.
 
@@ -124,7 +124,9 @@ Update `apps/website/lib/release.json` (version, tag, assets) and the website ch
 
 ## Testing an update
 
-Install version N from the release, publish N+1, open the app. It finds the update, downloads it, and restarts into N+1. On macOS only a signed build can update.
+The candidate build already checks the upgrade from the last release on macOS and Linux. On Windows it does not, so test that upgrade by hand while the candidate waits for its promotion: install the last release on Windows, let it write its data, close it, then install the candidate's NSIS artifact over it and open it. The app must start on what the release left behind. Do this before the promotion, not after it: a candidate that fails here is fixed and rebuilt, never published.
+
+When the updater itself changed, also test its own path after the release: install version N, publish N+1, open the app. It finds the update, downloads it, and restarts into N+1. On macOS only a signed build can update.
 
 ## Not part of it yet
 

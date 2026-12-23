@@ -640,7 +640,7 @@ export function makeMigrator({
     return createdTables;
   }
 
-  async function backUp(connection: MigrationConnection): Promise<void> {
+  async function backUp(connection: MigrationConnection): Promise<string> {
     connection.assertPresent();
     const directory = path.join(connection.directory, "backups");
     ensureDirectory(directory);
@@ -662,6 +662,7 @@ export function makeMigrator({
         filename = path.join(directory, `data-${stamp}.db`);
       } while (statIfPresent(filename) !== undefined);
       fs.renameSync(temporary, filename);
+      return filename;
     } finally {
       connection.assertPresent();
       fs.rmSync(temporary, { force: true });
@@ -728,11 +729,11 @@ export function makeMigrator({
     const marker = path.join(migrationDir, `.pending-${name}`);
     let staged = false;
     let committed = false;
-    let backedUp = false;
+    let backupFile: string | undefined;
+    let commitAttempted = false;
     try {
       // The backup reads through a separate connection while this writer holds the SQLite lock.
-      await backUp(connection);
-      backedUp = true;
+      backupFile = await backUp(connection);
       assertPresent();
       ensureDirectory(migrationDir);
       verifyFile(migration.existingFile);
@@ -772,6 +773,7 @@ export function makeMigrator({
       const createdTables = reconcileTables(writer, migration, before, result, beforeIdentities);
       await connection.run(() => {
         verifyFile(true);
+        commitAttempted = true;
         return cancellation.commit(writer, !migration.existingFile);
       });
       committed = true;
@@ -795,12 +797,20 @@ export function makeMigrator({
           // The next lock holder reconciles the marker against the migration ledger.
         }
       }
-      if (backedUp) {
-        try {
+      try {
+        if (committed) {
+          // Only a committed migration prunes: ten failed attempts must not erase the last
+          // useful backup.
           pruneBackups(connection);
-        } catch {
-          // Backup cleanup must preserve the result of the migration transaction.
+        } else if (!commitAttempted && backupFile !== undefined) {
+          // The commit was never attempted, so the caller rolled the transaction back and the
+          // database is unchanged: this attempt's backup duplicates the one before it. When the
+          // commit was attempted its outcome is not certain — the backup stays, and nothing is
+          // pruned.
+          fs.rmSync(backupFile, { force: true });
         }
+      } catch {
+        // Backup cleanup must preserve the result of the migration transaction.
       }
     }
   }

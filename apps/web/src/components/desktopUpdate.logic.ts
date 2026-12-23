@@ -13,6 +13,7 @@ import type {
   DesktopUpdateState,
 } from "@t3tools/contracts";
 import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
+import { compareSemverVersions } from "@t3tools/shared/semver";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../i18n/messages";
@@ -234,6 +235,20 @@ Any running tasks will be interrupted. Make sure you're ready before continuing.
           "Install update and restart Bottega?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
         ),
       );
+}
+
+/**
+ * An install can defer to a newer release it just found: the desktop then refuses the old
+ * download and the state offers the newer one. That refusal is not an error.
+ */
+export function getDesktopUpdateNewerInstallOffer(
+  result: DesktopUpdateActionResult,
+  expectedVersion: string,
+): string | null {
+  if (result.accepted) return null;
+  const offered = result.state.availableVersion;
+  if (offered === null) return null;
+  return compareSemverVersions(offered, expectedVersion) > 0 ? offered : null;
 }
 
 export function getDesktopUpdateActionError(

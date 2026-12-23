@@ -29,6 +29,7 @@ import {
   canCheckForUpdate,
   getArm64IntelBuildWarningDescription,
   getDesktopUpdateActionError,
+  getDesktopUpdateNewerInstallOffer,
   getDesktopUpdateDisabledReason,
   getDesktopUpdateDownloadedVersion,
   getDesktopUpdateInstallConfirmationMessage,
@@ -187,6 +188,18 @@ export async function installLocalUpdate(
     const result = await installDesktopUpdate(bridge, expectedVersion);
     if (result.completed && result.accepted) return true;
     const m = await getMessages();
+    // bottega: A newer release replaces the install: it downloads now and is not an error.
+    const newerOffer = getDesktopUpdateNewerInstallOffer(result, expectedVersion);
+    if (newerOffer !== null) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "info",
+          title: m(msg`Bottega ${{ version: newerOffer }} is available`),
+          description: m(msg("It downloads now. Install it when the download is done.")),
+        }),
+      );
+      return false;
+    }
     const actionError = getDesktopUpdateActionError(result, expectedVersion, m);
     if (actionError) {
       reportError(m(msg("Could not install update")), actionError);

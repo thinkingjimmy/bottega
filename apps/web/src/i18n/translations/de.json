@@ -1947,6 +1947,7 @@
   "1436d705d1050f37": "hat den Status geändert",
   "143cfe80090c5c1f": "Einkaufen",
   "144142ac0ee6dd52": [["name"], " abspielen"],
+  "14562b3a4529a1fe": "Es wird jetzt heruntergeladen. Installiere es, wenn der Download fertig ist.",
   "145baffff9aafcf6": "Starte einen neuen Chat, um den Anbieter zu wechseln",
   "145d4a6bf1680bd2": "Nur Zellwerte. Diagramme, Bilder und Formatierung werden nicht angezeigt. Begrenzt auf 500 Zeilen und 50 Spalten.",
   "145e1f7503ba3b2c": [
@@ -18808,6 +18809,7 @@
     ["host"],
     " herstellen. Hilf mir, den folgenden Verbindungsfehler zu beheben:"
   ],
+  "b2ad6975dfe22de2": ["Bottega ", ["version"], " ist verfügbar"],
   "b2ade4e31e35e148": "Snapshots konnten nicht geprüft werden. Versuch es erneut, um fortzufahren.",
   "b2ae5ae37b088f1b": "Keine passenden Modelle.",
   "b2b0196ed100a298": "Ungespeicherte Änderungen",

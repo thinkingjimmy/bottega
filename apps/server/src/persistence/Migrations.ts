@@ -17,6 +17,7 @@ import {
 // bottega: Bottega's own migrations have their own sequence, so they never take an upstream id.
 // This import stays above the list: upstream adds each new migration at the end of it.
 import {
+  checkBottegaMigrationHistory,
   repairUpstreamLedger,
   hasPendingBottegaMigrations,
   runBottegaMigrations,
@@ -567,6 +568,8 @@ export function checkMigrationHistory(
 
 export const checkMigrations = Effect.fn("checkMigrations")(function* (throughId?: number) {
   const sql = yield* SqlClient.SqlClient;
+  // bottega: The Bottega sequence decides too: an older build must refuse a newer ledger.
+  yield* checkBottegaMigrationHistory();
   const tables = yield* sql`
     SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
   `;

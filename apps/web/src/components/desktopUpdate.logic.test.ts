@@ -4,6 +4,7 @@ import type { DesktopUpdateState } from "@t3tools/contracts";
 import {
   getDesktopUpdateButtonTooltip,
   getDesktopUpdateActionError,
+  getDesktopUpdateNewerInstallOffer,
   installDesktopUpdate,
   resolveDesktopUpdateButtonAction,
 } from "./desktopUpdate.logic";
@@ -37,6 +38,19 @@ describe("desktop update button state", () => {
     expect(getDesktopUpdateActionError(result, "1.1.0")).toContain("1.2.0");
     expect(getDesktopUpdateActionError(result, "1.2.0")).toBeNull();
     expect(getDesktopUpdateActionError(result)).toBeNull();
+  });
+
+  it("reads the newer release a refused install defers to, and nothing else", () => {
+    const refused = (version: string | null, accepted = false) => ({
+      accepted,
+      completed: false,
+      state: { ...baseState, status: "available" as const, availableVersion: version },
+    });
+    expect(getDesktopUpdateNewerInstallOffer(refused("1.2.5"), "1.2.4")).toBe("1.2.5");
+    expect(getDesktopUpdateNewerInstallOffer(refused("1.2.4"), "1.2.4")).toBeNull();
+    expect(getDesktopUpdateNewerInstallOffer(refused("1.2.3"), "1.2.4")).toBeNull();
+    expect(getDesktopUpdateNewerInstallOffer(refused(null), "1.2.4")).toBeNull();
+    expect(getDesktopUpdateNewerInstallOffer(refused("1.2.5", true), "1.2.4")).toBeNull();
   });
 
   it("keeps retry action available after a download error", () => {

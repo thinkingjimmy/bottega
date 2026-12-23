@@ -22,19 +22,30 @@ const { values } = NodeUtil.parseArgs({
     // An unpackaged app directory for a plain Electron executable, as PR CI runs it.
     app: { type: "string" },
     "artifacts-dir": { type: "string" },
+    // bottega: Reuse this home instead of a temporary one, so a second run starts on what the
+    // first left behind (an upgrade check). The directory is kept at the end.
+    home: { type: "string" },
   },
 });
 const executable = values.executable;
 if (!executable)
   throw new Error(
-    "Usage: smoke-desktop-app.ts --executable <app> [--app <dir>] [--artifacts-dir <dir>]",
+    "Usage: smoke-desktop-app.ts --executable <app> [--app <dir>] [--artifacts-dir <dir>] [--home <dir>]",
   );
 const artifactsDir = NodePath.resolve(values["artifacts-dir"] ?? "desktop-launch-check");
 
-const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-desktop-launch-"));
+// bottega: A given home is reused and kept; a temporary one is made and removed as before.
+const givenHome = values.home;
+const home = givenHome
+  ? NodePath.resolve(givenHome)
+  : NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-desktop-launch-"));
 const t3Home = NodePath.join(home, "t3");
 NodeFS.mkdirSync(NodePath.join(t3Home, "userdata"), { recursive: true });
-NodeFS.copyFileSync(FIXTURE_DB, NodePath.join(t3Home, "userdata/statev2.sqlite"));
+// bottega: The first run on a reused home seeds the fixture; later runs start on what the
+// app before them left, as an upgrade does.
+if (!NodeFS.existsSync(NodePath.join(t3Home, "userdata/statev2.sqlite"))) {
+  NodeFS.copyFileSync(FIXTURE_DB, NodePath.join(t3Home, "userdata/statev2.sqlite"));
+}
 
 let step = "launching the app";
 let app: ElectronApplication | undefined;
@@ -96,5 +107,6 @@ try {
     await Promise.race([closed, NodeTimersPromises.setTimeout(10_000, undefined, { ref: false })]);
     child.kill("SIGKILL");
   }
-  NodeFS.rmSync(home, { recursive: true, force: true, maxRetries: 5 });
+  // bottega: A given home stays for the next run of the upgrade check.
+  if (!givenHome) NodeFS.rmSync(home, { recursive: true, force: true, maxRetries: 5 });
 }

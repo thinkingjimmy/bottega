@@ -536,6 +536,24 @@ describe("Bottega migrations", () => {
       assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), bottegaMigrationManifest);
     }).pipe(memory),
   );
+  it.effect("refuses a database whose Bottega ledger a newer build wrote", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations();
+      const newerId = Math.max(...bottegaMigrationManifest.map(([id]) => id)) + 1;
+      yield* sql`
+        INSERT INTO ${sql(BOTTEGA_LEDGER)} (migration_id, created_at, name)
+        VALUES (${newerId}, '2027-01-01 00:00:00', 'FromANewerBuild')
+      `;
+      const before = yield* ledger(BOTTEGA_LEDGER);
+
+      const failure = yield* Effect.flip(runMigrations());
+      assert.equal(failure._tag, "MigrationError");
+      assert.include(failure.message, `bottega ${newerId}_FromANewerBuild`);
+      // The refusal wrote nothing: the ledger is as the newer build left it.
+      assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), before);
+    }).pipe(memory),
+  );
 });
 
 it.layer(NodeServices.layer)("Bottega migrations when the server opens its database", (it) => {

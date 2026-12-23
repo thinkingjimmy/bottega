@@ -40,6 +40,8 @@ import * as DesktopObservability from "../app/DesktopObservability.ts";
 import * as DesktopState from "../app/DesktopState.ts";
 // bottega: Keep automatic checks quiet while a retry is pending.
 import { makeUpdateChecks, type UpdateCheckFeedback } from "../bottega/updateCheckFeedback.ts";
+// bottega: The local user's install looks for a newer release before it installs an old download.
+import { makeInstallRecheck } from "../bottega/installRecheck.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronUpdater from "../electron/ElectronUpdater.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -248,6 +250,8 @@ export class DesktopUpdates extends Context.Service<
     readonly installPrepared: (
       expectedVersion: string,
     ) => Effect.Effect<DesktopPreparedUpdateInstallResult>;
+    /** The local user's install: it looks for a newer release before installing an old download. */
+    readonly installLocal: (expectedVersion?: string) => Effect.Effect<DesktopUpdateActionResult>;
   }
 >()("@t3tools/desktop/updates/DesktopUpdates") {}
 
@@ -428,6 +432,7 @@ export const make = Effect.gen(function* () {
   // Any user can set the mock flag, so it never replaces an administrator's update source.
   const mockUpdates = config.mockUpdates && policy.message === null;
 
+  const serviceScope = yield* Scope.Scope;
   const activeUpdateActionRef = yield* Ref.make<Option.Option<UpdateAction>>(Option.none());
   const installRunningBackendsRef = yield* Ref.make<
     ReadonlyArray<DesktopBackendPool.DesktopBackendInstance>
@@ -1256,6 +1261,19 @@ export const make = Effect.gen(function* () {
   // bottega: The manual check button stays enabled during a silent poll.
   const { poll, checkForUpdates } = makeUpdateChecks(runCheck, Ref.get(updateStateRef));
 
+  // bottega: Installing a retained download first checks whether a newer release replaced it.
+  const installLocal = makeInstallRecheck({
+    updateStateRef,
+    lastCheckFailedRef,
+    scope: serviceScope,
+    checkForUpdates,
+    installRetained: (expectedVersion) =>
+      installWithExpectedVersion(expectedVersion).pipe(
+        Effect.map(({ accepted, completed, state }) => ({ accepted, completed, state })),
+      ),
+    downloadAvailable: downloadAvailableUpdate("explicit"),
+  });
+
   // A check can fire before the network is back, as right after a wake. It gets one retry.
   const pollForUpdates = Effect.fn("desktop.updates.pollForUpdates")(function* (
     poller: DesktopUpdatePollerError["poller"],
@@ -1727,6 +1745,7 @@ export const make = Effect.gen(function* () {
     installPrepared: Effect.fn("DesktopUpdates.installPrepared")(function (expectedVersion) {
       return installWithExpectedVersion(expectedVersion);
     }),
+    installLocal,
   });
 });
 
