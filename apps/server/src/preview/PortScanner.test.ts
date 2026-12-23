@@ -22,6 +22,12 @@ import * as WindowsTcpListeners from "../process/windowsTcpListeners.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as PortScanner from "./PortScanner.ts";
 
+// bottega: The process tables in this file use fixed PIDs, and the scanner compares them with
+// its own. A worker whose PID is one of them (900, 4300 and 4500 fail) takes a made-up process
+// for itself. That failed twice in CI, so the worker gets a PID that no table uses.
+const realPid = process.pid;
+Object.defineProperty(process, "pid", { value: 3_999_999 });
+
 const makeBackgroundPolicy = (shouldRunOpportunisticWork: Effect.Effect<boolean>) =>
   Layer.succeed(
     BackgroundPolicy.BackgroundPolicy,
@@ -629,8 +635,9 @@ effectIt.effect(
       const listeners = yield* WindowsTcpListeners.queryWindowsTcpListeners(runner, "netstat.exe");
       expect(spawnCalls).toBe(0);
       expect(listeners).not.toBeNull();
-      expect(listeners).toContainEqual({ port: v4.port, pid: process.pid });
-      expect(listeners).toContainEqual({ port: v6.port, pid: process.pid });
+      // bottega: The operating system reports the worker's real PID.
+      expect(listeners).toContainEqual({ port: v4.port, pid: realPid });
+      expect(listeners).toContainEqual({ port: v6.port, pid: realPid });
     }).pipe(Effect.scoped),
 );
 
