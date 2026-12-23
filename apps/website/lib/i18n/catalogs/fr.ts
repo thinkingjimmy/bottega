@@ -818,7 +818,7 @@ export const fr = {
     states: {
       paid: {
         title: "Paiement reçu",
-        body: "Revenez dans Bottega. Le contrôle à distance reprend tout seul en quelques minutes.",
+        body: "Revenez dans Bottega. Le contrôle à distance reprend tout seul en quelques minutes. Si vous avez gardé un autre ordinateur, ouvrez Bottega dessus pour qu'il reprenne tout de suite.",
       },
       recorded: {
         title: "Cet achat est enregistré",

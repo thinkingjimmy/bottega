@@ -58,12 +58,13 @@ const buy = Effect.fn("cli.connect.buy")(function* (flags: {
   const notReached = (cause: { readonly message: string }) =>
     fail(`Could not reach Bottega Connect, so no link was made. ${cause.message}`);
 
-  // Without a word the account's plan decides: the relay lists what the account can buy now.
+  // The plan is read in every case: the link names the version the user saw, so it cannot
+  // open a second checkout after the payment, and without a word the plan decides the offer.
+  const plan = yield* readAccountPlan(account).pipe(Effect.result);
+  if (Result.isFailure(plan)) return yield* notReached(plan.failure);
+  if (plan.success.billing === "off") return yield* Console.log(NOT_AVAILABLE);
   let offer = Option.getOrNull(flags.offer);
   if (offer === null) {
-    const plan = yield* readAccountPlan(account).pipe(Effect.result);
-    if (Result.isFailure(plan)) return yield* notReached(plan.failure);
-    if (plan.success.billing === "off") return yield* Console.log(NOT_AVAILABLE);
     const [only, ...others] = plan.success.offers;
     if (only === undefined) {
       return yield* Console.log("There is nothing to buy for your Bottega account now.");
@@ -84,7 +85,12 @@ const buy = Effect.fn("cli.connect.buy")(function* (flags: {
   const linked = Option.isSome(yield* secrets.get(CLOUD_LINKED_USER_ID));
   const link = yield* createAccountPurchaseLink({
     ...account,
-    payload: { offer, locale: "en", ...(linked ? { environmentId: account.environmentId } : {}) },
+    payload: {
+      offer,
+      locale: "en",
+      ...(linked ? { environmentId: account.environmentId } : {}),
+      seenVersion: plan.success.version,
+    },
   }).pipe(Effect.result);
   if (Result.isFailure(link)) {
     switch (link.failure._tag) {

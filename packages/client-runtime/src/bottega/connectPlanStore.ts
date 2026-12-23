@@ -92,6 +92,9 @@ export function createConnectPlanStore(ports: ConnectPlanStorePorts): ConnectPla
     session: ports.session,
     send: () => ports.checkHostPlan?.() ?? Promise.resolve(),
     allowed: () => !billingOff() && (ports.hostKnowsPlans?.() ?? true),
+    // A screen asks only when the computer is paused or the plan has ended; with billing off
+    // that means paused, and the computer comes back sooner when it asks now.
+    allowedForScreen: () => ports.hostKnowsPlans?.() ?? true,
   });
 
   const watch = createConnectPlanWatch({

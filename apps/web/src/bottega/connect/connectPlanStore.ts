@@ -32,8 +32,11 @@ import {
   CONNECT_PLAN_STORAGE_KEY,
   ConnectPlanStorageSchema,
   EMPTY_CONNECT_PLAN_STORAGE,
+  purchaseReturnsKept,
   withoutPendingPurchase,
+  withoutPurchaseReturn,
   withPendingPurchase,
+  withPurchaseReturn,
 } from "./connectPlan.logic";
 
 type Relay = ManagedRelay.ManagedRelayClient["Service"];
@@ -135,11 +138,18 @@ export const connectPlanStore: ConnectPlanStore = createConnectPlanStore({
   readPlan: () => askAsAccount((relay, clerkToken) => relay.getPlan({ clerkToken })),
   readPurchaseStatus: (purchaseId) =>
     askAsAccount((relay, clerkToken) => relay.getPlanPurchaseStatus({ clerkToken, purchaseId })),
-  loadPurchase: (accountId) => readStorage().pendingPurchases[accountId] ?? null,
+  loadPurchases: (accountId) =>
+    Object.values(readStorage().pendingPurchases[accountId] ?? {}).sort(
+      (a, b) => b.since - a.since,
+    ),
   savePurchase: (accountId, purchase) =>
     updateStorage((storage) => withPendingPurchase(storage, accountId, purchase)),
   clearPurchase: (accountId, purchaseId) =>
     updateStorage((storage) => withoutPendingPurchase(storage, accountId, purchaseId)),
+  loadReturns: () => purchaseReturnsKept(readStorage().returns, Date.now()),
+  saveReturn: (ret) => updateStorage((storage) => withPurchaseReturn(storage, ret, Date.now())),
+  clearReturn: (purchaseId) =>
+    updateStorage((storage) => withoutPurchaseReturn(storage, purchaseId)),
   // Fires for this window's writes and for another window's.
   subscribePurchases: (listener) => subscribeLocalStorageKey(CONNECT_PLAN_STORAGE_KEY, listener),
   readAccountComputers: async () =>

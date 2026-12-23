@@ -1,6 +1,6 @@
 /**
  * [INPUT]: createHostPlanCheck with a request the test counts, and createConnectPlanStore over a relay the test answers, both on fake timers.
- * [OUTPUT]: Checks how often this computer's server is told to check its plan (once in 10 seconds; a change inside them once at their end; a screen inside them not at all; nothing after a failure), at which moments the plan store tells it (the plan's version or status changes, the relay made a purchase link, the buyer comes back with a purchase that waits or is recorded, a screen asks), that a check which waits is dropped when its sign-in ends, and that nothing is told while the relay does not bill or to a server that knows no plans.
+ * [OUTPUT]: Checks how often this computer's server is told to check its plan (once in 10 seconds; a change inside them once at their end; a screen inside them not at all; nothing after a failure), at which moments the plan store tells it (the plan's version or status changes, the relay made a purchase link, the buyer comes back with a purchase that waits or is recorded, a screen asks), that a check which waits is dropped when its sign-in ends, and that while the relay does not bill only a screen's check is sent, and nothing to a server that knows no plans.
  * [POS]: Unit tests for hostPlanCheck.ts and for the moments connectPlanStore.ts gives it.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -47,9 +47,12 @@ function world(plan: RelayClientPlanResponse = planAt(1)) {
     session: () => state.session,
     readPlan: async () => state.plan,
     readPurchaseStatus: async () => ({ state: "pending" }),
-    loadPurchase: () => null,
+    loadPurchases: () => [],
     savePurchase: () => undefined,
     clearPurchase: () => undefined,
+    loadReturns: () => [],
+    saveReturn: () => undefined,
+    clearReturn: () => undefined,
     readAccountComputers: async () => [HERE],
     createPurchaseLink: async () => {
       state.log.push("purchase link");
@@ -98,6 +101,7 @@ it("sends one check in 10 seconds: a change inside them once at their end, a scr
       throw new Error("no answer");
     },
     allowed: () => allowed,
+    allowedForScreen: () => allowed,
   });
 
   check.request();
@@ -212,10 +216,12 @@ it("tells a server that knows no plans nothing", async () => {
   expect(await sent(60_000)).toEqual(["purchase link"]);
 });
 
-it("tells this computer's server nothing while the relay does not bill", async () => {
+it("while the relay does not bill only a screen's check reaches this computer's server", async () => {
   const { store, surroundings, sent } = world({ billing: "off" });
   await store.refresh();
+  // A screen asks only when the computer is paused: it comes back sooner when it asks now.
   store.checkHostPlan();
+  expect(await sent()).toEqual(["host check"]);
   store.purchaseReturned(PURCHASE);
   store.purchaseRecorded();
   expect(await store.purchases.buy("pro", surroundings)).toBe(false);

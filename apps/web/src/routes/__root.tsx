@@ -54,6 +54,8 @@ import { ReopenClosedViewShortcut } from "../components/ReopenClosedViewShortcut
 import { isShellLessPage } from "../components/sidebar/mainAppLocation";
 import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoordinator";
 import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
+// bottega: A paused computer asks its server to check the plan when the window comes back.
+import { PausedHostPlanCheck } from "../bottega/connect/PausedHostPlanCheck";
 // bottega: Surface background host reconnecting/offline status in the bottom-right unified toast slot.
 import { EnvironmentConnectionToastCoordinator } from "../bottega/toast/EnvironmentConnectionToastCoordinator";
 // bottega: Surface the Apple Silicon Rosetta architecture warning in the bottom-right toast slot.
@@ -260,6 +262,8 @@ function RootRouteBranch() {
       <ThreadWorkspaceDialogHost />
       <ProjectCloneToastCoordinator />
       <ConnectDeviceApprovalCoordinator />
+      {/* bottega: A paused computer asks the relay now when the app opens on it, so it returns at once. */}
+      <PausedHostPlanCheck />
       {/* bottega: Surface background host reconnecting/offline status when the active thread is on another host or page. */}
       <EnvironmentConnectionToastCoordinator />
       {/* bottega: Surface the Apple Silicon Rosetta architecture warning in the bottom-right toast slot. */}

@@ -123,17 +123,44 @@ function world(known: ConnectPlan | null = plan()) {
 }
 
 it("takes the page inside the click, then reads the plan of now and opens its checkout", async () => {
-  const { state, flow, surroundings, happened } = world();
-  state.fresh = plan({ version: 8 });
+  const { flow, surroundings, happened } = world();
   expect(await flow.buy("pro", surroundings)).toBe(true);
   expect(happened()).toEqual([
     "page taken",
     "plan read",
-    { link: { offer: "pro", environmentId: HERE, locale: "en", seenVersion: 8 } },
+    { link: { offer: "pro", environmentId: HERE, locale: "en", seenVersion: 7 } },
     { pageOpened: URL },
     "checkout watched",
   ]);
   expect(flow.getState()).toMatchObject({ opening: null, keepStep: null });
+});
+
+it("goes only for the plan the user saw: a newer version stops, nothing is turned off, no link is made", async () => {
+  // The account was paid in another window after the screen was drawn.
+  const { state, flow, surroundings, happened } = world();
+  state.fresh = plan({ version: 8 });
+  expect(await flow.buy("pro", surroundings)).toBe(false);
+  expect(happened()).toEqual([
+    "page taken",
+    "plan read",
+    "page closed",
+    { report: { kind: "plan-changed" } },
+  ]);
+
+  // The same between the keep step and its confirmation: not one computer is turned off.
+  const kept = world(plan({ computersOn: [here, studio, mini] }));
+  await kept.flow.buy("basic", kept.surroundings);
+  kept.happened();
+  kept.state.fresh = plan({ version: 8, computersOn: [here, studio, mini] });
+  expect(await kept.flow.keep(MINI, kept.surroundings)).toBe(false);
+  expect(kept.happened()).toEqual([
+    "page taken",
+    "plan read",
+    "page closed",
+    { report: { kind: "plan-changed" } },
+  ]);
+  expect(kept.state.fresh?.computersOn).toHaveLength(3);
+  expect(kept.flow.getState().keepStep).toBeNull();
 });
 
 it("names this computer only when the relay's listing of now has it for the account", async () => {

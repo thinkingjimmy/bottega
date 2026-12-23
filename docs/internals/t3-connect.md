@@ -851,10 +851,19 @@ These rules span the client, the relay and the website:
   buyer returns with a purchase that waits or is recorded. It also calls once
   when the Connect page opens, and when the window returns, while the
   computer is paused or the plan has ended; the window's return reads the
-  plan first, so one change sends one call. It sends at most one call in 10
+  plan first, so one change sends one call. A paused computer comes back at
+  once when the user opens Bottega on it, wherever the user looks: a piece
+  that is always mounted calls while the computer's own link state reads
+  "paused", when the app starts or learns of the pause and each time the
+  window returns, without reading the account's plan
+  ([piece](../../apps/web/src/bottega/connect/PausedHostPlanCheck.tsx)). It
+  sends at most one call in 10
   seconds: a change inside them is sent once at their end, because a payment
-  can land right after a check, and a screen inside them is not sent. It
-  sends none once the relay said that it does not bill, and none to a server
+  can land right after a check, and a screen inside them is not sent. A
+  change sends none once the relay said that it does not bill — but a screen
+  that asks may send then, because with billing off its "due" means the
+  computer is paused, and the computer comes back sooner when it asks now —
+  and none goes to a server
   that does not report `remoteControl`
   ([check](../../packages/client-runtime/src/bottega/hostPlanCheck.ts)).
 - **What the client starts for a paused computer belongs to its sign-in.** A
@@ -875,8 +884,11 @@ These rules span the client, the relay and the website:
 - **The purchase acts on the plan of now, and only on what the user saw.**
   The flow reads the plan and the account's computers again. A read without
   an answer stops it; an older answer is not the plan of now. The offer must
-  still be in the plan at the amount and currency the user clicked. The keep
-  step is shown again when confirming it would do more than it said: turn
+  still be in the plan at the amount and currency the user clicked, and the
+  plan's version must still be the one the screen showed: a plan that moved
+  stops the purchase before anything is turned off, and the link names that
+  version as `seenVersion`, so a paid account does not get a second checkout.
+  The keep step is shown again when confirming it would do more than it said: turn
   computers off now instead of at the new year, or turn off a computer that
   was not in its list.
 - **A purchase that stops after a turn-off says which computers are off.**
@@ -892,10 +904,17 @@ These rules span the client, the relay and the website:
   is "paid" before and after a renewal, and a payment in another window also
   changes the plan's version. So "confirming your payment" is kept by
   purchase id in the client's storage, which every window of the account
-  reads, and ends when the relay answers that this purchase is recorded. A
-  purchase recorded with `outcome: "review"` gives no plan yet: it stays, and
-  buying stays closed, until the plan's version changes or the user closes
-  the notice.
+  reads. One client can wait for several purchases of the account; each is
+  polled and ends on its own, and buying stays closed while any of them
+  waits. The screens show the newest waiting one, else the newest held one.
+  An accepted purchase ends when a plan read that started after the relay's
+  "recorded" answer has succeeded: a read without an answer keeps it, and
+  the next tick or the next window's return asks again. A purchase recorded
+  with `outcome: "review"` gives no plan yet: it stays, and buying stays
+  closed. When the plan's version moves — with two purchases, another one
+  can have moved it — it is not dropped: its status is asked again, a check
+  that still lasts keeps it at the new version, and any other answer settles
+  it. The user can close the notice of the one that is shown.
 - **The checkout returns through one link, and the link is not trusted.**
   The website's "purchase done" page opens
   `<app scheme>://connect/purchase?purchase=<id>&state=<state>`. The desktop
@@ -905,8 +924,14 @@ These rules span the client, the relay and the website:
   Anyone can write such a link, so the client takes an id only in the
   billing service's form and a state only from its set, and asks the relay
   about the purchase before it shows anything: a purchase the relay does not
-  hold for the account changes nothing. The id is checked whatever the state
-  says. No state with a purchase id is a paid purchase to ask about;
+  hold for the account changes nothing. A return can belong to another
+  account than the one that is signed in, so an id no purchase of this
+  client claims is saved first and asked for each sign-in that bills: the
+  relay's "unknown" keeps it for the account it belongs to, twelve answers
+  lost in a row stop the asking until the next window's return or sign-in,
+  and a day after it arrived the record drops it. Nothing of it shows before
+  the relay confirmed that it is this account's. The id is checked whatever
+  the state says. No state with a purchase id is a paid purchase to ask about;
   `state=recorded` with an id reads the plan again; `link-expired`,
   `not-allowed` and `unavailable` mean that no checkout was opened, and may
   come without an id.

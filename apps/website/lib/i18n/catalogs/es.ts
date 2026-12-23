@@ -818,7 +818,7 @@ export const es = {
     states: {
       paid: {
         title: "Pago recibido",
-        body: "Vuelve a Bottega. El control remoto se reanuda solo en unos minutos.",
+        body: "Vuelve a Bottega. El control remoto se reanuda solo en unos minutos. Si conservaste otro ordenador, abre Bottega en él para que se reanude de inmediato.",
       },
       recorded: {
         title: "Esta compra está registrada",

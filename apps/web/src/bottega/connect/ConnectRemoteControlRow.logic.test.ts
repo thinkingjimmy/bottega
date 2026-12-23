@@ -28,6 +28,7 @@ const row = (input: Partial<RemoteControlRowInput>) =>
 const ordinary = {
   denied: false,
   paused: false,
+  pausedSoon: false,
   locked: false,
   withdraw: false,
   refused: false,
@@ -43,9 +44,20 @@ it.each<[string, Partial<RemoteControlRowInput>, Partial<typeof ordinary>]>([
     { state: "paused" },
     { paused: true, locked: true, withdraw: true },
   ],
+  // A paused computer whose plan cannot have ended comes back by itself.
   [
-    "a computer that says paused, whatever the plan reads",
+    "a computer that says paused, under a plan that has not ended",
     { state: "paused", plan: "not-ended" },
+    { paused: true, pausedSoon: true, locked: true, withdraw: true },
+  ],
+  [
+    "a computer that says paused, where the relay does not bill",
+    { state: "paused", plan: "billing-off" },
+    { paused: true, pausedSoon: true, locked: true, withdraw: true },
+  ],
+  [
+    "a computer that says paused, before the plan was read",
+    { state: "paused", plan: "unknown" },
     { paused: true, locked: true, withdraw: true },
   ],
   // The plan decides only where the computer reports no state, and for another computer.

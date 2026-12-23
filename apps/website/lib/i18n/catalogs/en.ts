@@ -816,7 +816,7 @@ export const en = {
     states: {
       paid: {
         title: "Payment received",
-        body: "Go back to Bottega. Remote control returns by itself within a few minutes.",
+        body: "Go back to Bottega. Remote control returns by itself within a few minutes. If you kept another computer, open Bottega on it to bring it back right away.",
       },
       recorded: {
         title: "Your purchase is recorded",

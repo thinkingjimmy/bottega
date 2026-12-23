@@ -45,7 +45,7 @@ function world() {
     offers: { billing: "on", offers } as RelayPublicOffersResponse | null,
     link: URL as string | null | Promise<string | null>,
     /** The record of waiting purchases, which every window of the client reads. */
-    saved: new Map<string, PendingPlanPurchase>(),
+    saved: new Map<string, Record<string, PendingPlanPurchase>>(),
     /** What the client keeps about billing for its next start. */
     remembered: true,
     planReads: 0,
@@ -69,9 +69,21 @@ function world() {
       state.purchaseReads += 1;
       return { state: "pending" };
     },
-    loadPurchase: (accountId) => state.saved.get(accountId) ?? null,
-    savePurchase: (accountId, purchase) => void state.saved.set(accountId, purchase),
-    clearPurchase: (accountId) => void state.saved.delete(accountId),
+    loadPurchases: (accountId) => Object.values(state.saved.get(accountId) ?? {}),
+    savePurchase: (accountId, purchase) =>
+      void state.saved.set(accountId, {
+        ...state.saved.get(accountId),
+        [purchase.purchaseId]: purchase,
+      }),
+    clearPurchase: (accountId, purchaseId) => {
+      const account = state.saved.get(accountId);
+      if (!account) return;
+      const { [purchaseId]: _ended, ...rest } = account;
+      state.saved.set(accountId, rest);
+    },
+    loadReturns: () => [],
+    saveReturn: () => undefined,
+    clearReturn: () => undefined,
     subscribePurchases: (listener) => {
       purchaseListeners.add(listener);
       return () => void purchaseListeners.delete(listener);
@@ -109,7 +121,10 @@ function world() {
   };
   /** Another window of the client wrote the record. */
   const otherWindowSaved = (accountId: string, purchase: PendingPlanPurchase) => {
-    state.saved.set(accountId, purchase);
+    state.saved.set(accountId, {
+      ...state.saved.get(accountId),
+      [purchase.purchaseId]: purchase,
+    });
     for (const listener of purchaseListeners) listener();
   };
   /** A purchase of Pro whose link the relay has been asked for and has not answered. */

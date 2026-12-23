@@ -102,7 +102,10 @@ function world(plan: RelayClientPlanResponse, thisComputer?: RemoteControlState)
       state.log.push({ purchaseStatus: purchaseId });
       return state.purchase;
     },
-    loadPurchase: () => null,
+    loadPurchases: () => [],
+    loadReturns: () => [],
+    saveReturn: () => undefined,
+    clearReturn: () => undefined,
     savePurchase: () => undefined,
     clearPurchase: () => undefined,
     // The relay lists this computer for the account.

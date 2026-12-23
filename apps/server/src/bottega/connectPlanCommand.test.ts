@@ -254,15 +254,20 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         name: "the plan the user names, for this computer",
         args: ["basic"],
         secrets: { ...paused, ...signedIn },
-        asks: [PURCHASE_LINK],
-        sends: { offer: "basic", locale: "en", environmentId: ENVIRONMENT_ID },
+        asks: [ACCOUNT_PLAN, PURCHASE_LINK],
+        sends: { offer: "basic", locale: "en", environmentId: ENVIRONMENT_ID, seenVersion: 1 },
       },
       {
         name: "the upgrade from Basic to Pro",
         args: ["upgrade"],
         secrets: { ...on, ...signedIn },
-        asks: [PURCHASE_LINK],
-        sends: { offer: "upgrade-pro", locale: "en", environmentId: ENVIRONMENT_ID },
+        asks: [ACCOUNT_PLAN, PURCHASE_LINK],
+        sends: {
+          offer: "upgrade-pro",
+          locale: "en",
+          environmentId: ENVIRONMENT_ID,
+          seenVersion: 1,
+        },
       },
       {
         name: "the one plan the account can buy now, when the user names none",
@@ -270,14 +275,19 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         secrets: { ...on, ...signedIn },
         plan: account({ status: "paid", plan: "basic", offers: [offer("upgrade-pro", "Pro")] }),
         asks: [ACCOUNT_PLAN, PURCHASE_LINK],
-        sends: { offer: "upgrade-pro", locale: "en", environmentId: ENVIRONMENT_ID },
+        sends: {
+          offer: "upgrade-pro",
+          locale: "en",
+          environmentId: ENVIRONMENT_ID,
+          seenVersion: 1,
+        },
       },
       {
         name: "a computer that is not in an account names no computer",
         args: ["pro"],
         secrets: signedIn,
-        asks: [PURCHASE_LINK],
-        sends: { offer: "pro", locale: "en" },
+        asks: [ACCOUNT_PLAN, PURCHASE_LINK],
+        sends: { offer: "pro", locale: "en", seenVersion: 1 },
       },
     ])("connect buy prints a link for $name, and asks the server to check", (row) =>
       Effect.gen(function* () {
@@ -288,7 +298,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
             serverRunning: true,
             secrets: row.secrets,
             relay: (request, body) => {
-              if (request === ACCOUNT_PLAN) return Response.json(row.plan);
+              if (request === ACCOUNT_PLAN) return Response.json(row.plan ?? account({}));
               sent = body;
               return Response.json({ url: CHECKOUT });
             },
@@ -310,8 +320,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         name: "billing is off, with a plan named",
         args: ["basic"],
         secrets: { ...on, ...signedIn },
-        relay: billingOff,
-        asks: [PURCHASE_LINK],
+        relay: () => Response.json({ billing: "off" }),
+        asks: [ACCOUNT_PLAN],
         fails: false,
       },
       {

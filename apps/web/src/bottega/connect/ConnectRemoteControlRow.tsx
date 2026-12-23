@@ -73,21 +73,28 @@ export function ConnectRemoteControlRow({
   // The operation's name comes only from the account's pending: inferring it from the state
   // would reverse it for a state that has not caught up.
   const busyOperation = busy && pending != null ? pending : null;
-  const { store, plan, purchase } = useConnectPlanReading();
+  const { store, plan, billing, purchase } = useConnectPlanReading();
   const planOpen = useConnectPlanOpen();
   const planText = useConnectPlanText();
-  const { denied, paused, locked, withdraw, refused, viewPlans } = resolveRemoteControlRow({
-    state,
-    otherComputer,
-    hostControllerOnly,
-    stateFromHost,
-    busy,
-    unavailableReason,
-    canWithdraw: canWithdraw ?? unavailableReason === null,
-    refusedByPlan,
-    plan: isConnectPlanPaused(plan) ? "ended" : "not-ended",
-    paymentWaits: purchase !== null,
-  });
+  const { denied, paused, pausedSoon, locked, withdraw, refused, viewPlans } =
+    resolveRemoteControlRow({
+      state,
+      otherComputer,
+      hostControllerOnly,
+      stateFromHost,
+      busy,
+      unavailableReason,
+      canWithdraw: canWithdraw ?? unavailableReason === null,
+      refusedByPlan,
+      plan: isConnectPlanPaused(plan)
+        ? "ended"
+        : plan !== null
+          ? "not-ended"
+          : billing === "off"
+            ? "billing-off"
+            : "unknown",
+      paymentWaits: purchase !== null,
+    });
 
   const description = hostControllerOnly ? (
     <T>This computer only controls other computers.</T>
@@ -101,6 +108,8 @@ export function ConnectRemoteControlRow({
     ) : (
       <T>Turning on…</T>
     )
+  ) : pausedSoon ? (
+    <T>Paused. It comes back by itself in a moment.</T>
   ) : paused ? (
     <T>Paused. It comes back by itself after you buy a plan.</T>
   ) : refused ? (
