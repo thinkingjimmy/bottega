@@ -25,6 +25,7 @@ import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useDeadlinePassed } from "../../hooks/useDeadline";
 import { useNowSecond } from "../../hooks/useNowSecond";
 import { cn } from "../../lib/utils";
+import { retryClerkLoad } from "../clerk/clerkLoadFailure";
 import { Button } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 
@@ -154,6 +155,7 @@ export function ConnectionDiagnosisPanel({
   hostLabel,
   diagnosis,
   onRetry,
+  reloadsToRetry,
   onAddRoute,
 }: {
   readonly environmentId: EnvironmentId;
@@ -161,6 +163,7 @@ export function ConnectionDiagnosisPanel({
   readonly diagnosis: ConnectionDiagnosis;
   /** bottega: Null when the row already shows its own retry button. */
   readonly onRetry: (() => Promise<unknown>) | null;
+  readonly reloadsToRetry?: boolean;
   readonly onAddRoute: (() => void) | null;
 }) {
   const gt = useGT();
@@ -229,7 +232,11 @@ export function ConnectionDiagnosisPanel({
       </dl>
       <div className="flex flex-wrap gap-2">
         {/* bottega: Retry now shows a spinner while an attempt runs. */}
-        {onRetry ? (
+        {reloadsToRetry ? (
+          <Button type="button" size="xs" variant="outline" onClick={retryClerkLoad}>
+            <T>Reload</T>
+          </Button>
+        ) : onRetry ? (
           <RetryConnectionButton
             environmentId={environmentId}
             label={gt`Retry now`}
