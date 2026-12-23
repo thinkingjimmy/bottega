@@ -68,6 +68,7 @@ import { brokenVersionDetail } from "@t3tools/provider-core/server/compatibility
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import { mcpToolPresentation } from "@t3tools/provider-core/server/mcpToolPresentation";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import {
   structuralProtocolMethod,
@@ -1308,12 +1309,13 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
         const cwd = input.runtimePolicy.cwd ?? host.paths.cwd;
         const backgroundCompactionEnabled = input.backgroundCompaction ?? Effect.succeed(false);
         const mcpSession = yield* mcpSessions.read(input.threadId);
+        const environment = {
+          ...options.environment,
+          ...ProviderAdapter.runtimePolicyEnvironment(input.runtimePolicy),
+        };
         // bottega: Disable quarantined workspace MCP servers via OPENCODE_CONFIG_CONTENT before server launch.
         const serverEnvironment = withDisabledOpenCodeMcpEnvironment(
-          {
-            ...options.environment,
-            ...ProviderAdapter.runtimePolicyEnvironment(input.runtimePolicy),
-          },
+          environment,
           mcpSession?.tools?.disabledAgentMcpServers,
         );
         const connection = yield* runtime.connectToOpenCodeServer({
@@ -1370,7 +1372,13 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
         // that switched them off, so it gets none, like Bottega's own. One that fails
         // to register must not stop the session.
         yield* Effect.forEach(
-          connection.external ? [] : (mcpSession?.tools?.servers ?? []),
+          connection.external
+            ? []
+            : ((yield* McpProviderSession.withCommandsOnFirstUse(mcpSession, {
+                agent: "opencode",
+                cwd,
+                environment,
+              }))?.tools?.servers ?? []),
           (server) =>
             OpenCodeRuntime.runOpenCodeSdk("mcp.add", () =>
               client.mcp.add({
