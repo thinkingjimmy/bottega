@@ -23,14 +23,10 @@ import {
   runRanAfter,
   usageLimitBlockedRun,
 } from "@t3tools/shared/orchestrationV2ThreadError";
-// bottega: Preserve delivered letters when the thread moves.
-import {
-  deliveredSnoozeLetter,
-  isListedThreadLineage,
-  sameThreadGroup,
-  threadIssueKeysEqual,
-} from "@t3tools/contracts";
+import { isListedThreadLineage, sameThreadGroup, threadIssueKeysEqual } from "@t3tools/contracts";
 import { canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-definitions/registry";
+// bottega: Keep postcard transitions in the host's snooze module.
+import * as SnoozeLetter from "../bottega/snoozeLetter.ts";
 // bottega: Keep Base side-chat origin predicate outside inherited Orchestrator.ts.
 import { isBaseTableOrigin } from "../bottega/baseSideChatOrigin.ts";
 // bottega: Block new threads and messages on projects currently moving or moved to another computer.
@@ -4835,11 +4831,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           command.searchQuery,
         )
       : null;
-    // bottega: A newer visit or a completed run does not count as reading a letter.
-    const letterRead =
-      command.acknowledgeLetterSentAt !== undefined &&
-      command.acknowledgeLetterSentAt === thread.snoozeLetter?.sentAt;
-    if (!movesForward && opens === null && !letterRead) return;
+    // bottega: A receipt can arrive after a newer visit.
+    const receipt = SnoozeLetter.receipt(thread, command.acknowledgeLetterSentAt);
+    if (!movesForward && opens === null && !receipt) return;
     // Viewing a thread changes read state only. Loading its transcript, bumping
     // updatedAt, or copying the thread into the event makes a read receipt scale with it.
     yield* emit(
@@ -4852,8 +4846,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       occurredAt,
       payload: {
         lastVisitedAt: movesForward ? visitedAt.value : thread.lastVisitedAt,
-        // bottega: Keep the receipt small and omit the letter body.
-        ...(letterRead ? { letterRead: true as const } : {}),
+        // bottega: Only an explicit receipt retires the letter.
+        ...receipt,
         ...(opens ? { opens } : {}),
       },
     });
@@ -5849,8 +5843,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             activeOrderAt: null,
             snoozedUntil: null,
             snoozedAt: null,
-            // bottega: Background settlement is not a receipt.
-            snoozeLetter: deliveredSnoozeLetter(thread, now),
             updatedAt:
               alreadySettled && thread.snoozedUntil == null && thread.snoozedAt == null
                 ? thread.updatedAt
@@ -5876,13 +5868,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return {
             ...thread,
             snoozedUntil,
-            // bottega: A new snooze always replaces the previous letter.
-            snoozeLetter: command.snoozeNote
-              ? {
-                  text: command.snoozeNote,
-                  sentAt: command.restoreLetterSentAt ?? DateTime.formatIso(now),
-                }
-              : null,
             limitRecovery: thread.limitRecovery ? { ...thread.limitRecovery, snooze: false } : null,
             snoozedAt: now,
             updatedAt: now,
@@ -5890,18 +5875,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         }
         case "thread.unsnooze": {
           const alreadyAwake = thread.snoozedUntil == null;
-          // bottega: Undo discards the letter. A user wake delivers it once.
-          const letter = command.discardLetter ? null : thread.snoozeLetter;
           return {
             ...thread,
             snoozedUntil: null,
             snoozedAt: null,
             lastSnoozeWakeAt: alreadyAwake ? thread.lastSnoozeWakeAt : now,
-            // bottega: Preserve the delivery time until an explicit receipt.
-            snoozeLetter:
-              letter && !alreadyAwake
-                ? { ...letter, wokeAt: DateTime.formatIso(now) }
-                : (letter ?? null),
             updatedAt: alreadyAwake ? thread.updatedAt : now,
           };
         }
@@ -5928,8 +5906,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             ...(thread.settledOverride === "settled" ? { unsettledAt: now } : {}),
             snoozedUntil: null,
             snoozedAt: null,
-            // bottega: Pinning cancels only pending delivery.
-            snoozeLetter: deliveredSnoozeLetter(thread, now),
             lastSnoozeWakeAt: thread.snoozedUntil == null ? thread.lastSnoozeWakeAt : now,
             updatedAt: alreadyPinned && !promotes ? thread.updatedAt : now,
           };
@@ -5968,8 +5944,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                 ...thread,
                 group: command.group,
                 snoozedUntil: groupSnoozedUntil,
-                // bottega: Joining a group cannot reuse a previous note.
-                snoozeLetter: null,
                 limitRecovery: thread.limitRecovery
                   ? { ...thread.limitRecovery, snooze: false }
                   : null,
@@ -5995,14 +5969,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return {
             ...thread,
             lastVisitedAt: markUnreadVisitedAt,
-            // bottega: Marking unread must not dismiss the letter.
             ...(snoozeExpired
-              ? {
-                  snoozedUntil: null,
-                  snoozedAt: null,
-                  lastSnoozeWakeAt: thread.snoozedUntil,
-                  snoozeLetter: deliveredSnoozeLetter(thread, now),
-                }
+              ? { snoozedUntil: null, snoozedAt: null, lastSnoozeWakeAt: thread.snoozedUntil }
               : {}),
           };
         }
@@ -6040,8 +6008,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             Date.parse(limitRecovery.resetAt) > DateTime.toEpochMillis(now)
               ? {
                   snoozedUntil: DateTime.makeUnsafe(limitRecovery.resetAt),
-                  // bottega: Recovery is a new, automatic snooze.
-                  snoozeLetter: null,
                   // Recovery updates acknowledge the same stopped run; their timestamps must not trigger fresh failure wakes.
                   snoozedAt: now,
                 }
@@ -6559,7 +6525,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       threadId: command.threadId,
       providerInstanceId: updatedThread.providerInstanceId,
       occurredAt: now,
-      payload: updatedThread,
+      // bottega: Commit the letter and its timer in the same event.
+      payload: yield* SnoozeLetter.applyMutation(
+        command,
+        thread,
+        updatedThread,
+        now,
+        projectionStore.getThreadShell,
+      ).pipe(mapDispatchError(command)),
     });
     // Archiving ends the guest share, so its waiting files go too.
     yield* releaseGuestAttachments(command, thread.guestShare, updatedThread.guestShare, effects);
@@ -8657,20 +8630,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.notification !== undefined ||
       command.delegatedCompletion !== undefined ||
       command.scheduledTaskId !== undefined;
-    // bottega: Sending a message also retires a manually delivered letter.
-    if (
-      (projection.thread.snoozedUntil != null || projection.thread.snoozeLetter != null) &&
-      !automaticWake
-    ) {
+    // bottega: A user message resumes the thread even after a manual delivery.
+    if (SnoozeLetter.hasReminder(projection.thread) && !automaticWake) {
       const now = yield* DateTime.now;
-      const thread: OrchestrationV2AppThread = {
-        ...projection.thread,
-        snoozedUntil: null,
-        snoozedAt: null,
-        // bottega: The conversation has resumed.
-        snoozeLetter: null,
-        updatedAt: now,
-      };
+      const thread = SnoozeLetter.resume(projection.thread, now);
       const event = yield* emit(
         events,
         command,
@@ -12762,14 +12725,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           threadId: command.threadId,
           providerInstanceId: projection.thread.providerInstanceId,
           occurredAt: now,
-          // bottega: A link action ends the reminder.
-          payload: {
-            ...projection.thread,
-            snoozedUntil: null,
-            snoozedAt: null,
-            snoozeLetter: null,
-            updatedAt: now,
-          },
+          // bottega: A completed user action ends the reminder.
+          payload: SnoozeLetter.resume(projection.thread, now),
         });
       }
       yield* emit(
@@ -13136,14 +13093,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           threadId: command.threadId,
           providerInstanceId: projection.thread.providerInstanceId,
           occurredAt: now,
-          // bottega: A link action ends the reminder.
-          payload: {
-            ...projection.thread,
-            snoozedUntil: null,
-            snoozedAt: null,
-            snoozeLetter: null,
-            updatedAt: now,
-          },
+          // bottega: A completed user action ends the reminder.
+          payload: SnoozeLetter.resume(projection.thread, now),
         });
       }
       yield* emit(
@@ -13710,14 +13661,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             threadId: command.threadId,
             providerInstanceId: thread.providerInstanceId,
             occurredAt: now,
-            // bottega: Retire the reminder with its snooze.
-            payload: {
-              ...thread,
-              snoozedUntil: null,
-              snoozedAt: null,
-              snoozeLetter: null,
-              updatedAt: now,
-            },
+            // bottega: A completed reply ends the reminder.
+            payload: SnoozeLetter.resume(thread, now),
           });
         }
       }

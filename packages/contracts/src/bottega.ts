@@ -29,6 +29,7 @@ import {
   TurnItemId,
 } from "./baseSchemas.ts";
 import { ModelSelection } from "./modelSelection.ts";
+import type { OrchestrationV2AppThread, OrchestrationV2ThreadShell } from "./orchestrationV2.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
 import {
   PREVIEW_URL_MAX_LENGTH,
@@ -53,19 +54,51 @@ export const SnoozeLetter = Schema.Struct({
 });
 export type SnoozeLetter = typeof SnoozeLetter.Type;
 
-/** Settling or pinning cancels a future delivery, but cannot acknowledge a delivered note. */
-export function deliveredSnoozeLetter(
-  thread: {
-    readonly snoozeLetter?: SnoozeLetter | null | undefined;
-    readonly snoozedUntil?: DateTime.Utc | null | undefined;
+export function makeSnoozeLetter(
+  input: {
+    readonly snoozeNote?: string | undefined;
+    readonly restoreLetterSentAt?: string | undefined;
   },
+  now: DateTime.Utc,
+): SnoozeLetter | null {
+  return input.snoozeNote
+    ? { text: input.snoozeNote, sentAt: input.restoreLetterSentAt ?? DateTime.formatIso(now) }
+    : null;
+}
+
+/** A question or failure already present at snooze time must not deliver a new letter. */
+function attentionWakeAt(thread: OrchestrationV2ThreadShell): DateTime.Utc | null {
+  const request = thread.pendingRuntimeRequest;
+  const since = thread.snoozedAt;
+  const fresh = (time: DateTime.Utc) => !since || DateTime.isGreaterThan(time, since);
+  let wokeAt =
+    request && (request.kind !== "user_input" || fresh(request.createdAt))
+      ? request.createdAt
+      : null;
+  const failedAt = thread.status === "failed" ? thread.latestRunCompletedAt : null;
+  if (failedAt && fresh(failedAt)) wokeAt = wokeAt ? DateTime.max(wokeAt, failedAt) : failedAt;
+  for (const task of thread.pendingBackgroundTasks ?? []) {
+    if (!task.needsUserAction) continue;
+    const at = task.needsUserActionAt
+      ? DateTime.makeUnsafe(task.needsUserActionAt)
+      : thread.updatedAt;
+    if (fresh(at)) wokeAt = wokeAt ? DateTime.max(wokeAt, at) : at;
+  }
+  return wokeAt ?? ((thread.pendingGuestMessageCount ?? 0) > 0 ? thread.updatedAt : null);
+}
+
+/** Removing a timer must preserve a letter already shown to the user and its original wake time. */
+export function deliveredSnoozeLetter(
+  thread: OrchestrationV2ThreadShell | OrchestrationV2AppThread,
   now: DateTime.Utc,
 ): SnoozeLetter | null {
   const letter = thread.snoozeLetter;
   if (!letter || letter.wokeAt) return letter ?? null;
-  return thread.snoozedUntil && DateTime.isLessThanOrEqualTo(thread.snoozedUntil, now)
-    ? { ...letter, wokeAt: DateTime.formatIso(thread.snoozedUntil) }
-    : null;
+  const deadline = thread.snoozedUntil;
+  if (!deadline) return null;
+  const early = "pendingRuntimeRequest" in thread ? attentionWakeAt(thread) : null;
+  const wokeAt = early ?? (DateTime.isLessThanOrEqualTo(deadline, now) ? deadline : null);
+  return wokeAt ? { ...letter, wokeAt: DateTime.formatIso(wokeAt) } : null;
 }
 
 export const ConnectPeerRefusalReason = Schema.Literals(["signed_out", "disconnected"]);

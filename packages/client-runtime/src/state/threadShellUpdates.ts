@@ -1,5 +1,5 @@
 // bottega: Apply the same delivery rules as the host.
-import { deliveredSnoozeLetter } from "@t3tools/contracts";
+import { deliveredSnoozeLetter, makeSnoozeLetter } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
 import type {
@@ -70,12 +70,7 @@ export const snooze =
             snoozedUntil: DateTime.makeUnsafe(input.snoozedUntil),
             snoozedAt: now,
             // bottega: Clear the old note even when the new choice is plain.
-            snoozeLetter: input.snoozeNote
-              ? {
-                  text: input.snoozeNote,
-                  sentAt: input.restoreLetterSentAt ?? DateTime.formatIso(now),
-                }
-              : null,
+            snoozeLetter: makeSnoozeLetter(input, now),
           };
 
 export const unsnooze: ThreadShellUpdate = (thread) => ({

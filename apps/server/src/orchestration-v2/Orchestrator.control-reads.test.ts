@@ -611,6 +611,8 @@ it.effect("marks a never-visited thread's first completion unread", () =>
 const completeAndSnoozeThread = Effect.fn("test.completeAndSnoozeThread")(function* (
   name: string,
   snoozeMinutes: number,
+  // bottega: Exercise the same snooze with and without a private note.
+  snoozeNote?: string,
 ) {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
@@ -655,6 +657,8 @@ const completeAndSnoozeThread = Effect.fn("test.completeAndSnoozeThread")(functi
     commandId: CommandId.make(`snooze-${name}`),
     threadId,
     snoozedUntil: DateTime.formatIso(snoozedUntil),
+    // bottega: Attach the note at the original snooze time.
+    ...(snoozeNote ? { snoozeNote } : {}),
   });
   return { threadId, completedAt, snoozedUntil };
 });
@@ -763,6 +767,73 @@ it.effect(
           wokeAt: snooze.snoozedUntil,
         });
       }
+    }).pipe(Effect.provide(layerTest)),
+);
+
+// bottega: Pinning drops the timer. Only a delivered letter should survive it.
+it.effect.each([
+  { activity: "command", fresh: true },
+  { activity: "user_input", fresh: true },
+  { activity: "failed", fresh: true },
+  { activity: "user_input", fresh: false },
+  { activity: "failed", fresh: false },
+  { activity: "none", fresh: false },
+] as const)(
+  "pinning preserves a letter only after a wake ($activity, fresh=$fresh)",
+  ({ activity, fresh }) =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const text = "Check the mobile view";
+      const { threadId, completedAt } = yield* completeAndSnoozeThread("early-letter", 60, text);
+      const sentAt = DateTime.formatIso(yield* DateTime.now);
+      yield* TestClock.adjust("1 minute");
+      const now = yield* DateTime.now;
+      const activityAt = fresh ? now : completedAt;
+      if (activity === "failed") {
+        const run = (yield* projections.getThreadRecords(threadId, ["runs"])).runs[0]!;
+        yield* projections.apply({
+          id: EventId.make("letter-failure"),
+          type: "run.updated",
+          threadId,
+          runId: run.id,
+          occurredAt: now,
+          payload: { ...run, status: "failed", completedAt: activityAt },
+        });
+      } else if (activity !== "none") {
+        yield* projections.apply({
+          id: EventId.make("letter-request"),
+          type: "runtime-request.updated",
+          threadId,
+          occurredAt: now,
+          payload: {
+            id: RuntimeRequestId.make("request:early"),
+            nodeId: NodeId.make("node:early"),
+            providerTurnId: null,
+            nativeRequestRef: null,
+            kind: activity,
+            status: "pending",
+            responseCapability: { type: "message" },
+            createdAt: activityAt,
+            resolvedAt: null,
+          },
+        });
+      }
+      const beforePin = yield* projections.getThreadShell(threadId);
+      assert.ok(beforePin);
+      assert.equal(ProjectionStore.isSnoozed(beforePin, DateTime.toEpochMillis(now)), !fresh);
+      yield* TestClock.adjust("1 minute");
+      yield* orchestrator.dispatch({
+        type: "thread.pin",
+        commandId: CommandId.make("pin-letter"),
+        threadId,
+      });
+      const pinned = yield* projections.getThreadShell(threadId);
+      assert.isNull(pinned?.snoozedUntil);
+      assert.deepEqual(
+        pinned?.snoozeLetter,
+        fresh ? { text, sentAt, wokeAt: DateTime.formatIso(activityAt) } : null,
+      );
     }).pipe(Effect.provide(layerTest)),
 );
 
