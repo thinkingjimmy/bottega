@@ -4317,7 +4317,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     onClick={() =>
                                       toggleProjectFolderShowAll(folder.group.projectKey)
                                     }
-                                    // bottega: Align the chevron with the thread titles in this folder.
+                                    // bottega: Align the disclosure row with the thread rows in this folder.
                                     className={cn(
                                       REVEAL_ROW_CLASS_NAME,
                                       "ps-(--sidebar-child-content-inset)",
