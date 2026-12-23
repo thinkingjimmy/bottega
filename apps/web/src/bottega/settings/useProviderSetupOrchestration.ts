@@ -4,6 +4,10 @@
  * [POS]: apps/web/src/bottega/settings hook consumed by inherited ProviderSettingsPanel via a single call so upstream Settings code stays thin.
  * [PROTOCOL]: Update this header when making changes.
  */
+import {
+  readCodexSetupMode,
+  withCodexSetupMode,
+} from "@t3tools/client-runtime/provider-instance-settings";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   ProviderDriverKind,
@@ -14,10 +18,7 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import { useGT } from "gt-react";
 import { useState } from "react";
 
-import {
-  isManagedCodexProvider,
-  readCodexSetupMode,
-} from "../../components/settings/CodexSetupSection.logic";
+import { isManagedCodexProvider } from "../../components/settings/CodexSetupSection.logic";
 import { isBrokenCli } from "../../onboarding/welcomePage.logic";
 import { useManagedPolicy } from "../../state/managedPolicy";
 
@@ -29,7 +30,6 @@ export function useProviderSetupOrchestration({
   liveProvider,
   mode,
   readOnly,
-  enableInstance,
   updateInstance,
 }: {
   readonly environmentId: EnvironmentId;
@@ -39,10 +39,6 @@ export function useProviderSetupOrchestration({
   readonly liveProvider: ServerProvider | undefined;
   readonly mode: "list" | "editor";
   readonly readOnly: boolean;
-  readonly enableInstance: (
-    instanceId: ProviderInstanceId,
-    next: ProviderInstanceConfig,
-  ) => Promise<boolean>;
   readonly updateInstance: (
     instanceId: ProviderInstanceId,
     previous: ProviderInstanceConfig,
@@ -61,15 +57,11 @@ export function useProviderSetupOrchestration({
     driver === "antigravity" && (lockedFields?.includes("config.authMethod") ?? false);
 
   const switchToBuiltInCodex = async (): Promise<string | null> => {
-    const saved = await enableInstance(instanceId, {
-      ...instance,
-      enabled: true,
-      config: {
-        ...(instance.config !== null && typeof instance.config === "object" ? instance.config : {}),
-        enabled: true,
-        setupMode: "managed",
-      },
-    });
+    const saved = await updateInstance(
+      instanceId,
+      instance,
+      withCodexSetupMode(instance, "managed"),
+    );
     if (!saved) return gt`Could not save Codex setup.`;
     setStartChatGptSignIn(true);
     return null;

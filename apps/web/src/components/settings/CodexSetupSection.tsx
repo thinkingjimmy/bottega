@@ -33,7 +33,9 @@ import {
   OnboardingCodexStatusDialog,
   OnboardingCodexWaitingDialog,
 } from "../../bottega/onboarding/OnboardingCodexDialog";
-import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
+import { managedInstanceLocks } from "@t3tools/client-runtime/provider-instance-settings";
+import { getProviderSummary } from "@t3tools/client-runtime/provider-status";
+import { useManagedPolicy } from "../../state/managedPolicy";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -49,7 +51,6 @@ import { SettingsRow } from "./settingsLayout";
 import { AddCodexAccountDialog } from "./AddCodexAccountDialog";
 import { getOnboardingProviderState } from "../../onboarding/providerReadiness.logic";
 import { isBrokenCli } from "../../onboarding/welcomePage.logic";
-import { getProviderSummary } from "./providerStatus";
 import {
   isLocalConnection,
   prefersClientCallback,

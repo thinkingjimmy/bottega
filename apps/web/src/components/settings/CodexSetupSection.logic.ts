@@ -5,15 +5,6 @@ import type {
 } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
 
-export function readCodexSetupMode(config: unknown): "managed" | "existing" {
-  return config !== null &&
-    typeof config === "object" &&
-    "setupMode" in config &&
-    config.setupMode === "managed"
-    ? "managed"
-    : "existing";
-}
-
 // bottega: Managed Codex snapshots always report runtimePaths without a CLI binaryPath.
 export function isManagedCodexProvider(provider: ServerProvider | undefined): boolean {
   return (
@@ -22,7 +13,6 @@ export function isManagedCodexProvider(provider: ServerProvider | undefined): bo
     provider.runtimePaths.binaryPath === undefined
   );
 }
-
 const RUNNING_INSTALL_PHASES = new Set(["downloading", "extracting", "verifying"]);
 
 /**

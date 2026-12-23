@@ -246,6 +246,9 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`sign in`,
     msg({ context: "settings search keyword" })`login`,
     msg({ context: "settings search keyword" })`auth`,
+    msg({ context: "settings search keyword" })`environment variables`,
+    msg({ context: "settings search keyword" })`API key`,
+    msg({ context: "settings search keyword" })`binary path`,
   ],
   // bottega: Search finds the Usage page by the reports it contains.
   SettingsUsage: [
