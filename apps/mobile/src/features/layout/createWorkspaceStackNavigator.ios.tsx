@@ -332,16 +332,34 @@ function WorkspaceColumns(
   // bottega: Mounting on first selection should show the tab's remembered pages in place.
   const [initialDetailKeys] = useState(() => new Set(props.detail.map((route) => route.key)));
   const inspector = use(NativeWorkspaceInspectorContext);
-  // bottega: Scope shared inspector state to the active tab so hidden tabs cannot claim pooled WebViews or hide the inspector.
-  const inspectorVisible = tabActive && inspector.visible;
+  const activeDetailKey = props.detail.at(-1)?.key;
+  // Every retained tab has its own split, and a column opened in a hidden one can stay open. The
+  // page that registers an inspector is on top, and its tab keeps it until another page registers:
+  // that happens after a push or pop commits, and letting go in between would close the column.
+  const [owned, setOwned] = useState<{ tabActive: boolean; routeKey: string | undefined }>({
+    tabActive,
+    routeKey: undefined,
+  });
+  let ownedRouteKey = owned.routeKey;
+  if (activeDetailKey !== undefined && activeDetailKey === inspector.routeKey)
+    ownedRouteKey = activeDetailKey;
+  // A tab reopens on its own page, which may not be the one it owned.
+  else if (tabActive && !owned.tabActive) ownedRouteKey = undefined;
+  if (owned.tabActive !== tabActive || owned.routeKey !== ownedRouteKey)
+    setOwned({ tabActive, routeKey: ownedRouteKey });
+  // bottega: Scope shared inspector state to the active tab and owning route so hidden tabs cannot claim pooled WebViews or hide the inspector.
+  const showInspector =
+    tabActive &&
+    inspector.visible &&
+    ownedRouteKey !== undefined &&
+    ownedRouteKey === inspector.routeKey;
   // bottega: Release only transient screens so Files and Git keep their local state.
   const inspectorContent = tabActive
-    ? iosInspectorContent(inspector.content, inspectorVisible)
+    ? iosInspectorContent(inspector.content, showInspector)
     : undefined;
   const hideInspector = () => {
-    if (inspectorVisible) toggleAuxiliaryPane();
+    if (showInspector) toggleAuxiliaryPane();
   };
-  const activeDetailKey = props.detail.at(-1)?.key;
   const compactColumn = activeDetailKey ? "secondary" : "primary";
   const hostRef = useRef<SplitHostCommands>(null);
   const { followAppearance, onCollapse, onExpand } = useCollapsedSplitColumn({
@@ -394,7 +412,7 @@ function WorkspaceColumns(
   if (!primary) return null;
   // bottega: Treat the Threads inspector column as a flush workspace panel joined to the middle column.
   const inspectorWorkspacePanel = !settingsOpen && selectedTab === "threads";
-  const inspectorJoined = inspectorWorkspacePanel && inspectorVisible;
+  const inspectorJoined = inspectorWorkspacePanel && showInspector;
   const primaryColumnWidth = nativeSidebarColumnWidth(layout);
   return (
     <Split.Host
@@ -433,7 +451,7 @@ function WorkspaceColumns(
       displayModeButtonVisibility="never"
       presentsWithGesture
       // bottega: Only show the shared inspector column on the active workspace tab.
-      showInspector={inspectorVisible}
+      showInspector={showInspector}
       onInspectorHide={hideInspector}
       columnMetrics={{
         minimumPrimaryColumnWidth: layout.variant === "medium" ? primaryColumnWidth : 280,
@@ -534,7 +552,7 @@ function WorkspaceColumns(
         workspacePanel={inspectorWorkspacePanel}
         onClose={hideInspector}
         overlay={
-          inspectorVisible ? (
+          showInspector ? (
             <GestureHandlerRootView
               style={[StyleSheet.absoluteFill, { zIndex: 100 }]}
               pointerEvents="box-none"
