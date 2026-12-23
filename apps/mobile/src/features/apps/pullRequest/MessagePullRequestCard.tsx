@@ -39,7 +39,7 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { AsyncResult } from "effect/reactivity";
 import { msg, part, plural, T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../../components/ui/AppSymbol";
@@ -86,6 +86,30 @@ import { usePullRequestStack } from "../../pull-requests/usePullRequestStack";
 import { requestPullRequestSection } from "./pullRequestSectionIntent";
 
 const MAX_VISIBLE_THREADS = 5;
+
+// Native iOS small ActivityIndicator is fixed at 20pt; scale it to match 12–14pt inline card icons.
+const IOS_SMALL_SPINNER_SIZE = 20;
+
+function PullRequestInlineSpinner({
+  size,
+  colorClassName,
+}: {
+  readonly size: number;
+  readonly colorClassName: string;
+}) {
+  if (Platform.OS === "android") {
+    return <AppActivityIndicator size={size} colorClassName={colorClassName} />;
+  }
+  return (
+    <View className="items-center justify-center" style={{ width: size, height: size }}>
+      <AppActivityIndicator
+        size="small"
+        colorClassName={colorClassName}
+        style={{ transform: [{ scale: size / IOS_SMALL_SPINNER_SIZE }] }}
+      />
+    </View>
+  );
+}
 
 const OUTLINE_COLLAPSED_BUTTON_CLASS =
   "flex-row items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 active:opacity-70";
@@ -152,7 +176,7 @@ function ReviewThreadLine({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className="flex-row items-center gap-2 rounded-lg px-1.5 py-1.5 active:bg-subtle-strong"
+      className="-mx-1.5 flex-row items-center gap-2 rounded-lg px-1.5 py-1.5 active:bg-subtle-strong"
     >
       {thread.isBot ? (
         <View className="size-4.5 items-center justify-center rounded-full bg-subtle-strong">
@@ -605,7 +629,7 @@ export function MessagePullRequestCard({
     if (cardAction === "merging") {
       return (
         <View className="flex-row items-center gap-1.5 rounded-lg bg-adaptive-emerald-500-a12-a16 px-2.5 py-1">
-          <AppActivityIndicator size="small" colorClassName="accent-adaptive-emerald-600-400" />
+          <PullRequestInlineSpinner size={12} colorClassName="accent-adaptive-emerald-600-400" />
           <Text className="text-xs font-t3-medium text-adaptive-emerald-600-400">
             <T>Merging…</T>
           </Text>
@@ -707,7 +731,7 @@ export function MessagePullRequestCard({
     if (cardAction === "checking-stack") {
       return (
         <View className="flex-row items-center gap-1 px-1">
-          <AppActivityIndicator size="small" colorClassName="accent-icon-muted" />
+          <PullRequestInlineSpinner size={12} colorClassName="accent-icon-muted" />
           <Text className="text-xs text-foreground-muted">
             <T>Checking stack…</T>
           </Text>
@@ -790,7 +814,7 @@ export function MessagePullRequestCard({
     if (cardAction === "merging") {
       return (
         <View className="flex-row items-center gap-1.5 rounded-lg bg-adaptive-emerald-500-a12-a16 px-3 py-1.5">
-          <AppActivityIndicator size="small" colorClassName="accent-adaptive-emerald-600-400" />
+          <PullRequestInlineSpinner size={13} colorClassName="accent-adaptive-emerald-600-400" />
           <Text className="text-xs font-t3-medium text-adaptive-emerald-600-400">
             <T>Merging…</T>
           </Text>
@@ -879,7 +903,7 @@ export function MessagePullRequestCard({
       if (activityQuery.isPending) {
         return (
           <View className="flex-row items-center gap-1.5">
-            <AppActivityIndicator size="small" colorClassName="accent-icon-muted" />
+            <PullRequestInlineSpinner size={13} colorClassName="accent-icon-muted" />
             <Text className="text-xs text-foreground-muted">
               <T>Checking reviews…</T>
             </Text>
@@ -916,7 +940,7 @@ export function MessagePullRequestCard({
     if (cardAction === "checking-stack") {
       return (
         <View className="flex-row items-center gap-1.5">
-          <AppActivityIndicator size="small" colorClassName="accent-icon-muted" />
+          <PullRequestInlineSpinner size={13} colorClassName="accent-icon-muted" />
           <Text className="text-xs text-foreground-muted">
             <T>Checking stack…</T>
           </Text>
@@ -972,7 +996,7 @@ export function MessagePullRequestCard({
     if (cardAction === "checks-pending") {
       return (
         <View className="flex-row items-center gap-1.5">
-          <AppActivityIndicator size="small" colorClassName="accent-warning-foreground" />
+          <PullRequestInlineSpinner size={13} colorClassName="accent-warning-foreground" />
           <Text className="text-xs text-foreground-muted">
             <T>Checks running</T>
           </Text>
@@ -1199,7 +1223,10 @@ export function MessagePullRequestCard({
                   className="flex-row items-center gap-1 active:opacity-70"
                 >
                   {checksState === "pending" ? (
-                    <AppActivityIndicator size="small" colorClassName="accent-warning-foreground" />
+                    <PullRequestInlineSpinner
+                      size={13}
+                      colorClassName="accent-warning-foreground"
+                    />
                   ) : (
                     <SymbolView
                       name={checksSummary?.icon ?? "checkmark.circle"}
@@ -1273,7 +1300,7 @@ export function MessagePullRequestCard({
             >
               <View className="h-5 w-4.5 items-center justify-center">
                 {checksState === "pending" ? (
-                  <AppActivityIndicator size="small" colorClassName="accent-warning-foreground" />
+                  <PullRequestInlineSpinner size={14} colorClassName="accent-warning-foreground" />
                 ) : (
                   <SymbolView
                     name={checksSummary?.icon ?? "checkmark.circle"}
@@ -1299,7 +1326,7 @@ export function MessagePullRequestCard({
             </Pressable>
 
             {visibleChecks.length > 0 ? (
-              <View className="gap-1">
+              <View className="gap-1 pl-6.5">
                 {visibleChecks.map(({ key, check }) => {
                   const status = checkStatus(check, resolve);
                   return (
@@ -1310,7 +1337,7 @@ export function MessagePullRequestCard({
                       onPress={() => {
                         if (check.url) void tryOpenWebLink(check.url, "pull-request");
                       }}
-                      className="flex-row items-center justify-between gap-2 rounded-lg px-1.5 py-1 active:bg-subtle-strong"
+                      className="-mx-1.5 flex-row items-center justify-between gap-2 rounded-lg px-1.5 py-1 active:bg-subtle-strong"
                     >
                       <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
                         <SymbolView name={status.icon} size={12} tintColorClassName={status.tint} />
@@ -1364,7 +1391,7 @@ export function MessagePullRequestCard({
             </Pressable>
 
             {visibleThreads.length > 0 ? (
-              <View className="gap-0.5">
+              <View className="gap-0.5 pl-6.5">
                 {visibleThreads.map((thread) => (
                   <ReviewThreadLine
                     key={thread.id}
@@ -1386,7 +1413,7 @@ export function MessagePullRequestCard({
                         firstHiddenThread?.targetUrl ? undefined : "activity",
                       )
                     }
-                    className="self-start rounded px-1.5 py-1 active:opacity-70"
+                    className="-ml-1.5 self-start rounded px-1.5 py-1 active:opacity-70"
                   >
                     <Text className="text-2xs text-foreground-muted">
                       {hiddenThreadCount > 0
