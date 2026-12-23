@@ -180,6 +180,10 @@
       "types": "./src/typedText.ts",
       "default": "./src/typedText.ts"
     },
+    "./argument-rows": {
+      "types": "./src/argumentRows.ts",
+      "default": "./src/argumentRows.ts"
+    },
     "./tools-settings": {
       "types": "./src/toolsSettings.ts",
       "default": "./src/toolsSettings.ts"
