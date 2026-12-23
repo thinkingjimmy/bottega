@@ -37,6 +37,8 @@ import {
   shouldShowArm64IntelBuildWarning,
 } from "../desktopUpdate.logic";
 import { showDesktopUpdateDownloadedToast } from "../desktopUpdate.toast";
+// bottega: The install that finds a newer release shows its own toast.
+import { showDesktopUpdateNewerInstallOfferToast } from "~/bottega/sidebar/updates/installNewerOffer";
 import { useCheckProviderUpdates } from "../ProviderUpdatesAction";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
@@ -187,6 +189,10 @@ export async function installLocalUpdate(
     const result = await installDesktopUpdate(bridge, expectedVersion);
     if (result.completed && result.accepted) return true;
     const m = await getMessages();
+    // bottega: A newer release replaces the install: it downloads now and is not an error.
+    if (showDesktopUpdateNewerInstallOfferToast({ result, expectedVersion, resolve: m })) {
+      return false;
+    }
     const actionError = getDesktopUpdateActionError(result, expectedVersion, m);
     if (actionError) {
       reportError(m(msg("Could not install update")), actionError);

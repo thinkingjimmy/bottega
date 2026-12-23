@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The host state database and the migration files of this directory.
- * [OUTPUT]: The Bottega migration sequence: its manifest, its ledger name, the pending check, the repair of the upstream ledger, and the runner.
+ * [OUTPUT]: The Bottega migration sequence: its manifest, its ledger name, the pending check, the refusal of a newer ledger, the repair of the upstream ledger, and the runner.
  * [POS]: Keeps Bottega's host tables out of the upstream migration ids. `../Migrations.ts` calls it after the upstream sequence.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -52,6 +52,25 @@ export function unknownBottegaMigrations(
 ): string[] {
   return recorded.filter(({ id }) => id > latestId).map(({ id, name }) => `${id}_${name}`);
 }
+
+/**
+ * Refuses a database whose Bottega ledger records migrations this build does not have: a newer
+ * build wrote them, and an older app would read its tables as an ordinary project. Reads only;
+ * callers are startup, the WAL precheck and maintenance, through `../Migrations.ts`.
+ */
+export const checkBottegaMigrationHistory = Effect.fn("BottegaMigrations.check")(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  if (!(yield* tableExists(BOTTEGA_LEDGER))) return;
+  const recorded = yield* sql<{ readonly id: number; readonly name: string }>`
+    SELECT migration_id AS id, name FROM ${sql(BOTTEGA_LEDGER)} ORDER BY migration_id
+  `;
+  const unknown = unknownBottegaMigrations(recorded);
+  if (unknown.length === 0) return;
+  return yield* new Migrator.MigrationError({
+    kind: "BadState",
+    message: `This Bottega build does not support database migration bottega ${unknown[0]}. Its latest migration is ${latestId}. Start the build that wrote the database or update to a release that includes this migration.`,
+  });
+});
 
 const tableExists = Effect.fn("BottegaMigrations.tableExists")(function* (table: string) {
   const sql = yield* SqlClient.SqlClient;

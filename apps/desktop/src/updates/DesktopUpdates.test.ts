@@ -654,6 +654,230 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
+  // bottega: Installing a retained download first looks for a newer release.
+  it.effect("defers a stale download's install to the newer release that replaced it", () => {
+    const harness = makeHarness({
+      checkForUpdates: Effect.sync(() => harness.emit("update-available", { version: "1.2.5" })),
+      downloadUpdate: Effect.sync(() => harness.emit("update-downloaded", { version: "1.2.5" })),
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        harness.emit("update-downloaded", { version: "1.2.4", downloadedFile: "/cache/update" });
+        yield* flushCallbacks;
+
+        const downloaded = yield* Stream.runHead(
+          Stream.filter(
+            (yield* updates.subscribe).changes,
+            (state) => state.downloadedVersion === "1.2.5",
+          ),
+        ).pipe(Effect.forkChild);
+        const result = yield* updates.installLocal("1.2.4");
+        assert.isFalse(result.accepted);
+        assert.isFalse(result.completed);
+        assert.equal(result.state.availableVersion, "1.2.5");
+        assert.equal(harness.quitAndInstalls(), 0);
+
+        // The newer release downloads in the background; nothing installs by itself.
+        yield* Fiber.join(downloaded);
+        assert.equal((yield* updates.getState).downloadedVersion, "1.2.5");
+        assert.equal(harness.quitAndInstalls(), 0);
+
+        // The user confirms again, and the download the check just made installs without re-checking.
+        const install = yield* updates.installLocal("1.2.5");
+        assert.isTrue(install.accepted);
+        assert.equal(harness.quitAndInstalls(), 1);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("downloads nothing when the feed's second answer is the old release again", () => {
+    // The install's look finds 1.2.5, but the download's own look at the feed finds 1.2.4
+    // again: a mirror can lag. Nothing older than the release just found is downloaded.
+    let answers = 0;
+    const harness = makeHarness({
+      checkForUpdates: Effect.sync(() => {
+        answers += 1;
+        harness.emit("update-available", { version: answers === 1 ? "1.2.5" : "1.2.4" });
+      }),
+      downloadUpdate: Effect.sync(() => harness.emit("update-downloaded", { version: "1.2.4" })),
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        harness.emit("update-downloaded", { version: "1.2.4", downloadedFile: "/cache/update" });
+        yield* flushCallbacks;
+
+        const failed = yield* Stream.runHead(
+          Stream.filter(
+            (yield* updates.subscribe).changes,
+            (state) => state.errorContext === "download",
+          ),
+        ).pipe(Effect.forkChild);
+        const result = yield* updates.installLocal("1.2.4");
+        assert.isFalse(result.accepted);
+        // The download of the newer release fails for the lagging feed: nothing is downloaded.
+        yield* Fiber.join(failed);
+        assert.equal(harness.downloadCount(), 0);
+        assert.equal(harness.quitAndInstalls(), 0);
+        assert.notEqual((yield* updates.getState).downloadedVersion, "1.2.5");
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect(
+    "a check that is running when the user installs ends with the newer release downloaded",
+    () =>
+      Effect.gen(function* () {
+        const run = Effect.fnUntraced(function* (gateOpensBeforeTheWait: boolean) {
+          const gate = yield* Deferred.make<void>();
+          const bothStarted = yield* Deferred.make<void>();
+          const harness = makeHarness({
+            checkForUpdates: Effect.gen(function* () {
+              if (harness.checkCount() === 2) yield* Deferred.succeed(bothStarted, undefined);
+              yield* Deferred.await(gate);
+              harness.emit("update-available", { version: "1.2.5" });
+            }),
+            downloadUpdate: Effect.sync(() =>
+              harness.emit("update-downloaded", { version: "1.2.5" }),
+            ),
+          });
+          yield* Effect.scoped(
+            Effect.gen(function* () {
+              const updates = yield* DesktopUpdates.DesktopUpdates;
+              yield* updates.configure;
+              harness.emit("update-downloaded", {
+                version: "1.2.4",
+                downloadedFile: "/cache/update",
+              });
+              yield* flushCallbacks;
+
+              // A manual check is still on its way when the user installs: the install's look
+              // shares it, and both see the release that replaced the download.
+              const manual = yield* updates.check("web-ui").pipe(Effect.forkChild);
+              yield* flushCallbacks;
+              const install = yield* updates.installLocal("1.2.4").pipe(Effect.forkChild);
+              yield* Deferred.await(bothStarted);
+              const downloaded = yield* Stream.runHead(
+                Stream.filter(
+                  (yield* updates.subscribe).changes,
+                  (state) => state.downloadedVersion === "1.2.5",
+                ),
+              ).pipe(Effect.forkChild);
+              if (gateOpensBeforeTheWait) {
+                yield* Deferred.succeed(gate, undefined);
+              } else {
+                // The check answers past the install's ten seconds: the install of the old
+                // download is refused beside the newer offer, and the newer release downloads.
+                yield* TestClock.adjust("10 seconds");
+                yield* Deferred.succeed(gate, undefined);
+              }
+              const result = yield* Fiber.join(install);
+              assert.isFalse(result.accepted);
+              assert.equal(harness.quitAndInstalls(), 0);
+              yield* Fiber.join(manual);
+
+              yield* Fiber.join(downloaded);
+              assert.equal((yield* updates.getState).downloadedVersion, "1.2.5");
+              assert.equal(harness.quitAndInstalls(), 0);
+            }),
+          ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+        });
+        yield* run(true);
+        yield* run(false);
+      }),
+  );
+
+  it.effect("installs the retained download when the re-check fails", () => {
+    const cause = new Error("net::ERR_INTERNET_DISCONNECTED");
+    const harness = makeHarness({
+      checkForUpdates: Effect.fail(
+        new ElectronUpdater.ElectronUpdaterCheckForUpdatesError({ channel: "latest", cause }),
+      ),
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        harness.emit("update-downloaded", { version: "1.2.4", downloadedFile: "/cache/update" });
+        yield* flushCallbacks;
+
+        const result = yield* updates.installLocal("1.2.4");
+        assert.isTrue(result.accepted);
+        assert.equal(harness.quitAndInstalls(), 1);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("installs the retained download when the re-check never answers", () =>
+    Effect.gen(function* () {
+      const run = Effect.fnUntraced(function* (inErrorState: boolean) {
+        const harness = makeHarness({
+          checkForUpdates: Effect.never,
+          // The look outlives the install's wait and its error event arrives late, while the
+          // install prepares: it is the look's error, not the install's, and the install completes.
+          prepareInstall: Effect.sync(() =>
+            harness.emit("error", new Error("net::ERR_INTERNET_DISCONNECTED")),
+          ),
+        });
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const updates = yield* DesktopUpdates.DesktopUpdates;
+            yield* updates.configure;
+            harness.emit("update-downloaded", {
+              version: "1.2.4",
+              downloadedFile: "/cache/update",
+            });
+            yield* flushCallbacks;
+            if (inErrorState) {
+              // A download retained in the error state — a failed install before it — stays
+              // installable while the look runs: the look publishes no state of its own.
+              harness.emit("error", new Error("net::ERR_INTERNET_DISCONNECTED"));
+              yield* flushCallbacks;
+              assert.equal((yield* updates.getState).status, "error");
+            }
+
+            const install = yield* updates.installLocal("1.2.4").pipe(Effect.forkChild);
+            yield* flushCallbacks;
+            // Ten seconds without an answer is offline enough: the download installs as today.
+            yield* TestClock.adjust("10 seconds");
+            const result = yield* Fiber.join(install);
+            assert.isTrue(result.accepted);
+            assert.equal(harness.quitAndInstalls(), 1);
+          }),
+        ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+      });
+      yield* run(false);
+      yield* run(true);
+    }),
+  );
+
+  it.effect("a check a minute ago does not skip the look of an install", () => {
+    const harness = makeHarness({
+      checkForUpdates: Effect.sync(() => harness.emit("update-not-available", {})),
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        const check = yield* updates.check("web-ui");
+        assert.isTrue(check.checked);
+        harness.emit("update-downloaded", { version: "1.2.4", downloadedFile: "/cache/update" });
+        yield* flushCallbacks;
+        yield* TestClock.adjust("1 minute");
+        const checksBefore = harness.checkCount();
+
+        // The feed offers nothing newer, so the download installs — but the install looked.
+        const result = yield* updates.installLocal("1.2.4");
+        assert.isTrue(result.accepted);
+        assert.equal(harness.checkCount(), checksBefore + 1);
+        assert.equal(harness.quitAndInstalls(), 1);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
   it.effect("restores download state and permits retry after interruption", () =>
     Effect.gen(function* () {
       const actionStarted = yield* Deferred.make<void>();
@@ -909,7 +1133,10 @@ describe("DesktopUpdates", () => {
     };
     const primary = makeInstance(DesktopBackendPool.PRIMARY_INSTANCE_ID, false);
     const wsl = makeInstance(DesktopBackendPool.BackendInstanceId("wsl:default"), true);
-    const harness = makeHarness({ backendInstances: [primary, wsl] });
+    const harness = makeHarness({
+      backendInstances: [primary, wsl],
+      checkForUpdates: Effect.never,
+    });
 
     return Effect.scoped(
       Effect.gen(function* () {
@@ -918,7 +1145,13 @@ describe("DesktopUpdates", () => {
         harness.emit("update-downloaded", { version: "1.2.4" });
         yield* flushCallbacks;
 
-        yield* updates.install;
+        // The install is the local user's, and its look for a newer release never answers:
+        // it is still pending when the installer's own error event arrives. That error is the
+        // install's, so the recovery runs as always.
+        const install = yield* updates.installLocal("1.2.4").pipe(Effect.forkChild);
+        yield* flushCallbacks;
+        yield* TestClock.adjust("10 seconds");
+        yield* Fiber.join(install);
         assert.sameMembers(stops, [primary.id, wsl.id]);
         assert.isFalse((yield* wsl.snapshot).desiredRunning);
         const { changes } = yield* updates.subscribe;
@@ -971,6 +1204,37 @@ describe("DesktopUpdates", () => {
       }),
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
+
+  it.effect.each([true, false])(
+    "the install's look offers older releases only off the build's track (cross-track: %s)",
+    (crossTrack) => {
+      const harness = makeHarness({
+        beforeSetUpdateChannel: Effect.void,
+        ...(crossTrack ? { appVersion: "1.2.4-nightly.20261027.1" } : {}),
+      });
+
+      return Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
+          // A Nightly build guarded onto Stable keeps a Stable download; a Stable build keeps
+          // its own. The install's look checks the feed for both.
+          if (crossTrack) {
+            yield* updates.setChannel("latest", { minimumVersion: "1.2.3" });
+          }
+          harness.emit("update-downloaded", { version: "1.2.4", downloadedFile: "/cache/update" });
+          yield* flushCallbacks;
+          assert.equal((yield* updates.getState).downloadedVersion, "1.2.4");
+
+          const before = harness.checkAllowedDowngrade.length;
+          yield* updates.installLocal("1.2.4").pipe(Effect.forkChild);
+          yield* flushCallbacks;
+          yield* TestClock.adjust("10 seconds");
+          assert.deepEqual(harness.checkAllowedDowngrade.slice(before, before + 1), [crossTrack]);
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+    },
+  );
 
   it.effect("offers nothing below a track switch's checked release", () => {
     const harness = makeHarness({

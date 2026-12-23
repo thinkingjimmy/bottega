@@ -167,7 +167,8 @@ it.effect("installs the build the update action downloaded, not the one it offer
                 completed: true,
                 state: updateState({ status: "downloaded", downloadedVersion: "0.1.5" }),
               }),
-              installPrepared: (version: string) => Deferred.succeed(installed, version),
+              // bottega: The recovery's install goes through the local user's install.
+              installLocal: (version: string) => Deferred.succeed(installed, version),
             } as unknown as DesktopUpdates.DesktopUpdates["Service"]),
           ),
         ),

@@ -51,9 +51,9 @@ export const installUpdate = DesktopIpc.makeIpcMethod({
   result: DesktopUpdateActionResultSchema,
   handler: Effect.fn("desktop.ipc.updates.install")(function* (expectedVersion) {
     const updates = yield* DesktopUpdates.DesktopUpdates;
-    if (expectedVersion === undefined) return yield* updates.install;
-    const { accepted, completed, state } = yield* updates.installPrepared(expectedVersion);
-    return { accepted, completed, state };
+    // bottega: The local user's install first looks for a newer release. The remote flow keeps
+    // installPrepared: it already knows the build it prepared.
+    return yield* updates.installLocal(expectedVersion);
   }),
 });
 

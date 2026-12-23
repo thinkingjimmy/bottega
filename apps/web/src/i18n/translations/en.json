@@ -1925,6 +1925,7 @@
   "1436d705d1050f37": "changed the state",
   "143cfe80090c5c1f": "Shopping",
   "144142ac0ee6dd52": ["Play ", ["name"]],
+  "14562b3a4529a1fe": "It downloads now. Install it when the download is done.",
   "145baffff9aafcf6": "Start a new chat to switch providers",
   "145d4a6bf1680bd2": "Cell values only. Charts, images, and formatting are not shown. Limited to 500 rows and 50 columns.",
   "145e1f7503ba3b2c": [
@@ -18486,6 +18487,7 @@
     ["host"],
     ". Help me diagnose and fix the connection error below:"
   ],
+  "b2ad6975dfe22de2": ["Bottega ", ["version"], " is available"],
   "b2ade4e31e35e148": "Couldn't check snapshots. Try again to continue.",
   "b2ae5ae37b088f1b": "No models match.",
   "b2b0196ed100a298": "Unsaved changes",

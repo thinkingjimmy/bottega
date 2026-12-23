@@ -230,7 +230,8 @@ NodeTest.test(
     );
     NodeAssert.deepEqual(await db.tables(), []);
     NodeAssert.deepEqual(await NodeFSP.readdir(db.migrations), []);
-    NodeAssert.equal((await NodeFSP.readdir(NodePath.join(db.folder, "backups"))).length, 1);
+    // The rollback is certain, so the attempt's own backup is deleted with it.
+    NodeAssert.equal((await NodeFSP.readdir(NodePath.join(db.folder, "backups"))).length, 0);
   },
 );
 
@@ -564,7 +565,7 @@ NodeTest.test(
   },
 );
 
-NodeTest.test("failed migration attempts keep the ten most recent backups", async () => {
+NodeTest.test("failed migration attempts do not grow the backups", async () => {
   await using db = await fixture();
   await db.create();
   const backups = NodePath.join(db.folder, "backups");
@@ -572,9 +573,11 @@ NodeTest.test("failed migration attempts keep the ten most recent backups", asyn
   for (let index = 0; index < 11; index++) {
     await rejects(db.migrate("bad_migration", "DROP TABLE missing_table"), "migration_failed");
   }
+  // Each failure rolled its transaction back, so its backup duplicated the one before it and
+  // was removed: the backup of the last committed migration survives every failure.
   const retained = await NodeFSP.readdir(backups);
-  NodeAssert.equal(retained.length, 10);
-  NodeAssert.ok(original && !retained.includes(original));
+  NodeAssert.equal(retained.length, 1);
+  NodeAssert.ok(original && retained.includes(original));
   NodeAssert.deepEqual(await NodeFSP.readdir(db.migrations), ["0001_expenses.sql"]);
 });
 

@@ -40,6 +40,8 @@ import * as DesktopObservability from "../app/DesktopObservability.ts";
 import * as DesktopState from "../app/DesktopState.ts";
 // bottega: Keep automatic checks quiet while a retry is pending.
 import { makeUpdateChecks, type UpdateCheckFeedback } from "../bottega/updateCheckFeedback.ts";
+// bottega: The local user's install looks for a newer release before it installs an old download.
+import { makeInstallRecheck } from "../bottega/installRecheck.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronUpdater from "../electron/ElectronUpdater.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -248,6 +250,8 @@ export class DesktopUpdates extends Context.Service<
     readonly installPrepared: (
       expectedVersion: string,
     ) => Effect.Effect<DesktopPreparedUpdateInstallResult>;
+    // bottega: The local user's install looks for a newer release before installing an old download.
+    readonly installLocal: (expectedVersion?: string) => Effect.Effect<DesktopUpdateActionResult>;
   }
 >()("@t3tools/desktop/updates/DesktopUpdates") {}
 
@@ -428,6 +432,8 @@ export const make = Effect.gen(function* () {
   // Any user can set the mock flag, so it never replaces an administrator's update source.
   const mockUpdates = config.mockUpdates && policy.message === null;
 
+  // bottega: The install's look for a newer release outlives the install that asked for it.
+  const serviceScope = yield* Scope.Scope;
   const activeUpdateActionRef = yield* Ref.make<Option.Option<UpdateAction>>(Option.none());
   const installRunningBackendsRef = yield* Ref.make<
     ReadonlyArray<DesktopBackendPool.DesktopBackendInstance>
@@ -1254,7 +1260,19 @@ export const make = Effect.gen(function* () {
   });
 
   // bottega: The manual check button stays enabled during a silent poll.
-  const { poll, checkForUpdates } = makeUpdateChecks(runCheck, Ref.get(updateStateRef));
+  const { poll, checkForUpdates, look } = makeUpdateChecks(runCheck, Ref.get(updateStateRef));
+
+  // bottega: Installing a retained download first checks whether a newer release replaced it.
+  const { installLocal, checkPending: installCheckPending } = makeInstallRecheck({
+    updateStateRef,
+    scope: serviceScope,
+    look,
+    installRetained: (expectedVersion) =>
+      installWithExpectedVersion(expectedVersion).pipe(
+        Effect.map(({ accepted, completed, state }) => ({ accepted, completed, state })),
+      ),
+    downloadAvailable: (minimumVersion) => downloadAvailableUpdate("explicit", minimumVersion),
+  });
 
   // A check can fire before the network is back, as right after a wake. It gets one retry.
   const pollForUpdates = Effect.fn("desktop.updates.pollForUpdates")(function* (
@@ -1416,16 +1434,19 @@ export const make = Effect.gen(function* () {
     }
 
     if (Option.isNone(activeAction)) {
-      const checkedAt = yield* currentIsoTimestamp;
-      yield* updateState(({ trackMismatch: _trackMismatch, ...current }) => ({
-        ...current,
-        status: "error",
-        message: error.message,
-        checkedAt,
-        downloadPercent: null,
-        errorContext: current.errorContext,
-        canRetry: getCanRetryFromState(current),
-      }));
+      // bottega: The look runs beside no action; its failure publishes no error state.
+      if (!installCheckPending()) {
+        const checkedAt = yield* currentIsoTimestamp;
+        yield* updateState(({ trackMismatch: _trackMismatch, ...current }) => ({
+          ...current,
+          status: "error",
+          message: error.message,
+          checkedAt,
+          downloadPercent: null,
+          errorContext: current.errorContext,
+          canRetry: getCanRetryFromState(current),
+        }));
+      }
     }
 
     yield* logUpdaterError(error.message, {
@@ -1615,9 +1636,14 @@ export const make = Effect.gen(function* () {
         runEffect(handleUpdateNotAvailable);
       });
       yield* electronUpdater.on("error", (error: unknown) => {
-        // A forwarded native error must not restart a backend that is still stopping.
-        if (preparingInstall) preparingInstall.error = Option.some(error);
-        else runEffect(handleUpdaterError(error));
+        // bottega: While the install's look for a newer release runs, an error is the look's.
+        // During the preparation it is not recorded as the install's — prepareInstall's own
+        // failure reaches the install through the preparation's exit, not through this event.
+        if (preparingInstall) {
+          if (!installCheckPending()) preparingInstall.error = Option.some(error);
+        } else {
+          runEffect(handleUpdaterError(error));
+        }
       });
       if (manualInstall) return yield* startUpdatePollers;
       yield* electronUpdater.on("download-progress", (progress: unknown) => {
@@ -1727,6 +1753,8 @@ export const make = Effect.gen(function* () {
     installPrepared: Effect.fn("DesktopUpdates.installPrepared")(function (expectedVersion) {
       return installWithExpectedVersion(expectedVersion);
     }),
+    // bottega: The local user's install goes through the recheck.
+    installLocal,
   });
 });
 
