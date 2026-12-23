@@ -8,12 +8,18 @@ import type { AuthConnectDevice } from "@t3tools/contracts";
 export function unseenConnectDevices(
   devices: ReadonlyArray<AuthConnectDevice>,
   seenThrough: number | undefined,
+  // bottega: A computer can drop this client's key and accept it again with a newer time. The
+  // client does not announce itself, and its own time does not move the watermark either: a
+  // foreign key of the same moment must still be announced.
+  ownKey: string | null = null,
 ): { readonly unseen: ReadonlyArray<AuthConnectDevice>; readonly newest: number } {
-  const newest = Math.max(0, ...devices.map((device) => device.approvedAt.epochMilliseconds));
-  if (seenThrough === undefined) return { unseen: [], newest };
+  const newestOf = (list: ReadonlyArray<AuthConnectDevice>) =>
+    Math.max(0, ...list.map((device) => device.approvedAt.epochMilliseconds));
+  if (seenThrough === undefined) return { unseen: [], newest: newestOf(devices) };
+  const others = devices.filter((device) => device.proofKeyThumbprint !== ownKey);
   return {
-    unseen: devices.filter((device) => device.approvedAt.epochMilliseconds > seenThrough),
-    newest: Math.max(seenThrough, newest),
+    unseen: others.filter((device) => device.approvedAt.epochMilliseconds > seenThrough),
+    newest: Math.max(seenThrough, newestOf(others)),
   };
 }
 

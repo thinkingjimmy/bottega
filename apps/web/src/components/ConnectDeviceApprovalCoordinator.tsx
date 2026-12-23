@@ -90,17 +90,22 @@ function NewConnectDeviceToast({ hosts }: { readonly hosts: ReadonlyArray<Manage
     accessChangesAtom(environmentIdsKey(hosts.map((host) => host.environmentId))),
   );
   const shown = useRef<{ toastId: string; renderedKey: string } | null>(null);
+  // bottega: Undefined while it loads; nothing is announced before this client knows itself.
+  const ownKey = useAtomValue(authEnvironment.ownConnectKey);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens, updates and closes an imperative toastManager toast to match devices this client has not announced
   useEffect(() => {
+    // bottega: See ownKey.
+    if (ownKey === undefined) return;
     const seen = readLocalStorageValue(CONNECT_DEVICES_SEEN_KEY, {}, ConnectDevicesSeenThrough);
     const watched = hosts.flatMap((host, index) => {
       const event = AsyncResult.getOrElse(access[index]!, () => null);
       // Older servers omit the list.
       const devices = event?.type === "snapshot" ? event.payload.connectDevices : undefined;
+      // bottega: The third argument is this client itself.
       return devices === undefined
         ? []
-        : [{ ...host, ...unseenConnectDevices(devices, seen[host.environmentId]) }];
+        : [{ ...host, ...unseenConnectDevices(devices, seen[host.environmentId], ownKey) }];
     });
     const markSeen = (targets: Readonly<typeof watched>) =>
       writeLocalStorageValue(

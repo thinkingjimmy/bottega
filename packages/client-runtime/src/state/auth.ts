@@ -21,6 +21,8 @@ import type { EnvironmentRegistry } from "../connection/registry.ts";
 import { subscribe } from "../rpc/client.ts";
 import { executeConnectedEnvironmentHttpRequest } from "./environmentHttpAuth.ts";
 import { createEnvironmentCommand, createEnvironmentSubscriptionAtomFamily } from "./runtime.ts";
+// bottega: See ownConnectKey.
+import { createOwnConnectKeyAtom } from "../bottega/ownConnectKey.ts";
 
 const ACCESS_REQUEST_TIMEOUT_MS = 8_000;
 
@@ -93,6 +95,8 @@ export function createAuthEnvironmentAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry | HttpClient.HttpClient | R, E>,
 ) {
   return {
+    // bottega: The key of this client, which the new-device notices leave out.
+    ownConnectKey: createOwnConnectKeyAtom(runtime),
     createPairingCredential: createEnvironmentCommand(runtime, {
       label: "environment-data:server:auth-create-pairing-credential",
       execute: (input: AuthCreatePairingCredentialInput) =>
