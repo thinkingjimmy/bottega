@@ -40,7 +40,7 @@ export function ChangelogPageView({ locale }: { locale: Locale }) {
         title={catalog.changelog.metaTitle}
         description={catalog.changelog.metaDescription}
       />
-      <SiteHeader locale={locale} catalog={catalog} features={features} />
+      <SiteHeader locale={locale} catalog={catalog} features={features} currentPath="/changelog/" />
       <main>
         <section className="section" style={{ paddingTop: 96 }}>
           <div className="wrap">

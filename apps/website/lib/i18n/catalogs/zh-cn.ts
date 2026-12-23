@@ -27,6 +27,12 @@ export const zhCN = {
     features: "功能",
     pricing: "定价",
     designNotes: "设计手记",
+    designNotesCopy: "Bottega 与 T3 Code 的界面细节取舍与演示",
+    exploreLabel: "深入了解",
+    craft: "设计与用法",
+    craftCopy: "我喜欢的 Bottega 设计细节与轻教程连载",
+    compare: "产品对比",
+    compareCopy: "对比 T3 Code、Codex、Claude 与 Cursor",
     blog: "博客",
     changelog: "更新日志",
   },
@@ -91,6 +97,8 @@ export const zhCN = {
       pricing: "定价",
       compare: "全部对比",
       blog: "博客",
+      craft: "设计与用法",
+      designNotes: "设计手记",
       changelog: "更新日志",
       privacy: "隐私",
       terms: "服务条款",
@@ -571,7 +579,47 @@ export const zhCN = {
     leadSectionLabel: "精选导读",
     morePostsLabel: "更多文章",
     outlineLabel: "文章脉络",
+    pinnedLabel: "置顶",
+    topicNavLabel: "博客分类",
+    allTopics: "全部",
     updatedLabel: "更新于 {date}",
+    seriesNav: {
+      label: "同系列连载",
+      previous: "上一篇",
+      next: "下一篇",
+      allInTopic: "查看全部设计与用法",
+    },
+    topics: {
+      craft: {
+        label: "设计与用法",
+        metaTitle: "Bottega 设计与用法 — 功能细读与轻教程",
+        metaDescription:
+          "记录我最喜欢的 Bottega 设计细节与实用功能——既讲清为什么这样设计，也分享日常顺手的用法。",
+        seriesBanner: "记录我日常最喜欢的 Bottega 设计细节与功能，既讲取舍，也当轻教程看。",
+        designNotesCta: "看模型选择面板对比手记",
+        pageTitle: "Bottega 设计与用法 — 第 {page} 页",
+        pageDescription:
+          "Bottega 设计与用法第 {page} 页（共 {total} 页）——功能细读、设计取舍与轻量上手教程。",
+      },
+      workflow: {
+        label: "工作流",
+        metaTitle: "Bottega 工作流 — 多 Agent 开发、验收与审查",
+        metaDescription:
+          "在 Bottega 中用多 Agent 开发产品的真实工作流，涵盖需求文档、界面验收、多订阅搭配与跨模型代码审查。",
+        pageTitle: "Bottega 工作流 — 第 {page} 页",
+        pageDescription:
+          "Bottega 工作流第 {page} 页（共 {total} 页）——多 Agent 协作、多订阅搭配与代码审查实践。",
+      },
+      philosophy: {
+        label: "产品与理念",
+        metaTitle: "Bottega 产品与理念 — 本地优先、All-in-one 与开源",
+        metaDescription:
+          "为什么基于 T3 Code 打造零遥测的本地优先工作台，为什么坚持 All-in-one，以及我们对定价与开源的思考。",
+        pageTitle: "Bottega 产品与理念 — 第 {page} 页",
+        pageDescription:
+          "Bottega 产品与理念第 {page} 页（共 {total} 页）——本地优先理念、产品取舍与商业模式思考。",
+      },
+    },
     authorCard: {
       eyebrow: "作者",
       role: "Bottega 发起人与维护者",

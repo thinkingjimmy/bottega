@@ -10,9 +10,14 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GOOGLE_TAG_BOOT, GOOGLE_TAG_SRC } from "../components/boot.ts";
-import { blogPageLogicalPath, countBlogPages } from "../lib/blog/pagination.ts";
+import {
+  blogPageLogicalPath,
+  blogTopicLogicalPath,
+  countBlogPages,
+} from "../lib/blog/pagination.ts";
 import { BLOG_COVER_DIMENSIONS, readBlogPost, readBlogPosts } from "../lib/blog/posts.ts";
 import { resolveRelatedPosts } from "../lib/blog/related.ts";
+import { filterPostsByTopic, isBlogTopic } from "../lib/blog/topics.ts";
 import { parseImageSize } from "../lib/changelog.ts";
 import { en } from "../lib/i18n/catalogs/en.ts";
 import { es } from "../lib/i18n/catalogs/es.ts";
@@ -247,11 +252,12 @@ for (const [index, url] of locations.entries()) {
   } else {
     const breadcrumb = entity("BreadcrumbList");
     assert.equal(webpage.breadcrumb["@id"], breadcrumb["@id"], `${url}: breadcrumb identity`);
-    const blogMatch = /^\/blog\/(?!page\/)([^/]+)\/$/.exec(logicalPath);
+    const blogMatch = /^\/blog\/(?!page\/|topic\/)([^/]+)\/$/.exec(logicalPath);
     const blogPageMatch = /^\/blog\/page\/(\d+)\/$/.exec(logicalPath);
+    const blogTopicMatch = /^\/blog\/topic\/([^/]+)(?:\/page\/(\d+))?\/$/.exec(logicalPath);
     const compareMatch = /^\/compare\/([^/]+)\/$/.exec(logicalPath);
     const expectedBreadcrumb =
-      blogMatch || blogPageMatch
+      blogMatch || blogPageMatch || blogTopicMatch
         ? [
             [1, absoluteUrl(localizedPath(locale, "/"))],
             [2, absoluteUrl(localizedPath(locale, "/blog/"))],
@@ -278,8 +284,13 @@ for (const [index, url] of locations.entries()) {
         `${url}: breadcrumb target missing ${item.item}`,
       );
     }
-    if (logicalPath === "/blog/" || blogPageMatch) {
-      const localePosts = readBlogPosts(locale);
+    if (logicalPath === "/blog/" || blogPageMatch || blogTopicMatch) {
+      const topic = blogTopicMatch && isBlogTopic(blogTopicMatch[1]) ? blogTopicMatch[1] : null;
+      if (blogTopicMatch) {
+        assert.ok(topic, `${url}: unknown blog topic in sitemap`);
+      }
+      const allLocalePosts = readBlogPosts(locale);
+      const localePosts = topic ? filterPostsByTopic(allLocalePosts, topic) : allLocalePosts;
       const latestLocaleBlogDate = localePosts
         .map((post) => post.updated ?? post.date)
         .sort()
@@ -291,7 +302,13 @@ for (const [index, url] of locations.entries()) {
       );
       const totalPages = countBlogPages(localePosts.length);
       if (totalPages > 1) {
-        const currentPage = blogPageMatch ? Number(blogPageMatch[1]) : 1;
+        const currentPage = blogPageMatch
+          ? Number(blogPageMatch[1])
+          : blogTopicMatch?.[2]
+            ? Number(blogTopicMatch[2])
+            : 1;
+        const pagePathFor = (targetPage) =>
+          topic ? blogTopicLogicalPath(topic, targetPage) : blogPageLogicalPath(targetPage);
         const navMatch = html.match(
           /<nav\b[^>]*class="[^"]*\bblog-pagination\b[^"]*"[^>]*>([\s\S]*?)<\/nav>/,
         );
@@ -306,7 +323,7 @@ for (const [index, url] of locations.entries()) {
         if (currentPage > 1) {
           assert.equal(
             prevAnchor?.href,
-            localizedPath(locale, blogPageLogicalPath(currentPage - 1)),
+            localizedPath(locale, pagePathFor(currentPage - 1)),
             `${url}: blog pagination rel="prev" must target previous localized page`,
           );
         } else {
@@ -315,7 +332,7 @@ for (const [index, url] of locations.entries()) {
         if (currentPage < totalPages) {
           assert.equal(
             nextAnchor?.href,
-            localizedPath(locale, blogPageLogicalPath(currentPage + 1)),
+            localizedPath(locale, pagePathFor(currentPage + 1)),
             `${url}: blog pagination rel="next" must target next localized page`,
           );
         } else {

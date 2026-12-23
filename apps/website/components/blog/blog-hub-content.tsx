@@ -1,21 +1,32 @@
 /**
- * [INPUT]: Uses localized BlogHubItem summaries, Locale, current page number, catalog.blog copy, pagination helpers, icons, and next/link.
- * [OUTPUT]: Exports BlogHubItem and BlogHubContent rendering the Editorial Magazine blog index (Page 1 lead + 3-col grid, Page 2+ 3-col grid, and crawlable static link pagination).
- * [POS]: Server-rendered presentation body of the /blog/ and /blog/page/[page]/ hubs inside BlogHubPageView.
+ * [INPUT]: Uses localized BlogHubItem summaries, topic tabs, optional active BlogTopic, Locale, current page number, catalog.blog copy, pagination helpers, icons, and next/link.
+ * [OUTPUT]: Exports BlogHubItem, BlogTopicTab, and BlogHubContent rendering the Editorial Magazine blog index with crawlable topic filter strip, pinned/ordered 7:5 lead, adaptive hairline grid, and static link pagination.
+ * [POS]: Server-rendered presentation body of the /blog/, /blog/page/[page]/, and /blog/topic/[topic]/ hubs inside BlogHubPageView.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import Link from "next/link";
 import {
   blogPageLogicalPath,
+  blogTopicLogicalPath,
   buildBlogPageTokens,
   countBlogPages,
   formatBlogPageIndicator,
   sliceBlogPage,
 } from "@/lib/blog/pagination";
+import type { BlogTopic } from "@/lib/blog/topics";
 import type { Locale, SiteCatalog } from "@/lib/i18n";
 import { localizedPath } from "@/lib/i18n/locale";
 import { D, Stroke } from "../icons";
+
+export type BlogTopicTab = {
+  id: "all" | BlogTopic;
+  label: string;
+  href: string;
+  count: number;
+  active: boolean;
+  accent?: boolean;
+};
 
 export type BlogHubItem = {
   slug: string;
@@ -24,6 +35,8 @@ export type BlogHubItem = {
   description: string;
   date: string;
   category: string;
+  pinned?: boolean;
+  seriesOrder?: number;
   readingTime: string;
   cover: string | null;
   outline?: string;
@@ -31,17 +44,34 @@ export type BlogHubItem = {
 
 type BlogCopy = SiteCatalog["blog"];
 
+function formatSeriesOrder(order: number): string {
+  return String(order).padStart(2, "0");
+}
+
 function BlogMeta({
   category,
   date,
   readingTime,
+  pinnedLabel,
+  seriesOrder,
 }: {
   category: string;
   date: string;
   readingTime: string;
+  pinnedLabel?: string;
+  seriesOrder?: number;
 }) {
   return (
     <div className="blog-card-meta">
+      {pinnedLabel ? (
+        <span className="blog-pin-badge">
+          <Stroke d={D.pin} size={11} width={2} />
+          <span>{pinnedLabel}</span>
+        </span>
+      ) : null}
+      {seriesOrder !== undefined ? (
+        <span className="mono blog-order-badge">{formatSeriesOrder(seriesOrder)}</span>
+      ) : null}
       {category ? <span className="blog-card-cat">{category}</span> : null}
       {category && date ? (
         <span className="blog-meta-sep" aria-hidden="true">
@@ -68,24 +98,47 @@ export function BlogHubContent({
   items,
   copy,
   page = 1,
+  topic,
+  topicTabs = [],
 }: {
   locale: Locale;
   items: readonly BlogHubItem[];
   copy: BlogCopy;
   page?: number;
+  topic?: BlogTopic;
+  topicTabs?: readonly BlogTopicTab[];
 }) {
   const totalPages = countBlogPages(items.length);
   const slice = sliceBlogPage(items, page);
   const pageTokens = totalPages > 1 ? buildBlogPageTokens(slice.page, totalPages) : [];
-  const pageHref = (targetPage: number) => localizedPath(locale, blogPageLogicalPath(targetPage));
+  const pageHref = (targetPage: number) =>
+    localizedPath(
+      locale,
+      topic ? blogTopicLogicalPath(topic, targetPage) : blogPageLogicalPath(targetPage),
+    );
+  const heading = topic ? copy.topics[topic].label : copy.title;
+  const lede = topic ? copy.topics[topic].metaDescription : copy.introduction;
+  const showSeriesOrder = topic === "craft";
+  const gridColClass =
+    slice.grid.length === 1
+      ? " blog-grid--cols-1"
+      : slice.grid.length === 2
+        ? " blog-grid--cols-2"
+        : "";
 
   return (
     <>
       <header className="wrap blog-hub-intro">
         <div className="blog-hub-intro-row">
           <div className="blog-hub-intro-copy">
-            <h1>{copy.title}</h1>
-            <p className="blog-hub-lede">{copy.introduction}</p>
+            {topic ? (
+              <p className="mono eyebrow blog-hub-eyebrow">
+                <Link href={localizedPath(locale, "/blog/")}>{copy.eyebrow}</Link> /{" "}
+                {copy.topics[topic].label}
+              </p>
+            ) : null}
+            <h1>{heading}</h1>
+            <p className="blog-hub-lede">{lede}</p>
           </div>
           {totalPages > 1 && slice.page > 1 ? (
             <p className="mono blog-hub-page-status">
@@ -93,7 +146,39 @@ export function BlogHubContent({
             </p>
           ) : null}
         </div>
+
+        {topicTabs.length > 1 ? (
+          <nav className="blog-topic-nav" aria-label={copy.topicNavLabel}>
+            {topicTabs.map((tab) => (
+              <Link
+                key={tab.id}
+                className="blog-topic-tab"
+                href={tab.href}
+                aria-current={tab.active ? "page" : undefined}
+              >
+                {tab.accent ? <span className="blog-topic-dot" aria-hidden="true" /> : null}
+                <span>{tab.label}</span>
+                <span className="mono blog-topic-count">{tab.count}</span>
+              </Link>
+            ))}
+          </nav>
+        ) : null}
       </header>
+
+      {topic === "craft" && slice.page === 1 ? (
+        <div className="blog-series-banner">
+          <div className="wrap blog-series-banner-inner">
+            <p>{copy.topics.craft.seriesBanner}</p>
+            <Link
+              className="blog-series-banner-link"
+              href={localizedPath(locale, "/design-notes/")}
+            >
+              <span>{copy.topics.craft.designNotesCta}</span>
+              <Stroke d={D.arrowRight} size={14} width={1.8} />
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       {slice.lead ? (
         <section className="blog-lead" aria-label={copy.leadSectionLabel}>
@@ -117,6 +202,8 @@ export function BlogHubContent({
                   category={slice.lead.category}
                   date={slice.lead.date}
                   readingTime={slice.lead.readingTime}
+                  pinnedLabel={slice.lead.pinned ? copy.pinnedLabel : undefined}
+                  seriesOrder={showSeriesOrder ? slice.lead.seriesOrder : undefined}
                 />
                 <h2>{slice.lead.title}</h2>
                 <p className="blog-lead-desc">{slice.lead.description}</p>
@@ -141,7 +228,7 @@ export function BlogHubContent({
 
       {slice.grid.length > 0 ? (
         <section
-          className={slice.lead ? "blog-grid" : "blog-grid blog-grid--top-bordered"}
+          className={`${slice.lead ? "blog-grid" : "blog-grid blog-grid--top-bordered"}${gridColClass}`}
           aria-label={copy.morePostsLabel}
         >
           {slice.grid.map((post) => (
@@ -163,6 +250,7 @@ export function BlogHubContent({
                   category={post.category}
                   date={post.date}
                   readingTime={post.readingTime}
+                  seriesOrder={showSeriesOrder ? post.seriesOrder : undefined}
                 />
                 <h2>{post.title}</h2>
                 <p className="blog-card-desc">{post.description}</p>

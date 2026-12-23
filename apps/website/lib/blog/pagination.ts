@@ -1,9 +1,11 @@
 /**
- * [INPUT]: Pure pagination parameters (post lists, page numbers, route segments, and localized templates).
- * [OUTPUT]: Exports blog page size constants, page count, extra static page numbers, logical page paths, dynamic route segment/param helpers, shared hub metadata formatting, page slicing, and compact page rail tokens.
- * [POS]: Shared pagination logic for the static /blog/ and /blog/page/[page]/ routes and unit tests.
+ * [INPUT]: Pure pagination parameters (post lists, page numbers, topic counts, route segments, and localized templates).
+ * [OUTPUT]: Exports blog page size constants, page count, extra static page numbers, logical paths for main and topic hubs, dynamic route segment/param helpers, shared hub/topic metadata formatting, page slicing, and compact page rail tokens.
+ * [POS]: Shared pagination logic for the static /blog/, /blog/page/[page]/, /blog/topic/[topic]/, and /blog/topic/[topic]/page/[page]/ routes and unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
+
+import { BLOG_TOPICS, isBlogTopic, type BlogTopic, type BlogTopicCounts } from "./topics.ts";
 
 export const BLOG_FIRST_PAGE_SIZE = 7;
 export const BLOG_PAGE_SIZE = 9;
@@ -34,6 +36,11 @@ export function blogPageLogicalPath(page: number): string {
   return safePage <= 1 ? "/blog/" : `/blog/page/${safePage}/`;
 }
 
+export function blogTopicLogicalPath(topic: BlogTopic, page = 1): string {
+  const safePage = Number.isFinite(page) ? Math.floor(page) : 1;
+  return safePage <= 1 ? `/blog/topic/${topic}/` : `/blog/topic/${topic}/page/${safePage}/`;
+}
+
 export function parseBlogPageSegment(raw: string, totalPages: number): number | null {
   if (!/^[1-9]\d*$/.test(raw)) return null;
   const parsed = Number(raw);
@@ -41,11 +48,15 @@ export function parseBlogPageSegment(raw: string, totalPages: number): number | 
   return parsed;
 }
 
-export type BlogRouteTarget = { kind: "post"; slug: string } | { kind: "page"; page: number };
+export type BlogRouteTarget =
+  | { kind: "post"; slug: string }
+  | { kind: "page"; page: number }
+  | { kind: "topic"; topic: BlogTopic; page: number };
 
 export function parseBlogRouteSegments(
   segments: readonly string[],
   slugs: readonly string[],
+  topicCounts?: BlogTopicCounts,
 ): BlogRouteTarget | null {
   if (segments.length === 1) {
     const slug = segments[0];
@@ -55,14 +66,42 @@ export function parseBlogRouteSegments(
     const page = parseBlogPageSegment(segments[1] ?? "", countBlogPages(slugs.length));
     return page ? { kind: "page", page } : null;
   }
+  if (
+    segments[0] === "topic" &&
+    (segments.length === 2 || (segments.length === 4 && segments[2] === "page"))
+  ) {
+    const rawTopic = segments[1] ?? "";
+    if (!isBlogTopic(rawTopic)) return null;
+    const count = topicCounts?.[rawTopic] ?? 0;
+    if (count <= 0) return null;
+    if (segments.length === 2) {
+      return { kind: "topic", topic: rawTopic, page: 1 };
+    }
+    const page = parseBlogPageSegment(segments[3] ?? "", countBlogPages(count));
+    return page ? { kind: "topic", topic: rawTopic, page } : null;
+  }
   return null;
 }
 
-export function buildBlogDynamicParams(slugs: readonly string[]): Array<{ slug: string[] }> {
-  return [
+export function buildBlogDynamicParams(
+  slugs: readonly string[],
+  topicCounts?: BlogTopicCounts,
+): Array<{ slug: string[] }> {
+  const params: Array<{ slug: string[] }> = [
     ...slugs.map((slug) => ({ slug: [slug] })),
     ...getBlogExtraPageNumbers(slugs.length).map((page) => ({ slug: ["page", String(page)] })),
   ];
+  if (topicCounts) {
+    for (const topic of BLOG_TOPICS) {
+      const count = topicCounts[topic] ?? 0;
+      if (count <= 0) continue;
+      params.push({ slug: ["topic", topic] });
+      for (const page of getBlogExtraPageNumbers(count)) {
+        params.push({ slug: ["topic", topic, "page", String(page)] });
+      }
+    }
+  }
+  return params;
 }
 
 function clampBlogPage(page: number, totalPages: number): number {
@@ -132,5 +171,24 @@ export function resolveBlogHubMetadata(
   return {
     title: formatBlogPageIndicator(copy.pagination.pageTitle, page, totalPages),
     description: formatBlogPageIndicator(copy.pagination.pageDescription, page, totalPages),
+  };
+}
+
+export function resolveBlogTopicMetadata(
+  topicCopy: {
+    metaTitle: string;
+    metaDescription: string;
+    pageTitle: string;
+    pageDescription: string;
+  },
+  page: number,
+  totalPages: number,
+): { title: string; description: string } {
+  if (page <= 1) {
+    return { title: topicCopy.metaTitle, description: topicCopy.metaDescription };
+  }
+  return {
+    title: formatBlogPageIndicator(topicCopy.pageTitle, page, totalPages),
+    description: formatBlogPageIndicator(topicCopy.pageDescription, page, totalPages),
   };
 }

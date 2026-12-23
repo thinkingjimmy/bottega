@@ -9,19 +9,33 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { blogPageLogicalPath, getBlogExtraPageNumbers } from "../lib/blog/pagination.ts";
-import { getBlogSlugs } from "../lib/blog/posts.ts";
+import {
+  blogPageLogicalPath,
+  blogTopicLogicalPath,
+  getBlogExtraPageNumbers,
+} from "../lib/blog/pagination.ts";
+import { getBlogSlugs, readBlogPosts } from "../lib/blog/posts.ts";
+import { countPostsByTopic, getActiveBlogTopics } from "../lib/blog/topics.ts";
 import { SITE_URL } from "../lib/seo/site.ts";
 
 const root = join(fileURLToPath(new URL("..", import.meta.url)));
 const locales = ["en", "zh-CN", "ja", "fr", "es"];
 const blogSlugs = getBlogSlugs();
+const canonicalPosts = readBlogPosts("en");
+const activeBlogTopics = getActiveBlogTopics(canonicalPosts);
+const blogTopicCounts = countPostsByTopic(canonicalPosts);
 const logicalPaths = [
   "/",
   "/pricing/",
   "/design-notes/",
   "/blog/",
   ...getBlogExtraPageNumbers(blogSlugs.length).map(blogPageLogicalPath),
+  ...activeBlogTopics.flatMap((topic) => [
+    blogTopicLogicalPath(topic),
+    ...getBlogExtraPageNumbers(blogTopicCounts[topic]).map((page) =>
+      blogTopicLogicalPath(topic, page),
+    ),
+  ]),
   ...blogSlugs.map((slug) => `/blog/${slug}/`),
   "/changelog/",
   "/privacy-policy/",

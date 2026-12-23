@@ -15,6 +15,7 @@ const {
   BLOG_FIRST_PAGE_SIZE,
   BLOG_PAGE_SIZE,
   blogPageLogicalPath,
+  blogTopicLogicalPath,
   buildBlogDynamicParams,
   buildBlogPageTokens,
   countBlogPages,
@@ -23,9 +24,12 @@ const {
   parseBlogPageSegment,
   parseBlogRouteSegments,
   resolveBlogHubMetadata,
+  resolveBlogTopicMetadata,
   sliceBlogPage,
 } = await import("./pagination.ts");
-const { getBlogSlugs, parseBlogMarkdown, readBlogPost, readBlogPosts } = await import("./posts.ts");
+const { getBlogSlugs, parseBlogMarkdown, readBlogPost, readBlogPosts, resolveSeriesNeighbors } =
+  await import("./posts.ts");
+const { BLOG_TOPICS, filterPostsByTopic, sortBlogPosts } = await import("./topics.ts");
 const { resolveRelatedPosts } = await import("./related.ts");
 const { en: enCatalog } = await import("../i18n/catalogs/en.ts");
 const { zhCN: zhCatalog } = await import("../i18n/catalogs/zh-cn.ts");
@@ -83,6 +87,8 @@ test("static pagination routes, segment parsing, and page indicator handle valid
   assert.equal(blogPageLogicalPath(1), "/blog/");
   assert.equal(blogPageLogicalPath(0), "/blog/");
   assert.equal(blogPageLogicalPath(2), "/blog/page/2/");
+  assert.equal(blogTopicLogicalPath("craft"), "/blog/topic/craft/");
+  assert.equal(blogTopicLogicalPath("craft", 2), "/blog/topic/craft/page/2/");
 
   assert.equal(parseBlogPageSegment("", 3), null);
   assert.equal(parseBlogPageSegment("1", 3), null);
@@ -107,6 +113,30 @@ test("static pagination routes, segment parsing, and page indicator handle valid
   assert.equal(parseBlogRouteSegments(["page", "1"], eightSlugs), null);
   assert.equal(parseBlogRouteSegments(["page", "3"], eightSlugs), null);
   assert.equal(parseBlogRouteSegments(["unknown"], eightSlugs), null);
+  assert.equal(parseBlogRouteSegments(["topic", "craft"], eightSlugs), null);
+
+  const topicCounts = { craft: 8, workflow: 2, philosophy: 0 };
+  assert.deepEqual(buildBlogDynamicParams(["post-1"], topicCounts), [
+    { slug: ["post-1"] },
+    { slug: ["topic", "craft"] },
+    { slug: ["topic", "craft", "page", "2"] },
+    { slug: ["topic", "workflow"] },
+  ]);
+  assert.deepEqual(parseBlogRouteSegments(["topic", "craft"], ["post-1"], topicCounts), {
+    kind: "topic",
+    topic: "craft",
+    page: 1,
+  });
+  assert.deepEqual(
+    parseBlogRouteSegments(["topic", "craft", "page", "2"], ["post-1"], topicCounts),
+    { kind: "topic", topic: "craft", page: 2 },
+  );
+  assert.equal(
+    parseBlogRouteSegments(["topic", "craft", "page", "1"], ["post-1"], topicCounts),
+    null,
+  );
+  assert.equal(parseBlogRouteSegments(["topic", "philosophy"], ["post-1"], topicCounts), null);
+  assert.equal(parseBlogRouteSegments(["topic", "unknown"], ["post-1"], topicCounts), null);
 
   for (const [locale, catalog] of [
     ["en", enCatalog],
@@ -142,6 +172,32 @@ test("static pagination routes, segment parsing, and page indicator handle valid
         page2.description.length <= 165,
         `en page 2 description <= 165: ${page2.description}`,
       );
+    }
+    for (const topic of BLOG_TOPICS) {
+      const topicP1 = resolveBlogTopicMetadata(catalog.blog.topics[topic], 1, 2);
+      const topicP2 = resolveBlogTopicMetadata(catalog.blog.topics[topic], 2, 2);
+      assert.notEqual(
+        topicP1.title,
+        topicP2.title,
+        `${locale}/${topic}: page 1 and 2 titles must differ`,
+      );
+      assert.notEqual(
+        topicP1.description,
+        topicP2.description,
+        `${locale}/${topic}: page 1 and 2 descriptions must differ`,
+      );
+      if (locale === "en") {
+        assert.ok(topicP1.title.length <= 65, `en ${topic} p1 title <= 65: ${topicP1.title}`);
+        assert.ok(
+          topicP1.description.length <= 165,
+          `en ${topic} p1 desc <= 165: ${topicP1.description}`,
+        );
+        assert.ok(topicP2.title.length <= 65, `en ${topic} p2 title <= 65: ${topicP2.title}`);
+        assert.ok(
+          topicP2.description.length <= 165,
+          `en ${topic} p2 desc <= 165: ${topicP2.description}`,
+        );
+      }
     }
   }
 });
@@ -253,4 +309,110 @@ Body copy.`,
       `${post.slug}: related posts must not self-link`,
     );
   }
+});
+
+test("blog pinning promotes leads while keeping craft series navigation strictly ordered", () => {
+  const craftFirst = parseBlogMarkdown(
+    "craft-first",
+    `---
+title: Craft First
+description: First in craft series.
+date: 2026-12-10
+category: Design & Guides
+topic: craft
+seriesOrder: 1
+author: Jimmy
+---
+
+## Why
+Body.`,
+  );
+  const craftSecond = parseBlogMarkdown(
+    "craft-second",
+    `---
+title: Craft Second
+description: Second in craft series.
+date: 2026-12-18
+category: Design & Guides
+topic: craft
+seriesOrder: 2
+author: Jimmy
+---
+
+## Step one
+Body.`,
+  );
+  const craftThirdPinned = parseBlogMarkdown(
+    "craft-third",
+    `---
+title: Craft Third
+description: Third in craft series, pinned for the lead slot.
+date: 2026-12-22
+category: Design & Guides
+topic: craft
+seriesOrder: 3
+pinned: true
+author: Jimmy
+---
+
+## Details
+Body.`,
+  );
+  const workflowNewest = parseBlogMarkdown(
+    "workflow-newest",
+    `---
+title: Workflow Newest
+description: Newest workflow post.
+date: 2026-12-23
+category: Workflow
+author: Jimmy
+---
+
+Body.`,
+  );
+
+  assert.equal(craftFirst.topic, "craft");
+  assert.equal(craftFirst.pinned, false);
+  assert.equal(craftFirst.seriesOrder, 1);
+  assert.equal(craftThirdPinned.pinned, true);
+  assert.equal(craftThirdPinned.seriesOrder, 3);
+  assert.equal(workflowNewest.topic, "workflow");
+
+  const fixture = [craftSecond, workflowNewest, craftFirst, craftThirdPinned];
+
+  // Pinned post rises to index 0 (the 7:5 lead) ahead of newer posts on both main and topic hubs.
+  assert.deepEqual(
+    sortBlogPosts(fixture).map((post) => post.slug),
+    ["craft-third", "workflow-newest", "craft-second", "craft-first"],
+  );
+  assert.deepEqual(
+    filterPostsByTopic(fixture, "craft").map((post) => post.slug),
+    ["craft-third", "craft-first", "craft-second"],
+  );
+
+  // Without pinning, newest date wins on the main hub while craft follows seriesOrder.
+  const unpinnedFixture = fixture.map((post) => ({ ...post, pinned: false }));
+  assert.deepEqual(
+    sortBlogPosts(unpinnedFixture).map((post) => post.slug),
+    ["workflow-newest", "craft-third", "craft-second", "craft-first"],
+  );
+  assert.deepEqual(
+    filterPostsByTopic(unpinnedFixture, "craft").map((post) => post.slug),
+    ["craft-first", "craft-second", "craft-third"],
+  );
+
+  // Pinning part 3 must NOT reorder prev/next series navigation.
+  const thirdNeighbors = resolveSeriesNeighbors("craft-third", fixture);
+  assert.ok(thirdNeighbors);
+  assert.equal(thirdNeighbors.previous?.slug, "craft-second");
+  assert.equal(thirdNeighbors.next, null);
+  assert.equal(thirdNeighbors.index, 2);
+  assert.equal(thirdNeighbors.total, 3);
+
+  const firstNeighbors = resolveSeriesNeighbors("craft-first", fixture);
+  assert.ok(firstNeighbors);
+  assert.equal(firstNeighbors.previous, null);
+  assert.equal(firstNeighbors.next?.slug, "craft-second");
+  assert.equal(firstNeighbors.index, 0);
+  assert.equal(firstNeighbors.total, 3);
 });

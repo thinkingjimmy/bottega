@@ -36,7 +36,12 @@ export function PricingPageView({ locale }: { locale: Locale }) {
         title={copy.metaTitle}
         description={copy.metaDescription}
       />
-      <SiteHeader locale={locale} catalog={catalog} features={featuresFor(catalog)} />
+      <SiteHeader
+        locale={locale}
+        catalog={catalog}
+        features={featuresFor(catalog)}
+        currentPath={LOGICAL_PATH}
+      />
 
       <main className="pricing-page">
         {/* 1. Hero Section */}

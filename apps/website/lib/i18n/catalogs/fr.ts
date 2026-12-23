@@ -28,6 +28,12 @@ export const fr = {
     features: "Fonctions",
     pricing: "Tarifs",
     designNotes: "Notes de design",
+    designNotesCopy: "Comparaisons d’interface et choix face à T3 Code",
+    exploreLabel: "Aller plus loin",
+    craft: "Design & Guides",
+    craftCopy: "Choix de design et petits guides pratiques",
+    compare: "Comparer",
+    compareCopy: "Bottega face à T3 Code, Codex, Claude et Cursor",
     blog: "Blog",
     changelog: "Nouveautés",
   },
@@ -94,6 +100,8 @@ export const fr = {
       pricing: "Tarifs",
       compare: "Toutes les comparaisons",
       blog: "Blog",
+      craft: "Design & Guides",
+      designNotes: "Notes de design",
       changelog: "Nouveautés",
       privacy: "Confidentialité",
       terms: "Conditions",
@@ -590,7 +598,48 @@ export const fr = {
     leadSectionLabel: "Article à la une",
     morePostsLabel: "Autres articles",
     outlineLabel: "Dans cet article",
+    pinnedLabel: "Épinglé",
+    topicNavLabel: "Thèmes du blog",
+    allTopics: "Tout",
     updatedLabel: "Mis à jour le {date}",
+    seriesNav: {
+      label: "Dans cette série",
+      previous: "Précédent",
+      next: "Suivant",
+      allInTopic: "Tous les guides",
+    },
+    topics: {
+      craft: {
+        label: "Design & Guides",
+        metaTitle: "Design & Guides Bottega — Détails et astuces",
+        metaDescription:
+          "Les fonctionnalités et choix de design de Bottega que je préfère : pourquoi ils existent et comment les utiliser au quotidien.",
+        seriesBanner:
+          "Les détails et fonctionnalités de Bottega que j’utilise chaque jour, entre coulisses de design et mini-guides.",
+        designNotesCta: "Voir la comparaison du sélecteur",
+        pageTitle: "Design & Guides Bottega — Page {page}",
+        pageDescription:
+          "Page {page} sur {total} de Design & Guides Bottega — détails d’interface et guides pratiques.",
+      },
+      workflow: {
+        label: "Workflow",
+        metaTitle: "Workflow Bottega — Développement multi-agents",
+        metaDescription:
+          "Workflows concrets avec plusieurs agents dans Bottega : spécifications, vérification d’interface et revues multi-modèles.",
+        pageTitle: "Workflow Bottega — Page {page}",
+        pageDescription:
+          "Page {page} sur {total} de Workflow Bottega — pratiques de développement et revue multi-agents.",
+      },
+      philosophy: {
+        label: "Produit & Vision",
+        metaTitle: "Produit & Vision Bottega — Philosophie locale",
+        metaDescription:
+          "Pourquoi Bottega repose sur T3 Code sans télémétrie, pourquoi le tout-en-un et comment nous pensons la tarification.",
+        pageTitle: "Produit & Vision Bottega — Page {page}",
+        pageDescription:
+          "Page {page} sur {total} de Produit & Vision Bottega — philosophie locale, choix produit et tarification.",
+      },
+    },
     authorCard: {
       eyebrow: "Écrit par",
       role: "Créateur de Bottega",

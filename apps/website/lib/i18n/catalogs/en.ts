@@ -27,6 +27,12 @@ export const en = {
     features: "Features",
     pricing: "Pricing",
     designNotes: "Design notes",
+    designNotesCopy: "UI comparisons and trade-offs vs T3 Code",
+    exploreLabel: "Go deeper",
+    craft: "Design & Guides",
+    craftCopy: "Favorite design choices and short hands-on guides",
+    compare: "Compare",
+    compareCopy: "Bottega vs T3 Code, Codex, Claude & Cursor",
     blog: "Blog",
     changelog: "Changelog",
   },
@@ -94,6 +100,8 @@ export const en = {
       pricing: "Pricing",
       compare: "All comparisons",
       blog: "Blog",
+      craft: "Design & Guides",
+      designNotes: "Design notes",
       changelog: "Changelog",
       privacy: "Privacy",
       terms: "Terms",
@@ -590,7 +598,48 @@ export const en = {
     leadSectionLabel: "Featured article",
     morePostsLabel: "More articles",
     outlineLabel: "In this article",
+    pinnedLabel: "Pinned",
+    topicNavLabel: "Blog topics",
+    allTopics: "All",
     updatedLabel: "Updated {date}",
+    seriesNav: {
+      label: "In this series",
+      previous: "Previous",
+      next: "Next",
+      allInTopic: "All Design & Guides",
+    },
+    topics: {
+      craft: {
+        label: "Design & Guides",
+        metaTitle: "Bottega Design & Guides — Favorite Features & Tips",
+        metaDescription:
+          "Hands-on guides to Bottega features I love—why each detail works the way it does and how to use it day to day.",
+        seriesBanner:
+          "Design choices and features I reach for every day—part walkthrough, part short guide.",
+        designNotesCta: "Model picker UI comparison",
+        pageTitle: "Bottega Design & Guides — Page {page}",
+        pageDescription:
+          "Page {page} of {total} in Bottega Design & Guides — favorite feature deep dives and hands-on tips.",
+      },
+      workflow: {
+        label: "Workflow",
+        metaTitle: "Bottega Workflow — Multi-Agent Coding & Reviews",
+        metaDescription:
+          "Practical multi-agent workflows for building software in Bottega, from specs and UI verification to cross-model reviews.",
+        pageTitle: "Bottega Workflow — Page {page}",
+        pageDescription:
+          "Page {page} of {total} in Bottega Workflow — multi-agent coding, verification, and review practices.",
+      },
+      philosophy: {
+        label: "Product & Story",
+        metaTitle: "Bottega Product & Story — Local-First Philosophy",
+        metaDescription:
+          "Why Bottega is built on T3 Code with zero telemetry, why we stay all-in-one, and how we think about pricing.",
+        pageTitle: "Bottega Product & Story — Page {page}",
+        pageDescription:
+          "Page {page} of {total} in Bottega Product & Story — local-first design, pricing, and product philosophy.",
+      },
+    },
     authorCard: {
       eyebrow: "Written by",
       role: "Creator of Bottega",
