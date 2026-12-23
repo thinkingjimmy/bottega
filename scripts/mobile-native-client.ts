@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Expo project configuration, native tools, and a simulator or device target.
+ * [INPUT]: Expo configuration, native tools, an optional simulator cache, and an install target.
  * [OUTPUT]: Installs or checks a matching native dev client and reports its fingerprint.
  * [POS]: The mobile:install helper and native-client setup for mobile acceptance tests.
  * [PROTOCOL]: Update this header when making changes.
@@ -25,6 +25,9 @@ import * as Stream from "effect/Stream";
 import { Argument, Command, Flag } from "effect/cli";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+
+// bottega: Keep release simulator artifacts independent of per-run home directories.
+import { simulatorProfile } from "./bottega-ios-simulator-cache.ts";
 
 export type NativePlatform = "ios" | "android";
 const NativeClientRecord = Schema.Struct({ fingerprint: Schema.String, binary: Schema.String });
@@ -710,6 +713,8 @@ const build = Effect.fn("nativeClient.build")(function* (
   abi: string | null,
   target: string,
   expected: string,
+  // bottega: Opted-in simulator builds are always local.
+  localSimulator = false,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -724,7 +729,8 @@ const build = Effect.fn("nativeClient.build")(function* (
     ["exec", "expo", "prebuild", "--clean", "--platform", platform, "--no-install"],
     true,
   ).pipe(Effect.asVoid);
-  const onEas = platform === "ios" && !(yield* hasXcode);
+  // bottega: A local cache miss must never dispatch a paid cloud build.
+  const onEas = platform === "ios" && !localSimulator && !(yield* hasXcode);
   if (platform === "android") yield* prebuildAndroid(mobile, prebuild);
   else if (!onEas) yield* prebuild;
   const staging = yield* fs.makeTempDirectory({
@@ -742,6 +748,8 @@ const build = Effect.fn("nativeClient.build")(function* (
         "xcrun",
         [
           "xcodebuild",
+          // bottega: Leave capacity for simultaneous device and desktop builds.
+          ...(localSimulator ? ["-jobs", "5"] : []),
           "-workspace",
           path.join(mobile, "ios/BottegaDev.xcworkspace"),
           "-scheme",
@@ -789,12 +797,13 @@ const build = Effect.fn("nativeClient.build")(function* (
 
 /** Keep the newest few fingerprints per platform; each artifact is a few hundred megabytes. */
 const prune = Effect.fn("nativeClient.prune")(
-  function* (parent: string, keep: string) {
+  // bottega: Only prune owned digest directories in the opt-in simulator cache.
+  function* (parent: string, keep: string, simulator = false) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const entries = yield* Effect.forEach(
-      (yield* fs.readDirectory(parent)).filter(
-        (name) => !name.startsWith(".") && !name.endsWith(".json"),
+      (yield* fs.readDirectory(parent)).filter((name) =>
+        simulator ? /^[a-f0-9]{64}$/.test(name) : !name.startsWith(".") && !name.endsWith(".json"),
       ),
       (name) =>
         fs.stat(path.join(parent, name)).pipe(
@@ -813,7 +822,13 @@ const prune = Effect.fn("nativeClient.prune")(
       ({ name }) =>
         fs
           .remove(path.join(parent, name), { recursive: true, force: true })
-          .pipe(Effect.andThen(fs.remove(sidecar(path.join(parent, name)), { force: true }))),
+          .pipe(
+            Effect.andThen(
+              simulator
+                ? Effect.void
+                : fs.remove(sidecar(path.join(parent, name)), { force: true }),
+            ),
+          ),
       { discard: true },
     );
   },
@@ -842,7 +857,8 @@ export const nativeBuildMode = Effect.fn("nativeClient.buildMode")(function* (ho
     };
   const requested = (yield* HostProcess.Environment).T3_NATIVE_CLIENT_BUILD;
   if (requested === "local" || requested === "remote")
-    return { mode: requested, reason: `T3_NATIVE_CLIENT_BUILD=${requested}` };
+    // bottega: Preserve the narrowed build mode when checking simulator eligibility.
+    return { mode: requested, reason: `T3_NATIVE_CLIENT_BUILD=${requested}` } as const;
   return { mode: "default" as const, reason: "" };
 });
 
@@ -1009,6 +1025,21 @@ const buildOnBlacksmith = Effect.fn("nativeClient.buildOnBlacksmith")(
   Effect.orElseSucceed(() => false),
 );
 
+// bottega: Reuse the native client's existing build, hashing and policy checks for the release cache.
+const simulatorHost = {
+  roots,
+  command,
+  hasXcode,
+  nativeBuildMode,
+  hashBundle,
+  digest,
+  build,
+  prune,
+  NativeClientError,
+  describe: (cause: unknown) => describe(cause),
+};
+export type SimulatorHost = typeof simulatorHost;
+
 /**
  * Local artifact, then the shared cache, then a Blacksmith build when this user can start one,
  * then a build here that is shared back when credentials allow. Remote-only machines stop before
@@ -1019,9 +1050,18 @@ export const resolveArtifact = Effect.fn("nativeClient.resolveArtifact")(functio
   platform: NativePlatform,
   abi: string | null,
   fingerprint: string,
+  // bottega: Reuse the toolchain and source checks already made for the device record.
+  selectedProfile: ReturnType<typeof simulatorProfile> = simulatorProfile(
+    simulatorHost,
+    home,
+    platform,
+  ),
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  // bottega: This cache is exclusively local and never falls back to a shared client.
+  const profile = yield* selectedProfile;
+  if (profile) return yield* profile.resolve(fingerprint);
   const key = `${platform}/${abi ? `development-${abi}` : "development"}/${fingerprint}`;
   const directory = path.join(home, ".cache/t3code/native-clients/artifacts", key);
   const artifact = { directory, file: path.join(directory, artifactNames[platform]) };
@@ -1395,7 +1435,10 @@ const main = Command.make(
         message: "HOME or USERPROFILE must be set to store native client records.",
       });
     const cache = path.join(home, ".cache/t3code/native-clients");
-    const recordPath = path.join(cache, platform, `${yield* digest(device)}.json`);
+    // bottega: An installed client must also match the local simulator build settings.
+    const profile = yield* simulatorProfile(simulatorHost, home, platform);
+    const recordKey = profile ? yield* encodeOutput([device, profile.inputs]) : device;
+    const recordPath = path.join(cache, platform, `${yield* digest(recordKey)}.json`);
     // An iOS simulator build is arm64 for every device; an APK carries only the device's own ABI.
     const abi = Effect.gen(function* () {
       if (platform === "ios") return null;
@@ -1420,7 +1463,14 @@ const main = Command.make(
       install: Effect.fn(function* (fingerprint: string) {
         const deviceAbi = yield* abi;
         if (deviceAbi) task = `native-client:android-${deviceAbi}`;
-        const artifact = yield* resolveArtifact(home, platform, deviceAbi, fingerprint);
+        // bottega: The install and its record must use the same profile.
+        const artifact = yield* resolveArtifact(
+          home,
+          platform,
+          deviceAbi,
+          fingerprint,
+          Effect.succeed(profile),
+        );
         savedMs = artifact.buildMs;
         yield* Console.error(`Installing on ${target.label}...`);
         yield* install(platform, device, artifact.file);

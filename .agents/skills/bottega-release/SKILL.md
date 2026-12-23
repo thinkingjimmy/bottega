@@ -9,9 +9,9 @@ description: Release a Bottega desktop version. It opens the freeze, builds one 
 
 ## Order
 
-1. Open the freeze: an issue with the title `Release freeze vX.Y.Z` (`UPSTREAM.md`, "Release freeze"). Record the commit of `main` that you release. Every step below uses that commit.
-2. Start the candidate build: `gh workflow run build-desktop.yml --ref main -f version=X.Y.Z -f sign_macos=true`. It builds the three platforms once, signed and notarized. Do not wait for it: do steps 3 and 4 while it runs.
-3. Do the checks of the runbook: the main-flow scenarios and the manual scripts. A check that fails is fixed at its cause or reported. Never loosen it.
+1. Open the freeze issue titled `Release freeze vX.Y.Z` ([UPSTREAM.md](../../../UPSTREAM.md#release-freeze)). Fetch `origin/main`. Keep the full frozen commit as `SHA` and the version without the prefix as `VERSION`. Every step uses this commit.
+2. For an authorized Android device update, start `node scripts/bottega-android-release.ts --version "$VERSION" --commit "$SHA" --submit` immediately in a retained terminal. In parallel dispatch `gh workflow run build-desktop.yml --ref main -f version="$VERSION" -f sign_macos=true` and verify its commit. A desktop-only request skips the APK. Do not wait for phone discovery, upload or build completion before starting the remaining work.
+3. Run the main-flow scenarios and manual scripts in the runbook. Start `node scripts/bottega-ios-acceptance.ts --version "$VERSION" --commit "$SHA"` alongside the other checks and website preparation. Use its fresh simulator and verified local cache. Keep the new M7 evidence and the two-second limit. Fix or report failures. Never loosen a check.
 4. Prepare the website pull request and do not merge it yet: the changelog entry in each language (`apps/website/content/changelog.*.md`), `apps/website/lib/release.json`, and the images (see below).
 5. Ask the owner once: which hand checks of the runbook to do on the candidate, and whether to publish. Give the download links of the candidate from its run.
 6. Publish the candidate without a second build. First `gh workflow run build-desktop.yml --ref main -f promote_run_id=<run id> -f promote_dry_run=true`, which must pass. Then the same command with `promote_dry_run=false`. If the promotion cannot run, push the tag `vX.Y.Z` on the same commit; that builds again.

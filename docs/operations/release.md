@@ -19,7 +19,7 @@ Main-flow scenarios:
 Manual scripts (never part of CI):
 
 - `pnpm run test:acp` — real ACP agents answer in their threads; needs the agent binaries logged in.
-- `pnpm tsx scripts/mobile-e2e.ts --m7` — the mobile acceptance check against a native build: pairing with a server lists and opens the project's Apps, and an App's writes reach the same project database the web client sees.
+- [The iOS release check](#native-mobile-check) runs M7 against a native build. It pairs with an isolated server, opens the project's Apps and checks a write on the desktop and in the project database.
 
 Check by hand, grouped by product.
 
@@ -89,10 +89,32 @@ shows the tunnel zone replacement and the adoption of the API zone; this is expe
 
 A candidate builds once and is published as it is; nothing is built twice.
 
-1. Check that `main` is where the release should be.
-2. Run `build-desktop.yml` by hand on `main` with `version` set to `X.Y.Z` and `sign_macos` on. The run builds the same installers, update manifests, and version stamping that the tag `vX.Y.Z` on that commit would build.
+1. Fetch `origin/main` and freeze its full commit ID as `SHA`. Set `VERSION` to the requested version without the `v`. When Android device delivery is requested, [start the APK submission](#android-device-build) immediately in a separate terminal. Keep the terminal until it reports its build ID.
+2. Without waiting for the APK upload, run `build-desktop.yml` on the same `main` commit with `version` set to `X.Y.Z` and `sign_macos` on. Start the [native check](#native-mobile-check), other checks and website preparation in parallel. Neither device discovery nor the cloud build holds up the desktop checks.
 3. When the run ends green, run `build-desktop.yml` again with `promote_run_id` set to the candidate's run id. With `promote_dry_run` on it verifies the candidate and reports only. With `promote_dry_run` off it verifies the candidate again, creates the tag `vX.Y.Z` at the candidate's commit, and publishes the GitHub Release from the candidate's artifacts. It refuses a candidate whose macOS build was not signed. The tag the workflow makes does not start a second build: GitHub never starts workflows for refs the workflow token creates.
 4. If a platform fails, no release is published. Fix the cause and start a new candidate. A tag is never moved.
+
+### Android device build
+
+Run this only for an authorized device APK. It uploads the frozen source to the existing Expo project and allocates a remote build number. Omit `--submit` for a local source and profile check without an upload.
+
+```bash
+node scripts/bottega-android-release.ts --version "$VERSION" --commit "$SHA" --submit
+```
+
+Use the signed-in EAS CLI. The temporary `device-apk` profile inherits production credentials and builds an internal APK. The store workflow still produces an AAB. Follow the exact ID in `android/eas-submission.json` under the release artifacts. If the connection drops, rerun the same command from the same checkout. It looks up the job before any submission. A reservation with no matching job needs reconciliation with Expo. Keep the reservation and do not submit from another machine. Check the completed APK's application ID, version, build number and signing certificate against the expected release and installed app.
+
+### Native mobile check
+
+On the Mac with Xcode, CocoaPods, Playwright Chromium and an installed iPhone simulator runtime, run this once from the checkout root.
+
+```bash
+node scripts/bottega-ios-acceptance.ts --version "$VERSION" --commit "$SHA"
+```
+
+The command checks out the frozen commit in a disposable copy and creates a fresh iPhone simulator. To select a specific installed iOS runtime, pass its identifier with `--runtime`. The test uses English controls and the software keyboard. Its report and timings go in a new `acceptance/ios-*` directory under the release artifacts. A failure leaves the evidence intact. Fix its cause before running again. The script removes only the simulator it created.
+
+The simulator's development client can be reused across isolated homes. The default cache lives in `bottega-work/cache/ios-m7`. Override it with an absolute `BOTTEGA_IOS_SIMULATOR_CACHE_DIR` on the same Mac. The client must match the native inputs and toolchain and pass a fresh bundle integrity check. Every run loads the current JavaScript, pairs anew and exercises the full journey, including the two-second sync limit. Do not reuse simulator state, previous test results or device signatures.
 
 The tag-push path stays as the fallback: `git tag vX.Y.Z <commit> && git push origin vX.Y.Z` builds and publishes in one run, exactly as before.
 
@@ -108,5 +130,5 @@ Install version N from the release, publish N+1, open the app. It finds the upda
 
 - No nightly channel.
 - No CLI archive and no npm package: `bottega update` needs a release mirror (`BOTTEGA_RELEASE_BASE_URL`).
-- Mobile goes through `mobile.yml` and EAS.
+- Mobile store builds go through `mobile.yml` and EAS. The internal APK and the iOS simulator check run separately.
 - The relay goes through `relay.yml`.
