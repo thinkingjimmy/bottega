@@ -872,6 +872,27 @@ it.live(
         expect(events.status).toBe(200);
         const relocatedRoot = path.join(root, "relocated-docs");
         yield* fs.rename(String(docs.boot.root), relocatedRoot);
+        // A page can connect after its folder moved and before the daemon knows the new place. The
+        // docs server also serves every other open doc, so it must not exit.
+        const lateEvents = yield* Effect.acquireRelease(
+          Effect.promise(() =>
+            loopbackEvents(
+              Number(localhostPage.port),
+              new URL("_api/events", localhostPage).pathname,
+              { host: localhostPage.host, origin: localhostOrigin },
+            ),
+          ),
+          (stream) => Effect.sync(() => stream.close()),
+        );
+        yield* Effect.promise(() => lateEvents.ended);
+        // The page's own folder is gone, so its answer is an error. An exited server gives no answer.
+        const sessionAfterMove = yield* Effect.promise(() =>
+          loopbackGet(Number(localhostPage.port), new URL("_api/session", localhostPage).pathname, {
+            host: localhostPage.host,
+            origin: localhostOrigin,
+          }),
+        );
+        expect(sessionAfterMove.status).toBe(500);
         const relocated = yield* daemonJson(daemon, "artifacts.relocate", {
           method: "POST",
           body: { id: docs.id, folder: relocatedRoot },
