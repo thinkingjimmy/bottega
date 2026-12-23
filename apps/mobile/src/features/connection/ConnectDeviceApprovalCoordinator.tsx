@@ -1,3 +1,5 @@
+// bottega: Reads the key of this phone.
+import { useAtomValue } from "@effect/atom-react";
 import { useMessages, getMessages, msg, plural, part, type M } from "gt-react-native";
 import {
   mergeUnseenConnectDevices,
@@ -76,6 +78,8 @@ const announcedHosts = new Map<
     readonly label: string;
     readonly announce: boolean;
     readonly devices: ReadonlyArray<AuthConnectDevice>;
+    // bottega: The key of this phone, which the alert leaves out.
+    readonly ownKey: string | null;
   }
 >();
 
@@ -113,7 +117,8 @@ const newDeviceNotices = createApprovalPromptQueue<NewDeviceNotice>((_notice, an
               {
                 environmentId,
                 label: host.label,
-                ...unseenConnectDevices(host.devices, seen[environmentId]),
+                // bottega: The third argument is this phone itself.
+                ...unseenConnectDevices(host.devices, seen[environmentId], host.ownKey),
               },
             ]
           : [],
@@ -189,31 +194,43 @@ function NewConnectDeviceWatcher(props: {
   // Older servers omit the list.
   const devices = access.data?.type === "snapshot" ? access.data.payload.connectDevices : undefined;
 
-  const check = useEffectEvent(async (current: ReadonlyArray<AuthConnectDevice>) => {
-    announcedHosts.set(props.environmentId, {
-      label: props.environmentLabel,
-      announce: props.announce,
-      devices: current,
-    });
-    const seen = await loadSeenThrough();
-    // The host went away while preferences loaded.
-    if (seen === null || announcedHosts.get(props.environmentId)?.devices !== current) return;
-    const seenThrough = seen[props.environmentId];
-    const { unseen, newest } = unseenConnectDevices(current, seenThrough);
-    if (!props.announce || unseen.length === 0) {
-      if (seenThrough !== newest) {
-        await markConnectDevicesSeen([{ environmentId: props.environmentId, newest }]);
+  // bottega: Undefined while it loads; nothing is announced before the phone knows itself.
+  const ownConnectKey = useAtomValue(authEnvironment.ownConnectKey);
+
+  const check = useEffectEvent(
+    async (
+      current: ReadonlyArray<AuthConnectDevice>,
+      // bottega: The key of this phone.
+      ownKey: string | null,
+    ) => {
+      announcedHosts.set(props.environmentId, {
+        label: props.environmentLabel,
+        announce: props.announce,
+        devices: current,
+        ownKey,
+      });
+      const seen = await loadSeenThrough();
+      // The host went away while preferences loaded.
+      if (seen === null || announcedHosts.get(props.environmentId)?.devices !== current) return;
+      const seenThrough = seen[props.environmentId];
+      // bottega: The third argument is this phone itself.
+      const { unseen, newest } = unseenConnectDevices(current, seenThrough, ownKey);
+      if (!props.announce || unseen.length === 0) {
+        if (seenThrough !== newest) {
+          await markConnectDevicesSeen([{ environmentId: props.environmentId, newest }]);
+        }
+        return;
       }
-      return;
-    }
-    newDeviceNotices.offer([
-      { pairingLinkId: `${props.environmentId}:${newest}`, environmentId: props.environmentId },
-    ]);
-  });
+      newDeviceNotices.offer([
+        { pairingLinkId: `${props.environmentId}:${newest}`, environmentId: props.environmentId },
+      ]);
+    },
+  );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a device this phone has not announced opens a native alert
   useEffect(() => {
-    if (devices !== undefined) void check(devices);
-  }, [devices]);
+    // bottega: See ownConnectKey.
+    if (devices !== undefined && ownConnectKey !== undefined) void check(devices, ownConnectKey);
+  }, [devices, ownConnectKey]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- forgets this host and drops its queued notice when it goes away
   useEffect(() => {
     const environmentId = props.environmentId;

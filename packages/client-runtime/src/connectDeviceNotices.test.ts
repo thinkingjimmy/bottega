@@ -21,6 +21,17 @@ describe("unseenConnectDevices", () => {
       unseen: [stranger],
       newest: 2_000,
     });
+
+    // bottega: The computer dropped this client and accepted it again. That is no news, and a
+    // stranger of the same moment still is, also when it arrives with the next snapshot.
+    const returned = device("own", 3_000);
+    const after = unseenConnectDevices([returned, stranger], 2_000, "own");
+    expect(after).toEqual({ unseen: [], newest: 2_000 });
+    const second = device("second", 3_000);
+    expect(unseenConnectDevices([returned, stranger, second], after.newest, "own")).toEqual({
+      unseen: [second],
+      newest: 3_000,
+    });
   });
 });
 
