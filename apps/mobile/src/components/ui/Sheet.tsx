@@ -47,9 +47,10 @@ function InheritedSheet(props: SheetProps) {
     : defaultContainerStyle;
   const { colors } = useControlTheme();
   const screenId = useId();
-  const [isOpen, setIsOpen] = useState(true);
+  const [kept, setKept] = useState(true);
+  const isOpen = kept && props.open !== false;
   const close = () => {
-    if (!props.dismissDisabled) setIsOpen(false);
+    if (!props.dismissDisabled) setKept(false);
   };
 
   const { confirm, page } = props;
@@ -65,13 +66,14 @@ function InheritedSheet(props: SheetProps) {
   return (
     <FormSheet
       // bottega: Support controlled programmatic dismissal and tuned initial detent height.
-      isOpen={isOpen && props.open !== false}
+      isOpen={isOpen}
       detents={props.fullHeight ? [1] : formSheetDetents(props.initialDetent ?? 0.5, 0.9)}
       prefersGrabberVisible
       preventNativeDismiss={props.dismissDisabled}
       // The header holds the close button, so the Duo needs no rail inside this sheet.
       prefersHorizontalBars
       nativeContainerStyle={containerStyle}
+      onDidAppear={props.onShown}
       onDismiss={props.onClose}
       onNativeDismiss={props.onClose}
     >

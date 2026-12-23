@@ -12,13 +12,17 @@ export interface SheetPage {
 export interface SheetProps {
   readonly title: string;
   readonly children: ReactNode;
+  /** Runs once the sheet has finished leaving. iOS drops a sheet presented any sooner. */
   readonly onClose: () => void;
   // bottega: Step back within a centered sheet without dismissing it.
   readonly onBack?: (() => void) | undefined;
   /** Starts the Android dismissal animation when set to false. */
   readonly androidOpen?: boolean;
   // bottega: Allow iOS and Android callers to dismiss natively before opening another sheet or route.
+  /** Set to false to close it from code; unmounting it instead skips the wait for `onClose`. */
   readonly open?: boolean;
+  /** Runs once the sheet is on screen. */
+  readonly onShown?: (() => void) | undefined;
   // bottega: Allow grouped sheets to pick a tuned initial detent height.
   readonly initialDetent?: number;
   /** Blocks the close button and the swipe, such as while a submit is in flight. */

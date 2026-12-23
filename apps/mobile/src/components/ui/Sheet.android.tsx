@@ -26,21 +26,23 @@ export function Sheet(props: SheetProps) {
     ? { backgroundColor: groupedSurface.sheetBg }
     : defaultContainerStyle;
   const gt = useGT();
-  const [isOpen, setIsOpen] = useState(true);
+  const [kept, setKept] = useState(true);
+  const isOpen = kept && props.open !== false;
   const { confirm, page } = props;
   // bottega: System Back should follow the same steps as the centered header.
   const onBack = centeredClose ? props.onBack : page?.onBack;
-  const close = props.dismissDisabled ? undefined : () => setIsOpen(false);
+  const close = props.dismissDisabled ? undefined : () => setKept(false);
   return (
     <FormSheet
       // bottega: Support cross-platform controlled dismissal and tuned initial detent height.
-      isOpen={isOpen && props.open !== false && props.androidOpen !== false}
+      isOpen={isOpen && props.androidOpen !== false}
       detents={props.fullHeight ? [0.9] : [props.initialDetent ?? 0.5, 0.9]}
       prefersGrabberVisible={false}
       // bottega: Leave the current step before dismissing the sheet.
       preventNativeDismiss={props.dismissDisabled || onBack !== undefined}
       onNativeDismissPrevented={onBack}
       nativeContainerStyle={containerStyle}
+      onDidAppear={props.onShown}
       onDismiss={props.onClose}
       onNativeDismiss={props.onClose}
     >
@@ -59,7 +61,7 @@ export function Sheet(props: SheetProps) {
                 // bottega: Keep earlier steps available in a multi-step sheet.
                 onBack={props.onBack}
                 dismissDisabled={props.dismissDisabled}
-                onClose={() => setIsOpen(false)}
+                onClose={() => setKept(false)}
               />
               <View className="flex-1">
                 <SheetOpenContext value={isOpen}>{props.children}</SheetOpenContext>
