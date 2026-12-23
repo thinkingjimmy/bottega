@@ -4,6 +4,11 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-23 — v0.2.7
+
+- If the desktop app wouldn’t start after you updated from 0.2.5 to 0.2.6, install 0.2.7 to open your projects again.
+- When you move a document’s folder, you can keep editing your other open documents without interruption.
+
 ## 2026-12-23 — v0.2.6
 
 - Choose Move to another computer in the project menu to transfer files, Base tables, published Apps and documents to another computer on your account.

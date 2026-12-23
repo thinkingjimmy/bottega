@@ -2,6 +2,11 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-23 — v0.2.7
+
+- Si l’application de bureau ne démarrait plus après le passage de la version 0.2.5 à la version 0.2.6, installez la version 0.2.7 pour rouvrir vos projets.
+- Quand vous déplacez le dossier d’un document, vous pouvez continuer à modifier les autres documents ouverts sans interruption.
+
 ## 2026-12-23 — v0.2.6
 
 - Dans le menu du projet, choisissez Déplacer vers un autre ordinateur pour transférer les fichiers, les tables Base, les applications publiées et les documents vers un autre ordinateur du même compte.

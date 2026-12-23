@@ -2,6 +2,11 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-23 — v0.2.7
+
+- Si la aplicación de escritorio dejó de abrirse al pasar de la versión 0.2.5 a la 0.2.6, instala la versión 0.2.7 para volver a abrir tus proyectos.
+- Cuando mueves la carpeta de un documento, puedes seguir editando los demás documentos abiertos sin interrupciones.
+
 ## 2026-12-23 — v0.2.6
 
 - Elige Mover a otro ordenador en el menú del proyecto para trasladar los archivos, las tablas de Base, las aplicaciones publicadas y los documentos a otro ordenador de tu cuenta.
