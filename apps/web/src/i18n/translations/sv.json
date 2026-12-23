@@ -8512,6 +8512,7 @@
   ],
   "511a085c49cbfd46": "Återställ appen och utkastet till en publicerad version.",
   "511b791064ea575c": "Inga designsystem i detta projekt ännu",
+  "511f52d456acc5d1": ["Fjärrstyrningen är pausad på ", ["computer"]],
   "512373bedfc9726f": "Lägger till konto…",
   "512f8a349811f09b": "Lägg till tema",
   "51324bcc72e741d1": "Programuppdateringar",
@@ -11190,6 +11191,7 @@
     ["login"],
     "."
   ],
+  "6afedcb84cefa3f8": ["Fjärrstyrningen är pausad på ", ["host"]],
   "6b03a76101be7b38": [["done"], " av ", ["total"], " uppdaterade"],
   "6b15826a94660c9d": "Pausa uppläsningen",
   "6b1b2a61ea19e415": "Inaktivera alla",
@@ -13923,6 +13925,7 @@
   "849be05c37ee95a4": "Att släppa mappar kräver skrivbordsappen",
   "849d98121b8e81c5": [["host"], " är inte ansluten."],
   "84a51776fda6da9b": "Agenten styr aktivt de här webbläsarna. Om du stänger dem kan de pågående webbläsaråtgärderna avbrytas.",
+  "84ab3cdb67a9b0fa": ["Din provperiod har upphört. Fjärrstyrningen är pausad på ", ["computer"]],
   "84abaaf04253aea5": "Arbetet väntar på en ledig processor eller på disken, så agenterna går långsamt.",
   "84b2fe140aecc2ea": [
     [
@@ -14984,6 +14987,7 @@
     ]
   ],
   "8f66127ac7b35a99": "Innehåller en tystnadsdetektor på 1,2 MB.",
+  "8f6a6324a1b65c96": "Öppna Bottega på en dator i ditt konto för att se varför.",
   "8f6d43742110dd63": "Länkad av agenten",
   "8f769eaef1b7d7e8": "Aldrig",
   "8f7b84b12d9832f2": "Det gick inte att lossa projektet",
@@ -19347,6 +19351,7 @@
   "b94341b87c064d6e": [["target"], " är inte online i Bottega."],
   "b94750dcbef2bb4d": ["Lossa (", ["count"], ")"],
   "b94d9d1478f25f44": "Bytet av fjärrstyrningen till den här datorn tog för lång tid.",
+  "b95736015b8dbdb5": ["Din plan har upphört. Fjärrstyrningen är pausad på ", ["computer"]],
   "b9581c6450f30308": "Enhetsverktyg",
   "b95a220c0339e4a2": "Presentationsmall",
   "b964f298bb5a040b": "Använd för både ljust och mörkt",
@@ -21296,6 +21301,7 @@
   "cbf46839bd191a3b": "Efter 1 timme",
   "cbf6a6bbc17e75e1": "Visa ett popup-meddelande när en annan tråd blir klar, misslyckas eller behöver indata eller godkännande medan appen har fokus.",
   "cbf7bfa25528c7cd": "Om du återställer filerna ångras också dina ändringar i den här trådens arbetsträd.",
+  "cbfe160828e3769a": ["Ansluter till ", ["computer"], "…"],
   "cbff27b770de81c2": "Konfiguration krävs",
   "cbff403bb81f8934": ["Underordnad process ", ["name"]],
   "cbffef669b8d6c8f": "Har inte körts än.",
@@ -25408,6 +25414,7 @@
   "f2fd6e03515d9abc": "Filtrera efter inblandning",
   "f3076e7057c87fa6": "Tisdag",
   "f307cbaa3fb7f248": [["branch"], " är nu publicerad på ", ["provider"], "."],
+  "f31479389d20e811": "Så slår du på den",
   "f3198ade4e95d5ae": "Intervallet konfigureras här, och sedan avgör den gemensamma policyn för bakgrundsaktivitet om leverantörskontroller får köras när timern löser ut. Anpassade intervall visas som Avancerat i underhållsinställningarna.",
   "f3208165e06efd92": "Flytta ned",
   "f3232d0fa98c4014": "Stäng den här sidan och starta inloggningen igen från din agent.",
@@ -25583,6 +25590,11 @@
   "f4a7346fa861118f": "Sök värdar eller skriv devbox",
   "f4abbd30baa9742f": "OpenRouter godtog inte den här koden. Logga in igen.",
   "f4ae9e9654a0e0dc": "Textstorlek",
+  "f4b178b794572fc3": [
+    "Öppna Bottega på ",
+    ["computer"],
+    ", gå till Inställningar → Connect och slå på fjärrstyrningen."
+  ],
   "f4b1dbf0f214c2f8": "Meddelandet kopierades",
   "f4b48e0340de7571": "Främsta modeller",
   "f4baf8deafbb227d": "Överhoppad",
@@ -26369,6 +26381,7 @@
   "fd1d2853467e6195": "Kopiera version",
   "fd20cbeba4cbe4f3": "Använder senast använda projekt som standard. Inuti ett projekt skapas mappar direkt på plats.",
   "fd2df00c9bfff819": "Styr den här datorn",
+  "fd38019cf679151f": ["Fjärrstyrningen är avstängd på ", ["computer"]],
   "fd3f23d69c14248f": "Snoozed",
   "fd4641ee78daf931": "Hitta en maskin på kartan",
   "fd4eb211c6821a97": "Vanligaste spannamn",

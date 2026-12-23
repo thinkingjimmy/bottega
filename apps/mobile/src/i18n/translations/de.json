@@ -6108,6 +6108,7 @@
     ["login"],
     " aus."
   ],
+  "6afedcb84cefa3f8": ["Die Fernsteuerung ist auf ", ["host"], " pausiert"],
   "6b02d0bb48326582": "Füge einen Namen, einen Prompt, ein Projekt, ein Modell, einen gültigen Zeitplan und bei Bedarf einen Checkout-Pfad hinzu.",
   "6b2743e5e1d65c18": "Nur wer auf diesem Rechner Agenten ausführen kann, kann den Thread verschieben oder ablehnen.",
   "6b2f7deb47aa1b0f": "Agentenstatus veraltet",
@@ -8497,6 +8498,7 @@
   "8f4547d7366e4b98": "(Detached HEAD)",
   "8f4c4946ba647529": ["Hochladen von '", ["name"], "' fehlgeschlagen (", ["status"], ")."],
   "8f650c2c0ab967fd": "Reasoning wird per Prompt gesteuert",
+  "8f6a6324a1b65c96": "Öffnen Sie Bottega auf einem Computer Ihres Kontos, um den Grund zu sehen.",
   "8f7ea3c09713225a": "Review abschließen",
   "8f820ec6dbabefd2": ["Dieses Gerät kann den Tunnel von ", ["host"], " nicht erreichen"],
   "8f8642c009bcb299": [["environment"], " ist ausgeschaltet"],

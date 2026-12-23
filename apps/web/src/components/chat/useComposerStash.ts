@@ -120,6 +120,8 @@ export interface QueuedMessageStashMove {
  * and the stash shortcut. Its state lives here so the composer body only wires it up.
  */
 export function useComposerStash(input: {
+  /** bottega: While the remote-control bar owns the composer its window shortcuts are off. */
+  readonly windowShortcutsDisabled?: boolean;
   readonly environmentId: EnvironmentId;
   readonly linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
   readonly composerDraftTarget: ChatComposerProps["composerDraftTarget"];
@@ -989,7 +991,7 @@ export function useComposerStash(input: {
   }));
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the capture-phase stash shortcut with the command registry while the composer is mounted
   useEffect(() => {
-    if (hiddenThread) return;
+    if (hiddenThread || input.windowShortcutsDisabled === true) return;
     return registerCommands(
       { "composer.stash": handleStashShortcut },
       {
@@ -1000,7 +1002,14 @@ export function useComposerStash(input: {
         when: (event) => isSideChatShortcutTarget(event.target) === embedded,
       },
     );
-  }, [embedded, hiddenThread, handleStashShortcut, readShortcutContext, view]);
+  }, [
+    embedded,
+    hiddenThread,
+    input.windowShortcutsDisabled,
+    handleStashShortcut,
+    readShortcutContext,
+    view,
+  ]);
 
   return {
     stashQueue,

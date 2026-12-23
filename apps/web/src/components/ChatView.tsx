@@ -11,6 +11,8 @@ import {
 } from "@t3tools/client-runtime/composer-shortcut-context";
 // bottega: Align fixed no-drag overlay inside the card header when the top tab bar is active.
 import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/workspaceFrame";
+// bottega: The bar that replaces the composer while the thread's computer is off or paused.
+import { useRemoteControlComposerBar } from "~/bottega/composer/RemoteControlComposerBar";
 // bottega: Labs Multi-column workspace shell, hook, and card framing classes.
 import {
   MULTI_COLUMN_CHAT_COLUMN_CLASS,
@@ -737,6 +739,10 @@ export default function ChatView(props: ChatViewProps) {
   const promptRef = useRef("");
   const localComposerRef = useRef<ChatComposerHandle | null>(null);
   const composerRef = useComposerHandleContext() ?? localComposerRef;
+  // bottega: While the remote-control bar owns the composer, nothing outside may drive it —
+  // typing, paste, the model picker, voice, cite and dropped files all read this ref, so the
+  // composer writes its handle here instead and every caller takes its "no composer" path.
+  const composerHandleBehindBarRef = useRef<ChatComposerHandle | null>(null);
   const queuedRunEdit = useQueuedRunEdit({
     environmentId,
     routeThreadRef,
@@ -1648,6 +1654,12 @@ export default function ChatView(props: ChatViewProps) {
       connection: activeEnvironment.connection,
     };
   })() as EnvironmentUnavailableState | null;
+  // bottega: A thread whose computer has its remote control off or paused gets the bar of
+  // connect-remote-off-thread instead of the composer; the draft is kept as for a settled thread.
+  const remoteControlComposerBar = useRemoteControlComposerBar({
+    environment: activeEnvironment,
+    displayed: !hiddenThread && !multiColumn.chatHidden && !rightPanelMaximized,
+  });
   const activeProjectIsScratch =
     activeProject !== null &&
     isScratchProject(
@@ -2318,6 +2330,15 @@ export default function ChatView(props: ChatViewProps) {
   // bottega: A settled thread keeps its draft until the user reopens the composer.
   const showSettledComposer =
     !showProviderSubagentBar && activeThreadShell?.settledOverride === "settled";
+  // bottega: The remote-control bar wins over the settled one. The composer stays mounted
+  // behind it — hidden and inert — so an upload, a compressing image and an inline edit go
+  // on; only its interaction stops.
+  const showRemoteControlComposerBar = remoteControlComposerBar !== null;
+  // bottega: A file drag in progress ends when the bar appears: the source window's dragend
+  // can arrive after the target and its handlers are gone, and the overlay must not survive.
+  if (showRemoteControlComposerBar && isWorkspaceFileDragActive) {
+    setIsWorkspaceFileDragActive(false);
+  }
   const composerMounted = !showProviderSubagentBar && !showSettledComposer;
   const providerSubagentModels = selectedProviderEntry?.models ?? EMPTY_PROVIDER_MODELS;
   // Providers can report dated model ids or aliases.
@@ -4414,7 +4435,6 @@ export default function ChatView(props: ChatViewProps) {
               : (activeContextWindow?.updatedAt ?? "idle"),
             onCompact:
               !compactDisabled &&
-              composerMounted &&
               !freshSessionPending &&
               !pendingHandoff &&
               activeProviderThread.providerInstanceId === activeProviderInstanceId
@@ -4426,7 +4446,7 @@ export default function ChatView(props: ChatViewProps) {
     // bottega: The ring offers /compact to every agent that supports it, not only Claude.
     compact: {
       onCompact:
-        !compactDisabled && composerMounted && !freshSessionPending && !pendingHandoff
+        !compactDisabled && !freshSessionPending && !pendingHandoff
           ? onComposerCompactContextStable
           : null,
       isCompacting,
@@ -4452,7 +4472,16 @@ export default function ChatView(props: ChatViewProps) {
             serverConfig?.environment.capabilities.requiredWorktreeBootstrap === true
           }
           onMultipleModelSelectionsChange={setMultipleModelSelectionsStable}
-          composerRef={parked ? parkedComposerRef : composerRef}
+          composerRef={
+            parked
+              ? parkedComposerRef
+              : // bottega: Behind the remote-control bar the handle is absent, as for a settled thread.
+                showRemoteControlComposerBar
+                ? composerHandleBehindBarRef
+                : composerRef
+          }
+          // bottega: The composer's own window shortcuts (Mod+S stashes and clears the draft) are off behind the bar.
+          windowShortcutsDisabled={showRemoteControlComposerBar}
           composerDraftTarget={parked ? queuedRunEdit.draftTarget : composerDraftTarget}
           environmentId={environmentId}
           attachmentUploadsCapabilityKnown={attachmentUploadsCapabilityKnown}
@@ -4776,13 +4805,21 @@ export default function ChatView(props: ChatViewProps) {
             detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
             composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
             data-chat-workspace-drop-target="true"
-            onDragEnter={workspaceFileDropHandlers.onDragEnter}
-            onDragOver={workspaceFileDropHandlers.onDragOver}
-            onDragLeave={workspaceFileDropHandlers.onDragLeave}
-            onDrop={workspaceFileDropHandlers.onDrop}
+            {...(showRemoteControlComposerBar
+              ? {}
+              : {
+                  // bottega: While the remote-control bar owns the composer, drops are off with it.
+                  onDragEnter: workspaceFileDropHandlers.onDragEnter,
+                  onDragOver: workspaceFileDropHandlers.onDragOver,
+                  onDragLeave: workspaceFileDropHandlers.onDragLeave,
+                  onDrop: workspaceFileDropHandlers.onDrop,
+                })}
           >
             <ThreadFind onClose={focusComposerStable} />
-            {isWorkspaceFileDragActive ? <WorkspaceFileDropOverlay /> : null}
+            {/* bottega: The drop overlay goes with the handlers the remote-control bar suspends. */}
+            {isWorkspaceFileDragActive && !showRemoteControlComposerBar ? (
+              <WorkspaceFileDropOverlay />
+            ) : null}
             <ChatBannerLane
               environmentId={activeThread.environmentId}
               // bottega: Guided provider setup notices dock onto the composer card instead of the top timeline lane.
@@ -4964,9 +5001,13 @@ export default function ChatView(props: ChatViewProps) {
                 attachFollowComposerOverlay(overlay);
               }}
               inert={isRevertingCheckpoint}
-              onFocusCapture={() => activateBottomComposer(false)}
+              onFocusCapture={() => {
+                // bottega: A click on the remote-control bar must not activate the composer behind it.
+                if (!showRemoteControlComposerBar) activateBottomComposer(false);
+              }}
               onPointerDownCapture={(event) => {
-                if (event.button === 0) activateBottomComposer(true);
+                if (event.button === 0 && !showRemoteControlComposerBar)
+                  activateBottomComposer(true);
               }}
               data-chat-composer-overlay="true"
               className={
@@ -5020,62 +5061,79 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
-                    <ChildThreadApprovals threadRef={activeThreadRef} />
+                    {/* bottega: Pending child work does not pile controls above the remote-control bar. */}
+                    {showRemoteControlComposerBar ? null : (
+                      <ChildThreadApprovals threadRef={activeThreadRef} />
+                    )}
                     <ComposerSurface.Shell
-                      contextRow={showComposerContextStrip || backgroundWorkBar !== null}
+                      contextRow={
+                        // bottega: No context row above the remote-control bar either.
+                        !showRemoteControlComposerBar &&
+                        (showComposerContextStrip || backgroundWorkBar !== null)
+                      }
                     >
                       {/* bottega: Background work stays attached to the bottom composer during inline edits. */}
-                      <ComposerTopBar work={backgroundWorkBar}>
-                        {showComposerContextStrip && !showSettledComposer && (
-                          <BranchToolbar
-                            forceNewWorktree={multipleModelSelections !== null}
-                            ref={branchToolbarRef}
-                            environmentId={activeThread.environmentId}
-                            threadId={activeThread.id}
-                            projectId={activeThread.projectId}
-                            worktreePath={activeThread.worktreePath}
-                            isServerThread={isServerThread}
-                            showGitControls={workspaceModesOffered}
-                            showBranchControls={isGitRepo}
-                            {...(routeKind === "draft" && draftId ? { draftId } : {})}
-                            onEnvModeChange={onEnvModeChangeStable}
-                            startFromOrigin={startFromOrigin}
-                            onStartFromOriginChange={onStartFromOriginChange}
-                            envMode={envMode}
-                            {...(canOverrideServerThreadEnvMode
-                              ? {
-                                  activeThreadBranchOverride: activeThreadBranch,
-                                  onActiveThreadBranchOverrideChange: setPendingServerThreadBranch,
-                                }
-                              : {})}
-                            envLocked={workspaceLocked}
-                            machineLocked={machineLocked}
-                            onComposerFocusRequest={scheduleComposerFocusStable}
-                            {...(canCheckoutPullRequestIntoThread
-                              ? { onCheckoutPullRequestRequest: openPullRequestDialogStable }
-                              : {})}
-                            {...(canChangeEnvironment
-                              ? { onEnvironmentChange: onEnvironmentChangeStable }
-                              : {})}
-                            autoEnvironmentLabel={autoEnvironmentLabel}
-                            onAutoEnvironment={
-                              draftId &&
-                              !machineLocked &&
-                              canAutoBalanceEnvironments &&
-                              loadBalancingSettings.loadBalancingEnabled
-                                ? onAutoEnvironmentStable
-                                : undefined
-                            }
-                            availableEnvironments={logicalProjectEnvironments}
-                          />
-                        )}
+                      <ComposerTopBar
+                        work={showRemoteControlComposerBar ? null : backgroundWorkBar}
+                      >
+                        {/* bottega: The branch toolbar goes with the composer the bar replaces. */}
+                        {showComposerContextStrip &&
+                          !showSettledComposer &&
+                          !showRemoteControlComposerBar && (
+                            <BranchToolbar
+                              forceNewWorktree={multipleModelSelections !== null}
+                              ref={branchToolbarRef}
+                              environmentId={activeThread.environmentId}
+                              threadId={activeThread.id}
+                              projectId={activeThread.projectId}
+                              worktreePath={activeThread.worktreePath}
+                              isServerThread={isServerThread}
+                              showGitControls={workspaceModesOffered}
+                              showBranchControls={isGitRepo}
+                              {...(routeKind === "draft" && draftId ? { draftId } : {})}
+                              onEnvModeChange={onEnvModeChangeStable}
+                              startFromOrigin={startFromOrigin}
+                              onStartFromOriginChange={onStartFromOriginChange}
+                              envMode={envMode}
+                              {...(canOverrideServerThreadEnvMode
+                                ? {
+                                    activeThreadBranchOverride: activeThreadBranch,
+                                    onActiveThreadBranchOverrideChange:
+                                      setPendingServerThreadBranch,
+                                  }
+                                : {})}
+                              envLocked={workspaceLocked}
+                              machineLocked={machineLocked}
+                              onComposerFocusRequest={scheduleComposerFocusStable}
+                              {...(canCheckoutPullRequestIntoThread
+                                ? { onCheckoutPullRequestRequest: openPullRequestDialogStable }
+                                : {})}
+                              {...(canChangeEnvironment
+                                ? { onEnvironmentChange: onEnvironmentChangeStable }
+                                : {})}
+                              autoEnvironmentLabel={autoEnvironmentLabel}
+                              onAutoEnvironment={
+                                draftId &&
+                                !machineLocked &&
+                                canAutoBalanceEnvironments &&
+                                loadBalancingSettings.loadBalancingEnabled
+                                  ? onAutoEnvironmentStable
+                                  : undefined
+                              }
+                              availableEnvironments={logicalProjectEnvironments}
+                            />
+                          )}
                       </ComposerTopBar>
-                      {settledComposerBar && (
-                        <div className="relative z-10">{settledComposerBar}</div>
+                      {/* bottega: The remote-control bar wins over the settled one. */}
+                      {(remoteControlComposerBar ?? settledComposerBar) && (
+                        <div className="relative z-10">
+                          {remoteControlComposerBar ?? settledComposerBar}
+                        </div>
                       )}
+                      {/* bottega: Hidden and inert behind the remote-control bar, still mounted. */}
                       <ComposerSurface.Host
-                        hidden={showSettledComposer}
-                        inert={queuedRunEdit.isSaving}
+                        hidden={showSettledComposer || showRemoteControlComposerBar}
+                        inert={queuedRunEdit.isSaving || showRemoteControlComposerBar}
                         aria-busy={queuedRunEdit.isSaving}
                       >
                         <div className="relative z-10">
@@ -5118,7 +5176,13 @@ export default function ChatView(props: ChatViewProps) {
 
             {composerMounted && inlineComposerHost
               ? createPortal(
-                  <div inert={isRevertingCheckpoint} onFocusCapture={markInlineComposerFocused}>
+                  // bottega: The portal lives outside the hidden host, so the remote-control
+                  // bar hides and silences it here — still mounted, like the composer itself.
+                  <div
+                    hidden={showRemoteControlComposerBar}
+                    inert={isRevertingCheckpoint || showRemoteControlComposerBar}
+                    onFocusCapture={markInlineComposerFocused}
+                  >
                     {renderComposer(true)}
                   </div>,
                   inlineComposerHost,

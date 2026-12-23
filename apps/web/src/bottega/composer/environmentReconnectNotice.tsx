@@ -105,7 +105,6 @@ export function useEnvironmentUnavailableComposerBanner(input: {
   if (input.suppressed || input.unavailableState === null) {
     return null;
   }
-
   const { environmentId, label, connection } = input.unavailableState;
   const awaitingApproval = connection.awaitingApproval === true;
   const spec = resolveEnvironmentReconnectNoticeSpec({

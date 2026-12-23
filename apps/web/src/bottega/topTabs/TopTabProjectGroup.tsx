@@ -5,7 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
+import {
+  isRemoteControlCarriedAvailability,
+  type EnvironmentListIssue,
+} from "@t3tools/client-runtime/bottega/environment-availability";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type {
@@ -23,7 +26,10 @@ import { CheckIcon, PlusIcon } from "lucide-react";
 import { memo, type MouseEvent as ReactMouseEvent } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";
-import { SidebarEnvironmentStatusDot } from "~/bottega/sidebar/SidebarEnvironmentStatusBadge";
+import {
+  environmentAvailabilityLabel,
+  SidebarEnvironmentStatusDot,
+} from "~/bottega/sidebar/SidebarEnvironmentStatusBadge";
 import type { SidebarProviderEntry } from "~/components/sidebar/SidebarThreadRow";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -214,19 +220,46 @@ export const TopTabProjectGroup = memo(function TopTabProjectGroup({
               const key = scopedThreadKey(ref);
               const availability = environmentAvailabilityById?.get(thread.environmentId);
               const attention = classifyThreadAttention(thread, availability);
-              return (
-                <MenuItem key={key} onClick={() => onSelectThread(ref)}>
-                  <TopTabAttentionDot kind={attention} />
-                  {availability ? (
+              // bottega: A computer with its remote control off or paused dims and stays
+              // silent in the overflow menu too: no status dot, and the attention dot of a
+              // live state that cannot be true now.
+              const remoteControlCarried = isRemoteControlCarriedAvailability(availability);
+              const silentAttention =
+                remoteControlCarried && (attention === "attention" || attention === "working")
+                  ? null
+                  : attention;
+              // bottega: The dimmed overflow row keeps its reason in the tooltip and the
+              // item's accessible name, as the sidebar row does.
+              const remoteControlReason = isRemoteControlCarriedAvailability(availability)
+                ? environmentAvailabilityLabel(availability, gt)
+                : null;
+              const item = (
+                <MenuItem
+                  key={key}
+                  onClick={() => onSelectThread(ref)}
+                  {...(remoteControlReason !== null
+                    ? { "aria-label": `${thread.title}, ${remoteControlReason}` }
+                    : {})}
+                >
+                  {silentAttention !== null ? <TopTabAttentionDot kind={silentAttention} /> : null}
+                  {availability && !remoteControlCarried ? (
                     <SidebarEnvironmentStatusDot availability={availability} />
                   ) : null}
-                  <span className="min-w-0 flex-1 truncate" dir={textDirection(thread.title)}>
+                  <span
+                    className={cn("min-w-0 flex-1 truncate", remoteControlCarried && "opacity-60")}
+                    dir={textDirection(thread.title)}
+                  >
                     {thread.title}
                   </span>
                   {routeRowThreadKey === key ? (
                     <CheckIcon aria-hidden className="ms-auto size-3.5 shrink-0 text-primary" />
                   ) : null}
                 </MenuItem>
+              );
+              return remoteControlReason !== null ? (
+                <SharedTooltipTrigger key={key} render={item} label={remoteControlReason} />
+              ) : (
+                item
               );
             })}
             <MenuSeparator />

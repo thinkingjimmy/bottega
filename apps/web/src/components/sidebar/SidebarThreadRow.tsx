@@ -149,11 +149,14 @@ import {
 } from "../Icons";
 // bottega: Surface connecting, reconnecting, and offline computer badges in sidebar rows and hover cards.
 import {
+  isRemoteControlCarriedAvailability,
   normalizeConnectionRowStatus,
   type EnvironmentListIssue,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import {
+  environmentAvailabilityLabel,
   resolveSidebarConnectionTopStatus,
+  suppressRemoteControlRowLiveStatus,
   SidebarEnvironmentCompactLane,
   SidebarEnvironmentMetaSlot,
   SidebarEnvironmentSingleLineIndicator,
@@ -1206,7 +1209,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     gt,
     props.environmentAvailability,
   );
-  const topStatus = connectionTopStatus ?? runStatus;
+  // bottega: The live run states that cannot be true on an off or paused computer hide; the row shows its time.
+  const topStatus = suppressRemoteControlRowLiveStatus(
+    connectionTopStatus ?? runStatus,
+    props.environmentAvailability,
+  );
   const isDraftStatus = topStatus?.icon === "draft";
   const showWorkingSpinner = props.boringSidebarEnabled && topStatus?.icon === "working";
   // bottega: Grouped rows carry the completion label in the accessible row name.
@@ -1439,6 +1446,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       </span>
     ) : null;
 
+  // bottega: A thread whose computer has its remote control off or paused is dimmed — title
+  // and time, also selected and unread; the reason stays in the tooltip and the row's name.
+  const remoteControlRowDimmed = isRemoteControlCarriedAvailability(props.environmentAvailability);
   // bottega: Resolve visual host badge and accessible status text in the Bottega sidebar module.
   const { badge: environmentBadge, accessibilityStatusLabel } =
     useSidebarRowEnvironmentAvailability({
@@ -1521,6 +1531,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
       className={cn(
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
+        remoteControlRowDimmed && "opacity-60",
         // bottega: Share lane flex priority on outline/folder rows while keeping min-w-0.
         laneRowTitleFlexClassName({
           variant,
@@ -1669,7 +1680,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     runningTerminalIds.length === 0 &&
     runningDevices.length === 0;
   const metaLine = metaLineEmpty ? null : (
-    <div className="mt-0.5 flex min-w-0 items-center gap-(--sidebar-control-gap) text-secondary-label text-xs">
+    <div
+      className={cn(
+        "mt-0.5 flex min-w-0 items-center gap-(--sidebar-control-gap) text-secondary-label text-xs",
+        remoteControlRowDimmed && "opacity-60",
+      )}
+    >
       {/* bottega: Delegate host label and availability rendering to a single Bottega slot component. */}
       <SidebarEnvironmentMetaSlot
         label={props.environmentLabel}
@@ -1847,7 +1863,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           // bottega: Pass null when the current provider entry is missing so lane spacers do not treat it as visible.
           agents: providerEntry === null ? null : identityIcons,
           time: (
-            <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
+            <span
+              className={cn(
+                "min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5",
+                remoteControlRowDimmed && "opacity-60",
+              )}
+            >
               {statusTimeContent}
             </span>
           ),
@@ -2056,6 +2077,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   <span
                     className={cn(
                       "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
+                      remoteControlRowDimmed && "opacity-60",
                       hasRowActions &&
                         (expandHoverActions
                           ? "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:sr-only group-has-[:focus-visible]/sidebar-status-slot:pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:sr-only"
@@ -2244,6 +2266,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         "pointer-events-none flex items-center self-center justify-self-end tabular-nums",
                         showWorkingSpinner ? topStatus.className : "text-secondary-label",
                         snoozeMenuOpen && "absolute right-0 opacity-0",
+                        remoteControlRowDimmed && "opacity-60",
                       )}
                     >
                       {statusTimeContent}
@@ -2345,11 +2368,17 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
   onFileDropThreads: (threadRef: ScopedThreadRef, files: File[]) => void;
 }) {
   const messages = useMessages();
+  const gt = useGT();
   const thread =
     useThreadShell(scopeThreadRef(props.thread.environmentId, props.thread.id)) ?? props.thread;
+  // bottega: A search result on a computer whose remote control is off or paused dims and
+  // stays silent like the sidebar row; the reason stays in the accessible name and tooltip.
+  const searchResultCarried = isRemoteControlCarriedAvailability(props.environmentAvailability);
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
-    statusLabel: null,
+    statusLabel: isRemoteControlCarriedAvailability(props.environmentAvailability)
+      ? environmentAvailabilityLabel(props.environmentAvailability, gt)
+      : null,
     projectDisplayName: props.projectDisplayName,
     isActive: props.isRouteActive,
   });
@@ -2485,6 +2514,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                 ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
                 className={cn(
                   "min-w-0 flex-1 truncate",
+                  searchResultCarried && "opacity-60",
                   props.isSettled ? "font-normal" : "font-medium",
                   isRegeneratingTitle
                     ? "relative text-muted-foreground"
@@ -2508,7 +2538,12 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                   settled={props.isSettled}
                 />
               </span>
-              <span className="min-w-8 shrink-0 text-right text-xs text-muted-foreground/55 tabular-nums">
+              <span
+                className={cn(
+                  "min-w-8 shrink-0 text-right text-xs text-muted-foreground/55 tabular-nums",
+                  searchResultCarried && "opacity-60",
+                )}
+              >
                 <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
               </span>
             </span>

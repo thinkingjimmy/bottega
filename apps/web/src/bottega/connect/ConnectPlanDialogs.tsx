@@ -14,7 +14,7 @@ import {
 } from "@t3tools/client-runtime/bottega/connect-plan";
 import type { BillingOffer, BillingPlan, EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { createContext, type ReactNode, use, useState } from "react";
+import { createContext, type ReactNode, use, useEffect, useEffectEvent, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -32,6 +32,7 @@ import { useNowMinute } from "~/hooks/useNowMinute";
 import { ComputerChoiceRow } from "./ConnectAccountFullDialog";
 import { useSharingAccount } from "~/bottega/access/AccessAccount";
 import { ConnectPlanManageContent } from "./ConnectPlanManage";
+import { takeConnectPlanOpenRequest } from "./connectPlanOpenRequest";
 import { useConnectPlanText } from "./connectPlanText";
 import {
   type CheckoutSurroundings,
@@ -256,6 +257,14 @@ export function ConnectPlanDialogs({
     setRenewAs(null);
     setOpen(accountId);
   };
+  const runRequested = useEffectEvent(run);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Consumes the open request a button outside this page (the paused composer bar) left for it.
+  useEffect(() => {
+    const requested = takeConnectPlanOpenRequest();
+    // oxlint-disable-next-line react/set-state-in-effect -- Opening the requested dialog is the one-shot external request this consumes.
+    if (requested !== null) runRequested(requested);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- An effect event is stable by construction.
+  }, [runRequested]);
   const closeWhenOpened = (opened: boolean) => {
     if (opened) close();
   };

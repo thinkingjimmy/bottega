@@ -6384,6 +6384,7 @@
     ["login"],
     "."
   ],
+  "6afedcb84cefa3f8": ["Zdalne sterowanie na ", ["host"], " jest wstrzymane"],
   "6b02d0bb48326582": "Dodaj nazwę, prompt, projekt, model, prawidłowy harmonogram i w razie potrzeby ścieżkę checkoutu.",
   "6b2743e5e1d65c18": "Tylko osoba, która może uruchamiać agentów na tym komputerze, może go przenieść lub odmówić.",
   "6b2f7deb47aa1b0f": "Status agenta nieaktualny",
@@ -9057,6 +9058,7 @@
   "8f4547d7366e4b98": "(detached HEAD)",
   "8f4c4946ba647529": ["Wysyłka '", ["name"], "' nie powiodła się (", ["status"], ")."],
   "8f650c2c0ab967fd": "Rozumowanie sterowane przez prompt",
+  "8f6a6324a1b65c96": "Otwórz Bottegę na jednym z komputerów swojego konta, aby zobaczyć dlaczego.",
   "8f7ea3c09713225a": "Zakończ przegląd",
   "8f820ec6dbabefd2": ["To urządzenie nie może się połączyć z tunelem ", ["host"]],
   "8f8642c009bcb299": [["environment"], " jest wyłączone"],
