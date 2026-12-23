@@ -41,6 +41,14 @@ If the tunnel still does not connect, this network cannot reach Cloudflare's por
 
 Open Bottega on the host first. Check that the client and relay point to the same environment.
 
+## Bottega on the host returned an error
+
+The host answered but couldn't complete the request. A full disk on the host is one cause.
+
+1. Check that the host has free disk space.
+2. Restart Bottega on the host (`bottega service restart` for a background service).
+3. If it keeps failing, copy the diagnostics from **Details** and look for the trace ID in Bottega's log on the host.
+
 ## The Connect address does not resolve or answer
 
 Confirm the address on the host. Try again after the host reports that the connection is ready.

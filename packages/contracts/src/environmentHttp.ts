@@ -500,6 +500,7 @@ export const T3_CONNECT_TROUBLESHOOTING_SECTIONS = [
   "the-hosts-tunnel-is-offline",
   "port-7844-is-blocked-on-the-host",
   "the-tunnel-works-but-bottega-does-not-answer",
+  "bottega-on-the-host-returned-an-error",
   "the-connect-address-does-not-resolve-or-answer",
   "this-device-cant-reach-the-relay",
   "sign-in-account-or-link-problems",
