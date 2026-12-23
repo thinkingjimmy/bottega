@@ -180,44 +180,27 @@ describe("nextComposerLiftClock", () => {
 });
 
 describe("remoteControlRecoveryRelistingActive", () => {
-  const rows: Array<
+  const ordinary = { displayed: true, bar: null, relayManaged: true, connection: {} } as const;
+  it.each([
+    ["the connecting bar shows", { ...ordinary, bar: "connecting" }, true],
     [
-      string,
-      {
-        displayed: boolean;
-        retryableHostRefusal: boolean;
-        bar: "off" | "paused" | "connecting" | null;
-      },
-      boolean,
-    ]
-  > = [
-    [
-      "the connecting bar watches: its first health check can still read offline, so the next listing must arrive",
-      { displayed: true, retryableHostRefusal: false, bar: "connecting" },
+      "the connecting bar ended and the computer's tunnel is still not up",
+      { ...ordinary, connection: { failureCause: "tunnel_not_enabled" } },
       true,
     ],
     [
-      "the off and paused bars watch",
-      { displayed: true, retryableHostRefusal: false, bar: "off" },
+      "the host refused this device and no bar shows",
+      { ...ordinary, connection: { retryableHostRefusal: true } },
       true,
     ],
     [
-      "a blocked refusal of a relay-managed computer watches with no bar at all",
-      { displayed: true, retryableHostRefusal: true, bar: null },
-      true,
-    ],
-    [
-      "nothing watches while the composer shows and the connection is ordinary",
-      { displayed: true, retryableHostRefusal: false, bar: null },
+      "the account does not list the refused computer",
+      { ...ordinary, relayManaged: false, connection: { retryableHostRefusal: true } },
       false,
     ],
-    [
-      "a bar that is not displayed asks nothing",
-      { displayed: false, retryableHostRefusal: true, bar: "connecting" },
-      false,
-    ],
-  ];
-  it.each(rows)("%s", (_name, input, expected) => {
+    ["the composer shows and nothing is wrong", ordinary, false],
+    ["the chat is not displayed", { ...ordinary, displayed: false, bar: "connecting" }, false],
+  ] as const)("%s", (_name, input, expected) => {
     expect(remoteControlRecoveryRelistingActive(input)).toBe(expected);
   });
 });
