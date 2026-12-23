@@ -3445,6 +3445,7 @@ const checkQueueAndStopReads = (type: "thread.stop" | "run.interrupt") =>
       }),
     );
     walks.push(...(yield* historyWalks("queued-run.edit")));
+    stopReads.length = 0;
     yield* observed(
       orchestrator.dispatch({
         type: "queued-message.promote-to-steer",
@@ -3455,6 +3456,14 @@ const checkQueueAndStopReads = (type: "thread.stop" | "run.interrupt") =>
       }),
     );
     walks.push(...(yield* historyWalks("queued-message.promote-to-steer")));
+    const unboundedSteerReads: Array<string> = [];
+    for (const [query, params] of stopReads) {
+      const plan = yield* sql.unsafe<{ detail: string }>(`EXPLAIN QUERY PLAN ${query}`, params);
+      if (plan.some(({ detail }) => /^SEARCH .*(runs|messages) .*\(thread_id=\?\)$/.test(detail))) {
+        unboundedSteerReads.push(query.replace(/\s+/g, " ").trim());
+      }
+    }
+    assert.deepEqual(unboundedSteerReads, [], "steering read every run or user message");
     yield* dispatch("cancelled");
     const cancelledRun = (yield* projections.getThreadProjection(threadId)).runs.at(-1)!;
     assert.equal(cancelledRun.status, "queued");
