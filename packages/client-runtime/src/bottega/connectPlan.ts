@@ -42,7 +42,7 @@ export interface PendingPlanPurchase {
    * `atVersion` is the plan's version from before the status request: what the check's
    * answer speaks for. A newer version means the check ended meanwhile and is asked again.
    */
-  readonly review?: { readonly atVersion: number | null };
+  readonly review?: { readonly atVersion: number };
 }
 
 const startOfLocalDay = (time: number) => {

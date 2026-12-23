@@ -623,6 +623,26 @@ it("does not open a link that arrives late: for a sign-in that ended, for billin
   await late((state) => {
     state.paymentWaits = true;
   });
+
+  // The screens show a newer plan meanwhile: the user agreed to the one they saw.
+  {
+    const { state, flow, surroundings, happened, linkAsked } = world();
+    const link = Promise.withResolvers<string | null>();
+    state.link = link.promise;
+    const buying = flow.buy("pro", surroundings);
+    await linkAsked;
+    state.known = plan({ version: 8 });
+    link.resolve(URL);
+    expect(await buying).toBe(false);
+    // The page is closed without opening, and the user is told that the plan moved.
+    expect(happened()).toEqual([
+      "page taken",
+      "plan read",
+      { link: expect.objectContaining({ offer: "pro" }) },
+      "page closed",
+      { report: { kind: "plan-changed" } },
+    ]);
+  }
 });
 
 it("leaves no choice of an earlier sign-in open", async () => {

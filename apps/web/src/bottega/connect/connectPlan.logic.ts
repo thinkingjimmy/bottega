@@ -28,7 +28,7 @@ export const ConnectPlanStorageSchema = Schema.Struct({
       Schema.Struct({
         purchaseId: Schema.String,
         since: Schema.Number,
-        review: Schema.optionalKey(Schema.Struct({ atVersion: Schema.NullOr(Schema.Number) })),
+        review: Schema.optionalKey(Schema.Struct({ atVersion: Schema.Number })),
       }),
     ),
   ),

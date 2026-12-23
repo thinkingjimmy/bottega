@@ -460,10 +460,16 @@ export async function executeConnectDirectionChange(input: {
       if (device.environmentId) {
         nextBlocked = removeRememberedId(nextBlocked, device.environmentId);
       }
-      const nextDisconnected = removeDisconnectedDevice(input.currentDisconnected, {
-        key: peerKey,
-        ...(device.environmentId ? { environmentId: device.environmentId } : {}),
-      });
+      // An incoming-only device keeps its remembered record when it is allowed again: the
+      // block alone decides refusal, and the record keeps the device listed until it returns.
+      // A computer the catalog or the relay lists needs no record and loses it as before.
+      const incomingOnly = device.environment === null && device.discovered === null;
+      const nextDisconnected = incomingOnly
+        ? input.currentDisconnected
+        : removeDisconnectedDevice(input.currentDisconnected, {
+            key: peerKey,
+            ...(device.environmentId ? { environmentId: device.environmentId } : {}),
+          });
       if (
         nextBlocked.length !== input.currentBlocked.length ||
         nextDisconnected.length !== input.currentDisconnected.length
@@ -786,11 +792,16 @@ export function buildConnectDeviceList(input: {
       !relayRouteOff &&
       !input.removedEnvironmentIds.has(envId) &&
       (env !== null ? env.entry.enabled : disc !== null);
+    const discRecordBlocked =
+      discRecord !== null &&
+      (connectPeerRules.blockedConnectPeers.includes(discRecord.key) ||
+        (discRecord.environmentId !== undefined &&
+          connectPeerRules.blockedConnectPeers.includes(discRecord.environmentId)));
     const incomingBlocked =
       isConnectPeerDisconnected(connectPeerRules, {
         proofKeyThumbprint: proofKey,
         environmentId: envId,
-      }) || discRecord !== null;
+      }) || discRecordBlocked;
     const incomingAllowed = role === "computer" && !incomingBlocked;
 
     const direction = resolveConnectDirection({
@@ -1014,6 +1025,31 @@ export function buildConnectDeviceList(input: {
     }
     const role = inferRoleFromIncoming(disconnected);
     const custom = customizations[disconnected.key];
+    const proofKey =
+      disconnected.environmentId !== undefined && disconnected.key === disconnected.environmentId
+        ? null
+        : disconnected.key;
+    // The block alone decides refusal: a record the user allowed again is listed as an
+    // offline device that may come in, not as a disconnected one.
+    const incomingBlocked = isConnectPeerDisconnected(connectPeerRules, {
+      proofKeyThumbprint: proofKey ?? disconnected.key,
+      environmentId: disconnected.environmentId ?? null,
+    });
+    const direction = resolveConnectDirection({
+      role,
+      outgoingEnabled: false,
+      incomingAllowed: !incomingBlocked,
+      hostControllerOnly: input.hostControllerOnly || input.hostRemoteControlOff,
+    });
+    // A still-blocked record reads "disconnected" as before; an allowed-again one follows
+    // step 6: controller-only first, then the offline reading of a device that may come back.
+    const status: ConnectDeviceStatus = incomingBlocked
+      ? "disconnected"
+      : input.hostControllerOnly && (role === "phone" || role === "tablet")
+        ? "host-controller-only"
+        : direction === "disconnected"
+          ? "disconnected"
+          : "offline";
     peers.push({
       id: disconnected.key,
       role,
@@ -1026,8 +1062,8 @@ export function buildConnectDeviceList(input: {
       os: formatPlatformOs(disconnected.os),
       version: null,
       updateVersion: null,
-      status: "disconnected",
-      direction: "disconnected",
+      status,
+      direction,
       online: false,
       compatible: true,
       incompatibility: null,
@@ -1039,18 +1075,14 @@ export function buildConnectDeviceList(input: {
       discovered: null,
       incoming: null,
       pendingRequest: null,
-      proofKeyThumbprint:
-        disconnected.environmentId !== undefined && disconnected.key === disconnected.environmentId
-          ? null
-          : disconnected.key,
+      proofKeyThumbprint: proofKey,
       relayManaged: true,
       traceId: null,
       controllerOnly: false,
       // bottega: the remembered incoming-only computer has no live route either, so it keeps
       // the off computer's two-choice card and never the "Connect again" notice.
       remoteControl: role === "computer" ? ("off" as const) : ("unknown" as const),
-      // The disconnect record is why the item exists.
-      incomingBlocked: true,
+      incomingBlocked,
     });
   }
 

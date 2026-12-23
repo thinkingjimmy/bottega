@@ -342,20 +342,23 @@ export function ConnectPlanDialogs({
   children,
   ...surroundings
 }: CheckoutSurroundings & { readonly children: ReactNode }) {
-  const { plan, accountId, purchase } = useConnectPlanReading();
+  const { plan, accountId, purchase, notice } = useConnectPlanReading();
   const checkout = useConnectCheckout(surroundings);
   const [open, setOpen] = useState<string | null>(null);
   // A dialog is the account's that opened it, and none stays open over a payment that
   // waits: there is nothing more to buy then.
   if (open !== null && (open !== accountId || purchase !== null)) setOpen(null);
   // What the dialog shows follows the plan, not the button that opened it: an account that
-  // became paid has nothing to buy, and a plan that ended has nothing to manage.
+  // became paid has nothing to buy, and a plan that ended has nothing to manage. The end is
+  // the time-aware one the notice knows: a cached paid plan that is past its end buys again.
   const shown =
     plan === null || open === null || open !== accountId || purchase !== null
       ? null
-      : plan.status === "paid"
-        ? "manage"
-        : "plans";
+      : notice?.kind === "paused"
+        ? "plans"
+        : plan.status === "paid"
+          ? "manage"
+          : "plans";
 
   const close = () => {
     checkout.leaveKeepStep();

@@ -96,6 +96,7 @@ function world(
     readonly saved?: Record<string, PendingPlanPurchase | ReadonlyArray<PendingPlanPurchase>>;
     readonly storage?: ReturnType<typeof storage>;
     readonly accountId?: string | null;
+    readonly subscribed?: boolean;
   } = {},
 ) {
   const record = options.storage ?? storage(options.saved);
@@ -103,8 +104,11 @@ function world(
     accountId: options.accountId === undefined ? "account-1" : options.accountId,
     /** The relay's answer about the plan; null while it gives none. A promise lets the test decide when. */
     plan: planAt(1) as RelayClientPlanResponse | null | Promise<RelayClientPlanResponse | null>,
-    /** The relay's answer about a purchase, by id; a purchase it does not hold is "unknown". */
-    purchases: {} as Record<string, RelayPlanPurchaseStatusResponse | null>,
+    /** The relay's answer about a purchase, by id; a purchase it does not hold is "unknown". A promise lets the test decide when. */
+    purchases: {} as Record<
+      string,
+      RelayPlanPurchaseStatusResponse | null | Promise<RelayPlanPurchaseStatusResponse | null>
+    >,
     planReads: 0,
     purchaseReads: [] as Array<string>,
     saved: record.saved,
@@ -124,8 +128,8 @@ function world(
     },
     ...record.ports,
   });
-  // A screen that shows the plan is open.
-  watch.subscribe(() => undefined);
+  // A screen that shows the plan is open, unless the test leaves every screen closed.
+  if (options.subscribed !== false) watch.subscribe(() => undefined);
   return { state, watch };
 }
 
@@ -475,6 +479,77 @@ it("asks a held purchase's status again when the plan's version moves, and keeps
   expect(one(race.state.saved, "account-1", "purchase-1")?.review).toEqual({ atVersion: 2 });
 });
 
+it("a held purchase whose check ends accepted is confirmed now: not held, its hour starts now, and it cannot be closed", async () => {
+  const { state, watch } = world();
+  await watch.refresh();
+  state.purchases = { "purchase-1": REVIEW };
+  watch.purchaseReturned("purchase-1");
+  await vi.advanceTimersByTimeAsync(0);
+  expect(one(state.saved, "account-1", "purchase-1")?.review).toEqual({ atVersion: 1 });
+
+  // A minute later the version moves, so the status is asked again — and the check has
+  // ended accepted. The answer is slow, and the plan read after it is slower.
+  vi.setSystemTime(now() + 60_000);
+  const acceptedAt = now();
+  const status = Promise.withResolvers<RelayPlanPurchaseStatusResponse | null>();
+  state.purchases = { "purchase-1": status.promise };
+  state.plan = planAt(2, { status: "paid", plan: "basic", limit: 1 });
+  await watch.refresh({ force: true });
+  const slow = Promise.withResolvers<RelayClientPlanResponse | null>();
+  state.plan = slow.promise;
+  status.resolve(ACTIVE);
+  await vi.advanceTimersByTimeAsync(0);
+
+  // Confirmed now: no longer held for the check, so it cannot be dismissed, and its hour
+  // starts with the confirmation — not with the buyer's return a minute ago.
+  const confirmed = one(state.saved, "account-1", "purchase-1");
+  expect(confirmed?.review).toBeUndefined();
+  expect(confirmed?.since).toBe(acceptedAt);
+  watch.dismissReview();
+  expect(one(state.saved, "account-1", "purchase-1")).not.toBeUndefined();
+
+  // The plan read succeeds: the purchase is settled as every accepted one.
+  slow.resolve(planAt(2, { status: "paid", plan: "basic", limit: 1 }));
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(watch.getState().purchase).toBeNull();
+  expect(state.saved.has("account-1")).toBe(false);
+});
+
+it("reads a held purchase once more when a plan version arrived while its recheck was being settled", async () => {
+  // The purchase is older than an hour: no timer asks about it again.
+  const old = now() - 2 * 60 * 60_000;
+  const { state, watch } = world({
+    saved: {
+      "account-1": { purchaseId: "purchase-1", since: old, review: { atVersion: 1 } },
+    },
+  });
+  await watch.refresh();
+  // The version moves: the status is asked, and the answer is slow.
+  const status = Promise.withResolvers<RelayPlanPurchaseStatusResponse | null>();
+  state.purchases = { "purchase-1": status.promise };
+  state.plan = planAt(2);
+  await watch.refresh({ force: true });
+  expect(state.purchaseReads.filter((id) => id === "purchase-1")).toHaveLength(1);
+
+  // While that read is on its way the version moves again: the purchase is only marked,
+  // because one read of it is already running.
+  state.plan = planAt(3);
+  await watch.refresh({ force: true });
+  expect(state.purchaseReads.filter((id) => id === "purchase-1")).toHaveLength(1);
+
+  // The first answer says "review" and speaks for version 2. The read after it brings
+  // version 3: the mark is settled by one more read, whose answer speaks for version 3.
+  status.resolve(REVIEW);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(state.purchaseReads.filter((id) => id === "purchase-1")).toHaveLength(2);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(one(state.saved, "account-1", "purchase-1")?.review).toEqual({ atVersion: 3 });
+
+  // It does not loop: the second answer spoke for version 3, and the plan is version 3.
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(state.purchaseReads.filter((id) => id === "purchase-1")).toHaveLength(2);
+});
+
 it("does not let a slow answer about one purchase replace what was accepted while it waited", async () => {
   /** Purchase A waits; the relay then holds it for a check, and the plan read that follows is slow. */
   const heldWhileThePlanIsRead = async () => {
@@ -767,6 +842,42 @@ it("confirms a return of another account when that account signs in", async () =
   await vi.advanceTimersByTimeAsync(30_000);
   expect(late.state.purchaseReads.filter((id) => id === "purchase-c")).toHaveLength(askedLate);
   expect(late.watch.getState().purchase).toBeNull();
+});
+
+it("asks about a waiting return when its account signs in without a screen open", async () => {
+  // A return waits that no account has claimed, and no screen shows the plan: nothing is subscribed.
+  const record = storage();
+  record.returns.push({ purchaseId: "purchase-1", since: now() });
+  const { state, watch } = world({ storage: record, accountId: null, subscribed: false });
+
+  // The owner signs in: the return is asked about, also with nothing subscribed.
+  state.accountId = "account-1";
+  state.purchases = { "purchase-1": PENDING };
+  watch.accountChanged();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(state.planReads).toBeGreaterThan(0);
+  expect(state.purchaseReads).toContain("purchase-1");
+  // The relay confirmed that it is this account's: now it may show.
+  expect(watch.getState().purchase?.purchaseId).toBe("purchase-1");
+});
+
+it("drops a return older than a day, so the same link can register again", async () => {
+  const { state, watch } = world();
+  await watch.refresh();
+  state.purchases = { "purchase-1": null };
+  watch.purchaseReturned("purchase-1");
+  await vi.advanceTimersByTimeAsync(0);
+  expect(state.purchaseReads).toContain("purchase-1");
+
+  // More than a day passes without an answer. The same link registers again: it is asked
+  // again, with a start of its own.
+  vi.setSystemTime(now() + PURCHASE_RETURN_KEPT_MS + 60_000);
+  state.purchases = { "purchase-1": PENDING };
+  const asked = state.purchaseReads.filter((id) => id === "purchase-1").length;
+  watch.purchaseReturned("purchase-1");
+  await vi.advanceTimersByTimeAsync(0);
+  expect(state.purchaseReads.filter((id) => id === "purchase-1").length).toBeGreaterThan(asked);
+  expect(watch.getState().purchase?.purchaseId).toBe("purchase-1");
 });
 
 it("asks about an unanswered return twelve times, keeps it, and asks again on refresh", async () => {

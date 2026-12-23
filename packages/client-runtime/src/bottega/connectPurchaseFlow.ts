@@ -363,6 +363,8 @@ export function createConnectPurchaseFlow(ports: ConnectPurchaseFlowPorts): Conn
     // A link that arrives for a sign-in that ended, for billing that went off, or beside a
     // payment that began to wait is not opened.
     if (!still()) return stop();
+    // The plan can have moved while the link was made: the user agreed to the old one.
+    if (planMoved()) return stop({ report: "plan-changed", keepStep: null });
     if (url === null) return stop({ report: "page-failed" });
     ports.purchaseLinkCreated?.();
     const opened = await page.open(url).then(

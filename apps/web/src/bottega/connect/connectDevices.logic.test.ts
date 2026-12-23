@@ -423,6 +423,52 @@ describe("buildConnectDeviceList", () => {
     expect(result.onlinePeerCount).toBe(0);
   });
 
+  it("keeps an allowed-again device listed as offline and incoming until it connects", () => {
+    // The user disconnected the iPad and then chose "Uses this computer" again: the block is
+    // gone, the record stays, and the device reads Offline instead of disappearing.
+    const build = (incomingDevices: IncomingDevice[]) =>
+      buildConnectDeviceList({
+        primaryEnvironmentId: envId("host"),
+        hostEnvironment: null,
+        hostConfig: makeHostConfig({
+          blockedConnectPeers: [],
+          disconnectedConnectDevices: [
+            {
+              key: "jkt-ipad",
+              label: "iPad",
+              deviceType: "tablet",
+              os: "iPadOS",
+              disconnectedAt: 500,
+            },
+          ],
+        }),
+        hostControllerOnly: false,
+        hostRemoteControlOff: false,
+        hostUpdateVersion: null,
+        environments: [],
+        discoveredEnvironments: new Map(),
+        incomingDevices,
+        pendingRequests: [],
+        removedEnvironmentIds: new Set(),
+        hostFallbackName: "MacBook Pro",
+        genericDeviceNames: GENERIC_NAMES,
+      });
+
+    const waiting = build([]);
+    const remembered = waiting.peers.find((peer) => peer.id === "jkt-ipad");
+    expect(remembered).toBeDefined();
+    expect(remembered?.status).toBe("offline");
+    expect(remembered?.direction).toBe("incoming");
+    expect(remembered?.incomingBlocked).toBe(false);
+
+    // When it connects again the live entry wins: exactly one iPad, online.
+    const connected = build([
+      makeIncomingDevice({ key: "jkt-ipad", label: "iPad", deviceType: "tablet", os: "iPadOS" }),
+    ]);
+    expect(connected.peers.filter((peer) => peer.id === "jkt-ipad")).toHaveLength(1);
+    expect(connected.peers.find((peer) => peer.id === "jkt-ipad")?.status).toBe("online");
+  });
+
   it("treats a key blocked without a card as a legacy sign-out, not a disconnect", () => {
     const build = (withCard: boolean) =>
       buildConnectDeviceList({
@@ -1706,6 +1752,101 @@ describe("Connect signed-out split-brain and outgoing availability", () => {
       "revokePeerLinkSessions",
       "revokeIncoming",
     ]);
+  });
+
+  it("allowing an incoming-only device again removes only the block and keeps the record", async () => {
+    const miniId = envId("mini");
+    const record = {
+      key: "jkt-mini",
+      label: "Mac mini",
+      deviceType: "desktop" as const,
+      environmentId: miniId,
+      disconnectedAt: 500,
+    };
+    const baseDevice: ConnectDeviceItem = {
+      id: "jkt-mini",
+      role: "computer",
+      name: "Mac mini",
+      icon: "laptop",
+      os: "macOS",
+      version: null,
+      updateVersion: null,
+      status: "disconnected",
+      direction: "disconnected",
+      online: false,
+      compatible: true,
+      incompatibility: null,
+      connectRefusal: null,
+      signInId: null,
+      lastSeenAt: 1000,
+      environmentId: miniId,
+      environment: null,
+      discovered: null,
+      incoming: null,
+      pendingRequest: null,
+      proofKeyThumbprint: "jkt-mini",
+      relayManaged: true,
+      traceId: null,
+      controllerOnly: false,
+      remoteControl: "unknown",
+      incomingBlocked: true,
+    };
+    const device = baseDevice;
+    const cachedRelayOnlyMini: ConnectDeviceItem = {
+      ...baseDevice,
+      environment: {
+        environmentId: miniId,
+        relayManaged: true,
+        entry: {
+          enabled: false,
+          target: { _tag: "RelayConnectionTarget", environmentId: miniId, label: "Mac mini" },
+        },
+        connection: { phase: "disconnected", error: null, traceId: null },
+        serverConfig: null,
+      } as unknown as ConnectDeviceItem["environment"],
+    };
+    const patches: Array<{
+      blockedConnectPeers: string[];
+      disconnectedConnectDevices: unknown[];
+    }> = [];
+    const outcome = await executeConnectDirectionChange({
+      device,
+      nextDirection: "incoming",
+      canManageHostIncoming: true,
+      currentBlocked: ["jkt-mini", miniId],
+      currentDisconnected: [record],
+      nowMs: 5000,
+      enableOutgoing: async () => "ok",
+      runDisconnectCleanup: async () => ({ partialFailure: false }),
+      saveHostAccessPatch: async (patch) => {
+        patches.push(patch);
+        return "ok";
+      },
+      revokeIncoming: async () => "ok",
+    });
+    expect(outcome).toEqual({ ok: true });
+    expect(patches).toHaveLength(1);
+    expect(patches[0]?.blockedConnectPeers).toEqual([]);
+    expect(patches[0]?.disconnectedConnectDevices).toEqual([record]);
+
+    // A computer the catalog or the relay lists loses the record as before.
+    const listed = executeConnectDirectionChange({
+      device: cachedRelayOnlyMini,
+      nextDirection: "incoming",
+      canManageHostIncoming: true,
+      currentBlocked: ["jkt-mini", miniId],
+      currentDisconnected: [record],
+      nowMs: 5000,
+      enableOutgoing: async () => "ok",
+      runDisconnectCleanup: async () => ({ partialFailure: false }),
+      saveHostAccessPatch: async (patch) => {
+        patches.push(patch);
+        return "ok";
+      },
+      revokeIncoming: async () => "ok",
+    });
+    expect(await listed).toEqual({ ok: true });
+    expect(patches[1]?.disconnectedConnectDevices).toEqual([]);
   });
 });
 

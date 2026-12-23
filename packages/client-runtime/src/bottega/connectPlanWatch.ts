@@ -232,8 +232,20 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     );
   };
 
+  /** Drops the returns older than a day, also from memory, so the same link can register again. */
+  const dropExpiredReturns = () => {
+    for (const [purchaseId, ret] of returns) {
+      if (ports.now() - ret.since >= PURCHASE_RETURN_KEPT_MS) {
+        returns.delete(purchaseId);
+        unknownReturns.delete(purchaseId);
+        ports.clearReturn(purchaseId);
+      }
+    }
+  };
+
   /** Brings the state to the signed-in account. True when the account is signed in. */
   const sync = (): boolean => {
+    dropExpiredReturns();
     const accountId = ports.accountId();
     if (accountId !== state.accountId) {
       expectations = [];
@@ -305,9 +317,7 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     if (accountId !== null && plan.billing === "on") {
       for (const purchase of state.purchases) {
         if (purchase.review === undefined) continue;
-        if (purchase.review.atVersion === null) {
-          setPurchase(accountId, { ...purchase, review: { atVersion: plan.version } });
-        } else if (purchase.review.atVersion !== plan.version) {
+        if (purchase.review.atVersion !== plan.version) {
           // The version moved — with two purchases, another one can have moved it — so the
           // purchase is not dropped: its status is asked again, and a check that ended is
           // settled by that answer.
@@ -358,15 +368,22 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     purchase: PendingPlanPurchase,
     status: RelayPlanPurchaseStatusResponse,
     /** The plan's version from before the status request: what the answer speaks for. */
-    versionBefore: number | null,
+    versionBefore: number,
   ) => {
     if (status.state !== "recorded") return forgetPurchase(accountId, purchase.purchaseId);
     if (status.outcome !== "review") {
+      let settled = purchase;
+      if (purchase.review !== undefined) {
+        // It is confirmed now: no longer held for the check, so it cannot be dismissed, and
+        // its hour starts now. The stored object is replaced, so what follows compares it.
+        settled = { purchaseId: purchase.purchaseId, since: ports.now() };
+        setPurchase(accountId, settled);
+      }
       const plan = await readPlanAfterChange();
-      if (state.accountId !== accountId || stillMine(purchase) === null) return;
+      if (state.accountId !== accountId || stillMine(settled) === null) return;
       // The read gave no answer: the purchase stays, and the next tick asks again.
       if (plan === null) return;
-      forgetPurchase(accountId, purchase.purchaseId);
+      forgetPurchase(accountId, settled.purchaseId);
       return;
     }
     // The saved version is the plan's from before the status was asked: a read that brings a
@@ -383,10 +400,11 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     if (accountId === null || purchaseReads.has(purchase.purchaseId)) return;
     // A relay that does not bill is asked nothing about a purchase, and a purchase that is
     // held for a check is asked again only when the plan's version moved.
-    if (billedPlan() === null) return;
+    const planNow = billedPlan();
+    if (planNow === null) return;
     if (purchase.review !== undefined && !heldRechecks.has(purchase.purchaseId)) return;
     purchaseReads.set(purchase.purchaseId, purchase);
-    const versionBefore = billedPlan()?.version ?? null;
+    const versionBefore = planNow.version;
     const status = await ports.readPurchaseStatus(purchase.purchaseId).catch(() => null);
     // Marked as being read until it is settled, so two reads of one purchase cannot overlap.
     try {
@@ -398,6 +416,19 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
     } finally {
       if (purchaseReads.get(purchase.purchaseId) === purchase) {
         purchaseReads.delete(purchase.purchaseId);
+        // A plan version that arrived while this read was being settled only marked the
+        // purchase, and a purchase older than an hour has no timer that would ask again:
+        // the mark is settled by one more read now. A settle clears the mark, so nothing
+        // loops on a version that did not move; "pending" and no answer wait as before.
+        const held = state.purchases.find((p) => p.purchaseId === purchase.purchaseId);
+        if (
+          status !== null &&
+          status.state !== "pending" &&
+          held?.review !== undefined &&
+          heldRechecks.has(held.purchaseId)
+        ) {
+          void readPurchase(held);
+        }
       }
     }
   };
@@ -406,9 +437,10 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
   const readReturned = async (purchaseId: string): Promise<void> => {
     const accountId = state.accountId;
     const asked = returns.get(purchaseId);
-    if (accountId === null || asked === undefined || asked.reading) return;
+    const planNow = billedPlan();
+    if (accountId === null || asked === undefined || asked.reading || planNow === null) return;
     asked.reading = true;
-    const versionBefore = billedPlan()?.version ?? null;
+    const versionBefore = planNow.version;
     const status = await ports.readPurchaseStatus(purchaseId).catch(() => null);
     asked.reading = false;
     // The answer is the account's that was asked; another sign-in asks for itself.
@@ -520,6 +552,7 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
       void readPlanAfterChange();
     },
     purchaseReturned: (purchaseId) => {
+      dropExpiredReturns();
       if (!sync()) return;
       const known = state.purchases.find((purchase) => purchase.purchaseId === purchaseId);
       if (known !== undefined) {
@@ -544,8 +577,9 @@ export function createConnectPlanWatch(ports: ConnectPlanWatchPorts): ConnectPla
       forgetPurchase(accountId, purchase.purchaseId);
     },
     accountChanged: () => {
-      // A screen that shows the plan is open: the new account is read for it.
-      if (sync() && listeners.size > 0) void refreshNow();
+      // A screen that shows the plan is open, or a return still waits for its account: the
+      // new account is read for it.
+      if (sync() && (listeners.size > 0 || returns.size > 0)) void refreshNow();
     },
   };
 }
