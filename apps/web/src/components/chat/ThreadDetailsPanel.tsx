@@ -237,8 +237,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       {(density) => {
         // Section flags follow the rows that will render, so no empty section steals the divider rule.
         const show = {
-          environment: density === "full" && visible.environment,
-          openIn: density !== "essential" && visible.openIn && props.showOpenInPicker,
+          environment: visible.environment,
+          openIn: visible.openIn && props.showOpenInPicker,
           scripts:
             !isHidden("terminal") && visible.scripts && props.activeProjectScripts !== undefined,
           branch: offersGit && folderIsRepo && visible.branch,
@@ -395,7 +395,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               <ThreadDetailsBlocks
                 order={order}
                 blocks={blocks}
-                density={density}
                 // bottega: Pass the unified Code flag, collapsed branch label, and fallback linked PR/Issue sections.
                 codeBranchSummary={codeBranchSummary}
                 unifiedCodeSection={useUnifiedCodeSection}
