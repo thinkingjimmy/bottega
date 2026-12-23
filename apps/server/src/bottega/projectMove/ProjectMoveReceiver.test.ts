@@ -398,11 +398,11 @@ it.live(
         expect(status.targetProjectId).toBeDefined();
         const newProjectId = status.targetProjectId!;
 
-        // 1. Duplicate title renamed to "Demo（来自 MacBook Pro）" and folder avoided collision ("demo-2").
+        // 1. Duplicate title renamed to "Demo (from MacBook Pro)" and folder avoided collision ("demo-2").
         const created = yield* projectStore.get(newProjectId);
         expect(created._tag).toBe("Some");
         if (created._tag === "Some") {
-          expect(created.value.title).toBe("Demo（来自 MacBook Pro）");
+          expect(created.value.title).toBe("Demo (from MacBook Pro)");
           expect(NodePath.basename(created.value.workspaceRoot)).toBe("demo-2");
         }
 

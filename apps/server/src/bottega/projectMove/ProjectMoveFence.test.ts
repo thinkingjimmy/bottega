@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Host SQLite database, ProjectMoveFence, ProjectDb, AppRegistry, ProjectService, Orchestrator, ScheduledTaskService, VcsAutoPullPolicy, autoPullProjects, and RpcAuthorization.
- * [OUTPUT]: Tests all 6 cross-service move fence interception points (including cold ProjectDb read-only queries, thread forks, metadata continuations, gateScript skip, VCS auto-pull disabling, active shell filtering, reload failure preservation, and WS RPC scopes).
+ * [INPUT]: Host SQLite database, ProjectMoveFence, ProjectDb, AppRegistry, ProjectService, ProjectHttp, CLI runner, Orchestrator, ScheduledTaskService, VcsAutoPullPolicy, autoPullProjects, and RpcAuthorization.
+ * [OUTPUT]: Tests cross-service move fence interception points (including HTTP /api/projects/mutate error mapping, offline project CLI fence enforcement, cold ProjectDb read-only queries, thread forks, metadata continuations, gateScript skip, VCS auto-pull disabling, active shell filtering, reload failure preservation, and WS RPC scopes).
  * [POS]: High-signal fence and permission verification suite for Bottega project move PR 3.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,14 +18,19 @@ import {
   AuthFilesystemWriteScope,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
+  AuthSessionId,
   CheckpointId,
   CommandId,
   DEFAULT_SERVER_SETTINGS,
+  EnvironmentAuthenticatedAuth,
+  EnvironmentAuthenticatedPrincipal,
+  EnvironmentHttpApi,
   EnvironmentId,
   EventId,
   IsoDateTime,
   MessageId,
   ProjectId,
+  ProjectMovedOutError,
   ProjectMoveId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -37,13 +42,21 @@ import {
   WsRpcGroup,
 } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as NetService from "@t3tools/shared/Net";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import * as RpcTest from "effect/rpc/RpcTest";
+import * as Etag from "effect/http/Etag";
+import { FetchHttpClient } from "effect/http";
+import * as HttpPlatform from "effect/http/HttpPlatform";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpApi from "effect/http-api/HttpApi";
+import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
@@ -52,6 +65,7 @@ import { makeProviderThread, makeRun, makeThread } from "../../../testkit/Persis
 import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
 import { AppRegistry, layer as appRegistryLayer } from "../../apps/AppRegistry.ts";
 import * as AssetSigner from "../../assets/AssetSigner.ts";
+import { runCliWith } from "../../binCli.ts";
 import * as RpcAuthorization from "../../auth/RpcAuthorization.ts";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../../config.ts";
@@ -68,9 +82,11 @@ import * as ProjectCloneTracker from "../../project/ProjectCloneTracker.ts";
 import * as ProjectEnrichmentService from "../../project/ProjectEnrichmentService.ts";
 import * as ProjectFaviconResolver from "../../project/ProjectFaviconResolver.ts";
 import * as ProjectService from "../../project/ProjectService.ts";
+import * as ProjectHttp from "../../project/http.ts";
 import * as RepositoryIdentityResolver from "../../project/RepositoryIdentityResolver.ts";
 import { ProjectDb, layer as projectDbLayer } from "../../projectDb/ProjectDb.ts";
 import * as ScheduledTaskService from "../../scheduledTasks/ScheduledTaskService.ts";
+import * as ServerRuntimeStartup from "../../serverRuntimeStartup.ts";
 import { autoPullProjects } from "../../serverRuntimeStartup.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import * as GitVcsDriver from "../../vcs/GitVcsDriver.ts";
@@ -1076,5 +1092,167 @@ it.effect(
       });
       expect(customExport.archivePath).toBe("/tmp/custom-export.tar");
       expect(handledExports).toEqual([undefined, "/tmp/custom-export.tar"]);
+    }),
+);
+
+class ProjectsTestApi extends HttpApi.make("environment").add(EnvironmentHttpApi.groups.projects) {}
+const isProjectMovedOutError = Schema.is(ProjectMovedOutError);
+
+it.effect(
+  "maps moved-out and in-progress move rejections on POST /api/projects/mutate to HTTP 400",
+  () =>
+    Effect.gen(function* () {
+      const movedRoot = yield* makeTempWorkspace("bottega-pm-http-moved-");
+      const movingRoot = yield* makeTempWorkspace("bottega-pm-http-moving-");
+      const projectService = yield* ProjectService.ProjectService;
+      const fence = yield* ProjectMoveFence;
+
+      const movedProject = yield* projectService.create({
+        commandId: CommandId.make("cmd:http-moved-create"),
+        projectId: ProjectId.make("project:http-moved"),
+        title: "Moved HTTP Project",
+        workspaceRoot: movedRoot,
+      });
+      const movingProject = yield* projectService.create({
+        commandId: CommandId.make("cmd:http-moving-create"),
+        projectId: ProjectId.make("project:http-moving"),
+        title: "Moving HTTP Project",
+        workspaceRoot: movingRoot,
+      });
+
+      yield* fence.setMovedOut({
+        projectId: movedProject.id,
+        workspaceRoot: movedRoot,
+        moveId: ProjectMoveId.make("pm_http_moved"),
+        targetEnvironmentId: EnvironmentId.make("env:studio"),
+        targetLabel: "Mac Studio",
+        targetProjectId: ProjectId.make("project:studio-1"),
+        movedAt: IsoDateTime.make("2026-12-21T00:00:00.000Z"),
+      });
+      yield* fence.setMoving({
+        projectId: movingProject.id,
+        moveId: ProjectMoveId.make("pm_http_moving"),
+        targetEnvironmentId: EnvironmentId.make("env:studio"),
+        targetLabel: "Mac Studio",
+        workspaceRoot: movingRoot,
+      });
+
+      const principal = {
+        sessionId: AuthSessionId.make("session:http-move-test"),
+        subject: "cli",
+        method: "bearer-access-token" as const,
+        scopes: new Set([AuthOrchestrationReadScope, AuthOrchestrationOperateScope]),
+      };
+      const routes = HttpApiBuilder.layer(ProjectsTestApi).pipe(
+        Layer.provide(ProjectHttp.layer),
+        Layer.provide(
+          Layer.mergeAll(
+            Layer.succeed(ProjectService.ProjectService, projectService),
+            Layer.succeed(ProjectCloneTracker.ProjectCloneTracker, {
+              get: () => Effect.succeed(null),
+            } as never),
+            Layer.succeed(ServerRuntimeStartup.ServerRuntimeStartup, {
+              enqueueCommand: <A, E, R>(effect: Effect.Effect<A, E, R>) => effect,
+            } as never),
+            Layer.succeed(EnvironmentAuthenticatedAuth, (effect) =>
+              effect.pipe(Effect.provideService(EnvironmentAuthenticatedPrincipal, principal)),
+            ),
+          ),
+        ),
+        Layer.provide(HttpPlatform.layer),
+        Layer.provide(Etag.layerWeak),
+        Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layerDigest)),
+      );
+      const { handler, dispose } = HttpRouter.toWebHandler(routes, { disableLogger: true });
+      yield* Effect.addFinalizer(() => Effect.promise(dispose));
+
+      const mutate = (payload: Record<string, unknown>) =>
+        Effect.promise(() =>
+          handler(
+            new Request("http://127.0.0.1/api/projects/mutate", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(payload),
+            }),
+          ),
+        );
+
+      const movedRes = yield* mutate({
+        type: "project.create",
+        commandId: "cmd:http-reopen-moved",
+        projectId: "project:http-reopen",
+        title: "Reopen",
+        workspaceRoot: movedRoot,
+      });
+      expect(movedRes.status).toBe(400);
+      expect(yield* Effect.promise(() => movedRes.json())).toMatchObject({
+        _tag: "EnvironmentRequestInvalidError",
+        code: "invalid_request",
+        reason: "project_moved_out",
+      });
+
+      const movingRes = yield* mutate({
+        type: "project.update",
+        commandId: "cmd:http-update-moving",
+        projectId: movingProject.id,
+        title: "Renamed During Move",
+      });
+      expect(movingRes.status).toBe(400);
+      expect(yield* Effect.promise(() => movingRes.json())).toMatchObject({
+        _tag: "EnvironmentRequestInvalidError",
+        code: "invalid_request",
+        reason: "project_move_in_progress",
+      });
+    }).pipe(Effect.provide(makeFenceIntegrationLayer())),
+);
+
+it.effect(
+  "refuses offline CLI project add for a moved-out directory recorded in local SQLite",
+  () =>
+    Effect.gen(function* () {
+      const root = yield* makeTempWorkspace("bottega-pm-cli-offline-");
+      const baseDir = NodePath.join(root, "state");
+      const workspaceRoot = NodePath.join(root, "workspace");
+      NodeFS.mkdirSync(workspaceRoot, { recursive: true });
+      const cliLayer = Layer.mergeAll(
+        NodeServices.layer,
+        NodeCrypto.layer,
+        NetService.layer,
+        FetchHttpClient.layer,
+      );
+
+      yield* runCliWith(["project", "add", workspaceRoot, "--base-dir", baseDir], {
+        version: "0.0.0",
+      }).pipe(Effect.provide(cliLayer));
+
+      const { dbPath } = yield* ServerConfig.deriveServerPaths(baseDir, undefined).pipe(
+        Effect.provide(NodeServices.layer),
+      );
+      const db = new NodeSqlite.DatabaseSync(dbPath);
+      try {
+        const row = db
+          .prepare("SELECT project_id FROM projection_projects WHERE workspace_root = ?")
+          .get(workspaceRoot) as { readonly project_id: string } | undefined;
+        expect(row?.project_id).toBeDefined();
+        db.prepare(
+          `INSERT INTO bottega_project_move_moved_out (
+            project_id,
+            workspace_root,
+            move_id,
+            target_environment_id,
+            target_label,
+            target_project_id,
+            moved_at
+          ) VALUES (?, ?, 'pm_cli_offline_1', 'env:studio', 'Mac Studio', 'project:studio-1', '2026-12-21T00:00:00.000Z')`,
+        ).run(row!.project_id, workspaceRoot);
+      } finally {
+        db.close();
+      }
+
+      const error = yield* runCliWith(["project", "add", workspaceRoot, "--base-dir", baseDir], {
+        version: "0.0.0",
+      }).pipe(Effect.provide(cliLayer), Effect.flip);
+      expect(isProjectMovedOutError(error)).toBe(true);
+      expect(error.message).toContain("Mac Studio");
     }),
 );
