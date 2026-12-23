@@ -908,6 +908,11 @@ const make = Effect.gen(function* () {
                 : {}),
               ...(wantsComments
                 ? {
+                    ...(activity.currentApprovers === undefined
+                      ? {}
+                      : {
+                          currentApprovers: activity.currentApprovers.map((actor) => actor.login),
+                        }),
                     comments: page.value.comments.map((comment) => ({
                       id: comment.id,
                       kind: comment.kind,
@@ -917,6 +922,9 @@ const make = Effect.gen(function* () {
                       ...(comment.editedAt ? { editedAt: comment.editedAt } : {}),
                       path: comment.path,
                       reviewState: comment.reviewState,
+                      ...(comment.approvalConfirmed === undefined
+                        ? {}
+                        : { approvalConfirmed: comment.approvalConfirmed }),
                     })),
                   }
                 : {}),
