@@ -643,6 +643,7 @@
   "05ef30f104d234b1": "Relay offline",
   "05f89c8c6ec39a3f": "Uruchomione",
   "05feec65e7f5810d": "Terminal: Poprzedni",
+  "06004167d22e35fc": "Twój plan się zakończył, a zdalne sterowanie jest wstrzymane. Wróci samo po odnowieniu.",
   "06093982f3e55398": "Konfigurowanie…",
   "060d025da8aa6031": "Przygotowywanie logowania…",
   "0611af5c77d01f62": "W tym repozytorium",
@@ -1720,6 +1721,7 @@
   "10380e725279d57a": "Weryfikowanie pobrania",
   "104218af94c13aa3": [["computer"], " jest offline"],
   "10445104862b4cda": ["W toku (", ["count"], ")"],
+  "10457f525c589e02": "Koniec okresu próbnego",
   "1045cbe6ba1ca0f2": "Otwieranie linków jest niedostępne.",
   "105506af8603c729": "Logowanie do konta jest tu niedostępne.",
   "105692901fd804b5": "Interfejs API schowka jest niedostępny podczas kopiowania SHA commita.",
@@ -1870,6 +1872,7 @@
     ]
   ],
   "11cedd35683a1ec6": "Oddeleguj zadanie podrzędne",
+  "11d36d9c965cc904": "Okres próbny się zakończył, a zdalne sterowanie jest wstrzymane. Wróci samo po zakupie planu.",
   "11d55d2e33a6a8b3": "długie linie bloki kodu diffy podglądy plików",
   "11dd359b78813cb2": "Okruszek workflowów",
   "11e0375b8134ab22": "Skopiowano ścieżkę pliku",
@@ -4556,6 +4559,7 @@
     ]
   ],
   "2b5e43938bc6c7cf": "Zamknij pytanie bez udzielania odpowiedzi",
+  "2b5e448d2e51a1c2": "Po płatności ten komputer również włączy zdalne sterowanie.",
   "2b69552f9e747c4e": "Szukaj w rejestrze",
   "2b6bbe7a4156f7e9": "Sygnały hosta aplikacji komputerowej nie są połączone",
   "2b7cf1e15921ea23": [
@@ -8590,7 +8594,6 @@
   "4d8e39af5dac3ee2": "Wszystkie języki",
   "4d8fc9313e363b2d": "Otwórz wątek w osobnym oknie z menu jego tytułu lub menu pod prawym przyciskiem myszy.",
   "4d9fd9a664938601": "Oznacz etykietami i podsumuj zgłoszenia otwarte od wczoraj.",
-  "4da3ea9952ecfbdf": "Zdalne sterowanie jest wstrzymane. Wróci samo po zakupie planu.",
   "4da923a8a4e1a3ee": "Scal teraz",
   "4da9ab93c5161448": "Wstrzymaj nagrywanie",
   "4dab407e4b5bb516": "Wybierz folder na drugim komputerze.",
@@ -10854,7 +10857,6 @@
   "632c589328065f7f": "Nowy wątek w bieżącym projekcie: Shift+klik",
   "63429e1e5ec5b2ff": "Korzystasz ze zdalnego logowania po raz pierwszy? Włącz logowanie kodem urządzenia w ustawieniach zabezpieczeń ChatGPT.",
   "63465c1f505a3c48": "Próbkowanie co ...",
-  "634ffc09ac2a0dad": "Wstrzymane. Wróci samo po zakupie planu.",
   "6354a335c8a432c8": "Wł.",
   "635dac88b4f0e978": ["Anuluj pobieranie ", ["name"]],
   "635f510f4af6bde9": ["Przełącz szczegóły wątku (", ["shortcut"], ")"],
@@ -12303,6 +12305,7 @@
     ]
   ],
   "6e121d73fc197357": "Zmień rozmiar eksploratora plików",
+  "6e1cf7870eb5af9c": "Wstrzymane",
   "6e213186f9f6f071": "Otwórz element nadrzędny",
   "6e22cbe17bed242f": "Podstawka namiotowa",
   "6e23c5cd99081fc7": "przypisał kogoś",
@@ -16885,19 +16888,6 @@
   ],
   "9857884318f5d36c": ["Uruchomienia: ", ["run"]],
   "985e9f1dac7c604e": "Szukaj projektów",
-  "9863b230597619a1": [
-    [
-      "days",
-      "plural",
-      {
-        "one": ["Okres próbny kończy się za ", ["days"], " dzień."],
-        "few": ["Okres próbny kończy się za ", ["days"], " dni."],
-        "many": ["Okres próbny kończy się za ", ["days"], " dni."],
-        "other": ["Okres próbny kończy się za ", ["days"], " dnia."]
-      }
-    ],
-    " Potem zdalne sterowanie będzie wstrzymane, dopóki nie kupisz planu."
-  ],
   "9864e63ca4ff358a": "Zamknij edytor",
   "9865ef96a2e58157": [
     [
@@ -25159,7 +25149,6 @@
   "e04265ce26a13b75": "Sprawdź UI",
   "e0481a08ad44c426": ["Nie udało się otworzyć katalogu połączeń lokalnych: ", ["cause"]],
   "e051bdc6c63a0b4b": "Brak połączonych środowisk.",
-  "e05664230869657f": "Okres próbny kończy się dzisiaj. Potem zdalne sterowanie będzie wstrzymane, dopóki nie kupisz planu.",
   "e059497cb4d3306a": ["Wątek na ", ["machine"]],
   "e05b29979ff43021": ["Użyj motywu ", ["label"]],
   "e05df18a60c4310e": "Wspólne zasady",
@@ -25612,6 +25601,18 @@
   ],
   "e4ca6af30278cfd4": "Nowe projekty",
   "e4d24a1b41bbb177": "Nie udało się zainstalować aktualizacji. Spróbuj ponownie uruchomić aplikację.",
+  "e4d2dfb716c4d27f": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Okres próbny kończy się za ", ["days"], " dzień."],
+        "few": ["Okres próbny kończy się za ", ["days"], " dni."],
+        "many": ["Okres próbny kończy się za ", ["days"], " dni."]
+      }
+    ],
+    " Potem zdalne sterowanie będzie wstrzymane."
+  ],
   "e4dc3fd6b6ce5b09": "Sprawdź połączenie z hostem i dostęp do sieci, a następnie sprawdź ponownie lub poproś agenta o pomoc.",
   "e4e3a0e32860a38a": "Twoja sesja tam nie może tworzyć kodów parowania",
   "e4e5b75bba51396c": "Token Bearer (opcjonalnie)",
@@ -27179,7 +27180,6 @@
   "f2e0c3c599b75efd": "Ponowne łączenie podglądu…",
   "f2e105ed82b1ed6f": "Wczytywanie pominiętych elementów…",
   "f2e60853b738f9df": "Wyświetl listę symulatorów i emulatorów",
-  "f2e773e29fe70b4b": ["Okres próbny ", ["product"], " dobiegł końca"],
   "f2f23e07cf6ed0fc": "Przełącz konto",
   "f2f55cbe1377dabf": "Switch to Tailscale or get more tunnels by upgrading your Bottega subscription (sorry!)",
   "f2fa64d0e10aef83": "Godzina",
@@ -27936,7 +27936,6 @@
   "fa70d2a49fb3a393": "Rozwiąż",
   "fa7305d81d40046f": "Odśwież",
   "fa7abddc6635a0c7": "Podgląd",
-  "fa7b21fc8599b526": "Twój plan wygasł",
   "fa7d4ad3c25e571f": "Wybierz, co pokazuje karta szczegółów wątku. Na karcie kliknij prawym przyciskiem, aby otworzyć tę listę, albo przeciągnij element, aby go przenieść.",
   "fa7de5b27d4622aa": "Otwórz w nowej karcie",
   "fa82bf44ddb6ac2b": ["Sprawdzenia: ", ["summary"]],
@@ -28502,6 +28501,7 @@
   "ffa866a416a6681c": "Dodaj projekt tutaj albo wróć do wszystkich środowisk.",
   "ffa97dd5c4bd21b8": "Region dla Gemini Enterprise lub Agent Platform.",
   "ffa99661c1bed786": "Zresetuj czcionkę monospace do domyślnej",
+  "ffab6a68e9cbb6e2": "Okres próbny kończy się dzisiaj. Potem zdalne sterowanie będzie wstrzymane.",
   "ffabe82493bb2edc": "Zaznaczenie jest za długie do zacytowania",
   "ffb70d35dc17a8fa": "Wybierz repozytoria",
   "ffbf921b3789f430": "np. Mój model lokalny",

@@ -57,10 +57,13 @@ export function ConnectPlanManageContent({
   plan,
   checkout,
   onBuy,
+  thisComputerOff = false,
 }: {
   readonly plan: ConnectPlan;
   readonly checkout: ConnectCheckout;
   readonly onBuy: (offer: BillingOffer) => void;
+  /** True when this computer's remote control is off or paused: the upgrade turns it on. */
+  readonly thisComputerOff?: boolean;
 }) {
   const gt = useGT();
   const text = useConnectPlanText();
@@ -154,6 +157,9 @@ export function ConnectPlanManageContent({
                   </p>
                   <p className="mt-0.5 mb-3.5 flex-1 text-xs leading-relaxed text-muted-foreground">
                     {gt`${{ includes: text.includes("pro") }} It starts when you pay. The valid-until date stays the same.`}
+                    {thisComputerOff ? (
+                      <> {gt`This computer also turns remote control on.`}</>
+                    ) : null}
                   </p>
                   <Button
                     className="w-full"

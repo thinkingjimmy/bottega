@@ -79,7 +79,7 @@ export function planEndsAt(plan: Pick<ConnectPlan, "status" | "trialEndsAt" | "v
  * The status at `now`. An answer that was read before the plan's end still says "trial" or
  * "paid" after it; the end has come all the same.
  */
-function statusAt(plan: ConnectPlan, now: number): ConnectPlan["status"] {
+export function connectPlanStatusAt(plan: ConnectPlan, now: number): ConnectPlan["status"] {
   const endsAt = planEndsAt(plan);
   return endsAt !== null && endsAt <= now ? "expired" : plan.status;
 }
@@ -101,6 +101,8 @@ function paymentWait(purchase: PendingPlanPurchase | null, now: number): Payment
 export type ConnectPlanLine =
   /** `endsAt` is null when the relay gave no end. */
   | { readonly kind: "trial"; readonly daysLeft: number | null; readonly endsAt: number | null }
+  /** The trial's last days: the line warns that remote control is paused after them. */
+  | { readonly kind: "trial-ending"; readonly daysLeft: number; readonly endsAt: number }
   | { readonly kind: "paid"; readonly plan: BillingPlan; readonly validUntil: number | null }
   | {
       readonly kind: "paid-expiring";
@@ -148,15 +150,15 @@ export function resolveConnectPlanSummary(input: {
   if (plan.status === "none") return null;
   const payment = paymentWait(input.purchase, now);
   if (payment !== null) return { line: { kind: PAYMENT_LINES[payment] }, action: "orders" };
-  switch (statusAt(plan, now)) {
+  switch (connectPlanStatusAt(plan, now)) {
     case "trial": {
       const endsAt = parseTime(plan.trialEndsAt);
+      const daysLeft = endsAt === null ? null : planDaysLeft(endsAt, now);
       return {
-        line: {
-          kind: "trial",
-          daysLeft: endsAt === null ? null : planDaysLeft(endsAt, now),
-          endsAt,
-        },
+        line:
+          endsAt !== null && daysLeft !== null && daysLeft <= TRIAL_NOTICE_DAYS
+            ? { kind: "trial-ending", daysLeft, endsAt }
+            : { kind: "trial", daysLeft, endsAt },
         action: "view-plans",
       };
     }
@@ -171,43 +173,25 @@ export function resolveConnectPlanSummary(input: {
           }
         : { line: { kind: "paid", plan: paidPlan, validUntil }, action: "manage" };
     }
-    default:
-      // An account that paid once had a plan; one that never did had only its trial.
+    default: {
+      // What ended, from the times the service sends: an account that had a paid plan has no
+      // trial's end, or its plan outlived it. `plan` and `validUntil` say nothing here: an
+      // ended account reads null for both. A payment that was voided the same day ends before
+      // the trial did, so the trial is what ended.
+      const trialEnd = parseTime(plan.trialEndsAt);
+      const expired = parseTime(plan.expiredAt);
+      const hadPaid = trialEnd === null || (expired !== null && expired > trialEnd);
       return {
-        line: {
-          kind: plan.plan !== null || plan.validUntil !== null ? "plan-ended" : "trial-ended",
-        },
-        action: "view-plans",
+        line: { kind: hadPaid ? "plan-ended" : "trial-ended" },
+        action: hadPaid ? "renew" : "view-plans",
       };
+    }
   }
 }
 
 /** The plan of a paid account. An answer without its name is read from the computers it allows. */
 export function paidPlanOf(plan: Pick<ConnectPlan, "plan" | "limit">): BillingPlan {
   return plan.plan ?? (plan.limit > 1 ? "pro" : "basic");
-}
-
-/** The notice at the top of the Connect page, when one is due. */
-export type ConnectPlanNotice =
-  | { readonly kind: "trial-ending"; readonly daysLeft: number }
-  /** `canBuy` is false while a payment waits. */
-  | { readonly kind: "paused"; readonly canBuy: boolean };
-
-export function resolveConnectPlanNotice(input: {
-  readonly plan: ConnectPlan;
-  readonly now: number;
-  readonly purchase: PendingPlanPurchase | null;
-}): ConnectPlanNotice | null {
-  const { plan, now } = input;
-  const waiting = input.purchase !== null;
-  const status = statusAt(plan, now);
-  if (status === "expired") return { kind: "paused", canBuy: !waiting };
-  if (status !== "trial" || waiting) return null;
-  const endsAt = parseTime(plan.trialEndsAt);
-  const daysLeft = endsAt === null ? null : planDaysLeft(endsAt, now);
-  return daysLeft !== null && daysLeft <= TRIAL_NOTICE_DAYS
-    ? { kind: "trial-ending", daysLeft }
-    : null;
 }
 
 /** Remote control of every computer is paused: the plan has ended. */

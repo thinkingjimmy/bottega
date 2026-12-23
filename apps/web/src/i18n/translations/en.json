@@ -602,6 +602,7 @@
   "05ef30f104d234b1": "Relay offline",
   "05f89c8c6ec39a3f": "Running",
   "05feec65e7f5810d": "Terminal: Previous",
+  "06004167d22e35fc": "Your plan has ended and remote control is paused. It comes back by itself after you renew.",
   "06093982f3e55398": "Setting up…",
   "060d025da8aa6031": "Preparing sign-in…",
   "0611af5c77d01f62": "In this repository",
@@ -1604,6 +1605,7 @@
   "10380e725279d57a": "Verifying download",
   "104218af94c13aa3": [["computer"], " is offline"],
   "10445104862b4cda": ["Working (", ["count"], ")"],
+  "10457f525c589e02": "Trial ended",
   "1045cbe6ba1ca0f2": "Link opening is unavailable.",
   "105506af8603c729": "Account sign-in is unavailable here.",
   "105692901fd804b5": "Clipboard API is unavailable while copying commit SHA.",
@@ -1743,6 +1745,7 @@
     ]
   ],
   "11cedd35683a1ec6": "Delegate a child task",
+  "11d36d9c965cc904": "Your trial has ended and remote control is paused. It comes back by itself after you buy a plan.",
   "11d55d2e33a6a8b3": "long lines code blocks diffs file previews",
   "11dd359b78813cb2": "Workflows breadcrumb",
   "11e0375b8134ab22": "File path copied",
@@ -4280,6 +4283,7 @@
     ]
   ],
   "2b5e43938bc6c7cf": "Dismiss question without answering",
+  "2b5e448d2e51a1c2": "This computer also turns remote control on.",
   "2b69552f9e747c4e": "Search registry",
   "2b6bbe7a4156f7e9": "Desktop host signals not connected",
   "2b7cf1e15921ea23": [
@@ -8051,7 +8055,6 @@
   "4d8e39af5dac3ee2": "All languages",
   "4d8fc9313e363b2d": "Open a thread in its own window, from its title or right-click menu.",
   "4d9fd9a664938601": "Label and summarize issues opened since yesterday.",
-  "4da3ea9952ecfbdf": "Remote control is paused. It comes back by itself after you buy a plan.",
   "4da923a8a4e1a3ee": "Merge now",
   "4da9ab93c5161448": "Pause recording",
   "4dab407e4b5bb516": "Choose a folder on the other machine.",
@@ -10152,7 +10155,6 @@
   "632c589328065f7f": "New thread in current project: Shift+click",
   "63429e1e5ec5b2ff": "First time using remote sign-in? Turn on device code sign-in in ChatGPT Security settings.",
   "63465c1f505a3c48": "Sampling every ...",
-  "634ffc09ac2a0dad": "Paused. It comes back by itself after you buy a plan.",
   "6354a335c8a432c8": "On",
   "635dac88b4f0e978": ["Cancel ", ["name"], " download"],
   "635f510f4af6bde9": ["Toggle thread details (", ["shortcut"], ")"],
@@ -11454,6 +11456,7 @@
     ]
   ],
   "6e121d73fc197357": "Resize file explorer",
+  "6e1cf7870eb5af9c": "Paused",
   "6e213186f9f6f071": "Open parent",
   "6e22cbe17bed242f": "Tent stand",
   "6e23c5cd99081fc7": "assigned someone",
@@ -15752,17 +15755,6 @@
   ],
   "9857884318f5d36c": ["Runs ", ["run"]],
   "985e9f1dac7c604e": "Search projects",
-  "9863b230597619a1": [
-    [
-      "days",
-      "plural",
-      {
-        "one": ["Your trial ends in ", ["days"], " day."],
-        "other": ["Your trial ends in ", ["days"], " days."]
-      }
-    ],
-    " After that, remote control is paused until you buy a plan."
-  ],
   "9864e63ca4ff358a": "Close composer",
   "9865ef96a2e58157": [
     [
@@ -23304,7 +23296,6 @@
   "e04265ce26a13b75": "Review UI",
   "e0481a08ad44c426": ["Could not open the local connection catalog: ", ["cause"]],
   "e051bdc6c63a0b4b": "No environments connected.",
-  "e05664230869657f": "Your trial ends today. After that, remote control is paused until you buy a plan.",
   "e059497cb4d3306a": ["Thread on ", ["machine"]],
   "e05b29979ff43021": ["Use ", ["label"], " theme"],
   "e05df18a60c4310e": "Shared policy",
@@ -23739,6 +23730,17 @@
   ],
   "e4ca6af30278cfd4": "New projects",
   "e4d24a1b41bbb177": "Could not install the update. Try restarting again.",
+  "e4d2dfb716c4d27f": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Your trial ends in ", ["days"], " day."],
+        "other": ["Your trial ends in ", ["days"], " days."]
+      }
+    ],
+    " Remote control is paused after that."
+  ],
   "e4dc3fd6b6ce5b09": "Check the host connection and network access, then check again or ask an agent to help fix it.",
   "e4e3a0e32860a38a": "Your session there cannot create pairing codes",
   "e4e5b75bba51396c": "Bearer token (optional)",
@@ -25234,7 +25236,6 @@
   "f2e0c3c599b75efd": "Reconnecting preview…",
   "f2e105ed82b1ed6f": "Loading skipped items…",
   "f2e60853b738f9df": "List simulators and emulators",
-  "f2e773e29fe70b4b": ["Your ", ["product"], " trial has ended"],
   "f2f23e07cf6ed0fc": "Switch account",
   "f2f55cbe1377dabf": "Switch to Tailscale or get more tunnels by upgrading your Bottega subscription (sorry!)",
   "f2fa64d0e10aef83": "Time",
@@ -25942,7 +25943,6 @@
   "fa70d2a49fb3a393": "Resolve",
   "fa7305d81d40046f": "Refresh",
   "fa7abddc6635a0c7": "Preview",
-  "fa7b21fc8599b526": "Your plan has ended",
   "fa7d4ad3c25e571f": "Choose what the thread details card shows. On the card, right-click for this list or drag an item to move it.",
   "fa7de5b27d4622aa": "Open in new tab",
   "fa82bf44ddb6ac2b": ["Checks: ", ["summary"]],
@@ -26448,6 +26448,7 @@
   "ffa866a416a6681c": "Add a project here, or switch back to all environments.",
   "ffa97dd5c4bd21b8": "Region for Gemini Enterprise or Agent Platform.",
   "ffa99661c1bed786": "Reset monospace font to default",
+  "ffab6a68e9cbb6e2": "Your trial ends today. Remote control is paused after that.",
   "ffabe82493bb2edc": "Selection is too long to cite",
   "ffb70d35dc17a8fa": "Choose repositories",
   "ffbf921b3789f430": "e.g. My local model",

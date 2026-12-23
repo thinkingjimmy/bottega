@@ -52,10 +52,22 @@ export function useConnectPlanText() {
               { one: part`expires in ${{ days }} day`, other: part`expires in ${{ days }} days` },
             )}`;
       }
+      case "trial-ending": {
+        const days = value.daysLeft;
+        return days === 0
+          ? gt`Your trial ends today. Remote control is paused after that.`
+          : gt`${plural(
+              { days },
+              {
+                one: part`Your trial ends in ${{ days }} day.`,
+                other: part`Your trial ends in ${{ days }} days.`,
+              },
+            )} Remote control is paused after that.`;
+      }
       case "trial-ended":
-        return gt`Your ${{ product }} trial has ended`;
+        return gt`Your trial has ended and remote control is paused. It comes back by itself after you buy a plan.`;
       case "plan-ended":
-        return gt`Your plan has ended`;
+        return gt`Your plan has ended and remote control is paused. It comes back by itself after you renew.`;
       case "confirming-payment":
         return gt`Confirming your payment. This usually takes a few minutes.`;
       case "payment-unconfirmed":
@@ -94,7 +106,17 @@ export function useConnectPlanText() {
               { one: part`${{ days }} day left`, other: part`${{ days }} days left` },
             )}`;
       }
+      case "trial-ending": {
+        const days = value.daysLeft;
+        return days === 0
+          ? gt`Trial · ends today`
+          : gt`Trial · ${plural(
+              { days },
+              { one: part`${{ days }} day left`, other: part`${{ days }} days left` },
+            )}`;
+      }
       case "trial-ended":
+        return gt`Trial ended`;
       case "plan-ended":
         return gt`Plan ended`;
       case "confirming-payment":

@@ -61,6 +61,7 @@ import { relayEnvironmentDiscovery } from "~/state/relay";
 import { useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { ConnectPlanStoreContext } from "~/bottega/connect/useConnectPlan";
+import { writeUpgradeTurnOnIntent } from "~/bottega/connect/upgradeTurnOn.logic";
 import { isSharingAccountFull } from "./AccessAccount.logic";
 import { SHARING_OAUTH_CALLBACK, sharingConnectIntentKey } from "./accessState";
 import { SignInActions } from "./parts/SignInActions";
@@ -692,6 +693,9 @@ function ConfiguredSharingAccount({
             },
     });
     if (relayAnswered) {
+      // A turn-off of this computer by the user ends an upgrade's intent with it: the
+      // automatic turn-on must not fight an explicit choice.
+      if (thisComputer) writeUpgradeTurnOnIntent(null);
       if (thisComputer) cloud.linkState.refresh();
       // The relay state changed either way, so the screens re-read even when the sync failed.
       void refreshRelayEnvironments();

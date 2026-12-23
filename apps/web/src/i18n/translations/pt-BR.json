@@ -596,6 +596,7 @@
   "05ef30f104d234b1": "Relay offline",
   "05f89c8c6ec39a3f": "Em execução",
   "05feec65e7f5810d": "Terminal: anterior",
+  "06004167d22e35fc": "Seu plano terminou e o controle remoto está pausado. Ele volta sozinho depois da renovação.",
   "06093982f3e55398": "Configurando…",
   "060d025da8aa6031": "Preparando login…",
   "0611af5c77d01f62": "Neste repositório",
@@ -1615,6 +1616,7 @@
   "10380e725279d57a": "Verificando o download",
   "104218af94c13aa3": [["computer"], " está offline"],
   "10445104862b4cda": ["Trabalhando (", ["count"], ")"],
+  "10457f525c589e02": "Teste terminado",
   "1045cbe6ba1ca0f2": "Não é possível abrir links.",
   "105506af8603c729": "O login da conta não está disponível aqui.",
   "105692901fd804b5": "A API da área de transferência está indisponível ao copiar o SHA do commit.",
@@ -1761,6 +1763,7 @@
     ]
   ],
   "11cedd35683a1ec6": "Delegar uma tarefa filha",
+  "11d36d9c965cc904": "Seu teste terminou e o controle remoto está pausado. Ele volta sozinho depois que você compra um plano.",
   "11d55d2e33a6a8b3": "linhas longas blocos de código diffs pré-visualizações de arquivos",
   "11dd359b78813cb2": "Trilha de navegação de workflows",
   "11e0375b8134ab22": "Caminho do arquivo copiado",
@@ -4331,6 +4334,7 @@
     ]
   ],
   "2b5e43938bc6c7cf": "Dispensar a pergunta sem responder",
+  "2b5e448d2e51a1c2": "Após o pagamento, este computador também ativa o controle remoto.",
   "2b69552f9e747c4e": "Pesquisar no registro",
   "2b6bbe7a4156f7e9": "Sinais do host desktop não conectados",
   "2b7cf1e15921ea23": [
@@ -8128,7 +8132,6 @@
   "4d8e39af5dac3ee2": "Todos os idiomas",
   "4d8fc9313e363b2d": "Abra uma thread em sua própria janela pelo menu do título ou pelo menu do botão direito.",
   "4d9fd9a664938601": "Adiciona rótulos e resume as issues abertas desde ontem.",
-  "4da3ea9952ecfbdf": "O controle remoto está pausado. Ele volta sozinho depois que você compra um plano.",
   "4da923a8a4e1a3ee": "Mesclar agora",
   "4da9ab93c5161448": "Pausar gravação",
   "4dab407e4b5bb516": "Escolha uma pasta na outra máquina.",
@@ -10281,7 +10284,6 @@
   "632c589328065f7f": "Nova thread no projeto atual: Shift+clique",
   "63429e1e5ec5b2ff": "Primeira vez usando login remoto? Ative o login por código de dispositivo nas configurações de Segurança do ChatGPT.",
   "63465c1f505a3c48": "Amostragem a cada ...",
-  "634ffc09ac2a0dad": "Pausado. Ele volta sozinho depois que você compra um plano.",
   "6354a335c8a432c8": "Ativado",
   "635dac88b4f0e978": ["Cancelar o download de ", ["name"]],
   "635f510f4af6bde9": ["Alternar detalhes da thread (", ["shortcut"], ")"],
@@ -11615,6 +11617,7 @@
     ]
   ],
   "6e121d73fc197357": "Redimensionar o explorador de arquivos",
+  "6e1cf7870eb5af9c": "Pausado",
   "6e213186f9f6f071": "Abrir thread pai",
   "6e22cbe17bed242f": "Suporte tenda",
   "6e23c5cd99081fc7": "atribuiu a alguém",
@@ -15975,17 +15978,6 @@
   ],
   "9857884318f5d36c": ["Executa ", ["run"]],
   "985e9f1dac7c604e": "Pesquisar projetos",
-  "9863b230597619a1": [
-    [
-      "days",
-      "plural",
-      {
-        "one": ["Seu teste termina em ", ["days"], " dia."],
-        "other": ["Seu teste termina em ", ["days"], " dias."]
-      }
-    ],
-    " Depois disso, o controle remoto fica pausado até você comprar um plano."
-  ],
   "9864e63ca4ff358a": "Fechar o editor",
   "9865ef96a2e58157": [
     [
@@ -23639,7 +23631,6 @@
   "e04265ce26a13b75": "Revisar UI",
   "e0481a08ad44c426": ["Não foi possível abrir o catálogo de conexões local: ", ["cause"]],
   "e051bdc6c63a0b4b": "Nenhum ambiente conectado.",
-  "e05664230869657f": "Seu teste termina hoje. Depois disso, o controle remoto fica pausado até você comprar um plano.",
   "e059497cb4d3306a": ["Thread em ", ["machine"]],
   "e05b29979ff43021": ["Usar o tema ", ["label"]],
   "e05df18a60c4310e": "Política compartilhada",
@@ -24082,6 +24073,17 @@
   ],
   "e4ca6af30278cfd4": "Novos projetos",
   "e4d24a1b41bbb177": "Não foi possível instalar a atualização. Tente reiniciar novamente.",
+  "e4d2dfb716c4d27f": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Seu teste termina em ", ["days"], " dia."],
+        "other": ["Seu teste termina em ", ["days"], " dias."]
+      }
+    ],
+    " Depois disso, o controle remoto fica pausado."
+  ],
   "e4dc3fd6b6ce5b09": "Verifique a conexão do host e o acesso à rede, depois verifique novamente ou peça ajuda a um agente.",
   "e4e3a0e32860a38a": "Sua sessão lá não pode criar códigos de pareamento",
   "e4e5b75bba51396c": "Token Bearer (opcional)",
@@ -25584,7 +25586,6 @@
   "f2e0c3c599b75efd": "Reconectando a pré-visualização…",
   "f2e105ed82b1ed6f": "Carregando itens ignorados…",
   "f2e60853b738f9df": "Listar simuladores e emuladores",
-  "f2e773e29fe70b4b": ["Seu teste do ", ["product"], " terminou"],
   "f2f23e07cf6ed0fc": "Trocar conta",
   "f2f55cbe1377dabf": "Mude para o Tailscale ou ganhe mais túneis fazendo upgrade da sua assinatura do Bottega account (desculpe!)",
   "f2fa64d0e10aef83": "Hora",
@@ -26317,7 +26318,6 @@
   "fa70d2a49fb3a393": "Resolver",
   "fa7305d81d40046f": "Atualizar",
   "fa7abddc6635a0c7": "Pré-visualização",
-  "fa7b21fc8599b526": "Seu plano terminou",
   "fa7d4ad3c25e571f": "Escolha o que o cartão de detalhes da conversa mostra. No cartão, clique com o botão direito para ver esta lista ou arraste um item para movê-lo.",
   "fa7de5b27d4622aa": "Abrir em uma nova aba",
   "fa82bf44ddb6ac2b": ["Verificações: ", ["summary"]],
@@ -26830,6 +26830,7 @@
   "ffa866a416a6681c": "Adicione um projeto aqui ou volte para todos os ambientes.",
   "ffa97dd5c4bd21b8": "Região do Gemini Enterprise ou do Agent Platform.",
   "ffa99661c1bed786": "Redefinir a fonte monoespaçada para o padrão",
+  "ffab6a68e9cbb6e2": "Seu teste termina hoje. Depois disso, o controle remoto fica pausado.",
   "ffabe82493bb2edc": "A seleção é longa demais para citar",
   "ffb70d35dc17a8fa": "Escolher repositórios",
   "ffbf921b3789f430": "ex.: Meu modelo local",

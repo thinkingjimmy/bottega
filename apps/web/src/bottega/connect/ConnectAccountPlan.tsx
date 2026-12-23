@@ -4,7 +4,7 @@
  * [POS]: Bottega Connect billing: the plan on the Connect page's account card.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { isPaymentLine } from "@t3tools/client-runtime/bottega/connect-plan";
+import { type ConnectPlanLine, isPaymentLine } from "@t3tools/client-runtime/bottega/connect-plan";
 import { useGT } from "gt-react";
 import { XIcon } from "lucide-react";
 
@@ -20,6 +20,10 @@ import { useConnectPlanReading } from "./useConnectPlan";
  * has to know about a payment is added below it. A card that names another account than the
  * viewer's (`viewerAccount` false) shows nothing of the viewer's plan or payment.
  */
+/** The lines that warn: an end that pauses remote control, or the trial's last days before it. */
+const isWarningPlanLine = (line: ConnectPlanLine): boolean =>
+  line.kind === "trial-ending" || line.kind === "trial-ended" || line.kind === "plan-ended";
+
 export function ConnectAccountPlanLine({
   fallback,
   viewerAccount = true,
@@ -30,11 +34,18 @@ export function ConnectAccountPlanLine({
   const reading = useConnectPlanReading();
   const summary = viewerAccount ? reading.summary : null;
   const text = useConnectPlanText();
-  // A payment's line is a sentence the user has to read to its end.
+  // A payment's line is a sentence the user has to read to its end; a warning's the same.
   const payment = summary !== null && isPaymentLine(summary.line);
+  const warning = summary !== null && isWarningPlanLine(summary.line);
   if (fallback === null && !payment) return null;
   return (
-    <p className={cn("mt-0.5 text-xs text-muted-foreground", !payment && "truncate")}>
+    <p
+      className={cn(
+        "mt-0.5 text-xs",
+        warning ? "text-warning-foreground" : "text-muted-foreground",
+        !payment && !warning && "truncate",
+      )}
+    >
       {summary !== null ? text.line(summary.line) : fallback}
     </p>
   );
@@ -51,7 +62,7 @@ export function ConnectAccountPlanButton() {
     <>
       <Button
         size="sm"
-        variant="outline"
+        variant={isWarningPlanLine(summary.line) ? "default" : "outline"}
         disabled={planOpen.opening !== null}
         onClick={() => planOpen.run(summary.action)}
       >

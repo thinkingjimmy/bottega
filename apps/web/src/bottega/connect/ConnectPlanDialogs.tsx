@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
+  connectPlanStatusAt,
   CONNECT_PLAN_NAMES,
   type ConnectPlan,
   type ConnectPlanAction,
@@ -27,7 +28,9 @@ import {
 } from "~/components/ui/dialog";
 import { RadioGroup } from "~/components/ui/radio-group";
 import { Spinner } from "~/components/ui/spinner";
+import { useNowMinute } from "~/hooks/useNowMinute";
 import { ComputerChoiceRow } from "./ConnectAccountFullDialog";
+import { useSharingAccount } from "~/bottega/access/AccessAccount";
 import { ConnectPlanManageContent } from "./ConnectPlanManage";
 import { useConnectPlanText } from "./connectPlanText";
 import {
@@ -209,8 +212,11 @@ export function ConnectPlanDialogs({
   children,
   ...surroundings
 }: CheckoutSurroundings & { readonly children: ReactNode }) {
-  const { plan, accountId, purchase, notice } = useConnectPlanReading();
+  const { plan, accountId, purchase } = useConnectPlanReading();
   const checkout = useConnectCheckout(surroundings);
+  // The upgrade's sentence names this computer only when its remote control is off or paused.
+  const account = useSharingAccount();
+  const thisComputerOff = !(account.remoteControlOn && !account.remoteControlPaused);
   const [open, setOpen] = useState<string | null>(null);
   // A dialog is the account's that opened it, and none stays open over a payment that
   // waits: there is nothing more to buy then.
@@ -218,10 +224,11 @@ export function ConnectPlanDialogs({
   // What the dialog shows follows the plan, not the button that opened it: an account that
   // became paid has nothing to buy, and a plan that ended has nothing to manage. The end is
   // the time-aware one the notice knows: a cached paid plan that is past its end buys again.
+  const now = Date.parse(`${useNowMinute()}Z`);
   const shown =
     plan === null || open === null || open !== accountId || purchase !== null
       ? null
-      : notice?.kind === "paused"
+      : connectPlanStatusAt(plan, now) === "expired"
         ? "plans"
         : plan.status === "paid"
           ? "manage"
@@ -267,7 +274,12 @@ export function ConnectPlanDialogs({
               ) : shown === "plans" ? (
                 <PlansContent plan={plan} checkout={checkout} onBuy={buy} />
               ) : (
-                <ConnectPlanManageContent plan={plan} checkout={checkout} onBuy={buy} />
+                <ConnectPlanManageContent
+                  plan={plan}
+                  checkout={checkout}
+                  onBuy={buy}
+                  thisComputerOff={thisComputerOff}
+                />
               )}
             </DialogPopup>
           ) : null}

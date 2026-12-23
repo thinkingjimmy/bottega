@@ -593,6 +593,7 @@
   "05ef30f104d234b1": "Reläet är offline",
   "05f89c8c6ec39a3f": "Körs",
   "05feec65e7f5810d": "Terminal: föregående",
+  "06004167d22e35fc": "Din plan har upphört och fjärrstyrningen är pausad. Den kommer tillbaka av sig själv när du förnyar.",
   "06093982f3e55398": "Konfigurerar…",
   "060d025da8aa6031": "Förbereder inloggning…",
   "0611af5c77d01f62": "I det här repot",
@@ -1605,6 +1606,7 @@
   "10380e725279d57a": "Verifierar nedladdningen",
   "104218af94c13aa3": [["computer"], " är offline"],
   "10445104862b4cda": ["Arbetar (", ["count"], ")"],
+  "10457f525c589e02": "Provperioden har upphört",
   "1045cbe6ba1ca0f2": "Det går inte att öppna länkar.",
   "105506af8603c729": "Kontoinloggning är inte tillgänglig här.",
   "105692901fd804b5": "Urklipps-API är inte tillgängligt när commit-SHA kopieras.",
@@ -1751,6 +1753,7 @@
     ]
   ],
   "11cedd35683a1ec6": "Delegera en underuppgift",
+  "11d36d9c965cc904": "Din provperiod har upphört och fjärrstyrningen är pausad. Den kommer tillbaka av sig själv när du köper en plan.",
   "11d55d2e33a6a8b3": "långa rader kodblock diffar filförhandsvisningar radbrytning",
   "11dd359b78813cb2": "Brödsmulor för arbetsflöden",
   "11e0375b8134ab22": "Filsökväg kopierad",
@@ -4312,6 +4315,7 @@
     ]
   ],
   "2b5e43938bc6c7cf": "Stäng frågan utan att svara",
+  "2b5e448d2e51a1c2": "Efter betalningen slår även den här datorn på fjärrstyrningen.",
   "2b69552f9e747c4e": "Sök i registret",
   "2b6bbe7a4156f7e9": "Signaler från skrivbordsvärden är inte anslutna",
   "2b7cf1e15921ea23": [
@@ -8096,7 +8100,6 @@
   "4d8e39af5dac3ee2": "Alla språk",
   "4d8fc9313e363b2d": "Öppna en tråd i ett eget fönster från titelmenyn eller högerklicksmenyn.",
   "4d9fd9a664938601": "Etikettera och sammanfatta ärenden som öppnats sedan i går.",
-  "4da3ea9952ecfbdf": "Fjärrstyrningen är pausad. Den kommer tillbaka av sig själv när du köper en plan.",
   "4da923a8a4e1a3ee": "Merga nu",
   "4da9ab93c5161448": "Pausa inspelningen",
   "4dab407e4b5bb516": "Välj en mapp på den andra datorn.",
@@ -10222,7 +10225,6 @@
   "632c589328065f7f": "Ny tråd i aktuellt projekt: Shift+klick",
   "63429e1e5ec5b2ff": "Första gången med fjärrinloggning? Aktivera inloggning med enhetskod i ChatGPT:s säkerhetsinställningar.",
   "63465c1f505a3c48": "Samplar var ...",
-  "634ffc09ac2a0dad": "Pausad. Den kommer tillbaka av sig själv när du köper en plan.",
   "6354a335c8a432c8": "På",
   "635dac88b4f0e978": ["Avbryt nedladdningen av ", ["name"]],
   "635f510f4af6bde9": ["Växla tråddetaljer (", ["shortcut"], ")"],
@@ -11538,6 +11540,7 @@
     ]
   ],
   "6e121d73fc197357": "Ändra storlek på filutforskaren",
+  "6e1cf7870eb5af9c": "Pausad",
   "6e213186f9f6f071": "Öppna överordnad",
   "6e22cbe17bed242f": "Tältställ",
   "6e23c5cd99081fc7": "tilldelade någon",
@@ -15852,17 +15855,6 @@
   ],
   "9857884318f5d36c": ["Kör ", ["run"]],
   "985e9f1dac7c604e": "Sök projekt",
-  "9863b230597619a1": [
-    [
-      "days",
-      "plural",
-      {
-        "one": ["Din provperiod slutar om ", ["days"], " dag."],
-        "other": ["Din provperiod slutar om ", ["days"], " dagar."]
-      }
-    ],
-    " Därefter är fjärrstyrningen pausad tills du köper en plan."
-  ],
   "9864e63ca4ff358a": "Stäng inmatningsfältet",
   "9865ef96a2e58157": [
     [
@@ -23471,7 +23463,6 @@
   "e04265ce26a13b75": "Granska UI",
   "e0481a08ad44c426": ["Kunde inte öppna den lokala anslutningskatalogen: ", ["cause"]],
   "e051bdc6c63a0b4b": "Inga miljöer anslutna.",
-  "e05664230869657f": "Din provperiod slutar i dag. Därefter är fjärrstyrningen pausad tills du köper en plan.",
   "e059497cb4d3306a": ["Tråd på ", ["machine"]],
   "e05b29979ff43021": ["Använd temat ", ["label"]],
   "e05df18a60c4310e": "Delad policy",
@@ -23910,6 +23901,17 @@
   ],
   "e4ca6af30278cfd4": "Nya projekt",
   "e4d24a1b41bbb177": "Kunde inte installera uppdateringen. Försök starta om igen.",
+  "e4d2dfb716c4d27f": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Din provperiod slutar om ", ["days"], " dag."],
+        "other": ["Din provperiod slutar om ", ["days"], " dagar."]
+      }
+    ],
+    " Därefter är fjärrstyrningen pausad."
+  ],
   "e4dc3fd6b6ce5b09": "Kontrollera värdanslutningen och nätverksåtkomsten, kontrollera sedan igen eller be en agent om hjälp.",
   "e4e3a0e32860a38a": "Din session där kan inte skapa parkopplingskoder",
   "e4e5b75bba51396c": "Bearer-token (valfritt)",
@@ -25398,7 +25400,6 @@
   "f2e0c3c599b75efd": "Återansluter förhandsvisningen…",
   "f2e105ed82b1ed6f": "Läser in överhoppade objekt…",
   "f2e60853b738f9df": "Lista simulatorer och emulatorer",
-  "f2e773e29fe70b4b": ["Din provperiod för ", ["product"], " har slutat"],
   "f2f23e07cf6ed0fc": "Byt konto",
   "f2f55cbe1377dabf": "Byt till Tailscale eller få fler tunnlar genom att uppgradera ditt Bottega account-abonnemang (förlåt!)",
   "f2fa64d0e10aef83": "Tid",
@@ -26119,7 +26120,6 @@
   "fa70d2a49fb3a393": "Markera som löst",
   "fa7305d81d40046f": "Uppdatera",
   "fa7abddc6635a0c7": "Förhandsvisning",
-  "fa7b21fc8599b526": "Din plan har gått ut",
   "fa7d4ad3c25e571f": "Välj vad kortet med tråddetaljer visar. På kortet högerklickar du för den här listan eller drar ett objekt för att flytta det.",
   "fa7de5b27d4622aa": "Öppna i ny flik",
   "fa82bf44ddb6ac2b": ["Kontroller: ", ["summary"]],
@@ -26630,6 +26630,7 @@
   "ffa866a416a6681c": "Lägg till ett projekt här eller byt tillbaka till alla miljöer.",
   "ffa97dd5c4bd21b8": "Region för Gemini Enterprise eller Agent Platform.",
   "ffa99661c1bed786": "Återställ teckensnitt med fast bredd till standard",
+  "ffab6a68e9cbb6e2": "Din provperiod slutar i dag. Därefter är fjärrstyrningen pausad.",
   "ffabe82493bb2edc": "Markeringen är för lång för att citeras",
   "ffb70d35dc17a8fa": "Välj repon",
   "ffbf921b3789f430": "t.ex. Min lokala modell",

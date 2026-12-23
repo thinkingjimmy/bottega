@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The account id, the purchases buyers came back from, and the record this client keeps about plans.
- * [OUTPUT]: The stored record of the Connect page's plan state (the purchases each account waits for, the purchase returns no account has claimed, and the accounts that closed the trial notice), its updates, the dates the plan's lines show, and resolveHostPlanCheckOnOpen: whether a screen that opens tells this computer's server to check the plan.
+ * [OUTPUT]: The stored record of the Connect page's plan state (the purchases each account waits for and the purchase returns no account has claimed), its updates, the dates the plan's lines show, and resolveHostPlanCheckOnOpen: whether a screen that opens tells this computer's server to check the plan.
  * [POS]: Pure web-side model of Bottega Connect's plan: what local storage keeps and how a date reads. The plan's rules are in packages/client-runtime/src/bottega/connectPlan.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -35,7 +35,6 @@ export const ConnectPlanStorageSchema = Schema.Struct({
   // A return link can belong to another account than the one that is signed in: the id waits
   // here until a sign-in confirms it, for a day.
   returns: Schema.Array(PurchaseReturnSchema),
-  trialNoticeClosedAccounts: Schema.Array(Schema.String),
 });
 
 export type ConnectPlanStorage = typeof ConnectPlanStorageSchema.Type;
@@ -43,7 +42,6 @@ export type ConnectPlanStorage = typeof ConnectPlanStorageSchema.Type;
 export const EMPTY_CONNECT_PLAN_STORAGE: ConnectPlanStorage = {
   pendingPurchases: {},
   returns: [],
-  trialNoticeClosedAccounts: [],
 };
 
 export function purchaseReturnsKept(
@@ -106,18 +104,6 @@ export function withoutPurchaseReturn(
     ...storage,
     returns: storage.returns.filter((ret) => ret.purchaseId !== purchaseId),
   };
-}
-
-export function withTrialNoticeClosed(
-  storage: ConnectPlanStorage,
-  accountId: string,
-): ConnectPlanStorage {
-  return storage.trialNoticeClosedAccounts.includes(accountId)
-    ? storage
-    : {
-        ...storage,
-        trialNoticeClosedAccounts: [...storage.trialNoticeClosedAccounts, accountId],
-      };
 }
 
 /** A day without its year, in the app's language: "Dec 25". */

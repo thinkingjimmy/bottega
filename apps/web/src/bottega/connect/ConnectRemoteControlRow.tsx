@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { connectPlanStatusAt } from "@t3tools/client-runtime/bottega/connect-plan";
 import { T, useGT } from "gt-react";
 import { type ReactNode, useState } from "react";
 
@@ -74,7 +75,7 @@ export function ConnectRemoteControlRow({
   // The operation's name comes only from the account's pending: inferring it from the state
   // would reverse it for a state that has not caught up.
   const busyOperation = busy && pending != null ? pending : null;
-  const { store, plan, billing, purchase, notice } = useConnectPlanReading();
+  const { store, plan, billing, purchase } = useConnectPlanReading();
   const planOpen = useConnectPlanOpen();
   const planText = useConnectPlanText();
   // The minute clock, for the time-aware readings of the cached plan.
@@ -89,11 +90,11 @@ export function ConnectRemoteControlRow({
       unavailableReason,
       canWithdraw: canWithdraw ?? unavailableReason === null,
       refusedByPlan,
-      // The time-aware end, the same reading the notice uses: a cached trial or paid plan
+      // The time-aware end: a cached trial or paid plan
       // that is past its end reads "ended" here too. A paused computer holds no tunnel, so
       // it is never one of the plan's computers itself, and a full plan reads "full".
       plan:
-        notice?.kind === "paused"
+        plan !== null && connectPlanStatusAt(plan, now) === "expired"
           ? "ended"
           : plan !== null && planAnswerReadsFull(plan, null, now)
             ? "full"
@@ -122,7 +123,7 @@ export function ConnectRemoteControlRow({
   ) : pausedSoon ? (
     <T>Paused. It comes back by itself in a moment.</T>
   ) : paused ? (
-    <T>Paused. It comes back by itself after you buy a plan.</T>
+    <T>Paused</T>
   ) : refused ? (
     <T>Remote control is still paused. Buy a plan to turn it on again.</T>
   ) : otherComputer ? (

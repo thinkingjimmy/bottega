@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The plan parts of the Connect page (account line and button, notice, dialogs, sign-in line, the return from the checkout, and this computer's Remote control row) over a plan store whose relay and whose computer the test answers.
+ * [INPUT]: The plan parts of the Connect page (account line and button, dialogs, sign-in line, the return from the checkout, and this computer's Remote control row) over a plan store whose relay and whose computer the test answers.
  * [OUTPUT]: Browser tests of the purchase interactions: Buy opens the checkout with this computer, the language and the plan's version; Basic with three computers on asks which one to keep, turns the others off and only then asks for the checkout, and says which computers are off when the checkout does not open; a buyer who comes back sees the payment being confirmed until the relay recorded it; and nothing of it shows, and nothing more is asked, while the relay does not bill. And of a computer that the plan paused: its switch is on and locked until "Turn off" withdraws the choice, and its server is told to check the plan when the page opens, never while the relay does not bill.
  * [POS]: Component browser test for Bottega Connect's plan screens.
  * [PROTOCOL]: Update this header when making changes.
@@ -22,7 +22,6 @@ import { act, fakeTimers, render } from "../../../test/render";
 import type { RemoteControlState } from "~/bottega/access/remoteControlState";
 import { ConnectAccountPlanButton, ConnectAccountPlanLine } from "./ConnectAccountPlan";
 import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
-import { ConnectPlanNotice } from "./ConnectPlanNotice";
 import { ConnectRemoteControlRow } from "./ConnectRemoteControlRow";
 import { ConnectSignInPlanLine } from "./ConnectSignInPlanLine";
 import {
@@ -170,7 +169,6 @@ function world(plan: RelayClientPlanResponse, thisComputer?: RemoteControlState)
     useConnectPurchaseReturn();
     return (
       <>
-        <ConnectPlanNotice />
         <ConnectAccountPlanLine fallback="Bottega account" />
         <ConnectAccountPlanButton />
         {thisComputer === undefined ? null : <ThisComputer reported={thisComputer} />}
@@ -414,9 +412,7 @@ it("a paused computer keeps its switch on and locked, and Turn off makes it an o
   // The user's choice is still "on", and the switch cannot move.
   await expect.element(remoteControl).toBeChecked();
   await expect.element(remoteControl).toBeDisabled();
-  await expect
-    .element(screen.getByText("Paused. It comes back by itself after you buy a plan."))
-    .toBeVisible();
+  await expect.element(screen.getByText("Paused", { exact: true })).toBeVisible();
   // The page opened with a paused computer: its server asks the relay now, once.
   await vi.waitFor(() => expect(state.log).toEqual(["host plan check"]));
 

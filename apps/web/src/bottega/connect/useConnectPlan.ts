@@ -6,11 +6,9 @@
  */
 import {
   type ConnectPlan,
-  type ConnectPlanNotice,
   type ConnectPlanSummary,
   isHostPlanCheckDue,
   type PendingPlanPurchase,
-  resolveConnectPlanNotice,
   resolveConnectPlanSummary,
 } from "@t3tools/client-runtime/bottega/connect-plan";
 import type { ConnectPlanStore } from "@t3tools/client-runtime/bottega/connect-plan-store";
@@ -27,6 +25,7 @@ import { useNowMinute } from "~/hooks/useNowMinute";
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
 import { resolveHostPlanCheckOnOpen } from "./connectPlan.logic";
 import { connectPlanStore } from "./connectPlanStore";
+import { writeUpgradeTurnOnIntent } from "./upgradeTurnOn.logic";
 import { reservePlanPage } from "./openPlanPage";
 
 /** The app's store by default. A test or a preview provides its own. */
@@ -45,8 +44,6 @@ export interface ConnectPlanReading {
   readonly purchase: PendingPlanPurchase | null;
   /** The account card's second line and button. */
   readonly summary: ConnectPlanSummary | null;
-  /** The notice at the top of the Connect page. */
-  readonly notice: ConnectPlanNotice | null;
 }
 
 /** The shared plan, without a request: for a row or a dialog under a screen that asks. */
@@ -64,7 +61,6 @@ export function useConnectPlanReading(): ConnectPlanReading {
     plan,
     purchase,
     summary: plan === null ? null : resolveConnectPlanSummary({ plan, now, purchase }),
-    notice: plan === null ? null : resolveConnectPlanNotice({ plan, now, purchase }),
   };
 }
 
@@ -174,7 +170,31 @@ export function useConnectCheckout(surroundings: CheckoutSurroundings): ConnectC
     keepStep: own ? state.keepStep : null,
     failedComputer: own ? state.failedComputer : null,
     canBuy: accountId !== null && purchase === null && state.opening === null,
-    buy: (offer) => flow.buy(offer, all),
+    buy: (offer) => {
+      // An upgrade started on this computer means it: when the account reads Pro, this
+      // computer turns remote control on by itself. The intent is stored only when the
+      // checkout opened, never for a renewal or a first purchase.
+      const planSeen = store.getState().plan;
+      const seenVersion = planSeen?.billing === "on" ? planSeen.version : null;
+      const startedFor = accountId;
+      return flow.buy(offer, all).then((opened) => {
+        if (
+          opened &&
+          offer === "upgrade-pro" &&
+          startedFor !== null &&
+          surroundings.thisEnvironmentId !== null &&
+          seenVersion !== null
+        ) {
+          writeUpgradeTurnOnIntent({
+            accountId: startedFor,
+            environmentId: surroundings.thisEnvironmentId,
+            planVersion: seenVersion,
+            at: Date.now(),
+          });
+        }
+        return opened;
+      });
+    },
     keep: (keepEnvironmentId) => flow.keep(keepEnvironmentId, all),
     leaveKeepStep: flow.leaveKeepStep,
     openOrders: () => flow.openOrders(all),

@@ -112,7 +112,6 @@ import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
 import { ConnectHostWslSection } from "./ConnectHostWslSection";
 import { ConnectNoDevicesView } from "./ConnectNoDevicesView";
 import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
-import { ConnectPlanNotice } from "./ConnectPlanNotice";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
 import { useConnectPlan, useHostPlanCheck } from "./useConnectPlan";
 import { useConnectPurchaseReturn } from "./useConnectPurchaseReturn";
@@ -1289,7 +1288,6 @@ function ConnectSettingsPageContent() {
         <ConnectLoadingSkeleton />
       ) : stage === "no-devices" ? (
         <>
-          <ConnectPlanNotice />
           <ConnectNoDevicesView host={host} controllerOnly={controllerOnly} />
           {hostRemoteControlOff ? (
             // bottega: a linked computer with remote control off had its own card and the
@@ -1308,7 +1306,6 @@ function ConnectSettingsPageContent() {
         </>
       ) : (
         <>
-          <ConnectPlanNotice />
           <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
 
           <section

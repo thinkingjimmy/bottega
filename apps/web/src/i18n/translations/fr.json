@@ -602,6 +602,7 @@
   "05ef30f104d234b1": "Relais hors ligne",
   "05f89c8c6ec39a3f": "En cours",
   "05feec65e7f5810d": "Terminal : précédent",
+  "06004167d22e35fc": "Votre forfait est terminé et le contrôle à distance est en pause. Il reprend tout seul après le renouvellement.",
   "06093982f3e55398": "Configuration…",
   "060d025da8aa6031": "Préparation de la connexion…",
   "0611af5c77d01f62": "Dans ce dépôt",
@@ -1633,6 +1634,7 @@
   "10380e725279d57a": "Vérification du téléchargement",
   "104218af94c13aa3": [["computer"], " est hors ligne"],
   "10445104862b4cda": ["En cours (", ["count"], ")"],
+  "10457f525c589e02": "Essai terminé",
   "1045cbe6ba1ca0f2": "L’ouverture de liens n’est pas disponible.",
   "105506af8603c729": "La connexion au compte n’est pas disponible ici.",
   "105692901fd804b5": "L'API du presse-papiers est indisponible lors de la copie du SHA du commit.",
@@ -1779,6 +1781,7 @@
     ]
   ],
   "11cedd35683a1ec6": "Déléguer une tâche enfant",
+  "11d36d9c965cc904": "Votre essai est terminé et le contrôle à distance est en pause. Il reprend tout seul après l'achat d'un forfait.",
   "11d55d2e33a6a8b3": "lignes longues blocs de code diffs aperçus de fichiers",
   "11dd359b78813cb2": "Fil d’Ariane des workflows",
   "11e0375b8134ab22": "Chemin du fichier copié",
@@ -4356,6 +4359,7 @@
     ]
   ],
   "2b5e43938bc6c7cf": "Ignorer la question sans répondre",
+  "2b5e448d2e51a1c2": "Après le paiement, cet ordinateur active aussi le contrôle à distance.",
   "2b69552f9e747c4e": "Rechercher dans le registre",
   "2b6bbe7a4156f7e9": "Signaux de l’hôte de bureau non connectés",
   "2b7cf1e15921ea23": [
@@ -8203,7 +8207,6 @@
   "4d8e39af5dac3ee2": "Toutes les langues",
   "4d8fc9313e363b2d": "Ouvrez un fil dans sa propre fenêtre, depuis le menu de son titre ou par un clic droit.",
   "4d9fd9a664938601": "Étiqueter et résumer les issues ouvertes depuis hier.",
-  "4da3ea9952ecfbdf": "Le contrôle à distance est en pause. Il reprend tout seul après l’achat d’un forfait.",
   "4da923a8a4e1a3ee": "Fusionner maintenant",
   "4da9ab93c5161448": "Mettre l’enregistrement en pause",
   "4dab407e4b5bb516": "Choisissez un dossier sur l’autre machine.",
@@ -10359,7 +10362,6 @@
   "632c589328065f7f": "Nouveau fil dans le projet actuel : Shift+clic",
   "63429e1e5ec5b2ff": "Première connexion à distance ? Activez la connexion par code d’appareil dans les réglages de sécurité de ChatGPT.",
   "63465c1f505a3c48": "Échantillonnage toutes les ...",
-  "634ffc09ac2a0dad": "En pause. Il reprend tout seul après l’achat d’un forfait.",
   "6354a335c8a432c8": "Activé",
   "635dac88b4f0e978": ["Annuler le téléchargement de ", ["name"]],
   "635f510f4af6bde9": ["Afficher/masquer les détails du fil (", ["shortcut"], ")"],
@@ -11683,6 +11685,7 @@
     ]
   ],
   "6e121d73fc197357": "Redimensionner l’explorateur de fichiers",
+  "6e1cf7870eb5af9c": "En pause",
   "6e213186f9f6f071": "Ouvrir le parent",
   "6e22cbe17bed242f": "Support en tente",
   "6e23c5cd99081fc7": "a assigné quelqu’un",
@@ -16062,17 +16065,6 @@
   ],
   "9857884318f5d36c": ["Exécute ", ["run"]],
   "985e9f1dac7c604e": "Rechercher des projets",
-  "9863b230597619a1": [
-    [
-      "days",
-      "plural",
-      {
-        "one": ["Votre essai se termine dans ", ["days"], " jour."],
-        "other": ["Votre essai se termine dans ", ["days"], " jours."]
-      }
-    ],
-    " Ensuite, le contrôle à distance est en pause jusqu’à l’achat d’un forfait."
-  ],
   "9864e63ca4ff358a": "Fermer la zone de saisie",
   "9865ef96a2e58157": [
     [
@@ -23752,7 +23744,6 @@
   "e04265ce26a13b75": "Vérifier l’UI",
   "e0481a08ad44c426": ["Impossible d’ouvrir le catalogue de connexions local : ", ["cause"]],
   "e051bdc6c63a0b4b": "Aucun environnement connecté.",
-  "e05664230869657f": "Votre essai se termine aujourd’hui. Ensuite, le contrôle à distance est en pause jusqu’à l’achat d’un forfait.",
   "e059497cb4d3306a": ["Fil sur ", ["machine"]],
   "e05b29979ff43021": ["Utiliser le thème ", ["label"]],
   "e05df18a60c4310e": "Politique partagée",
@@ -24199,6 +24190,17 @@
   ],
   "e4ca6af30278cfd4": "Nouveaux projets",
   "e4d24a1b41bbb177": "Impossible d’installer la mise à jour. Essayez de redémarrer à nouveau.",
+  "e4d2dfb716c4d27f": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["Votre essai se termine dans ", ["days"], " jour."],
+        "other": ["Votre essai se termine dans ", ["days"], " jours."]
+      }
+    ],
+    " Ensuite, le contrôle à distance est en pause."
+  ],
   "e4dc3fd6b6ce5b09": "Vérifiez la connexion de l'hôte et l'accès réseau, puis vérifiez à nouveau ou demandez de l'aide à un agent.",
   "e4e3a0e32860a38a": "Votre session là-bas ne peut pas créer de codes d’appairage",
   "e4e5b75bba51396c": "Jeton Bearer (facultatif)",
@@ -25713,7 +25715,6 @@
   "f2e0c3c599b75efd": "Reconnexion de l’aperçu…",
   "f2e105ed82b1ed6f": "Chargement des éléments ignorés…",
   "f2e60853b738f9df": "Lister les simulateurs et émulateurs",
-  "f2e773e29fe70b4b": ["Votre essai de ", ["product"], " est terminé"],
   "f2f23e07cf6ed0fc": "Changer de compte",
   "f2f55cbe1377dabf": "Passez à Tailscale ou obtenez plus de tunnels en améliorant votre abonnement Bottega account (désolé !)",
   "f2fa64d0e10aef83": "Heure",
@@ -26446,7 +26447,6 @@
   "fa70d2a49fb3a393": "Résoudre",
   "fa7305d81d40046f": "Actualiser",
   "fa7abddc6635a0c7": "Aperçu",
-  "fa7b21fc8599b526": "Votre forfait est terminé",
   "fa7d4ad3c25e571f": "Choisissez ce qu’affiche la carte des détails du fil. Sur la carte, faites un clic droit pour cette liste ou faites glisser un élément pour le déplacer.",
   "fa7de5b27d4622aa": "Ouvrir dans un nouvel onglet",
   "fa82bf44ddb6ac2b": ["Checks : ", ["summary"]],
@@ -26960,6 +26960,7 @@
   "ffa866a416a6681c": "Ajoutez un projet ici ou revenez à tous les environnements.",
   "ffa97dd5c4bd21b8": "Région pour Gemini Enterprise ou Agent Platform.",
   "ffa99661c1bed786": "Réinitialiser la police à chasse fixe à la valeur par défaut",
+  "ffab6a68e9cbb6e2": "Votre essai se termine aujourd'hui. Ensuite, le contrôle à distance est en pause.",
   "ffabe82493bb2edc": "Sélection trop longue pour être citée",
   "ffb70d35dc17a8fa": "Choisir les dépôts",
   "ffbf921b3789f430": "ex. Mon modèle local",
