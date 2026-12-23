@@ -462,9 +462,15 @@ export function CommandPalette(props: {
           ? [["terminal", gt`Open terminal`, ["shell", "console"]] as const]
           : []),
         ...(!isHidden("diff")
-          ? [["review", gt`Review changes`, ["diff", "git", "pull request"]] as const]
+          ? [
+              [
+                "review",
+                gt`Review changes`,
+                ["diff", "git", "pull request", "merge request"],
+              ] as const,
+            ]
           : []),
-        ["copyThreadReference", gt`Copy PR link or thread`, ["reference", "clipboard"]],
+        ["copyThreadReference", gt`Copy PR link or thread`, ["mr", "reference", "clipboard"]],
       ] as const;
       actions.push(
         ...threadActions.map(([command, title, searchTerms]) => ({
