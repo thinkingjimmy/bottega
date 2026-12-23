@@ -42,11 +42,13 @@ import {
 } from "~/components/chat/threadDetailsPanelStyles";
 import { prStatusIndicator, useLinkedPullRequestStatus } from "~/components/ThreadStatusIndicators";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "~/components/ui/menu";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import type { ComposerThreadTarget, DraftId } from "~/composerDraftStore";
 import { useDiffPanelStore } from "~/diffPanelStore";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import { filesystemEnvironment, useFilesystemReadAccess } from "~/state/filesystem";
 import { useEnvironmentQuery } from "~/state/query";
 import { threadEnvironment } from "~/state/threads";
@@ -238,15 +240,41 @@ function RepoGroupHeader({
   const gt = useGT();
   const formatDiffTotal = useDiffTotalFormat();
   const hasDiff = changedFiles > 0 || insertions > 0 || deletions > 0;
+  const detail =
+    isRepository === null
+      ? (statusError ?? "")
+      : !isRepository
+        ? gt`Not a Git repository`
+        : (branch ?? gt`Detached HEAD`);
+  const detailDir = isRepository && branch !== null ? "ltr" : "auto";
   return (
-    <ThreadDetailsControl
-      size="sm"
-      variant="ghost"
-      part="row"
-      aria-expanded={expanded}
-      aria-controls={expanded ? bodyId : undefined}
-      onClick={onToggle}
-      className="h-7 active:scale-100"
+    <SharedTooltipTrigger
+      side="left"
+      // Rows sit 8px inside the card; clear its edge instead of overlapping it.
+      sideOffset={16}
+      render={
+        <ThreadDetailsControl
+          size="sm"
+          variant="ghost"
+          part="row"
+          aria-expanded={expanded}
+          aria-controls={expanded ? bodyId : undefined}
+          onClick={onToggle}
+          className="h-7 active:scale-100"
+        />
+      }
+      label={
+        <div className="flex flex-col gap-0.5">
+          <span dir={textDirection(name)} className="font-medium">
+            {name}
+          </span>
+          {detail ? (
+            <span dir={detailDir} className="text-muted-foreground">
+              {detail}
+            </span>
+          ) : null}
+        </div>
+      }
     >
       <span
         aria-hidden
@@ -255,14 +283,15 @@ function RepoGroupHeader({
         <FolderGitIcon className="size-3.5" />
       </span>
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-        <span className="min-w-0 max-w-2/3 truncate">{name}</span>
+        <span dir={textDirection(name)} className="min-w-0 max-w-2/3 truncate">
+          {name}
+        </span>
         {!expanded ? (
-          <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">
-            {isRepository === null
-              ? (statusError ?? "")
-              : !isRepository
-                ? gt`Not a Git repository`
-                : (branch ?? gt`Detached HEAD`)}
+          <span
+            dir={detailDir}
+            className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground"
+          >
+            {detail}
           </span>
         ) : null}
         {!expanded && isRepository ? (
@@ -294,7 +323,7 @@ function RepoGroupHeader({
         ) : null}
       </span>
       <ThreadDetailsDisclosureChevron expanded={expanded} />
-    </ThreadDetailsControl>
+    </SharedTooltipTrigger>
   );
 }
 
