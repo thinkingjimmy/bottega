@@ -21,7 +21,11 @@ import { McpSignInNotice } from "./mcp-sign-in/McpSignInNotice";
 // bottega: Share notice summaries and full-width details across clients.
 import { ThreadNotice } from "./notices/ThreadNotice";
 import { isWorkLogNotice, presentWorkLogNotice } from "@t3tools/client-runtime/work-log/notice";
-import { ThreadCommandOutput, useCommandOutputStreaming } from "./thread-command-output";
+import {
+  CommandOutputNotice,
+  ThreadCommandOutput,
+  useCommandOutputStreaming,
+} from "./thread-command-output";
 import {
   getQuestionAnswerHistory,
   userInputRequestQuestions,
@@ -1634,6 +1638,11 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
             ) : null}
             {streamsOutput ? null : exitLine}
           </ScrollView>
+          {!streamsOutput &&
+          shownItem.type === "command_execution" &&
+          shownItem.savedOutputPath !== undefined ? (
+            <CommandOutputNotice path={shownItem.savedOutputPath} />
+          ) : null}
           {streamsOutput ? (
             <>
               <ThreadCommandOutput
