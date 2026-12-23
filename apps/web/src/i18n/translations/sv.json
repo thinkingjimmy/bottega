@@ -76,6 +76,7 @@
   "00659cc1f70ba570": "Det gick inte att lossa tråden",
   "0065f3caf86e60a1": "Kunde inte förbereda rösttranskribering.",
   "006696ad3b4cd3fd": "Ta bort projekt",
+  "006b053db4eb2a81": ["Importera cookies från ", ["browser"]],
   "007822d7fd32df98": "Lägg undan igen när komprimeringen är klar.",
   "007a765ab70443ef": "Enligt schema",
   "007d60ba5506e8a4": "tog bort tilldelningen av någon",
@@ -1718,14 +1719,6 @@
   "118c91c9bd1d0bd3": "Insamlingstid",
   "11940688ec3a7047": "Anslut",
   "11abf926b7c35e41": "Senare",
-  "11b0461e33ff1463": [
-    "Välj vilka cookies som ska importeras för ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "."
-  ],
   "11c0cd6577972f59": [
     [
       "status",
@@ -2385,6 +2378,7 @@
   "17cd422cc04c96ad": [["name"], " har ont om minne"],
   "17d60a07476eb42f": "Granskare",
   "17d92bc7d0d96b75": "Byt konto",
+  "17ddaefcb296e6fc": ["Namn: ", ["name"]],
   "17fa2f20e4ca5c3f": "Vissa uppgifter väntar på att läsning eller skrivning till disken ska bli klar.",
   "1802ae99e5708939": ["Använda ", ["name"], " för diktering?"],
   "1803b485908a2ff4": "Snabb anteckning om releasetext",
@@ -5830,7 +5824,6 @@
   ],
   "39840ea873e76873": "Åtkomst nekad",
   "3988622e7c9694b3": "Importera",
-  "39960648c227d717": "inga cookies",
   "39986ae823a295a6": ["Uppgradera · betala ", ["price"], " till"],
   "39aaa5d9fd739713": "Sudda",
   "39adbae8d6cc5a6e": ["om ", ["duration"]],
@@ -6884,6 +6877,7 @@
   "427e93936e9b1b90": ["Använd ", ["shortcut"], " från en annan app."],
   "4289aa2fe13992f5": "Språk",
   "42939dde597c8912": "Vik enheten",
+  "4297973a8d1f5b64": "Ny profil",
   "429806bd3a8acdea": "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. Bottega öppnade den inte.",
   "42a45d7d7b15a0df": [
     "Uppdaterades för",
@@ -11918,16 +11912,6 @@
     "."
   ],
   "71d1d90667fb6bae": "Läser in appar…",
-  "71d689a2e5a69553": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " cookie"],
-        "other": [["formatted"], " cookies"]
-      }
-    ]
-  ],
   "71d8b593668d2106": "Inga matchande språk.",
   "71d97f138542bbf4": [["field"], " krävs på ", ["target"], "."],
   "71eba0368e8e3de1": "Läs miljöinställningar",
@@ -12445,6 +12429,7 @@
   "76dc133052545af2": "Kunde inte merga stacken",
   "76e01f9d1b2f07b4": "Running devices",
   "76f2993bccd14fef": "Besvara väntande frågor",
+  "76f5c77e1d65b55f": "Välj en profil",
   "76f973099c6a6d74": ["Okänt replay-scenario ”", ["model"], "”."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter för promptar på flera rader"],
   "7701f3e9568afec7": [
@@ -14029,7 +14014,6 @@
   "85a6cb9f64c8d2a2": "Via kontot",
   "85abacfc1b8d1398": [["provider"], " uppdaterad"],
   "85ac30df7483e3fa": "Endast status",
-  "85ad4f28189b521f": "Från",
   "85aedcd69539b7b2": "Detta ersätter dess installerade varianter, inklusive lokala ändringar. Varianter som inte längre finns i tillägget tas bort.",
   "85b4df059dc1ae93": "Den här enheten når inte Bottega Connect",
   "85bc02790a389d5b": "Försökte kontrollera länkade ärenden",
@@ -14880,6 +14864,7 @@
   "8dabcdb67e306bd5": "Ingen kan tilldelas här.",
   "8daf99417e8bf8ee": "Känsliga värden lagras separat och skickas aldrig tillbaka till appen.",
   "8db02b98d4297404": ["Trådåtgärder för ", ["title"]],
+  "8db17a9adcaed927": "Importera till Bottega",
   "8db692db25eed387": "När du sparar startas den lokala enhetshubben och agent-device om och enheter i vald katalog skannas på nytt.",
   "8db7b32d3b7bc51e": "Det gick inte att byta namn på objektet.",
   "8dbf2dcb39fe9180": ["Duplicera ", ["label"]],
@@ -14973,6 +14958,7 @@
   "8f3906e1adcda127": "Senaste omgången",
   "8f3d078ad0b3d58a": "Kontrast",
   "8f4182aab157ad54": "Foreground",
+  "8f44805bacb79e72": "Skapa profil",
   "8f4547d7366e4b98": "(frånkopplat HEAD)",
   "8f4856b31829e80b": "Temats utseende",
   "8f4c3f16439debac": "Växla sidofält",
@@ -18827,6 +18813,16 @@
     ]
   ],
   "b406fdff78ca6204": "Uppspelningshastighet.",
+  "b408cb4820719fca": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Importera ", ["formatted"], " cookie"],
+        "other": ["Importera ", ["formatted"], " cookies"]
+      }
+    ]
+  ],
   "b40c8b13dee08ca5": "Senast använda",
   "b40e476b23c85e10": "Generera en engångslänk som en annan enhet kan använda för att parkoppla med den här backenden som auktoriserad klient.",
   "b40f317a248dc666": "Spelar in",
@@ -22358,7 +22354,6 @@
   ],
   "d619870e078d6648": "körs",
   "d619bbb1d51bb16b": "Använd enheter",
-  "d61bde17529b8cf1": "Till",
   "d62145682f19ece0": "Öppna källkonversation",
   "d623762e04508b76": [
     {
@@ -23325,13 +23320,6 @@
   "ded875ce84c22d60": "Token",
   "dee7577532a78229": "Byt konto",
   "def7dcb6fea2cf69": "Öka strömintervall för aktiv värd",
-  "defcbc970d66a405": [
-    "Importera från ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "defd1e4eedbc1afe": [
     "Installera GitHubs kommandoradsverktyg (",
     ["cli"],
@@ -25824,7 +25812,6 @@
     ["host"],
     "."
   ],
-  "f74db2a7ffe4b455": "Skapad för de här cookies",
   "f7551c16659295e4": ["Kommentarer (", ["count"], ")"],
   "f76ea65218a25f9f": "SSH-verifiering krävs",
   "f77ac1fe59643605": "Headers måste vara giltig JSON.",
@@ -26196,6 +26183,7 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Ansluten eller redan tillgänglig lokalt i varje vald miljö.",
   "fb333d76045b519b": "Den här enheten är inte längre tillgänglig. Öppna den igen för att fortsätta.",
+  "fb374cf818d56d04": "Cookies",
   "fb3a186ff945c604": "Ta bort från sidofältet",
   "fb3d7fe2ca54e8d6": [
     [

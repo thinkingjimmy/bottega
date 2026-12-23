@@ -80,6 +80,7 @@
   "00659cc1f70ba570": "Thread konnte nicht losgelöst werden",
   "0065f3caf86e60a1": "Die Sprachtranskription konnte nicht vorbereitet werden.",
   "006696ad3b4cd3fd": "Projekt entfernen",
+  "006b053db4eb2a81": ["Cookies aus ", ["browser"], " importieren"],
   "007822d7fd32df98": "Lege erneut ab, sobald die Komprimierung abgeschlossen ist.",
   "007a765ab70443ef": "Nach Zeitplan",
   "007d60ba5506e8a4": "hat eine Zuweisung aufgehoben",
@@ -1732,14 +1733,6 @@
   "118c91c9bd1d0bd3": "Erfassungszeit",
   "11940688ec3a7047": "Verbinden",
   "11abf926b7c35e41": "Später",
-  "11b0461e33ff1463": [
-    "Wähle, welche Cookies für ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " importiert werden."
-  ],
   "11c0cd6577972f59": [
     [
       "status",
@@ -2407,6 +2400,7 @@
   "17cd422cc04c96ad": [["name"], " hat wenig Arbeitsspeicher"],
   "17d60a07476eb42f": "Reviewer",
   "17d92bc7d0d96b75": "Konto wechseln",
+  "17ddaefcb296e6fc": ["Name: ", ["name"]],
   "17fa2f20e4ca5c3f": "Einige Aufgaben warten auf Lese- oder Schreibvorgänge.",
   "1802ae99e5708939": [["name"], " für Diktat verwenden?"],
   "1803b485908a2ff4": "Kurze Notiz zu den Release-Texten",
@@ -5879,7 +5873,6 @@
   ],
   "39840ea873e76873": "Zugriff verweigert",
   "3988622e7c9694b3": "Importieren",
-  "39960648c227d717": "keine Cookies",
   "39986ae823a295a6": ["Upgrade · ", ["price"], " mehr zahlen"],
   "39aaa5d9fd739713": "Radieren",
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
@@ -6976,6 +6969,7 @@
   "427e93936e9b1b90": ["Verwende ", ["shortcut"], " aus einer anderen App."],
   "4289aa2fe13992f5": "Sprache",
   "42939dde597c8912": "Gerät falten",
+  "4297973a8d1f5b64": "Neues Profil",
   "429806bd3a8acdea": "Dieser Prompt enthielt nur unsichtbare Zeichen und ist daher möglicherweise schädlich. Bottega hat ihn nicht geöffnet.",
   "42a45d7d7b15a0df": [
     "Vor",
@@ -12053,16 +12047,6 @@
     " freigegeben werden."
   ],
   "71d1d90667fb6bae": "Apps werden geladen…",
-  "71d689a2e5a69553": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " Cookie"],
-        "other": [["formatted"], " Cookies"]
-      }
-    ]
-  ],
   "71d8b593668d2106": "Keine passenden Sprachen.",
   "71d97f138542bbf4": [["field"], " ist auf ", ["target"], " erforderlich."],
   "71eba0368e8e3de1": "Umgebungseinstellungen lesen",
@@ -12584,6 +12568,7 @@
   "76dc133052545af2": "Der Stack konnte nicht gemergt werden",
   "76e01f9d1b2f07b4": "Running devices",
   "76f2993bccd14fef": "Offene Fragen beantworten",
+  "76f5c77e1d65b55f": "Profil auswählen",
   "76f973099c6a6d74": ["Unbekanntes Replay-Szenario „", ["model"], "“."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter für mehrzeilige Prompts"],
   "7701f3e9568afec7": [
@@ -14170,7 +14155,6 @@
   "85a6cb9f64c8d2a2": "Über das Konto",
   "85abacfc1b8d1398": [["provider"], " aktualisiert"],
   "85ac30df7483e3fa": "Nur Status",
-  "85ad4f28189b521f": "Von",
   "85aedcd69539b7b2": "Dadurch werden die installierten Varianten ersetzt, einschließlich lokaler Änderungen. Varianten, die nicht mehr in der Erweiterung enthalten sind, werden entfernt.",
   "85b4df059dc1ae93": "Dieses Gerät kann Bottega Connect nicht erreichen",
   "85bc02790a389d5b": "Versucht, verknüpfte Issues zu prüfen",
@@ -15031,6 +15015,7 @@
   "8dabcdb67e306bd5": "Hier kann niemand zugewiesen werden.",
   "8daf99417e8bf8ee": "Sensible Werte werden separat gespeichert und nie an die App zurückgegeben.",
   "8db02b98d4297404": ["Thread-Aktionen für ", ["title"]],
+  "8db17a9adcaed927": "In Bottega importieren",
   "8db692db25eed387": "Beim Speichern werden der lokale Geräte-Hub und agent-device neu gestartet und die Geräte im ausgewählten Verzeichnis neu eingelesen.",
   "8db7b32d3b7bc51e": "Dieses Element konnte nicht umbenannt werden.",
   "8dbf2dcb39fe9180": [["label"], " duplizieren"],
@@ -15131,6 +15116,7 @@
   "8f3906e1adcda127": "Letzte Runde",
   "8f3d078ad0b3d58a": "Kontrast",
   "8f4182aab157ad54": "Foreground",
+  "8f44805bacb79e72": "Profil erstellen",
   "8f4547d7366e4b98": "(Detached HEAD)",
   "8f4856b31829e80b": "Darstellung des Designs",
   "8f4c3f16439debac": "Seitenleiste umschalten",
@@ -19040,6 +19026,16 @@
     ]
   ],
   "b406fdff78ca6204": "Wiedergabegeschwindigkeit.",
+  "b408cb4820719fca": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " Cookie importieren"],
+        "other": [["formatted"], " Cookies importieren"]
+      }
+    ]
+  ],
   "b40c8b13dee08ca5": "Zuletzt verwendet",
   "b40e476b23c85e10": "Einen Einmal-Link erzeugen, mit dem sich ein anderes Gerät als autorisierter Client mit diesem Backend koppeln kann.",
   "b40f317a248dc666": "Aufnahme",
@@ -22587,7 +22583,6 @@
   ],
   "d619870e078d6648": "läuft",
   "d619bbb1d51bb16b": "Geräte nutzen",
-  "d61bde17529b8cf1": "Nach",
   "d62145682f19ece0": "Quellunterhaltung öffnen",
   "d623762e04508b76": [
     {
@@ -23560,14 +23555,6 @@
   "ded875ce84c22d60": "Token",
   "dee7577532a78229": "Konto wechseln",
   "def7dcb6fea2cf69": "Energie-Intervall des aktiven Hosts erhöhen",
-  "defcbc970d66a405": [
-    "Aus ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " importieren"
-  ],
   "defd1e4eedbc1afe": [
     "Installiere das GitHub-Kommandozeilentool (",
     ["cli"],
@@ -26080,7 +26067,6 @@
     ["host"],
     "."
   ],
-  "f74db2a7ffe4b455": "Für diese Cookies erstellt",
   "f7551c16659295e4": ["Kommentare (", ["count"], ")"],
   "f76ea65218a25f9f": "SSH-Verifizierung erforderlich",
   "f77ac1fe59643605": "Header müssen gültiges JSON sein.",
@@ -26456,6 +26442,7 @@
   "fb1c3394deeeedd6": "Alias /btw",
   "fb297f2e39e7f83f": "In jeder ausgewählten Umgebung verbunden oder lokal bereits verfügbar.",
   "fb333d76045b519b": "Dieses Gerät ist nicht mehr verfügbar. Öffne es erneut, um fortzufahren.",
+  "fb374cf818d56d04": "Cookies",
   "fb3a186ff945c604": "Aus der Seitenleiste entfernen",
   "fb3d7fe2ca54e8d6": [
     [

@@ -2,13 +2,14 @@ import { PermissionChecklist, PermissionContinueButton } from "../permissions/Pe
 import { usePermissionStatus } from "../permissions/usePermissionStatus";
 import { browserImportFailureMessage } from "@t3tools/client-runtime/contract-labels";
 import type { BROWSER_IMPORT_FAILURE_COPY, BrowserImportSource } from "@t3tools/contracts";
-import { ArrowDownIcon, ArrowRightIcon, CheckIcon, HardDriveIcon } from "lucide-react";
+// bottega: Keep the profile picker separate from the import and permission steps.
+import { BrowserImportSetup } from "~/bottega/settings/BrowserImportSetup";
+import { HardDriveIcon } from "lucide-react";
 import { useRef, useState } from "react";
-import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
+import { T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-import type { MessageResolver } from "~/i18n/messages";
 
-import { cn, randomUUID } from "~/lib/utils";
+import { randomUUID } from "~/lib/utils";
 
 import { Button } from "../ui/button";
 import {
@@ -79,13 +80,15 @@ export function BrowserImportWizard({
     initialTargetSelection(canCreateProfile, targetProfiles),
   );
   const [targetError, setTargetError] = useState<string>();
-  const newProfileId = useRef(`profile-${randomUUID()}`);
+  // bottega: Use the same stable ID for the new profile option and the import.
+  const [newProfileId] = useState(() => `profile-${randomUUID()}`);
   // Guard synchronously so a second click's refusal cannot leave the importing step during the first write.
   const importInFlight = useRef(false);
 
   const runImport = () => {
     if (importInFlight.current) return;
-    const chosen = resolveWizardTarget(target, newProfileId.current, targetProfiles);
+    // bottega: Resolve the selection against the profiles still available.
+    const chosen = resolveWizardTarget(target, newProfileId, targetProfiles);
     if (chosen === undefined) {
       setTargetError(
         gt`That profile is no longer available. Choose where to import these cookies.`,
@@ -126,7 +129,15 @@ export function BrowserImportWizard({
 
   return (
     <Dialog open onOpenChange={(open) => (open || !canCloseWizard(step) ? undefined : onClose())}>
-      <DialogPopup className="max-w-lg" showCloseButton={canCloseWizard(step)}>
+      {/* bottega: Only the single-column picker needs a narrower dialog. */}
+      <DialogPopup
+        className={
+          step.step === "configure"
+            ? "sm:max-w-[28.5rem] sm:[&>button]:end-4 sm:[&>button]:top-5"
+            : undefined
+        }
+        showCloseButton={canCloseWizard(step)}
+      >
         {step.step === "quit" ? (
           <QuitStep source={source} onCancel={onClose} onRechecked={recheckAfterQuit} />
         ) : step.step === "fullDiskAccess" ? (
@@ -165,8 +176,10 @@ export function BrowserImportWizard({
             }
           />
         ) : (
-          <ConfigureStep
+          // bottega: Use the same setup step for every source browser.
+          <BrowserImportSetup
             source={source}
+            newProfileId={newProfileId}
             destinationEnvironmentName={destinationEnvironmentName}
             targetProfiles={targetProfiles}
             canCreateProfile={canCreateProfile}
@@ -222,38 +235,6 @@ function QuitStep({
     </>
   );
 }
-
-function cookieCountLabel(
-  count: number | undefined,
-  resolve: MessageResolver,
-  formatCount: (value: number) => string,
-): string | undefined {
-  if (count === undefined) return undefined;
-  if (count === 0) return resolve(msg("no cookies"));
-  return resolve(
-    msg`${plural(
-      { count },
-      {
-        one: part`${{ formatted: formatCount(count) }} cookie`,
-        other: part`${{ formatted: formatCount(count) }} cookies`,
-      },
-    )}`,
-  );
-}
-
-type ConfigureStepProps = {
-  readonly source: BrowserImportSource;
-  readonly destinationEnvironmentName: string;
-  readonly targetProfiles: ReadonlyArray<WizardTargetProfile>;
-  readonly canCreateProfile: boolean;
-  readonly sourceProfileDirectory: string;
-  readonly onSourceProfileChange: (directory: string) => void;
-  readonly target: WizardTargetSelection;
-  readonly targetError: string | undefined;
-  readonly onTargetChange: (target: WizardTargetSelection) => void;
-  readonly onCancel: () => void;
-  readonly onImport: () => void;
-};
 
 function FullDiskAccessStep({
   source,
@@ -346,153 +327,6 @@ function FullDiskAccessStep({
         </PermissionContinueButton>
       </DialogFooter>
     </>
-  );
-}
-function ConfigureStep({
-  source,
-  destinationEnvironmentName,
-  targetProfiles,
-  canCreateProfile,
-  sourceProfileDirectory,
-  onSourceProfileChange,
-  target,
-  targetError,
-  onTargetChange,
-  onCancel,
-  onImport,
-}: ConfigureStepProps) {
-  const gt = useGT();
-  const m = useMessages();
-  const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
-  const targetMissing =
-    target.kind === "existing" &&
-    !targetProfiles.some((profile) => profile.id === target.profileId);
-  const targetUncreatable = target.kind === "new" && !canCreateProfile;
-  const targetFeedback =
-    targetError ??
-    (targetMissing
-      ? gt`That profile is no longer available. Choose where to import these cookies.`
-      : targetUncreatable
-        ? gt`You've reached the profile limit. Choose an existing profile to import into.`
-        : undefined);
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle>
-          <T>
-            Import from <Var>{source.name}</Var>
-          </T>
-        </DialogTitle>
-        <DialogDescription>
-          <T>
-            Choose which cookies to import for <Var>{destinationEnvironmentName}</Var>.
-          </T>
-        </DialogDescription>
-      </DialogHeader>
-      <DialogPanel>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <section className="flex-1 space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {gt({ context: "source browser profile" })`From`}
-            </p>
-            {source.profiles.map((profile) => (
-              <SelectableTile
-                key={profile.directory}
-                selected={sourceProfileDirectory === profile.directory}
-                title={profile.name}
-                subtitle={cookieCountLabel(profile.cookieCount, m, formatCount)}
-                onSelect={() => onSourceProfileChange(profile.directory)}
-              />
-            ))}
-          </section>
-          <div className="flex shrink-0 items-center justify-center text-muted-foreground">
-            <ArrowDownIcon className="size-4 sm:hidden" />
-            <ArrowRightIcon className="hidden size-4 sm:block" />
-          </div>
-          <section className="flex-1 space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {gt({ context: "destination profile" })`Into`}
-            </p>
-            {canCreateProfile ? (
-              <SelectableTile
-                selected={target.kind === "new"}
-                title={gt`New profile`}
-                subtitle={gt`Created for these cookies`}
-                onSelect={() => onTargetChange({ kind: "new" })}
-              />
-            ) : null}
-            {targetProfiles.map((profile) => (
-              <SelectableTile
-                key={profile.id}
-                selected={target.kind === "existing" && target.profileId === profile.id}
-                title={profile.name}
-                subtitle={gt`Existing profile`}
-                onSelect={() => onTargetChange({ kind: "existing", profileId: profile.id })}
-              />
-            ))}
-          </section>
-        </div>
-        {targetFeedback ? (
-          <p role="alert" className="mt-3 text-sm text-destructive">
-            {targetFeedback}
-          </p>
-        ) : null}
-      </DialogPanel>
-      <DialogFooter>
-        <Button variant="outline" onClick={onCancel}>
-          <T>Cancel</T>
-        </Button>
-        <Button
-          disabled={sourceProfileDirectory === "" || targetMissing || targetUncreatable}
-          onClick={onImport}
-        >
-          {gt({ context: "verb" })`Import`}
-        </Button>
-      </DialogFooter>
-    </>
-  );
-}
-
-function SelectableTile({
-  selected,
-  title,
-  subtitle,
-  onSelect,
-}: {
-  readonly selected: boolean;
-  readonly title: string;
-  readonly subtitle?: string | undefined;
-  readonly onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onSelect}
-      className={cn(
-        "flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-        selected
-          ? "border-primary bg-primary/8"
-          : "border-border/60 hover:border-border hover:bg-muted/40",
-      )}
-    >
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-medium text-foreground">{title}</span>
-        {subtitle ? (
-          <span className="block truncate text-xs tabular-nums text-muted-foreground">
-            {subtitle}
-          </span>
-        ) : null}
-      </span>
-      <span
-        className={cn(
-          "grid size-4 shrink-0 place-items-center rounded-full border",
-          selected ? "border-primary bg-primary text-primary-foreground" : "border-input",
-        )}
-      >
-        {selected ? <CheckIcon className="size-2.5" /> : null}
-      </span>
-    </button>
   );
 }
 
