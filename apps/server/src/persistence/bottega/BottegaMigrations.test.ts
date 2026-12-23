@@ -19,6 +19,7 @@ import { runServicePreflight } from "../../cloud/servicePreflight.ts";
 import { SERVICE_LAUNCHER_PROTOCOL } from "../../cloud/serviceProtocol.ts";
 import { BUILD_MIGRATION_HEAD, databaseMigrationHead } from "../databaseMigrationHead.ts";
 import { hasPendingMigrations, migrationManifest, runMigrations } from "../Migrations.ts";
+import * as SqlitePersistence from "../Sqlite.ts";
 import AppAiCalls from "./001_AppAiCalls.ts";
 import ProjectMove from "./006_ProjectMove.ts";
 import BasePendingWritebacks from "./007_BasePendingWritebacks.ts";
@@ -534,6 +535,28 @@ describe("Bottega migrations", () => {
       assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
       assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), bottegaMigrationManifest);
     }).pipe(memory),
+  );
+});
+
+it.layer(NodeServices.layer)("Bottega migrations when the server opens its database", (it) => {
+  // An upgrade between two builds with the same upstream migrations has only Bottega's to run.
+  it.effect("runs them when the upstream sequence is current", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const databasePath = path.join(
+        yield* fs.makeTempDirectoryScoped({ prefix: "bottega-upgrade-" }),
+        "state.sqlite",
+      );
+      yield* runMigrations({ toMigrationInclusive: BUILD_MIGRATION_HEAD }).pipe(
+        Effect.provide(NodeSqliteClient.layer({ filename: databasePath })),
+      );
+
+      const recorded = yield* ledger(BOTTEGA_LEDGER).pipe(
+        Effect.provide(SqlitePersistence.layerFromPath(databasePath)),
+      );
+      assert.deepStrictEqual(recorded, bottegaMigrationManifest);
+    }),
   );
 });
 
