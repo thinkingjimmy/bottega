@@ -85,4 +85,16 @@ describe("banner dismissal", () => {
       ),
     ).toBe(false);
   });
+  it("does not show a banner before the provider's first check has finished", () => {
+    const notCheckedYet: ServerProvider = {
+      ...healthy,
+      installed: false,
+      version: null,
+      status: "warning",
+      auth: { status: "unknown" },
+      message: "Claude provider status has not been checked in this session yet.",
+      setup: { canInstall: true, canAuthenticate: true },
+    };
+    expect(getProviderStatusBannerKey(notCheckedYet)).toBeNull();
+  });
 });
