@@ -4,6 +4,31 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-23 — v0.2.6
+
+- Choose Move to another computer in the project menu to transfer files, Base tables, published Apps and documents to another computer on your account.
+- Before you confirm a move, check what will stay on the original computer, including read-only copies of past conversations.
+- After a move, pinned shortcuts on your phone can find the same App or Base table when you connect directly to the new computer.
+- When you snooze a conversation, choose Write to your future self to leave a postcard that appears below the last message when the conversation returns.
+- Tap a stack of images in a message to spread them out in the order they were attached, then tap again to fold them back up.
+  ![Three route screenshots unfold in the same order on desktop and iOS.](/changelog/v0.2.6/image-stack.gif)
+- With Thread groups and Multi-column enabled in Labs, you can follow several conversations in a group side by side.
+- On mobile, switch to another conversation in the same group without returning to the sidebar.
+- In the desktop model picker, use the icons across the top to switch providers or open More providers to see the rest.
+- In Space, organize documents and Base tables in nested folders within each project.
+- Set a default design system for a folder so new designs and slides inherit its styles.
+- Start a new conversation in the same project and ask Bottega to find and edit an existing document or slide deck.
+- In Base, preview image and video attachments directly in a table and open them full screen.
+- Use the Project file field in Base to link to the original file and open it from a row without uploading a copy.
+- When you switch between conversations that use the same App or Base table in a project, the side panel keeps it open.
+- External links in an HTML file preview now open in Bottega’s built-in browser.
+- In Connect, use Remote control to stop other devices from using a computer while keeping it signed in.
+- If you reach your plan’s computer limit, you can switch remote control from another computer to the one you’re using.
+- Open Limits under Usage to compare five-hour and weekly allowances side by side, with the reset time above each bar.
+  ![Each model has a five-hour bar on the left and a weekly bar on the right, with reset times above.](/changelog/v0.2.6/usage-limits.png)
+- In Breakdown, sort models by cost or tokens and select one to see its usage over time.
+- The desktop app retries a failed background update check before showing a warning.
+
 ## 2026-12-20 — v0.2.5
 
 - Type /fork to try another approach in a new conversation that starts from the latest reply.

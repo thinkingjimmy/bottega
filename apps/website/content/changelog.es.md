@@ -2,6 +2,31 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-23 — v0.2.6
+
+- Elige Mover a otro ordenador en el menú del proyecto para trasladar los archivos, las tablas de Base, las aplicaciones publicadas y los documentos a otro ordenador de tu cuenta.
+- Antes de confirmar el traslado, puedes consultar qué se queda en el ordenador de origen, incluidas las conversaciones anteriores en modo de solo lectura.
+- Tras el traslado, los accesos directos fijados en el móvil pueden localizar la misma aplicación o tabla de Base al conectarte directamente al nuevo ordenador.
+- Al posponer una conversación, elige Escribe a tu yo del futuro para dejar una postal que aparecerá bajo el último mensaje cuando vuelva la conversación.
+- Toca una pila de imágenes en un mensaje para desplegarlas en el orden en que se adjuntaron y vuelve a tocar para recogerlas.
+  ![Tres capturas de rutas se despliegan en el mismo orden en el escritorio y en iOS.](/changelog/v0.2.6/image-stack.gif)
+- Activa Grupos de hilos y Multicolumna en Experimentos para ver varias conversaciones del mismo grupo en paralelo.
+- En el móvil, cambia de conversación dentro de un grupo sin volver a la barra lateral.
+- Usa los iconos de la parte superior del selector de modelos de escritorio para cambiar de proveedor o abre Más proveedores para ver el resto.
+- En Espacio, organiza los documentos y las tablas de Base en carpetas y subcarpetas de cada proyecto.
+- Asigna un sistema de diseño predeterminado a una carpeta para que los nuevos diseños y presentaciones hereden sus estilos.
+- Abre otra conversación en el mismo proyecto y pide a Bottega que busque y edite un documento o una presentación existente.
+- En Base puedes previsualizar imágenes y vídeos adjuntos en la tabla y abrirlos a pantalla completa.
+- Usa el campo Archivo del proyecto de Base para enlazar el archivo original y abrirlo desde una fila sin subir una copia.
+- Al cambiar de conversación en un proyecto, la misma aplicación o tabla de Base se mantiene abierta en el panel lateral.
+- Los enlaces externos de la vista previa de un archivo HTML se abren en el navegador integrado de Bottega.
+- Al desactivar Control remoto en Connect, mantienes la sesión iniciada en el ordenador y bloqueas el acceso desde otros dispositivos.
+- Si alcanzas el límite de ordenadores de tu plan, puedes transferir el acceso remoto de otro ordenador al que estás usando.
+- Abre Límites en Uso para comparar las cuotas de cinco horas y semanales en paralelo y ver cuándo se restablece cada una.
+  ![Cada modelo muestra la cuota de cinco horas a la izquierda y la semanal a la derecha, con las horas de restablecimiento encima.](/changelog/v0.2.6/usage-limits.png)
+- En Desglose, ordena los modelos por coste o por tokens y selecciona uno para ver cómo ha evolucionado su uso.
+- Si la búsqueda de actualizaciones en segundo plano falla, la aplicación de escritorio vuelve a intentarlo antes de mostrar un aviso.
+
 ## 2026-12-20 — v0.2.5
 
 - Escribe /fork para probar otra idea en una conversación nueva que parte de la última respuesta.
