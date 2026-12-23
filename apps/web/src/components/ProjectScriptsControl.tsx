@@ -13,14 +13,16 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { projectScriptMenuLabel } from "@t3tools/shared/projectScriptsCopy";
+// bottega: Use the thread details icon set.
 import {
   ChevronDownIcon,
   DownloadIcon,
-  MoreHorizontalIcon,
+  EllipsisIcon as MoreHorizontalIcon,
+  PlayIcon,
   PlusIcon,
   SettingsIcon,
   WrenchIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import React, { useState } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 
@@ -324,7 +326,8 @@ export default function ProjectScriptsControl({
               onOpenChange={(open) => openActionsMenu({ scripts: open, imports: false })}
             >
               <MenuSubTrigger density="touch">
-                <ScriptIcon icon="play" className="size-4" />
+                {/* bottega: Keep the action menu separate from user-chosen script icons. */}
+                <PlayIcon className="size-4" />
                 <MenuItemLabel>
                   <T>Project actions</T>
                 </MenuItemLabel>

@@ -43,7 +43,7 @@ import { replaceComposerContextReferences } from "@t3tools/shared/composerContex
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { plural, part, useGT, useMessages } from "gt-react";
-import { PlusIcon, SearchIcon, SettingsIcon, SquarePenIcon } from "lucide-react";
+import { PlusIcon, SearchIcon, SettingsIcon, SquarePenIcon } from "~/bottega/icons";
 import {
   useEffect,
   useRef,

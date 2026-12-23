@@ -7,7 +7,7 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { useGT, useMessages } from "gt-react";
-import { MailPlusIcon } from "lucide-react";
+import { MailPlusIcon } from "~/bottega/icons";
 
 import type { SnoozePreset } from "~/components/Sidebar.snooze";
 import { chooseSnooze } from "./chooseSnooze";

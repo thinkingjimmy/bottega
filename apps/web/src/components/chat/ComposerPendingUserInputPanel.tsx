@@ -1,7 +1,8 @@
 import { type RuntimeRequestId, type ScopedThreadRef } from "@t3tools/contracts";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useGT } from "gt-react";
-import { CheckIcon, MessageCircleQuestionIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { CheckIcon, MessageCircleQuestionIcon } from "~/bottega/icons";
 import {
   memo,
   use,

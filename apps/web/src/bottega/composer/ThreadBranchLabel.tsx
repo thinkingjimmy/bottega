@@ -4,7 +4,7 @@
  * [POS]: Shared by the primary and secondary branch pickers in thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon } from "~/bottega/icons";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { MiddleTruncate } from "~/components/ui/middle-truncate";
 

@@ -18,7 +18,8 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
-import { GitBranchIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import { GitBranchIcon } from "~/bottega/icons";
 import {
   useEffect,
   useEffectEvent,

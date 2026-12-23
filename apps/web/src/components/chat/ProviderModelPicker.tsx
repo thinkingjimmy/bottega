@@ -14,7 +14,8 @@ import {
 } from "@t3tools/contracts";
 import { RegistryContext } from "@effect/atom-react";
 import { T, useGT, plural, part } from "gt-react";
-import { ChevronDownIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { ChevronDownIcon } from "~/bottega/icons";
 import {
   memo,
   type ReactNode,

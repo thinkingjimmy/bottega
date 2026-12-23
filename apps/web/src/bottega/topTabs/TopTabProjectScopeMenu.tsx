@@ -12,7 +12,13 @@ import {
 } from "@t3tools/client-runtime/state/project-grouping";
 import type { ContextMenuSource, EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
+import {
+  CheckIcon,
+  FolderIcon,
+  FolderPlusIcon,
+  ProjectFilterIcon,
+  SettingsIcon,
+} from "~/bottega/icons";
 import {
   useReducer,
   useRef,
@@ -309,7 +315,7 @@ export function TopTabProjectScopeMenu({
                 />
               </span>
             ) : (
-              <ListFilterIcon className="size-3.5" />
+              <ProjectFilterIcon className="size-3.5" />
             )}
             {environmentFiltered ? (
               <span

@@ -13,7 +13,9 @@ import { preloadPullRequestDetailPanel } from "./rightPanelSurfacePreload";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, PullRequestRef } from "@t3tools/contracts";
-import { EyeIcon, EyeOffIcon, GitBranchIcon, TriangleAlertIcon } from "lucide-react";
+import { TriangleAlertIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import { EyeIcon, EyeOffIcon, GitBranchIcon } from "~/bottega/icons";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
 import type { ComposerThreadTarget } from "~/composerDraftStore";

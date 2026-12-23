@@ -7,7 +7,7 @@
 import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
-import { CheckIcon, CircleDotIcon, CircleIcon, ListChecksIcon } from "lucide-react";
+import { CheckIcon, CircleDotIcon, CircleIcon, ListChecksIcon } from "~/bottega/icons";
 
 import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
 import { cn } from "~/lib/utils";

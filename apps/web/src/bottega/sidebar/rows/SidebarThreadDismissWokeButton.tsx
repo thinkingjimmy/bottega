@@ -4,7 +4,7 @@
  * [POS]: Owns Woke hover-action selection and the one-click dismiss control beside SidebarThreadRow.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { AlarmClockOffIcon } from "lucide-react";
+import { DismissWokeIcon } from "~/bottega/icons";
 import { T, useGT } from "gt-react";
 import type { ReactNode } from "react";
 
@@ -54,7 +54,7 @@ export function SidebarThreadSnoozeActionSlot(props: {
           />
         }
       >
-        <AlarmClockOffIcon aria-hidden />
+        <DismissWokeIcon aria-hidden />
       </TooltipTrigger>
       <TooltipPopup>
         <T>Dismiss Woke notification</T>

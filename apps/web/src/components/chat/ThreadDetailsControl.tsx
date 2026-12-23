@@ -13,7 +13,8 @@ import {
   THREAD_DETAILS_PANEL_ICON_ACTION_CLASS,
   THREAD_DETAILS_PANEL_META_ACTION_CLASS,
 } from "./threadDetailsPanelStyles";
-import { ChevronDownIcon, ChevronsUpDownIcon, ChevronUpIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import { ChevronDownIcon, ChevronsUpDownIcon, ChevronUpIcon } from "~/bottega/icons";
 
 const titleRow = cn(
   THREAD_DETAILS_PANEL_ROW_CLASS,

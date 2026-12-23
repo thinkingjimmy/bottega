@@ -5,7 +5,8 @@ import {
   type ThreadIssueLink,
 } from "@t3tools/contracts";
 import { useGT, useLocale, plural, part } from "gt-react";
-import { MessageSquareIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import { MessageCircleIcon as MessageSquareIcon } from "~/bottega/icons";
 import type { MouseEvent } from "react";
 
 import { cn } from "~/lib/utils";

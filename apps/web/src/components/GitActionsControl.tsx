@@ -39,7 +39,14 @@ import { memo, useEffect, useEffectEvent, useId, useRef, useState } from "react"
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { useNowSecond } from "../hooks/useNowSecond";
 import { flushSync } from "react-dom";
-import { CheckIcon, ChevronDownIcon, GitBranchPlusIcon, LockIcon, GlobeIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  GitBranchPlusIcon,
+  LockIcon,
+  GlobeIcon,
+} from "~/bottega/icons";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup } from "~/components/ui/radio-group";
 import { Spinner } from "~/components/ui/spinner";

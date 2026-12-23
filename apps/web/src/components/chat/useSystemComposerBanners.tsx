@@ -13,7 +13,8 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { CloudOffIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { CloudOffIcon } from "~/bottega/icons";
 import { NoticeIconAction } from "~/bottega/composer/ComposerNoticeStrips";
 // bottega: Build the calm/escalated unavailable host composer strip in a Bottega module.
 import { useEnvironmentUnavailableComposerBanner } from "~/bottega/composer/environmentReconnectNotice";

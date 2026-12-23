@@ -10,16 +10,15 @@ import type {
   GitActionProgressPhase,
 } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
+import { InfoIcon, TriangleAlertIcon } from "lucide-react";
 import {
   CircleCheckIcon,
   CloudDownloadIcon,
   CloudUploadIcon,
   GitBranchPlusIcon,
   GitCommitIcon,
-  InfoIcon,
   RotateCcwIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import { useState } from "react";
 
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
@@ -97,8 +96,8 @@ const glyphs = {
   commit: GitCommitIcon,
   push: CloudUploadIcon,
   commit_push: CloudUploadIcon,
-  commit_push_pr: PullRequestGlyph.pullRequest,
-  create_pr: PullRequestGlyph.pullRequest,
+  commit_push_pr: PullRequestGlyph.create,
+  create_pr: PullRequestGlyph.create,
   publish: CloudUploadIcon,
   pull: CloudDownloadIcon,
   retry: RotateCcwIcon,

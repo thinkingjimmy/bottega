@@ -7,11 +7,12 @@
 import type { ContextMenuItem, ContextMenuOptions, ContextMenuSource } from "@t3tools/contracts";
 import { type M, mSource, msg } from "gt-react";
 
+// bottega: Share the thread action artwork with the React palette.
+import { drawMenuIcon } from "./bottega/icons/menu";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
-// bottega: Delegate missing icons, quick-action bar layout, and aligned leading slots to Bottega's menu module.
+// bottega: Delegate quick-action bar layout, and aligned leading slots to Bottega's menu module.
 import {
   appendContextMenuLeadingSlot,
-  BOTTEGA_CONTEXT_MENU_ICONS,
   mountContextMenuQuickActions,
   resolveQuickBarKeyTarget,
 } from "./bottega/menus/contextMenuQuickActions";
@@ -198,13 +199,15 @@ const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<stri
     { tag: "line", attrs: { x1: "10", x2: "10", y1: "11", y2: "17" } },
     { tag: "line", attrs: { x1: "14", x2: "14", y1: "11", y2: "17" } },
   ],
-  // bottega: Cover pop-out and submenu icons used by Bottega menus.
-  ...BOTTEGA_CONTEXT_MENU_ICONS,
 };
 
-function createIconElement(name: string, tone: "neutral" | "destructive"): SVGSVGElement | null {
-  const paths = ICON_PATHS[name];
-  if (!paths || typeof document.createElementNS !== "function") {
+// bottega: Some opposite actions share an upstream icon name.
+function createIconElement(
+  name: string,
+  tone: "neutral" | "destructive",
+  actionId?: string,
+): SVGSVGElement | null {
+  if (typeof document.createElementNS !== "function") {
     return null;
   }
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -222,6 +225,10 @@ function createIconElement(name: string, tone: "neutral" | "destructive"): SVGSV
       ? "size-4.5 shrink-0 sm:size-4"
       : "size-4.5 shrink-0 text-muted-foreground sm:size-4",
   );
+  // bottega: The original renderer remains the fallback for other actions.
+  if (drawMenuIcon(svg, name, actionId)) return svg;
+  const paths = ICON_PATHS[name];
+  if (!paths) return null;
   for (const node of paths) {
     const child = document.createElementNS(SVG_NS, node.tag);
     for (const [key, value] of Object.entries(node.attrs)) {

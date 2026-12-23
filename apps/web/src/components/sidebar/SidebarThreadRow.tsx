@@ -87,18 +87,16 @@ import {
 } from "@t3tools/contracts";
 
 import type { TimestampFormat } from "@t3tools/contracts/settings";
+import { CircleAlertIcon, CircleDashedIcon, CircleDotDashedIcon } from "lucide-react";
+// bottega: Use the sidebar icon set.
 import {
-  AlarmClockOffIcon,
+  WakeIcon as AlarmClockOffIcon,
   ArrowRightLeftIcon,
-  CheckIcon,
-  CircleAlertIcon,
   CircleCheckIcon,
-  CircleDashedIcon,
-  CircleDotDashedIcon,
   ClockIcon,
   EllipsisIcon,
   BotIcon,
-  FolderGit2Icon,
+  FolderGitIcon as FolderGit2Icon,
   GitBranchIcon,
   PinIcon,
   PinOffIcon,
@@ -106,7 +104,7 @@ import {
   TerminalIcon,
   Undo2Icon,
   UnplugIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import {
   memo,
   useRef,
@@ -1756,7 +1754,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           />
         }
       >
-        {isUnsettleAction ? <Undo2Icon aria-hidden /> : <CheckIcon aria-hidden />}
+        {/* bottega: Match the settle and reopen controls in the thread menu. */}
+        {isUnsettleAction ? <Undo2Icon aria-hidden /> : <CircleCheckIcon aria-hidden />}
       </TooltipTrigger>
       {/* bottega: Match the adjacent Snooze button's tooltip placement. */}
       <TooltipPopup>

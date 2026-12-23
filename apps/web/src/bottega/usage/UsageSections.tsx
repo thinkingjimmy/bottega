@@ -18,14 +18,14 @@ import {
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { msg, useGT, useMessages } from "gt-react";
+import { LoaderCircleIcon } from "lucide-react";
 import {
   ArrowUpRightIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   LayersIcon,
-  LoaderCircleIcon,
-  Minimize2Icon,
-} from "lucide-react";
+  MinimizeIcon,
+} from "~/bottega/icons";
 import { type ReactElement, type ReactNode, useId, useState } from "react";
 
 import { ThreadDetailsCollapsibleSection } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
@@ -187,7 +187,7 @@ export function ContextSection({
                   compact.compacting ? (
                     <LoaderCircleIcon className="animate-spin" />
                   ) : (
-                    <Minimize2Icon />
+                    <MinimizeIcon />
                   )
                 }
                 render={(props) => (

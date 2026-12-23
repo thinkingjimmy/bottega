@@ -21,13 +21,14 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
+// bottega: Use the thread details icon set.
 import {
   ChevronsUpDownIcon,
-  FolderGit2Icon,
+  FolderGitIcon as FolderGit2Icon,
   FolderGitIcon,
   PinOffIcon,
   PlusIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import { useMessages, msg, T, useGT } from "gt-react";
 import { memo, useState } from "react";
 

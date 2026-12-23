@@ -22,11 +22,12 @@ import {
   FileIcon,
   FolderIcon,
   PaperclipIcon,
-  PencilIcon,
+  WhiteboardIcon,
   PlusIcon,
   ScanEyeIcon,
   XIcon,
-} from "lucide-react";
+  CreateIcon,
+} from "~/bottega/icons";
 import { ContextChip, ContextChipAction, ContextChipLabel } from "~/components/ContextChip";
 import { Button } from "~/components/ui/button";
 import {
@@ -154,7 +155,7 @@ export function ComposerSkillMenu({
         ) : null}
         {onSketch && (
           <MenuItem onClick={onSketch}>
-            <PencilIcon aria-hidden />
+            <WhiteboardIcon aria-hidden />
             <MenuItemLabel>{gt`Sketch`}</MenuItemLabel>
           </MenuItem>
         )}
@@ -170,7 +171,7 @@ export function ComposerSkillMenu({
             {(onAttach || onSketch || onMention) && <MenuSeparator />}
             <MenuSub>
               <MenuSubTrigger>
-                <PlusIcon aria-hidden />
+                <CreateIcon aria-hidden />
                 <MenuItemLabel>{gt`Create`}</MenuItemLabel>
               </MenuSubTrigger>
               <MenuSubPopup align="end" sideOffset={5} className={createSubMenuWidth}>

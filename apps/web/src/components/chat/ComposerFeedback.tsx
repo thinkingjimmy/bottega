@@ -3,7 +3,8 @@ import {
   type CodexFeedbackSubmission,
 } from "@t3tools/client-runtime/state/threads";
 import { mSource, msg } from "gt-react";
-import { MessageSquareIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { MessageCircleIcon as MessageSquareIcon } from "~/bottega/icons";
 
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 import type { MessageResolver } from "../../i18n/messages";

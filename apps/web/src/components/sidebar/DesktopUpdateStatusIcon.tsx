@@ -1,5 +1,7 @@
 import { RefreshIcon } from "~/components/ui/refresh-icon";
-import { CheckIcon, CircleArrowUpIcon, DownloadIcon, RotateCwIcon } from "lucide-react";
+import { RotateCwIcon } from "lucide-react";
+// bottega: Use the sidebar icon set.
+import { CheckIcon, CircleArrowUpIcon, DownloadIcon } from "~/bottega/icons";
 import type { AnimationEventHandler } from "react";
 
 const DOWNLOAD_PROGRESS_RADIUS = 14;

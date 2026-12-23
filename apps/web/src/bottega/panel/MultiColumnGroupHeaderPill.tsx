@@ -9,7 +9,7 @@ import { canSnooze } from "@t3tools/client-runtime/state/thread-settled";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, useGT, useMessages } from "gt-react";
 import {
-  AlarmClockOffIcon,
+  WakeIcon,
   ChevronDownIcon,
   CircleCheckIcon,
   ClockIcon,
@@ -19,7 +19,7 @@ import {
   SquarePenIcon,
   Undo2Icon,
   UngroupIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import { useState } from "react";
 
 // bottega: One picker for notes and plain snoozes.
@@ -167,7 +167,7 @@ export function MultiColumnGroupHeaderPill({ groupContext }: MultiColumnGroupHea
 
         {groupContext.isSnoozed ? (
           <MenuItem disabled={!groupContext.canSettle} onClick={groupContext.onWakeGroup}>
-            <AlarmClockOffIcon />
+            <WakeIcon />
             <T>Wake group</T>
           </MenuItem>
         ) : (

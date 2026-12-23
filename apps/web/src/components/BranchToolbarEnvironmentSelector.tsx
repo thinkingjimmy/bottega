@@ -4,12 +4,14 @@ import { useAtomValue } from "@effect/atom-react";
 import { shortcutLabelForCommand } from "../keybindings";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { PlusIcon, ScaleIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import { PlusIcon, ScaleIcon } from "~/bottega/icons";
 import { memo } from "react";
 import { T, useGT } from "gt-react";
 
 import { ADD_TO_MACHINE_LABEL_CLASS, type EnvironmentOption } from "./BranchToolbar.logic";
-import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
+// bottega: Use line icons for detected machines and preserve explicit choices.
+import { RunOnMachineIcon } from "~/bottega/composer/ThreadControlIcons";
 import { useComposerMenuProps } from "./chat/composerEventScope";
 import {
   Select,
@@ -73,10 +75,8 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
         className="inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 border border-transparent px-1.75 font-normal text-muted-foreground/70 text-sm sm:h-6 sm:text-xs"
         data-composer-context-control
       >
-        <EnvironmentMachineIcon
-          kind={activeEnvironment?.machine ?? "server"}
-          className="size-3 shrink-0"
-        />
+        {/* bottega: Keep the machine glyph consistent with thread details. */}
+        <RunOnMachineIcon environment={activeEnvironment} className="size-3 shrink-0" />
         <ComposerContextLabel>{activeEnvironment?.label ?? gt`Run on`}</ComposerContextLabel>
       </span>
     );
@@ -120,10 +120,8 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
         {autoEnvironmentLabel ? (
           <ScaleIcon className="size-3 shrink-0" aria-hidden="true" />
         ) : (
-          <EnvironmentMachineIcon
-            kind={activeEnvironment?.machine ?? "server"}
-            className="size-3 shrink-0"
-          />
+          // bottega: Keep the machine glyph consistent with thread details.
+          <RunOnMachineIcon environment={activeEnvironment} className="size-3 shrink-0" />
         )}
         <ComposerContextLabel>
           <SelectValue />
@@ -155,7 +153,8 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
               disabled={onEnvironmentChange === undefined && env.environmentId !== environmentId}
             >
               <span className="inline-flex items-center gap-1.5">
-                <EnvironmentMachineIcon kind={env.machine} className="size-3" />
+                {/* bottega: Keep the machine glyph consistent with thread details. */}
+                <RunOnMachineIcon environment={env} className="size-3" />
                 {env.label}
               </span>
             </SelectItem>

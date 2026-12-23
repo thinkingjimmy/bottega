@@ -5,14 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  ArrowUpCircleIcon,
-  ArrowUpIcon,
-  CheckIcon,
-  ClockIcon,
-  DownloadIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { ArrowUpIcon, TriangleAlertIcon } from "lucide-react";
+import { CircleArrowUpIcon, CheckIcon, ClockIcon, DownloadIcon } from "~/bottega/icons";
 import type { AnimationEventHandler } from "react";
 
 import { DesktopUpdateStatusIcon } from "~/components/sidebar/DesktopUpdateStatusIcon";
@@ -272,7 +266,7 @@ export function UnifiedUpdateAnchorIcon({
   if (glyph === "manual") {
     return (
       <span data-update-glyph="manual" className="relative grid size-full place-items-center">
-        <ArrowUpCircleIcon aria-hidden="true" className={isTopBar ? "size-3.5" : "size-[15px]"} />
+        <CircleArrowUpIcon aria-hidden="true" className={isTopBar ? "size-3.5" : "size-[15px]"} />
       </span>
     );
   }

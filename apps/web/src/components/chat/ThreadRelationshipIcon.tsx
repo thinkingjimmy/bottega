@@ -1,6 +1,8 @@
 import type { ProviderDriverKind, ServerProvider } from "@t3tools/contracts";
 import { mSource, msg } from "gt-react";
-import { BotIcon, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import { BotIcon } from "~/bottega/icons";
 import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
 import {

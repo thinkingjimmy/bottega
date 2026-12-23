@@ -40,16 +40,17 @@ import {
   resolveUserMessagePresentation,
 } from "@t3tools/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
+// bottega: Use the composer icon set.
 import {
-  ArrowUpIcon,
+  SendIcon as ArrowUpIcon,
   CalendarClockIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  Clock3Icon,
+  ClockIcon as Clock3Icon,
   MessagesSquareIcon,
   PencilIcon,
   XIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import * as DateTime from "effect/DateTime";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";

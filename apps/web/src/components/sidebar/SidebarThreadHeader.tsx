@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
-import { SearchIcon, SquarePenIcon } from "lucide-react";
+// bottega: Use the sidebar icon set.
+import { SearchIcon, SquarePenIcon } from "~/bottega/icons";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,

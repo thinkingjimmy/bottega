@@ -14,18 +14,17 @@ import {
 } from "@t3tools/client-runtime/bottega/composer-trigger-menu";
 import { part, plural, useGT, useMessages } from "gt-react";
 import {
-  AppWindowIcon,
+  CreateIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CpuIcon,
   FolderIcon,
-  MessageSquareIcon,
-  MessagesSquareIcon,
-  PackageIcon,
-  PaperclipIcon,
+  MessageCircleIcon,
+  SkillIcon,
+  PlusIcon,
   ServerIcon,
   TerminalIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import type { ReactNode } from "react";
 import type { ComposerCommandItem } from "~/components/chat/ComposerCommandMenu";
 import { CommandGroup, CommandGroupLabel, CommandItem, CommandList } from "~/components/ui/command";
@@ -38,19 +37,19 @@ function CategoryIcon({ category }: { readonly category: ComposerTriggerCategory
     case "files":
       return <FolderIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
     case "threads":
-      return <MessagesSquareIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
+      return <MessageCircleIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
     case "skills":
-      return <PackageIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
+      return <SkillIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
     case "models":
       return <CpuIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
     case "machines":
       return <ServerIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
     case "create":
-      return <AppWindowIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
+      return <CreateIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
     case "add":
-      return <PaperclipIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
+      return <PlusIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
     case "conversation":
-      return <MessageSquareIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
+      return <MessageCircleIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
     case "provider":
       return <TerminalIcon aria-hidden className={CATEGORY_ICON_CLASS} />;
   }

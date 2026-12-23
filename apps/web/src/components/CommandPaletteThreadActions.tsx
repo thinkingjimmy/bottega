@@ -26,6 +26,8 @@ import {
   Trash2Icon,
 } from "lucide-react";
 
+// bottega: Give the palette the same action icons as the context menu.
+import { menuIcon } from "~/bottega/icons/menu";
 import { useThreadActionMenu } from "../hooks/useThreadActionMenu";
 import {
   ADDON_ICON_CLASS,
@@ -84,7 +86,8 @@ export function useCommandPaletteThreadActions(input: {
     item: ContextMenuItem<ThreadActionMenuId>,
   ): CommandPaletteActionItem | CommandPaletteSubmenuItem | null => {
     if (SKIPPED.has(item.id)) return null;
-    const Icon = item.icon ? ICONS[item.icon] : undefined;
+    // bottega: New upstream actions can still use the original palette icon.
+    const Icon = item.icon ? (menuIcon(item.icon, item.id) ?? ICONS[item.icon]) : undefined;
     const shared = {
       value: `thread-action:${item.id}`,
       searchTerms: [...(SEARCH_TERMS[item.id] ?? [])],

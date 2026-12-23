@@ -24,17 +24,17 @@ import {
 } from "@t3tools/client-runtime/environment";
 import { T, useGT } from "gt-react";
 import {
-  AppWindow,
-  Ellipsis,
-  ExternalLink,
+  AppWindowIcon,
+  EllipsisIcon,
+  ExternalLinkIcon,
   FolderInputIcon,
   HistoryIcon,
-  PanelRight,
+  PanelRightOpenIcon,
   PencilIcon,
-  Pin,
-  PinOff,
+  PinIcon,
+  PinOffIcon,
   SettingsIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import {
   type ComponentProps,
   type ReactNode,
@@ -163,7 +163,7 @@ export function AppActionsMenu({
           />
         }
       >
-        <Ellipsis />
+        <EllipsisIcon />
       </MenuTrigger>
       <MenuPopup align={align}>{children}</MenuPopup>
     </Menu>
@@ -181,7 +181,7 @@ export function AppSidebarMenuItem({
 }) {
   return (
     <MenuItem disabled={!available} onClick={() => void toggle()}>
-      {added ? <PinOff /> : <Pin />}
+      {added ? <PinOffIcon /> : <PinIcon />}
       {added ? <T>Remove from sidebar</T> : <T>Add to sidebar</T>}
     </MenuItem>
   );
@@ -333,7 +333,7 @@ export function AppMenu({
               )
             }
           >
-            <PanelRight />
+            <PanelRightOpenIcon />
             <T>Open beside chat</T>
           </MenuItem>
         ) : null}
@@ -351,7 +351,7 @@ export function AppMenu({
               );
             }}
           >
-            <ExternalLink />
+            <ExternalLinkIcon />
             <T>Open in new window</T>
           </MenuItem>
         )}
@@ -452,7 +452,7 @@ function useAppPicker({ target, shortcut, ...state }: AppPickerProps) {
   const openPanelApp = useOpenPanelApp(target);
   return {
     ...state,
-    icon: AppWindow,
+    icon: AppWindowIcon,
     label: <T>App</T>,
     shortcut,
     emptyHint: isPending ? <T>Loading apps…</T> : <T>No apps in this project</T>,

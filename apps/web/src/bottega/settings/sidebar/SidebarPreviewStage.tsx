@@ -14,20 +14,20 @@ import { createOnboardingSky, type OnboardingSky } from "@t3tools/shared/bottega
 import { useGT, useMessages } from "gt-react";
 import {
   BotIcon,
-  ChartNoAxesColumnIcon,
+  GaugeIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   FolderPlusIcon,
   GitBranchIcon,
   LaptopIcon,
-  ListFilterIcon,
+  ProjectFilterIcon,
   SearchIcon,
   SettingsIcon,
   SmartphoneIcon,
   SquarePenIcon,
   TerminalIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import {
@@ -773,7 +773,7 @@ export function SidebarPreviewStage({
             />
             <span aria-hidden className="flex items-center text-sidebar-muted-foreground">
               <span className="flex size-6.5 items-center justify-center">
-                <ListFilterIcon className="size-3.5" />
+                <ProjectFilterIcon className="size-3.5" />
               </span>
               <span className="flex size-6.5 items-center justify-center">
                 <FolderPlusIcon className="size-3.5" />
@@ -958,7 +958,7 @@ export function SidebarPreviewStage({
                 data-preview-usage-button="true"
                 className="flex size-6.5 shrink-0 items-center justify-center rounded-md"
               >
-                <ChartNoAxesColumnIcon className="size-3.5" />
+                <GaugeIcon className="size-3.5" />
               </span>
             )}
           </div>

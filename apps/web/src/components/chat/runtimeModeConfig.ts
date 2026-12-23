@@ -9,13 +9,14 @@ import type {
 } from "@t3tools/contracts";
 import { mSource, msg, type Msg } from "gt-react";
 import type { MessageResolver } from "~/i18n/messages";
+import type { LucideIcon } from "lucide-react";
+// bottega: Use the composer icon set.
 import {
-  type LucideIcon,
   LockIcon,
-  PenLineIcon,
+  PencilIcon as PenLineIcon,
   ShieldCheckIcon,
   ShieldOffIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 
 export const runtimeModeConfig: Record<
   RuntimeMode,

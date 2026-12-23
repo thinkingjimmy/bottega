@@ -8,7 +8,7 @@
 import type { LegendListRef } from "@legendapp/list/react";
 import type { ProviderInstanceId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { SearchIcon, XIcon } from "lucide-react";
+import { SearchIcon, XIcon } from "~/bottega/icons";
 import {
   type ComponentProps,
   type Dispatch,

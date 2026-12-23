@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { T, Var } from "gt-react";
-import { BotIcon } from "lucide-react";
+import { BotIcon } from "~/bottega/icons";
 
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import { THREAD_DETAILS_PANEL_LABEL_CLASS } from "~/components/chat/threadDetailsPanelStyles";

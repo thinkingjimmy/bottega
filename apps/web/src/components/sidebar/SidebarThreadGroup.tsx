@@ -26,8 +26,9 @@ import type { ProjectIconColor, ScopedProjectRef, ThreadGroup } from "@t3tools/c
 // bottega: Hide upstream Sync 14 thread-group-appearance entry point pending product decision.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, useGT, useMessages } from "gt-react";
+// bottega: Use the sidebar icon set.
 import {
-  AlarmClockOffIcon,
+  WakeIcon as AlarmClockOffIcon,
   ClockIcon,
   ChevronDownIcon,
   CircleCheckIcon,
@@ -38,7 +39,7 @@ import {
   SquarePenIcon,
   Undo2Icon,
   UngroupIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { ThreadGroupIcon } from "../ProjectFavicon";

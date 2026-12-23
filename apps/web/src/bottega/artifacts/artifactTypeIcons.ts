@@ -6,25 +6,25 @@
  */
 
 import type { OpenArtifactTypeId } from "@t3tools/contracts";
+import type { LucideIcon } from "lucide-react";
 import {
-  BrushIcon,
-  ChartColumnIcon,
-  FileTextIcon,
+  WhiteboardIcon,
+  ChartBarIcon,
+  FileIcon,
   LayoutTemplateIcon,
-  PaletteIcon,
+  SwatchBookIcon,
   PresentationIcon,
-  Table2Icon,
-  VideoIcon,
-  type LucideIcon,
-} from "lucide-react";
+  TableIcon,
+  ClapperboardIcon,
+} from "~/bottega/icons";
 
 export const artifactTypeIcons = {
   design: LayoutTemplateIcon,
   slides: PresentationIcon,
-  docs: FileTextIcon,
-  whiteboard: BrushIcon,
-  sheets: Table2Icon,
-  data: ChartColumnIcon,
-  "design-system": PaletteIcon,
-  motion: VideoIcon,
+  docs: FileIcon,
+  whiteboard: WhiteboardIcon,
+  sheets: TableIcon,
+  data: ChartBarIcon,
+  "design-system": SwatchBookIcon,
+  motion: ClapperboardIcon,
 } satisfies Record<OpenArtifactTypeId, LucideIcon>;

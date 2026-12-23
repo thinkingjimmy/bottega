@@ -15,7 +15,14 @@ import {
 import { isLoopbackHost } from "@t3tools/shared/preview";
 import { useMessages, T, useGT, Var } from "gt-react";
 
-import { CableIcon, GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import {
+  CableIcon,
+  GlobeIcon,
+  StopServiceIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+} from "~/bottega/icons";
 import { type MouseEvent, useState } from "react";
 
 import {
@@ -313,7 +320,8 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                       {stoppingKey === key ? (
                         <Spinner aria-hidden size="xs" />
                       ) : (
-                        <SquareIcon aria-hidden className="size-3 fill-current" />
+                        // bottega: The service control uses the outlined stop icon.
+                        <StopServiceIcon aria-hidden className="size-3" />
                       )}
                     </SharedTooltipTrigger>
                   ) : null}

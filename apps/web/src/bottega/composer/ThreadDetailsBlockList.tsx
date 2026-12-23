@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useGT } from "gt-react";
-import { FolderGit2Icon } from "lucide-react";
+import { FolderGitIcon } from "~/bottega/icons";
 import { Fragment, type ReactNode, type Ref } from "react";
 
 import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
@@ -113,7 +113,7 @@ export function ThreadDetailsBlockList({
                   bodyId={`thread-details-${run[0]!.id}-group-body`}
                   title={groupTitles[group]}
                   accessibleTitle={groupTitles[group]}
-                  icon={<FolderGit2Icon aria-hidden />}
+                  icon={<FolderGitIcon aria-hidden />}
                   summary={
                     !codeExpanded && codeBranchSummary ? (
                       <span className="max-w-30 truncate">{codeBranchSummary}</span>

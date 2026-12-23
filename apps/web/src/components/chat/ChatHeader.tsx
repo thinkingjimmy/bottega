@@ -23,7 +23,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, Var } from "gt-react";
 // bottega: Use the same More icon as the sidebar thread actions.
-import { EllipsisIcon } from "lucide-react";
+import { EllipsisIcon } from "~/bottega/icons";
 import {
   memo,
   useEffect,

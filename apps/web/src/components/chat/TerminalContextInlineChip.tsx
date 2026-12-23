@@ -1,5 +1,6 @@
 import { useGT, useMessages } from "gt-react";
-import { TerminalIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { TerminalIcon } from "~/bottega/icons";
 
 import type { ContextPresentationCapability } from "../contextPresentationRegistry";
 import { ContextChipPopover, ContextChipShell } from "../contextChipParts";

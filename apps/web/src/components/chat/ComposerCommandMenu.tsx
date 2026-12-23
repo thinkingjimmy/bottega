@@ -28,18 +28,19 @@ import {
   type ServerProviderSkill,
   type ServerProviderSlashCommand,
 } from "@t3tools/contracts";
+import type { LucideIcon } from "lucide-react";
+// bottega: Use the composer icon set.
 import {
   BlocksIcon,
   FolderIcon,
-  MessagesSquareIcon,
-  PackageIcon,
+  MessageCircleIcon as MessagesSquareIcon,
+  SkillIcon as PackageIcon,
   PaperclipIcon,
-  PencilIcon,
+  WhiteboardIcon as PencilIcon,
   SettingsIcon,
   TerminalIcon,
   UserRoundIcon,
-  type LucideIcon,
-} from "lucide-react";
+} from "~/bottega/icons";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
 import { memo, useLayoutEffect, useRef } from "react";
 

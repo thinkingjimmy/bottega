@@ -15,7 +15,14 @@ import { ComposerContextLabel } from "./ComposerContextLabel";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { type M, msg, T, useGT, useMessages } from "gt-react";
-import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import {
+  GitBranchPlusIcon as FolderGit2Icon,
+  FolderGitIcon,
+  FolderIcon,
+  PlusIcon,
+  ScaleIcon,
+} from "~/bottega/icons";
 import {
   type Ref,
   type MouseEvent as ReactMouseEvent,
@@ -28,7 +35,8 @@ import {
 import { flushSync } from "react-dom";
 
 import { useComposerDraftStore, type DraftId } from "../composerDraftStore";
-import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
+// bottega: Use line icons for detected machines and preserve explicit choices.
+import { RunOnMachineIcon } from "~/bottega/composer/ThreadControlIcons";
 import { useProject, useThreadShellsForProjectRefs } from "../state/entities";
 import {
   ADD_TO_MACHINE_LABEL_CLASS,
@@ -218,8 +226,9 @@ const RunContextSelector = memo(function RunContextSelector({
   // A folder no worktree can come from runs threads in place, whatever mode was requested.
   const forceNewWorktree = offersWorkspaceModes && requestedForceNewWorktree;
   const effectiveEnvMode = offersWorkspaceModes ? requestedEnvMode : "local";
+  // bottega: Started threads also use worktree mode. Only a new worktree gets the plus sign.
   const WorkspaceIcon =
-    effectiveEnvMode === "worktree"
+    effectiveEnvMode === "worktree" && activeWorktreePath === null
       ? FolderGit2Icon
       : activeWorktreePath && offersWorkspaceModes
         ? FolderGitIcon
@@ -279,8 +288,9 @@ const RunContextSelector = memo(function RunContextSelector({
           aria-hidden="true"
         />
       ) : (
-        <EnvironmentMachineIcon
-          kind={activeEnvironment?.machine ?? "server"}
+        // bottega: Keep the machine glyph consistent with thread details.
+        <RunOnMachineIcon
+          environment={activeEnvironment}
           // Wide machine glyphs need a little more box to match the square row icons.
           className={
             isPanel ? cn(THREAD_DETAILS_PANEL_ICON_CLASS, "-mx-px size-4.5") : "size-3 shrink-0"
@@ -398,7 +408,8 @@ const RunContextSelector = memo(function RunContextSelector({
                     closeOnClick
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <EnvironmentMachineIcon kind={env.machine} className="size-3" />
+                      {/* bottega: Keep the machine glyph consistent with thread details. */}
+                      <RunOnMachineIcon environment={env} className="size-3" />
                       <span className="min-w-0 truncate">{env.label}</span>
                     </span>
                   </MenuRadioItem>
@@ -421,7 +432,8 @@ const RunContextSelector = memo(function RunContextSelector({
                         onClick={() => onAddToMachine(target.environmentId)}
                       >
                         <span className="flex min-w-0 items-center gap-1.5">
-                          <EnvironmentMachineIcon kind={target.machine} className="size-3" />
+                          {/* bottega: Keep the machine glyph consistent with thread details. */}
+                          <RunOnMachineIcon environment={target} className="size-3" />
                           <span className="min-w-0 truncate">{target.label}</span>
                         </span>
                       </MenuItem>

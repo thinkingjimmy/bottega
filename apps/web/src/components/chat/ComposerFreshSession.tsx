@@ -1,5 +1,6 @@
 import { mSource, msg } from "gt-react";
-import { EraserIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { EraserIcon } from "~/bottega/icons";
 
 import type { MessageResolver } from "../../i18n/messages";
 

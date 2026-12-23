@@ -22,7 +22,12 @@ import {
   useRemoteOpenState,
 } from "../../remoteOpen";
 import { useEnvironment } from "../../state/environments";
-import { ChevronDownIcon, MoreHorizontalIcon, SquareArrowOutUpRightIcon } from "lucide-react";
+// bottega: Use the thread details icon set.
+import {
+  ChevronDownIcon,
+  EllipsisIcon as MoreHorizontalIcon,
+  ExternalLinkIcon as SquareArrowOutUpRightIcon,
+} from "~/bottega/icons";
 
 import { Group, GroupSeparator } from "../ui/group";
 import {

@@ -3,13 +3,9 @@ import {
   secretRequestPrivacyNote,
 } from "@t3tools/client-runtime/secret-request";
 import { T, useGT, useMessages } from "gt-react";
-import {
-  ChevronDownIcon,
-  EyeIcon,
-  EyeOffIcon,
-  KeyRoundIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { TriangleAlertIcon } from "lucide-react";
+// bottega: Use the composer icon set.
+import { ChevronDownIcon, EyeIcon, EyeOffIcon, KeyRoundIcon } from "~/bottega/icons";
 import { useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";

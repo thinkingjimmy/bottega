@@ -9,7 +9,7 @@ import { AuthProvidersManageScope, type ServerProvider } from "@t3tools/contract
 import { cursorUsageWindowDetails, formatDuration } from "@t3tools/shared/usageLimitsCopy";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { part, plural, useGT, useMessages } from "gt-react";
-import { ArrowUpRightIcon, ChartNoAxesColumnIcon, ChevronRightIcon } from "lucide-react";
+import { ArrowUpRightIcon, GaugeIcon, ChevronRightIcon } from "~/bottega/icons";
 import { memo, type ReactNode, useId, useRef, useState } from "react";
 
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
@@ -678,7 +678,7 @@ function SidebarUsageRings({
                     />
                   }
                 >
-                  <ChartNoAxesColumnIcon />
+                  <GaugeIcon />
                 </TooltipTrigger>
                 <TooltipPopup side="top">
                   <div className="flex flex-col gap-0.5">
@@ -913,7 +913,7 @@ export const SidebarUsageEntry = memo(function SidebarUsageEntry({
                 size="icon"
                 data-sidebar-usage-button="true"
               >
-                <ChartNoAxesColumnIcon />
+                <GaugeIcon />
               </SidebarMenuButton>
             }
           />
