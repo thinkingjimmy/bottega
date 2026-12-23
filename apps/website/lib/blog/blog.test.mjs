@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses node:test/assert, blog pagination logic, and the real localized blog posts and cover assets.
- * [OUTPUT]: Verifies pagination slicing across Page 1 (lead + grid) and Page 2+ (grid only), page-rail ellipsis tokens, query parsing, cover/heading loading, and absence of draft placeholders.
+ * [OUTPUT]: Verifies topic routing, pinning, pagination slicing across Page 1 (lead + grid) and Page 2+ (grid only), page-rail ellipsis tokens, query parsing, cover/heading loading, and absence of draft placeholders.
  * [POS]: Unit test suite for the Blog data and pagination layer.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,8 +27,7 @@ const {
   resolveBlogTopicMetadata,
   sliceBlogPage,
 } = await import("./pagination.ts");
-const { getBlogSlugs, parseBlogMarkdown, readBlogPost, readBlogPosts, resolveSeriesNeighbors } =
-  await import("./posts.ts");
+const { getBlogSlugs, parseBlogMarkdown, readBlogPost, readBlogPosts } = await import("./posts.ts");
 const { BLOG_TOPICS, filterPostsByTopic, sortBlogPosts } = await import("./topics.ts");
 const { resolveRelatedPosts } = await import("./related.ts");
 const { en: enCatalog } = await import("../i18n/catalogs/en.ts");
@@ -87,8 +86,8 @@ test("static pagination routes, segment parsing, and page indicator handle valid
   assert.equal(blogPageLogicalPath(1), "/blog/");
   assert.equal(blogPageLogicalPath(0), "/blog/");
   assert.equal(blogPageLogicalPath(2), "/blog/page/2/");
-  assert.equal(blogTopicLogicalPath("craft"), "/blog/topic/craft/");
-  assert.equal(blogTopicLogicalPath("craft", 2), "/blog/topic/craft/page/2/");
+  assert.equal(blogTopicLogicalPath("workflow"), "/blog/topic/workflow/");
+  assert.equal(blogTopicLogicalPath("workflow", 2), "/blog/topic/workflow/page/2/");
 
   assert.equal(parseBlogPageSegment("", 3), null);
   assert.equal(parseBlogPageSegment("1", 3), null);
@@ -113,29 +112,32 @@ test("static pagination routes, segment parsing, and page indicator handle valid
   assert.equal(parseBlogRouteSegments(["page", "1"], eightSlugs), null);
   assert.equal(parseBlogRouteSegments(["page", "3"], eightSlugs), null);
   assert.equal(parseBlogRouteSegments(["unknown"], eightSlugs), null);
-  assert.equal(parseBlogRouteSegments(["topic", "craft"], eightSlugs), null);
+  assert.equal(parseBlogRouteSegments(["topic", "craft"], eightSlugs, { craft: 1 }), null);
 
-  const topicCounts = { craft: 8, workflow: 2, philosophy: 0 };
+  const topicCounts = { workflow: 8, philosophy: 2 };
   assert.deepEqual(buildBlogDynamicParams(["post-1"], topicCounts), [
     { slug: ["post-1"] },
-    { slug: ["topic", "craft"] },
-    { slug: ["topic", "craft", "page", "2"] },
     { slug: ["topic", "workflow"] },
+    { slug: ["topic", "workflow", "page", "2"] },
+    { slug: ["topic", "philosophy"] },
   ]);
-  assert.deepEqual(parseBlogRouteSegments(["topic", "craft"], ["post-1"], topicCounts), {
+  assert.deepEqual(parseBlogRouteSegments(["topic", "workflow"], ["post-1"], topicCounts), {
     kind: "topic",
-    topic: "craft",
+    topic: "workflow",
     page: 1,
   });
   assert.deepEqual(
-    parseBlogRouteSegments(["topic", "craft", "page", "2"], ["post-1"], topicCounts),
-    { kind: "topic", topic: "craft", page: 2 },
+    parseBlogRouteSegments(["topic", "workflow", "page", "2"], ["post-1"], topicCounts),
+    { kind: "topic", topic: "workflow", page: 2 },
   );
   assert.equal(
-    parseBlogRouteSegments(["topic", "craft", "page", "1"], ["post-1"], topicCounts),
+    parseBlogRouteSegments(["topic", "workflow", "page", "1"], ["post-1"], topicCounts),
     null,
   );
-  assert.equal(parseBlogRouteSegments(["topic", "philosophy"], ["post-1"], topicCounts), null);
+  assert.equal(
+    parseBlogRouteSegments(["topic", "philosophy"], ["post-1"], { philosophy: 0 }),
+    null,
+  );
   assert.equal(parseBlogRouteSegments(["topic", "unknown"], ["post-1"], topicCounts), null);
 
   for (const [locale, catalog] of [
@@ -222,10 +224,11 @@ const DRAFT_PLACEHOLDER_PATTERNS = [
   /Borrador inicial/,
 ];
 
-test("supplied blog covers exist on disk and featured article extracts headings across locales", () => {
+test("published posts keep their topics, cover assets, and featured headings across locales", () => {
   for (const locale of ["en", "zh-CN", "ja", "fr", "es"]) {
     const posts = readBlogPosts(locale);
     const bySlug = new Map(posts.map((post) => [post.slug, post]));
+    assert.equal(bySlug.get("why-switching-agents-matters")?.topic, "workflow", locale);
 
     for (const slug of SUPPLIED_COVER_SLUGS) {
       const post = bySlug.get(slug);
@@ -311,108 +314,25 @@ Body copy.`,
   }
 });
 
-test("blog pinning promotes leads while keeping craft series navigation strictly ordered", () => {
-  const craftFirst = parseBlogMarkdown(
-    "craft-first",
+test("pinning promotes a post on the main and topic pages without changing date order elsewhere", () => {
+  const pinned = parseBlogMarkdown(
+    "pinned",
     `---
-title: Craft First
-description: First in craft series.
-date: 2026-12-10
-category: Design & Guides
-topic: craft
-seriesOrder: 1
-author: Jimmy
----
-
-## Why
-Body.`,
-  );
-  const craftSecond = parseBlogMarkdown(
-    "craft-second",
-    `---
-title: Craft Second
-description: Second in craft series.
-date: 2026-12-18
-category: Design & Guides
-topic: craft
-seriesOrder: 2
-author: Jimmy
----
-
-## Step one
-Body.`,
-  );
-  const craftThirdPinned = parseBlogMarkdown(
-    "craft-third",
-    `---
-title: Craft Third
-description: Third in craft series, pinned for the lead slot.
-date: 2026-12-22
-category: Design & Guides
-topic: craft
-seriesOrder: 3
-pinned: true
-author: Jimmy
----
-
-## Details
-Body.`,
-  );
-  const workflowNewest = parseBlogMarkdown(
-    "workflow-newest",
-    `---
-title: Workflow Newest
-description: Newest workflow post.
-date: 2026-12-23
 category: Workflow
-author: Jimmy
+date: 2026-12-10
+pinned: true
 ---
 
 Body.`,
   );
+  const newer = { slug: "newer", date: "2026-12-18", topic: "workflow" };
+  const newest = { slug: "newest", date: "2026-12-22", topic: "philosophy" };
+  const posts = [newer, newest, pinned];
 
-  assert.equal(craftFirst.topic, "craft");
-  assert.equal(craftFirst.pinned, false);
-  assert.equal(craftFirst.seriesOrder, 1);
-  assert.equal(craftThirdPinned.pinned, true);
-  assert.equal(craftThirdPinned.seriesOrder, 3);
-  assert.equal(workflowNewest.topic, "workflow");
-
-  const fixture = [craftSecond, workflowNewest, craftFirst, craftThirdPinned];
-
-  // Pinned post rises to index 0 (the 7:5 lead) ahead of newer posts on both main and topic hubs.
+  assert.deepEqual(sortBlogPosts(posts), [pinned, newest, newer]);
+  assert.deepEqual(filterPostsByTopic(posts, "workflow"), [pinned, newer]);
   assert.deepEqual(
-    sortBlogPosts(fixture).map((post) => post.slug),
-    ["craft-third", "workflow-newest", "craft-second", "craft-first"],
+    sortBlogPosts(posts.map((post) => ({ ...post, pinned: false }))).map((post) => post.slug),
+    ["newest", "newer", "pinned"],
   );
-  assert.deepEqual(
-    filterPostsByTopic(fixture, "craft").map((post) => post.slug),
-    ["craft-third", "craft-first", "craft-second"],
-  );
-
-  // Without pinning, newest date wins on the main hub while craft follows seriesOrder.
-  const unpinnedFixture = fixture.map((post) => ({ ...post, pinned: false }));
-  assert.deepEqual(
-    sortBlogPosts(unpinnedFixture).map((post) => post.slug),
-    ["workflow-newest", "craft-third", "craft-second", "craft-first"],
-  );
-  assert.deepEqual(
-    filterPostsByTopic(unpinnedFixture, "craft").map((post) => post.slug),
-    ["craft-first", "craft-second", "craft-third"],
-  );
-
-  // Pinning part 3 must NOT reorder prev/next series navigation.
-  const thirdNeighbors = resolveSeriesNeighbors("craft-third", fixture);
-  assert.ok(thirdNeighbors);
-  assert.equal(thirdNeighbors.previous?.slug, "craft-second");
-  assert.equal(thirdNeighbors.next, null);
-  assert.equal(thirdNeighbors.index, 2);
-  assert.equal(thirdNeighbors.total, 3);
-
-  const firstNeighbors = resolveSeriesNeighbors("craft-first", fixture);
-  assert.ok(firstNeighbors);
-  assert.equal(firstNeighbors.previous, null);
-  assert.equal(firstNeighbors.next?.slug, "craft-second");
-  assert.equal(firstNeighbors.index, 0);
-  assert.equal(firstNeighbors.total, 3);
 });

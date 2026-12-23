@@ -64,7 +64,6 @@ export function BlogHubPageView({
       href: localizedPath(locale, blogTopicLogicalPath(topicId)),
       count: topicCounts[topicId],
       active: topic === topicId,
-      accent: topicId === "craft",
     })),
   ];
 
@@ -76,7 +75,6 @@ export function BlogHubPageView({
     date: post.date,
     category: post.category,
     pinned: post.pinned,
-    ...(post.seriesOrder !== undefined ? { seriesOrder: post.seriesOrder } : {}),
     readingTime: post.readingTime,
     cover: post.cover,
     ...(index === 0

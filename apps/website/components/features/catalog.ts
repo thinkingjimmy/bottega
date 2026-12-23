@@ -1,12 +1,11 @@
 /**
- * [INPUT]: Uses SiteCatalog feature copy and the shared GlyphName contract
+ * [INPUT]: Uses SiteCatalog feature copy for feature pages and navigation
  * [OUTPUT]: Exports stable feature identities, localized feature records, slug lookup, the Open Graph image, and public types
  * [POS]: Assembly boundary shared by home CTAs, header, sidebar, metadata, and feature pages
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { SiteCatalog } from "@/lib/i18n";
-import type { GlyphName } from "../icons";
 
 export const FEATURE_SLUGS = [
   "why-all-in-one",
@@ -28,7 +27,6 @@ type FeatureIdentity = {
   slug: FeatureSlug;
   label: string;
   menuCopy: string;
-  icon: GlyphName;
   deck: string;
 };
 
@@ -90,14 +88,12 @@ type DocumentCopy = {
 
 function documentFeature(
   slug: Exclude<FeatureSlug, "why-all-in-one" | "remote-control" | "review-ui">,
-  icon: GlyphName,
   copy: DocumentCopy,
   screenshot?: FeatureScreenshot,
 ): DocumentFeatureRecord {
   return {
     slug,
     layout: "document",
-    icon,
     label: copy.label,
     menuCopy: copy.menuCopy,
     title: copy.title,
@@ -120,7 +116,6 @@ export function featuresFor(catalog: SiteCatalog): FeatureRecord[] {
     {
       slug: "why-all-in-one",
       layout: "all-in-one",
-      icon: "layers",
       label: whyAllInOne.label,
       menuCopy: whyAllInOne.menuCopy,
       titleLines: catalog.home.workflow.title,
@@ -129,7 +124,6 @@ export function featuresFor(catalog: SiteCatalog): FeatureRecord[] {
     {
       slug: "remote-control",
       layout: "remote-control",
-      icon: "smartphone",
       label: remoteControl.label,
       menuCopy: remoteControl.menuCopy,
       title: remoteControl.title,
@@ -138,21 +132,20 @@ export function featuresFor(catalog: SiteCatalog): FeatureRecord[] {
     {
       slug: "review-ui",
       layout: "review-ui",
-      icon: "shieldCheck",
       label: reviewUi.label,
       menuCopy: reviewUi.menuCopy,
       title: reviewUi.title,
       deck: reviewUi.deck,
     },
-    documentFeature("apps", "grid", apps, {
+    documentFeature("apps", apps, {
       src: "/features/apps-library.jpg",
       ...apps.screenshot,
     }),
-    documentFeature("customizable", "pencilLine", customizable, {
+    documentFeature("customizable", customizable, {
       src: "/features/app-detail.jpg",
       ...customizable.screenshot,
     }),
-    documentFeature("base", "table", base),
+    documentFeature("base", base),
   ];
 }
 

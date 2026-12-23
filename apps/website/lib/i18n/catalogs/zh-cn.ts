@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses the English baseline and CatalogShape parity type
- * [OUTPUT]: Exports the complete Simplified Chinese website catalog, including Design Notes
+ * [OUTPUT]: Exports the complete Simplified Chinese website catalog, including the illustrated Features menu
  * [POS]: Simplified Chinese translation of every visitor-visible website string
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -26,28 +26,56 @@ export const zhCN = {
     menu: "网站导航",
     features: "功能",
     pricing: "定价",
-    designNotes: "设计手记",
-    designNotesCopy: "Bottega 与 T3 Code 的界面细节取舍与演示",
-    exploreLabel: "深入了解",
-    craft: "设计与用法",
-    craftCopy: "我喜欢的 Bottega 设计细节与轻教程连载",
-    compare: "产品对比",
-    compareCopy: "对比 T3 Code、Codex、Claude 与 Cursor",
+    designNotes: "设计细节",
+    designNotesCopy: "放大看一看，模型选择器里的细节。",
+    compare: "Bottega 和其他工具有什么不同？",
+    artwork: {
+      ask: "输入问题",
+      effort: "推理强度",
+      high: "高",
+      speed: "速度",
+      fast: "快速",
+    },
     blog: "博客",
     changelog: "更新日志",
   },
   designNotes: {
     metaDescription:
-      "对照 Bottega 和 T3 Code 的桌面模型选择面板，看看我为什么把模型、推理强度和响应速度排成一列。",
-    introduction: "Bottega 源自 T3 Code。这里记录我做过的设计取舍。",
+      "对比 Bottega 和 T3 Code 怎么选模型、怎么显示一条消息里的多张图，再看看如何在同一段对话里切换 Agent。",
+    introduction: "每天都用的功能，为什么这样设计？",
     modelPicker: {
-      title: "模型选择面板",
+      title: "选模型、调推理强度、设速度，一列就够了",
       rationale:
-        "在 T3 Code 里，我选完模型得往右看，调完推理强度又要折回左下角选速度。我把这几步排成一列，让视线一路往下走。",
+        "在 T3 Code 里，我选完模型得往右看，调完推理强度又要折回左下角选速度。在 Bottega 里，我把这三项排成一列，顺着往下选就行。",
       motion:
         "我还给推理滑杆加了点动效。拖动滑块，颜色跟着推理强度变。选「快速」，滑杆里亮起几道流光。切到「极速」，连光都跑得更快了。",
       description:
         "白线标出视线路径。在 T3 Code 里，视线从左向右，再折回左下方。在 Bottega 里，视线从上往下，依次经过服务商、模型、推理强度和速度。",
+    },
+    imageStack: {
+      title: "一条消息，两张图",
+      rationale:
+        "在 T3 Code 里，我能并排看两张封面，但第一张右边的圆规看不全。在 Bottega 里，我把图叠起来，第一张能看全，下面就是我的问题。",
+      caption: "点第一张试试。T3 Code 直接预览，Bottega 先展开。再点任一张预览，看完收起，接着读。",
+      demo: {
+        question: "这篇文章用哪张做封面？",
+        tools: "绘图工具和圆规",
+        paper: "纸、毛笔和墨水瓶",
+        expand: "展开 2",
+        collapse: "收起",
+        expandImages: "展开 2 张图片",
+        collapseImages: "收起图片",
+        preview: "预览「{image}」",
+        close: "关闭预览",
+        previous: "上一张",
+        next: "下一张",
+      },
+    },
+    switching: {
+      title: "换个 Agent，接着聊",
+      description:
+        "在同一段对话里选另一个 Agent，它会接着之前的内容做下去。你可以让一个 Agent 写代码，再让另一个检查，不用重新交代背景。",
+      link: "什么时候适合切换 Agent",
     },
     controls: {
       play: "播放模型选择演示",
@@ -59,7 +87,7 @@ export const zhCN = {
       topic: "桌面端 · 模型选择",
       title: "为什么把三列收成一列？",
       description: "对照两款产品的真实界面，看我怎样重新安排模型列表、推理强度和响应速度。",
-      link: "看设计手记",
+      link: "查看设计细节",
     },
   },
   download: {
@@ -97,8 +125,7 @@ export const zhCN = {
       pricing: "定价",
       compare: "全部对比",
       blog: "博客",
-      craft: "设计与用法",
-      designNotes: "设计手记",
+      designNotes: "设计细节",
       changelog: "更新日志",
       privacy: "隐私",
       terms: "服务条款",
@@ -570,11 +597,11 @@ export const zhCN = {
     },
   },
   blog: {
-    metaTitle: "Bottega 博客 — 本地优先 AI 与多 Agent 笔记",
-    metaDescription: "来自 Bottega 的产品思考、本地优先架构笔记与多 Agent 工作流实践。",
+    metaTitle: "和 Agent 一起做 Bottega",
+    metaDescription: "从第一张草图到最后一轮代码审查，我是怎么和 Agent 一起做产品的。",
     eyebrow: "博客",
-    title: "来自工坊的笔记。",
-    introduction: "记录我们为什么要做 Bottega——产品取舍、本地优先架构以及多 Agent 协作实践。",
+    title: "用 Bottega 做 Bottega",
+    introduction: "从第一张草图到最后一轮代码审查，我是怎么和 Agent 一起做产品的。",
     readPost: "阅读全文",
     leadSectionLabel: "精选导读",
     morePostsLabel: "更多文章",
@@ -583,24 +610,7 @@ export const zhCN = {
     topicNavLabel: "博客分类",
     allTopics: "全部",
     updatedLabel: "更新于 {date}",
-    seriesNav: {
-      label: "同系列连载",
-      previous: "上一篇",
-      next: "下一篇",
-      allInTopic: "查看全部设计与用法",
-    },
     topics: {
-      craft: {
-        label: "设计与用法",
-        metaTitle: "Bottega 设计与用法 — 功能细读与轻教程",
-        metaDescription:
-          "记录我最喜欢的 Bottega 设计细节与实用功能——既讲清为什么这样设计，也分享日常顺手的用法。",
-        seriesBanner: "记录我日常最喜欢的 Bottega 设计细节与功能，既讲取舍，也当轻教程看。",
-        designNotesCta: "看模型选择面板对比手记",
-        pageTitle: "Bottega 设计与用法 — 第 {page} 页",
-        pageDescription:
-          "Bottega 设计与用法第 {page} 页（共 {total} 页）——功能细读、设计取舍与轻量上手教程。",
-      },
       workflow: {
         label: "工作流",
         metaTitle: "Bottega 工作流 — 多 Agent 开发、验收与审查",
@@ -637,9 +647,9 @@ export const zhCN = {
       next: "下一页",
       pageIndicator: "第 {page} 页 / 共 {total} 页",
       pageLabel: "第 {page} 页",
-      pageTitle: "Bottega 博客 — 第 {page} 页",
+      pageTitle: "和 Agent 一起做 Bottega — 第 {page} 页",
       pageDescription:
-        "Bottega 博客第 {page} 页（共 {total} 页）——团队分享的产品故事、架构笔记与多 Agent 工作流指南。",
+        "第 {page} 页（共 {total} 页）——从第一张草图到最后一轮代码审查，我是怎么和 Agent 一起做产品的。",
     },
   },
   changelog: {
@@ -905,7 +915,7 @@ export const zhCN = {
       metaDescription:
         "接进你已订阅的各家 Agent，同一条对话随时换模型接力，把写需求、画界面、真机调试、上线验收、本地数据与手机遥控收在同一个工作台里。",
       label: "All-in-one",
-      menuCopy: "多模型接力、全流程与手机遥控",
+      menuCopy: "换个 Agent，在同一条对话里接着做。",
       deck: "接进你已订阅的各家 Agent，把写文档、画界面、真机调试、上线验收和手机遥控收在同一个软件里。上下文留在一个地方，你也不用来回切软件。",
     },
     "remote-control": {
@@ -913,7 +923,7 @@ export const zhCN = {
       metaDescription:
         "登录同一个 Bottega 账号即可自动互联。用手机派活、批准本机命令、双端同步查看 Canvas 画布与真机模拟器，文件与执行始终留在本机。",
       label: "远程控制",
-      menuCopy: "手机审批命令，同步操作 Canvas 与真机模拟器",
+      menuCopy: "让 Mac 继续工作，随时用手机或平板查看进度。",
       title: "离开工位，用手机和另一台电脑继续推进本机任务。",
       deck: "登录同一个 Bottega 账号即可自动互联。出门在外用手机派活、批准本机命令、同步看对话与 PR 进展，背后依然运行在你电脑已登录的 Agent CLI 与本地文件上。",
       rows: {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Uses DesktopAuthReturnPage, server-side SiteCatalog/CompareCatalog via LOCALES, featuresFor, buildSiteFooterCopy, and non-indexed no-referrer page metadata.
- * [OUTPUT]: Statically exports /auth/desktop/ for desktop OAuth browser return handoff with server-assembled localized header/footer chrome.
+ * [OUTPUT]: Statically exports /auth/desktop/ for desktop OAuth browser return handoff with localized header links and footer copy.
  * [POS]: Utility return route excluded from sitemap and search indexing.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -30,9 +30,8 @@ function buildChromeByLocale(): Record<Locale, DesktopAuthChrome> {
       const catalog = getCatalog(locale);
       const chrome: DesktopAuthChrome = {
         nav: catalog.nav,
-        features: featuresFor(catalog).map(({ slug, icon, label, menuCopy }) => ({
+        features: featuresFor(catalog).map(({ slug, label, menuCopy }) => ({
           slug,
-          icon,
           label,
           menuCopy,
         })),

@@ -70,8 +70,8 @@ export const compareZhCN = {
     sectionSummary: "快速结论",
     sectionDesign: "设计体验的区别",
     designExperienceBody:
-      "Bottega 沿用 T3 Code 的底层引擎，但独立打磨桌面与移动端界面。我们在「设计手记」里用对照演示记录了其中一些设计取舍。",
-    readDesignNotes: "查看设计手记",
+      "Bottega 沿用 T3 Code 的底层引擎。对照两个模型选择面板，看看布局如何影响操作顺序。",
+    readDesignNotes: "查看设计细节",
     sectionMatrix: "功能对比",
     sectionDifferences: "核心差异",
     sectionFaq: "常见问题",

@@ -1,19 +1,11 @@
 /**
  * [INPUT]: Uses site tokens, hairline borders, and shared .feature-layout classes.
- * [OUTPUT]: Styles the Editorial Magazine Blog hub (masthead, crawlable topic filter strip, craft series banner, 7:5 featured lead with pin/order badges, adaptive hairline card grid, architectural pagination), centered blog article layout, series prev/next nav, MDX prose, callouts, code blocks, tables, and back link.
+ * [OUTPUT]: Styles the Editorial Magazine Blog hub (masthead, crawlable topic filter strip, 7:5 featured lead with a pin badge, adaptive hairline card grid, architectural pagination), centered blog article layout, MDX prose, callouts, code blocks, tables, and back link.
  * [POS]: Presentation layer for /blog/, /blog/topic/[topic]/, and /blog/[slug]/ pages.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 /* ── Blog hub (Editorial Magazine) ───────────────────────────── */
-.blog-hub {
-  padding-top: 52px;
-}
-
-.blog-hub-intro {
-  padding-bottom: 28px;
-}
-
 .blog-hub-eyebrow {
   margin-bottom: 2px;
 }
@@ -60,58 +52,9 @@
   font-weight: 560;
 }
 
-.blog-topic-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.blog-topic-tab[aria-current="page"] .blog-topic-dot {
-  background: var(--app-primary-fg);
-}
-
 .blog-topic-count {
   font-size: 12px;
   opacity: 0.72;
-}
-
-.blog-series-banner {
-  border-top: 1px solid var(--line);
-  background: color-mix(in srgb, var(--accent) 6%, var(--card));
-}
-
-.blog-series-banner-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  padding-block: 14px;
-}
-
-.blog-series-banner-inner p {
-  color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-.blog-series-banner-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 560;
-  white-space: nowrap;
-}
-
-.blog-series-banner-link svg {
-  transition: transform 140ms ease;
-}
-
-.blog-series-banner-link:hover svg {
-  transform: translateX(2px);
 }
 
 .blog-hub-intro-row {
@@ -129,15 +72,7 @@
   max-width: 640px;
 }
 
-.blog-hub-intro h1 {
-  font-size: clamp(36px, 4vw, 46px);
-  font-weight: 580;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
-  color: var(--ink);
-}
-
-.blog-hub-intro h1:focus {
+.blog-hub .page-intro h1:focus {
   outline: none;
 }
 
@@ -208,18 +143,6 @@
   line-height: 1.25;
 }
 
-.blog-order-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
 .blog-card-date {
   font-size: 13px;
 }
@@ -230,7 +153,6 @@
 
 /* ── Featured Lead Story (Page 1, 7:5 asymmetric split) ──────── */
 .blog-lead {
-  border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--card);
 }
@@ -336,10 +258,6 @@
 
 .blog-grid--cols-1 {
   grid-template-columns: 1fr;
-}
-
-.blog-grid--top-bordered {
-  border-top: 1px solid var(--line);
 }
 
 .blog-card {
@@ -985,87 +903,6 @@
   -webkit-box-orient: vertical;
 }
 
-.blog-series-nav {
-  margin-top: 44px;
-  padding-top: 22px;
-  border-top: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.blog-series-nav-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-
-.blog-series-nav-label {
-  color: var(--ink-3);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.blog-series-nav-all {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--ink-2);
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-.blog-series-nav-all:hover {
-  color: var(--ink);
-}
-
-.blog-series-nav-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.blog-series-nav-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  transition:
-    border-color 140ms ease,
-    background 140ms ease;
-}
-
-.blog-series-nav-item:hover {
-  border-color: var(--line-2);
-  background: var(--ground-2);
-}
-
-.blog-series-nav-item--next {
-  text-align: end;
-  align-items: flex-end;
-}
-
-.blog-series-nav-dir {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-.blog-series-nav-item strong {
-  color: var(--ink);
-  font-size: 14.5px;
-  font-weight: 560;
-  line-height: 1.38;
-}
-
 @media (700px < width <= 1040px) {
   .blog-grid:not(.blog-grid--cols-1) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1132,10 +969,6 @@
 }
 
 @media (max-width: 700px) {
-  .blog-hub {
-    padding-top: 40px;
-  }
-
   .blog-grid,
   .blog-grid--cols-2,
   .blog-grid--cols-1 {
@@ -1146,14 +979,6 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-  }
-
-  .blog-series-nav-links {
-    grid-template-columns: 1fr;
-  }
-
-  .blog-series-nav-spacer {
-    display: none;
   }
 
   .blog-card {
@@ -1180,8 +1005,6 @@
   .blog-card,
   .blog-row-read svg,
   .blog-topic-tab,
-  .blog-series-banner-link svg,
-  .blog-series-nav-item,
   .blog-page-nav,
   .blog-page-num,
   .blog-author-links a,

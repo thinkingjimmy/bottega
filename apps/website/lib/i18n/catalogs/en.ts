@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Has no runtime dependencies
- * [OUTPUT]: Exports the complete English website copy baseline, including Design Notes
+ * [OUTPUT]: Exports the complete English website copy baseline, including the illustrated Features menu
  * [POS]: Canonical catalog whose structure defines every translated catalog
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -26,29 +26,57 @@ export const en = {
     menu: "Site menu",
     features: "Features",
     pricing: "Pricing",
-    designNotes: "Design notes",
-    designNotesCopy: "UI comparisons and trade-offs vs T3 Code",
-    exploreLabel: "Go deeper",
-    craft: "Design & Guides",
-    craftCopy: "Favorite design choices and short hands-on guides",
-    compare: "Compare",
-    compareCopy: "Bottega vs T3 Code, Codex, Claude & Cursor",
+    designNotes: "Design Details",
+    designNotesCopy: "A closer look at the controls you use every day.",
+    compare: "How does Bottega compare?",
+    artwork: {
+      ask: "Ask anything",
+      effort: "Effort",
+      high: "High",
+      speed: "Speed",
+      fast: "Fast",
+    },
     blog: "Blog",
     changelog: "Changelog",
   },
   designNotes: {
     metaDescription:
-      "How Bottega’s model picker differs from T3 Code, and why I put model, reasoning effort, and response speed in one column.",
-    introduction:
-      "Bottega grew out of T3 Code. Here’s why I made some of the design choices along the way.",
+      "Compare how Bottega and T3 Code handle model selection and images in chat. See how to switch agents without starting a new conversation.",
+    introduction: "How everyday features work and why I designed them this way.",
     modelPicker: {
-      title: "Model picker",
+      title: "Three settings, one column",
       rationale:
-        "In T3 Code, I pick a model, look to the right to set reasoning effort, then look back down to the left to choose a speed. I put those controls in one column so my eyes can follow them straight down.",
+        "In T3 Code, I look right to set reasoning effort, then back to the left to choose a speed. In Bottega, I put the model, effort, and speed in one column so I can go straight down the list.",
       motion:
         "The slider changes color as I adjust reasoning effort. When I choose Fast, streaks of light cross the slider. On Ultrafast, they speed up.",
       description:
         "The white line traces a zigzag in T3 Code. In Bottega, it runs straight down from provider to model, reasoning effort, and speed.",
+    },
+    imageStack: {
+      title: "Two images in one message",
+      rationale:
+        "T3 Code shows both covers side by side, cutting off part of the compass. I stacked them in Bottega so the whole first cover sits just above my question.",
+      caption:
+        "Try the first cover. T3 Code opens a preview. Bottega opens the stack so you can choose which cover to preview.",
+      demo: {
+        question: "Which cover fits this post better?",
+        tools: "Drawing tools and a compass",
+        paper: "Paper, a brush, and an ink pot",
+        expand: "Expand 2",
+        collapse: "Collapse",
+        expandImages: "Expand 2 images",
+        collapseImages: "Collapse images",
+        preview: "Preview “{image}”",
+        close: "Close preview",
+        previous: "Previous image",
+        next: "Next image",
+      },
+    },
+    switching: {
+      title: "Switch agents without starting over",
+      description:
+        "Pick a different agent in the same conversation. It gets the context it needs to continue, so you can ask one agent to write the code and another to review it.",
+      link: "When to switch agents",
     },
     controls: {
       play: "Play the comparison",
@@ -61,7 +89,7 @@ export const en = {
       title: "Why did I turn three columns into one?",
       description:
         "See how I arranged the model list, reasoning effort, and speed in Bottega and compare it with T3 Code.",
-      link: "Read design notes",
+      link: "Explore Design Details",
     },
   },
   download: {
@@ -100,8 +128,7 @@ export const en = {
       pricing: "Pricing",
       compare: "All comparisons",
       blog: "Blog",
-      craft: "Design & Guides",
-      designNotes: "Design notes",
+      designNotes: "Design Details",
       changelog: "Changelog",
       privacy: "Privacy",
       terms: "Terms",
@@ -587,13 +614,12 @@ export const en = {
     },
   },
   blog: {
-    metaTitle: "Bottega Blog — Local-First AI & Multi-Agent Notes",
+    metaTitle: "Building Bottega",
     metaDescription:
-      "Stories, architecture notes, and workflow guides from the team building Bottega.",
+      "How I work with coding agents, from the first sketch to the final code review.",
     eyebrow: "Blog",
-    title: "Notes from the workshop.",
-    introduction:
-      "Why we build Bottega the way we do—product thinking, local-first architecture, and multi-agent workflows.",
+    title: "Building Bottega",
+    introduction: "How I work with coding agents, from the first sketch to the final code review.",
     readPost: "Read article",
     leadSectionLabel: "Featured article",
     morePostsLabel: "More articles",
@@ -602,25 +628,7 @@ export const en = {
     topicNavLabel: "Blog topics",
     allTopics: "All",
     updatedLabel: "Updated {date}",
-    seriesNav: {
-      label: "In this series",
-      previous: "Previous",
-      next: "Next",
-      allInTopic: "All Design & Guides",
-    },
     topics: {
-      craft: {
-        label: "Design & Guides",
-        metaTitle: "Bottega Design & Guides — Favorite Features & Tips",
-        metaDescription:
-          "Hands-on guides to Bottega features I love—why each detail works the way it does and how to use it day to day.",
-        seriesBanner:
-          "Design choices and features I reach for every day—part walkthrough, part short guide.",
-        designNotesCta: "Model picker UI comparison",
-        pageTitle: "Bottega Design & Guides — Page {page}",
-        pageDescription:
-          "Page {page} of {total} in Bottega Design & Guides — favorite feature deep dives and hands-on tips.",
-      },
       workflow: {
         label: "Workflow",
         metaTitle: "Bottega Workflow — Multi-Agent Coding & Reviews",
@@ -657,9 +665,9 @@ export const en = {
       next: "Next",
       pageIndicator: "Page {page} of {total}",
       pageLabel: "Page {page}",
-      pageTitle: "Bottega Blog — Page {page}",
+      pageTitle: "Building Bottega — Page {page}",
       pageDescription:
-        "Page {page} of {total} in the Bottega Blog — stories, architecture notes, and workflow guides from the team building Bottega.",
+        "Page {page} of {total} — How I work with coding agents, from the first sketch to the final code review.",
     },
   },
   changelog: {
@@ -935,7 +943,7 @@ export const en = {
       metaDescription:
         "Plug in your existing AI Agent plans, switch models mid-thread, and keep specs, UI design, /review-ui checks, Base data, and mobile control together.",
       label: "All-in-one",
-      menuCopy: "Multi-Agent handoff, full workflow, and mobile control",
+      menuCopy: "Switch agents without leaving the conversation.",
       deck: "Plug in the Agents you already subscribe to, and keep specs, UI design, live previews, pre-launch checks, and mobile control in one app. Your context stays in one place, and you stop jumping between tools.",
     },
     "remote-control": {
@@ -943,7 +951,7 @@ export const en = {
       metaDescription:
         "Sign in with your Bottega account to reach your computer from phone or web—approve commands, view synced Canvas and Device previews, and keep files local.",
       label: "Remote Control",
-      menuCopy: "Approve commands and inspect Canvas & Device from mobile",
+      menuCopy: "Check in from your phone or tablet while your Mac works.",
       title:
         "Step away from your desk and keep local tasks moving from your phone or another computer.",
       deck: "Sign in to the same Bottega account and your devices link automatically. Dispatch tasks, approve local commands, and follow threads and PR progress on the go—still backed by the Agent CLIs and files on your own machine.",
