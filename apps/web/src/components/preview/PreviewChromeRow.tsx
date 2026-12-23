@@ -62,7 +62,15 @@ interface Props {
   pickActive?: boolean | undefined;
   pickDisabled?: boolean | undefined;
   pickDisabledReason?: string | undefined;
-  profile?: { name: string; incognito: boolean } | undefined;
+  profile?:
+    | {
+        name: string;
+        incognito: boolean;
+        label?: ReactNode;
+        location?: string | null | undefined;
+        badgeIcon?: ReactNode;
+      }
+    | undefined;
   trailingActions?: ReactNode;
 }
 
@@ -205,8 +213,12 @@ export function PreviewChromeRow({
                   >
                     {profile.name}
                   </span>
+                  {profile.badgeIcon}
+                  {profile.location === null || profile.location === undefined ? null : (
+                    <span className="sr-only">, {profile.location}</span>
+                  )}
                 </TooltipTrigger>
-                <TooltipPopup>{profile.name}</TooltipPopup>
+                <TooltipPopup>{profile.label ?? profile.name}</TooltipPopup>
               </Tooltip>
             </InputGroupAddon>
           ) : null}
