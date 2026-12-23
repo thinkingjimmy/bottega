@@ -1,5 +1,6 @@
 import { act } from "react";
-import { EnvironmentId, ProjectId, type ProjectEntry } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectEntry } from "@t3tools/contracts/project";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 

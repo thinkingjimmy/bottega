@@ -1,9 +1,7 @@
 import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
-import {
-  type EnvironmentId,
-  type ProviderInstanceId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { mSource, msg, useGT, useMessages } from "gt-react";
 import { memo, useRef, useState, useSyncExternalStore } from "react";

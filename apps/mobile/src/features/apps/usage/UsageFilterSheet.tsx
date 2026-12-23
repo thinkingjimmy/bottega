@@ -6,7 +6,8 @@
  */
 
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId, UsageProviderKind } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import { formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
 import { part, plural, useGT } from "gt-react-native";
 import { use, useMemo, useState } from "react";

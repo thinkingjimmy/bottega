@@ -9,8 +9,8 @@ import {
   openArtifactCreationKey,
   openArtifactTypeForComposerSkill,
   type BottegaComposerSkillId,
-  type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 
 // Developer features (worktrees, diff, pull requests, issues, terminal, scheduled tasks, history
 // import, linked environments, the device and side chat panels) stay visible: Bottega keeps them

@@ -21,15 +21,9 @@ import type {
   SubagentThreadTarget,
   ThreadSubagentOverviewRow,
 } from "@t3tools/client-runtime/state/thread-subagents";
-import {
-  AuthPreviewOperateScope,
-  AuthTerminalOperateScope,
-  BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
-  type OpenArtifactSummary,
-  type ProjectId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthPreviewOperateScope, AuthTerminalOperateScope } from "@t3tools/contracts/auth";
+import { EnvironmentId, type ProjectId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID, type OpenArtifactSummary } from "@t3tools/contracts/bottega";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";

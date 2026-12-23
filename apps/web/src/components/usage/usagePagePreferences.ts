@@ -4,7 +4,7 @@
  * [POS]: Remembers the selected report on the current device.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { UsageProviderKind } from "@t3tools/contracts";
+import { UsageProviderKind } from "@t3tools/contracts/usage";
 import * as Schema from "effect/Schema";
 
 import { getLocalStorageItem, setLocalStorageItem } from "../../hooks/useLocalStorage";

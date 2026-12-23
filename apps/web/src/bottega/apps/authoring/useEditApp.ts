@@ -5,11 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  AuthOrchestrationOperateScope,
-  type AppSummary,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { AppSummary } from "@t3tools/contracts/bottega";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useGT } from "gt-react";
 import { toastManager } from "~/components/ui/toast";

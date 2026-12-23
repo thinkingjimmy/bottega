@@ -15,13 +15,13 @@ import {
   resolveThreadListRowStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import {
   resolveDesktopWorkspaceLayout,
   type DesktopWorkspaceLayout,
-  type EnvironmentId,
   type MultiColumnCrossProjectGroupPlacement,
-  type ThreadGroup,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 
 import { resolveThreadLastVisitedAt, sidebarFolderPreview } from "~/components/Sidebar.logic";
 

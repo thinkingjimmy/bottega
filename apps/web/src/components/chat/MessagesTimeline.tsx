@@ -35,7 +35,7 @@ import { MarkdownFindContext } from "./markdownFindContext";
 import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
 import { WorkLogBlock, WorkLogRow } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
-import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
+import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
 // bottega: Group historical turns on the minimap using the client's local day.
 import { minuteTick } from "@t3tools/client-runtime/clock";
 import {
@@ -43,15 +43,15 @@ import {
   groupTimelineMinimapItems,
   timelineMinimapLocalDay,
 } from "./timelineMinimapItems";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
 import {
-  type AssistantCitation,
   type EnvironmentId,
   type MessageId,
-  type OrchestrationV2TurnItem,
   type RunAttemptId,
   type RunId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   expandRunFold,

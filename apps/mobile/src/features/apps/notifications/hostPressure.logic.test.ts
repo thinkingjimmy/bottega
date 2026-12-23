@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, HostPressure } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { HostPressure } from "@t3tools/contracts/resourceTelemetry";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

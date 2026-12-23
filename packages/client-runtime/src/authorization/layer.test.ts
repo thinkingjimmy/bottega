@@ -1,9 +1,9 @@
+import { AuthStandardClientScopes } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthStandardClientScopes,
-  EnvironmentId,
   ORCHESTRATION_PROTOCOL_VERSION,
   type ExecutionEnvironmentDescriptor,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environment";
 import { type RelayEnvironmentConnectResponse } from "@t3tools/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 // bottega: Import Deferred, Exit, Result, and TestClock for Relay ws-ticket timeout token-preservation tests.

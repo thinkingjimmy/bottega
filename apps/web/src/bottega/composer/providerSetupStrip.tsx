@@ -9,13 +9,10 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthProvidersManageScope,
-  AuthTerminalOperateScope,
-  type EnvironmentId,
-  type ProviderInstanceId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import { AuthProvidersManageScope, AuthTerminalOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { mSource, msg, useGT, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 

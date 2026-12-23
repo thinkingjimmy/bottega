@@ -5,11 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  BOTTEGA_PROJECT_MOVE_TOOLS,
-  OrchestratorMcpFailure,
-  type ProjectMoveError,
-} from "@t3tools/contracts";
+import { BOTTEGA_PROJECT_MOVE_TOOLS, type ProjectMoveError } from "@t3tools/contracts/bottega";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
 import { ProjectMoveCoordinator } from "../../../bottega/projectMove/ProjectMoveCoordinator.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";

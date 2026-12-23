@@ -6,7 +6,7 @@
  */
 
 import { summarizeSubagentStatuses } from "@t3tools/client-runtime/state/subagent-display";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { part, plural, useGT, useMessages } from "gt-react-native";
 
 import { deviceEnvironment } from "../../../../state/device";

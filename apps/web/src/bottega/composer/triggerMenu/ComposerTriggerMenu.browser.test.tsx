@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId, ProviderDriverKind, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

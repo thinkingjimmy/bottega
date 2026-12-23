@@ -6,7 +6,7 @@
  */
 
 import { RegistryContext } from "@effect/atom-react";
-import type { OpenArtifactId } from "@t3tools/contracts";
+import type { OpenArtifactId } from "@t3tools/contracts/bottega";
 import { T, useGT } from "gt-react";
 import { CheckIcon, ChevronDownIcon, PaletteIcon } from "lucide-react";
 import { useContext, useState } from "react";

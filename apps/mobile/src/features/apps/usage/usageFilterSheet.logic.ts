@@ -7,13 +7,10 @@
 
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { toggleUsageProvider } from "@t3tools/client-runtime/state/usage";
-import {
-  resolveEnvironmentMachineKind,
-  USAGE_CONTRACT_VERSION,
-  type EnvironmentId,
-  type EnvironmentMachineKind,
-  type UsageProviderKind,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+import { USAGE_CONTRACT_VERSION, type UsageProviderKind } from "@t3tools/contracts/usage";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   isCompatibleUsageContractVersion,

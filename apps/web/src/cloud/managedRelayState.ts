@@ -26,7 +26,7 @@ import {
   type RelayHostRequest,
   type RelayT3ChatLinkResponse,
 } from "@t3tools/contracts/relay";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 // bottega: Tunnel limits apply before billing is available.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { deadlineAfter, secondTick } from "@t3tools/client-runtime/clock";

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { CLOUD_CONNECT_SUBJECT } from "@t3tools/contracts";
+import { CLOUD_CONNECT_SUBJECT } from "@t3tools/contracts/auth";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";

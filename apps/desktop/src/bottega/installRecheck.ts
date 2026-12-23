@@ -4,7 +4,7 @@
  * [POS]: A machine can hold a download of a build that a newer release already replaces (a pulled, broken one). Installing it must not skip the check.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import * as Duration from "effect/Duration";

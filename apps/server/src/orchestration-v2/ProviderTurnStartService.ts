@@ -1,4 +1,7 @@
-import { WORKSPACE_MISSING_ERROR_CODE, missingWorkspaceMessage } from "@t3tools/contracts";
+import {
+  WORKSPACE_MISSING_ERROR_CODE,
+  missingWorkspaceMessage,
+} from "@t3tools/contracts/orchestrationV2";
 import {
   classifyCodexManagedError,
   isCodexRejectedAudioInput,
@@ -10,13 +13,19 @@ import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
 import {
   CommandId,
-  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
-  findProviderHandoffAtRewindBoundary,
-  latestProviderTurnForAttempt,
-  // bottega: Retained for projecting the primary message with ComposerSkills before restartSteerPrompt.
-  withMessageSenderNote,
   type CheckpointId,
   type MessageId,
+  type ProviderTurnId,
+  RunId,
+  RunAttemptId,
+  NodeId,
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts/chatAttachment";
+import {
+  findProviderHandoffAtRewindBoundary,
+  latestProviderTurnForAttempt,
+  withMessageSenderNote,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ContextHandoff,
   type OrchestrationV2ExecutionNode,
@@ -25,18 +34,12 @@ import {
   type OrchestrationV2RunAttempt,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2TurnItem,
-  type ProviderTurnId,
   idleCompactionOf,
-  // bottega: The skill projection still tells a compaction command apart.
   isCompactionCommandMessage,
   isDelegatedAppThread,
   isDeliveredProviderTurn,
   parseGoalCommand,
-  RunId,
-  RunAttemptId,
-  NodeId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

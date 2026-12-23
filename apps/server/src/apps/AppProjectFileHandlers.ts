@@ -8,13 +8,13 @@
 import {
   parseProjectFilePath,
   splitProjectFilePath,
-  WS_METHODS,
   type AppResolveProjectFileInput,
   type AppResolveProjectFileResult,
   type AppSearchProjectFileEntry,
   type AppSearchProjectFilesInput,
   type AppSearchProjectFilesResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type * as ProjectStore from "../orchestration-v2/ProjectStore.ts";

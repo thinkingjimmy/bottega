@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, UsageProviderKind } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import { useGT } from "gt-react-native";
 import { Pressable, View } from "react-native";
 

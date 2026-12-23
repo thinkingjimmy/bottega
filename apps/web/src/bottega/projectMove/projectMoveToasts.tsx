@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ProjectMoveStatus } from "@t3tools/contracts";
+import type { ProjectMoveStatus } from "@t3tools/contracts/bottega";
 import { msg, type M } from "gt-react";
 
 import { Button } from "~/components/ui/button";

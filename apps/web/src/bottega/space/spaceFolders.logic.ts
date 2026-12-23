@@ -6,17 +6,16 @@
  */
 
 import { spaceRootKey } from "./spaceProjectCatalog";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   formatBaseSpaceFolderItemKey,
   type BottegaDesignOptions,
-  type EnvironmentId,
   type OpenArtifactId,
-  type ProjectId,
   type SpaceFolderCatalogSnapshot,
   type SpaceFolderId,
   type SpaceFolderItemKind,
   type SpaceFolderSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { serializeBottegaDesignOptions } from "@t3tools/shared/bottega/designOptions";
 import { filterAndSortSpaceItems, type SpaceFilterState, type SpaceItem } from "./spaceFeed.logic";
 

@@ -5,13 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  AppAgentRun,
-  CommandId,
-  isProviderAvailable,
-  resolveProjectProviderInstanceEnabled,
-  type AppRef,
-} from "@t3tools/contracts";
+import { CommandId } from "@t3tools/contracts/baseSchemas";
+import { AppAgentRun, type AppRef } from "@t3tools/contracts/bottega";
+import { isProviderAvailable } from "@t3tools/contracts/server";
+import { resolveProjectProviderInstanceEnabled } from "@t3tools/contracts/settings";
 import { randomUuidV4 } from "@t3tools/provider-core/server/randomUuid";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { resolveProjectDefaultProviderModelSelection } from "@t3tools/shared/model";

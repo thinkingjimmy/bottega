@@ -1,4 +1,4 @@
-import type { ProjectIconColor } from "@t3tools/contracts";
+import type { ProjectIconColor } from "@t3tools/contracts/project";
 import { BOTTEGA_NAME } from "./bottega/brand.ts";
 import { BOTTEGA_THEME_COLORS } from "./bottega/themeColors.ts";
 import { isHidden } from "./bottegaFeatures.ts";

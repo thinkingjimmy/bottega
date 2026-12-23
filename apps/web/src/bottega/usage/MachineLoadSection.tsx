@@ -9,7 +9,7 @@ import {
   type HostPressureLevel,
   type HostResourcesSnapshot,
   worstHostPressureLevel,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/resourceTelemetry";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { part, plural, useGT } from "gt-react";
 import { CpuIcon } from "~/bottega/icons";

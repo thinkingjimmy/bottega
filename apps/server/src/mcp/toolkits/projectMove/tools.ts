@@ -5,14 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  BOTTEGA_PROJECT_MOVE_TOOLS,
-  EnvironmentId,
-  OrchestratorMcpFailure,
-  ProjectId,
-  ProjectMoveBlocker,
-  TurnItemId,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_PROJECT_MOVE_TOOLS, ProjectMoveBlocker } from "@t3tools/contracts/bottega";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";

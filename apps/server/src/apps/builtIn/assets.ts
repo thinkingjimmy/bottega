@@ -9,7 +9,7 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
-import { AppManifest, BOTTEGA_BASE_APP_ID } from "@t3tools/contracts";
+import { AppManifest, BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 import { appDirectory, appFile, statIfPresent } from "../AppPaths.ts";
 

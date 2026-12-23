@@ -2,16 +2,18 @@ import type {
   AuthAccessSnapshot,
   AuthApproveConnectDeviceInput,
   AuthRevokeConnectDeviceInput,
-  // bottega: Atomic Connect device sign-out and peer-link session revocation contracts.
-  AuthRevokePeerLinkSessionsInput,
-  AuthSignOutConnectDeviceInput,
   AuthAccessStreamEvent,
   AuthAccessStreamSnapshotEvent,
   AuthCreatePairingCredentialInput,
   AuthRevokeClientSessionInput,
   AuthRevokePairingLinkInput,
-} from "@t3tools/contracts";
-import { WS_METHODS } from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+// bottega: Atomic Connect device sign-out and peer-link session revocation contracts.
+import type {
+  AuthRevokePeerLinkSessionsInput,
+  AuthSignOutConnectDeviceInput,
+} from "@t3tools/contracts/bottega";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
 import type * as HttpClient from "effect/http/HttpClient";
 import * as Stream from "effect/Stream";

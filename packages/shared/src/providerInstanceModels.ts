@@ -5,18 +5,19 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { DEFAULT_MODEL_BY_PROVIDER } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
-  DEFAULT_MODEL_BY_PROVIDER,
   defaultInstanceIdForDriver,
-  isProviderAvailable,
-  resolveProjectProviderInstanceEnabled,
-  type ModelSelection,
-  type ProjectId,
   type ProviderDriverKind,
   type ProviderInstanceId,
-  type ServerProvider,
+} from "@t3tools/contracts/providerInstance";
+import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
+import {
+  resolveProjectProviderInstanceEnabled,
   type ServerSettings,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 
 export function providerInstanceModelEntry(snapshot: ServerProvider) {
   return {

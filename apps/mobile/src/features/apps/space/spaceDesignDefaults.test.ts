@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId, OpenArtifactId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId } from "@t3tools/contracts/bottega";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { scopedThreadKey } from "../../../lib/scopedEntities";

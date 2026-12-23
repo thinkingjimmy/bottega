@@ -1,10 +1,8 @@
-import {
-  EnvironmentId,
-  EventId,
-  MessageId,
-  type OrchestrationV2DomainEvent,
-  type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts";
+import { EnvironmentId, EventId, MessageId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2DomainEvent,
+  OrchestrationV2ThreadProjection,
+} from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as HttpClient from "effect/http/HttpClient";

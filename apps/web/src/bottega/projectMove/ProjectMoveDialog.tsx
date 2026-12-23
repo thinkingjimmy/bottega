@@ -12,7 +12,8 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ProjectMovePreflightResult } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectMovePreflightResult } from "@t3tools/contracts/bottega";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useNavigate } from "@tanstack/react-router";
 import { msg, useGT, useMessages } from "gt-react";

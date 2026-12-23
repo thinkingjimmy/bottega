@@ -1,6 +1,6 @@
 /** Shared ranking keeps command palettes and MCP thread search consistent across surfaces. */
 
-import type { OrchestrationV2ThreadOpens } from "@t3tools/contracts";
+import type { OrchestrationV2ThreadOpens } from "@t3tools/contracts/orchestrationV2";
 
 // bottega: Branches made before the rename keep the earlier prefix.
 import { WORKTREE_BRANCH_PREFIX_SOURCE } from "./git.ts";

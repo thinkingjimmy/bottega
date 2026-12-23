@@ -6,7 +6,7 @@
  */
 
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { ProjectId } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { AppWindowPage } from "../bottega/apps/AppPage";
 import { appWindowEnvironment } from "../bottega/apps/routes/appWindowPath";
 

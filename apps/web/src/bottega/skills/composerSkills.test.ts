@@ -6,7 +6,8 @@
  */
 
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, OpenArtifactId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId } from "@t3tools/contracts/bottega";
 import {
   formatComposerContextReference,
   toKindScopedComposerContextId,

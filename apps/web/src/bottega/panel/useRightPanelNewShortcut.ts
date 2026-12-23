@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { useEffect, useEffectEvent, type RefObject } from "react";
 
 import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";

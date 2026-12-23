@@ -11,7 +11,8 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
-import { APP_AGENT_FILE_LIMIT, APP_FILE_LIMIT, ProjectId } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { APP_AGENT_FILE_LIMIT, APP_FILE_LIMIT } from "@t3tools/contracts/bottega";
 import { expect, it } from "vite-plus/test";
 import {
   inspectAttachment,

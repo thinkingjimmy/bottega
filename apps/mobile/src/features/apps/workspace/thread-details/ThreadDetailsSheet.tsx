@@ -8,7 +8,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useFocusEffect } from "@react-navigation/native";
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
-import { EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useGT, useMessages } from "gt-react-native";
 import { useCallback, useState, type ReactNode } from "react";

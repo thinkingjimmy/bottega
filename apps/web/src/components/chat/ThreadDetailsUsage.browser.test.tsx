@@ -1,11 +1,9 @@
 import { RegistryContext } from "@effect/atom-react";
-import {
-  EnvironmentId,
-  ProviderInstanceId,
-  type ServerProvider,
-  UsageLimitSourceId,
-  type UsageLimitSourceSnapshots,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { UsageLimitSourceSnapshots } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

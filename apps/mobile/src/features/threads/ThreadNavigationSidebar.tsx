@@ -9,7 +9,8 @@ import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thr
 import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { ThreadUndoNotice } from "../home/ThreadUndoNotice";
-import type { EnvironmentId, ThreadGroup } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,

@@ -14,20 +14,17 @@ import * as NodePath from "node:path";
 import * as NodeCryptoLayer from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
+import { CommandId, EnvironmentId, IsoDateTime, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  CommandId,
-  EnvironmentId,
-  IsoDateTime,
   OpenArtifactId,
   PROJECT_MOVE_CHUNK_BYTES,
   PROJECT_MOVE_SETTINGS_WHITELIST_KEYS,
-  ProjectId,
   ProjectMoveId,
   type ProjectMoveSettingsWhitelist,
-  type ProjectScript,
   type SanitizedOpenArtifactRecord,
   pickProjectMoveSettingsWhitelist,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { ProjectScript } from "@t3tools/contracts/project";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -39,12 +36,9 @@ import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
 import { OpenCodeAdapterDriver } from "@t3tools/provider-opencode/server";
 import { OpenCodeDriver } from "@t3tools/provider-opencode/server/driver";
 import * as OpenCodeRuntime from "@t3tools/provider-opencode/server/OpenCodeRuntime";
-import {
-  ProviderInstanceId,
-  ProviderSessionId,
-  ServerSettingsError,
-  ThreadId,
-} from "@t3tools/contracts";
+import { ProviderSessionId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ServerSettingsError } from "@t3tools/contracts/settings";
 import * as ServerConfig from "../../config.ts";
 import { resolveAgentTools } from "../../mcp/resolveAgentTools.ts";
 import * as OpenArtifact from "../../openArtifact/Adapter.ts";

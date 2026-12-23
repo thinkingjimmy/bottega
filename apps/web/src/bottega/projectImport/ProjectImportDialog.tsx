@@ -4,7 +4,7 @@
  * [POS]: Runs an import in place and keeps the settings scope and keyboard focus on return.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useBlocker } from "@tanstack/react-router";
 import { part, plural, useGT } from "gt-react";
 import { DownloadIcon } from "lucide-react";

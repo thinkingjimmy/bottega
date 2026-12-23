@@ -5,13 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type {
-  EnvironmentId,
-  ProjectId,
-  ScopedThreadRef,
-  TaskFolder,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { TaskFolder } from "@t3tools/contracts/workspaceFolders";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import type { ComponentProps, ReactNode } from "react";
 

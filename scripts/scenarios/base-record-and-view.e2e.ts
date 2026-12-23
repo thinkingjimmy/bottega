@@ -1,6 +1,7 @@
 // oxlint-disable effecttsgo/global-fetch -- Project discovery reads the server's own snapshot route.
 // A reply to a Base command opens an existing ledger beside the chat, including after a reload.
-import { ProjectId, WS_METHODS } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 

@@ -6,7 +6,8 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { EnvironmentId, OpenArtifactId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 import { SpaceArtifactPage } from "../bottega/space/SpaceArtifactPage";
 import {

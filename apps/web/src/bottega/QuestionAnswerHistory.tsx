@@ -6,11 +6,9 @@
  */
 
 import { getBottegaQuestionAnswerHistory } from "@t3tools/client-runtime/work-log/user-input";
-import type {
-  EnvironmentId,
-  OrchestrationV2UserInputQuestion,
-  UserInputAttachmentAnswerPayload,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2UserInputQuestion } from "@t3tools/contracts/orchestrationV2";
+import type { UserInputAttachmentAnswerPayload } from "@t3tools/contracts/providerPolicy";
 import { T, useMessages } from "gt-react";
 import { useAssetUrls } from "../assets/assetUrls";
 import type { findRevealRef } from "../components/chat/markdownFindContext";

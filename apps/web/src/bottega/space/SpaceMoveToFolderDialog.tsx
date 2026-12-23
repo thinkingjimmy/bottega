@@ -6,13 +6,12 @@
  */
 
 import { RegistryContext } from "@effect/atom-react";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   SPACE_FOLDER_NAME_MAX_LENGTH,
-  type EnvironmentId,
   type OpenArtifactId,
-  type ProjectId,
   type SpaceFolderId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { T, useGT } from "gt-react";
 import { CheckIcon, FolderIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { useContext, useState } from "react";

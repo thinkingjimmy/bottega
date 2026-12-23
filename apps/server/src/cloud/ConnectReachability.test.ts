@@ -3,7 +3,7 @@ import * as NodeFS from "node:fs";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { T3_CONNECT_TROUBLESHOOTING_SECTIONS } from "@t3tools/contracts";
+import { T3_CONNECT_TROUBLESHOOTING_SECTIONS } from "@t3tools/contracts/environmentHttp";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { SpawnExecutableResolution, type SpawnExecutableResolver } from "@t3tools/shared/shell";
 import { describe, expect, it } from "@effect/vitest";

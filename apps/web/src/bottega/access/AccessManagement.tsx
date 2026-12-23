@@ -6,7 +6,7 @@
  */
 
 import type { Discovery } from "@t3tools/client-runtime/relay";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT } from "gt-react";
 import { PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";

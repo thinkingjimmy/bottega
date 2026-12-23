@@ -10,7 +10,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
-import { APP_RUNTIME_VERSION } from "@t3tools/contracts";
+import { APP_RUNTIME_VERSION } from "@t3tools/contracts/bottega";
 import { statIfPresent } from "./AppPaths.ts";
 
 const runtimeDirectory = (client: string) =>

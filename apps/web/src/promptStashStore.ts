@@ -1,5 +1,7 @@
 // bottega: Local staging and the host use the same finished prompt format.
-import { EnvironmentId, MAX_STASH_ENTRIES, StashedPrompt } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { MAX_STASH_ENTRIES } from "@t3tools/contracts/bottega";
+import { StashedPrompt } from "@t3tools/contracts/composerContext";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 
@@ -8,7 +10,7 @@ import {
   readStashImagePreparation,
   recoverStashImages,
 } from "./bottega/composer/stashImagePreparation";
-import type { PersistedComposerImageAttachment } from "@t3tools/contracts";
+import type { PersistedComposerImageAttachment } from "@t3tools/contracts/bottega";
 import { createMemoryStorage, type StateStorage } from "./lib/storage";
 
 export const PROMPT_STASH_STORAGE_KEY = "t3code:prompt-stash:v2";

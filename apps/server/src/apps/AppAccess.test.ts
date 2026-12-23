@@ -11,17 +11,15 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { expect, it } from "@effect/vitest";
+import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_ROUTE_PREFIX,
   APP_FILE_ROUTE_PREFIX,
   APP_RUNTIME_VERSION,
-  AuthOrchestrationOperateScope,
-  AuthOrchestrationReadScope,
   BOTTEGA_BASE_APP_ID,
-  ProjectId,
-  WS_METHODS,
-  WsRpcGroup,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as HttpRouter from "effect/http/HttpRouter";

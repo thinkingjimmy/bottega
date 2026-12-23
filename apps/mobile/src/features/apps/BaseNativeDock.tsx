@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { BaseDock, BaseDockAction } from "@t3tools/contracts";
+import type { BaseDock, BaseDockAction } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";

@@ -12,16 +12,16 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ExecutionEnvironmentPlatformOs } from "@t3tools/contracts/environment";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type {
-  EnvironmentId,
-  ExecutionEnvironmentPlatformOs,
   ProviderAuthMethod,
   ProviderAuthRespondInput,
   ProviderAuthResponse,
-  ProviderDriverKind,
   ProviderInstallState,
-  ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerSetup";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { vendorCliInstallCommand } from "@t3tools/shared/vendorCliInstall";
 import {
   ArrowRightIcon,

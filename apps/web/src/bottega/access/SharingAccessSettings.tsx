@@ -6,7 +6,8 @@
  */
 
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { type AuthAccessSnapshot, EnvironmentId } from "@t3tools/contracts";
+import type { AuthAccessSnapshot } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronLeftIcon } from "lucide-react";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";

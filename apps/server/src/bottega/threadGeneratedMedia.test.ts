@@ -15,17 +15,18 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { baseTargetFromRoute } from "@t3tools/contracts/baseRoutes";
 import {
-  BOTTEGA_BASE_TOOLS,
   EnvironmentId,
   EventId,
   ProjectId,
   RunId,
   ThreadId,
   TurnItemId,
-  type OrchestrationV2DomainEvent,
-  type OrchestrationV2TurnItem,
-  ProjectDbError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_TOOLS, ProjectDbError } from "@t3tools/contracts/bottega";
+import type {
+  OrchestrationV2DomainEvent,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
 import { IdAllocatorV2 } from "@t3tools/provider-core/server/IdAllocator";
 import { baseRouteForTool } from "../../../../packages/client-runtime/src/bottega/baseToolRoute.ts";
 import * as McpSchema from "effect/ai/McpSchema";

@@ -26,15 +26,15 @@ import { managedRelayAccountChanges, managedRelaySessionAtom } from "@t3tools/cl
 // bottega: The sign-in id identifies one account sign-in on this device.
 import { connectSignIn } from "@t3tools/shared/bottega/connectSignIn";
 import { clearIssueCommentDraftsEnvironment } from "@t3tools/client-runtime/state/issues";
+import { AuthStandardClientScopes } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthStandardClientScopes,
   type DesktopBridge,
   type DesktopEnvironmentBootstrap,
   type DesktopSshEnvironmentBootstrap,
   type DesktopSshEnvironmentTarget,
-  type EnvironmentId,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/ipc";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

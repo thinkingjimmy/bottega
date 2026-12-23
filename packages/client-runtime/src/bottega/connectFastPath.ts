@@ -5,12 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  AuthAccessTokenType,
-  type AuthClientPresentationMetadata,
-  type EnvironmentId,
-  type ExecutionEnvironmentDescriptor,
-} from "@t3tools/contracts";
+import { AuthAccessTokenType, type AuthClientPresentationMetadata } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

@@ -8,7 +8,7 @@
 import type { DeviceHubAccess } from "@t3tools/client-runtime/device/hub-access";
 // bottega: Match the Web Browser halo in the streamed WebView.
 import { agentBrowserHaloStyles } from "@t3tools/client-runtime/preview/agent-browser-halo";
-import type { PreviewStreamHostSetup } from "@t3tools/contracts";
+import type { PreviewStreamHostSetup } from "@t3tools/contracts/preview";
 import type {
   PreviewStreamControl,
   PreviewStreamDownload,

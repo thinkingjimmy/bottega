@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { baseTableFromRoute } from "@t3tools/contracts/baseRoutes";
 
 import { ALL_PROJECTS_KEY, spaceBaseItemKey, type SpaceOpenGuard } from "./spaceScreen.logic";

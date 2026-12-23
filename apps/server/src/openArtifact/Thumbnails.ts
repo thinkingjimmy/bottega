@@ -5,11 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  AuthOrchestrationReadScope,
-  OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX,
-  OpenArtifactId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX, OpenArtifactId } from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";

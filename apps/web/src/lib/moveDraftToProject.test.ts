@@ -5,7 +5,8 @@ import {
 } from "@t3tools/client-runtime/environment";
 import { pastedSecretReference } from "@t3tools/client-runtime/secret-request";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ProjectId, ProviderInstanceId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { createModelSelection } from "@t3tools/shared/model";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 

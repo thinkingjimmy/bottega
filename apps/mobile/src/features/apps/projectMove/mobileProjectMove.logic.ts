@@ -5,18 +5,17 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
-  ProjectId,
   baseTableFromRoute,
   baseTableRoute,
   type MovedOutProjectNotice,
-  type OrchestrationV2TurnItem,
   type ProjectMovePhase,
   type ProjectMoveStatus,
   type ProjectMoveStreamEvent,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 
 import { collectPublishedDirectoryApps } from "../space/mobileAppsDirectory.logic";
 import {

@@ -5,13 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { IssueTrackerConnection, IssueTrackerConnectionList } from "@t3tools/contracts/issue";
 import type {
-  EnvironmentId,
-  IssueTrackerConnection,
-  IssueTrackerConnectionList,
   SourceControlProviderDiscoveryItem,
   SourceControlProviderKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/sourceControl";
 import {
   isSourceControlProviderOffered,
   type OfferedSourceControlProviders,

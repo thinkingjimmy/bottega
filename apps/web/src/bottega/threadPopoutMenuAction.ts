@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { mSource, type M } from "gt-react";
 

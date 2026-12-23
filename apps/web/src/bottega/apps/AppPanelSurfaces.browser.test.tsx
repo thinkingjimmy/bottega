@@ -7,15 +7,13 @@
 
 import "~/index.css";
 
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
   baseTableRoute,
   type BaseHeaderInsets,
   type BasePinState,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { expect, it, vi } from "vite-plus/test";

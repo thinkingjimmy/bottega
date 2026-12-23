@@ -26,11 +26,11 @@ import {
   getQuestionTextPreview,
   userInputRequestQuestions,
 } from "@t3tools/client-runtime/work-log/user-input";
-import {
-  type EnvironmentId,
-  type OrchestrationV2ThreadReference,
-  type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2ThreadReference,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { splitThreadNames } from "@t3tools/client-runtime/thread-origin";
 import { useSyncLayout } from "@legendapp/list/react";

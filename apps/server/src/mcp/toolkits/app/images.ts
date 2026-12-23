@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { AppCheckResult, AppCheckShot } from "@t3tools/contracts";
+import { AppCheckResult, AppCheckShot } from "@t3tools/contracts/bottega";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

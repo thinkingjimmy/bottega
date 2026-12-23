@@ -9,7 +9,7 @@ import type {
   DevicePlatform,
   DeviceServiceState,
   DeviceSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/device";
 
 import { workspaceDeviceKey } from "./deviceWorkspaceStore";
 

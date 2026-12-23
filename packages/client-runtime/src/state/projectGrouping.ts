@@ -1,11 +1,7 @@
 import { scopedProjectKey, scopeProjectRef } from "../environment/scoped.ts";
-import {
-  repositoryGroupingKeyOf,
-  type EnvironmentId,
-  type ScopedProjectRef,
-  type SidebarProjectGroupingMode,
-} from "@t3tools/contracts";
-import type { ClientSettings } from "@t3tools/contracts/settings";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { repositoryGroupingKeyOf, type ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { SidebarProjectGroupingMode, ClientSettings } from "@t3tools/contracts/settings";
 import { isUncPath } from "@t3tools/shared/path";
 
 // bottega: Prefer short project names and disambiguate with owner/repo only on label collision.

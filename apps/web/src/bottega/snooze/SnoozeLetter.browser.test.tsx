@@ -4,7 +4,7 @@
  * [POS]: Web snooze letter integration tests.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/contracts/settings";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

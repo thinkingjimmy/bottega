@@ -5,11 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  AuthRelayConfigureScope,
-  AuthRelayWriteScope,
-  type EnvironmentCloudLinkStateResult,
-} from "@t3tools/contracts";
+import { AuthRelayConfigureScope, AuthRelayWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentCloudLinkStateResult } from "@t3tools/contracts/environmentHttp";
 import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";

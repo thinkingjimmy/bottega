@@ -14,7 +14,8 @@ import {
   type SpaceProject,
 } from "./spaceProjectCatalog";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
-import { BOTTEGA_BASE_APP_ID, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/bottega";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { T, part, plural, useGT, useLocale, useMessages } from "gt-react";

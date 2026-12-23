@@ -4,7 +4,7 @@
  * [POS]: Adapts the Lineage section header to Bottega's thread details toggle (inline/popover) and right panel state.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import { ArrowUpRightIcon, GitForkIcon } from "~/bottega/icons";
 

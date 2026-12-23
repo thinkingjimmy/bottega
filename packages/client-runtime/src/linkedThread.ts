@@ -1,12 +1,11 @@
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2ThreadHistoryPage,
   OrchestrationV2ThreadProjection,
   OrchestrationV2ThreadStreamItem,
-  PeerLinkClientPairingResult,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { PeerLinkClientPairingResult } from "@t3tools/contracts/peerLink";
 // bottega: Point linked-thread recovery guidance at Connect instead of hidden Connections/Labs pages.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { resolveConnectLinkedThreadRejectedFailure } from "./bottega/connectDelegation.ts";

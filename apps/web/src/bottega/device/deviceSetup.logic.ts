@@ -4,14 +4,13 @@
  * [POS]: Logic layer beneath apps/web/src/bottega/device/BottegaDeviceSetup.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   LOCAL_DEVICE_HOST_ID,
   type DeviceHostId,
   type DeviceServiceState,
-  type EnvironmentId,
-  type ProjectId,
-  type ScopedProjectRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/device";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 
 export function deviceSetupReadiness(state: DeviceServiceState): {
   readonly ready: boolean;

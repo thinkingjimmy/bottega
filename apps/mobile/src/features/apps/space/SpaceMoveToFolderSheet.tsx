@@ -6,11 +6,8 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import {
-  AuthOrchestrationOperateScope,
-  SPACE_FOLDER_NAME_MAX_LENGTH,
-  type SpaceFolderId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { SPACE_FOLDER_NAME_MAX_LENGTH, type SpaceFolderId } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";

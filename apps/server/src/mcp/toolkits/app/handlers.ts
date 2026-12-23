@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BOTTEGA_APP_TOOLS, OrchestratorMcpFailure } from "@t3tools/contracts";
+import { BOTTEGA_APP_TOOLS } from "@t3tools/contracts/bottega";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
 import { AppCheck } from "../../../apps/check/AppCheck.ts";
 import { AppRegistry } from "../../../apps/AppRegistry.ts";

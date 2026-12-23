@@ -5,19 +5,17 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentId, ProjectId, type IsoDateTime } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
   OpenArtifactId,
-  ProjectId,
   SPACE_FOLDER_DESCRIPTION_MAX_LENGTH,
   SPACE_FOLDER_NAME_MAX_LENGTH,
   SpaceFolderId,
   formatBaseSpaceFolderItemKey,
   type AppSummary,
-  type IsoDateTime,
   type SpaceFolderSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

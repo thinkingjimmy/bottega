@@ -11,12 +11,8 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import {
-  APP_ASSET_GRANT_TTL_MS,
-  BOTTEGA_BASE_APP_ID,
-  IsoDateTime,
-  ProjectId,
-} from "@t3tools/contracts";
+import { IsoDateTime, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { APP_ASSET_GRANT_TTL_MS, BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/bottega";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

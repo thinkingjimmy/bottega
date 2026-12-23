@@ -4,13 +4,9 @@
  * [POS]: Main device picker surface rendered inside apps/web/src/components/device/DevicePanel.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type {
-  DeviceHostId,
-  DeviceServiceState,
-  DeviceSummary,
-  EnvironmentId,
-  ScopedProjectRef,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DeviceHostId, DeviceServiceState, DeviceSummary } from "@t3tools/contracts/device";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { T, useGT, useMessages, Var } from "gt-react";
 import {
   ArrowUpRightIcon,

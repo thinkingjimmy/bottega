@@ -21,17 +21,15 @@ import {
   AuthEnvironmentMaintainScope,
   AuthRelayReadScope,
   AuthRelayWriteScope,
-  allowsPreviewTunnel,
-  isManagedSettingPath,
   type AuthClientSession,
   type AuthPairingLink,
   type AuthPairingCredentialResult,
-  type AdvertisedEndpoint,
-  type DesktopServerExposureState,
-  type DesktopWslState,
-  type EnvironmentId,
-  resolveEnvironmentMachineKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopServerExposureState, DesktopWslState } from "@t3tools/contracts/ipc";
+import { allowsPreviewTunnel, isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
+import type { AdvertisedEndpoint } from "@t3tools/contracts/remoteAccess";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import {
   isAtomCommandInterrupted,
   settlePromise,

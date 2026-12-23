@@ -7,7 +7,8 @@
 
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { AuthTerminalOperateScope, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import { AuthTerminalOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
 import { Keyboard } from "react-native";
 

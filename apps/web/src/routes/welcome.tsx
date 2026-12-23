@@ -3,7 +3,7 @@ import { createFileRoute, redirect, useLocation, useNavigate } from "@tanstack/r
 import { useGT } from "gt-react";
 import { appSkillPrompt } from "../bottega/skills/composerSkills";
 import { useState } from "react";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
 

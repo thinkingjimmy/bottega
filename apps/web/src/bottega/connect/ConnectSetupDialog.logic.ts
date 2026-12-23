@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { RelayClientInstallProgressStage } from "@t3tools/contracts";
+import type { RelayClientInstallProgressStage } from "@t3tools/contracts/relayClient";
 import type { RelayClientInstallView } from "~/components/cloud/RelayClientInstallDialog";
 
 export type ConnectSetupStep = "publish" | "download" | "devices";

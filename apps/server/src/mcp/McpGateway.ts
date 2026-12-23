@@ -1,13 +1,10 @@
 // Labs: agents reach the HTTP MCP servers Bottega signed in to through Bottega's own endpoint,
 // /mcp/up/<name>. Provider config holds only that URL and the session's Bottega bearer; Bottega adds
 // the upstream's token on the last hop (McpGatewayHttp).
-import {
-  type McpHttpTransport,
-  type ProviderInstanceId,
-  type ResolvedMcpServer,
-  type ServerSettings,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { McpHttpTransport, ResolvedMcpServer } from "@t3tools/contracts/agentTools";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpSession";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";

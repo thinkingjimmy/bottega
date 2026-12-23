@@ -7,8 +7,8 @@ import {
   BOTTEGA_BASE_TOOLS,
   BOTTEGA_APP_TOOLS,
   BOTTEGA_OPEN_ARTIFACT_TOOLS,
-  ProviderInstanceId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { McpProviderSessions } from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";

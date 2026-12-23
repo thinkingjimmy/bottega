@@ -1,10 +1,7 @@
-import {
-  AuthProvidersManageScope,
-  ProjectId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

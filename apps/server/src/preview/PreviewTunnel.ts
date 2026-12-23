@@ -3,11 +3,11 @@
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as NodeSocket from "@effect/platform-node/NodeSocket";
 import {
-  allowsPreviewTunnel,
   AuthOrchestrationOperateScope,
   AuthPreviewOperateScope,
   AuthTerminalOperateScope,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import { allowsPreviewTunnel } from "@t3tools/contracts/managedPolicy";
 import type * as NodeNet from "node:net";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

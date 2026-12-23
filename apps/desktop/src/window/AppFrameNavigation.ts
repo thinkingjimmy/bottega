@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { APP_ASSET_ROUTE_PREFIX } from "@t3tools/contracts";
+import { APP_ASSET_ROUTE_PREFIX } from "@t3tools/contracts/bottega";
 import type { WebContents } from "electron";
 
 export function guardAppFrameNavigation(contents: WebContents) {

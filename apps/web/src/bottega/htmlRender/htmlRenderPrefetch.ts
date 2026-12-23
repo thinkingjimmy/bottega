@@ -7,7 +7,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Persistence } from "@t3tools/client-runtime/platform";
 import { createRuntimeCommand, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import { htmlRenderFromToolItem } from "@t3tools/shared/toolOutput";
 import * as Effect from "effect/Effect";

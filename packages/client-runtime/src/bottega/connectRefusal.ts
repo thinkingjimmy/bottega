@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ConnectPeerRefusalReason } from "@t3tools/contracts";
+import type { ConnectPeerRefusalReason } from "@t3tools/contracts/bottega";
 
 import { isHostCredentialRefusal } from "../connection/errors.ts";
 import type { RelayEnvironmentStatusResponse } from "@t3tools/contracts/relay";

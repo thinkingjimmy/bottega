@@ -12,11 +12,9 @@ import {
   pullRequestRoutingConnectionKey,
 } from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
-import {
-  DEFAULT_SERVER_SETTINGS,
-  EnvironmentId,
-  ORCHESTRATION_PROTOCOL_VERSION,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts/environment";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import {
   CONNECT_DIMMED_LINE_OPACITY,
   CONNECT_DISCONNECTED_LINE_DASH,

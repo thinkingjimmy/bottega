@@ -1,4 +1,4 @@
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { useGT } from "gt-react";
 // bottega: Use the sidebar pin pair in the project picker.
 import { PinIcon, PinOffIcon } from "~/bottega/icons";

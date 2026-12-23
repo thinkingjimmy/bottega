@@ -7,6 +7,8 @@
 
 // oxlint-disable effecttsgo/node-builtin-import -- App assets are local files served through the HTTP boundary.
 import * as NodeFSP from "node:fs/promises";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_ROUTE_PREFIX,
   APP_FILE_ROUTE_PREFIX,
@@ -15,9 +17,7 @@ import {
   AppFileId,
   AppRef,
   AppRelativePath,
-  AuthOrchestrationReadScope,
-  ProjectId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { bottegaDesktopScheme } from "@t3tools/shared/bottega/brand";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";

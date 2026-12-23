@@ -7,18 +7,16 @@
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
+import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_APP_TOOLS as app,
   BOTTEGA_BASE_TOOLS as base,
   BOTTEGA_OPEN_ARTIFACT_TOOLS as artifact,
   BOTTEGA_SPACE_FOLDERS_TOOLS as spaceFoldersTools,
   BOTTEGA_UI_REVIEW_TOOLS as uiReview,
-  EnvironmentId,
-  ProviderInstanceId,
-  RunId,
-  ThreadId,
-  type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as McpSchema from "effect/ai/McpSchema";

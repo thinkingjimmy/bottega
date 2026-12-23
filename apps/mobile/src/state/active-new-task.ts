@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { createContext, use } from "react";
 
 // bottega: Carry the active draft's selected project key so folder `+` matches even an empty composer.

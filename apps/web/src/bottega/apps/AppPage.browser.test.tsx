@@ -7,16 +7,14 @@
 
 import "~/index.css";
 
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   AppId,
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
   baseTableRoute,
   type BaseHeader,
   type BasePinState,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { useContext, useSyncExternalStore } from "react";

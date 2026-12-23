@@ -3,12 +3,10 @@ import {
   AuthRelayWriteScope,
   AuthAdministrativeClientScopes,
   AuthRelayConfigureScope,
-  EnvironmentId,
-  // bottega: the refusals of an ended plan and of a full plan.
-  RelayPlanExpiredError,
-  RelayPlanFullError,
-  type EnvironmentCloudLinkStateResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { RelayPlanExpiredError, RelayPlanFullError } from "@t3tools/contracts/bottega";
+import type { EnvironmentCloudLinkStateResult } from "@t3tools/contracts/environmentHttp";
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
 import {
   RelayEnvironmentLinkLimitExceededError,

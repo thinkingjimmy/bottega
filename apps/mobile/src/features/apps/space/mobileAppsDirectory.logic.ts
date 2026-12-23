@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { AppSummary, EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { AppSummary } from "@t3tools/contracts/bottega";
 
 import type { HostBaseCatalogSnapshot } from "./spaceScreen.logic";
 

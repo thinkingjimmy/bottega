@@ -4,7 +4,7 @@
  * [POS]: Component-level browser test for BottegaSidebarDevices.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";

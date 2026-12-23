@@ -6,7 +6,7 @@
  */
 
 import type { ConnectPlan } from "@t3tools/client-runtime/bottega/connect-plan";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ManagedRelay, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";

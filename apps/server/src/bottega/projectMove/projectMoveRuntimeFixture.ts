@@ -17,11 +17,11 @@ import {
   AuthSessionId,
   CommandId,
   EnvironmentId,
-  PEER_LINK_PROJECT_MOVE_ROUTE_PREFIX,
   ProjectId,
-  ProviderInstanceId,
   ScheduledTaskId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { PEER_LINK_PROJECT_MOVE_ROUTE_PREFIX } from "@t3tools/contracts/bottega";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as DateTime from "effect/DateTime";

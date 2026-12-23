@@ -4,16 +4,17 @@
  * [POS]: Bottega server device module owning all custom local Android AVD directory logic for ServerSettings, LocalDeviceHost, LocalDeviceManagement, and DeviceService.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type {
+  AndroidAvdDirectoryChoice,
+  AndroidAvdDirectoryEnvVar,
+  DeviceInspectAndroidAvdDirectoryResult,
+} from "@t3tools/contracts/bottega";
 import {
   DeviceOperationError,
   LOCAL_DEVICE_HOST_ID,
-  ServerSettingsError,
-  type AndroidAvdDirectoryChoice,
-  type AndroidAvdDirectoryEnvVar,
   type DeviceHostId,
-  type DeviceInspectAndroidAvdDirectoryResult,
-  type ServerSettingsPatch,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/device";
+import { ServerSettingsError, type ServerSettingsPatch } from "@t3tools/contracts/settings";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as HostProcess from "@t3tools/shared/HostProcess";

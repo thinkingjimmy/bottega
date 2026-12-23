@@ -5,21 +5,18 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { AppCreate, type BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import {
-  AppCreate,
   BOTTEGA_COMPOSER_SKILLS,
   isBottegaSkillForProject,
   openArtifactCreationKey,
   openArtifactTypeForComposerSkill,
   type BottegaAppEditTarget,
-  type BottegaDesignOptions,
   type BottegaSkillContextRecord,
   type ComposerContextRecord,
-  type EnvironmentId,
-  type ScopedProjectRef,
-  type ScopedThreadRef,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
 import { serializeBottegaDesignOptions } from "@t3tools/shared/bottega/designOptions";
 import { isComposerSkillVisible } from "@t3tools/shared/bottegaFeatures";
 import {

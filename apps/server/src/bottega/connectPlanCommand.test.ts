@@ -7,7 +7,10 @@
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import type { RelayClientPlanResponse, RelayEnvironmentPlanResponse } from "@t3tools/contracts";
+import type {
+  RelayClientPlanResponse,
+  RelayEnvironmentPlanResponse,
+} from "@t3tools/contracts/bottega";
 import * as NetService from "@t3tools/shared/Net";
 import { assert, describe, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";

@@ -9,7 +9,7 @@ import {
   type EnvironmentListAvailability,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react";
 import { WifiOffIcon } from "~/bottega/icons";
 import type { ReactNode } from "react";

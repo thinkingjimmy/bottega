@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 
 import type { AppSymbolName } from "../../../../components/ui/AppSymbol";
 import type { PullRequestParams } from "../../../pull-requests/usePullRequestDiff";

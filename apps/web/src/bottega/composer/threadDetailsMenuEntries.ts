@@ -4,7 +4,7 @@
  * [POS]: Presentation layer shared by ThreadDetailsItemsMenu and Appearance ThreadDetailsItemsRow without renaming stored ClientSettings IDs.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ClientSettings } from "@t3tools/contracts";
+import type { ClientSettings } from "@t3tools/contracts/settings";
 import { msg, type Msg } from "gt-react";
 
 import {

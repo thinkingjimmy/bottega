@@ -6,14 +6,12 @@
  */
 
 import type { SpaceProject } from "./spaceProjectCatalog";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   AppSummary,
-  EnvironmentId,
   OpenArtifactId,
   OpenArtifactTypeId,
-  ProjectId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 
 export type SpaceSortId = "opened" | "updated" | "created" | "name";
 export type SpaceTypeFilter = "all" | "base" | OpenArtifactTypeId;

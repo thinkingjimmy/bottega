@@ -15,7 +15,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { ChevronRightIcon } from "lucide-react";
 
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import { RetryConnectionButton } from "~/bottega/composer/RetryConnectionButton";
 import { APP_VERSION } from "~/branding";

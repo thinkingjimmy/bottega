@@ -8,15 +8,13 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Normalizes workspace root keys using realpathSync fallback for macOS /var vs /private/var parity.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
+import { EnvironmentId, IsoDateTime, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  EnvironmentId,
-  IsoDateTime,
   MovedOutProjectNotice,
-  ProjectId,
   ProjectMoveId,
   ProjectMoveInProgressError,
   ProjectMovedOutError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { normalizeProjectPathForComparison } from "@t3tools/shared/path";
 import * as Context from "effect/Context";

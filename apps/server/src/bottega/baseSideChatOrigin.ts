@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { AppId, BOTTEGA_BASE_APP_ID, type AppThreadOrigin } from "@t3tools/contracts";
+import { AppId, BOTTEGA_BASE_APP_ID, type AppThreadOrigin } from "@t3tools/contracts/bottega";
 
 export function baseSideChatOrigin(input: {
   readonly baseTable?: string | undefined;

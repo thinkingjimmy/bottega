@@ -4,12 +4,12 @@
  * [POS]: Preserves the regular draft and tracks whether the edit still needs a rewind.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import type {
   EnvironmentContextRecord,
-  MessageId,
-  ScopedThreadRef,
   ThreadContextRecord,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { useAtomValue } from "@effect/atom-react";

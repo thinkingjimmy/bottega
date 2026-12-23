@@ -4,7 +4,7 @@
  * [POS]: Bottega server device helper wrapping LocalDeviceHost's DeviceHubOperations without modifying remote/cloud hosts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { DeviceOperationError } from "@t3tools/contracts";
+import { DeviceOperationError } from "@t3tools/contracts/device";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

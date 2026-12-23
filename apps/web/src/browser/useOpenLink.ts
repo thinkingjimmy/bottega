@@ -1,5 +1,6 @@
 // bottega: Accept an optional BrowserLinkTarget override for callers such as HTML file previews.
-import type { BrowserLinkTarget, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { BrowserLinkTarget } from "@t3tools/contracts/settings";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,

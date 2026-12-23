@@ -1,4 +1,5 @@
-import type { DevicePlatform, DeviceServiceState, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DevicePlatform, DeviceServiceState } from "@t3tools/contracts/device";
 import { Check } from "lucide-react";
 import { mSource, msg, T, useGT } from "gt-react";
 

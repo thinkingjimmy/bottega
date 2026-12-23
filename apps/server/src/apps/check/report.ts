@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { AppCheckResult, AppCheckStep, AppErrorReport } from "@t3tools/contracts";
+import type { AppCheckResult, AppCheckStep, AppErrorReport } from "@t3tools/contracts/bottega";
 
 export type CheckFinding = AppCheckResult["findings"][number];
 

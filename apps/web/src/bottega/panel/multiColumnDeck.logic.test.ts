@@ -5,14 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { ProjectId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import {
   DEFAULT_CLIENT_SETTINGS,
-  ProjectId,
-  ThreadId,
-  TurnItemId,
   resolveDesktopWorkspaceLayout,
-  type PreviewSessionSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { RightPanelSurface } from "~/rightPanelStore";

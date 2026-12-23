@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { DesktopServerExposureMode } from "@t3tools/contracts";
+import type { DesktopServerExposureMode } from "@t3tools/contracts/ipc";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";

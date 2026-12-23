@@ -10,7 +10,7 @@ import type * as NodeCrypto from "node:crypto";
 import type * as NodeFS from "node:fs";
 import type * as NodePath from "node:path";
 import type * as NodeSqlite from "node:sqlite";
-import type { ProjectDbMigrateInput, ProjectDbMigrationMetadata } from "@t3tools/contracts";
+import type { ProjectDbMigrateInput, ProjectDbMigrationMetadata } from "@t3tools/contracts/bottega";
 import type { Cancellation, Failures, Files } from "./Host.ts";
 import type { SqlPolicy } from "./SqlPolicy.ts";
 

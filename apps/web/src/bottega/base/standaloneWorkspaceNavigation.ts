@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { parseProjectFilePath } from "@t3tools/contracts";
+import { parseProjectFilePath } from "@t3tools/contracts/bottega";
 import { createContext } from "react";
 import {
   pickCaseInsensitiveLinkMatch,

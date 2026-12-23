@@ -6,7 +6,7 @@
  */
 
 import type { SpaceProject, SpaceProjects } from "./spaceProjectCatalog";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { part, plural, useGT } from "gt-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { ProjectFavicon } from "../../../components/ProjectFavicon";

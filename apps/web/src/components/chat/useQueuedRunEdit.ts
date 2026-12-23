@@ -17,25 +17,22 @@ import {
 import type { ComposerDispatchMode } from "@t3tools/client-runtime/state/composer-dispatch";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { deriveThreadQueueWorkflowState } from "@t3tools/client-runtime/state/thread-workflows";
+import type { EnvironmentId, MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
-  // bottega: Preserve Design mode/style overrides while editing queued messages.
-  type BottegaDesignOptions,
   type ChatAttachment,
-  type ComposerContextRecord,
-  type EnvironmentContextRecord,
-  type ResponseContextRecord,
-  type EnvironmentId,
-  type MessageId,
-  type ModelSelection,
-  type OrchestrationMessageContext,
-  type PreviewAnnotationPayload,
-  type RunId,
-  type ScopedProjectRef,
-  type ScopedThreadRef,
-  type ThreadContextRecord,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/chatAttachment";
+import type {
+  ComposerContextRecord,
+  EnvironmentContextRecord,
+  ResponseContextRecord,
+  OrchestrationMessageContext,
+  ThreadContextRecord,
+} from "@t3tools/contracts/composerContext";
+import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   restoreAttachmentOnlyBootstrapPrompt,

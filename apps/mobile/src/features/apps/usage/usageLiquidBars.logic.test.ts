@@ -4,7 +4,7 @@
  * [POS]: Unit test suite for apps/mobile/src/features/apps/usage/usageLiquidBars.logic.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import type { LimitPoolWindow } from "@t3tools/shared/usageLimits";
 import { describe, expect, it } from "vite-plus/test";
 

@@ -5,14 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   PROJECT_MOVE_MAX_ENTRIES,
-  type EnvironmentId,
   type ProjectMoveBlocker,
   type ProjectMovePreflightResult,
   type ProjectMoveStatus,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { part, plural, T, useGT } from "gt-react";
 import {
   ArrowLeftIcon,

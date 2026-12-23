@@ -9,11 +9,11 @@
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
   OpenArtifactProjectDesignInput,
   OpenArtifactProjectDesignResult,
-  ProjectId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type * as ProjectStore from "../orchestration-v2/ProjectStore.ts";

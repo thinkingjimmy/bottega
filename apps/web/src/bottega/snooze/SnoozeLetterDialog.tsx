@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { isIndefiniteSnooze } from "@t3tools/client-runtime/state/thread-settled";
-import { MAX_SNOOZE_NOTE_LENGTH } from "@t3tools/contracts";
+import { MAX_SNOOZE_NOTE_LENGTH } from "@t3tools/contracts/bottega";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { useGT } from "gt-react";
 import { SendIcon, XIcon } from "lucide-react";

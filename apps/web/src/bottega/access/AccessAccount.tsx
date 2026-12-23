@@ -20,7 +20,8 @@ import {
   settlePromise,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { type EnvironmentId, AuthRelayWriteScope } from "@t3tools/contracts";
+import { AuthRelayWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";

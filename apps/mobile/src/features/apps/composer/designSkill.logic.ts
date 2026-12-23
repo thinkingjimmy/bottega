@@ -6,15 +6,14 @@
  */
 
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import type {
   BottegaComposerSkillId,
-  BottegaDesignOptions,
   BottegaSkillContextRecord,
   ComposerContextRecord,
-  EnvironmentId,
   OrchestrationMessageContext,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
 import { serializeBottegaDesignOptions } from "@t3tools/shared/bottega/designOptions";
 import { formatBottegaDesignChipLabel } from "@t3tools/shared/bottega/designOptionsCopy";
 import * as Equal from "effect/Equal";

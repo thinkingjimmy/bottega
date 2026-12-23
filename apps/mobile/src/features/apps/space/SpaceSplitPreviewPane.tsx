@@ -8,7 +8,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
   BASE_TABLE_LIST_ROUTE,
   BOTTEGA_BASE_APP_ID,

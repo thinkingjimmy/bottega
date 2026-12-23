@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import type { DesktopBridge } from "@t3tools/contracts";
+import type { DesktopBridge } from "@t3tools/contracts/ipc";
 import { msg } from "gt-react";
 
 import { getDesktopUpdateButtonTooltip } from "~/components/desktopUpdate.logic";

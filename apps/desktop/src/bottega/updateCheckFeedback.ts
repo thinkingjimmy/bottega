@@ -4,7 +4,7 @@
  * [POS]: Keeps a poll quiet until its retry fails or a user asks for the result.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 import * as Effect from "effect/Effect";
 
 export interface UpdateCheckFeedback {

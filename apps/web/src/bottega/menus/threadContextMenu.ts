@@ -4,7 +4,7 @@
  * [POS]: Presentation layer for thread right-click and header overflow menus (Sidebar, TopTabBar, ChatHeader).
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ContextMenuItem } from "@t3tools/contracts";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 import { msg } from "gt-react";
 
 import type { ThreadActionMenuId } from "~/components/threadActionMenu.logic";

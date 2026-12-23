@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { DesktopPreviewColorScheme } from "@t3tools/contracts";
+import type { DesktopPreviewColorScheme } from "@t3tools/contracts/ipc";
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
 import { Minus, Plus as PlusIcon, RotateCcw } from "lucide-react";
 

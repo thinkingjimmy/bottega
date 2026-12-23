@@ -6,11 +6,9 @@
  */
 
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
-import type {
-  OpenArtifactTypeId,
-  PreviewSessionSnapshot,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { OpenArtifactTypeId } from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { useGT, useMessages } from "gt-react";
 import { XIcon } from "lucide-react";
 import { useState } from "react";

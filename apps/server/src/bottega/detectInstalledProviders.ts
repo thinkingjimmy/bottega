@@ -5,14 +5,16 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
-  defaultInstanceIdForDriver,
   isManagedDriverAllowed,
-  ProviderDriverKind,
   type ManagedPolicySummary,
+} from "@t3tools/contracts/managedPolicy";
+import {
+  defaultInstanceIdForDriver,
+  ProviderDriverKind,
   type ProviderInstanceConfigMap,
   type ProviderInstanceId,
-  type ServerSettings,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerInstance";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import { withVendorCliInstallPath } from "@t3tools/provider-core/server/instanceEnvironment";
 import {
   providerProbeEnvironment,

@@ -6,12 +6,9 @@
  */
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import {
-  AppToolPublished,
-  BOTTEGA_APP_TOOLS,
-  type OrchestrationV2ProjectedTurnItem,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AppToolPublished, BOTTEGA_APP_TOOLS } from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import * as Option from "effect/Option";

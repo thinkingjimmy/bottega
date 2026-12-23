@@ -8,7 +8,8 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { DesktopUpdateState, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { useGT, useMessages } from "gt-react";
 import { useRef, useState } from "react";

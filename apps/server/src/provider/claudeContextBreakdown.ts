@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { Query } from "@anthropic-ai/claude-agent-sdk";
-import { ContextBreakdown } from "@t3tools/contracts";
+import { ContextBreakdown } from "@t3tools/contracts/bottega";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

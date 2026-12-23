@@ -14,11 +14,8 @@ import {
 } from "@t3tools/client-runtime/bottega/connect-delegation";
 import { HANDOFF_LINK_DEFAULT_ACCESS } from "@t3tools/client-runtime/handoff-request";
 import type { LinkableMachine } from "@t3tools/client-runtime/link-request";
-import {
-  AuthAccessWriteScope,
-  type AuthMcpClientAccess,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { AuthAccessWriteScope, type AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Haptics from "expo-haptics";
 import { T, useGT, useMessages } from "gt-react-native";

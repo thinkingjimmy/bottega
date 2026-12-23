@@ -15,13 +15,12 @@ import {
   spaceRootKey,
   type SpaceProject,
 } from "./spaceProjectCatalog";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthOrchestrationOperateScope,
   openArtifactTypeForComposerSkill,
-  type EnvironmentId,
   type OpenArtifactTypeId,
-  type ProjectId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
 import * as Haptics from "expo-haptics";
 import { useGT, useMessages } from "gt-react-native";

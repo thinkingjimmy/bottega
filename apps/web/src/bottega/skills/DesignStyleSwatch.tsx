@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { BottegaDesignStyle } from "@t3tools/contracts";
+import type { BottegaDesignStyle } from "@t3tools/contracts/bottega";
 import {
   BOTTEGA_DESIGN_PRESET_META,
   isBottegaDesignBuiltinStyle,

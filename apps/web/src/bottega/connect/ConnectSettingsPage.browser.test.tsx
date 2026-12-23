@@ -5,13 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  DEFAULT_CLIENT_SETTINGS,
-  DEFAULT_SERVER_SETTINGS,
-  EnvironmentId,
-  type AuthMcpClientAccess,
-  type PeerLinkSummary,
-} from "@t3tools/contracts";
+import type { AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
+import { DEFAULT_CLIENT_SETTINGS, DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";

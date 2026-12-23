@@ -2,16 +2,21 @@ import {
   authScopeRequiredResponse,
   AuthAccessTokenType,
   AuthAccessWriteScope,
-  // bottega: Atomic Connect sign-out writes settings and revokes Connect access together.
   AuthSettingsWriteScope,
   AuthStandardClientScopes,
   AuthGrantScope,
+  mcpClientScopes,
+} from "@t3tools/contracts/auth";
+import {
+  EnvironmentHttpForbiddenError,
+  EnvironmentScopeRequiredError,
+} from "@t3tools/contracts/environmentConnectHttp";
+import {
   EnvironmentAuthInvalidError,
   type EnvironmentAuthCredentialFailureReason,
   type EnvironmentAuthInvalidReason,
   EnvironmentConnectApprovalPendingError,
   EnvironmentHttpApi,
-  EnvironmentHttpForbiddenError,
   EnvironmentInternalError,
   type EnvironmentInternalErrorReason,
   EnvironmentOperationForbiddenError,
@@ -19,17 +24,12 @@ import {
   type EnvironmentRequestInvalidReason,
   EnvironmentResourceNotFoundError,
   type EnvironmentResourceNotFoundReason,
-  EnvironmentScopeRequiredError,
   EnvironmentAuthenticatedAuth,
   EnvironmentAuthenticatedPrincipal,
-  mcpClientScopes,
-} from "@t3tools/contracts";
-import type {
-  AuthEnvironmentScope,
-  // bottega: Forward Connect refusal reasons on HTTP 401 auth_invalid responses.
-  ConnectPeerRefusalReason,
-  DpopFailureReason,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environmentHttp";
+import type { AuthEnvironmentScope } from "@t3tools/contracts/auth";
+import type { DpopFailureReason } from "@t3tools/contracts/baseSchemas";
+import type { ConnectPeerRefusalReason } from "@t3tools/contracts/bottega";
 // bottega: Connect peer access policy and atomic sign-out orchestration live in Bottega's own module.
 // bottega: Atomic Connect device sign-out and peer-link session revocation handlers.
 import {

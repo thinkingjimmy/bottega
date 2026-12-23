@@ -4,7 +4,8 @@
  * [POS]: Integration tests for the SnapShots example.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { DEFAULT_CLIENT_SETTINGS, type DesktopSnapShotState } from "@t3tools/contracts";
+import type { DesktopSnapShotState } from "@t3tools/contracts/ipc";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 

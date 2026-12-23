@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { AgentFeedbackPreview } from "@t3tools/contracts";
+import type { AgentFeedbackPreview } from "@t3tools/contracts/agentFeedback";
 
 import { BOTTEGA_REPOSITORY_URL } from "./brand.ts";
 

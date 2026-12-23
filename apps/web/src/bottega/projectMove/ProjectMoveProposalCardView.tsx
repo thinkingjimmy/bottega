@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, ProjectMovePreflightResult } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectMovePreflightResult } from "@t3tools/contracts/bottega";
 import { part, plural, T, useGT } from "gt-react";
 import { MonitorUpIcon } from "lucide-react";
 

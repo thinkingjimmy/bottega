@@ -6,14 +6,11 @@
  */
 
 import * as Function from "effect/Function";
-import {
-  resolveReportedProviderEnabled,
-  type ModelSelection,
-  type ProjectId,
-  ProviderInstanceId,
-  type ServerProvider,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import { resolveReportedProviderEnabled, type ServerSettings } from "@t3tools/contracts/settings";
 import {
   isProviderSnapshotPickerReady,
   normalizeProviderAccentColor,

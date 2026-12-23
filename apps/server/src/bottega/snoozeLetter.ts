@@ -4,12 +4,11 @@
  * [POS]: Keeps postcard rules out of the inherited orchestration command paths.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  deliveredSnoozeLetter,
-  makeSnoozeLetter,
-  type OrchestrationV2AppThread,
-  type OrchestrationV2ServerCommand,
-} from "@t3tools/contracts";
+import { deliveredSnoozeLetter, makeSnoozeLetter } from "@t3tools/contracts/bottega";
+import type {
+  OrchestrationV2AppThread,
+  OrchestrationV2ServerCommand,
+} from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type { ProjectionStoreV2Shape } from "../orchestration-v2/ProjectionStore.ts";

@@ -7,6 +7,7 @@
 
 // oxlint-disable effecttsgo/node-builtin-import -- Generates stable sfld_ folder IDs and PubSub event IDs.
 import * as NodeCrypto from "node:crypto";
+import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   SPACE_FOLDER_DESCRIPTION_MAX_LENGTH,
   SPACE_FOLDER_NAME_MAX_LENGTH,
@@ -15,7 +16,6 @@ import {
   formatBaseSpaceFolderItemKey,
   type OpenArtifactId,
   type OpenArtifactTypeId,
-  type ProjectId,
   type ResolvedDefaultDesignSystem,
   type SpaceFolderCatalogSnapshot,
   type SpaceFolderChanged,
@@ -27,8 +27,7 @@ import {
   type SpaceFolderResolveDefaultDesignSystemInput,
   type SpaceFolderSummary,
   type SpaceFolderUpdateInput,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

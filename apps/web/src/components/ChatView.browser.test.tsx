@@ -4,16 +4,12 @@ import {
   scopeProjectRef,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
+import { EventId, MessageId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import {
-  EventId,
-  MessageId,
   ORCHESTRATION_V2_WS_METHODS,
   type OrchestrationV2ThreadLaunchInput,
-  RunId,
-  ThreadId,
-  TurnItemId,
-  WS_METHODS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import * as Schema from "effect/Schema";
@@ -1229,7 +1225,7 @@ it("an inline edit and its attachment survive off -> on, with every editor hidde
     await import("~/bottega/messageEdit/useMessageEdit");
   const { useComposerDraftStore } = await import("~/composerDraftStore");
   const { scopeThreadRef } = await import("@t3tools/client-runtime/environment");
-  const { MessageId } = await import("@t3tools/contracts");
+  const { MessageId } = await import("@t3tools/contracts/baseSchemas");
   const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
   const attachment = new File(["report"], "report.pdf", { type: "application/pdf" });
   await act(() => {

@@ -19,7 +19,7 @@ import type {
   ProjectDbMigrationMetadata,
   ProjectDbQueryResult,
   ProjectDbTablesResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import {
   makeConnection,
   type BaseCatalog,

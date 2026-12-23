@@ -6,7 +6,7 @@
  */
 
 import { connectionRoutes, type ConnectionCatalogEntry } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import type { AccessGoal, AccessMethod, IncomingDevice } from "./accessState";
 

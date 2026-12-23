@@ -10,7 +10,7 @@ import {
   planRenewalEnd,
   resolveConnectPlanManage,
 } from "@t3tools/client-runtime/bottega/connect-plan";
-import type { BillingOffer, BillingPlan } from "@t3tools/contracts";
+import type { BillingOffer, BillingPlan } from "@t3tools/contracts/bottega";
 import { useGT, part, plural } from "gt-react";
 import { ChevronLeftIcon } from "lucide-react";
 import { useEffect, useRef } from "react";

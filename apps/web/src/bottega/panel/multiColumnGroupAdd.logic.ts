@@ -13,18 +13,16 @@ import {
   threadPullRequestKeyOf,
   visibleThreadPullRequests,
 } from "@t3tools/client-runtime/thread-pull-requests";
-import {
-  threadIssueKeyOf,
-  type EnvironmentId,
-  type OpenArtifactSummary,
-  type OpenArtifactTypeId,
-  type ProjectId,
-  type ScopedThreadRef,
-  type ThreadId,
-  type ThreadIssueLink,
-  type ThreadPullRequestLink,
-  type TurnItemId,
-} from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  ProjectId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import type { OpenArtifactSummary, OpenArtifactTypeId } from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { threadIssueKeyOf, type ThreadIssueLink } from "@t3tools/contracts/issue";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 
 import type { MultiColumnGroupCheckoutTarget } from "./multiColumnGroupTypes";
 

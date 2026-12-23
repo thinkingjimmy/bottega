@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { RelayEnvironmentPlanResponse } from "@t3tools/contracts";
+import { RelayEnvironmentPlanResponse } from "@t3tools/contracts/bottega";
 import {
   type RelayManagedEndpointOrigin,
   RelayManagedEndpointRecoveryResponse,

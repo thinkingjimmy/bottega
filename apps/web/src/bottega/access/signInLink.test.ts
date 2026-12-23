@@ -4,7 +4,9 @@
  * [POS]: Unit coverage for signInLink.ts, at the HTTP boundary of the relay and the host.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { type DesktopBridge, EnvironmentId, WS_METHODS } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopBridge } from "@t3tools/contracts/ipc";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { RelayWebClientId } from "@t3tools/contracts/relay";
 import {
   AVAILABLE_CONNECTION_STATE,

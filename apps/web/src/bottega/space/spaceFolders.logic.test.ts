@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   buildSpaceProjects,
   resolveSpaceProjectView,
@@ -14,14 +15,12 @@ import {
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import {
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
   OpenArtifactId,
-  ProjectId,
   SpaceFolderId,
   formatBaseSpaceFolderItemKey,
   type AppSummary,
   type SpaceFolderSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { expect, it } from "vite-plus/test";
 import { DEFAULT_SPACE_FILTERS, spaceProjectFilterKey, type SpaceItem } from "./spaceFeed.logic";

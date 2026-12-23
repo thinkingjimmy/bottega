@@ -4,7 +4,7 @@
  * [POS]: Lets Settings pages share a scope while pages with their own scope use their own controls.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { fileDisplayName, foldSearchText } from "@t3tools/shared/path";
 import { CheckIcon, ChevronDownIcon, FolderIcon, LayersIcon } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";

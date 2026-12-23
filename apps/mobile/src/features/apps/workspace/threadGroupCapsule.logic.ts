@@ -12,13 +12,9 @@ import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import type {
-  EnvironmentId,
-  ProjectId,
-  ScopedProjectRef,
-  ThreadGroup,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 
 import { scopedThreadKey } from "../../../lib/scopedEntities";
 import type { MobileSideChatItem, MobileSideChatStatus } from "./threadSideChatsCapsule.logic";

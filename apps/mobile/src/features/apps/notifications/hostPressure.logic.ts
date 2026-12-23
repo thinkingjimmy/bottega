@@ -6,7 +6,8 @@
  */
 
 import { macOSMemoryMessage } from "@t3tools/client-runtime/host-pressure-dismissals";
-import type { EnvironmentId, HostPressure, HostPressureKind } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { HostPressure, HostPressureKind } from "@t3tools/contracts/resourceTelemetry";
 import { formatBytes } from "@t3tools/shared/formatBytes";
 import { mSource, msg } from "gt-react-native";
 

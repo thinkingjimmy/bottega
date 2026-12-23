@@ -15,7 +15,7 @@ import * as EffectNodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { UI_REVIEW_GRANT_TTL_MS, UI_REVIEW_ROUTE_PREFIX } from "@t3tools/contracts";
+import { UI_REVIEW_GRANT_TTL_MS, UI_REVIEW_ROUTE_PREFIX } from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";

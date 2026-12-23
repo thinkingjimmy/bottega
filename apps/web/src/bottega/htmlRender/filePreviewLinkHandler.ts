@@ -4,7 +4,7 @@
  * [POS]: Routes trusted external http(s) clicks from FileDocument iframes to Bottega's built-in browser by default, handles parent-child link-bridge handshakes, and prepares local HTML preview blobs.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   filePreviewEnableLinksMessage,
   isFilePreviewLinksReady,

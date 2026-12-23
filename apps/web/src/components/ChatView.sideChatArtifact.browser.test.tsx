@@ -8,17 +8,15 @@
 import { RegistryContext } from "@effect/atom-react";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import {
   OpenArtifactId,
   OpenArtifactLibraryError,
-  ThreadId,
-  TurnItemId,
-  WS_METHODS,
   type OpenArtifactSetToolbarInput,
-  type OrchestrationV2TurnItem,
-  type PreviewOpenInput,
-  type PreviewSessionSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import type { PreviewOpenInput, PreviewSessionSnapshot } from "@t3tools/contracts/preview";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
 import { formatThreadLink } from "@t3tools/shared/threadLinks";
 import type * as Context from "effect/Context";

@@ -8,7 +8,7 @@ import {
   percentOf,
   summarizeHostStorage as summarizeBaseHostStorage,
 } from "@t3tools/client-runtime/host-storage";
-import type { HostResourcesSnapshot } from "@t3tools/contracts";
+import type { HostResourcesSnapshot } from "@t3tools/contracts/resourceTelemetry";
 
 export { percentOf };
 

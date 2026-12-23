@@ -1,9 +1,6 @@
-import {
-  AuthOrchestrationOperateScope,
-  EnvironmentId,
-  type AuthSessionState,
-  type ServerConfig,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, type AuthSessionState } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerConfig } from "@t3tools/contracts/server";
 // bottega: Match client visibility when linked-environments is hidden in BOTTEGA_HIDDEN_FEATURES.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as AsyncResult from "effect/reactivity/AsyncResult";

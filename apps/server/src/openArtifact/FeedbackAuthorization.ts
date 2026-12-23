@@ -24,18 +24,18 @@ import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Socket from "effect/socket/Socket";
 import type { Frame, Page, Request } from "playwright-core";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   isOpenArtifactTypeId,
   OpenArtifactId,
   OpenArtifactLibraryError,
   type OpenArtifactTypeId,
   OpenArtifactTypeIdSchema,
-  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   SpaceArtifactToolbarActionSchema,
   type SpaceArtifactToolbarAction,
   type SpaceArtifactToolbarConfig,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts/chatAttachment";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
 import {
   buildSpaceArtifactToolbarRuntimeHelper,

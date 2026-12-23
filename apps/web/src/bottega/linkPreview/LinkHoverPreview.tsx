@@ -9,14 +9,11 @@ import { useAtomValue } from "@effect/atom-react";
 import { resolveMediaSource } from "@t3tools/client-runtime/media-source";
 import { executeConnectedEnvironmentHttpRequest } from "@t3tools/client-runtime/state/environmentHttpAuth";
 import { createEnvironmentQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationReadScope,
-  type AssetResource,
-  type EnvironmentId,
-  type ScopedThreadRef,
-  type WebsitePreviewImage,
-  type WebsitePreviewResult,
-} from "@t3tools/contracts";
+import type { AssetResource } from "@t3tools/contracts/assets";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { WebsitePreviewImage, WebsitePreviewResult } from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { isPublicFaviconHost } from "@t3tools/shared/hostClassification";
 import { mediaKindFromPath } from "@t3tools/shared/mediaPreview";
 import * as AsyncResult from "effect/reactivity/AsyncResult";

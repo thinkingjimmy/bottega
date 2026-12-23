@@ -20,30 +20,26 @@ import {
   COMPOSER_CONTEXT_REVIEW_TEXT_MAX_CHARS,
   COMPOSER_CONTEXT_SHORT_STRING_MAX_CHARS,
   COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
+import type { ChatFileAttachment, ChatImageAttachment } from "@t3tools/contracts/chatAttachment";
 import type {
-  // bottega: Carry optional design mode and style preset selection into outgoing bottega-skill records.
-  BottegaDesignOptions,
-  ChatFileAttachment,
-  ChatImageAttachment,
   ComposerContextId,
   ComposerContextRecord,
   EnvironmentContextRecord,
-  EnvironmentId,
   FileContextRecord,
   ImageContextRecord,
   KnownComposerContextRecord,
-  MessageId,
   OrchestrationMessageContext,
   PreviewAnnotationContextRecord,
-  PreviewAnnotationPayload,
   ResponseContextRecord,
   ReviewCommentContextRecord,
-  ScopedProjectRef,
   TerminalContextRecord,
   ThreadContextRecord,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
 import { mSource, msg, plural as gtPlural, part, select } from "gt-react";
 import { upgradeLegacyContextMessage } from "@t3tools/shared/composerContextLegacy";
 import { graphemeCutIndex, trimCutPrefix } from "@t3tools/shared/String";

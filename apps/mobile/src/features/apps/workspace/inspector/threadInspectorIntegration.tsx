@@ -6,7 +6,7 @@
  */
 
 import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   useCallback,
   useEffect,

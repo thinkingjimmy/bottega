@@ -25,17 +25,17 @@ import {
   selectEnvironmentQueryData,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthSourceControlWriteScope,
-  type EnvironmentId,
-  type PullRequestAction,
-  type PullRequestCheck,
-  type PullRequestDetail,
-  type PullRequestMergeMethod,
-  type PullRequestRef,
-  type PullRequestState,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthSourceControlWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type {
+  PullRequestAction,
+  PullRequestCheck,
+  PullRequestDetail,
+  PullRequestMergeMethod,
+  PullRequestRef,
+  PullRequestState,
+} from "@t3tools/contracts/pullRequest";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import {

@@ -1,4 +1,4 @@
-import type { HostPressure, HostResourcesSnapshot } from "@t3tools/contracts";
+import type { HostPressure, HostResourcesSnapshot } from "@t3tools/contracts/resourceTelemetry";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

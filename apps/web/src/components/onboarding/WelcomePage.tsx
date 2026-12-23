@@ -2,27 +2,23 @@
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAuth } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
-import type {
-  EnvironmentId,
-  ProviderInstanceId,
-  ScopedProjectRef,
-  ServerConfig,
-  ServerProvider,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerConfig, ServerProvider } from "@t3tools/contracts/server";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import { AgentSessionSource } from "@t3tools/contracts/agentSessions";
 import {
-  AgentSessionSource,
   AuthProvidersManageScope,
   AuthRelayReadScope,
   AuthRelayWriteScope,
   AuthTerminalOperateScope,
-  isManagedDriverAllowed,
-  ProviderDriverKind,
-  withProviderUsageAccess,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
+import { ProviderDriverKind, withProviderUsageAccess } from "@t3tools/contracts/providerInstance";
 import { Link, useBlocker } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import {

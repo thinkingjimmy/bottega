@@ -6,13 +6,9 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import {
-  AuthOrchestrationReadScope,
-  baseTableRoute,
-  type EnvironmentId,
-  type OpenArtifactSummary,
-  type ProjectId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { baseTableRoute, type OpenArtifactSummary } from "@t3tools/contracts/bottega";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomList";
 import { useConnectedEnvironmentIds, useEnvironments } from "~/state/environments";

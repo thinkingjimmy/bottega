@@ -5,7 +5,7 @@ import type {
   ToolActivityNativeAppReference,
   ToolActivitySource,
   ToolActivitySurface,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerRuntime";
 
 // bottega: Base tool actions open the table, view, or record that the call used.
 export { baseLinkRoute, baseRouteForTool } from "../bottega/baseToolRoute.ts";

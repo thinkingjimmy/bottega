@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts";
+import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
 import { T, useGT, useMessages } from "gt-react";
 import { PULL_REQUEST_MERGE_METHOD_LABELS } from "~/components/pullRequest/pullRequestDetail.logic";
 import { PullRequestRoutingSettings } from "~/components/settings/PullRequestRoutingSettings";

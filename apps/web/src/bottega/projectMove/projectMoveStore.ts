@@ -7,17 +7,19 @@
 
 import {
   IsoDateTime,
-  PROJECT_MOVE_CHUNK_BYTES,
   type EnvironmentId,
-  type MovedOutProjectNotice,
   type ProjectId,
+  type ThreadId,
+  type TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import {
+  PROJECT_MOVE_CHUNK_BYTES,
+  type MovedOutProjectNotice,
   type ProjectMoveId,
   type ProjectMoveOriginMapping,
   type ProjectMoveStatus,
   type ProjectMoveStreamEvent,
-  type ThreadId,
-  type TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { create } from "zustand";
 
 import {

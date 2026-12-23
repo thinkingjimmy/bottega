@@ -7,15 +7,14 @@
 
 import "~/index.css";
 
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
   OpenArtifactId,
-  ProjectId,
   SpaceFolderId,
   formatBaseSpaceFolderItemKey,
   type SpaceFolderCatalogSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { createContext, use, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

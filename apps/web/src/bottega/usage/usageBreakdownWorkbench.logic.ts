@@ -4,7 +4,7 @@
  * [POS]: Logic layer for UsageBreakdownWorkbench; tested without rendering.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { UsageProviderKind } from "@t3tools/contracts";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import {
   isModelCostUnknown,
   type DailyTotals,

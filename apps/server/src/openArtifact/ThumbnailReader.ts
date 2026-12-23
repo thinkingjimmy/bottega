@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { isOpenArtifactTypeId, type OpenArtifactId } from "@t3tools/contracts";
+import { isOpenArtifactTypeId, type OpenArtifactId } from "@t3tools/contracts/bottega";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

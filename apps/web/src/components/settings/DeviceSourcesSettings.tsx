@@ -12,15 +12,15 @@ import type { MessageResolver } from "../../i18n/messages";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import {
-  AuthSettingsWriteScope,
-  type DeviceServiceState,
-  type EasDeviceHostConfig,
-  type EnvironmentId,
-  type ServerSettingsPatch,
-  type SimlockDeviceHostConfig,
-  type SshDeviceHostConfig,
-} from "@t3tools/contracts";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  DeviceServiceState,
+  EasDeviceHostConfig,
+  SimlockDeviceHostConfig,
+  SshDeviceHostConfig,
+} from "@t3tools/contracts/device";
+import type { ServerSettingsPatch } from "@t3tools/contracts/settings";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 
 // bottega: Keep source presentation separate from environment settings writes.

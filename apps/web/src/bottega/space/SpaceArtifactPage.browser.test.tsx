@@ -8,19 +8,16 @@
 import "~/index.css";
 
 import { RegistryContext } from "@effect/atom-react";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { EnvironmentId, ProjectId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthOrchestrationOperateScope,
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
   OpenArtifactId,
-  PreviewTabId,
-  ProjectId,
   SpaceFolderId,
-  ThreadId,
-  TurnItemId,
   type OpenArtifactChanged,
   type OpenArtifactSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { PreviewTabId } from "@t3tools/contracts/preview";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";

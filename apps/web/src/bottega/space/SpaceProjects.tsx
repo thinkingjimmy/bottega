@@ -6,7 +6,7 @@
  */
 
 import type { SpaceProject, SpaceProjects } from "./spaceProjectCatalog";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { part, plural, T, useGT } from "gt-react";
 import { ChevronDownIcon, LaptopIcon, MonitorIcon } from "lucide-react";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";

@@ -13,21 +13,23 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import {
-  BOTTEGA_PROJECT_MOVE_TOOLS,
   CommandId,
   EnvironmentId,
   EventId,
   MessageId,
   NodeId,
-  PROJECT_MOVE_CHUNK_BYTES,
   ProjectId,
-  ProjectMoveId,
-  ProviderInstanceId,
   ProviderThreadId,
   RunId,
   ThreadId,
-  WS_METHODS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import {
+  BOTTEGA_PROJECT_MOVE_TOOLS,
+  PROJECT_MOVE_CHUNK_BYTES,
+  ProjectMoveId,
+} from "@t3tools/contracts/bottega";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts";
+import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
 
 export function resolveSteadyShellAlwaysOn(
   environment: Pick<ExecutionEnvironmentDescriptor, "alwaysOn" | "platform"> | null | undefined,

@@ -4,7 +4,7 @@
  * [POS]: Unit tests for connectPurchaseFlow.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { expect, it } from "vite-plus/test";
 
 import type { ConnectPlan } from "./connectPlan.ts";

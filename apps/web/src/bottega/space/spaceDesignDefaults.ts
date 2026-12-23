@@ -6,12 +6,8 @@
  */
 
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  BottegaDesignOptions,
-  type EnvironmentId,
-  type OpenArtifactId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { BottegaDesignOptions, type OpenArtifactId } from "@t3tools/contracts/bottega";
 import {
   formatComposerContextReference,
   toKindScopedComposerContextId,

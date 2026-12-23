@@ -5,17 +5,16 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_SPACE_FOLDERS_TOOLS,
-  OrchestratorMcpFailure,
   parseBaseSpaceFolderItemKey,
   type OpenArtifactId,
-  type ProjectId,
   type SpaceFolderError,
   type SpaceFolderId,
   type SpaceFolderSummary,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
 import { SpaceFolderService } from "../../../bottega/spaceFolders/SpaceFolderService.ts";
 import { OpenArtifact } from "../../../openArtifact/Adapter.ts";

@@ -7,12 +7,8 @@
 
 import { RegistryContext } from "@effect/atom-react";
 import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
-import {
-  type BottegaDesignOptions,
-  type BottegaDesignStyle,
-  type EnvironmentId,
-  type ProjectId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { BottegaDesignOptions, BottegaDesignStyle } from "@t3tools/contracts/bottega";
 import {
   BOTTEGA_DESIGN_PRESET_LIST,
   BOTTEGA_DESIGN_PRESET_META,

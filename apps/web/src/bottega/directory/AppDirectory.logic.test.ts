@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BOTTEGA_BASE_APP_ID, EnvironmentId, ProjectId, type AppSummary } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID, type AppSummary } from "@t3tools/contracts/bottega";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { expect, it } from "vite-plus/test";
 import { directoryCatalogGroups, directoryEnvironmentIds } from "./AppDirectory.logic";

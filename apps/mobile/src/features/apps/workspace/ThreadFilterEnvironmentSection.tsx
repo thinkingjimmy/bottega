@@ -6,7 +6,7 @@
  */
 
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react-native";
 import { Platform, View } from "react-native";
 import { useResolveClassNames } from "uniwind";

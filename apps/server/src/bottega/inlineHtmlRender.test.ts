@@ -6,11 +6,9 @@
  */
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import {
-  AuthOrchestrationReadScope,
-  INLINE_HTML_RENDER_RPC_MAX_BYTES,
-  WS_METHODS,
-} from "@t3tools/contracts";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { INLINE_HTML_RENDER_RPC_MAX_BYTES } from "@t3tools/contracts/bottega";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

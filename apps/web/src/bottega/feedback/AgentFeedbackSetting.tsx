@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { AuthSettingsWriteScope, isManagedSettingPath } from "@t3tools/contracts";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
 import { T, useGT } from "gt-react";
 
 import { SettingsRow } from "~/components/settings/settingsLayout";

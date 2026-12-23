@@ -1,6 +1,6 @@
 // bottega: Thread commands in a group follow the focused column.
 import { useGroupFocusTarget } from "~/bottega/panel/groupWorkspaceFocus";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useParams } from "@tanstack/react-router";
 
 import {

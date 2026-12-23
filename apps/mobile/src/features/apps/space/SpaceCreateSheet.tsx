@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { OpenArtifactTypeId } from "@t3tools/contracts";
+import type { OpenArtifactTypeId } from "@t3tools/contracts/bottega";
 import * as Haptics from "expo-haptics";
 import { useGT } from "gt-react-native";
 import { useState } from "react";

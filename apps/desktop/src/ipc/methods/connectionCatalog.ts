@@ -6,7 +6,8 @@
  */
 
 import { catalogForEnvironment, ConnectionCatalogDocument } from "@t3tools/client-runtime/platform";
-import { DesktopConnectionCatalogRead, type EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { DesktopConnectionCatalogRead } from "@t3tools/contracts/ipc";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

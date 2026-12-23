@@ -11,7 +11,7 @@ import {
   connectionDiagnosisText,
   connectionErrorText,
 } from "@t3tools/client-runtime/connection";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { BOTTEGA_CONNECT_NAME } from "@t3tools/shared/bottega/brand";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Option from "effect/Option";

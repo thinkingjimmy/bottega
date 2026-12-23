@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { SidebarProjectSortOrder } from "@t3tools/contracts";
+import type { SidebarProjectSortOrder } from "@t3tools/contracts/settings";
 
 import {
   sortPreviewProjects,

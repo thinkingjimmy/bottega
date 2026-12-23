@@ -8,7 +8,8 @@
 import { useGT, useMessages } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { AuthOrchestrationOperateScope, EnvironmentId } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 // bottega: The iOS thread toolbar omits the desktop editor shortcut.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Cause from "effect/Cause";
@@ -56,7 +57,7 @@ import {
   AndroidThreadGroupHeaderTitle,
   useThreadGroupHeaderControl,
 } from "../apps/workspace/ThreadGroupCapsule";
-import type { ThreadGroup } from "@t3tools/contracts";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 // bottega: Hide the middle-column inspector toggle while the inline third column is open.
 import { shouldShowMiddleColumnInspectorToggle } from "../apps/workspace/inspectorChrome.logic";
 // bottega: Subtract an open split inspector column from the iOS title menu pane width.

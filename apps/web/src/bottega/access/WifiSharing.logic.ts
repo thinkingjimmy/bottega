@@ -6,7 +6,7 @@
  */
 
 import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
-import type { AuthEnvironmentScope, AuthPairingCredentialResult } from "@t3tools/contracts";
+import type { AuthEnvironmentScope, AuthPairingCredentialResult } from "@t3tools/contracts/auth";
 import type { WifiGrant } from "./accessState";
 
 export function wifiCredentialRequest(grant: WifiGrant, held: ReadonlyArray<AuthEnvironmentScope>) {

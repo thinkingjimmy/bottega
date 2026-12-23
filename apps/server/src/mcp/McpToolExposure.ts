@@ -3,7 +3,7 @@ import {
   BOTTEGA_APP_TOOLS,
   BOTTEGA_BASE_TOOLS,
   BOTTEGA_OPEN_ARTIFACT_TOOLS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import type { McpToolExposureMode } from "@t3tools/provider-core/server/mcpSession";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

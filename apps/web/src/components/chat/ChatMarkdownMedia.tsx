@@ -2,9 +2,9 @@ import { mediaFileReference, mediaUrlReference } from "@t3tools/client-runtime/m
 import type {
   AssetImageDimensions,
   AssetResource,
-  EnvironmentId,
   SOURCE_CONTROL_MEDIA_ASSET,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/assets";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isWindowsAbsolutePath } from "@t3tools/shared/path";
 import { msg, useGT, useMessages } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";

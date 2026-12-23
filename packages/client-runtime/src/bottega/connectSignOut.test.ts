@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import { describe, expect, it, vi } from "vite-plus/test";
 

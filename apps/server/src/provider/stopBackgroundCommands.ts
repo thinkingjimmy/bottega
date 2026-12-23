@@ -4,7 +4,10 @@
  * [POS]: Resolves client task IDs before ThreadManagementService calls a provider.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { StopBackgroundCommandsError, type StopBackgroundCommandsInput } from "@t3tools/contracts";
+import {
+  StopBackgroundCommandsError,
+  type StopBackgroundCommandsInput,
+} from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type { OrchestratorV2 } from "../orchestration-v2/Orchestrator.ts";

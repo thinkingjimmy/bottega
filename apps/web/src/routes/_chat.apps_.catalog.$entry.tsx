@@ -6,7 +6,7 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { AppDirectoryDetails } from "../bottega/directory/AppDirectoryDetails";
 

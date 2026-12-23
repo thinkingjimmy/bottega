@@ -6,13 +6,9 @@
  */
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import type {
-  AppErrorReport,
-  AppRef,
-  AppSummary,
-  EnvironmentId,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { AppErrorReport, AppRef, AppSummary } from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useGT, useLocale } from "gt-react";
 import { Check, Copy, RotateCw, TriangleAlert, Wrench } from "lucide-react";

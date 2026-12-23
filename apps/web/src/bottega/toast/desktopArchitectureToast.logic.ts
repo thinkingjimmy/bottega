@@ -4,7 +4,7 @@
  * [POS]: Decides when Bottega's bottom-right toast slot should warn about an Intel build running on Apple Silicon and which update action to offer.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 
 import {
   getArm64IntelBuildWarningDescription,

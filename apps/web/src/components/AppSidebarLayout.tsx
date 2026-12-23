@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 // bottega: Resolve mutually exclusive Labs desktop workspace layout.
-import { resolveDesktopWorkspaceLayout } from "@t3tools/contracts";
+import { resolveDesktopWorkspaceLayout } from "@t3tools/contracts/settings";
 import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import * as Schema from "effect/Schema";

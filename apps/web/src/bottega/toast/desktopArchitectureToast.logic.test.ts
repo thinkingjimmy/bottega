@@ -4,7 +4,7 @@
  * [POS]: Pure logic coverage for DesktopArchitectureToastCoordinator without DOM rendering.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveDesktopArchitectureToastModel } from "./desktopArchitectureToast.logic";

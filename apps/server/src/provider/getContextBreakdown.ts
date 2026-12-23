@@ -4,10 +4,8 @@
  * [POS]: Read-only thread management operation for local and remote clients.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  OrchestrationV2GetThreadProjectionError,
-  type GetContextBreakdownInput,
-} from "@t3tools/contracts";
+import type { GetContextBreakdownInput } from "@t3tools/contracts/bottega";
+import { OrchestrationV2GetThreadProjectionError } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type { OrchestratorV2 } from "../orchestration-v2/Orchestrator.ts";

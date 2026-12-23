@@ -10,21 +10,27 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import {
-  BOTTEGA_DESIGN_BUILTIN_STYLES,
-  ComposerContextId,
   MessageId,
-  OpenArtifactId,
   ProjectId,
   ProviderThreadId,
   RunAttemptId,
   RunId,
   ThreadId,
   TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import {
+  BOTTEGA_DESIGN_BUILTIN_STYLES,
+  OpenArtifactId,
   type BottegaDesignOptions,
+} from "@t3tools/contracts/bottega";
+import {
+  ComposerContextId,
   type BottegaSkillContextRecord,
-  type OrchestrationV2ConversationMessage,
-  type OrchestrationV2RunAttempt,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type {
+  OrchestrationV2ConversationMessage,
+  OrchestrationV2RunAttempt,
+} from "@t3tools/contracts/orchestrationV2";
 import type { ProviderAdapterSessionRuntime } from "@t3tools/provider-core/server/ProviderAdapter";
 import {
   formatComposerContextReference,

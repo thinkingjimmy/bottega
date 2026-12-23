@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { BaseHeaderInsets } from "@t3tools/contracts";
+import type { BaseHeaderInsets } from "@t3tools/contracts/bottega";
 import { createContext } from "react";
 
 export const MultiColumnBaseCardContext = createContext<BaseHeaderInsets | null>(null);

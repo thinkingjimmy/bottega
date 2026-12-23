@@ -2,7 +2,13 @@ import {
   CommandId,
   NonNegativeInt,
   PositiveInt,
-  type ProviderApprovalPushHooks,
+  type ThreadId,
+  TrimmedNonEmptyString,
+} from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderApprovalPushHooks } from "@t3tools/contracts/providerPolicy";
+import {
   type PullRequestActivity,
   type PullRequestDetail,
   PullRequestListCursors,
@@ -10,14 +16,12 @@ import {
   type PullRequestReviewCommentDraft,
   type PullRequestCheck,
   type PullRequestReviewThread,
-  type OrchestrationProjectShell,
   type PullRequestState,
-  type PullRequestWatchUntil,
-  type OrchestrationV2ThreadShell,
-  type ThreadId,
-  type ThreadPullRequestLink,
-  TrimmedNonEmptyString,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/pullRequest";
+import type {
+  PullRequestWatchUntil,
+  ThreadPullRequestLink,
+} from "@t3tools/contracts/threadPullRequest";
 import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";

@@ -8,13 +8,10 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthSourceControlWriteScope,
-  trimAsciiWhitespace,
-  type EnvironmentId,
-  type ScopedThreadRef,
-  type VcsRef,
-} from "@t3tools/contracts";
+import { AuthSourceControlWriteScope } from "@t3tools/contracts/auth";
+import { trimAsciiWhitespace, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { VcsRef } from "@t3tools/contracts/git";
 import { useGT, useMessages } from "gt-react";
 import { GitBranchIcon } from "~/bottega/icons";
 import { useState, useTransition } from "react";

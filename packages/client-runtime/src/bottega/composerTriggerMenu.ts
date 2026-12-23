@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { isListedThreadLineage, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import { mSource, msg, type M, type Msg } from "gt-i18n";
 
 import { composerSlashGroupLabel, type ComposerSlashGroupId } from "./composerSlashMenu.ts";

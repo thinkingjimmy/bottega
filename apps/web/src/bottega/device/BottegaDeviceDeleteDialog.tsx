@@ -4,7 +4,7 @@
  * [POS]: Confirmation modal triggered from apps/web/src/bottega/device/BottegaDeviceList.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DeviceSummary } from "@t3tools/contracts";
+import type { DeviceSummary } from "@t3tools/contracts/device";
 import { useGT } from "gt-react";
 import { CircleAlertIcon, SmartphoneIcon, Trash2Icon } from "lucide-react";
 

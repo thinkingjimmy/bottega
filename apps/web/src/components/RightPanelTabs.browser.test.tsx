@@ -1,6 +1,7 @@
 import "~/index.css";
 
-import { EnvironmentId, ProjectId, ThreadId, type AppSummary } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { AppSummary } from "@t3tools/contracts/bottega";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import * as AsyncResult from "effect/reactivity/AsyncResult";

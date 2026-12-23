@@ -6,7 +6,7 @@
  */
 
 import { RegistryContext } from "@effect/atom-react";
-import type { SpaceFolderDeleteResult } from "@t3tools/contracts";
+import type { SpaceFolderDeleteResult } from "@t3tools/contracts/bottega";
 import { T, part, plural, useGT } from "gt-react";
 import { useContext, useState } from "react";
 import {

@@ -10,7 +10,7 @@ import {
   AuthFilesystemWriteScope,
   AuthOrchestrationReadScope,
   type AuthPairingCredentialResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
 import * as DateTime from "effect/DateTime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { expect, it } from "vite-plus/test";

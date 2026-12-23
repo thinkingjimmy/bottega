@@ -6,7 +6,8 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { splitProjectFilePath, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { splitProjectFilePath } from "@t3tools/contracts/bottega";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { useGT } from "gt-react";
 import { FileTextIcon, XIcon } from "lucide-react";

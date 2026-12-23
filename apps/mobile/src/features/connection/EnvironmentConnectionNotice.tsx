@@ -17,7 +17,7 @@ import {
   RemoteControlPausedNotice,
   useRemoteControlPaused,
 } from "../apps/connect/RemoteControlPausedDetail";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 function noticeTitle(
   phase: EnvironmentConnectionPhase,

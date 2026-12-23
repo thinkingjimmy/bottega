@@ -12,7 +12,7 @@ import {
   parseProjectFilePath,
   type AppResolveProjectFileResult,
   type AppResolveProjectFileStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 
 function errorCode(cause: unknown): string | undefined {
   return cause instanceof Error && "code" in cause && typeof cause.code === "string"

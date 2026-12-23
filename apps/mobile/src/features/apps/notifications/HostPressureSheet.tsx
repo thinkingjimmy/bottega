@@ -11,13 +11,8 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { HostPressureHide } from "@t3tools/client-runtime/host-pressure-dismissals";
 import { threadCanMoveNow } from "@t3tools/client-runtime/state/peerLinks";
 import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime";
-import {
-  type EnvironmentId,
-  type HostPressureAgent,
-  type RunId,
-  type ThreadId,
-  hostPressureRanking,
-} from "@t3tools/contracts";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type HostPressureAgent, hostPressureRanking } from "@t3tools/contracts/resourceTelemetry";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";

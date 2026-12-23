@@ -6,19 +6,18 @@
  */
 
 import { spaceRootKey, type SpaceRoot } from "./spaceProjectCatalog";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
   OpenArtifactId,
   SPACE_FOLDER_DESCRIPTION_MAX_LENGTH,
   SPACE_FOLDER_NAME_MAX_LENGTH,
   parseBaseSpaceFolderItemKey,
-  type EnvironmentId,
-  type ProjectId,
   type SpaceFolderCatalogSnapshot,
   type SpaceFolderId,
   type SpaceFolderItemRef,
   type SpaceFolderSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 
 import {
   ALL_PROJECTS_KEY,

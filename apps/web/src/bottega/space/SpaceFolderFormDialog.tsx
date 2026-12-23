@@ -6,14 +6,13 @@
  */
 
 import { RegistryContext } from "@effect/atom-react";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   SPACE_FOLDER_DESCRIPTION_MAX_LENGTH,
   SPACE_FOLDER_NAME_MAX_LENGTH,
-  type EnvironmentId,
-  type ProjectId,
   type SpaceFolderId,
   type SpaceFolderSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { T, useGT } from "gt-react";
 import { useContext, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";

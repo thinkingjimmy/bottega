@@ -8,7 +8,7 @@ import {
   GitManagerError,
   type GitManagerServiceError,
   type GitRunStackedActionInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/git";
 import { resolveAutoFeatureBranchName, sanitizeFeatureBranchName } from "@t3tools/shared/git";
 import * as Effect from "effect/Effect";
 import type { GitStatusDetails, GitVcsDriver } from "../vcs/GitVcsDriver.ts";

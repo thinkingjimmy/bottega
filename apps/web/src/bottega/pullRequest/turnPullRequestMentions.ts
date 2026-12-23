@@ -10,7 +10,7 @@ import {
   type TurnPullRequestReplyInput,
   type TurnPullRequestSourceEntry,
 } from "@t3tools/client-runtime/bottega/message-pr-card";
-import type { RunId } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import type { TimelineEntry } from "~/session-logic";
 

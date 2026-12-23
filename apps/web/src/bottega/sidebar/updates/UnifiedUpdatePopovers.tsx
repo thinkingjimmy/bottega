@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { T, useGT } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
 import { ArrowUpRightIcon, CircleCheckIcon, DownloadIcon, XIcon } from "~/bottega/icons";

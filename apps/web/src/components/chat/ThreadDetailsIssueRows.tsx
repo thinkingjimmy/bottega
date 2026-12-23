@@ -1,9 +1,6 @@
-import {
-  threadIssueKeyOf,
-  type EnvironmentId,
-  type ScopedThreadRef,
-  type ThreadIssueLink,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { threadIssueKeyOf, type ThreadIssueLink } from "@t3tools/contracts/issue";
 import { useGT, useLocale, plural, part } from "gt-react";
 // bottega: Use the thread details icon set.
 import { MessageCircleIcon as MessageSquareIcon } from "~/bottega/icons";

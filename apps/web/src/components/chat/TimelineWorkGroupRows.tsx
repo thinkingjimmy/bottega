@@ -18,8 +18,8 @@ import {
   WorkLogList,
   WORK_LOG_LINE_HEIGHT,
 } from "./WorkLog";
-import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
-import { type ToolActivityIcon } from "@t3tools/contracts";
+import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
+import type { ToolActivityIcon } from "@t3tools/contracts/providerRuntime";
 import {
   liveThoughtLine,
   resolveViewedImageAsset,

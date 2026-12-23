@@ -5,12 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type {
-  ContextMenuItem,
-  ContextMenuSource,
-  EnvironmentId,
-  ProjectId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
 import { msg } from "gt-react";
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
 

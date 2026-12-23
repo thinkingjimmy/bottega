@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { AppId, BOTTEGA_BASE_APP_ID, EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { AppId, BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/bottega";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { describe, expect, it } from "vite-plus/test";
 import { restoreFailedDraftThread, useComposerDraftStore } from "~/composerDraftStore";

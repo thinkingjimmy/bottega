@@ -5,12 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  EnvironmentId,
-  OpenArtifactId,
-  ThreadId,
-  type BottegaSkillContextRecord,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId } from "@t3tools/contracts/bottega";
+import type { BottegaSkillContextRecord } from "@t3tools/contracts/composerContext";
 import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 import {

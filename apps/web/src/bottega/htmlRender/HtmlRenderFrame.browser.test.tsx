@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { utf8ByteLength } from "@t3tools/client-runtime/bottega/html-render-cache";
-import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import { injectHtmlRenderBootstrap } from "@t3tools/shared/htmlRender";
 import { MCP_APP_DEFAULT_HEIGHT } from "@t3tools/shared/mcpApp";
 import { describe, expect, it, vi } from "vite-plus/test";

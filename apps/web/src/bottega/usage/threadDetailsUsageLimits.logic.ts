@@ -4,11 +4,9 @@
  * [POS]: Pure logic backing ThreadDetailsUsageLimits so grouping, tones, and overflow alert propagation are unit-tested directly.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type {
-  ProviderDriverKind,
-  ServerProvider,
-  ServerProviderUsageWindow,
-} from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import {
   type LimitPace,
   type LimitPoolWindow,

@@ -4,7 +4,7 @@
  * [POS]: Presentation data for the thread context meter and its disclosure.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ContextBreakdown } from "@t3tools/contracts";
+import type { ContextBreakdown } from "@t3tools/contracts/bottega";
 export { contextBreakdownRows } from "@t3tools/shared/bottega/contextBreakdown";
 import { msg } from "gt-react";
 

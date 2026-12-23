@@ -9,7 +9,7 @@
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as Schema from "effect/Schema";
-import { AppRuntimeError, type BottegaErrorCode } from "@t3tools/contracts";
+import { AppRuntimeError, type BottegaErrorCode } from "@t3tools/contracts/bottega";
 
 export function appError(message: string, code: BottegaErrorCode = "invalid_request") {
   return new AppRuntimeError({ code, message });

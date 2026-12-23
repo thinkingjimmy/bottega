@@ -5,13 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { getPromptControlledTraits } from "@t3tools/client-runtime/model-traits";
-import type {
-  EnvironmentId,
-  ModelSelection,
-  ProviderInstanceId,
-  ProviderOptionDescriptor,
-  RuntimeMode,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { useAtomValue } from "@effect/atom-react";
 import type { ModelOption, ProviderGroup } from "../../../lib/modelOptions";
 import { environmentServerConfigsAtom } from "../../../state/server";

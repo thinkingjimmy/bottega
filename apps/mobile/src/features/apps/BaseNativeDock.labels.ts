@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { BaseDockItem } from "@t3tools/contracts";
+import type { BaseDockItem } from "@t3tools/contracts/bottega";
 import { part, plural, type useGT } from "gt-react-native";
 
 type GtTranslator = ReturnType<typeof useGT>;

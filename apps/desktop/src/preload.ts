@@ -7,7 +7,7 @@ import type {
   DesktopPreviewRecordingInputEvent,
   DesktopPreviewTabState,
   DesktopSnapShotEvent,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/ipc";
 // bottega: Route desktop OAuth callbacks through the branded return page.
 import { exposeBottegaClerkBridge } from "./bottega/clerkPreloadBridge.ts";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";

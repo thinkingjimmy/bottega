@@ -4,7 +4,7 @@
  * [POS]: apps/web/src/bottega/onboarding's shared visual primitives used by AgentSetupDialog, GuidedAgentSetup, and Codex onboarding.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ProviderDriverKind } from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { CheckIcon, ChevronRightIcon, CopyIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";

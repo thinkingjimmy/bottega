@@ -4,7 +4,7 @@
  * [POS]: Fast unit tests beside usageBreakdownWorkbench.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { UsageProviderKind } from "@t3tools/contracts";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import type { DailyTotals, ModelTotals } from "@t3tools/shared/usageMerge";
 import { describe, expect, it } from "vite-plus/test";
 

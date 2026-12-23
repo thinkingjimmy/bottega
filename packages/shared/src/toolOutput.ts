@@ -7,10 +7,12 @@
 import {
   BaseRecordRef,
   BOTTEGA_BASE_TOOLS,
+  type BasePendingWritebackState,
+} from "@t3tools/contracts/bottega";
+import {
   isProviderSendTurnSupportedImageMimeType,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
-  type BasePendingWritebackState,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/chatAttachment";
 import {
   baseRecordToken,
   baseTargetRoute,

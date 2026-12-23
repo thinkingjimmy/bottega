@@ -4,7 +4,7 @@
  * [POS]: Bottega helper behind t3ToolSummary.ts so Base-specific label logic stays out of inherited files.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts";
+import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { msg, mSource, type M } from "gt-i18n";
 

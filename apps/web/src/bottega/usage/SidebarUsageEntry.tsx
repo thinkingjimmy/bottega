@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { AuthProvidersManageScope, type ServerProvider } from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { cursorUsageWindowDetails, formatDuration } from "@t3tools/shared/usageLimitsCopy";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { part, plural, useGT, useMessages } from "gt-react";

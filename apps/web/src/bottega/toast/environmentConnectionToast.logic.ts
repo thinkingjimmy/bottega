@@ -8,7 +8,7 @@ import {
   isOfflineLikeAvailability,
   type EnvironmentListAvailability,
 } from "@t3tools/client-runtime/bottega/environment-availability";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 export const BACKGROUND_CONNECTION_TOAST_SHOW_DELAY_MS = 2_000;
 

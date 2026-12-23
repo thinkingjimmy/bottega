@@ -8,7 +8,7 @@
 import { useAuth, useUser } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { AuthAccessReadScope, AuthRelayReadScope } from "@t3tools/contracts";
+import { AuthAccessReadScope, AuthRelayReadScope } from "@t3tools/contracts/auth";
 import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega/mark";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";

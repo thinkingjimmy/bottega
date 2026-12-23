@@ -5,8 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
-import type { EnvironmentId, ServerProviderUsageWindow, ThreadId } from "@t3tools/contracts";
-import { AuthProvidersManageScope } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
 import {
   type LimitPace,
   type LimitPoolWindow,

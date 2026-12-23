@@ -15,7 +15,7 @@ import {
   ProjectMoveError,
   SanitizedOpenArtifactRecord,
   isOpenArtifactTypeId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import { validateProjectMoveRelativePath } from "./filter.ts";

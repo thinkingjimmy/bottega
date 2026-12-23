@@ -4,7 +4,8 @@
 // the frame shows the App, a row written through the App survives a reload of its document.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
-import { ProjectId, WS_METHODS } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 

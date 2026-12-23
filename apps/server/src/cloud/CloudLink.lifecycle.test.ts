@@ -26,7 +26,7 @@ import {
 import * as NodeCrypto from "node:crypto";
 import * as NetAddress from "effect/net/NetAddress";
 
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as EnvironmentKeys from "./environmentKeys.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 // bottega: Connect sessions prove the revocation a syncRemoteControl-confirmed turn-off runs.

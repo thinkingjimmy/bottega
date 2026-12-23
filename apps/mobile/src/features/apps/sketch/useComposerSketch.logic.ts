@@ -5,11 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type ChatAttachment,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/chatAttachment";
 import type { RefObject } from "react";
 import {
   removePersistedComposerAttachmentFile,

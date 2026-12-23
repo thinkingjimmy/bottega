@@ -4,7 +4,10 @@
  * [POS]: Bottega Connect billing: the composition a client makes once. The web client gives it the relay, local storage and the toasts in apps/web/src/bottega/connect/connectPlanStore.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { RelayClientPlanResponse, RelayPublicOffersResponse } from "@t3tools/contracts";
+import type {
+  RelayClientPlanResponse,
+  RelayPublicOffersResponse,
+} from "@t3tools/contracts/bottega";
 
 import {
   type ConnectPlanWatch,

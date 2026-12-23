@@ -6,7 +6,8 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope, type ProjectId } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react";
 
 import { useProjects } from "~/state/entities";

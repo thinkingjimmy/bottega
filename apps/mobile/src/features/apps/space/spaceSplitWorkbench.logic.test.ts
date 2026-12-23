@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId, ProjectId, SpaceFolderId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { SpaceFolderId } from "@t3tools/contracts/bottega";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {

@@ -4,7 +4,9 @@
  * [POS]: Connects the composer's footer controls to their pickers and actions.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ModelSelection, ProviderInstanceId, RuntimeMode } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { createModelSelection } from "@t3tools/shared/model";
 import { useGT, useMessages } from "gt-react";
 import { type ComponentProps, memo, useRef } from "react";

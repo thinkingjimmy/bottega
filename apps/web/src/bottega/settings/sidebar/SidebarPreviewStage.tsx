@@ -5,11 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  ProviderDriverKind,
-  type SidebarProjectSortOrder,
-  type SidebarUsageStyle,
-} from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { SidebarProjectSortOrder, SidebarUsageStyle } from "@t3tools/contracts/settings";
 import { createOnboardingSky, type OnboardingSky } from "@t3tools/shared/bottega/onboardingSky";
 import { useGT, useMessages } from "gt-react";
 import {

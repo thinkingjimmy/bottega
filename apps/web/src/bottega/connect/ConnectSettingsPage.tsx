@@ -37,10 +37,9 @@ import {
   AuthAccessWriteScope,
   type AuthMcpClientAccess,
   AuthSettingsWriteScope,
-  type AuthSessionId,
-  type EnvironmentId,
-  type EnvironmentMachineKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import type { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import type { ConnectDirection } from "@t3tools/shared/bottega/connect";
 import { shouldDefaultToListView } from "@t3tools/shared/bottega/connect";
 import { useLocation } from "@tanstack/react-router";

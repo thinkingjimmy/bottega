@@ -5,13 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import "~/index.css";
-import {
-  EnvironmentId,
-  ProjectId,
-  type DeviceConfigureInput,
-  type DeviceListInput,
-  type DeviceServiceState,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type {
+  DeviceConfigureInput,
+  DeviceListInput,
+  DeviceServiceState,
+} from "@t3tools/contracts/device";
 import * as Exit from "effect/Exit";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { ProjectId, type AppDetail } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { AppDetail } from "@t3tools/contracts/bottega";
 import type { RightPanelSurface } from "../../rightPanelStore";
 
 export function appDetailFixture(app: { projectId?: string; appId: string }): AppDetail {

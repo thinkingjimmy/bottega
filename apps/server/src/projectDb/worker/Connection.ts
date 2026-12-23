@@ -25,7 +25,7 @@ import type {
   ProjectDbVerifyAttachmentTargetInput,
   ProjectDbVerifyAttachmentTargetResult,
   SqlValue,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import type { Failures, Files } from "./Host.ts";
 import type { TableMove } from "./Migrator.ts";
 import type { SqlPolicy } from "./SqlPolicy.ts";

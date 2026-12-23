@@ -4,7 +4,8 @@
  * [POS]: Pure decision behind the Usage page's first-run card and its new-agent rows.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ServerConfig, UsageSummary } from "@t3tools/contracts";
+import type { ServerConfig } from "@t3tools/contracts/server";
+import type { UsageSummary } from "@t3tools/contracts/usage";
 
 export function hasAllowedUsageAccess(config: Pick<ServerConfig, "settings"> | null): boolean {
   if (config === null) return false;

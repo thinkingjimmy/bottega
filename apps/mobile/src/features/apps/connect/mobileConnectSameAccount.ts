@@ -11,7 +11,7 @@ import {
   type SameAccountConnectScope,
 } from "@t3tools/client-runtime/bottega/connect-delegation";
 import type { LinkableMachine } from "@t3tools/client-runtime/link-request";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import { useLinkableMachines } from "../../../state/peerLinks";
 import { relayEnvironmentDiscovery } from "../../../state/relay";

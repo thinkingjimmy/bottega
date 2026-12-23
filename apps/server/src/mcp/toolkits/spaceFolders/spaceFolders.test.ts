@@ -11,19 +11,21 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import {
-  BOTTEGA_SPACE_FOLDERS_TOOLS,
   EnvironmentId,
   EventId,
   MessageId,
-  OpenArtifactId,
   ProjectId,
-  ProviderInstanceId,
   RunId,
   ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import {
+  BOTTEGA_SPACE_FOLDERS_TOOLS,
+  OpenArtifactId,
   formatBaseSpaceFolderItemKey,
-  type OrchestrationV2DomainEvent,
-  type ProviderInteractionMode,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderInteractionMode } from "@t3tools/contracts/providerPolicy";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -7,7 +7,8 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import { Link } from "@tanstack/react-router";
-import type { AppSummary, EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { AppSummary } from "@t3tools/contracts/bottega";
 import { AppWindow, ChevronLeft } from "lucide-react";
 import { T } from "gt-react";
 import type { ReactNode } from "react";

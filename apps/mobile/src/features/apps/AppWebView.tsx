@@ -15,6 +15,7 @@ import {
 } from "@t3tools/client-runtime/bottega/app-bridge";
 import { isAppDetailGrantExpired, runAppCommand } from "@t3tools/client-runtime/bottega/app-rpc";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
   type AppDetail,
@@ -26,9 +27,7 @@ import {
   type BasePinState,
   type BaseSearchCommand,
   type BaseSearchState,
-  type EnvironmentId,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, useLocale, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";

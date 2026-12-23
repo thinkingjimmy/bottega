@@ -6,7 +6,7 @@
  */
 
 import type { MenuAction } from "@react-native-menu/menu";
-import type { ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { msg, useGT, useMessages } from "gt-react-native";
 import { useState, type ReactNode } from "react";
 import { Keyboard, Platform, Pressable } from "react-native";

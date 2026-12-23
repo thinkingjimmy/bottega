@@ -4,7 +4,7 @@
  * [POS]: Adapts software actions to the web and desktop clients.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ConfirmDialogOptions, LocalApi } from "@t3tools/contracts";
+import type { ConfirmDialogOptions, LocalApi } from "@t3tools/contracts/ipc";
 import { getMessages, msg } from "gt-react";
 
 import { isWebUrl } from "@t3tools/shared/url";

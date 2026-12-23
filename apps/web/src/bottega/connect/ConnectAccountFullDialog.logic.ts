@@ -10,7 +10,8 @@ import {
   findPlanOffer,
   paidPlanOf,
 } from "@t3tools/client-runtime/bottega/connect-plan";
-import type { BillingOfferView, EnvironmentId, RelayClientPlanResponse } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { BillingOfferView, RelayClientPlanResponse } from "@t3tools/contracts/bottega";
 import type { RelayClientEnvironmentRecord, RelayProtectedError } from "@t3tools/contracts/relay";
 
 /**

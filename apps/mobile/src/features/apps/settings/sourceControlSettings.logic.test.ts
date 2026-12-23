@@ -5,14 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { IssueTrackerKind, type IssueTrackerConnection } from "@t3tools/contracts/issue";
 import {
-  EnvironmentId,
-  IssueTrackerKind,
-  ProjectId,
   SourceControlProviderKind,
-  type IssueTrackerConnection,
   type SourceControlProviderDiscoveryItem,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/sourceControl";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 

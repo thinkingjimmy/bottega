@@ -8,7 +8,6 @@
 import {
   BOTTEGA_BASE_APP_ID,
   OpenArtifactLibraryError,
-  WS_METHODS,
   type OpenArtifactCreateInput,
   type OpenArtifactDeleteInput,
   type OpenArtifactListInput,
@@ -27,7 +26,8 @@ import {
   type SpaceFolderMoveItemsInput,
   type SpaceFolderResolveDefaultDesignSystemInput,
   type SpaceFolderUpdateInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import type { AppRegistry } from "../apps/AppRegistry.ts";

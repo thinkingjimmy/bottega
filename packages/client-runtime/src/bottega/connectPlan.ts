@@ -4,15 +4,15 @@
  * [POS]: Pure model of Bottega Connect's plan in the clients. connectPlanWatch.ts keeps the state it reads, connectPurchaseFlow.ts runs a purchase over it, and the Connect page of the web client renders it.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   BillingOffer,
   BillingOfferView,
   BillingPlan,
-  EnvironmentId,
   RelayClientPlanResponse,
   RelayPlanComputer,
   RelayPublicOffersResponse,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 
 /** The relay's answer while it bills. */
 export type ConnectPlan = Extract<RelayClientPlanResponse, { readonly billing: "on" }>;

@@ -5,13 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  BOTTEGA_BASE_APP_ID,
-  type BaseTableRef,
-  type ProjectId,
-  type RunId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { ProjectId, RunId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID, type BaseTableRef } from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { baseTableFromRoute } from "@t3tools/contracts/baseRoutes";
 import { baseLinkRoute } from "@t3tools/client-runtime/work-log/tool-presentation";
 import { useAtomValue } from "@effect/atom-react";

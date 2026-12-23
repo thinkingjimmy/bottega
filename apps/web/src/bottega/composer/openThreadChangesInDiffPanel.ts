@@ -4,7 +4,9 @@
  * [POS]: Mirrors DiffPanel's repository-switch behavior for ThreadDetailsPanel Changes rows.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ScopedThreadRef, VcsStatusResult, ReviewDiffPreviewSource } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
+import type { ReviewDiffPreviewSource } from "@t3tools/contracts/review";
 
 import { resolveChangesTotals } from "~/components/GitActionsControl.logic";
 import {

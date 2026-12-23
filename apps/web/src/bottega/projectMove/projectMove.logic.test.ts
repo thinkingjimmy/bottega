@@ -9,17 +9,19 @@ import {
   EnvironmentId,
   IsoDateTime,
   ProjectId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import {
   ProjectMoveError,
   ProjectMoveId,
   ProjectMovedOutError,
-  ThreadId,
-  TurnItemId,
-  type PeerLinkSummary,
   type ProjectMoveErrorCode,
   type ProjectMovePreflightResult,
   type ProjectMoveStatus,
   type ProjectMoveStreamEvent,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { mSource } from "gt-react";

@@ -31,7 +31,7 @@ import {
   transitionThreadHistoryAutoLoad,
   type ThreadHistoryAutoLoadState,
 } from "@t3tools/client-runtime/state/threads";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 // bottega: Keep linked-thread fallback navigation and unreachable copy aligned with Connect.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, useGT, useLocale, useMessages } from "gt-react-native";

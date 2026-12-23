@@ -24,16 +24,16 @@ import {
 } from "@t3tools/client-runtime/pull-request-agent-tasks";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type PullRequestAction,
-  type PullRequestCheck,
-  type PullRequestDetail,
-  type PullRequestMergeMethod,
-  type PullRequestRef,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type {
+  PullRequestAction,
+  PullRequestCheck,
+  PullRequestDetail,
+  PullRequestMergeMethod,
+  PullRequestRef,
+} from "@t3tools/contracts/pullRequest";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as AsyncResult from "effect/reactivity/AsyncResult";

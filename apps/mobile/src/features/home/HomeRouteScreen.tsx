@@ -16,7 +16,7 @@ import { useMemo, useState } from "react";
 import { Platform } from "react-native";
 import { useGT, useMessages } from "gt-react-native";
 
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
 // bottega: Align Home filter environment statuses with Connect Settings offline state.
 import { resolveFilterEnvironmentPhase } from "@t3tools/client-runtime/bottega/environment-availability";

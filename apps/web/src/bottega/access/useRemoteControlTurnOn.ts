@@ -7,7 +7,8 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { isConnectPlanPaused } from "@t3tools/client-runtime/bottega/connect-plan";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
-import type { EnvironmentCloudLinkStateResult, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentCloudLinkStateResult } from "@t3tools/contracts/environmentHttp";
 import { use, useState, useSyncExternalStore } from "react";
 
 import { ConnectPlanStoreContext } from "~/bottega/connect/useConnectPlan";

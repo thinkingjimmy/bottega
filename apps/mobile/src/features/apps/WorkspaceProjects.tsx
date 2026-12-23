@@ -7,13 +7,9 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
-import {
-  AuthOrchestrationReadScope,
-  BOTTEGA_BASE_APP_ID,
-  baseTableRoute,
-  type AppSummary,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID, baseTableRoute, type AppSummary } from "@t3tools/contracts/bottega";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as AsyncResult from "effect/reactivity/AsyncResult";

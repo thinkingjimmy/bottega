@@ -6,7 +6,7 @@
  */
 
 import type { BrowserWindow } from "electron";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import type { DesktopIpcInvokeEvent } from "../ipc/DesktopIpc.ts";
 import {

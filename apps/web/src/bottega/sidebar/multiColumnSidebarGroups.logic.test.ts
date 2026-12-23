@@ -6,13 +6,9 @@
  */
 
 import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
-import {
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
-  type ThreadGroup,
-  type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "~/test-fixtures";

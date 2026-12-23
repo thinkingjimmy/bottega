@@ -4,12 +4,9 @@
  * [POS]: Shared conversation navigation for the web, desktop, and native clients.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  BOTTEGA_BASE_TOOLS,
-  type BaseTableRef,
-  type OrchestrationV2TurnItem,
-  type RunId,
-} from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_TOOLS, type BaseTableRef } from "@t3tools/contracts/bottega";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import {
   collectComposerContextReferences,
   isInsideMarkdownCode,

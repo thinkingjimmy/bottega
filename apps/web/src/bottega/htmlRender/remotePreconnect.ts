@@ -4,7 +4,7 @@
  * [POS]: Eliminates cold TCP/TLS handshake latency before remote HTML renders or MCP apps load over HTTP.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import { readPreparedConnection } from "~/state/session";
 

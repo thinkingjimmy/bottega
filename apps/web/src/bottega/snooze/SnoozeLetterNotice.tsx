@@ -4,7 +4,7 @@
  * [POS]: Replaces the plain wake line at the end of the conversation.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { SnoozeLetter } from "@t3tools/contracts";
+import type { SnoozeLetter } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";

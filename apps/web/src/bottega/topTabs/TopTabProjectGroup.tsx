@@ -15,12 +15,9 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import type {
-  ContextMenuSource,
-  EnvironmentId,
-  EnvironmentMachineKind,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import { T, useGT, Var } from "gt-react";
 import { CheckIcon, PlusIcon } from "lucide-react";
 import { memo, type MouseEvent as ReactMouseEvent } from "react";

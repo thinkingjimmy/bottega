@@ -6,7 +6,7 @@
  */
 
 // bottega: Delivered snooze letters occupy the existing lifecycle slot.
-import type { SnoozeLetter } from "@t3tools/contracts";
+import type { SnoozeLetter } from "@t3tools/contracts/bottega";
 import { MobileSnoozeLetterNotice } from "../apps/workspace/MobileSnoozeLetter";
 import type { ReactElement, ReactNode } from "react";
 import { Pressable, View, type ColorValue } from "react-native";

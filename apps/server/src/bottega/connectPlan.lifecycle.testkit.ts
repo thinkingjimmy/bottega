@@ -10,7 +10,7 @@ import * as NodeCrypto from "node:crypto";
 
 import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
-import type { RelayEnvironmentPlanResponse } from "@t3tools/contracts";
+import type { RelayEnvironmentPlanResponse } from "@t3tools/contracts/bottega";
 import type { RelayManagedEndpointRuntimeConfig } from "@t3tools/contracts/relay";
 import {
   RELAY_HEALTH_REQUEST_TYP,

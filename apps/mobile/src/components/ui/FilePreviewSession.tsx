@@ -1,4 +1,4 @@
-import { AssetWorkspaceAssetNotFoundError } from "@t3tools/contracts";
+import { AssetWorkspaceAssetNotFoundError } from "@t3tools/contracts/assets";
 import * as Schema from "effect/Schema";
 import { type M, getMessages, useMessages, msg, useGT } from "gt-react-native";
 import * as Dialog from "./Dialog";

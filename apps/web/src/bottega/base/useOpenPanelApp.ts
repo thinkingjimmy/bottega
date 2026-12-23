@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BOTTEGA_BASE_APP_ID, type AppSummary } from "@t3tools/contracts";
+import { BOTTEGA_BASE_APP_ID, type AppSummary } from "@t3tools/contracts/bottega";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useTimelineVisibleTurnItems } from "../../state/entities";
 import { baseRouteForTool } from "@t3tools/client-runtime/work-log/tool-presentation";

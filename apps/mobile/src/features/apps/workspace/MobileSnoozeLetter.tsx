@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { isIndefiniteSnooze } from "@t3tools/client-runtime/state/thread-settled";
-import { MAX_SNOOZE_NOTE_LENGTH, type SnoozeLetter } from "@t3tools/contracts";
+import { MAX_SNOOZE_NOTE_LENGTH, type SnoozeLetter } from "@t3tools/contracts/bottega";
 import { DEFAULT_SNOOZE_PRESETS, type SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { msg, useGT } from "gt-react-native";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";

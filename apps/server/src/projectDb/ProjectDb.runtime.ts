@@ -18,7 +18,7 @@ import {
   ProjectDbExecResult,
   ProjectDbMigrateInput,
   type ProjectDbErrorCode,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 import {
   create,

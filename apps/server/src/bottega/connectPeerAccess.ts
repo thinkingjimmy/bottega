@@ -5,14 +5,14 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  CLOUD_CONNECT_SUBJECT,
-  type AuthRevokePeerLinkSessionsResult,
-  type AuthSignOutConnectDeviceInput,
-  type AuthSignOutConnectDeviceResult,
-  type ConnectPeerRefusalReason,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { CLOUD_CONNECT_SUBJECT } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  AuthRevokePeerLinkSessionsResult,
+  AuthSignOutConnectDeviceInput,
+  AuthSignOutConnectDeviceResult,
+  ConnectPeerRefusalReason,
+} from "@t3tools/contracts/bottega";
 
 const MCP_CLIENT_SUBJECT = "mcp-client";
 import {

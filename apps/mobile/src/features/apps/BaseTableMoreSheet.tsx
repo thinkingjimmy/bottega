@@ -6,7 +6,7 @@
  */
 
 import { useNavigation } from "@react-navigation/native";
-import type { BaseMenuAction } from "@t3tools/contracts";
+import type { BaseMenuAction } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useState } from "react";
 import { View } from "react-native";

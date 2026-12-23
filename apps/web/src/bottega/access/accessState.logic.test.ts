@@ -7,10 +7,10 @@
 
 import {
   AuthOrchestrationReadScope,
-  AuthSessionId,
   AuthStandardClientScopes,
   type AuthClientSession,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import { expect, it } from "vite-plus/test";
 import { incomingDevices, resolveGuideSelection } from "./accessState";

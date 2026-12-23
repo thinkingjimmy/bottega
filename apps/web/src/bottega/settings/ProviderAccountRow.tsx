@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ServerProvider } from "@t3tools/contracts";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { T, useGT } from "gt-react";
 
 import { RedactedSensitiveText } from "../../components/settings/RedactedSensitiveText";

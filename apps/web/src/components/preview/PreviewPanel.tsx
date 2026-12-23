@@ -6,12 +6,9 @@
  */
 
 import { useGT } from "gt-react";
-import {
-  AuthOrchestrationReadScope,
-  AuthPreviewOperateScope,
-  type PreviewAnnotationPayload,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationReadScope, AuthPreviewOperateScope } from "@t3tools/contracts/auth";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
 
 import type { ComposerImageAttachment } from "~/composerDraftStore";
 import { ServerBrowserSurface } from "~/browser/ServerBrowserSurface";

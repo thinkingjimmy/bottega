@@ -7,7 +7,7 @@
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
-import type { SidebarProjectGroupingMode, SidebarUsageStyle } from "@t3tools/contracts";
+import type { SidebarProjectGroupingMode, SidebarUsageStyle } from "@t3tools/contracts/settings";
 import { DEFAULT_UNIFIED_SETTINGS, SidebarProjectSortOrder } from "@t3tools/contracts/settings";
 import * as Schema from "effect/Schema";
 import { msg, T, useGT, useMessages } from "gt-react";

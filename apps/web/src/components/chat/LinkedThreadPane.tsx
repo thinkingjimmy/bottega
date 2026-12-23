@@ -1,5 +1,5 @@
 import { isLinkedThreadWorking, linkedThreadFailure } from "@t3tools/client-runtime/linked-thread";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 // bottega: Keep Tailscale and manual pairing-code wording out of Connect-only linked thread notices.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, useGT, useMessages, Var } from "gt-react";

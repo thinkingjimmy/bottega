@@ -30,13 +30,9 @@ import {
   resolveProviderSlashCommandsForCwd,
 } from "@t3tools/client-runtime/providerSkills";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type {
-  EnvironmentId,
-  ProjectEntry,
-  ServerProvider,
-  ServerProviderSkill,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectEntry } from "@t3tools/contracts/project";
+import type { ServerProvider, ServerProviderSkill } from "@t3tools/contracts/server";
 import { isTriggerAtPromptStart, type ComposerTrigger } from "@t3tools/shared/composerTrigger";
 import { insertRankedSearchResult, normalizeSearchQuery } from "@t3tools/shared/searchRanking";
 import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";

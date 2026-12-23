@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_FILE_LIMIT,
   APP_RECENT_CALL_LIMIT,
@@ -43,11 +45,8 @@ import {
   type BaseSearchState,
   AppErrorReport,
   AppRuntimeError,
-  EnvironmentAuthorizationError,
   type AppDetail,
   type BottegaErrorCode,
-  type EnvironmentId,
-  type ThreadId,
   ProjectDbError,
   ProjectDbExecOptions,
   ProjectDbMigrateOptions,
@@ -55,7 +54,7 @@ import {
   type ProjectDbQueryResult,
   type ProjectDbTablesResult,
   ProjectDbUpdateRowOptions,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";

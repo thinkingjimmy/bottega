@@ -5,14 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type {
-  AuthAccessSnapshot,
-  AuthMcpClientAccess,
-  AuthSessionId,
-  EnvironmentId,
-  PeerLink,
-  PeerLinkCreateInput,
-} from "@t3tools/contracts";
+import type { AuthAccessSnapshot, AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import type { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PeerLink, PeerLinkCreateInput } from "@t3tools/contracts/peerLink";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Result from "effect/Result";
 import { mSource, msg } from "gt-i18n";

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { dockFloatingPreviewInPanel } from "~/components/preview/agentOpenedPreviews";
 import { setActivePreviewTab, type ThreadPreviewState } from "~/previewStateStore";

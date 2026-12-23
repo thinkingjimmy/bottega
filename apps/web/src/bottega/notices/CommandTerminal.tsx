@@ -4,13 +4,10 @@
  * [POS]: apps/web/src/bottega/notices' way to run an install or sign-in command. Onboarding's AgentSetupDialog and ProviderRepairSection use it.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  AuthTerminalOperateScope,
-  type EnvironmentId,
-  type ProviderInstanceId,
-  type ServerConfig,
-  ThreadId,
-} from "@t3tools/contracts";
+import { AuthTerminalOperateScope } from "@t3tools/contracts/auth";
+import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import * as Schema from "effect/Schema";
 import { CheckIcon, CopyIcon, TerminalIcon, XIcon } from "lucide-react";

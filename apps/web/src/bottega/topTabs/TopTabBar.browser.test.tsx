@@ -10,7 +10,7 @@ import "~/index.css";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,

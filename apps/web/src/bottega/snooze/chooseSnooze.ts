@@ -4,7 +4,7 @@
  * [POS]: Shares time validation across web rows, system menus and the command palette.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { pickSnoozePreset, type SnoozePreset } from "~/components/Sidebar.snooze";
 import { requestCustomSnooze, type SnoozeChoice } from "~/components/customSnoozeDialogStore";

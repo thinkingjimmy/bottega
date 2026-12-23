@@ -9,7 +9,7 @@ import {
   AuthStandardClientScopes,
   AuthTerminalOperateScope,
   type AuthGrantScope,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
 import { AUTH_SCOPE_OPTIONS } from "@t3tools/shared/authScopeOptions";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, LockIcon } from "lucide-react";

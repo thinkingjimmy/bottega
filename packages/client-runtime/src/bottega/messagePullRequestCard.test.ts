@@ -4,15 +4,13 @@
  * [POS]: Verifies shared message PR card logic used across web, desktop, and mobile clients.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  RunId,
-  ThreadId,
-  TurnItemId,
-  type OrchestrationV2TurnItem,
-  type PullRequestActivity,
-  type PullRequestComment,
-  type PullRequestDetail,
-} from "@t3tools/contracts";
+import { RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import type {
+  PullRequestActivity,
+  PullRequestComment,
+  PullRequestDetail,
+} from "@t3tools/contracts/pullRequest";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

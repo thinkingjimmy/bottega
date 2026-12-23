@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ServerProviderSkill } from "@t3tools/contracts";
+import type { ServerProviderSkill } from "@t3tools/contracts/server";
 import { useGT } from "gt-react";
 import { type ReactNode, useRef, useState } from "react";
 import { appearanceFontStack, DEFAULT_CODE_FONT_STACK } from "../../appearanceFonts";

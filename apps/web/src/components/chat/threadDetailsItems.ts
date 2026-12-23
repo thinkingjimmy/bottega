@@ -1,4 +1,4 @@
-import type { ClientSettings } from "@t3tools/contracts";
+import type { ClientSettings } from "@t3tools/contracts/settings";
 // bottega: Use the same effective order in the card and Appearance settings.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { arrayMove } from "@dnd-kit/sortable";

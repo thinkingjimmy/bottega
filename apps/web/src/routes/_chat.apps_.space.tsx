@@ -6,7 +6,8 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { EnvironmentId, ProjectId, SpaceFolderId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { SpaceFolderId } from "@t3tools/contracts/bottega";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { SpacePage } from "../bottega/space/SpacePage";

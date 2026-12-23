@@ -17,11 +17,9 @@ import {
   type EnvironmentServerConfig,
 } from "@t3tools/client-runtime/connection";
 import type { ServerUpdateState } from "@t3tools/client-runtime/state/server";
-import {
-  type AuthMcpClientAccess,
-  type EnvironmentId,
-  type EnvironmentMachineKind,
-} from "@t3tools/contracts";
+import type { AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, EllipsisIcon, ExternalLinkIcon, PencilIcon } from "lucide-react";
 import { type FormEvent, type ReactNode, useId, useState } from "react";

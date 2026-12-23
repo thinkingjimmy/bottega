@@ -1,17 +1,19 @@
 import { resolveQueuedEditExit } from "@t3tools/client-runtime/queued-run-edit";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+// bottega: Compare Design mode/style overrides when deciding whether a queued edit changed.
+import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import type {
-  // bottega: Compare Design mode/style overrides when deciding whether a queued edit changed.
-  BottegaDesignOptions,
   ChatAttachment,
   ChatFileAttachment,
   ChatImageAttachment,
+} from "@t3tools/contracts/chatAttachment";
+import type {
   ComposerContextId,
   ComposerContextRecord,
-  EnvironmentId,
-  ModelSelection,
   OrchestrationMessageContext,
   ResponseContextRecord,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import * as Equal from "effect/Equal";
 import {
   composerDraftHasUserContent,

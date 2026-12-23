@@ -4,7 +4,7 @@
  * [POS]: Routes history repairs to the mounted thread across web and mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -14,12 +14,9 @@ import {
   type SameAccountConnectScope,
 } from "@t3tools/client-runtime/bottega/connect-delegation";
 import { peerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
-import type {
-  AuthMcpClientAccess,
-  AuthSessionId,
-  EnvironmentId,
-  PeerLinkSummary,
-} from "@t3tools/contracts";
+import type { AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import type { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import type { ConnectDeviceRole, ConnectDirection } from "@t3tools/shared/bottega/connect";
 import * as DateTime from "effect/DateTime";

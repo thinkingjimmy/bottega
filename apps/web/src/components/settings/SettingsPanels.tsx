@@ -22,12 +22,12 @@ import { CheckIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import type { DesktopUpdateChannel } from "@t3tools/contracts/ipc";
 import {
-  type DesktopUpdateChannel,
   IDLE_COMPACTION_MODES,
   type IdleCompactionMode,
   globalIdleCompaction,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import {
   DEFAULT_UNIFIED_SETTINGS,
   type DiffLayout,

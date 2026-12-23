@@ -6,7 +6,7 @@
  */
 
 import type { AppAccess } from "@t3tools/client-runtime/bottega/app-bridge";
-import type { AppDetail } from "@t3tools/contracts";
+import type { AppDetail } from "@t3tools/contracts/bottega";
 
 export const mobileShellPath = "/api/app-runtime/mobile-shell";
 

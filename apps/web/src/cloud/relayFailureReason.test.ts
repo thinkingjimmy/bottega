@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
-import { RelayPlanExpiredError } from "@t3tools/contracts";
+import { RelayPlanExpiredError } from "@t3tools/contracts/bottega";
 import { type M, mSource } from "gt-react";
 import { expect, it } from "vite-plus/test";
 

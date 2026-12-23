@@ -4,12 +4,10 @@
  * [POS]: Bottega's redesigned device setup dialog invoked by apps/web/src/components/device/DeviceSetup.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  AuthSettingsWriteScope,
-  type DeviceServiceState,
-  type EnvironmentId,
-  type ScopedProjectRef,
-} from "@t3tools/contracts";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DeviceServiceState } from "@t3tools/contracts/device";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { useAtomMount } from "@effect/atom-react";
 import { useGT, useMessages } from "gt-react";
 import {

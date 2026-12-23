@@ -7,7 +7,7 @@
 
 import "~/index.css";
 
-import type { BottegaDesignOptions } from "@t3tools/contracts";
+import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import { LayoutGridIcon } from "lucide-react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";

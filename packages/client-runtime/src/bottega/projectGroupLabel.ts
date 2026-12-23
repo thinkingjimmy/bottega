@@ -9,7 +9,7 @@ import {
   repositoryGroupingDisplayNameOf,
   repositoryGroupingKeyOf,
   type RepositoryIdentity,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environment";
 
 import type { EnvironmentProject } from "../state/models.ts";
 import { normalizeProjectPathForComparison, preferredPathSeparator } from "../state/projects.ts";

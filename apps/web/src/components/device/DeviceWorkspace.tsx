@@ -1,13 +1,13 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import * as Schema from "effect/Schema";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   DeviceHostSummary,
   DeviceServiceState,
   DeviceSummary,
-  EnvironmentId,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/device";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useMessages, useGT } from "gt-react";
 import { useRef, useState } from "react";
 import {

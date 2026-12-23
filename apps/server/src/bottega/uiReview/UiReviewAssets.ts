@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { UI_REVIEW_ROUTE_PREFIX } from "@t3tools/contracts";
+import { UI_REVIEW_ROUTE_PREFIX } from "@t3tools/contracts/bottega";
 import { bottegaDesktopScheme } from "@t3tools/shared/bottega/brand";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

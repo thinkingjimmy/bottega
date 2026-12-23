@@ -4,7 +4,8 @@
  * [POS]: Shared Web i18n helper used by GuidedAgentSetup and ProviderAuthenticationSection.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ProviderAuthMethod, ProviderDriverKind } from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ProviderAuthMethod } from "@t3tools/contracts/providerSetup";
 import { msg } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";

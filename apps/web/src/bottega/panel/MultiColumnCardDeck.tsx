@@ -17,14 +17,14 @@ import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
 import {
-  AuthPreviewOperateScope,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
   type BaseHeaderInsets,
-  type PreviewSessionSnapshot,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { T, useGT, useMessages } from "gt-react";
 import {
   EllipsisIcon,

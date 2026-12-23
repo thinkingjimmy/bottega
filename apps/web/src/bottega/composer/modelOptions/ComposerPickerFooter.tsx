@@ -11,7 +11,7 @@ import {
   selectableProviderOptionChoices,
   serviceTierSpeed,
 } from "@t3tools/client-runtime/model-traits";
-import type { ProviderOptionChoice, ProviderOptionDescriptor } from "@t3tools/contracts";
+import type { ProviderOptionChoice, ProviderOptionDescriptor } from "@t3tools/contracts/model";
 import { useGT } from "gt-react";
 import { CheckIcon, ChevronDownIcon, WorkflowIcon } from "~/bottega/icons";
 
