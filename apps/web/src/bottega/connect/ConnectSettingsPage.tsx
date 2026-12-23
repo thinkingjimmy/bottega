@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SharingHost, SharingAccount, EnvironmentCatalog, relay discovery, PeerLink state, update checks, client settings, and the account's plan while the relay bills.
- * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 three-step guide, Stage 3 one-time onboarding hint + Unified Map/List + Detail + Cross-Computer Delegation + Advanced), with the plan's notice at its top, the plan dialogs, and the return from the checkout. While the account's plan pauses this computer, its own node and its switch say "paused", and the page tells the computer's server to check the plan when it opens and when the window comes back.
+ * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 three-step guide, Stage 3 Unified Map/List + Detail + Cross-Computer Delegation + Advanced), with the plan's notice at its top, the plan dialogs, and the return from the checkout. While the account's plan pauses this computer, its own node and its switch say "paused", and the page tells the computer's server to check the plan when it opens and when the window comes back.
  * [POS]: Single unified Connect settings screen replacing both Environments and Sharing & access.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -35,7 +35,6 @@ import {
   AuthAccessReadScope,
   AuthAccessWriteScope,
   type AuthMcpClientAccess,
-  AuthOrchestrationOperateScope,
   AuthSettingsWriteScope,
   type AuthSessionId,
   type EnvironmentId,
@@ -53,6 +52,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 import { useSharingAccount, type RemoteControlTurnOffResult } from "~/bottega/access/AccessAccount";
 import { remoteControlStateOf } from "~/bottega/access/remoteControlState";
+import { pendingRemoteControlSwitchAtom } from "~/bottega/access/remoteControlSwitchStore";
 import { useSharingAccess } from "~/bottega/access/useSharingAccess";
 import { useCloudLinkState } from "~/cloud/cloudLinkState";
 import { deregisterManagedRelayEnvironmentCommand } from "~/cloud/managedRelayState";
@@ -68,7 +68,6 @@ import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { isElectron } from "~/env";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useNowMinute } from "~/hooks/useNowMinute";
-import { useScratchProject } from "~/hooks/useScratchProject";
 import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import { cn } from "~/lib/utils";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";
@@ -112,7 +111,6 @@ import { ConnectMoreSettings } from "./ConnectMoreSettings";
 import { ConnectControllerOnlyRow } from "./ConnectControllerOnlyRow";
 import { ConnectHostWslSection } from "./ConnectHostWslSection";
 import { ConnectNoDevicesView } from "./ConnectNoDevicesView";
-import { ConnectOnboardingNotice } from "./ConnectOnboardingNotice";
 import { ConnectPlanDialogs } from "./ConnectPlanDialogs";
 import { ConnectPlanNotice } from "./ConnectPlanNotice";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
@@ -131,7 +129,7 @@ import {
   retainAccountComputersListed,
   showsRemoteControlOff,
 } from "./connectDevices.logic";
-import { canOpenConnectComputer, isViewerComputer } from "./connectOnboarding.logic";
+import { isViewerComputer } from "./connectOnboarding.logic";
 
 const EMPTY_UPDATE_STATE_ATOM = Atom.make(null);
 const connectDelegationAccessAtom = environmentAtomList(
@@ -197,7 +195,6 @@ function ConnectSettingsPageContent() {
   useConnectPurchaseReturn();
   const removedEnvironmentIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
   const updateHostSettings = useUpdateEnvironmentSettings(primaryId);
-  const { startScratchThread } = useScratchProject();
   const hashTargetId = useLocation({
     select: (location) => location.hash.replace(/^#/u, "") || null,
   });
@@ -297,12 +294,22 @@ function ConnectSettingsPageContent() {
     },
   });
 
-  // bottega: the overlay holds until the listing itself reads the computer as off; a confirmed
-  // id leaves the set, so a computer turned back on at its own keyboard reads on again.
+  // bottega: the overlay holds until the listing itself reads the computer as off. The computer
+  // a switch replaces reads off from the moment the user chose the switch; its id is not kept
+  // in `peerTurnedOffIds`, because a failed switch puts the computer back.
+  const pendingSwitch = useAtomValue(pendingRemoteControlSwitchAtom);
+  const switchReplacedId = pendingSwitch?.replacedEnvironmentId ?? null;
+  const overlaidIds =
+    switchReplacedId !== null && !peerTurnedOffIds.has(switchReplacedId)
+      ? new Set([...peerTurnedOffIds, switchReplacedId])
+      : peerTurnedOffIds;
   const { peers: overlaidPeers, unconfirmedIds: unconfirmedTurnedOffIds } =
-    overlayPeerTurnedOffRemoteControl(livePeers, peerTurnedOffIds, discoveredEnvironments);
-  if (unconfirmedTurnedOffIds.size !== peerTurnedOffIds.size) {
-    setPeerTurnedOffIds(new Set(unconfirmedTurnedOffIds));
+    overlayPeerTurnedOffRemoteControl(livePeers, overlaidIds, discoveredEnvironments);
+  const unconfirmedKeptIds = new Set(
+    [...unconfirmedTurnedOffIds].filter((id) => id !== switchReplacedId),
+  );
+  if (unconfirmedKeptIds.size !== peerTurnedOffIds.size) {
+    setPeerTurnedOffIds(unconfirmedKeptIds);
   }
 
   const { peers, all } = mergeIncompleteSignOutDevices({
@@ -311,7 +318,7 @@ function ConnectSettingsPageContent() {
     incompleteDevices: incompleteSignOutDevices,
   });
 
-  // bottega: the guide and the one-time hints are about this computer, so they need one that
+  // bottega: the guide is about this computer, so it needs one that
   // the signed-in account can share.
   const viewerComputer = isViewerComputer({
     hostEnvironmentId: host.environmentId,
@@ -385,22 +392,7 @@ function ConnectSettingsPageContent() {
   );
   const readablePeerIds = useEnvironmentsWithScope(peerEnvTargets, AuthAccessReadScope);
   const writablePeerIds = useEnvironmentsWithScope(peerEnvTargets, AuthAccessWriteScope);
-  // bottega: "Open" starts a thread on the computer, which its server allows only to a session
-  // that may operate it.
-  const operablePeerIds = useEnvironmentsWithScope(peerEnvTargets, AuthOrchestrationOperateScope);
   const hasAccountSession = account.signedIn && account.signInStatus === "ready";
-  const openableComputerIds = new Set(
-    peers.flatMap((peer) =>
-      peer.environmentId !== null &&
-      canOpenConnectComputer(peer, {
-        hasAccountSession,
-        canOperate: operablePeerIds.has(peer.environmentId),
-      })
-        ? [peer.id]
-        : [],
-    ),
-  );
-
   const hostOffersLinks = primaryId !== null && offersLinkedEnvironments(hostConfig);
   const selectedPeerOffersLinks =
     selectedPeerEnvId !== null &&
@@ -1194,12 +1186,6 @@ function ConnectSettingsPageContent() {
     return true;
   };
 
-  // bottega: "Open" is the app's start-without-a-project action on that computer: a new thread
-  // that runs there, with that computer's projects in its project picker.
-  const handleOpenDevice = (device: ConnectDeviceItem) => {
-    if (device.environmentId !== null) void startScratchThread(device.environmentId);
-  };
-
   const handleToggleControllerOnly = async (nextControllerOnly: boolean): Promise<boolean> => {
     const setEnabled = window.desktopBridge?.setLocalEnvironmentEnabled;
     if (!setEnabled) return false;
@@ -1325,25 +1311,6 @@ function ConnectSettingsPageContent() {
           <ConnectPlanNotice />
           <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
 
-          <ConnectOnboardingNotice
-            accountId={viewerComputer ? account.userId : null}
-            // A hint is recorded once it shows, so it reads the settled state: not the reading
-            // asked for while an operation runs, and not a link state that has not loaded. A
-            // paused computer is neither on nor off by the user's choice, so no hint is due.
-            remoteControl={
-              account.remoteControlPending !== null ||
-              host.account.loading ||
-              account.remoteControlPaused === true
-                ? null
-                : account.remoteControlOn
-                  ? "on"
-                  : "off"
-            }
-            peers={peers}
-            openableComputerIds={openableComputerIds}
-            onOpenComputer={handleOpenDevice}
-          />
-
           <section
             id="connect-devices"
             ref={devicesTarget}
@@ -1426,11 +1393,6 @@ function ConnectSettingsPageContent() {
                 }
                 onTurnOffDeviceRemoteControl={
                   account.signedIn ? handleTurnOffDeviceRemoteControl : undefined
-                }
-                onOpenDevice={
-                  selectedDevice !== null && openableComputerIds.has(selectedDevice.id)
-                    ? handleOpenDevice
-                    : undefined
                 }
               />
             </div>

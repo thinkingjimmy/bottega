@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Plan answers of the relay at chosen moments of this device's calendar, with invented prices.
- * [OUTPUT]: Checks what the screens say about a plan: the account card's line and button in each state and at each boundary (30 days, 2 days, today, after the end), the hour a payment may take and a payment held for a check, the notice that is due, the offers a client can show, the computers of the keep step, the price as written, and the sign-in page's line.
+ * [OUTPUT]: Checks what the screens say about a plan: the account card's line and button in each state and at each boundary (7 days, 2 days, today, after the end), the hour a payment may take and a payment held for a check, the notice that is due, the offers a client can show, the computers of the keep step, the price as written, and the sign-in page's line.
  * [POS]: Unit tests for connectPlan.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,6 +15,8 @@ import {
   lowestYearlyOffer,
   PAYMENT_CONFIRMATION_WINDOW_MS,
   type PendingPlanPurchase,
+  planRenewalEnd,
+  resolveConnectPlanManage,
   resolveConnectPlanNotice,
   resolveConnectPlanSummary,
   resolveKeepComputerStep,
@@ -80,7 +82,7 @@ describe("the account card's plan line", () => {
     expect(line(at(12, 25, 11))).toEqual({ kind: "trial-ended" });
   });
 
-  it("offers Manage for a paid plan and Renew from 30 days before its end", () => {
+  it("offers Manage for a paid plan and Renew from 7 days before its end", () => {
     const paid = {
       status: "paid",
       plan: "basic",
@@ -93,12 +95,13 @@ describe("the account card's plan line", () => {
       line: { kind: "paid", plan: "basic", validUntil: at(12, 23, 10, 2027) },
       action: "manage",
     });
-    expect(on(11, 22)).toMatchObject({ line: { kind: "paid" }, action: "manage" });
-    expect(on(11, 23)).toMatchObject({
-      line: { kind: "paid-expiring", plan: "basic", daysLeft: 30 },
+    // Day 8 is still Manage, day 7 is the first day of Renew.
+    expect(on(12, 15)).toMatchObject({ line: { kind: "paid" }, action: "manage" });
+    expect(on(12, 16)).toMatchObject({
+      line: { kind: "paid-expiring", plan: "basic", daysLeft: 7 },
       action: "renew",
     });
-    expect(on(12, 11)).toMatchObject({ line: { kind: "paid-expiring", daysLeft: 12 } });
+    expect(on(12, 22)).toMatchObject({ line: { kind: "paid-expiring", daysLeft: 1 } });
     expect(on(12, 23, 9)).toMatchObject({ line: { kind: "paid-expiring", daysLeft: 0 } });
     expect(on(12, 23, 11)).toEqual({ line: { kind: "plan-ended" }, action: "view-plans" });
   });
@@ -276,5 +279,116 @@ describe("prices", () => {
     // No answer says nothing about billing: the trial is named only where the relay billed before.
     expect(line(null)).toBeNull();
     expect(line(null, true)).toEqual({ lowest: null });
+  });
+});
+
+describe("resolveConnectPlanManage", () => {
+  const UPGRADE = offer("upgrade-pro", 2345);
+  const paid = (overrides: Partial<ConnectPlan>) =>
+    plan({
+      status: "paid",
+      validUntil: iso(at(12, 20, 10, 2027)),
+      ...overrides,
+    });
+  const manage = (overrides: Partial<ConnectPlan>, now = NOW) =>
+    resolveConnectPlanManage({ plan: paid(overrides), now });
+
+  it.each([
+    {
+      name: "Basic, day 8, with the upgrade offered: opens on the plan page and sells it",
+      overrides: {
+        plan: "basic" as const,
+        limit: 1,
+        validUntil: iso(at(12, 28, 10, 2026)),
+        offers: [BASIC, PRO, UPGRADE],
+      },
+      opensOn: "plan",
+      upgrade: UPGRADE,
+      renewal: { plan: "basic", offer: BASIC, alternative: null },
+    },
+    {
+      name: "Basic, day 7: opens on the renewal page",
+      overrides: {
+        plan: "basic" as const,
+        limit: 1,
+        validUntil: iso(at(12, 27, 10, 2026)),
+        offers: [BASIC, PRO, UPGRADE],
+      },
+      opensOn: "renew",
+      upgrade: UPGRADE,
+      renewal: { plan: "basic", offer: BASIC, alternative: null },
+    },
+    {
+      name: "Pro, day 8: no upgrade, and the renewal offers the change to Basic",
+      overrides: {
+        plan: "pro" as const,
+        limit: 3,
+        validUntil: iso(at(12, 28, 10, 2026)),
+        offers: [BASIC, PRO, UPGRADE],
+      },
+      opensOn: "plan",
+      upgrade: null,
+      renewal: { plan: "pro", offer: PRO, alternative: { plan: "basic", offer: BASIC } },
+    },
+    {
+      name: "Pro, day 7: opens on the renewal page",
+      overrides: {
+        plan: "pro" as const,
+        limit: 3,
+        validUntil: iso(at(12, 27, 10, 2026)),
+        offers: [BASIC, PRO, UPGRADE],
+      },
+      opensOn: "renew",
+      upgrade: null,
+      renewal: { plan: "pro", offer: PRO, alternative: { plan: "basic", offer: BASIC } },
+    },
+    {
+      name: "Basic without the upgrade offer: the plan page compares nothing",
+      overrides: {
+        plan: "basic" as const,
+        limit: 1,
+        validUntil: iso(at(12, 28, 10, 2026)),
+      },
+      opensOn: "plan",
+      upgrade: null,
+      renewal: { plan: "basic", offer: BASIC, alternative: null },
+    },
+    {
+      name: "without a yearly offer of the current plan there is no renewal",
+      overrides: {
+        plan: "basic" as const,
+        limit: 1,
+        validUntil: iso(at(12, 27, 10, 2026)),
+        offers: [PRO, UPGRADE],
+      },
+      opensOn: "renew",
+      upgrade: UPGRADE,
+      renewal: null,
+    },
+  ])("$name", ({ overrides, opensOn, upgrade, renewal }) => {
+    const resolved = manage(overrides);
+    expect(resolved?.opensOn).toBe(opensOn);
+    expect(resolved?.upgrade).toEqual(upgrade);
+    expect(resolved?.renewal).toEqual(renewal);
+    expect(resolved?.expiring).toBe(opensOn === "renew");
+  });
+
+  it("is null for a plan that is not paid", () => {
+    expect(resolveConnectPlanManage({ plan: plan({ status: "trial" }), now: NOW })).toBeNull();
+  });
+});
+
+describe("planRenewalEnd", () => {
+  it("is the same UTC moment one calendar year later", () => {
+    expect(planRenewalEnd("2027-12-23T10:30:00.000Z")).toBe(Date.parse("2028-12-23T10:30:00.000Z"));
+    expect(planRenewalEnd("2027-06-01T00:00:00.000Z")).toBe(Date.parse("2028-06-01T00:00:00.000Z"));
+  });
+
+  it("makes 29 February the 28th of the year after", () => {
+    expect(planRenewalEnd("2028-02-29T10:00:00.000Z")).toBe(Date.parse("2029-02-28T10:00:00.000Z"));
+  });
+
+  it("is null for a plan without an end", () => {
+    expect(planRenewalEnd(null)).toBeNull();
   });
 });

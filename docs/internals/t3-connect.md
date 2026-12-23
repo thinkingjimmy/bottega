@@ -341,8 +341,14 @@ that the server already runs.
 
 The client keeps a pending switch outside the Settings screen. Its deadline is
 absolute, from the moment the relay recorded the swap, also while the link
-request runs. A switch ends as switched when the account's listing shows this
-computer with its tunnel, whatever else was heard, and the row is done then.
+request runs. From the moment the user chooses the switch the screen is ahead
+of the relay on purpose: this computer's row reads on with "Your devices can
+use this computer in a few seconds.", not dimmed and not answering a click,
+and the replaced computer reads "Remote control is off" in map, list and card.
+A failure puts both computers back. The truth does not change: the other
+computer really stays on until this one is confirmed. A switch ends as
+switched when the account's listing shows this computer with its tunnel,
+whatever else was heard, and the row is done then.
 It ends otherwise only on an answer of the relay: a cancel that fails is asked
 again. When nothing establishes the outcome within a minute after the
 deadline, the row is freed with one notice, and the switch is watched on in
@@ -796,10 +802,13 @@ These rules span the client, the relay and the website:
 
 - **"Off" shows nothing, and ends the questions.** While the relay answers
   `billing: "off"`, the client has no plan line, button, notice, dialog,
-  price or search entry. Off is the relay's configuration, not an account's:
-  after that answer no surface asks about a plan, the prices or a purchase
-  again until the app starts again, and a late answer of an earlier request
-  does not turn billing on again. A request without an answer is not "off":
+  price or search entry. Off is the relay's configuration, not an account's.
+  The answer holds for one hour: billing can have been switched on meanwhile,
+  so after it the next moment that would ask anyway asks again — a screen
+  that shows the plan opens or the window returns to it — and a paused
+  computer lifts what is left of the hour, because "paused" proves that the
+  relay bills. Nothing asks by a timer, and a late answer of a request that
+  was sent before the "off" does not turn billing on again. A request without an answer is not "off":
   the client keeps what it shows. The sign-in page cannot ask about an account, so it
   names the trial only where the relay's last answer on that client said
   that it bills.

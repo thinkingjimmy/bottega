@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The relay's answer about an account's plan, the purchase this client waits for, and the time.
- * [OUTPUT]: What a screen says about the plan, without words: the account card's line and its action, the days left, the notice that is due, the offers a client can show, the computers of the keep step, a formatted price, the lowest yearly price, and the sign-in page's trial line.
+ * [OUTPUT]: What a screen says about the plan, without words: the account card's line and its action, the days left, the notice that is due, the offers a client can show, what the dialog of a paid plan recommends, the computers of the keep step, a formatted price, the lowest yearly price, and the sign-in page's trial line.
  * [POS]: Pure model of Bottega Connect's plan in the clients. connectPlanWatch.ts keeps the state it reads, connectPurchaseFlow.ts runs a purchase over it, and the Connect page of the web client renders it.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,7 +22,7 @@ export const CONNECT_PLAN_NAMES: Record<BillingPlan, string> = { basic: "Basic",
 export const CONNECT_SUPPORT_EMAIL = "support@getbottega.app";
 
 /** A paid plan with this many days left, or fewer, offers "Renew" instead of "Manage". */
-const PLAN_EXPIRING_DAYS = 30;
+const PLAN_EXPIRING_DAYS = 7;
 /** A trial with this many days left, or fewer, shows its notice. */
 const TRIAL_NOTICE_DAYS = 2;
 /** How long a payment may stay unconfirmed before the user is told to write to support. */
@@ -271,6 +271,91 @@ export function yearlyPlanOffers(
     const offer = findPlanOffer(plan, name);
     return offer === null ? [] : [{ plan: name, offer }];
   });
+}
+
+/** What the dialog of a paid plan shows, decided without words. */
+export interface ConnectPlanManage {
+  readonly current: BillingPlan;
+  readonly validUntil: number | null;
+  /** Days left when the end is within the same days the summary uses; the head warns then. */
+  readonly daysLeft: number | null;
+  readonly expiring: boolean;
+  /** The dialog opens on the renewal page in the plan's last days, else on the plan page. */
+  readonly opensOn: "plan" | "renew";
+  /**
+   * Page 1 compares the plans and sells the upgrade at this price. Null without the offer,
+   * and for Pro: nothing is above it.
+   */
+  readonly upgrade: BillingOfferView | null;
+  /**
+   * The renewal of the current plan: its offer, and the one quieter choice a Pro plan has.
+   * Null when the relay offers no year of the current plan; the way to the renewal is not
+   * shown then.
+   */
+  readonly renewal: {
+    readonly plan: BillingPlan;
+    readonly offer: BillingOfferView;
+    readonly alternative: { readonly plan: BillingPlan; readonly offer: BillingOfferView } | null;
+  } | null;
+}
+
+/**
+ * What the dialog of a paid plan recommends: the upgrade sale of page 1, and the renewal
+ * as a page of its own, which the dialog opens on in the plan's last days. Only Pro offers
+ * the change to Basic; the upgrade of a Basic plan covers the renewed year already.
+ */
+export function resolveConnectPlanManage(input: {
+  readonly plan: ConnectPlan;
+  readonly now: number;
+}): ConnectPlanManage | null {
+  const { plan, now } = input;
+  if (plan.status !== "paid") return null;
+  const current = paidPlanOf(plan);
+  const validUntil = parseTime(plan.validUntil);
+  const daysLeft = validUntil === null ? null : planDaysLeft(validUntil, now);
+  const expiring = validUntil !== null && daysLeft !== null && daysLeft <= PLAN_EXPIRING_DAYS;
+  const upgrade = current === "basic" ? findPlanOffer(plan, "upgrade-pro") : null;
+  const own = findPlanOffer(plan, current);
+  const other = current === "pro" ? findPlanOffer(plan, "basic") : null;
+  return {
+    current,
+    validUntil,
+    daysLeft,
+    expiring,
+    opensOn: expiring ? "renew" : "plan",
+    upgrade,
+    renewal:
+      own === null
+        ? null
+        : {
+            plan: current,
+            offer: own,
+            alternative: other === null ? null : { plan: "basic", offer: other },
+          },
+  };
+}
+
+/**
+ * The end of the renewed year: the same UTC moment one calendar year later, as the billing
+ * service counts it. 29 February becomes 28 February. Null when the answer names no end.
+ */
+export function planRenewalEnd(validUntil: string | null): number | null {
+  const time = parseTime(validUntil);
+  if (time === null) return null;
+  // oxlint-disable-next-line effecttsgo/global-date -- one moment in UTC, outside any Effect.
+  const date = new Date(time);
+  const renewed = Date.UTC(
+    date.getUTCFullYear() + 1,
+    date.getUTCMonth(),
+    date.getUTCDate(),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+    date.getUTCSeconds(),
+    date.getUTCMilliseconds(),
+  );
+  // Only a 29th of February can land in the next month: then the year ends on the 28th.
+  // oxlint-disable-next-line effecttsgo/global-date -- one moment in UTC, outside any Effect.
+  return new Date(renewed).getUTCMonth() !== date.getUTCMonth() ? renewed - DAY_MS : renewed;
 }
 
 export interface KeepComputerStep {

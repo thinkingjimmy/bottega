@@ -272,7 +272,22 @@
   ],
   "022f8d73f7a832a2": "Zmiany skrótu",
   "0237efa9069e2814": "Nie udało się pobrać modelu. Sprawdź połączenie tego środowiska i spróbuj ponownie.",
+  "02487b8d4d02b516": [
+    "",
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Może być włączony ", ["count"], " komputer"],
+        "few": ["Mogą być włączone ", ["count"], " komputery"],
+        "many": ["Może być włączonych ", ["count"], " komputerów"],
+        "other": ["Może być włączonych ", ["count"], " komputerów"]
+      }
+    ],
+    ". Wyłączony pozostaje zalogowany."
+  ],
   "024ec064a9f0b185": "Przewodnik",
+  "02519d77642e3522": "3 komputery",
   "0252b24c45880c93": "Nie udało się zarejestrować Live Activity w relay.",
   "02580e4a29a07979": "Otwarte",
   "025dcc42eb22e58a": "Otwieraj wątki od ostatniej wiadomości",
@@ -378,6 +393,7 @@
     ]
   ],
   "031b07fed8a4c4a8": ["Nasycenie ", ["value"], "%"],
+  "031b54ef6dc3ff28": "Po przedłużeniu",
   "031f46152ebac07b": ["Skonfiguruj snapshoty dla ", ["desktop"]],
   "0325345a208bc875": "Aktywne",
   "03266c0790a8be16": ["Zalogowano do ", ["server"]],
@@ -1613,7 +1629,6 @@
   "0f1a9d9ead44bb4a": "Konto zweryfikowane",
   "0f1b6a056664b5d9": "Nie można otworzyć ścieżki",
   "0f1b9c191a09242e": "Nagraj dziesięć sekund i odtwórz. Dźwięk zostaje na tym urządzeniu.",
-  "0f200b2115333bf7": "Otwórz",
   "0f2d3267c005ee86": "powód",
   "0f2f621b14cb9594": "Rozwinięte",
   "0f31682a17c49180": [["used"], "% w użyciu"],
@@ -1734,7 +1749,6 @@
   "1076a32182269155": "Zachowuje edycje i pliki nieśledzone. Usuwa pliki ignorowane, w tym .env.",
   "1077226a93f293de": "Dodaj projekt, aby rozpocząć swój pierwszy wątek.",
   "107939c6a1f8b95e": "Ta odpowiedź wymaga wyboru. Po udzieleniu odpowiedzi sprawdź wklejone klucze w wersji roboczej.",
-  "107959ffe13dd1ac": [["plan"], " · ważny do ", ["date"]],
   "107f6f2346d8a602": [
     "Nie udało się skopiować linku do ",
     [
@@ -1976,7 +1990,6 @@
       }
     ]
   ],
-  "136254dfa4a62822": "Rozumiem",
   "136571175c7b2f33": "Wybierz okno do przechwycenia z dowolnej aplikacji.",
   "13718a03e3144142": "Każda scalana warstwa musi być otwarta i gotowa do przeglądu.",
   "1374044e6d7d4c5a": "Nie jesteś jeszcze połączony z żadnym serwerem.",
@@ -2542,6 +2555,7 @@
   ],
   "182883a609f139c2": "Kontynuuj z ChatGPT",
   "1837a3e6015a5ac4": "Zarządzaj przechwytywaniem",
+  "183be631a41a8649": [["computer"], " wyłączy zdalne sterowanie. Pozostanie zalogowany."],
   "184d0bfc34412a31": "You're all set",
   "1855d5d0f7f62b9e": "Każde uruchomienie tworzy nowy wątek z poniższym workspace i modelem.",
   "1856db128592c098": ["Element przeglądarki, ", ["label"]],
@@ -2724,6 +2738,7 @@
   "1a1e09aebc2abf9c": "Cel wstrzymany",
   "1a1f6c37865a03ce": "Buduj",
   "1a242d5421628927": "Kontroluje, czy praca w tle może się wykonywać po uruchomieniu subskrybowanego interwału.",
+  "1a2f2de6b217cf40": "1 komputer",
   "1a39f18d899eb7d1": "Miejsca",
   "1a3f40c2574ecb68": "Włączono automatyczne scalanie stacku",
   "1a4a339d41cca074": [
@@ -5624,6 +5639,7 @@
       "t": "span"
     }
   ],
+  "35287974e75b6cbc": "Użyj planu Basic",
   "35305496295eb206": "worktree",
   "35348754fe18ee78": [
     "Nie udało się pobrać zdalnego punktu końcowego środowiska ",
@@ -6130,6 +6146,7 @@
   "39840ea873e76873": "Brak uprawnień",
   "3988622e7c9694b3": "Importuj",
   "39960648c227d717": "brak plików cookie",
+  "39986ae823a295a6": ["Ulepsz · dopłata ", ["price"]],
   "39aaa5d9fd739713": "Gumka",
   "39adbae8d6cc5a6e": ["za ", ["duration"]],
   "39aebd2218bc4d01": ["Użyj ciemnego wariantu, bieżący: ", ["label"]],
@@ -6233,6 +6250,7 @@
     ]
   ],
   "3a3ea7d619a855bb": [["device"], " nie jest teraz dostępny do połączenia z tego komputera."],
+  "3a449d4e37258ec8": "Obecny plan",
   "3a467d9d088f83f8": "Lista urządzeń Android może być niekompletna. Sprawdź hosta urządzeń i spróbuj ponownie.",
   "3a47c1420ef44a91": "Wszyscy agenci",
   "3a538af64f1d9957": ["Połącz ponownie z ", ["target"], ", aby zweryfikować przeniesienie"],
@@ -6600,6 +6618,20 @@
   "3d12acadefe6229e": "Make a spreadsheet",
   "3d1a88af11cc773c": "czekało",
   "3d1db0ef8c9b40a6": "Strona skopiowała tekst",
+  "3d1dcd0e639a130c": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["został ", ["days"], " dzień"],
+        "few": ["zostały ", ["days"], " dni"],
+        "many": ["zostało ", ["days"], " dni"],
+        "other": ["zostało ", ["days"], " dnia"]
+      }
+    ],
+    " · kończy się ",
+    ["date"]
+  ],
   "3d1fbdefaca61bc6": [
     "Wykonaj rebase zdalnych gałęzi od dołu do góry na ",
     ["base"],
@@ -6773,6 +6805,7 @@
   "3e4b562f883d33b8": "Unieważniono 1 innego klienta",
   "3e597ec938e7551b": "Ty:",
   "3e5dfaef8d5cc08a": "Nadpisane dla tego projektu",
+  "3e66e497850ba8f6": "Pozostaw oba włączone",
   "3e68dc9ebf575f54": "Pull requesty",
   "3e6dabf84db3ba18": "Prześlij odpowiedzi",
   "3e6ed9a7011d2484": "Podglądy obrazów są ograniczone do 32 megapikseli i 16 384 pikseli na bok.",
@@ -7802,6 +7835,7 @@
   "46869d51bf04342d": "Zablokuj proporcje",
   "4696a1c81e8b227b": ["Włącz to na komputerze ", ["computer"]],
   "46980a32845968e2": "Wczytywanie kolejnych",
+  "4698830a1e1e85e5": "Pozostań przy Pro",
   "469b418f19575d8e": "Poprzedni slajd",
   "469be3e7bdb53dde": ["Pokaż konta ", ["label"]],
   "469ccff3173ec636": "Poniedziałek",
@@ -8257,6 +8291,7 @@
   "4aafe1baf113088a": "Scal stack",
   "4ab1ca1cbcc0fcf8": "Dodaj ciemną paletę",
   "4ab3f217246fe953": "śmiech",
+  "4ab430a84c7aacdd": ["ważny do ", ["date"]],
   "4ab867cb6ab558b3": "Plany są teraz niedostępne. Spróbuj ponownie za chwilę.",
   "4aba6b8ab9dc0484": "Jasny",
   "4ac409f8bf70ce6e": "Inne",
@@ -10131,11 +10166,6 @@
   "5b971ee9c0fee782": ["Repozytoria zaczynają od ", ["branch"], ", gdzie ją mają"],
   "5b9acf8a434c232e": "Zapisane bezpiecznie i zachowane w prywatności",
   "5baf27d764acc26d": "Uruchamiaj tylko, gdy wszystkie filtry pasują. Pozostałe żądania są rejestrowane jako odfiltrowane. Oddziel wartości „należy do” przecinkami; wartość nie może zawierać przecinka.",
-  "5bb3f49d35fba9e8": [
-    "Urządzenie ",
-    ["device"],
-    " jest połączone. Wypróbuj: wyślij z telefonu wiadomość do agenta."
-  ],
   "5bbac0e5afeec779": "Bieżący wątek",
   "5bbacca51fb6de81": ["Nie udało się przygotować środowiska SSH: ", ["message"]],
   "5bbb6ed279c8181a": "Połączenia przez konto zawsze mają pełną kontrolę. Urządzenie możesz w każdej chwili usunąć.",
@@ -10412,6 +10442,7 @@
       }
     ]
   ],
+  "5f19f9102f31f3d7": "Przedłuż",
   "5f1cce2a6ac695db": "Przywracanie Twoich wątków…",
   "5f1f54e42cd5b57a": "Poprzedni katalog roboczy",
   "5f22769ea6e0ca23": "Klienci mobilni",
@@ -10790,7 +10821,6 @@
       }
     ]
   ],
-  "62da70c52f6014b0": "Nowy rok zaczyna się po zakończeniu bieżącego.",
   "62ded9fcbceb5b7b": [["name"], " (gość)"],
   "62e1962509984dfc": "Pozwól swoim innym urządzeniom łączyć się z Bottega przez sieć. Sparuj urządzenia, aby nadać im dostęp. Bottega uruchomi się ponownie.",
   "62e73a0258ffec13": "Szukaj języków",
@@ -11226,6 +11256,7 @@
   "6614c00a9291c96a": "Czyszczenie jeszcze nie zostało uruchomione.",
   "66181bbbc33b88fc": "Zacytuj",
   "66185fb44d236449": "Trace ID",
+  "661d4cea6456bf1f": "Użyj tego komputera zamiast niego",
   "661ddbd3ed65717d": [["title"], ". Zobacz komputery"],
   "661fcb9834c911d2": [
     "To stara karta lub link z ",
@@ -11319,6 +11350,7 @@
   "6717e2e8af697d48": "Anulowano dekodowanie obrazu.",
   "671bbeb40c37e051": "Dodaj dynamiczne przepływy pracy do aplikacji mobilnej",
   "671fafa169f9e4e6": "Instalacja nie powiodła się.",
+  "67222d11010203e0": "Przełącz na ten komputer",
   "6729bb6c1d5d4333": "Wszystkie wybrane aktualizacje zakończyły się.",
   "672e3a135f4f700b": "Wybierz sposób obsługi historii Git",
   "673eff7a95173a94": "Źródło",
@@ -11654,7 +11686,6 @@
     ["back"]
   ],
   "69ec1271f1d3fabd": "Odtwórz nagranie",
-  "69f61b6e00496589": "Przedłuż o rok",
   "69f7891b457c0e93": [
     "Szybkie akcje dla ",
     [
@@ -11733,7 +11764,6 @@
     ", które płaci za nie swoim kluczem API. Klucz jest współdzielony z dyktowaniem."
   ],
   "6a2ffa44596f88ca": "Osobiste",
-  "6a302b3c87f50075": "Zaczyna działać po płatności. Data ważności się nie zmienia.",
   "6a328224de0502b9": "domyślna",
   "6a34c0d17c259cc9": "Brak projektu",
   "6a36b258f0b65614": "Pozostaw Bottega otwarte podczas instalacji. Logowanie rozpocznie się zaraz potem.",
@@ -13030,7 +13060,6 @@
   "74e11fa4858279e7": "Pamięć",
   "74e3163daa24f352": "Oś czasu",
   "74e399545dcd6c39": "Przyszły piątek",
-  "74e3e183903edf3f": ["Ten komputer może już korzystać z komputera ", ["computer"], "."],
   "74edce5ae54a0c49": "Różnice zbyt duże do wyświetlenia.",
   "74ef638b35b6ad6f": ["Bottega nie zachowuje tych ustawień: ", ["settings"], "."],
   "74f1d3921fdf22c1": "Zdalne sterowanie",
@@ -14385,6 +14414,7 @@
     ]
   ],
   "801cd3f59a6edbbd": "Napraw",
+  "80222e42c8b00a43": "Ulepsz do Pro, aby mieć do 3 komputerów. Zaczyna obowiązywać po opłaceniu. Data ważności nie zmienia się.",
   "802c2f17566cc3ae": "Ponów transkrypcję",
   "8035e62c81c88803": "Szybkie kroki",
   "8036f22bc1ae4863": [
@@ -15361,6 +15391,7 @@
     },
     " osiągalnego z innego komputera. Podaj jej adres https lub Tailscale."
   ],
+  "8910ec76eacf26db": "Basic pozwala włączyć tylko 1 komputer",
   "8911e168161fd65e": "Stan WSL desktopa jest niedostępny.",
   "8911e269f60273b8": "Wyszukiwanie przeglądarek…",
   "8916271b7399914a": ["Resetuje się ", ["resetsAt"], " · ", ["resetsIn"]],
@@ -15512,6 +15543,7 @@
   "8a51da6d48b38844": "Zapis cache",
   "8a52f98a7c002b34": "Komentarze do wierszy są zapisywane z całej zmiany",
   "8a629e6cec308b24": "Uruchamianie lokalnej usługi urządzeń…",
+  "8a645e035132d01d": "Przełączyć na ten komputer?",
   "8a671ec441369708": "Odświeżenie nie powiodło się. Ponów próbę",
   "8a7223f16f4cb7a3": [
     [
@@ -15583,7 +15615,6 @@
   "8b47a54db7cec7b7": ["Dostęp do użycia dla ", ["provider"]],
   "8b47fb7d2c864432": "Sprawdzanie połączenia",
   "8b4eec0d51aba17c": "Zezwalaj opiekunom na edycje",
-  "8b53887e5a09ec6e": ["Przejdź na Pro · ", ["price"]],
   "8b56e0605e19e3dc": "Zaplanowane uruchomienie",
   "8b66f7a0e87bdd36": "Dopasuj szerokość",
   "8b6b2e00da0850df": "Nie udało się skopiować linku zgłoszenia do schowka.",
@@ -15719,6 +15750,7 @@
   "8c71758430c45dfe": "Zmniejsz zawartość schowka albo zapisz krótszy fragment jako plik.",
   "8c7ad7f810c97e18": "Niedostępny",
   "8c80d344438840fa": "Żółty",
+  "8c857b432292a196": ["Przedłuż ", ["plan"], " · ", ["price"]],
   "8c876bf61f962449": "Pokazuj przewidywaną następną wiadomość w pustym composerze po turze, u dostawców, którzy to obsługują. W przeglądarce i na komputerze wpisuje ją Tab, na telefonie spacja. Każda to dodatkowe zapisane żądanie w ramach Twojego planu. Otwarte wątki mogą wymagać restartu, by uwzględnić zmianę.",
   "8c92f29a2b29adb5": "Niezacommitowane zmiany",
   "8c93ad0dee246874": "Logowanie do ChatGPT w głównym środowisku zostało przerwane. Spróbuj ponownie.",
@@ -15868,6 +15900,7 @@
   "8e728d2eab98cf3d": "Kontynuuj uwierzytelnianie",
   "8e73b883d41d4102": "Wył.",
   "8e795fc059ee9fe2": [["target"], " (Tylko do odczytu)"],
+  "8e7c91c7179587da": ["Od ", ["date"], " tylko 1 komputer może mieć włączone zdalne sterowanie."],
   "8e7e8ecec78893de": "Przywróć domyślną identyfikację środowisk",
   "8e7ed4a9fd24edb6": "Dodaj instancję",
   "8e800a9dfe7f9487": "Dokończ",
@@ -16177,6 +16210,7 @@
   "9166fb07e13f1ba7": "Gdy wrócisz",
   "916cac37cfe13e64": "Tego nie można cofnąć.",
   "916d94493a523a44": "Anuluj edycję wiadomości w kolejce",
+  "917478a2e0bf8eb8": "Wstrzymane. Wszystkie komputery w Twoim planie są w użyciu.",
   "918cd5477d0c0e9b": "Pokaż pełną wiadomość",
   "918e0fc512a9f13b": "Nie udało się wysłać danych wejściowych do terminala logowania dostawcy.",
   "91a3756eb109ae50": "Turn stopped",
@@ -17301,6 +17335,7 @@
   "9d4f6d521e23b390": "Nie udało się odrzucić komputera:",
   "9d5919ee08628e3e": "W toku",
   "9d6000103f37b142": "Zaktualizuj pomocnika",
+  "9d6581b1591417fe": " / rok",
   "9d6809340878123a": "Pliki do załączenia",
   "9d724d24906767b7": "Jego zapisane ustawienia, w tym niestandardowa ścieżka pliku binarnego, zostaną usunięte.",
   "9d751177d2dfe094": "Połącz",
@@ -19125,6 +19160,10 @@
   "acfb227822f3b73b": "Ten skrót jest już skonfigurowany.",
   "acfb3ebc24cd3ebd": "Nie udało się sprawdzić Bottega Connect.",
   "ad034b5017a756fd": ["Niepowodzenie: ", ["machine"]],
+  "ad085812d3867208": [
+    ["includes"],
+    " Zaczyna obowiązywać po opłaceniu. Data ważności nie zmienia się."
+  ],
   "ad0aa38ee9fe8b32": "Wybierz, jak identyfikowane są środowiska Dev i Nightly.",
   "ad0ab5d36745a22b": [
     ["name"],
@@ -19461,7 +19500,6 @@
   ],
   "af62cbfbc072050b": "Nie ma nic do wyświetlenia.",
   "af62f47adc48f93d": "Publiczne",
-  "af64877bbac0511a": "Plan na nowy rok",
   "af663e8520bb5888": "Aktywność w tle",
   "af6bc7ae73374c91": "Wczytywanie historii pracy",
   "af7704baac17ed04": [
@@ -20386,6 +20424,7 @@
   "b708198b57dd1531": "Szybki",
   "b71c623f6b725126": "Połącz się z tym środowiskiem, aby wyświetlić uprawnienia tej sesji.",
   "b72837cc5bcc62ce": "Nie udało się utworzyć wyzwania powiązania środowiska relay:",
+  "b72e4092f7de1f9e": ["do ", ["date"]],
   "b735152b96fbed90": [["count"], " devices open (", ["localCount"], " local)"],
   "b7419ed1c775db7e": "Proces dostawcy nie istnieje. Przerwij lub zrestartuj uruchomienie, aby odpowiedzieć.",
   "b744895a9c0266ae": [
@@ -21621,6 +21660,8 @@
   "c1e039b61ec84041": "Ustawienia Claude Twojej organizacji wyłączają tryb automatyczny.",
   "c1e21a2592faaa88": "Pisz, aby przeszukać cały projekt.",
   "c1e424b1544bf550": "Szczegóły",
+  "c1e462277149e9c2": "Za kilka sekund Twoje urządzenia będą mogły korzystać z tego komputera.",
+  "c1ea2589bed1ff34": "Potrzebujesz więcej?",
   "c1ee8b74de0cecc1": "The agent stopped",
   "c1f54d3646d691c0": "Przeszukiwanie umiejętności obszaru roboczego...",
   "c20153c6e57f0b82": "Bottega nie mógł potwierdzić tego obszaru roboczego.",
@@ -22658,6 +22699,7 @@
     ["accounts"],
     " kont"
   ],
+  "ca887afd5c264de7": "Wybierz jeden do wyłączenia",
   "ca8a669ae63d0de0": "Poziom uprawnień agenta",
   "ca8b75a7d7d7ce7e": "Duplikuj motyw",
   "ca90d2aed2c19d8e": "Zresetuj tytuł okna czytnika ekranu do domyślnego",
@@ -22860,20 +22902,6 @@
   "cc988b75573bfe24": "Jeden pod drugim",
   "cc9dd50b81f36873": "Nie udało się wczytać obrazu.",
   "cca1b18e73991009": ["Subagent ", ["model"], ": ", ["status"]],
-  "cca3caec6f6af354": [
-    "Na Twoim koncie zdalne sterowanie może być włączone na ",
-    [
-      "allowed",
-      "plural",
-      {
-        "few": [["allowed"], " komputerach"],
-        "many": [["allowed"], " komputerach"],
-        "one": [["allowed"], " komputerze"],
-        "other": [["allowed"], " komputera"]
-      }
-    ],
-    ". Po przełączeniu na ten komputer zostanie ono wyłączone na wybranym komputerze. Pozostanie on zalogowany."
-  ],
   "cca4308fd3271348": "Dołącz do udostępnionego wątku",
   "cca73d77b4caa2c8": ["Nie udało się wczytać katalogu połączeń lokalnych: ", ["cause"]],
   "ccb1bd8c7385aa66": "Wczytywanie zgłoszenia",
@@ -23775,6 +23803,7 @@
   "d475af445162f952": ["Przekierowany port ", ["port"]],
   "d476966d0432c477": ["Reset ", ["time"]],
   "d485924edc843cf7": "Nie udało się rozpocząć bez projektu",
+  "d486b58a8eb5a831": "Obecna ważność",
   "d4891938718928e2": "Kalendarz",
   "d4892c37a0ae69ab": "Zamknij",
   "d489f6ab9a0ef0cd": "Historia zasobów",
@@ -24646,11 +24675,6 @@
   "dbd54874f8c4c135": "Kolejność tras musi zawierać każdą zapisaną trasę dokładnie raz.",
   "dbdefddd97dbdbac": "Przenieś wątek",
   "dbe183a9dbab32db": "Pokaż link",
-  "dbe543ddd88f9a87": [
-    "Urządzenie ",
-    ["device"],
-    " jest połączone. Wypróbuj: wyślij z tabletu wiadomość do agenta."
-  ],
   "dbe99ef5d6f0cbc0": "Proces",
   "dbee46a576ebeb45": [
     "Odwołaj \"Bottega · …\" w Udostępnianiu i dostępie ",
@@ -25639,7 +25663,6 @@
     ]
   ],
   "e5cfa2ed817ba430": "Odpowiedz na tę rozmowę",
-  "e5cfda7b4f42090f": ["Otwórz ", ["computer"]],
   "e5d2c41a59c3848f": "Usuń zaznaczone",
   "e5d6452f7cc33d19": "Zapisz obraz",
   "e5d971af81227ba0": "Loading app…",
@@ -25687,7 +25710,6 @@
   "e63f39d2dec63ede": "Odepnij grupę",
   "e64864f32abc0e2c": "Przesłanego załącznika nie udało się zweryfikować. Ponów, gdy serwer połączy się ponownie.",
   "e64a058cde21bcdc": "Zaktualizuj klienta i serwer do zgodnych wersji.",
-  "e64bf812820b761f": "Przełącz na ten komputer",
   "e65136ce506339f5": "Wszystkie wybrane połączone środowiska muszą obsługiwać kontynuację po restarcie.",
   "e6555a3c44282e13": ["Powiązano ", ["target"], " · ", ["access"]],
   "e656320ba55dca04": "Terminal",
@@ -26251,7 +26273,6 @@
     ]
   ],
   "eab78ca1655a2b7f": "Rozmowa jest w toku",
-  "eab82ce79963730f": "Przełączanie na ten komputer…",
   "eacca1311c486942": ["Pobieranie ", ["name"]],
   "ead08e66b5cca9e2": [
     "Cofnięto odpięcie ",
@@ -27046,6 +27067,7 @@
   "f1dbe77128fab63a": ["Nie udało się zaimportować ", ["name"], "."],
   "f1dda22dd1fee9bf": "Instaluje nowsze wersje CLI dostawców, gdy żaden agent nie pracuje. Wymaga sprawdzania aktualizacji dostawców; przypięte lub ręcznie zainstalowane CLI pozostają bez zmian.",
   "f1e050b52ceeca5b": "Użyj pierwszych wariantów dla trybu jasnego i ciemnego",
+  "f1e1dc74eb233c16": "Plan",
   "f1e337dc6545b197": "Clipboard API jest niedostępne podczas kopiowania komunikatu błędu.",
   "f1e5c1be1ac92361": "Zatwierdź",
   "f1e633aa8e6549b3": "Oczekiwanie na próbkę",

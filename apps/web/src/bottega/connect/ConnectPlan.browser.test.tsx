@@ -195,6 +195,54 @@ function world(plan: RelayClientPlanResponse, thisComputer?: RemoteControlState)
   return { state, store, ui, happened };
 }
 
+it("a switch to this computer shows its outcome in the row at once: on, not dimmed, not answering a click", async () => {
+  const { store } = world(trial());
+  const turnOn = vi.fn();
+  const turnOff = vi.fn(async () => ({ ok: true as const }));
+  function Harness() {
+    // What the account's pending switch makes of the row's props, synchronously with the
+    // choice and long before the relay answers: busy with the operation "switch".
+    const [switching, setSwitching] = useState(false);
+    return (
+      <>
+        <ConnectRemoteControlRow
+          state="off"
+          busy={switching}
+          unavailableReason={null}
+          onTurnOn={turnOn}
+          onTurnOff={turnOff}
+          pending={switching ? "switch" : null}
+        />
+        <button type="button" onClick={() => setSwitching(true)}>
+          choose
+        </button>
+      </>
+    );
+  }
+  await using screen = await render(
+    <ConnectPlanStoreContext value={store}>
+      <Harness />
+    </ConnectPlanStoreContext>,
+  );
+  const control = screen.getByRole("switch", { name: "Remote control" });
+  await expect.element(control).not.toBeChecked();
+
+  await screen.getByRole("button", { name: "choose" }).click();
+  await expect.element(control).toBeChecked();
+  // On, not dimmed, busy for assistive technology, with the line that says so — all of it
+  // ahead of the relay's answer.
+  await expect.element(control).not.toBeDisabled();
+  expect(control.element().getAttribute("aria-busy")).toBe("true");
+  await expect
+    .element(screen.getByText("Your devices can use this computer in a few seconds."))
+    .toBeInTheDocument();
+  // A click starts no second operation.
+  await control.click();
+  expect(turnOn).not.toHaveBeenCalled();
+  expect(turnOff).not.toHaveBeenCalled();
+  await expect.element(control).toBeChecked();
+});
+
 it("Buy opens the checkout of that plan for this computer, in the app's language, with the plan's version", async () => {
   const { ui, happened } = world(trial());
   using _date = atFixedDate();
@@ -234,7 +282,8 @@ it("an open dialog follows the plan: nothing is bought once the account is paid"
   // The dialog is the paid account's now: nothing in it is bought anymore.
   await expect.element(page.getByRole("button", { name: "Buy Pro" })).not.toBeInTheDocument();
   await expect.element(page.getByRole("button", { name: "Buy Basic" })).not.toBeInTheDocument();
-  await expect.element(page.getByRole("dialog").getByText(/^Pro · valid until /)).toBeVisible();
+  await expect.element(page.getByRole("dialog").getByText("Your plan").first()).toBeVisible();
+  await expect.element(page.getByRole("dialog").getByText(/valid until /)).toBeVisible();
 });
 
 it("Basic with three computers on asks which one to keep, turns the others off, then asks for the checkout", async () => {
@@ -338,8 +387,8 @@ it("shows nothing about plans, and asks nothing more, once the relay said that i
     .element(screen.getByText("Your phone, tablet, and other computers can use this computer."))
     .toBeVisible();
 
-  // The window comes back much later: the relay's answer for this session stands.
-  state.now += 60 * 60_000;
+  // The window comes back within the hour: the relay's answer for it stands.
+  state.now += 30 * 60_000;
   window.dispatchEvent(new Event("focus"));
   await act(() => store.refresh());
   // The sign-in page, after a sign-out in the same session, asks for no prices either.
@@ -382,4 +431,128 @@ it("a paused computer keeps its switch on and locked, and Turn off makes it an o
     )
     .toBeVisible();
   await expect.element(screen.getByRole("button", { name: "Turn off" })).not.toBeInTheDocument();
+});
+
+const UPGRADE_OFFER = {
+  offer: "upgrade-pro" as const,
+  name: "upgrade-pro",
+  currency: "USD",
+  amountMinor: 2000,
+};
+
+/** A paid plan with one year left, unless the test says otherwise. */
+const paidPlan = (overrides: Partial<Plan> = {}): Plan =>
+  trial({
+    status: "paid",
+    plan: "basic",
+    limit: 1,
+    trialEndsAt: null,
+    validUntil: new Date(NOW + 365 * DAY_MS).toISOString(),
+    computersOn: [here],
+    offers: [
+      { offer: "basic", name: "Basic", currency: "USD", amountMinor: 3000 },
+      { offer: "pro", name: "Pro", currency: "USD", amountMinor: 5000 },
+      UPGRADE_OFFER,
+    ],
+    ...overrides,
+  });
+
+it("page 1 compares the plans for Basic and its Upgrade button asks for the upgrade's checkout", async () => {
+  const { ui, happened } = world(paidPlan());
+  using _date = atFixedDate();
+  await using screen = await render(ui);
+
+  await screen.getByRole("button", { name: "Manage" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect.element(dialog.getByText("Your plan").first()).toBeVisible();
+  await expect.element(dialog.getByText(/valid until /)).toBeVisible();
+  // The current plan's column is no way to buy; the upgrade names the difference it costs.
+  await expect.element(dialog.getByRole("button", { name: "Current plan" })).toBeDisabled();
+  await expect.element(dialog.getByText(/You can renew/)).not.toBeInTheDocument();
+
+  await dialog.getByRole("button", { name: /Upgrade · pay / }).click();
+  expect(happened()).toContainEqual({
+    purchaseLink: {
+      offer: "upgrade-pro",
+      environmentId: HERE,
+      locale: "en",
+      seenVersion: 7,
+    },
+  });
+});
+
+it("page 1 leads to the renewal page and back, with the year added to the end", async () => {
+  const { ui } = world(paidPlan());
+  using _date = atFixedDate();
+  await using screen = await render(ui);
+
+  await screen.getByRole("button", { name: "Manage" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect.element(dialog.getByText("Your plan").first()).toBeVisible();
+  const until = new Date(NOW + 365 * DAY_MS);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const stamp = (time: number) => {
+    const date = new Date(time);
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  };
+
+  await dialog.getByRole("button", { name: "Renew" }).click();
+  // The rows: the plan, its end now, and the end one calendar year later.
+  await expect.element(dialog.getByText("Basic · 1 computer")).toBeVisible();
+  await expect.element(dialog.getByText(`until ${stamp(until.getTime())}`)).toBeVisible();
+  await expect
+    .element(
+      dialog.getByText(
+        `until ${stamp(Date.UTC(until.getUTCFullYear() + 1, until.getUTCMonth(), until.getUTCDate()))}`,
+      ),
+    )
+    .toBeVisible();
+  await expect.element(dialog.getByRole("button", { name: /Renew Basic · / })).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Back" }).click();
+  await expect.element(dialog.getByText("Your plan").first()).toBeVisible();
+  await expect.element(dialog.getByRole("button", { name: /Upgrade · pay / })).toBeVisible();
+});
+
+it("the dialog of the last days opens on the renewal page", async () => {
+  const { ui } = world(paidPlan({ validUntil: new Date(NOW + 5 * DAY_MS).toISOString() }));
+  using _date = atFixedDate();
+  await using screen = await render(ui);
+
+  await screen.getByRole("button", { name: "Renew" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect.element(dialog.getByText("Basic · 1 computer")).toBeVisible();
+  await expect.element(dialog.getByRole("button", { name: /Renew Basic · / })).toBeVisible();
+  await expect.element(dialog.getByText("Your plan")).not.toBeInTheDocument();
+  // The head of page 1 warned the same: the account card's own button said Renew.
+  await dialog.getByRole("button", { name: "Back" }).click();
+  await expect.element(dialog.getByText(/days left · ends /)).toBeVisible();
+});
+
+it("Pro's renewal offers the change to Basic with its warning, and buys the basic year", async () => {
+  const { ui, happened } = world(paidPlan({ plan: "pro", limit: 3 }));
+  using _date = atFixedDate();
+  await using screen = await render(ui);
+
+  await screen.getByRole("button", { name: "Manage" }).click();
+  const dialog = page.getByRole("dialog");
+  // Page 1 sells nothing: no columns, only what the plan includes.
+  await expect.element(dialog.getByText("3 computers with remote control")).toBeVisible();
+  await expect.element(dialog.getByRole("button", { name: /Upgrade/ })).not.toBeInTheDocument();
+
+  await dialog.getByRole("button", { name: "Renew" }).click();
+  await expect.element(dialog.getByText("Pro · 3 computers")).toBeVisible();
+  await dialog.getByRole("button", { name: "Use Basic" }).click();
+  // The warning names the day the other computers end, and the rows name both plans.
+  await expect
+    .element(dialog.getByText(/only 1 computer can have remote control on/))
+    .toBeVisible();
+  await expect.element(dialog.getByText(/^Pro, until /)).toBeVisible();
+  await expect.element(dialog.getByText(/^Basic, until /)).toBeVisible();
+  await expect.element(dialog.getByRole("button", { name: "Stay with Pro" })).toBeVisible();
+
+  await dialog.getByRole("button", { name: /Renew Basic · / }).click();
+  expect(happened()).toContainEqual({
+    purchaseLink: expect.objectContaining({ offer: "basic" }),
+  });
 });

@@ -12,7 +12,7 @@ import { use, useState, useSyncExternalStore } from "react";
 
 import { ConnectPlanStoreContext } from "~/bottega/connect/useConnectPlan";
 import type { CloudLinkTarget } from "~/cloud/linkEnvironment";
-import { sharingAccountReadsFull } from "./AccessAccount.logic";
+import { planAnswerReadsFull, sharingAccountReadsFull } from "./AccessAccount.logic";
 import { resumePausedRemoteControl } from "./pausedRemoteControl";
 import { hostKnowsPlans, isRemoteControlPaused } from "./remoteControlState";
 import {
@@ -109,7 +109,11 @@ export function useRemoteControlTurnOn(input: {
         hostKnowsPlans: hostKnowsPlans(input.linkState),
         planReadsEnded: () => planAnswerReadsEnded(planStore.getState().plan),
         planEndedNow: async () => isConnectPlanPaused(await planStore.refresh({ force: true })),
-        accountReadsFull: sharingAccountReadsFull(tunnelLimit, usage),
+        // The plan's last answer saves the refused request too: a full plan that this client
+        // already knows opens the offer at once.
+        accountReadsFull:
+          sharingAccountReadsFull(tunnelLimit, usage) ||
+          planAnswerReadsFull(planStore.getState().plan, environmentId, Date.now()),
         resume: () =>
           target === null
             ? Promise.resolve("failed")

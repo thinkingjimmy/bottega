@@ -263,7 +263,20 @@
   ],
   "022f8d73f7a832a2": "Änderungen am Tastenkürzel",
   "0237efa9069e2814": "Das Modell konnte nicht heruntergeladen werden. Prüfe die Verbindung dieser Umgebung und versuche es erneut.",
+  "02487b8d4d02b516": [
+    "",
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Es kann ", ["count"], " Computer"],
+        "other": ["Es können bis zu ", ["count"], " Computer"]
+      }
+    ],
+    " eingeschaltet sein. Der ausgeschaltete bleibt angemeldet."
+  ],
   "024ec064a9f0b185": "Leitfaden",
+  "02519d77642e3522": "3 Computer",
   "0252b24c45880c93": "Die Live-Aktivität konnte nicht beim Relay registriert werden.",
   "02580e4a29a07979": "Offen",
   "025dcc42eb22e58a": "Threads bei deiner letzten Nachricht öffnen",
@@ -343,6 +356,7 @@
     ]
   ],
   "031b07fed8a4c4a8": ["Sättigung ", ["value"], " %"],
+  "031b54ef6dc3ff28": "Nach der Verlängerung",
   "031f46152ebac07b": ["Snapshots für ", ["desktop"], " einrichten"],
   "0325345a208bc875": "Aktiv",
   "03266c0790a8be16": ["Bei ", ["server"], " angemeldet"],
@@ -1521,7 +1535,6 @@
   "0f1a9d9ead44bb4a": "Konto bestätigt",
   "0f1b6a056664b5d9": "Pfad kann nicht geöffnet werden",
   "0f1b9c191a09242e": "Zehn Sekunden aufnehmen und abspielen. Der Ton bleibt auf diesem Gerät.",
-  "0f200b2115333bf7": "Öffnen",
   "0f2d3267c005ee86": "begründen",
   "0f2f621b14cb9594": "Ausgeklappt",
   "0f31682a17c49180": [["used"], " % genutzt"],
@@ -1637,7 +1650,6 @@
   "1076a32182269155": "Behält Bearbeitungen und nicht versionierte Dateien. Löscht ignorierte Dateien, einschließlich .env.",
   "1077226a93f293de": "Füge ein Projekt hinzu, um deinen ersten Thread zu starten.",
   "107939c6a1f8b95e": "Diese Antwort erfordert eine Auswahl. Prüfe die eingefügten Schlüssel nach dem Antworten in deinem Entwurf.",
-  "107959ffe13dd1ac": [["plan"], " · gültig bis ", ["date"]],
   "107f6f2346d8a602": [
     [
       "term",
@@ -1867,7 +1879,6 @@
       }
     ]
   ],
-  "136254dfa4a62822": "Verstanden",
   "136571175c7b2f33": "Ein Fenster aus einer beliebigen App zur Aufnahme wählen.",
   "13718a03e3144142": "Jede zu mergende Ebene muss offen und bereit für Review sein.",
   "1374044e6d7d4c5a": "Du bist noch mit keinem Server verbunden.",
@@ -2412,6 +2423,7 @@
   ],
   "182883a609f139c2": "Mit ChatGPT fortfahren",
   "1837a3e6015a5ac4": "Aufnahme verwalten",
+  "183be631a41a8649": [["computer"], " schaltet die Fernsteuerung aus. Es bleibt angemeldet."],
   "184d0bfc34412a31": "Alles bereit",
   "1855d5d0f7f62b9e": "Jede Ausführung startet einen neuen Thread mit dem Arbeitsbereich und Modell unten.",
   "1856db128592c098": ["Browser-Element, ", ["label"]],
@@ -2599,6 +2611,7 @@
   "1a1e09aebc2abf9c": "Ziel pausiert",
   "1a1f6c37865a03ce": "Build",
   "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
+  "1a2f2de6b217cf40": "1 Computer",
   "1a39f18d899eb7d1": "Reiseziele",
   "1a3f40c2574ecb68": "Auto-Merge für den Stack aktiviert",
   "1a4a339d41cca074": [
@@ -5389,6 +5402,7 @@
       "t": "span"
     }
   ],
+  "35287974e75b6cbc": "Basic verwenden",
   "35305496295eb206": "Worktree",
   "35348754fe18ee78": [
     "Der Endpunkt der Remote-Umgebung ",
@@ -5862,6 +5876,7 @@
   "39840ea873e76873": "Zugriff verweigert",
   "3988622e7c9694b3": "Importieren",
   "39960648c227d717": "keine Cookies",
+  "39986ae823a295a6": ["Upgrade · ", ["price"], " mehr zahlen"],
   "39aaa5d9fd739713": "Radieren",
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
   "39aebd2218bc4d01": ["Dunkle Variante verwenden, aktuell ", ["label"]],
@@ -5961,6 +5976,7 @@
     ["device"],
     " ist für diesen Computer derzeit nicht zum Verbinden verfügbar."
   ],
+  "3a449d4e37258ec8": "Aktueller Plan",
   "3a467d9d088f83f8": "Die Android-Geräteliste ist möglicherweise unvollständig. Prüfe den Geräte-Host und versuche es erneut.",
   "3a47c1420ef44a91": "Alle Agenten",
   "3a538af64f1d9957": ["Mit ", ["target"], " wieder verbinden, um das Verschieben zu prüfen"],
@@ -6307,6 +6323,18 @@
   "3d12acadefe6229e": "Tabelle erstellen",
   "3d1a88af11cc773c": "hat gewartet",
   "3d1db0ef8c9b40a6": "Die Seite hat Text kopiert",
+  "3d1dcd0e639a130c": [
+    [
+      "days",
+      "plural",
+      {
+        "one": ["noch ", ["days"], " Tag"],
+        "other": ["noch ", ["days"], " Tage"]
+      }
+    ],
+    " · endet am ",
+    ["date"]
+  ],
   "3d1fbdefaca61bc6": [
     "Die Remote-Branches von unten nach oben auf ",
     ["base"],
@@ -6481,6 +6509,7 @@
   "3e4b562f883d33b8": "1 anderer Client widerrufen",
   "3e597ec938e7551b": "Du:",
   "3e5dfaef8d5cc08a": "Für dieses Projekt überschrieben",
+  "3e66e497850ba8f6": "Beide eingeschaltet lassen",
   "3e68dc9ebf575f54": "Pull Requests",
   "3e6dabf84db3ba18": "Antworten senden",
   "3e6ed9a7011d2484": "Bildvorschauen sind auf 32 Megapixel und 16.384 Pixel pro Seite begrenzt.",
@@ -7446,6 +7475,7 @@
   "46869d51bf04342d": "Seitenverhältnis sperren",
   "4696a1c81e8b227b": ["Auf ", ["computer"], " einschalten"],
   "46980a32845968e2": "Weitere werden geladen",
+  "4698830a1e1e85e5": "Bei Pro bleiben",
   "469b418f19575d8e": "Vorherige Folie",
   "469be3e7bdb53dde": [["label"], "-Konten einblenden"],
   "469ccff3173ec636": "Montag",
@@ -7879,6 +7909,7 @@
   "4aafe1baf113088a": "Stack mergen",
   "4ab1ca1cbcc0fcf8": "Dunkle Palette hinzufügen",
   "4ab3f217246fe953": "Lachen",
+  "4ab430a84c7aacdd": ["gültig bis ", ["date"]],
   "4ab867cb6ab558b3": "Die Tarife sind gerade nicht verfügbar. Versuchen Sie es gleich noch einmal.",
   "4aba6b8ab9dc0484": "Hell",
   "4ac409f8bf70ce6e": "Sonstige",
@@ -9650,10 +9681,6 @@
   "5b971ee9c0fee782": ["Repositorys starten von ", ["branch"], ", sofern sie ihn haben"],
   "5b9acf8a434c232e": "Sicher gespeichert und privat gehalten",
   "5baf27d764acc26d": "Nur ausführen, wenn alle Filter zutreffen. Andere Anfragen werden als gefiltert protokolliert. Trenne „ist eines von“-Werte mit Kommas; ein Wert darf kein Komma enthalten.",
-  "5bb3f49d35fba9e8": [
-    ["device"],
-    " ist verbunden. Probieren Sie es aus: Senden Sie von Ihrem Telefon eine Nachricht an einen Agenten."
-  ],
   "5bbac0e5afeec779": "Aktueller Thread",
   "5bbacca51fb6de81": ["Die SSH-Umgebung konnte nicht vorbereitet werden: ", ["message"]],
   "5bbb6ed279c8181a": "Kontoverbindungen erhalten immer volle Kontrolle. Du kannst das Gerät jederzeit entfernen.",
@@ -9933,6 +9960,7 @@
       }
     ]
   ],
+  "5f19f9102f31f3d7": "Verlängern",
   "5f1cce2a6ac695db": "Deine Threads werden wiederhergestellt…",
   "5f1f54e42cd5b57a": "Vorheriger Worktree",
   "5f22769ea6e0ca23": "Mobile Clients",
@@ -10281,7 +10309,6 @@
       }
     ]
   ],
-  "62da70c52f6014b0": "Das neue Jahr beginnt, wenn das laufende endet.",
   "62ded9fcbceb5b7b": [["name"], " (Gast)"],
   "62e1962509984dfc": "Lass deine anderen Geräte sich über das Netzwerk mit Bottega verbinden. Kopple Geräte, um ihnen Zugriff zu geben. Bottega wird neu gestartet.",
   "62e73a0258ffec13": "Sprachen durchsuchen",
@@ -10667,6 +10694,7 @@
   "6614c00a9291c96a": "Die Bereinigung wurde noch nicht ausgeführt.",
   "66181bbbc33b88fc": "Zitieren",
   "66185fb44d236449": "Trace-ID",
+  "661d4cea6456bf1f": "Stattdessen diesen Computer verwenden",
   "661ddbd3ed65717d": [["title"], ". Rechner anzeigen"],
   "661fcb9834c911d2": [
     "Dies ist ein alter Tab oder Link von ",
@@ -10756,6 +10784,7 @@
   "6717e2e8af697d48": "Bilddecodierung abgebrochen.",
   "671bbeb40c37e051": "Dynamische Workflows zur mobilen App hinzufügen",
   "671fafa169f9e4e6": "Installation fehlgeschlagen.",
+  "67222d11010203e0": "Zu diesem Computer wechseln",
   "6729bb6c1d5d4333": "Alle ausgewählten Updates wurden abgeschlossen.",
   "672e3a135f4f700b": "Umgang mit Git-Verlauf wählen",
   "673eff7a95173a94": "Quelle",
@@ -11088,7 +11117,6 @@
     ["back"]
   ],
   "69ec1271f1d3fabd": "Aufnahme abspielen",
-  "69f61b6e00496589": "Um ein Jahr verlängern",
   "69f7891b457c0e93": [
     [
       "term",
@@ -11154,7 +11182,6 @@
     " gesendet und über dessen API-Schlüssel abgerechnet. Der Schlüssel wird mit dem Diktat geteilt."
   ],
   "6a2ffa44596f88ca": "Privat",
-  "6a302b3c87f50075": "Gilt ab der Zahlung. Das Gültig-bis-Datum bleibt gleich.",
   "6a328224de0502b9": "Standard",
   "6a34c0d17c259cc9": "Kein Projekt",
   "6a36b258f0b65614": "Lass Bottega während der Installation geöffnet. Die Anmeldung startet direkt danach.",
@@ -12362,7 +12389,6 @@
   "74e11fa4858279e7": "Arbeitsspeicher",
   "74e3163daa24f352": "Zeitleiste",
   "74e399545dcd6c39": "Nächsten Freitag",
-  "74e3e183903edf3f": ["Dieser Computer kann jetzt ", ["computer"], " verwenden."],
   "74edce5ae54a0c49": "Der Diff ist zu groß zum Anzeigen.",
   "74ef638b35b6ad6f": ["Diese Einstellungen übernimmt Bottega nicht: ", ["settings"], "."],
   "74f1d3921fdf22c1": "Fernsteuerung",
@@ -13635,6 +13661,7 @@
     ]
   ],
   "801cd3f59a6edbbd": "Beheben",
+  "80222e42c8b00a43": "Upgrade auf Pro für bis zu 3 Computer. Es gilt ab der Zahlung. Das Gültigkeitsdatum bleibt gleich.",
   "802c2f17566cc3ae": "Transkription wiederholen",
   "8035e62c81c88803": "Kurze Schritte",
   "8036f22bc1ae4863": [
@@ -14551,6 +14578,7 @@
     },
     ", die ein anderer Rechner erreichen kann. Gib die https- oder Tailscale-Adresse ein."
   ],
+  "8910ec76eacf26db": "Basic kann 1 Computer eingeschaltet haben",
   "8911e168161fd65e": "Der WSL-Status des Desktops ist nicht verfügbar.",
   "8911e269f60273b8": "Browser werden gesucht…",
   "8916271b7399914a": ["Zurückgesetzt ", ["resetsAt"], " · ", ["resetsIn"]],
@@ -14704,6 +14732,7 @@
   "8a51da6d48b38844": "Cache-Schreiben",
   "8a52f98a7c002b34": "Zeilenkommentare werden zur gesamten Änderung geschrieben",
   "8a629e6cec308b24": "Lokaler Gerätedienst wird gestartet…",
+  "8a645e035132d01d": "Zu diesem Computer wechseln?",
   "8a671ec441369708": "Aktualisierung fehlgeschlagen. Erneut versuchen",
   "8a7223f16f4cb7a3": [
     [
@@ -14771,7 +14800,6 @@
   "8b47a54db7cec7b7": ["Nutzungszugriff für ", ["provider"]],
   "8b47fb7d2c864432": "Deine Verbindung prüfen",
   "8b4eec0d51aba17c": "Änderungen durch Maintainer erlauben",
-  "8b53887e5a09ec6e": ["Upgrade auf Pro · ", ["price"]],
   "8b56e0605e19e3dc": "Geplante Ausführung",
   "8b66f7a0e87bdd36": "Breite anpassen",
   "8b6b2e00da0850df": "Issue-Link konnte nicht in die Zwischenablage kopiert werden.",
@@ -14902,6 +14930,7 @@
   "8c71758430c45dfe": "Verkleinere den Inhalt der Zwischenablage oder speichere einen kleineren Auszug als Datei.",
   "8c7ad7f810c97e18": "Nicht verfügbar",
   "8c80d344438840fa": "Gelb",
+  "8c857b432292a196": [["plan"], " verlängern · ", ["price"]],
   "8c876bf61f962449": "Nach einer Runde eine vorhergesagte nächste Nachricht im leeren Eingabefeld anzeigen, sofern der Anbieter das unterstützt. Im Web und auf dem Desktop übernimmt Tab sie, auf Mobilgeräten die Leertaste. Jede ist eine zusätzliche gecachte Anfrage in deinem Tarif. Offene Threads übernehmen eine Änderung eventuell erst nach einem Neustart.",
   "8c92f29a2b29adb5": "Nicht committete Änderungen",
   "8c93ad0dee246874": "Die ChatGPT-Anmeldung in der primären Umgebung wurde unterbrochen. Versuche es erneut.",
@@ -15046,6 +15075,11 @@
   "8e728d2eab98cf3d": "Authentifizierung fortsetzen",
   "8e73b883d41d4102": "Aus",
   "8e795fc059ee9fe2": [["target"], " (Schreibgeschützt)"],
+  "8e7c91c7179587da": [
+    "Ab dem ",
+    ["date"],
+    " kann nur noch 1 Computer die Fernsteuerung eingeschaltet haben."
+  ],
   "8e7e8ecec78893de": "Umgebungskennzeichnung auf Standard zurücksetzen",
   "8e7ed4a9fd24edb6": "Instanz hinzufügen",
   "8e800a9dfe7f9487": "Erledigen",
@@ -15353,6 +15387,7 @@
   "9166fb07e13f1ba7": "Wenn du zurückkommst",
   "916cac37cfe13e64": "Das kann nicht rückgängig gemacht werden.",
   "916d94493a523a44": "Bearbeiten der eingereihten Nachricht abbrechen",
+  "917478a2e0bf8eb8": "Pausiert. Die Computer Ihres Plans sind alle in Benutzung.",
   "918cd5477d0c0e9b": "Vollständige Nachricht anzeigen",
   "918e0fc512a9f13b": "Eingabe konnte nicht an das Anmeldeterminal des Anbieters gesendet werden.",
   "91a3756eb109ae50": "Durchlauf gestoppt",
@@ -16420,6 +16455,7 @@
   "9d4f6d521e23b390": "Der Rechner konnte nicht abgelehnt werden:",
   "9d5919ee08628e3e": "Läuft",
   "9d6000103f37b142": "Hilfsprogramm aktualisieren",
+  "9d6581b1591417fe": " / Jahr",
   "9d6809340878123a": "Anzuhängende Dateien",
   "9d724d24906767b7": "Seine gespeicherten Einstellungen, einschließlich eines benutzerdefinierten Binärpfads, werden entfernt.",
   "9d751177d2dfe094": "Verbinden",
@@ -18127,6 +18163,10 @@
   "acfb227822f3b73b": "Dieses Tastenkürzel ist bereits eingerichtet.",
   "acfb3ebc24cd3ebd": "Bottega Connect konnte nicht geprüft werden.",
   "ad034b5017a756fd": [["machine"], " fehlgeschlagen"],
+  "ad085812d3867208": [
+    ["includes"],
+    " Es gilt ab der Zahlung. Das Gültigkeitsdatum bleibt gleich."
+  ],
   "ad0aa38ee9fe8b32": "Wähle, wie Dev- und Nightly-Umgebungen gekennzeichnet werden.",
   "ad0ab5d36745a22b": [
     ["name"],
@@ -18441,7 +18481,6 @@
   ],
   "af62cbfbc072050b": "Nichts für die Vorschau.",
   "af62f47adc48f93d": "Öffentlich",
-  "af64877bbac0511a": "Tarif für das neue Jahr",
   "af663e8520bb5888": "Hintergrundaktivität",
   "af6bc7ae73374c91": "Arbeitsverlauf wird geladen",
   "af7704baac17ed04": [
@@ -19289,6 +19328,7 @@
   "b708198b57dd1531": "Schnell",
   "b71c623f6b725126": "Verbinde dich mit dieser Umgebung, um die Berechtigungen dieser Sitzung zu sehen.",
   "b72837cc5bcc62ce": "Die Verknüpfungsanfrage für die Relay-Umgebung konnte nicht erstellt werden:",
+  "b72e4092f7de1f9e": ["bis ", ["date"]],
   "b735152b96fbed90": [["count"], " devices open (", ["localCount"], " local)"],
   "b7419ed1c775db7e": "Der Anbieterprozess ist beendet. Unterbrich den Lauf oder starte ihn neu, um zu antworten.",
   "b744895a9c0266ae": [
@@ -20422,6 +20462,8 @@
   "c1e039b61ec84041": "Die Claude-Einstellungen deiner Organisation schalten den Auto-Modus ab.",
   "c1e21a2592faaa88": "Tippe, um dein Projekt zu durchsuchen.",
   "c1e424b1544bf550": "Details",
+  "c1e462277149e9c2": "Ihre Geräte können diesen Computer in wenigen Sekunden verwenden.",
+  "c1ea2589bed1ff34": "Mehr nötig?",
   "c1ee8b74de0cecc1": "Der Agent wurde angehalten",
   "c1f54d3646d691c0": "Skills im Arbeitsbereich werden durchsucht...",
   "c20153c6e57f0b82": "Bottega konnte diesen Arbeitsbereich nicht bestätigen.",
@@ -21357,6 +21399,7 @@
   "ca7beefc67c1d98b": "Zur Warteschlange hinzufügen",
   "ca81a81ea1106af9": "Conventional-Commit-Präfixe, mit kurzen Titeln und Beschreibungen für Pull Requests.",
   "ca834f7ebabb9f37": [["label"], ": ", ["used"], " % verwendet über ", ["accounts"], " Konten"],
+  "ca887afd5c264de7": "Einen zum Ausschalten wählen",
   "ca8a669ae63d0de0": "Berechtigungsstufe für Agenten",
   "ca8b75a7d7d7ce7e": "Design duplizieren",
   "ca90d2aed2c19d8e": "Fenstertitel für Screenreader auf Standard zurücksetzen",
@@ -21556,18 +21599,6 @@
   "cc988b75573bfe24": "Untereinander",
   "cc9dd50b81f36873": "Bild kann nicht geladen werden.",
   "cca1b18e73991009": ["Subagent ", ["model"], ": ", ["status"]],
-  "cca3caec6f6af354": [
-    "In Ihrem Konto kann die Fernsteuerung auf ",
-    [
-      "allowed",
-      "plural",
-      {
-        "one": [["allowed"], " Computer"],
-        "other": [["allowed"], " Computern"]
-      }
-    ],
-    " aktiviert sein. Wenn Sie zu diesem Computer wechseln, wird sie auf dem gewählten Computer deaktiviert. Er bleibt angemeldet."
-  ],
   "cca4308fd3271348": "Einem geteilten Thread beitreten",
   "cca73d77b4caa2c8": ["Der lokale Verbindungskatalog konnte nicht geladen werden: ", ["cause"]],
   "ccb1bd8c7385aa66": "Issue wird geladen",
@@ -22377,6 +22408,7 @@
   "d475af445162f952": ["Port ", ["port"], " weitergeleitet"],
   "d476966d0432c477": ["Wurde ", ["time"], " zurückgesetzt"],
   "d485924edc843cf7": "Konnte nicht ohne Projekt starten",
+  "d486b58a8eb5a831": "Aktuell gültig",
   "d4891938718928e2": "Kalender",
   "d4892c37a0ae69ab": "Schließen",
   "d489f6ab9a0ef0cd": "Ressourcenverlauf",
@@ -23231,10 +23263,6 @@
   "dbd54874f8c4c135": "Die Routenreihenfolge muss jede gespeicherte Route genau einmal enthalten.",
   "dbdefddd97dbdbac": "Thread verschieben",
   "dbe183a9dbab32db": "Link anzeigen",
-  "dbe543ddd88f9a87": [
-    ["device"],
-    " ist verbunden. Probieren Sie es aus: Senden Sie von Ihrem Tablet eine Nachricht an einen Agenten."
-  ],
   "dbe99ef5d6f0cbc0": "Prozess",
   "dbee46a576ebeb45": [
     "Widerrufe „Bottega · …“ unter „Freigabe & Zugriff“ auf ",
@@ -24175,7 +24203,6 @@
     ]
   ],
   "e5cfa2ed817ba430": "Auf diese Unterhaltung antworten",
-  "e5cfda7b4f42090f": [["computer"], " öffnen"],
   "e5d2c41a59c3848f": "Ausgewählte entfernen",
   "e5d6452f7cc33d19": "Bild speichern",
   "e5d971af81227ba0": "App wird geladen…",
@@ -24221,7 +24248,6 @@
   "e63f39d2dec63ede": "Gruppe loslösen",
   "e64864f32abc0e2c": "Hochgeladener Anhang konnte nicht überprüft werden. Versuche es erneut, wenn der Server wieder verbunden ist.",
   "e64a058cde21bcdc": "Aktualisiere Client und Server auf kompatible Versionen.",
-  "e64bf812820b761f": "Zu diesem Computer wechseln",
   "e65136ce506339f5": "Alle ausgewählten verbundenen Umgebungen müssen das Fortsetzen nach Neustarts unterstützen.",
   "e6555a3c44282e13": [["target"], " verknüpft · ", ["access"]],
   "e656320ba55dca04": "Terminal",
@@ -24759,7 +24785,6 @@
     ]
   ],
   "eab78ca1655a2b7f": "Ein Gespräch läuft noch",
-  "eab82ce79963730f": "Wechsel zu diesem Computer…",
   "eacca1311c486942": [["name"], "-Download"],
   "ead08e66b5cca9e2": [
     "Loslösen von ",
@@ -25506,6 +25531,7 @@
   "f1dbe77128fab63a": [["name"], " konnte nicht importiert werden."],
   "f1dda22dd1fee9bf": "Installiert neuere Anbieter-CLIs, wenn kein Agent arbeitet. Erfordert Update-Prüfungen für Anbieter; fixierte oder manuell installierte CLIs bleiben unverändert.",
   "f1e050b52ceeca5b": "Die ersten Varianten für hell und dunkel verwenden",
+  "f1e1dc74eb233c16": "Plan",
   "f1e337dc6545b197": "Die Zwischenablage-API ist beim Kopieren der Fehlermeldung nicht verfügbar.",
   "f1e5c1be1ac92361": "Genehmigen",
   "f1e633aa8e6549b3": "Warte auf Messwert",

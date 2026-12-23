@@ -5,10 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { RelayClientPlanResponse } from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
 import {
   isSharingAccountFull,
   linkedAccountLabel,
+  planAnswerReadsFull,
   sharingAccountReadsFull,
 } from "./AccessAccount.logic";
 
@@ -40,4 +42,68 @@ it("reads the account as full from a refusal or from the listing, whichever says
   expect(sharingAccountReadsFull(1, { used: null, limit: null })).toBe(true);
   // A place was freed after the refusal.
   expect(sharingAccountReadsFull(1, { used: 0, limit: 1 })).toBe(false);
+});
+
+const NOW = Date.parse("2026-03-10T12:00:00Z");
+
+function planAnswer(patch: {
+  readonly status?: "trial" | "paid" | "expired";
+  readonly limit?: number;
+  readonly trialEndsAt?: string | null;
+  readonly validUntil?: string | null;
+  readonly computersOn?: ReadonlyArray<string>;
+}): RelayClientPlanResponse {
+  return {
+    billing: "on",
+    status: patch.status ?? "paid",
+    plan: "basic",
+    limit: patch.limit ?? 1,
+    trialEndsAt: (patch.trialEndsAt ?? null) as never,
+    validUntil: (patch.validUntil ?? "2027-03-10T12:00:00Z") as never,
+    expiredAt: null,
+    version: 1,
+    computersOn: (patch.computersOn ?? ["env-other"]).map(
+      (id) => ({ environmentId: id, name: id }) as never,
+    ),
+    offers: [],
+  };
+}
+
+it("reads the plan's own answer as full only while the plan is alive and every place is taken", () => {
+  // Full: one place, and the one computer that is on is another one.
+  expect(planAnswerReadsFull(planAnswer({}), "env-here" as never, NOW)).toBe(true);
+  // The negative rows, one at a time.
+  expect(planAnswerReadsFull(null, "env-here" as never, NOW)).toBe(false);
+  expect(planAnswerReadsFull({ billing: "off" }, "env-here" as never, NOW)).toBe(false);
+  expect(planAnswerReadsFull(planAnswer({ status: "expired" }), "env-here" as never, NOW)).toBe(
+    false,
+  );
+  // A place is still free, or only this computer fills the count.
+  expect(planAnswerReadsFull(planAnswer({ limit: 2 }), "env-here" as never, NOW)).toBe(false);
+  expect(
+    planAnswerReadsFull(planAnswer({ computersOn: ["env-here"] }), "env-here" as never, NOW),
+  ).toBe(false);
+  // The end has passed by the clock, whatever the cached status says.
+  expect(
+    planAnswerReadsFull(
+      planAnswer({ validUntil: "2026-03-10T11:00:00Z" }),
+      "env-here" as never,
+      NOW,
+    ),
+  ).toBe(false);
+  // A trial reads the same way, from its own end.
+  expect(
+    planAnswerReadsFull(
+      planAnswer({ status: "trial", trialEndsAt: "2026-03-11T12:00:00Z", validUntil: null }),
+      "env-here" as never,
+      NOW,
+    ),
+  ).toBe(true);
+  expect(
+    planAnswerReadsFull(
+      planAnswer({ status: "trial", trialEndsAt: "2026-03-09T12:00:00Z", validUntil: null }),
+      "env-here" as never,
+      NOW,
+    ),
+  ).toBe(false);
 });
