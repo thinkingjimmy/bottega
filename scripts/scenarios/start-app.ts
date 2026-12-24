@@ -44,6 +44,12 @@ esac
 /** Where a scenario serves a fake Linear API; nothing listens there unless one does. */
 export const SCENARIO_LINEAR_PORT = 13_997;
 
+export const SCENARIO_MACHINE_ENV = {
+  T3CODE_ENVIRONMENT_LABEL: "Scenario",
+  T3CODE_ENVIRONMENT_MACHINE_KIND: "laptop",
+  T3CODE_LINEAR_API_URL: `http://127.0.0.1:${SCENARIO_LINEAR_PORT}/graphql`,
+};
+
 const encodeSettings = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 export const prepareHome = Effect.fn("startApp.prepareHome")(function* (home: string) {
