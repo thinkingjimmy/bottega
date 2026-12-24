@@ -175,7 +175,6 @@ export interface Preferences {
   // bottega: Use the same client preference as desktop for project folders.
   readonly boringSidebarEnabled?: boolean;
   readonly collapsedProjectGroups?: readonly string[];
-  readonly dismissedDatabaseStorageNotices?: readonly string[];
   /** Per host, when the newest Bottega Connect device this phone has announced first signed in. */
   readonly connectDevicesSeenThrough?: Readonly<Record<string, number>>;
   readonly hostPressureDismissals?: HostPressureDismissals;
@@ -306,7 +305,6 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     firstEnvironmentPending?: boolean;
     boringSidebarEnabled?: boolean;
     collapsedProjectGroups?: readonly string[];
-    dismissedDatabaseStorageNotices?: readonly string[];
     connectDevicesSeenThrough?: Readonly<Record<string, number>>;
     hostPressureDismissals?: HostPressureDismissals;
     composerEnterBehavior?: ComposerEnterBehavior;
@@ -466,11 +464,6 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (Array.isArray(parsed.collapsedProjectGroups)) {
     preferences.collapsedProjectGroups = parsed.collapsedProjectGroups.filter(
       (key): key is string => typeof key === "string",
-    );
-  }
-  if (Array.isArray(parsed.dismissedDatabaseStorageNotices)) {
-    preferences.dismissedDatabaseStorageNotices = parsed.dismissedDatabaseStorageNotices.filter(
-      (value): value is string => typeof value === "string",
     );
   }
   if (
