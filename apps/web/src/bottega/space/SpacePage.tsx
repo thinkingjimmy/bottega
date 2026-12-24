@@ -12,7 +12,7 @@ import {
   resolveSpaceProjectView,
   spaceRootKey,
   type SpaceProject,
-} from "@t3tools/client-runtime/bottega/space-projects";
+} from "./spaceProjectCatalog";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import { BOTTEGA_BASE_APP_ID, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";

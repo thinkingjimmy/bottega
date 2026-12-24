@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { spaceRootKey } from "@t3tools/client-runtime/bottega/space-projects";
+import { spaceRootKey } from "./spaceProjectCatalog";
 import {
   formatBaseSpaceFolderItemKey,
   type BottegaDesignOptions,

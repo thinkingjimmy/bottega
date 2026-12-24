@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { SpaceProject } from "@t3tools/client-runtime/bottega/space-projects";
+import type { SpaceProject } from "./spaceProjectCatalog";
 import { useGT } from "gt-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 

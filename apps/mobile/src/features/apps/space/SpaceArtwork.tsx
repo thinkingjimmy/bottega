@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { emptyProjectsArt, uncategorizedArt } from "@t3tools/client-runtime/bottega/space-projects";
+import { emptyProjectsArt, uncategorizedArt } from "./spaceProjectCatalog";
 import { View } from "react-native";
 import Svg, { SvgXml, Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
