@@ -57,6 +57,7 @@ import {
   isThreadWorking,
 } from "@t3tools/client-runtime/state/thread-inbox";
 import {
+  createMemoizedSettledThreadSorter,
   deriveThreadListShelves,
   partitionThreadList,
   resolveOlderSettledScopes,
@@ -444,6 +445,7 @@ const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
 
 const inboxReturns = createInboxReturnTracker();
+const sortSettled = createMemoizedSettledThreadSorter<EnvironmentThreadShell>();
 
 type SidebarOptimisticDrop = {
   readonly key: string;
@@ -741,6 +743,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     sortActiveBySend,
     isWorking: inboxObservation.isWorking,
     inboxReturnAt: inboxObservation.returnedAt,
+    sortSettled,
     overrideThread:
       optimisticDrop === null
         ? undefined

@@ -312,7 +312,7 @@ interface BackendManagerState {
   readonly config: Option.Option<DesktopBackendStartConfig>;
   readonly active: Option.Option<ActiveBackendRun>;
   readonly restartAttempt: number;
-  readonly preflightFailureAttempt: number;
+  readonly preflightFailureAttempt: number | "fallback";
   readonly restartFiber: Option.Option<Fiber.Fiber<void, never>>;
   readonly nextRunId: number;
 }
@@ -931,17 +931,12 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
             .exists(config.value.entryPath)
             .pipe(Effect.orElseSucceed(() => false));
 
-          const resetFatalPreflightCounter =
-            !current.desiredRunning && current.preflightFailureAttempt > 0;
           yield* cancelRestart;
           yield* SubscriptionRef.update(state, (latest) => ({
             ...latest,
             desiredRunning: true,
             ready: false,
             config: Option.some(config.value),
-            preflightFailureAttempt: resetFatalPreflightCounter
-              ? 0
-              : latest.preflightFailureAttempt,
           }));
 
           const preflightFailure = config.value.preflightFailure;
@@ -956,15 +951,11 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
               yield* scheduleRestart(reason);
               return;
             }
-            const attemptLimit = retryLimit ?? MAX_PREFLIGHT_FAILURE_ATTEMPTS;
-            const attempt = yield* SubscriptionRef.modify(state, (latest) => {
-              const next = latest.preflightFailureAttempt + 1;
-              return [next, { ...latest, preflightFailureAttempt: next }] as const;
-            });
-            if (attempt > attemptLimit) {
+            // The limit can shrink between attempts without a fallback having run.
+            const previous = current.desiredRunning ? current.preflightFailureAttempt : 0;
+            if (previous === "fallback") {
               yield* logInstanceError("backend preflight still failing after fallback; stopping", {
                 reason,
-                attempt,
               });
               yield* SubscriptionRef.update(state, (latest) => ({
                 ...latest,
@@ -973,7 +964,13 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
               }));
               return;
             }
-            if (attempt === attemptLimit) {
+            const attempt = previous + 1;
+            const exhausted = attempt >= (retryLimit ?? MAX_PREFLIGHT_FAILURE_ATTEMPTS);
+            yield* SubscriptionRef.update(state, (latest) => ({
+              ...latest,
+              preflightFailureAttempt: exhausted ? ("fallback" as const) : attempt,
+            }));
+            if (exhausted) {
               yield* logInstanceError(
                 "backend preflight failed repeatedly; surfacing and falling back",
                 { reason, attempt },
@@ -1153,28 +1150,42 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
                 exitObserved: true,
               })),
             onReady: Effect.fn("desktop.backendInstance.onReady")(function* (pid) {
-              const isCurrentRun = yield* SubscriptionRef.modify(state, (latest) => {
-                const activeRun = Option.getOrUndefined(latest.active);
-                if (activeRun?.id !== runId) {
-                  return [false, latest] as const;
-                }
+              // Hold mutex across spec.onReady so stop/finalizeRun cannot run onShutdown before it fires.
+              const becameReady = yield* mutex.withPermits(1)(
+                Effect.gen(function* () {
+                  const isCurrentRun = yield* SubscriptionRef.modify(state, (latest) => {
+                    const activeRun = Option.getOrUndefined(latest.active);
+                    if (
+                      activeRun?.id !== runId ||
+                      !latest.desiredRunning ||
+                      activeRun.stopRequested ||
+                      activeRun.exitObserved
+                    ) {
+                      return [false, latest] as const;
+                    }
 
-                return [
-                  true,
-                  {
-                    ...latest,
-                    restartAttempt: 0,
-                    ready: true,
-                  },
-                ] as const;
-              });
-              if (!isCurrentRun) {
+                    return [
+                      true,
+                      {
+                        ...latest,
+                        restartAttempt: 0,
+                        ready: true,
+                      },
+                    ] as const;
+                  });
+                  if (!isCurrentRun) {
+                    return false;
+                  }
+
+                  yield* Ref.set(migrationProgress, null);
+                  yield* spec.onMigrationProgress?.(null) ?? Effect.void;
+                  yield* spec.onReady?.(config.value.httpBaseUrl, pid) ?? Effect.void;
+                  return true;
+                }),
+              );
+              if (!becameReady) {
                 return;
               }
-
-              yield* Ref.set(migrationProgress, null);
-              yield* spec.onMigrationProgress?.(null) ?? Effect.void;
-              yield* spec.onReady?.(config.value.httpBaseUrl, pid) ?? Effect.void;
               if (
                 config.value.runningDistro !== undefined &&
                 config.value.wslRuntimeId !== undefined

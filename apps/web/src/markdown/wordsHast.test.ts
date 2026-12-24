@@ -125,6 +125,17 @@ describe("wordsHast", () => {
     expect(wordsHtml(markdown)).toBe(html);
   });
 
+  it("keeps IPv6 host brackets in Markdown links and autolinks without decoding the path or query", () => {
+    expect(wordsHtml("[Preview](http://[::1]:5173/)")).toContain('href="http://[::1]:5173/"');
+    expect(wordsHtml("<https://[2001:db8::1]/a[b]?q=%5Bx%5D>")).toContain(
+      'href="https://[2001:db8::1]/a%5Bb%5D?q=%5Bx%5D"',
+    );
+    expect(wordsHtml("[other](https://[::1]@example.test/)")).toContain(
+      'href="https://%5B::1%5D@example.test/"',
+    );
+    expect(wordsHtml("[invalid](http://[dead:beef]/)")).toContain('href="http://%5Bdead:beef%5D/"');
+  });
+
   it("keeps an escaped warning marker literal and ordinary warnings tagged", () => {
     expect(wordsHtml("> \\[!WARNING\\]\n> Body text.")).toBe(
       '<blockquote dir="ltr">\n<p>[!WARNING]\nBody text.</p>\n</blockquote>',
@@ -423,12 +434,14 @@ describe("wordsHast", () => {
   it("makes a saved file's Markdown inert", () => {
     expect(
       wordsHtml(
-        "[a](https://x.dev) ![b](https://x.dev/i.png) `c` <img src=y>\n\n```mermaid\nA\n```",
+        "[a](https://x.dev) ![b](https://x.dev/i.png) `c` <img src=y> [**d** e](f)\n\n```mermaid\nA\n```",
         {
           extensions: { inert: true },
         },
       ),
-    ).toBe('<p dir="ltr">a b c </p>\n<pre><code class="language-text">A\n</code></pre>');
+    ).toBe(
+      '<p dir="ltr">a b c  <strong>d</strong> e</p>\n<pre><code class="language-text">A\n</code></pre>',
+    );
   });
 
   it("links a change request's references and resolves its root-relative media", () => {
@@ -530,6 +543,14 @@ describe("wordsHast", () => {
     expect(markdownMathRanges(source)).toEqual([]);
   });
 
+  it("still renders math after a paragraph of unclosed TeX delimiters", () => {
+    const unclosed = Array.from({ length: 2000 }, (_, index) => `\\(${index}`).join(" ");
+    const source = `${unclosed}\n\nLater \\(x\\) and \\[y\\] math.`;
+    const html = wordsHtml(source, { math: true });
+    expect(html.slice(html.lastIndexOf("<p"))).toContain("Later <span data-math-start=");
+    expect(html.match(/<svg /g)).toHaveLength(2);
+  });
+
   it("preserves linked and adjacent formulas after a price and a file link", () => {
     const source =
       "Pay $5 for [$org-$repo.ts](/r/$org-$repo.ts), then see [$[0,1)$](/r/$id.ts) and $[a,b](x)$.";
@@ -551,6 +572,22 @@ describe("wordsHast", () => {
     expect(dir("> الصيغة:\n>\n> $$\\text{total cost} = \\text{base price}$$")).toBe("ltr");
     expect(dir("$x$")).toBe("ltr");
     expect(dir("١٠ - $x$ = ٧؟")).toBe("ltr");
+  });
+
+  it.each([
+    ["> مرحبا بالعالم\n>\n> $$\\sqrt{x+1} + \\frac{a}{b}$$", "rtl"],
+    ["$$\n\\text{שלום} + x\n$$", "ltr"],
+  ])("isolates display math left to right in %j", (source, blockDir) => {
+    const hast = wordsHast(source, { ...ASSISTANT, math: true });
+    const block = hast.children.find((node): node is Element => node.type === "element")!;
+    expect(block.properties.dir).toBe(blockDir);
+    const mathDirs: Array<unknown> = [];
+    const visit = (node: Element) => {
+      if (node.properties.dataMarkdownMath === "display") mathDirs.push(node.properties.dir);
+      for (const child of node.children) if (child.type === "element") visit(child);
+    };
+    visit(block);
+    expect(mathDirs).toEqual(["ltr"]);
   });
 
   it("keeps control bytes, blank lines, unclosed blocks, shell vars, and table dollars intact in math", () => {

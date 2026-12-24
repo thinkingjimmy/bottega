@@ -987,10 +987,20 @@ function CheckoutGitActionsControl({
     AuthSourceControlWriteScope,
   );
   const canOperateThread = useEnvironmentScope(activeEnvironmentId, AuthOrchestrationOperateScope);
-  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(activeEnvironmentId));
+  const configAtom = serverEnvironment.configValueAtom(activeEnvironmentId);
+  const availableEditors = useAtomValue(configAtom, (config) => config?.availableEditors);
+  const offeredSourceControlProviders = useAtomValue(
+    configAtom,
+    (config) => config?.settings.offeredSourceControlProviders,
+  );
+  // bottega: Preserve pull-request capability check without re-subscribing to full serverConfig.
+  const pullRequestsCapability = useAtomValue(
+    configAtom,
+    (config) => config?.environment.capabilities.pullRequests,
+  );
   const openInPreferredEditor = useOpenInPreferredEditor(
     activeEnvironmentId,
-    serverConfig?.availableEditors ?? [],
+    availableEditors ?? [],
   );
   const threadToastData = activeThreadRef ? { threadRef: activeThreadRef } : undefined;
   const [isCommitDialogOpen, setIsCommitDialogOpen] = useState(false);
@@ -1148,8 +1158,7 @@ function CheckoutGitActionsControl({
     repoPrWorkflow,
     canWriteSourceControl,
     canCreateFeatureBranch,
-    pullRequestsEnabled:
-      !isHidden("pull-requests") && serverConfig?.environment.capabilities.pullRequests !== false,
+    pullRequestsEnabled: !isHidden("pull-requests") && pullRequestsCapability !== false,
     error: gitStatusError,
   });
   const { actions } = threadActions.view;
@@ -1707,6 +1716,7 @@ function CheckoutGitActionsControl({
                                       ? gt`Include ${{ path: file.path }}`
                                       : gt`Open ${{ path: file.path }} in editor`
                                   }
+                                  aria-pressed={isEditingFiles ? !isExcluded : undefined}
                                   aria-description={
                                     isExcluded
                                       ? undefined
@@ -1822,7 +1832,7 @@ function CheckoutGitActionsControl({
           environmentId={activeEnvironmentId}
           threadRef={activeThreadRef}
           gitCwd={gitCwd}
-          offeredProviders={serverConfig?.settings.offeredSourceControlProviders}
+          offeredProviders={offeredSourceControlProviders}
         />
       ) : null}
 

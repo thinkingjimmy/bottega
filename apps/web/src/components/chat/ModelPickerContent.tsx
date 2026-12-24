@@ -1044,6 +1044,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           inline
           items={allItemKeys}
           filteredItems={filteredItemKeys}
+          inputValue={searchQuery}
           filter={null}
           // bottega: Only highlight automatically when filtering the docked list.
           autoHighlight={!props.docked || isSearching}

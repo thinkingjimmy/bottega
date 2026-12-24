@@ -1,6 +1,7 @@
 import { type M, getMessages, msg } from "gt-react";
 
 import { translatableError } from "@t3tools/client-runtime/errors";
+import { base64Bytes } from "~/lib/base64";
 
 export type AttachPreviewFile = (readFile: () => Promise<File>) => Promise<void>;
 
@@ -46,7 +47,7 @@ function readDataUrlBlob(src: string, m: M): Blob {
     const isBase64 = /;\s*base64\s*$/i.test(header);
     // Base64 text is ASCII, so any escape that is not valid UTF-8 is malformed anyway.
     const bytes = isBase64
-      ? Uint8Array.from(atob(decodeURIComponent(payload)), (char) => char.charCodeAt(0))
+      ? base64Bytes(payload.includes("%") ? decodeURIComponent(payload) : payload)
       : decodePercentBytes(payload);
     return new Blob([bytes], { type: mimeType || "text/plain" });
   } catch (cause) {

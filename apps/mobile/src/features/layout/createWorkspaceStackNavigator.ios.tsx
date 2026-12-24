@@ -276,7 +276,8 @@ function WorkspaceColumns(
   } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
   const deviceType = useDeviceType();
-  const inspectorWidth = nativeInspectorWidth;
+  // UIKit can reserve a blank column if a rotation hides the inspector but still gives it a width.
+  const inspectorWidth = panes.supportsAuxiliaryPane ? nativeInspectorWidth : 0;
   const resizeStartWidth = useRef(inspectorWidth);
   const settingsDetailIn = (detail: readonly Route[]) =>
     layout.usesSplitView && detail[0] && isSettingsRoute(detail[0].name) ? detail[0] : undefined;
