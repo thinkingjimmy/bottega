@@ -13,11 +13,9 @@ import * as Semaphore from "effect/Semaphore";
 import * as Electron from "electron";
 import { msg } from "gt-i18n";
 
-import {
-  type DatabaseMigrationProgress,
-  type DesktopSnapShotEvent,
-  DEFAULT_CLIENT_SETTINGS,
-} from "@t3tools/contracts";
+import type { DesktopSnapShotEvent } from "@t3tools/contracts/ipc";
+import type { DatabaseMigrationProgress } from "@t3tools/contracts/server";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 
 import * as DesktopAssets from "../app/DesktopAssets.ts";
 import * as DesktopClerk from "../app/DesktopClerk.ts";
@@ -59,6 +57,7 @@ import { m } from "../i18n/messages.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
 import * as WslImagePaste from "./WslImagePaste.ts";
 import { makeAltMenuTap } from "./AltMenuTap.ts";
+import { watchMacKeyHold } from "./MacKeyHold.ts";
 import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
@@ -538,6 +537,7 @@ export const make = Effect.gen(function* () {
       ...getWindowTitleBarOptions(shouldUseDarkColors, environment.platform),
       webPreferences: {
         preload: environment.preloadPath,
+        scrollBounce: true,
         // Hidden-renderer throttling stalls first paint; re-enable it after the first reveal.
         backgroundThrottling: false,
         contextIsolation: true,
@@ -948,6 +948,7 @@ export const make = Effect.gen(function* () {
             }),
           ),
         ),
+      watchKeyHold: environment.platform === "darwin" ? watchMacKeyHold : undefined,
       notify: (hint) => {
         if (!window.isDestroyed()) {
           window.webContents.send(QUIT_SHORTCUT_CHANNEL, hint);
@@ -1030,20 +1031,24 @@ export const make = Effect.gen(function* () {
           });
     if (altMenuTap) {
       window.on("blur", altMenuTap.reset);
-      // A focused Browser page receives the keys instead of the app page.
-      window.webContents.on("did-attach-webview", (_event, contents) => {
-        contents.on("before-input-event", (_inputEvent, input) => {
-          // Agent input reaches unfocused pages too; only a page holding keyboard focus counts.
-          if (window.isDestroyed() || !contents.isFocused() || contents.focusedFrame === null) {
-            return;
-          }
-          altMenuTap.onKey(input);
-        });
+    }
+    // A focused Browser page receives the keys instead of the app page.
+    window.webContents.on("did-attach-webview", (_event, contents) => {
+      contents.on("before-input-event", (inputEvent, input) => {
+        // Agent input reaches unfocused pages too; only a page holding keyboard focus counts.
+        if (window.isDestroyed() || !contents.isFocused() || contents.focusedFrame === null) {
+          return;
+        }
+        quitShortcutHandler(inputEvent, input);
+        if (window.isDestroyed()) return;
+        altMenuTap?.onKey(input);
+      });
+      if (altMenuTap) {
         contents.on("input-event", (_inputEvent, input) => {
           if (input.type === "mouseDown" || input.type === "mouseWheel") altMenuTap.disarm();
         });
-      });
-    }
+      }
+    });
     window.webContents.on("before-input-event", (event, input) => {
       quitShortcutHandler(event, input);
       if (window.isDestroyed()) return;

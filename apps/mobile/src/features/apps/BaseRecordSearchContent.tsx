@@ -6,7 +6,7 @@
  */
 
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
-import type { BaseSearchResultItem } from "@t3tools/contracts";
+import type { BaseSearchResultItem } from "@t3tools/contracts/bottega";
 import { findSearchTokenRanges, splitSearchText } from "@t3tools/shared/paletteSearch";
 import { part, plural, useGT } from "gt-react-native";
 import { useRef } from "react";

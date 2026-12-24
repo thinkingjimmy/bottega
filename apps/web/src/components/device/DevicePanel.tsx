@@ -1,5 +1,6 @@
 import { DeviceHostUpdates } from "./DeviceHostUpdates";
-import type { DeviceSummary, ScopedThreadRef } from "@t3tools/contracts";
+import type { DeviceSummary } from "@t3tools/contracts/device";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { CircleAlert, X } from "lucide-react";
 import { useAtomMount } from "@effect/atom-react";
 import { T, useGT, useMessages, Var } from "gt-react";

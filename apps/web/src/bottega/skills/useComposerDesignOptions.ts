@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { BottegaDesignOptions, EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import { useComposerDraftStore, type ComposerThreadTarget } from "../../composerDraftStore";
 import { DESIGN_SKILL_CONTEXT_ID, hasDesignSkillChipInPrompt } from "./composerSkills";
 import { useProjectDesignFile } from "./useProjectDesignFile";

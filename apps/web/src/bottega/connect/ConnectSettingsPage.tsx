@@ -37,16 +37,16 @@ import {
   AuthAccessWriteScope,
   type AuthMcpClientAccess,
   AuthSettingsWriteScope,
-  type AuthSessionId,
-  type EnvironmentId,
-  type EnvironmentMachineKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import type { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import type { ConnectDirection } from "@t3tools/shared/bottega/connect";
 import { shouldDefaultToListView } from "@t3tools/shared/bottega/connect";
 import { useLocation } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { LockIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";

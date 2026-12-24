@@ -6,7 +6,8 @@
  */
 
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { TurnItemId, type EnvironmentId, type ScopedThreadRef } from "@t3tools/contracts";
+import { TurnItemId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import { canOpenDesignOverTunnel } from "~/browser/previewRuntime";
 import { toastManager } from "~/components/ui/toast";

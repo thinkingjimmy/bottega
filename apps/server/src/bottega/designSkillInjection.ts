@@ -12,7 +12,7 @@ import type {
   BottegaDesignBuiltinStyle,
   BottegaDesignMode,
   BottegaDesignOptions,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import {
   BOTTEGA_DESIGN_PRESET_META,
   DEFAULT_BOTTEGA_DESIGN_MODE,

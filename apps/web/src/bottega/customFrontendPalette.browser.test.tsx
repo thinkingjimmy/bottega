@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { DesktopBridge } from "@t3tools/contracts";
+import type { DesktopBridge } from "@t3tools/contracts/ipc";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

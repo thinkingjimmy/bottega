@@ -1,4 +1,4 @@
-import type { SnapShotSource } from "@t3tools/contracts";
+import type { SnapShotSource } from "@t3tools/contracts/chatAttachment";
 import { useMessages, T, useGT } from "gt-react";
 import { CheckIcon, CopyIcon, ImageIcon, TextIcon } from "lucide-react";
 import { Suspense, useRef, useState } from "react";
@@ -94,7 +94,7 @@ export function SnapShotCopyButton({
         render={
           <Button
             ref={ref}
-            aria-label={gt`Copy snapshot`}
+            aria-label={copied ? gt`Copied` : gt`Copy snapshot`}
             disabled={copied}
             onClick={(event) => {
               event.stopPropagation();

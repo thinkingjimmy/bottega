@@ -4,7 +4,7 @@
  * [POS]: Browser file boundary shared with the bundled native editor.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { PROVIDER_SEND_TURN_MAX_IMAGE_BYTES } from "@t3tools/contracts";
+import { PROVIDER_SEND_TURN_MAX_IMAGE_BYTES } from "@t3tools/contracts/chatAttachment";
 import { packSketchPng, unpackSketchPng } from "@t3tools/shared/bottega/sketch";
 import { randomUUID } from "../../../lib/randomUUID";
 import { admitDocument, SOURCE_BYTES } from "../model/budget";

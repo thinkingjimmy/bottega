@@ -4,7 +4,8 @@
  * [POS]: Unit tests for hostPlanCheck.ts and for the moments connectPlanStore.ts gives it.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { EnvironmentId, type RelayClientPlanResponse } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RelayClientPlanResponse } from "@t3tools/contracts/bottega";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
 import type { ConnectPlan } from "./connectPlan.ts";

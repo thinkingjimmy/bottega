@@ -5,13 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
 import {
   AppRuntimeError,
   BaseAttachmentItem,
   BasePendingWritebackResult,
   BaseUpdateAttachmentsToolOptions,
   BOTTEGA_BASE_TOOLS,
-  OrchestratorMcpFailure,
   ProjectDbError,
   ProjectDbExecInput,
   ProjectDbExecResult,
@@ -24,9 +24,12 @@ import {
   ProjectDbUpdateAttachmentsResult,
   ProjectDbUpdateRowOptions,
   ProjectDbUpdateRowResult,
-  TrimmedNonEmptyString,
-} from "@t3tools/contracts";
-import { McpProtocol, McpSchema, Tool, Toolkit } from "effect/ai";
+} from "@t3tools/contracts/bottega";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import * as McpProtocol from "effect/ai/McpProtocol";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

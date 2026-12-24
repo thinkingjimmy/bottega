@@ -4,7 +4,7 @@
  * [POS]: Complements quiet Scheme B sidebar rows by surfacing background host reconnecting/offline status in the desktop bottom-right notification slot when the active thread is on another host or page.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { type M, msg, part, plural, useMessages } from "gt-react";

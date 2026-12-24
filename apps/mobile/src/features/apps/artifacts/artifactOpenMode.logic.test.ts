@@ -5,15 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  EnvironmentId,
-  ThreadId,
-  TurnItemId,
-  type PreviewResolveArtifactResult,
-  type PreviewSessionSnapshot,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { PreviewResolveArtifactResult } from "@t3tools/contracts/bottega";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import * as Cause from "effect/Cause";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   artifactRefForBrowserTab,

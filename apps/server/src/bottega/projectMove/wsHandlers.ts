@@ -7,7 +7,6 @@
 
 import {
   ProjectMoveError,
-  WS_METHODS,
   type ProjectMoveAcceptProposalInput,
   type ProjectMoveCancelInput,
   type ProjectMoveDeclineProposalInput,
@@ -16,7 +15,8 @@ import {
   type ProjectMovePreflightInput,
   type ProjectMoveRecheckInput,
   type ProjectMoveStartInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import type { ProjectMoveCaller, ProjectMoveCoordinator } from "./ProjectMoveCoordinator.ts";

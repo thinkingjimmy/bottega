@@ -4,7 +4,8 @@
  * [POS]: Legacy storage boundary for desktop connections.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { EnvironmentId, type PersistedSavedEnvironmentRecord } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PersistedSavedEnvironmentRecord } from "@t3tools/contracts/ipc";
 import { fromLenientJson } from "@t3tools/shared/schemaJson";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

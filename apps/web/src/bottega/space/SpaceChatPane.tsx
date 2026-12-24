@@ -6,7 +6,7 @@
  */
 
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT } from "gt-react";
 import { MessageSquareIcon, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";

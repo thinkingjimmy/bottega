@@ -6,13 +6,10 @@
  */
 import { RegistryContext } from "@effect/atom-react";
 import "~/index.css";
-import {
-  DEFAULT_CLIENT_SETTINGS,
-  EnvironmentId,
-  ThreadId,
-  type DeviceSummary,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DeviceSummary } from "@t3tools/contracts/device";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

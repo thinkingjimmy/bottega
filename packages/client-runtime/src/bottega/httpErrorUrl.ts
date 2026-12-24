@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { HttpClientError } from "effect/http";
+import * as HttpClientError from "effect/http/HttpClientError";
 
 const EMBEDDED_HTTP_URL = /https?:\/\/\S+/gi;
 const TRAILING_PUNCTUATION = /[)"'`<>.,;:!?]+$/;

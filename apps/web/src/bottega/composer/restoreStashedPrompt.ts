@@ -4,7 +4,8 @@
  * [POS]: Transfers a stash between computers before handing it to the web composer.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId, PersistedComposerFileAttachment } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PersistedComposerFileAttachment } from "@t3tools/contracts/bottega";
 import { type M, msg, useMessages } from "gt-react";
 import { toastManager } from "~/components/ui/toast";
 import {

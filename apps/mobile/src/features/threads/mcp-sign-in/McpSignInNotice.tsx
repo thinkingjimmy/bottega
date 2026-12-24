@@ -8,11 +8,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { writeAgentMcpServerOff } from "@t3tools/client-runtime/state/server";
 import { presentWorkLogNotice } from "@t3tools/client-runtime/work-log/notice";
-import {
-  AuthSettingsWriteScope,
-  type EnvironmentId,
-  type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as DateTime from "effect/DateTime";

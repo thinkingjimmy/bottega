@@ -7,13 +7,12 @@
 
 // oxlint-disable effecttsgo/node-builtin-import -- Uses constant-time token comparison and CSPRNG tokens in Electron main process.
 import * as NodeCrypto from "node:crypto";
-import {
-  isOpenArtifactTypeId,
-  OpenArtifactId,
-  type DesktopPreviewArtifactBridgeConfig,
-  type DesktopPreviewArtifactBridgeEvent,
-  type DesktopPreviewSpaceToolbarDragRegion,
-} from "@t3tools/contracts";
+import { isOpenArtifactTypeId, OpenArtifactId } from "@t3tools/contracts/bottega";
+import type {
+  DesktopPreviewArtifactBridgeConfig,
+  DesktopPreviewArtifactBridgeEvent,
+  DesktopPreviewSpaceToolbarDragRegion,
+} from "@t3tools/contracts/ipc";
 import { buildSpaceArtifactToolbarRuntimeHelper } from "@t3tools/shared/bottega/spaceArtifactToolbarScript";
 import type { IpcMainEvent, WebContents, WebFrameMain } from "electron";
 import * as Schema from "effect/Schema";

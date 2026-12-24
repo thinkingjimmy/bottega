@@ -1,8 +1,7 @@
-import {
-  type EnvironmentId,
-  type ProviderInstanceId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { mSource, msg, useGT, useMessages } from "gt-react";
 import { memo, useRef, useState, useSyncExternalStore } from "react";
@@ -38,7 +37,8 @@ function withCommandChip(description: string | null, command: string | null) {
 }
 
 export function getProviderStatusBannerKey(status: ServerProvider | null): string | null {
-  if (!status || status.status === "disabled") return null;
+  // bottega: Skip provider status banners while a provider's first health check is still pending.
+  if (!status || status.status === "disabled" || isProviderCheckPending(status)) return null;
   const incompatible = getIncompatibleVersion(status);
   if (incompatible) {
     return [

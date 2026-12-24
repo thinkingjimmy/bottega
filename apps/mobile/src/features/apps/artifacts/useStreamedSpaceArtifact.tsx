@@ -7,13 +7,11 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type OpenArtifactChanged,
-  type ThreadId,
-} from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OpenArtifactChanged } from "@t3tools/contracts/bottega";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 

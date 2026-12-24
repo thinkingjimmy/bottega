@@ -4,13 +4,13 @@
  * [POS]: apps/web/src/bottega/settings hook consumed by inherited ProviderSettingsPanel via a single call so upstream Settings code stays thin.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   ProviderDriverKind,
   ProviderInstanceConfig,
   ProviderInstanceId,
-  ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { useGT } from "gt-react";
 import { useState } from "react";
 

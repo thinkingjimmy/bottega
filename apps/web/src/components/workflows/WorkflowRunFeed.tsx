@@ -5,13 +5,12 @@ import {
   atomCommandFailureMessage,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  EnvironmentId,
-  ThreadId,
-  type WorkflowQuestion,
-  type WorkflowRun,
-  type WorkflowRunReference,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  WorkflowQuestion,
+  WorkflowRun,
+  WorkflowRunReference,
+} from "@t3tools/contracts/workflow";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import {

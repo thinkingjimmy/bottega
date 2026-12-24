@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { allowsPreviewTunnel } from "@t3tools/contracts";
+import { allowsPreviewTunnel } from "@t3tools/contracts/managedPolicy";
 import { useGT } from "gt-react-native";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Keyboard } from "react-native";

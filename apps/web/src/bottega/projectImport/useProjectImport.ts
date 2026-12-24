@@ -9,14 +9,10 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  CommandId,
-  type AgentSessionProjectCandidate,
-  type EnvironmentId,
-  type ProjectId,
-  type ScopedProjectRef,
-} from "@t3tools/contracts";
+import type { AgentSessionProjectCandidate } from "@t3tools/contracts/agentSessions";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { CommandId, type EnvironmentId, type ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { msg, useGT, part, plural } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 

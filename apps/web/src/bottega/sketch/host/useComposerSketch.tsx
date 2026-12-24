@@ -7,7 +7,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMessages } from "gt-react";
-import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts";
+import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts/chatAttachment";
 import { sketchLabels } from "@t3tools/shared/bottega/sketch-labels";
 import {
   useComposerDraftStore,

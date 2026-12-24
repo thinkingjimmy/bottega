@@ -4,7 +4,8 @@
  * [POS]: Unit tests for apps/web/src/bottega/device/sidebarDevices.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { ThreadId, type DeviceServiceState } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DeviceServiceState } from "@t3tools/contracts/device";
 import { describe, expect, it } from "vite-plus/test";
 
 import { selectThreadRunningDevices } from "./sidebarDevices.logic";

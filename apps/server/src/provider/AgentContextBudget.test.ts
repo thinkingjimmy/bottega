@@ -7,8 +7,8 @@ import {
   BOTTEGA_BASE_TOOLS,
   BOTTEGA_APP_TOOLS,
   BOTTEGA_OPEN_ARTIFACT_TOOLS,
-  ProviderInstanceId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { McpProviderSessions } from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
@@ -19,7 +19,8 @@ import { HandoffImport } from "../peer/handoff/HandoffImport.ts";
 import { ThreadHandoff } from "../peer/handoff/ThreadHandoff.ts";
 // bottega: Mock ProjectMoveCoordinator for the deferred project-move proposal tool budget check.
 import { ProjectMoveCoordinator } from "../bottega/projectMove/ProjectMoveCoordinator.ts";
-import { McpSchema, McpServer } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as McpServer from "effect/ai/McpServer";
 
 import { AssetSigner } from "../assets/AssetSigner.ts";
 import { ServerSecretStore } from "../auth/ServerSecretStore.ts";

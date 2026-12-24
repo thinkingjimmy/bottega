@@ -6,11 +6,11 @@
  */
 
 import { composerCreationCommands } from "@t3tools/client-runtime/bottega/composer-slash-menu";
+import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import {
   openArtifactTypeForComposerSkill,
   type BottegaComposerSkillId,
-  type BottegaDesignOptions,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
 import { formatBottegaDesignChipLabel } from "@t3tools/shared/bottega/designOptionsCopy";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { T, useGT, useMessages } from "gt-react";

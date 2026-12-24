@@ -7,12 +7,9 @@
 
 import { useNavigation } from "@react-navigation/native";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import {
-  AuthOrchestrationReadScope,
-  BOTTEGA_BASE_APP_ID,
-  type EnvironmentId,
-  type ProjectId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react-native";
 import { View } from "react-native";
 

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { resolveSignInPlanLine } from "@t3tools/client-runtime/bottega/connect-plan";
-import type { RelayPublicOffersResponse } from "@t3tools/contracts";
+import type { RelayPublicOffersResponse } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react";
 import { use, useEffect, useState } from "react";
 

@@ -9,7 +9,7 @@ import {
   DesktopWorkspaceLayout,
   resolveDesktopWorkspaceLayout,
   type DesktopWorkspaceLayout as DesktopWorkspaceLayoutMode,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import { msg, useGT, useMessages } from "gt-react";
 
 import { SettingsRow } from "~/components/settings/settingsLayout";

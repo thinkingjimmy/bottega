@@ -1,29 +1,27 @@
-import { requireSettingsSecretLiteral, SourceControlProviderKind } from "@t3tools/contracts";
+import { requireSettingsSecretLiteral } from "@t3tools/contracts/settingsSecretValue";
+import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import * as Cache from "effect/Cache";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
-import {
-  GraphQL,
-  GraphQLClient,
-  GraphQLClientError,
-  GraphQLGroup,
-  GraphQLResolver,
-} from "effect/graphql";
+import * as GraphQL from "effect/graphql/GraphQL";
+import * as GraphQLClient from "effect/graphql/GraphQLClient";
+import * as GraphQLClientError from "effect/graphql/GraphQLClientError";
+import * as GraphQLGroup from "effect/graphql/GraphQLGroup";
+import * as GraphQLResolver from "effect/graphql/GraphQLResolver";
 import * as Option from "effect/Option";
 import * as RequestResolver from "effect/RequestResolver";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import { TrimmedNonEmptyString, trimAsciiWhitespace } from "@t3tools/contracts/baseSchemas";
 import {
   SourceControlProviderError,
-  TrimmedNonEmptyString,
-  trimAsciiWhitespace,
   type ChangeRequest,
   type SourceControlProviderDiscoveryItem,
   type SourceControlRepositoryCloneUrls,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/sourceControl";
 import { normalizeGitRemoteUrl } from "@t3tools/shared/git";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { decodeJsonResult } from "@t3tools/shared/schemaJson";
@@ -427,6 +425,7 @@ function fromGitHubApiError(
         error,
       );
     case "GitHubCliFailedError":
+    case "GitHubCliOutdatedError":
     case "GitHubCliTimeoutError":
     case "GitHubAppSessionError":
     case "GitHubApiResponseError":

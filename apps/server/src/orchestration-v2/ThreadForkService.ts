@@ -1,5 +1,5 @@
+import { ContextTransferId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  ContextTransferId,
   OrchestrationV2Actor,
   OrchestrationV2AppThread,
   OrchestrationV2ContextSourcePoint,
@@ -11,8 +11,7 @@ import {
   OrchestrationV2ThreadProjection,
   sideChatContextThreadId,
   ThreadGroup,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -154,8 +153,9 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
         unsettledAt: null,
         snoozedUntil: null,
         snoozedAt: null,
-        // bottega: A fork must not inherit the source thread’s letter.
+        // bottega: Neither pending nor received letters follow a fork.
         snoozeLetter: null,
+        snoozeReceipts: undefined,
         lastSnoozeWakeAt: null,
         limitRecovery: null,
         rollbackFailure: null,

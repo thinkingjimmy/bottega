@@ -6,6 +6,7 @@
  */
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_GRANT_TTL_MS,
   BOTTEGA_BASE_APP_ID,
@@ -13,8 +14,7 @@ import {
   type BaseHeader,
   type BaseHeaderInsets,
   type BasePinState,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { T, useLocale } from "gt-react";
 import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui/button";
@@ -161,7 +161,7 @@ function AppDocument({
   useEffect(() => {
     notifyStatus(status);
   }, [status]);
-  const [task, setTask] = useState<import("@t3tools/contracts").ThreadId>();
+  const [task, setTask] = useState<import("@t3tools/contracts/baseSchemas").ThreadId>();
   const access = useRef(initialAccess);
   const refreshAt = useRef(app.accessExpiresAt - grantRefreshLeadTime);
   const [renew] = useState(createAppAccessRenewal);

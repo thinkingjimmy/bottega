@@ -18,22 +18,17 @@ import {
   presentThreadShell,
   type EnvironmentShellState,
 } from "@t3tools/client-runtime/state/shell";
-import {
-  DEFAULT_CLIENT_SETTINGS,
-  EnvironmentId,
-  OrchestrationProjectShell,
-  OrchestrationV2ThreadShell,
-  ProjectId,
-  ProviderInstanceId,
-  ServerConfig,
-  ThreadId,
-  type ClientSettings,
-  type ThreadGroup,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
+import { OrchestrationV2ThreadShell, type ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ServerConfig } from "@t3tools/contracts/server";
+import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
-import { AsyncResult, AtomRegistry } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Schema from "effect/Schema";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { describe, expect, it, vi } from "vite-plus/test";

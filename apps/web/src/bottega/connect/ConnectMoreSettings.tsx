@@ -6,7 +6,7 @@
  */
 
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
-import { allowsPreviewTunnel, isManagedSettingPath } from "@t3tools/contracts";
+import { allowsPreviewTunnel, isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
 import { T, useGT, useMessages } from "gt-react";
 
 import { useSharingAccount } from "~/bottega/access/AccessAccount";

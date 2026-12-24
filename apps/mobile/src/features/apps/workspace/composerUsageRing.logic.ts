@@ -10,7 +10,8 @@ import {
   type ContextWindowSnapshot,
 } from "@t3tools/client-runtime/state/context-window";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
-import type { ModelSelection, UsageLimitsReport } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { UsageLimitsReport } from "@t3tools/contracts/providerUsageLimits";
 import { remainingPercent } from "@t3tools/shared/usageLimits";
 import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 

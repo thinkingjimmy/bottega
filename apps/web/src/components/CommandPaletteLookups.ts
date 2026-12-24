@@ -1,8 +1,6 @@
-import {
-  type ClientSettings,
-  type EnvironmentId,
-  resolveEnvironmentMachineKind,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+import type { ClientSettings } from "@t3tools/contracts/settings";
 import { useGT, useMessages } from "gt-react";
 
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";

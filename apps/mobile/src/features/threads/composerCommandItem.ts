@@ -6,14 +6,10 @@
  */
 
 import type { ComposerSlashActionItem } from "@t3tools/client-runtime/bottega/composer-slash-menu";
-import type {
-  EnvironmentId,
-  EnvironmentMachineKind,
-  PullRequestContextMetadata,
-  ScopedThreadRef,
-  ServerProviderSkill,
-  ServerProviderSlashCommand,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestContextMetadata } from "@t3tools/contracts/composerContext";
+import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ServerProviderSkill, ServerProviderSlashCommand } from "@t3tools/contracts/server";
 
 import type { ModelOption } from "../../lib/modelOptions";
 

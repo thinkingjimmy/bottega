@@ -5,13 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
-  ProviderInstanceId,
-  ServerProvider,
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
   UsageLimitSourceSnapshots,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { type LimitPoolWindow, remainingPercent } from "@t3tools/shared/usageLimits";
 import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 

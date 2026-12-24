@@ -13,8 +13,8 @@ import type {
   DeviceHostSummary,
   DeviceServiceState,
   DeviceSummary,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/device";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Schema from "effect/Schema";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { Columns2Icon, Maximize2Icon, PlusIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";

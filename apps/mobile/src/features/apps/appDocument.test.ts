@@ -7,7 +7,7 @@
 
 import * as NodeVM from "node:vm";
 import { expect, it, vi } from "vite-plus/test";
-import type { AppDetail } from "@t3tools/contracts";
+import type { AppDetail } from "@t3tools/contracts/bottega";
 import {
   isAppNavigation,
   mobileAppAccess,

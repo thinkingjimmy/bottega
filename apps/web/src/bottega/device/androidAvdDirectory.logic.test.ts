@@ -4,7 +4,7 @@
  * [POS]: Test suite for apps/web/src/bottega/device/androidAvdDirectory.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DeviceInspectAndroidAvdDirectoryResult } from "@t3tools/contracts";
+import type { DeviceInspectAndroidAvdDirectoryResult } from "@t3tools/contracts/bottega";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

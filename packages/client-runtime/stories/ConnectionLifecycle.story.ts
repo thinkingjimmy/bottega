@@ -1,4 +1,4 @@
-import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts/environment";
 // bottega: Import catalog/target classes and expect for fake-IP, withdrawn-route, and resume-race upgrade stories.
 import { describe, expect, it } from "@effect/vitest";
 import {

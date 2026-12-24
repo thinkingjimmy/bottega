@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { IssueState } from "@t3tools/contracts";
+import type { IssueState } from "@t3tools/contracts/issue";
 import { T, useGT, plural, part } from "gt-react";
 import { FileDiffIcon, ListFilterIcon } from "lucide-react";
 import { IssueStateGlyph } from "~/components/issue/issuePresentation";

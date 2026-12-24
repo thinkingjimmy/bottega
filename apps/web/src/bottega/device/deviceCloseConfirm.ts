@@ -4,9 +4,12 @@
  * [POS]: Bridges useRightPanelSurfaceClose with BottegaDeviceCloseDialogHost.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DeviceServiceState, EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DeviceServiceState } from "@t3tools/contracts/device";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import { registerChatOverlay } from "~/components/chat/threadOverlayRetention";
 import {

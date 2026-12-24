@@ -4,7 +4,7 @@
  * [POS]: Shares the subtitle rule between the home list and the navigation sidebar.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { Platform } from "react-native";
 import type { SavedRemoteConnection } from "../../../lib/connection";
 

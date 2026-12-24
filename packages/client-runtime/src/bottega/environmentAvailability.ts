@@ -5,9 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import type {
   EnvironmentConnectionPhase,

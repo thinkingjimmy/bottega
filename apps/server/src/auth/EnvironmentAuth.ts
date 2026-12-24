@@ -5,10 +5,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthAdministrativeClientScopes,
   AuthStandardClientScopes,
-  // bottega: The server and device list share the Connect session subject and refusal reasons.
   CLOUD_CONNECT_SUBJECT,
-  ConnectPeerRefusalReason,
-  type ConnectPeerRefusalReason as ConnectPeerRefusalReasonType,
   type AuthAccessTokenResult,
   type AuthBrowserSessionResult,
   type AuthClientMetadata,
@@ -18,19 +15,28 @@ import {
   type AuthEnvironmentScope,
   type AuthPairingLink,
   type AuthPairingCredentialResult,
-  type AuthSessionId,
   type AuthSessionState,
   authScopeResponse,
   type ServerAuthDescriptor,
   type ServerAuthSessionMethod,
   type AuthWebSocketTicketResult,
   type AuthWebSocketTicketUse,
+  mcpClientScopes,
+} from "@t3tools/contracts/auth";
+import {
+  type AuthSessionId,
   DpopFailureReason,
   type DpopFailureReason as DpopFailureReasonType,
+} from "@t3tools/contracts/baseSchemas";
+// bottega: The server and device list share the Connect session subject and refusal reasons.
+import {
+  ConnectPeerRefusalReason,
+  type ConnectPeerRefusalReason as ConnectPeerRefusalReasonType,
+} from "@t3tools/contracts/bottega";
+import {
   EnvironmentAuthCredentialFailureReason,
   type EnvironmentAuthCredentialFailureReason as EnvironmentAuthCredentialFailureReasonType,
-  mcpClientScopes,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environmentHttp";
 // bottega: Share blocked peer matching between Connect mint and token exchange.
 // bottega: Post-grant Connect peer policy lives in Bottega's own module.
 import type { ConnectPeerExchangePolicy } from "../bottega/connectPeerAccess.ts";

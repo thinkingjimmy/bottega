@@ -4,7 +4,7 @@
  * [POS]: Shared between BottegaDeviceWorkspace and device tab close interception.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { create } from "zustand";
 

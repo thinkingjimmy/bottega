@@ -10,13 +10,12 @@ import {
   createEnvironmentRpcSubscriptionAtomFamily,
   runAtomCommand,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type StashedPrompt,
-  WS_METHODS,
-} from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { StashedPrompt } from "@t3tools/contracts/composerContext";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import * as Stream from "effect/Stream";
 import { getMessages, msg } from "gt-react";
 

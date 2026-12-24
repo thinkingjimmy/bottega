@@ -4,7 +4,7 @@
  * [POS]: Shared context-window detail for the web and mobile Agent controls.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ContextBreakdown } from "@t3tools/contracts";
+import type { ContextBreakdown } from "@t3tools/contracts/bottega";
 
 const order = { used: 0, buffer: 1, free: 2, deferred: 3 };
 

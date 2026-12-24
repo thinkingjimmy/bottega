@@ -11,10 +11,6 @@ import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { formatShortTimestamp } from "~/timestampFormat";
 import styles from "./postcard.module.css";
 
-export function calendarDay(date: Date) {
-  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
-}
-
 function ClockMark() {
   return (
     <svg
@@ -40,6 +36,7 @@ function ClockMark() {
 
 export function Postcard({
   children,
+  compact = false,
   stamp,
   delivery,
   label,
@@ -48,6 +45,7 @@ export function Postcard({
   stubProps,
 }: {
   readonly children: ReactNode;
+  readonly compact?: boolean;
   readonly stamp?: ReactNode;
   readonly delivery: string | null;
   readonly label: string;
@@ -66,29 +64,31 @@ export function Postcard({
       })
     : gt`Indefinitely`;
   return (
-    <div className={styles.ticket}>
+    <div className={styles.ticket} data-compact={compact || undefined}>
       <div className={`${styles.leaf} ${styles.main}`}>
         <div className={styles.frame}>
           {children}
           <footer className={styles.sign}>
             <span className={styles.signature} aria-hidden="true" />
-            {stamp}
+            {compact ? action : stamp}
           </footer>
         </div>
       </div>
-      <div className={`${styles.leaf} ${styles.stub}`} {...stubProps}>
-        <div className={styles.frame}>
-          <div>
-            <div className={styles.status}>{label}</div>
-            <div className={styles.moment}>
-              <strong data-long={time.length > 5 || undefined}>{time}</strong>
-              <ClockMark />
+      {!compact && (
+        <div className={`${styles.leaf} ${styles.stub}`} {...stubProps}>
+          <div className={styles.frame}>
+            <div>
+              <div className={styles.status}>{label}</div>
+              <div className={styles.moment}>
+                <strong data-long={time.length > 5 || undefined}>{time}</strong>
+                <ClockMark />
+              </div>
+              <span className={styles.date}>{date}</span>
             </div>
-            <span className={styles.date}>{date}</span>
+            {action}
           </div>
-          {action}
         </div>
-      </div>
+      )}
     </div>
   );
 }

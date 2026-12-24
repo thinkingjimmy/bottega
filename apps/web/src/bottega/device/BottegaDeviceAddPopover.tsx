@@ -4,7 +4,7 @@
  * [POS]: Anchored directly beneath the top-right compare/add button in BottegaDeviceWorkspace (zero stage shift).
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DevicePlatform, DeviceServiceState, DeviceSummary } from "@t3tools/contracts";
+import type { DevicePlatform, DeviceServiceState, DeviceSummary } from "@t3tools/contracts/device";
 import { T, useGT, plural, part } from "gt-react";
 import { CloudIcon, CpuIcon, SmartphoneIcon, TabletIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, type RefObject } from "react";

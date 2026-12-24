@@ -1,5 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 // bottega: Preserve Open Artifact card metadata, reparenting sessionKey, and pre-warm the preview tunnel.
 import {

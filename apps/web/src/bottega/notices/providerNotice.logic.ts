@@ -4,7 +4,7 @@
  * [POS]: apps/web/src/bottega/notices' copy rules. ProviderStatusBanner renders providerNotice; WelcomePage's agent rows use summarizeProviderDetail.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ServerProvider } from "@t3tools/contracts";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { mSource, msg } from "gt-react";
 
 import { formatProviderDriverKindLabel } from "../../providerModels";

@@ -5,15 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ThreadArtifactResource } from "@t3tools/client-runtime/bottega/thread-panel-resources";
-import {
-  EnvironmentId,
-  OpenArtifactId,
-  ProjectId,
-  ThreadId,
-  TurnItemId,
-  type OpenArtifactSummary,
-  type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId, type OpenArtifactSummary } from "@t3tools/contracts/bottega";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

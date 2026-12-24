@@ -5,13 +5,14 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { CLOUD_CONNECT_SUBJECT, type EnvironmentRemoteControlState } from "@t3tools/contracts";
+import { CLOUD_CONNECT_SUBJECT } from "@t3tools/contracts/auth";
+import type { EnvironmentRemoteControlState } from "@t3tools/contracts/bottega";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { HttpClient } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
 
 import {
   ServerAuthInvalidCredentialError,

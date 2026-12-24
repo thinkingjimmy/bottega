@@ -5,13 +5,15 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { AuthRelayWriteScope, type BillingOffer } from "@t3tools/contracts";
+import { AuthRelayWriteScope } from "@t3tools/contracts/auth";
+import type { BillingOffer } from "@t3tools/contracts/bottega";
 import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-import { Argument, Command } from "effect/cli";
+import * as Argument from "effect/cli/Argument";
+import * as Command from "effect/cli/Command";
 import * as CliError from "effect/cli/CliError";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";

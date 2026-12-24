@@ -10,11 +10,10 @@ import * as SqlSchema from "effect/sql/SqlSchema";
 import {
   AuthClientMetadataDeviceType,
   AuthEnvironmentScopes,
-  AuthSessionId,
-  // bottega: Persist client_environment_id on auth_sessions for offline peer-link revocation.
-  EnvironmentId,
   ServerAuthSessionMethod,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+// bottega: Persist client_environment_id on auth_sessions for offline peer-link revocation.
+import { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import {
   type AuthSessionRepositoryError,

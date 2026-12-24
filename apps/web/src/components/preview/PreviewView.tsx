@@ -10,27 +10,29 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import {
+  DEFAULT_BROWSER_PROFILE_ID,
+  INCOGNITO_BROWSER_PROFILE_ID,
+} from "@t3tools/contracts/browserProfile";
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
   DesktopPreviewAnnotationVoiceConfig,
   DesktopPreviewScreenshotArtifact,
-} from "@t3tools/contracts";
+  PreviewAnnotationPayload,
+} from "@t3tools/contracts/ipc";
+import {
+  FILL_PREVIEW_VIEWPORT,
+  DEFAULT_PREVIEW_ZOOM_FACTOR,
+  PREVIEW_ZOOM_LEVELS,
+  type PreviewAdjustInput,
+} from "@t3tools/contracts/preview";
 import { previewStreamDownloadUrl } from "@t3tools/client-runtime/preview/server-browser-stream";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  DEFAULT_BROWSER_PROFILE_ID,
-  INCOGNITO_BROWSER_PROFILE_ID,
-  FILL_PREVIEW_VIEWPORT,
-  type PreviewAnnotationPayload,
-  type ScopedThreadRef,
-  DEFAULT_PREVIEW_ZOOM_FACTOR,
-  PREVIEW_ZOOM_LEVELS,
-  PROVIDER_SEND_TURN_MAX_FILE_BYTES,
-  type PreviewAdjustInput,
-} from "@t3tools/contracts";
 import {
   normalizePreviewUrl,
   isPreviewUrlNormalizationError,
@@ -63,6 +65,7 @@ import { type ComposerImageAttachment, useComposerDraftStore } from "~/composerD
 import { capturePreviewAnnotationScreenshot } from "~/lib/previewAnnotation";
 import { readComposerImageBytes } from "../chat/composerAttachmentFiles";
 import { ensureLocalApi } from "~/localApi";
+import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { getClientSettings } from "~/hooks/useSettings";
 import {
   previewNavStatus,
@@ -74,12 +77,9 @@ import {
   resolveDiscoveredServerUrl,
   resolveExternalServerUrl,
 } from "~/browser/browserTargetResolver";
+import { environmentCatalog } from "~/connection/catalog";
 import { useEnvironmentSupportsServerBrowser } from "~/state/entities";
-import {
-  useEnvironment,
-  useEnvironmentHttpBaseUrl,
-  usePrimaryEnvironmentId,
-} from "~/state/environments";
+import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "~/state/environments";
 import { previewEnvironment } from "~/state/preview";
 import { usePreviewStreamAccess } from "~/state/previewStream";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -112,6 +112,7 @@ import { PreviewFileNotShown, PreviewUnreachable } from "./PreviewUnreachable";
 import type { MessageResolver } from "~/i18n/messages";
 import { revealInFileExplorerLabel } from "./fileExplorerLabel";
 import { BrowserSurfaceSlot } from "~/browser/BrowserSurfaceSlot";
+import { toggleDesktopTabDevTools } from "~/browser/desktopTabLifetime";
 import {
   alternatePreviewRuntime,
   useDesktopLoadsLoopback,
@@ -258,7 +259,10 @@ export function PreviewView({
   const environmentHttpBaseUrl = useEnvironmentHttpBaseUrl(threadRef.environmentId);
   const open = useAtomCommand(previewEnvironment.open);
   const closePreview = useAtomCommand(previewEnvironment.close, "preview close");
-  const environmentLabel = useEnvironment(threadRef.environmentId)?.label ?? null;
+  const environmentLabel = useAtomValue(
+    environmentCatalog.catalogValueAtom,
+    (catalog) => catalog.entries.get(threadRef.environmentId)?.target.label ?? null,
+  );
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const serverBrowser = useEnvironmentSupportsServerBrowser(threadRef.environmentId);
   const desktopLoadsLoopback = useDesktopLoadsLoopback(threadRef.environmentId);
@@ -629,7 +633,7 @@ export function PreviewView({
         ...(hasServerControl ? { releaseControl } : {}),
         ...(nativeServerTab && previewBridge
           ? {
-              openDevTools: desktopCall(previewBridge.openDevTools),
+              openDevTools: desktopCall((id) => toggleDesktopTabDevTools(threadRef, id)),
               toggleNativePictureInPicture: () => handleNativePictureInPicture(),
               ...(canFindInPage ? { find: handleFind } : {}),
             }
@@ -653,7 +657,7 @@ export function PreviewView({
             void previewBridge
               ?.clearCache(threadRef.environmentId, activeProfileId)
               .catch(() => undefined),
-          openDevTools: desktopCall(previewBridge.openDevTools),
+          openDevTools: desktopCall((id) => toggleDesktopTabDevTools(threadRef, id)),
           toggleNativePictureInPicture: () => handleNativePictureInPicture(),
           ...(canFindInPage ? { find: handleFind } : {}),
         }
@@ -808,12 +812,9 @@ export function PreviewView({
               : gt`Unable to copy recording path`,
           description,
         });
-      if (!navigator.clipboard?.writeText) {
-        reportCopyFailure(gt`Clipboard API unavailable.`);
-        return;
-      }
-      void navigator.clipboard.writeText(artifact.path).then(
-        () => {
+      void writeTextToClipboard(artifact.path).then(
+        (copied) => {
+          if (!copied) return;
           pathCopied = true;
           renderCaptureToast();
           window.setTimeout(() => {

@@ -3,7 +3,8 @@ import {
   workflowReferenceLabel,
   workflowReferencePullRequest,
 } from "@t3tools/client-runtime/workflows";
-import type { EnvironmentId, WorkflowRunReference, WorkflowRunSubject } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { WorkflowRunReference, WorkflowRunSubject } from "@t3tools/contracts/workflow";
 import { useNavigate } from "@tanstack/react-router";
 import { T } from "gt-react";
 import { CircleCheckIcon, CircleDotIcon, ExternalLinkIcon, LinkIcon } from "lucide-react";
@@ -160,7 +161,13 @@ export function WorkflowReferencePanel({
 }) {
   const issue = workflowReferenceIssue(reference);
   if (issue !== null) {
-    return <IssueDetailPanel environmentId={environmentId} reference={issue} />;
+    return (
+      <IssueDetailPanel
+        environmentId={environmentId}
+        reference={issue}
+        url={reference.url ?? undefined}
+      />
+    );
   }
   const pullRequest = workflowReferencePullRequest(reference);
   if (pullRequest !== null) {

@@ -4,11 +4,11 @@
  * [POS]: Unit tests for connectPlanWatch.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  EnvironmentId,
-  type RelayClientPlanResponse,
-  type RelayPlanPurchaseStatusResponse,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  RelayClientPlanResponse,
+  RelayPlanPurchaseStatusResponse,
+} from "@t3tools/contracts/bottega";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
 import {

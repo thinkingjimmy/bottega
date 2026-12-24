@@ -4,7 +4,7 @@
  * [POS]: Extracted Bottega presentation for ThreadDetailsTasks in the thread details panel.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
+import type { OrchestrationV2PlanStep } from "@t3tools/contracts/orchestrationV2";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
 import { CheckIcon, CircleDotIcon, CircleIcon, ListChecksIcon } from "~/bottega/icons";

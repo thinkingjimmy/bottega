@@ -1,8 +1,5 @@
-import {
-  isCompactionCommandMessage,
-  type ThreadGuestMessage,
-  type ThreadGuestShare,
-} from "@t3tools/contracts";
+import type { ThreadGuestMessage, ThreadGuestShare } from "@t3tools/contracts/guestShare";
+import { isCompactionCommandMessage } from "@t3tools/contracts/orchestrationV2";
 import {
   LIVE_ACTIVITY_ROW_ID,
   type ThreadFeedEntry,

@@ -5,12 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   ConnectDeviceCustomization,
   DisconnectedConnectDevice,
-  EnvironmentId,
   SignedOutConnectDevice,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 
 export type ConnectDeviceRole = "host" | "computer" | "server" | "phone" | "tablet";
 export type ConnectDirection = "both" | "outgoing" | "incoming" | "disconnected";

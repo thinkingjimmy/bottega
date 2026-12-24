@@ -5,15 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   AppSummary,
-  EnvironmentId,
   OpenArtifactSummary,
   OpenArtifactTypeId,
-  ProjectIconOverride,
-  ProjectId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { ProjectIconOverride } from "@t3tools/contracts/project";
 import { BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/baseRoutes";
 
 import type {

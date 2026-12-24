@@ -6,7 +6,8 @@
  */
 
 import { appAiModelOptions } from "@t3tools/client-runtime/bottega/app-rpc";
-import type { EnvironmentId, ModelSelection } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { T, useGT } from "gt-react";
 import { useId } from "react";
 import { Label } from "~/components/ui/label";

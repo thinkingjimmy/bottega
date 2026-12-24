@@ -17,11 +17,9 @@ import {
   type ThreadSubagentOverviewRow,
 } from "@t3tools/client-runtime/state/thread-subagents";
 import { subagentRequest } from "@t3tools/client-runtime/state/threads";
-import type {
-  EnvironmentId,
-  OpenArtifactTypeId,
-  OrchestrationV2Subagent,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OpenArtifactTypeId } from "@t3tools/contracts/bottega";
+import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
 import { T, useGT, useMessages, Var } from "gt-react-native";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Path, Rect, Svg } from "react-native-svg";

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { BaseSearchResultItem, BaseSearchState } from "@t3tools/contracts";
+import type { BaseSearchResultItem, BaseSearchState } from "@t3tools/contracts/bottega";
 import { maxBaseSearchItems, maxBaseSearchTextLength } from "@t3tools/contracts/baseRoutes";
 
 export const BASE_SEARCH_PAGE_SIZE = 50;

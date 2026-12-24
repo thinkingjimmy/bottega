@@ -4,7 +4,7 @@
  * [POS]: Guards AndroidHomeDock indicator transitions and fixed four-tab behavior through the real useHomeDockSlots hook.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { act, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";

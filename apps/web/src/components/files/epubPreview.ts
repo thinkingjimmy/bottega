@@ -3,6 +3,7 @@ import { GENERIC_MIME_TYPES } from "@t3tools/shared/image";
 import { graphemeCutIndex } from "@t3tools/shared/String";
 import { parseUrl } from "@t3tools/shared/url";
 import type JSZip from "jszip";
+import { base64Bytes } from "../../lib/base64";
 import {
   archivePath,
   escape,
@@ -433,11 +434,15 @@ function supportsCondition(condition: string): { supports?: string; media: strin
   return { media: condition };
 }
 
-function localPath(archive: JSZip, base: string, href: string) {
-  const path = archivePath(base, href.trim());
+function archiveEntryPath(archive: JSZip, base: string, href: string) {
+  const path = archivePath(base, href);
   if (path && archive.file(path)) return path;
-  const literal = archivePath(base, href.trim().replaceAll("%", "%25"));
+  const literal = archivePath(base, href.replaceAll("%", "%25"));
   return literal && archive.file(literal) ? literal : null;
+}
+
+function localPath(archive: JSZip, base: string, href: string) {
+  return archiveEntryPath(archive, base, href.trim());
 }
 
 function dimensions(width: number, height: number) {
@@ -498,7 +503,8 @@ export async function openEpub(archive: JSZip) {
   if (!archive.file("META-INF/container.xml")) throw new PreviewError({ code: "epub-no-package" });
   const container = parseXml(await readXmlText(archive, "META-INF/container.xml"));
   const fullPath = find(container, "rootfile")[0]?.attrs["full-path"] ?? "";
-  const rootfile = localPath(archive, "", fullPath);
+  // Surrounding spaces can belong to the ZIP entry name itself.
+  const rootfile = localPath(archive, "", fullPath) ?? archiveEntryPath(archive, "", fullPath);
   if (!rootfile) throw new PreviewError({ code: "epub-no-package" });
   const packageRoot = parseXml(await readXmlText(archive, rootfile));
   const pkg = find(packageRoot, "package")[0];
@@ -506,7 +512,10 @@ export async function openEpub(archive: JSZip) {
   const refs = spine ? find(spine, "itemref") : [];
   if (!refs.length || refs.length > 4096) throw new PreviewError({ code: "epub-chapter-count" });
 
-  const manifest = new Map(find(packageRoot, "item").map((item) => [item.attrs.id, item.attrs]));
+  // The XML parser keeps the whitespace around IDs and references, so both sides are trimmed.
+  const manifest = new Map(
+    find(packageRoot, "item").map((item) => [item.attrs.id?.trim(), item.attrs]),
+  );
   const media = new Map<string, string>();
   const spineSources = new Map<
     string,
@@ -521,7 +530,9 @@ export async function openEpub(archive: JSZip) {
         id &&
         (xhtmlTypes.has(mime) || mime === "image/svg+xml" || Object.values(images).includes(mime))
       ) {
-        const overlay = item["media-overlay"] ? manifest.get(item["media-overlay"]) : undefined;
+        const overlay = item["media-overlay"]
+          ? manifest.get(item["media-overlay"].trim())
+          : undefined;
         const narrationPath =
           overlay?.["media-type"] === "application/smil+xml"
             ? localPath(archive, rootfile, overlay.href ?? "")
@@ -540,7 +551,7 @@ export async function openEpub(archive: JSZip) {
         break;
       }
       visited.add(id);
-      id = manifest.get(id)?.fallback;
+      id = manifest.get(id)?.fallback?.trim();
     }
     for (const id of visited) spineSources.set(id, source);
     return source;
@@ -550,10 +561,11 @@ export async function openEpub(archive: JSZip) {
   );
   const fixed = layout ? text(layout).trim() === "pre-paginated" : false;
   const chapters = refs.flatMap(({ attrs }) => {
-    const source = resolveSpineSource(attrs.idref);
+    const idref = attrs.idref?.trim();
+    const source = resolveSpineSource(idref);
     if (!source) return [];
     const properties = attrs.properties?.split(/\s+/) ?? [];
-    const href = manifest.get(attrs.idref ?? "")?.href;
+    const href = manifest.get(idref ?? "")?.href;
     return [
       {
         ...source,
@@ -619,7 +631,7 @@ export async function openEpub(archive: JSZip) {
     chapterTitles[location.index] ??= title;
   }
   const nav = [...manifest.values()].find((item) => item.properties?.split(/\s+/).includes("nav"));
-  const ncx = spine?.attrs.toc ? manifest.get(spine.attrs.toc) : undefined;
+  const ncx = spine?.attrs.toc ? manifest.get(spine.attrs.toc.trim()) : undefined;
   for (const item of [nav, ncx]) {
     const path = item && localPath(archive, rootfile, item.href ?? "");
     if (!path) continue;
@@ -709,9 +721,10 @@ export async function openEpub(archive: JSZip) {
     }
 
     function embeddedAsset(source: string, kind: "raster" | "font" | "media"): string {
+      const bare = source.split("#", 1)[0]!;
       const header =
-        /^data:([\w.+-]+\/[\w.+-]+)?(?:;[ \t]*[\w.+-]+=(?:(?:[\w.+-]|%[0-9a-f]{2})+|"[^",;\\\r\n]*"))*;base64,/i.exec(
-          source,
+        /^data:([\w.+-]+\/[\w.+-]+)?(?:;[ \t]*[\w.+-]+=(?:(?:[\w.+-]|%[0-9a-f]{2})+|"[^",;\\\r\n]*"))*;[ \t]*base64[ \t]*,/i.exec(
+          bare,
         );
       if (!header) return "";
       // Browsers sniff a generic data URL's bytes; Fontello's embedded font CSS relies on it.
@@ -721,7 +734,7 @@ export async function openEpub(archive: JSZip) {
       const expectedMime =
         declared && (Object.hasOwn(legacy, declared) ? legacy[declared] : declared);
       if (expectedMime && !embeddedTypes[kind].includes(expectedMime)) return "";
-      const cacheKey = `${kind}:${svgDepth ? "embedded:" : "blob:"}${source}`;
+      const cacheKey = `${kind}:${svgDepth ? "embedded:" : "blob:"}${bare}`;
       const existing = resources.get(cacheKey);
       if (existing !== undefined) return existing;
       if (++resourceCount > 2048) return "";
@@ -730,22 +743,25 @@ export async function openEpub(archive: JSZip) {
         (kind === "raster" ? 8 : 24) * 1024 * 1024,
         32 * 1024 * 1024 - resourceSize,
       );
-      const base64 = source.slice(header[0].length).replace(/[\t\n\f\r ]/g, "");
-      if (base64.length > Math.ceil(maxBytes / 3) * 4) return "";
-      let decoded: string;
+      const rawBase64 = bare.slice(header[0].length);
+      let bytes: Uint8Array<ArrayBuffer>;
       try {
-        decoded = atob(base64);
+        const base64 = (
+          rawBase64.includes("%") ? decodeURIComponent(rawBase64) : rawBase64
+        ).replace(/[\t\n\f\r ]/g, "");
+        if (base64.length > Math.ceil(maxBytes / 3) * 4) return "";
+        bytes = base64Bytes(base64);
       } catch {
         return "";
       }
-      if (decoded.length > maxBytes) return "";
-      const bytes = Uint8Array.from(decoded, (char) => char.charCodeAt(0));
+      if (bytes.length > maxBytes) return "";
+      const headerBytes = String.fromCharCode(...bytes.subarray(0, 64));
       let mime: string | undefined;
-      if (kind === "font" && decoded.length >= 12)
-        mime = fontMimeBySignature.get(decoded.slice(0, 4));
+      if (kind === "font" && bytes.length >= 12)
+        mime = fontMimeBySignature.get(headerBytes.slice(0, 4));
       else if (kind === "raster" && previewImageSize(bytes))
         mime = rasterMimeByFirstByte[bytes[0]!];
-      else if (kind === "media") mime = sniffMediaMime(bytes, decoded, expectedMime);
+      else if (kind === "media") mime = sniffMediaMime(bytes, headerBytes, expectedMime);
       if (!mime || (expectedMime && expectedMime !== mime)) return "";
       const url = asset(bytes, mime);
       resources.set(cacheKey, url);
@@ -1114,7 +1130,7 @@ export async function openEpub(archive: JSZip) {
         const href = (node.attrs.src ?? "").trim();
         const embedded = /^data:/i.test(href);
         const src = embedded
-          ? embeddedAsset(href.split("#", 1)[0]!, "media")
+          ? embeddedAsset(href, "media")
           : await resource(localPath(archive, base, href));
         if (tag === "source" && !src) return "";
         if (src) props += attr("src", src + mediaFragment(href));

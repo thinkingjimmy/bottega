@@ -5,15 +5,14 @@ import { applyRestoredDesignOptions } from "~/bottega/skills/composerSkills";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { RefObject } from "react";
 import type { ChatComposerProps } from "./ChatComposer";
+// bottega: Preserve artifact targets only when pasting into the same conversation.
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   type ChatAttachment,
-  type ComposerContextClipboardFragment,
-  type ComposerContextRecord,
-  type EnvironmentId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
-  // bottega: Preserve artifact targets only when pasting into the same conversation.
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/chatAttachment";
+import type { ComposerContextRecord } from "@t3tools/contracts/composerContext";
+import type { ComposerContextClipboardFragment } from "@t3tools/contracts/composerContextClipboard";
 import {
   type ComposerFileAttachment,
   type ComposerImageAttachment,

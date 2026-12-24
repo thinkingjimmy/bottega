@@ -17,7 +17,8 @@ import type {
   PlanPage,
   PurchaseSurroundings,
 } from "@t3tools/client-runtime/bottega/connect-purchase-flow";
-import type { BillingOffer, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { BillingOffer } from "@t3tools/contracts/bottega";
 import { RegistryContext } from "@effect/atom-react";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { useLocale } from "gt-react";

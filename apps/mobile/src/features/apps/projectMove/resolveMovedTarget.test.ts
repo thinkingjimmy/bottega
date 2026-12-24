@@ -5,16 +5,15 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BASE_TABLE_LIST_ROUTE,
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
-  ProjectId,
   ProjectMoveId,
   baseTableRoute,
   type MovedOutProjectNotice,
   type ProjectMoveOriginMapping,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

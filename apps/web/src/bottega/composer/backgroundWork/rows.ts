@@ -9,7 +9,7 @@ import {
   commandDisplayText,
   commandPreviewText,
 } from "@t3tools/client-runtime/work-log/command-label";
-import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts";
+import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 
 export function backgroundWorkRow(

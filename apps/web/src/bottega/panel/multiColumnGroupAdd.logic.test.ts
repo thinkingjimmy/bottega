@@ -8,17 +8,11 @@
 import type { ThreadArtifactResource } from "@t3tools/client-runtime/bottega/thread-panel-resources";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import {
-  EnvironmentId,
-  IssueTrackerKind,
-  OpenArtifactId,
-  ProjectId,
-  ProviderInstanceId,
-  ThreadId,
-  TurnItemId,
-  type OpenArtifactSummary,
-  type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId, type OpenArtifactSummary } from "@t3tools/contracts/bottega";
+import { IssueTrackerKind } from "@t3tools/contracts/issue";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

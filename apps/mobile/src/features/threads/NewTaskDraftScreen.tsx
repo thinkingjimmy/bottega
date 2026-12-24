@@ -29,12 +29,13 @@ import { measurePickerAnchor } from "../apps/workspace/AndroidPickerOverlay";
 // bottega: Host availability names a computer whose remote control is off or paused for VoiceOver.
 import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
 import { chooseEnvironmentAccessibilityLabel } from "../apps/connect/remoteControlStatus";
-import { ThreadId, type ThreadGroup } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
@@ -50,12 +51,10 @@ import { Platform, Pressable, View, type ViewInstance } from "react-native";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller";
 
-import {
-  AuthOrchestrationOperateScope,
-  DEFAULT_PROVIDER_INTERACTION_MODE,
-  PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
-  resolveEnvironmentMachineKind,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts/chatAttachment";
+import { DEFAULT_PROVIDER_INTERACTION_MODE } from "@t3tools/contracts/providerPolicy";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 
 import { ComposerEditor, type ComposerEditorHandle } from "../../components/ComposerEditor";
 import { composerContextImportsAtom } from "../../state/use-composer-drafts";
@@ -211,12 +210,10 @@ export function NewTaskDraftScreen(props: {
     gt`Fix the error this app reported.`,
   );
   // selectedProject falls back to the environment's first project; remember only a chosen one.
-  useRememberThreadProject(
-    selectedProject &&
-      selectedProjectKey === scopedProjectKey(selectedProject.environmentId, selectedProject.id)
-      ? selectedProject
-      : null,
-  );
+  const hasExplicitProject =
+    selectedProject !== null &&
+    selectedProjectKey === scopedProjectKey(selectedProject.environmentId, selectedProject.id);
+  useRememberThreadProject(hasExplicitProject ? selectedProject : null);
   const selectedProjectLabel = (() => {
     if (!selectedProject) return null;
     const scope = projectScopes.find((candidate) =>
@@ -324,25 +321,24 @@ export function NewTaskDraftScreen(props: {
   const loadedBranchesProjectKeyRef = useRef<string | null>(null);
   const [isReturningToProjectPicker, setIsReturningToProjectPicker] = useState(false);
   const incomingShare = props.incomingShareId ? getShare(props.incomingShareId) : null;
-  const requestedInitialProjectAvailable = Boolean(
-    props.initialProjectRef?.environmentId &&
-    props.initialProjectRef.projectId &&
-    projects.some(
-      (project) =>
-        project.environmentId === props.initialProjectRef?.environmentId &&
-        project.id === props.initialProjectRef?.projectId,
-    ),
-  );
+  const hasProject =
+    hasExplicitProject ||
+    Boolean(
+      props.initialProjectRef?.environmentId &&
+      props.initialProjectRef.projectId &&
+      projects.some(
+        (project) =>
+          project.environmentId === props.initialProjectRef?.environmentId &&
+          project.id === props.initialProjectRef?.projectId,
+      ),
+    );
   // A route naming a draft that is gone, or whose project is gone, also
   // returns to the picker; a draft that survives goes along with it.
-  const unopenableRouteDraftKind =
-    props.draftId !== undefined && flow.unopenableRouteDraft?.draftId === props.draftId
-      ? flow.unopenableRouteDraft.kind
-      : null;
-  const pickerDraftId = unopenableRouteDraftKind === "pickProject" ? props.draftId : undefined;
+  const unopenable =
+    flow.unopenableRouteDraft?.flowKey === flowKey ? flow.unopenableRouteDraft : null;
+  const pickerDraftId = unopenable?.kind === "pickProject" ? unopenable.draftId : undefined;
   const isProjectPickerReturnActive =
-    (isReturningToProjectPicker && !requestedInitialProjectAvailable) ||
-    unopenableRouteDraftKind !== null;
+    (isReturningToProjectPicker && !hasProject) || unopenable !== null;
   const isIncomingShareAwaitingServerConfig = Boolean(
     incomingShare?.attachments.some((attachment) => attachment.type === "file") &&
     selectedEnvironmentServerConfig === null,
@@ -453,11 +449,11 @@ export function NewTaskDraftScreen(props: {
   const appliedInitialProjectKeyRef = useRef<string | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- ends the picker return once the project arrives, else replaces the route with the picker next frame
   useEffect(() => {
-    if (isReturningToProjectPicker && requestedInitialProjectAvailable) {
+    if (isReturningToProjectPicker && hasProject) {
       // oxlint-disable-next-line react/set-state-in-effect -- Ends the return-to-picker flow once the requested project arrives from the catalog.
       setIsReturningToProjectPicker(false);
     }
-    if (!isProjectPickerReturnActive) {
+    if (!isProjectPickerReturnActive || !isFocused || flow.submitting) {
       return;
     }
     // Wait for usePreventRemove to disable before replacing, or the transfer guard swallows the fallback.
@@ -471,12 +467,14 @@ export function NewTaskDraftScreen(props: {
     });
     return () => cancelAnimationFrame(frame);
   }, [
+    flow.submitting,
+    isFocused,
     isProjectPickerReturnActive,
     isReturningToProjectPicker,
     navigation,
     pickerDraftId,
     props.incomingShareId,
-    requestedInitialProjectAvailable,
+    hasProject,
   ]);
 
   const lastInitialProjectRefRef = useRef(props.initialProjectRef);
@@ -484,7 +482,8 @@ export function NewTaskDraftScreen(props: {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- applies the route or catalog project to the draft once projects load, or opens the picker in the navigator
   useEffect(() => {
-    if (props.draftId) {
+    // Reapplying the initial project would silently retarget a draft waiting for a choice.
+    if (props.draftId || (flow.draftKey !== null && !selectedProject)) {
       return;
     }
     if (lastInitialProjectRefRef.current !== props.initialProjectRef) {
@@ -532,8 +531,8 @@ export function NewTaskDraftScreen(props: {
         return;
       }
 
-      if (projects.length > 0) {
-        // oxlint-disable-next-line react/set-state-in-effect -- Route-driven project resolution starts the return-to-picker flow when no project matches.
+      if (projects.length > 0 && !hasExplicitProject) {
+        // oxlint-disable-next-line react/set-state-in-effect -- A missing initial project needs a picker only until the draft has its own selection.
         setIsReturningToProjectPicker(true);
       }
       return;
@@ -573,6 +572,7 @@ export function NewTaskDraftScreen(props: {
     navigation.dispatch(CommonActions.navigate("NewTaskProject"));
   }, [
     goBack,
+    hasExplicitProject,
     isFocused,
     projectScopes,
     projects,
@@ -646,7 +646,7 @@ export function NewTaskDraftScreen(props: {
     locked: isComposerInteractionLocked,
   });
 
-  async function handleStart(): Promise<import("@t3tools/contracts").MessageId | null> {
+  async function handleStart(): Promise<import("@t3tools/contracts/baseSchemas").MessageId | null> {
     const selectedProject = flow.selectedProject;
     const draftKey = flow.draftKey;
     if (

@@ -14,15 +14,12 @@ import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import {
-  AuthOrchestrationOperateScope,
-  type ContextMenuSource,
-  type EnvironmentId,
-  type ProjectIconColor,
-  type ScopedProjectRef,
-  type ScopedThreadRef,
-  type ThreadGroup,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import type { ProjectIconColor } from "@t3tools/contracts/project";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { part, plural, T, useGT, useMessages } from "gt-react";

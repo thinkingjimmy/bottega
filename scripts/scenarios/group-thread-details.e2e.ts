@@ -4,7 +4,7 @@
  * [POS]: Regression scenario for thread headers and focus changes within a group.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { CommandId, ThreadId } from "@t3tools/contracts";
+import { CommandId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 

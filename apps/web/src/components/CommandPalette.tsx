@@ -61,15 +61,14 @@ import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
   AuthFilesystemReadScope,
-  type DesktopWslState,
-  type EnvironmentId,
-  type FilesystemBrowseResult,
-  SourceControlProviderKind,
-  PRIMARY_LOCAL_ENVIRONMENT_ID,
-  type Project,
-  resolveEnvironmentMachineKind,
-  type ScopedProjectRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { FilesystemBrowseResult } from "@t3tools/contracts/filesystem";
+import { type DesktopWslState, PRIMARY_LOCAL_ENVIRONMENT_ID } from "@t3tools/contracts/ipc";
+import type { Project } from "@t3tools/contracts/project";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
@@ -553,6 +552,10 @@ function OpenCommandPaletteDialog(props: {
   function clearTypedHighlight(): void {
     highlightClearedRef.current = true;
     setHighlightedItemValue(null);
+  }
+  function highlightItem(value: string | null): void {
+    setHighlightedItemValue(value);
+    if (value === "action:open-thread-pull-requests") preloadThreadPullRequestsPanel();
   }
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
   const moveWorkspace = useAtomCommand(projectEnvironment.moveThreadWorkspace, {
@@ -3309,7 +3312,7 @@ function OpenCommandPaletteDialog(props: {
       (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
       event.preventDefault();
       highlightClearedRef.current = false;
-      setHighlightedItemValue(firstItemValue);
+      highlightItem(firstItemValue);
       if (threadSearchQuery.length > 0) {
         setInteractedSearchQuery(threadSearchQuery);
       }
@@ -3654,8 +3657,7 @@ function OpenCommandPaletteDialog(props: {
       onItemHighlighted={(value, eventDetails) => {
         if (eventDetails.reason === "none" && highlightClearedRef.current) return;
         highlightClearedRef.current = false;
-        setHighlightedItemValue(typeof value === "string" ? value : null);
-        if (value === "action:open-thread-pull-requests") preloadThreadPullRequestsPanel();
+        highlightItem(typeof value === "string" ? value : null);
         if (
           (eventDetails.reason === "keyboard" || eventDetails.reason === "pointer") &&
           threadSearchQuery.length > 0
@@ -3716,6 +3718,12 @@ function OpenCommandPaletteDialog(props: {
           isActionsOnly={isActionsOnly}
           keybindings={keybindings}
           onExecuteItem={executeItem}
+          onHoverItem={(value) => {
+            if (!highlightClearedRef.current) return;
+            highlightClearedRef.current = false;
+            highlightItem(value);
+            if (threadSearchQuery.length > 0) setInteractedSearchQuery(threadSearchQuery);
+          }}
           {...(addProjectCloneFlow?.step === "repository"
             ? {
                 emptyStateMessage:

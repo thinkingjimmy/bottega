@@ -6,7 +6,7 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useSyncExternalStore } from "react";
 
 import { syncingThreadsEnvironmentIdsAtom } from "../../../state/threads";

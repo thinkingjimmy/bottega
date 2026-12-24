@@ -6,12 +6,9 @@ import { T, useGT, useMessages, Var } from "gt-react";
 // bottega: Use the thread details icon set.
 import { CalendarClockIcon, SlidersHorizontalIcon as Settings2Icon } from "~/bottega/icons";
 import { useState } from "react";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type ScheduledTask,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,

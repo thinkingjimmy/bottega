@@ -4,7 +4,8 @@
  * [POS]: Root container of the routed mobile composer Agent sheet.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId, ModelSelection } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { useGT, useLocale } from "gt-react-native";
 import { use, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";

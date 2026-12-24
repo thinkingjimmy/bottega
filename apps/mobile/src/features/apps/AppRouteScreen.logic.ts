@@ -5,14 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
   baseTableRoute,
   type AppSummary,
   type BaseHeader,
-  type EnvironmentId,
-  type ProjectId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { baseTargetFromRoute, baseTargetRoute } from "@t3tools/contracts/baseRoutes";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 

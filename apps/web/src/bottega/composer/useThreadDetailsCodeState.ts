@@ -11,18 +11,16 @@ import {
   type ThreadRepositorySections as RepositorySections,
 } from "@t3tools/client-runtime/state/thread-repositories";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type {
-  EnvironmentId,
-  ProjectId,
-  ScopedThreadRef,
-  TaskFolder,
-  ThreadPullRequestLink,
-  VcsStatusResult,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+import type { TaskFolder } from "@t3tools/contracts/workspaceFolders";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { fileBasename } from "@t3tools/shared/path";
 import * as Equal from "effect/Equal";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { useState } from "react";
 
 import { useProjects, useQuietThreadProjection, useQuietThreadShell } from "~/state/entities";

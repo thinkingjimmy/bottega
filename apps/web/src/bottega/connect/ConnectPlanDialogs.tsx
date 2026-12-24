@@ -12,7 +12,8 @@ import {
   type KeepComputerStep,
   yearlyPlanOffers,
 } from "@t3tools/client-runtime/bottega/connect-plan";
-import type { BillingOffer, BillingPlan, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { BillingOffer, BillingPlan } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react";
 import { createContext, type ReactNode, use, useEffect, useEffectEvent, useState } from "react";
 

@@ -7,7 +7,7 @@
 
 import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 import { resolveSteadyShellAlwaysOn } from "@t3tools/client-runtime/bottega/steady-shell-always-on";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { mSource, msg } from "gt-react-native";
 
 import type { MessageResolver } from "../../../i18n/messages";

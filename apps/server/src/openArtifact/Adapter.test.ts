@@ -12,15 +12,12 @@ import * as NodePath from "node:path";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import {
-  OpenArtifactId,
-  ProjectId,
-  SpaceFolderId,
-  ThreadId,
-  TurnItemId,
-  type OrchestrationV2ServerCommand,
-  type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts";
+import { ProjectId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId, SpaceFolderId } from "@t3tools/contracts/bottega";
+import type {
+  OrchestrationV2ServerCommand,
+  OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as DateTime from "effect/DateTime";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -34,7 +31,8 @@ import * as Queue from "effect/Queue";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { vi } from "vite-plus/test";
 import {
   SpaceFolderService,
@@ -2041,6 +2039,8 @@ it.effect(
           stream: () => Stream.fromPubSub(eventBus) as never,
         }),
         Layer.mock(OrchestrationEventStore)({
+          eventLogId: "test-event-log",
+          holdsCursor: () => true,
           latestApplicationSequence: Effect.sync(() => {
             startupOrder.push("latestApplicationSequence");
             return currentAppSequence;

@@ -5,12 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  AuthSessionId,
-  EnvironmentId,
-  type AuthAccessSnapshot,
-  type PeerLinkSummary,
-} from "@t3tools/contracts";
+import type { AuthAccessSnapshot } from "@t3tools/contracts/auth";
+import { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";

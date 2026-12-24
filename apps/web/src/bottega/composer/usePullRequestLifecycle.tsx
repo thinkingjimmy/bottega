@@ -8,15 +8,11 @@ import { resolvePullRequestDetailChecks } from "@t3tools/client-runtime/pull-req
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type {
-  EnvironmentId,
-  ProjectId,
-  PullRequestDetail,
-  PullRequestRef,
-  SourceControlProviderKind,
-} from "@t3tools/contracts";
-import { AuthSourceControlWriteScope } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestDetail, PullRequestRef } from "@t3tools/contracts/pullRequest";
+import type { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+import { AuthSourceControlWriteScope } from "@t3tools/contracts/auth";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { select, T, useGT } from "gt-react";
 import { ArrowRightIcon, GitBranchIcon } from "~/bottega/icons";
 import { useRef, useState, type ReactNode } from "react";

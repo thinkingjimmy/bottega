@@ -6,7 +6,7 @@
  */
 
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
-import type { OpenArtifactTypeId } from "@t3tools/contracts";
+import type { OpenArtifactTypeId } from "@t3tools/contracts/bottega";
 import { useState } from "react";
 import { observeIntersection } from "~/lib/observeIntersection";
 import { cn } from "~/lib/utils";

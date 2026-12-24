@@ -4,11 +4,11 @@
  * [POS]: Unit tests for connectPlanStore.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  EnvironmentId,
-  type RelayClientPlanResponse,
-  type RelayPublicOffersResponse,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  RelayClientPlanResponse,
+  RelayPublicOffersResponse,
+} from "@t3tools/contracts/bottega";
 import { expect, it } from "vite-plus/test";
 
 import type { ConnectPlan, PendingPlanPurchase } from "./connectPlan.ts";

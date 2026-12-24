@@ -5,16 +5,14 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { RegistryContext } from "@effect/atom-react";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthOrchestrationOperateScope,
   SPACE_FOLDER_DESCRIPTION_MAX_LENGTH,
   SPACE_FOLDER_NAME_MAX_LENGTH,
-  type EnvironmentId,
-  type ProjectId,
   type SpaceFolderId,
   type SpaceFolderSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { T, useGT } from "gt-react";
 import { useContext, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
@@ -37,11 +35,8 @@ import {
 } from "~/components/ui/select";
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
-import { useProjects } from "~/state/entities";
-import { useEnvironments } from "~/state/environments";
-import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
-import { useEnvironmentsWithScope } from "~/state/session";
 import { runAppCommand } from "../apps/appRpc";
+import { useSpaceDestinations } from "./useSpaceDestinations";
 import { spaceProjectFilterKey } from "./spaceFeed.logic";
 import { createSpaceFolder, updateSpaceFolder } from "./spaceFolderRpc";
 import type { ScopedSpaceFolder } from "./spaceFolders.logic";
@@ -50,6 +45,7 @@ export type SpaceFolderFormState =
   | {
       readonly mode: "create";
       readonly fromHome: boolean;
+      readonly pickerKeys?: ReadonlySet<string>;
       readonly environmentId?: EnvironmentId | undefined;
       readonly projectId?: ProjectId | null | undefined;
       readonly parentId?: SpaceFolderId | null | undefined;
@@ -61,43 +57,6 @@ export type SpaceFolderFormState =
       readonly folder: ScopedSpaceFolder;
       readonly locationLabel: string;
     };
-
-function useWritableFolderDestinations() {
-  const gt = useGT();
-  const projects = useProjects();
-  const primary = useAtomValue(primaryEnvironmentIdAtom);
-  const { environments } = useEnvironments();
-  const writable = useEnvironmentsWithScope(environments, AuthOrchestrationOperateScope);
-  const hosts = environments
-    .filter((host) => host.connection.phase === "connected" && writable.has(host.environmentId))
-    .toSorted((a, b) => Number(b.environmentId === primary) - Number(a.environmentId === primary));
-  const writableConnectedEnvIds = new Set(hosts.map((host) => host.environmentId));
-
-  const destinations = hosts.flatMap(({ environmentId, label }) => {
-    const withHost = (name: string) => (environments.length > 1 ? `${name} · ${label}` : name);
-    const projectOptions = projects
-      .filter((project) => project.environmentId === environmentId && !project.isScratch)
-      .map((project) => ({
-        value: spaceProjectFilterKey(environmentId, project.id),
-        label: withHost(project.title),
-        shortLabel: project.title,
-        environmentId,
-        projectId: project.id as ProjectId | null,
-      }));
-    return [
-      ...projectOptions,
-      {
-        value: `personal:${environmentId}`,
-        label: withHost(gt`Personal drafts`),
-        shortLabel: gt`Personal drafts`,
-        environmentId,
-        projectId: null as ProjectId | null,
-      },
-    ];
-  });
-
-  return { destinations, writableConnectedEnvIds };
-}
 
 export function SpaceFolderFormDialog({
   state,
@@ -113,9 +72,14 @@ export function SpaceFolderFormDialog({
 }) {
   const gt = useGT();
   const registry = useContext(RegistryContext);
-  const { destinations, writableConnectedEnvIds } = useWritableFolderDestinations();
+  const { destinations: available, writableConnectedEnvIds } = useSpaceDestinations("folder");
+  const destinations =
+    state.mode === "create" && state.pickerKeys
+      ? available.filter((option) => state.pickerKeys?.has(option.value))
+      : available;
   const isEdit = state.mode === "edit";
-  const showProjectPicker = state.mode === "create" && state.fromHome;
+  const showProjectPicker =
+    state.mode === "create" && (state.fromHome || state.pickerKeys !== undefined);
 
   const initialKey = (() => {
     if (!showProjectPicker) return null;
@@ -187,7 +151,7 @@ export function SpaceFolderFormDialog({
       const targetParentId = showProjectPicker ? null : (state.parentId ?? null);
       const targetProjectLabel = showProjectPicker
         ? selectedDestination!.shortLabel
-        : (state.locationLabel ?? gt`Personal drafts`);
+        : (state.locationLabel ?? gt`Uncategorized`);
       const rememberedKey =
         targetProjectId === null
           ? `personal:${targetEnvId}`
@@ -269,17 +233,21 @@ export function SpaceFolderFormDialog({
                   <SelectPopup alignItemWithTrigger={false}>
                     {destinations.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
-                        <span className="block truncate">{option.label}</span>
+                        <span className="block whitespace-normal wrap-anywhere">
+                          {option.label}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectPopup>
                 </Select>
-                <p className="text-2xs leading-snug text-muted-foreground">
-                  <T>
-                    Defaults to your last-used project. Inside a project folder, folders are created
-                    directly in place.
-                  </T>
-                </p>
+                {state.fromHome ? (
+                  <p className="text-2xs leading-snug text-muted-foreground">
+                    <T>
+                      Defaults to your last-used project. Inside a project folder, folders are
+                      created directly in place.
+                    </T>
+                  </p>
+                ) : null}
               </div>
             ) : null}
 

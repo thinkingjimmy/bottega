@@ -2,7 +2,7 @@ import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { T, useGT } from "gt-react-native";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { ComponentType } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
@@ -277,6 +277,7 @@ function NativeSourceFileSurface(
 }
 
 function JavaScriptSourceFileSurface(props: SourceFileSurfaceProps) {
+  const gt = useGT();
   const usesAutomaticInsets = Platform.OS === "ios" && !props.embedded;
   const insets = useSafeAreaInsets();
   const appTheme = useUniwindTheme();
@@ -391,6 +392,7 @@ function JavaScriptSourceFileSurface(props: SourceFileSurfaceProps) {
           fontSize: codeSurface.fontSize,
           rowHeight: codeSurface.rowHeight,
           wordBreak: codeWordBreak,
+          longLineNote: gt`This line is too long for screen readers. Disable line wrapping to read it.`,
         }),
       }}
       originWhitelist={["*"]}

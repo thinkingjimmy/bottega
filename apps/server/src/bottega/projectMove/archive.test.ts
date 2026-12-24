@@ -15,12 +15,8 @@ import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeStream from "node:stream";
 import * as NodeZlib from "node:zlib";
-import {
-  EnvironmentId,
-  ProjectId,
-  ProjectMoveId,
-  type ProjectMoveManifest,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { ProjectMoveId, type ProjectMoveManifest } from "@t3tools/contracts/bottega";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Tar from "tar";

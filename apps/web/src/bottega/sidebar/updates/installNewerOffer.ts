@@ -4,7 +4,7 @@
  * [POS]: Bottega's update safety: an install that found a newer release is not an error. The download of the newer release can already be done — then the pill's own message of today stands.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DesktopUpdateActionResult } from "@t3tools/contracts";
+import type { DesktopUpdateActionResult } from "@t3tools/contracts/ipc";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import { msg } from "gt-react";
 

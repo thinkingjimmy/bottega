@@ -11,7 +11,7 @@ import {
   type EnvironmentListIssue,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import { environmentPresentations } from "../../../state/presentation";
 import { staleThreadRowEnvironmentIdsAtom, threadEnvironment } from "../../../state/threads";

@@ -12,24 +12,23 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthPreviewOperateScope,
+} from "@t3tools/contracts/auth";
+import { ThreadId, type EnvironmentId, type ProjectId } from "@t3tools/contracts/baseSchemas";
+import {
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
-  ThreadId,
-  type DesktopPreviewSpaceToolbarDragRegion,
-  type EnvironmentId,
   type OpenArtifactChanged,
   type OpenArtifactId,
   type OpenArtifactSummary,
   type OpenArtifactThreadState,
   type OpenArtifactTypeId,
-  type PreviewRuntime,
-  type PreviewSessionSnapshot,
-  type ProjectId,
   type SpaceArtifactToolbarAction,
   type SpaceArtifactToolbarConfig,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { DesktopPreviewSpaceToolbarDragRegion } from "@t3tools/contracts/ipc";
+import type { PreviewRuntime, PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT, useMessages } from "gt-react";
 import {

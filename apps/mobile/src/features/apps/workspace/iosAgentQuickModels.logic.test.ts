@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { ProviderInstanceId, type ProviderOptionDescriptor } from "@t3tools/contracts";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { mSource, type M } from "gt-react-native";
 
 import type { ModelOption, ProviderGroup } from "../../../lib/modelOptions";

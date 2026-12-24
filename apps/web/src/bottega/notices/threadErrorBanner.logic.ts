@@ -8,7 +8,7 @@ import type {
   ThreadStructureRuntime,
   ThreadStructureVisibleTurnItem,
 } from "@t3tools/client-runtime/state/models";
-import type { ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 
 export function threadErrorHasTimelineRow(
   runtime: Pick<ThreadStructureRuntime, "lastError" | "lastErrorSource">,

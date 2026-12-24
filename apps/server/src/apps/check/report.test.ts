@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { AppCheckResult } from "@t3tools/contracts";
+import type { AppCheckResult } from "@t3tools/contracts/bottega";
 import { expect, it } from "vite-plus/test";
 import {
   appCheckReport,

@@ -4,7 +4,7 @@
  * [POS]: Pure layout, geometry, and formatting logic backing the mobile flowing-water usage column gauges.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import {
   elapsedShare,
   type LimitPace,

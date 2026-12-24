@@ -6,7 +6,7 @@
  */
 
 import type { LegendListRef } from "@legendapp/list/react";
-import type { ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { useGT } from "gt-react";
 import { SearchIcon, XIcon } from "~/bottega/icons";
 import {

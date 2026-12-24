@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId, ProjectId, SpaceFolderId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { SpaceFolderId } from "@t3tools/contracts/bottega";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -108,6 +109,7 @@ describe("spaceSplitWorkbench.logic", () => {
       },
       "roadmap",
       { kind: "base", projectKey: "env-1:proj-1", pinned: false },
+      new Map(),
     );
     expect(conflicting.filterChanged).toBe(true);
     expect(conflicting.clearSearch).toBe(true);
@@ -122,10 +124,11 @@ describe("spaceSplitWorkbench.logic", () => {
         ...DEFAULT_SPACE_FILTER_STATE,
         pinnedOnly: true,
         typeFilter: "base",
-        projectKey: "env-1:proj-1",
+        projectKey: "group:shared",
       },
       "   ",
       { kind: "base", projectKey: "env-1:proj-1", pinned: true },
+      new Map([["env-1:proj-1", { key: "group:shared" }]]),
     );
     expect(compatible.filterChanged).toBe(false);
     expect(compatible.clearSearch).toBe(false);
@@ -163,6 +166,18 @@ describe("spaceSplitWorkbench.logic", () => {
         filedInTargetFolder: false,
       }),
     ).toEqual(expectedProjectRoot);
+    expect(
+      resolveCreatedBaseSidebarLocation({
+        location: {
+          ...expectedProjectRoot,
+          projectKey: "env-2:proj-2",
+          projectGroup: "group:shared",
+        },
+        projectScope: new Set([targetProject.key, "env-2:proj-2"]),
+        targetProject,
+        filedInTargetFolder: false,
+      }),
+    ).toBeNull();
     expect(
       resolveCreatedBaseSidebarLocation({
         location: expectedProjectRoot,

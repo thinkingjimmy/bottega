@@ -4,14 +4,9 @@
  * [POS]: Tests the navigation shared by desktop and native chat.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  BOTTEGA_BASE_TOOLS,
-  MessageId,
-  ProjectId,
-  RunId,
-  TurnItemId,
-  type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+import { MessageId, ProjectId, RunId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { baseTargetFromRoute } from "@t3tools/contracts/baseRoutes";
 import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
 import { expect, it } from "vite-plus/test";

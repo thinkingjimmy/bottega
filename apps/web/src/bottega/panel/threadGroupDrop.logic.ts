@@ -7,7 +7,8 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { ThreadGroupChange } from "@t3tools/client-runtime/state/thread-groups";
-import { isListedThreadLineage, type ScopedThreadRef, type ThreadGroup } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { isListedThreadLineage, type ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 
 import {
   groupThreadColumnKey,

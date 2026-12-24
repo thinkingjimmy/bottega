@@ -10,14 +10,11 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import { CommandId, EnvironmentId, IsoDateTime, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  CommandId,
-  EnvironmentId,
-  IsoDateTime,
   PROJECT_MOVE_CHUNK_BYTES,
   PROJECT_MOVE_MAX_BYTES,
   PROJECT_MOVE_MAX_ENTRIES,
-  ProjectId,
   ProjectMoveCapabilitiesResult,
   ProjectMoveError,
   type ProjectMoveErrorCode,
@@ -32,7 +29,7 @@ import {
   type ProjectMovePeerInitResponse,
   type ProjectMovePeerStatusResponse,
   pickProjectMoveSettingsWhitelist,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { newProjectFolderName, normalizeProjectPathForComparison } from "@t3tools/shared/path";
 import * as Context from "effect/Context";

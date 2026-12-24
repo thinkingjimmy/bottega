@@ -4,7 +4,10 @@
  * [POS]: The Usage summary's answer for new agents, so the agents already allowed stay visible.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { withProviderUsageAccess, type ProviderUsageAccess } from "@t3tools/contracts";
+import {
+  withProviderUsageAccess,
+  type ProviderUsageAccess,
+} from "@t3tools/contracts/providerInstance";
 import { usageAccessReadsLabel } from "@t3tools/client-runtime/state/usage-access";
 import {
   isAtomCommandInterrupted,

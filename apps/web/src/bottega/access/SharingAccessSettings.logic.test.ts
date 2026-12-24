@@ -11,12 +11,8 @@ import {
   RelayConnectionTarget,
   type ConnectionCatalogEntry,
 } from "@t3tools/client-runtime/connection";
-import {
-  AuthSessionId,
-  AuthStandardClientScopes,
-  EnvironmentId,
-  type AuthClientSession,
-} from "@t3tools/contracts";
+import { AuthStandardClientScopes, type AuthClientSession } from "@t3tools/contracts/auth";
+import { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { expect, it } from "vite-plus/test";

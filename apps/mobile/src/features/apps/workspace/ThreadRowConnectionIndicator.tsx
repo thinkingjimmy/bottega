@@ -6,7 +6,7 @@
  */
 
 import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
-import type { EnvironmentMachineKind } from "@t3tools/contracts";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react-native";
 import { View } from "react-native";
 

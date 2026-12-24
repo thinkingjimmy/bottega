@@ -10,13 +10,13 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_AGENT_FILE_LIMIT,
   APP_FILE_LIMIT,
   appFileUrl,
   type AppFilePutInput,
-  type ProjectId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { sniffMediaType } from "../bottega/mediaSniff.ts";
 import { appDirectory, appError, appFile } from "./AppPaths.ts";
 

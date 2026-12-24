@@ -8,7 +8,7 @@
 import type {
   EnvironmentRemoteControlState,
   RelayEnvironmentPlanResponse,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";

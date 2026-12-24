@@ -1,5 +1,5 @@
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { normalizePreviewUrl } from "@t3tools/shared/preview";
 import { useMessages, msg, useGT } from "gt-react-native";
 import { useRef, useState } from "react";

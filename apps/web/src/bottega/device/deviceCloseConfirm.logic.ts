@@ -4,12 +4,9 @@
  * [POS]: Unit-testable decision logic for device tab shutdown confirmation.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type {
-  DeviceServiceState,
-  DeviceSummary,
-  DeviceTabCloseAction,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DeviceServiceState, DeviceSummary } from "@t3tools/contracts/device";
+import type { DeviceTabCloseAction } from "@t3tools/contracts/settings";
 
 import type { RightPanelSurface } from "~/rightPanelStore";
 import { workspaceDeviceKey, type WorkspaceDeviceRef } from "./deviceWorkspaceStore";

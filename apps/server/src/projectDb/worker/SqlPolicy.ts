@@ -6,7 +6,7 @@
  */
 
 import type * as NodeSqlite from "node:sqlite";
-import type { SqlValue } from "@t3tools/contracts";
+import type { SqlValue } from "@t3tools/contracts/bottega";
 import type { Cancellation, Failures } from "./Host.ts";
 
 interface SqlPolicyParts {

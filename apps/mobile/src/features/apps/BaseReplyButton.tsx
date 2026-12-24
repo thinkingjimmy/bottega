@@ -6,7 +6,9 @@
  */
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
-import { BOTTEGA_BASE_APP_ID, type RunId, type ScopedThreadRef } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { baseTableFromRoute } from "@t3tools/contracts/baseRoutes";
 import { useGT } from "gt-react-native";
 import { useQuietThreadShell } from "../../state/entities";

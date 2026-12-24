@@ -4,7 +4,8 @@
  * [POS]: Shared membership tests for the sidebar and multi-column workspace.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { EnvironmentId, ThreadId, type ThreadGroup } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import { describe, expect, it } from "vite-plus/test";
 
 import { scopeThreadShell } from "../state/models.ts";

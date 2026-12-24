@@ -5,10 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { languageSearchTerms } from "@t3tools/client-runtime/locales";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { foldSearchQuery, rankSearchItems, scoreSearchTerms } from "@t3tools/shared/paletteSearch";
 import { mSource, msg, type Msg } from "gt-react-native";
 
+import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import type { MessageResolver } from "../../i18n/messages";
 
 import type { SettingsPageTarget } from "./components/settings-page-targets";
@@ -166,6 +168,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`locale`,
     msg({ context: "settings search keyword" })`translation`,
     msg({ context: "settings search keyword" })`english`,
+    ...languageSearchTerms(SUPPORTED_LOCALES),
     msg({ context: "settings search keyword" })`organization`,
     msg({ context: "settings search keyword" })`sidebar`,
     msg({ context: "settings search keyword" })`working section`,

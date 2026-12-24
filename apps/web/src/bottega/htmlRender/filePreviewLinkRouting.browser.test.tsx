@@ -4,18 +4,15 @@
  * [POS]: Complements BrowserDocumentFrame.browser.test.tsx by exercising real useOpenLink resolution without mocking link routing.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  AuthPreviewOperateScope,
-  type DesktopBridge,
-  EnvironmentId,
-  type PreviewOpenInput,
-  ThreadId,
-} from "@t3tools/contracts";
+import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopBridge } from "@t3tools/contracts/ipc";
+import type { PreviewOpenInput } from "@t3tools/contracts/preview";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { FILE_PREVIEW_SCROLL_SCRIPT } from "@t3tools/shared/htmlRender";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { baseTableRoute, type AppSummary } from "@t3tools/contracts";
+import { baseTableRoute, type AppSummary } from "@t3tools/contracts/bottega";
 
 export function appSidebarPin(
   app: AppSummary,

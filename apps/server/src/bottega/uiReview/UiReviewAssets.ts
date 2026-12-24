@@ -5,13 +5,15 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { UI_REVIEW_ROUTE_PREFIX } from "@t3tools/contracts";
+import { UI_REVIEW_ROUTE_PREFIX } from "@t3tools/contracts/bottega";
 import { bottegaDesktopScheme } from "@t3tools/shared/bottega/brand";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Mime from "effect/http/Mime";
 import * as Option from "effect/Option";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { requestUrl } from "../../requestUrl.ts";
 import { UiReviewService } from "./UiReviewService.ts";
 

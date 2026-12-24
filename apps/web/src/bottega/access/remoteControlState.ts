@@ -4,10 +4,8 @@
  * [POS]: Bottega Connect remote control. The computer is the truth about "paused"; the account's plan only says why. Progress of an operation is what the switch shows; it never makes a paused computer reachable.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type {
-  EnvironmentCloudLinkStateResult,
-  EnvironmentRemoteControlState,
-} from "@t3tools/contracts";
+import type { EnvironmentRemoteControlState } from "@t3tools/contracts/bottega";
+import type { EnvironmentCloudLinkStateResult } from "@t3tools/contracts/environmentHttp";
 import type { RelayManagedEndpointProviderKind } from "@t3tools/contracts/relay";
 
 import { isManagedTunnelActive } from "~/cloud/t3ConnectState";

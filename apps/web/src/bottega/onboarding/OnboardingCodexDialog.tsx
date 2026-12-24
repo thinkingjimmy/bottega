@@ -4,7 +4,7 @@
  * [POS]: apps/web/src/bottega/onboarding's Codex presentation so inherited CodexSetupSection stays minimal while matching Settings dialogs.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { CircleAlertIcon, ExternalLinkIcon, TerminalIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useState, type FormEvent, type ReactNode } from "react";

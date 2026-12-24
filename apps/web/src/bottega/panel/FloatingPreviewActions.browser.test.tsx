@@ -4,13 +4,8 @@
  * [POS]: Component and integration browser tests for the Bottega floating preview action pill.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  EnvironmentId,
-  FILL_PREVIEW_VIEWPORT,
-  ThreadId,
-  TurnItemId,
-  type PreviewSessionSnapshot,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { FILL_PREVIEW_VIEWPORT, type PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 

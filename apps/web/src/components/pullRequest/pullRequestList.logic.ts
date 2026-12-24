@@ -5,25 +5,24 @@ import {
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { msg } from "gt-react";
 
-import { resolvePullRequestAuthorFilter } from "@t3tools/contracts";
-import type {
-  EnvironmentId,
-  PullRequestListEntry,
-  PullRequestListResult,
-  ProjectId,
-  RepositoryIdentity,
-  PullRequestAction,
-  PullRequestActor,
-  PullRequestDiffStat,
-  PullRequestInvolvement,
-  PullRequestLabel,
-  PullRequestListCursors,
-  PullRequestListFilters,
-  PullRequestListState,
-  PullRequestState,
-  PullRequestSummary,
-  ThreadPullRequestSnapshot,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { RepositoryIdentity } from "@t3tools/contracts/environment";
+import {
+  resolvePullRequestAuthorFilter,
+  type PullRequestListEntry,
+  type PullRequestListResult,
+  type PullRequestAction,
+  type PullRequestActor,
+  type PullRequestDiffStat,
+  type PullRequestInvolvement,
+  type PullRequestLabel,
+  type PullRequestListCursors,
+  type PullRequestListFilters,
+  type PullRequestListState,
+  type PullRequestState,
+  type PullRequestSummary,
+} from "@t3tools/contracts/pullRequest";
+import type { ThreadPullRequestSnapshot } from "@t3tools/contracts/threadPullRequest";
 
 import { isStalePullRequestReply } from "@t3tools/client-runtime/pull-request-reply";
 import {
@@ -33,6 +32,7 @@ import {
   type MergedPullRequestList,
 } from "@t3tools/client-runtime/pull-request-list-merge";
 import { toSortableTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import { resolveEventKeys, type ShortcutEventLike } from "@t3tools/shared/keybindingMatching";
 import { foldPullRequestCompletionSearch } from "@t3tools/shared/pullRequestComposerTrigger";
 import type { PullRequestListSort } from "./pullRequestListPreferences";
 
@@ -291,15 +291,6 @@ export function pullRequestEntryViewer(
 function isAuthoredByViewer(entry: ScopedEntry, viewers: PullRequestViewers): boolean {
   const viewer = pullRequestEntryViewer(entry, viewers);
   return viewer !== null && normalize(entry.author?.login) === viewer;
-}
-
-export function matchesPullRequestQuery(entry: PullRequestListEntry, query: string): boolean {
-  const normalizedQuery = foldPullRequestCompletionSearch(query.trim());
-  if (normalizedQuery.length === 0) return true;
-  const haystack = foldPullRequestCompletionSearch(
-    `#${entry.number} ${entry.title} ${entry.repository} ${entry.headBranch} ${entry.author?.login ?? ""}`,
-  );
-  return normalizedQuery.split(/\s+/u).every((term) => haystack.includes(term));
 }
 
 export function filterPullRequestsByInvolvement<Entry extends ScopedEntry>(
@@ -1086,4 +1077,13 @@ export function linkedPullRequestRowDetails(
         ? summary.updatedAt
         : snapshot?.updatedAt,
   };
+}
+
+export function isPullRequestSearchShortcut(event: ShortcutEventLike): boolean {
+  return (
+    (event.metaKey || event.ctrlKey) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    resolveEventKeys(event).has("f")
+  );
 }

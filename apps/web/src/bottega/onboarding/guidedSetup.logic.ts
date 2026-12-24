@@ -4,13 +4,13 @@
  * [POS]: Shared logic layer behind GuidedAgentSetup (used in both dialog and inline surfaces) so every setup state transition is tested without rendering.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type {
   ProviderAuthInteraction,
   ProviderAuthState,
-  ProviderDriverKind,
   ProviderInstallState,
-  ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerSetup";
+import type { ServerProvider } from "@t3tools/contracts/server";
 
 const INSTALL_RUNNING = new Set<ProviderInstallState["phase"]>([
   "downloading",

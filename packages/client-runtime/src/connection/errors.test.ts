@@ -1,4 +1,5 @@
-import { EnvironmentAuthInvalidError, RelayPlanExpiredError } from "@t3tools/contracts";
+import { RelayPlanExpiredError } from "@t3tools/contracts/bottega";
+import { EnvironmentAuthInvalidError } from "@t3tools/contracts/environmentHttp";
 import {
   RelayEnvironmentConnectNotAuthorizedError,
   type RelayProtectedError,

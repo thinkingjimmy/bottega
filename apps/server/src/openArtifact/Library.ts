@@ -8,22 +8,24 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Local artifact paths are matched against project workspace roots.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import { ThreadId, type ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_GRANT_TTL_MS,
   OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX,
   OpenArtifactId,
   OpenArtifactLibraryError,
-  ThreadId,
   isOpenArtifactTypeId,
   type OpenArtifactSummary,
   type OpenArtifactThreadState,
-  type ProjectId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { FetchHttpClient, HttpBody, HttpClient, HttpClientResponse } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpBody from "effect/http/HttpBody";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import type * as AssetSigner from "../assets/AssetSigner.ts";
 import { base64UrlDecodeUtf8, base64UrlEncode } from "../auth/utils.ts";
 import type { ProjectRow } from "../orchestration-v2/ProjectStore.ts";

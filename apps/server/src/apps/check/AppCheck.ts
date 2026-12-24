@@ -8,12 +8,8 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Copy checks must run against a private snapshot of the working tree.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
-import {
-  type AppCheckResult,
-  type AppCheckStep,
-  type AppRef,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { AppCheckResult, AppCheckStep, AppRef } from "@t3tools/contracts/bottega";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";

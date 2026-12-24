@@ -4,11 +4,9 @@
  * [POS]: Fast Vitest unit tests alongside threadDetailsUsageLimits.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  ProviderInstanceId,
-  type ServerProvider,
-  type ServerProviderUsageWindow,
-} from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import type { LimitPoolWindow } from "@t3tools/shared/usageLimits";
 import { describe, expect, it } from "vite-plus/test";
 

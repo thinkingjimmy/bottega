@@ -4,7 +4,7 @@
  * [POS]: Keeps thread-specific drawings out of the shared machine picker.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentMachineKind } from "@t3tools/contracts";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import type { EnvironmentOption } from "~/components/BranchToolbar.logic";
 import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
 import { useEnvironment } from "~/state/environments";

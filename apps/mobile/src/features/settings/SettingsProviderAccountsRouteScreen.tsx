@@ -1,4 +1,5 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
 import { useMessages, T, useGT, Var } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import {
@@ -6,13 +7,11 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthProvidersManageScope,
-  isManagedDriverAllowed,
-  PROVIDER_DISPLAY_NAMES,
-  type ProviderAuthResponse,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import type { ProviderAuthResponse } from "@t3tools/contracts/providerSetup";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
@@ -283,11 +282,13 @@ function ProviderAccount({
             ? gt`Discovering sign-in methods…`
             : needsExternalSetup
               ? gt`No in-app sign-in advertised. Follow the provider's docs to finish setup.`
-              : !provider.installed
-                ? gt`Not installed`
-                : usesCredentials
-                  ? gt`Connect to load models`
-                  : gt`Not signed in`;
+              : isProviderCheckPending(provider)
+                ? gt`Checking…`
+                : !provider.installed
+                  ? gt`Not installed`
+                  : usesCredentials
+                    ? gt`Connect to load models`
+                    : gt`Not signed in`;
   // bottega: Translate known built-in Claude and Codex auth method labels while retaining server names for unknown methods.
   const methodLabel = (method: { readonly id: string; readonly name: string }) => {
     if (provider.driver === CLAUDE_DRIVER) {

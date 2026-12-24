@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 // oxlint-disable effecttsgo/global-date -- The plan's days are days of the device's local calendar.
-import { type BillingOfferView, EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { BillingOfferView } from "@t3tools/contracts/bottega";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

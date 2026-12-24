@@ -4,7 +4,8 @@
  * [POS]: apps/web/src/bottega/notices' settings counterpart to the "can't start" banner; ProviderSettingsPanel passes it to ProviderInstanceCard as the Setup section.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId, ServerProvider } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import { useState } from "react";

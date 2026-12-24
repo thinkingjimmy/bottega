@@ -5,15 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { RegistryContext } from "@effect/atom-react";
 import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
-import {
-  AuthOrchestrationOperateScope,
-  type BottegaDesignOptions,
-  type BottegaDesignStyle,
-  type EnvironmentId,
-  type ProjectId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { BottegaDesignOptions, BottegaDesignStyle } from "@t3tools/contracts/bottega";
 import {
   BOTTEGA_DESIGN_PRESET_LIST,
   BOTTEGA_DESIGN_PRESET_META,
@@ -58,14 +53,11 @@ import {
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
 import { cn } from "~/lib/utils";
-import { useProjects } from "~/state/entities";
-import { useEnvironments } from "~/state/environments";
-import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
-import { useEnvironmentsWithScope } from "~/state/session";
 import { createBlankTable, createOpenArtifact, runAppCommand } from "../apps/appRpc";
 import { DesignStyleSwatch } from "../skills/DesignStyleSwatch";
 import { useProjectDesignFile } from "../skills/useProjectDesignFile";
 import { savePendingSpaceDesignOptions } from "./spaceDesignDefaults";
+import { useSpaceDestinations } from "./useSpaceDestinations";
 import { spaceProjectFilterKey, type SpaceItem, type SpaceOpenTarget } from "./spaceFeed.logic";
 import { moveSpaceFolderItems, type SpaceFolderEnvironmentStatus } from "./spaceFolderRpc";
 import {
@@ -90,6 +82,8 @@ export interface SpaceCreateLocationContext {
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId | null;
   readonly projectLabel: string;
+  readonly pickerKeys?: ReadonlySet<string> | undefined;
+  readonly baseKeys?: ReadonlySet<string> | undefined;
   readonly folder: ScopedSpaceFolder | null;
 }
 
@@ -161,7 +155,12 @@ export function SpaceCreateMenu({
             <Fragment key={group[0]}>
               {index > 0 ? <MenuSeparator /> : null}
               {group.map((id) => (
-                <MenuItem key={id} className="min-h-10 sm:min-h-8" onClick={() => setType(id)}>
+                <MenuItem
+                  key={id}
+                  disabled={id === "base" && createContext?.baseKeys?.size === 0}
+                  className="min-h-10 sm:min-h-8"
+                  onClick={() => setType(id)}
+                >
                   <span
                     className={cn(
                       "grid size-5.5 shrink-0 place-items-center rounded-md",
@@ -199,41 +198,6 @@ export function SpaceCreateMenu({
   );
 }
 
-function useDestinations(type: SpaceCreationTypeId) {
-  const gt = useGT();
-  const projects = useProjects();
-  const primary = useAtomValue(primaryEnvironmentIdAtom);
-  const { environments } = useEnvironments();
-  const writable = useEnvironmentsWithScope(environments, AuthOrchestrationOperateScope);
-  const hosts = environments
-    .filter((host) => host.connection.phase === "connected" && writable.has(host.environmentId))
-    .toSorted((a, b) => Number(b.environmentId === primary) - Number(a.environmentId === primary));
-
-  return hosts.flatMap(({ environmentId, label }) => {
-    const withHost = (name: string) => (environments.length > 1 ? `${name} · ${label}` : name);
-    const options = projects
-      .filter((project) => project.environmentId === environmentId && !project.isScratch)
-      .map((project) => ({
-        value: spaceProjectFilterKey(environmentId, project.id),
-        label: withHost(project.title),
-        shortLabel: project.title,
-        environmentId,
-        projectId: project.id as ProjectId | null,
-      }));
-    if (type === "base") return options;
-    return [
-      {
-        value: `personal:${environmentId}`,
-        label: withHost(gt`Personal drafts`),
-        shortLabel: gt`Personal drafts`,
-        environmentId,
-        projectId: null as ProjectId | null,
-      },
-      ...options,
-    ];
-  });
-}
-
 function CreateSpaceItemDialog({
   type,
   projectKey,
@@ -264,16 +228,20 @@ function CreateSpaceItemDialog({
   const gt = useGT();
   const translate = useMessages();
   const registry = useContext(RegistryContext);
-  const destinations = useDestinations(type);
   const isBase = type === "base";
+  const [origin] = useState(createContext);
+  const { destinations: available } = useSpaceDestinations(type, origin?.folder);
+  const pickerKeys = isBase && origin?.projectId === null ? origin.baseKeys : origin?.pickerKeys;
+  const destinations = pickerKeys
+    ? available.filter((option) => pickerKeys.has(option.value))
+    : available;
   const isDesign = type === "design";
   const supportsDesignSystem = type === "design" || type === "slides";
 
   // Capture the originating locked project/folder context when the dialog opens so transient
   // catalog failures or removals cannot silently downgrade an open dialog to the project root.
-  const [lockedContext] = useState<SpaceCreateLocationContext | null>(() =>
-    createContext && (!isBase || createContext.projectId !== null) ? createContext : null,
-  );
+  const lockedContext =
+    origin && !pickerKeys && (!isBase || origin.projectId !== null) ? origin : null;
   const lockedKey = lockedContext
     ? lockedContext.projectId === null
       ? `personal:${lockedContext.environmentId}`
@@ -282,7 +250,7 @@ function CreateSpaceItemDialog({
 
   const [selectedKey, setSelectedKey] = useState<string | null>(() => {
     if (lockedKey !== null) return lockedKey;
-    return projectKey === "all" || projectKey === "personal"
+    return origin || projectKey === "all" || projectKey === "personal"
       ? (destinations[0]?.value ?? null)
       : projectKey;
   });
@@ -393,7 +361,7 @@ function CreateSpaceItemDialog({
         ? gt`Pre-selected from "${{ folder: resolvedFolderDs.sourceFolder.name }}"`
         : gt`Inherited from "${{ folder: resolvedFolderDs.sourceFolder.name }}"`
       : compatibleDesignSystems.length > 0
-        ? gt`Pick any design system in this project or personal drafts`
+        ? gt`Pick a design system from this project or Uncategorized`
         : gt`No design systems in this project yet`;
   const highlightDesignSystemCaption =
     resolvedFolderDs !== null && displayedDesignSystemId === resolvedFolderDs.artifact.artifactId;
@@ -593,7 +561,9 @@ function CreateSpaceItemDialog({
                   <SelectPopup alignItemWithTrigger={false}>
                     {destinations.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
-                        <span className="block truncate">{option.label}</span>
+                        <span className="block whitespace-normal wrap-anywhere">
+                          {option.label}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectPopup>
@@ -655,8 +625,8 @@ function CreateSpaceItemDialog({
                     const checked = displayedDesignSystemId === ds.artifactId;
                     const sourceLabel =
                       ds.projectId === null
-                        ? gt`Personal drafts`
-                        : (ds.projectName ?? selected?.shortLabel ?? "");
+                        ? gt`Uncategorized`
+                        : (selected?.shortLabel ?? ds.projectName ?? "");
                     return (
                       <button
                         key={ds.artifactId}

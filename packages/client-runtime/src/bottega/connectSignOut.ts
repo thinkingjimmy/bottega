@@ -5,11 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   AuthSignOutConnectDeviceInput,
   AuthSignOutConnectDeviceResult,
-  EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import * as Schema from "effect/Schema";
 

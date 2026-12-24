@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { StorageCleanupSettings, WorktreeCleanupRules } from "@t3tools/contracts";
+import type { StorageCleanupSettings, WorktreeCleanupRules } from "@t3tools/contracts/settings";
 // bottega: Apply the shared feature policy to the manual cleanup entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { resolvePastedPath } from "@t3tools/shared/path";

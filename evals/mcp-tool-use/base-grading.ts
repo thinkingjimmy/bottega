@@ -12,7 +12,7 @@ import {
   ProjectDbStorageType,
   ProjectDbUpdateRowOptions,
   SqlValue,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

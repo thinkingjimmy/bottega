@@ -2,7 +2,13 @@ import {
   CommandId,
   NonNegativeInt,
   PositiveInt,
-  type ProviderApprovalPushHooks,
+  type ThreadId,
+  TrimmedNonEmptyString,
+} from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderApprovalPushHooks } from "@t3tools/contracts/providerPolicy";
+import {
   type PullRequestActivity,
   type PullRequestDetail,
   PullRequestListCursors,
@@ -10,14 +16,12 @@ import {
   type PullRequestReviewCommentDraft,
   type PullRequestCheck,
   type PullRequestReviewThread,
-  type OrchestrationProjectShell,
   type PullRequestState,
-  type PullRequestWatchUntil,
-  type OrchestrationV2ThreadShell,
-  type ThreadId,
-  type ThreadPullRequestLink,
-  TrimmedNonEmptyString,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/pullRequest";
+import type {
+  PullRequestWatchUntil,
+  ThreadPullRequestLink,
+} from "@t3tools/contracts/threadPullRequest";
 import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -41,6 +45,7 @@ import {
   ownPullRequestRepositories,
   pullRequestSyncKey,
 } from "../../../pullRequest/pullRequestSyncKey.ts";
+import { endedNote } from "../../../sourceControl/mergedListPage.ts";
 import { sourceControlDefinitions } from "../../../sourceControl/sourceControlDefinitions.ts";
 import {
   normalizeThreadPullRequestKey,
@@ -409,7 +414,10 @@ const make = Effect.gen(function* () {
     const scope = yield* McpInvocationContext.requireMcpCapability("pull-requests");
     const threadId = requested ?? scope.thread?.threadId;
     if (threadId === undefined) {
-      return yield* new PullRequestThreadRequiredError({ acceptsThreadId });
+      return yield* new PullRequestThreadRequiredError({
+        acceptsThreadId,
+        linked: scope.client?.linked,
+      });
     }
     const thread = yield* engine.getThreadShell(threadId).pipe(
       Effect.map(Option.fromNullishOr),
@@ -474,7 +482,10 @@ const make = Effect.gen(function* () {
     const scope = yield* McpInvocationContext.requireMcpCapability("pull-requests");
     const threadId = input.threadId ?? scope.thread?.threadId;
     if (threadId === undefined) {
-      return yield* new PullRequestThreadRequiredError({ acceptsThreadId: true });
+      return yield* new PullRequestThreadRequiredError({
+        acceptsThreadId: true,
+        linked: scope.client?.linked,
+      });
     }
     return yield* watches
       .setWatching({ threadId, target: input, watching, until: input.until })
@@ -908,6 +919,11 @@ const make = Effect.gen(function* () {
                 : {}),
               ...(wantsComments
                 ? {
+                    ...(activity.currentApprovers === undefined
+                      ? {}
+                      : {
+                          currentApprovers: activity.currentApprovers.map((actor) => actor.login),
+                        }),
                     comments: page.value.comments.map((comment) => ({
                       id: comment.id,
                       kind: comment.kind,
@@ -917,6 +933,9 @@ const make = Effect.gen(function* () {
                       ...(comment.editedAt ? { editedAt: comment.editedAt } : {}),
                       path: comment.path,
                       reviewState: comment.reviewState,
+                      ...(comment.approvalConfirmed === undefined
+                        ? {}
+                        : { approvalConfirmed: comment.approvalConfirmed }),
                     })),
                   }
                 : {}),
@@ -1274,6 +1293,7 @@ const make = Effect.gen(function* () {
             state: input.state ?? "open",
             involvement: input.involvement ?? "all",
             limit: input.limit ?? 30,
+            cutToLimit: true,
             ...(input.query === undefined ? {} : { query: input.query }),
             ...(input.cursor === undefined
               ? {}
@@ -1287,6 +1307,28 @@ const make = Effect.gen(function* () {
         const unsearchedHosts = listed.providers.flatMap((provider) =>
           provider.searchesOnHost ? [] : [provider.host],
         );
+        const nextCursor =
+          Object.keys(listed.nextCursors).length === 0
+            ? null
+            : listCursors.encode(listed.nextCursors);
+        const notes = [
+          ...(input.query === undefined || unsearchedHosts.length === 0
+            ? []
+            : [
+                `query was not applied on ${unsearchedHosts.join(", ")}, which cannot search PRs. PRs from there may not match: check each one${nextCursor === null ? "" : ", and follow nextCursor for more"}.`,
+              ]),
+          ...(listed.ended ?? []).map(({ host, repository }) =>
+            endedNote({
+              name: repository,
+              rows: "PRs",
+              cursorField: nextCursor === null ? null : "nextCursor",
+              searches: !unsearchedHosts.includes(host),
+              query: input.query,
+              state: input.state,
+              limit: input.limit,
+            }),
+          ),
+        ];
         return {
           pullRequests: listed.entries.map((entry) => ({
             number: entry.number,
@@ -1302,15 +1344,8 @@ const make = Effect.gen(function* () {
             updatedAt: entry.updatedAt,
           })),
           truncated: listed.truncated,
-          nextCursor:
-            Object.keys(listed.nextCursors).length === 0
-              ? null
-              : listCursors.encode(listed.nextCursors),
-          ...(input.query === undefined || unsearchedHosts.length === 0
-            ? {}
-            : {
-                note: `query was not applied on ${unsearchedHosts.join(", ")}, which cannot search PRs. PRs from there may not match: check each one, and follow nextCursor for more.`,
-              }),
+          nextCursor,
+          ...(notes.length === 0 ? {} : { note: notes.join(" ") }),
         };
       }),
     ),

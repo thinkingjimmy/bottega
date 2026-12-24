@@ -7,12 +7,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
-import type {
-  EnvironmentId,
-  ModelSelection,
-  ServerConfig,
-  ServerProvider,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerConfig, ServerProvider } from "@t3tools/contracts/server";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { contextBreakdownRows } from "@t3tools/shared/bottega/contextBreakdown";
 import { formatTokens } from "@t3tools/shared/usageFormat";

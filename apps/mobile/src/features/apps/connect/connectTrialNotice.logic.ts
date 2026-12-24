@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { RelayClientPlanResponse } from "@t3tools/contracts";
+import type { RelayClientPlanResponse } from "@t3tools/contracts/bottega";
 
 /** The relay's answer for one account, while the relay bills. */
 export type ConnectPlan = Extract<RelayClientPlanResponse, { readonly billing: "on" }>;

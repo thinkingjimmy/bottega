@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { type AppRef, EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { AppRef } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 
 const appWindowPrefix = "/app-window/";

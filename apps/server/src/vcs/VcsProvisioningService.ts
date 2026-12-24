@@ -2,13 +2,13 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import type { VcsInitInput } from "@t3tools/contracts/git";
 import {
   type VcsDriverKind,
   type VcsError,
-  type VcsInitInput,
   VcsRepositoryDetectionError,
   VcsUnsupportedOperationError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/vcs";
 // bottega: Existing ledgers need repository-local protection when Git is enabled.
 import { protectProjectFolder } from "../projectDb/ProjectFolder.ts";
 import * as VcsDriverRegistry from "./VcsDriverRegistry.ts";

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { Directory, File, Paths } from "expo-file-system";
-import { PROVIDER_SEND_TURN_MAX_IMAGE_BYTES } from "@t3tools/contracts";
+import { PROVIDER_SEND_TURN_MAX_IMAGE_BYTES } from "@t3tools/contracts/chatAttachment";
 import { isSketchName } from "@t3tools/shared/bottega/sketch";
 import { estimateBase64ByteSize } from "../../../lib/base64";
 import {

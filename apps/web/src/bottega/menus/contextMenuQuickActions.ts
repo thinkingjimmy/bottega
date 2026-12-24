@@ -4,7 +4,7 @@
  * [POS]: Bottega presentation for the shared web and desktop context menu.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ContextMenuItem } from "@t3tools/contracts";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 
 import { cn } from "~/lib/utils";
 

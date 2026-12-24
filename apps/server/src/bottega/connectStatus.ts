@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentRemoteControlState } from "@t3tools/contracts";
+import type { EnvironmentRemoteControlState } from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";

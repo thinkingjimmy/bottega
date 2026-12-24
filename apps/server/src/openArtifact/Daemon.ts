@@ -10,7 +10,7 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeReadline from "node:readline";
-import { OPEN_ARTIFACT_TYPE_IDS } from "@t3tools/contracts";
+import { OPEN_ARTIFACT_TYPE_IDS } from "@t3tools/contracts/bottega";
 import { BOTTEGA_RADII } from "@t3tools/shared/bottega/theme";
 import { BOTTEGA_THEME_COLORS } from "@t3tools/shared/bottega/themeColors";
 import * as HostProcess from "@t3tools/shared/HostProcess";

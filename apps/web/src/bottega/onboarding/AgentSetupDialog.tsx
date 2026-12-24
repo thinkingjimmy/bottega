@@ -4,12 +4,9 @@
  * [POS]: apps/web/src/bottega/onboarding's agent dialog; WelcomePage's AgentsSection opens it from a row and closes it once the agent is ready.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type {
-  EnvironmentId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  ServerConfig,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import { ChevronRightIcon, CircleAlertIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import {

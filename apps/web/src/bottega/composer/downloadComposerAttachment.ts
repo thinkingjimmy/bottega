@@ -7,7 +7,7 @@
 import { isAssetAttachmentNotFoundFailure } from "@t3tools/client-runtime/state/attachments";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { msg, useMessages } from "gt-react";
 
 import { assetEnvironment } from "~/state/assets";

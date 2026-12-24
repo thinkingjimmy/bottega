@@ -5,15 +5,14 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { RegistryContext } from "@effect/atom-react";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
-  EnvironmentId,
-  ProviderDriverKind,
-  ProviderInstanceId,
   USAGE_CONTRACT_VERSION,
   UsageDay,
   type UsageSource,
   type UsageSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/usage";
 import { expect, it, vi } from "vite-plus/test";
 
 import "~/index.css";

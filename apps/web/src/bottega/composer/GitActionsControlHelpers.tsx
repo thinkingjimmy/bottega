@@ -8,7 +8,7 @@ import type {
   GitStackedAction,
   GitActionProgressEvent,
   GitActionProgressPhase,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/git";
 import { T, useGT, useMessages } from "gt-react";
 import { InfoIcon, TriangleAlertIcon } from "lucide-react";
 import {

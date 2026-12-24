@@ -8,8 +8,8 @@
 import {
   BOTTEGA_COMPOSER_SKILLS,
   type BottegaComposerSkillId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { isComposerSkillVisible } from "@t3tools/shared/bottegaFeatures";
 import {
   appIdFromComposerAppEditContextId,

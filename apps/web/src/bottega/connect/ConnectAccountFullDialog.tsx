@@ -7,7 +7,7 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import { CONNECT_SUPPORT_EMAIL } from "@t3tools/client-runtime/bottega/connect-plan";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { T, part, plural, useGT } from "gt-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 

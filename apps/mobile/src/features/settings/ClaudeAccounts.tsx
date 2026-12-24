@@ -1,16 +1,17 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
 import { useMessages, useGT } from "gt-react-native";
 import type { MenuAction } from "@react-native-menu/menu";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  isManagedSettingPath,
-  type ProviderInstanceId,
-  type ProviderInstanceMutation,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
+import type {
+  ProviderInstanceId,
+  ProviderInstanceMutation,
+} from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 
@@ -88,9 +89,11 @@ export function ClaudeAccount({
       ? gt`Signed in`
       : provider.auth.status === "unauthenticated"
         ? gt`Not signed in`
-        : !provider.installed
-          ? gt`Not installed`
-          : null;
+        : isProviderCheckPending(provider)
+          ? gt`Checking…`
+          : !provider.installed
+            ? gt`Not installed`
+            : null;
   const removable =
     provider.instanceId !== DEFAULT_CLAUDE_INSTANCE_ID &&
     !isManagedSettingPath(

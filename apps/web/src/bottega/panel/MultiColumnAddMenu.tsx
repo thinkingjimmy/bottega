@@ -9,15 +9,13 @@ import { visibleThreadPullRequests } from "@t3tools/client-runtime/thread-pull-r
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useAtomValue } from "@effect/atom-react";
 import { deriveThreadArtifacts } from "@t3tools/client-runtime/bottega/thread-panel-resources";
-import {
-  AuthPreviewOperateScope,
-  type OpenArtifactSummary,
-  type PreviewSessionSnapshot,
-  type ResolvedKeybindingsConfig,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
+import type { OpenArtifactSummary } from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { useNavigate } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT, useMessages } from "gt-react";
 import {
   Bot,

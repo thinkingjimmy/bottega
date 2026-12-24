@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { OpenArtifactTypeId } from "@t3tools/contracts";
+import type { OpenArtifactTypeId } from "@t3tools/contracts/bottega";
 import * as Haptics from "expo-haptics";
 import { useGT } from "gt-react-native";
 import { useState } from "react";
@@ -32,7 +32,8 @@ export interface SpaceCreateSheetProps {
   readonly onClose: () => void;
   readonly onCreateFolder?: () => void;
   readonly onSelectKind: (kind: SpaceCreationKind) => void;
-  readonly onStartArtifactFromChat: (kind: OpenArtifactTypeId) => void;
+  readonly canCreateBase: boolean;
+  readonly onStartArtifactFromChat: ((kind: OpenArtifactTypeId) => void) | undefined;
 }
 
 export function SpaceCreateSheet(props: SpaceCreateSheetProps) {
@@ -103,28 +104,30 @@ function SpaceCreateSheetBody(props: SpaceCreateSheetProps) {
           <View key={row.join("-")} className="flex-row gap-2.5">
             {row.map((kind) => {
               const label = kindLabel(kind);
-              const isArtifact = kind !== "base";
+              const chat = kind !== "base" && props.onStartArtifactFromChat;
+              const disabled = kind === "base" && !props.canCreateBase;
               return (
                 <Pressable
                   key={kind}
                   testID={`space-create-sheet-tile-${kind}`}
                   accessibilityRole="button"
                   accessibilityLabel={label}
-                  accessibilityHint={isArtifact ? gt`Long press to start from chat` : undefined}
+                  disabled={disabled}
+                  accessibilityHint={chat ? gt`Long press to start from chat` : undefined}
                   onPress={() => {
                     selectAfterDismiss(() => props.onSelectKind(kind));
                   }}
                   onLongPress={
-                    isArtifact
+                    chat
                       ? () => {
                           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
                             () => undefined,
                           );
-                          selectAfterDismiss(() => props.onStartArtifactFromChat(kind));
+                          selectAfterDismiss(() => chat(kind));
                         }
                       : undefined
                   }
-                  className="flex-1 gap-1.5 active:opacity-75"
+                  className="flex-1 gap-1.5 active:opacity-75 disabled:opacity-40"
                 >
                   <SpaceCreationTileArtwork kind={kind} isDark={isDark} iconSize={32} radius={14} />
                   <AppText

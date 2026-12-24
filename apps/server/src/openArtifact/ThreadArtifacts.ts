@@ -11,18 +11,21 @@ import {
   CommandId,
   ForwardCompatibleOptional,
   MessageId,
-  OpenArtifactFeedbackEntry,
-  OpenArtifactId,
-  OpenArtifactSelectionSnapshot,
-  OpenArtifactUnavailableError,
-  type BottegaSkillContextRecord,
-  type OpenArtifactTypeId,
   ThreadId,
   TurnItemId,
-  type OpenArtifactFeedback,
-  type PreviewOpenInput,
+} from "@t3tools/contracts/baseSchemas";
+import {
+  OpenArtifactId,
+  type OpenArtifactTypeId,
   type PreviewResolveArtifactInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import {
+  OpenArtifactFeedbackEntry,
+  OpenArtifactSelectionSnapshot,
+  type BottegaSkillContextRecord,
+  type OpenArtifactFeedback,
+} from "@t3tools/contracts/composerContext";
+import { OpenArtifactUnavailableError, type PreviewOpenInput } from "@t3tools/contracts/preview";
 import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";

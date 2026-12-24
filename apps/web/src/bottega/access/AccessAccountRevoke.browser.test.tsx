@@ -6,7 +6,7 @@
  */
 
 import { ClerkProvider, useClerk } from "@clerk/react";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { connectSignInId } from "@t3tools/shared/bottega/connectSignIn";
 import { expect, it, vi } from "vite-plus/test";
 

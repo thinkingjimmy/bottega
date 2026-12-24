@@ -6,14 +6,11 @@
  */
 
 import type { ServerUpdateState } from "@t3tools/client-runtime/state/server";
-import {
-  PROVIDER_DISPLAY_NAMES,
-  type DesktopUpdateState,
-  type EnvironmentId,
-  type ProviderDriverKind,
-  type ProviderInstanceId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { mSource, msg, part, plural } from "gt-react";
 

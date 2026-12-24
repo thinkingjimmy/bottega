@@ -7,7 +7,8 @@
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { type AppSummary, type AppVersion, type EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { AppSummary, AppVersion } from "@t3tools/contracts/bottega";
 import { Link } from "@tanstack/react-router";
 import { T, useGT, useLocale, Var } from "gt-react";
 import { useContext, useState } from "react";

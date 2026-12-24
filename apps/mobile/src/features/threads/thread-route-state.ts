@@ -1,5 +1,5 @@
 // bottega: App editing starts a normal thread with a targeted built-in skill; grouped drafts preserve their target ThreadGroup.
-import type { ThreadGroup } from "@t3tools/contracts";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type { AppEditIntent } from "../apps/composerSkills";
 
 export type NewTaskDraftRouteParams = {

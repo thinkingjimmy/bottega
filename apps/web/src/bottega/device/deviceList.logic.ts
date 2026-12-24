@@ -11,7 +11,7 @@ import {
   type DevicePlatform,
   type DeviceServiceState,
   type DeviceSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/device";
 
 import { incompleteListings } from "~/components/device/DeviceSetup";
 

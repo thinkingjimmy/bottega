@@ -7,21 +7,16 @@
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
+import { ProjectId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId, type OpenArtifactTypeId } from "@t3tools/contracts/bottega";
+import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts/chatAttachment";
 import {
-  OpenArtifactId,
-  OpenArtifactUnavailableError,
-  type OpenArtifactTypeId,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ThreadShell,
   OrchestrationV2TurnItem,
   OrchestrationV2TurnItemJson,
-  type PreviewOpenInput,
-  ProjectId,
-  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
-  RunId,
-  ThreadId,
-  TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { OpenArtifactUnavailableError, type PreviewOpenInput } from "@t3tools/contracts/preview";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

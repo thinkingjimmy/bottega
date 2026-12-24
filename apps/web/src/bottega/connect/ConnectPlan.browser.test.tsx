@@ -9,12 +9,12 @@ import "~/index.css";
 import { createConnectPlanStore } from "@t3tools/client-runtime/bottega/connect-plan-store";
 import type { PurchaseFlowReport } from "@t3tools/client-runtime/bottega/connect-purchase-flow";
 import { planRenewalEnd } from "@t3tools/client-runtime/bottega/connect-plan";
-import {
-  EnvironmentId,
-  type RelayClientPlanResponse,
-  type RelayPlanPurchaseStatusResponse,
-  type RelayPublicOffersResponse,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  RelayClientPlanResponse,
+  RelayPlanPurchaseStatusResponse,
+  RelayPublicOffersResponse,
+} from "@t3tools/contracts/bottega";
 import { useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";

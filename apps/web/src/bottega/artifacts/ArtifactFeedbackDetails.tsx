@@ -13,7 +13,8 @@ import {
   type ArtifactFeedbackPresentation,
 } from "@t3tools/client-runtime/user-message";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { AuthPreviewOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
+import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, LayoutTemplateIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";

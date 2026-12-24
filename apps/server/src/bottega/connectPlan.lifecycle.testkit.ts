@@ -10,7 +10,7 @@ import * as NodeCrypto from "node:crypto";
 
 import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
-import type { RelayEnvironmentPlanResponse } from "@t3tools/contracts";
+import type { RelayEnvironmentPlanResponse } from "@t3tools/contracts/bottega";
 import type { RelayManagedEndpointRuntimeConfig } from "@t3tools/contracts/relay";
 import {
   RELAY_HEALTH_REQUEST_TYP,
@@ -26,7 +26,8 @@ import * as Fiber from "effect/Fiber";
 import * as Queue from "effect/Queue";
 import type * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
-import type { HttpClientRequest, HttpServer } from "effect/http";
+import type * as HttpClientRequest from "effect/http/HttpClientRequest";
+import type * as HttpServer from "effect/http/HttpServer";
 import * as NetAddress from "effect/net/NetAddress";
 
 import { makeDpopKey } from "../auth/dpop.testkit.ts";

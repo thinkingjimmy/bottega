@@ -25,7 +25,7 @@ import {
   type AppCheckStep,
   type AppManifest,
   type AppRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import * as Mime from "effect/http/Mime";
 import * as Option from "effect/Option";

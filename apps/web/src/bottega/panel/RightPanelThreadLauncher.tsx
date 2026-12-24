@@ -33,17 +33,14 @@ import {
   type ThreadSubagentOverviewRow,
 } from "@t3tools/client-runtime/state/thread-subagents";
 import { subagentRequest } from "@t3tools/client-runtime/state/threads";
-import {
-  AuthPreviewOperateScope,
-  BOTTEGA_BASE_APP_ID,
-  type OpenArtifactTypeId,
-  type OrchestrationV2Subagent,
-  type ScopedThreadRef,
-  type ServerProvider,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID, type OpenArtifactTypeId } from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { useNavigate } from "@tanstack/react-router";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { BotIcon, BoxesIcon, ChevronRight, MessagesSquareIcon, Table2Icon } from "lucide-react";
 import { type ReactNode, useState } from "react";

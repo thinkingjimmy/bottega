@@ -4,7 +4,8 @@
  * [POS]: Unit tests for apps/web/src/bottega/device/deviceCloseConfirm.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { EnvironmentId, ThreadId, type DeviceServiceState } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DeviceServiceState } from "@t3tools/contracts/device";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { RightPanelSurface } from "~/rightPanelStore";

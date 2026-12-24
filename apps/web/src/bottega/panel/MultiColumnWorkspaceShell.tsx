@@ -10,13 +10,11 @@ import { useCombinedRefs } from "@dnd-kit/utilities";
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import {
-  resolveDesktopWorkspaceLayout,
-  type PreviewSessionSnapshot,
-  type ResolvedKeybindingsConfig,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
+import { resolveDesktopWorkspaceLayout } from "@t3tools/contracts/settings";
+import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
 import { GripVerticalIcon, PanelRightOpenIcon } from "lucide-react";

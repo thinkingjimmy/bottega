@@ -4,7 +4,8 @@
  * [POS]: Pure selector logic backing BottegaSidebarDevices row indicator and hover card quick-stop.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DevicePlatform, DeviceServiceState, ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DevicePlatform, DeviceServiceState } from "@t3tools/contracts/device";
 
 export interface SidebarRunningDevice {
   readonly key: string;

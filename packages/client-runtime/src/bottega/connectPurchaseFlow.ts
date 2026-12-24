@@ -4,14 +4,14 @@
  * [POS]: Bottega Connect billing: every Buy, Renew and Upgrade of a client goes through this flow, so one purchase runs at a time and none starts while a payment waits.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   BillingOffer,
   BillingOfferView,
-  EnvironmentId,
   RelayPlanComputer,
   RelayPlanOrdersLinkRequest,
   RelayPlanPurchaseLinkRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 
 import {
   type ConnectPlan,

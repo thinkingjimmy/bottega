@@ -1,5 +1,5 @@
 // bottega: Apply the same delivery rules as the host.
-import { deliveredSnoozeLetter, makeSnoozeLetter } from "@t3tools/contracts";
+import { deliveredSnoozeLetter, makeSnoozeLetter } from "@t3tools/contracts/bottega";
 import * as DateTime from "effect/DateTime";
 
 import type {

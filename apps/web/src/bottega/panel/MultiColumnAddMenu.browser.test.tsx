@@ -10,24 +10,25 @@ import "~/index.css";
 import { RegistryProvider } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
 import {
-  AuthPreviewOperateScope,
   EnvironmentId,
-  OpenArtifactId,
   ProjectId,
-  ProviderInstanceId,
   RunId,
   ThreadId,
   TurnItemId,
-  type OpenArtifactSummary,
-  type OrchestrationV2ProjectedTurnItem,
-  type PreviewSessionSnapshot,
-  type ThreadGroup,
-  type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId, type OpenArtifactSummary } from "@t3tools/contracts/bottega";
+import type {
+  OrchestrationV2ProjectedTurnItem,
+  ThreadGroup,
+} from "@t3tools/contracts/orchestrationV2";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

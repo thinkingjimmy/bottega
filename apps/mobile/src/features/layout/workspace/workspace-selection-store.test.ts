@@ -69,7 +69,7 @@ vi.mock("../../../state/threads", () => ({
   startOpeningEnvironmentThread: vi.fn(),
 }));
 
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   launchWorkspaceURL,
   recordWorkspaceSelections,

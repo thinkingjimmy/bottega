@@ -5,9 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   OpenArtifactId,
-  ProjectId,
   SpaceFolderError,
   SpaceFolderId,
   type SpaceFolderCatalogSnapshot,
@@ -15,7 +15,7 @@ import {
   type SpaceFolderItemKind,
   type SpaceFolderItemMembership,
   type SpaceFolderSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

@@ -4,7 +4,7 @@
  * [POS]: Unit tests for apps/web/src/bottega/device/deviceWorkspace.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DeviceServiceState } from "@t3tools/contracts";
+import type { DeviceServiceState } from "@t3tools/contracts/device";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

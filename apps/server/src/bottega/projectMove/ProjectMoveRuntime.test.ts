@@ -17,7 +17,10 @@ import * as NodePath from "node:path";
 import * as NodeReadline from "node:readline";
 import type * as NodeStream from "node:stream";
 import { expect, it } from "@effect/vitest";
-import { PEER_LINK_PROJECT_MOVE_ROUTE_PREFIX, PROJECT_MOVE_CHUNK_BYTES } from "@t3tools/contracts";
+import {
+  PEER_LINK_PROJECT_MOVE_ROUTE_PREFIX,
+  PROJECT_MOVE_CHUNK_BYTES,
+} from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import { packProjectArchive } from "./archive.ts";
 import {

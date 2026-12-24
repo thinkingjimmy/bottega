@@ -88,6 +88,8 @@ final class T3ScrollEdgeBleedView: ExpoView {
       container = parent
       // React Native adds one plain UIView to its scroll view and mounts every child into it.
       content = found.subviews.first { type(of: $0) == UIView.self }
+      // bottega: A replacement subtree may enter the window before its screen is reachable.
+      repairScrollRegistration(found)
     }
     bleed = verticalBarBleed()
     // Without the content view to shift back, bleeding left would move the rows under the bar.

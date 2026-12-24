@@ -10,14 +10,14 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
-  ProjectId,
   ProjectMoveId,
   ProjectMoveManifest,
   ProjectMoveOriginMapping,
   ProjectMoveRelativePath,
-  ProjectScript,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { ProjectScript } from "@t3tools/contracts/project";
 import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpSession";
 import { fromLenientJson } from "@t3tools/shared/schemaJson";
 import * as Option from "effect/Option";

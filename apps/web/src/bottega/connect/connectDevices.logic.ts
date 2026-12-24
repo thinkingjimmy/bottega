@@ -20,16 +20,15 @@ import {
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import { type EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
+import type { AuthAccessSnapshot, AuthPairingLink } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ConnectPeerRefusalReason } from "@t3tools/contracts/bottega";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import {
   resolveEnvironmentDisplayName,
   resolveEnvironmentMachineKind,
-  type AuthAccessSnapshot,
-  type AuthPairingLink,
-  type ConnectPeerRefusalReason,
-  type DisconnectedConnectDevice,
-  type EnvironmentId,
-  type EnvironmentMachineKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/server";
+import type { DisconnectedConnectDevice } from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import type { useGT } from "gt-react";
 import {

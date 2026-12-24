@@ -6,7 +6,7 @@
  */
 
 import { RegistryContext } from "@effect/atom-react";
-import type { OpenArtifactId } from "@t3tools/contracts";
+import type { OpenArtifactId } from "@t3tools/contracts/bottega";
 import { T, useGT } from "gt-react";
 import { CheckIcon, ChevronDownIcon, PaletteIcon } from "lucide-react";
 import { useContext, useState } from "react";
@@ -148,7 +148,7 @@ export function SpaceFolderDesignSystemPicker({
           {compatibleSystems.length > 0 ? (
             compatibleSystems.map((ds) => {
               const selected = folder.defaultDesignSystemId === ds.artifactId;
-              const sourceLabel = ds.projectId === null ? gt`Personal drafts` : projectLabel;
+              const sourceLabel = ds.projectId === null ? gt`Uncategorized` : projectLabel;
               return (
                 <MenuItem key={ds.artifactId} onClick={() => void handleSelect(ds.artifactId)}>
                   <span className="flex min-w-0 flex-1 flex-col">

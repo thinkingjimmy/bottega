@@ -17,8 +17,8 @@ import {
   type AuthClientSession,
   type AuthConnectDevice,
   type AuthGrantScope,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 export type AccessGoal = "phone" | "allow-computer" | "control-computer";
 export type AccessMethod = "connect" | "wifi";

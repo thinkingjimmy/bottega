@@ -19,6 +19,7 @@ import {
   GITHUB_ALERT_MARKER,
   GITHUB_ALERT_MARKER_PREFIX,
 } from "@t3tools/shared/markdownGithubAlerts";
+import { parseUrl } from "@t3tools/shared/url";
 import { isWindowsDrivePath } from "@t3tools/shared/path";
 import { absoluteFilePathMatches, literalFileLinkLabel } from "@t3tools/shared/markdownLinks";
 import {
@@ -140,12 +141,17 @@ type RenderOptions = Omit<WordsRenderOptions, "frontmatter">;
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 
-// Browsers can disable WebAssembly (JIT off by policy, CSP); renderToHtml then falls back below.
-try {
-  initWords(new WebAssembly.Module(wordsWasm));
-} catch {}
+let wordsInitAttempted = false;
 
 function renderToHtml(markdown: string, options: RenderOptions, fallback = markdown): Uint8Array {
+  // Compiled on the first render, not at startup. Browsers can disable WebAssembly (JIT off by
+  // policy, CSP); the render below then throws and falls back.
+  if (!wordsInitAttempted) {
+    wordsInitAttempted = true;
+    try {
+      initWords(new WebAssembly.Module(wordsWasm));
+    } catch {}
+  }
   try {
     return wordsRenderToHtml(markdown, options);
   } catch {
@@ -620,6 +626,15 @@ const UNSAFE_URL_CHARACTERS = /[\\[\]`{}|^"<> ]/g;
 const normalizeUri = (value: string) =>
   value.replace(UNSAFE_URL_CHARACTERS, (character) => encodeURIComponent(character));
 
+// Words also escapes the brackets delimiting an IPv6 host. Restore only those, not URL data.
+const restoreIpv6Host = (href: string) => {
+  const restored = href.replace(
+    /^(https?:\/\/)%5B([\da-f:.]+)%5D(?=(?::\d+)?(?:[/?#]|$))/i,
+    "$1[$2]",
+  );
+  return restored !== href && parseUrl(restored) ? restored : href;
+};
+
 const windowsPath = (url: string) => {
   const path = url.replace(/%5C/gi, "\\");
   return /^[A-Za-z]:[\\/]/.test(path) ? path : undefined;
@@ -958,10 +973,31 @@ function linkText(value: string, walk: Walk): ElementContent[] | null {
   return parts.length === 1 && parts[0]!.type === "text" ? null : parts;
 }
 
+// Copy untouched runs only when the next expansion arrives, so intervening edits stay visible.
+function expandChildren(children: ElementContent[]) {
+  const output: ElementContent[] = [];
+  let next = 0;
+  function copyUntil(end: number) {
+    while (next < end) output.push(children[next++]!);
+  }
+  return {
+    replace(index: number, parts: ElementContent[]) {
+      copyUntil(index);
+      next = index + 1;
+      for (const part of parts) output.push(part);
+    },
+    finish() {
+      copyUntil(children.length);
+      return output;
+    },
+  };
+}
+
 function transform(node: Root | Element, walk: Walk, inLink: boolean, inCode: boolean) {
   let loose: boolean | undefined;
   const listIsLoose = () => (loose ??= isLooseList(node, walk.source));
   const children = node.children as ElementContent[];
+  let expanded: ReturnType<typeof expandChildren> | undefined;
   for (let index = 0; index < children.length; index++) {
     const child = children[index]!;
     if (child.type === "text") {
@@ -972,8 +1008,8 @@ function transform(node: Root | Element, walk: Walk, inLink: boolean, inCode: bo
       if (inLink) continue;
       const parts = linkText(child.value, walk);
       if (!parts) continue;
-      children.splice(index, 1, ...parts);
-      index += parts.length - 1;
+      if (parts.length === 1) children[index] = parts[0]!;
+      else (expanded ??= expandChildren(children)).replace(index, parts);
       continue;
     }
     if (child.type !== "element") continue;
@@ -1028,6 +1064,7 @@ function transform(node: Root | Element, walk: Walk, inLink: boolean, inCode: bo
       const page = walk.options.extensions.changeRequest ?? walk.options.extensions.mediaPage;
       const href = page ? resolveChangeRequestMediaUrl(props.href, page) : props.href;
       props.href = path ? driveFileUrl(path) : normalizeUri(href);
+      if (child.position) props.href = restoreIpv6Host(props.href);
     } else if (tagName === "img" && typeof props.src === "string") {
       const page = walk.options.extensions.changeRequest ?? walk.options.extensions.mediaPage;
       const src = page ? resolveChangeRequestMediaUrl(props.src, page) : props.src;
@@ -1144,6 +1181,7 @@ function transform(node: Root | Element, walk: Walk, inLink: boolean, inCode: bo
       inCode || tagName === "code" || tagName === "pre",
     );
   }
+  if (expanded) node.children = expanded.finish();
 }
 
 /**
@@ -1203,6 +1241,7 @@ function breakLines(paragraph: Element, breaks: boolean) {
       if (!beforeTrailing.value) items.splice(trailing - 1, 1);
     }
   }
+  let expanded: ReturnType<typeof expandChildren> | undefined;
   for (let at = 0; at < items.length; at++) {
     const item = items[at]!;
     if (
@@ -1253,9 +1292,10 @@ function breakLines(paragraph: Element, breaks: boolean) {
       if (part.type === "text" && previous?.type === "text") previous.value += part.value;
       else merged.push(part);
     }
-    items.splice(at, 1, ...merged);
-    at += merged.length - 1;
+    if (merged.length === 1) items[at] = merged[0]!;
+    else (expanded ??= expandChildren(items)).replace(at, merged);
   }
+  if (expanded) paragraph.children = expanded.finish();
 }
 
 /**
@@ -1286,6 +1326,8 @@ function mathWrapper(svg: Element): Element {
     tagName: "span",
     properties: {
       ...source,
+      // An inherited rtl direction misplaces and clips the SVG's glyphs.
+      dir: "ltr",
       ...(display
         ? {
             className: ["chat-markdown-math-display", "block", "px-0.5", ...MATH_SCROLL],
@@ -1295,8 +1337,6 @@ function mathWrapper(svg: Element): Element {
         : {
             // Fallback math fonts can overhang Words' SVG by ~0.2em, especially in headings.
             className: ["inline-block", "align-middle", "px-[0.25em]", ...MATH_SCROLL],
-            // An inherited rtl direction misplaces and clips the SVG's glyphs.
-            dir: "ltr",
             dataMarkdownMath: "inline",
             dataMarkdownCopy: `\\(${tex}\\)`,
           }),
@@ -1553,12 +1593,14 @@ function flattenPreview(tree: Root, preview: NonNullable<MarkdownExtensions["pre
 /** Links become their text, images their alt text, inline code plain text, Mermaid plain code. */
 function makeInert(node: Root | Element) {
   const children = node.children as ElementContent[];
+  let expanded: ReturnType<typeof expandChildren> | undefined;
   for (let index = 0; index < children.length; index++) {
     const child = children[index]!;
     if (child.type !== "element") continue;
     if (child.tagName === "a") {
-      children.splice(index, 1, ...child.children);
-      index--;
+      makeInert(child);
+      if (child.children.length === 1) children[index] = child.children[0]!;
+      else (expanded ??= expandChildren(children)).replace(index, child.children);
       continue;
     }
     if (child.tagName === "img") {
@@ -1577,6 +1619,7 @@ function makeInert(node: Root | Element) {
     }
     makeInert(child);
   }
+  if (expanded) node.children = expanded.finish();
 }
 
 function isFootnotesSection(node: Root["children"][number]): boolean {
@@ -1800,7 +1843,7 @@ export function markdownTree(
 
 /** The formulas Words reads in `text`, as source offsets, for editors that keep math as source. */
 export function markdownMathRanges(text: string): Array<{ start: number; end: number }> {
-  if (!/[$\\]|(?:`{3,}|~{3,})[ \t]*math\b/.test(text)) return [];
+  if (!/[$\\]|(?:(?<!`)`{3,}|(?<!~)~{3,})[ \t]*math\b/.test(text)) return [];
   const ranges: Array<{ start: number; end: number }> = [];
   const visit = (node: Root | Element) => {
     for (const child of node.children) {

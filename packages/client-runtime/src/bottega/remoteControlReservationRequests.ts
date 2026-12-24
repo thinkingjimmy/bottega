@@ -7,7 +7,7 @@
 import type {
   RelayRemoteControlReservationId,
   RelayRemoteControlReservationResponse,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import type { RelayClientEnvironmentRecord, RelayOkResponse } from "@t3tools/contracts/relay";
 import * as Effect from "effect/Effect";
 import { msg } from "gt-i18n";

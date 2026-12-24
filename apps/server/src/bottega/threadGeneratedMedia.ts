@@ -10,25 +10,29 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import type { AssetResource } from "@t3tools/contracts/assets";
+import {
+  TurnItemId,
+  type ProjectId,
+  type RunId,
+  type ThreadId,
+} from "@t3tools/contracts/baseSchemas";
 import {
   APP_AGENT_FILE_LIMIT,
   AppRuntimeError,
   BaseRecordRef,
   BOTTEGA_BASE_TOOLS,
-  OrchestrationV2TurnItemJson,
   ProjectDbError,
-  TurnItemId,
-  type AssetResource,
   type BaseAttachmentItem,
   type BasePendingWritebackResult,
   type BasePendingWritebackState,
   type BaseUpdateAttachmentsOnGeneratedImage,
+} from "@t3tools/contracts/bottega";
+import {
+  OrchestrationV2TurnItemJson,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2TurnItem,
-  type ProjectId,
-  type RunId,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import { IdAllocatorV2 } from "@t3tools/provider-core/server/IdAllocator";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";

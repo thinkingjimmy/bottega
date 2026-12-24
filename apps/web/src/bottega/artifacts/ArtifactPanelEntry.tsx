@@ -6,7 +6,8 @@
  */
 
 import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
-import { AuthPreviewOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
+import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { T, useMessages } from "gt-react";
 import { BoxesIcon } from "lucide-react";
 import { useTimelineVisibleTurnItems } from "~/state/entities";

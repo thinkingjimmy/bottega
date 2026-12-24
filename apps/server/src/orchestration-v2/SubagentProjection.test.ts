@@ -1,20 +1,22 @@
 import { assert, it } from "@effect/vitest";
 import {
-  type ModelSelection,
   NodeId,
   RunId,
   RunAttemptId,
   MessageId,
   EventId,
-  IssueTrackerKind,
   TurnItemId,
-  type OrchestrationV2Run,
-  type OrchestrationV2AppThread,
   ProjectId,
-  ProviderInstanceId,
   ProviderThreadId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { IssueTrackerKind } from "@t3tools/contracts/issue";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type {
+  OrchestrationV2Run,
+  OrchestrationV2AppThread,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 
 import {
@@ -98,9 +100,13 @@ function taskFixture() {
   return { projection: { ...projection, runs: [run] }, run };
 }
 
-it("starts a subagent child with none of the parent's issue links", () => {
+// bottega: The parent's pending and signed letters both stay private.
+it("keeps the parent's issue links and private letters out of a child", () => {
+  const sentAt = DateTime.formatIso(parentCreatedAt);
   const parent: OrchestrationV2AppThread = {
     ...makeParentThread(),
+    snoozeLetter: { text: "Pending", sentAt },
+    snoozeReceipts: [{ text: "Read", sentAt, wokeAt: sentAt, receivedAt: sentAt }],
     issues: [
       {
         tracker: IssueTrackerKind.make("github"),
@@ -129,6 +135,9 @@ it("starts a subagent child with none of the parent's issue links", () => {
     creationSource: "mcp",
   });
   assert.deepStrictEqual(child.issues ?? [], []);
+  // bottega: A child has no reminder history of its own yet.
+  assert.isUndefined(child.snoozeLetter);
+  assert.isUndefined(child.snoozeReceipts);
 });
 
 it("truncates long subagent titles at a grapheme boundary", () => {

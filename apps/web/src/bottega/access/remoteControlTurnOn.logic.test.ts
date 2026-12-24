@@ -5,12 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  EnvironmentId,
   type RelayClientPlanResponse,
   RelayPlanExpiredError,
   RelayPlanFullError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { expect, it } from "vite-plus/test";
 
 import {

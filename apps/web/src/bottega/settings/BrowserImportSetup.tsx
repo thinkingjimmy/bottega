@@ -7,7 +7,7 @@
 
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import type { BrowserImportSource } from "@t3tools/contracts";
+import type { BrowserImportSource } from "@t3tools/contracts/browserImport";
 import { part, plural, T, useGT } from "gt-react";
 import { AppWindowIcon, CheckIcon, ChevronsUpDownIcon, LaptopIcon, PlusIcon } from "lucide-react";
 import { useId } from "react";

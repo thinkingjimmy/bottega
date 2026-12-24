@@ -5,7 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { AgentSessionSource, ProviderDriverKind, type EnvironmentId } from "@t3tools/contracts";
+import { AgentSessionSource } from "@t3tools/contracts/agentSessions";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { msg, T, useGT, useLocale, useMessages, Var, part, plural } from "gt-react";
 import { FolderIcon } from "lucide-react";
 

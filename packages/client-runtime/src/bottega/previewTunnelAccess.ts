@@ -4,7 +4,7 @@
  * [POS]: Lets preview tunnel callers force-refresh a stale ticket without duplicating atom refresh logic.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 export interface PreviewTunnelAccessOptions {
   readonly rejectedUrl?: string;

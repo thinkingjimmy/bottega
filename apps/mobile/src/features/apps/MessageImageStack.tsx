@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { LegendListRef } from "@legendapp/list/react-native";
-import { MESSAGE_IMAGE_STACK as imageStack } from "@t3tools/contracts";
+import { MESSAGE_IMAGE_STACK as imageStack } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react-native";
 import {
   createContext,

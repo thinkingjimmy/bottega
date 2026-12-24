@@ -7,7 +7,7 @@
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   readVisibleThreadShells,
   readEnvironmentThreadGroupsEnabled,

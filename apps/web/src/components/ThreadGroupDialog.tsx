@@ -10,8 +10,8 @@ import {
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 // bottega: Share group changes with drag, archive and delete actions.
 import { useSetThreadGroups } from "../bottega/panel/useSetThreadGroups";
-import type { ThreadGroup } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import * as Atom from "effect/reactivity/Atom";
 import { T, useGT } from "gt-react";
 import { ListTreeIcon } from "lucide-react";
 import { lazy, Suspense, useState } from "react";

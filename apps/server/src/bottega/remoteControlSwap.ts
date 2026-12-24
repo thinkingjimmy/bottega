@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentConnectReachability } from "@t3tools/contracts";
+import type { EnvironmentConnectReachability } from "@t3tools/contracts/environmentHttp";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
 import {
   formatComposerContextReference,
@@ -133,5 +133,27 @@ describe("resolveTimelineMinimapPreview", () => {
       assistantText: "<dl><dt>Term</dt><dd><p>One.</p><p>Two.</p></dd></dl>",
     });
     expect(preview?.assistantText).toBe("Term One. Two.");
+  });
+
+  it("keeps task list markers, as copied text does", () => {
+    const preview = resolveTimelineMinimapPreview({
+      id: "turn-1",
+      rowIndex: 0,
+      userText: "- [x] Ship it\n- [ ] Tell people",
+      assistantText: "- [x] Tests\n\n- [ ] Docs",
+    });
+    expect(preview?.userText).toBe("[x] Ship it [ ] Tell people");
+    expect(preview?.assistantText).toBe("[x] Tests [ ] Docs");
+  });
+
+  it("keeps adjacent badge labels apart, linked or not", () => {
+    const preview = resolveTimelineMinimapPreview({
+      id: "turn-1",
+      rowIndex: 0,
+      userText: null,
+      assistantText:
+        "[![build](https://x/b.svg)](https://x/ci)[![coverage](https://x/c.svg)](https://x/cov)![](https://x/e.svg)![license](https://x/l.svg)",
+    });
+    expect(preview?.assistantText).toBe("build coverage license");
   });
 });

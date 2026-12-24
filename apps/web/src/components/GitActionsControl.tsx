@@ -16,23 +16,21 @@ import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
+} from "@t3tools/contracts/auth";
+import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { GitStackedAction, VcsStatusResult } from "@t3tools/contracts/git";
+import {
   SourceControlProviderKind,
-  type ProjectId,
-  type ScopedThreadRef,
-  type ThreadId,
-} from "@t3tools/contracts";
+  type SourceControlCloneProtocol,
+  type SourceControlProviderDiscoveryItem,
+  type SourceControlPublishRepositoryResult,
+  type SourceControlRepositoryVisibility,
+} from "@t3tools/contracts/sourceControl";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type {
-  GitStackedAction,
-  SourceControlCloneProtocol,
-  SourceControlProviderDiscoveryItem,
-  SourceControlPublishRepositoryResult,
-  SourceControlRepositoryVisibility,
-  VcsStatusResult,
-} from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import { memo, useEffect, useEffectEvent, useId, useRef, useState } from "react";
@@ -989,10 +987,20 @@ function CheckoutGitActionsControl({
     AuthSourceControlWriteScope,
   );
   const canOperateThread = useEnvironmentScope(activeEnvironmentId, AuthOrchestrationOperateScope);
-  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(activeEnvironmentId));
+  const configAtom = serverEnvironment.configValueAtom(activeEnvironmentId);
+  const availableEditors = useAtomValue(configAtom, (config) => config?.availableEditors);
+  const offeredSourceControlProviders = useAtomValue(
+    configAtom,
+    (config) => config?.settings.offeredSourceControlProviders,
+  );
+  // bottega: Preserve pull-request capability check without re-subscribing to full serverConfig.
+  const pullRequestsCapability = useAtomValue(
+    configAtom,
+    (config) => config?.environment.capabilities.pullRequests,
+  );
   const openInPreferredEditor = useOpenInPreferredEditor(
     activeEnvironmentId,
-    serverConfig?.availableEditors ?? [],
+    availableEditors ?? [],
   );
   const threadToastData = activeThreadRef ? { threadRef: activeThreadRef } : undefined;
   const [isCommitDialogOpen, setIsCommitDialogOpen] = useState(false);
@@ -1150,8 +1158,7 @@ function CheckoutGitActionsControl({
     repoPrWorkflow,
     canWriteSourceControl,
     canCreateFeatureBranch,
-    pullRequestsEnabled:
-      !isHidden("pull-requests") && serverConfig?.environment.capabilities.pullRequests !== false,
+    pullRequestsEnabled: !isHidden("pull-requests") && pullRequestsCapability !== false,
     error: gitStatusError,
   });
   const { actions } = threadActions.view;
@@ -1709,6 +1716,7 @@ function CheckoutGitActionsControl({
                                       ? gt`Include ${{ path: file.path }}`
                                       : gt`Open ${{ path: file.path }} in editor`
                                   }
+                                  aria-pressed={isEditingFiles ? !isExcluded : undefined}
                                   aria-description={
                                     isExcluded
                                       ? undefined
@@ -1824,7 +1832,7 @@ function CheckoutGitActionsControl({
           environmentId={activeEnvironmentId}
           threadRef={activeThreadRef}
           gitCwd={gitCwd}
-          offeredProviders={serverConfig?.settings.offeredSourceControlProviders}
+          offeredProviders={offeredSourceControlProviders}
         />
       ) : null}
 

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ServerSettings } from "@t3tools/contracts";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { redirect } from "@tanstack/react-router";

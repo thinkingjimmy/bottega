@@ -14,12 +14,9 @@ import {
   artifactFeedbackSelectionLabel,
   type ArtifactFeedbackPresentation,
 } from "@t3tools/client-runtime/user-message";
-import {
-  AuthPreviewOperateScope,
-  AuthTerminalOperateScope,
-  type EnvironmentId,
-  type OpenArtifactTypeId,
-} from "@t3tools/contracts";
+import { AuthPreviewOperateScope, AuthTerminalOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OpenArtifactTypeId } from "@t3tools/contracts/bottega";
 import * as Option from "effect/Option";
 import { useGT, useMessages } from "gt-react-native";
 import { use, useRef, useState, type ReactNode } from "react";

@@ -9,7 +9,7 @@ import {
   connectPlanStatusAt,
   PAYMENT_CONFIRMATION_WINDOW_MS,
 } from "@t3tools/client-runtime/bottega/connect-plan";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 /**
  * The intent of an upgrade: turn this computer's remote control on when the account reads a

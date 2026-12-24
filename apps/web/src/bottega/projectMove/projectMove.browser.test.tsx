@@ -7,25 +7,27 @@
 
 import "~/index.css";
 import {
-  BOTTEGA_BASE_APP_ID,
   EnvironmentId,
   IsoDateTime,
   ProjectId,
-  ProjectMoveError,
-  ProjectMoveId,
   RunId,
   ThreadId,
   TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import {
+  BOTTEGA_BASE_APP_ID,
+  ProjectMoveError,
+  ProjectMoveId,
   baseTableRoute,
   type MovedOutProjectNotice,
   type ProjectMoveOriginMapping,
   type ProjectMovePreflightResult,
   type ProjectMoveStatus,
   type ProjectMoveStreamEvent,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as DateTime from "effect/DateTime";
 import * as Exit from "effect/Exit";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

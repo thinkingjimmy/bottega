@@ -1,9 +1,5 @@
-import {
-  isListedThreadLineage,
-  ProjectId,
-  type EnvironmentId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { ProjectId, type EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import {
   foldSearchQuery,
   isMessageWordMatch,

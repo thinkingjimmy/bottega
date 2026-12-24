@@ -5,18 +5,15 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { NodeId, ProviderTurnId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
-  NodeId,
   OrchestrationV2AppThread,
   OrchestrationV2Command,
   OrchestrationV2InternalCommand,
   OrchestrationV2Run,
   OrchestrationV2TurnItem,
-  ProviderInstanceId,
-  ProviderTurnId,
-  RunId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type * as DateTime from "effect/DateTime";
 
 export type ProjectMoveRequestRecordCommand = Extract<

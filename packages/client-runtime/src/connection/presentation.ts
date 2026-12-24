@@ -1,4 +1,5 @@
-import type { ConnectPeerRefusalReason, ServerConfig } from "@t3tools/contracts";
+import type { ConnectPeerRefusalReason } from "@t3tools/contracts/bottega";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import * as Option from "effect/Option";
 import { mSource, msg } from "gt-i18n";
@@ -47,6 +48,7 @@ export interface EnvironmentConnectionPresentation {
   // bottega: A blocked host refusal that a fresh listing can repair — never a sign-out, which
   // only pairing again fixes. The recovery watch of a displayed computer reads this.
   readonly retryableHostRefusal?: boolean;
+  readonly signInMissing?: true;
 }
 
 /**
@@ -69,7 +71,7 @@ function failureError(
   failure: SupervisorConnectionState["lastFailure"],
 ): Pick<
   EnvironmentConnectionPresentation,
-  "error" | "i18nError" | "traceId" | "failureCause" | "refusedAt"
+  "error" | "i18nError" | "traceId" | "failureCause" | "refusedAt" | "signInMissing"
 > {
   return {
     error: failure?.message ?? null,
@@ -79,6 +81,7 @@ function failureError(
     ...(failure?._tag === "ConnectionBlockedError" && failure.refusedAt !== undefined
       ? { refusedAt: failure.refusedAt }
       : {}),
+    ...(failure?.failureCause === "sign_in_missing" ? { signInMissing: true } : {}),
   };
 }
 

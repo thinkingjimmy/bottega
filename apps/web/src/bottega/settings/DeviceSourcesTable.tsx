@@ -4,14 +4,14 @@
  * [POS]: Owns Bottega's Device Sources table layout and multi-environment adaptation for DeviceSourcesSettings.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   DevicePlatform,
   DevicePlatformAvailability,
   EasDeviceHostConfig,
-  EnvironmentId,
   SimlockDeviceHostConfig,
   SshDeviceHostConfig,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/device";
 import { Fragment, useId, type ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import {

@@ -6,8 +6,11 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import type { DesktopUpdateState, EnvironmentId, ServerProvider } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import {
   isProviderUpdateActive,

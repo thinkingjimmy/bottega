@@ -22,7 +22,9 @@ import { useUiStateStore } from "../../uiStateStore";
 import { resolveSnoozePresets, snoozeWakeLabel, type SnoozePreset } from "../Sidebar.snooze";
 import { SnoozeMenuItems } from "~/bottega/snooze/SnoozeMenuItems";
 import type { SnoozeChoice } from "~/components/customSnoozeDialogStore";
-import type { ProjectIconColor, ScopedProjectRef, ThreadGroup } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import type { ProjectIconColor } from "@t3tools/contracts/project";
 // bottega: Hide upstream Sync 14 thread-group-appearance entry point pending product decision.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, useGT, useMessages } from "gt-react";

@@ -4,7 +4,8 @@
  * [POS]: apps/web/src/bottega/onboarding's rule for agent rows; WelcomePage's AgentsSection and AgentSetupDialog read it.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { isProviderAvailable, type ServerProvider, type ServerSettings } from "@t3tools/contracts";
+import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 
 import {
   codexNeedsSetup,

@@ -11,11 +11,11 @@ import {
 // bottega: Prefer live relay-discovered host version over stale cached serverConfig.
 import { resolveDiagnosisServerVersion } from "@t3tools/client-runtime/bottega/connect-refusal";
 import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { ChevronRightIcon } from "lucide-react";
 
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import { RetryConnectionButton } from "~/bottega/composer/RetryConnectionButton";
 import { APP_VERSION } from "~/branding";
@@ -25,6 +25,7 @@ import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useDeadlinePassed } from "../../hooks/useDeadline";
 import { useNowSecond } from "../../hooks/useNowSecond";
 import { cn } from "../../lib/utils";
+import { retryClerkLoad } from "../clerk/clerkLoadFailure";
 import { Button } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 
@@ -154,6 +155,7 @@ export function ConnectionDiagnosisPanel({
   hostLabel,
   diagnosis,
   onRetry,
+  reloadsToRetry,
   onAddRoute,
 }: {
   readonly environmentId: EnvironmentId;
@@ -161,6 +163,7 @@ export function ConnectionDiagnosisPanel({
   readonly diagnosis: ConnectionDiagnosis;
   /** bottega: Null when the row already shows its own retry button. */
   readonly onRetry: (() => Promise<unknown>) | null;
+  readonly reloadsToRetry?: boolean;
   readonly onAddRoute: (() => void) | null;
 }) {
   const gt = useGT();
@@ -229,7 +232,11 @@ export function ConnectionDiagnosisPanel({
       </dl>
       <div className="flex flex-wrap gap-2">
         {/* bottega: Retry now shows a spinner while an attempt runs. */}
-        {onRetry ? (
+        {reloadsToRetry ? (
+          <Button type="button" size="xs" variant="outline" onClick={retryClerkLoad}>
+            <T>Reload</T>
+          </Button>
+        ) : onRetry ? (
           <RetryConnectionButton
             environmentId={environmentId}
             label={gt`Retry now`}

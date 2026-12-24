@@ -4,7 +4,7 @@
  * [POS]: Mounted inside DeviceIntegrationControls in apps/web/src/components/settings/IntegrationsSettings.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DeviceTabCloseAction } from "@t3tools/contracts";
+import type { DeviceTabCloseAction } from "@t3tools/contracts/settings";
 import { msg, T, useGT, useMessages } from "gt-react";
 
 import {

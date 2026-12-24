@@ -6,7 +6,7 @@
  */
 
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
+import { AuthEnvironmentMaintainScope } from "@t3tools/contracts/auth";
 import { T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 

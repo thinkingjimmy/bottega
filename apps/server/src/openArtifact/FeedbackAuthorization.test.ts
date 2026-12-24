@@ -8,18 +8,21 @@
 import * as NodeNet from "node:net";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   OpenArtifactId,
-  ThreadId,
   type SpaceArtifactToolbarAction,
   type SpaceArtifactToolbarConfig,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { buildSpaceArtifactToolbarUpdateScript } from "@t3tools/shared/bottega/spaceArtifactToolbarScript";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import { FetchHttpClient, HttpBody, HttpClient, HttpClientResponse } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpBody from "effect/http/HttpBody";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { chromium, type Frame, type Page, type Route } from "playwright-core";
 import * as ServerConfig from "../config.ts";
 import {
@@ -352,7 +355,8 @@ it.live(
             delete: "Delete",
           },
         };
-        const artifactIdTyped = artifact as typeof import("@t3tools/contracts").OpenArtifactId.Type;
+        const artifactIdTyped =
+          artifact as typeof import("@t3tools/contracts/bottega").OpenArtifactId.Type;
         authorization.registerSpaceToolbar({
           artifactId: artifactIdTyped,
           tabId: "tab-space-1",

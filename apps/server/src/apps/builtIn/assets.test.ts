@@ -9,7 +9,7 @@
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
-import { APP_RUNTIME_VERSION, BOTTEGA_BASE_APP_ID } from "@t3tools/contracts";
+import { APP_RUNTIME_VERSION, BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/bottega";
 import { expect, it } from "vite-plus/test";
 
 import { builtInAssetDirectory, loadBuiltInApps } from "./assets.ts";

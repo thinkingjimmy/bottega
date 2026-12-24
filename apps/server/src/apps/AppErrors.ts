@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { AppErrorReport, AppErrorsResult, AppRef } from "@t3tools/contracts";
+import type { AppErrorReport, AppErrorsResult, AppRef } from "@t3tools/contracts/bottega";
 
 const appKey = ({ projectId, appId }: AppRef) => JSON.stringify([projectId, appId]);
 

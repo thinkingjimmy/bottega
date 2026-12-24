@@ -7,7 +7,7 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import { NavigationContext, useNavigation } from "@react-navigation/native";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react-native";
 import { use, useEffect, useSyncExternalStore } from "react";
 import { View } from "react-native";

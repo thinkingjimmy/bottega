@@ -13,7 +13,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import { FetchHttpClient } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
 import { simulatorArtifact, simulatorInputs } from "./bottega-ios-simulator-cache.ts";
 import { hashBundle, resolveArtifact } from "./mobile-native-client.ts";

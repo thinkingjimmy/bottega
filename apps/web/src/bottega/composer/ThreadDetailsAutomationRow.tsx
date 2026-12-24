@@ -4,7 +4,7 @@
  * [POS]: One row of the Automations section in thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { reportedScheduledRunStatus, type ScheduledTask } from "@t3tools/contracts";
+import { reportedScheduledRunStatus, type ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { useEffect, useId, useRef, useState } from "react";

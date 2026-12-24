@@ -6,17 +6,14 @@
  */
 
 import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
-import {
-  allowsPreviewTunnel,
-  type EnvironmentId,
-  type PreviewOpenInput,
-  type PreviewResolveArtifactInput,
-  type PreviewResolveArtifactResult,
-  type PreviewSessionSnapshot,
-  type ServerConfig,
-  type ThreadId,
-  type TurnItemId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type {
+  PreviewResolveArtifactInput,
+  PreviewResolveArtifactResult,
+} from "@t3tools/contracts/bottega";
+import { allowsPreviewTunnel } from "@t3tools/contracts/managedPolicy";
+import type { PreviewOpenInput, PreviewSessionSnapshot } from "@t3tools/contracts/preview";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import { browserTabUrl, latestBrowserTab, loopbackUrlForDevice } from "../../browser/browserTabs";
 
 export type ArtifactOpenStrategy = "device-resolve" | "device-via-open" | "streamed-browser";

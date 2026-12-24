@@ -10,7 +10,7 @@ import IconColumns3 from "@tabler/icons-react-native/IconColumns3";
 import IconColumns3Filled from "@tabler/icons-react-native/IconColumns3Filled";
 import IconListTree from "@tabler/icons-react-native/IconListTree";
 import IconSquareCheck from "@tabler/icons-react-native/IconSquareCheck";
-import type { BaseDockItem } from "@t3tools/contracts";
+import type { BaseDockItem } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react-native";
 import { useId, useMemo, useRef, type ComponentRef } from "react";
 import { Pressable, View } from "react-native";

@@ -9,6 +9,7 @@
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_ROUTE_PREFIX,
   APP_ASSET_GRANT_TTL_MS,
@@ -29,9 +30,7 @@ import {
   type AppPinInput,
   type AppReportInput,
   type AppSummary,
-  type ProjectId,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as Cache from "effect/Cache";
 import * as Clock from "effect/Clock";

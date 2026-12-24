@@ -1,11 +1,9 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { pipe } from "effect/Function";
-import type {
-  AssistantCitation,
-  OrchestrationV2ThreadShell,
-  ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+import * as Function from "effect/Function";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import {
   useRouter,
   type AnyRouter,
@@ -51,7 +49,7 @@ export function assistantCitationFromLocation(href: string) {
   const hash = href.slice(hashIndex + 1);
   if (!hash.startsWith(CITATION_HASH_PREFIX) || hash.length > MAX_CITATION_HASH_LENGTH) return null;
   try {
-    return pipe(
+    return Function.pipe(
       hash.slice(CITATION_HASH_PREFIX.length),
       Base64Url.decodeString,
       Result.getOrThrow,

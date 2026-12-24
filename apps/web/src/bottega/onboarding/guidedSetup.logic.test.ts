@@ -4,12 +4,8 @@
  * [POS]: Unit test suite beside apps/web/src/bottega/onboarding/guidedSetup.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ProviderAuthState,
-  type ProviderInstallState,
-} from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderAuthState, ProviderInstallState } from "@t3tools/contracts/providerSetup";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

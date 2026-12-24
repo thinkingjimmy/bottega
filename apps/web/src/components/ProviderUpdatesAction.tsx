@@ -5,12 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import {
-  AuthProvidersManageScope,
-  PROVIDER_DISPLAY_NAMES,
-  type EnvironmentId,
-  type ProviderInstanceId,
-} from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   isAtomCommandInterrupted,
   settlePromise,

@@ -4,7 +4,7 @@
  * [POS]: Bottom floating hardware dock inside BottegaDeviceWorkspace.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DeviceHostSummary, DevicePlatform } from "@t3tools/contracts";
+import type { DeviceHostSummary, DevicePlatform } from "@t3tools/contracts/device";
 import { T, useGT } from "gt-react";
 import {
   BoxIcon,

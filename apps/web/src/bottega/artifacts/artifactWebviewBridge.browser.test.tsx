@@ -7,14 +7,12 @@
 
 import { RegistryContext } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  EnvironmentId,
-  OpenArtifactId,
-  ThreadId,
-  TurnItemId,
-  type DesktopPreviewArtifactBridgeConfig,
-  type DesktopPreviewArtifactBridgeEvent,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId } from "@t3tools/contracts/bottega";
+import type {
+  DesktopPreviewArtifactBridgeConfig,
+  DesktopPreviewArtifactBridgeEvent,
+} from "@t3tools/contracts/ipc";
 import { useRef, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";

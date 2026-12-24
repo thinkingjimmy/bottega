@@ -6,7 +6,7 @@
  */
 
 import * as NodeModule from "node:module";
-import { OpenArtifactLibraryError, type OpenArtifactTypeId } from "@t3tools/contracts";
+import { OpenArtifactLibraryError, type OpenArtifactTypeId } from "@t3tools/contracts/bottega";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

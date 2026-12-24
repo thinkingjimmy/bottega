@@ -6,11 +6,9 @@
  */
 
 import type { ProjectGroup } from "@t3tools/client-runtime/state/project-grouping";
-import {
-  resolveEnvironmentMachineKind,
-  type EnvironmentId,
-  type EnvironmentMachineKind,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 
 import type { SettingsTarget } from "../../settings/settings-environment-filter";
 import { workspaceListFilterIcon } from "../../layout/workspace/WorkspaceListHeader.types";

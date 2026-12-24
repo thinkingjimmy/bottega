@@ -6,19 +6,17 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import {
-  AuthOrchestrationOperateScope,
-  AuthOrchestrationReadScope,
-  WS_METHODS,
-  type EnvironmentId,
-  type SpaceFolderCatalogSnapshot,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { SpaceFolderCatalogSnapshot } from "@t3tools/contracts/bottega";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import {
   createEnvironmentRpcCommand,
   createEnvironmentRpcQueryAtomFamily,
   createEnvironmentRpcSubscriptionAtomFamily,
 } from "@t3tools/client-runtime/state/runtime";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { connectionAtomRuntime } from "~/connection/runtime";
 import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomList";
 import { useConnectedEnvironmentIds } from "~/state/environments";

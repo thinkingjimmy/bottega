@@ -12,17 +12,14 @@ import * as NodePath from "node:path";
 import * as NodeCryptoLayer from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
+import { AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import { AuthSessionId, CommandId, EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthMcpClientAccess,
-  AuthSessionId,
-  CommandId,
-  EnvironmentId,
   PEER_LINK_PROJECT_MOVE_ROUTE_PREFIX,
   PROJECT_MOVE_CHUNK_BYTES,
-  ProjectId,
   ProjectMoveId,
-  type ManagedPolicySummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { ManagedPolicySummary } from "@t3tools/contracts/managedPolicy";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";

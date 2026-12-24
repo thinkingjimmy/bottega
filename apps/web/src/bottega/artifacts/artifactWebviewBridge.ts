@@ -8,19 +8,20 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   OpenArtifactId,
-  type DesktopPreviewArtifactBridgeConfig,
-  type DesktopPreviewArtifactBridgeEvent,
-  type DesktopPreviewSpaceToolbarDragRegion,
   type OpenArtifactChanged,
   type OpenArtifactThreadState,
-  type PreviewSessionSnapshot,
-  type PreviewViewportSetting,
-  type ScopedThreadRef,
   type SpaceArtifactToolbarAction,
   type SpaceArtifactToolbarConfig,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type {
+  DesktopPreviewArtifactBridgeConfig,
+  DesktopPreviewArtifactBridgeEvent,
+  DesktopPreviewSpaceToolbarDragRegion,
+} from "@t3tools/contracts/ipc";
+import type { PreviewSessionSnapshot, PreviewViewportSetting } from "@t3tools/contracts/preview";
 import * as Schema from "effect/Schema";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT } from "gt-react";
 import {

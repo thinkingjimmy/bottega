@@ -7,9 +7,8 @@
 
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
+import { EnvironmentId } from "./baseSchemas.ts";
 import {
-  EnvironmentId,
-  ExecutionEnvironmentDescriptor,
   MovedOutProjectNotice,
   PROJECT_MOVE_MAX_BYTES,
   PROJECT_MOVE_SETTINGS_WHITELIST_KEYS,
@@ -20,10 +19,11 @@ import {
   ProjectMoveRelativePath,
   ProjectMoveSettingsWhitelist,
   ProjectMoveSkippedItem,
-  ProviderInstanceId,
   SanitizedOpenArtifactRecord,
   pickProjectMoveSettingsWhitelist,
-} from "./index.ts";
+} from "./bottega.ts";
+import { ExecutionEnvironmentDescriptor } from "./environment.ts";
+import { ProviderInstanceId } from "./providerInstance.ts";
 import type { ProjectSettingsOverrides } from "./settings.ts";
 
 const decodeManifest = Schema.decodeUnknownSync(ProjectMoveManifest);

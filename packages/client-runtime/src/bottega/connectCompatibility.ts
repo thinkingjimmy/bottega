@@ -8,7 +8,7 @@
 import {
   ORCHESTRATION_PROTOCOL_VERSION,
   type ExecutionEnvironmentDescriptor,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environment";
 
 import type { ConnectionCatalogEntry } from "../connection/catalog.ts";
 import { orchestrationProtocolCompatibilityError } from "../connection/compatibility.ts";

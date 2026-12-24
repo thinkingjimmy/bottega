@@ -14,12 +14,12 @@ import type {
   EnvironmentThreadShell,
   ThreadStructureVisibleTurnItem,
 } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectMovePreflightResult } from "@t3tools/contracts/bottega";
 import type {
-  EnvironmentId,
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2TurnItem,
-  ProjectMovePreflightResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import { mSource, msg, useGT, useMessages } from "gt-react";
 import {
   ArrowUpRightIcon,

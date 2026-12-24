@@ -4,8 +4,8 @@
  * [POS]: Shared by web, desktop and mobile thread actions.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { isListedThreadLineage, type ThreadGroup } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import { isListedThreadLineage, type ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import * as Atom from "effect/reactivity/Atom";
 import { enabledEnvironmentIds } from "../state/connections.ts";
 import { threadKey } from "../state/entities.ts";
 import type { createEnvironmentThreadShellAtoms } from "../state/threadShell.ts";

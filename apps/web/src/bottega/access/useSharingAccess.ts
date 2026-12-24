@@ -12,8 +12,8 @@ import {
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
   AuthSettingsWriteScope,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 

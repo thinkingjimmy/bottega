@@ -4,7 +4,7 @@
  * [POS]: Exercises context recovery through the web client's message editor.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";

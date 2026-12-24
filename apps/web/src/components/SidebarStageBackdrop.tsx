@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentIdentificationMode } from "@t3tools/contracts";
+import type { EnvironmentIdentificationMode } from "@t3tools/contracts/settings";
 import { useId } from "react";
 
 // bottega: Wipe the top stage artwork in step with the sliding workspace card.

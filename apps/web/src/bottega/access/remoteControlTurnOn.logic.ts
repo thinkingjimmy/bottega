@@ -9,7 +9,7 @@ import { ManagedRelay } from "@t3tools/client-runtime/relay";
 import type {
   EnvironmentRemoteControlTurnOnResult,
   RelayClientPlanResponse,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 
 /**

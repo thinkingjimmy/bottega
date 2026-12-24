@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { AuthSessionId, EnvironmentId, PeerLinkThreadReadError } from "@t3tools/contracts";
+import { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { PeerLinkThreadReadError } from "@t3tools/contracts/peerLink";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 

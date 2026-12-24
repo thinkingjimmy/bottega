@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 
 import { resolveArtifactThreadState } from "../space/spaceScreen.logic";
 import type { SpaceArtifactItem, SpaceArtifactThreadState } from "../space/spaceTypes";

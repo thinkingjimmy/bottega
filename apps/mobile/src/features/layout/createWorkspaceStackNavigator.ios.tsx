@@ -38,7 +38,7 @@ import { StyleSheet, View } from "react-native";
 import { Split, Stack, type SplitHostCommands } from "react-native-screens";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { INSPECTOR_MIN_MAIN_WIDTH, nativeSidebarColumnWidth } from "../../lib/layout";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { WorkspaceTabsProvider, useWorkspaceTabs } from "./workspace/WorkspaceTabsContext";
@@ -59,8 +59,11 @@ import { selectedIssueKeyOf } from "../issues/issueParams";
 import { isSettingsRoute, settingsOpenIn } from "../settings/settings-navigation";
 // bottega: Keep iOS split Settings detail panel corners concentric with 20px Settings cards.
 import { SETTINGS_DETAIL_PANEL_RADIUS } from "../apps/settings/iosSettingsStyle";
-// bottega: Join the iOS middle column flush against an open inspector workspace panel.
-import { resolveIosWorkspacePanelJoinedEdge } from "../apps/workspace/inspectorChrome.logic";
+// bottega: Keep the native inspector screens and joined workspace panels in sync.
+import {
+  iosInspectorContent,
+  resolveIosWorkspacePanelJoinedEdge,
+} from "../apps/workspace/inspectorChrome.logic";
 // bottega: Render the live Option-C Space preview workbench and manage split Space dock placement on iOS.
 import { SpaceSplitPreviewPane } from "../apps/space/SpaceSplitPreviewPane";
 import { isIosSplitSpaceSidebarDock } from "../apps/space/spaceSplitLayout";
@@ -276,7 +279,8 @@ function WorkspaceColumns(
   } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
   const deviceType = useDeviceType();
-  const inspectorWidth = nativeInspectorWidth;
+  // UIKit can reserve a blank column if a rotation hides the inspector but still gives it a width.
+  const inspectorWidth = panes.supportsAuxiliaryPane ? nativeInspectorWidth : 0;
   const resizeStartWidth = useRef(inspectorWidth);
   const settingsDetailIn = (detail: readonly Route[]) =>
     layout.usesSplitView && detail[0] && isSettingsRoute(detail[0].name) ? detail[0] : undefined;
@@ -319,21 +323,17 @@ function WorkspaceColumns(
   const compose = useWorkspaceCompose();
   // bottega: iPad and portrait Duo place New chat in the workspace dock instead of the detail bar.
   const detailCompose = useIosColumnDetailCompose(compose);
-  // Pages a hidden tab opens as it's shown belong to the tab, so they appear in place.
-  const tabActivity = use(NativeWorkspaceTabActivityContext);
-  const headerOnly = tabActivity?.headerOnly === true;
   // bottega: Keep shared inspector content mounted only in the active tab so hidden tabs do not steal pooled WebViews.
-  const tabActive = tabActivity?.active ?? true;
-  const [shownPages, setShownPages] = useState({ headerOnly, keys: new Set<string>() });
-  if (shownPages.headerOnly !== headerOnly)
-    setShownPages({
-      headerOnly,
-      keys: headerOnly ? new Set() : new Set(props.detail.map((route) => route.key)),
-    });
+  const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
+  // bottega: Mounting on first selection should show the tab's remembered pages in place.
+  const [initialDetailKeys] = useState(() => new Set(props.detail.map((route) => route.key)));
   const inspector = use(NativeWorkspaceInspectorContext);
   // bottega: Scope shared inspector state to the active tab so hidden tabs cannot claim pooled WebViews or hide the inspector.
   const inspectorVisible = tabActive && inspector.visible;
-  const inspectorContent = tabActive ? inspector.content : undefined;
+  // bottega: Release only transient screens so Files and Git keep their local state.
+  const inspectorContent = tabActive
+    ? iosInspectorContent(inspector.content, inspectorVisible)
+    : undefined;
   const hideInspector = () => {
     if (inspectorVisible) toggleAuxiliaryPane();
   };
@@ -512,7 +512,8 @@ function WorkspaceColumns(
                 descriptor={descriptor}
                 attached={props.detail.some((current) => current.key === route.key)}
                 isTopDetail={route.key === activeDetailKey}
-                animatesPush={!shownPages.keys.has(route.key)}
+                // bottega: Only pages pushed after the tab opens animate.
+                animatesPush={!initialDetailKeys.has(route.key)}
                 inspectorJoined={inspectorJoined}
                 onDismiss={handleNativeDismiss}
                 onAppearance={followAppearance}
@@ -616,6 +617,11 @@ function WorkspaceStackView(props: ViewProps & { readonly nativeColumns: boolean
         }
       >
         {(slotWorkspace, headerOnly) => {
+          // bottega: An offscreen split can be torn down before UIKit creates its controller.
+          const nativeColumns =
+            props.nativeColumns &&
+            workspaceUsesColumns(slotWorkspace.state.selectedTab, slotWorkspace.settingsOpen);
+          if (nativeColumns && headerOnly) return null;
           // A tab not shown yet renders the page opening it shows, under the key it opens with,
           // so that page is already on screen in the tab when it's selected.
           const tab = slotWorkspace.settingsOpen ? "settings" : slotWorkspace.state.selectedTab;
@@ -631,8 +637,8 @@ function WorkspaceStackView(props: ViewProps & { readonly nativeColumns: boolean
             page && !descriptors[page.key]
               ? { ...descriptors, [page.key]: props.describe(page, true) }
               : descriptors;
-          return props.nativeColumns &&
-            workspaceUsesColumns(slotWorkspace.state.selectedTab, slotWorkspace.settingsOpen) ? (
+          // bottega: Use the same decision for cold and retained slots.
+          return nativeColumns ? (
             <WorkspaceColumns
               {...props}
               descriptors={slotDescriptors}

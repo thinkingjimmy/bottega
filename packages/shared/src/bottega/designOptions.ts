@@ -11,7 +11,7 @@ import {
   type BottegaDesignMode,
   type BottegaDesignOptions,
   type BottegaDesignStyle,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 
 export const DEFAULT_BOTTEGA_DESIGN_MODE: BottegaDesignMode = "auto";
 export const PROJECT_DESIGN_FILENAME = "./DESIGN.md";

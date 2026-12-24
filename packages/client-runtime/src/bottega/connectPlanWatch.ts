@@ -5,7 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 // oxlint-disable effecttsgo/global-timers -- The screens drive this watch, outside an Effect runtime.
-import type { RelayClientPlanResponse, RelayPlanPurchaseStatusResponse } from "@t3tools/contracts";
+import type {
+  RelayClientPlanResponse,
+  RelayPlanPurchaseStatusResponse,
+} from "@t3tools/contracts/bottega";
 
 import {
   type ConnectPlan,

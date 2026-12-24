@@ -10,7 +10,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
-import type { HttpClientRequest } from "effect/http";
+import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 import type * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as CloudLink from "../cloud/CloudLink.ts";
@@ -73,6 +73,7 @@ const connected: ManagedEndpointRuntime.ConnectorFacts = {
   hostname: "swap.tunnels.example.test",
   origin: null,
   protocol: "quic",
+  connectedOrConfiguredAt: Effect.succeed(0),
 };
 const PUBLIC_ADDRESS = `https://${connected.hostname}/.well-known/t3/environment`;
 const isConfirm = (request: HttpClientRequest.HttpClientRequest) =>

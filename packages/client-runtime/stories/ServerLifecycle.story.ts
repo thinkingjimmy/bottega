@@ -1,24 +1,27 @@
+import { AgentToolsList } from "@t3tools/contracts/agentTools";
 import {
-  AgentToolsList,
-  DEFAULT_SERVER_SETTINGS,
-  HostResourcesSnapshot,
   McpGatewayServers,
   McpServerIcons,
-  ProviderInstanceId,
   ProviderMcpSignInCompleteResult,
+} from "@t3tools/contracts/provider";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import {
+  HostResourcesSnapshot,
   ResourceTelemetryHistory,
   ResourceTelemetryHistoryInput,
+} from "@t3tools/contracts/resourceTelemetry";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import {
   ServerProcessResourceHistoryInput,
   ServerProcessResourceHistoryResult,
   ServerProviderUpdatedPayload,
   ServerSelfUpdateError,
-  UsageLimitSourceId,
-  WS_METHODS,
   type ServerConfig,
   type ServerLifecycleLegacyThreadMigrationPayload,
   type ServerSelfUpdateOutcome,
-  type ServerSettings,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/server";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t3tools/contracts/settings";
+import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 // bottega: Coordinate overlapping ordinary and discovery refreshProviders RPCs.
@@ -231,6 +234,16 @@ describe("Spec: Server Self-Update Recovery", () => {
       Server.connect(host),
       Server.startUpdate(host, "0.0.31", { mode: "loss", loss: "cancel", awaitInstalling: true }),
       Server.cancelUpdate(host),
+    );
+  });
+
+  it.effect("sends a settings save while a server update is still running", () => {
+    const host = Server.updateHost("env-update-settings-save", "boot-service");
+
+    return Story.make({ name: "update-settings-save", hosts: [host] })(
+      Server.connect(host),
+      Server.startUpdate(host, "0.0.31", { mode: "loss", loss: "cancel", awaitInstalling: true }),
+      Server.expectSettingsSaveSent(host),
     );
   });
 

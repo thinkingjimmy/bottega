@@ -5,11 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type {
-  EnvironmentId,
-  StorageCleanupReport,
-  StorageCleanupReportEntry,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { StorageCleanupReport, StorageCleanupReportEntry } from "@t3tools/contracts/settings";
 import { msg, T, useGT, useMessages, Var, plural, part, type Msg } from "gt-react";
 import { useId, useState } from "react";
 

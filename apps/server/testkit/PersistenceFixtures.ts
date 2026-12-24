@@ -2,24 +2,25 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import {
   EventId,
   MessageId,
-  type ModelSelection,
   NodeId,
-  type OrchestrationV2AppThread,
-  type OrchestrationV2DomainEvent,
-  type OrchestrationV2ProviderSession,
-  type OrchestrationV2ProviderThread,
-  type OrchestrationV2Run,
-  type OrchestrationV2ThreadProjection,
-  type OrchestrationV2TurnItem,
   ProjectId,
-  ProviderDriverKind,
-  ProviderInstanceId,
   ProviderSessionId,
   ProviderThreadId,
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type {
+  OrchestrationV2AppThread,
+  OrchestrationV2DomainEvent,
+  OrchestrationV2ProviderSession,
+  OrchestrationV2ProviderThread,
+  OrchestrationV2Run,
+  OrchestrationV2ThreadProjection,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Layer from "effect/Layer";
@@ -234,6 +235,47 @@ export function makeMessage(
     createdAt: now,
     updatedAt: now,
     ...overrides,
+  };
+}
+
+// A fork's provider thread is absent, never null, so its base fields differ.
+type BuiltTurnItem = Exclude<OrchestrationV2TurnItem, { readonly type: "fork" }>;
+type TurnItemOf<Type> = Extract<BuiltTurnItem, { readonly type: Type }>;
+type TurnItemBaseKey = Exclude<keyof OrchestrationV2TurnItem, "type">;
+type TurnItemFields<Item> = Item extends BuiltTurnItem
+  ? Omit<Item, TurnItemBaseKey> & Partial<Pick<Item, TurnItemBaseKey>>
+  : never;
+
+/** Every kind but `fork`. `fields` names the kind and sets what only that kind has. */
+export function makeTurnItem<Type extends BuiltTurnItem["type"]>(
+  threadId: ThreadId,
+  itemId: TurnItemId,
+  now: DateTime.Utc,
+  fields: { readonly type: Type } & TurnItemFields<TurnItemOf<Type>>,
+): TurnItemOf<Type>;
+export function makeTurnItem(
+  threadId: ThreadId,
+  itemId: TurnItemId,
+  now: DateTime.Utc,
+  fields: TurnItemFields<BuiltTurnItem>,
+): BuiltTurnItem {
+  const status = fields.status ?? "completed";
+  return {
+    id: itemId,
+    threadId,
+    runId: null,
+    nodeId: null,
+    providerThreadId: null,
+    providerTurnId: null,
+    nativeItemRef: null,
+    parentItemId: null,
+    ordinal: 1,
+    status,
+    title: null,
+    startedAt: now,
+    completedAt: status === "running" ? null : now,
+    updatedAt: now,
+    ...fields,
   };
 }
 

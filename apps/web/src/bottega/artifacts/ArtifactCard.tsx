@@ -6,12 +6,10 @@
  */
 
 import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
-import {
-  AuthPreviewOperateScope,
-  type OpenArtifactId,
-  type ScopedThreadRef,
-  type TurnItemId,
-} from "@t3tools/contracts";
+import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
+import type { TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { OpenArtifactId } from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT, useMessages } from "gt-react";
 import { BoxesIcon } from "lucide-react";
 import { useEnvironmentScope } from "~/state/session";

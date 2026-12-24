@@ -31,13 +31,13 @@ import {
 } from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { Discovery } from "@t3tools/client-runtime/relay";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ConnectPeerRefusalReason } from "@t3tools/contracts/bottega";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import {
-  type ConnectPeerRefusalReason,
-  type EnvironmentId,
-  type EnvironmentMachineKind,
   resolveEnvironmentDisplayName,
   resolveEnvironmentMachineKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/server";
 import {
   CONNECT_DIMMED_LINE_OPACITY,
   CONNECT_DISCONNECTED_LINE_DASH,

@@ -10,12 +10,11 @@ import {
   AppAiLogEntry,
   AppAiSettingsInput,
   BottegaAppAiDrivers,
-  isProviderAvailable,
-  isProviderTextGenerationCapable,
   type AppManifest,
   type AppRef,
-  type ModelSelection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { isProviderAvailable, isProviderTextGenerationCapable } from "@t3tools/contracts/server";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

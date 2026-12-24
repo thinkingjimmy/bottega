@@ -4,7 +4,7 @@
  * [POS]: Reads legacy microphone orders until the user saves a single selection.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ClientSettings, VoiceMicrophoneEntry } from "@t3tools/contracts";
+import type { ClientSettings, VoiceMicrophoneEntry } from "@t3tools/contracts/settings";
 import type { BrowserMicrophone } from "./browserMicrophones";
 
 const ALIAS_DEVICE_IDS = new Set(["", "default", "communications"]);

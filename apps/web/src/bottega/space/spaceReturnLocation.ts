@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId, ProjectId, SpaceFolderId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { SpaceFolderId } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 import type { SpaceLocation } from "./spaceFolders.logic";
 
@@ -16,6 +17,7 @@ const isSpaceFolderId = Schema.is(SpaceFolderId);
 export interface SpaceRouteSearch {
   readonly environmentId?: EnvironmentId | undefined;
   readonly projectId?: ProjectId | undefined;
+  readonly projectGroup?: string | undefined;
   readonly personal?: true | undefined;
   readonly folderId?: SpaceFolderId | undefined;
 }
@@ -23,6 +25,7 @@ export interface SpaceRouteSearch {
 export interface SpaceReturnSearchParams {
   readonly spaceEnv?: EnvironmentId | undefined;
   readonly spaceProjectId?: ProjectId | undefined;
+  readonly spaceProjectGroup?: string | undefined;
   readonly spacePersonal?: true | undefined;
   readonly spaceFolderId?: SpaceFolderId | undefined;
 }
@@ -31,11 +34,13 @@ export type SpaceRouteLocation =
   | { readonly kind: "home" }
   | {
       readonly kind: "project";
+      readonly projectGroup?: string;
       readonly environmentId: EnvironmentId;
       readonly projectId: ProjectId | null;
     }
   | {
       readonly kind: "folder";
+      readonly projectGroup?: string;
       readonly environmentId: EnvironmentId;
       /** Undefined when the URL specified folderId without projectId or personal=true. */
       readonly projectId?: ProjectId | null | undefined;
@@ -48,6 +53,7 @@ export function parseSpaceRouteLocation(
 ): SpaceRouteLocation {
   const envId = search.environmentId ?? primaryEnvironmentId;
   if (!envId) return { kind: "home" };
+  const scope = search.projectGroup ? { projectGroup: search.projectGroup } : {};
   if (search.folderId) {
     const projectId: ProjectId | null | undefined = search.personal
       ? null
@@ -55,6 +61,7 @@ export function parseSpaceRouteLocation(
         ? search.projectId
         : undefined;
     return {
+      ...scope,
       kind: "folder",
       environmentId: envId,
       ...(projectId !== undefined ? { projectId } : {}),
@@ -62,10 +69,10 @@ export function parseSpaceRouteLocation(
     };
   }
   if (search.personal) {
-    return { kind: "project", environmentId: envId, projectId: null };
+    return { ...scope, kind: "project", environmentId: envId, projectId: null };
   }
   if (search.projectId) {
-    return { kind: "project", environmentId: envId, projectId: search.projectId };
+    return { ...scope, kind: "project", environmentId: envId, projectId: search.projectId };
   }
   return { kind: "home" };
 }
@@ -77,10 +84,12 @@ export function spaceLocationToSearch(
   if (location.kind === "home") {
     return {};
   }
-  const envSearch =
-    location.environmentId === primaryEnvironmentId
+  const envSearch = {
+    ...(location.environmentId === primaryEnvironmentId
       ? {}
-      : { environmentId: location.environmentId };
+      : { environmentId: location.environmentId }),
+    ...(location.projectGroup ? { projectGroup: location.projectGroup } : {}),
+  };
   const projectSearch =
     location.projectId === null ? { personal: true as const } : { projectId: location.projectId };
   if (location.kind === "project") {
@@ -93,6 +102,9 @@ export function validateSpaceReturnParams(value: Record<string, unknown>): Space
   return {
     ...(isEnvironmentId(value.spaceEnv) ? { spaceEnv: value.spaceEnv } : {}),
     ...(isProjectId(value.spaceProjectId) ? { spaceProjectId: value.spaceProjectId } : {}),
+    ...(typeof value.spaceProjectGroup === "string" && value.spaceProjectGroup.length > 0
+      ? { spaceProjectGroup: value.spaceProjectGroup }
+      : {}),
     ...(value.spacePersonal === true || value.spacePersonal === "true"
       ? { spacePersonal: true as const }
       : {}),
@@ -104,6 +116,7 @@ export function spaceSearchToReturnParams(search: SpaceRouteSearch): SpaceReturn
   return {
     ...(search.environmentId !== undefined ? { spaceEnv: search.environmentId } : {}),
     ...(search.projectId !== undefined ? { spaceProjectId: search.projectId } : {}),
+    ...(search.projectGroup ? { spaceProjectGroup: search.projectGroup } : {}),
     ...(search.personal ? { spacePersonal: true as const } : {}),
     ...(search.folderId !== undefined ? { spaceFolderId: search.folderId } : {}),
   };
@@ -120,6 +133,7 @@ export function returnParamsToSpaceSearch(params: SpaceReturnSearchParams): Spac
   return {
     ...(params.spaceEnv !== undefined ? { environmentId: params.spaceEnv } : {}),
     ...(params.spaceProjectId !== undefined ? { projectId: params.spaceProjectId } : {}),
+    ...(params.spaceProjectGroup ? { projectGroup: params.spaceProjectGroup } : {}),
     ...(params.spacePersonal ? { personal: true as const } : {}),
     ...(params.spaceFolderId !== undefined ? { folderId: params.spaceFolderId } : {}),
   };

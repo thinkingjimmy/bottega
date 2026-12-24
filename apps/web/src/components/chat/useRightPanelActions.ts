@@ -9,12 +9,10 @@ import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-action
 import { resolveWorkspaceFilePath } from "@t3tools/shared/path";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
-import {
-  type DeviceServiceState,
-  type ScopedThreadRef,
-  type PreviewSessionSnapshot,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import type { DeviceServiceState } from "@t3tools/contracts/device";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { readThreadShell } from "../../state/entities";
@@ -25,6 +23,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { useDiffPanelStore } from "../../diffPanelStore";
+import { closeThreadDevTools } from "../../browser/desktopTabLifetime";
 // bottega: Mirror DiffPanel's repository-switch base reset when opening Changes from ThreadDetailsPanel.
 import { selectThreadDiffRepositoryForChanges } from "~/bottega/composer/openThreadChangesInDiffPanel";
 // bottega: Keep per-card Diff and Browser toggle logic for Labs Multi-column mode in a Bottega helper.
@@ -246,6 +245,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
             source.kind === "device" ? readLoadedDeviceState(activeThreadRef.environmentId) : null,
         });
       }
+      closeThreadDevTools(activeThreadRef);
       useRightPanelStore.getState().setMaximized(activeThreadRef, false);
       useRightPanelStore.getState().close(activeThreadRef);
     }

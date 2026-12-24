@@ -5,7 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { changeRequestTerminologyFor } from "@t3tools/client-runtime/state/vcs";
-import type { GitActionProgressPhase, GitStackedAction, VcsStatusResult } from "@t3tools/contracts";
+import type {
+  GitActionProgressPhase,
+  GitStackedAction,
+  VcsStatusResult,
+} from "@t3tools/contracts/git";
 import { mSource, msg, select, plural, part } from "gt-react";
 
 import { changeRequestTermKind } from "~/components/pullRequest/changeRequestTerm";

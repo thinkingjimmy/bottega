@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ProjectId, type ThreadPullRequestLink } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveThreadDetailsVisibility } from "~/components/chat/threadDetailsItems";

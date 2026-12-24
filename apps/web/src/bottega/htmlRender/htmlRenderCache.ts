@@ -9,7 +9,7 @@ import {
   type HtmlRenderCacheMeta,
   type HtmlRenderStorage,
 } from "@t3tools/client-runtime/bottega/html-render-cache";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { htmlRenderNeedsIndependentCsp } from "@t3tools/shared/bottega/htmlRenderCsp";
 
 const DATABASE_NAME = "bottega:html-renders";

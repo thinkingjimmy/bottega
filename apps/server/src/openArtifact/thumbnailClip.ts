@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { OpenArtifactTypeId } from "@t3tools/contracts";
+import type { OpenArtifactTypeId } from "@t3tools/contracts/bottega";
 
 export interface CaptureBox {
   readonly x: number;

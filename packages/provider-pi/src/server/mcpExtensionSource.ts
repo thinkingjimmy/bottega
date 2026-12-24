@@ -1,7 +1,7 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Unbundled Node loads the extension as text in dev and tests.
 import * as NodeFS from "node:fs";
 // bottega: The bridge keeps the Base declarations direct even when Pi supports tool search.
-import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts";
+import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
 import {
   T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
   T3_CODE_ORCHESTRATION_INSTRUCTIONS,

@@ -5,16 +5,17 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BASE_TABLE_LIST_ROUTE,
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
-  ProjectId,
   type AppDetail,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { expect, it, vi } from "vite-plus/test";
 import { EnvironmentRegistry } from "../connection/registry.ts";
 import {

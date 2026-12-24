@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { AppAttachmentDownloadStatus } from "@t3tools/contracts";
+import type { AppAttachmentDownloadStatus } from "@t3tools/contracts/bottega";
 
 const OBJECT_URL_REVOKE_MS = 60_000;
 

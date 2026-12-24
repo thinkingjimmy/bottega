@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./bottega/threadRequests": "./src/bottega/threadRequests.ts",
     "./bottega/contextBreakdown": "./src/bottega/contextBreakdown.ts",
     "./bottega/designOptions": {
       "types": "./src/bottega/designOptions.ts",
@@ -906,7 +907,7 @@
     "@t3tools/contracts": "workspace:*",
     "culori": "catalog:",
     "effect": "catalog:",
-    "ffi-rs": "1.3.2",
+    "ffi-rs": "1.3.7",
     "get-east-asian-width": "^1.6.0",
     "gt-i18n": "12.0.0",
     "hast-util-sanitize": "^5.0.2",

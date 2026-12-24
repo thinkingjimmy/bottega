@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { VcsStatusResult } from "@t3tools/contracts";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { ThreadMenuAction } from "../../../threads/ThreadGitControls";

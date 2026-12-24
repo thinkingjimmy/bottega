@@ -1,5 +1,5 @@
 import { scriptNumber } from "@t3tools/shared/scriptNumber";
-import { pipe } from "effect/Function";
+import * as Function from "effect/Function";
 import { IMAGE_DIMENSIONS_HEADER_BYTES } from "@t3tools/shared/imageDimensions";
 import {
   RTF_CHARACTERS,
@@ -22,6 +22,7 @@ import {
 import { decodeHTMLAttribute } from "entities";
 import type JSZip from "jszip";
 
+import { base64Bytes } from "../../lib/base64";
 import { type OfficeWorkerResult, type NotebookCell } from "./officePreviewProtocol";
 import { isPreviewError, PreviewError } from "./previewFailure";
 import { officeXmlDecoder } from "./officeArchive";
@@ -40,12 +41,6 @@ import {
 const TABLE_PREVIEW_MAX_ROWS = 500;
 const TABLE_PREVIEW_MAX_COLUMNS = 50;
 
-function base64Bytes(base64: string) {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-  return bytes;
-}
 function base64ImageFits(base64: string) {
   if (
     !/^[a-z\d+/]*={0,2}$/i.test(base64) ||
@@ -225,7 +220,7 @@ async function odfHtml(
   )
     return "";
   if (node.name === "#text" || slideField !== undefined)
-    return pipe(
+    return Function.pipe(
       slideField ?? text(node),
       escape,
       (value) => (value ? decorate(value) : value),
@@ -243,7 +238,7 @@ async function odfHtml(
     const fieldHidden = odfFieldHidden(node);
     if (fieldHidden) return "";
     if (fieldHidden === false && value !== undefined)
-      return hidden ? "" : pipe(value, escape, decorate, boundedMarkup);
+      return hidden ? "" : Function.pipe(value, escape, decorate, boundedMarkup);
   }
   if (node.name === "text:p" || node.name === "text:h") {
     // A frame or note anchored here holds its own paragraphs, whose fields do not hide this one.
@@ -280,11 +275,14 @@ async function odfHtml(
   if (
     [
       "office:annotation",
+      // Impress saves slide comments in its own namespace and shows them only as markers.
+      "{http://openoffice.org/2009/office}annotation",
       "presentation:notes",
       "svg:title",
       "svg:desc",
       "text:tracked-changes",
       "office:scripts",
+      "text:script",
       "draw:object",
       "draw:object-ole",
       "text:table-of-content-source",
@@ -487,6 +485,19 @@ async function odfHtml(
   );
   if (tag === "li" && orderedLevel && (prefix || (suffix ?? ".") !== "."))
     attributes += ` data-odf-prefix="${escape(prefix)}" data-odf-suffix="${escape(suffix ?? "")}" data-odf-format="${escape(orderedLevel.attrs["style:num-format"] ?? "")}"`;
+  // A task list uses ☐, ☑ or ☒ as its bullets; an item can override the style of its list.
+  const bulletChar =
+    tag === "li" && !orderedLevel
+      ? listStyles
+          .get(node.attrs["text:style-override"] || list[0])
+          ?.children.find(
+            (entry) =>
+              entry.name === "text:list-level-style-bullet" &&
+              entry.attrs["text:level"] === String(list[1]),
+          )?.attrs["text:bullet-char"]
+      : undefined;
+  if (bulletChar && /^[\u2610-\u2612]$/.test(bulletChar))
+    attributes += ` data-odf-bullet="${bulletChar}"`;
   // Spans on repeated cells or rows would multiply past the preview's table limits.
   if (tag === "td" && count === 1)
     for (const [name, attr, max] of [
@@ -500,7 +511,9 @@ async function odfHtml(
   // Writer shows a paragraph with no text as a blank line, but hides one whose text is all hidden;
   // an empty <p> collapses into the margins around it.
   const blank = paragraph && !children && !text(node);
-  const markup = `<${tag}${attributes}>${blank ? "<br>" : content}</${tag}>`;
+  // A line break that ends a paragraph gives it one more, empty line in Writer; a <br> that ends a block draws none.
+  const endsInBreak = paragraph && /<br>(?:<\/(?:span|strong|em|u|s|sub|sup)>)*$/.test(content);
+  const markup = `<${tag}${attributes}>${blank ? "<br>" : endsInBreak ? `${content}<br>` : content}</${tag}>`;
   reserveMarkup(count * markup.length - children.length);
   return markup.repeat(count);
 }
@@ -698,7 +711,7 @@ export async function openDocument(
   const pages = kind === "odp" ? find(root, "draw:page") : find(root, "office:text");
   if (!pages.length || pages.length > 500) throw new PreviewError({ code: "odf-page-count" });
   const listStyles = new Map<string, XmlNode>();
-  // Named styles live in styles.xml; it only decides numbering, marks and hidden text, so a bad part loses them.
+  // Named styles live in styles.xml; it only decides list markers, marks and hidden text, so a bad part loses them.
   let named: XmlNode[] = [];
   odfHiddenLayers = new Set();
   const styles = await archive.file("styles.xml")?.async("uint8array");
@@ -755,7 +768,8 @@ function record(value: unknown): Record<string, unknown> {
     ? (value as Record<string, unknown>)
     : {};
 }
-function notebookText(value: unknown, limit = 256_000): string {
+const NOTEBOOK_TEXT_LIMIT = 256_000;
+function notebookText(value: unknown, limit = NOTEBOOK_TEXT_LIMIT): string {
   const result =
     typeof value === "string"
       ? value
@@ -774,6 +788,46 @@ function tracebackLines(value: unknown): unknown {
   return frames.map((frame, index) =>
     index && !frames[index - 1]!.endsWith("\n") ? `\n${frame}` : frame,
   );
+}
+// parseXml caps an SVG's elements and refuses entity definitions. Whether it can be drawn is only
+// known once the browser loads it.
+function svgFits(svg: string) {
+  if (!svg || new TextEncoder().encode(svg).length > 4 * 1024 * 1024) return false;
+  try {
+    parseXml(svg);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function notebookOutputText(output: Record<string, unknown>, data: Record<string, unknown>) {
+  // Jupyter writes an empty or control-only text/plain beside the Markdown it renders.
+  const plain = notebookPlainText(notebookText(data["text/plain"]));
+  const trimmedPlain = plain.trim();
+  const plainIsBlank = !trimmedPlain;
+  if (!plainIsBlank && output.text == null && output.output_type !== "stream") {
+    if (trimmedPlain === "<IPython.core.display.Markdown object>") {
+      // This Markdown is optional; when oversized, keep the label instead of failing the preview.
+      const raw = notebookText(data["text/markdown"], Infinity);
+      const markdown = raw.length > NOTEBOOK_TEXT_LIMIT ? "" : notebookPlainText(raw);
+      if (markdown.trim()) return markdown;
+    }
+    return plain;
+  }
+  const raw = notebookText(
+    output.text ??
+      (plainIsBlank ? undefined : data["text/plain"]) ??
+      data["text/markdown"] ??
+      tracebackLines(output.traceback),
+  );
+  const text = output.output_type === "stream" ? notebookStreamText(raw) : notebookPlainText(raw);
+  if (text.trim() || output.output_type !== "error") return text;
+  const summary = [output.ename, output.evalue]
+    .filter((part) => typeof part === "string")
+    .map((part) => notebookPlainText(notebookText(part)))
+    .filter((part) => part.trim().length > 0)
+    .join(": ");
+  return summary;
 }
 export function openNotebook(bytes: ArrayBuffer): OfficeWorkerResult {
   const notebook = record(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
@@ -821,27 +875,18 @@ export function openNotebook(bytes: ArrayBuffer): OfficeWorkerResult {
         }
         const html = notebookText(data["text/html"]);
         if (html.trim() && htmlImagesFit(html)) return { kind: "html" as const, text: html };
-        // Jupyter writes an empty or control-only text/plain beside the Markdown it renders.
-        const plain = notebookPlainText(notebookText(data["text/plain"]));
-        const plainIsBlank = !plain.trim();
-        if (!plainIsBlank && output.text == null && output.output_type !== "stream") {
-          return { kind: "text" as const, text: plain };
-        }
-        const raw = notebookText(
-          output.text ??
-            (plainIsBlank ? undefined : data["text/plain"]) ??
-            data["text/markdown"] ??
-            tracebackLines(output.traceback),
-        );
-        const text =
-          output.output_type === "stream" ? notebookStreamText(raw) : notebookPlainText(raw);
-        if (text.trim() || output.output_type !== "error") return { kind: "text" as const, text };
-        const summary = [output.ename, output.evalue]
-          .filter((part) => typeof part === "string")
-          .map((part) => notebookPlainText(notebookText(part)))
-          .filter((part) => part.trim().length > 0)
-          .join(": ");
-        return { kind: "text" as const, text: summary };
+        // An <img> runs no scripts and loads no URLs, so a saved diagram can be drawn as it is.
+        const svg = notebookText(data["image/svg+xml"], Infinity)
+          .trim()
+          .replaceAll(/\p{Cs}/gu, "\ufffd");
+        const text = notebookOutputText(output, data);
+        return svgFits(svg)
+          ? {
+              kind: "image" as const,
+              text: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+              fallback: text,
+            }
+          : { kind: "text" as const, text };
       }).filter((output) => output.text.trim().length > 0),
     };
   });
@@ -866,6 +911,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
     deleted: false,
     hiddenText: false,
     paragraph: { inTable: false } as RtfParagraph,
+    lineStart: 0,
     // A text box in a cell stays in that cell after its own \pard.
     storyInTable: false,
     pageBreakBefore: false,
@@ -901,7 +947,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
   const lineBreak = () => (state.paragraph.inTable ? " " : "<br>");
   // \pard and \intbl can follow the text they format, so the text before each \line or encoded
   // line break waits here until its paragraph ends.
-  let heldLines: { html: string; end: string; paragraph: RtfParagraph }[] = [];
+  const heldLines: { html: string; end: string; paragraph: RtfParagraph }[] = [];
   const holdLine = (end = "<br>") => {
     heldLines.push({ html, end, paragraph: state.paragraph });
     // Count each break as a space until its paragraph ends.
@@ -913,17 +959,23 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
       throw new PreviewError({ code: "rtf-too-much-content" });
   };
   const resolveLines = () => {
-    if (!heldLines.length) return;
+    if (heldLines.length <= state.lineStart) return;
     let resolved = "";
-    for (const line of heldLines) {
+    for (let i = state.lineStart; i < heldLines.length; i++) {
+      const line = heldLines[i]!;
       resolved += line.html + (isRtfTableParagraph(line.paragraph) ? " " : line.end);
       completedLength -= line.html.length + 1;
     }
     html = resolved + html;
-    heldLines = [];
+    heldLines.length = state.lineStart;
     checkLength();
   };
   const finishPage = () => {
+    // A page break consumes pending lines from every enclosing text box.
+    if (state.lineStart) {
+      for (const group of stack) group.lineStart = 0;
+      state.lineStart = 0;
+    }
     resolveLines();
     if (pages.length >= 500) throw new PreviewError({ code: "rtf-too-many-pages" });
     pages.push({
@@ -1046,6 +1098,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
       }
       const parent = stack.pop();
       if (!parent) throw new PreviewError({ code: "rtf-damaged" });
+      if (state.paragraph.textBox) resolveLines();
       closeRtfParagraph(state.paragraph, parent.paragraph);
       state = parent;
     } else if (char === "\\") {
@@ -1198,6 +1251,10 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
         state.paragraph.inTable = word === "intbl" || state.storyInTable;
         if (word === "pard") state.pageBreakBefore = false;
       } else if (word === "shptxt") {
+        // nestedRowEnd points into the outer lines, which stay held while the box is open.
+        if (heldLines.length > state.lineStart) nestedRowEnd = -1;
+        // Paragraph breaks inside the box must leave the outer paragraph pending.
+        state.lineStart = heldLines.length;
         state.paragraph.textBox = true;
         state.storyInTable = state.paragraph.inTable;
       } else if (word === "plain")

@@ -5,19 +5,18 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BASE_TABLE_LIST_ROUTE,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
   baseTableRoute,
   type AppSummary,
-  type EnvironmentId,
-  type EnvironmentMachineKind,
   type MovedOutProjectNotice,
   type ProjectDbTablesResult,
-  type ProjectId,
   type ProjectMoveOriginMapping,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 
 export interface MobileDirectEnvironment {
   readonly environmentId: EnvironmentId;

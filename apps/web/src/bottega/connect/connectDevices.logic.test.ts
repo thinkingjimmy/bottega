@@ -5,14 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  CLOUD_CONNECT_SUBJECT,
-  DEFAULT_SERVER_SETTINGS,
-  EnvironmentId,
-  ORCHESTRATION_PROTOCOL_VERSION,
-  type AuthAccessSnapshot,
-  type ServerConfig,
-} from "@t3tools/contracts";
+import { CLOUD_CONNECT_SUBJECT, type AuthAccessSnapshot } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts/environment";
+import type { ServerConfig } from "@t3tools/contracts/server";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { resolveSignOutHostSettingsPatch } from "@t3tools/shared/bottega/connect";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";

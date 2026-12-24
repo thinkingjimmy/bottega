@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { GripVerticalIcon } from "lucide-react";
 import { useLayoutEffect } from "react";
 import { createPortal } from "react-dom";

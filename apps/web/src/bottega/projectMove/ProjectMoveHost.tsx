@@ -10,15 +10,11 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  BOTTEGA_BASE_APP_ID,
-  type EnvironmentId,
-  type ProjectId,
-  type ProjectMoveStatus,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID, type ProjectMoveStatus } from "@t3tools/contracts/bottega";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef } from "react";
 

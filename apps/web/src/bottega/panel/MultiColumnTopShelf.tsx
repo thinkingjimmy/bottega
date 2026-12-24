@@ -7,7 +7,8 @@
 
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
-import type { PreviewSessionSnapshot, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { MessageSquareIcon } from "lucide-react";
 
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";

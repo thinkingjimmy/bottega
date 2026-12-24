@@ -1,5 +1,5 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 // bottega: Exercise Multi-column direct reveal quota enforcement, sticky container fallback, and preview toggle.
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 

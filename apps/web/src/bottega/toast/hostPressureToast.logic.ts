@@ -10,12 +10,12 @@ import {
   macOSMemoryMessage,
   shownHostPressureKinds,
 } from "@t3tools/client-runtime/host-pressure-dismissals";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   HostPressure,
   HostPressureAgent,
   HostPressureKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/resourceTelemetry";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "~/i18n/messages";

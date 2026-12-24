@@ -6,20 +6,19 @@
  */
 
 import { describe, expect, it } from "@effect/vitest";
+import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthOrchestrationOperateScope,
-  AuthOrchestrationReadScope,
   OpenArtifactId,
-  ProjectId,
   SPACE_FOLDER_DESCRIPTION_MAX_LENGTH,
   SPACE_FOLDER_NAME_MAX_LENGTH,
   SpaceFolderId,
-  WS_METHODS,
   formatBaseSpaceFolderItemKey,
   parseBaseSpaceFolderItemKey,
   type OpenArtifactSummary,
   type SpaceFolderChanged,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

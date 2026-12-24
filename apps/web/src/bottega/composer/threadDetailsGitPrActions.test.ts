@@ -4,7 +4,7 @@
  * [POS]: Tests the checkout controls independently from live PR actions.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { VcsStatusResult } from "@t3tools/contracts";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
 import { describe, expect, it } from "vite-plus/test";
 
 import { threadChangesComparison } from "./openThreadChangesInDiffPanel";

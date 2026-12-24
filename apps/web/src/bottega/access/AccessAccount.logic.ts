@@ -6,7 +6,8 @@
  */
 
 import { planEndsAt } from "@t3tools/client-runtime/bottega/connect-plan";
-import type { EnvironmentId, RelayClientPlanResponse } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RelayClientPlanResponse } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 
 export const SharingAccountProfile = Schema.Struct({ id: Schema.String, label: Schema.String });

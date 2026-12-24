@@ -10,7 +10,7 @@ import {
   resolveProviderSkillSourceKind,
   type ProviderSkillSourceKind,
 } from "@t3tools/client-runtime/providerSkills";
-import type { BottegaComposerSkillId } from "@t3tools/contracts";
+import type { BottegaComposerSkillId } from "@t3tools/contracts/composerContext";
 
 import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../../components/EnvironmentMachineSymbol";
 import { PierreEntryIcon } from "../../../components/PierreEntryIcon";

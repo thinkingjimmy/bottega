@@ -6,6 +6,7 @@
  */
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
@@ -13,9 +14,8 @@ import {
   type AppRef,
   type BaseHeader,
   type BaseHeaderInsets,
-  type EnvironmentId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { isAppDetailGrantExpired } from "@t3tools/client-runtime/bottega/app-rpc";
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { Link, useNavigate } from "@tanstack/react-router";

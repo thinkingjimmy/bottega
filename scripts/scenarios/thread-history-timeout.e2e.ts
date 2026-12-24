@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 /// <reference lib="dom" />
-import { CommandId, MessageId, ThreadId } from "@t3tools/contracts";
+import { CommandId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";

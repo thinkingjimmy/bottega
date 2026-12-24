@@ -14,15 +14,14 @@ import {
 } from "@react-navigation/native";
 import { appAiModelOptions } from "@t3tools/client-runtime/bottega/app-rpc";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   AppRef,
-  AuthFilesystemReadScope,
-  AuthOrchestrationOperateScope,
   BASE_TABLE_LIST_ROUTE,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
   baseTableRoute,
-  EnvironmentId,
   type AppDetail,
   type BaseDock,
   type BaseDockAction,
@@ -31,8 +30,8 @@ import {
   type BaseMenuAction,
   type BaseSearchCommand,
   type BaseSearchState,
-  type ModelSelection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { baseTargetFromRoute } from "@t3tools/contracts/baseRoutes";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import * as Schema from "effect/Schema";

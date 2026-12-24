@@ -8,14 +8,14 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { IssueTrackerConnection, IssueTrackerConnectionList } from "@t3tools/contracts/issue";
 import type {
-  EnvironmentId,
-  IssueTrackerConnection,
-  IssueTrackerConnectionList,
   SourceControlDiscoveryResult,
   SourceControlProviderDiscoveryItem,
-} from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+} from "@t3tools/contracts/sourceControl";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { part, plural, useGT, useMessages } from "gt-react-native";
 import { useCallback, useContext, useState, type ReactNode } from "react";
 import { AppState, Platform, View } from "react-native";

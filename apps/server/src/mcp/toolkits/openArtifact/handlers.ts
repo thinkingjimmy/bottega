@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BOTTEGA_OPEN_ARTIFACT_TOOLS, OrchestratorMcpFailure } from "@t3tools/contracts";
+import { BOTTEGA_OPEN_ARTIFACT_TOOLS } from "@t3tools/contracts/bottega";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
 import { OpenArtifact } from "../../../openArtifact/Adapter.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";

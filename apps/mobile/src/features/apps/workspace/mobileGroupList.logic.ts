@@ -39,12 +39,8 @@ import {
   hasUnseenCompletion,
   resolveThreadListRowStatus as resolveSharedThreadListRowStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import {
-  sameThreadGroup,
-  type EnvironmentId,
-  type ProjectId,
-  type ThreadGroup,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { sameThreadGroup, type ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import { mSource, msg, part, plural } from "gt-react-native";
 
 import type { MessageResolver } from "../../../i18n/messages";

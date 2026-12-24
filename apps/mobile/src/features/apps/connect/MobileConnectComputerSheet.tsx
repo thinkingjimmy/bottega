@@ -7,7 +7,8 @@
 
 import { isOfflineLikeAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import { connectionErrorText } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";

@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BOTTEGA_BASE_APP_ID, ProjectId, type AppSummary } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID, type AppSummary } from "@t3tools/contracts/bottega";
 import { expect, it } from "vite-plus/test";
 import { appSidebarPin } from "./appNavigation.logic";
 

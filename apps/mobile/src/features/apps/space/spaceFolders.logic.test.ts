@@ -5,26 +5,23 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentId, ProjectId, type IsoDateTime } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
   OpenArtifactId,
-  ProjectId,
   SPACE_FOLDER_DESCRIPTION_MAX_LENGTH,
   SPACE_FOLDER_NAME_MAX_LENGTH,
   SpaceFolderId,
   formatBaseSpaceFolderItemKey,
   type AppSummary,
-  type IsoDateTime,
   type SpaceFolderSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildFolderDeletePlan,
   buildMobileSpaceFoldersIndex,
   buildMoveFolderTree,
-  buildSpaceProjectRows,
   countFolderContents,
   filterSpaceItemsForLocation,
   getBackLocation,
@@ -40,6 +37,8 @@ import {
   resolveEffectiveSpaceLocation,
   resolveFolderDefaultDesignSystem,
   resolveHomeCreationProjectKey,
+  resolveSpaceCreationProject,
+  resolveSpaceCreationTarget,
   resolveMoveSheetCatalogStatus,
   spaceFolderKey,
   toSpaceFolderItemRef,
@@ -383,28 +382,72 @@ describe("spaceFolders.logic", () => {
     ).toBe(spaceFolderKey(ENV_1, FLD_WEB_Q3));
   });
 
-  it("builds ALL real project rows directly without collapsing plus Personal drafts with accurate counts", () => {
-    const rows = buildSpaceProjectRows({
-      projects: PROJECTS,
-      folders: INDEX.folders,
-      items: ITEMS,
-      includePersonalDrafts: true,
-      personalDraftsLabel: "Personal drafts",
-    });
+  it("keeps chat and table creation on the chosen device even when only a different host has scratch", () => {
+    const scratch = PROJECTS[1]!;
+    const writable = new Map(PROJECTS.map((project) => [project.key, project]));
+    const personal = [{ environmentId: ENV_1, projectId: scratch.projectId }];
+    const home = {
+      homeProjectKey: PERSONAL_PROJECT_KEY,
+      writable,
+      personalEnvironmentId: ENV_2,
+    };
+    const target = resolveSpaceCreationTarget({ kind: "home" }, null, home);
+    expect(target).toEqual({ environmentId: ENV_2, projectId: null });
+    const all = {
+      kind: "project" as const,
+      projectKey: scratch.key,
+      projectGroup: "group:shared",
+      ...personal[0]!,
+    };
+    const other = { environmentId: ENV_2, projectId: PROJ_WEB };
+    expect(resolveSpaceCreationTarget(all, other, home)).toEqual(other);
+    expect(resolveSpaceCreationTarget(all, null, home)).toBeUndefined();
+    expect(resolveSpaceCreationProject(writable, personal, ENV_2, null)).toBeUndefined();
+    expect(resolveSpaceCreationProject(writable, personal, ENV_1, null)?.key).toBe(scratch.key);
+    expect(resolveSpaceCreationProject(writable, personal, ENV_1, PROJ_WEB)?.key).toBe(
+      PROJECTS[0]!.key,
+    );
+  });
 
+  it("does not show another device's personal folders or creations without a matching catalog", () => {
+    const location = {
+      kind: "project" as const,
+      projectId: null,
+      environmentId: EnvironmentId.make("env-offline"),
+      projectKey: PERSONAL_PROJECT_KEY,
+    };
+    expect(listChildFoldersForLocation(location, INDEX.folders)).toEqual([]);
     expect(
-      rows.map((row) => ({
-        title: row.title,
-        isPersonal: row.isPersonal,
-        topFolders: row.topLevelFolderCount,
-        items: row.itemCount,
-      })),
-    ).toEqual([
-      // Only top-level folders (FLD_WEB, FLD_WEB_EMPTY) count toward topLevelFolderCount; nested folders do not double-count.
-      { title: "bottega-web", isPersonal: false, topFolders: 2, items: 6 },
-      { title: "product-ops", isPersonal: false, topFolders: 1, items: 1 },
-      { title: "Personal drafts", isPersonal: true, topFolders: 2, items: 3 },
-    ]);
+      filterSpaceItemsForLocation({
+        ...INDEX,
+        location,
+        items: ITEMS,
+        filter: { ...DEFAULT_SPACE_FILTER_STATE, query: "Personal" },
+      }),
+    ).toEqual([]);
+  });
+
+  it("scopes personal folders and items to the selected device", () => {
+    const location = {
+      kind: "project" as const,
+      projectId: null,
+      environmentId: ENV_2,
+      projectKey: PERSONAL_PROJECT_KEY,
+    };
+    const projectScope = new Set([`personal:${ENV_2}`]);
+    expect(
+      listChildFoldersForLocation(location, INDEX.folders, projectScope).map(
+        (folder) => folder.environmentId,
+      ),
+    ).toEqual([ENV_2]);
+    const visible = filterSpaceItemsForLocation({
+      ...INDEX,
+      location,
+      projectScope,
+      items: ITEMS,
+      filter: { ...DEFAULT_SPACE_FILTER_STATE, query: "Personal" },
+    });
+    expect(visible.map((item) => item.title)).toEqual(["Remote Host Personal DS"]);
   });
 
   it("scopes items across Home, Project root (unfiled vs search), and Subfolder (direct vs descendants vs whole project)", () => {
@@ -741,6 +784,7 @@ describe("spaceFolders.logic", () => {
       getBackLocation(
         {
           kind: "folder",
+          projectGroup: "group:web",
           environmentId: ENV_1,
           projectId: PROJ_WEB,
           projectKey: spaceProjectKey(ENV_1, PROJ_WEB),
@@ -748,7 +792,7 @@ describe("spaceFolders.logic", () => {
         },
         INDEX.foldersByKey,
       ),
-    ).toMatchObject({ kind: "project", projectId: PROJ_WEB });
+    ).toMatchObject({ kind: "project", projectId: PROJ_WEB, projectGroup: "group:web" });
 
     // Stale deleted folder falls back gracefully to its project root.
     expect(

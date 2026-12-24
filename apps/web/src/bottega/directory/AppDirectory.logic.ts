@@ -5,8 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BOTTEGA_BASE_APP_ID, type AppSummary, type EnvironmentId } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_APP_ID, type AppSummary } from "@t3tools/contracts/bottega";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 export function directoryEnvironmentIds(
   primary: EnvironmentId | null,

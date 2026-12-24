@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { ProviderDriverKind, type SidebarProjectSortOrder } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { SidebarProjectSortOrder } from "@t3tools/contracts/settings";
 import { msg, type Msg } from "gt-react";
 
 export type PreviewThreadStatus = "attention" | "working" | "done" | "idle";

@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BOTTEGA_UI_REVIEW_TOOLS, OrchestratorMcpFailure } from "@t3tools/contracts";
+import { BOTTEGA_UI_REVIEW_TOOLS } from "@t3tools/contracts/bottega";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { UiReviewService } from "../../../bottega/uiReview/UiReviewService.ts";

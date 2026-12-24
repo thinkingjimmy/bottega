@@ -14,13 +14,15 @@ import {
   OPEN_ARTIFACT_TYPE_IDS,
   OpenArtifactId,
   type OpenArtifactTypeId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import { FetchHttpClient, HttpBody, HttpClient } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpBody from "effect/http/HttpBody";
+import * as HttpClient from "effect/http/HttpClient";
 import { chromium } from "playwright-core";
 import { startDaemon, type Daemon } from "./Daemon.ts";
 import { connectHarness } from "./Harness.ts";

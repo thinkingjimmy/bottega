@@ -5,8 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId, ProjectId, type AppDetail } from "@t3tools/contracts";
-import { AtomRegistry } from "effect/reactivity";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { AppDetail } from "@t3tools/contracts/bottega";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createPortal } from "react-dom";
 import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";

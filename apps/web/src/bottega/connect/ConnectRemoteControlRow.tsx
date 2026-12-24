@@ -6,7 +6,7 @@
  */
 
 import { connectPlanStatusAt } from "@t3tools/client-runtime/bottega/connect-plan";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT } from "gt-react";
 import { type ReactNode, useState } from "react";
 

@@ -4,7 +4,7 @@
  * [POS]: apps/web/src/bottega/connect's failure view for saved environments; CloudEnvironmentConnectList uses it so a failing machine shows the same diagnosis as Settings instead of one truncated error line.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react";
 import { type ReactNode, useState } from "react";
 

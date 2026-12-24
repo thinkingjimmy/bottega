@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentRequestInvalidError } from "@t3tools/contracts";
+import { EnvironmentRequestInvalidError } from "@t3tools/contracts/environmentHttp";
 import * as Schema from "effect/Schema";
 
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);

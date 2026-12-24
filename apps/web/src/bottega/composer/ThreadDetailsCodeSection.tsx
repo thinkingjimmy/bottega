@@ -22,15 +22,11 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
 import { useAtomValue } from "@effect/atom-react";
-import type {
-  EnvironmentId,
-  ProjectId,
-  ScopedThreadRef,
-  TaskFolder,
-  ThreadId,
-  ThreadPullRequestLink,
-  VcsStatusResult,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+import type { TaskFolder } from "@t3tools/contracts/workspaceFolders";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { FolderGitIcon, PinOffIcon, PlusIcon } from "~/bottega/icons";

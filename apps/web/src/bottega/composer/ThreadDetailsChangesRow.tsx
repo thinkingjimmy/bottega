@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
-import type { PullRequestChangeBreakdown, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PullRequestChangeBreakdown } from "@t3tools/contracts/pullRequest";
 import { T, useGT } from "gt-react";
 import { ChevronRightIcon, FileDiffIcon } from "~/bottega/icons";
 import { useId } from "react";

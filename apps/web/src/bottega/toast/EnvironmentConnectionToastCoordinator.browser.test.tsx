@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

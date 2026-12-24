@@ -9,7 +9,7 @@ import {
   APP_ASSET_ROUTE_PREFIX,
   APP_FILE_ROUTE_PREFIX,
   APP_RUNTIME_VERSION,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 
 const APP_RUNTIME_PREFIX = `/api/app-runtime/${APP_RUNTIME_VERSION}`;
 

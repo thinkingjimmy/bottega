@@ -4,12 +4,8 @@
  * [POS]: Shares the host's stash across WebSocket sessions.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  MAX_STASH_ENTRIES,
-  PromptStashError,
-  SharedStashedPrompt,
-  type StashedPrompt,
-} from "@t3tools/contracts";
+import { MAX_STASH_ENTRIES, PromptStashError } from "@t3tools/contracts/bottega";
+import { SharedStashedPrompt, type StashedPrompt } from "@t3tools/contracts/composerContext";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Reactivity from "effect/reactivity/Reactivity";

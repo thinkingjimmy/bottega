@@ -4,13 +4,12 @@
  * [POS]: Presents child input, goals, stop requests, provider extensions, and branch changes.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   OrchestrationV2ProviderGoal,
   OrchestrationV2ProviderSession,
-  ProviderDriverKind,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   sideThreadOpenIntentOf,

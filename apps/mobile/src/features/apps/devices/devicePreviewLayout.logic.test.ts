@@ -4,7 +4,7 @@
  * [POS]: Unit tests for apps/mobile/src/features/apps/devices/devicePreviewLayout.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ThreadDevicePreview } from "../../devices/threadDevicePreviews";

@@ -5,13 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
   baseTableRoute,
-  type EnvironmentId,
   type OpenArtifactTypeId,
-  type ProjectId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 
 import type { AppSymbolName } from "../../../components/ui/AppSymbol";
 import { collectPublishedDirectoryApps } from "./mobileAppsDirectory.logic";

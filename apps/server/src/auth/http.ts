@@ -2,16 +2,21 @@ import {
   authScopeRequiredResponse,
   AuthAccessTokenType,
   AuthAccessWriteScope,
-  // bottega: Atomic Connect sign-out writes settings and revokes Connect access together.
   AuthSettingsWriteScope,
   AuthStandardClientScopes,
   AuthGrantScope,
+  mcpClientScopes,
+} from "@t3tools/contracts/auth";
+import {
+  EnvironmentHttpForbiddenError,
+  EnvironmentScopeRequiredError,
+} from "@t3tools/contracts/environmentConnectHttp";
+import {
   EnvironmentAuthInvalidError,
   type EnvironmentAuthCredentialFailureReason,
   type EnvironmentAuthInvalidReason,
   EnvironmentConnectApprovalPendingError,
   EnvironmentHttpApi,
-  EnvironmentHttpForbiddenError,
   EnvironmentInternalError,
   type EnvironmentInternalErrorReason,
   EnvironmentOperationForbiddenError,
@@ -19,17 +24,13 @@ import {
   type EnvironmentRequestInvalidReason,
   EnvironmentResourceNotFoundError,
   type EnvironmentResourceNotFoundReason,
-  EnvironmentScopeRequiredError,
   EnvironmentAuthenticatedAuth,
   EnvironmentAuthenticatedPrincipal,
-  mcpClientScopes,
-} from "@t3tools/contracts";
-import type {
-  AuthEnvironmentScope,
-  // bottega: Forward Connect refusal reasons on HTTP 401 auth_invalid responses.
-  ConnectPeerRefusalReason,
-  DpopFailureReason,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environmentHttp";
+import type { AuthEnvironmentScope } from "@t3tools/contracts/auth";
+import type { DpopFailureReason } from "@t3tools/contracts/baseSchemas";
+// bottega: Forward Connect refusal reasons on HTTP 401 auth_invalid responses.
+import type { ConnectPeerRefusalReason } from "@t3tools/contracts/bottega";
 // bottega: Connect peer access policy and atomic sign-out orchestration live in Bottega's own module.
 // bottega: Atomic Connect device sign-out and peer-link session revocation handlers.
 import {
@@ -47,7 +48,8 @@ import * as Schema from "effect/Schema";
 import * as Layer from "effect/Layer";
 import * as Cookies from "effect/http/Cookies";
 import * as HttpEffect from "effect/http/HttpEffect";
-import { HttpServerRequest, HttpServerResponse } from "effect/http";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";

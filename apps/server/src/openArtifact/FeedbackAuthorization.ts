@@ -16,23 +16,26 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import { constVoid } from "effect/Function";
+import * as Function from "effect/Function";
 import * as Layer from "effect/Layer";
-import { FetchHttpClient, Headers, HttpBody, HttpClient } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as Headers from "effect/http/Headers";
+import * as HttpBody from "effect/http/HttpBody";
+import * as HttpClient from "effect/http/HttpClient";
 import * as Socket from "effect/socket/Socket";
 import type { Frame, Page, Request } from "playwright-core";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   isOpenArtifactTypeId,
   OpenArtifactId,
   OpenArtifactLibraryError,
   type OpenArtifactTypeId,
   OpenArtifactTypeIdSchema,
-  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   SpaceArtifactToolbarActionSchema,
   type SpaceArtifactToolbarAction,
   type SpaceArtifactToolbarConfig,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts/chatAttachment";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
 import {
   buildSpaceArtifactToolbarRuntimeHelper,
@@ -1009,7 +1012,7 @@ const make = Effect.gen(function* () {
               if (!(await isVerifiedAskFrame(source?.frame))) return;
               bridge?.onAskAgent({ artifactId, sessionId: authorized.sessionId });
             })
-            .catch(constVoid);
+            .catch(Function.constVoid);
           await page
             .exposeBinding("__bottegaSpaceToolbarAction", async (source, rawAction: unknown) => {
               if (!isSpaceToolbarAction(rawAction)) return;
@@ -1031,7 +1034,7 @@ const make = Effect.gen(function* () {
                 sessionId: authorized.sessionId,
               });
             })
-            .catch(constVoid);
+            .catch(Function.constVoid);
           await page
             .exposeBinding("__bottegaSpaceToolbarReady", async (source) => {
               if (source?.frame !== page.mainFrame()) return;
@@ -1048,7 +1051,7 @@ const make = Effect.gen(function* () {
                 sessionId,
               });
             })
-            .catch(constVoid);
+            .catch(Function.constVoid);
           await page
             .exposeBinding("__bottegaSpaceToolbarError", async (source) => {
               if (source?.frame !== page.mainFrame()) return;
@@ -1064,11 +1067,11 @@ const make = Effect.gen(function* () {
                 sessionId,
               });
             })
-            .catch(constVoid);
+            .catch(Function.constVoid);
         }
         await page
           .addInitScript(artifactShellBridgeScript(mode, initialSpaceToolbar))
-          .catch(constVoid);
+          .catch(Function.constVoid);
         // An already-loaded server-owned Electron page missed future addInitScript/domcontentloaded hooks,
         // so initialize the current verified Shell document immediately and idempotently.
         const activeOnAttach = URL.parse(page.url());
@@ -1087,7 +1090,7 @@ const make = Effect.gen(function* () {
             );
             await mainFrame
               .evaluate(artifactShellBridgeScript(mode, latestToolbar))
-              .catch(constVoid);
+              .catch(Function.constVoid);
           }
         }
       }
@@ -1186,7 +1189,7 @@ const make = Effect.gen(function* () {
               onForwarded?.();
             }
           } catch {
-            await route.abort("failed").catch(constVoid);
+            await route.abort("failed").catch(Function.constVoid);
           }
         },
       );

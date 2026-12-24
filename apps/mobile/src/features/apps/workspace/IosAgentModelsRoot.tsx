@@ -5,12 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { getPromptControlledTraits } from "@t3tools/client-runtime/model-traits";
-import type {
-  ModelSelection,
-  ProviderOptionDescriptor,
-  RuntimeMode,
-  ServerProvider,
-} from "@t3tools/contracts";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import {
   getProviderOptionCurrentLabel,
   getProviderOptionCurrentValue,

@@ -1,5 +1,6 @@
 import { threadReferenceRef } from "@t3tools/client-runtime/thread-origin";
-import type { EnvironmentId, OrchestrationV2ThreadReference, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadReference } from "@t3tools/contracts/orchestrationV2";
 // bottega: Keep new one-click thread origin links hidden pending product review.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useGT } from "gt-react";

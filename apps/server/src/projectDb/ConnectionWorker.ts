@@ -8,7 +8,7 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- Process exit and the operation deadline arbitrate access to SQLite.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeSea from "node:sea";
-import { ProjectDbError, ProjectDbMigrationMetadata } from "@t3tools/contracts";
+import { ProjectDbError, ProjectDbMigrationMetadata } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 import { workerSource, type FromWorker, type Operations, type ToWorker } from "./worker/Host.ts";
 import type { CommittedMigration } from "./worker/Migrator.ts";

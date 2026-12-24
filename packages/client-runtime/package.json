@@ -68,6 +68,10 @@
       "types": "./src/bottega/messagePullRequestCard.ts",
       "default": "./src/bottega/messagePullRequestCard.ts"
     },
+    "./bottega/snooze-timeline": {
+      "types": "./src/bottega/snoozeTimeline.ts",
+      "default": "./src/bottega/snoozeTimeline.ts"
+    },
     "./bottega/steady-shell-always-on": {
       "types": "./src/bottega/steadyShellAlwaysOn.ts",
       "default": "./src/bottega/steadyShellAlwaysOn.ts"
@@ -1063,6 +1067,11 @@
     "./review-diff-reuse": {
       "types": "./src/reviewDiffReuse.ts",
       "default": "./src/reviewDiffReuse.ts"
+    },
+    "./state/saved-drafts": "./src/state/savedDrafts.ts",
+    "./work-log/run-folds": {
+      "types": "./src/work-log/runFolds.ts",
+      "default": "./src/work-log/runFolds.ts"
     }
   },
   "scripts": {

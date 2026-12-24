@@ -9,7 +9,7 @@ import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import type { ReactNode } from "react";
 

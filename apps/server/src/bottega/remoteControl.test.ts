@@ -13,7 +13,7 @@ import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 import * as DateTime from "effect/DateTime";
 
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import { makeDpopKey } from "../auth/dpop.testkit.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";

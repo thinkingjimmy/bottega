@@ -4,8 +4,9 @@
  * [POS]: The final step of a snooze with a note. Drafts live only in this dialog.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { calendarDay } from "@t3tools/client-runtime/bottega/snooze-timeline";
 import { isIndefiniteSnooze } from "@t3tools/client-runtime/state/thread-settled";
-import { MAX_SNOOZE_NOTE_LENGTH } from "@t3tools/contracts";
+import { MAX_SNOOZE_NOTE_LENGTH } from "@t3tools/contracts/bottega";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { useGT } from "gt-react";
 import { SendIcon, XIcon } from "lucide-react";
@@ -16,7 +17,7 @@ import { Dialog, DialogPopup, DialogTitle } from "~/components/ui/dialog";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-import { calendarDay, Postcard } from "./Postcard";
+import { Postcard } from "./Postcard";
 import styles from "./postcard.module.css";
 
 export function SnoozeLetterDialog({

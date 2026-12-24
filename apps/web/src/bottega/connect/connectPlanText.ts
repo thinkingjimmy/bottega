@@ -12,7 +12,7 @@ import {
   formatPlanPrice,
 } from "@t3tools/client-runtime/bottega/connect-plan";
 import { BOTTEGA_CONNECT_NAME } from "@t3tools/shared/bottega/brand";
-import type { BillingOfferView, BillingPlan } from "@t3tools/contracts";
+import type { BillingOfferView, BillingPlan } from "@t3tools/contracts/bottega";
 import { part, plural, useGT, useLocale } from "gt-react";
 
 import { formatPlanDate, formatPlanDay } from "./connectPlan.logic";

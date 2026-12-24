@@ -6,7 +6,7 @@
  */
 
 import { Toolbar } from "@base-ui/react/toolbar";
-import type { ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { useGT, useMessages } from "gt-react";
 import { EllipsisIcon, StarIcon } from "~/bottega/icons";
 import type { ReactNode } from "react";

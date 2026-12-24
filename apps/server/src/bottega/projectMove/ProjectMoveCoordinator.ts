@@ -16,13 +16,18 @@ import {
   EnvironmentId,
   EventId,
   IsoDateTime,
+  ProjectId,
+  type RunId,
+  ScheduledTaskId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import {
   MovedOutProjectNotice,
-  ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES,
   PEER_LINK_PROJECT_MOVE_ROUTE_PREFIX,
   PROJECT_MOVE_CHUNK_BYTES,
   PROJECT_MOVE_MAX_BYTES,
   PROJECT_MOVE_MAX_ENTRIES,
-  ProjectId,
   type ProjectMoveAcceptProposalInput,
   type ProjectMoveAcceptProposalResult,
   type ProjectMoveBlocker,
@@ -52,13 +57,10 @@ import {
   type ProjectMoveStatus,
   type ProjectMoveStreamEvent,
   ProjectMovedOutError,
-  type ProjectScript,
-  type RunId,
-  ScheduledTaskId,
-  ThreadId,
-  TurnItemId,
   pickProjectMoveSettingsWhitelist,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import { ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES } from "@t3tools/contracts/orchestrationV2";
+import type { ProjectScript } from "@t3tools/contracts/project";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { normalizeProjectPathForComparison } from "@t3tools/shared/path";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";

@@ -5,11 +5,11 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  EnvironmentId,
   ORCHESTRATION_PROTOCOL_VERSION,
   type ExecutionEnvironmentDescriptor,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environment";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 

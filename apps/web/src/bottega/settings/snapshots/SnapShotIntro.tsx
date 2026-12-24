@@ -8,7 +8,7 @@ import {
   isModifierPairShortcut,
   snapShotShortcutModifierPair,
   type SnapShotShortcut,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import { useGT } from "gt-react";
 import { PauseIcon, PlayIcon, RotateCcwIcon, SkipBackIcon } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";

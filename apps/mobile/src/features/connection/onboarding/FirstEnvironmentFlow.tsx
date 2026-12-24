@@ -8,7 +8,7 @@
 import { RELAY_ROUTE_ID } from "@t3tools/client-runtime/connection";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 

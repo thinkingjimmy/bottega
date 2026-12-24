@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import {
   BOTTEGA_COMPOSER_SKILLS,
   isBottegaSkillForProject,
@@ -12,10 +13,9 @@ import {
   openArtifactTypeForComposerSkill,
   type BottegaAppEditTarget,
   type BottegaComposerSkillId,
-  type BottegaDesignOptions,
   type BottegaSkillContextRecord,
-  type ScopedProjectRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { isComposerSkillVisible } from "@t3tools/shared/bottegaFeatures";
 import {
   bottegaComposerSkillLabels,

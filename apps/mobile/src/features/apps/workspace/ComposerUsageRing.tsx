@@ -7,12 +7,9 @@
 
 import { useNavigation } from "@react-navigation/native";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
-import type {
-  EnvironmentId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  UsageLimitsReport,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { UsageLimitsReport } from "@t3tools/contracts/providerUsageLimits";
 import { formatTokens } from "@t3tools/shared/usageFormat";
 import { paceOf, remainingPercent, resetCountdown } from "@t3tools/shared/usageLimits";
 import { formatDuration } from "@t3tools/shared/usageLimitsCopy";

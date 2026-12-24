@@ -7,6 +7,8 @@
 
 // oxlint-disable effecttsgo/node-builtin-import -- App assets are local files served through the HTTP boundary.
 import * as NodeFSP from "node:fs/promises";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   APP_ASSET_ROUTE_PREFIX,
   APP_FILE_ROUTE_PREFIX,
@@ -15,9 +17,7 @@ import {
   AppFileId,
   AppRef,
   AppRelativePath,
-  AuthOrchestrationReadScope,
-  ProjectId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { bottegaDesktopScheme } from "@t3tools/shared/bottega/brand";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -26,7 +26,9 @@ import * as Mime from "effect/http/Mime";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import { parseSingleByteRange } from "../bottega/byteRange.ts";
 import { mediaMimeByFilename } from "../bottega/mediaSniff.ts";

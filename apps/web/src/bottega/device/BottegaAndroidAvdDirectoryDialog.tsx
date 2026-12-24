@@ -13,12 +13,12 @@ import {
   ensureBrowseDirectoryPath,
   getBrowseParentPath,
 } from "@t3tools/client-runtime/state/projects";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   AndroidAvdDirectoryChoice,
   DeviceInspectAndroidAvdDirectoryResult,
-  EnvironmentId,
-  ServerSettingsPatch,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { ServerSettingsPatch } from "@t3tools/contracts/settings";
 import { resolvePastedPath } from "@t3tools/shared/path";
 import * as Cause from "effect/Cause";
 import { type M, T, Var, part, plural, useGT, useMessages } from "gt-react";

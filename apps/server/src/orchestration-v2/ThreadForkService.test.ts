@@ -5,16 +5,18 @@ import {
   EnvironmentId,
   GitRefName,
   MessageId,
-  type ModelSelection,
-  type OrchestrationV2AppThread,
-  type OrchestrationV2Run,
-  type OrchestrationV2ThreadProjection,
   ProjectId,
-  ProviderInstanceId,
   ProviderThreadId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type {
+  OrchestrationV2AppThread,
+  OrchestrationV2Run,
+  OrchestrationV2ThreadProjection,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
@@ -61,6 +63,16 @@ function makeSourceThread(): OrchestrationV2AppThread {
     lastVisitedAt: null,
     snoozedUntil,
     snoozedAt,
+    // bottega: A fork starts with no private mail, including receipts for earlier deliveries.
+    snoozeLetter: { text: "Pending", sentAt: DateTime.formatIso(snoozedAt) },
+    snoozeReceipts: [
+      {
+        text: "Read",
+        sentAt: DateTime.formatIso(sourceCreatedAt),
+        wokeAt: DateTime.formatIso(snoozedAt),
+        receivedAt: DateTime.formatIso(snoozedAt),
+      },
+    ],
     deletedAt: null,
   };
 }
@@ -195,6 +207,9 @@ it.effect("resets a fork's pin, snooze, settle and delegation state but keeps it
 
     assert.isNull(result.targetThread.snoozedUntil);
     assert.isNull(result.targetThread.snoozedAt);
+    // bottega: The owner's postcards stay in their original thread.
+    assert.isNull(result.targetThread.snoozeLetter);
+    assert.isUndefined(result.targetThread.snoozeReceipts);
     assert.isNull(result.targetThread.lastSnoozeWakeAt);
     assert.isNull(result.targetThread.pinnedAt);
     assert.isNull(result.targetThread.pinOrderKey);

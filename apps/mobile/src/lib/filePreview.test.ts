@@ -10,7 +10,7 @@ import {
 } from "../features/threads/ThreadMarkdownVideo";
 import { AudioFilePreview } from "../features/files/AudioFilePreview";
 import { MediaVideoPlayer } from "../components/MediaVideoPlayer";
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { acquireAudioSession, activateAudioSession, releaseAudioSession } from "./audioSession";
 import { ThreadFeed } from "../features/threads/ThreadFeed";
 import type { ThreadFeedEntry } from "@t3tools/client-runtime/work-log/thread-feed";
@@ -180,6 +180,11 @@ vi.mock("../features/apps/workspace/ThreadGroupMotion", () => ({
 // pull-request and composer-draft imports reach expo-crypto, which cannot load in jsdom.
 vi.mock("../features/apps/pullRequest/MessagePullRequestCards", () => ({
   MessagePullRequestCards: () => null,
+}));
+
+// bottega: The postcard imports a native SwiftUI picker that jsdom cannot load.
+vi.mock("../features/apps/workspace/MobileSnoozeLetter", () => ({
+  MobileSnoozeLetterNotice: () => null,
 }));
 
 vi.mock("../state/assets", () => ({

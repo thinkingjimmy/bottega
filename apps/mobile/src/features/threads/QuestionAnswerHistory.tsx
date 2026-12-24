@@ -5,12 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2UserInputQuestion } from "@t3tools/contracts/orchestrationV2";
 import type {
-  EnvironmentId,
-  OrchestrationV2UserInputQuestion,
   UserInputAttachmentAnswerPayload,
   UserInputAttachments,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerPolicy";
 import { Image } from "expo-image";
 import { useMessages } from "gt-react-native";
 import { Pressable, View } from "react-native";

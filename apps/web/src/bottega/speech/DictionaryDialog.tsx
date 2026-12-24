@@ -4,7 +4,7 @@
  * [POS]: Shared presentation for the local and environment dictionaries in voice Settings.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { SpeechCustomWords } from "@t3tools/contracts";
+import type { SpeechCustomWords } from "@t3tools/contracts/speech";
 import { T, useGT } from "gt-react";
 import { XIcon } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";

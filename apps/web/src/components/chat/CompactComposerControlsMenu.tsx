@@ -4,7 +4,7 @@
  * [POS]: Opens the permission picker from the compact footer layout.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { RuntimeMode } from "@t3tools/contracts";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { useGT } from "gt-react";
 import { memo, useRef } from "react";
 // bottega: Use the composer icon set.

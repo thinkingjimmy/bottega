@@ -9,7 +9,7 @@ import type {
   BottegaDesignMode,
   BottegaDesignOptions,
   BottegaDesignStyle,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { msg } from "gt-i18n";
 import {
   BOTTEGA_DESIGN_PRESET_META,

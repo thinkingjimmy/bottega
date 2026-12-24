@@ -4,7 +4,7 @@
  * [POS]: Eliminates repeat WAN fetches and reduces cold HTML render loads to a single compressed WS round trip without creating app-origin blob URLs.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 export const HTML_RENDER_CACHE_MAX_ENTRY_BYTES = 2 * 1024 * 1024;
 const HTML_RENDER_CACHE_MAX_TOTAL_BYTES = 50 * 1024 * 1024;

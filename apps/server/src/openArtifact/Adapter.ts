@@ -9,24 +9,15 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import { CommandId, ThreadId, TurnItemId, type ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  CommandId,
-  DEFAULT_RUNTIME_MODE,
   OpenArtifactId,
   OpenArtifactLibraryError,
   OpenArtifactTypeIdSchema,
-  OpenArtifactUnavailableError,
-  PreviewTabId,
-  ProviderInstanceId,
   SpaceFolderError,
   SpaceFolderId,
-  ThreadId,
-  TurnItemId,
   isOpenArtifactTypeId,
-  isProviderAvailable,
-  resolveProjectProviderInstanceEnabled,
   type BottegaDesignOptions,
-  type ModelSelection,
   type OpenArtifactChanged,
   type OpenArtifactCreateInput,
   type OpenArtifactDeleteInput,
@@ -42,13 +33,20 @@ import {
   type OpenArtifactSummary,
   type OpenArtifactTypeId,
   type OpenArtifactUpdateInput,
-  type PreviewOpenInput,
   type PreviewResolveArtifactInput,
   type PreviewResolveArtifactResult,
+} from "@t3tools/contracts/bottega";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import {
+  OpenArtifactUnavailableError,
+  PreviewTabId,
+  type PreviewOpenInput,
   type PreviewSessionSnapshot,
-  type ProjectId,
-  type RuntimeMode,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/preview";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { DEFAULT_RUNTIME_MODE, type RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import { isProviderAvailable } from "@t3tools/contracts/server";
+import { resolveProjectProviderInstanceEnabled } from "@t3tools/contracts/settings";
 import { resolveProjectDefaultProviderModelSelection } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
@@ -63,7 +61,9 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as SynchronizedRef from "effect/SynchronizedRef";
-import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as AssetSigner from "../assets/AssetSigner.ts";
 import * as ServerConfig from "../config.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";

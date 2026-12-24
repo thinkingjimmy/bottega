@@ -5,18 +5,18 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { ProjectId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
   BOTTEGA_BASE_TOOLS,
   type AppSummary,
-  type DeviceServiceState,
   type OpenArtifactTypeId,
-  type OrchestrationV2ThreadShell,
-  type OrchestrationV2TurnItem,
-  type ProjectId,
-  type ThreadId,
-  type TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { DeviceServiceState } from "@t3tools/contracts/device";
+import type {
+  OrchestrationV2ThreadShell,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
 import { baseTableFromRoute } from "@t3tools/contracts/baseRoutes";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";

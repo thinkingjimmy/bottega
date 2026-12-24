@@ -10,7 +10,7 @@ import {
   MultiColumnCrossProjectGroupPlacement,
   resolveDesktopWorkspaceLayout,
   type MultiColumnCrossProjectGroupPlacement as PlacementMode,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { msg, useGT, useMessages } from "gt-react";
 

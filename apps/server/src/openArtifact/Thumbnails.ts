@@ -5,16 +5,15 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  AuthOrchestrationReadScope,
-  OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX,
-  OpenArtifactId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX, OpenArtifactId } from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as AssetSigner from "../assets/AssetSigner.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import { requestUrl } from "../requestUrl.ts";

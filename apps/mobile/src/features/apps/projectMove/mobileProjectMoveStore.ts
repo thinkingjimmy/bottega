@@ -6,13 +6,9 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import type {
-  EnvironmentId,
-  MovedOutProjectNotice,
-  ProjectId,
-  ProjectMoveStatus,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { MovedOutProjectNotice, ProjectMoveStatus } from "@t3tools/contracts/bottega";
+import * as Atom from "effect/reactivity/Atom";
 
 import { appAtomRegistry } from "../../../state/atom-registry";
 import {

@@ -7,7 +7,9 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
-import type { DesktopUpdateState, EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { desktopDownloadPage } from "@t3tools/shared/cliRelease";
 import { useNavigate } from "@tanstack/react-router";

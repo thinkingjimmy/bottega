@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { type BaseMenu, type BaseMenuAction } from "@t3tools/contracts";
+import type { BaseMenu, BaseMenuAction } from "@t3tools/contracts/bottega";
 import { maxBaseHeaderTextLength, maxBaseTableNameLength } from "@t3tools/contracts/baseRoutes";
 
 export type BaseTableMenu = Extract<BaseMenu, { readonly mode: "table" }>;

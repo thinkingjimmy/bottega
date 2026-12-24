@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ContextMenuSource } from "@t3tools/contracts";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
 // Menus opened by openContextMenuOnKeyDown; a script-made event cannot reliably keep button -1.

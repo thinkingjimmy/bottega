@@ -20,7 +20,7 @@ import type {
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { hasUnseenRunFailure } from "@t3tools/client-runtime/state/thread-settled";
 import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
-import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT, useMessages } from "gt-react";
 import { WakeIcon, CircleCheckIcon, PinIcon, Undo2Icon } from "~/bottega/icons";
 import { memo, useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";

@@ -4,7 +4,8 @@
  * [POS]: Bottega Connect "switch to this computer": the client's part after the user chose a computer. It runs outside every screen, so leaving Settings neither stops the wait nor moves its deadline. remoteControlSwitchStore.ts connects it to the app.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId, RelayRemoteControlSwapId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RelayRemoteControlSwapId } from "@t3tools/contracts/bottega";
 
 import type { CloudLinkTarget } from "~/cloud/linkEnvironment";
 

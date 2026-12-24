@@ -7,7 +7,8 @@
 import { useSensor, useSensors, type DragStartEvent } from "@dnd-kit/core";
 import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { threadGroupName } from "@t3tools/client-runtime/state/thread-groups";
-import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useGT } from "gt-react";
 import { useLayoutEffect, useRef, useState } from "react";

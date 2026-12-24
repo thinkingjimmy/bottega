@@ -4,7 +4,8 @@
  * [POS]: Change statistics in the thread details pull request tooltip.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId, PullRequestDetail, PullRequestRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestDetail, PullRequestRef } from "@t3tools/contracts/pullRequest";
 import { part as gtPart, plural, useGT } from "gt-react";
 import { FileDiffIcon } from "lucide-react";
 

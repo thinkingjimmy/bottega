@@ -7,15 +7,14 @@
 
 import "~/index.css";
 
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
   OpenArtifactId,
-  ProjectId,
   SpaceFolderId,
   formatBaseSpaceFolderItemKey,
   type SpaceFolderCatalogSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { createContext, use, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -30,6 +29,8 @@ import type { SpaceFolderEnvironmentStatus } from "./spaceFolderRpc";
 import { buildSpaceFolderIndex, type SpaceFolderIndex } from "./spaceFolders.logic";
 import {
   parseSpaceRouteLocation,
+  returnParamsToSpaceSearch,
+  validateSpaceReturnParams,
   spaceLocationToSearch,
   type SpaceRouteSearch,
 } from "./spaceReturnLocation";
@@ -38,6 +39,8 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   runAppCommand: vi.fn(),
   items: [] as SpaceItem[],
+  sharedProjects: false,
+  emptyProjects: 0,
   folderSnapshots: [] as Array<{
     environmentId: EnvironmentId;
     snapshot: SpaceFolderCatalogSnapshot;
@@ -76,6 +79,7 @@ vi.mock("../../state/entities", async () => {
         id: "proj-1",
         title: "Bottega",
         workspaceRoot: "/work/bottega",
+        repositoryIdentity: { canonicalKey: "github.com/example/bottega", displayName: "Bottega" },
         faviconPath: null,
         projectIcon: { kind: "monogram", text: "BO", color: "indigo" },
         isScratch: false,
@@ -89,6 +93,45 @@ vi.mock("../../state/entities", async () => {
         projectIcon: { kind: "monogram", text: "ST", color: "emerald" },
         isScratch: false,
       },
+      ...Array.from({ length: mocks.emptyProjects }, (_, index) => ({
+        environmentId: "env-1",
+        id: `unused-${index}`,
+        title: `Archive ${index}`,
+        workspaceRoot: `/work/archive-${index}`,
+        projectIcon: { kind: "monogram", text: "AR", color: "indigo" },
+      })),
+      ...(mocks.sharedProjects
+        ? [
+            {
+              environmentId: "env-1",
+              id: "proj-4",
+              title: "Bottega",
+              workspaceRoot: "/dev/alternate",
+              repositoryIdentity: {
+                canonicalKey: "github.com/example/bottega",
+                displayName: "Bottega",
+              },
+            },
+            {
+              environmentId: "env-2",
+              id: "proj-3",
+              title: "Bottega",
+              workspaceRoot: "/dev/bottega",
+              repositoryIdentity: {
+                canonicalKey: "github.com/example/bottega",
+                displayName: "Bottega",
+              },
+              projectIcon: { kind: "monogram", text: "BO", color: "indigo" },
+            },
+            {
+              environmentId: "env-2",
+              id: "scratch",
+              title: "No project",
+              workspaceRoot: "/dev/scratch",
+              isScratch: true,
+            },
+          ]
+        : []),
     ],
   };
 });
@@ -302,6 +345,8 @@ function SpaceHarness({
 
 function setup() {
   window.localStorage.removeItem("bottega.space.lastProjectKey");
+  mocks.sharedProjects = false;
+  mocks.emptyProjects = 0;
   mocks.items = sampleItems;
   mocks.folderSnapshots = [];
   mocks.httpBaseUrl = null;
@@ -380,7 +425,7 @@ it("opens New by keyboard and cancels without saving, then creates a personal dr
   const name = page.getByRole("textbox", { name: "Name" });
   await expect.element(name).toHaveFocus();
   const project = page.getByRole("combobox", { name: "Project" });
-  await expect.element(project).toHaveTextContent("Personal drafts · Local");
+  await expect.element(project).toHaveTextContent("Uncategorized · Local");
   await userEvent.keyboard("Discard me{Escape}");
   await expect.element(newButton).toHaveFocus();
   expect(mocks.runAppCommand).not.toHaveBeenCalled();
@@ -786,9 +831,7 @@ it("renders loaded artifact thumbnails, reuses cached thumbnails on remount with
   {
     await using screen = await render(<SpaceHarness />);
     await vi.waitFor(() => {
-      const loadedImage = document.querySelector<HTMLImageElement>(
-        'img[src^="data:image/svg+xml"]',
-      );
+      const loadedImage = document.querySelector<HTMLImageElement>(`img[src="${validPreview}"]`);
       expect(loadedImage).not.toBeNull();
       expect(loadedImage?.classList.contains("invisible")).toBe(false);
       expect(document.querySelector('img[src^="data:image/png"]')).toBeNull();
@@ -800,14 +843,176 @@ it("renders loaded artifact thumbnails, reuses cached thumbnails on remount with
   // Navigating back to Space renders the previously loaded card thumbnail visibly on Frame 0 with no pulse skeleton.
   mocks.items = [designItem];
   await using returnVisit = await render(<SpaceHarness />);
-  const returnedImg = document.querySelector<HTMLImageElement>('img[src^="data:image/svg+xml"]');
+  const returnedImg = document.querySelector<HTMLImageElement>(`img[src="${validPreview}"]`);
   expect(returnedImg).not.toBeNull();
   expect(returnedImg?.classList.contains("invisible")).toBe(false);
   expect(document.querySelector(".animate-pulse")).toBeNull();
   await expect.element(returnVisit.getByText("Design preview")).toBeVisible();
 });
 
-it("shows all projects with sidebar icons, drills into folders, edits, and confirms non-destructive folder delete with Option A AlertDialog", async () => {
+it("opens a single repository across devices, scopes new items and preserves the device when opening an artifact", async () => {
+  setup();
+  mocks.sharedProjects = true;
+  const remote = EnvironmentId.make("env-2");
+  const item = {
+    ...makeProjectArtifact(3, "Bottega"),
+    environmentId: remote,
+    environmentLabel: "Remote",
+    projectKey: "env-2:proj-3",
+  };
+  const change = vi.fn();
+  await page.viewport(1100, 800);
+  await using screen = await render(
+    <SpaceHarness items={[...sampleItems, item]} onSearchChange={change} />,
+  );
+  const card = screen.getByRole("button", { name: /Bottega 3 items/ });
+  await userEvent.click(card);
+  const devices = screen.getByRole("group", { name: "View by device" });
+  await expect
+    .element(devices.getByRole("button", { name: "All 3" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await expect.element(screen.getByText("Q4 Launch Deck")).toBeVisible();
+  await expect.element(screen.getByText("Bottega Brief")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Slides" }));
+  await userEvent.click(page.getByRole("combobox", { name: "Project" }));
+  await expect.element(page.getByRole("option", { name: "Bottega · Remote" })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /Local.*\/work\/bottega/ })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /Local.*\/dev\/alternate/ })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /Studio/ })).not.toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
+  await userEvent.click(page.getByRole("button", { name: "Cancel" }));
+  await userEvent.click(devices.getByRole("button", { name: "Remote 1" }));
+  expect(change).toHaveBeenLastCalledWith(
+    { environmentId: remote, projectId: item.projectId },
+    { replace: true },
+  );
+  await expect.element(screen.getByText("Q4 Launch Deck")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByText("Bottega Brief"));
+  expect(mocks.navigate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      search: expect.objectContaining({
+        environmentId: remote,
+        spaceEnv: remote,
+        spaceProjectId: item.projectId,
+      }),
+    }),
+  );
+  await userEvent.click(devices.getByRole("button", { name: "All 3" }));
+  expect(change).toHaveBeenLastCalledWith(
+    { projectId: projId, projectGroup: "group:github.com/example/bottega" },
+    { replace: true },
+  );
+  await expect.element(screen.getByText("Q4 Launch Deck")).toBeVisible();
+});
+
+it("keeps a zero-item device inside its populated project and returns from a table to All", async () => {
+  setup();
+  mocks.sharedProjects = true;
+  await page.viewport(1000, 800);
+  await using screen = await render(<SpaceHarness />);
+  await userEvent.click(screen.getByRole("button", { name: /Bottega 2 items/ }));
+  const devices = screen.getByRole("group", { name: "View by device" });
+  await userEvent.click(devices.getByRole("button", { name: "Remote 0" }));
+  await expect.element(screen.getByText("No creations in this project yet")).toBeVisible();
+  await userEvent.click(devices.getByRole("button", { name: "All 2" }));
+  await userEvent.click(screen.getByText("expenses"));
+  const search = mocks.navigate.mock.calls.at(-1)?.[0].search;
+  expect(returnParamsToSpaceSearch(validateSpaceReturnParams(search))).toEqual({
+    projectId: projId,
+    projectGroup: "group:github.com/example/bottega",
+  });
+});
+
+it("groups personal drafts and scratch items without conflating their storage", async () => {
+  setup();
+  mocks.sharedProjects = true;
+  const remote = EnvironmentId.make("env-2");
+  const artifact = sampleItems[1] as Extract<SpaceItem, { kind: "artifact" }>;
+  const items: SpaceItem[] = [
+    { ...artifact, projectId: null, projectKey: "personal", projectName: null },
+    {
+      ...artifact,
+      id: "from-chat",
+      artifactId: OpenArtifactId.make("art_chat00000001"),
+      title: "From a thread",
+      environmentId: remote,
+      projectId: ProjectId.make("scratch"),
+      projectKey: "env-2:scratch",
+      projectName: "No project",
+    },
+  ];
+  mocks.folderSnapshots = [
+    {
+      environmentId: remote,
+      snapshot: {
+        folders: [
+          {
+            id: SpaceFolderId.make("sfld_scratch01"),
+            projectId: ProjectId.make("scratch"),
+            parentId: null,
+            name: "Chat files",
+            description: null,
+            defaultDesignSystemId: null,
+            createdAt: "2026-12-01T10:00:00.000Z",
+            updatedAt: "2026-12-10T10:00:00.000Z",
+          },
+        ],
+        memberships: [],
+      },
+    },
+  ];
+  await using screen = await render(<SpaceHarness items={items} />);
+  await expect.element(screen.getByText("No project")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: /Uncategorized 2 items/ }));
+  await expect.element(screen.getByText("Q4 Launch Deck")).toBeVisible();
+  await expect.element(screen.getByText("From a thread")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Remote 1" }));
+  await expect.element(screen.getByText("Q4 Launch Deck")).not.toBeInTheDocument();
+  await expect.element(screen.getByText("From a thread")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: /^Chat files/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Uncategorized", exact: true }));
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Base" }));
+  await expect
+    .element(page.getByRole("combobox", { name: "Project" }))
+    .toHaveTextContent("Uncategorized · Remote");
+  await userEvent.click(page.getByRole("button", { name: "Cancel" }));
+  await userEvent.click(screen.getByRole("button", { name: "Local 1" }));
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await expect
+    .element(page.getByRole("menuitem", { name: "Base" }))
+    .toHaveAttribute("aria-disabled", "true");
+});
+
+it("opens empty projects in a compact menu without shifting the feed", async () => {
+  setup();
+  mocks.emptyProjects = 10;
+  await page.viewport(390, 800);
+  await using screen = await render(<SpaceHarness />);
+  const trigger = screen.getByRole("button", { name: /Empty projects/ });
+  const feed = screen.getByRole("heading", { name: "Recent creations" });
+  const before = feed.element().getBoundingClientRect().top;
+  expect(document.querySelector('[data-space-project-card="proj-2"]')).toBeNull();
+  await userEvent.click(trigger);
+  const menu = page.getByRole("menu");
+  await expect.element(menu).toHaveFocus();
+  expect(menu.element().getBoundingClientRect().width).toBeLessThanOrEqual(232);
+  expect(feed.element().getBoundingClientRect().top).toBe(before);
+  const scroller = page.getByRole("menuitem", { name: "Studio" }).element().parentElement!;
+  expect(scroller.clientHeight).toBeLessThanOrEqual(212);
+  expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+  await userEvent.keyboard("{End}");
+  await expect.element(page.getByRole("menuitem", { name: "Studio" })).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(trigger).toHaveFocus();
+  await userEvent.click(trigger);
+  await userEvent.click(page.getByRole("menuitem", { name: "Studio" }));
+  await expect.element(screen.getByRole("heading", { name: "Studio" })).toBeVisible();
+  await expect.element(screen.getByText("No creations in this project yet")).toBeVisible();
+});
+
+it("shows active projects with sidebar icons, drills into folders, edits, and confirms non-destructive folder delete with Option A AlertDialog", async () => {
   setup();
   const fWeb = SpaceFolderId.make("sfld_web00001");
   const fQ3 = SpaceFolderId.make("sfld_q3000002");
@@ -930,7 +1135,7 @@ it("shows all projects with sidebar icons, drills into folders, edits, and confi
   await page.viewport(1280, 900);
   await using screen = await render(<SpaceHarness items={folderItems} folderIndex={folderIndex} />);
 
-  // Home Space displays ALL real Projects + Personal drafts directly without collapsing, and renders ProjectFavicon monograms.
+  // Only populated projects and the two special folders appear on the shelf.
   await expect.element(screen.getByRole("heading", { name: "Projects", level: 2 })).toBeVisible();
   const bottegaCard = document.querySelector<HTMLButtonElement>(
     '[data-space-project-card="proj-1"]',
@@ -939,8 +1144,8 @@ it("shows all projects with sidebar icons, drills into folders, edits, and confi
     '[data-space-project-card="proj-2"]',
   );
   expect(bottegaCard).not.toBeNull();
-  expect(studioCard).not.toBeNull();
-  expect(bottegaCard?.textContent).toContain("2 folders · 3 items");
+  expect(studioCard).toBeNull();
+  expect(bottegaCard?.textContent).toContain("3 items");
   expect(bottegaCard?.querySelector('[data-slot="project-monogram"]')).not.toBeNull();
   expect(document.querySelector('[data-space-project-card="personal"]')).not.toBeNull();
   // Filed items show "Bottega / Website Redesign" in metadata.
@@ -1260,6 +1465,7 @@ it("supports Move to folder with cycle prevention and inline folder creation, fo
       search: {
         from: "space",
         spaceProjectId: projId,
+        spaceProjectGroup: "group:github.com/example/bottega",
         spaceFolderId: fQ3,
       },
     }),

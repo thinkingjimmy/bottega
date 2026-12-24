@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { SpaceProject } from "./spaceProjectCatalog";
 import { useGT } from "gt-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -17,7 +18,6 @@ import {
   SPACE_ALL_CREATION_KINDS,
   type SpaceFilterState,
   type SpaceOpenedWindow,
-  type SpaceProjectOption,
   type SpaceSortId,
   type SpaceTypeFilter,
 } from "./spaceTypes";
@@ -75,7 +75,7 @@ function FilterChip(props: {
 export function SpaceFilterSheet(props: {
   readonly open: boolean;
   readonly filter: SpaceFilterState;
-  readonly projects: readonly SpaceProjectOption[];
+  readonly projects: readonly SpaceProject[];
   readonly hideProjectFilter?: boolean;
   readonly onChange: (next: SpaceFilterState) => void;
   readonly onClose: () => void;
@@ -161,7 +161,7 @@ export function SpaceFilterSheet(props: {
                 <FilterChip
                   key={project.key}
                   testID={`space-filter-project-${project.projectId}`}
-                  label={project.title}
+                  label={project.title ?? gt`Uncategorized`}
                   active={filter.projectKey === project.key}
                   isDark={isDark}
                   borderColor={borderColor}

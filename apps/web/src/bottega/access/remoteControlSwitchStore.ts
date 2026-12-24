@@ -4,7 +4,7 @@
  * [POS]: Bottega Connect "switch to this computer": the app-wide state of a pending switch, kept outside Settings like other long-lived Connect state, and the ports that connect the driver to the relay, the host and the user.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import {
@@ -13,7 +13,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import * as Effect from "effect/Effect";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { getMessages, msg } from "gt-react";
 
 import { refreshCloudLinkState } from "~/cloud/cloudLinkState";

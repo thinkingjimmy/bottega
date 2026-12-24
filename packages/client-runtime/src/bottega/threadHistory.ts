@@ -5,9 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentHttpCommonError, type ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentHttpCommonError } from "@t3tools/contracts/environmentHttp";
 import * as Effect from "effect/Effect";
-import { HttpClientError } from "effect/http";
+import * as HttpClientError from "effect/http/HttpClientError";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-i18n";
 

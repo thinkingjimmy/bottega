@@ -6,13 +6,10 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import {
-  AuthOrchestrationOperateScope,
-  AuthOrchestrationReadScope,
-  EnvironmentId,
-  type ProjectMoveOriginMapping,
-} from "@t3tools/contracts";
-import type { AsyncResult } from "effect/reactivity";
+import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectMoveOriginMapping } from "@t3tools/contracts/bottega";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import { createContext, useContext, useSyncExternalStore } from "react";
 
 import { bridgeRpc } from "~/bottega/apps/appRpc";

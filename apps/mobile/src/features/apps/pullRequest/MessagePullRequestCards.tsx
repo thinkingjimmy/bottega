@@ -7,7 +7,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { MessagePullRequestMention } from "@t3tools/client-runtime/bottega/message-pr-card";
 import { resolveChangeRequestLinkTarget } from "@t3tools/client-runtime/change-request-links";
-import type { EnvironmentId, PullRequestRef, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PullRequestRef } from "@t3tools/contracts/pullRequest";
 import { View } from "react-native";
 
 import { useProjects, useQuietThreadShell } from "../../../state/entities";

@@ -4,7 +4,7 @@
  * [POS]: Shared status, summary, and diagnostic text for web and native chat notices.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { truncate } from "@t3tools/shared/String";
 import { msg } from "gt-i18n";
 import type { M } from "gt-i18n";

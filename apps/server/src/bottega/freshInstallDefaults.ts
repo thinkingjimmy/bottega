@@ -4,7 +4,7 @@
  * [POS]: Bottega startup hook called once on initial load from `apps/server/src/serverSettings.ts` when `settings.json` does not exist yet.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ServerSettings } from "@t3tools/contracts";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { fromJsonStringPretty } from "@t3tools/shared/schemaJson";
 import * as Effect from "effect/Effect";

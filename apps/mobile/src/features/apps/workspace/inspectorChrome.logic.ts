@@ -1,9 +1,19 @@
 /**
  * [INPUT]: Workspace panel flags, inspector host state, and browser bar callbacks/labels.
- * [OUTPUT]: Pure layout, close-routing, and browser control ordering decisions for mobile split columns.
+ * [OUTPUT]: Native pane lifetime, layout, close routing and browser control order for mobile split columns.
  * [POS]: Centralizes Bottega's iOS/Android third-column flush joining and header control rules.
  * [PROTOCOL]: Update this header when making changes.
  */
+
+import type { InspectorContent } from "../../layout/inspector-panes";
+
+// React Native Screens caches the last scroll view registered with a screen. If Fabric recycles that
+// view into another column, each controller can end up calculating the other's insets.
+export function iosInspectorContent(content: InspectorContent | undefined, visible: boolean) {
+  if (!content || visible) return content;
+  const panes = content.panes.filter((pane) => !pane.unmountOnHide);
+  return panes.length === content.panes.length ? content : { ...content, panes };
+}
 
 export interface BrowserBarSlotButton {
   readonly key: "close" | "maximize" | "back";

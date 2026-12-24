@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { SpaceArtifactToolbarConfig } from "@t3tools/contracts";
+import type { SpaceArtifactToolbarConfig } from "@t3tools/contracts/bottega";
 
 const SPACE_TOOLBAR_STYLES = `
 header[data-bottega-toolbar][data-bottega-space-toolbar="active"] {

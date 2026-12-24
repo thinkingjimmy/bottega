@@ -11,24 +11,28 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import {
-  BOTTEGA_SPACE_FOLDERS_TOOLS,
   EnvironmentId,
   EventId,
   MessageId,
-  OpenArtifactId,
   ProjectId,
-  ProviderInstanceId,
   RunId,
   ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import {
+  BOTTEGA_SPACE_FOLDERS_TOOLS,
+  OpenArtifactId,
   formatBaseSpaceFolderItemKey,
-  type OrchestrationV2DomainEvent,
-  type ProviderInteractionMode,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderInteractionMode } from "@t3tools/contracts/providerPolicy";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { McpSchema, McpServer } from "effect/ai";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as McpServer from "effect/ai/McpServer";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { vi } from "vite-plus/test";
 
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
@@ -858,7 +862,7 @@ describe("bottega_space_folders MCP toolkit", () => {
       expect(exposure.isListed("session-1", tool.name, "deferred-proxy")).toBe(false);
 
       const found = yield* exposure.search("session-1", "space folders");
-      expect(found.map((entry) => entry.name)).toEqual([BOTTEGA_SPACE_FOLDERS_TOOLS.folders]);
+      expect(found.tools.map((entry) => entry.name)).toEqual([BOTTEGA_SPACE_FOLDERS_TOOLS.folders]);
       expect(exposure.isListed("session-1", tool.name, "deferred")).toBe(true);
     }),
   );

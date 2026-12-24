@@ -6,7 +6,7 @@
  */
 
 import type { ProjectGroup } from "@t3tools/client-runtime/state/project-grouping";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { SettingsTarget } from "../../settings/settings-environment-filter";

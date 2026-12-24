@@ -6,7 +6,11 @@
  */
 import { type M, msg, useGT, useMessages } from "gt-react";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import {
+  errorDisplayMessage,
+  gitCommandErrorDetail,
+  thrownErrorMessage,
+} from "@t3tools/client-runtime/errors";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
@@ -30,14 +34,12 @@ import type { usePendingThreadRequests } from "./usePendingThreadRequests";
 import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
-  type EnvironmentId,
-  type OrchestrationV2PendingBackgroundTask,
-  type ProviderDriverKind,
-  type ScopedThreadRef,
-  type ThreadId,
-  ProviderInteractionMode,
-  RuntimeMode,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { effectiveSnoozed, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import {
   BACKGROUND_WORK_STOP_RETRY_AFTER_MS,
@@ -83,7 +85,7 @@ import { useChildThreadInputs, readThreadShell, waitForThreadShell } from "../..
 import { serverEnvironment } from "../../state/server";
 import { environmentShell } from "../../state/shell";
 // bottega: A delivered note takes the place of the plain wake reminder.
-import { SnoozeLetterNotice } from "~/bottega/snooze/SnoozeLetterNotice";
+import type { LetterDelivery } from "~/bottega/snooze/useSnoozeRows";
 import {
   SettledThreadStatusLine,
   SnoozedThreadStatusLine,
@@ -100,7 +102,7 @@ import { childInputNowItem, goalNowItem, runStopNowItem } from "./ThreadActivity
 import { useForceStopThread } from "./useForceStopThread";
 import { useAtomValue } from "@effect/atom-react";
 import type { RunStopPresentation } from "@t3tools/client-runtime/state/thread-execution";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { environmentThreadDetails } from "../../state/threads";
 import { type SideThreadOpenIntent, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { openSideThread, resolveThreadOpenRoute } from "../../lib/sideChatPane";
@@ -108,7 +110,11 @@ import type { useLocalDispatchState } from "./useLocalDispatchState";
 const RELATED_THREAD_SHELL_WAIT_MS = 1_000;
 
 function actionErrorMessage(error: unknown, m: M): string {
-  return errorDisplayMessage(error, m) ?? chatActionErrorMessage(error, m);
+  return (
+    gitCommandErrorDetail(error) ??
+    errorDisplayMessage(error, m) ??
+    chatActionErrorMessage(error, m)
+  );
 }
 
 const NO_RUN_STOP_ATOM = Atom.make<RunStopPresentation | null>(null).pipe(
@@ -771,6 +777,15 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       onAction={() => void handleUnsettleActiveThreadStable()}
     />
   ) : null;
+  // bottega: A letter occupies a timeline row through delivery and receipt.
+  const snoozeDelivery: LetterDelivery | null =
+    activeThreadWokeVisible && activeThreadWokeAt && activeThreadShell?.snoozeLetter
+      ? {
+          letter: activeThreadShell.snoozeLetter,
+          wokeAt: activeThreadWokeAt,
+          onAcknowledge: acknowledgeActiveThreadWoke,
+        }
+      : null;
   const threadStatusLine = activeThreadSnoozed ? (
     limitRecoveryHoldsSnooze ? null : (
       <SnoozedThreadStatusLine
@@ -781,14 +796,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       />
     )
   ) : // bottega: A group member can receive a letter while staying settled.
-  activeThreadWokeVisible && activeThreadWokeAt && activeThreadShell?.snoozeLetter ? (
-    <SnoozeLetterNotice
-      key={`${activeThreadKey}:${activeThreadWokeAt}`}
-      letter={activeThreadShell.snoozeLetter}
-      wokeAt={activeThreadWokeAt}
-      onAcknowledge={acknowledgeActiveThreadWoke}
-    />
-  ) : activeThreadSettled ? (
+  snoozeDelivery ? null : activeThreadSettled ? (
     showSettledComposer ? null : (
       settledStatus
     )
@@ -899,7 +907,10 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   } satisfies ChatShortcutCommands;
   return {
     shortcuts,
-    acknowledgeActiveThreadWoke,
+    // bottega: The host signs a delivered letter in the same command as the reply.
+    acknowledgeActiveThreadWoke: () => {
+      if (!snoozeDelivery) void acknowledgeActiveThreadWoke();
+    },
     activeBranchMismatchKey,
     // A Stop that went unanswered needs the user; one in progress is the thread's work.
     attentionNow: runStop?.state === "unresponsive" ? runStopNow : childInputNow,
@@ -916,6 +927,8 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     setBranchMismatchDismissTick,
     showBranchMismatchBanner,
     settledComposerBar: showSettledComposer ? settledStatus : null,
+    // bottega: Keep the letter separate from the transient status footer.
+    snoozeDelivery,
     threadStatusLine,
   };
 }

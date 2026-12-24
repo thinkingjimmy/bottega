@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useSyncLayout } from "@legendapp/list/react";
-import { MESSAGE_IMAGE_STACK as imageStack } from "@t3tools/contracts";
+import { MESSAGE_IMAGE_STACK as imageStack } from "@t3tools/contracts/bottega";
 import { useGT } from "gt-react";
 import { use, useLayoutEffect, useRef, useState } from "react";
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";

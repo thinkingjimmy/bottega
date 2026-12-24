@@ -4,7 +4,7 @@
  * [POS]: Shared by thread and group snooze menus.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { useGT, useMessages } from "gt-react";
 import { MailPlusIcon } from "~/bottega/icons";

@@ -15,13 +15,12 @@ import {
 } from "@t3tools/client-runtime/thread-pull-requests";
 import type {
   EnvironmentId,
-  OpenArtifactSummary,
-  OpenArtifactTypeId,
   ProjectId,
   ThreadId,
-  ThreadPullRequestLink,
   TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { OpenArtifactSummary, OpenArtifactTypeId } from "@t3tools/contracts/bottega";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 
 import { scopedThreadKey } from "../../../../lib/scopedEntities";
 

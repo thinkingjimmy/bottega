@@ -6,12 +6,9 @@
  */
 
 import type { EnvironmentPresentation } from "~/state/environments";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
-  EnvironmentMachineKind,
   MovedOutProjectNotice,
-  PeerLinkSummary,
-  ProjectId,
   ProjectMoveBlocker,
   ProjectMoveBlockerCode,
   ProjectMoveErrorCode,
@@ -20,8 +17,10 @@ import type {
   ProjectMoveSkippedItem,
   ProjectMoveStatus,
   ProjectMoveStreamEvent,
-} from "@t3tools/contracts";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
+import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { msg, type M } from "gt-react";
 
 export type ProjectMoveTargetAvailability =

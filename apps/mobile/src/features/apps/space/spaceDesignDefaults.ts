@@ -5,12 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  OpenArtifactId,
-  type BottegaDesignOptions,
-  type EnvironmentId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { OpenArtifactId, type BottegaDesignOptions } from "@t3tools/contracts/bottega";
 
 import { scopedThreadKey } from "../../../lib/scopedEntities";
 import { getComposerDraftSnapshot } from "../../../state/use-composer-drafts";

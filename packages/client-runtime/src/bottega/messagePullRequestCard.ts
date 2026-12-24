@@ -4,10 +4,10 @@
  * [POS]: Shared pure logic for inline PR status cards in web, desktop, and mobile chat timelines.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { RunId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import {
   pullRequestConversationThreads,
-  RunId,
-  type OrchestrationV2TurnItem,
   type PullRequestAction,
   type PullRequestActivity,
   type PullRequestActor,
@@ -16,8 +16,8 @@ import {
   type PullRequestConversationThread,
   type PullRequestDetail,
   type PullRequestMergeMethod,
-  type SourceControlProviderKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/pullRequest";
+import type { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import { graphemeCutIndex, trimCutPrefix } from "@t3tools/shared/String";
 
 import { sourceControlClients } from "../sourceControlClients.ts";

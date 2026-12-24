@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentConnectReachability } from "@t3tools/contracts";
+import type { EnvironmentConnectReachability } from "@t3tools/contracts/environmentHttp";
 import { expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -99,6 +99,7 @@ const confirmAgainst = Effect.fnUntraced(function* (
         hostname: null,
         origin: null,
         protocol: "quic",
+        connectedOrConfiguredAt: Effect.succeed(0),
       })),
       withLinkStateLock: (effect) => effect,
     },

@@ -13,7 +13,7 @@ import {
   type WorkflowRun,
   type WorkflowRunSubject,
   type WorkflowRunsSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/workflow";
 import { parseUrl } from "@t3tools/shared/url";
 
 /** A question open on a run: what a row is decided by. */
@@ -75,8 +75,15 @@ export function workflowInboxRows(snapshot: WorkflowRunsSnapshot): ReadonlyArray
   });
 }
 
-const firstQuestion = (node: WorkflowRunNode): WorkflowQuestion | undefined =>
-  node.questions[0] ?? node.children.map(firstQuestion).find((question) => question !== undefined);
+const firstQuestion = (node: WorkflowRunNode): WorkflowQuestion | undefined => {
+  const own = node.questions[0];
+  if (own !== undefined) return own;
+  for (const child of node.children) {
+    const question = firstQuestion(child);
+    if (question !== undefined) return question;
+  }
+  return undefined;
+};
 
 /** All runs as rows: one per piece of work, with the first question open in it, if any. */
 export function workflowInboxRunRows(

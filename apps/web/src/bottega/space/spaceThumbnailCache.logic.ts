@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX } from "@t3tools/contracts";
+import { OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX } from "@t3tools/contracts/bottega";
 
 const MAX_CACHED_THUMBNAILS = 500;
 const THUMBNAIL_PATH_PREFIX = `${OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX}/`;

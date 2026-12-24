@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
 // bottega: Consolidate Base generated-image and writeback presentation tests at one client-runtime layer.
-import {
-  BOTTEGA_BASE_TOOLS,
-  ThreadId,
-  TurnItemId,
-  type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+import { ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { dynamicToolTitle } from "@t3tools/shared/toolActivityCopy";
 import * as DateTime from "effect/DateTime";
 import { mSource, type M } from "gt-i18n";

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { WorkLogNotice, WorkLogNoticeItem } from "@t3tools/client-runtime/work-log/notice";
-import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
 import { T } from "gt-react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";

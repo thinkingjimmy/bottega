@@ -12,18 +12,17 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeStream from "node:stream";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   PROJECT_MOVE_MAX_BYTES,
   PROJECT_MOVE_MAX_ENTRIES,
   ProjectMoveError,
   ProjectMoveManifest,
-  type EnvironmentId,
-  type ProjectId,
   type ProjectMoveId,
   type ProjectMoveRelativePath,
   type ProjectMoveSettingsWhitelist,
   type SanitizedOpenArtifactRecord,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";

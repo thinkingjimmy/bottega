@@ -5,14 +5,14 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  EnvironmentId,
   EnvironmentInternalError,
   EnvironmentResourceNotFoundError,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environmentHttp";
 import { describe, expect, it } from "@effect/vitest";
-import { HttpClientError, HttpClientRequest } from "effect/http";
+import * as HttpClientError from "effect/http/HttpClientError";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 import { RelayConnectionTarget } from "../connection/model.ts";
 import {

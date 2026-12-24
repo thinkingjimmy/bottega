@@ -6,7 +6,8 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { EnvironmentId, ProjectId, SpaceFolderId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { SpaceFolderId } from "@t3tools/contracts/bottega";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { SpacePage } from "../bottega/space/SpacePage";
@@ -43,6 +44,9 @@ export const Route = createFileRoute("/_chat/apps_/space")({
   validateSearch: (value: Record<string, unknown>): SpaceRouteSearch => ({
     ...(isEnvironmentId(value.environmentId) ? { environmentId: value.environmentId } : {}),
     ...(isProjectId(value.projectId) ? { projectId: value.projectId } : {}),
+    ...(typeof value.projectGroup === "string" && value.projectGroup.length > 0
+      ? { projectGroup: value.projectGroup }
+      : {}),
     ...(value.personal === true || value.personal === "true" ? { personal: true as const } : {}),
     ...(isSpaceFolderId(value.folderId) ? { folderId: value.folderId } : {}),
   }),

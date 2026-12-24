@@ -16,7 +16,7 @@ import {
   MIN_CODE_FONT_SIZE,
   MIN_INTERFACE_FONT_SIZE,
   MIN_PROMPT_FONT_SIZE,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 
 export const DEFAULT_SANS_FONT_STACK = BOTTEGA_TYPE["font-sans"];
 export const DEFAULT_CODE_FONT_STACK = BOTTEGA_TYPE["font-mono"];

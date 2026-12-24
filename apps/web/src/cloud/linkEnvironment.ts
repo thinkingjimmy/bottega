@@ -5,23 +5,27 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
-import type { HttpClient } from "effect/http";
+import type * as HttpClient from "effect/http/HttpClient";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+// bottega: the id of the reservation a sign-in link names.
+// bottega: the id of the swap a link names when it takes the place of another computer.
+import type {
+  RelayRemoteControlReservationId,
+  RelayRemoteControlSwapId,
+} from "@t3tools/contracts/bottega";
 import {
-  EnvironmentCloudEndpointUnavailableError,
-  type EnvironmentCloudLinkStateResult,
-  type EnvironmentConnectReachability,
   EnvironmentHttpBadRequestError,
   EnvironmentHttpConflictError,
   EnvironmentHttpForbiddenError,
   EnvironmentHttpInternalServerError,
   EnvironmentHttpUnauthorizedError,
-  EnvironmentId,
-  // bottega: the id of the reservation a sign-in link names.
-  type RelayRemoteControlReservationId,
-  // bottega: the id of the swap a link names when it takes the place of another computer.
-  type RelayRemoteControlSwapId,
-  WS_METHODS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environmentConnectHttp";
+import {
+  EnvironmentCloudEndpointUnavailableError,
+  type EnvironmentCloudLinkStateResult,
+  type EnvironmentConnectReachability,
+} from "@t3tools/contracts/environmentHttp";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import {
   type RelayEnvironmentLinkResponse,
   type RelayManagedEndpointProviderKind,

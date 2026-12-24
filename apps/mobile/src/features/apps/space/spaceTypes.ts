@@ -5,14 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type {
-  EnvironmentId,
-  OpenArtifactTypeId,
-  ProjectIconOverride,
-  ProjectId,
-  SpaceFolderId,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OpenArtifactTypeId, SpaceFolderId } from "@t3tools/contracts/bottega";
+import type { ProjectIconOverride } from "@t3tools/contracts/project";
 
 export type SpaceCreationKind = "base" | OpenArtifactTypeId;
 export type SpaceArtifactThreadState = "active" | "settled" | "archived" | "none";
@@ -79,6 +74,7 @@ export type SpaceLocation =
   | {
       readonly kind: "project";
       readonly projectKey: string;
+      readonly projectGroup?: string;
       readonly environmentId?: EnvironmentId;
       readonly projectId: ProjectId | null;
     }
@@ -87,6 +83,7 @@ export type SpaceLocation =
       readonly environmentId: EnvironmentId;
       readonly projectId: ProjectId | null;
       readonly projectKey: string;
+      readonly projectGroup?: string;
       readonly folderId: SpaceFolderId;
     };
 

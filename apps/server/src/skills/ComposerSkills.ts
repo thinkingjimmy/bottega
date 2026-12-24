@@ -8,24 +8,23 @@
 // oxlint-disable effecttsgo/node-builtin-import -- A bounded file read prevents loading oversized skill bodies.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import type { MessageId, ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   BottegaSkillContextRecord,
   isBottegaSkillForProject,
+  openArtifactTypeForComposerSkill,
+  type ComposerContextId,
+} from "@t3tools/contracts/composerContext";
+import {
   isDeliveredProviderTurn,
   isCompactionCommandMessage,
-  openArtifactTypeForComposerSkill,
   parseGoalCommand,
-  type ComposerContextId,
-  type MessageId,
   type OrchestrationV2AppThread,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2Run,
   type OrchestrationV2ThreadProjection,
-  type ProjectId,
-  type ProviderDriverKind,
-  type RunId,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import {
   projectComposerContextForProvider,
   type ProjectedBottegaSkill,

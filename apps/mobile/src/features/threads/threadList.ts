@@ -62,14 +62,13 @@ import {
   resolveSettledThreadTimestamp,
   resolveThreadActivityTimestamp,
 } from "@t3tools/client-runtime/state/thread-sort";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   isListedThreadLineage,
   isProviderNativeSubagentThread,
   sameThreadGroup,
-  type EnvironmentId,
-  type ProjectId,
   type ThreadGroup,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import { threadLimitRecoveryOwnsSnooze } from "@t3tools/client-runtime/state/thread-execution";
 import { threadHandoffClosesComposer } from "@t3tools/client-runtime/state/peerLinks";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";

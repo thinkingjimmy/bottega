@@ -9,13 +9,8 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
-import {
-  AppCreate,
-  AppManifest,
-  AppRelativePath,
-  AppVersion,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { AppCreate, AppManifest, AppRelativePath, AppVersion } from "@t3tools/contracts/bottega";
 import { Ajv, type ValidateFunction } from "ajv";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import * as Schema from "effect/Schema";

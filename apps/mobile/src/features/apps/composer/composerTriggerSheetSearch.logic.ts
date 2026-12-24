@@ -6,7 +6,7 @@
  */
 
 import type { ComposerTriggerMenuMode } from "@t3tools/client-runtime/bottega/composer-trigger-menu";
-import type { ProjectEntry } from "@t3tools/contracts";
+import type { ProjectEntry } from "@t3tools/contracts/project";
 import type { ComposerTrigger, ComposerTriggerKind } from "@t3tools/shared/composerTrigger";
 
 import type { ComposerCommandItem } from "../../threads/composerCommandItem";

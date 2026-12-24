@@ -7,17 +7,17 @@
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthOrchestrationReadScope,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
   baseTableRoute,
   type AppSummary,
-  type EnvironmentId,
   type OpenArtifactSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { Link, useLocation } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT } from "gt-react";
 import { AppWindowIcon, PencilIcon, TrashIcon, PaletteIcon } from "~/bottega/icons";
 import { useContext, useState } from "react";

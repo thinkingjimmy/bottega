@@ -11,7 +11,7 @@ import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
-import { ProjectMoveError, type ProjectMoveBlocker } from "@t3tools/contracts";
+import { ProjectMoveError, type ProjectMoveBlocker } from "@t3tools/contracts/bottega";
 import * as Schema from "effect/Schema";
 import { probeGitAvailable } from "./gitAvailability.ts";
 

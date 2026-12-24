@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 // bottega: Action icons are independent of the provider lifecycle badges.
 import { GitMergeIcon as MergeActionIcon, GitPullRequestIcon } from "~/bottega/icons";
-import type { PullRequestState } from "@t3tools/contracts";
+import type { PullRequestState } from "@t3tools/contracts/pullRequest";
 import { msg } from "gt-react";
 import type { Unresolved } from "~/i18n/messages";
 

@@ -4,7 +4,7 @@
  * [POS]: Verifies client-runtime HTML render cache guarantees deterministically without polling.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {

@@ -1,11 +1,12 @@
-import {
-  EnvironmentId,
-  type DeviceServiceState,
-  type EasDeviceHostConfig,
-  type SshDeviceHostConfig,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  DeviceServiceState,
+  EasDeviceHostConfig,
+  SshDeviceHostConfig,
+} from "@t3tools/contracts/device";
 import * as Cause from "effect/Cause";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

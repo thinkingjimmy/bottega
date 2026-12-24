@@ -7,11 +7,13 @@
 import {
   AssetAttachmentNotFoundError,
   AssetWorkspaceAssetInspectionError,
+  type AssetResource,
+} from "@t3tools/contracts/assets";
+import {
   INLINE_HTML_RENDER_RPC_MAX_BYTES,
   type AssetReadInlineHtmlInput,
   type AssetReadInlineHtmlResult,
-  type AssetResource,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import { htmlRenderNeedsIndependentCsp } from "@t3tools/shared/bottega/htmlRenderCsp";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

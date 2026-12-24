@@ -1,5 +1,5 @@
 // bottega: Identify project database tools across MCP-capable providers.
-import { BOTTEGA_APP_TOOLS, BOTTEGA_BASE_TOOLS } from "@t3tools/contracts";
+import { BOTTEGA_APP_TOOLS, BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
 
 export type T3McpToolLogo = "t3-code";
 

@@ -9,24 +9,23 @@ import { runAppCommand } from "@t3tools/client-runtime/bottega/app-rpc";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { sessionDeniesScope } from "@t3tools/client-runtime/state/session";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { ThreadId, type EnvironmentId, type ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthOrchestrationReadScope,
   BOTTEGA_BASE_APP_ID,
   OpenArtifactId,
-  ThreadId,
   baseTableRoute,
   type AppSummary,
   type BottegaDesignOptions,
-  type EnvironmentId,
   type OpenArtifactSummary,
-  type ProjectId,
   type SpaceFolderCatalogSnapshot,
   type SpaceFolderDeleteResult,
   type SpaceFolderId,
   type SpaceFolderItemRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Option from "effect/Option";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import { environmentCatalog } from "../../../connection/catalog";
 import { appAtomRegistry } from "../../../state/atom-registry";

@@ -9,7 +9,7 @@ import {
   getBrowseParentPath,
   isFilesystemBrowseQuery,
 } from "@t3tools/client-runtime/state/projects";
-import type { DeviceInspectAndroidAvdDirectoryResult } from "@t3tools/contracts";
+import type { DeviceInspectAndroidAvdDirectoryResult } from "@t3tools/contracts/bottega";
 
 export type AndroidAvdDirectoryOptionId = "env" | "default" | "custom";
 

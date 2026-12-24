@@ -5,12 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   ChatAttachmentId,
-  EnvironmentId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type ChatImageAttachment,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/chatAttachment";
 import { expect, it, vi } from "vite-plus/test";
 import type { DraftComposerImageAttachment } from "../../../lib/composerImages";
 import { abortComposerDraftOperations } from "../../../state/composerDraftOperations";

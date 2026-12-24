@@ -4,7 +4,7 @@
  * [POS]: apps/web/src/bottega/onboarding's right half inside OnboardingScene, clear of the 440px setup column; it shows only the user's real choices.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ProviderDriverKind } from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import {
   ArrowUpIcon,
   CheckIcon,

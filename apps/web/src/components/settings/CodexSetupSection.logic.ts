@@ -2,8 +2,8 @@ import type {
   ChatGptHandoffState,
   ProviderAuthState,
   ProviderInstallState,
-  ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerSetup";
+import type { ServerProvider } from "@t3tools/contracts/server";
 
 export function readCodexSetupMode(config: unknown): "managed" | "existing" {
   return config !== null &&

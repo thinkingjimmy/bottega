@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { BaseDock, BaseDockItem } from "@t3tools/contracts";
+import type { BaseDock, BaseDockItem } from "@t3tools/contracts/bottega";
 import type { SFSymbol } from "../../components/ui/AppSymbol";
 
 export type VisibleBaseDock = Exclude<BaseDock, { readonly mode: "hidden" }>;

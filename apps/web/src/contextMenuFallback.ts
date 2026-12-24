@@ -4,7 +4,11 @@
  * [POS]: Renders the shared in-app menu stack for web and desktop.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ContextMenuItem, ContextMenuOptions, ContextMenuSource } from "@t3tools/contracts";
+import type {
+  ContextMenuItem,
+  ContextMenuOptions,
+  ContextMenuSource,
+} from "@t3tools/contracts/ipc";
 import { type M, mSource, msg } from "gt-react";
 
 // bottega: Share the thread action artwork with the React palette.

@@ -7,7 +7,7 @@
 
 import "~/index.css";
 
-import { NodeId, PlanId, RunId, ThreadId } from "@t3tools/contracts";
+import { NodeId, PlanId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 

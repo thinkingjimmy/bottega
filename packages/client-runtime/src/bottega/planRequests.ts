@@ -11,7 +11,7 @@ import type {
   RelayPlanPurchaseLinkRequest,
   RelayPlanPurchaseStatusResponse,
   RelayPublicOffersResponse,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import { msg } from "gt-i18n";
 

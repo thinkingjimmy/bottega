@@ -6,17 +6,16 @@
  */
 
 import { describe, expect, it } from "@effect/vitest";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
-  EnvironmentId,
-  ProjectId,
   ProjectMoveId,
   baseTableRoute,
   type AppSummary,
   type MovedOutProjectNotice,
   type ProjectMoveStatus,
   type ProjectMoveStreamEvent,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bottega";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { afterEach } from "vite-plus/test";
