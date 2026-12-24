@@ -18,7 +18,7 @@ import {
 } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef } from "react";
 

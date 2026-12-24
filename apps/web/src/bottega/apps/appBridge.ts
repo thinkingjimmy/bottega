@@ -11,7 +11,7 @@ import {
   type AppBridgeOptions,
 } from "@t3tools/client-runtime/bottega/app-bridge";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { mSource, msg, type M } from "gt-react";
 import { environmentThreadDetails } from "../../state/threads";
 import { bridgeRpc } from "./appRpc";

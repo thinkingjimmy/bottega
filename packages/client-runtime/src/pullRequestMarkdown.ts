@@ -1,7 +1,7 @@
 import { markdownFlowLineLookup } from "@t3tools/shared/markdownChunks";
 import { markdownLinkDestinationScanner } from "@t3tools/shared/markdownLinks";
 import * as Effect from "effect/Effect";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { GITHUB_EMOJI_ALIASES } from "./githubEmojiAliases.ts";
 import { sourceControlClients } from "./sourceControlClients.ts";
 

@@ -12,7 +12,7 @@ import type {
   ProjectId,
   ProjectMoveStatus,
 } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { appAtomRegistry } from "../../../state/atom-registry";
 import {

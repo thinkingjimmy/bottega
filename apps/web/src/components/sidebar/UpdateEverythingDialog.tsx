@@ -1,7 +1,7 @@
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { useAtomValue } from "@effect/atom-react";
 import { EnvironmentId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { ChevronRightIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, plural, part, Var } from "gt-react";
 import { Fragment, type RefObject, useRef } from "react";

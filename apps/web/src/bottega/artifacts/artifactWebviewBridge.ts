@@ -20,7 +20,7 @@ import {
   type SpaceArtifactToolbarConfig,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT } from "gt-react";
 import {

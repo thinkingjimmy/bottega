@@ -13,7 +13,8 @@ import {
   type OpenArtifactChanged,
   type ThreadId,
 } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 

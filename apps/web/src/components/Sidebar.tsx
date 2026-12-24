@@ -30,7 +30,7 @@ import { chooseSnooze } from "~/bottega/snooze/chooseSnooze";
 import type { SnoozeChoice } from "./customSnoozeDialogStore";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
 import {
   DndContext,

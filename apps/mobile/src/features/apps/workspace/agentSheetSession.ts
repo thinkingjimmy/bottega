@@ -7,7 +7,7 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import type { ProviderInstanceId, ProviderThreadId, ThreadId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { use, useLayoutEffect } from "react";
 
 export type AgentSheetRoute = { readonly sessionId: string };

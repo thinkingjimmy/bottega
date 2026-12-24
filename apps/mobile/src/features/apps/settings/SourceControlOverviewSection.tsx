@@ -15,7 +15,8 @@ import type {
   SourceControlDiscoveryResult,
   SourceControlProviderDiscoveryItem,
 } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { part, plural, useGT, useMessages } from "gt-react-native";
 import { useCallback, useContext, useState, type ReactNode } from "react";
 import { AppState, Platform, View } from "react-native";

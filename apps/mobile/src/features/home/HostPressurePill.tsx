@@ -7,7 +7,7 @@ import {
 } from "@t3tools/client-runtime/host-pressure-dismissals";
 // bottega: Forward host move-blocker capability to Bottega's native HostPressureSheet.
 import { hostReportsMoveBlockers } from "@t3tools/client-runtime/state/peerLinks";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { useNowMinuteMs } from "../../lib/clock";
 import { useServerConfigs } from "../../state/entities";

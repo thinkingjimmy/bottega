@@ -26,7 +26,7 @@ import {
   type ResolvedKeybindingsConfig,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { T, useGT } from "gt-react";
 import { GripVerticalIcon, PanelRightOpenIcon } from "lucide-react";
 import {

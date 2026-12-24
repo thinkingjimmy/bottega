@@ -8,7 +8,8 @@
 import { useAuth } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { useEffect, useEffectEvent, useLayoutEffect, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";

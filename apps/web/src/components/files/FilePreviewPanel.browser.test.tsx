@@ -5,7 +5,7 @@ import {
   ProjectReadFileError,
   type ProjectReadFileResult,
 } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { StrictMode, useSyncExternalStore, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { cdp, userEvent } from "vite-plus/test/browser";

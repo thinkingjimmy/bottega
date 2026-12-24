@@ -1,6 +1,6 @@
 import type { EditorId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 

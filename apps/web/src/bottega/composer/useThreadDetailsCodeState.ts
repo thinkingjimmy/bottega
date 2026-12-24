@@ -22,7 +22,8 @@ import type {
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { fileBasename } from "@t3tools/shared/path";
 import * as Equal from "effect/Equal";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { useState } from "react";
 
 import { useProjects, useQuietThreadProjection, useQuietThreadShell } from "~/state/entities";

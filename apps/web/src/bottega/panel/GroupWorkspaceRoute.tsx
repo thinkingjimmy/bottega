@@ -16,7 +16,7 @@ import { threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 import type { ScopedThreadRef, ThreadGroup } from "@t3tools/contracts";
 import { Navigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { T } from "gt-react";
 import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useShallow } from "zustand/react/shallow";

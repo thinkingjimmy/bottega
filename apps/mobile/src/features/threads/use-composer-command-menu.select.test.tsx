@@ -38,7 +38,7 @@ vi.mock("../../state/server", () => ({
 
 import { useComposerCommandMenu } from "./use-composer-command-menu";
 import * as Effect from "effect/Effect";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { projectEnvironment } from "../../state/projects";
 import {
   getComposerDraftSnapshot,

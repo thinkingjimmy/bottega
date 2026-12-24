@@ -6,7 +6,7 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { mobilePreferencesAtom } from "../../../state/preferences";
 import { DEFAULT_THREAD_SWIPES, type ThreadSwipePreferences } from "./threadSwipeActions.logic";

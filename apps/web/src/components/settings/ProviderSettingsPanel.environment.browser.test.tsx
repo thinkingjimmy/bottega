@@ -8,7 +8,8 @@ import {
   type ServerProvider,
   type UnifiedSettings,
 } from "@t3tools/contracts";
-import { AsyncResult, type Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
 // bottega: Skip automatic CLI update toggle assertion while the feature waits for product decision.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import type { ReactNode } from "react";

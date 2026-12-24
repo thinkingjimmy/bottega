@@ -6,7 +6,7 @@
  */
 
 import { BOTTEGA_BASE_APP_ID, EnvironmentId, ProjectId, type AppSummary } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { expect, it } from "vite-plus/test";
 import { directoryCatalogGroups, directoryEnvironmentIds } from "./AppDirectory.logic";
 

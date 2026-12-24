@@ -16,7 +16,7 @@ import {
 } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT } from "gt-react-native";
 import { createContext, use, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { AppBarMenuItem } from "../../../components/ui/AppBar.types";
 import { appAtomRegistry } from "../../../state/atom-registry";

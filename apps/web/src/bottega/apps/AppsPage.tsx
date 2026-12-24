@@ -17,7 +17,7 @@ import {
   type OpenArtifactSummary,
 } from "@t3tools/contracts";
 import { Link, useLocation } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT } from "gt-react";
 import { AppWindowIcon, PencilIcon, TrashIcon, PaletteIcon } from "~/bottega/icons";
 import { useContext, useState } from "react";

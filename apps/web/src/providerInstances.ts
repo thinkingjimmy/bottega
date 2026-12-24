@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { pipe } from "effect/Function";
+import * as Function from "effect/Function";
 import {
   resolveReportedProviderEnabled,
   type ModelSelection,
@@ -166,7 +166,7 @@ export function providerInstanceEntriesFor(
   settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">,
   projectId: ProjectId | null,
 ): ReadonlyArray<ProviderInstanceEntry> {
-  return pipe(
+  return Function.pipe(
     deriveProviderInstanceEntries(providers),
     (entries) => applyProviderInstanceSettings(entries, settings, projectId),
     sortProviderInstanceEntries,

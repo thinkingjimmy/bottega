@@ -4,7 +4,7 @@
  * [POS]: Exercises the workspace dock actions exposed to UIKit on iOS.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";

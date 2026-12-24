@@ -10,7 +10,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
-import type { HttpClientRequest } from "effect/http";
+import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 import type * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as CloudLink from "../cloud/CloudLink.ts";

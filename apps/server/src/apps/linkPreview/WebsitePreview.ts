@@ -20,7 +20,8 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
-import { HttpClient, type HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import type * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { defaultTreeAdapter as html, parse } from "parse5";
 
 import * as McpWebhookTransport from "../../mcp/McpWebhookTransport.ts";

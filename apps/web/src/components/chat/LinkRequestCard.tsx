@@ -1,4 +1,4 @@
-import { pipe } from "effect/Function";
+import * as Function from "effect/Function";
 import { useAtomValue } from "@effect/atom-react";
 import {
   ANOTHER_ADDRESS,
@@ -134,7 +134,7 @@ function PendingLinkRequest(props: {
       setDeclining(false),
     );
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      pipe(
+      Function.pipe(
         squashAtomCommandFailure(result),
         // bottega: Use Connect-aware error messaging when non-account pairing is hidden.
         (failure) => connectLinkFailureMessage(failure, messages),
@@ -348,7 +348,7 @@ function LinkRequestDialog(props: {
       // The card switches to its answered row once the item updates.
       close();
     } else if (!isAtomCommandInterrupted(result)) {
-      pipe(
+      Function.pipe(
         squashAtomCommandFailure(result),
         // bottega: Translate link failures with Connect-specific recovery guidance when non-account pairing is hidden.
         (failure) => connectLinkFailureMessage(failure, messages),

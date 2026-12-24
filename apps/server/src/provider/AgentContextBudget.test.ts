@@ -19,7 +19,8 @@ import { HandoffImport } from "../peer/handoff/HandoffImport.ts";
 import { ThreadHandoff } from "../peer/handoff/ThreadHandoff.ts";
 // bottega: Mock ProjectMoveCoordinator for the deferred project-move proposal tool budget check.
 import { ProjectMoveCoordinator } from "../bottega/projectMove/ProjectMoveCoordinator.ts";
-import { McpSchema, McpServer } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as McpServer from "effect/ai/McpServer";
 
 import { AssetSigner } from "../assets/AssetSigner.ts";
 import { ServerSecretStore } from "../auth/ServerSecretStore.ts";

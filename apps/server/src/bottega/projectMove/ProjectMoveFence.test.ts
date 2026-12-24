@@ -52,7 +52,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as RpcTest from "effect/rpc/RpcTest";
 import * as Etag from "effect/http/Etag";
-import { FetchHttpClient } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpPlatform from "effect/http/HttpPlatform";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpApi from "effect/http-api/HttpApi";

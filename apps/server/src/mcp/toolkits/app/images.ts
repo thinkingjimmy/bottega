@@ -6,7 +6,7 @@
  */
 
 import { AppCheckResult, AppCheckShot } from "@t3tools/contracts";
-import { McpSchema } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

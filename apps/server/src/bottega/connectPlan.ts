@@ -19,7 +19,9 @@ import * as Result from "effect/Result";
 import type * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import { type HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import type * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { readCliDesiredCloudLink, readCliDesiredLinkMode } from "../cloud/CliState.ts";

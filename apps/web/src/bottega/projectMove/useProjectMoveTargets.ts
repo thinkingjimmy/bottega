@@ -12,7 +12,7 @@ import {
   EnvironmentId,
   type ProjectMoveOriginMapping,
 } from "@t3tools/contracts";
-import type { AsyncResult } from "effect/reactivity";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import { createContext, useContext, useSyncExternalStore } from "react";
 
 import { bridgeRpc } from "~/bottega/apps/appRpc";

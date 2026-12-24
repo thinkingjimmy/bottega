@@ -12,7 +12,7 @@ import { AuthOrchestrationOperateScope, EnvironmentId } from "@t3tools/contracts
 // bottega: The iOS thread toolbar omits the desktop editor shortcut.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Cause from "effect/Cause";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { use, useCallback, useRef, useState, type ReactNode, type Ref } from "react";
 import { Keyboard, Platform, View, type ViewInstance } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";

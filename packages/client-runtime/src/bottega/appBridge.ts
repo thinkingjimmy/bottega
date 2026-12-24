@@ -57,7 +57,9 @@ import {
   ProjectDbUpdateRowOptions,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { AsyncResult, type Atom, type AtomRegistry } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type createAppRpc, runAppCommand } from "./appRpc.ts";
 
 export type AppTheme = "light" | "dark";

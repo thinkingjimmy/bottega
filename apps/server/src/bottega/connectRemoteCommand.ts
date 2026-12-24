@@ -17,7 +17,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-import { Command } from "effect/cli";
+import * as Command from "effect/cli/Command";
 import * as CliError from "effect/cli/CliError";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 

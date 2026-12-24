@@ -18,7 +18,8 @@ import {
   createEnvironmentRpcQueryAtomFamily,
   createEnvironmentRpcSubscriptionAtomFamily,
 } from "@t3tools/client-runtime/state/runtime";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { connectionAtomRuntime } from "~/connection/runtime";
 import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomList";
 import { useConnectedEnvironmentIds } from "~/state/environments";

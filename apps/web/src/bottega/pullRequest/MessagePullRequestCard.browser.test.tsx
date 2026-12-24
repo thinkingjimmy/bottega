@@ -28,7 +28,7 @@ import {
   type PullRequestRef,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Option from "effect/Option";
 import { createRef } from "react";
 import { expect, it, vi } from "vite-plus/test";

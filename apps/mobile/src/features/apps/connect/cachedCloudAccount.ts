@@ -12,7 +12,7 @@ import {
   type ConnectAccountUserLike,
 } from "@t3tools/shared/bottega/connect";
 import { connectSignIn } from "@t3tools/shared/bottega/connectSignIn";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as SecureStore from "expo-secure-store";
 
 import { appAtomRegistry } from "../../../state/atom-registry";

@@ -26,7 +26,8 @@ import * as Fiber from "effect/Fiber";
 import * as Queue from "effect/Queue";
 import type * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
-import type { HttpClientRequest, HttpServer } from "effect/http";
+import type * as HttpClientRequest from "effect/http/HttpClientRequest";
+import type * as HttpServer from "effect/http/HttpServer";
 import * as NetAddress from "effect/net/NetAddress";
 
 import { makeDpopKey } from "../auth/dpop.testkit.ts";

@@ -16,7 +16,8 @@ import {
   type StashedPrompt,
   WS_METHODS,
 } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import * as Stream from "effect/Stream";
 import { getMessages, msg } from "gt-react";
 

@@ -7,7 +7,7 @@
 
 import { EnvironmentHttpCommonError, type ThreadId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
-import { HttpClientError } from "effect/http";
+import * as HttpClientError from "effect/http/HttpClientError";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-i18n";
 

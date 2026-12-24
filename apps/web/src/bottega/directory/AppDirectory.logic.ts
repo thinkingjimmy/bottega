@@ -6,7 +6,7 @@
  */
 
 import { BOTTEGA_BASE_APP_ID, type AppSummary, type EnvironmentId } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 export function directoryEnvironmentIds(
   primary: EnvironmentId | null,

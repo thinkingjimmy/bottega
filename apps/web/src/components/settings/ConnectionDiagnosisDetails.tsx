@@ -11,7 +11,7 @@ import {
 // bottega: Prefer live relay-discovered host version over stale cached serverConfig.
 import { resolveDiagnosisServerVersion } from "@t3tools/client-runtime/bottega/connect-refusal";
 import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { ChevronRightIcon } from "lucide-react";
 

@@ -6,7 +6,8 @@
  */
 import type { DeviceServiceState, EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import { registerChatOverlay } from "~/components/chat/threadOverlayRetention";
 import {

@@ -16,7 +16,7 @@ import type {
   SourceControlProviderKind,
 } from "@t3tools/contracts";
 import { AuthSourceControlWriteScope } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { select, T, useGT } from "gt-react";
 import { ArrowRightIcon, GitBranchIcon } from "~/bottega/icons";
 import { useRef, useState, type ReactNode } from "react";

@@ -19,7 +19,8 @@ import {
 } from "@t3tools/contracts";
 import { isPublicFaviconHost } from "@t3tools/shared/hostClassification";
 import { mediaKindFromPath } from "@t3tools/shared/mediaPreview";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { useGT } from "gt-react";
 import { GlobeIcon } from "lucide-react";
 import { use, useState, type ReactElement } from "react";

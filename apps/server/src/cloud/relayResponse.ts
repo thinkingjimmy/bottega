@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import { isHttpClientError } from "effect/http/HttpClientError";
+import * as HttpClientError from "effect/http/HttpClientError";
 
 // bottega: A refusal by the account's plan is recognised in one place.
 import { PlanRefusal, planRefusalOf } from "../bottega/connectPlanRefusal.ts";
@@ -50,7 +50,8 @@ export function relayRequestError(cause: unknown): RelayRequestError {
 }
 
 function relayFailureReason(cause: unknown): string {
-  if (isHttpClientError(cause)) return `The relay request failed (${cause.reason._tag}).`;
+  if (HttpClientError.isHttpClientError(cause))
+    return `The relay request failed (${cause.reason._tag}).`;
   if (Cause.isTimeoutError(cause)) return "The relay did not respond in time.";
   return "The relay returned an unexpected response.";
 }

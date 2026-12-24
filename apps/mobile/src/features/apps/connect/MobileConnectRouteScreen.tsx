@@ -37,7 +37,7 @@ import {
   CONNECT_DIMMED_LINE_OPACITY,
   resolveConnectAccountIdentity,
 } from "@t3tools/shared/bottega/connect";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, View, type LayoutChangeEvent } from "react-native";

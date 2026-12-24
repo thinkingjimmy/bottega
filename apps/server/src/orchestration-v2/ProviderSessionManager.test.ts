@@ -33,8 +33,8 @@ import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
-import { TestClock } from "effect/testing";
-import { HttpServer } from "effect/http";
+import * as TestClock from "effect/testing/TestClock";
+import * as HttpServer from "effect/http/HttpServer";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { applyOrchestrationV2ProjectionEvent } from "../../../../packages/client-runtime/src/state/orchestrationV2Projection.ts";
@@ -3487,13 +3487,14 @@ it.effect("ProviderSessionManagerV2 sends the feedback mode with every turn it s
       yield* runtime.startTurn({ ...turn, message });
       yield* runtime.resumeTurn!({ ...turn, messageId });
       yield* runtime.compactThread!({ ...turn, message });
-      assert.deepEqual(feedbackModes, ["auto", "auto", "auto"]);
+      // bottega: agentFeedback.mode only supports "off" and "on-request"
+      assert.deepEqual(feedbackModes, ["on-request", "on-request", "on-request"]);
     }).pipe(
       Effect.provide(
         layerTest({
           state,
           feedbackModes,
-          serverSettingsLayer: ServerSettings.layerTest({ agentFeedback: { mode: "auto" } }),
+          serverSettingsLayer: ServerSettings.layerTest({ agentFeedback: { mode: "on-request" } }),
         }),
       ),
       Effect.scoped,

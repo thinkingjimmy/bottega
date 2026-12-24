@@ -22,7 +22,7 @@ import {
   type AppSummary,
   type SpaceFolderSummary,
 } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { expect, it } from "vite-plus/test";
 import { DEFAULT_SPACE_FILTERS, spaceProjectFilterKey, type SpaceItem } from "./spaceFeed.logic";
 import {

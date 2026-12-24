@@ -5,7 +5,7 @@ import {
   savedViewSelection,
 } from "@t3tools/client-runtime/saved-views";
 import { useGT, useMessages, select } from "gt-react-native";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useState } from "react";
 import { Alert } from "react-native";
 

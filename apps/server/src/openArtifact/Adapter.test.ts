@@ -34,7 +34,8 @@ import * as Queue from "effect/Queue";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { vi } from "vite-plus/test";
 import {
   SpaceFolderService,
@@ -2041,6 +2042,8 @@ it.effect(
           stream: () => Stream.fromPubSub(eventBus) as never,
         }),
         Layer.mock(OrchestrationEventStore)({
+          eventLogId: "test-event-log",
+          holdsCursor: () => true,
           latestApplicationSequence: Effect.sync(() => {
             startupOrder.push("latestApplicationSequence");
             return currentAppSequence;

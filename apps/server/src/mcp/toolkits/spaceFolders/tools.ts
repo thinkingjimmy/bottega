@@ -13,7 +13,9 @@ import {
   SpaceFolderId,
   SpaceFolderItemKind,
 } from "@t3tools/contracts";
-import { McpSchema, Tool, Toolkit } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 import * as Schema from "effect/Schema";
 import { SpaceFolderService } from "../../../bottega/spaceFolders/SpaceFolderService.ts";
 import { OpenArtifact } from "../../../openArtifact/Adapter.ts";

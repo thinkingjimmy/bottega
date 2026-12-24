@@ -21,7 +21,8 @@ import {
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { McpSchema, McpServer } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as McpServer from "effect/ai/McpServer";
 import { AppRegistry } from "../../apps/AppRegistry.ts";
 import { AppCheck } from "../../apps/check/AppCheck.ts";
 import { SpaceFolderService } from "../../bottega/spaceFolders/SpaceFolderService.ts";
