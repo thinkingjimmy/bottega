@@ -63,6 +63,14 @@ it("keeps receipts in order without showing older letters on a partial page", ()
   expect(positions(true).get("reply")).toEqual([reply]);
   expect(positions(false).get("reply")).toEqual([manual, reply]);
   expect(positions(false).get(null)).toEqual([last]);
+
+  // Live answers are part of the question row, even when the receipt arrived later.
+  const answer = { ...reply, beforeMessageId: MessageId.make("async-answer:colour") };
+  const questions = [
+    { questionAnswer: { requestId: "size" } },
+    { questionAnswer: { requestId: "colour" } },
+  ];
+  expect(receiptPositions(rows, [answer], () => questions, false).get("reply")).toEqual([answer]);
 });
 
 function localDate(year: number, month: number, day: number, hour: number, minute = 0): Date {

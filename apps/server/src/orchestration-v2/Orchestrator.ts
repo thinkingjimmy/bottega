@@ -8797,6 +8797,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
     options?: {
       readonly preserveQueueHold: boolean;
+      // bottega: A message-mode answer has a user role regardless of who answered.
+      readonly answeredAutomatically: boolean;
       readonly askingProviderThreadId?: ProviderThreadId | undefined;
     },
   ) {
@@ -9136,6 +9138,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     // bottega: A user message resumes the thread even after a manual delivery.
     if (
       command.createdBy === "user" &&
+      !options?.answeredAutomatically &&
+      command.steerFollowUpOfRunId === undefined &&
       !automaticWake &&
       SnoozeLetter.hasReminder(projection.thread)
     ) {
@@ -14324,6 +14328,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         };
         yield* dispatchMessage(answer, events, effects, {
           preserveQueueHold: true,
+          // bottega: A background answer must leave the owner's note alone.
+          answeredAutomatically: command.createdBy !== undefined && command.createdBy !== "user",
           askingProviderThreadId: approvalTurnItem?.providerThreadId ?? undefined,
         });
         return yield* recordSubagentFollowup(answer, events, requestNode?.runId ?? undefined).pipe(

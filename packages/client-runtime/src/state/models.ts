@@ -349,7 +349,9 @@ export function scopeProject(
   return { ...project, environmentId };
 }
 
-export type PendingSubagentRequest = "approval" | "user_input";
+// bottega: Use the shared child request type for thread shells.
+export type PendingSubagentRequest =
+  import("@t3tools/shared/bottega/threadRequests").PendingSubagentRequest;
 
 export function presentThreadShell(
   environmentId: EnvironmentId,

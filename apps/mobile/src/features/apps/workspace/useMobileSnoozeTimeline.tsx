@@ -69,7 +69,15 @@ export function useMobileSnoozeTimeline(
         }),
     };
   }
-  const positions = receiptPositions(rows, receipts, userMessageId, hasMoreHistory);
+  const positions = receiptPositions(
+    rows,
+    receipts,
+    (row) =>
+      row.type === "activity-group"
+        ? row.activities.map((activity) => activity.workEntry)
+        : userMessageId(row),
+    hasMoreHistory,
+  );
   const cards = new Map<string | null, ReactNode[]>();
   for (const [key, letters] of positions) {
     cards.set(

@@ -104,15 +104,26 @@ export function receiptPositions<
 >(
   rows: ReadonlyArray<Row>,
   receipts: ReadonlyArray<SnoozeReceipt> | undefined,
-  messageId: (row: Row) => string | undefined,
+  anchorFor: (
+    row: Row,
+  ) =>
+    | string
+    | ReadonlyArray<{ readonly questionAnswer?: { readonly requestId: string } | undefined }>
+    | undefined,
   hasMoreHistory: boolean,
 ): ReadonlyMap<string | null, ReadonlyArray<SnoozeReceipt>> {
   const result = new Map<string | null, SnoozeReceipt[]>();
   if (!receipts?.length || (hasMoreHistory && !rows.length)) return result;
   const anchors = new Map<string, string>();
   for (const row of rows) {
-    const id = messageId(row);
-    if (id) anchors.set(id, row.id);
+    const anchor = anchorFor(row);
+    if (typeof anchor === "string") anchors.set(anchor, row.id);
+    // Both feeds fold a live reply into the work row containing its question.
+    else if (anchor) {
+      for (const { questionAnswer } of anchor) {
+        if (questionAnswer) anchors.set(`async-answer:${questionAnswer.requestId}`, row.id);
+      }
+    }
   }
 
   // Receipts are appended in server order. A manual receipt or a deleted reply

@@ -63,7 +63,13 @@ export function useSnoozeRows(
   if (visit !== seen) setSeen(visit);
   const pending = visit?.pending ? (letters?.delivery ?? visit.pending) : null;
   if (!pending && !receipts?.length) return rows;
-  const positions = receiptPositions(rows, receipts, userMessageId, hasMoreHistory);
+  const positions = receiptPositions(
+    rows,
+    receipts,
+    (row) =>
+      row.kind === "work" || row.kind === "work-live" ? row.groupedEntries : userMessageId(row),
+    hasMoreHistory,
+  );
   const sending =
     pending && letters?.sending
       ? rows.find((row) => userMessageId(row) === letters.sending)

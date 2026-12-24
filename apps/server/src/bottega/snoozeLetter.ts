@@ -11,6 +11,7 @@ import type {
   OrchestrationV2ServerCommand,
   OrchestrationV2ThreadOpens,
 } from "@t3tools/contracts/orchestrationV2";
+import { forEachParentRequest } from "@t3tools/shared/bottega/threadRequests";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type { ProjectionStoreV2Shape } from "../orchestration-v2/ProjectionStore.ts";
@@ -29,22 +30,18 @@ const deliveredLetter = Effect.fnUntraced(function* (
   const delivered = deliveredSnoozeLetter(shell ?? thread, now);
   if (delivered || !thread.snoozedUntil) return delivered;
 
-  // Clients also surface a side chat's question on its parent. Only inspect this
-  // family if the parent itself would still be asleep.
+  // Only inspect this active family when the parent itself would still be asleep.
   const family = yield* store.getShellSnapshot({ location: "active", familyOf: thread.id });
-  for (const child of family.threads) {
-    if (!child.lineage.sideChat || child.lineage.parentThreadId !== thread.id) continue;
-    const request = child.pendingRuntimeRequest;
+  let wokeAt: DateTime.Utc | null = null;
+  forEachParentRequest(family.threads, (id, _, child) => {
+    if (id !== thread.id || !child) return;
     const task = child.pendingBackgroundTasks?.find((item) => item.needsUserAction);
-    const askedAt =
-      request && request.kind !== "auth_refresh"
-        ? request.createdAt
-        : task?.needsUserActionAt
-          ? DateTime.makeUnsafe(task.needsUserActionAt)
-          : task && child.updatedAt;
-    if (askedAt) return { ...thread.snoozeLetter, wokeAt: DateTime.formatIso(askedAt) };
-  }
-  return null;
+    const at =
+      child.pendingRuntimeRequest?.createdAt ??
+      (task?.needsUserActionAt ? DateTime.makeUnsafe(task.needsUserActionAt) : child.updatedAt);
+    wokeAt = wokeAt ? DateTime.max(wokeAt, at) : at;
+  });
+  return wokeAt ? { ...thread.snoozeLetter, wokeAt: DateTime.formatIso(wokeAt) } : null;
 });
 
 const receipt = Effect.fnUntraced(function* (
