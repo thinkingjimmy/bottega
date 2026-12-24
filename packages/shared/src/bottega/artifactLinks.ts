@@ -15,7 +15,7 @@ const bareArtifact =
 export function mayHaveProseLinks(markdown: string, windowsDrivePaths: boolean) {
   return (
     markdown.includes("open-artifact") ||
-    absoluteFilePathMatches(markdown, windowsDrivePaths).length > 0
+    absoluteFilePathMatches(markdown, windowsDrivePaths, true).length > 0
   );
 }
 
