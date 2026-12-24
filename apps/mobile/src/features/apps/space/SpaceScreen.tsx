@@ -17,10 +17,8 @@ import {
 } from "./spaceProjectCatalog";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import {
-  openArtifactTypeForComposerSkill,
-  type OpenArtifactTypeId,
-} from "@t3tools/contracts/bottega";
+import { openArtifactTypeForComposerSkill } from "@t3tools/contracts/composerContext";
+import type { OpenArtifactTypeId } from "@t3tools/contracts/openArtifactTypes";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
 import * as Haptics from "expo-haptics";
 import { useGT, useMessages } from "gt-react-native";
