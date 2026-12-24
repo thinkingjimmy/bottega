@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Open/visibility state, top content inset, measured real UIKit header brand anchor, shared UI-thread curtain/dock handles, live Space Base/Artifact catalogs, split-column bounds, and real Threads header filter state.
- * [OUTPUT]: Shared Variant A two-column Pinned second-floor body, pixel-aligned Liquid Glass iOS header chrome matching UIKit's real bar, and the synchronized iOS Pinned second-floor overlay.
- * [POS]: Renders the Variant A Pinned grid on both iOS (via OverlayPortal) and Android (behind AndroidPinnedPullSurface's real Threads sheet).
+ * [OUTPUT]: Shared Pinned grid, continuous reveal and dismissal, and a moving iOS header aligned to the original UIKit bar.
+ * [POS]: Renders Pinned on both iOS (via OverlayPortal) and Android (behind AndroidPinnedPullSurface's real Threads sheet).
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -15,6 +15,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type ScrollViewProps,
   type ViewStyle,
 } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
@@ -23,6 +24,8 @@ import Animated, {
   Extrapolation,
   ReduceMotion,
   interpolate,
+  interpolateColor,
+  useDerivedValue,
   runOnJS,
   useAnimatedReaction,
   useAnimatedStyle,
@@ -48,14 +51,17 @@ import { useSavedEnvironmentLabels } from "../../../state/use-remote-environment
 import { workspaceListFilterIcon } from "../../layout/workspace/WorkspaceListHeader.types";
 import { buildPinnedFloorCardsWithPersistedFallback } from "../projectMove/mobileProjectMove.logic";
 import { persistedPinnedAppEntriesAtom } from "../projectMove/persistedPinnedShortcuts";
-import { ThreadWorkspaceBrand } from "../workspace/ThreadHomeChrome";
+import { WorkspaceWordmark } from "../workspace/WorkspaceWordmark";
+import { PINNED_SKY_COLOR, PinnedFloorSky } from "./PinnedFloorSky";
+import { PinnedPullDots } from "./PinnedPullDots";
 import {
   PINNED_IOS_NAV_ROW_HEIGHT,
   PINNED_IOS_PARKED_HEADER_HEIGHT,
-  pinnedCardPalette,
+  PINNED_ICON_COLORS,
   resolveIosCurtainSync,
   resolveIosPinnedHeaderMetrics,
   resolvePinnedGridMetrics,
+  resolvePinnedScrollGestures,
   shouldClosePinnedFloor,
   type IosPinnedHeaderAnchor,
   type IosPinnedHeaderMetrics,
@@ -74,16 +80,18 @@ import {
 import { useOpenPinnedFloorItem } from "./useOpenPinnedFloorItem";
 
 export const PINNED_CURTAIN_RADIUS = 26;
-const PINNED_DISMISS_DURATION_MS = 250;
-const PINNED_OPEN_DURATION_MS = 300;
+const PINNED_DISMISS_DURATION_MS = 340;
+const PINNED_OPEN_DURATION_MS = 450;
 const PINNED_SPRING_SETTLE = { damping: 26, stiffness: 320, mass: 0.78 } as const;
 
 export function usePinnedCurtainMotion(options: {
   readonly open: boolean;
   readonly panEnabled: boolean;
+  readonly animateEntry?: boolean;
   readonly translateY: SharedValue<number>;
-  readonly restOffset?: number | undefined;
   readonly openOffset: number;
+  readonly surfaceHeight: number;
+  readonly parkedHeight: number;
   readonly radiusRange: number;
   readonly reduceMotion: boolean;
   readonly onEntered?: (() => void) | undefined;
@@ -93,8 +101,8 @@ export function usePinnedCurtainMotion(options: {
   const {
     open,
     panEnabled,
+    animateEntry = true,
     translateY,
-    restOffset = 0,
     openOffset,
     radiusRange,
     reduceMotion,
@@ -103,21 +111,27 @@ export function usePinnedCurtainMotion(options: {
     onFinishClose,
   } = options;
   const closing = useSharedValue(false);
-  const restOffsetValue = useSharedValue(restOffset);
+  const [contentHeight, setContentHeight] = useState(0);
+  const { scrollEnabled, dismissHitSlop } = resolvePinnedScrollGestures(
+    contentHeight,
+    options.surfaceHeight,
+    options.parkedHeight,
+  );
+  const panOrigin = useSharedValue(0);
   const openOffsetValue = useSharedValue(openOffset);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- syncs curtain parking offset on metrics changes and animates entry when opening
-  useEffect(() => {
-    restOffsetValue.set(restOffset);
+  useLayoutEffect(() => {
     openOffsetValue.set(openOffset);
     if (!open) {
       closing.set(false);
       return;
     }
+    // Resizing or returning from a card must not cancel an in-flight dismissal.
     if (closing.value) return;
-    if (reduceMotion || Math.abs(translateY.value - openOffset) < 1) {
+    if (!animateEntry || reduceMotion || Math.abs(translateY.value - openOffset) < 1) {
       translateY.set(openOffset);
-      onEntered?.();
+      if (animateEntry) onEntered?.();
       return;
     }
     translateY.set(
@@ -125,7 +139,7 @@ export function usePinnedCurtainMotion(options: {
         openOffset,
         {
           duration: PINNED_OPEN_DURATION_MS,
-          easing: Easing.out(Easing.cubic),
+          easing: Easing.bezier(0.32, 0.72, 0, 1),
           reduceMotion: ReduceMotion.System,
         },
         (finished) => {
@@ -134,30 +148,29 @@ export function usePinnedCurtainMotion(options: {
       ),
     );
   }, [
+    animateEntry,
     closing,
     onEntered,
     open,
     openOffset,
     openOffsetValue,
     reduceMotion,
-    restOffset,
-    restOffsetValue,
     translateY,
   ]);
 
   const dismissAnimated = useCallback(() => {
+    "worklet";
     if (closing.value) return;
     closing.set(true);
-    onDismissStart();
-    const targetRest = restOffsetValue.value;
-    if (reduceMotion || Math.abs(translateY.value - targetRest) < 0.5) {
-      translateY.set(targetRest);
-      onFinishClose();
+    runOnJS(onDismissStart)();
+    if (reduceMotion || Math.abs(translateY.value) < 0.5) {
+      translateY.set(0);
+      runOnJS(onFinishClose)();
       return;
     }
     translateY.set(
       withTiming(
-        targetRest,
+        0,
         {
           duration: PINNED_DISMISS_DURATION_MS,
           easing: Easing.out(Easing.cubic),
@@ -168,43 +181,26 @@ export function usePinnedCurtainMotion(options: {
         },
       ),
     );
-  }, [closing, onDismissStart, onFinishClose, reduceMotion, restOffsetValue, translateY]);
+  }, [closing, onDismissStart, onFinishClose, reduceMotion, translateY]);
 
   const panToClose = usePanGesture({
     enabled: panEnabled,
+    hitSlop: dismissHitSlop,
     activeOffsetY: [-8, 16],
+    onActivate: () => {
+      panOrigin.set(translateY.value);
+    },
     onUpdate: (event) => {
       if (closing.value) return;
-      const minY = restOffsetValue.value;
-      const target = openOffsetValue.value;
-      const next = Math.max(minY, Math.min(target + 20, target + event.translationY));
-      translateY.set(next);
+      translateY.set(
+        Math.max(0, Math.min(openOffsetValue.value, panOrigin.value + event.translationY)),
+      );
     },
     onDeactivate: (event) => {
       if (closing.value) return;
-      const minY = restOffsetValue.value;
       const target = openOffsetValue.value;
       if (!event.canceled && shouldClosePinnedFloor(event.translationY, event.velocityY)) {
-        closing.set(true);
-        runOnJS(onDismissStart)();
-        if (Math.abs(translateY.value - minY) < 0.5) {
-          translateY.set(minY);
-          runOnJS(onFinishClose)();
-          return;
-        }
-        translateY.set(
-          withTiming(
-            minY,
-            {
-              duration: PINNED_DISMISS_DURATION_MS,
-              easing: Easing.out(Easing.cubic),
-              reduceMotion: ReduceMotion.System,
-            },
-            (finished) => {
-              if (finished) runOnJS(onFinishClose)();
-            },
-          ),
-        );
+        dismissAnimated();
       } else {
         translateY.set(withSpring(target, PINNED_SPRING_SETTLE));
       }
@@ -212,24 +208,34 @@ export function usePinnedCurtainMotion(options: {
   });
 
   const floorAnimatedStyle = useAnimatedStyle(() => {
-    const minY = restOffsetValue.value;
-    const ratio = interpolate(
-      translateY.value,
-      [minY, Math.max(minY + 1, openOffsetValue.value)],
-      [0, 1],
-      Extrapolation.CLAMP,
-    );
+    // Short windows have less travel. Keep the preview and fully revealed positions distinct.
+    const pull = translateY.value;
+    const travel = Math.max(1, openOffsetValue.value);
+    const peek = Math.min(182, travel * 0.55);
+    const reveal = Math.min(445, travel);
+    const amount = interpolate(pull, [peek, reveal], [0, 1], Extrapolation.CLAMP);
     return {
-      opacity: interpolate(ratio, [0, 0.12, 1], [0, 0.25, 1], Extrapolation.CLAMP),
-      transform: [{ scale: interpolate(ratio, [0, 1], [0.95, 1], Extrapolation.CLAMP) }],
+      opacity: interpolate(pull, [peek * 0.45, peek, reveal], [0, 0.38, 1], Extrapolation.CLAMP),
+      transform: [
+        { translateY: reduceMotion ? 0 : (1 - amount) * 54 },
+        { scale: reduceMotion ? 1 : 0.96 + 0.04 * amount },
+      ],
     };
   });
 
+  const titleAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      translateY.value,
+      [Math.min(222, openOffsetValue.value * 0.6), Math.min(360, openOffsetValue.value)],
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
+  }));
+
   const curtainAnimatedStyle = useAnimatedStyle(() => {
-    const minY = restOffsetValue.value;
     const radius = interpolate(
       translateY.value,
-      [minY, minY + radiusRange],
+      [0, radiusRange],
       [0, PINNED_CURTAIN_RADIUS],
       Extrapolation.CLAMP,
     );
@@ -243,7 +249,12 @@ export function usePinnedCurtainMotion(options: {
   return {
     dismissAnimated,
     panToClose,
+    scrollProps: {
+      scrollEnabled,
+      onContentSizeChange: (_width: number, height: number) => setContentHeight(height),
+    },
     floorAnimatedStyle,
+    titleAnimatedStyle,
     curtainAnimatedStyle,
   } as const;
 }
@@ -251,10 +262,6 @@ export function usePinnedCurtainMotion(options: {
 const IOS_ACTION_PILL_HEIGHT = 44;
 const IOS_TWO_ACTION_PILL_WIDTH = 105;
 const IOS_SINGLE_ACTION_PILL_WIDTH = 44;
-
-const LIGHT_CARD_SHADOW: ViewStyle = {
-  boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 3, color: "rgba(0, 0, 0, 0.05)" }],
-};
 
 export const PINNED_CURTAIN_SHADOW_LIGHT: ViewStyle = {
   boxShadow: [{ offsetX: 0, offsetY: -8, blurRadius: 24, color: "rgba(0, 0, 0, 0.11)" }],
@@ -269,13 +276,11 @@ const DEFAULT_HEADER_FILTER: PinnedHeaderFilterState = {
   activeCount: 0,
 };
 
-export interface IosPinnedCurtainMotionHandle {
-  readonly curtainY: SharedValue<number>;
-  readonly active: SharedValue<boolean>;
-  readonly restTop: SharedValue<number>;
-  readonly openOffset: SharedValue<number>;
-  readonly restBarHeight: SharedValue<number>;
-  readonly parkedHeight: SharedValue<number>;
+export interface IosPinnedCurtainGeometry {
+  readonly restTop: number;
+  readonly openOffset: number;
+  readonly restBarHeight: number;
+  readonly parkedHeight: number;
 }
 
 export interface PinnedSecondFloorOverlayProps {
@@ -285,7 +290,9 @@ export interface PinnedSecondFloorOverlayProps {
   readonly contentTopInset: number;
   /** Measured window frame of the real UIKit Threads header brand so rest alignment matches to the pixel. */
   readonly measuredBrandAnchor?: IosPinnedHeaderAnchor | null | undefined;
-  readonly curtainMotion: IosPinnedCurtainMotionHandle;
+  readonly preview: "header" | "grid" | null;
+  readonly pullDistance: SharedValue<number>;
+  readonly geometry: SharedValue<IosPinnedCurtainGeometry | null>;
   readonly dockProgress?: SharedValue<number> | null | undefined;
   readonly headerFilter?: PinnedHeaderFilterState | undefined;
   readonly inSidebar?: boolean | undefined;
@@ -367,7 +374,7 @@ export function IosPinnedHeaderBar(props: {
         {useFallbackSidebarBrand ? (
           <CompactBrandTitle />
         ) : (
-          <ThreadWorkspaceBrand registerPinnedHeaderAnchor={false} />
+          <WorkspaceWordmark tintColor={foregroundColor} />
         )}
         {NATIVE_LIQUID_GLASS_SUPPORTED ? (
           <GlassView
@@ -397,16 +404,17 @@ export function IosPinnedHeaderBar(props: {
 }
 
 export function PinnedSecondFloorBody(props: {
+  readonly scrollProps: Pick<ScrollViewProps, "scrollEnabled" | "onContentSizeChange">;
   readonly surfaceWidth: number;
   readonly parkedHeight: number;
   readonly floorAnimatedStyle: AnimatedStyle<ViewStyle>;
+  readonly titleAnimatedStyle: AnimatedStyle<ViewStyle>;
   readonly openingKey: string | null;
   readonly openError: string | null;
   readonly openCard: (card: PinnedFloorCard) => Promise<void>;
 }) {
   const gt = useGT();
   const { kindLabel } = useSpaceLabels();
-  const { colorScheme, colors } = useControlTheme();
   const insets = useSafeAreaInsets();
   const baseCatalogState = useAtomValue(spaceBaseCatalogAtom);
   const artifactCatalogState = useAtomValue(spaceArtifactsCatalogAtom);
@@ -417,10 +425,6 @@ export function PinnedSecondFloorBody(props: {
   const { surfaceWidth, parkedHeight, floorAnimatedStyle, openingKey, openError, openCard } = props;
 
   const [measuredGridWidth, setMeasuredGridWidth] = useState<number>(0);
-
-  const isDark = colorScheme === "dark";
-  const cardBackground = colors["--color-card"];
-  const cardBorder = colors["--color-border"];
 
   const gridMetrics = resolvePinnedGridMetrics(
     surfaceWidth,
@@ -461,6 +465,7 @@ export function PinnedSecondFloorBody(props: {
   return (
     <Animated.View style={[styles.floorLayer, floorAnimatedStyle]}>
       <ScrollView
+        {...props.scrollProps}
         testID="pinned-second-floor-scroll"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -471,52 +476,36 @@ export function PinnedSecondFloorBody(props: {
           flexGrow: 1,
         }}
       >
-        <View style={styles.headerRow}>
-          <Text className="text-[22px] font-t3-bold text-foreground" style={styles.headerTitle}>
+        <Animated.View style={[styles.headerRow, props.titleAnimatedStyle]}>
+          <Text className="text-[26px] font-t3-bold" style={styles.headerTitle}>
             {gt({ context: "pull-down pinned launcher title" })`Pinned`}
           </Text>
           {cards.length > 0 ? (
-            <Text
-              className="text-xs font-t3-medium text-foreground-muted"
-              style={styles.headerCount}
-            >
+            <Text className="text-[15px] font-t3-medium" style={styles.headerCount}>
               {cards.length}
             </Text>
           ) : null}
-        </View>
+        </Animated.View>
 
         {openError ? (
-          <View
-            style={[
-              styles.errorBanner,
-              { backgroundColor: cardBackground, borderColor: cardBorder },
-            ]}
-          >
-            <SymbolView
-              name="exclamationmark.triangle"
-              size={15}
-              tintColorClassName="accent-icon-muted"
-            />
-            <Text className="min-w-0 flex-1 text-xs text-foreground-muted">{openError}</Text>
+          <View style={styles.errorBanner}>
+            <SymbolView name="exclamationmark.triangle" size={15} tintColor="#bfbfbf" />
+            <Text className="min-w-0 flex-1 text-xs" style={styles.secondary}>
+              {openError}
+            </Text>
           </View>
         ) : null}
 
         {loading && cards.length === 0 ? (
           <View style={styles.centerState}>
-            <AppActivityIndicator />
+            <AppActivityIndicator color="#fafafa" />
           </View>
         ) : cards.length === 0 ? (
-          <View
-            style={[
-              styles.emptyCard,
-              { backgroundColor: cardBackground, borderColor: cardBorder },
-              !isDark && LIGHT_CARD_SHADOW,
-            ]}
-          >
-            <Text className="text-[15px] font-t3-semibold text-foreground">
+          <View style={styles.emptyCard}>
+            <Text className="text-[15px] font-t3-semibold" style={styles.primary}>
               {gt({ context: "empty state title in pull-down pinned launcher" })`No pinned items`}
             </Text>
-            <Text className="text-center text-xs text-foreground-muted" style={styles.emptySub}>
+            <Text className="text-center text-xs" style={[styles.emptySub, styles.secondary]}>
               {gt`Tables, Apps, and artifacts you pin on desktop or in Space appear here.`}
             </Text>
           </View>
@@ -538,9 +527,6 @@ export function PinnedSecondFloorBody(props: {
                 paddingHorizontal={gridMetrics.cardPaddingHorizontal}
                 paddingTop={gridMetrics.cardPaddingTop}
                 paddingBottom={gridMetrics.cardPaddingBottom}
-                isDark={isDark}
-                cardBackground={cardBackground}
-                cardBorder={cardBorder}
                 opening={openingKey === card.key}
                 onPress={() => void openCard(card)}
               />
@@ -555,19 +541,13 @@ export function PinnedSecondFloorBody(props: {
 export function PinnedSecondFloorOverlay(props: PinnedSecondFloorOverlayProps) {
   const { open, visible, onClose } = props;
   const [hasEntered, setHasEntered] = useState(false);
-  const [previousOpen, setPreviousOpen] = useState(open);
   const dismissRef = useRef<(() => void) | null>(null);
   // Read workspace navigation outside OverlayPortal (OverlayPortalHost renders above NavigationContainer).
   const { openingKey, openError, openCard, resetOpenState } = useOpenPinnedFloorItem(
     open && visible,
   );
 
-  if (previousOpen !== open) {
-    setPreviousOpen(open);
-    if (!open && hasEntered) {
-      setHasEntered(false);
-    }
-  }
+  if (!open && hasEntered) setHasEntered(false);
 
   const handleEntered = useCallback(() => {
     setHasEntered(true);
@@ -591,13 +571,15 @@ export function PinnedSecondFloorOverlay(props: PinnedSecondFloorOverlayProps) {
     return true;
   });
 
-  if (!open || !visible) return null;
+  if ((!open && !props.preview) || !visible) return null;
   return (
     <OverlayPortal>
       <PinnedSecondFloorSurface
         contentTopInset={props.contentTopInset}
         measuredBrandAnchor={props.measuredBrandAnchor ?? null}
-        curtainMotion={props.curtainMotion}
+        preview={props.preview}
+        pullDistance={props.pullDistance}
+        geometry={props.geometry}
         dockProgress={props.dockProgress ?? null}
         animateEntry={!hasEntered}
         onEntered={handleEntered}
@@ -618,7 +600,9 @@ export function PinnedSecondFloorOverlay(props: PinnedSecondFloorOverlayProps) {
 function PinnedSecondFloorSurface(props: {
   readonly contentTopInset: number;
   readonly measuredBrandAnchor: IosPinnedHeaderAnchor | null;
-  readonly curtainMotion: IosPinnedCurtainMotionHandle;
+  readonly preview: PinnedSecondFloorOverlayProps["preview"];
+  readonly pullDistance: SharedValue<number>;
+  readonly geometry: SharedValue<IosPinnedCurtainGeometry | null>;
   readonly dockProgress: SharedValue<number> | null;
   readonly animateEntry: boolean;
   readonly onEntered: () => void;
@@ -645,7 +629,8 @@ function PinnedSecondFloorSurface(props: {
     bounds,
     headerFilter,
     inSidebar,
-    curtainMotion,
+    pullDistance,
+    geometry,
     dockProgress,
   } = props;
 
@@ -655,7 +640,6 @@ function PinnedSecondFloorSurface(props: {
   }>({ width: 0, height: 0 });
 
   const isDark = colorScheme === "dark";
-  const floorBackground = isDark ? colors["--color-screen"] : colors["--color-grouped-card"];
   const cardBorder = colors["--color-border"];
   const curtainBackground = inSidebar ? colors["--color-drawer"] : colors["--color-screen"];
 
@@ -687,167 +671,112 @@ function PinnedSecondFloorSurface(props: {
   const parkedHeight = PINNED_IOS_PARKED_HEADER_HEIGHT + parkedBottomInset;
   const openOffset = Math.max(200, surfaceHeight - parkedHeight);
 
-  const startOffset = !props.animateEntry || reduceMotion ? openOffset : restTop;
+  const travel = Math.max(1, openOffset - restTop);
+  const previewing = props.preview !== null;
+  const [parked, setParked] = useState(!props.animateEntry);
+  const useLightInk = parked || isDark;
 
-  const {
-    curtainY,
-    active: curtainActive,
-    restTop: restTopValue,
-    openOffset: openOffsetValue,
-    restBarHeight: restBarHeightValue,
-    parkedHeight: parkedHeightValue,
-  } = curtainMotion;
-  const parkedTopPaddingValue = useSharedValue(headerMetrics.parkedTopPadding);
-  const maxShadowOpacityValue = useSharedValue(isDark ? 0.36 : 0.09);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- initializes shared curtain geometry before paint so neither the replacement header nor the list can flash at y=0
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the original list sits outside the portal and must use its measured header geometry
   useLayoutEffect(() => {
-    restTopValue.set(restTop);
-    openOffsetValue.set(openOffset);
-    restBarHeightValue.set(restBarHeight);
-    parkedHeightValue.set(parkedHeight);
-    curtainY.set(startOffset);
-    curtainActive.set(true);
-    return () => {
-      curtainActive.set(false);
-      dockProgress?.set(0);
-    };
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- runs once on mount/unmount to hand off startOffset before geometry sync updates
-  }, []);
+    geometry.set({ restTop, openOffset, restBarHeight, parkedHeight });
+    return () => geometry.set(null);
+  }, [geometry, openOffset, parkedHeight, restBarHeight, restTop]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps Reanimated worklet geometry metrics synchronized across rotation, theme switches, and split resizes
-  useEffect(() => {
-    restTopValue.set(restTop);
-    openOffsetValue.set(openOffset);
-    restBarHeightValue.set(restBarHeight);
-    parkedHeightValue.set(parkedHeight);
-    parkedTopPaddingValue.set(headerMetrics.parkedTopPadding);
-    maxShadowOpacityValue.set(isDark ? 0.36 : 0.09);
-  }, [
-    headerMetrics.parkedTopPadding,
-    isDark,
-    maxShadowOpacityValue,
-    openOffset,
-    openOffsetValue,
-    parkedHeight,
-    parkedHeightValue,
-    parkedTopPaddingValue,
-    restBarHeight,
-    restBarHeightValue,
-    restTop,
-    restTopValue,
-  ]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the tab dock is outside the portal and survives navigation away from Pinned
+  useLayoutEffect(() => () => dockProgress?.set(0), [dockProgress]);
+
+  const sync = useDerivedValue(() =>
+    resolveIosCurtainSync({
+      curtainY: restTop + pullDistance.value,
+      restTop,
+      openOffset,
+      restBarHeight,
+      parkedHeight,
+    }),
+  );
 
   useAnimatedReaction(
-    () =>
-      curtainActive.value
-        ? resolveIosCurtainSync({
-            curtainY: curtainY.value,
-            restTop: restTopValue.value,
-            openOffset: openOffsetValue.value,
-            restBarHeight: restBarHeightValue.value,
-            parkedHeight: parkedHeightValue.value,
-          }).progress
-        : 0,
-    (progress) => {
-      if (dockProgress) {
-        dockProgress.set(progress);
-      }
+    () => sync.value.dockProgress,
+    (progress) => dockProgress?.set(progress),
+  );
+
+  const frost = useDerivedValue(() =>
+    interpolate(
+      pullDistance.value,
+      [Math.max(0, travel - 165), travel],
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
+  );
+  useAnimatedReaction(
+    () => frost.value > 0.52,
+    (next, previous) => {
+      if (next !== previous) runOnJS(setParked)(next);
     },
   );
 
-  const finishClose = useCallback(() => {
-    props.onClose();
-  }, [props]);
-
-  const { dismissAnimated, panToClose, floorAnimatedStyle } = usePinnedCurtainMotion({
-    open: true,
-    panEnabled: true,
-    translateY: curtainY,
-    restOffset: restTop,
-    openOffset,
-    radiusRange: 48,
-    reduceMotion,
-    onEntered: props.onEntered,
-    onDismissStart: props.onDismissStart,
-    onFinishClose: finishClose,
-  });
+  const { dismissAnimated, panToClose, scrollProps, floorAnimatedStyle, titleAnimatedStyle } =
+    usePinnedCurtainMotion({
+      open: !previewing,
+      panEnabled: !previewing,
+      animateEntry: props.animateEntry,
+      translateY: pullDistance,
+      openOffset: travel,
+      surfaceHeight,
+      parkedHeight,
+      radiusRange: 96,
+      reduceMotion,
+      onEntered: props.onEntered,
+      onDismissStart: props.onDismissStart,
+      onFinishClose: props.onClose,
+    });
 
   const surfaceReadyStyle = useAnimatedStyle(() => ({
-    opacity: curtainActive.value ? 1 : 0,
+    opacity: pullDistance.value > 0 ? 1 : 0,
   }));
 
+  const radius = useDerivedValue(() =>
+    interpolate(pullDistance.value, [0, 96], [0, PINNED_CURTAIN_RADIUS], Extrapolation.CLAMP),
+  );
   const topFloorClipStyle = useAnimatedStyle(() => ({
-    height: Math.max(0, curtainY.value + PINNED_CURTAIN_RADIUS),
+    height: restTop + pullDistance.value + radius.value,
   }));
 
-  const floorBackdropFadeStyle = useAnimatedStyle(() => {
-    const delta = curtainY.value - restTopValue.value;
-    return {
-      opacity: interpolate(delta, [0, 36], [0, 1], Extrapolation.CLAMP),
-    };
-  });
+  const floorBackdropFadeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(pullDistance.value, [0, 88], [0, 1], Extrapolation.CLAMP),
+  }));
 
-  const headerCurtainOuterStyle = useAnimatedStyle(() => {
-    const sync = resolveIosCurtainSync({
-      curtainY: curtainY.value,
-      restTop: restTopValue.value,
-      openOffset: openOffsetValue.value,
-      restBarHeight: restBarHeightValue.value,
-      parkedHeight: parkedHeightValue.value,
-    });
-    const delta = curtainY.value - restTopValue.value;
-    const radius = interpolate(delta, [0, 48], [0, PINNED_CURTAIN_RADIUS], Extrapolation.CLAMP);
-    return {
-      transform: [{ translateY: curtainY.value }],
-      height: sync.headerBandHeight,
-      borderTopLeftRadius: radius,
-      borderTopRightRadius: radius,
-      shadowOpacity: interpolate(
-        delta,
-        [0, 40],
-        [0, maxShadowOpacityValue.value],
-        Extrapolation.CLAMP,
-      ),
-    };
-  });
+  const headerCurtainOuterStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: restTop + pullDistance.value }],
+    height: sync.value.headerBandHeight,
+    backgroundColor: interpolateColor(frost.value, [0, 1], [curtainBackground, "#303030"]),
+    borderTopLeftRadius: radius.value,
+    borderTopRightRadius: radius.value,
+    shadowOpacity: interpolate(
+      pullDistance.value,
+      [0, 80],
+      [0, isDark ? 0.36 : 0.11],
+      Extrapolation.CLAMP,
+    ),
+  }));
 
-  const headerCurtainInnerStyle = useAnimatedStyle(() => {
-    const delta = curtainY.value - restTopValue.value;
-    const radius = interpolate(delta, [0, 48], [0, PINNED_CURTAIN_RADIUS], Extrapolation.CLAMP);
-    return {
-      borderTopLeftRadius: radius,
-      borderTopRightRadius: radius,
-    };
-  });
+  const headerCurtainInnerStyle = useAnimatedStyle(() => ({
+    borderTopLeftRadius: radius.value,
+    borderTopRightRadius: radius.value,
+  }));
 
-  const headerTopBorderStyle = useAnimatedStyle(() => {
-    const delta = curtainY.value - restTopValue.value;
-    return {
-      opacity: interpolate(delta, [0, 32], [0, 1], Extrapolation.CLAMP),
-    };
-  });
+  const headerTopPaddingStyle = useAnimatedStyle(() => ({
+    paddingTop: sync.value.headerTopPadding,
+  }));
 
-  const headerTopPaddingStyle = useAnimatedStyle(() => {
-    const sync = resolveIosCurtainSync({
-      curtainY: curtainY.value,
-      restTop: restTopValue.value,
-      openOffset: openOffsetValue.value,
-      restBarHeight: restBarHeightValue.value,
-      parkedHeight: parkedHeightValue.value,
-      parkedTopPadding: parkedTopPaddingValue.value,
-    });
-    return {
-      paddingTop: sync.headerTopPadding,
-    };
-  });
-
-  const grabPillAnimatedStyle = useAnimatedStyle(() => {
-    const delta = curtainY.value - restTopValue.value;
-    return {
-      opacity: interpolate(delta, [48, 140], [0, 0.22], Extrapolation.CLAMP),
-    };
-  });
+  const grabPillAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      pullDistance.value,
+      [Math.min(48, travel * 0.3), Math.min(135, travel * 0.8), travel],
+      [0, 0.22, 0.48],
+      Extrapolation.CLAMP,
+    ),
+  }));
 
   const registerDismiss = props.registerDismiss;
 
@@ -872,61 +801,56 @@ function PinnedSecondFloorSurface(props: {
     : [StyleSheet.absoluteFill, styles.fullScreenFrame];
 
   return (
-    <Animated.View
-      testID="pinned-second-floor"
-      onLayout={(event) => {
-        const nextWidth = Math.floor(event.nativeEvent.layout.width);
-        const nextHeight = Math.floor(event.nativeEvent.layout.height);
-        if (
-          nextWidth > 0 &&
-          nextHeight > 0 &&
-          (nextWidth !== measuredSurface.width || nextHeight !== measuredSurface.height)
-        ) {
-          setMeasuredSurface({ width: nextWidth, height: nextHeight });
-        }
-      }}
-      style={[containerFrameStyle, surfaceReadyStyle]}
-    >
-      <Animated.View style={[styles.topFloorClip, topFloorClipStyle]}>
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: curtainBackground }]} />
-        <Animated.View
-          style={[
-            {
-              width: surfaceWidth,
-              height: surfaceHeight,
-              backgroundColor: floorBackground,
-            },
-            floorBackdropFadeStyle,
-          ]}
-        >
-          <PinnedSecondFloorBody
-            surfaceWidth={surfaceWidth}
-            parkedHeight={parkedHeight}
-            floorAnimatedStyle={floorAnimatedStyle}
-            openingKey={openingKey}
-            openError={openError}
-            openCard={openCard}
-          />
+    <GestureDetector gesture={panToClose}>
+      <Animated.View
+        testID={previewing ? undefined : "pinned-second-floor"}
+        pointerEvents={previewing ? "none" : "auto"}
+        accessibilityElementsHidden={previewing}
+        accessibilityViewIsModal={!previewing && !inSidebar}
+        onLayout={(event) => {
+          const nextWidth = Math.floor(event.nativeEvent.layout.width);
+          const nextHeight = Math.floor(event.nativeEvent.layout.height);
+          if (
+            nextWidth > 0 &&
+            nextHeight > 0 &&
+            (nextWidth !== measuredSurface.width || nextHeight !== measuredSurface.height)
+          ) {
+            setMeasuredSurface({ width: nextWidth, height: nextHeight });
+          }
+        }}
+        style={[containerFrameStyle, surfaceReadyStyle]}
+      >
+        <Animated.View style={[styles.topFloorClip, topFloorClipStyle]}>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: curtainBackground }]} />
+          <Animated.View
+            style={[
+              {
+                width: surfaceWidth,
+                height: surfaceHeight,
+                backgroundColor: PINNED_SKY_COLOR,
+              },
+              floorBackdropFadeStyle,
+            ]}
+          >
+            <PinnedFloorSky distance={pullDistance} reduceMotion={reduceMotion} />
+            {props.preview !== "header" ? (
+              <PinnedSecondFloorBody
+                scrollProps={scrollProps}
+                titleAnimatedStyle={titleAnimatedStyle}
+                surfaceWidth={surfaceWidth}
+                parkedHeight={parkedHeight}
+                floorAnimatedStyle={floorAnimatedStyle}
+                openingKey={openingKey}
+                openError={openError}
+                openCard={openCard}
+              />
+            ) : null}
+            {previewing ? <PinnedPullDots pullDistance={pullDistance} restTop={restTop} /> : null}
+          </Animated.View>
         </Animated.View>
-      </Animated.View>
 
-      <GestureDetector gesture={panToClose}>
-        <Animated.View
-          style={[
-            styles.headerCurtainShadow,
-            { backgroundColor: curtainBackground },
-            headerCurtainOuterStyle,
-          ]}
-        >
+        <Animated.View style={[styles.headerCurtainShadow, headerCurtainOuterStyle]}>
           <Animated.View style={[styles.headerCurtainInner, headerCurtainInnerStyle]}>
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.headerCurtainTopBorder,
-                { backgroundColor: cardBorder },
-                headerTopBorderStyle,
-              ]}
-            />
             <Pressable
               testID="pinned-floor-return-header"
               accessibilityRole="button"
@@ -937,17 +861,17 @@ function PinnedSecondFloorSurface(props: {
               <IosPinnedHeaderBar
                 headerMetrics={headerMetrics}
                 headerFilter={headerFilter}
-                useFallbackSidebarBrand={inSidebar && !usesNativeWorkspaceColumns}
-                isDark={isDark}
-                foregroundColor={colors["--color-foreground"]}
+                useFallbackSidebarBrand={inSidebar && !usesNativeWorkspaceColumns && !parked}
+                isDark={useLightInk}
+                foregroundColor={useLightInk ? "#fafafa" : colors["--color-foreground"]}
                 topPaddingStyle={headerTopPaddingStyle}
                 grabPillAnimatedStyle={grabPillAnimatedStyle}
               />
             </Pressable>
           </Animated.View>
         </Animated.View>
-      </GestureDetector>
-    </Animated.View>
+      </Animated.View>
+    </GestureDetector>
   );
 }
 
@@ -957,25 +881,10 @@ function PinnedBentoCard(props: {
   readonly paddingHorizontal: number;
   readonly paddingTop: number;
   readonly paddingBottom: number;
-  readonly isDark: boolean;
-  readonly cardBackground: string;
-  readonly cardBorder: string;
   readonly opening: boolean;
   readonly onPress: () => void;
 }) {
-  const {
-    card,
-    width,
-    paddingHorizontal,
-    paddingTop,
-    paddingBottom,
-    isDark,
-    cardBackground,
-    cardBorder,
-    opening,
-    onPress,
-  } = props;
-  const palette = pinnedCardPalette(card.tone, isDark ? "dark" : "light");
+  const { card, width, paddingHorizontal, paddingTop, paddingBottom, opening, onPress } = props;
 
   return (
     <Pressable
@@ -995,31 +904,23 @@ function PinnedBentoCard(props: {
           paddingHorizontal,
           paddingTop,
           paddingBottom,
-          backgroundColor: cardBackground,
-          borderColor: cardBorder,
           opacity: pressed ? 0.78 : 1,
           transform: [{ scale: pressed ? 0.98 : 1 }],
         },
-        !isDark && LIGHT_CARD_SHADOW,
       ]}
     >
       <View style={styles.cardTopRow}>
-        <View style={[styles.cardIconBox, { backgroundColor: palette.backgroundColor }]}>
+        <View style={[styles.cardIconBox, { backgroundColor: PINNED_ICON_COLORS[card.tone] }]}>
           {opening ? (
-            <AppActivityIndicator size="small" />
+            <AppActivityIndicator size="small" color="#fff" />
           ) : (
-            <SymbolView
-              name={card.icon}
-              size={17}
-              tintColor={palette.iconColor}
-              type="monochrome"
-            />
+            <SymbolView name={card.icon} size={21} tintColor="#ffffff" type="monochrome" />
           )}
         </View>
         <Text
           numberOfLines={1}
-          className="text-[11px] font-t3-medium text-foreground-muted"
-          style={styles.cardKindLabel}
+          className="text-xs font-t3-medium"
+          style={[styles.cardKindLabel, styles.secondary]}
         >
           {card.kindLabel}
         </Text>
@@ -1028,13 +929,13 @@ function PinnedBentoCard(props: {
       <View style={styles.cardCopy}>
         <Text
           numberOfLines={1}
-          className="text-[14.5px] font-t3-semibold text-foreground"
-          style={styles.cardTitle}
+          className="text-[16px] font-t3-semibold"
+          style={[styles.cardTitle, styles.primary]}
         >
           {card.title}
         </Text>
         {card.subtitle ? (
-          <Text numberOfLines={1} className="text-[12px] text-foreground-muted">
+          <Text numberOfLines={1} className="text-[13px]" style={styles.secondary}>
             {card.subtitle}
           </Text>
         ) : null}
@@ -1043,13 +944,23 @@ function PinnedBentoCard(props: {
   );
 }
 
+const cardSurface = {
+  backgroundColor: "#1d1d1df2",
+  borderColor: "#ffffff20",
+  borderWidth: 1,
+  experimental_backgroundImage: "linear-gradient(135deg, #ffffff0d, #ffffff00)",
+} as const;
+
 const styles = StyleSheet.create({
+  primary: { color: "#fafafa" },
+  secondary: { color: "#bfbfbf" },
   fullScreenFrame: {
     overflow: "hidden",
     zIndex: 40,
   },
   floorLayer: {
     flex: 1,
+    transformOrigin: "top",
   },
   headerRow: {
     flexDirection: "row",
@@ -1059,12 +970,15 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   headerTitle: {
+    color: "#fafafa",
     letterSpacing: -0.5,
   },
   headerCount: {
+    color: "#d2d2d2",
     fontVariant: ["tabular-nums"],
   },
   errorBanner: {
+    ...cardSurface,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -1081,6 +995,7 @@ const styles = StyleSheet.create({
     paddingVertical: 48,
   },
   emptyCard: {
+    ...cardSurface,
     marginTop: 40,
     marginHorizontal: 8,
     paddingHorizontal: 20,
@@ -1099,8 +1014,9 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   card: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
+    ...cardSurface,
+    minHeight: 138,
+    borderRadius: 20,
     justifyContent: "space-between",
     gap: 12,
   },
@@ -1114,9 +1030,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 39,
+    height: 39,
+    borderRadius: 12,
+    experimental_backgroundImage: "linear-gradient(145deg, #ffffff40, #ffffff00 64%, #00000014)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1124,7 +1041,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   cardCopy: {
-    gap: 2,
+    gap: 4,
   },
   cardTitle: {
     letterSpacing: -0.2,
@@ -1148,14 +1065,6 @@ const styles = StyleSheet.create({
   headerCurtainInner: {
     flex: 1,
     overflow: "hidden",
-  },
-  headerCurtainTopBorder: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: StyleSheet.hairlineWidth,
-    zIndex: 2,
   },
   headerReturnPressable: {
     flex: 1,

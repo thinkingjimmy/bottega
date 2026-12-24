@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Space Base/Artifact items, host App catalogs, saved environment labels, localized labels, measured iOS header brand anchor, and pull/dismiss metrics.
- * [OUTPUT]: Pure Variant A Bento pinned-card projections, tone palettes, responsive column grid sizing, iOS header/curtain alignment math, and pull/dismiss physics.
+ * [OUTPUT]: Pinned cards, tone palettes, grid sizing, iOS header and dock motion, and pull/dismiss physics.
  * [POS]: Shared cross-platform logic for the Threads pull-down Pinned second floor on phones, foldables, and iPads.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -26,12 +26,10 @@ export const PINNED_IOS_NAV_ROW_HEIGHT = 44;
 export const PINNED_IOS_PARKED_TOP_PADDING = 12;
 export const PINNED_IOS_PARKED_HEADER_HEIGHT =
   PINNED_IOS_PARKED_TOP_PADDING + PINNED_IOS_NAV_ROW_HEIGHT;
-export const PINNED_PULL_DOTS_REVEAL_OFFSET = 8;
-export const PINNED_PULL_MAX_DISTANCE = 156;
+export const PINNED_PULL_MAX_DISTANCE = 270;
 const PINNED_NARROW_GRID_MAX_WIDTH = 320;
 const PINNED_COMPACT_GRID_MAX_WIDTH = 390;
 const PINNED_IOS_WIDE_PHONE_MIN_WIDTH = 414;
-const PINNED_PULL_DOTS_HOST_HALF_HEIGHT = 16;
 
 export interface PinnedHeaderFilterState {
   readonly hasChoices: boolean;
@@ -116,35 +114,14 @@ export interface PinnedFloorCard {
   readonly sortTimestamp: number;
 }
 
-export interface PinnedCardPalette {
-  readonly backgroundColor: string;
-  readonly iconColor: string;
-}
-
-const LIGHT_TONES: Readonly<Record<PinnedCardTone, PinnedCardPalette>> = {
-  blue: { backgroundColor: "#ebf2ff", iconColor: "#2563eb" },
-  purple: { backgroundColor: "#f3edff", iconColor: "#7c3aed" },
-  orange: { backgroundColor: "#fef0e6", iconColor: "#c2410c" },
-  green: { backgroundColor: "#e8f8ef", iconColor: "#15803d" },
-  teal: { backgroundColor: "#e7f8f6", iconColor: "#0f766e" },
-  rose: { backgroundColor: "#fdecef", iconColor: "#be123c" },
+export const PINNED_ICON_COLORS: Readonly<Record<PinnedCardTone, string>> = {
+  blue: "#3689ed",
+  purple: "#8460dc",
+  orange: "#f18b37",
+  green: "#20aa87",
+  teal: "#299fae",
+  rose: "#df5989",
 };
-
-const DARK_TONES: Readonly<Record<PinnedCardTone, PinnedCardPalette>> = {
-  blue: { backgroundColor: "#16243d", iconColor: "#93c5fd" },
-  purple: { backgroundColor: "#24193c", iconColor: "#c4b5fd" },
-  orange: { backgroundColor: "#321d12", iconColor: "#fdba74" },
-  green: { backgroundColor: "#122a1e", iconColor: "#86efac" },
-  teal: { backgroundColor: "#112b29", iconColor: "#5eead4" },
-  rose: { backgroundColor: "#331620", iconColor: "#fda4af" },
-};
-
-export function pinnedCardPalette(
-  tone: PinnedCardTone,
-  scheme: "light" | "dark",
-): PinnedCardPalette {
-  return scheme === "dark" ? DARK_TONES[tone] : LIGHT_TONES[tone];
-}
 
 function resolveArtifactCardTone(type: OpenArtifactTypeId): PinnedCardTone {
   switch (type) {
@@ -345,9 +322,7 @@ export function rubberBandPullDistance(rawDeltaY: number): number {
   if (rawDeltaY <= 0) return 0;
   const linearKnee = 90;
   const distance =
-    rawDeltaY <= linearKnee
-      ? rawDeltaY * 0.85
-      : linearKnee * 0.85 + (rawDeltaY - linearKnee) * 0.36;
+    rawDeltaY <= linearKnee ? rawDeltaY * 0.85 : linearKnee * 0.85 + (rawDeltaY - linearKnee) * 0.5;
   return Math.min(distance, PINNED_PULL_MAX_DISTANCE);
 }
 
@@ -359,6 +334,19 @@ export function shouldArmPinnedPull(distance: number): boolean {
 export function shouldClosePinnedFloor(deltaY: number, velocityY: number): boolean {
   "worklet";
   return deltaY <= -PINNED_PULL_CLOSE_THRESHOLD || velocityY <= PINNED_PULL_CLOSE_VELOCITY;
+}
+
+export function resolvePinnedScrollGestures(
+  contentHeight: number,
+  surfaceHeight: number,
+  parkedHeight: number,
+) {
+  // Pixel rounding can make a grid that fits report a fractional point of overflow.
+  const scrollEnabled = contentHeight > surfaceHeight + 1;
+  return {
+    scrollEnabled,
+    dismissHitSlop: scrollEnabled ? { bottom: 0, height: parkedHeight } : 0,
+  } as const;
 }
 
 export function iosPullOverscrollDistance(contentOffsetY: number, contentTopInset: number): number {
@@ -464,6 +452,7 @@ export function resolveIosPinnedHeaderMetrics(input: {
 
 export interface IosCurtainSync {
   readonly progress: number;
+  readonly dockProgress: number;
   readonly headerBandHeight: number;
   readonly headerTopPadding: number;
   readonly listTranslateY: number;
@@ -482,20 +471,34 @@ export function resolveIosCurtainSync(input: {
   const travel = Math.max(1, input.openOffset - input.restTop);
   const rawDelta = Math.max(0, input.curtainY - input.restTop);
   const progress = Math.min(1, rawDelta / travel);
-  const headerGrowth = Math.max(0, input.parkedHeight - input.restBarHeight) * progress;
+  // Make room for the grabber during the pull. The bottom safe area only matters near the dock.
+  const padding = Math.max(0, input.parkedTopPadding ?? PINNED_IOS_PARKED_TOP_PADDING);
+  const headerTopPadding = padding * Math.min(1, rawDelta / Math.min(124, travel));
+  const headerGrowth = Math.max(
+    headerTopPadding,
+    (input.parkedHeight - input.restBarHeight) * progress,
+  );
+  const dockStart = Math.min(200, travel * 0.35);
+  const dockEnd = Math.min(512, travel * 0.8);
   const overscroll = Math.max(0, input.overscroll ?? 0);
   return {
     progress,
+    dockProgress: Math.max(0, Math.min(1, (rawDelta - dockStart) / (dockEnd - dockStart))),
     headerBandHeight: input.restBarHeight + headerGrowth,
-    headerTopPadding: Math.max(0, input.parkedTopPadding ?? 0) * progress,
+    headerTopPadding,
     // Cancel remaining UIKit bounce overscroll once the header meets the list without snapping rows upward on release.
     listTranslateY: Math.max(0, rawDelta + headerGrowth - overscroll),
   };
 }
 
-export function resolveIosPullDotsCenterY(pullDistance: number, contentTopInset: number): number {
+export function resolveIosPinnedDockStyle(progress: number, dockHeight: number) {
   "worklet";
-  const safeTop = Math.max(0, contentTopInset);
-  const clampedPull = Math.max(0, Math.min(pullDistance, PINNED_PULL_MAX_DISTANCE));
-  return safeTop + Math.max(0, clampedPull / 2 - PINNED_PULL_DOTS_HOST_HALF_HEIGHT);
+  // UIKit can omit the glass background when a tab bar attaches under a transparent parent.
+  const translateY = Math.max(0, Math.min(1, progress)) * dockHeight;
+  return { transform: [{ translateY }] };
+}
+
+export function resolvePullDotsCenterY(pullDistance: number, restTop: number): number {
+  "worklet";
+  return restTop + Math.min(92, Math.max(0, pullDistance) * 0.42);
 }

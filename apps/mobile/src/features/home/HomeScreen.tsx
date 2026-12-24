@@ -869,10 +869,9 @@ export function HomeScreen(props: HomeScreenProps) {
       // bottega: Keep the pull-down Pinned second floor reachable even when Threads is empty.
       <View ref={(node) => pinnedPull.bindHost(node)} className={containerClassName}>
         <ScreenContent surface={sidebarSurface ? "drawer" : "screen"}>
-          {/* bottega: Slide the empty scroll surface in lockstep with the Pinned second floor while keeping the native bar untouched during pull. */}
+          {/* bottega: Keep the empty scroll surface aligned with the Pinned header during a pull. */}
           <IosPinnedPullHost
             contentAnimatedStyle={pinnedPull.contentAnimatedStyle}
-            pullIndicator={pinnedPull.pullIndicator}
             overlay={pinnedPull.overlay}
           >
             {/* bottega: Use an overscroll-enabled scroll surface so users with pinned Apps/Base can pull down without threads. */}
@@ -993,10 +992,9 @@ export function HomeScreen(props: HomeScreenProps) {
           ref={bindContainer}
           className={cn("flex-1", Platform.OS !== "android" && contentBackground)}
         >
-          {/* bottega: Slide the real Threads list in lockstep with the Pinned second floor and show inline pull dots below the native nav bar. */}
+          {/* bottega: Keep the real list aligned with the moving header while Pinned is revealed. */}
           <IosPinnedPullHost
             contentAnimatedStyle={pinnedPull.contentAnimatedStyle}
-            pullIndicator={pinnedPull.pullIndicator}
             overlay={pinnedPull.overlay}
           >
             <SwipeableScrollGateProvider enabled={swipeEnabled} activation={swipeRowActivation}>

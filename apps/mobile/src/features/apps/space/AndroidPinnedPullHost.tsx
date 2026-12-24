@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Android Threads sidebar state, native scroll gesture, scroll-gate handlers, route visibility, and list empty state.
- * [OUTPUT]: Continuous pull-down controller and surface wrapper that slides the real Android Threads header and list down to reveal the Variant A Pinned second floor in both compact phones and split-view foldables/tablets.
+ * [OUTPUT]: Continuous pull-down controller and surface wrapper that slides the real Android Threads header and list down to reveal the dot-matrix Pinned grid in both compact phones and split-view foldables/tablets.
  * [POS]: Isolates Android pull-down Pinned launcher physics, hardware Back handling, and card opening outside inherited ThreadNavigationSidebar.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,6 +12,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode 
 import {
   Platform,
   Pressable,
+  StatusBar,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -19,7 +20,13 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { GestureDetector, usePanGesture, type NativeGesture } from "react-native-gesture-handler";
-import Animated, { Easing, runOnJS, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedReaction,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePaneRole } from "../../../components/ui/Pane";
@@ -30,6 +37,7 @@ import { useHardwareBack } from "../../../lib/backHandler";
 import { WORKSPACE_PANEL_GUTTER } from "../../../lib/designTokens";
 import { NativeWorkspaceTabActivityContext } from "../../../native/v5-workspace-context";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
+import { PINNED_SKY_COLOR, PinnedFloorSky } from "./PinnedFloorSky";
 import { PinnedPullDots } from "./PinnedPullDots";
 import {
   PINNED_CURTAIN_SHADOW_DARK,
@@ -227,7 +235,6 @@ export function AndroidPinnedPullSurface(props: {
   const {
     open,
     surfaceVisible,
-    active,
     sheetY,
     pullPan,
     openingKey,
@@ -259,13 +266,17 @@ export function AndroidPinnedPullSurface(props: {
   const {
     dismissAnimated,
     panToClose,
+    scrollProps,
     floorAnimatedStyle,
+    titleAnimatedStyle,
     curtainAnimatedStyle: sheetAnimatedStyle,
   } = usePinnedCurtainMotion({
     open,
     panEnabled: open && surfaceVisible,
     translateY: sheetY,
     openOffset,
+    surfaceHeight,
+    parkedHeight,
     radiusRange: 40,
     reduceMotion,
     onDismissStart,
@@ -279,56 +290,69 @@ export function AndroidPinnedPullSurface(props: {
   }, [dismissAnimated, open, registerDismiss, surfaceVisible]);
 
   const isDark = colorScheme === "dark";
-  const floorBackdrop = isDark ? colors["--color-screen"] : colors["--color-grouped-card"];
+  const [previewing, setPreviewing] = useState(false);
+  useAnimatedReaction(
+    () => sheetY.value > 0,
+    (pulled, previous) => {
+      if (pulled !== (previous ?? false)) runOnJS(setPreviewing)(pulled);
+    },
+  );
   const cardBorder = colors["--color-border"];
 
   return (
-    <View
-      testID={open && surfaceVisible ? "pinned-second-floor" : undefined}
-      onLayout={(event) => {
-        const nextWidth = Math.floor(event.nativeEvent.layout.width);
-        const nextHeight = Math.floor(event.nativeEvent.layout.height);
-        if (
-          nextWidth > 0 &&
-          nextHeight > 0 &&
-          (nextWidth !== measuredSurface.width || nextHeight !== measuredSurface.height)
-        ) {
-          setMeasuredSurface({ width: nextWidth, height: nextHeight });
-        }
-      }}
-      style={[styles.container, { backgroundColor: floorBackdrop }]}
-    >
-      {open && surfaceVisible ? (
-        <View style={StyleSheet.absoluteFill}>
-          <PinnedSecondFloorBody
-            surfaceWidth={surfaceWidth}
-            parkedHeight={parkedHeight}
-            floorAnimatedStyle={floorAnimatedStyle}
-            openingKey={openingKey}
-            openError={openError}
-            openCard={openCard}
-          />
-        </View>
-      ) : active ? (
-        <PinnedPullDots pullDistance={sheetY} topInset={insets.top} />
-      ) : null}
+    <GestureDetector gesture={panToClose}>
+      <View
+        testID={open && surfaceVisible ? "pinned-second-floor" : undefined}
+        onLayout={(event) => {
+          const nextWidth = Math.floor(event.nativeEvent.layout.width);
+          const nextHeight = Math.floor(event.nativeEvent.layout.height);
+          if (
+            nextWidth > 0 &&
+            nextHeight > 0 &&
+            (nextWidth !== measuredSurface.width || nextHeight !== measuredSurface.height)
+          ) {
+            setMeasuredSurface({ width: nextWidth, height: nextHeight });
+          }
+        }}
+        style={[styles.container, { backgroundColor: PINNED_SKY_COLOR }]}
+      >
+        {(open || previewing) && surfaceVisible ? (
+          <View
+            style={StyleSheet.absoluteFill}
+            pointerEvents={open ? "auto" : "none"}
+            importantForAccessibility={open ? "auto" : "no-hide-descendants"}
+          >
+            <StatusBar barStyle="light-content" />
+            <PinnedFloorSky distance={sheetY} reduceMotion={reduceMotion} />
+            <PinnedSecondFloorBody
+              scrollProps={scrollProps}
+              titleAnimatedStyle={titleAnimatedStyle}
+              surfaceWidth={surfaceWidth}
+              parkedHeight={parkedHeight}
+              floorAnimatedStyle={floorAnimatedStyle}
+              openingKey={openingKey}
+              openError={openError}
+              openCard={openCard}
+            />
+            {!open ? <PinnedPullDots pullDistance={sheetY} restTop={insets.top / 2} /> : null}
+          </View>
+        ) : null}
 
-      <GestureDetector gesture={pullPan}>
-        <Animated.View
-          style={[
-            styles.sheet,
-            open && (isDark ? PINNED_CURTAIN_SHADOW_DARK : PINNED_CURTAIN_SHADOW_LIGHT),
-            sheetAnimatedStyle,
-          ]}
-        >
-          {props.children}
-          {open && surfaceVisible ? (
-            <>
-              <View
-                pointerEvents="none"
-                style={[styles.parkedSheetBorder, { backgroundColor: cardBorder }]}
-              />
-              <GestureDetector gesture={panToClose}>
+        <GestureDetector gesture={pullPan}>
+          <Animated.View
+            style={[
+              styles.sheet,
+              open && (isDark ? PINNED_CURTAIN_SHADOW_DARK : PINNED_CURTAIN_SHADOW_LIGHT),
+              sheetAnimatedStyle,
+            ]}
+          >
+            {props.children}
+            {open && surfaceVisible ? (
+              <>
+                <View
+                  pointerEvents="none"
+                  style={[styles.parkedSheetBorder, { backgroundColor: cardBorder }]}
+                />
                 <Pressable
                   testID="pinned-floor-return-header"
                   accessibilityRole="button"
@@ -341,12 +365,12 @@ export function AndroidPinnedPullSurface(props: {
                     style={[styles.grabPill, { backgroundColor: colors["--color-foreground"] }]}
                   />
                 </Pressable>
-              </GestureDetector>
-            </>
-          ) : null}
-        </Animated.View>
-      </GestureDetector>
-    </View>
+              </>
+            ) : null}
+          </Animated.View>
+        </GestureDetector>
+      </View>
+    </GestureDetector>
   );
 }
 

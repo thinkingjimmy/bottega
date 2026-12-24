@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Space Base/Artifact fixtures, host App catalog snapshots, and simulated pull/dismiss gesture metrics.
- * [OUTPUT]: Unit test coverage for Variant A pinned card projection, responsive column sizing, and pull-down physics.
+ * [OUTPUT]: Coverage of pinned cards, grid sizing, pull-down physics, and iOS dock motion.
  * [POS]: Prevents regressions in the Threads pull-down Pinned second floor without requiring native runtime.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,10 +22,12 @@ import {
   buildPinnedFloorCards,
   iosPullOverscrollDistance,
   resolveIosCurtainSync,
+  resolveIosPinnedDockStyle,
   resolveIosPinnedHeaderMetrics,
-  resolveIosPullDotsCenterY,
+  resolvePullDotsCenterY,
   resolveIosScrollTopInset,
   resolvePinnedGridMetrics,
+  resolvePinnedScrollGestures,
   rubberBandPullDistance,
   shouldArmPinnedPull,
   shouldClosePinnedFloor,
@@ -306,6 +308,8 @@ describe("pull-down and dismiss physics", () => {
     expect(rubberBandPullDistance(0)).toBe(0);
     expect(rubberBandPullDistance(60)).toBeCloseTo(51, 5);
     expect(rubberBandPullDistance(150)).toBeLessThan(150 * 0.85);
+    // A deep Android pull must expose the first row and finish fading the dots before release.
+    expect(rubberBandPullDistance(480)).toBeGreaterThanOrEqual(269);
     expect(rubberBandPullDistance(1000)).toBe(PINNED_PULL_MAX_DISTANCE);
   });
 
@@ -318,6 +322,17 @@ describe("pull-down and dismiss physics", () => {
     expect(shouldClosePinnedFloor(-10, -100)).toBe(false);
     expect(shouldClosePinnedFloor(-PINNED_PULL_CLOSE_THRESHOLD, 0)).toBe(true);
     expect(shouldClosePinnedFloor(-12, PINNED_PULL_CLOSE_VELOCITY)).toBe(true);
+  });
+
+  it("lets short grids swipe away but keeps long grids scrollable above the return header", () => {
+    expect(resolvePinnedScrollGestures(956, 956, 90)).toEqual({
+      scrollEnabled: false,
+      dismissHitSlop: 0,
+    });
+    expect(resolvePinnedScrollGestures(1200, 956, 90)).toEqual({
+      scrollEnabled: true,
+      dismissHitSlop: { bottom: 0, height: 90 },
+    });
   });
 
   it("computes iOS pull overscroll relative to contentTopInset", () => {
@@ -476,13 +491,17 @@ describe("pull-down and dismiss physics", () => {
     expect(atRest.listTranslateY).toBe(0);
     expect(base.restTop + atRest.headerBandHeight).toBe(contentTopInset + atRest.listTranslateY);
 
-    // At release with 80 pt of live overscroll, avoid snapping rows upward before the curtain catches up.
+    // The header follows the finger before release. UIKit already moved the list by 80pt.
     const releaseWithOverscroll = resolveIosCurtainSync({
       ...base,
-      curtainY: base.restTop,
+      curtainY: base.restTop + 80,
       overscroll: 80,
     });
-    expect(releaseWithOverscroll.listTranslateY).toBe(0);
+    expect(releaseWithOverscroll.dockProgress).toBe(0);
+    expect(releaseWithOverscroll.headerTopPadding).toBeGreaterThan(6);
+    expect(releaseWithOverscroll.listTranslateY).toBeCloseTo(
+      releaseWithOverscroll.headerBandHeight - base.restBarHeight,
+    );
 
     // As UIKit bounces back from 80 -> 60 -> 20 -> 0 pt while the curtain descends, subtract the remaining overscroll.
     const earlyEntry = resolveIosCurtainSync({ ...base, curtainY: 200, overscroll: 60 });
@@ -494,7 +513,7 @@ describe("pull-down and dismiss physics", () => {
     const midY = 464;
     const midWithOverscroll = resolveIosCurtainSync({ ...base, curtainY: midY, overscroll: 20 });
     expect(midWithOverscroll.progress).toBeCloseTo(0.5, 5);
-    expect(midWithOverscroll.headerTopPadding).toBeCloseTo(6, 5);
+    expect(midWithOverscroll.headerTopPadding).toBe(base.parkedTopPadding);
     expect(midY + midWithOverscroll.headerBandHeight).toBeCloseTo(
       contentTopInset + 20 + midWithOverscroll.listTranslateY,
       5,
@@ -502,16 +521,30 @@ describe("pull-down and dismiss physics", () => {
 
     const parked = resolveIosCurtainSync({ ...base, curtainY: base.openOffset, overscroll: 0 });
     expect(parked.progress).toBe(1);
+    expect(parked.dockProgress).toBe(1);
     expect(parked.headerBandHeight).toBe(90);
     expect(parked.headerTopPadding).toBe(12);
     expect(base.openOffset + parked.headerBandHeight).toBe(956);
     expect(contentTopInset + parked.listTranslateY).toBe(956);
   });
 
-  it("centers inline pull dots within the iOS overscroll gap below the navigation bar", () => {
-    expect(resolveIosPullDotsCenterY(0, 116)).toBe(116);
-    expect(resolveIosPullDotsCenterY(20, 116)).toBe(116);
-    expect(resolveIosPullDotsCenterY(80, 116)).toBe(140);
-    expect(resolveIosPullDotsCenterY(400, 116)).toBe(116 + PINNED_PULL_MAX_DISTANCE / 2 - 16);
+  it("moves the iOS dock offscreen without fading its glass when a Pinned gesture reverses", () => {
+    const height = 128;
+    const positions = [0, 1, 0.25, 1, 0].map((progress) => {
+      const style = resolveIosPinnedDockStyle(progress, height);
+      expect("opacity" in style ? style.opacity : 1).toBe(1);
+      return style.transform[0]!.translateY;
+    });
+    expect(positions).toEqual([0, height, height / 4, height, 0]);
+  });
+
+  it("keeps the dots above the moving header and clears the first row of pins on a deep pull", () => {
+    const restTop = 62;
+    for (const pull of [40, 80, 182]) {
+      const center = resolvePullDotsCenterY(pull, restTop);
+      expect(center).toBeGreaterThan(restTop + pull / 3);
+      expect(center).toBeLessThan(restTop + pull / 2);
+    }
+    expect(resolvePullDotsCenterY(400, restTop)).toBeLessThan(restTop + 110);
   });
 });

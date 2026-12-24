@@ -79,8 +79,8 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
       : undefined;
   // Match the glass row's baseline while keeping the action large enough to tap in landscape.
   const composeSize = Math.max(44, (row?.height ?? 52) + 8);
-  // bottega: Glide the iOS workspace dock out in sync with the Pinned second floor in every placement.
-  const pinnedDockStyle = useIosPinnedDockAnimatedStyle();
+  // bottega: Slide the entire dock out as Pinned opens in any placement.
+  const pinnedDockStyle = useIosPinnedDockAnimatedStyle(IOS_WORKSPACE_DOCK_HEIGHT);
   // UIKit loses accessible names when updating nil-titled items in place.
   const tabBarKey = tabs.join(":");
   return (
