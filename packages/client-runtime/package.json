@@ -216,6 +216,10 @@
       "types": "./src/acpAgents.ts",
       "default": "./src/acpAgents.ts"
     },
+    "./acp-sessions": {
+      "types": "./src/acpSessions.ts",
+      "default": "./src/acpSessions.ts"
+    },
     "./environment-form": {
       "types": "./src/environmentForm.ts",
       "default": "./src/environmentForm.ts"
