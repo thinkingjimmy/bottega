@@ -962,10 +962,9 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         {header}
         {/* bottega: Measure fallback iOS split-column bounds while keeping bindContainer wired. */}
         <View ref={(node) => iosPinnedPull.bindHost(node)} className="flex-1">
-          {/* bottega: Slide the fallback iOS sidebar list in lockstep with the Pinned second floor and show inline pull dots below the nav bar. */}
+          {/* bottega: Keep the fallback sidebar aligned with the moving Pinned header. */}
           <IosPinnedPullHost
             contentAnimatedStyle={iosPinnedPull.contentAnimatedStyle}
-            pullIndicator={iosPinnedPull.pullIndicator}
             overlay={iosPinnedPull.overlay}
           >
             <SwipeableScrollGateProvider enabled={swipeEnabled}>

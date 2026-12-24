@@ -1,11 +1,11 @@
 /**
  * [INPUT]: iOS Threads list scroll lifecycle handlers, top content inset, measured real UIKit header brand anchor, split-view column width, route visibility, and real header filter state.
- * [OUTPUT]: Composed overscroll pull handlers, inline pull-dot feedback below the real UIKit navigation bar, synchronized list-slide style, and the Variant A Pinned second-floor overlay for phones and split-view iPad/Duo sidebars.
+ * [OUTPUT]: Native overscroll tracking, one continuous header and list transition, and the iOS Pinned overlay on phones and split-view sidebars.
  * [POS]: Isolates Bottega's iOS Threads pull-down Pinned launcher logic outside inherited HomeScreen.tsx and ThreadNavigationSidebar.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused, useNavigation, useTheme } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import {
   use,
@@ -19,6 +19,7 @@ import {
 } from "react";
 import {
   Platform,
+  StatusBar,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -29,12 +30,12 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated, {
-  Easing,
+  runOnJS,
+  useAnimatedReaction,
   useAnimatedRef,
   useAnimatedStyle,
   useScrollOffset,
   useSharedValue,
-  withTiming,
   type AnimatedRef,
   type AnimatedStyle,
   type SharedValue,
@@ -46,8 +47,10 @@ import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { useNativeColumnLayoutMetrics } from "../../../native/native-layout-metrics";
 import { NativeWorkspaceTabActivityContext } from "../../../native/v5-workspace-context";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
-import { PinnedPullDots } from "./PinnedPullDots";
-import { PinnedSecondFloorOverlay } from "./PinnedSecondFloorOverlay";
+import {
+  PinnedSecondFloorOverlay,
+  type IosPinnedCurtainGeometry,
+} from "./PinnedSecondFloorOverlay";
 import {
   iosPullOverscrollDistance,
   resolveIosCurtainSync,
@@ -116,33 +119,25 @@ export function useIosThreadsPinnedPull<
 
   const pullDistance = useSharedValue(0);
   const nativeScrollOffset = useSharedValue(0);
-  const entryTopInset = useSharedValue(0);
-  const entryOverscrollActive = useSharedValue(false);
-  const entryOverscrollWeight = useSharedValue(0);
-  const curtainY = useSharedValue(0);
-  const curtainActive = useSharedValue(false);
-  const curtainRestTop = useSharedValue(0);
-  const curtainOpenOffset = useSharedValue(1);
-  const curtainRestBarHeight = useSharedValue(44);
-  const curtainParkedHeight = useSharedValue(44);
+  const scrollTopInset = useSharedValue(0);
+  const tracking = useSharedValue(false);
+  const geometry = useSharedValue<IosPinnedCurtainGeometry | null>(null);
   const emptyScrollRef = useAnimatedRef<ComponentRef<typeof ScrollView>>();
   const [emptyScrollAttached, setEmptyScrollAttached] = useState(false);
   const draggingRef = useRef(false);
   const bouncingBackRef = useRef(false);
-  const startedAtTopRef = useRef(false);
   const armedHapticFiredRef = useRef(false);
-  const latestPullRef = useRef(0);
   const latestTopInsetRef = useRef(options.contentTopInset);
   const pullBounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const entryOverscrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hostViewRef = useRef<ComponentRef<typeof View> | null>(null);
   const [measuredLeft, setMeasuredLeft] = useState<number | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   const [measuredBrandAnchor, setMeasuredBrandAnchor] = useState<IosPinnedHeaderAnchor | null>(
     null,
   );
-  const [floorOpen, setFloorOpen] = useState(false);
-  const [previousAllowed, setPreviousAllowed] = useState(allowed);
+  const [phase, setPhase] = useState<"idle" | "pull" | "open">("idle");
+  const floorOpen = phase === "open";
+  const previewing = phase === "pull";
 
   const fallbackColumnWidth =
     options.columnWidth ?? columnMetrics?.width ?? nativeSidebarColumnWidth(layout);
@@ -150,12 +145,8 @@ export function useIosThreadsPinnedPull<
     options.columnWidth ?? columnMetrics?.width ?? measuredWidth ?? fallbackColumnWidth;
   const activeSurfaceWidth = layout.usesSplitView ? columnWidth : windowWidth;
 
-  if (previousAllowed !== allowed) {
-    setPreviousAllowed(allowed);
-    if (!allowed && floorOpen) {
-      setFloorOpen(false);
-    }
-  }
+  // A card can cover the open floor, but never resume an unfinished gesture.
+  if ((previewing && !active) || (floorOpen && !allowed)) setPhase("idle");
 
   const clearPullBounceTimeout = useCallback(() => {
     if (pullBounceTimeoutRef.current !== null) {
@@ -164,12 +155,36 @@ export function useIosThreadsPinnedPull<
     }
   }, []);
 
-  const clearEntryOverscrollTimeout = useCallback(() => {
-    if (entryOverscrollTimeoutRef.current !== null) {
-      clearTimeout(entryOverscrollTimeoutRef.current);
-      entryOverscrollTimeoutRef.current = null;
-    }
-  }, []);
+  // The scroll view supplies the drag and bounce on the UI thread. On release the same
+  // distance becomes the animation target, so a late JS scroll event cannot rewind the header.
+  useAnimatedReaction(
+    () =>
+      tracking.value
+        ? iosPullOverscrollDistance(nativeScrollOffset.value, scrollTopInset.value)
+        : null,
+    (distance) => {
+      if (distance !== null) pullDistance.set(distance);
+    },
+  );
+
+  const navigation = useNavigation();
+  const { dark } = useTheme();
+  const [revealed, setRevealed] = useState(false);
+  const lightStatus = active && !inSidebar && !dark && revealed;
+  useAnimatedReaction(
+    () => active && pullDistance.value > 44,
+    (next, previous) => {
+      if (next !== (previous ?? false)) runOnJS(setRevealed)(next);
+    },
+  );
+
+  // The release app uses the stack's status bar. The Expo client also needs the in-tree StatusBar.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronize the native workspace's status bar with the pull
+  useEffect(() => {
+    if (!lightStatus) return;
+    navigation.setOptions({ statusBarStyle: "light" });
+    return () => navigation.setOptions({ statusBarStyle: undefined });
+  }, [lightStatus, navigation]);
 
   const bindEmptyScroll = useCallback(
     (node: ComponentRef<typeof ScrollView> | null) => {
@@ -231,83 +246,32 @@ export function useIosThreadsPinnedPull<
     [upstreamHostRef],
   );
 
-  const settlePullDots = useCallback(() => {
+  const resetPull = useCallback(() => {
     clearPullBounceTimeout();
     draggingRef.current = false;
     bouncingBackRef.current = false;
-    startedAtTopRef.current = false;
     armedHapticFiredRef.current = false;
-    latestPullRef.current = 0;
-    if (pullDistance.value > 0) {
-      pullDistance.set(withTiming(0, { duration: 140, easing: Easing.out(Easing.cubic) }));
-    }
-  }, [clearPullBounceTimeout, pullDistance]);
+    tracking.set(false);
+    pullDistance.set(0);
+  }, [clearPullBounceTimeout, pullDistance, tracking]);
 
-  const settleEntryOverscroll = useCallback(() => {
-    clearEntryOverscrollTimeout();
-    if (!entryOverscrollActive.value) return;
-    entryOverscrollWeight.set(
-      withTiming(0, { duration: 120, easing: Easing.out(Easing.cubic) }, (finished) => {
-        if (finished) {
-          entryOverscrollActive.set(false);
-        }
-      }),
-    );
-  }, [clearEntryOverscrollTimeout, entryOverscrollActive, entryOverscrollWeight]);
+  const finishPreview = useCallback(() => {
+    resetPull();
+    setPhase("idle");
+  }, [resetPull]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears pull refs, timeouts, and Reanimated offsets when leaving Threads or closing the overlay without cancelling the entry fallback timeout on open
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- an interrupted pull may never receive a native end-drag event
   useEffect(() => {
-    if (!allowed || !options.visible) {
-      clearPullBounceTimeout();
-      clearEntryOverscrollTimeout();
-      draggingRef.current = false;
-      bouncingBackRef.current = false;
-      startedAtTopRef.current = false;
-      armedHapticFiredRef.current = false;
-      latestPullRef.current = 0;
-      pullDistance.set(0);
-      entryOverscrollActive.set(false);
-      entryOverscrollWeight.set(0);
-    }
-    if (!floorOpen || !surfaceVisible) {
-      clearEntryOverscrollTimeout();
-      entryOverscrollActive.set(false);
-      entryOverscrollWeight.set(0);
-      curtainActive.set(false);
-      dockProgress?.set(0);
-    }
-  }, [
-    allowed,
-    clearEntryOverscrollTimeout,
-    clearPullBounceTimeout,
-    curtainActive,
-    dockProgress,
-    entryOverscrollActive,
-    entryOverscrollWeight,
-    floorOpen,
-    options.visible,
-    pullDistance,
-    surfaceVisible,
-  ]);
+    if (!active && !floorOpen) resetPull();
+  }, [active, floorOpen, resetPull]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- guarantees timers and list/dock transforms reset on unmount
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the shared dock outlives each Threads list
   useEffect(
     () => () => {
       clearPullBounceTimeout();
-      clearEntryOverscrollTimeout();
-      entryOverscrollActive.set(false);
-      entryOverscrollWeight.set(0);
-      curtainActive.set(false);
       dockProgress?.set(0);
     },
-    [
-      clearEntryOverscrollTimeout,
-      clearPullBounceTimeout,
-      curtainActive,
-      dockProgress,
-      entryOverscrollActive,
-      entryOverscrollWeight,
-    ],
+    [clearPullBounceTimeout, dockProgress],
   );
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pre-measures real UIKit brand anchor and split-column window bounds so the overlay aligns immediately
@@ -330,24 +294,29 @@ export function useIosThreadsPinnedPull<
     (event: NativeSyntheticEvent<NativeScrollEvent>, zeroInset: boolean) => {
       if (!active || floorOpen) return;
       clearPullBounceTimeout();
-      clearEntryOverscrollTimeout();
       const topInset = zeroInset
         ? 0
         : resolveIosScrollTopInset(event.nativeEvent.contentInset?.top, options.contentTopInset);
       latestTopInsetRef.current = topInset;
-      const offsetFromTop = event.nativeEvent.contentOffset.y + topInset;
+      if (event.nativeEvent.contentOffset.y + topInset > 4) {
+        finishPreview();
+        return;
+      }
+
+      // Prepare the header at touch-down. Mount the grid only once the pull reveals the sky.
       draggingRef.current = true;
       bouncingBackRef.current = false;
-      startedAtTopRef.current = offsetFromTop <= 4;
       armedHapticFiredRef.current = false;
-      latestPullRef.current = 0;
-      if (startedAtTopRef.current) {
-        measureHostBounds();
-      }
+      scrollTopInset.set(topInset);
+      tracking.set(true);
+      setPhase("pull");
+      measureHostBounds();
     },
     [
       active,
-      clearEntryOverscrollTimeout,
+      finishPreview,
+      scrollTopInset,
+      tracking,
       clearPullBounceTimeout,
       floorOpen,
       measureHostBounds,
@@ -357,33 +326,18 @@ export function useIosThreadsPinnedPull<
 
   const updatePullScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>, zeroInset: boolean) => {
-      if (!active || floorOpen) {
-        if (pullDistance.value !== 0) pullDistance.set(0);
-        return;
-      }
-      if (!draggingRef.current && !bouncingBackRef.current) {
-        if (pullDistance.value !== 0) pullDistance.set(0);
-        return;
-      }
-      if (draggingRef.current && !startedAtTopRef.current) {
-        if (pullDistance.value !== 0) pullDistance.set(0);
-        return;
-      }
+      if (!active || floorOpen || (!bouncingBackRef.current && !draggingRef.current)) return;
       const topInset = zeroInset
         ? 0
         : resolveIosScrollTopInset(event.nativeEvent.contentInset?.top, latestTopInsetRef.current);
-      latestTopInsetRef.current = topInset;
+      if (latestTopInsetRef.current !== topInset) {
+        latestTopInsetRef.current = topInset;
+        scrollTopInset.set(topInset);
+      }
       const distance = iosPullOverscrollDistance(event.nativeEvent.contentOffset.y, topInset);
-      latestPullRef.current = distance;
-      pullDistance.set(distance);
 
       if (bouncingBackRef.current) {
-        if (distance <= 0.5) {
-          clearPullBounceTimeout();
-          bouncingBackRef.current = false;
-          latestPullRef.current = 0;
-          pullDistance.set(0);
-        }
+        if (distance <= 0.5) finishPreview();
         return;
       }
 
@@ -394,57 +348,36 @@ export function useIosThreadsPinnedPull<
         armedHapticFiredRef.current = false;
       }
     },
-    [active, clearPullBounceTimeout, floorOpen, pullDistance],
+    [active, finishPreview, floorOpen, scrollTopInset],
   );
 
-  const endPullDrag = useCallback(() => {
-    if (!draggingRef.current) return;
-    const finalPull = latestPullRef.current;
-    const shouldOpen = active && startedAtTopRef.current && shouldArmPinnedPull(finalPull);
-    draggingRef.current = false;
-    startedAtTopRef.current = false;
-    armedHapticFiredRef.current = false;
-    if (shouldOpen) {
-      clearPullBounceTimeout();
-      clearEntryOverscrollTimeout();
-      bouncingBackRef.current = false;
-      latestPullRef.current = 0;
-      pullDistance.set(0);
-      const livePull = finalPull > 0.5 ? finalPull : 0;
-      entryTopInset.set(latestTopInsetRef.current);
-      entryOverscrollWeight.set(livePull > 0 ? 1 : 0);
-      entryOverscrollActive.set(livePull > 0);
-      if (livePull > 0) {
-        entryOverscrollTimeoutRef.current = setTimeout(() => {
-          settleEntryOverscroll();
-        }, PULL_BOUNCE_SETTLE_TIMEOUT_MS);
+  const endPullDrag = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (!draggingRef.current) return;
+      // The last onScroll callback can trail a fast release by a frame.
+      const finalPull = iosPullOverscrollDistance(
+        event.nativeEvent.contentOffset.y,
+        latestTopInsetRef.current,
+      );
+      const shouldOpen = active && shouldArmPinnedPull(finalPull);
+      draggingRef.current = false;
+      armedHapticFiredRef.current = false;
+      if (shouldOpen) {
+        tracking.set(false);
+        pullDistance.set(finalPull);
+        setPhase("open");
+      } else if (finalPull > 0.5) {
+        bouncingBackRef.current = true;
+        pullBounceTimeoutRef.current = setTimeout(finishPreview, PULL_BOUNCE_SETTLE_TIMEOUT_MS);
+      } else {
+        finishPreview();
       }
-      setFloorOpen(true);
-      return;
-    }
-    if (finalPull > 0.5) {
-      bouncingBackRef.current = true;
-      clearPullBounceTimeout();
-      pullBounceTimeoutRef.current = setTimeout(() => {
-        settlePullDots();
-      }, PULL_BOUNCE_SETTLE_TIMEOUT_MS);
-    } else {
-      settlePullDots();
-    }
-  }, [
-    active,
-    clearEntryOverscrollTimeout,
-    clearPullBounceTimeout,
-    entryOverscrollActive,
-    entryOverscrollWeight,
-    entryTopInset,
-    pullDistance,
-    settleEntryOverscroll,
-    settlePullDots,
-  ]);
+    },
+    [active, finishPreview, pullDistance, tracking],
+  );
 
   const closeFloor = useCallback(() => {
-    setFloorOpen(false);
+    setPhase("idle");
   }, []);
 
   const listSharedValues = useMemo(
@@ -465,9 +398,9 @@ export function useIosThreadsPinnedPull<
         scrollGateHandlers.onScroll(event);
         updatePullScroll(event, false);
       },
-      onScrollEndDrag: (): void => {
+      onScrollEndDrag: (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
         scrollGateHandlers.onScrollEndDrag();
-        endPullDrag();
+        endPullDrag(event);
       },
     }),
     [beginPullDrag, endPullDrag, listSharedValues, scrollGateHandlers, updatePullScroll],
@@ -482,9 +415,7 @@ export function useIosThreadsPinnedPull<
       onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
         updatePullScroll(event, true);
       },
-      onScrollEndDrag: () => {
-        endPullDrag();
-      },
+      onScrollEndDrag: endPullDrag,
     }),
     [beginPullDrag, bindEmptyScroll, endPullDrag, updatePullScroll],
   );
@@ -499,33 +430,19 @@ export function useIosThreadsPinnedPull<
     : null;
 
   const contentAnimatedStyle = useAnimatedStyle(() => {
-    if (!curtainActive.value) {
-      return { transform: [{ translateY: 0 }] };
-    }
-    const liveOverscroll = entryOverscrollActive.value
-      ? iosPullOverscrollDistance(nativeScrollOffset.value, entryTopInset.value) *
-        entryOverscrollWeight.value
-      : 0;
+    const frame = geometry.value;
+    if (!frame) return { transform: [{ translateY: 0 }] };
     const sync = resolveIosCurtainSync({
-      curtainY: curtainY.value,
-      restTop: curtainRestTop.value,
-      openOffset: curtainOpenOffset.value,
-      restBarHeight: curtainRestBarHeight.value,
-      parkedHeight: curtainParkedHeight.value,
-      overscroll: liveOverscroll,
+      ...frame,
+      curtainY: frame.restTop + pullDistance.value,
+      overscroll: iosPullOverscrollDistance(nativeScrollOffset.value, scrollTopInset.value),
     });
-    return {
-      transform: [{ translateY: sync.listTranslateY }],
-    };
+    return { transform: [{ translateY: sync.listTranslateY }] };
   });
-
-  const pullIndicator =
-    active && !floorOpen ? (
-      <PinnedPullDots pullDistance={pullDistance} topInset={options.contentTopInset} centerInGap />
-    ) : null;
 
   const overlay = (
     <>
+      {lightStatus ? <StatusBar barStyle="light-content" /> : null}
       {Platform.OS === "ios" && emptyScrollAttached ? (
         <IosScrollOffsetTracker
           animatedScrollRef={emptyScrollRef}
@@ -537,14 +454,9 @@ export function useIosThreadsPinnedPull<
         visible={surfaceVisible}
         contentTopInset={options.contentTopInset}
         measuredBrandAnchor={measuredBrandAnchor}
-        curtainMotion={{
-          curtainY,
-          active: curtainActive,
-          restTop: curtainRestTop,
-          openOffset: curtainOpenOffset,
-          restBarHeight: curtainRestBarHeight,
-          parkedHeight: curtainParkedHeight,
-        }}
+        preview={previewing ? (revealed ? "grid" : "header") : null}
+        geometry={geometry}
+        pullDistance={pullDistance}
         dockProgress={dockProgress}
         headerFilter={options.headerFilter}
         inSidebar={inSidebar}
@@ -559,14 +471,12 @@ export function useIosThreadsPinnedPull<
     scrollHandlers,
     emptyScrollHandlers,
     contentAnimatedStyle,
-    pullIndicator,
     overlay,
   } as const;
 }
 
 export function IosPinnedPullHost(props: {
   readonly contentAnimatedStyle: AnimatedStyle<ViewStyle>;
-  readonly pullIndicator: ReactNode;
   readonly overlay: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -575,7 +485,6 @@ export function IosPinnedPullHost(props: {
       <Animated.View style={[styles.host, props.contentAnimatedStyle]}>
         {props.children}
       </Animated.View>
-      {props.pullIndicator}
       {props.overlay}
     </View>
   );
