@@ -20,6 +20,8 @@ import {
   isOrchestrationV2WorkActive,
   isProviderNativeSubagentThread,
   latestProviderTurnForAttempt,
+  ORCHESTRATION_V2_BACKGROUND_WORK_RUNNING_CODE,
+  OrchestrationV2DispatchCommandError,
   orchestrationV2RunWorkStartedAt,
   WORKSPACE_MISSING_ERROR_CODE,
   type OrchestrationV2NotificationSource,
@@ -48,6 +50,7 @@ import {
 import { unsentManualContinuationSource } from "@t3tools/shared/orchestrationV2ManualContinuation";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import * as DateTime from "effect/DateTime";
+import * as Schema from "effect/Schema";
 
 import {
   threadRuntimeIsActive,
@@ -1110,6 +1113,16 @@ export function splitPendingBackgroundWork(
     ),
   };
 }
+
+const isDispatchCommandError = Schema.is(OrchestrationV2DispatchCommandError);
+
+/** Whether the server rejected a command until the thread's background work is stopped. */
+export function isBackgroundWorkRefusal(error: unknown): boolean {
+  return (
+    isDispatchCommandError(error) && error.code === ORCHESTRATION_V2_BACKGROUND_WORK_RUNNING_CODE
+  );
+}
+// bottega: Mobile keeps the background-work Stop bar visible directly, so backgroundWorkRefusedRunId is omitted.
 
 function backgroundWorkSingleTitle(kind: BackgroundWorkKind, waiting: boolean, resolve: M): string {
   switch (kind) {
