@@ -3046,6 +3046,7 @@
   ],
   "1e881dda0ba6c531": "Urklipps-API:t är inte tillgängligt vid kopiering av URL:en.",
   "1e8868890c6605c5": "Arkivera",
+  "1e9d4ce28f70612b": "Kör enligt schema",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1ea98fb1513b6a6b": "Kunde inte kopiera webbläsarens URL till urklipp.",
   "1eaee247ae41504e": ["Tunneladressen för ", ["host"], " kunde inte slås upp"],
@@ -7821,13 +7822,6 @@
   ],
   "4a8e8711b4bc9801": "Inmatningsfält: motsatt köa- eller styr om-åtgärd",
   "4a8ec4dc43638321": "Slå på åtkomst via samma wifi?",
-  "4a98174d589dc462": [
-    "nästa ",
-    {
-      "i": 1,
-      "t": "ScheduledRelativeLabel"
-    }
-  ],
   "4a9a62174b3b0632": ["Återkalla godkännandet av kommandot ", ["kind"]],
   "4a9aafccd5a90045": "Status okänd",
   "4aade0e144617518": "Webbläsare",
@@ -12468,7 +12462,6 @@
   "768276567a03861e": "Markera som klar",
   "768644e21dec2838": "Klar",
   "768b9a26068535b1": "Redigerade spårade filer",
-  "768f1e16f55ea307": "pausad",
   "7695b309fcb3dad0": "Videon är inte tillgänglig",
   "769c0da063acca07": "Tryck på Enter för att skapa den här mappen och lägga till den som ett projekt.",
   "76a2280b1b70b042": "Eller använd dina egna autentiseringsuppgifter",
@@ -16134,6 +16127,7 @@
   "9aa0f96c7dfa23e0": ["Uppdateringar av ", ["providers"], " pågår."],
   "9aac6b5a4c32e535": "Vissa kontroller är inte klara än",
   "9ab86e201b2ca9e1": "lade till en etikett",
+  "9abfdf286e275f95": "Senaste körningen misslyckades",
   "9ac6bebc42b426de": "Återuppta",
   "9ac86d9a92dfda2c": "aktuell",
   "9acb243cd33fbb67": "Klart. Du väljer ett fönster varje gång.",
@@ -18050,6 +18044,7 @@
   "acd1a8e32393a144": "Försökte börja skriva granskningsguider",
   "acd359d081f9b33f": "Installera hjälpprogrammet",
   "acd51e3666266cfb": "Välj modell",
+  "acd77c4b11bc8ca6": "Senaste körningen lyckades",
   "acd795adf745f820": "Använd en pull request-URL, 123 eller #123.",
   "acd9d456848ed87b": "Den här versionen är inte kopplad till Bottega-konton.",
   "acddde18cffaf642": "Flytta till grupp",

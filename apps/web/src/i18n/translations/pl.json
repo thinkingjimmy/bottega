@@ -3214,6 +3214,7 @@
   ],
   "1e881dda0ba6c531": "Clipboard API jest niedostępne podczas kopiowania adresu URL.",
   "1e8868890c6605c5": "Archiwizuj",
+  "1e9d4ce28f70612b": "Uruchamiaj według harmonogramu",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1ea98fb1513b6a6b": "Nie udało się skopiować adresu URL przeglądarki do schowka.",
   "1eaee247ae41504e": ["Adres tunelu hosta ", ["host"], " nie mógł zostać rozpoznany"],
@@ -8299,13 +8300,6 @@
   ],
   "4a8e8711b4bc9801": "Composer: Przeciwna kolejka lub akcja sterowania",
   "4a8ec4dc43638321": "Włączyć dostęp przez tę samą sieć Wi-Fi?",
-  "4a98174d589dc462": [
-    "następny ",
-    {
-      "i": 1,
-      "t": "ScheduledRelativeLabel"
-    }
-  ],
   "4a9a62174b3b0632": ["Cofnij zatwierdzenie polecenia ", ["kind"]],
   "4a9aafccd5a90045": "Status nieznany",
   "4aade0e144617518": "Przeglądarka",
@@ -13281,7 +13275,6 @@
   "768276567a03861e": "Dokończ",
   "768644e21dec2838": "Gotowe",
   "768b9a26068535b1": "Edytowane pliki śledzone",
-  "768f1e16f55ea307": "wstrzymane",
   "7695b309fcb3dad0": "Wideo niedostępne",
   "769c0da063acca07": "Naciśnij Enter, aby utworzyć ten folder i dodać go jako projekt.",
   "76a2280b1b70b042": "Albo użyj własnych poświadczeń",
@@ -17178,6 +17171,7 @@
   "9aa0f96c7dfa23e0": ["Aktualizacje ", ["providers"], " są w toku."],
   "9aac6b5a4c32e535": "Niektóre sprawdzenia jeszcze się nie zakończyły",
   "9ab86e201b2ca9e1": "dodał etykietę",
+  "9abfdf286e275f95": "Ostatnia próba nie powiodła się",
   "9ac6bebc42b426de": "Wznów",
   "9ac86d9a92dfda2c": "bieżący",
   "9acb243cd33fbb67": "Gotowe. Za każdym razem wybierasz okno.",
@@ -19246,6 +19240,7 @@
   "acd1a8e32393a144": "Próbowano rozpocząć pisanie przewodników przeglądu",
   "acd359d081f9b33f": "Zainstaluj pomocnika",
   "acd51e3666266cfb": "Wybierz model",
+  "acd77c4b11bc8ca6": "Ostatnie uruchomienie powiodło się",
   "acd795adf745f820": "Użyj adresu URL pull requesta, 123 lub #123.",
   "acd9d456848ed87b": "Ta wersja nie jest połączona z kontami Bottega.",
   "acddde18cffaf642": "Przenieś do grupy",

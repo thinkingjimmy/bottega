@@ -3084,6 +3084,7 @@
   ],
   "1e881dda0ba6c531": "L’API Presse-papiers n’est pas disponible pour copier l’URL.",
   "1e8868890c6605c5": "Archiver",
+  "1e9d4ce28f70612b": "Exécution planifiée",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1ea98fb1513b6a6b": "Impossible de copier l'URL du navigateur dans le presse-papiers.",
   "1eaee247ae41504e": ["L’adresse du tunnel de ", ["host"], " n’a pas pu être résolue"],
@@ -7916,13 +7917,6 @@
   ],
   "4a8e8711b4bc9801": "Zone de saisie : action inverse (file d’attente ou réorientation)",
   "4a8ec4dc43638321": "Activer l’accès par le même Wi-Fi ?",
-  "4a98174d589dc462": [
-    "prochaine exécution ",
-    {
-      "i": 1,
-      "t": "ScheduledRelativeLabel"
-    }
-  ],
   "4a9a62174b3b0632": ["Révoquer l’approbation de la commande ", ["kind"]],
   "4a9aafccd5a90045": "Statut inconnu",
   "4aade0e144617518": "Navigateur",
@@ -12626,7 +12620,6 @@
   "768276567a03861e": "Clore",
   "768644e21dec2838": "Terminé",
   "768b9a26068535b1": "Fichiers suivis modifiés",
-  "768f1e16f55ea307": "en pause",
   "7695b309fcb3dad0": "Vidéo indisponible",
   "769c0da063acca07": "Appuyez sur Enter pour créer ce dossier et l’ajouter comme projet.",
   "76a2280b1b70b042": "Ou utilisez vos propres identifiants",
@@ -16348,6 +16341,7 @@
   "9aa0f96c7dfa23e0": ["Mises à jour de ", ["providers"], " en cours."],
   "9aac6b5a4c32e535": "Certains checks ne sont pas encore terminés",
   "9ab86e201b2ca9e1": "a ajouté un libellé",
+  "9abfdf286e275f95": "Échec de la dernière exécution",
   "9ac6bebc42b426de": "Reprendre",
   "9ac86d9a92dfda2c": "actuel",
   "9acb243cd33fbb67": "Prêt. Vous choisirez une fenêtre à chaque fois.",
@@ -18298,6 +18292,7 @@
   "acd1a8e32393a144": "Tentative de lancer la rédaction des guides de revue",
   "acd359d081f9b33f": "Installer l’assistant",
   "acd51e3666266cfb": "Choisir un modèle",
+  "acd77c4b11bc8ca6": "Dernière exécution réussie",
   "acd795adf745f820": "Utilisez l’URL d’une pull request, 123 ou #123.",
   "acd9d456848ed87b": "Cette version n’est pas reliée aux comptes Bottega.",
   "acddde18cffaf642": "Déplacer vers un groupe",

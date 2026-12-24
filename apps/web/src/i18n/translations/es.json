@@ -3059,6 +3059,7 @@
   ],
   "1e881dda0ba6c531": "La API del portapapeles no está disponible al copiar la URL.",
   "1e8868890c6605c5": "Archivar",
+  "1e9d4ce28f70612b": "Ejecutar según el horario",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1ea98fb1513b6a6b": "No se pudo copiar la URL del navegador al portapapeles.",
   "1eaee247ae41504e": ["No se pudo resolver la dirección del túnel de ", ["host"]],
@@ -7879,13 +7880,6 @@
   ],
   "4a8e8711b4bc9801": "Cuadro de mensaje: acción contraria a poner en cola o redirigir",
   "4a8ec4dc43638321": "¿Activar el acceso por la misma Wi-Fi?",
-  "4a98174d589dc462": [
-    "próxima ",
-    {
-      "i": 1,
-      "t": "ScheduledRelativeLabel"
-    }
-  ],
   "4a9a62174b3b0632": ["Revocar la aprobación del comando ", ["kind"]],
   "4a9aafccd5a90045": "Estado desconocido",
   "4aade0e144617518": "Navegador",
@@ -12561,7 +12555,6 @@
   "768276567a03861e": "Resolver",
   "768644e21dec2838": "Listo",
   "768b9a26068535b1": "Archivos con seguimiento editados",
-  "768f1e16f55ea307": "en pausa",
   "7695b309fcb3dad0": "Vídeo no disponible",
   "769c0da063acca07": "Pulsa Enter para crear esta carpeta y añadirla como proyecto.",
   "76a2280b1b70b042": "O usa tus propias credenciales",
@@ -16260,6 +16253,7 @@
   "9aa0f96c7dfa23e0": ["Actualizaciones de ", ["providers"], " en curso."],
   "9aac6b5a4c32e535": "Algunas comprobaciones aún no han terminado",
   "9ab86e201b2ca9e1": "añadió una etiqueta",
+  "9abfdf286e275f95": "Falló la última ejecución",
   "9ac6bebc42b426de": "Reanudar",
   "9ac86d9a92dfda2c": "actual",
   "9acb243cd33fbb67": "Listo. Elegirás una ventana cada vez.",
@@ -18201,6 +18195,7 @@
   "acd1a8e32393a144": "Intentó empezar a escribir guías de revisión",
   "acd359d081f9b33f": "Instalar asistente",
   "acd51e3666266cfb": "Elegir modelo",
+  "acd77c4b11bc8ca6": "Última ejecución correcta",
   "acd795adf745f820": "Usa una URL de pull request, 123 o #123.",
   "acd9d456848ed87b": "Esta compilación no está conectada a cuentas de Bottega.",
   "acddde18cffaf642": "Mover a un grupo",
