@@ -526,7 +526,8 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Thread notifications`]
       : []),
     ...(settings.notificationsOnlyWhenNeeded !==
-    DEFAULT_UNIFIED_SETTINGS.notificationsOnlyWhenNeeded
+      DEFAULT_UNIFIED_SETTINGS.notificationsOnlyWhenNeeded &&
+    !isHidden("desktop-notifications-attention-only")
       ? [gt`Only when a thread needs you`]
       : []),
     ...(settings.inAppNotificationsEnabled !== DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled
@@ -1020,20 +1021,23 @@ export function GeneralSettingsPanel() {
 
       <SettingsSection id="notifications" title={gt`Notifications`}>
         <NotificationSettings />
-        <SettingsRow
-          {...setting("notifications-only-when-needed")}
-          description={<T>Approvals, questions and failures. Finished turns stay quiet.</T>}
-          control={
-            <Switch
-              checked={settings.notificationsOnlyWhenNeeded}
-              disabled={settings.notificationMode === "off"}
-              onCheckedChange={(checked) =>
-                updateSettings({ notificationsOnlyWhenNeeded: checked })
-              }
-              aria-label={gt`Only when a thread needs you`}
-            />
-          }
-        />
+        {/* bottega: Hide desktop attention-only notification toggle until product decision. */}
+        {!isHidden("desktop-notifications-attention-only") ? (
+          <SettingsRow
+            {...setting("notifications-only-when-needed")}
+            description={<T>Approvals, questions and failures. Finished turns stay quiet.</T>}
+            control={
+              <Switch
+                checked={settings.notificationsOnlyWhenNeeded}
+                disabled={settings.notificationMode === "off"}
+                onCheckedChange={(checked) =>
+                  updateSettings({ notificationsOnlyWhenNeeded: checked })
+                }
+                aria-label={gt`Only when a thread needs you`}
+              />
+            }
+          />
+        ) : null}
         <SettingsRow
           {...setting("in-app-notifications")}
           description={

@@ -982,12 +982,17 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/general",
     searchTerms: [msg("notification sound alert completion input approval desktop")],
   },
-  {
-    id: "notifications-only-when-needed",
-    title: msg("Only when a thread needs you"),
-    to: "/settings/general",
-    searchTerms: [msg("notification sound quiet completion finished approval input failure")],
-  },
+  // bottega: Hide desktop attention-only notification toggle until product decision.
+  ...(isHidden("desktop-notifications-attention-only")
+    ? []
+    : [
+        {
+          id: "notifications-only-when-needed" as const,
+          title: msg("Only when a thread needs you"),
+          to: "/settings/general" as const,
+          searchTerms: [msg("notification sound quiet completion finished approval input failure")],
+        },
+      ]),
   {
     id: "in-app-notifications",
     title: msg("In-app notifications"),

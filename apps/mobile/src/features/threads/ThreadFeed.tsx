@@ -4362,7 +4362,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             target,
             m,
             mediaLibraryKind,
-            latestTurnChangingFile(target, diffThreadRef(reply), checkpoints) !== null,
+            // bottega: Hide mobile chat file Open diff action until product decision.
+            !isHidden("mobile-chat-file-open-diff") &&
+              latestTurnChangingFile(target, diffThreadRef(reply), checkpoints) !== null,
           )
         : undefined;
     },

@@ -1600,7 +1600,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     sideChatAvailable: props.sideChatAvailable === true,
     sideChatDisabledReason: props.sideChatDisabledReason ?? null,
     forkAvailable: props.onForkLatest !== undefined,
-    secretAvailable: canStorePastedSecrets && !requiresSelections,
+    // bottega: Hide composer Add secret / /secret entry points until product decision.
+    secretAvailable:
+      !isHidden("composer-add-secret") && canStorePastedSecrets && !requiresSelections,
     freshSessionAvailable: props.onFreshSession !== undefined,
     compactSlashCommandAvailable,
     slashCommandAtPromptStart,
@@ -5113,8 +5115,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         onPickFolder={
           showComposerAttachAction && canPickLocalFolder ? pickComposerFolderStable : undefined
         }
+        // bottega: Hide composer Add secret menu item until product decision.
         onAddSecret={
-          canStorePastedSecrets && !requiresSelections ? () => openAddSecret() : undefined
+          !isHidden("composer-add-secret") && canStorePastedSecrets && !requiresSelections
+            ? () => openAddSecret()
+            : undefined
         }
         {...(activePendingProgress
           ? {}

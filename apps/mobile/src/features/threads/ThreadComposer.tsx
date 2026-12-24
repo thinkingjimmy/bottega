@@ -534,7 +534,12 @@ function EditableThreadComposer(props: ThreadComposerProps) {
   const mayStorePastedSecret = useAtomValue(
     serverEnvironment.storePastedSecret.permissionAtom(props.environmentId),
   );
-  const canAddSecret = props.canOperateThread && mayStorePastedSecret && supportsPastedSecretFiles;
+  // bottega: Hide composer Add secret and pasted-secret entry points until product decision.
+  const canAddSecret =
+    !isHidden("composer-add-secret") &&
+    props.canOperateThread &&
+    mayStorePastedSecret &&
+    supportsPastedSecretFiles;
   const offerToSecurePastedKeys = useSecurePastedKeys({
     environmentId: props.environmentId,
     threadId: props.selectedThread.id,

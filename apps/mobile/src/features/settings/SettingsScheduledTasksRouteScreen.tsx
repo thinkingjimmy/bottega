@@ -1757,7 +1757,10 @@ function EnvironmentTasks({
           <Text className="p-4 text-base text-foreground-muted">
             {projectIds === null ? gt`No scheduled tasks yet.` : gt`No tasks in this project.`}
           </Text>
-          {tasks.data.tasks.length === 0 && canOperate ? (
+          {/* bottega: Hide mobile scheduled task templates until product decision. */}
+          {!isHidden("mobile-scheduled-task-templates") &&
+          tasks.data.tasks.length === 0 &&
+          canOperate ? (
             <ScheduledTaskTemplates onUseTemplate={onUseTemplate} />
           ) : null}
         </>
