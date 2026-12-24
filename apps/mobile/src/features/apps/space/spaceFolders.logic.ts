@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { spaceRootKey, type SpaceRoot } from "@t3tools/client-runtime/bottega/space-projects";
+import { spaceRootKey, type SpaceRoot } from "./spaceProjectCatalog";
 import {
   BOTTEGA_BASE_APP_ID,
   OpenArtifactId,

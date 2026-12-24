@@ -10,7 +10,7 @@ import {
   resolveSpaceProjectView,
   spaceDeviceLabels,
   spaceProjectScope,
-} from "@t3tools/client-runtime/bottega/space-projects";
+} from "./spaceProjectCatalog";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import {
   BOTTEGA_BASE_APP_ID,

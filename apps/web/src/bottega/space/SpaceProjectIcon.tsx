@@ -6,7 +6,7 @@
  */
 
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
-import { emptyProjectsArt, uncategorizedArt } from "@t3tools/client-runtime/bottega/space-projects";
+import { emptyProjectsArt, uncategorizedArt } from "./spaceProjectCatalog";
 import { ProjectFavicon, type ProjectFaviconProject } from "~/components/ProjectFavicon";
 import { ProjectMonogram } from "~/components/ProjectMonogram";
 import { cn } from "~/lib/utils";

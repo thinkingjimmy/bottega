@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { SpaceProject, SpaceProjects } from "@t3tools/client-runtime/bottega/space-projects";
+import type { SpaceProject, SpaceProjects } from "./spaceProjectCatalog";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
 import { ChevronDownIcon, LaptopIcon, MonitorIcon } from "lucide-react";

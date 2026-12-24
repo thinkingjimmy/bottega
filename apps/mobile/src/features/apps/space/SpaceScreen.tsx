@@ -14,7 +14,7 @@ import {
   resolveSpaceProjectView,
   spaceRootKey,
   type SpaceProject,
-} from "@t3tools/client-runtime/bottega/space-projects";
+} from "./spaceProjectCatalog";
 import {
   AuthOrchestrationOperateScope,
   openArtifactTypeForComposerSkill,

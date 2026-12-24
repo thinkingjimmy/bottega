@@ -68,10 +68,6 @@
       "types": "./src/bottega/messagePullRequestCard.ts",
       "default": "./src/bottega/messagePullRequestCard.ts"
     },
-    "./bottega/space-projects": {
-      "types": "./src/bottega/spaceProjects.ts",
-      "default": "./src/bottega/spaceProjects.ts"
-    },
     "./bottega/steady-shell-always-on": {
       "types": "./src/bottega/steadyShellAlwaysOn.ts",
       "default": "./src/bottega/steadyShellAlwaysOn.ts"

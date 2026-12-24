@@ -6,14 +6,14 @@
  */
 
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
-import type { EnvironmentProject } from "../state/models.ts";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import {
   buildProjectGroups,
   derivePhysicalProjectKey,
   type ProjectGroupingSettings,
-} from "../state/projectGrouping.ts";
+} from "@t3tools/client-runtime/state/project-grouping";
 
-export { emptyProjectsArt, uncategorizedArt } from "./spaceFolderArtwork.ts";
+export { emptyProjectsArt, uncategorizedArt } from "./spaceFolderArtwork";
 
 export interface SpaceRoot {
   readonly environmentId: EnvironmentId;
