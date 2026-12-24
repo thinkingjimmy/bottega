@@ -20,6 +20,7 @@ import {
   type PreviewSessionSnapshot,
 } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+import { formatThreadLink } from "@t3tools/shared/threadLinks";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vite-plus/test";
@@ -43,6 +44,7 @@ import { usePrimaryEnvironmentId } from "~/state/environments";
 import {
   ENVIRONMENT_ID,
   answerRpc,
+  assistantItem,
   installFakeEnvironment,
   publishThreadFixtures,
   threadWithHistory,
@@ -602,6 +604,59 @@ it("keeps thread details on the focused group member before and after hiding the
   );
   expect(document.querySelector("[data-multi-column-top-shelf-mode=group]")).toBeNull();
 });
+
+// bottega: Non-listable threads that carry a group must open on their own route instead of bouncing into a group workspace that filters them out.
+it.each(["subagent", "delegated"] as const)(
+  "opens a linked %s thread directly even when it carries a group",
+  async (kind) => {
+    await page.viewport(1820, 900);
+    const group = { id: `non-listable-${kind}`, name: "Parent group" };
+    const parent = { ...threadWithHistory(`parent-${kind}`, 1), title: "Parent", group };
+    const childBase = {
+      ...threadWithHistory(`child-${kind}`, 1),
+      title: `Child ${kind}`,
+      group,
+    };
+    const child =
+      kind === "subagent"
+        ? { ...childBase, providerSubagentOf: parent.id }
+        : {
+            ...childBase,
+            delegatedFrom: {
+              environmentId: ENVIRONMENT_ID,
+              threadId: parent.id,
+              title: parent.title,
+            },
+          };
+    const run = parent.runs[0]!;
+    const link = formatThreadLink(
+      { environmentId: ENVIRONMENT_ID, threadId: child.id },
+      child.title,
+    );
+    const source = {
+      ...parent,
+      items: [
+        parent.items[0]!,
+        assistantItem(parent.id, run.id, `reply-${kind}`, 1, `Dispatched to ${link}.`),
+      ],
+    };
+    using _environment = installFakeEnvironment([source, child], {
+      settings: { threadGroupsEnabled: true },
+    });
+    resetPanelAndSettings({ desktopWorkspaceLayout: "multi-column", topTabBarEnabled: false });
+    const router = getRouter(createMemoryHistory({ initialEntries: [`/groups/${group.id}`] }));
+    await router.load();
+    await using screen = await render(<AppRoot router={router} />, {
+      // AppRoot brings its own router.
+      router: false,
+    });
+    const chip = screen.getByRole("link", { name: `Thread, ${child.title}` });
+    await expect.element(chip).toBeVisible();
+    await userEvent.click(chip);
+    await expect.element(screen.getByText(`${child.id}: question 0`)).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${child.id}`);
+  },
+);
 
 // bottega: Verify Server thread artifact merged-header sync retries after an initial Loading/not_found failure, reconciles pending RPCs on rapid switches or exit, and stays silent for non-controlling viewers.
 it("retries failed initial Server toolbar sync, reconciles pending updates on exit, and suppresses sync for non-controlling viewers", async () => {
