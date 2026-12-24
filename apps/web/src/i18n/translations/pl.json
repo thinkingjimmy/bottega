@@ -2875,6 +2875,7 @@
   "1ab7245a1a413ac2": "Kontekst scalono z powrotem. Twoja następna wiadomość go uwzględni.",
   "1ab7dd271817a331": "Zresetuj potwierdzenie usunięcia do domyślnego",
   "1abe7fdace9bed26": "Dodaj filtr",
+  "1ac19f51685a7ad4": "Odebrano",
   "1ac7f8808875fbe3": "Odłącz Magic Keyboard",
   "1acdad1899cb6e45": "Obróć do…",
   "1ad453f8658db1fe": "Przenosi się z rozmową i kodem, łącznie z niezatwierdzonymi zmianami. Ta kopia staje się tylko do odczytu.",
@@ -10228,6 +10229,7 @@
   "5abf8a1989d957e3": "Tylko wypchnij",
   "5ac1024352ce36a5": "Treść ustawień",
   "5ac8ffe5a0115823": "locale translation english deutsch german español spanish français french português portuguese brasil brazilian chinese 中文 japanese 日本語 korean 한국어 russian русский swedish svenska sprache idioma langue 语言 言語 언어 язык",
+  "5ad27a5bfebf4ce4": "Rozwiń notatkę",
   "5ad5aa4104cfe16f": "Wiele środowisk",
   "5ada4dd68270c9ff": "Dodano",
   "5adabd515ad931c3": "użycie źródła CLIProxyAPI CLI proxy hub limit subskrypcja limity zarządzanie klucz dodaj usuń",
@@ -12163,6 +12165,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Pokaż więcej",
   "6b9a9acebe42c1e4": "Załącz",
   "6b9b6ebc5d641bc1": "Twój plan ChatGPT jest połączony",
   "6b9d2b7e175ebfa0": "Sprawdzanie przynależności do stacka…",
@@ -13189,6 +13192,7 @@
   "74718b8533319acb": "Podąża za modelem generowania tekstu",
   "7473d7e64ef5e2f7": "Środowisko usunięte",
   "747a2a601e144c99": "Model generowania tekstu",
+  "74828f3f36220f66": "Pokaż mniej",
   "74860643820a198d": "Niektóre ceny środowisk są niedostępne.",
   "748868c96e771b99": "Wybierz środowisko, aby zobaczyć limity.",
   "74892f6cb1b355a4": "Użyj osobnego modelu przewodnika przeglądu",
@@ -15991,6 +15995,7 @@
   "8cdd7f00d12998d9": "Wygasa za chwilę",
   "8cebd63fc4c967d5": "Uruchamia się ponownie tylko nieudany krok; to, co zostało zakończone przed nim, jest zachowywane.",
   "8d085c9ed0273724": "Zatrzymaj cały przepływ pracy",
+  "8d0c698829ab7ad0": ["Doręczono o ", ["time"]],
   "8d152cc8a5489b5d": "Wartość",
   "8d1657c6225e144a": [["target"], " (Rozłączono)"],
   "8d197b81c6f5e184": ["Łączenie z ", ["provider"]],
@@ -19763,6 +19768,7 @@
       }
     ]
   ],
+  "af4a0d627e117150": "Odebrano",
   "af4a669aaea79520": ["Odrzuć ostrzeżenie urządzenia dla hosta ", ["host"]],
   "af4b70dd40131e42": "Linux distribution",
   "af52f21d4bb04853": "Resetuj do ostatnio wybranego",
@@ -20615,6 +20621,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Odebrano",
   "b5943dd2cffc2eaa": "Dziś wieczorem",
   "b5962fe496b968b8": "Zaktualizuj Bottega w tym środowisku, aby zmienić jego nazwę.",
   "b5971dabf86941ef": "Wpisz zamiast tego ścieżkę folderu ze znakiem @.",
@@ -22086,7 +22093,6 @@
   "c39262527ef4b7a0": "Przekazywanie i delegowanie agentów",
   "c39d3d15fe08b066": "To uruchomienie już go nie listuje.",
   "c3a48b9bbe9004ae": "Pokaż wykorzystane limity",
-  "c3aeaa45820bf6e8": "Odebrano",
   "c3b322e041dd88da": "Utwórz token",
   "c3b53d05717c10dd": "Kontrola wersji",
   "c3b9d0afcb711282": "Próbki procesów trzymane w pamięci przez serwer. Serwer zbiera próbki tylko podczas otwartej diagnostyki, a dane resetują się po ponownym uruchomieniu serwera.",
@@ -23310,7 +23316,6 @@
   "cdda050d769e26c1": "Przełącz panel szczegółów wątku",
   "cddc988a3dec56bf": "Używa najnowszego commita gałęzi zdalnej śledzonej przez gałąź bazową, nawet gdy jej nazwa się różni. W przeciwnym razie używa gałęzi o tej samej nazwie na origin. Jeśli takiej gałęzi zdalnej nie ma, używa Twojej gałęzi lokalnej.",
   "cddefc89c74b753c": "Aktualizacje dostawców nie powiodły się",
-  "cde8a8ab3737dea3": "List schowany",
   "cdea84304882e4b6": [
     "Login, jako który odczytywane i zapisywane są pull requesty w ",
     ["repository"],
@@ -25380,6 +25385,7 @@
       }
     ]
   ],
+  "df77510d5955ec76": "Zwiń notatkę",
   "df7ef2aa0b99739a": "Kontynuuj przez e-mail",
   "df82478034ae69c6": "Edytuj komentarz do cytatu",
   "df8a2415aeec1605": "Nie udało się skopiować jednorazowego kodu.",

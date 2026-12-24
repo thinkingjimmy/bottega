@@ -1462,6 +1462,7 @@
   "1ab7e046a358fe79": "Environnement",
   "1abe7fdace9bed26": "Ajouter un filtre",
   "1abf6226cbbaa6cb": "Abandonner",
+  "1ac19f51685a7ad4": "Reçu",
   "1adacc19d5be9bbf": "Format non pris en charge. Le contenu du diff n’est pas disponible.",
   "1ae1c265cf9f96a7": "ID de trace :",
   "1aeb08d0bf9bcace": "Envoyer le code",
@@ -2114,6 +2115,7 @@
     ["computer"],
     ". Déconnectez votre compte puis reconnectez-vous sur cet appareil pour rétablir la connexion."
   ],
+  "235d71b9577e9ab9": "Envoyée",
   "23690dc2752c51ab": "Terminé",
   "236a3358c0e50ed0": "Général",
   "2376abb5040f2fe6": ["Dernières modifications récupérées sur ", ["branch"]],
@@ -4047,6 +4049,7 @@
       }
     ]
   ],
+  "436898b8a75ff12e": "De vous, à l’instant",
   "437648969f55db6f": "L’hôte n’a pas répondu. Réessayez dans un instant.",
   "4381c94345c4140e": "Aucune commande correspondante.",
   "438717cb520d3941": [
@@ -4390,6 +4393,7 @@
     ]
   ],
   "497c9e51db9e4bce": "Brouillons uniquement",
+  "497cf1a8e970447e": ["De vous, ", ["elapsed"]],
   "49816888a5864cc9": "Effacement en cours…",
   "498701a5b08b60f0": "Déplacer la conversation vers un projet",
   "4999654db9f660b2": "Retour au document",
@@ -4412,6 +4416,7 @@
   "49f113d61f699273": "Android (This device)",
   "4a026afae5f2ff86": "Rien à réinitialiser pour le moment.",
   "4a0fe16bbac8d9cf": "Ajouter une réaction",
+  "4a1a94d3cc14ed0e": "Voir les heures d’envoi et de réception",
   "4a2528bddfc4b083": "La requête a échoué.",
   "4a432449bad5c54a": "balayer",
   "4a498d0b15b91d52": "Réponse requise",
@@ -5318,6 +5323,7 @@
       }
     ]
   ],
+  "5ad27a5bfebf4ce4": "Développer la note",
   "5adf3c7402df44c8": [
     "« ",
     ["name"],
@@ -6294,6 +6300,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Afficher plus",
   "6b9d2b7e175ebfa0": "Vérification de l’appartenance à la pile…",
   "6bbcee8617171c8e": [["label"], ". Afficher les détails de la configuration."],
   "6bda9f2059aaaad9": [
@@ -6556,6 +6563,7 @@
   "6f0b0faf488b3b8f": "Les fichiers consultés sont masqués dans cette revue.",
   "6f19b01cfe807788": "Les agents ne le reçoivent plus de Bottega.",
   "6f1c7414253a4eeb": "Réouverture...",
+  "6f2e438c18a44dfa": ["Une lettre du ", ["date"]],
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -6848,6 +6856,7 @@
   "7464b878a45eda77": "Les plantages au démarrage ne sont enregistrés que dans les builds de l’App Store et de TestFlight.",
   "74676ac4a7cd9524": "Préfixe de branche",
   "74705a91379492f2": "Votre essai se termine aujourd’hui.",
+  "74828f3f36220f66": "Afficher moins",
   "748868c96e771b99": "Sélectionnez un environnement pour voir les limites.",
   "7489306a36fff015": "Connectez cet environnement pour le gérer.",
   "748a0d26f36336fd": "Créer un rapport de données",
@@ -8467,6 +8476,7 @@
     ]
   ],
   "8d035762fcba998e": "Tableau limité aux 100 premières lignes et 30 premières colonnes. La vue Source affiche le reste.",
+  "8d0c698829ab7ad0": ["Livrée à ", ["time"]],
   "8d152cc8a5489b5d": "Valeur",
   "8d197b81c6f5e184": ["Connexion à ", ["provider"]],
   "8d24ceefd60e376d": [["url"], " a échoué : ", ["detail"]],
@@ -8943,6 +8953,7 @@
   "93ba9bd4e6aea7c1": "Vos modifications non enregistrées seront perdues.",
   "93cd1976850fed52": ["Le relais a refusé la demande de la machine (", ["reason"], ")."],
   "93d04f9d5961e823": "Envoyer vers un fil Bottega",
+  "93d09b982a05c1cd": "Reçue",
   "93d59b8f1587be26": "Ce projet ne suit aucun dépôt",
   "93d9ddb725efba2a": "Seul ce groupe de dossier est supprimé.",
   "93e4cb5e21ff0d3c": ["Monter ", ["tab"]],
@@ -10778,6 +10789,7 @@
   "af202eef507795c9": "Échec",
   "af303641e397a79c": "Désactiver les notifications",
   "af3f008d527296eb": "Arrêter la saisie vocale",
+  "af4a0d627e117150": "Bien reçu",
   "af612491478aa04d": "Créez une table Base ou un artefact pour l’afficher en aperçu et y travailler ici même.",
   "af66f8779ab54d0d": "Connexion à votre ordinateur…",
   "af8cf253663d2106": "Instructions système",
@@ -11206,6 +11218,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Reçu",
   "b5943dd2cffc2eaa": "Ce soir",
   "b5b36c15ab6a86c1": "Échec de l’enregistrement du message en file d’attente.",
   "b5bb030441c94d6d": "Rechercher des relecteurs",
@@ -11238,6 +11251,7 @@
   "b64f938e8214f6f9": "Copier la ligne",
   "b655b62eded46c1a": "Impossible de charger les fils plus anciens. Réessayer",
   "b657e8b493467eb8": ["Reconnexion à ", ["environment"]],
+  "b65e8e5ff1dfdfc8": "De votre moi d’hier",
   "b66171431b1948db": "Organiser les fils",
   "b66902d7f3da7cb5": "Cette app a signalé une erreur.",
   "b6696b946a92478c": [["name"], " (configuration, à la clôture)"],
@@ -13756,6 +13770,7 @@
     }
   ],
   "df6cb24194da05fb": "Cette connexion ne peut pas modifier les projets de cet environnement.",
+  "df77510d5955ec76": "Réduire la note",
   "df7afcdf1b878813": "Choisissez un ticket dans la barre latérale pour le lire.",
   "df92dd799e6892c1": "Impossible de confirmer la duplication",
   "df9802dc2391f80d": "Impossible d’ouvrir la vidéo",

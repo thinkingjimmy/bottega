@@ -2389,6 +2389,8 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
       const snooze = {
         type: "thread.snooze" as const,
         commandId: CommandId.make("runtime-async-question-snooze"),
+        // bottega: An automatic answer must not sign the owner's delivered note.
+        snoozeNote: "Check the answer",
         threadId,
         snoozedUntil: "2099-07-25T09:00:00.000Z",
       };
@@ -2456,6 +2458,9 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
       const command = {
         type: "runtime-request.respond" as const,
         commandId: CommandId.make("runtime-async-question-answer"),
+        // bottega: The responder is preserved even when the answer becomes a user-role message.
+        createdBy: "agent" as const,
+        creationSource: "mcp" as const,
         threadId,
         requestId,
         answers: { color: "  Blue  ", sizes: [], note: "" },
@@ -2464,6 +2469,8 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
       const repeated = yield* orchestrator.dispatch(command);
       assert.equal(repeated.sequence, accepted.sequence);
       const answered = yield* orchestrator.getThreadProjection(threadId);
+      // bottega: Only the owner can sign the delivered note.
+      assert.deepEqual(answered.thread.snoozeLetter, awake.thread.snoozeLetter);
       assert.equal(answered.runtimeRequests[0]?.status, "resolved");
       assert.deepEqual(answered.runtimeRequests[0]?.answers, command.answers);
       assert.equal(answered.nodes.find((node) => node.id === nodeId)?.status, "completed");

@@ -2706,6 +2706,7 @@
   "1ab7245a1a413ac2": "Contexto fusionado de vuelta. Tu próximo mensaje lo incluirá.",
   "1ab7dd271817a331": "Restablecer la confirmación al eliminar al valor predeterminado",
   "1abe7fdace9bed26": "Añadir filtro",
+  "1ac19f51685a7ad4": "Recibido",
   "1ac7f8808875fbe3": "Separar el Magic Keyboard",
   "1acdad1899cb6e45": "Girar a…",
   "1ad453f8658db1fe": "Se mueve con su conversación y su código, incluidos los cambios sin confirmar. Esta copia pasa a ser de solo lectura.",
@@ -9665,6 +9666,7 @@
   "5abf8a1989d957e3": "Solo enviar",
   "5ac1024352ce36a5": "Contenido de los ajustes",
   "5ac8ffe5a0115823": "locale traducción english inglés deutsch alemán español spanish français francés português portugués brasil brasileño chino 中文 japonés 日本語 coreano 한국어 ruso русский sueco swedish svenska sprache idioma langue 语言 言語 언어 язык",
+  "5ad27a5bfebf4ce4": "Expandir nota",
   "5ad5aa4104cfe16f": "Varios entornos",
   "5ada4dd68270c9ff": "Añadido",
   "5adabd515ad931c3": "fuentes de uso CLIProxyAPI proxy de CLI hub cuota suscripción límites gestión clave añadir quitar",
@@ -11450,6 +11452,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Mostrar más",
   "6b9a9acebe42c1e4": "Adjuntar",
   "6b9b6ebc5d641bc1": "Tu plan de ChatGPT está conectado",
   "6b9d2b7e175ebfa0": "Comprobando la pertenencia a la pila…",
@@ -12440,6 +12443,7 @@
   "74718b8533319acb": "Sigue al modelo de generación de texto",
   "7473d7e64ef5e2f7": "Entorno quitado",
   "747a2a601e144c99": "Modelo de generación de texto",
+  "74828f3f36220f66": "Mostrar menos",
   "74860643820a198d": "Algunos precios de entornos no están disponibles.",
   "748868c96e771b99": "Selecciona un entorno para ver los límites.",
   "74892f6cb1b355a4": "Usar un modelo distinto para la guía de revisión",
@@ -15094,6 +15098,7 @@
   "8cdd7f00d12998d9": "Caduca en un momento",
   "8cebd63fc4c967d5": "Solo se vuelve a ejecutar el paso que falló; lo que terminó antes se conserva.",
   "8d085c9ed0273724": "Detener todo el flujo de trabajo",
+  "8d0c698829ab7ad0": ["Entregada a las ", ["time"]],
   "8d152cc8a5489b5d": "Valor",
   "8d1657c6225e144a": [["target"], " (Desconectado)"],
   "8d197b81c6f5e184": ["Conectando con ", ["provider"]],
@@ -18634,6 +18639,7 @@
       }
     ]
   ],
+  "af4a0d627e117150": "Recibida",
   "af4a669aaea79520": ["Descartar la advertencia de dispositivos de ", ["host"]],
   "af4b70dd40131e42": "Linux distribution",
   "af52f21d4bb04853": "Restablecer a la última selección",
@@ -19411,6 +19417,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Recibido",
   "b5943dd2cffc2eaa": "Esta noche",
   "b5962fe496b968b8": "Actualiza Bottega en este entorno para cambiarle el nombre.",
   "b5971dabf86941ef": "Escribe la ruta de la carpeta con @ en su lugar.",
@@ -20765,7 +20772,6 @@
   "c39262527ef4b7a0": "Traspaso y delegación de agentes",
   "c39d3d15fe08b066": "Esta ejecución ya no lo incluye.",
   "c3a48b9bbe9004ae": "Mostrar uso consumido",
-  "c3aeaa45820bf6e8": "Recibida",
   "c3b322e041dd88da": "Crear un token",
   "c3b53d05717c10dd": "Control de versiones",
   "c3b9d0afcb711282": "Muestras de procesos que el servidor guarda en memoria. El servidor solo toma muestras mientras el diagnóstico está abierto, y se reinician cuando el servidor se reinicia.",
@@ -21883,7 +21889,6 @@
   "cdda050d769e26c1": "Mostrar u ocultar el panel de detalles del hilo",
   "cddc988a3dec56bf": "Usa el último commit de la rama remota a la que sigue la rama base, aunque su nombre sea distinto. Si no, usa la rama con el mismo nombre en origin. Usa tu rama local si falta esa rama remota.",
   "cddefc89c74b753c": "Fallaron las actualizaciones de proveedores",
-  "cde8a8ab3737dea3": "Carta guardada",
   "cdea84304882e4b6": [
     "El inicio de sesión con el que se leen y escriben las pull requests de ",
     ["repository"],
@@ -23792,6 +23797,7 @@
       }
     ]
   ],
+  "df77510d5955ec76": "Contraer nota",
   "df7ef2aa0b99739a": "Continuar con correo",
   "df82478034ae69c6": "Editar comentario de la cita",
   "df8a2415aeec1605": "No se pudo copiar el código de un solo uso.",

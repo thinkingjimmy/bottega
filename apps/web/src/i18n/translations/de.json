@@ -2710,6 +2710,7 @@
   "1ab7245a1a413ac2": "Kontext zurückgeführt. Deine nächste Nachricht enthält ihn.",
   "1ab7dd271817a331": "Bestätigung beim Löschen auf Standard zurücksetzen",
   "1abe7fdace9bed26": "Filter hinzufügen",
+  "1ac19f51685a7ad4": "Erhalten",
   "1ac7f8808875fbe3": "Magic Keyboard abnehmen",
   "1acdad1899cb6e45": "Drehen nach…",
   "1ad453f8658db1fe": "Er zieht mit seiner Unterhaltung und seinem Code um, einschließlich nicht committeter Änderungen. Diese Kopie wird schreibgeschützt.",
@@ -9703,6 +9704,7 @@
   "5abf8a1989d957e3": "Nur pushen",
   "5ac1024352ce36a5": "Inhalt der Einstellungen",
   "5ac8ffe5a0115823": "locale translation english deutsch german español spanish français french português portuguese brasil brazilian chinese 中文 japanese 日本語 korean 한국어 russian русский schwedisch swedish svenska sprache idioma langue 语言 言語 언어 язык",
+  "5ad27a5bfebf4ce4": "Notiz aufklappen",
   "5ad5aa4104cfe16f": "Mehrere Umgebungen",
   "5ada4dd68270c9ff": "Hinzugefügt",
   "5adabd515ad931c3": "nutzungsquellen CLIProxyAPI cli proxy hub kontingent abonnement limits verwaltung schlüssel hinzufügen entfernen",
@@ -11499,6 +11501,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Mehr anzeigen",
   "6b9a9acebe42c1e4": "Anhängen",
   "6b9b6ebc5d641bc1": "Dein ChatGPT-Abo ist verbunden",
   "6b9d2b7e175ebfa0": "Zugehörigkeit zum Stack wird geprüft…",
@@ -12480,6 +12483,7 @@
   "74718b8533319acb": "Folgt dem Modell für Textgenerierung",
   "7473d7e64ef5e2f7": "Umgebung entfernt",
   "747a2a601e144c99": "Modell für Textgenerierung",
+  "74828f3f36220f66": "Weniger anzeigen",
   "74860643820a198d": "Einige Umgebungspreise sind nicht verfügbar.",
   "748868c96e771b99": "Wähle eine Umgebung, um Limits zu sehen.",
   "74892f6cb1b355a4": "Separates Modell für Review-Leitfäden verwenden",
@@ -15130,6 +15134,7 @@
   "8cdd7f00d12998d9": "Läuft gleich ab",
   "8cebd63fc4c967d5": "Nur der fehlgeschlagene Schritt läuft erneut; zuvor Abgeschlossenes bleibt erhalten.",
   "8d085c9ed0273724": "Gesamten Workflow stoppen",
+  "8d0c698829ab7ad0": ["Zugestellt um ", ["time"]],
   "8d152cc8a5489b5d": "Wert",
   "8d1657c6225e144a": [["target"], " (Getrennt)"],
   "8d197b81c6f5e184": ["Verbindung zu ", ["provider"], " wird hergestellt"],
@@ -18700,6 +18705,7 @@
       }
     ]
   ],
+  "af4a0d627e117150": "Gelesen",
   "af4a669aaea79520": ["Gerätewarnung für ", ["host"], " schließen"],
   "af4b70dd40131e42": "Linux distribution",
   "af52f21d4bb04853": "Auf „Zuletzt ausgewählt“ zurücksetzen",
@@ -19472,6 +19478,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Erhalten",
   "b5943dd2cffc2eaa": "Heute Abend",
   "b5962fe496b968b8": "Aktualisiere Bottega in dieser Umgebung, um sie umzubenennen.",
   "b5971dabf86941ef": "Gib den Ordnerpfad stattdessen mit @ ein.",
@@ -20835,7 +20842,6 @@
   "c39262527ef4b7a0": "Agenten-Übergabe & Delegierung",
   "c39d3d15fe08b066": "Diese Ausführung führt es nicht mehr auf.",
   "c3a48b9bbe9004ae": "Verbrauchte Nutzung anzeigen",
-  "c3aeaa45820bf6e8": "Gelesen",
   "c3b322e041dd88da": "Token erstellen",
   "c3b53d05717c10dd": "Versionskontrolle",
   "c3b9d0afcb711282": "Vom Server im Speicher gehaltene Prozessmesswerte. Der Server misst nur, solange die Diagnose geöffnet ist, und die Werte werden beim Neustart des Servers zurückgesetzt.",
@@ -21954,7 +21960,6 @@
   "cdda050d769e26c1": "Thread-Detailpanel umschalten",
   "cddc988a3dec56bf": "Verwendet den neuesten Commit des verfolgten Remote-Branches des Basis-Branches, auch wenn der Name abweicht. Andernfalls den gleichnamigen Branch auf origin. Fehlt dieser Remote-Branch, wird dein lokaler Branch verwendet.",
   "cddefc89c74b753c": "Anbieter-Updates fehlgeschlagen",
-  "cde8a8ab3737dea3": "Brief abgelegt",
   "cdea84304882e4b6": [
     "Die Anmeldung, mit der Pull Requests in ",
     ["repository"],
@@ -23874,6 +23879,7 @@
       }
     ]
   ],
+  "df77510d5955ec76": "Notiz zuklappen",
   "df7ef2aa0b99739a": "Mit E-Mail fortfahren",
   "df82478034ae69c6": "Zitatkommentar bearbeiten",
   "df8a2415aeec1605": "Der Einmalcode konnte nicht kopiert werden.",

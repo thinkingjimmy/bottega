@@ -1,6 +1,14 @@
 // oxlint-disable effecttsgo/global-date -- Tests exercise local calendar snooze boundaries.
 import * as DateTime from "effect/DateTime";
-import { RunId, RuntimeRequestId, ThreadId, TurnId } from "@t3tools/contracts/baseSchemas";
+// bottega: A sender's message anchors its private receipt across reloads.
+import {
+  MessageId,
+  RunId,
+  RuntimeRequestId,
+  ThreadId,
+  TurnId,
+} from "@t3tools/contracts/baseSchemas";
+import { letterVisit, receiptPositions } from "../bottega/snoozeTimeline.ts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -19,6 +27,51 @@ const NOW = "2026-04-10T12:00:00.000Z";
 const SNOOZED_AT = "2026-04-10T09:00:00.000Z";
 const FUTURE_WAKE = "2026-04-11T09:00:00.000Z";
 const PAST_WAKE = "2026-04-10T10:00:00.000Z";
+
+// bottega: A handoff must neither lose the expanded card nor reopen it on a later visit.
+it("retains one delivery through either update order and forgets it on thread change", () => {
+  const delivery = { letter: { text: "Layout", sentAt: SNOOZED_AT } };
+  const receipt = { ...delivery.letter, wokeAt: PAST_WAKE, receivedAt: NOW };
+  const first = letterVisit(null, "a", delivery, SNOOZED_AT, undefined);
+  expect(first?.pending).toBe(delivery);
+  expect(letterVisit(first, "a", null, SNOOZED_AT, undefined)).toBe(first);
+  const received = letterVisit(first, "a", null, undefined, receipt);
+  expect(received).toEqual({ identity: "a", sentAt: SNOOZED_AT, pending: null });
+  expect(letterVisit(first, "a", delivery, undefined, receipt)).toEqual(received);
+  // A pushed route covers this screen without unmounting it. Back keeps the same thread ID.
+  expect(letterVisit(first, null, delivery, SNOOZED_AT, undefined)).toBeNull();
+  const covered = letterVisit(received, null, null, undefined, receipt);
+  expect(covered).toBeNull();
+  expect(letterVisit(covered, "a", null, undefined, receipt)).toBeNull();
+  expect(letterVisit(received, "b", null, undefined, receipt)).toBeNull();
+  expect(letterVisit(null, "a", null, undefined, receipt)).toBeNull();
+});
+
+// bottega: A message anchors its receipt even when the clocks disagree.
+it("keeps receipts in order without showing older letters on a partial page", () => {
+  const rows = [{ id: "reply", createdAt: NOW }];
+  const manual = { text: "First", sentAt: SNOOZED_AT, wokeAt: PAST_WAKE, receivedAt: PAST_WAKE };
+  const reply = {
+    ...manual,
+    text: "Second",
+    receivedAt: FUTURE_WAKE,
+    beforeMessageId: MessageId.make("sent"),
+  };
+  const last = { ...manual, text: "Last", receivedAt: FUTURE_WAKE };
+  const positions = (partial: boolean) =>
+    receiptPositions(rows, [manual, reply, last], () => "sent", partial);
+  expect(positions(true).get("reply")).toEqual([reply]);
+  expect(positions(false).get("reply")).toEqual([manual, reply]);
+  expect(positions(false).get(null)).toEqual([last]);
+
+  // Live answers are part of the question row, even when the receipt arrived later.
+  const answer = { ...reply, beforeMessageId: MessageId.make("async-answer:colour") };
+  const questions = [
+    { questionAnswer: { requestId: "size" } },
+    { questionAnswer: { requestId: "colour" } },
+  ];
+  expect(receiptPositions(rows, [answer], () => questions, false).get("reply")).toEqual([answer]);
+});
 
 function localDate(year: number, month: number, day: number, hour: number, minute = 0): Date {
   return new Date(year, month - 1, day, hour, minute, 0, 0);

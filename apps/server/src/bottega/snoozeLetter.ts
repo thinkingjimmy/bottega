@@ -1,41 +1,112 @@
 /**
  * [INPUT]: A thread command, the before and after states, and the current shell when needed.
- * [OUTPUT]: Thread metadata for posting, delivering, acknowledging and cancelling snooze letters.
+ * [OUTPUT]: Pending letters and private timeline receipts for delivered letters.
  * [POS]: Keeps postcard rules out of the inherited orchestration command paths.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import { deliveredSnoozeLetter, makeSnoozeLetter } from "@t3tools/contracts/bottega";
 import type {
   OrchestrationV2AppThread,
   OrchestrationV2ServerCommand,
+  OrchestrationV2ThreadOpens,
 } from "@t3tools/contracts/orchestrationV2";
+import { forEachParentRequest } from "@t3tools/shared/bottega/threadRequests";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type { ProjectionStoreV2Shape } from "../orchestration-v2/ProjectionStore.ts";
-
-export function receipt(thread: OrchestrationV2AppThread, sentAt: string | undefined) {
-  return sentAt !== undefined && sentAt === thread.snoozeLetter?.sentAt
-    ? { letterRead: true as const }
-    : null;
-}
 
 export function hasReminder(thread: OrchestrationV2AppThread) {
   return thread.snoozedUntil != null || thread.snoozeLetter != null;
 }
 
-export function resume(
+const deliveredLetter = Effect.fnUntraced(function* (
   thread: OrchestrationV2AppThread,
   now: DateTime.Utc,
-): OrchestrationV2AppThread {
-  return { ...thread, snoozedUntil: null, snoozedAt: null, snoozeLetter: null, updatedAt: now };
-}
+  store: ProjectionStoreV2Shape,
+) {
+  if (!thread.snoozeLetter || thread.snoozeLetter.wokeAt) return thread.snoozeLetter ?? null;
+  const shell = yield* store.getThreadShell(thread.id);
+  const delivered = deliveredSnoozeLetter(shell ?? thread, now);
+  if (delivered || !thread.snoozedUntil) return delivered;
+
+  // Only inspect this active family when the parent itself would still be asleep.
+  const family = yield* store.getShellSnapshot({ location: "active", familyOf: thread.id });
+  let wokeAt: DateTime.Utc | null = null;
+  forEachParentRequest(family.threads, (id, _, child) => {
+    if (id !== thread.id || !child) return;
+    const task = child.pendingBackgroundTasks?.find((item) => item.needsUserAction);
+    const at =
+      child.pendingRuntimeRequest?.createdAt ??
+      (task?.needsUserActionAt ? DateTime.makeUnsafe(task.needsUserActionAt) : child.updatedAt);
+    wokeAt = wokeAt ? DateTime.max(wokeAt, at) : at;
+  });
+  return wokeAt ? { ...thread.snoozeLetter, wokeAt: DateTime.formatIso(wokeAt) } : null;
+});
+
+const receipt = Effect.fnUntraced(function* (
+  thread: OrchestrationV2AppThread,
+  now: DateTime.Utc,
+  store: ProjectionStoreV2Shape,
+  beforeMessageId?: MessageId,
+) {
+  const letter = yield* deliveredLetter(thread, now, store);
+  if (!letter?.wokeAt) return null;
+  return {
+    ...thread,
+    snoozeLetter: null,
+    snoozedUntil: null,
+    snoozedAt: null,
+    snoozeReceipts: [
+      ...(thread.snoozeReceipts ?? []),
+      {
+        ...letter,
+        wokeAt: letter.wokeAt,
+        receivedAt: DateTime.formatIso(now),
+        ...(beforeMessageId ? { beforeMessageId } : {}),
+      },
+    ],
+  } satisfies OrchestrationV2AppThread;
+});
+
+// Visits stay small unless the owner explicitly signs a delivered letter.
+export const visitEvent = Effect.fnUntraced(function* (
+  thread: OrchestrationV2AppThread,
+  visitedAt: DateTime.Utc | null,
+  opens: OrchestrationV2ThreadOpens | null,
+  sentAt: string | undefined,
+  now: DateTime.Utc,
+  store: ProjectionStoreV2Shape,
+) {
+  const signed =
+    sentAt && sentAt === thread.snoozeLetter?.sentAt ? yield* receipt(thread, now, store) : null;
+  if (!signed && !visitedAt && !opens) return null;
+  const visit = { lastVisitedAt: visitedAt ?? thread.lastVisitedAt, ...(opens ? { opens } : {}) };
+  return signed
+    ? { type: "thread.visited" as const, payload: { ...signed, ...visit } }
+    : { type: "thread.visit-recorded" as const, payload: visit };
+});
+
+export const resume = Effect.fnUntraced(function* (
+  thread: OrchestrationV2AppThread,
+  now: DateTime.Utc,
+  store: ProjectionStoreV2Shape,
+  beforeMessageId?: MessageId,
+) {
+  const received = yield* receipt(thread, now, store, beforeMessageId);
+  // Sending before delivery cancels the reminder without creating a receipt.
+  return {
+    ...(received ?? { ...thread, snoozedUntil: null, snoozedAt: null, snoozeLetter: null }),
+    updatedAt: now,
+  };
+});
 
 export const applyMutation = Effect.fnUntraced(function* (
   command: OrchestrationV2ServerCommand,
   before: OrchestrationV2AppThread,
   after: OrchestrationV2AppThread,
   now: DateTime.Utc,
-  getShell: ProjectionStoreV2Shape["getThreadShell"],
+  store: ProjectionStoreV2Shape,
 ) {
   if (command.type === "thread.snooze") {
     return { ...after, snoozeLetter: makeSnoozeLetter(command, now) };
@@ -51,9 +122,7 @@ export const applyMutation = Effect.fnUntraced(function* (
   }
   if (before.snoozedUntil == null) return after;
 
-  // Only a letter losing its timer needs a shell read. The thread alone lacks requests and failures.
-  const shell = yield* getShell(before.id);
-  const delivered = deliveredSnoozeLetter(shell ?? before, now);
+  const delivered = yield* deliveredLetter(before, now, store);
   const snoozeLetter =
     delivered ??
     (command.type === "thread.unsnooze" ? { ...letter, wokeAt: DateTime.formatIso(now) } : null);

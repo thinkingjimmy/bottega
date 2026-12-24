@@ -1487,6 +1487,7 @@
   "1ab7e046a358fe79": "Środowisko",
   "1abe7fdace9bed26": "Dodaj filtr",
   "1abf6226cbbaa6cb": "Odrzuć",
+  "1ac19f51685a7ad4": "Odebrano",
   "1adacc19d5be9bbf": "Nieobsługiwany format. Zawartość diffu jest niedostępna.",
   "1ae1c265cf9f96a7": "Identyfikator trace'a:",
   "1aeb08d0bf9bcace": "Wyślij kod",
@@ -2175,6 +2176,7 @@
     ["computer"],
     ". Wyloguj się z konta i zaloguj ponownie na tym urządzeniu, aby wznowić połączenie."
   ],
+  "235d71b9577e9ab9": "Wysłano",
   "23690dc2752c51ab": "Dokończone",
   "236a3358c0e50ed0": "Ogólne",
   "2376abb5040f2fe6": ["Pobrano najnowsze na ", ["branch"]],
@@ -4214,6 +4216,7 @@
       }
     ]
   ],
+  "436898b8a75ff12e": "Od Ciebie sprzed chwili",
   "437648969f55db6f": "Host nie odpowiedział. Spróbuj ponownie za chwilę.",
   "4381c94345c4140e": "Brak pasujących poleceń.",
   "438717cb520d3941": [
@@ -4578,6 +4581,7 @@
     ]
   ],
   "497c9e51db9e4bce": "Tylko szkice",
+  "497cf1a8e970447e": ["Od Ciebie, ", ["elapsed"]],
   "49816888a5864cc9": "Finishing erasure…",
   "498701a5b08b60f0": "Przenieś wątek do projektu",
   "4999654db9f660b2": "Wróć do dokumentu",
@@ -4600,6 +4604,7 @@
   "49f113d61f699273": "Android (This device)",
   "4a026afae5f2ff86": "Nie ma teraz czego resetować.",
   "4a0fe16bbac8d9cf": "Dodaj reakcję",
+  "4a1a94d3cc14ed0e": "Pokaż czas wysłania i doręczenia",
   "4a2528bddfc4b083": "Żądanie nie powiodło się.",
   "4a432449bad5c54a": "przesunięcie",
   "4a498d0b15b91d52": "Wymagane dane od użytkownika",
@@ -5534,6 +5539,7 @@
       }
     ]
   ],
+  "5ad27a5bfebf4ce4": "Rozwiń notatkę",
   "5adf3c7402df44c8": [
     "'",
     ["name"],
@@ -6591,6 +6597,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Pokaż więcej",
   "6b9d2b7e175ebfa0": "Sprawdzanie przynależności do stosu…",
   "6bbcee8617171c8e": [["label"], ". Pokaż szczegóły konfiguracji."],
   "6bda9f2059aaaad9": [
@@ -6869,6 +6876,7 @@
   "6f0b0faf488b3b8f": "Przejrzane pliki są ukryte w tym przeglądzie.",
   "6f19b01cfe807788": "Agenci przestają go dostawać od Bottega.",
   "6f1c7414253a4eeb": "Cofanie dokończenia...",
+  "6f2e438c18a44dfa": ["List z ", ["date"]],
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -7191,6 +7199,7 @@
   "7464b878a45eda77": "Zapisy awarii przy uruchamianiu są przechowywane tylko w wersjach ze sklepu i TestFlight.",
   "74676ac4a7cd9524": "Prefiks gałęzi",
   "74705a91379492f2": "Okres próbny kończy się dzisiaj.",
+  "74828f3f36220f66": "Pokaż mniej",
   "748868c96e771b99": "Wybierz środowisko, aby zobaczyć limity.",
   "7489306a36fff015": "Połącz to środowisko, aby nim zarządzać.",
   "748a0d26f36336fd": "Make a data report",
@@ -8931,6 +8940,7 @@
     ]
   ],
   "8d035762fcba998e": "Tabela ograniczona do pierwszych 100 wierszy i 30 kolumn. Źródło pokazuje resztę.",
+  "8d0c698829ab7ad0": ["Doręczono o ", ["time"]],
   "8d152cc8a5489b5d": "Wartość",
   "8d197b81c6f5e184": ["Łączenie z ", ["provider"]],
   "8d24ceefd60e376d": [["url"], " failed: ", ["detail"]],
@@ -9499,6 +9509,7 @@
   "93ba9bd4e6aea7c1": "Twoje niezapisane zmiany zostaną utracone.",
   "93cd1976850fed52": ["Relay odrzucił żądanie komputera (", ["reason"], ")."],
   "93d04f9d5961e823": "Wyślij do wątku T3",
+  "93d09b982a05c1cd": "Doręczono",
   "93d59b8f1587be26": "Ten projekt nie śledzi żadnych repozytoriów",
   "93d9ddb725efba2a": "Usunięta zostanie tylko ta grupa folderu.",
   "93e4cb5e21ff0d3c": ["Przenieś ", ["tab"], " wyżej"],
@@ -11498,6 +11509,7 @@
   "af202eef507795c9": "Niepowodzenie",
   "af303641e397a79c": "Wyłącz powiadomienia",
   "af3f008d527296eb": "Zatrzymaj wejście głosowe",
+  "af4a0d627e117150": "Odebrano",
   "af612491478aa04d": "Utwórz tabelę Base lub artefakt, aby wyświetlać podgląd i pracować nad nimi bezpośrednio tutaj.",
   "af66f8779ab54d0d": "Łączenie z Twoim komputerem…",
   "af8cf253663d2106": "System prompt",
@@ -11938,6 +11950,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Odebrano",
   "b5943dd2cffc2eaa": "Dziś wieczorem",
   "b5b36c15ab6a86c1": "Nie udało się zapisać wiadomości w kolejce.",
   "b5bb030441c94d6d": "Szukaj recenzentów",
@@ -11970,6 +11983,7 @@
   "b64f938e8214f6f9": "Skopiuj wiersz",
   "b655b62eded46c1a": "Nie udało się załadować starszych wątków. Ponów",
   "b657e8b493467eb8": ["Łączenie ponownie z ", ["environment"]],
+  "b65e8e5ff1dfdfc8": "Od Ciebie z wczoraj",
   "b66171431b1948db": "Uporządkuj wątki",
   "b66902d7f3da7cb5": "This App reported an error.",
   "b6696b946a92478c": [["name"], " (konfiguracja, przy dokończeniu)"],
@@ -14690,6 +14704,7 @@
     }
   ],
   "df6cb24194da05fb": "To połączenie nie może zmieniać projektów w tym środowisku.",
+  "df77510d5955ec76": "Zwiń notatkę",
   "df7afcdf1b878813": "Wybierz zgłoszenie z paska bocznego, aby je przeczytać.",
   "df92dd799e6892c1": "Nie udało się potwierdzić forka",
   "df9802dc2391f80d": "Nie udało się otworzyć wideo",

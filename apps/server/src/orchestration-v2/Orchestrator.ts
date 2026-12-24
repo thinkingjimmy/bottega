@@ -5187,25 +5187,24 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           command.searchQuery,
         )
       : null;
-    // bottega: A receipt can arrive after a newer visit.
-    const receipt = SnoozeLetter.receipt(thread, command.acknowledgeLetterSentAt);
-    if (!movesForward && opens === null && !receipt) return;
-    // Viewing a thread changes read state only. Loading its transcript, bumping
-    // updatedAt, or copying the thread into the event makes a read receipt scale with it.
+    // bottega: An explicit receipt may arrive after a newer passive visit.
+    const visit = yield* SnoozeLetter.visitEvent(
+      thread,
+      movesForward ? visitedAt.value : null,
+      opens,
+      command.acknowledgeLetterSentAt,
+      occurredAt,
+      projectionStore,
+    ).pipe(mapDispatchError(command));
+    if (!visit) return;
     yield* emit(
       events,
       command,
     )({
-      type: "thread.visit-recorded",
-      threadId: command.threadId,
+      ...visit,
+      threadId: thread.id,
       providerInstanceId: thread.providerInstanceId,
       occurredAt,
-      payload: {
-        lastVisitedAt: movesForward ? visitedAt.value : thread.lastVisitedAt,
-        // bottega: Only an explicit receipt retires the letter.
-        ...receipt,
-        ...(opens ? { opens } : {}),
-      },
     });
   });
 
@@ -6927,7 +6926,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         thread,
         updatedThread,
         now,
-        projectionStore.getThreadShell,
+        projectionStore,
       ).pipe(mapDispatchError(command)),
     });
     // Archiving ends the guest share, so its waiting files go too.
@@ -8798,6 +8797,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
     options?: {
       readonly preserveQueueHold: boolean;
+      // bottega: A message-mode answer has a user role regardless of who answered.
+      readonly answeredAutomatically: boolean;
       readonly askingProviderThreadId?: ProviderThreadId | undefined;
     },
   ) {
@@ -9135,9 +9136,21 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.delegatedCompletion !== undefined ||
       command.scheduledTaskId !== undefined;
     // bottega: A user message resumes the thread even after a manual delivery.
-    if (SnoozeLetter.hasReminder(projection.thread) && !automaticWake) {
+    if (
+      command.createdBy === "user" &&
+      !options?.answeredAutomatically &&
+      command.steerFollowUpOfRunId === undefined &&
+      !automaticWake &&
+      SnoozeLetter.hasReminder(projection.thread)
+    ) {
       const now = yield* DateTime.now;
-      const thread = SnoozeLetter.resume(projection.thread, now);
+      // bottega: Keep the receipt just before the accepted message.
+      const thread = yield* SnoozeLetter.resume(
+        projection.thread,
+        now,
+        projectionStore,
+        command.messageId,
+      ).pipe(mapDispatchError(command));
       const event = yield* emit(
         events,
         command,
@@ -13385,7 +13398,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           providerInstanceId: projection.thread.providerInstanceId,
           occurredAt: now,
           // bottega: A completed user action ends the reminder.
-          payload: SnoozeLetter.resume(projection.thread, now),
+          payload: yield* SnoozeLetter.resume(projection.thread, now, projectionStore).pipe(
+            mapDispatchError(command),
+          ),
         });
       }
       yield* emit(
@@ -13753,7 +13768,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           providerInstanceId: projection.thread.providerInstanceId,
           occurredAt: now,
           // bottega: A completed user action ends the reminder.
-          payload: SnoozeLetter.resume(projection.thread, now),
+          payload: yield* SnoozeLetter.resume(projection.thread, now, projectionStore).pipe(
+            mapDispatchError(command),
+          ),
         });
       }
       yield* emit(
@@ -14311,6 +14328,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         };
         yield* dispatchMessage(answer, events, effects, {
           preserveQueueHold: true,
+          // bottega: A background answer must leave the owner's note alone.
+          answeredAutomatically: command.createdBy !== undefined && command.createdBy !== "user",
           askingProviderThreadId: approvalTurnItem?.providerThreadId ?? undefined,
         });
         return yield* recordSubagentFollowup(answer, events, requestNode?.runId ?? undefined).pipe(
@@ -14318,18 +14337,29 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         );
       }
       if (providerSessionId === null) return;
-      if (runtimeRequest.kind === "user_input" && resolvedNodeStatus === "completed") {
+      // bottega: A provider or background task cannot sign the owner's letter.
+      if (
+        runtimeRequest.kind === "user_input" &&
+        resolvedNodeStatus === "completed" &&
+        (command.createdBy === undefined || command.createdBy === "user")
+      ) {
         const thread = yield* projectionStore
           .getThread(command.threadId)
           .pipe(mapDispatchError(command));
-        if (thread.snoozedUntil != null) {
+        // bottega: A manual wake clears the timer but leaves a pending letter.
+        if (SnoozeLetter.hasReminder(thread)) {
           yield* emitEvent({
             type: "thread.unsnoozed",
             threadId: command.threadId,
             providerInstanceId: thread.providerInstanceId,
             occurredAt: now,
             // bottega: A completed reply ends the reminder.
-            payload: SnoozeLetter.resume(thread, now),
+            payload: yield* SnoozeLetter.resume(
+              thread,
+              now,
+              projectionStore,
+              userReply?.messageId,
+            ).pipe(mapDispatchError(command)),
           });
         }
       }

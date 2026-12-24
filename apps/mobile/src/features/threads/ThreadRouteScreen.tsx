@@ -1157,18 +1157,24 @@ function ThreadRouteContent(
           resetKeys: [routeThreadIdentity, selectedThreadCwd],
           ...(hasInspectorOverview ? { onOpenOverview: openInspectorOverview } : {}),
           panes: [
-            ...(hasInspectorOverview ? [{ key: "overview", render: renderInspectorOverview }] : []),
+            // bottega: The overview drops its scroll view while the column is closed.
+            ...(hasInspectorOverview
+              ? [{ key: "overview", render: renderInspectorOverview, unmountOnHide: true }]
+              : []),
             ...(inspectorMode === "preview"
               ? [
                   {
                     key: "preview",
                     render: renderPreviewInspector,
+                    // bottega: Match ThreadInspectorPreviewWhileVisible.
+                    unmountOnHide: true,
                   },
                 ]
               : []),
             { key: "files", render: renderFilesInspector, prewarm: true },
             { key: "git", render: renderGitInspector, prewarm: true },
-            { key: "agents", render: renderAgentsInspector },
+            // bottega: Match ThreadAgentsInspectorWhileVisible.
+            { key: "agents", render: renderAgentsInspector, unmountOnHide: true },
             ...(props.renderInspector ? [{ key: "route", render: props.renderInspector }] : []),
           ],
         };

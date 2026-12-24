@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Two adjoining postcard panels, note content and a delivery stub.
- * [OUTPUT]: Paper grain, perforations, ruled stationery and the received letter.
+ * [INPUT]: Postcard content and an optional delivery stub.
+ * [OUTPUT]: Paper grain, perforations, ruled stationery and the receipt stamp.
  * [POS]: Shared by the snooze composer and timeline notice.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -111,7 +111,8 @@
   padding-bottom: 14px;
   min-height: 176px;
 }
-.frame > h2 {
+.frame > h2,
+.heading h2 {
   font-size: 17px;
   font-weight: 650;
   line-height: 1.44;
@@ -126,7 +127,6 @@
   line-break: strict;
 }
 .note[data-expanded="false"] {
-  max-height: 4lh;
   overflow: hidden;
 }
 .note + [data-slot="button"] {
@@ -281,7 +281,7 @@
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-.stub [data-slot="button"] {
+:is(.stub, .action) [data-slot="button"] {
   border: 0;
   width: 100%;
   border-radius: 30px;
@@ -299,14 +299,14 @@
     inset 0 1px 0 #ffffff1a,
     0 1px 1.5px #1313181c;
 }
-.stub [data-slot="button"]:not(:disabled):hover {
+:is(.stub, .action) [data-slot="button"]:not(:disabled):hover {
   background: #353538;
 }
-.stub [data-slot="button"]:focus-visible {
+:is(.stub, .action) [data-slot="button"]:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-.stub [data-slot="button"] svg {
+:is(.stub, .action) [data-slot="button"] svg {
   width: 15px;
   height: 15px;
   stroke-width: 2;
@@ -395,10 +395,6 @@ textarea.message:focus {
   .main .frame > h2 {
     font-size: 16.5px;
     margin-bottom: 8px;
-  }
-  .received .stub {
-    transform-origin: 0 0;
-    touch-action: pan-x pinch-zoom;
   }
   .sign {
     padding-top: 5px;
@@ -509,7 +505,7 @@ textarea.message:focus {
   border-radius: 50%;
   box-shadow: none;
 }
-.stub [data-slot="button"]::before {
+:is(.stub, .action) [data-slot="button"]::before {
   display: none;
 }
 .stub [data-slot="button"]:disabled {
@@ -554,5 +550,199 @@ textarea.message:focus {
   }
   .postmark {
     animation: post 0.175s 0.11s cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards;
+  }
+}
+
+/* The stamp overprints the button's space without changing the paper height. */
+.received .stub .frame {
+  gap: 24px;
+}
+.received[data-signed] .stub {
+  cursor: default;
+  touch-action: auto;
+}
+.action {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 35px;
+}
+.action > [inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+.seal {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  translate: -50% 0;
+  width: min(100%, 138px);
+  height: 64px;
+  cursor: pointer;
+  border-radius: 50%;
+  color: #186a9b;
+  mix-blend-mode: multiply;
+}
+.seal svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-9deg);
+  transform-origin: 53% 54%;
+}
+.seal:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.seal:hover svg {
+  opacity: 0.9;
+}
+.arc {
+  font:
+    700 10.3px "SFMono-Semibold",
+    Menlo,
+    monospace;
+}
+.imprint {
+  font:
+    900 32px "Arial Black",
+    "Helvetica Neue",
+    sans-serif;
+  stroke: currentColor;
+  stroke-width: 0.55;
+}
+@container (max-width:579px) {
+  .received .stub .frame {
+    gap: 19px;
+  }
+  .seal {
+    bottom: -4px;
+    width: 106%;
+    height: 57px;
+  }
+}
+/* In one column the delivery time moves up and the signature shares the action row. */
+.ticket[data-compact] {
+  --pitch: 13px;
+  --hole: 3.2px;
+  --frame: 9px;
+  grid-template-columns: 100%;
+}
+.ticket[data-compact] .frame {
+  min-height: 0;
+  padding: 13px 14px 10px;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 1px #a6a6b0,
+    0 0.7px 0 #fffe;
+}
+[data-compact] .heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+[data-compact] .heading h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.heading [data-slot="popover-trigger"] {
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary-ink);
+  border-radius: 4px;
+}
+.heading [data-slot="popover-trigger"]::after {
+  content: "";
+  position: absolute;
+  inset: -15px -4px -9px;
+}
+.heading [data-slot="popover-trigger"] svg,
+.heading [data-slot="popover-trigger"]:hover,
+.heading [data-slot="popover-trigger"]:focus-visible {
+  color: var(--blue);
+  outline-color: var(--blue);
+}
+[data-compact] .note {
+  font-size: 16px;
+  line-height: 1.5;
+}
+[data-compact] .note + [data-slot="button"] {
+  color: var(--blue);
+  font-size: 13px;
+  min-height: 28px;
+}
+[data-compact] .sign {
+  align-items: center;
+  padding-top: 10px;
+}
+[data-compact] .signature {
+  width: 61px;
+  height: 24px;
+}
+[data-compact] .action {
+  justify-items: center;
+  min-width: 101px;
+  min-height: 49px;
+  margin-right: 3px;
+}
+[data-compact] .action [data-slot="button"] {
+  width: auto;
+  min-width: 85px;
+  min-height: 36px;
+}
+[data-compact] .seal {
+  bottom: auto;
+  top: 50%;
+  translate: -50% -50%;
+  width: 101px;
+  height: 52px;
+}
+.waves {
+  display: none;
+  pointer-events: none;
+}
+@container (min-width:270px) {
+  [data-compact] .waves {
+    display: block;
+    opacity: 0.48;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .received[data-stamping] .action > [inert] {
+    transform: scale(0.96);
+    transition:
+      opacity 65ms ease-out,
+      transform 65ms ease-out;
+  }
+  @keyframes signLetter {
+    from {
+      opacity: 0;
+      transform: rotate(-13deg) scale(1.22);
+    }
+    58% {
+      opacity: 1;
+      transform: rotate(-9deg) scale(0.973);
+    }
+    to {
+      transform: rotate(-9deg);
+    }
+  }
+  .received[data-signed],
+  .received[data-signed] .postmark {
+    animation: none;
+  }
+  .received[data-stamping] .seal svg {
+    animation: signLetter 205ms 77ms cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards;
   }
 }

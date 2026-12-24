@@ -1457,6 +1457,7 @@
   "1ab7e046a358fe79": "Ambiente",
   "1abe7fdace9bed26": "Adicionar filtro",
   "1abf6226cbbaa6cb": "Descartar",
+  "1ac19f51685a7ad4": "Recebido",
   "1adacc19d5be9bbf": "Formato sem suporte. O conteúdo do diff não está disponível.",
   "1ae1c265cf9f96a7": "ID do trace:",
   "1aeb08d0bf9bcace": "Enviar código",
@@ -2110,6 +2111,7 @@
     ["computer"],
     ". Saia da sua conta e entre novamente neste dispositivo para reconectar."
   ],
+  "235d71b9577e9ab9": "Enviada",
   "23690dc2752c51ab": "Concluído",
   "236a3358c0e50ed0": "Geral",
   "2376abb5040f2fe6": ["Pull mais recente feito em ", ["branch"]],
@@ -4047,6 +4049,7 @@
       }
     ]
   ],
+  "436898b8a75ff12e": "De você, agora há pouco",
   "437648969f55db6f": "O host não respondeu. Tente novamente em instantes.",
   "4381c94345c4140e": "Nenhum comando correspondente.",
   "438717cb520d3941": [
@@ -4386,6 +4389,7 @@
     ]
   ],
   "497c9e51db9e4bce": "Só rascunhos",
+  "497cf1a8e970447e": ["De você, ", ["elapsed"]],
   "49816888a5864cc9": "Concluindo o apagamento…",
   "498701a5b08b60f0": "Mover conversa para projeto",
   "4999654db9f660b2": "Voltar ao documento",
@@ -4408,6 +4412,7 @@
   "49f113d61f699273": "Android (This device)",
   "4a026afae5f2ff86": "Nada para redefinir no momento.",
   "4a0fe16bbac8d9cf": "Adicionar uma reação",
+  "4a1a94d3cc14ed0e": "Ver horários de envio e entrega",
   "4a2528bddfc4b083": "A solicitação falhou.",
   "4a432449bad5c54a": "deslizar",
   "4a498d0b15b91d52": "Resposta do usuário necessária",
@@ -5302,6 +5307,7 @@
       }
     ]
   ],
+  "5ad27a5bfebf4ce4": "Expandir nota",
   "5adf3c7402df44c8": [
     "'",
     ["name"],
@@ -6268,6 +6274,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Mostrar mais",
   "6b9d2b7e175ebfa0": "Verificando a participação na pilha…",
   "6bbcee8617171c8e": [["label"], ". Mostrar detalhes da configuração."],
   "6bda9f2059aaaad9": [
@@ -6530,6 +6537,7 @@
   "6f0b0faf488b3b8f": "Os arquivos vistos estão ocultos nesta revisão.",
   "6f19b01cfe807788": "Os agentes deixam de recebê-lo do Bottega.",
   "6f1c7414253a4eeb": "Reabrindo...",
+  "6f2e438c18a44dfa": ["Uma carta de ", ["date"]],
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -6822,6 +6830,7 @@
   "7464b878a45eda77": "Os registros de falhas na inicialização só são mantidos nas builds da loja e do TestFlight.",
   "74676ac4a7cd9524": "Prefixo do branch",
   "74705a91379492f2": "Seu período de teste termina hoje.",
+  "74828f3f36220f66": "Mostrar menos",
   "748868c96e771b99": "Selecione um ambiente para ver os limites.",
   "7489306a36fff015": "Conecte este ambiente para gerenciá-lo.",
   "748a0d26f36336fd": "Criar um relatório de dados",
@@ -8428,6 +8437,7 @@
     ]
   ],
   "8d035762fcba998e": "Tabela limitada às primeiras 100 linhas e 30 colunas. Código-fonte mostra o restante.",
+  "8d0c698829ab7ad0": ["Entregue às ", ["time"]],
   "8d152cc8a5489b5d": "Valor",
   "8d197b81c6f5e184": ["Conectando ao ", ["provider"]],
   "8d24ceefd60e376d": [["url"], " falhou: ", ["detail"]],
@@ -8910,6 +8920,7 @@
   "93ba9bd4e6aea7c1": "Suas alterações não salvas serão perdidas.",
   "93cd1976850fed52": ["O relay rejeitou a solicitação da máquina (", ["reason"], ")."],
   "93d04f9d5961e823": "Enviar para uma thread do Bottega",
+  "93d09b982a05c1cd": "Entregue",
   "93d59b8f1587be26": "Este projeto não rastreia nenhum repositório",
   "93d9ddb725efba2a": "Apenas este agrupamento de pasta será removido.",
   "93e4cb5e21ff0d3c": ["Mover ", ["tab"], " para cima"],
@@ -10748,6 +10759,7 @@
   "af202eef507795c9": "Com falha",
   "af303641e397a79c": "Desativar notificações",
   "af3f008d527296eb": "Parar a entrada de voz",
+  "af4a0d627e117150": "Recebi",
   "af612491478aa04d": "Crie uma tabela Base ou um artefato para pré-visualizar e trabalhar nele aqui mesmo.",
   "af66f8779ab54d0d": "Conectando ao seu computador…",
   "af8cf253663d2106": "Instruções do sistema",
@@ -11172,6 +11184,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Recebido",
   "b5943dd2cffc2eaa": "Hoje à noite",
   "b5b36c15ab6a86c1": "Falha ao salvar a mensagem da fila.",
   "b5bb030441c94d6d": "Pesquisar revisores",
@@ -11204,6 +11217,7 @@
   "b64f938e8214f6f9": "Copiar linha",
   "b655b62eded46c1a": "Não foi possível carregar threads mais antigas. Tentar novamente",
   "b657e8b493467eb8": ["Reconectando a ", ["environment"]],
+  "b65e8e5ff1dfdfc8": "Do seu eu de ontem",
   "b66171431b1948db": "Organizar threads",
   "b66902d7f3da7cb5": "Este app relatou um erro.",
   "b6696b946a92478c": [["name"], " (setup, ao concluir)"],
@@ -13720,6 +13734,7 @@
     }
   ],
   "df6cb24194da05fb": "Esta conexão não pode alterar projetos neste ambiente.",
+  "df77510d5955ec76": "Recolher nota",
   "df7afcdf1b878813": "Escolha uma issue na barra lateral para lê-la.",
   "df92dd799e6892c1": "Não foi possível confirmar a ramificação",
   "df9802dc2391f80d": "Não foi possível abrir o vídeo",

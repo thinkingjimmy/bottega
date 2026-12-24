@@ -8,7 +8,13 @@
 import { OrchestrationMessageContext } from "./composerContext.ts";
 // bottega: Share App thread origins, Base table bounds, and saved artifact card types.
 // bottega: A letter is thread metadata, never a user turn.
-import { AppThreadOrigin, OpenArtifactTypeIdSchema, SnoozeLetter, SnoozeNote } from "./bottega.ts";
+import {
+  AppThreadOrigin,
+  OpenArtifactTypeIdSchema,
+  SnoozeLetter,
+  SnoozeNote,
+  SnoozeReceipt,
+} from "./bottega.ts";
 // bottega: Share project move proposal statuses and IDs for agent proposal cards.
 import { ProjectMoveId, ProjectMoveProposalStatus } from "./bottegaProjectMove.ts";
 import { maxBaseTableNameLength } from "./baseRoutes.ts";
@@ -679,6 +685,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   snoozedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   // bottega: Persist letters across snapshots and wakes.
   snoozeLetter: Schema.optional(Schema.NullOr(SnoozeLetter)),
+  // bottega: Only the thread detail carries the owner's received letters.
+  snoozeReceipts: Schema.optional(Schema.Array(SnoozeReceipt)),
   lastSnoozeWakeAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),
   guestShare: Schema.optional(Schema.NullOr(ThreadGuestShare)),

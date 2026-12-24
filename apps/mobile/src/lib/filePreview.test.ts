@@ -177,6 +177,11 @@ vi.mock("../features/apps/pullRequest/MessagePullRequestCards", () => ({
   MessagePullRequestCards: () => null,
 }));
 
+// bottega: The postcard imports a native SwiftUI picker that jsdom cannot load.
+vi.mock("../features/apps/workspace/MobileSnoozeLetter", () => ({
+  MobileSnoozeLetterNotice: () => null,
+}));
+
 vi.mock("../state/assets", () => ({
   useNewSession() {},
   useRefreshAssetUrl: () => audio.refresh,

@@ -764,7 +764,16 @@ describe("IdleCompactionService", () => {
       command: { type: "thread.snooze", snoozedUntil: DateTime.formatIso(at(60 * MINUTE_MS)) },
     },
     { label: "settled", command: { type: "thread.settle" } },
-  ] as const)("drops an idle compaction that reaches a thread the user $label", (test) =>
+    // bottega: A manually delivered letter can coexist with an eligible idle compaction.
+    {
+      label: "woke",
+      command: {
+        type: "thread.snooze",
+        snoozedUntil: DateTime.formatIso(at(60 * MINUTE_MS)),
+        snoozeNote: "Check the layout",
+      },
+    },
+  ] as const)("keeps the user's state when idle compaction reaches a thread they $label", (test) =>
     Effect.gen(function* () {
       yield* TestClock.setTime(NOW_MS);
       const settings = { idleCompaction: "beforeCacheExpires" } as const;
@@ -795,6 +804,15 @@ describe("IdleCompactionService", () => {
           threadId,
           commandId: CommandId.make("user-action"),
         });
+        // bottega: Clearing the timer makes compaction eligible again.
+        if (test.label === "woke") {
+          yield* orchestrator.dispatch({
+            type: "thread.unsnooze",
+            commandId: CommandId.make("wake-before-compaction"),
+            threadId,
+            reason: "user",
+          });
+        }
         yield* orchestrator.dispatch({
           type: "message.dispatch",
           commandId: CommandId.make(`server:idle-compact:${threadId}:${runId}`),
@@ -808,6 +826,13 @@ describe("IdleCompactionService", () => {
           dispatchMode: { type: "start_immediately" },
         });
         const after = yield* projections.getThreadProjection(threadId);
+        // bottega: The background turn starts without signing the owner's postcard.
+        if (test.label === "woke") {
+          expect(after.runs).toHaveLength(2);
+          expect(after.thread.snoozeLetter?.text).toBe("Check the layout");
+          expect(after.thread.snoozeReceipts ?? []).toEqual([]);
+          return;
+        }
         expect(after.runs.map((run) => run.id)).toEqual([runId]);
         if (test.label === "snoozed") expect(after.thread.snoozedUntil).not.toBeNull();
         else expect(after.thread.settledOverride).toBe("settled");

@@ -150,3 +150,92 @@ it("mails one preset letter with the close control outside the paper on desktop"
     await page.viewport(viewport.width, viewport.height);
   }
 });
+
+it("stamps an expanded note in place on a narrow screen and lets the reader fold it", async () => {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(390, 844);
+  try {
+    const letter = {
+      text: "First\nSecond\nThird\nFourth",
+      sentAt: "2026-12-22T15:41:00.000Z",
+      wokeAt: "2026-12-23T15:41:00.000Z",
+      receivedAt: "2026-12-23T16:05:00.000Z",
+    };
+    const show = (signed: boolean) => (
+      <>
+        <style>{appCss}</style>
+        <SnoozeLetterNotice
+          letter={letter}
+          wokeAt={letter.wokeAt}
+          {...(signed
+            ? { receivedAt: letter.receivedAt, openOnReceipt: true }
+            : { onAcknowledge: async () => true })}
+        />
+      </>
+    );
+    await using screen = await render(show(false), { locale: "zh" });
+    const article = screen.getByRole("article");
+    const more = screen.getByRole("button", { name: "展开全文" });
+    await expect.element(more).toBeVisible();
+    // A narrow pane can live inside a wide window. Only the available paper width matters.
+    screen.container.style.width = "330px";
+    await page.viewport(1000, 844);
+    await expect.element(more).toBeVisible();
+    await more.click();
+    const height = article.element().clientHeight;
+    await screen.rerender(show(true));
+    const stamp = screen.getByRole("button", { name: "收起留言" });
+    await expect.element(stamp).toHaveAttribute("aria-description", "已签收");
+    expect(stamp.element().querySelector("svg")?.textContent).toContain("已签收");
+    expect(article.element().clientHeight).toBe(height);
+    expect(article.element().scrollWidth).toBeLessThanOrEqual(screen.container.clientWidth);
+    expect(article.element().querySelector("p")?.dataset.expanded).toBe("true");
+    await screen.getByRole("button", { name: "查看寄出和送达时间" }).click();
+    await expect.element(page.getByRole("dialog").getByText("签收")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    screen.container.style.width = "720px";
+    await expect.element(screen.getByRole("button", { name: "收起正文" })).not.toBeInTheDocument();
+    screen.container.style.width = "320px";
+    await expect.element(screen.getByRole("button", { name: "收起正文" })).toBeVisible();
+    await stamp.click();
+    const folded = screen.getByRole("button", { name: "展开留言" });
+    expect(folded.element().textContent).toContain("First");
+    await folded.click();
+    await expect.element(stamp).toBeVisible();
+    expect(article.element().hasAttribute("data-stamping")).toBe(false);
+  } finally {
+    await page.viewport(viewport.width, viewport.height);
+  }
+});
+
+it("keeps a manually folded letter closed when a reply wins the undo race", async () => {
+  const onAcknowledge = vi.fn(async () => true);
+  const letter = {
+    text: "Check the inbox",
+    sentAt: "2026-12-22T15:41:00.000Z",
+    wokeAt: "2026-12-23T15:41:00.000Z",
+    receivedAt: "2026-12-23T16:05:00.000Z",
+  };
+  await using screen = await render(
+    <SnoozeLetterNotice letter={letter} wokeAt={letter.wokeAt} onAcknowledge={onAcknowledge} />,
+  );
+  screen.container.style.width = "320px";
+  const details = screen.getByRole("button", { name: "View mailing and delivery times" });
+  await vi.waitFor(() => expect(details.element().textContent).toContain("Delivered"));
+  await screen.getByRole("button", { name: "Got it" }).click();
+  await screen.getByRole("button", { name: "Undo" }).click();
+  await expect.element(details).toBeVisible();
+  await screen.getByRole("button", { name: "Got it" }).click();
+  await expect.element(screen.getByRole("button", { name: "Undo" })).toBeVisible();
+  await screen.rerender(
+    <SnoozeLetterNotice
+      letter={letter}
+      wokeAt={letter.wokeAt}
+      receivedAt={letter.receivedAt}
+      openOnReceipt
+    />,
+  );
+  await expect.element(screen.getByRole("button", { name: "Expand note" })).toBeVisible();
+  await screen.unmount();
+  expect(onAcknowledge).not.toHaveBeenCalled();
+});

@@ -758,6 +758,13 @@ it.effect(
       const receipt = { ...visit, acknowledgeLetterSentAt: letter.sentAt };
       yield* orchestrator.dispatch({ ...receipt, commandId: CommandId.make("read-letter") });
       assert.isNull((yield* projections.getThread(threadId)).snoozeLetter);
+      // bottega: Putting a letter away keeps it in the owner's thread detail.
+      const firstReceipt = {
+        ...letter,
+        wokeAt: visit.visitedAt,
+        receivedAt: visit.visitedAt,
+      };
+      assert.deepEqual((yield* projections.getThread(threadId)).snoozeReceipts, [firstReceipt]);
       yield* orchestrator.dispatch({
         ...snooze,
         commandId: CommandId.make("replacement"),
@@ -802,7 +809,219 @@ it.effect(
           wokeAt: snooze.snoozedUntil,
         });
       }
+      // bottega: Sending archives just this delivery before the new message, even after pinning.
+      yield* TestClock.adjust("2 minutes");
+      const messageId = MessageId.make("after-letter");
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("after-letter"),
+        threadId,
+        messageId,
+        text: "Check the layout",
+        attachments: [],
+        dispatchMode: { type: "defer_start" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      const resumed = yield* projections.getThreadProjection(threadId);
+      assert.isNull(resumed.thread.snoozeLetter);
+      assert.deepEqual(resumed.thread.snoozeReceipts, [
+        firstReceipt,
+        {
+          ...mailed,
+          wokeAt: snooze.snoozedUntil,
+          receivedAt: DateTime.formatIso(yield* DateTime.now),
+          beforeMessageId: messageId,
+        },
+      ]);
+      assert.isFalse(JSON.stringify(resumed.messages).includes("Check mobile"));
+      assert.isFalse(
+        JSON.stringify(yield* projections.getThreadShell(threadId)).includes("Check mobile"),
+      );
     }).pipe(Effect.provide(layerTest)),
+);
+
+// bottega: A side chat or one of its children can wake the parent before the deadline.
+it.effect.each(["user_input", "command"] as const)(
+  "signs the parent's letter on a nested %s request",
+  (kind) =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const { threadId } = yield* completeAndSnoozeThread("side-chat-wake", 60, "Follow up");
+      const parent = yield* projections.getThread(threadId);
+      const sideChat = ThreadId.make("side-chat");
+      yield* TestClock.adjust("1 minute");
+      const now = yield* DateTime.now;
+      yield* projections.apply({
+        id: EventId.make("create-side-chat"),
+        type: "thread.created",
+        threadId: sideChat,
+        occurredAt: now,
+        payload: {
+          ...parent,
+          id: sideChat,
+          snoozedAt: null,
+          snoozedUntil: null,
+          snoozeLetter: null,
+          lineage: {
+            ...parent.lineage,
+            parentThreadId: threadId,
+            relationshipToParent: "fork",
+            sideChat: true,
+          },
+        },
+      });
+      const id = kind === "command" ? ThreadId.make("approval-child") : sideChat;
+      if (id !== sideChat) {
+        const child = yield* projections.getThread(sideChat);
+        yield* projections.apply({
+          id: EventId.make("create-approval-child"),
+          type: "thread.created",
+          threadId: id,
+          occurredAt: now,
+          payload: {
+            ...child,
+            id,
+            creationSource: "mcp",
+            lineage: {
+              parentThreadId: sideChat,
+              relationshipToParent: "subagent",
+              rootThreadId: threadId,
+            },
+          },
+        });
+        const [source] = (yield* projections.getThreadProjection(threadId)).runs;
+        const runId = RunId.make("awaiting-approval");
+        yield* projections.apply({
+          id: EventId.make("start-approval-child"),
+          type: "run.created",
+          threadId: id,
+          runId,
+          occurredAt: now,
+          payload: { ...source!, id: runId, threadId: id, status: "running", completedAt: null },
+        });
+      }
+      yield* projections.apply({
+        id: EventId.make("side-chat-question"),
+        type: "runtime-request.updated",
+        threadId: id,
+        occurredAt: now,
+        payload: {
+          id: RuntimeRequestId.make("side-chat-request"),
+          nodeId: NodeId.make("side-chat-question"),
+          providerTurnId: null,
+          nativeRequestRef: null,
+          kind,
+          status: "pending",
+          responseCapability: { type: "message" },
+          createdAt: now,
+          resolvedAt: null,
+        },
+      });
+      assert.equal((yield* projections.getThreadShell(id))?.pendingRuntimeRequest?.kind, kind);
+      yield* TestClock.adjust("1 minute");
+      yield* orchestrator.dispatch({
+        type: "thread.visit",
+        commandId: CommandId.make("acknowledge-side-chat-wake"),
+        threadId,
+        visitedAt: DateTime.formatIso(now),
+        acknowledgeLetterSentAt: parent.snoozeLetter!.sentAt,
+      });
+      const received = yield* projections.getThread(threadId);
+      assert.isNull(received.snoozeLetter);
+      assert.equal(received.snoozeReceipts?.at(-1)?.wokeAt, DateTime.formatIso(now));
+    }).pipe(Effect.provide(layerTest)),
+);
+
+// bottega: A retry is not a second user action, even when it retains the original author.
+it.effect("a requeued steer cannot sign a letter delivered after the original send", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const { threadId } = yield* completeAndSnoozeThread("retry", 60, "Keep this note");
+    const { runs, messages } = yield* projections.getThreadProjection(threadId);
+    const runId = RunId.make("finished-run");
+    const messageId = MessageId.make("unread-steer");
+    const occurredAt = runs[0]!.requestedAt;
+    yield* projections.apply({
+      id: EventId.make("original-run"),
+      type: "run.created",
+      threadId,
+      runId,
+      occurredAt,
+      payload: { ...runs[0]!, id: runId, ordinal: 2, status: "completed" },
+    });
+    yield* projections.apply({
+      id: EventId.make("original-steer"),
+      type: "message.updated",
+      threadId,
+      runId,
+      occurredAt,
+      payload: { ...messages[0]!, id: messageId, runId, createdBy: "user", creationSource: "web" },
+    });
+    yield* TestClock.adjust("61 minutes");
+    yield* orchestrator.dispatch({
+      type: "message.dispatch",
+      commandId: CommandId.make("retry-steer"),
+      threadId,
+      messageId,
+      text: messages[0]!.text,
+      attachments: [],
+      createdBy: "user",
+      creationSource: "web",
+      steerFollowUpOfRunId: runId,
+      steerFollowUpAfterRunOrdinal: 2,
+      dispatchMode: { type: "queue_after_active" },
+    });
+    const after = yield* projections.getThreadProjection(threadId);
+    assert.isTrue(after.runs.some((run) => run.userMessageId === messageId));
+    assert.equal(after.thread.snoozeLetter?.text, "Keep this note");
+  }).pipe(Effect.provide(layerTest)),
+);
+
+// bottega: Only a delivered reminder leaves a private receipt when a message cancels the timer.
+it.effect.each([false, true])("a reply keeps the letter only after delivery (due=%s)", (due) =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const { threadId, snoozedUntil } = yield* completeAndSnoozeThread(
+      "timed-letter",
+      60,
+      "Follow up",
+    );
+    const sentAt = DateTime.formatIso(yield* DateTime.now);
+    if (due) yield* TestClock.adjust("61 minutes");
+    const messageId = MessageId.make("continue-waiting-thread");
+    yield* orchestrator.dispatch({
+      type: "message.dispatch",
+      commandId: CommandId.make("continue-waiting-thread"),
+      threadId,
+      messageId,
+      text: "Continue",
+      attachments: [],
+      dispatchMode: { type: "defer_start" },
+      createdBy: "user",
+      creationSource: "web",
+    });
+    const thread = yield* projections.getThread(threadId);
+    assert.isNull(thread.snoozeLetter);
+    assert.isNull(thread.snoozedUntil);
+    assert.deepEqual(
+      thread.snoozeReceipts ?? [],
+      due
+        ? [
+            {
+              text: "Follow up",
+              sentAt,
+              wokeAt: DateTime.formatIso(snoozedUntil),
+              receivedAt: DateTime.formatIso(yield* DateTime.now),
+              beforeMessageId: messageId,
+            },
+          ]
+        : [],
+    );
+  }).pipe(Effect.provide(layerTest)),
 );
 
 // bottega: Pinning drops the timer. Only a delivered letter should survive it.
@@ -4077,6 +4296,20 @@ it.effect("keeps a live question's answer after the provider reports it resolved
       occurredAt: now,
       payload: pendingItem,
     });
+    // bottega: A manually delivered note is still there when its timer is gone.
+    yield* orchestrator.dispatch({
+      type: "thread.snooze",
+      commandId: CommandId.make("snooze-before-answer"),
+      threadId,
+      snoozedUntil: "2099-07-25T09:00:00.000Z",
+      snoozeNote: "Choose the button colour",
+    });
+    yield* orchestrator.dispatch({
+      type: "thread.unsnooze",
+      commandId: CommandId.make("wake-before-answer"),
+      threadId,
+      reason: "user",
+    });
     const answers = { colour: "Green" };
     yield* orchestrator.dispatch({
       type: "runtime-request.respond",
@@ -4114,6 +4347,9 @@ it.effect("keeps a live question's answer after the provider reports it resolved
     const projection = yield* projections.getThreadProjection(threadId);
     const reply = projection.messages.find((message) => message.role === "user");
     assert.equal(reply?.text, "Which colour should the button be?\nGreen");
+    // bottega: The receipt belongs immediately before the recorded answer.
+    assert.isNull(projection.thread.snoozeLetter);
+    assert.equal(projection.thread.snoozeReceipts?.at(-1)?.beforeMessageId, reply?.id);
     assert.equal(reply?.createdBy, "user");
     assert.equal(reply?.creationSource, "web");
     assert.isTrue(

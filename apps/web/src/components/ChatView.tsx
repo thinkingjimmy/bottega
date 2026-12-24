@@ -3122,6 +3122,8 @@ export default function ChatView(props: ChatViewProps) {
     setBranchMismatchDismissTick,
     showBranchMismatchBanner,
     settledComposerBar,
+    // bottega: A delivered letter stays in the timeline when the user replies.
+    snoozeDelivery,
     threadStatusLine,
     shortcuts: threadLifecycleShortcuts,
   } = useThreadLifecycle({
@@ -4904,6 +4906,13 @@ export default function ChatView(props: ChatViewProps) {
                   canOperateThread={canOperateThread}
                   threadDetailRef={routeThreadDetailRef}
                   entriesInput={timelineEntriesInput}
+                  // bottega: Private letters are presentation data, never prompt history.
+                  letters={{
+                    delivery: snoozeDelivery,
+                    pendingSentAt: serverProjection?.thread.snoozeLetter?.sentAt,
+                    receipts: serverProjection?.thread.snoozeReceipts,
+                    sending: optimisticUserMessages[0]?.id,
+                  }}
                   draftEntries={isServerThread ? null : draftTimelineEntries}
                   activeThreadKey={activeThreadKey}
                   syncing={threadSyncPhase !== null}

@@ -7,7 +7,6 @@
 
 // bottega: Delivered snooze letters occupy the existing lifecycle slot.
 import type { SnoozeLetter } from "@t3tools/contracts/bottega";
-import { MobileSnoozeLetterNotice } from "../apps/workspace/MobileSnoozeLetter";
 import type { ReactElement, ReactNode } from "react";
 import { Pressable, View, type ColorValue } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -87,9 +86,6 @@ export function ThreadStatusLine(props: {
 }) {
   const { line } = props;
   const { action } = line;
-  // bottega: Keep the same dismiss permission and visit action.
-  if (line.delivery && action)
-    return <MobileSnoozeLetterNotice {...line.delivery} action={action} />;
   const body = (
     <>
       <SymbolView name={line.icon} size={13} tintColor={props.iconColor} type="monochrome" />

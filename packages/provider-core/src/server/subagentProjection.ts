@@ -68,6 +68,9 @@ export function makeSubagentChildThread(input: {
     launchedFrom: _launchedFrom,
     handoff: _handoff,
     group: _group,
+    // bottega: Pending notes and receipts are private to the parent.
+    snoozeLetter: _letter,
+    snoozeReceipts: _receipts,
     ...inherited
   } = input.parentThread;
   return {

@@ -2689,6 +2689,7 @@
   "1ab7245a1a413ac2": "Kontexten har mergats tillbaka. Ditt nästa meddelande tar med den.",
   "1ab7dd271817a331": "Återställ bekräftelse vid borttagning till standard",
   "1abe7fdace9bed26": "Lägg till filter",
+  "1ac19f51685a7ad4": "Mottaget",
   "1ac7f8808875fbe3": "Koppla loss Magic Keyboard",
   "1acdad1899cb6e45": "Rotera till…",
   "1ad453f8658db1fe": "Den flyttas med sin konversation och sin kod, även ändringar som inte har committats. Den här kopian blir skrivskyddad.",
@@ -9598,6 +9599,7 @@
   "5abf8a1989d957e3": "Pusha bara",
   "5ac1024352ce36a5": "Inställningsinnehåll",
   "5ac8ffe5a0115823": "språk lokal översättning svenska swedish english engelska deutsch tyska español spanska français franska português portugisiska brasil brasiliansk kinesiska 中文 japanska 日本語 koreanska 한국어 ryska русский sprache idioma langue 语言 言語 언어 язык",
+  "5ad27a5bfebf4ce4": "Visa anteckning",
   "5ad5aa4104cfe16f": "Flera miljöer",
   "5ada4dd68270c9ff": "Tillagd",
   "5adabd515ad931c3": "användningskällor CLIProxyAPI CLI-proxy hubb kvot prenumeration gränser hanteringsnyckel lägg till ta bort",
@@ -11375,6 +11377,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Visa mer",
   "6b9a9acebe42c1e4": "Bifoga",
   "6b9b6ebc5d641bc1": "Ditt ChatGPT-abonnemang är anslutet",
   "6b9d2b7e175ebfa0": "Kontrollerar medlemskap i stacken…",
@@ -12349,6 +12352,7 @@
   "74718b8533319acb": "Följer modellen för textgenerering",
   "7473d7e64ef5e2f7": "Miljön har tagits bort",
   "747a2a601e144c99": "Modell för textgenerering",
+  "74828f3f36220f66": "Visa mindre",
   "74860643820a198d": "Vissa miljöpriser är inte tillgängliga.",
   "748868c96e771b99": "Välj en miljö för att se gränser.",
   "74892f6cb1b355a4": "Använd en separat modell för granskningsguider",
@@ -14982,6 +14986,7 @@
   "8cdd7f00d12998d9": "Går ut om ett ögonblick",
   "8cebd63fc4c967d5": "Bara det misslyckade steget körs igen; det som blev klart före det behålls.",
   "8d085c9ed0273724": "Stoppa hela arbetsflödet",
+  "8d0c698829ab7ad0": ["Levererat ", ["time"]],
   "8d152cc8a5489b5d": "Värde",
   "8d1657c6225e144a": [["target"], " (Frånkopplad)"],
   "8d197b81c6f5e184": ["Ansluter till ", ["provider"]],
@@ -18494,6 +18499,7 @@
       }
     ]
   ],
+  "af4a0d627e117150": "Läst",
   "af4a669aaea79520": ["Stäng enhetsvarning för ", ["host"]],
   "af4b70dd40131e42": "Linux distribution",
   "af52f21d4bb04853": "Återställ till senast vald",
@@ -19261,6 +19267,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Mottaget",
   "b5943dd2cffc2eaa": "I kväll",
   "b5962fe496b968b8": "Uppdatera Bottega i den här miljön för att byta namn på den.",
   "b5971dabf86941ef": "Skriv mappens sökväg med @ i stället.",
@@ -20608,7 +20615,6 @@
   "c39262527ef4b7a0": "Agentöverlämning och delegering",
   "c39d3d15fe08b066": "Körningen listar det inte längre.",
   "c3a48b9bbe9004ae": "Visa förbrukad användning",
-  "c3aeaa45820bf6e8": "Läst",
   "c3b322e041dd88da": "Skapa en token",
   "c3b53d05717c10dd": "Versionshantering",
   "c3b9d0afcb711282": "Processampel som servern håller i minnet. Servern samplar bara medan diagnostiken är öppen, och detta nollställs när servern startar om.",
@@ -21730,7 +21736,6 @@
   "cdda050d769e26c1": "Växla panelen med tråddetaljer",
   "cddc988a3dec56bf": "Använder den senaste commiten i basgrenens spårade fjärrgren, även om namnet skiljer sig. Annars används grenen med samma namn på origin. Använder din lokala gren om fjärrgrenen saknas.",
   "cddefc89c74b753c": "Leverantörsuppdateringarna misslyckades",
-  "cde8a8ab3737dea3": "Brevet har lagts undan",
   "cdea84304882e4b6": [
     "Inloggningen som pull requests i ",
     ["repository"],
@@ -23640,6 +23645,7 @@
       }
     ]
   ],
+  "df77510d5955ec76": "Dölj anteckning",
   "df7ef2aa0b99739a": "Fortsätt med e-post",
   "df82478034ae69c6": "Redigera citatkommentar",
   "df8a2415aeec1605": "Kunde inte kopiera engångskoden.",

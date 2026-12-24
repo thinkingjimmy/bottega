@@ -219,6 +219,13 @@ it.effect("streams the owner's thread events after the share and a snapshot", ()
       commandId: CommandId.make("during-stream"),
       snoozeNote: "Private live note",
     });
+    // bottega: A delivered letter becomes a private receipt when the owner replies.
+    yield* orchestrator.dispatch({
+      type: "thread.unsnooze",
+      commandId: CommandId.make("wake-letter"),
+      threadId,
+      reason: "user",
+    });
     yield* orchestrator.dispatch({
       type: "message.dispatch",
       commandId: CommandId.make("owner-message"),
@@ -230,6 +237,8 @@ it.effect("streams the owner's thread events after the share and a snapshot", ()
       createdBy: "user",
       creationSource: "web",
     });
+    // bottega: A guest opening the thread after delivery cannot read the receipt either.
+    const reopened = yield* guestShares.stream(session);
     yield* orchestrator.dispatch({
       type: "thread.guest-share.close",
       commandId: CommandId.make("close-after-message"),
@@ -240,6 +249,10 @@ it.effect("streams the owner's thread events after the share and a snapshot", ()
     // bottega: Never send private letter bodies with the shared conversation.
     assert.notInclude(JSON.stringify(received), "Private opening note");
     assert.notInclude(JSON.stringify(received), "Private live note");
+    assert.notInclude(
+      JSON.stringify(Array.from(yield* Stream.runCollect(reopened))),
+      "Private live note",
+    );
     const turnItems = received.flatMap((event) =>
       event.type === "thread" &&
       event.item.kind === "event" &&

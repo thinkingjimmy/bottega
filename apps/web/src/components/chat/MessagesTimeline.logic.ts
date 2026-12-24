@@ -576,6 +576,8 @@ function timelineEntryHistoryOrdinal(entry: TimelineEntry | undefined): number |
 }
 
 type MessagesTimelineRowContent =
+  // bottega: Owner-only postcards are inserted after the conversation rows are derived.
+  | import("~/bottega/snooze/useSnoozeRows").SnoozeRow
   | {
       kind: "worktree-setup";
       id: string;
@@ -3351,6 +3353,9 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
   if (a.kind !== b.kind || a.id !== b.id || a.continuesWorkLog !== b.continuesWorkLog) return false;
 
   switch (a.kind) {
+    // bottega: A receipt changes the postcard without changing the row key.
+    case "snooze-letter":
+      return shallow(a.postcard, (b as typeof a).postcard);
     case "working":
       return (
         a.createdAt === (b as typeof a).createdAt &&
