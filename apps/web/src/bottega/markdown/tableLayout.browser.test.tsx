@@ -97,11 +97,11 @@ describe("ChatMarkdown table layout", () => {
   it("keeps short headings, dates, and numeric changes intact while letting long headings and labels wrap", async () => {
     await using screen = await renderText(
       [
-        "| 名称 | 当前 状态 | 价格 (元) | 현재 상태 | 时间 | 接口权限变更与回滚方案说明 | 接口 |",
+        "| 名称 | 当前 状态 | 价格 (元) | 현재 상태 | 时间 | 接口权限变更与回滚方案说明 | 说明 |",
         "| --- | --- | --- | --- | --- | --- | --- |",
-        "| 企业共享文件管理服务 | 1,200 → 3,400 | 99 | OK | 2026-12-23 10:30 | 已启用 | removeMessageAttachments |",
-        "| 文档同步服务 | 12:30 PM | 199 | OK | Dec 23, 2026 | 排查中 | listMessageAttachments |",
-        "| 邮件网关服务 | 2026-12-23T10:30:00.000Z | 299 | OK | 23 Dec 2026 | 已完成 | updateForwardingRules |",
+        "| 企业跨设备共享文件管理与同步服务 | 1,200 → 3,400 | 99 | OK | 2026-12-23 10:30 | 已启用 | 更新文件同步服务后可以在多台设备之间共享文档。 |",
+        "| 文档同步服务 | 12:30 PM | 199 | OK | Dec 23, 2026 | 排查中 | 修改会议时间后可以在多个终端同步最新日程状态。 |",
+        "| 邮件网关服务 | 2026-12-23T10:30:00.000Z | 299 | OK | 23 Dec 2026 | 已完成 | 收到新邮件后自动按规则归档并保留全部原始附件。 |",
       ].join("\n"),
     );
     screen.container.style.width = "400px";
