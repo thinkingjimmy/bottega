@@ -1499,7 +1499,9 @@ it.effect(
       state.getShellHook = null;
       state.sendDelayEffect = null;
 
-      // F7: Receipt lookup failure preserves `executing` claim and rejects retry with new requestId.
+      // F7 + orphan claim reconciliation: while receipt lookup fails, claim stays locked;
+      // once receipts are reachable, retry reconciles an accepted orphan to `done` (never
+      // redispatching) and releases an unaccepted orphan back to executable.
       const regIndet = yield* actions.registerActions(mainThreadScope, {
         actions: [
           {
@@ -1507,14 +1509,25 @@ it.effect(
             label: "Indeterminate receipt",
             action: { kind: "send_to_thread", threadId: THREAD_TGT, message: "No duplicate send" },
           },
+          {
+            key: "orphan_unaccepted",
+            label: "Orphan unaccepted",
+            action: { kind: "send_to_thread", threadId: THREAD_TGT, message: "Recoverable send" },
+          },
         ],
       });
       const indetId = regIndet.registered[0]!.actionId;
-      const indetView = (yield* actions.listForScope({ threadId: THREAD_SRC })).find(
-        (a) => a.actionId === indetId,
-      )!;
-      state.sendDelayEffect = () =>
+      const unacceptedId = regIndet.registered[1]!.actionId;
+      const scopeAfterIndetReg = yield* actions.listForScope({ threadId: THREAD_SRC });
+      const indetView = scopeAfterIndetReg.find((a) => a.actionId === indetId)!;
+      const unacceptedView = scopeAfterIndetReg.find((a) => a.actionId === unacceptedId)!;
+
+      let indetCommandId = "";
+      let indetMessageId = "";
+      state.sendDelayEffect = ({ commandId, messageId }) =>
         Effect.gen(function* () {
+          indetCommandId = commandId;
+          indetMessageId = messageId;
           // Simulate broken receipt lookup by renaming the table before reconciliation runs.
           yield* sql`ALTER TABLE orchestration_v2_command_receipts RENAME TO orchestration_v2_command_receipts_bak`.pipe(
             Effect.orDie,
@@ -1533,12 +1546,9 @@ it.effect(
         ),
         "INTERNAL_ERROR",
       );
-      yield* sql`ALTER TABLE orchestration_v2_command_receipts_bak RENAME TO orchestration_v2_command_receipts`.pipe(
-        Effect.orDie,
-      );
       state.sendDelayEffect = null;
 
-      // Action MUST remain locked in `executing`, rejecting any duplicate attempt with a new requestId.
+      // While receipt lookup is still failing, retry MUST keep claim locked as ALREADY_EXECUTING.
       expectActionFailure(
         yield* Effect.exit(
           actions.execute(HUMAN_OPERATOR, {
@@ -1551,6 +1561,214 @@ it.effect(
         ),
         "ALREADY_EXECUTING",
       );
+
+      // Restore receipts table with an accepted receipt for `indetCommandId` and verify retry
+      // reconciles to `done` without redispatching.
+      const sentBeforeOrphanRecovery = state.sentMessages.length;
+      const orphanAcceptedRunId = RunId.make("run-orphan-accepted");
+      yield* sql`ALTER TABLE orchestration_v2_command_receipts_bak RENAME TO orchestration_v2_command_receipts`.pipe(
+        Effect.orDie,
+      );
+      yield* sql`
+        INSERT INTO orchestration_v2_command_receipts (
+          command_id, thread_id, command_type, accepted_at, result_sequence, status, error
+        ) VALUES (
+          ${indetCommandId}, ${THREAD_TGT}, 'message.send', '2026-12-24T10:10:00.000Z', 1, 'accepted', NULL
+        )
+      `.pipe(Effect.orDie);
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_messages (
+          message_id, thread_id, run_id, node_id, role, streaming, created_at, updated_at, payload_json
+        ) VALUES (
+          ${indetMessageId}, ${THREAD_TGT}, ${orphanAcceptedRunId}, NULL, 'user', 0, '2026-12-24T10:10:00.000Z', '2026-12-24T10:10:00.000Z', '{}'
+        )
+      `.pipe(Effect.orDie);
+
+      const alreadyDoneErr = expectActionFailure(
+        yield* Effect.exit(
+          actions.execute(HUMAN_OPERATOR, {
+            actionId: indetId,
+            executionIntent: "direct",
+            payloadDigest: indetView.payloadDigest,
+            clientRequestId: "req-indet-3",
+            surface: "chat",
+          }),
+        ),
+        "ALREADY_DONE",
+      );
+      assert.strictEqual(alreadyDoneErr.action?.status, "done");
+      assert.strictEqual(alreadyDoneErr.action?.result?.targetRunId, orphanAcceptedRunId);
+      assert.strictEqual(state.sentMessages.length, sentBeforeOrphanRecovery);
+
+      // Retrying with the original clientRequestId returns an idempotent replay of `done`.
+      const orphanReplay = yield* actions.execute(HUMAN_OPERATOR, {
+        actionId: indetId,
+        executionIntent: "direct",
+        payloadDigest: indetView.payloadDigest,
+        clientRequestId: "req-indet-1",
+        surface: "chat",
+      });
+      assert.isTrue(orphanReplay.idempotentReplay === true);
+      assert.strictEqual(orphanReplay.action.status, "done");
+      assert.strictEqual(state.sentMessages.length, sentBeforeOrphanRecovery);
+
+      // Simulate an orphaned `executing` claim from a crashed server with NO accepted receipt:
+      // retry releases the orphan claim and dispatches cleanly.
+      yield* sql`
+        UPDATE bottega_actions SET status = 'executing', updated_at = '2026-12-24T10:10:30.000Z'
+        WHERE id = ${unacceptedId}
+      `.pipe(Effect.orDie);
+      yield* sql`
+        INSERT INTO bottega_action_executions (
+          id, action_id, client_request_id, caller_session_id, surface, execution_intent,
+          status, edited_title, edited_text, result_json, error_message, created_at, completed_at
+        ) VALUES (
+          'exe_orphan_unaccepted01', ${unacceptedId}, 'req-crashed-before-dispatch', 'sess-1', 'chat', 'direct',
+          'executing', NULL, NULL, NULL, NULL, '2026-12-24T10:10:30.000Z', NULL
+        )
+      `.pipe(Effect.orDie);
+      const recoveredRetry = yield* actions.execute(HUMAN_OPERATOR, {
+        actionId: unacceptedId,
+        executionIntent: "direct",
+        payloadDigest: unacceptedView.payloadDigest,
+        clientRequestId: "req-after-crash-retry",
+        surface: "chat",
+      });
+      assert.strictEqual(recoveredRetry.action.status, "done");
+      assert.strictEqual(state.sentMessages.length, sentBeforeOrphanRecovery + 1);
+
+      // `provider-thread.updated` refreshes mounted subscriptions when target context usage changes.
+      const regUsage = yield* actions.registerActions(mainThreadScope, {
+        actions: [
+          {
+            key: "context_usage_watch",
+            label: "Watch target context usage",
+            action: { kind: "send_to_thread", threadId: THREAD_TGT, message: "Check context ring" },
+          },
+        ],
+      });
+      const usageActionId = regUsage.registered[0]!.actionId;
+      // Drain until registration upsert arrives.
+      let sawUsageReg = false;
+      while (!sawUsageReg) {
+        const ev = yield* Queue.take(subEvents);
+        if (ev.kind === "upsert" && ev.action.actionId === usageActionId) {
+          sawUsageReg = true;
+        }
+      }
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_provider_threads (
+          provider_thread_id, thread_id, owner_node_id, provider, provider_session_id,
+          status, first_run_ordinal, last_run_ordinal, updated_at, payload_json,
+          driver, provider_instance_id
+        ) VALUES (
+          'pt-live-usage',
+          ${THREAD_TGT},
+          NULL,
+          'codex',
+          'ps-live-usage',
+          'idle',
+          1,
+          2,
+          '2026-12-24T10:11:00.000Z',
+          ${JSON.stringify({
+            contextUsage: {
+              usedTokens: 74_000,
+              maxTokens: 100_000,
+            },
+          })},
+          'codex',
+          ${INSTANCE_CODEX}
+        )
+      `.pipe(Effect.orDie);
+      yield* state.emitDomainEvent!({
+        type: "provider-thread.updated",
+        threadId: THREAD_TGT,
+        occurredAt: DateTime.makeUnsafe("2026-12-24T10:11:00.000Z"),
+        payload: {
+          id: "pt-live-usage",
+          appThreadId: THREAD_TGT,
+        },
+      } as unknown as OrchestrationV2DomainEvent);
+
+      let sawUpdatedUsage = false;
+      while (!sawUpdatedUsage) {
+        const ev = yield* Queue.take(subEvents);
+        if (
+          ev.kind === "upsert" &&
+          ev.action.actionId === usageActionId &&
+          ev.action.targetContextUsage?.percent === 74
+        ) {
+          sawUpdatedUsage = true;
+        }
+      }
+      assert.isTrue(sawUpdatedUsage);
+
+      // Startup recovery: a fresh ActionService instance booting over SQLite with orphaned
+      // `executing` rows reconciles accepted claims to `done` and releases unaccepted claims to `idle`.
+      const regBoot = yield* actions.registerActions(mainThreadScope, {
+        actions: [
+          {
+            key: "boot_orphan_accepted",
+            label: "Boot accepted",
+            action: {
+              kind: "send_to_thread",
+              threadId: THREAD_TGT,
+              message: "Accepted before crash",
+            },
+          },
+          {
+            key: "boot_orphan_unaccepted",
+            label: "Boot unaccepted",
+            action: {
+              kind: "send_to_thread",
+              threadId: THREAD_TGT,
+              message: "Crashed before accept",
+            },
+          },
+        ],
+      });
+      const bootAcceptedId = regBoot.registered[0]!.actionId;
+      const bootUnacceptedId = regBoot.registered[1]!.actionId;
+      const bootRunId = RunId.make("run-boot-reconciled");
+      yield* sql`
+        UPDATE bottega_actions SET status = 'executing', updated_at = '2026-12-24T10:12:00.000Z'
+        WHERE id IN (${bootAcceptedId}, ${bootUnacceptedId})
+      `.pipe(Effect.orDie);
+      yield* sql`
+        INSERT INTO bottega_action_executions (
+          id, action_id, client_request_id, caller_session_id, surface, execution_intent,
+          status, edited_title, edited_text, result_json, error_message, created_at, completed_at
+        ) VALUES
+          ('exe_boot_acc_01', ${bootAcceptedId}, 'req-boot-1', 'sess-1', 'chat', 'direct',
+           'executing', NULL, NULL, NULL, NULL, '2026-12-24T10:12:00.000Z', NULL),
+          ('exe_boot_unacc_01', ${bootUnacceptedId}, 'req-boot-2', 'sess-1', 'chat', 'direct',
+           'executing', NULL, NULL, NULL, NULL, '2026-12-24T10:12:00.000Z', NULL)
+      `.pipe(Effect.orDie);
+      yield* sql`
+        INSERT INTO orchestration_v2_command_receipts (
+          command_id, thread_id, command_type, accepted_at, result_sequence, status, error
+        ) VALUES (
+          'act:exe_boot_acc_01', ${THREAD_TGT}, 'message.send', '2026-12-24T10:12:01.000Z', 1, 'accepted', NULL
+        )
+      `.pipe(Effect.orDie);
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_messages (
+          message_id, thread_id, run_id, node_id, role, streaming, created_at, updated_at, payload_json
+        ) VALUES (
+          'actmsg:exe_boot_acc_01', ${THREAD_TGT}, ${bootRunId}, NULL, 'user', 0, '2026-12-24T10:12:01.000Z', '2026-12-24T10:12:01.000Z', '{}'
+        )
+      `.pipe(Effect.orDie);
+
+      const restartedViews = yield* Effect.gen(function* () {
+        const restartedActions = yield* ActionService;
+        return yield* restartedActions.listForScope({ threadId: THREAD_SRC });
+      }).pipe(Effect.provide(Layer.fresh(actionServiceLayer)));
+      const bootAcceptedView = restartedViews.find((a) => a.actionId === bootAcceptedId)!;
+      const bootUnacceptedView = restartedViews.find((a) => a.actionId === bootUnacceptedId)!;
+      assert.strictEqual(bootAcceptedView.status, "done");
+      assert.strictEqual(bootAcceptedView.result?.targetRunId, bootRunId);
+      assert.strictEqual(bootUnacceptedView.status, "idle");
 
       yield* Fiber.interrupt(subFiber);
     }).pipe(Effect.provide(layer));

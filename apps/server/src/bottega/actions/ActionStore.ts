@@ -154,6 +154,13 @@ export interface ActionStoreShape {
     threadId: string,
     runId: string,
   ) => Effect.Effect<ReadonlyArray<BottegaActionRow>, SqlError.SqlError>;
+  readonly listExecutingActions: () => Effect.Effect<
+    ReadonlyArray<BottegaActionRow>,
+    SqlError.SqlError
+  >;
+  readonly findExecutingExecution: (
+    actionId: string,
+  ) => Effect.Effect<BottegaActionExecutionRow | null, SqlError.SqlError>;
   readonly claimExecution: (input: {
     readonly actionId: string;
     readonly expectedPayloadDigest: string;
@@ -433,6 +440,41 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
         AND source_run_id = ${runId}
         AND invalidated_at IS NOT NULL
     `.pipe(NodeSqliteClient.readOnly);
+
+  const listExecutingActions: ActionStoreShape["listExecutingActions"] = () =>
+    sql<BottegaActionRow>`
+      SELECT ${columns}
+      FROM bottega_actions
+      WHERE status = 'executing'
+        AND invalidated_at IS NULL
+      ORDER BY updated_at ASC, id ASC
+    `.pipe(NodeSqliteClient.readOnly);
+
+  const findExecutingExecution: ActionStoreShape["findExecutingExecution"] = (actionId) =>
+    sql<BottegaActionExecutionRow>`
+      SELECT
+        id,
+        action_id,
+        client_request_id,
+        caller_session_id,
+        surface,
+        execution_intent,
+        status,
+        edited_title,
+        edited_text,
+        result_json,
+        error_message,
+        created_at,
+        completed_at
+      FROM bottega_action_executions
+      WHERE action_id = ${actionId}
+        AND status = 'executing'
+      ORDER BY created_at DESC, id DESC
+      LIMIT 1
+    `.pipe(
+      NodeSqliteClient.readOnly,
+      Effect.map((rows) => rows[0] ?? null),
+    );
 
   const claimExecution: ActionStoreShape["claimExecution"] = (input) =>
     sql.withTransaction(
@@ -753,6 +795,8 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
     listActiveReferencingProject,
     listInvalidatedByThread,
     listInvalidatedByRun,
+    listExecutingActions,
+    findExecutingExecution,
     claimExecution,
     releaseClaim,
     completeExecution,

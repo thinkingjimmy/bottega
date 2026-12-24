@@ -76,7 +76,11 @@ import * as ProjectService from "../../project/ProjectService.ts";
 import * as ProviderRegistry from "../../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { ProjectMoveFence } from "../projectMove/ProjectMoveFence.ts";
-import { makeActionStore, type BottegaActionRow } from "./ActionStore.ts";
+import {
+  makeActionStore,
+  type BottegaActionExecutionRow,
+  type BottegaActionRow,
+} from "./ActionStore.ts";
 
 export interface ActionCaller {
   readonly kind: "human_client" | "mcp";
@@ -354,6 +358,38 @@ const makeActionService = Effect.gen(function* () {
       effect,
     );
   };
+
+  // Tracks live in-process executions per actionId so orphaned persisted `executing` rows from
+  // a prior server process or an indeterminate receipt lookup can be safely reconciled without
+  // interfering with an active in-process execution fiber.
+  const activeActionCount = new Map<string, number>();
+
+  const reconcileGates = new Map<string, { readonly gate: Semaphore.Semaphore; pending: number }>();
+  const withActionReconcileLock = <A, E, R>(
+    actionId: string,
+    effect: Effect.Effect<A, E, R>,
+  ): Effect.Effect<A, E, R> =>
+    Effect.suspend(() => {
+      let entry = reconcileGates.get(actionId);
+      if (!entry) {
+        entry = { gate: Semaphore.makeUnsafe(1), pending: 0 };
+        reconcileGates.set(actionId, entry);
+      }
+      entry.pending += 1;
+      const held = entry;
+      return held.gate
+        .withPermits(1)(effect)
+        .pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              held.pending -= 1;
+              if (held.pending <= 0 && reconcileGates.get(actionId) === held) {
+                reconcileGates.delete(actionId);
+              }
+            }),
+          ),
+        );
+    });
 
   const storageFailure = (cause: unknown) =>
     new BottegaActionError({
@@ -864,10 +900,188 @@ const makeActionService = Effect.gen(function* () {
         yield* refreshActiveRows(referencing);
         return;
       }
+      case "provider-thread.updated": {
+        if (event.payload.appThreadId === null) return;
+        const referencing = yield* store
+          .listActiveReferencingThread(event.payload.appThreadId)
+          .pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<BottegaActionRow>));
+        yield* refreshActiveRows(referencing);
+        return;
+      }
       default:
         return;
     }
   });
+
+  // Reconciles a persisted `executing` claim that has no live in-process execution fiber
+  // (e.g. after server restart or an earlier indeterminate receipt-lookup failure).
+  const reconcileOrphanedExecutingAction = Effect.fn(
+    "ActionService.reconcileOrphanedExecutingAction",
+  )(function* (
+    actionId: string,
+    maxExpectedActiveCount: number,
+    fallbackBaseView?: BottegaActionView,
+  ): Effect.fn.Return<
+    | { readonly status: "still_active" }
+    | { readonly status: "invalidated" }
+    | { readonly status: "indeterminate" }
+    | { readonly status: "already_done"; readonly row: BottegaActionRow }
+    | { readonly status: "released"; readonly row: BottegaActionRow | null }
+    | {
+        readonly status: "reconciled_done";
+        readonly execution: BottegaActionExecutionRow;
+        readonly row: BottegaActionRow;
+        readonly view: BottegaActionView | null;
+        readonly result: BottegaActionExecutionResult;
+      }
+  > {
+    return yield* withActionReconcileLock(
+      actionId,
+      Effect.gen(function* () {
+        if ((activeActionCount.get(actionId) ?? 0) > maxExpectedActiveCount) {
+          return { status: "still_active" } as const;
+        }
+        const currentRowExit = yield* Effect.exit(store.getById(actionId));
+        if (Exit.isFailure(currentRowExit)) {
+          return { status: "indeterminate" } as const;
+        }
+        const currentRow = currentRowExit.value;
+        if (!currentRow || currentRow.invalidated_at !== null) {
+          return { status: "invalidated" } as const;
+        }
+        if (currentRow.status === "done") {
+          return { status: "already_done", row: currentRow } as const;
+        }
+        if (currentRow.status !== "executing") {
+          return { status: "released", row: currentRow } as const;
+        }
+
+        const execExit = yield* Effect.exit(store.findExecutingExecution(actionId));
+        if (Exit.isFailure(execExit)) {
+          return { status: "indeterminate" } as const;
+        }
+        const exec = execExit.value;
+        const nowIso = DateTime.formatIso(yield* DateTime.now);
+        const stored = parseStoredPayload(currentRow.payload_json);
+
+        if (exec !== null && currentRow.kind !== "open_target") {
+          const orphanCommandId = CommandId.make(`act:${exec.id}`);
+          const orphanMessageId = MessageId.make(`actmsg:${exec.id}`);
+          const receiptExit = yield* Effect.exit(store.findCommandReceipt(orphanCommandId));
+          if (Exit.isFailure(receiptExit)) {
+            return { status: "indeterminate" } as const;
+          }
+          const receipt = receiptExit.value;
+          if (receipt !== null && receipt.status === "accepted") {
+            const environmentId = serverEnvironment
+              ? yield* serverEnvironment.getEnvironmentId.pipe(
+                  Effect.orElseSucceed(() => undefined),
+                )
+              : undefined;
+            const targetThreadId = ThreadId.make(receipt.thread_id);
+            const targetRunId = yield* store
+              .findRunByUserMessageId(receipt.thread_id, orphanMessageId)
+              .pipe(Effect.orElseSucceed(() => null));
+            const targetShell = yield* readThreadShell(targetThreadId).pipe(
+              Effect.orElseSucceed(() => null),
+            );
+            const targetProjectId =
+              targetShell?.projectId ??
+              fallbackBaseView?.resolvedTarget.projectId ??
+              (stored?.fallbackTargetProjectId
+                ? ProjectId.make(stored.fallbackTargetProjectId)
+                : undefined) ??
+              (stored?.spec.kind === "launch_thread" ? stored.spec.projectId : undefined);
+            const fallbackLaunched =
+              stored?.spec.kind === "send_to_thread" && targetThreadId !== stored.spec.threadId;
+            const link = environmentId
+              ? formatThreadLink({ environmentId, threadId: targetThreadId })
+              : undefined;
+            const reconciledResult: BottegaActionExecutionResult = {
+              targetThreadId,
+              ...(targetProjectId ? { targetProjectId } : {}),
+              ...(targetRunId ? { targetRunId: RunId.make(targetRunId) } : {}),
+              ...(fallbackLaunched ? { fallbackLaunched: true } : {}),
+              ...(link ? { link } : {}),
+            };
+            const completeExit = yield* Effect.exit(
+              store.completeExecution({
+                executionId: exec.id,
+                actionId,
+                resultJson: encodeJsonString(reconciledResult),
+                keepIdle: false,
+                now: nowIso,
+              }),
+            );
+            if (Exit.isFailure(completeExit)) {
+              return { status: "indeterminate" } as const;
+            }
+            const completedRow = completeExit.value;
+            if (completedRow === null) {
+              return { status: "invalidated" } as const;
+            }
+            const resolvedView = yield* resolveActionView(completedRow).pipe(
+              Effect.orElseSucceed(() => null),
+            );
+            const completedView =
+              resolvedView ??
+              (fallbackBaseView
+                ? {
+                    ...fallbackBaseView,
+                    status: completedRow.status,
+                    result: reconciledResult,
+                    errorMessage: null,
+                    executedAt: completedRow.executed_at
+                      ? IsoDateTime.make(completedRow.executed_at)
+                      : null,
+                    updatedAt: IsoDateTime.make(completedRow.updated_at),
+                  }
+                : null);
+            if (completedView !== null) {
+              yield* publishUpsertIfCurrent(completedRow, completedView);
+            }
+            return {
+              status: "reconciled_done",
+              execution: exec,
+              row: completedRow,
+              view: completedView,
+              result: reconciledResult,
+            } as const;
+          }
+        }
+
+        const releaseExit = yield* Effect.exit(
+          store.releaseClaim({
+            executionId: exec?.id ?? "",
+            actionId,
+            restoreStatus: "idle",
+            now: nowIso,
+          }),
+        );
+        if (Exit.isFailure(releaseExit)) {
+          return { status: "indeterminate" } as const;
+        }
+        const releasedRow = releaseExit.value;
+        if (releasedRow !== null) {
+          const releasedView = yield* resolveActionView(releasedRow).pipe(
+            Effect.orElseSucceed(() => null),
+          );
+          if (releasedView !== null) {
+            yield* publishUpsertIfCurrent(releasedRow, releasedView);
+          }
+        }
+        return { status: "released", row: releasedRow } as const;
+      }),
+    );
+  });
+
+  // Recover any orphaned `executing` claims left behind by a previous server process on boot.
+  const startupExecutingRows = yield* store
+    .listExecutingActions()
+    .pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<BottegaActionRow>));
+  for (const orphanRow of startupExecutingRows) {
+    yield* reconcileOrphanedExecutingAction(orphanRow.id, 0).pipe(Effect.ignore);
+  }
 
   yield* threads.streamDomainEvents.pipe(
     Stream.runForEach((event) => handleDomainEvent(event).pipe(Effect.ignore)),
@@ -1279,21 +1493,66 @@ const makeActionService = Effect.gen(function* () {
 
     return yield* Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
+        activeActionCount.set(input.actionId, (activeActionCount.get(input.actionId) ?? 0) + 1);
         const nowIso = DateTime.formatIso(yield* DateTime.now);
-        const claim = yield* store
-          .claimExecution({
-            actionId: input.actionId,
-            expectedPayloadDigest: input.payloadDigest,
-            clientRequestId: input.clientRequestId,
-            callerSessionId: caller.sessionId,
-            surface: input.surface,
-            executionIntent: input.executionIntent,
-            editedTitle: input.editedTitle ?? null,
-            editedText: input.editedMessage ?? null,
-            allowRepeatWhenDone: row.kind === "open_target",
-            now: nowIso,
-          })
-          .pipe(Effect.mapError(storageFailure));
+        const claimInput = {
+          actionId: input.actionId,
+          expectedPayloadDigest: input.payloadDigest,
+          clientRequestId: input.clientRequestId,
+          callerSessionId: caller.sessionId,
+          surface: input.surface,
+          executionIntent: input.executionIntent,
+          editedTitle: input.editedTitle ?? null,
+          editedText: input.editedMessage ?? null,
+          allowRepeatWhenDone: row.kind === "open_target",
+          now: nowIso,
+        };
+        let claim = yield* store.claimExecution(claimInput).pipe(Effect.mapError(storageFailure));
+
+        // If the persisted row is `executing` with no other live fiber in this process, reconcile
+        // the orphaned claim against command receipts before rejecting or retrying.
+        if (
+          claim.kind === "already_executing" &&
+          (activeActionCount.get(input.actionId) ?? 0) <= 1
+        ) {
+          const recovery = yield* reconcileOrphanedExecutingAction(input.actionId, 1, freshView);
+          if (recovery.status === "reconciled_done") {
+            const view = recovery.view ?? (yield* restore(resolveActionView(recovery.row)));
+            if (recovery.execution.client_request_id === input.clientRequestId) {
+              return {
+                action: view,
+                result: recovery.result,
+                idempotentReplay: true,
+              };
+            }
+            return yield* new BottegaActionError({
+              code: "ALREADY_DONE",
+              message: "This action has already completed.",
+              action: view,
+            });
+          }
+          if (recovery.status === "already_done") {
+            return yield* new BottegaActionError({
+              code: "ALREADY_DONE",
+              message: "This action has already completed.",
+              action: yield* restore(resolveActionView(recovery.row)),
+            });
+          }
+          if (recovery.status === "invalidated") {
+            return yield* new BottegaActionError({
+              code: "NOT_FOUND",
+              message: `Action ${input.actionId} was invalidated while executing.`,
+            });
+          }
+          if (recovery.status === "released") {
+            claim = yield* store
+              .claimExecution({
+                ...claimInput,
+                now: DateTime.formatIso(yield* DateTime.now),
+              })
+              .pipe(Effect.mapError(storageFailure));
+          }
+        }
 
         if (claim.kind === "not_found") {
           return yield* new BottegaActionError({
@@ -1888,7 +2147,18 @@ const makeActionService = Effect.gen(function* () {
           message: dispatchFailure.message,
           action: failedView,
         });
-      }),
+      }).pipe(
+        Effect.ensuring(
+          Effect.sync(() => {
+            const nextCount = (activeActionCount.get(input.actionId) ?? 1) - 1;
+            if (nextCount <= 0) {
+              activeActionCount.delete(input.actionId);
+            } else {
+              activeActionCount.set(input.actionId, nextCount);
+            }
+          }),
+        ),
+      ),
     );
   });
 
