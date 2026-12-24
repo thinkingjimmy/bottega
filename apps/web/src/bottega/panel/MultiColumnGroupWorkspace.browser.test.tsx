@@ -6,10 +6,18 @@
  */
 
 import { RegistryContext } from "@effect/atom-react";
+import {
+  AVAILABLE_CONNECTION_STATE,
+  BearerConnectionTarget,
+  PrimaryConnectionTarget,
+  type SupervisorConnectionState,
+} from "@t3tools/client-runtime/connection";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type {
-  EnvironmentProject,
-  EnvironmentThreadShell,
+import {
+  EMPTY_SHELL_STATE,
+  type EnvironmentProject,
+  type EnvironmentShellState,
+  type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import {
   AuthStandardClientScopes,
@@ -18,10 +26,12 @@ import {
   ProviderInstanceId,
   ThreadId,
   type AuthSessionState,
+  type OrchestrationV2ThreadShell,
   type ThreadGroup,
 } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
+import * as Option from "effect/Option";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -41,6 +51,7 @@ import { environmentSummaries } from "~/state/presentation";
 import { environmentProjects } from "~/state/projects";
 import { serverEnvironment } from "~/state/server";
 import { environmentSessionStatesAtom } from "~/state/session";
+import { environmentShell } from "~/state/shell";
 import { environmentThreadShells } from "~/state/threads";
 import { render } from "../../../test/render";
 
@@ -48,6 +59,7 @@ import { previewRuntimeTabId } from "~/browser/previewRuntimeTabId";
 import { startWorkspaceFocus } from "~/lib/workspaceFocus";
 import { requestGroupMember, useGroupFocusTarget } from "./groupWorkspaceFocus";
 import { GroupWorkspace } from "./GroupWorkspaceRoute";
+import { useGroupDestination } from "./OpenGroupMember";
 import {
   __resetMultiColumnGroupLayoutsForTests,
   groupToolColumnKey,
@@ -534,5 +546,194 @@ it("keeps the group usable when a focused conversation is in a separate window",
   } finally {
     useThreadPopoutStore.setState({ popouts: [] });
     registry.dispose();
+  }
+});
+
+function GroupDestinationProbe({
+  registry,
+  thread,
+}: {
+  registry: AtomRegistry.AtomRegistry;
+  thread: EnvironmentThreadShell;
+}) {
+  return (
+    <RegistryContext value={registry}>
+      <GroupDestinationOutput thread={thread} />
+    </RegistryContext>
+  );
+}
+
+function GroupDestinationOutput({ thread }: { thread: EnvironmentThreadShell }) {
+  return (
+    <output data-testid="group-destination">{JSON.stringify(useGroupDestination(thread))}</output>
+  );
+}
+
+it("defers redirecting a delegated thread into a group until its parent environment loads", async () => {
+  await page.viewport(1800, 900);
+  resetStores();
+  const parentEnv = EnvironmentId.make("env-parent-delegation");
+  const parentId = ThreadId.make("delegating-parent");
+  const delegatedFrom = { environmentId: parentEnv, threadId: parentId, title: "Parent" };
+  const child: EnvironmentThreadShell = {
+    ...makeThreadShell({ id: "delegated-child", title: "Delegated Child", group: GROUP_ONE }),
+    delegatedFrom,
+  };
+  const childSource = {
+    ...child.source,
+    lineage: child.lineage,
+    archivedAt: null,
+    delegatedFrom,
+  } as unknown as OrchestrationV2ThreadShell;
+  const parentSource = (archivedAt: string | null) =>
+    ({
+      ...a.source,
+      id: parentId,
+      lineage: { rootThreadId: parentId, parentThreadId: null, relationshipToParent: null },
+      archivedAt,
+    }) as unknown as OrchestrationV2ThreadShell;
+  const shellOf = (
+    status: EnvironmentShellState["status"],
+    threads: readonly OrchestrationV2ThreadShell[],
+  ): EnvironmentShellState => ({
+    ...EMPTY_SHELL_STATE,
+    status,
+    snapshot:
+      status === "empty"
+        ? Option.none()
+        : Option.some({
+            schemaVersion: 1,
+            snapshotSequence: 1,
+            projects: [],
+            threads: [...threads],
+            archivedThreads: [],
+          }),
+    error: Option.none(),
+  });
+  const connectionOf = (phase: SupervisorConnectionState["phase"]): SupervisorConnectionState => ({
+    ...AVAILABLE_CONNECTION_STATE,
+    desired: true,
+    phase,
+  });
+
+  const registries: AtomRegistry.AtomRegistry[] = [];
+  const nextRegistry = (options: {
+    readonly parentInCatalog: boolean;
+    readonly parentPhase?: SupervisorConnectionState["phase"];
+    readonly parentStatus?: EnvironmentShellState["status"];
+    readonly parentThreads?: readonly OrchestrationV2ThreadShell[];
+  }) => {
+    const entries = new Map([
+      [
+        ENV_ID,
+        {
+          target: new PrimaryConnectionTarget({
+            environmentId: ENV_ID,
+            label: "Child Env",
+            httpBaseUrl: "http://127.0.0.1:4100",
+            wsBaseUrl: "ws://127.0.0.1:4100",
+          }),
+          profile: Option.none(),
+          enabled: true,
+        },
+      ],
+      ...(options.parentInCatalog
+        ? [
+            [
+              parentEnv,
+              {
+                target: new BearerConnectionTarget({
+                  environmentId: parentEnv,
+                  connectionId: "parent-conn",
+                  label: "Parent Env",
+                }),
+                profile: Option.none(),
+                enabled: true,
+              },
+            ] as const,
+          ]
+        : []),
+    ]);
+    const skip = { skipInitialRun: true } as const;
+    const registry = AtomRegistry.make({
+      initialValues: [
+        Atom.initialValue(
+          environmentCatalog.catalogAtom,
+          AsyncResult.success({ isReady: true, entries }),
+          skip,
+        ),
+        Atom.initialValue(serverEnvironment.threadGroupsEnabledAtom(ENV_ID), true, skip),
+        Atom.initialValue(
+          environmentCatalog.stateAtom(ENV_ID),
+          AsyncResult.success(connectionOf("connected")),
+          skip,
+        ),
+        Atom.initialValue(
+          environmentShell.stateAtom(ENV_ID),
+          AsyncResult.success(shellOf("live", [childSource])),
+          skip,
+        ),
+        ...(options.parentInCatalog
+          ? [
+              Atom.initialValue(
+                environmentCatalog.stateAtom(parentEnv),
+                AsyncResult.success(connectionOf(options.parentPhase ?? "connecting")),
+                skip,
+              ),
+              Atom.initialValue(
+                environmentShell.stateAtom(parentEnv),
+                AsyncResult.success(
+                  shellOf(options.parentStatus ?? "empty", options.parentThreads ?? []),
+                ),
+                skip,
+              ),
+            ]
+          : []),
+      ],
+    });
+    registries.push(registry);
+    return registry;
+  };
+
+  const grouped = JSON.stringify({ groupId: GROUP_ONE.id, fromUngrouped: false });
+  const steps: ReadonlyArray<Parameters<typeof nextRegistry>[0] & { readonly expected: string }> = [
+    { parentInCatalog: true, parentPhase: "connecting", parentStatus: "empty", expected: "null" },
+    {
+      parentInCatalog: true,
+      parentPhase: "connecting",
+      parentStatus: "cached",
+      parentThreads: [],
+      expected: "null",
+    },
+    {
+      parentInCatalog: true,
+      parentPhase: "connected",
+      parentStatus: "live",
+      parentThreads: [parentSource(null)],
+      expected: "null",
+    },
+    {
+      parentInCatalog: true,
+      parentPhase: "connected",
+      parentStatus: "live",
+      parentThreads: [parentSource("2026-03-17T20:00:00.000Z")],
+      expected: grouped,
+    },
+    { parentInCatalog: false, expected: grouped },
+    { parentInCatalog: true, parentPhase: "offline", parentStatus: "empty", expected: grouped },
+  ];
+
+  try {
+    await using screen = await render(
+      <GroupDestinationProbe registry={nextRegistry(steps[0]!)} thread={child} />,
+    );
+    const output = screen.getByTestId("group-destination");
+    await expect.element(output).toHaveTextContent(steps[0]!.expected);
+    for (const step of steps.slice(1)) {
+      await screen.rerender(<GroupDestinationProbe registry={nextRegistry(step)} thread={child} />);
+      await expect.element(output).toHaveTextContent(step.expected);
+    }
+  } finally {
+    for (const registry of registries) registry.dispose();
   }
 });
