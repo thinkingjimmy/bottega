@@ -1155,13 +1155,6 @@ export function createEnvironmentThreadShellAtoms(input: {
     Atom.withLabel("environment-thread-shell-list"),
   );
 
-  // bottega: Reconcile only groups visible in full across machines.
-  const groupMembershipShellsAtom = createGroupMembershipShellsAtom(
-    input,
-    threadShellsAtom,
-    movedThreadCopyKeys,
-  );
-
   // Point reads and threadShellsAtom stay complete, so code that asks whether a thread
   // exists (outboxes, drafts, removals) never mistakes a hidden thread for a missing one.
   let previousHiddenThreadKeys: ReadonlySet<string> = NO_HIDDEN_THREADS;
@@ -1413,8 +1406,13 @@ export function createEnvironmentThreadShellAtoms(input: {
     environmentThreadRefsByProjectAtom,
     threadRefsAtom,
     threadShellsAtom,
-    // bottega: Membership checks require a complete list.
-    groupMembershipShellsAtom,
+    // bottega: Keep tag-hidden members, but skip confirmed handoff copies just as the list does.
+    groupMembershipShellsAtom: createGroupMembershipShellsAtom(
+      input,
+      threadShellsAtom,
+      movedThreadCopyKeys,
+      movedCopyKeysAtom,
+    ),
     visibleThreadShellsAtom,
     hiddenThreadKeysAtom,
     anyEnvironmentHidingAtom,

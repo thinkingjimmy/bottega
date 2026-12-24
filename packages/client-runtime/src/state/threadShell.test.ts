@@ -179,9 +179,9 @@ describe("v2 thread shell lists", () => {
     const dispose = registry.mount(threads.navigationThreadShellsAtom);
     try {
       // bottega: A handoff still represents one conversation for membership changes.
-      expect(registry.get(threads.groupMembershipShellsAtom)?.map((thread) => thread.id)).toEqual([
-        continuationId,
-      ]);
+      const membershipIds = () =>
+        registry.get(threads.groupMembershipShellsAtom)?.map((thread) => thread.id);
+      expect(membershipIds()).toEqual([continuationId]);
       // A listed continuation leaves the copy to list-level deduplication, which honours scopes.
       expect(ids(threads.quietThreadShellsAtom)).toEqual([
         "thread-left-behind",
@@ -193,6 +193,8 @@ describe("v2 thread shell lists", () => {
       registry.set(snapshotAtom(remoteEnvironmentId), destination([]));
       registry.set(shellStateAtom(remoteEnvironmentId), { status: "live", removedAt: removal });
       expectListed([]);
+      // bottega: An archived or deleted destination cannot keep a group alive via its old copy.
+      expect(membershipIds()).toEqual([]);
       expect(ids(threads.threadShellsAtom)).toEqual(["thread-left-behind"]);
 
       // Offline, the destination cannot say, so the copy is reachable again.
@@ -203,8 +205,11 @@ describe("v2 thread shell lists", () => {
       // continuation's family is read without it.
       registry.set(shellStateAtom(remoteEnvironmentId), { status: "live", removedAt: new Map() });
       expectListed(["thread-left-behind"]);
+      // bottega: Only a confirmed removal or a complete family read rules out the continuation.
+      expect(membershipIds()).toEqual([copy.id]);
       family([]);
       expectListed([]);
+      expect(membershipIds()).toEqual([]);
 
       // Still active below the cut, the conversation keeps its row.
       family([continuation]);

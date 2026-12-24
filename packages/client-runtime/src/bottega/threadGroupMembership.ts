@@ -25,12 +25,14 @@ export function createGroupMembershipShellsAtom(
   input: Parameters<typeof createEnvironmentThreadShellAtoms>[0],
   threadShellsAtom: Atom.Atom<readonly Thread[]>,
   movedThreadCopyKeys: (threads: readonly Thread[]) => ReadonlySet<string>,
+  removedCopyKeysAtom: Atom.Atom<ReadonlySet<string>>,
 ): Atom.Atom<readonly Thread[] | null> {
   return Atom.make((get) => {
     const catalog = get(input.catalogValueAtom);
     if (!catalog.isReady) return null;
     const threads = get(threadShellsAtom);
-    const moved = movedThreadCopyKeys(threads);
+    // A continuation can still be listed or its removal can be confirmed by the destination.
+    const moved = new Set([...movedThreadCopyKeys(threads), ...get(removedCopyKeysAtom)]);
     const protectedGroups = new Set<string>();
     for (const environmentId of enabledEnvironmentIds(catalog)) {
       const snapshot = get(input.snapshotAtom(environmentId));

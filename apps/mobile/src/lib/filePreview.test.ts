@@ -171,6 +171,11 @@ vi.mock("../features/threads/artifact-feedback/ArtifactFeedback", () => ({
   ArtifactFeedbackDetails: () => null,
 }));
 
+// bottega: The standalone preview feed has no group transition or native worklet runtime.
+vi.mock("../features/apps/workspace/ThreadGroupMotion", () => ({
+  useGroupFeedMotion: () => ({ viewport: {}, onContentSizeChange: undefined }),
+}));
+
 // bottega: MessagePullRequestCards is Bottega's own addition to the inherited ThreadFeed; its
 // pull-request and composer-draft imports reach expo-crypto, which cannot load in jsdom.
 vi.mock("../features/apps/pullRequest/MessagePullRequestCards", () => ({
