@@ -1,4 +1,4 @@
-// [INPUT]: Live WKWebView instances, session keys, and host lifecycle hooks shared between third-column and full-screen LocalPreview hosts.
+// [INPUT]: Live BottegaTunnelPage instances with their pending recovery, session keys, and host lifecycle hooks shared between third-column and full-screen LocalPreview hosts.
 // [OUTPUT]: Main-actor pool and per-host controller enabling zero-reload WKWebView reparenting with live-page preservation and bounded grace-window teardown.
 // [POS]: Encapsulates pooling, batched prop deferral, and reparenting lifecycle so inherited T3TunnelWebView.swift stays minimal.
 // [PROTOCOL]: Update this header when making changes.
@@ -10,7 +10,7 @@ import WebKit
 @MainActor
 final class BottegaTunnelWebViewPool {
   struct AcquiredWebView {
-    let webView: WKWebView
+    let webView: BottegaTunnelPage
     let propUrl: String?
     let requestedUrl: URL?
     let failedUrl: URL?
@@ -18,7 +18,7 @@ final class BottegaTunnelWebViewPool {
 
   private final class Entry {
     let environmentId: String
-    let webView: WKWebView
+    let webView: BottegaTunnelPage
     var propUrl: String?
     var requestedUrl: URL?
     var failedUrl: URL?
@@ -27,7 +27,7 @@ final class BottegaTunnelWebViewPool {
 
     init(
       environmentId: String,
-      webView: WKWebView,
+      webView: BottegaTunnelPage,
       propUrl: String?,
       requestedUrl: URL?,
       failedUrl: URL?,
@@ -72,7 +72,7 @@ final class BottegaTunnelWebViewPool {
   func register(
     sessionKey: String,
     environmentId: String,
-    webView: WKWebView,
+    webView: BottegaTunnelPage,
     propUrl: String?,
     requestedUrl: URL?,
     owner: T3TunnelWebView
@@ -207,7 +207,7 @@ final class BottegaTunnelWebViewHost {
 
   func registerNew(
     environmentId: String,
-    webView: WKWebView,
+    webView: BottegaTunnelPage,
     propUrl: String?,
     requestedUrl: URL?,
     owner: T3TunnelWebView

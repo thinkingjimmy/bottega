@@ -421,13 +421,6 @@
   "0711643f9d3fb731": "O relay rejeitou uma prova de publicação de atividade dos agentes expirada.",
   "071b8c1c6ac06f60": "Envie uma mensagem para recusar e redirecionar o agente",
   "07376fb60aafbb40": ["Recusado · ", ["path"]],
-  "07627d52520f91af": [
-    "Nada está escutando na porta ",
-    ["port"],
-    " de ",
-    ["environment"],
-    ". Inicie o servidor lá e tente novamente."
-  ],
   "07701e39324b0099": "Confira se esses dígitos correspondem no seu computador antes de aprovar.",
   "0785d19a6f4077ec": "Laranja",
   "078830e03f731f41": "Nenhuma criação correspondente",

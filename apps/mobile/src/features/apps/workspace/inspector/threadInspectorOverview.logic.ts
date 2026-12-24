@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread surface availability, status summaries, and workspace inspector geometry.
- * [OUTPUT]: Visible surface descriptors, wide/compact routing actions, and column-collapse handoff targets.
+ * [OUTPUT]: Visible surface descriptors, wide/compact routing actions, and preview handoffs that retain the original document.
  * [POS]: Pure projection and routing logic shared by ThreadInspectorOverview, ThreadInspectorLauncherSheet, and ThreadWorkspaceInspector.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -238,6 +238,19 @@ export type ThreadInspectorCollapseHandoff =
       readonly params: PullRequestParams;
     };
 
+/** Keep the page the user is reading and the document eligible for recovery distinct. */
+export function localPreviewHandoff(
+  target: { readonly url?: string; readonly artifact?: LocalPreviewArtifactRef },
+  url: string,
+) {
+  const { artifact } = target;
+  if (!artifact) return { url };
+  return {
+    url,
+    artifact: target.url && !artifact.entryUrl ? { ...artifact, entryUrl: target.url } : artifact,
+  };
+}
+
 /**
  * Applies any live in-pane selection (active browser tab, device, or local URL)
  * over the initial route target so collapsing the column keeps what is on screen.
@@ -253,7 +266,7 @@ export function mergeInspectorLiveSelection(
     case "device":
       return { ...target, deviceKey: liveValue };
     case "localPreview":
-      return { ...target, url: liveValue };
+      return { ...target, ...localPreviewHandoff(target, liveValue) };
     default:
       return target;
   }

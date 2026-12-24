@@ -418,13 +418,6 @@
   "0711643f9d3fb731": "Das Relay hat einen abgelaufenen Nachweis zum Veröffentlichen von Agentenaktivität abgelehnt.",
   "071b8c1c6ac06f60": "Sende eine Nachricht, um abzulehnen und den Agenten umzulenken",
   "07376fb60aafbb40": ["Abgelehnt · ", ["path"]],
-  "07627d52520f91af": [
-    "Auf ",
-    ["environment"],
-    " lauscht nichts auf Port ",
-    ["port"],
-    ". Starte dort den Server und versuche es dann erneut."
-  ],
   "07701e39324b0099": "Vergleiche diese Ziffern auf deinem Computer, bevor du zustimmst.",
   "0785d19a6f4077ec": "Orange",
   "078830e03f731f41": "Keine passenden Werke",

@@ -26,7 +26,8 @@ export interface TunnelNavigation {
 }
 
 const TUNNEL_FAILURE_CAUSES = ["environment", "port", "outdated"] as const;
-type TunnelFailureCause = (typeof TUNNEL_FAILURE_CAUSES)[number];
+// bottega: The preview distinguishes an explicit refusal from an unclassified load error.
+export type TunnelFailureCause = (typeof TUNNEL_FAILURE_CAUSES)[number];
 
 export interface TunnelWebViewRef {
   readonly loadUrl: (url: string) => Promise<void>;

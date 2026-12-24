@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active environment, optional Open Artifact card ref, pane width/back state, tunnel failure state, and optional in-pane tab/browser switchers.
- * [OUTPUT]: Multi-tab, narrow-pane Back, and streamed-browser menu controls, EmptyState recovery action, and one-shot automatic fallback guarded against unmount, blur, and target changes.
+ * [OUTPUT]: Preview controls, recovery action, and pending state for one automatic switch guarded against unmount, blur, and target changes.
  * [POS]: Connects LocalPreviewScreen to thread browser tab switching, narrow-pane chrome adaptation, and on-demand streamed Open Artifact tabs without crowding the inherited screen.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,7 +11,7 @@ import { StackActions, useIsFocused, useNavigation, useRoute } from "@react-navi
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { ThreadId, TurnItemId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react-native";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { BrowserBarControl } from "../workspace/BrowserBarButton";
 import { resolveLocalPreviewBackPlacement } from "../workspace/browserBarChrome.logic";
@@ -21,6 +21,7 @@ import { previewEnvironment, useThreadServerBrowserTabs } from "../../../state/p
 import { useEnvironmentScope } from "../../../state/session";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { browserTabTitle, browserTabUrl, loopbackUrlForDevice } from "../../browser/browserTabs";
+import type { TunnelFailureCause, TunnelNavigation } from "../../browser/TunnelWebView";
 import { SpaceMoveToFolderSheet } from "../space/SpaceMoveToFolderSheet";
 import {
   closeSpaceArtifactPreviewTab,
@@ -33,6 +34,7 @@ import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
 import {
   artifactPreviewSessionKey,
   artifactRefForBrowserTab,
+  isLocalArtifactEntry,
   shouldAutoFallbackArtifactToStreamedBrowser,
   type LocalPreviewArtifactRef,
 } from "./artifactOpenMode.logic";
@@ -48,6 +50,36 @@ import { useArtifactCollaboration } from "./useArtifactCollaboration";
 
 const UNUSED_THREAD_ID = ThreadId.make("_");
 
+type LoadFailure = {
+  readonly url: string;
+  readonly cause?: TunnelFailureCause;
+  readonly debug?: string;
+};
+
+export function useLocalPreviewFailure(initialUrl: string) {
+  const [failure, setFailure] = useState<LoadFailure | null>(null);
+  // WebKit may omit a URL before connecting. Once the user navigates, guessing can reopen an old document.
+  const initial = useRef(true);
+  return {
+    failure,
+    clear() {
+      initial.current = false;
+      setFailure(null);
+    },
+    onNavigationChange(next: TunnelNavigation) {
+      if (next.url && (!next.loading || !isLocalArtifactEntry(initialUrl, next.url))) {
+        initial.current = false;
+      }
+      if (next.loading) setFailure(null);
+    },
+    onLoadError(error: LoadFailure) {
+      const url = error.url || (initial.current ? initialUrl : "");
+      initial.current = false;
+      setFailure({ ...error, url });
+    },
+  };
+}
+
 export function useLocalPreviewArtifact(props: {
   readonly environmentId: EnvironmentId;
   readonly url: string;
@@ -60,8 +92,7 @@ export function useLocalPreviewArtifact(props: {
   readonly onEvaluateJavaScript?: (script: string) => void;
   readonly tunnelOff: boolean;
   readonly unsupported: boolean;
-  readonly outdated: boolean;
-  readonly disconnected: boolean;
+  readonly failure: LoadFailure | null;
   readonly onOpenBrowserTab?: (target: {
     readonly threadId: ThreadId;
     readonly tabId: string;
@@ -109,24 +140,7 @@ export function useLocalPreviewArtifact(props: {
     : props.spaceArtifact
       ? `space:${props.environmentId}:${props.spaceArtifact.artifact.artifactId}`
       : null;
-  const unavailable = shouldAutoFallbackArtifactToStreamedBrowser({
-    tunnelOff: props.tunnelOff,
-    unsupported: props.unsupported,
-    outdated: props.outdated,
-    disconnected: props.disconnected,
-  });
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronously tracks mount, focus, and target identity on commit so late preview.open responses cannot race passive cleanup
-  useLayoutEffect(() => {
-    activeTargetRef.current = focused ? targetKey : null;
-    generationRef.current += 1;
-    inFlightGenerationRef.current = null;
-    return () => {
-      activeTargetRef.current = null;
-      generationRef.current += 1;
-      inFlightGenerationRef.current = null;
-    };
-  }, [focused, targetKey]);
+  const unavailable = shouldAutoFallbackArtifactToStreamedBrowser(props);
 
   const openStreamedTab = (
     threadId: ThreadId,
@@ -224,17 +238,24 @@ export function useLocalPreviewArtifact(props: {
     }
   };
 
+  const [pending, startFallback] = useTransition();
+  const openingStream = unavailable && pending;
   const triggerAutoFallback = useEffectEvent(() => {
-    void openInStreamedBrowser(true);
+    startFallback(() => openInStreamedBrowser(true));
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- automatically falls back to the streamed browser once a local artifact preview reports an unavailable or refused tunnel
-  useEffect(() => {
-    if (!targetKey || !focused || !unavailable || autoFallbackTargetRef.current === targetKey) {
-      return;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- start recovery before paint and invalidate late responses as soon as the user navigates away
+  useLayoutEffect(() => {
+    activeTargetRef.current = focused ? targetKey : null;
+    if (targetKey && focused && unavailable && autoFallbackTargetRef.current !== targetKey) {
+      autoFallbackTargetRef.current = targetKey;
+      triggerAutoFallback();
     }
-    autoFallbackTargetRef.current = targetKey;
-    triggerAutoFallback();
+    return () => {
+      activeTargetRef.current = null;
+      generationRef.current += 1;
+      inFlightGenerationRef.current = null;
+    };
   }, [focused, targetKey, unavailable]);
 
   const collaboration = useArtifactCollaboration({
@@ -335,6 +356,7 @@ export function useLocalPreviewArtifact(props: {
     ) : null;
 
     return {
+      openingStream,
       onLayout: undefined,
       showInlineBack,
       trailing:
@@ -459,6 +481,7 @@ export function useLocalPreviewArtifact(props: {
   );
 
   return {
+    openingStream,
     onLayout,
     showInlineBack,
     trailing: collaboration.askAgentButton ? (

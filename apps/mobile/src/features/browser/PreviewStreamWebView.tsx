@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A preview tab, WebView bridge messages, and native clipboard and file APIs.
- * [OUTPUT]: The streamed browser viewer, its command handle, and page dialogs.
+ * [OUTPUT]: The streamed browser viewer with bounded startup, its command handle, and page dialogs.
  * [POS]: Connects the native Browser panel and thumbnails to the preview stream.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -44,6 +44,8 @@ import { downloadAndShareAttachment } from "../../lib/attachmentDownload";
 import { removeDocumentPickerCacheFiles } from "../../lib/composerImages";
 import { beginForegroundHandoff } from "../../lib/foreground-handoff";
 import { usePreviewStreamAccess } from "../../state/preview";
+// bottega: Allow a cold host launch but require the first frame to arrive.
+import { watchPreviewStreamStartup } from "../apps/artifacts/previewStreamStartup";
 import { previewPromptText } from "./previewPromptText";
 
 import {
@@ -278,7 +280,8 @@ function PreviewStreamDocumentView({
   const messages = useMessages();
   const active = useRef(false);
   const failed = useRef(false);
-  const bootstrapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // bottega: Each mounted viewer owns one startup deadline.
+  const startup = useRef<ReturnType<typeof watchPreviewStreamStartup> | null>(null);
   const [status, setStatus] = useState<"connecting" | "streaming" | "error">("connecting");
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -322,15 +325,11 @@ function PreviewStreamDocumentView({
       },
       () => Dialog.alert(messages(msg("Could not read the clipboard"))),
     );
-  const clearBootstrapTimer = () => {
-    if (bootstrapTimer.current === null) return;
-    clearTimeout(bootstrapTimer.current);
-    bootstrapTimer.current = null;
-  };
   const fail = (message: string) => {
     if (!active.current || failed.current) return;
     failed.current = true;
-    clearBootstrapTimer();
+    // bottega: A terminal failure ends both startup phases.
+    startup.current?.stop();
     webView.current?.injectJavaScript("window.T3PreviewStream?.stop(); true;");
     onStreamingChange?.(false);
     setControl(null);
@@ -352,10 +351,12 @@ function PreviewStreamDocumentView({
   useLayoutEffect(() => {
     active.current = true;
     const view = webView.current;
-    bootstrapTimer.current = setTimeout(bootstrapTimedOut, 15_000);
+    // bottega: Start with a short deadline for an unresponsive WebView.
+    startup.current = watchPreviewStreamStartup(bootstrapTimedOut);
     return () => {
-      if (bootstrapTimer.current !== null) clearTimeout(bootstrapTimer.current);
-      bootstrapTimer.current = null;
+      // bottega: A closed tab must not report a late timeout.
+      startup.current?.stop();
+      startup.current = null;
       active.current = false;
       view?.injectJavaScript("window.T3PreviewStream?.stop(); true;");
       streamEnded();
@@ -431,10 +432,10 @@ function PreviewStreamDocumentView({
             if (!active.current || failed.current) return;
             const message = previewStreamMessage(event.nativeEvent.data);
             if (message === null) return;
+            // bottega: Control and viewport messages can arrive without a single frame.
+            startup.current?.onMessage(message);
             switch (message.type) {
               case "control": {
-                // bottega: Clear the WebView bootstrap timeout once live stream state arrives while keeping the connecting overlay until first paint.
-                clearBootstrapTimer();
                 setControl(message);
                 if (message.controller !== "you") setSelectMenu(null);
                 const previousDialog = dialogRef.current;
@@ -463,8 +464,6 @@ function PreviewStreamDocumentView({
                 fail(previewStreamHostSetupMessage(message, messages));
                 return;
               case "viewport":
-                // bottega: Clear the WebView bootstrap timeout once live stream state arrives while keeping the connecting overlay until first paint.
-                clearBootstrapTimer();
                 onViewport?.(message);
                 return;
               case "scroll":
@@ -486,7 +485,6 @@ function PreviewStreamDocumentView({
                 onPictureInPicture?.(message, message.detail);
                 return;
               case "status":
-                if (message.status !== "connecting") clearBootstrapTimer();
                 if (message.status === "error") {
                   fail(message.detail ?? messages(msg("Browser stream failed.")));
                   return;
