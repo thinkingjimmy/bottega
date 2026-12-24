@@ -1,13 +1,15 @@
 /**
  * [INPUT]: Raw hrefs and assistant Markdown strings containing Bottega action anchor links.
- * [OUTPUT]: `parseBottegaActionHref`, `formatBottegaActionHref`, `maskStreamingBottegaActionMarkdown`, and `splitBottegaActionMarkdown` for cross-surface P0/P1 parsing.
+ * [OUTPUT]: `parseBottegaActionHref`, `formatBottegaActionHref`, `markdownHasBottegaActionLink`, `maskStreamingBottegaActionMarkdown`, and `splitBottegaActionMarkdown` for cross-surface P0/P1 parsing.
  * [POS]: Shared zero-dependency link parser and block-level Markdown splitter used by server, web, and mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 const BOTTEGA_ACTION_CANONICAL_ORIGIN = "http://bottega.localhost";
-const CANONICAL_PATH_REGEX = /^\/action\/(act_[a-z0-9]{12,32})$/;
+const CANONICAL_HREF_REGEX = /^http:\/\/bottega\.localhost\/action\/(act_[a-z0-9]{12,32})$/;
 const ALIAS_HREF_REGEX = /^bottega-action:\/\/(act_[a-z0-9]{12,32})$/;
+const INLINE_ACTION_HREF_REGEX =
+  /(?:http:\/\/bottega\.localhost\/action\/|bottega-action:\/\/)(act_[a-z0-9]{12,32})/;
 
 export interface ParsedBottegaActionHref {
   readonly actionId: string;
@@ -19,64 +21,100 @@ export function formatBottegaActionHref(actionId: string): string {
 }
 
 /**
- * Strictly parses a Bottega action anchor href:
- * - Canonical cross-surface format: `http://bottega.localhost/action/<actionId>` (no port, userinfo, query, or fragment)
- * - Chat-compatible short alias: `bottega-action://<actionId>` (exact id, no path/query/fragment)
+ * Strictly parses a raw Bottega action anchor href without URL path/port normalization:
+ * - Canonical cross-surface format: `http://bottega.localhost/action/<actionId>`
+ * - Chat-compatible short alias: `bottega-action://<actionId>`
  */
 export function parseBottegaActionHref(href: string): ParsedBottegaActionHref | null {
   const trimmed = href.trim();
   if (trimmed.length === 0) return null;
-  if (trimmed.includes("?") || trimmed.includes("#")) return null;
 
   const aliasMatch = ALIAS_HREF_REGEX.exec(trimmed);
   if (aliasMatch?.[1]) {
     return { actionId: aliasMatch[1], format: "alias" };
   }
 
-  if (!trimmed.startsWith("http://")) return null;
-
-  let parsed: URL;
-  try {
-    parsed = new URL(trimmed);
-  } catch {
-    return null;
+  const canonicalMatch = CANONICAL_HREF_REGEX.exec(trimmed);
+  if (canonicalMatch?.[1]) {
+    return { actionId: canonicalMatch[1], format: "canonical" };
   }
 
-  if (
-    parsed.protocol !== "http:" ||
-    parsed.hostname !== "bottega.localhost" ||
-    parsed.port !== "" ||
-    parsed.username !== "" ||
-    parsed.password !== "" ||
-    parsed.search !== "" ||
-    parsed.hash !== ""
-  ) {
-    return null;
-  }
-
-  const pathMatch = CANONICAL_PATH_REGEX.exec(parsed.pathname);
-  if (!pathMatch?.[1]) return null;
-  return { actionId: pathMatch[1], format: "canonical" };
+  return null;
 }
 
 /**
- * Detects an unclosed fenced code block at the end of a markdown prefix so streaming masking
- * and block splitting never touch literal code examples.
+ * Fast check for whether a Markdown string contains any canonical or short Bottega action href
+ * (either standalone or inline) so clients can decide whether to subscribe to the thread's actions.
+ */
+export function markdownHasBottegaActionLink(markdown: string): boolean {
+  return INLINE_ACTION_HREF_REGEX.test(markdown);
+}
+
+/**
+ * Strips leading CommonMark blockquote markers (`>` with optional indentation) and reports
+ * whether the remaining line content is an indented code block (`>= 4` spaces or leading tab).
+ */
+function stripBlockquotePrefix(line: string): {
+  readonly content: string;
+  readonly contentStart: number;
+  readonly isIndentedCode: boolean;
+} {
+  let pos = 0;
+  while (pos < line.length) {
+    let spaces = 0;
+    while (pos + spaces < line.length && line[pos + spaces] === " " && spaces < 3) {
+      spaces += 1;
+    }
+    if (line[pos + spaces] === ">") {
+      pos += spaces + 1;
+      if (line[pos] === " " || line[pos] === "\t") {
+        pos += 1;
+      }
+      continue;
+    }
+    break;
+  }
+  const rest = line.slice(pos);
+  const isIndentedCode = rest.startsWith("    ") || rest.startsWith("\t");
+  return { content: rest, contentStart: pos, isIndentedCode };
+}
+
+function matchCodeFence(line: string): {
+  readonly char: "`" | "~";
+  readonly length: number;
+  readonly rest: string;
+} | null {
+  const stripped = stripBlockquotePrefix(line);
+  if (stripped.isIndentedCode) return null;
+  const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(stripped.content);
+  if (!match) return null;
+  const fence = match[1]!;
+  return {
+    char: fence[0] as "`" | "~",
+    length: fence.length,
+    rest: match[2] ?? "",
+  };
+}
+
+/**
+ * Detects an unclosed fenced code block (including inside blockquotes) at the end of a markdown
+ * prefix so streaming masking and block splitting never touch literal code examples.
  */
 function isInsideOpenCodeFence(text: string): boolean {
   let openFenceChar: "`" | "~" | null = null;
   let openFenceLen = 0;
   for (const line of text.split(/\r?\n/)) {
-    const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (!match) continue;
-    const fence = match[1]!;
-    const char = fence[0] as "`" | "~";
-    const rest = match[2] ?? "";
+    const fence = matchCodeFence(line);
+    if (!fence) continue;
     if (openFenceChar === null) {
-      if (char === "`" && rest.includes("`")) continue;
-      openFenceChar = char;
+      if (fence.char === "`" && fence.rest.includes("`")) continue;
+      openFenceChar = fence.char;
       openFenceLen = fence.length;
-    } else if (char === openFenceChar && fence.length >= openFenceLen && rest.trim() === "") {
+    } else if (
+      fence.char === openFenceChar &&
+      fence.length >= openFenceLen &&
+      fence.rest.trim() === ""
+    ) {
       openFenceChar = null;
       openFenceLen = 0;
     }
@@ -120,6 +158,8 @@ export function maskStreamingBottegaActionMarkdown(markdown: string): string {
 
   // Locate the matching `[` on the same line.
   const lineStart = markdown.lastIndexOf("\n", lastOpen) + 1;
+  const linePrefix = markdown.slice(lineStart, lastOpen);
+  if (stripBlockquotePrefix(linePrefix).isIndentedCode) return markdown;
   const bracketOpen = markdown.lastIndexOf("[", lastOpen - 1);
   if (bracketOpen < lineStart) return markdown;
   // Ignore images `![alt](...)` or nested brackets.
@@ -156,13 +196,12 @@ interface StandaloneLineAction {
 
 /**
  * Parses a line that consists solely of 1-2 Bottega action links (with optional leading `>`
- * blockquote prefix and horizontal whitespace between them). Returns null for ordinary prose
- * or mixed sentences so those stay in the inline markdown stream.
+ * blockquote prefix and horizontal whitespace between them). Rejects indented code lines and
+ * mixed prose sentences so those stay in the ordinary markdown stream.
  */
 function parseStandaloneActionLine(line: string): ReadonlyArray<StandaloneLineAction> | null {
-  const quotePrefixMatch = /^ {0,3}(?:>[ \t]*)?/.exec(line);
-  const contentStart = quotePrefixMatch ? quotePrefixMatch[0].length : 0;
-  const content = line.slice(contentStart);
+  const { content, contentStart, isIndentedCode } = stripBlockquotePrefix(line);
+  if (isIndentedCode) return null;
   if (!content.includes("](")) return null;
 
   const actions: StandaloneLineAction[] = [];
@@ -200,11 +239,8 @@ function parseStandaloneActionLine(line: string): ReadonlyArray<StandaloneLineAc
 }
 
 /**
- * Splits standalone Bottega action link lines out of Markdown into block-level segments while
- * preserving exact `sourceOffset` indices and skipping fenced code blocks.
- *
- * Inline action links embedded inside ordinary prose sentences remain in `"markdown"` segments
- * so mobile can fall back to `onLinkPress` without polluting ReadAloud or citation offsets.
+ * Splits standalone Bottega action lines into block segments while keeping exact `sourceOffset`
+ * indices, skipping fenced/indented code blocks, and leaving inline prose links in `"markdown"`.
  */
 export function splitBottegaActionMarkdown(
   markdown: string,
@@ -239,17 +275,18 @@ export function splitBottegaActionMarkdown(
     const rawLine = markdown.slice(pos, lineEnd);
     const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
 
-    const fenceMatch = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (fenceMatch) {
-      const fence = fenceMatch[1]!;
-      const char = fence[0] as "`" | "~";
-      const rest = fenceMatch[2] ?? "";
+    const fence = matchCodeFence(line);
+    if (fence) {
       if (openFenceChar === null) {
-        if (!(char === "`" && rest.includes("`"))) {
-          openFenceChar = char;
+        if (!(fence.char === "`" && fence.rest.includes("`"))) {
+          openFenceChar = fence.char;
           openFenceLen = fence.length;
         }
-      } else if (char === openFenceChar && fence.length >= openFenceLen && rest.trim() === "") {
+      } else if (
+        fence.char === openFenceChar &&
+        fence.length >= openFenceLen &&
+        fence.rest.trim() === ""
+      ) {
         openFenceChar = null;
         openFenceLen = 0;
       }

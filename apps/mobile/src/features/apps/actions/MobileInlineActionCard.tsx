@@ -20,10 +20,14 @@ import { cn } from "../../../lib/cn";
 import { useProject } from "../../../state/entities";
 import { useEnvironmentScope } from "../../../state/session";
 import { RUNTIME_MODE_CHOICES } from "../../threads/thread-settings-options";
-import { isMobileFallbackLaunchAction, isMobileLaunchLikeAction } from "./mobileActions.logic";
+import {
+  isBottegaActionHardUnrecoverable,
+  isFallbackLaunchCandidate,
+  isLaunchLikeAction,
+} from "./mobileActions.logic";
 import {
   openMobileActionComposerSheet,
-  useMobileExecuteActionCard,
+  useActivateMobileActionCard,
   useMobileNavigateToActionTarget,
   useMobileScopedActionCard,
 } from "./mobileActionsStore";
@@ -63,7 +67,7 @@ export function MobileInlineActionCard({
 }) {
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const { action } = useMobileScopedActionCard(environmentId, threadId, actionId);
-  const executeAction = useMobileExecuteActionCard(environmentId, threadId);
+  const activateAction = useActivateMobileActionCard(environmentId, threadId);
   const navigateToTarget = useMobileNavigateToActionTarget(environmentId);
 
   // Defense Layer 2 & Guest read-only view: unregistered / cross-thread / non-operator mutating
@@ -80,13 +84,7 @@ export function MobileInlineActionCard({
     <MobileInlineActionCardView
       environmentId={environmentId}
       action={action}
-      onDirectExecute={() => {
-        if (!canOperate && action.kind === "open_target") {
-          void navigateToTarget(action, action.result);
-          return;
-        }
-        void executeAction({ action, executionIntent: "direct" });
-      }}
+      onDirectExecute={() => activateAction(action, canOperate)}
       onOpenPreview={() => {
         openMobileActionComposerSheet({
           environmentId,
@@ -122,23 +120,23 @@ function MobileInlineActionCardView({
   const isFailed = action.status === "failed";
   const isHardStale = action.staleness.kind === "hard";
   const isSoftStale = action.staleness.kind === "soft";
-  const isFallback = isMobileFallbackLaunchAction(action);
-  const isLaunch = isMobileLaunchLikeAction(action);
+  const isFallback = isFallbackLaunchCandidate(action);
+  const isLaunch = isLaunchLikeAction(action);
   const mustPreview = action.requiresPreview;
 
-  // Quiet single-line done receipt matching desktop A2.
+  // Quiet single-line done receipt matching desktop A2 (including "View reply" for followup_prompt).
   if (isDone) {
     const donePrefix = isLaunch
       ? gt`Created`
       : action.kind === "send_to_thread"
         ? gt`Sent`
         : gt`Started`;
-    const doneLinkLabel =
-      action.kind === "followup_prompt"
-        ? gt`View reply`
-        : isLaunch
-          ? gt`Open thread`
-          : gt`View thread`;
+    const isFollowup = action.kind === "followup_prompt";
+    const doneLinkLabel = isFollowup
+      ? gt`View reply`
+      : isLaunch
+        ? gt`Open thread`
+        : gt`View thread`;
     return (
       <View className="my-2 flex-row items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 py-2 ps-3 pe-2.5">
         <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
@@ -152,22 +150,20 @@ function MobileInlineActionCardView({
             {donePrefix} · {action.label}
           </AppText>
         </View>
-        {action.kind !== "followup_prompt" ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={doneLinkLabel}
-            onPress={onOpenDoneLink}
-            className="flex-row items-center gap-1 rounded-lg px-2 py-1 active:bg-muted"
-          >
-            <AppText className="text-xs font-medium text-foreground">{doneLinkLabel}</AppText>
-            <SymbolView
-              name="arrow.up.right"
-              size={11}
-              tintColorClassName="accent-foreground"
-              type="monochrome"
-            />
-          </Pressable>
-        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={doneLinkLabel}
+          onPress={onOpenDoneLink}
+          className="flex-row items-center gap-1 rounded-lg px-2 py-1 active:bg-muted"
+        >
+          <AppText className="text-xs font-medium text-foreground">{doneLinkLabel}</AppText>
+          <SymbolView
+            name={isFollowup ? "arrow.down" : "arrow.up.right"}
+            size={11}
+            tintColorClassName="accent-foreground"
+            type="monochrome"
+          />
+        </Pressable>
       </View>
     );
   }
@@ -226,7 +222,7 @@ function MobileInlineActionCardView({
             : gt`Run`;
 
   const executingLabel = isLaunch ? gt`Creating…` : gt`Sending…`;
-  const disabledHardUnrecoverable = isHardStale && !isFallback && !isOpen;
+  const disabledHardUnrecoverable = isBottegaActionHardUnrecoverable(action);
   const showChevronHint = !isOpen && !mustPreview && !isFailed && !disabledHardUnrecoverable;
 
   const handleCardPress = () => {

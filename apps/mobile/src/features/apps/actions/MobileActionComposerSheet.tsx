@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active mobile action sheet state (`mobileActionsStore.ts`), live `BottegaActionView`, environment server config, and native `Sheet`/`FitSheet` primitives.
- * [OUTPUT]: Native mobile H1 Action Composer Sheet (`MobileActionComposerSheetHost`) enforcing P0 footer boundaries (editable title/worktree/permission/model for `launch_thread` & hard-stale fallback; read-only target metadata + context usage for `send_to_thread` & `followup_prompt`).
+ * [OUTPUT]: Native mobile H1 Action Composer Sheet (`MobileActionComposerSheetHost`) enforcing P0 footer boundaries (editable title/worktree/permission/model for `launch_thread` & hard-stale fallback with bounded scrollable pickers; read-only target metadata + context usage for `send_to_thread` & `followup_prompt`).
  * [POS]: Mounted once inside `ThreadFeed.tsx` to host preview, editing, and human confirmation of Mobile In-Place Action Cards.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,7 +15,7 @@ import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { ProjectFavicon } from "../../../components/ProjectFavicon";
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
@@ -30,11 +30,15 @@ import {
   withManagedRuntimeModeLimits,
 } from "../../threads/thread-settings-options";
 import {
-  formatMobileActionEffortLabel,
-  isMobileFallbackLaunchAction,
-  isMobileLaunchLikeAction,
-  mobileActionScopeKey,
-  readMobileActionEffortOption,
+  actionScopeKey,
+  applyActionModelReasoningValue,
+  bottegaActionComposerResetKey,
+  buildDefaultActionModelSelection,
+  capInitialLaunchRuntimeMode,
+  formatActionEffortLabel,
+  isFallbackLaunchCandidate,
+  isLaunchLikeAction,
+  resolveActionModelReasoningState,
 } from "./mobileActions.logic";
 import {
   closeMobileActionComposerSheet,
@@ -44,8 +48,6 @@ import {
   useMobileExecuteActionCard,
 } from "./mobileActionsStore";
 
-const DEFAULT_EFFORT_OPTIONS = ["medium", "high", "xhigh"] as const;
-
 const RUNTIME_MODE_SYMBOL: Record<RuntimeMode, AppSymbolName> = {
   "approval-required": "lock",
   "auto-accept-edits": "pencil",
@@ -53,42 +55,24 @@ const RUNTIME_MODE_SYMBOL: Record<RuntimeMode, AppSymbolName> = {
   "full-access": "shield.slash",
 };
 
-function formatEffortDisplay(value: string): string {
-  if (value.toLowerCase() === "xhigh") return "XHigh";
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
-function listAvailableMobileModels(
-  providers: ReadonlyArray<ServerProvider> | undefined,
-): ReadonlyArray<{
+function listAvailableMobileModels(providers: ReadonlyArray<ServerProvider>): ReadonlyArray<{
   readonly instanceId: ProviderInstanceId;
   readonly slug: string;
   readonly name: string;
-  readonly efforts: ReadonlyArray<string>;
 }> {
-  if (!providers) return [];
+  if (providers.length === 0) return [];
   const entries: Array<{
     readonly instanceId: ProviderInstanceId;
     readonly slug: string;
     readonly name: string;
-    readonly efforts: ReadonlyArray<string>;
   }> = [];
   for (const provider of providers) {
     if (!provider.enabled) continue;
     for (const model of provider.models) {
-      const capabilities = model.capabilities as
-        | { readonly reasoningEffortLevels?: ReadonlyArray<{ readonly value?: string }> }
-        | undefined;
-      const efforts =
-        capabilities?.reasoningEffortLevels
-          ?.map((level) => level.value)
-          .filter((value): value is string => typeof value === "string" && value.length > 0) ??
-        DEFAULT_EFFORT_OPTIONS;
       entries.push({
         instanceId: provider.instanceId,
         slug: model.slug,
         name: model.shortName || model.name || model.slug,
-        efforts: efforts.length > 0 ? efforts : DEFAULT_EFFORT_OPTIONS,
       });
     }
   }
@@ -141,20 +125,22 @@ function MobileActionComposerSheetContent({
     readonly editedTitle?: string | undefined;
     readonly fallbackLaunch?: boolean | undefined;
     readonly launchOptions?: BottegaActionLaunchOptions | undefined;
+    readonly expectedTargetRuntimeMode?: RuntimeMode | null | undefined;
   }) => Promise<{ readonly ok: boolean; readonly errorMessage?: string | undefined }>;
 }) {
   const gt = useGT();
   const resolveMessages = useMessages();
   const serverConfig = useEnvironmentServerConfig(environmentId);
-  const availableModels = listAvailableMobileModels(serverConfig?.providers);
+  const providers = serverConfig?.providers ?? [];
+  const availableModels = listAvailableMobileModels(providers);
   const runtimeChoices = withManagedRuntimeModeLimits(
     RUNTIME_MODE_CHOICES,
     [serverConfig?.managedPolicy],
     resolveMessages,
   );
 
-  const isFallback = isMobileFallbackLaunchAction(action);
-  const isLaunch = isMobileLaunchLikeAction(action);
+  const isFallback = isFallbackLaunchCandidate(action);
+  const isLaunch = isLaunchLikeAction(action);
   const targetProjectId =
     (isFallback ? action.staleness.fallbackProjectId : action.resolvedTarget.projectId) ??
     action.sourceProjectId;
@@ -162,30 +148,33 @@ function MobileActionComposerSheetContent({
   const targetThreadName = action.resolvedTarget.threadTitle ?? gt`Thread`;
   const branchLabel = action.resolvedTarget.workspaceBranch ?? "main";
 
-  const [selectedRuntimeMode, setSelectedRuntimeMode] = useState<RuntimeMode>(
-    action.targetRuntimeMode ?? "auto-accept-edits",
+  // Capture the effective permissions reviewed when this confirmation view mounted.
+  const [reviewedTargetRuntimeMode] = useState<RuntimeMode | null>(() => action.targetRuntimeMode);
+  const [selectedRuntimeMode, setSelectedRuntimeMode] = useState<RuntimeMode>(() =>
+    capInitialLaunchRuntimeMode(action.targetRuntimeMode),
   );
   const [selectedModel, setSelectedModel] = useState<ModelSelection | null>(
-    action.targetModelSelection ??
+    () =>
+      action.targetModelSelection ??
       (availableModels[0]
-        ? { instanceId: availableModels[0].instanceId, model: availableModels[0].slug }
+        ? buildDefaultActionModelSelection(
+            providers,
+            availableModels[0].instanceId,
+            availableModels[0].slug,
+          )
         : null),
-  );
-  const [selectedEffort, setSelectedEffort] = useState<string>(
-    () => readMobileActionEffortOption(action.targetModelSelection) ?? "high",
   );
   const [workspaceMode, setWorkspaceMode] = useState<"root" | "worktree">("root");
   const [expandedPicker, setExpandedPicker] = useState<"permission" | "model" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const currentModelEntry =
-    availableModels.find(
-      (entry) =>
-        selectedModel &&
-        entry.instanceId === selectedModel.instanceId &&
-        entry.slug === selectedModel.model,
-    ) ?? availableModels[0];
+  const currentModelEntry = selectedModel
+    ? availableModels.find(
+        (entry) =>
+          entry.instanceId === selectedModel.instanceId && entry.slug === selectedModel.model,
+      )
+    : availableModels[0];
   const readOnlyModelEntry = action.targetModelSelection
     ? availableModels.find(
         (entry) =>
@@ -194,13 +183,20 @@ function MobileActionComposerSheetContent({
       )
     : undefined;
 
+  const activeReasoning = resolveActionModelReasoningState(providers, selectedModel);
+  const readOnlyReasoning = resolveActionModelReasoningState(
+    providers,
+    action.targetModelSelection,
+  );
+
   const activeModelDisplayName = selectedModel
     ? (currentModelEntry?.name ?? selectedModel.model)
     : gt`Default model`;
   const readOnlyModelDisplayName = action.targetModelSelection
     ? (readOnlyModelEntry?.name ?? action.targetModelSelection.model)
     : gt`Current model`;
-  const readOnlyEffortLabel = formatMobileActionEffortLabel(action.targetModelSelection);
+  const readOnlyEffortLabel =
+    readOnlyReasoning.currentLabel ?? formatActionEffortLabel(action.targetModelSelection);
 
   const activeRuntimeChoice =
     runtimeChoices.find((choice) => choice.mode === selectedRuntimeMode) ?? runtimeChoices[1]!;
@@ -228,17 +224,7 @@ function MobileActionComposerSheetContent({
     const launchOptions: BottegaActionLaunchOptions | undefined = isLaunch
       ? {
           runtimeMode: selectedRuntimeMode,
-          ...(selectedModel
-            ? {
-                modelSelection: {
-                  ...selectedModel,
-                  options: [
-                    ...(selectedModel.options ?? []).filter((opt) => opt.id !== "reasoningEffort"),
-                    { id: "reasoningEffort", value: selectedEffort },
-                  ],
-                } satisfies ModelSelection,
-              }
-            : {}),
+          ...(selectedModel ? { modelSelection: selectedModel } : {}),
           workspaceStrategy:
             workspaceMode === "worktree"
               ? { type: "worktree", baseRef: branchLabel }
@@ -251,6 +237,7 @@ function MobileActionComposerSheetContent({
       ...(isLaunch ? { editedTitle: draftTitle.trim() } : {}),
       ...(isFallback ? { fallbackLaunch: true } : {}),
       ...(launchOptions ? { launchOptions } : {}),
+      ...(!isLaunch ? { expectedTargetRuntimeMode: reviewedTargetRuntimeMode } : {}),
     });
     setSubmitting(false);
     if (!outcome.ok && outcome.errorMessage) {
@@ -269,6 +256,7 @@ function MobileActionComposerSheetContent({
           ? gt`This action was suggested in an earlier briefing.`
           : null);
   const isErrorNotice = Boolean(submitError || action.errorMessage);
+  const hasReasoningControl = activeReasoning.reasoningDescriptor !== null;
 
   return (
     <FitSheet
@@ -279,53 +267,62 @@ function MobileActionComposerSheetContent({
       footer={
         <View className="gap-2.5">
           {isLaunch && expandedPicker === "permission" ? (
-            <View className="gap-1 rounded-2xl border border-border bg-card p-2">
-              {runtimeChoices.map((choice) => {
-                const selected = choice.mode === selectedRuntimeMode;
-                const disabled = choice.disabledReason !== undefined;
-                return (
-                  <Pressable
-                    key={choice.mode}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected, disabled }}
-                    disabled={disabled}
-                    onPress={() => {
-                      setSelectedRuntimeMode(choice.mode);
-                      setExpandedPicker(null);
-                    }}
-                    className={cn(
-                      "flex-row items-center justify-between gap-2 rounded-xl px-3 py-2",
-                      selected && "bg-muted",
-                      disabled && "opacity-45",
-                    )}
-                  >
-                    <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                      <SymbolView
-                        name={RUNTIME_MODE_SYMBOL[choice.mode]}
-                        size={15}
-                        tintColorClassName="accent-foreground"
-                        type="monochrome"
-                      />
-                      <View className="min-w-0 flex-1">
-                        <AppText className="text-xs font-medium text-foreground">
-                          {resolveMessages(choice.label)}
-                        </AppText>
-                        <AppText numberOfLines={1} className="text-xs text-muted-foreground">
-                          {choice.disabledReason ?? resolveMessages(choice.description)}
-                        </AppText>
-                      </View>
-                    </View>
-                    {selected ? (
-                      <SymbolView
-                        name="checkmark"
-                        size={14}
-                        tintColorClassName="accent-foreground"
-                        type="monochrome"
-                      />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
+            <View className="rounded-2xl border border-border bg-card p-2">
+              <ScrollView
+                style={{ maxHeight: 240 }}
+                nestedScrollEnabled
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator
+              >
+                <View className="gap-1">
+                  {runtimeChoices.map((choice) => {
+                    const selected = choice.mode === selectedRuntimeMode;
+                    const disabled = choice.disabledReason !== undefined;
+                    return (
+                      <Pressable
+                        key={choice.mode}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected, disabled }}
+                        disabled={disabled}
+                        onPress={() => {
+                          setSelectedRuntimeMode(choice.mode);
+                          setExpandedPicker(null);
+                        }}
+                        className={cn(
+                          "flex-row items-center justify-between gap-2 rounded-xl px-3 py-2",
+                          selected && "bg-muted",
+                          disabled && "opacity-45",
+                        )}
+                      >
+                        <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                          <SymbolView
+                            name={RUNTIME_MODE_SYMBOL[choice.mode]}
+                            size={15}
+                            tintColorClassName="accent-foreground"
+                            type="monochrome"
+                          />
+                          <View className="min-w-0 flex-1">
+                            <AppText className="text-xs font-medium text-foreground">
+                              {resolveMessages(choice.label)}
+                            </AppText>
+                            <AppText numberOfLines={1} className="text-xs text-muted-foreground">
+                              {choice.disabledReason ?? resolveMessages(choice.description)}
+                            </AppText>
+                          </View>
+                        </View>
+                        {selected ? (
+                          <SymbolView
+                            name="checkmark"
+                            size={14}
+                            tintColorClassName="accent-foreground"
+                            type="monochrome"
+                          />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </ScrollView>
             </View>
           ) : null}
 
@@ -335,74 +332,104 @@ function MobileActionComposerSheetContent({
                 <AppText className="px-1 text-xs font-semibold text-muted-foreground">
                   {gt`Model`}
                 </AppText>
-                {availableModels.map((entry) => {
-                  const selected =
-                    selectedModel?.instanceId === entry.instanceId &&
-                    selectedModel?.model === entry.slug;
-                  return (
-                    <Pressable
-                      key={`${entry.instanceId}:${entry.slug}`}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected }}
-                      onPress={() =>
-                        setSelectedModel({ instanceId: entry.instanceId, model: entry.slug })
-                      }
-                      className={cn(
-                        "flex-row items-center justify-between rounded-xl px-2.5 py-2",
-                        selected && "bg-muted",
-                      )}
-                    >
-                      <AppText numberOfLines={1} className="text-xs font-medium text-foreground">
-                        {entry.name}
-                      </AppText>
-                      {selected ? (
-                        <SymbolView
-                          name="checkmark"
-                          size={13}
-                          tintColorClassName="accent-foreground"
-                          type="monochrome"
-                        />
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <View className="gap-1 border-t border-border pt-2">
-                <AppText className="px-1 text-xs font-semibold text-muted-foreground">
-                  {gt`Reasoning`}
-                </AppText>
-                <View className="flex-row flex-wrap gap-1.5">
-                  {(currentModelEntry?.efforts ?? DEFAULT_EFFORT_OPTIONS).map((effort) => {
-                    const selected = selectedEffort.toLowerCase() === effort.toLowerCase();
-                    return (
-                      <Pressable
-                        key={effort}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected }}
-                        onPress={() => {
-                          setSelectedEffort(effort);
-                          setExpandedPicker(null);
-                        }}
-                        className={cn(
-                          "rounded-full border px-3 py-1",
-                          selected
-                            ? "border-foreground bg-foreground"
-                            : "border-border bg-transparent",
-                        )}
-                      >
-                        <AppText
+                {/* Bounded scrollable catalog so long provider lists never push footer actions off-screen. */}
+                <ScrollView
+                  style={{ maxHeight: 220 }}
+                  nestedScrollEnabled
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator
+                >
+                  <View className="gap-1">
+                    {availableModels.map((entry) => {
+                      const selected =
+                        selectedModel?.instanceId === entry.instanceId &&
+                        selectedModel?.model === entry.slug;
+                      return (
+                        <Pressable
+                          key={`${entry.instanceId}:${entry.slug}`}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected }}
+                          onPress={() => {
+                            const nextSelection = buildDefaultActionModelSelection(
+                              providers,
+                              entry.instanceId,
+                              entry.slug,
+                            );
+                            setSelectedModel(nextSelection);
+                            if (
+                              !resolveActionModelReasoningState(providers, nextSelection)
+                                .reasoningDescriptor
+                            ) {
+                              setExpandedPicker(null);
+                            }
+                          }}
                           className={cn(
-                            "text-xs font-medium",
-                            selected ? "text-background" : "text-foreground",
+                            "flex-row items-center justify-between rounded-xl px-2.5 py-2",
+                            selected && "bg-muted",
                           )}
                         >
-                          {formatEffortDisplay(effort)}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                          <AppText
+                            numberOfLines={1}
+                            className="min-w-0 flex-1 text-xs font-medium text-foreground"
+                          >
+                            {entry.name}
+                          </AppText>
+                          {selected ? (
+                            <SymbolView
+                              name="checkmark"
+                              size={13}
+                              tintColorClassName="accent-foreground"
+                              type="monochrome"
+                            />
+                          ) : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
               </View>
+              {hasReasoningControl ? (
+                <View className="gap-1 border-t border-border pt-2">
+                  <AppText className="px-1 text-xs font-semibold text-muted-foreground">
+                    {gt`Reasoning`}
+                  </AppText>
+                  <View className="flex-row flex-wrap gap-1.5">
+                    {activeReasoning.selectableOptions.map((option) => {
+                      const selected = activeReasoning.currentValue === option.id;
+                      return (
+                        <Pressable
+                          key={option.id}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected }}
+                          onPress={() => {
+                            setSelectedModel((prev) =>
+                              prev
+                                ? applyActionModelReasoningValue(providers, prev, option.id)
+                                : prev,
+                            );
+                            setExpandedPicker(null);
+                          }}
+                          className={cn(
+                            "rounded-full border px-3 py-1",
+                            selected
+                              ? "border-foreground bg-foreground"
+                              : "border-border bg-transparent",
+                          )}
+                        >
+                          <AppText
+                            className={cn(
+                              "text-xs font-medium",
+                              selected ? "text-background" : "text-foreground",
+                            )}
+                          >
+                            {option.label}
+                          </AppText>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
             </View>
           ) : null}
 
@@ -463,9 +490,11 @@ function MobileActionComposerSheetContent({
                   <AppText numberOfLines={1} className="shrink text-xs font-medium text-foreground">
                     {activeModelDisplayName}
                   </AppText>
-                  <AppText className="text-xs text-muted-foreground">
-                    {formatEffortDisplay(selectedEffort)}
-                  </AppText>
+                  {activeReasoning.currentLabel ? (
+                    <AppText className="text-xs text-muted-foreground">
+                      {activeReasoning.currentLabel}
+                    </AppText>
+                  ) : null}
                 </Pressable>
               ) : (
                 <View className="min-w-0 flex-row items-center gap-1.5">
@@ -612,7 +641,7 @@ export function MobileActionComposerSheetHost() {
   const active = useAtomValue(mobileActiveActionSheetAtom);
   const action = useAtomValue(mobileActionCardsStoreAtom, (snapshot) => {
     if (!active) return null;
-    const scope = snapshot.scopes[mobileActionScopeKey(active.environmentId, active.threadId)];
+    const scope = snapshot.scopes[actionScopeKey(active.environmentId, active.threadId)];
     return scope?.actionsById[active.actionId] ?? null;
   });
   const executeAction = useMobileExecuteActionCard(
@@ -622,7 +651,7 @@ export function MobileActionComposerSheetHost() {
 
   if (!active || !action) return null;
 
-  const isLaunch = isMobileLaunchLikeAction(action);
+  const isLaunch = isLaunchLikeAction(action);
   const title = isLaunch
     ? gt`New thread`
     : action.kind === "followup_prompt"
@@ -637,7 +666,7 @@ export function MobileActionComposerSheetHost() {
       onClose={closeMobileActionComposerSheet}
     >
       <MobileActionComposerSheetContent
-        key={`${active.actionId}:${action.payloadDigest}`}
+        key={`${bottegaActionComposerResetKey(action)}:${active.confirmationRevision}`}
         environmentId={active.environmentId}
         threadId={active.threadId}
         action={action}
@@ -653,6 +682,7 @@ export function MobileActionComposerSheetHost() {
             editedTitle: submission.editedTitle,
             fallbackLaunch: submission.fallbackLaunch,
             launchOptions: submission.launchOptions,
+            expectedTargetRuntimeMode: submission.expectedTargetRuntimeMode,
           })
         }
       />

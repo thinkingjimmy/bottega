@@ -366,7 +366,7 @@
   "061db4286660c980": "Este dispositivo está offline",
   "0625920ba828a476": "Carregar mais respostas",
   "06377b5d61f6e8ce": "Desktop",
-  "063f85ef14d8b7e6": "Preview draft",
+  "063f85ef14d8b7e6": "Visualizar rascunho",
   "0645eef229b535b3": "Nenhuma fala foi detectada. Fale novamente e tente o ditado de novo.",
   "064952735a6b1186": "Espaçador",
   "064af21492c230de": "Não foi possível enviar sua resposta. Tente novamente.",
@@ -471,7 +471,7 @@
   "08155183d8929aa3": "Voltar",
   "08387e59694640ef": "Check your environment connections in Settings.",
   "083d5ea0ddfdc86c": "Não foi possível ler este arquivo.",
-  "0841b01882a1b6e2": "Switch between local workspace and a new worktree",
+  "0841b01882a1b6e2": "Alternar entre o workspace local e um novo worktree",
   "08423c29da470aa7": "Enviar mensagem",
   "08450a53b35a1bec": ["Atualizando ", ["count"], " ambientes…"],
   "084c02a1fa1468b4": [
@@ -862,7 +862,7 @@
   "0f1e41a02b11074e": "Remover chave de API compartilhada",
   "0f2b6eaef80ed06f": [["count"], " com limite"],
   "0f31682a17c49180": [["used"], "% usado"],
-  "0f31d85551fc79d0": "Edit message before sending…",
+  "0f31d85551fc79d0": "Editar mensagem antes de enviar…",
   "0f383e3376d7de0b": ["Verificando o acesso em ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " em ", ["environment"]],
   "0f504cbe523e5f00": "Até resolver",
@@ -2360,7 +2360,7 @@
   ],
   "270bc6ec122a3a2f": "Direcionamento aguardando o agente lê-lo depois que o comando em execução terminar",
   "271334d88b8554f9": "Falha ao atualizar o servidor.",
-  "27133e7b6b432531": "No connected environment.",
+  "27133e7b6b432531": "Nenhum ambiente conectado.",
   "2722434ea4c58f16": "Falha ao tentar clonar novamente",
   "272eb179bb3070e5": "A biblioteca de fotos não está disponível no momento.",
   "27322e827210ee7b": "Abrir discussão não resolvida na visão geral",
@@ -3428,7 +3428,7 @@
   "3993cda2f9c34815": "Os repositórios dentro da pasta deste projeto fazem parte dele assim que estão lá.",
   "39a66c878b4e7a04": "Não foi possível verificar a participação na pilha. Atualize antes de mesclar.",
   "39adbae8d6cc5a6e": ["em ", ["duration"]],
-  "39aec173ddca3634": "View reply",
+  "39aec173ddca3634": "Ver resposta",
   "39b198b273068df8": "Vinculando…",
   "39b2599ab56ad7c3": "Este arquivo pode estar ausente, sem suporte ou indisponível neste ambiente.",
   "39c50a06a75ce971": "90 d",
@@ -3625,7 +3625,7 @@
   "3be8820e21d6191e": "Ver terminais",
   "3c0b3799786c80b5": ["De “", ["parent"], "”: ", ["name"]],
   "3c1a42111c032ddc": "Ela aguarda você retomá-la.",
-  "3c1b66a2c683daa3": "Send",
+  "3c1b66a2c683daa3": "Enviar",
   "3c2bc9e956ca3e16": [
     "A última execução falhou: ",
     {
@@ -3745,7 +3745,7 @@
     ["actions"],
     "."
   ],
-  "3e38a1728bc3bed7": "Reasoning",
+  "3e38a1728bc3bed7": "Raciocínio",
   "3e3a40cbf9002768": "Não foi possível clonar",
   "3e4009e52983e6cb": ["Copiar ", ["command"]],
   "3e40d8b828e2990d": ["Verifique se o Bottega está em execução em ", ["host"], "."],
@@ -3822,7 +3822,7 @@
   "3f4816ce10ab1b3d": "Tela do iOS Simulator",
   "3f4c4394275ba960": ["Aguardando ", ["step"]],
   "3f4ff0cbfbaa6f2b": "Retomar meta",
-  "3f53742368378c5e": "Current model",
+  "3f53742368378c5e": "Modelo atual",
   "3f60320bf9dc8087": "Excluir",
   "3f7a4f552eb9ee75": "Conectado",
   "3f83762ec350f84b": ["O Bottega em ", ["host"], " não recebeu o login deste dispositivo"],
@@ -4383,7 +4383,7 @@
   "49413c094f376c9d": "Este ambiente não conseguiu informar o uso.",
   "49456d0b531c962d": "Ative o controle remoto naquele computador para usá-lo daqui.",
   "4959f93cc44b0b17": "Caminhos no estilo Windows só são compatíveis com ambientes Windows.",
-  "496074c30ad0194a": "Confirm and send",
+  "496074c30ad0194a": "Confirmar e enviar",
   "4969a1bfcb993ff3": "Use it from this phone",
   "496bff2884345755": [
     [
@@ -5212,7 +5212,7 @@
   "58e26374ba52ebca": ["Pasta de configuração do ", ["provider"]],
   "58eb132e69179c66": "Reconecte o ambiente para carregar a revisão.",
   "58eb9bf9b32663c0": "Crie subpastas, designs, apresentações ou tabelas Base diretamente neste projeto.",
-  "58eda1ca2b8deb24": "Could not execute action.",
+  "58eda1ca2b8deb24": "Não foi possível executar a ação.",
   "58f82f7100dc158f": ["Você parou após ", ["duration"]],
   "5906e2d9c2a37c35": ["'", ["name"], "' excede o limite de anexo de ", ["size"], "."],
   "5910fee0e62286fd": "Esta tarefa já foi executada mais de uma vez por minuto. Para salvar, é necessário um intervalo de pelo menos 1 minuto.",
@@ -5352,7 +5352,7 @@
   "5b5ace0d962333ba": "Inspecionando dados em cache…",
   "5b5b588ee3da3387": "Cancelar adiamento personalizado",
   "5b5ed7a7a3fd3c62": "Objetivo definido",
-  "5b5feb505186478b": "Model and reasoning effort",
+  "5b5feb505186478b": "Modelo e nível de raciocínio",
   "5b60debdda719afc": "Sem resposta no momento.",
   "5b6419104919e4c6": "Arquivos de tema precisam de um nome (48 caracteres ou menos).",
   "5b7a10450b9b39b8": "Nenhum resultado",
@@ -5534,7 +5534,7 @@
   "5f20ea4e1d582557": "Instalar CLI no computador",
   "5f26a635669705d3": "Ferramentas do Bottega",
   "5f26aef235acd5f7": "modo claro",
-  "5f3517413a3bb854": "New thread title…",
+  "5f3517413a3bb854": "Título da nova thread…",
   "5f452876d6f22e93": "Não foi possível criar a prova DPoP do token do relay.",
   "5f4b5c713e83e97f": "Terminais em execução",
   "5f57f3ac58f21b31": "Modo",
@@ -6175,7 +6175,7 @@
   "6a83bbe00d8ace94": ["'", ["name"], "' foi ignorado porque este servidor não suporta arquivos."],
   "6a89b55580e58502": "Buscar ambientes",
   "6a8a218eb3d45efb": "O arquivo local não está disponível. Anexe-o novamente.",
-  "6a8eb002d70c2a5f": "Default model",
+  "6a8eb002d70c2a5f": "Modelo padrão",
   "6aa38c9ff03e2b8f": [
     [
       "count",
@@ -7167,7 +7167,7 @@
     ["host"],
     " enviou uma atualização da configuração do servidor que este cliente não conseguiu ler."
   ],
-  "79b0864aa8274031": "Run",
+  "79b0864aa8274031": "Executar",
   "79b7c6cb7b5ba6e9": "3 opções",
   "79b89bde5872dc29": "Entre no Bottega Connect antes de adicionar ou recusar uma máquina.",
   "79be67c8885af022": "Reconectar",
@@ -7369,7 +7369,7 @@
   "7bb6892b74ef851f": "Não foi possível desativar o controle remoto deste computador:",
   "7bbe0419bcc804fa": "Não foi possível renomear a thread",
   "7bd4bc60d5154717": "Carregando alterações",
-  "7bf35980c3e7d115": "This action was suggested in an earlier briefing.",
+  "7bf35980c3e7d115": "Esta ação foi sugerida em um briefing anterior.",
   "7bfe6d72241ff293": "Filtros",
   "7c0f0a7a9d297cfa": "Atualizar status do repositório",
   "7c15527455d1ff2d": [
@@ -7740,7 +7740,7 @@
   "831c6136a8c83755": "O horário usa o fuso horário do ambiente, que pode ser diferente do seu celular.",
   "83297c79d5753217": "Este ambiente não está conectado.",
   "8331636ba4228be0": [["agent"], " (compartilhado)"],
-  "83415d81aad5dbb9": "Creating…",
+  "83415d81aad5dbb9": "Criando…",
   "8354df41546ca2a0": [
     [
       "term",
@@ -7978,7 +7978,7 @@
   "867c4eca1aa35e9d": "Alterações",
   "867fcf71df86d4e0": ["Conectando a ", ["environment"]],
   "86a8b19a5f0fe2f5": ["Tentativa ", ["progress"]],
-  "86ae5caa593f405f": "Project moving",
+  "86ae5caa593f405f": "Movendo projeto",
   "86b7869000313bf8": [
     "Sem revisões pendentes · ",
     [
@@ -8868,7 +8868,7 @@
   "92482884b20a2264": "Cancelar configurações da thread",
   "925784e5630d12ab": "Este app não está conectado a ela",
   "926484cbb3c88023": "Esta issue está fora do escopo de todos os projetos, então aqui ela é somente leitura.",
-  "92847123afd84c75": "Preview & send",
+  "92847123afd84c75": "Revisar e enviar",
   "928d3424675dfce4": [
     {
       "t": "Text",
@@ -8906,7 +8906,7 @@
   "932d6aea729f42bd": "Os planos ainda não estão ativados.",
   "93518930036bf744": "Thread ramificada",
   "9356ebdd147d1485": "Trocar a URL?",
-  "93578cfe5d20a3bc": "Send to",
+  "93578cfe5d20a3bc": "Enviar para",
   "93588122692ad0be": "Abrindo thread…",
   "935cb589bd5676b6": "Aprovado antes do último commit",
   "936d9a0e60f04dcf": [
@@ -9540,7 +9540,7 @@
     ]
   ],
   "9a70fa00bc48d579": "A thread original está arquivada. Inicie uma nova thread ou reabra a original para continuar editando.",
-  "9a726dafca1759f6": "Reply",
+  "9a726dafca1759f6": "Responder",
   "9a72bddd0bfab649": "Totais",
   "9a7af577fc282616": "Gera o nome completo sem prefixo ou sufixo adicional.",
   "9a835a956650e76e": "Nomes de branch dos worktrees",
@@ -10000,7 +10000,7 @@
       }
     ]
   ],
-  "a132ea5e51a516dc": "Send to thread",
+  "a132ea5e51a516dc": "Enviar para a thread",
   "a135458db20815f8": "Modelo local",
   "a13e24621d73dee1": [
     "O login deste dispositivo em ",
@@ -10148,7 +10148,7 @@
   "a33449919483e344": "Carregando mais pull requests",
   "a338ec1b5745c745": [["count"], "s"],
   "a341e665c0919cf8": [["step"], " está trabalhando"],
-  "a353748659f1663d": "Create thread and send",
+  "a353748659f1663d": "Criar thread e enviar",
   "a35685d9ad9de747": "Carregando ambientes na nuvem vinculados.",
   "a359bc4328ef13ba": ["Listada no arquivo de workspace · ", ["path"]],
   "a36c546f930bd744": "Começar com um exemplo",
@@ -10352,7 +10352,7 @@
   "a76a071c564dd82b": "Mesclado",
   "a7723be8b02333ac": "Sem pré-visualização para este arquivo",
   "a7795d3f8e482c38": ["Reabrir ", ["title"]],
-  "a780c1b51c861343": ["Permissions: ", ["mode"]],
+  "a780c1b51c861343": ["Permissões: ", ["mode"]],
   "a788b88c997a29aa": "Git indisponível",
   "a78c8455ab1af621": "Falha ao enviar a decisão de aprovação.",
   "a793f341a24b2f28": "Os dados em cache continuam disponíveis. O terminal vai carregar quando a conexão voltar.",
@@ -11347,7 +11347,7 @@
     ["target"],
     "."
   ],
-  "b8373e73100736e0": "Earlier briefing",
+  "b8373e73100736e0": "Briefing anterior",
   "b8434f1fce7a0d70": "Reabrir",
   "b85b2b5b53c9a874": "Outro ambiente respondeu",
   "b85f92fbcebef3f9": "Verificando provedores…",
@@ -11428,7 +11428,7 @@
     ]
   ],
   "b9ae8ebd3b9b0fa2": "O áudio fica neste dispositivo e é transcrito aqui.",
-  "b9c19444783017e5": "Action message",
+  "b9c19444783017e5": "Mensagem da ação",
   "b9c4c7d3dfe7987e": "Registro do cliente",
   "b9c75a1af7e185ed": "Extra",
   "b9cf50b7e7b1bc54": "Copiando contexto…",
@@ -11449,7 +11449,7 @@
     ["product"],
     ". As notificações começarão quando o registro for concluído."
   ],
-  "ba8d5d38bac36bdf": "Sent",
+  "ba8d5d38bac36bdf": "Enviado",
   "ba8e8fdf3b1af88d": [["label"], ": ", ["description"], " Isso não pode ser desfeito."],
   "ba8ee110f0416097": [
     [
@@ -11475,7 +11475,7 @@
   "bb1921b7d8586a4d": [["project"], " · Offline"],
   "bb2de4c542ba09b3": "Esta thread foi excluída ou não está mais disponível.",
   "bb39394924cd6ba0": "Não foi possível carregar o trabalho. Toque para tentar novamente.",
-  "bb3c6dfd5990a364": "Project moved",
+  "bb3c6dfd5990a364": "Projeto movido",
   "bb45f1f3e73b1a88": "Misto",
   "bb48cde32e9806cb": "Fechar inspetor",
   "bb53479ab88146fa": "Não foi possível alterar o viewport",
@@ -11787,7 +11787,7 @@
   "c0099ed3c14dc372": "Outro computador desta conta ativou o controle remoto primeiro.",
   "c00fece8b9e39d92": "Carregando atividade anterior…",
   "c014d27805c34e8e": ["atribuiu a ", ["person"]],
-  "c01ab1d4ea65a399": "Draft only",
+  "c01ab1d4ea65a399": "Somente rascunho",
   "c04f14e1b85eb47f": [
     [
       "count",
@@ -12487,7 +12487,7 @@
   "cc219dda86f357ab": "Retoma as threads interrompidas após uma atualização ou reinicialização.",
   "cc274ca68179cb42": "Acesso dos agentes ao navegador",
   "cc40fa7b1a0a2f5b": "Salvar esta chave de forma privada?",
-  "cc420335d4578fab": "The original thread is archived or unavailable. Confirm to start a new thread in the same project.",
+  "cc420335d4578fab": "A thread original foi arquivada ou está indisponível. Confirme para iniciar uma nova thread no mesmo projeto.",
   "cc499174112e9433": "Falhando",
   "cc49f30722bb861a": "A transcrição de voz não suporta nenhum dos seus idiomas.",
   "cc4f9fbfd2386384": [
@@ -13393,7 +13393,7 @@
   "d9c969ed5c516772": "Outros com fio",
   "d9d985895fec59a3": "Suas configurações do Claude desativam o modo automático.",
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
-  "d9e1765307098ba6": "Started",
+  "d9e1765307098ba6": "Iniciado",
   "d9f2653c30769c69": "Crie uma tarefa para iniciar uma nova sessão de programação.",
   "d9f6965d342cec70": "Versão do app",
   "d9fb5f81e4193e31": "Não enviado",
@@ -14019,7 +14019,7 @@
   "e2428d6c91729176": ["Abrir pré-visualização em tela cheia de ", ["name"]],
   "e24e37b097fc521a": ["Abrir no ", ["editor"]],
   "e24e7413a7f190ff": "A entrada de voz usa o primeiro microfone conectado desta lista. Um microfone com fio ou Bluetooth é adicionado pelo nome na primeira vez que você dita com ele conectado; até lá, ele fica em Outros. Deslize para a esquerda em um microfone com nome para esquecê-lo. O Android ainda pode usar outro microfone se o preferido não puder ser roteado.",
-  "e24fb63f0a9102eb": "New thread title",
+  "e24fb63f0a9102eb": "Título da nova thread",
   "e25a7a45eabb4287": "Cor personalizada",
   "e2609c7786505d7f": "Falha ao solicitar as permissões de notificação.",
   "e2688849f060f4c9": [
@@ -14258,7 +14258,7 @@
   "e697bbad1db9f49c": [["count"], " prontos"],
   "e69cef7d18483f7d": "Tamanho de fonte personalizado",
   "e6a12b29a5c2e085": "Pesquisar pacotes",
-  "e6a303e4c6bade09": "View thread",
+  "e6a303e4c6bade09": "Ver thread",
   "e6b6d7c2d3ae4edf": ["Verificações, ", ["summary"]],
   "e6ba1e177afbaf94": "Ela expirou ou foi respondida em outro lugar.",
   "e6bbd3172ca966b4": "Sistema",
@@ -14460,7 +14460,7 @@
   "e97081b544864b59": "Fazer commit",
   "e97a2d246812a23c": "Imagem indisponível",
   "e97d4e7821636f8b": "Salvo. Digite para substituir.",
-  "e99415bce01b1962": "Created",
+  "e99415bce01b1962": "Criado",
   "e99e4f88c2647948": "Envie ou dispense as mensagens pendentes do convidado na thread antes de criar um novo link.",
   "e9a32d3bc6c4b17d": "Abaixo do ritmo",
   "e9ad5923798dfaa4": "Ocultar navegador de arquivos",
@@ -15688,7 +15688,7 @@
   ],
   "fe999572b8ed6fe7": "Este esboço é grande demais para anexar.",
   "feb51d2aa0bc4416": "Novo projeto",
-  "feb5e9101eaf532a": "Original thread archived",
+  "feb5e9101eaf532a": "Thread original arquivada",
   "feb74aaaa671c005": "Esse horário já passou. Escolha outro horário.",
   "febd60fc49e52e52": ["Túnel de ", ["host"]],
   "fec209115d4b4c5c": "Mais antigos primeiro",

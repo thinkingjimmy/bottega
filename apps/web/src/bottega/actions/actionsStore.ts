@@ -1,13 +1,15 @@
 /**
- * [INPUT]: Live stream-reduced action scopes (`actionsRpc.ts`), Effect Atom registry, and user execution commands.
- * [OUTPUT]: Reactive store hooks for scoped action cards, H1 dialog modal state, optimistic/TOCTOU cache updates, and unified execution/navigation actions.
- * [POS]: Shared reactive state layer connecting `ChatInlineActionCard` and `ActionComposerDialog`.
+ * [INPUT]: Live stream-reduced action scopes (`actionsRpc.ts`), Effect Atom registry, timeline revealers, and user execution commands.
+ * [OUTPUT]: Reactive store hooks for scoped action cards, H1 dialog modal state, per-pane timeline run revealers, optimistic/TOCTOU cache updates, and unified activation/execution/navigation actions.
+ * [POS]: Shared reactive state layer connecting `ChatInlineActionCard`, `ActionComposerDialog`, and `MessagesTimeline`.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import type { LegendListRef } from "@legendapp/list/react";
+import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
   baseTableRoute,
@@ -16,22 +18,29 @@ import {
   type BottegaActionLaunchOptions,
   type BottegaActionView,
 } from "@t3tools/contracts/bottega";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { useNavigate } from "@tanstack/react-router";
 import * as Atom from "effect/reactivity/Atom";
 import { useGT } from "gt-react";
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 
+import {
+  TIMELINE_MINIMAP_TARGET_OFFSET,
+  type MessagesTimelineRow,
+} from "~/components/chat/MessagesTimeline.logic";
 import { randomUUID } from "~/lib/utils";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 
 import {
   actionScopeKey,
-  defaultActionLaunchTitle,
-  defaultActionMessageText,
   EMPTY_REDUCED_THREAD_ACTION_STATE,
   extractBottegaActionRpcError,
+  findTimelineRowIndexForRun,
+  initialMessageForAction,
+  initialTitleForAction,
   isActionScopedToThread,
+  resolveBottegaActionActivationPlan,
   type ReducedThreadActionState,
 } from "./actions.logic";
 import { actionsExecute, actionsSubscribe } from "./actionsRpc";
@@ -51,6 +60,7 @@ export interface ActiveActionComposerState {
   readonly draftMessage: string;
   readonly draftTitle: string;
   readonly previewReason?: string | undefined;
+  readonly confirmationRevision: number;
 }
 
 export const actionCardsStoreAtom = Atom.make<ActionCardsStoreSnapshot>(
@@ -67,6 +77,77 @@ const preservedDraftsByActionKey = new Map<
   string,
   { readonly draftMessage: string; readonly draftTitle: string }
 >();
+
+let nextConfirmationRevision = 1;
+
+/** Per-pane timeline run revealers keyed by `routeThreadKey` (`${environmentId}:${threadId}`). */
+const runRevealersByThreadKey = new Map<
+  string,
+  Set<(runId: RunId | null | undefined) => boolean>
+>();
+
+function registerBottegaActionRunRevealer(
+  routeThreadKey: string,
+  reveal: (runId: RunId | null | undefined) => boolean,
+): () => void {
+  let set = runRevealersByThreadKey.get(routeThreadKey);
+  if (!set) {
+    set = new Set();
+    runRevealersByThreadKey.set(routeThreadKey, set);
+  }
+  set.add(reveal);
+  return () => {
+    const current = runRevealersByThreadKey.get(routeThreadKey);
+    if (!current) return;
+    current.delete(reveal);
+    if (current.size === 0) {
+      runRevealersByThreadKey.delete(routeThreadKey);
+    }
+  };
+}
+
+function revealBottegaActionRun(
+  environmentId: EnvironmentId,
+  threadId: ThreadId,
+  runId: RunId | null | undefined,
+): boolean {
+  const key = scopedThreadKey(scopeThreadRef(environmentId, threadId));
+  const revealers = runRevealersByThreadKey.get(key);
+  if (!revealers || revealers.size === 0) return false;
+  let revealed = false;
+  for (const reveal of revealers) {
+    if (reveal(runId)) {
+      revealed = true;
+    }
+  }
+  return revealed;
+}
+
+/**
+ * Registers the mounted `MessagesTimeline` instance so `"View reply"` scrolls the source thread's
+ * own virtualized list to `result.targetRunId` (even across split panes).
+ */
+export function useBottegaActionRunRevealer(
+  routeThreadKey: string,
+  rows: ReadonlyArray<MessagesTimelineRow>,
+  listRef: RefObject<LegendListRef | null>,
+): void {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this pane's virtualized timeline so follow-up receipts reveal their reply row
+  useEffect(() => {
+    return registerBottegaActionRunRevealer(routeThreadKey, (runId) => {
+      const list = listRef.current;
+      if (!list || rows.length === 0) return false;
+      const runIndex = findTimelineRowIndexForRun(rows, runId);
+      const targetIndex = runIndex >= 0 ? runIndex : rows.length - 1;
+      void list.scrollToIndex({
+        index: targetIndex,
+        animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+      });
+      return true;
+    });
+  }, [routeThreadKey, rows, listRef]);
+}
 
 export function syncThreadActionsScope(
   environmentId: EnvironmentId,
@@ -109,13 +190,15 @@ export function openActionComposerDialog(input: {
 }): void {
   const draftKey = `${input.environmentId}:${input.action.actionId}`;
   const preserved = preservedDraftsByActionKey.get(draftKey);
+  nextConfirmationRevision += 1;
   appAtomRegistry.set(activeActionComposerAtom, {
     environmentId: input.environmentId,
     threadId: input.threadId,
     actionId: input.action.actionId,
-    draftMessage: preserved?.draftMessage ?? defaultActionMessageText(input.action),
-    draftTitle: preserved?.draftTitle ?? defaultActionLaunchTitle(input.action),
+    draftMessage: preserved?.draftMessage ?? initialMessageForAction(input.action),
+    draftTitle: preserved?.draftTitle ?? initialTitleForAction(input.action),
     ...(input.previewReason ? { previewReason: input.previewReason } : {}),
+    confirmationRevision: nextConfirmationRevision,
   });
 }
 
@@ -220,9 +303,12 @@ export function useNavigateToActionTarget(environmentId: EnvironmentId | null) {
     const envSearch = environmentId === primaryEnvironmentId ? {} : { environmentId };
 
     if (action.kind === "followup_prompt") {
-      // Scroll smoothly toward the latest reply in the current thread viewport.
-      const timeline = document.querySelector<HTMLElement>("[data-assistant-citation-viewport]");
-      timeline?.scrollTo({ top: timeline.scrollHeight, behavior: "smooth" });
+      if (!revealBottegaActionRun(environmentId, action.sourceThreadId, result?.targetRunId)) {
+        void navigate({
+          to: "/$environmentId/$threadId",
+          params: { environmentId, threadId: action.sourceThreadId },
+        });
+      }
       return;
     }
 
@@ -292,6 +378,7 @@ export function useExecuteActionCard(
     readonly editedTitle?: string | undefined;
     readonly fallbackLaunch?: boolean | undefined;
     readonly launchOptions?: BottegaActionLaunchOptions | undefined;
+    readonly expectedTargetRuntimeMode?: RuntimeMode | null | undefined;
   }): Promise<{
     readonly ok: boolean;
     readonly previewRequired?: boolean;
@@ -312,6 +399,9 @@ export function useExecuteActionCard(
       ...(params.editedTitle !== undefined ? { editedTitle: params.editedTitle } : {}),
       ...(params.fallbackLaunch ? { fallbackLaunch: true } : {}),
       ...(params.launchOptions ? { launchOptions: params.launchOptions } : {}),
+      ...(params.expectedTargetRuntimeMode !== undefined
+        ? { expectedTargetRuntimeMode: params.expectedTargetRuntimeMode }
+        : {}),
     };
 
     const result = await runAtomCommand(
@@ -335,17 +425,8 @@ export function useExecuteActionCard(
     if (parsed?.action) {
       upsertActionCardInStore(environmentId, parsed.action);
     }
-    if (parsed?.code === "PREVIEW_REQUIRED") {
-      // Smooth TOCTOU upgrade: open H1 dialog immediately with the authoritative target metadata.
-      openActionComposerDialog({
-        environmentId,
-        threadId,
-        action: parsed.action ?? action,
-        previewReason: parsed.message,
-      });
-      return { ok: false, previewRequired: true, errorMessage: parsed.message };
-    }
-    if (parsed?.code === "PAYLOAD_DIGEST_MISMATCH") {
+    if (parsed?.code === "PREVIEW_REQUIRED" || parsed?.code === "PAYLOAD_DIGEST_MISMATCH") {
+      // Smooth TOCTOU upgrade: reopen/refresh H1 dialog immediately with authoritative target metadata.
       openActionComposerDialog({
         environmentId,
         threadId,
@@ -359,5 +440,38 @@ export function useExecuteActionCard(
       ok: false,
       errorMessage: parsed?.message ?? gt`Could not execute action.`,
     };
+  };
+}
+
+/**
+ * Shared activation hook used by both standalone cards (`ChatInlineActionCard`) and inline
+ * prose capsules (`ChatInlineActionPill`) so read-only `open_target` navigation, completed
+ * receipts, hard-stale guards, preview confirmation, and direct execution behave identically.
+ */
+export function useActivateActionCard(
+  environmentId: EnvironmentId | null,
+  threadId: ThreadId | null,
+  canOperateHost: boolean,
+) {
+  const executeAction = useExecuteActionCard(environmentId, threadId);
+  const navigateToTarget = useNavigateToActionTarget(environmentId);
+
+  return (action: BottegaActionView) => {
+    if (!environmentId || !threadId) return;
+    const plan = resolveBottegaActionActivationPlan(action, canOperateHost);
+    switch (plan) {
+      case "noop":
+        return;
+      case "navigate_receipt":
+      case "navigate_local":
+        navigateToTarget(action, action.result);
+        return;
+      case "open_preview":
+        openActionComposerDialog({ environmentId, threadId, action });
+        return;
+      case "execute_direct":
+        void executeAction({ action, executionIntent: "direct" });
+        return;
+    }
   };
 }

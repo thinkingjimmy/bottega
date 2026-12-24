@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Live scoped `BottegaActionView`, thread/environment context, streaming state, and HAST action links from `ChatMarkdown`.
- * [OUTPUT]: Desktop/Web A2 two-row hairline gallery card (`ChatInlineActionCard`), pure presentational view (`ChatInlineActionCardView`), inline fallback chip, and standalone paragraph/anchor adapters for `ChatMarkdown.tsx`.
+ * [OUTPUT]: Desktop/Web A2 two-row hairline gallery card (`ChatInlineActionCard`), pure presentational view (`ChatInlineActionCardView`), inline fallback chip, and single-call Markdown node adapters for `ChatMarkdown.tsx`.
  * [POS]: Web/Desktop P0 In-Place Action Cards UI rendered directly beneath relevant Markdown sections.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,8 +8,11 @@
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { BottegaActionView } from "@t3tools/contracts/bottega";
+import { parseBottegaActionHref } from "@t3tools/shared/bottega/actionLinks";
 import { useGT, useMessages } from "gt-react";
+import type { Element as HastElement } from "hast";
 import { AlertCircleIcon, ArrowUpRightIcon, CheckIcon, SlidersHorizontalIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { ProjectMonogram } from "~/components/ProjectMonogram";
@@ -23,13 +26,16 @@ import { useProject } from "~/state/entities";
 
 import {
   type ExtractedHastActionLink,
+  extractStandaloneActionLinksFromHast,
   formatActionMarkdownCopy,
-  isFallbackLaunchAction,
+  hastActionPlainText,
+  isBottegaActionHardUnrecoverable,
+  isFallbackLaunchCandidate,
   isLaunchLikeAction,
 } from "./actions.logic";
 import {
   openActionComposerDialog,
-  useExecuteActionCard,
+  useActivateActionCard,
   useNavigateToActionTarget,
   useScopedActionCard,
 } from "./actionsStore";
@@ -89,7 +95,7 @@ export function ChatInlineActionCardView({
   const isFailed = action.status === "failed";
   const isHardStale = action.staleness.kind === "hard";
   const isSoftStale = action.staleness.kind === "soft";
-  const isFallback = isFallbackLaunchAction(action);
+  const isFallback = isFallbackLaunchCandidate(action);
   const isLaunch = isLaunchLikeAction(action);
   const mustPreview = action.requiresPreview;
 
@@ -235,7 +241,7 @@ export function ChatInlineActionCardView({
               : gt`Run`;
 
   const executingLabel = isLaunch ? gt`Creating…` : gt`Sending…`;
-  const disabledHardUnrecoverable = isHardStale && !isFallback && !isOpen;
+  const disabledHardUnrecoverable = isBottegaActionHardUnrecoverable(action);
   const handleCardHit = () => {
     if (isExecuting || disabledHardUnrecoverable) return;
     if (isOpen) {
@@ -311,10 +317,10 @@ export function ChatInlineActionCardView({
         {isOpen ? (
           <button
             type="button"
-            disabled={isHardStale}
+            disabled={disabledHardUnrecoverable}
             onClick={(event) => {
               event.stopPropagation();
-              onDirectExecute();
+              if (!disabledHardUnrecoverable) onDirectExecute();
             }}
             className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default disabled:opacity-45"
           >
@@ -414,7 +420,7 @@ function ChatInlineActionCard({
   readonly isStreaming?: boolean | undefined;
 }) {
   const { action } = useScopedActionCard(environmentId, threadId, actionId);
-  const executeAction = useExecuteActionCard(environmentId, threadId);
+  const activateAction = useActivateActionCard(environmentId, threadId, canOperateHost);
   const navigateToTarget = useNavigateToActionTarget(environmentId);
 
   // Defense Layer 2 & Guest read-only view: unregistered / cross-thread / non-operator mutating
@@ -447,16 +453,7 @@ function ChatInlineActionCard({
       environmentId={environmentId}
       action={action}
       isStreaming={isStreaming}
-      onDirectExecute={() => {
-        if (!canOperateHost && action.kind === "open_target") {
-          navigateToTarget(action, action.result);
-          return;
-        }
-        void executeAction({
-          action,
-          executionIntent: "direct",
-        });
-      }}
+      onDirectExecute={() => activateAction(action)}
       onOpenPreview={() => {
         openActionComposerDialog({
           environmentId,
@@ -475,7 +472,7 @@ function ChatInlineActionCard({
  * Renders a standalone Markdown paragraph/list item containing 1-2 Bottega action anchors as
  * in-place A2 gallery cards (stacked cleanly when 2 anchors appear together).
  */
-export function ChatInlineActionGroup({
+function ChatInlineActionGroup({
   links,
   environmentId,
   threadId,
@@ -507,9 +504,10 @@ export function ChatInlineActionGroup({
 
 /**
  * Discreet inline capsule fallback when a valid Bottega action link is mixed into ordinary prose.
- * Unregistered / cross-thread / non-operator links still degrade silently to plain muted text.
+ * Shares subscription, read-only local navigation, receipt handling, and hard-stale guards with
+ * standalone cards.
  */
-export function ChatInlineActionPill({
+function ChatInlineActionPill({
   environmentId,
   threadId,
   actionId,
@@ -525,7 +523,7 @@ export function ChatInlineActionPill({
   readonly isStreaming: boolean;
 }) {
   const { action } = useScopedActionCard(environmentId, threadId, actionId);
-  const executeAction = useExecuteActionCard(environmentId, threadId);
+  const activateAction = useActivateActionCard(environmentId, threadId, canOperateHost);
 
   if (
     !action ||
@@ -544,19 +542,16 @@ export function ChatInlineActionPill({
     );
   }
 
+  const disabled =
+    isStreaming || action.status === "executing" || isBottegaActionHardUnrecoverable(action);
+
   return (
     <button
       type="button"
-      disabled={isStreaming || action.status === "executing"}
+      disabled={disabled}
       data-bottega-non-citation="true"
       data-markdown-copy={formatActionMarkdownCopy(action)}
-      onClick={() => {
-        if (action.requiresPreview || action.status === "failed") {
-          openActionComposerDialog({ environmentId, threadId, action });
-        } else {
-          void executeAction({ action, executionIntent: "direct" });
-        }
-      }}
+      onClick={() => activateAction(action)}
       className="mx-0.5 inline-flex h-6 cursor-pointer items-center gap-1 rounded-full bg-muted/75 px-2.5 align-baseline text-xs font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground disabled:cursor-default disabled:opacity-60"
     >
       {action.status === "done" ? (
@@ -564,5 +559,54 @@ export function ChatInlineActionPill({
       ) : null}
       <span>{action.label}</span>
     </button>
+  );
+}
+
+export interface ChatMarkdownActionRenderContext {
+  readonly environmentId: EnvironmentId | null;
+  readonly threadId: ThreadId | null;
+  readonly canOperateHost: boolean;
+  readonly isStreaming: boolean;
+}
+
+/**
+ * Single-call adapter for inherited `ChatMarkdown.tsx` `<p>` / `<li>` renderers.
+ */
+export function renderBottegaActionGroupForNode(
+  node: HastElement | undefined,
+  ctx: ChatMarkdownActionRenderContext,
+): ReactNode | null {
+  const links = extractStandaloneActionLinksFromHast(node);
+  if (!links) return null;
+  return (
+    <ChatInlineActionGroup
+      links={links}
+      environmentId={ctx.environmentId}
+      threadId={ctx.threadId}
+      canOperateHost={ctx.canOperateHost}
+      isStreaming={ctx.isStreaming}
+    />
+  );
+}
+
+/**
+ * Single-call adapter for inherited `ChatMarkdown.tsx` `<a>` renderer.
+ */
+export function renderBottegaActionPillForHref(
+  href: string | undefined,
+  node: HastElement | undefined,
+  ctx: ChatMarkdownActionRenderContext,
+): ReactNode | null {
+  const parsed = href ? parseBottegaActionHref(href) : null;
+  if (!parsed) return null;
+  return (
+    <ChatInlineActionPill
+      environmentId={ctx.environmentId}
+      threadId={ctx.threadId}
+      actionId={parsed.actionId}
+      fallbackLabel={hastActionPlainText(node).trim() || parsed.actionId}
+      canOperateHost={ctx.canOperateHost}
+      isStreaming={ctx.isStreaming}
+    />
   );
 }

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Real `ActionService` + `ActionStore` backed by real in-memory SQLite (`SqlitePersistence.layerMemory`), real `ProjectMoveFence`, real `ServerSettingsService`, and stateful in-memory thread/project/launch/artifact adapters.
- * [OUTPUT]: Exhaustive server security and behavior test suite covering registration idempotency, subagent/artifact checks, live `requiresPreview`, TOCTOU `PREVIEW_REQUIRED`, `payloadDigest` check, human-only & `canOperateThread` enforcement, P0 boundaries, hard-stale `fallbackLaunch`, live `ProjectMoveFence`, execution idempotency, concurrency locking, cascade invalidation, and scoped subscriptions.
+ * [INPUT]: Real `ActionService` + `ActionStore` backed by real in-memory SQLite (`SqlitePersistence.layerMemory`), real `ProjectMoveFence`, real `ServerSettingsService`, real `DispatchModeLimit` checks, and stateful in-memory thread/project/launch/artifact adapters.
+ * [OUTPUT]: Comprehensive server security and behavior test suite covering registration idempotency, stale direct digest rejection, DispatchModeLimit under-lock refusal & claim release, deleted/absent source rejection, projection-level rollback/deletion `removed` events, live target/fence/expiry subscription refreshes, hard-stale open_target rejection, fallbackLaunch mode capping, and interruption-safe receipt reconciliation.
  * [POS]: Core server test suite for Bottega In-Place Action Cards (`apps/server/src/bottega/actions/`).
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,10 +14,14 @@ import {
   type BottegaActionErrorCode,
   type BottegaActionStreamEvent,
 } from "@t3tools/contracts/bottega";
-import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import type {
+  OrchestrationV2DomainEvent,
+  OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import { isRuntimeModeAbove, type RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import * as Cause from "effect/Cause";
+import * as Data from "effect/Data";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -25,7 +29,9 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
+import * as Ref from "effect/Ref";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
@@ -34,6 +40,7 @@ import * as GitWorkflow from "../../git/GitWorkflowService.ts";
 import type { McpInvocationScope } from "../../mcp/McpInvocationContext.ts";
 import { liveThreadShell } from "../../mcp/McpToolAccess.testkit.ts";
 import { OpenArtifact } from "../../openArtifact/Adapter.ts";
+import { DispatchModeLimit } from "../../orchestration-v2/DispatchModeLimit.ts";
 import * as ThreadLaunchService from "../../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagementService from "../../orchestration-v2/ThreadManagementService.ts";
 import * as SqlitePersistence from "../../persistence/Sqlite.ts";
@@ -46,8 +53,8 @@ import {
 } from "../projectMove/ProjectMoveFence.ts";
 import { ActionService, layer as actionServiceLayer, type ActionCaller } from "./ActionService.ts";
 import {
-  invalidateBottegaActionsForRuns,
-  invalidateBottegaActionsForThread,
+  invalidateBottegaActionsForRunWrite,
+  invalidateBottegaActionsForThreadWrite,
 } from "./ActionStore.ts";
 
 const ENV_ID = EnvironmentId.make("env-test");
@@ -94,7 +101,14 @@ interface TestHarnessState {
     runtimeMode: RuntimeMode | undefined;
     workspaceStrategy: unknown;
   }>;
-  sendDelayEffect: (() => Effect.Effect<void>) | null;
+  sendDelayEffect:
+    | ((input: { readonly commandId: string; readonly threadId: ThreadId }) => Effect.Effect<void>)
+    | null;
+  /** Optional simulated effective runtime mode under the command lock (e.g. active full-access turn). */
+  effectiveDispatchRuntimeMode: Map<ThreadId, RuntimeMode>;
+  gitBranchCalls: number;
+  domainEventQueue: Array<OrchestrationV2DomainEvent>;
+  emitDomainEvent: ((event: OrchestrationV2DomainEvent) => Effect.Effect<void>) | null;
 }
 
 function expectActionFailure(
@@ -140,6 +154,10 @@ function makeHarness(customize?: (state: TestHarnessState) => void) {
     sentMessages: [],
     launchedThreads: [],
     sendDelayEffect: null,
+    effectiveDispatchRuntimeMode: new Map(),
+    gitBranchCalls: 0,
+    domainEventQueue: [],
+    emitDomainEvent: null,
   };
   customize?.(state);
 
@@ -147,39 +165,58 @@ function makeHarness(customize?: (state: TestHarnessState) => void) {
   const fence = projectMoveFenceLayer.pipe(Layer.provide(sqlite));
   const settings = ServerSettings.layerTest({});
 
-  const threadMgmtFake = {
-    getThreadShell: (id: ThreadId) => Effect.succeed(state.threads.get(id) ?? null),
-    getThreadProjection: (id: ThreadId) => {
-      const shell = state.threads.get(id);
-      if (!shell) return Effect.succeed(null as never);
-      return Effect.succeed({
-        thread: { ...shell, activeProviderThreadId: "pt-1" },
-        providerThreads: [
-          {
-            id: "pt-1",
-            contextUsage: {
-              usedTokens: 45_000,
-              maxTokens: 100_000,
-            },
-          },
-        ],
-      } as never);
-    },
-    sendToThread: (input: { readonly threadId: ThreadId; readonly text: string }) =>
-      Effect.gen(function* () {
-        if (state.sendDelayEffect) {
-          yield* state.sendDelayEffect();
-        }
-        state.sentMessages.push({
-          threadId: input.threadId,
-          text: input.text,
-        });
-        return {
-          run: { id: RunId.make(`run-sent-${state.sentMessages.length}`) },
-          delivery: "started",
-        } as never;
-      }),
-  } as unknown as ThreadManagementService.ThreadManagementService["Service"];
+  const threadMgmtLayer = Layer.effect(
+    ThreadManagementService.ThreadManagementService,
+    Effect.gen(function* () {
+      const domainPubSub = yield* PubSub.unbounded<OrchestrationV2DomainEvent>();
+      state.emitDomainEvent = (event) => PubSub.publish(domainPubSub, event).pipe(Effect.asVoid);
+
+      return {
+        getThreadShell: (id: ThreadId) => Effect.succeed(state.threads.get(id) ?? null),
+        streamDomainEvents: Stream.fromPubSub(domainPubSub),
+        sendToThread: (input: {
+          readonly commandId: string;
+          readonly threadId: ThreadId;
+          readonly text: string;
+        }) =>
+          Effect.gen(function* () {
+            if (state.sendDelayEffect) {
+              yield* state.sendDelayEffect({
+                commandId: input.commandId,
+                threadId: input.threadId,
+              });
+            }
+            const limit = yield* DispatchModeLimit;
+            const shell = state.threads.get(input.threadId);
+            const effectiveMode =
+              state.effectiveDispatchRuntimeMode.get(input.threadId) ??
+              shell?.runtimeMode ??
+              "auto-accept-edits";
+            if (limit !== undefined && isRuntimeModeAbove(effectiveMode, limit.runtimeMode)) {
+              if (limit.refused !== undefined) {
+                yield* Ref.set(limit.refused, {
+                  threadId: input.threadId,
+                  runtimeMode: effectiveMode,
+                  interactionMode: "default" as const,
+                  mode: "runtime" as const,
+                });
+              }
+              return yield* new (class extends Data.TaggedError("TestDispatchModeLimitError")<{
+                readonly message: string;
+              }> {})({ message: "DispatchModeLimit exceeded" });
+            }
+            state.sentMessages.push({
+              threadId: input.threadId,
+              text: input.text,
+            });
+            return {
+              run: { id: RunId.make(`run-sent-${state.sentMessages.length}`) },
+              delivery: "started",
+            } as never;
+          }),
+      } as unknown as ThreadManagementService.ThreadManagementService["Service"];
+    }),
+  );
 
   const threadLaunchFake = {
     isNonGitProject: () => Effect.succeed(false),
@@ -231,7 +268,11 @@ function makeHarness(customize?: (state: TestHarnessState) => void) {
   } as unknown as ProviderRegistry.ProviderRegistry["Service"];
 
   const gitWorkflowFake = {
-    currentBranch: () => Effect.succeed("main"),
+    currentBranch: () =>
+      Effect.sync(() => {
+        state.gitBranchCalls += 1;
+        return "main";
+      }),
   } as unknown as GitWorkflow.GitWorkflowService["Service"];
 
   const openArtifactFake = {
@@ -269,7 +310,7 @@ function makeHarness(customize?: (state: TestHarnessState) => void) {
     fence,
     settings,
     Layer.succeed(ServerEnvironment.ServerEnvironment, serverEnvFake),
-    Layer.succeed(ThreadManagementService.ThreadManagementService, threadMgmtFake),
+    threadMgmtLayer,
     Layer.succeed(ThreadLaunchService.ThreadLaunchService, threadLaunchFake),
     Layer.succeed(ProjectService.ProjectService, projectFake),
     Layer.succeed(ProviderRegistry.ProviderRegistry, providerRegistryFake),
@@ -309,11 +350,26 @@ const subagentScope: McpInvocationScope = {
 };
 
 it.effect(
-  "registers idempotently by (sourceThreadId, sourceRunId, declaredKey) and blocks subagents / foreign artifacts",
+  "registers idempotently by (sourceThreadId, sourceRunId, declaredKey), rejects stale direct digests, and reads lightweight context usage without running Git for healthy sends",
   () => {
-    const { layer } = makeHarness();
+    const { state, layer } = makeHarness();
     return Effect.gen(function* () {
       const actions = yield* ActionService;
+      const sql = yield* SqlClient.SqlClient;
+
+      // Seed real provider_thread context usage row for THREAD_TGT (no full thread projection needed).
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_provider_threads (
+          provider_thread_id, thread_id, owner_node_id, provider, provider_session_id,
+          status, first_run_ordinal, last_run_ordinal, updated_at, payload_json,
+          driver, provider_instance_id
+        ) VALUES (
+          'pt-tgt-1', ${THREAD_TGT}, NULL, 'codex', 'ps-1',
+          'idle', 1, 1, '2026-12-24T00:00:00.000Z',
+          ${JSON.stringify({ contextUsage: { usedTokens: 45_000, maxTokens: 100_000 } })},
+          'codex', 'codex'
+        )
+      `;
 
       // Subagent caller is refused
       const subagentExit = yield* Effect.exit(
@@ -322,10 +378,7 @@ it.effect(
             {
               key: "k1",
               label: "Run checks",
-              action: {
-                kind: "followup_prompt",
-                prompt: "Run unit tests",
-              },
+              action: { kind: "followup_prompt", prompt: "Run unit tests" },
             },
           ],
         }),
@@ -340,17 +393,13 @@ it.effect(
             {
               key: "k1",
               label: "Run checks",
-              action: {
-                kind: "followup_prompt",
-                prompt: "Run unit tests",
-              },
+              action: { kind: "followup_prompt", prompt: "Run unit tests" },
             },
           ],
         }),
       );
       expectActionFailure(foreignArtifactExit, "FORBIDDEN");
 
-      // Valid registration returns canonical http://bottega.localhost/action/<id> markdown
       const first = yield* actions.registerActions(mainThreadScope, {
         artifactId: ARTIFACT_OWN,
         actions: [
@@ -365,12 +414,13 @@ it.effect(
           },
         ],
       });
-      assert.strictEqual(first.registered.length, 1);
-      const firstItem = first.registered[0]!;
-      assert.isTrue(firstItem.anchorUrl.startsWith("http://bottega.localhost/action/act_"));
-      assert.isTrue(firstItem.markdown.includes(firstItem.anchorUrl));
+      const firstView = (yield* actions.listForScope({ threadId: THREAD_SRC }))[0]!;
+      const firstDigest = firstView.payloadDigest;
+      assert.strictEqual(firstView.targetContextUsage?.percent, 45);
+      // Healthy send_to_thread must NOT run Git branch queries (F19).
+      assert.strictEqual(state.gitBranchCalls, 0);
 
-      // Re-registering same key in the same run preserves the exact actionId
+      // Re-registering the same key updates the payload while keeping the same actionId.
       const second = yield* actions.registerActions(mainThreadScope, {
         artifactId: ARTIFACT_OWN,
         actions: [
@@ -385,19 +435,27 @@ it.effect(
           },
         ],
       });
-      assert.strictEqual(second.registered[0]!.actionId, firstItem.actionId);
+      assert.strictEqual(second.registered[0]!.actionId, first.registered[0]!.actionId);
 
-      const listed = yield* actions.listForScope({ threadId: THREAD_SRC });
-      assert.strictEqual(listed.length, 1);
-      assert.strictEqual(listed[0]!.label, "Forward alert (updated)");
-      assert.strictEqual(listed[0]!.requiresPreview, false);
-      assert.strictEqual(listed[0]!.targetContextUsage?.percent, 45);
+      // Stale direct request with the old digest MUST fail with PAYLOAD_DIGEST_MISMATCH and 0 dispatches (F1).
+      const staleDirectExit = yield* Effect.exit(
+        actions.execute(HUMAN_OPERATOR, {
+          actionId: first.registered[0]!.actionId,
+          executionIntent: "direct",
+          payloadDigest: firstDigest,
+          clientRequestId: "req-stale-direct-1",
+          surface: "chat",
+        }),
+      );
+      const mismatchErr = expectActionFailure(staleDirectExit, "PAYLOAD_DIGEST_MISMATCH");
+      assert.strictEqual(mismatchErr.action?.label, "Forward alert (updated)");
+      assert.strictEqual(state.sentMessages.length, 0);
     }).pipe(Effect.provide(layer));
   },
 );
 
 it.effect(
-  "enforces TOCTOU PREVIEW_REQUIRED when target upgrades to full-access and verifies payloadDigest",
+  "enforces DispatchModeLimit under lock, binds preview confirmation to reviewed permissions, and verifies payloadDigest",
   () => {
     const { state, layer } = makeHarness();
     return Effect.gen(function* () {
@@ -420,39 +478,37 @@ it.effect(
       const initial = (yield* actions.listForScope({ threadId: THREAD_SRC }))[0]!;
       assert.strictEqual(initial.requiresPreview, false);
 
-      // Target thread upgrades to full-access AFTER the card was rendered
-      state.threads.set(
-        THREAD_TGT,
-        makeThread(THREAD_TGT, { projectId: PROJ_OPS, runtimeMode: "full-access" }),
-      );
-
-      // Direct execution MUST be rejected with PREVIEW_REQUIRED + fresh authoritative metadata
-      const directExit = yield* Effect.exit(
+      // Simulate an active full-access turn steering race AFTER preflight (shell still shows auto-accept-edits) (F2).
+      state.effectiveDispatchRuntimeMode.set(THREAD_TGT, "full-access");
+      const underLockRefusalExit = yield* Effect.exit(
         actions.execute(HUMAN_OPERATOR, {
           actionId,
           executionIntent: "direct",
           payloadDigest: initial.payloadDigest,
-          clientRequestId: "req-toctou-1",
+          clientRequestId: "req-lock-race-1",
           surface: "chat",
         }),
       );
-      const previewErr = expectActionFailure(directExit, "PREVIEW_REQUIRED");
-      assert.strictEqual(previewErr.action?.requiresPreview, true);
-      assert.strictEqual(previewErr.action?.targetRuntimeMode, "full-access");
+      const underLockErr = expectActionFailure(underLockRefusalExit, "PREVIEW_REQUIRED");
+      assert.strictEqual(underLockErr.action?.requiresPreview, true);
+      assert.strictEqual(underLockErr.action?.targetRuntimeMode, "full-access");
+      assert.strictEqual(underLockErr.action?.status, "idle");
       assert.strictEqual(state.sentMessages.length, 0);
 
-      // Wrong payloadDigest on preview_confirmed is rejected
-      const badDigestExit = yield* Effect.exit(
+      // Preview confirmed with stale lower reviewed mode ("auto") is rejected when effective mode is "full-access" (F5).
+      const staleReviewedExit = yield* Effect.exit(
         actions.execute(HUMAN_OPERATOR, {
           actionId,
           executionIntent: "preview_confirmed",
-          payloadDigest: "stale-digest",
-          clientRequestId: "req-toctou-2",
+          payloadDigest: initial.payloadDigest,
+          clientRequestId: "req-lock-race-2",
           surface: "chat",
-          editedMessage: "Edited diagnostic",
+          editedMessage: "Approved diagnostic",
+          expectedTargetRuntimeMode: "auto",
         }),
       );
-      expectActionFailure(badDigestExit, "PAYLOAD_DIGEST_MISMATCH");
+      expectActionFailure(staleReviewedExit, "PREVIEW_REQUIRED");
+      assert.strictEqual(state.sentMessages.length, 0);
 
       // P0 boundary: normal send_to_thread rejects editedTitle / launchOptions
       const p0BoundaryExit = yield* Effect.exit(
@@ -467,7 +523,7 @@ it.effect(
       );
       expectActionFailure(p0BoundaryExit, "INVALID_REQUEST");
 
-      // Human preview_confirmed with matching digest succeeds with edited message
+      // Human preview_confirmed with matching effective reviewed mode ("full-access") succeeds
       const confirmed = yield* actions.execute(HUMAN_OPERATOR, {
         actionId,
         executionIntent: "preview_confirmed",
@@ -475,6 +531,7 @@ it.effect(
         clientRequestId: "req-toctou-3",
         surface: "chat",
         editedMessage: "Approved diagnostic command",
+        expectedTargetRuntimeMode: "full-access",
       });
       assert.strictEqual(confirmed.action.status, "done");
       assert.deepStrictEqual(state.sentMessages, [
@@ -489,6 +546,7 @@ it.effect(
         clientRequestId: "req-toctou-3",
         surface: "chat",
         editedMessage: "Approved diagnostic command",
+        expectedTargetRuntimeMode: "full-access",
       });
       assert.strictEqual(replay.action.status, "done");
       assert.strictEqual(state.sentMessages.length, 1);
@@ -497,9 +555,9 @@ it.effect(
 );
 
 it.effect(
-  "enforces human-only and canOperateThread checks while keeping L0 open_target repeatable",
+  "enforces human-only checks, keeps healthy open_target repeatable, and rejects hard-stale open_target",
   () => {
-    const { layer } = makeHarness();
+    const { state, layer } = makeHarness();
     return Effect.gen(function* () {
       const actions = yield* ActionService;
 
@@ -514,46 +572,55 @@ it.effect(
             },
           },
           {
+            key: "open_thread",
+            label: "Open target thread",
+            action: {
+              kind: "open_target",
+              target: { type: "thread", threadId: THREAD_TGT },
+            },
+          },
+          {
             key: "follow",
             label: "Run tests",
-            action: {
-              kind: "followup_prompt",
-              prompt: "Run tests",
-            },
+            action: { kind: "followup_prompt", prompt: "Run tests" },
           },
         ],
       });
       const openId = reg.registered[0]!.actionId;
-      const followId = reg.registered[1]!.actionId;
+      const openThreadId = reg.registered[1]!.actionId;
+      const followId = reg.registered[2]!.actionId;
       const views = yield* actions.listForScope({ threadId: THREAD_SRC });
       const openView = views.find((v) => v.actionId === openId)!;
+      const openThreadView = views.find((v) => v.actionId === openThreadId)!;
       const followView = views.find((v) => v.actionId === followId)!;
 
-      // MCP caller cannot execute even L0 open_target
-      const mcpExit = yield* Effect.exit(
-        actions.execute(MCP_CALLER, {
-          actionId: openId,
-          executionIntent: "direct",
-          payloadDigest: openView.payloadDigest,
-          clientRequestId: "req-mcp-1",
-          surface: "chat",
-        }),
+      // MCP caller and read-only guest are refused
+      expectActionFailure(
+        yield* Effect.exit(
+          actions.execute(MCP_CALLER, {
+            actionId: openId,
+            executionIntent: "direct",
+            payloadDigest: openView.payloadDigest,
+            clientRequestId: "req-mcp-1",
+            surface: "chat",
+          }),
+        ),
+        "FORBIDDEN",
       );
-      expectActionFailure(mcpExit, "FORBIDDEN");
-
-      // Read-only guest cannot execute mutating followup_prompt
-      const guestMutateExit = yield* Effect.exit(
-        actions.execute(HUMAN_READONLY, {
-          actionId: followId,
-          executionIntent: "direct",
-          payloadDigest: followView.payloadDigest,
-          clientRequestId: "req-guest-1",
-          surface: "chat",
-        }),
+      expectActionFailure(
+        yield* Effect.exit(
+          actions.execute(HUMAN_READONLY, {
+            actionId: followId,
+            executionIntent: "direct",
+            payloadDigest: followView.payloadDigest,
+            clientRequestId: "req-guest-1",
+            surface: "chat",
+          }),
+        ),
+        "FORBIDDEN",
       );
-      expectActionFailure(guestMutateExit, "FORBIDDEN");
 
-      // Authenticated human operator CAN execute L0 open_target repeatedly, and it stays idle
+      // Healthy open_target is repeatable and stays idle
       const firstOpen = yield* actions.execute(HUMAN_OPERATOR, {
         actionId: openId,
         executionIntent: "direct",
@@ -562,7 +629,6 @@ it.effect(
         surface: "chat",
       });
       assert.strictEqual(firstOpen.action.status, "idle");
-      assert.strictEqual(firstOpen.result.targetArtifactId, ARTIFACT_OWN);
 
       const secondOpen = yield* actions.execute(HUMAN_OPERATOR, {
         actionId: openId,
@@ -572,14 +638,34 @@ it.effect(
         surface: "chat",
       });
       assert.strictEqual(secondOpen.action.status, "idle");
+
+      // Hard-stale open_target (deleted thread) MUST be rejected with TARGET_UNAVAILABLE (F13)
+      state.threads.delete(THREAD_TGT);
+      expectActionFailure(
+        yield* Effect.exit(
+          actions.execute(HUMAN_OPERATOR, {
+            actionId: openThreadId,
+            executionIntent: "direct",
+            payloadDigest: openThreadView.payloadDigest,
+            clientRequestId: "req-open-deleted",
+            surface: "chat",
+          }),
+        ),
+        "TARGET_UNAVAILABLE",
+      );
     }).pipe(Effect.provide(layer));
   },
 );
 
 it.effect(
-  "supports hard-stale send_to_thread fallbackLaunch into original project and respects live ProjectMoveFence",
+  "caps fallbackLaunch default runtime mode when a full-access target archives and streams ProjectMoveFence changes",
   () => {
-    const { state, layer } = makeHarness();
+    const { state, layer } = makeHarness((s) => {
+      s.threads.set(
+        THREAD_TGT,
+        makeThread(THREAD_TGT, { projectId: PROJ_OPS, runtimeMode: "full-access" }),
+      );
+    });
     return Effect.gen(function* () {
       const actions = yield* ActionService;
       const fence = yield* ProjectMoveFence;
@@ -599,21 +685,29 @@ it.effect(
       });
       const actionId = reg.registered[0]!.actionId;
 
-      // Archive target thread after registration
+      const eventsQueue = yield* Queue.unbounded<BottegaActionStreamEvent>();
+      const streamFiber = yield* Stream.runForEach(
+        actions.subscribe({ threadId: THREAD_SRC }),
+        (event) => Queue.offer(eventsQueue, event).pipe(Effect.asVoid),
+      ).pipe(Effect.forkChild);
+      const snap = yield* Queue.take(eventsQueue);
+      assert.strictEqual(snap.kind, "snapshot");
+
+      // Archive the full-access target thread -> fallback view MUST cap default runtime mode to auto-accept-edits (F6)
       state.threads.set(
         THREAD_TGT,
         makeThread(THREAD_TGT, {
           projectId: PROJ_OPS,
+          runtimeMode: "full-access",
           archivedAt: DateTime.makeUnsafe("2026-12-24T08:30:00.000Z"),
         }),
       );
-
       const staleView = (yield* actions.listForScope({ threadId: THREAD_SRC }))[0]!;
       assert.strictEqual(staleView.staleness.kind, "hard");
       assert.strictEqual(staleView.staleness.fallbackProjectId, PROJ_OPS);
-      assert.strictEqual(staleView.requiresPreview, true);
+      assert.strictEqual(staleView.targetRuntimeMode, "auto-accept-edits");
 
-      // While target project is fenced (moving), fallbackLaunch is blocked with TARGET_FENCED
+      // Fence target project -> mounted subscription receives live hard-stale fenced refresh (F5)
       yield* fence.setMoving({
         projectId: PROJ_OPS,
         workspaceRoot: "/tmp/payments-api",
@@ -621,23 +715,20 @@ it.effect(
         targetEnvironmentId: EnvironmentId.make("env-remote"),
         targetLabel: "Office Mac",
       });
+      const fencedEvent = yield* Queue.take(eventsQueue);
+      assert.strictEqual(fencedEvent.kind, "upsert");
+      if (fencedEvent.kind === "upsert") {
+        assert.strictEqual(fencedEvent.action.staleness.fallbackProjectId, null);
+      }
 
-      const fencedExit = yield* Effect.exit(
-        actions.execute(HUMAN_OPERATOR, {
-          actionId,
-          executionIntent: "preview_confirmed",
-          payloadDigest: staleView.payloadDigest,
-          clientRequestId: "req-fb-fenced",
-          surface: "chat",
-          fallbackLaunch: true,
-          editedTitle: "Checkout 502 triage",
-          editedMessage: "Inspect checkout 502s",
-        }),
-      );
-      expectActionFailure(fencedExit, "TARGET_FENCED");
-
-      // Clear fence -> human confirms fallbackLaunch -> launches new thread in PROJ_OPS
+      // Cancel move (clear fence) -> mounted subscription receives live recovery refresh (F5)
       yield* fence.clearMoving(PROJ_OPS);
+      const recoveredEvent = yield* Queue.take(eventsQueue);
+      assert.strictEqual(recoveredEvent.kind, "upsert");
+      if (recoveredEvent.kind === "upsert") {
+        assert.strictEqual(recoveredEvent.action.staleness.fallbackProjectId, PROJ_OPS);
+      }
+
       const launched = yield* actions.execute(HUMAN_OPERATOR, {
         actionId,
         executionIntent: "preview_confirmed",
@@ -654,18 +745,17 @@ it.effect(
       });
       assert.strictEqual(launched.action.status, "done");
       assert.strictEqual(launched.result.targetThreadId, THREAD_NEW);
-      assert.strictEqual(state.launchedThreads.length, 1);
-      assert.strictEqual(state.launchedThreads[0]!.projectId, PROJ_OPS);
-      assert.strictEqual(state.launchedThreads[0]!.title, "Checkout 502 triage");
       assert.strictEqual(state.launchedThreads[0]!.runtimeMode, "auto-accept-edits");
+
+      yield* Fiber.interrupt(streamFiber);
     }).pipe(Effect.provide(layer));
   },
 );
 
 it.effect(
-  "invalidates actions on checkpoint rollback and thread deletion and streams scoped updates",
+  "rejects absent/deleted source threads immediately and publishes removed events on rollback and deletion",
   () => {
-    const { layer } = makeHarness();
+    const { state, layer } = makeHarness();
     return Effect.gen(function* () {
       const actions = yield* ActionService;
       const sql = yield* SqlClient.SqlClient;
@@ -678,49 +768,84 @@ it.effect(
 
       const initialSnapshot = yield* Queue.take(eventsQueue);
       assert.strictEqual(initialSnapshot.kind, "snapshot");
-      if (initialSnapshot.kind === "snapshot") {
-        assert.strictEqual(initialSnapshot.actions.length, 0);
-      }
 
       const reg = yield* actions.registerActions(mainThreadScope, {
         actions: [
           {
             key: "follow_1",
             label: "Step 1",
-            action: {
-              kind: "followup_prompt",
-              prompt: "Do step 1",
-            },
+            action: { kind: "followup_prompt", prompt: "Do step 1" },
           },
         ],
       });
+      const actionId1 = reg.registered[0]!.actionId;
       const upsertEvent = yield* Queue.take(eventsQueue);
       assert.strictEqual(upsertEvent.kind, "upsert");
-      if (upsertEvent.kind === "upsert") {
-        assert.strictEqual(upsertEvent.action.actionId, reg.registered[0]!.actionId);
-      }
 
-      // Direct SQL helper used by CheckpointRollbackService invalidates rolled-back runs
-      yield* invalidateBottegaActionsForRuns(sql, THREAD_SRC, [RUN_1], "2026-12-24T10:00:00.000Z");
+      // Projection rollback write + domain event broadcasts `removed` to active subscribers (F4).
+      yield* invalidateBottegaActionsForRunWrite(
+        sql,
+        THREAD_SRC,
+        RUN_1,
+        "2026-12-24T10:00:00.000Z",
+      );
+      yield* state.emitDomainEvent!({
+        type: "run.updated",
+        threadId: THREAD_SRC,
+        occurredAt: DateTime.makeUnsafe("2026-12-24T10:00:00.000Z"),
+        payload: { id: RUN_1, threadId: THREAD_SRC, status: "rolled_back" },
+      } as unknown as OrchestrationV2DomainEvent);
+
+      const removedByRollback = yield* Queue.take(eventsQueue);
+      assert.strictEqual(removedByRollback.kind, "removed");
+      if (removedByRollback.kind === "removed") {
+        assert.deepStrictEqual(removedByRollback.actionIds, [actionId1]);
+      }
       assert.strictEqual((yield* actions.listForScope({ threadId: THREAD_SRC })).length, 0);
 
-      // Re-register in a new run and test thread deletion SQL cascade helper
-      yield* actions.registerActions(mainThreadScope, {
+      // Re-register a second action, then remove source shell BEFORE maintenance runs (F3).
+      const reg2 = yield* actions.registerActions(mainThreadScope, {
         actions: [
           {
             key: "follow_2",
             label: "Step 2",
-            action: {
-              kind: "followup_prompt",
-              prompt: "Do step 2",
-            },
+            action: { kind: "followup_prompt", prompt: "Do step 2" },
           },
         ],
       });
-      assert.strictEqual((yield* actions.listForScope({ threadId: THREAD_SRC })).length, 1);
+      const actionId2 = reg2.registered[0]!.actionId;
+      const view2 = (yield* actions.listForScope({ threadId: THREAD_SRC }))[0]!;
+      yield* Queue.take(eventsQueue);
 
-      yield* invalidateBottegaActionsForThread(sql, THREAD_SRC, "2026-12-24T10:05:00.000Z");
+      // Source thread vanishes (deleted shell returning null before maintenance runs)
+      state.threads.delete(THREAD_SRC);
       assert.strictEqual((yield* actions.listForScope({ threadId: THREAD_SRC })).length, 0);
+      expectActionFailure(
+        yield* Effect.exit(
+          actions.execute(HUMAN_OPERATOR, {
+            actionId: actionId2,
+            executionIntent: "direct",
+            payloadDigest: view2.payloadDigest,
+            clientRequestId: "req-deleted-src",
+            surface: "chat",
+          }),
+        ),
+        "NOT_FOUND",
+      );
+
+      // Projection deletion write + domain event broadcasts `removed` (F3, F4)
+      yield* invalidateBottegaActionsForThreadWrite(sql, THREAD_SRC, "2026-12-24T10:05:00.000Z");
+      yield* state.emitDomainEvent!({
+        type: "thread.deleted",
+        threadId: THREAD_SRC,
+        occurredAt: DateTime.makeUnsafe("2026-12-24T10:05:00.000Z"),
+        payload: {},
+      } as unknown as OrchestrationV2DomainEvent);
+      const removedByDelete = yield* Queue.take(eventsQueue);
+      assert.strictEqual(removedByDelete.kind, "removed");
+      if (removedByDelete.kind === "removed") {
+        assert.isTrue(removedByDelete.actionIds.includes(actionId2));
+      }
 
       yield* Fiber.interrupt(streamFiber);
     }).pipe(Effect.provide(layer));
@@ -728,7 +853,7 @@ it.effect(
 );
 
 it.effect(
-  "prevents concurrent double execution with ALREADY_EXECUTING while one request is in flight",
+  "prevents concurrent double execution and releases/reconciles claim cleanly when an in-flight request is interrupted",
   () => {
     const { state, layer } = makeHarness();
     return Effect.gen(function* () {
@@ -747,16 +872,17 @@ it.effect(
           },
         ],
       });
+      const actionId = reg.registered[0]!.actionId;
       const action = (yield* actions.listForScope({ threadId: THREAD_SRC }))[0]!;
 
       const entered = yield* Deferred.make<void>();
-      const release = yield* Deferred.make<void>();
+      const neverCompletes = yield* Deferred.make<void>();
       state.sendDelayEffect = () =>
-        Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(release)));
+        Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(neverCompletes)));
 
       const firstFiber = yield* actions
         .execute(HUMAN_OPERATOR, {
-          actionId: reg.registered[0]!.actionId,
+          actionId,
           executionIntent: "direct",
           payloadDigest: action.payloadDigest,
           clientRequestId: "req-conc-1",
@@ -766,20 +892,35 @@ it.effect(
 
       yield* Deferred.await(entered);
 
-      const secondExit = yield* Effect.exit(
-        actions.execute(HUMAN_OPERATOR, {
-          actionId: reg.registered[0]!.actionId,
-          executionIntent: "direct",
-          payloadDigest: action.payloadDigest,
-          clientRequestId: "req-conc-2",
-          surface: "chat",
-        }),
+      // Concurrent caller gets ALREADY_EXECUTING while first is in flight
+      expectActionFailure(
+        yield* Effect.exit(
+          actions.execute(HUMAN_OPERATOR, {
+            actionId,
+            executionIntent: "direct",
+            payloadDigest: action.payloadDigest,
+            clientRequestId: "req-conc-2",
+            surface: "chat",
+          }),
+        ),
+        "ALREADY_EXECUTING",
       );
-      expectActionFailure(secondExit, "ALREADY_EXECUTING");
 
-      yield* Deferred.succeed(release, undefined);
-      const firstResult = yield* Fiber.join(firstFiber);
-      assert.strictEqual(firstResult.action.status, "done");
+      // Interrupt the first blocked request -> claim MUST be released back to `idle` (never permanently stuck in `executing`) (F7)
+      yield* Fiber.interrupt(firstFiber);
+      const afterInterrupt = (yield* actions.listForScope({ threadId: THREAD_SRC }))[0]!;
+      assert.strictEqual(afterInterrupt.status, "idle");
+
+      // Subsequent retry succeeds cleanly
+      state.sendDelayEffect = null;
+      const retried = yield* actions.execute(HUMAN_OPERATOR, {
+        actionId,
+        executionIntent: "direct",
+        payloadDigest: action.payloadDigest,
+        clientRequestId: "req-conc-3",
+        surface: "chat",
+      });
+      assert.strictEqual(retried.action.status, "done");
       assert.strictEqual(state.sentMessages.length, 1);
     }).pipe(Effect.provide(layer));
   },

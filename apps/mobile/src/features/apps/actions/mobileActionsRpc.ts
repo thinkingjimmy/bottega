@@ -14,8 +14,8 @@ import * as Stream from "effect/Stream";
 
 import { connectionAtomRuntime } from "../../../connection/runtime";
 import {
-  EMPTY_REDUCED_MOBILE_THREAD_ACTION_STATE,
-  reduceMobileBottegaActionStreamEvent,
+  EMPTY_REDUCED_THREAD_ACTION_STATE,
+  reduceBottegaActionStreamEvent,
 } from "./mobileActions.logic";
 
 export const mobileActionsSubscribe = createEnvironmentRpcSubscriptionAtomFamily(
@@ -26,10 +26,7 @@ export const mobileActionsSubscribe = createEnvironmentRpcSubscriptionAtomFamily
     idleTtlMs: 2_000,
     transform: (stream) =>
       stream.pipe(
-        Stream.scan(
-          () => EMPTY_REDUCED_MOBILE_THREAD_ACTION_STATE,
-          reduceMobileBottegaActionStreamEvent,
-        ),
+        Stream.scan(() => EMPTY_REDUCED_THREAD_ACTION_STATE, reduceBottegaActionStreamEvent),
         Stream.drop(1),
       ),
   },

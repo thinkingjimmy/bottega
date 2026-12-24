@@ -32,19 +32,23 @@ describe("parseBottegaActionHref", () => {
     });
   });
 
-  it("rejects query strings, fragments, ports, userinfo, wrong hosts, https, and malformed IDs", () => {
+  it("rejects query strings, fragments, ports (including :80), path normalization, userinfo, wrong hosts, https, and malformed IDs", () => {
+    const validId = "act_01jf8k2m9p01";
     const rejected = [
-      "https://bottega.localhost/action/act_01jf8k2m9p",
-      "http://bottega.localhost:8080/action/act_01jf8k2m9p",
-      "http://user@bottega.localhost/action/act_01jf8k2m9p",
-      "http://bottega.localhost/action/act_01jf8k2m9p?x=1",
-      "http://bottega.localhost/action/act_01jf8k2m9p#hash",
-      "http://bottega.localhost/action/act_01jf8k2m9p/extra",
-      "http://bottega.localhost/other/act_01jf8k2m9p",
-      "http://evil.localhost/action/act_01jf8k2m9p",
-      "bottega-action://act_01jf8k2m9p?foo=bar",
-      "bottega-action://act_01jf8k2m9p#frag",
-      "bottega-action://act_01jf8k2m9p/extra",
+      `https://bottega.localhost/action/${validId}`,
+      `http://bottega.localhost:80/action/${validId}`,
+      `http://bottega.localhost:8080/action/${validId}`,
+      `http://bottega.localhost/foo/../action/${validId}`,
+      `http://bottega.localhost/./action/${validId}`,
+      `http://user@bottega.localhost/action/${validId}`,
+      `http://bottega.localhost/action/${validId}?x=1`,
+      `http://bottega.localhost/action/${validId}#hash`,
+      `http://bottega.localhost/action/${validId}/extra`,
+      `http://bottega.localhost/other/${validId}`,
+      `http://evil.localhost/action/${validId}`,
+      `bottega-action://${validId}?foo=bar`,
+      `bottega-action://${validId}#frag`,
+      `bottega-action://${validId}/extra`,
       "bottega-action://NOT_VALID_UPPER",
       "http://bottega.localhost/action/short",
       "http://bottega.localhost/action/act_bad!",
@@ -130,7 +134,7 @@ describe("splitBottegaActionMarkdown", () => {
     ]);
   });
 
-  it("keeps inline prose links, 3+ link rows, and fenced code blocks as markdown", () => {
+  it("keeps inline prose links, 3+ link rows, fenced code, indented code, and blockquoted fenced code as markdown", () => {
     const inline =
       "Check [this action](http://bottega.localhost/action/act_111111111111) before shipping.";
     expect(splitBottegaActionMarkdown(inline)).toEqual([
@@ -140,6 +144,18 @@ describe("splitBottegaActionMarkdown", () => {
     const fenced = "```markdown\n[Action](http://bottega.localhost/action/act_111111111111)\n```";
     expect(splitBottegaActionMarkdown(fenced)).toEqual([
       { kind: "markdown", markdown: fenced, sourceOffset: 0 },
+    ]);
+
+    const indentedCode =
+      "Example:\n\n    [Action](http://bottega.localhost/action/act_111111111111)";
+    expect(splitBottegaActionMarkdown(indentedCode)).toEqual([
+      { kind: "markdown", markdown: indentedCode, sourceOffset: 0 },
+    ]);
+
+    const blockquotedFenced =
+      "> ```markdown\n> [Action](http://bottega.localhost/action/act_111111111111)\n> ```";
+    expect(splitBottegaActionMarkdown(blockquotedFenced)).toEqual([
+      { kind: "markdown", markdown: blockquotedFenced, sourceOffset: 0 },
     ]);
 
     const threeLinks =

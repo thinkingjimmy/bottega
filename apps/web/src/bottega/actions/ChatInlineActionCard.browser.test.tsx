@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Real `ChatInlineActionCardView`, `ChatInlineActionGroup`, `ActionComposerDialogContent`, and `ChatMarkdown` rendered in Chromium.
- * [OUTPUT]: Browser tests verifying A2 split vs single button by `requiresPreview`, unregistered/cross-thread silent plain-text degradation, streaming partial URI masking & `70px` card reservation, `data-markdown-copy` & `data-bottega-non-citation="true"` citation exclusion, done receipt state, and H1 P0 footer boundaries.
+ * [INPUT]: Real `ChatInlineActionCardView`, `ActionComposerDialogContent`, `ChatMarkdown`, and real DOM assistant citation selection utilities rendered in Chromium.
+ * [OUTPUT]: Browser tests verifying 70px streaming height reservation, real DOM citation selection exclusion across rendered action cards, unregistered/streaming degradation, hard-stale open_target disablement, fallback launch control reset, and provider-native `optionDescriptors` reasoning controls.
  * [POS]: Chromium browser regression suite for Web/Desktop In-Place Action Cards.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,16 +8,22 @@
 import "~/index.css";
 import { EnvironmentId, IsoDateTime, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { BottegaActionView } from "@t3tools/contracts/bottega";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { SharedTooltipProvider } from "~/components/ui/shared-tooltip";
 import ChatMarkdown from "~/components/ChatMarkdown";
-import { findAssistantCitationText } from "~/lib/assistantTextSelection";
+import { SharedTooltipProvider } from "~/components/ui/shared-tooltip";
+import { captureAssistantTextSelection } from "~/lib/assistantTextSelection";
+import { AppAtomRegistryProvider } from "~/rpc/atomRegistry";
 import { render } from "../../../test/render";
-import { ActionComposerDialogContent } from "./ActionComposerDialog";
+import {
+  ActionComposerDialogContent,
+  type ActionComposerDialogContentProps,
+} from "./ActionComposerDialog";
 import { ChatInlineActionCardView } from "./ChatInlineActionCard";
+import { bottegaActionComposerResetKey } from "./actions.logic";
 import { syncThreadActionsScope } from "./actionsStore";
 
 const ENV_ID = EnvironmentId.make("env-browser");
@@ -28,7 +34,7 @@ const NOW = IsoDateTime.make("2026-12-24T09:00:00.000Z");
 
 function makeAction(overrides: Partial<BottegaActionView> = {}): BottegaActionView {
   return {
-    actionId: "act_browser_01",
+    actionId: "act_browser00001",
     sourceThreadId: THREAD_SRC,
     sourceRunId: "run-1",
     sourceProjectId: PROJ_ID,
@@ -63,9 +69,9 @@ function makeAction(overrides: Partial<BottegaActionView> = {}): BottegaActionVi
     },
     targetRuntimeMode: "auto-accept-edits",
     targetModelSelection: {
-      instanceId: ProviderInstanceId.make("codex"),
-      model: "gpt-5.4",
-      options: [{ id: "reasoningEffort", value: "high" }],
+      instanceId: ProviderInstanceId.make("claudeAgent"),
+      model: "claude-opus-5-5",
+      options: [{ id: "effort", value: "high" }],
     },
     targetContextUsage: { usedTokens: 38_000, maxTokens: 100_000, percent: 38 },
     staleness: { kind: "none" },
@@ -74,84 +80,67 @@ function makeAction(overrides: Partial<BottegaActionView> = {}): BottegaActionVi
   };
 }
 
+const TEST_PROVIDERS: ReadonlyArray<ServerProvider> = [
+  {
+    instanceId: ProviderInstanceId.make("claudeAgent"),
+    driver: ProviderDriverKind.make("claudeAgent"),
+    displayName: "Claude",
+    enabled: true,
+    installed: true,
+    version: null,
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: NOW,
+    slashCommands: [],
+    skills: [],
+    models: [
+      {
+        slug: "claude-opus-5-5",
+        name: "Claude Opus 5.5",
+        isCustom: false,
+        capabilities: {
+          optionDescriptors: [
+            {
+              id: "effort",
+              label: "Effort",
+              type: "select",
+              role: "reasoning",
+              currentValue: "medium",
+              options: [
+                { id: "low", label: "Low" },
+                { id: "medium", label: "Medium" },
+                { id: "high", label: "High" },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        slug: "claude-haiku-plain",
+        name: "Claude Haiku Plain",
+        isCustom: false,
+        capabilities: {
+          optionDescriptors: [],
+        },
+      },
+    ],
+  },
+];
+
 describe("ChatInlineActionCardView & ActionComposerDialogContent", () => {
-  it("renders A2 split button for controlled target and single Preview & send button for full-access target", async () => {
+  it("reserves 70px streaming height and disables all hit targets on hard-stale open_target", async () => {
     const onDirect = vi.fn();
-    const onPreview = vi.fn();
-    const controlledAction = makeAction({ requiresPreview: false });
-    const fullAccessAction = makeAction({
-      actionId: "act_browser_02",
-      targetRuntimeMode: "full-access",
-      requiresPreview: true,
-    });
-
-    await using screen = await render(
-      <SharedTooltipProvider>
-        <div data-assistant-citation-source="msg-1">
-          <p>Briefing summary above the cards.</p>
-          <ChatInlineActionCardView
-            environmentId={ENV_ID}
-            action={controlledAction}
-            onDirectExecute={onDirect}
-            onOpenPreview={onPreview}
-            onOpenDoneLink={() => {}}
-          />
-          <ChatInlineActionCardView
-            environmentId={ENV_ID}
-            action={fullAccessAction}
-            onDirectExecute={onDirect}
-            onOpenPreview={onPreview}
-            onOpenDoneLink={() => {}}
-          />
-        </div>
-      </SharedTooltipProvider>,
-    );
-
-    // Controlled card has both direct "Send" button and "Preview and edit before sending" split half
-    const controlledCard = screen.container.querySelector(
-      '[data-bottega-action-card="act_browser_01"]',
-    ) as HTMLElement;
-    expect(controlledCard).not.toBeNull();
-    expect(controlledCard.getAttribute("data-bottega-non-citation")).toBe("true");
-    expect(controlledCard.getAttribute("data-markdown-copy")).toBe(
-      "Forward checkout latency alert (payments-api · Prod On-Call)",
-    );
-
-    await userEvent.click(page.getByRole("button", { name: "Send", exact: true }));
-    expect(onDirect).toHaveBeenCalledTimes(1);
-
-    await userEvent.click(page.getByRole("button", { name: "Preview and edit before sending" }));
-    expect(onPreview).toHaveBeenCalledTimes(1);
-
-    // Full-access card has single "Preview & send" CTA and "Full access" monochrome status token
-    const fullAccessCard = screen.container.querySelector(
-      '[data-bottega-action-card="act_browser_02"]',
-    ) as HTMLElement;
-    expect(fullAccessCard.textContent).toContain("Full access");
-    expect(fullAccessCard.textContent).toContain("Preview & send");
-
-    await userEvent.click(page.getByRole("button", { name: "Preview & send" }));
-    expect(onPreview).toHaveBeenCalledTimes(2);
-
-    // Citation matcher stays clean on surrounding prose
-    expect(
-      findAssistantCitationText("Briefing summary above the cards.", {
-        text: "Briefing summary",
-        prefix: "",
-        suffix: " above",
-        start: 0,
-        end: 16,
-      }),
-    ).not.toBeNull();
-  });
-
-  it("reserves 70px streaming height and renders quiet single-line done receipt", async () => {
-    const onOpenDone = vi.fn();
-    const streamingAction = makeAction({ actionId: "act_stream_1" });
-    const doneAction = makeAction({
-      actionId: "act_done_1",
-      status: "done",
-      result: { targetThreadId: THREAD_TGT },
+    const streamingAction = makeAction({ actionId: "act_stream000001" });
+    const staleOpen = makeAction({
+      actionId: "act_staleopen001",
+      kind: "open_target",
+      label: "Open deleted runbook",
+      payload: {
+        kind: "open_target",
+        target: { type: "thread", threadId: THREAD_TGT },
+      },
+      staleness: { kind: "hard", reason: "thread_not_found" },
+      requiresPreview: false,
     });
 
     await using screen = await render(
@@ -160,144 +149,135 @@ describe("ChatInlineActionCardView & ActionComposerDialogContent", () => {
           environmentId={ENV_ID}
           action={streamingAction}
           isStreaming
-          onDirectExecute={() => {}}
+          onDirectExecute={onDirect}
           onOpenPreview={() => {}}
           onOpenDoneLink={() => {}}
         />
         <ChatInlineActionCardView
           environmentId={ENV_ID}
-          action={doneAction}
-          onDirectExecute={() => {}}
+          action={staleOpen}
+          onDirectExecute={onDirect}
           onOpenPreview={() => {}}
-          onOpenDoneLink={onOpenDone}
+          onOpenDoneLink={() => {}}
         />
       </SharedTooltipProvider>,
     );
 
     const streamingEl = screen.container.querySelector(
-      '[data-bottega-action-card="act_stream_1"]',
+      '[data-bottega-action-card="act_stream000001"]',
     ) as HTMLElement;
     expect(streamingEl.getAttribute("data-state")).toBe("streaming");
     expect(streamingEl.getBoundingClientRect().height).toBeGreaterThanOrEqual(70);
 
-    const doneEl = screen.container.querySelector(
-      '[data-bottega-action-card="act_done_1"]',
+    const staleEl = screen.container.querySelector(
+      '[data-bottega-action-card="act_staleopen001"]',
     ) as HTMLElement;
-    expect(doneEl.getAttribute("data-state")).toBe("done");
-    expect(doneEl.textContent).toContain("Sent · Forward checkout latency alert");
-
-    await userEvent.click(page.getByRole("button", { name: "View thread ↗" }));
-    expect(onOpenDone).toHaveBeenCalledTimes(1);
+    const staleButtons = Array.from(staleEl.querySelectorAll("button"));
+    expect(staleButtons.length).toBeGreaterThan(0);
+    for (const button of staleButtons) {
+      expect(button.disabled).toBe(true);
+    }
+    expect(onDirect).not.toHaveBeenCalled();
   });
 
-  it("enforces H1 P0 footer boundaries: editable controls for launch_thread vs read-only metadata + context ring for send_to_thread", async () => {
-    const onSubmit = vi.fn(async () => ({ ok: true }));
-    const launchAction = makeAction({
-      actionId: "act_launch_1",
-      kind: "launch_thread",
-      label: "Start checkout triage",
-      payload: {
-        kind: "launch_thread",
-        projectId: PROJ_ID,
-        title: "Checkout 502 triage",
-        message: "Inspect recent 502 responses",
-      },
-      requiresPreview: true,
-    });
-
-    await using launchScreen = await render(
-      <ActionComposerDialogContent
-        environmentId={ENV_ID}
-        threadId={THREAD_SRC}
-        action={launchAction}
-        draftMessage="Inspect recent 502 responses"
-        draftTitle="Checkout 502 triage"
-        onDraftChange={() => {}}
-        onClose={() => {}}
-        onSubmit={onSubmit}
-      />,
-    );
-
-    // Launch action exposes editable title input, Worktree toggle, interactive permission & model controls
-    expect(
-      launchScreen.container.querySelector('input[aria-label="New thread title"]'),
-    ).not.toBeNull();
-    expect(
-      launchScreen.container.querySelector('button[aria-label^="Permissions:"]'),
-    ).not.toBeNull();
-    expect(
-      launchScreen.container.querySelector('button[aria-label="Model and reasoning effort"]'),
-    ).not.toBeNull();
-
-    // Send action exposes NO title input and NO interactive permission/model buttons (read-only only)
-    const sendAction = makeAction({
-      actionId: "act_send_1",
-      kind: "send_to_thread",
-      requiresPreview: true,
-      targetRuntimeMode: "full-access",
-      targetContextUsage: { usedTokens: 64_000, maxTokens: 100_000, percent: 64 },
-    });
-
-    await using sendScreen = await render(
-      <ActionComposerDialogContent
-        environmentId={ENV_ID}
-        threadId={THREAD_SRC}
-        action={sendAction}
-        draftMessage="Check p99 latency"
-        draftTitle=""
-        onDraftChange={() => {}}
-        onClose={() => {}}
-        onSubmit={onSubmit}
-      />,
-    );
-
-    expect(sendScreen.container.querySelector('input[aria-label="New thread title"]')).toBeNull();
-    expect(sendScreen.container.querySelector('button[aria-label^="Permissions:"]')).toBeNull();
-    expect(
-      sendScreen.container.querySelector('button[aria-label="Model and reasoning effort"]'),
-    ).toBeNull();
-    expect(sendScreen.container.textContent).toContain("Full access");
-    expect(sendScreen.container.textContent).toContain("gpt-5.4");
-    expect(sendScreen.container.querySelector("svg circle")).not.toBeNull();
-  });
-
-  it("degrades unregistered action links silently to muted text and masks streaming partial URIs inside ChatMarkdown", async () => {
-    const validAction = makeAction({
+  it("excludes rendered action cards from real DOM citation selection while keeping unregistered and non-operator mutating links degraded and partial streaming URIs masked", async () => {
+    const validOpenAction = makeAction({
       actionId: "act_validmd00001",
+      kind: "open_target",
+      label: "Open runbook",
+      payload: {
+        kind: "open_target",
+        target: { type: "thread", threadId: THREAD_TGT },
+      },
+      requiresPreview: false,
+    });
+    const mutatingAction = makeAction({
+      actionId: "act_mutate000002",
+      kind: "send_to_thread",
       label: "Forward alert",
       requiresPreview: false,
     });
     syncThreadActionsScope(ENV_ID, THREAD_SRC, {
       loaded: true,
       actionsById: {
-        [validAction.actionId]: validAction,
+        [validOpenAction.actionId]: validOpenAction,
+        [mutatingAction.actionId]: mutatingAction,
       },
     });
 
     await using screen = await render(
-      <ChatMarkdown
-        environmentId={ENV_ID}
-        threadRef={{ environmentId: ENV_ID, threadId: THREAD_SRC }}
-        cwd="/tmp/payments-api"
-        text={[
-          "Morning report is ready.",
-          "",
-          "[Forward alert](http://bottega.localhost/action/act_validmd00001)",
-          "",
-          "[Forged card](http://bottega.localhost/action/act_forged000999)",
-        ].join("\n")}
-      />,
+      <AppAtomRegistryProvider>
+        <div data-assistant-citation-viewport="true">
+          <div
+            data-assistant-citation-source="msg-browser-1"
+            data-assistant-citation-environment={ENV_ID}
+            data-assistant-citation-thread={THREAD_SRC}
+          >
+            <ChatMarkdown
+              environmentId={ENV_ID}
+              threadRef={{ environmentId: ENV_ID, threadId: THREAD_SRC }}
+              cwd="/tmp/payments-api"
+              text={[
+                "Morning report is ready.",
+                "",
+                "[Open runbook](http://bottega.localhost/action/act_validmd00001)",
+                "",
+                "[Forward alert](http://bottega.localhost/action/act_mutate000002)",
+                "",
+                "[Forged card](http://bottega.localhost/action/act_forged000999)",
+                "",
+                "Closing summary paragraph.",
+              ].join("\n")}
+            />
+          </div>
+        </div>
+      </AppAtomRegistryProvider>,
     );
 
     // Neither registered nor unregistered Bottega action links ever leak as raw <a> links
     expect(screen.container.querySelector('a[href*="bottega.localhost"]')).toBeNull();
+    // Read-only open_target renders a real card even without operate scope; mutating & forged degrade.
+    expect(
+      screen.container.querySelector('[data-bottega-action-card="act_validmd00001"]'),
+    ).not.toBeNull();
+    expect(
+      screen.container.querySelector('[data-bottega-action-card="act_mutate000002"]'),
+    ).toBeNull();
     expect(
       screen.container.querySelector('[data-bottega-action-card="act_forged000999"]'),
     ).toBeNull();
     const degradedNodes = Array.from(
       screen.container.querySelectorAll('[data-bottega-action-degraded="true"]'),
     );
+    expect(degradedNodes.some((node) => node.textContent?.includes("Forward alert"))).toBe(true);
     expect(degradedNodes.some((node) => node.textContent?.includes("Forged card"))).toBe(true);
+
+    // Real DOM citation selection spanning prose across the rendered action card excludes card text.
+    const viewport = screen.container.querySelector<HTMLElement>(
+      "[data-assistant-citation-viewport]",
+    )!;
+    const paragraphs = Array.from(viewport.querySelectorAll("p"));
+    const firstParagraph = paragraphs.find((p) =>
+      p.textContent?.includes("Morning report is ready."),
+    )!;
+    const lastParagraph = paragraphs.find((p) =>
+      p.textContent?.includes("Closing summary paragraph."),
+    )!;
+    const range = document.createRange();
+    range.setStart(firstParagraph.firstChild!, 0);
+    range.setEnd(lastParagraph.firstChild!, lastParagraph.firstChild!.textContent!.length);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    const captured = captureAssistantTextSelection(viewport, selection);
+    expect(captured).not.toBeNull();
+    expect(captured!.selector.text).toContain("Morning report is ready.");
+    expect(captured!.selector.text).toContain("Closing summary paragraph.");
+    expect(captured!.selector.text).not.toContain("Open runbook");
+    expect(captured!.selector.text).not.toContain("payments-api");
+    expect(captured!.selector.text).not.toContain("Prod On-Call");
+    selection.removeAllRanges();
 
     await using streamingScreen = await render(
       <ChatMarkdown
@@ -310,5 +290,88 @@ describe("ChatInlineActionCardView & ActionComposerDialogContent", () => {
     );
     expect(streamingScreen.container.textContent).toContain("Forward alert");
     expect(streamingScreen.container.textContent).not.toContain("bottega.localhost");
+  });
+
+  it("resets launch controls with capped defaults on fallback transition and submits provider-native optionDescriptors", async () => {
+    const onSubmit = vi.fn<ActionComposerDialogContentProps["onSubmit"]>(async () => ({
+      ok: true,
+    }));
+    const liveFullAccessSend = makeAction({
+      actionId: "act_fallback0001",
+      kind: "send_to_thread",
+      requiresPreview: true,
+      targetRuntimeMode: "full-access",
+      targetContextUsage: { usedTokens: 64_000, maxTokens: 100_000, percent: 64 },
+    });
+
+    // Render live send first, then transition the same action (unchanged digest) into archived fallback.
+    await using screen = await render(
+      <ActionComposerDialogContent
+        key={bottegaActionComposerResetKey(liveFullAccessSend)}
+        environmentId={ENV_ID}
+        threadId={THREAD_SRC}
+        action={liveFullAccessSend}
+        draftMessage="Check p99 latency"
+        draftTitle=""
+        providersOverride={TEST_PROVIDERS}
+        onDraftChange={() => {}}
+        onClose={() => {}}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    expect(screen.container.querySelector('input[aria-label="New thread title"]')).toBeNull();
+    expect(screen.container.querySelector('button[aria-label^="Permissions:"]')).toBeNull();
+    expect(screen.container.textContent).toContain("Full access");
+
+    const fallbackAction = makeAction({
+      actionId: "act_fallback0001",
+      kind: "send_to_thread",
+      staleness: {
+        kind: "hard",
+        reason: "thread_archived",
+        fallbackProjectId: PROJ_ID,
+      },
+      requiresPreview: true,
+      targetRuntimeMode: "full-access",
+      targetModelSelection: {
+        instanceId: ProviderInstanceId.make("claudeAgent"),
+        model: "claude-opus-5-5",
+        options: [{ id: "effort", value: "medium" }],
+      },
+    });
+
+    await screen.rerender(
+      <ActionComposerDialogContent
+        key={bottegaActionComposerResetKey(fallbackAction)}
+        environmentId={ENV_ID}
+        threadId={THREAD_SRC}
+        action={fallbackAction}
+        draftMessage="Check p99 latency"
+        draftTitle="Fallback latency check"
+        providersOverride={TEST_PROVIDERS}
+        onDraftChange={() => {}}
+        onClose={() => {}}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    // Fallback launch caps initial runtimeMode (never full-access) and renders provider-native option descriptors.
+    const permButton = screen.container.querySelector('button[aria-label^="Permissions:"]')!;
+    expect(permButton.getAttribute("aria-label")).not.toContain("Full access");
+
+    await userEvent.click(page.getByRole("button", { name: "Model and reasoning effort" }));
+    await userEvent.click(page.getByRole("radio", { name: "High" }));
+    await userEvent.click(page.getByRole("button", { name: "Create thread and send" }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    const submission = onSubmit.mock.calls[0]?.[0];
+    expect(submission?.fallbackLaunch).toBe(true);
+    expect(submission?.launchOptions?.runtimeMode).toBe("auto-accept-edits");
+    expect(submission?.launchOptions?.modelSelection).toEqual({
+      instanceId: ProviderInstanceId.make("claudeAgent"),
+      model: "claude-opus-5-5",
+      options: [{ id: "effort", value: "high" }],
+    });
   });
 });

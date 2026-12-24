@@ -1,13 +1,14 @@
 /**
- * [INPUT]: Host SqlClient (`bottega_actions`, `bottega_action_executions`) and Bottega action card contracts.
- * [OUTPUT]: Durable persistence operations for idempotent action registration, scoped queries, atomic execution claims/idempotency, completion/failure persistence, and thread/run cascade invalidation.
- * [POS]: SQLite persistence layer beneath `ActionService`.
+ * [INPUT]: Host SqlClient (`bottega_actions`, `bottega_action_executions`, `orchestration_v2_projection_provider_threads`, `orchestration_v2_command_receipts`, `orchestration_v2_projection_runs`) and Bottega action card contracts.
+ * [OUTPUT]: Durable persistence operations for idempotent action registration, scoped queries, digest-conditioned atomic execution claims/releases, receipt reconciliation, completion/failure persistence, targeted lookup queries, projection transaction invalidation statements, and deleted-thread purging.
+ * [POS]: SQLite persistence layer beneath `ActionService`, `ProjectionStore`, and `ProjectionMaintenance`.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 // oxlint-disable effecttsgo/node-builtin-import -- Generates opaque act_ and exe_ identifiers synchronously inside SQLite transactions.
 import * as NodeCrypto from "node:crypto";
 import type {
+  BottegaActionContextUsage,
   BottegaActionExecutionIntent,
   BottegaActionKind,
   BottegaActionSideEffect,
@@ -18,6 +19,7 @@ import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import type * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
+import type * as Statement from "effect/sql/Statement";
 
 export interface BottegaActionRow {
   readonly id: string;
@@ -72,15 +74,28 @@ export interface UpsertActionRowInput {
   readonly now: string;
 }
 
+export interface CommandReceiptLookup {
+  readonly command_id: string;
+  readonly thread_id: string;
+  readonly command_type: string;
+  readonly status: string;
+  readonly error: string | null;
+}
+
 export type ClaimExecutionOutcome =
   | {
       readonly kind: "claimed";
       readonly executionId: string;
+      readonly previousStatus: BottegaActionStatus;
       readonly row: BottegaActionRow;
     }
   | {
       readonly kind: "idempotent_done";
       readonly execution: BottegaActionExecutionRow;
+      readonly row: BottegaActionRow;
+    }
+  | {
+      readonly kind: "digest_mismatch";
       readonly row: BottegaActionRow;
     }
   | {
@@ -115,8 +130,22 @@ export interface ActionStoreShape {
     readonly threadId?: string | undefined;
     readonly artifactId?: string | undefined;
   }) => Effect.Effect<ReadonlyArray<BottegaActionRow>, SqlError.SqlError>;
+  readonly listActiveReferencingThread: (
+    threadId: string,
+  ) => Effect.Effect<ReadonlyArray<BottegaActionRow>, SqlError.SqlError>;
+  readonly listActiveReferencingProject: (
+    projectId: string,
+  ) => Effect.Effect<ReadonlyArray<BottegaActionRow>, SqlError.SqlError>;
+  readonly listInvalidatedByThread: (
+    threadId: string,
+  ) => Effect.Effect<ReadonlyArray<BottegaActionRow>, SqlError.SqlError>;
+  readonly listInvalidatedByRun: (
+    threadId: string,
+    runId: string,
+  ) => Effect.Effect<ReadonlyArray<BottegaActionRow>, SqlError.SqlError>;
   readonly claimExecution: (input: {
     readonly actionId: string;
+    readonly expectedPayloadDigest: string;
     readonly clientRequestId: string;
     readonly callerSessionId: string;
     readonly surface: BottegaActionSurface;
@@ -126,6 +155,12 @@ export interface ActionStoreShape {
     readonly allowRepeatWhenDone: boolean;
     readonly now: string;
   }) => Effect.Effect<ClaimExecutionOutcome, SqlError.SqlError>;
+  readonly releaseClaim: (input: {
+    readonly executionId: string;
+    readonly actionId: string;
+    readonly restoreStatus: BottegaActionStatus;
+    readonly now: string;
+  }) => Effect.Effect<BottegaActionRow | null, SqlError.SqlError>;
   readonly completeExecution: (input: {
     readonly executionId: string;
     readonly actionId: string;
@@ -139,40 +174,47 @@ export interface ActionStoreShape {
     readonly errorMessage: string;
     readonly now: string;
   }) => Effect.Effect<BottegaActionRow | null, SqlError.SqlError>;
-  readonly invalidateByThread: (
+  readonly findCommandReceipt: (
+    commandId: string,
+  ) => Effect.Effect<CommandReceiptLookup | null, SqlError.SqlError>;
+  readonly findRunByUserMessageId: (
     threadId: string,
-    now: string,
-  ) => Effect.Effect<ReadonlyArray<BottegaActionRow>, SqlError.SqlError>;
-  readonly invalidateByRuns: (
+    messageId: string,
+  ) => Effect.Effect<string | null, SqlError.SqlError>;
+  readonly readProviderThreadContextUsage: (
     threadId: string,
-    runIds: ReadonlyArray<string>,
-    now: string,
-  ) => Effect.Effect<ReadonlyArray<BottegaActionRow>, SqlError.SqlError>;
+    activeProviderThreadId: string | null,
+  ) => Effect.Effect<BottegaActionContextUsage | null, SqlError.SqlError>;
 }
 
+const SELECT_ACTION_COLUMNS = `
+  id,
+  source_thread_id,
+  source_run_id,
+  source_project_id,
+  artifact_id,
+  declared_key,
+  kind,
+  label,
+  payload_json,
+  payload_digest,
+  declared_side_fx,
+  expires_at,
+  status,
+  result_json,
+  error_message,
+  invalidated_at,
+  executed_at,
+  created_at,
+  updated_at
+`;
+
 export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
+  const columns = sql.unsafe(SELECT_ACTION_COLUMNS);
+
   const getById: ActionStoreShape["getById"] = (actionId) =>
     sql<BottegaActionRow>`
-      SELECT
-        id,
-        source_thread_id,
-        source_run_id,
-        source_project_id,
-        artifact_id,
-        declared_key,
-        kind,
-        label,
-        payload_json,
-        payload_digest,
-        declared_side_fx,
-        expires_at,
-        status,
-        result_json,
-        error_message,
-        invalidated_at,
-        executed_at,
-        created_at,
-        updated_at
+      SELECT ${columns}
       FROM bottega_actions
       WHERE id = ${actionId}
       LIMIT 1
@@ -246,26 +288,7 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
         `;
 
         const [row] = yield* sql<BottegaActionRow>`
-          SELECT
-            id,
-            source_thread_id,
-            source_run_id,
-            source_project_id,
-            artifact_id,
-            declared_key,
-            kind,
-            label,
-            payload_json,
-            payload_digest,
-            declared_side_fx,
-            expires_at,
-            status,
-            result_json,
-            error_message,
-            invalidated_at,
-            executed_at,
-            created_at,
-            updated_at
+          SELECT ${columns}
           FROM bottega_actions
           WHERE source_thread_id = ${input.sourceThreadId}
             AND source_run_id = ${input.sourceRunId}
@@ -279,26 +302,7 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
   const listForScope: ActionStoreShape["listForScope"] = (scope) => {
     if (scope.threadId !== undefined && scope.artifactId !== undefined) {
       return sql<BottegaActionRow>`
-        SELECT
-          id,
-          source_thread_id,
-          source_run_id,
-          source_project_id,
-          artifact_id,
-          declared_key,
-          kind,
-          label,
-          payload_json,
-          payload_digest,
-          declared_side_fx,
-          expires_at,
-          status,
-          result_json,
-          error_message,
-          invalidated_at,
-          executed_at,
-          created_at,
-          updated_at
+        SELECT ${columns}
         FROM bottega_actions
         WHERE invalidated_at IS NULL
           AND (source_thread_id = ${scope.threadId} OR artifact_id = ${scope.artifactId})
@@ -307,26 +311,7 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
     }
     if (scope.threadId !== undefined) {
       return sql<BottegaActionRow>`
-        SELECT
-          id,
-          source_thread_id,
-          source_run_id,
-          source_project_id,
-          artifact_id,
-          declared_key,
-          kind,
-          label,
-          payload_json,
-          payload_digest,
-          declared_side_fx,
-          expires_at,
-          status,
-          result_json,
-          error_message,
-          invalidated_at,
-          executed_at,
-          created_at,
-          updated_at
+        SELECT ${columns}
         FROM bottega_actions
         WHERE invalidated_at IS NULL
           AND source_thread_id = ${scope.threadId}
@@ -335,26 +320,7 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
     }
     if (scope.artifactId !== undefined) {
       return sql<BottegaActionRow>`
-        SELECT
-          id,
-          source_thread_id,
-          source_run_id,
-          source_project_id,
-          artifact_id,
-          declared_key,
-          kind,
-          label,
-          payload_json,
-          payload_digest,
-          declared_side_fx,
-          expires_at,
-          status,
-          result_json,
-          error_message,
-          invalidated_at,
-          executed_at,
-          created_at,
-          updated_at
+        SELECT ${columns}
         FROM bottega_actions
         WHERE invalidated_at IS NULL
           AND artifact_id = ${scope.artifactId}
@@ -364,30 +330,57 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
     return Effect.succeed([]);
   };
 
+  const listActiveReferencingThread: ActionStoreShape["listActiveReferencingThread"] = (threadId) =>
+    sql<BottegaActionRow>`
+      SELECT ${columns}
+      FROM bottega_actions
+      WHERE invalidated_at IS NULL
+        AND (
+          source_thread_id = ${threadId}
+          OR json_extract(payload_json, '$.spec.threadId') = ${threadId}
+          OR json_extract(payload_json, '$.spec.target.threadId') = ${threadId}
+        )
+      ORDER BY created_at DESC, id ASC
+    `.pipe(NodeSqliteClient.readOnly);
+
+  const listActiveReferencingProject: ActionStoreShape["listActiveReferencingProject"] = (
+    projectId,
+  ) =>
+    sql<BottegaActionRow>`
+      SELECT ${columns}
+      FROM bottega_actions
+      WHERE invalidated_at IS NULL
+        AND (
+          source_project_id = ${projectId}
+          OR json_extract(payload_json, '$.spec.projectId') = ${projectId}
+          OR json_extract(payload_json, '$.spec.target.projectId') = ${projectId}
+          OR json_extract(payload_json, '$.fallbackTargetProjectId') = ${projectId}
+        )
+      ORDER BY created_at DESC, id ASC
+    `.pipe(NodeSqliteClient.readOnly);
+
+  const listInvalidatedByThread: ActionStoreShape["listInvalidatedByThread"] = (threadId) =>
+    sql<BottegaActionRow>`
+      SELECT ${columns}
+      FROM bottega_actions
+      WHERE source_thread_id = ${threadId}
+        AND invalidated_at IS NOT NULL
+    `.pipe(NodeSqliteClient.readOnly);
+
+  const listInvalidatedByRun: ActionStoreShape["listInvalidatedByRun"] = (threadId, runId) =>
+    sql<BottegaActionRow>`
+      SELECT ${columns}
+      FROM bottega_actions
+      WHERE source_thread_id = ${threadId}
+        AND source_run_id = ${runId}
+        AND invalidated_at IS NOT NULL
+    `.pipe(NodeSqliteClient.readOnly);
+
   const claimExecution: ActionStoreShape["claimExecution"] = (input) =>
     sql.withTransaction(
       Effect.gen(function* () {
         const [action] = yield* sql<BottegaActionRow>`
-          SELECT
-            id,
-            source_thread_id,
-            source_run_id,
-            source_project_id,
-            artifact_id,
-            declared_key,
-            kind,
-            label,
-            payload_json,
-            payload_digest,
-            declared_side_fx,
-            expires_at,
-            status,
-            result_json,
-            error_message,
-            invalidated_at,
-            executed_at,
-            created_at,
-            updated_at
+          SELECT ${columns}
           FROM bottega_actions
           WHERE id = ${input.actionId}
             AND invalidated_at IS NULL
@@ -424,7 +417,11 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
           if (existingExec.status === "executing") {
             return { kind: "already_executing", row: action } as const;
           }
-          // Previous attempt with the same clientRequestId failed; update it on retry if claimable.
+        }
+
+        // Enforce expected payload digest atomically before claiming for BOTH direct & preview_confirmed.
+        if (action.payload_digest !== input.expectedPayloadDigest) {
+          return { kind: "digest_mismatch", row: action } as const;
         }
 
         if (action.status === "executing") {
@@ -434,6 +431,7 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
           return { kind: "already_done", row: action } as const;
         }
 
+        const previousStatus = action.status;
         const updatedRows = yield* sql<BottegaActionRow>`
           UPDATE bottega_actions
           SET
@@ -442,34 +440,28 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
             updated_at = ${input.now}
           WHERE id = ${input.actionId}
             AND invalidated_at IS NULL
+            AND payload_digest = ${input.expectedPayloadDigest}
             AND (
               status IN ('idle', 'failed')
               OR (${input.allowRepeatWhenDone ? 1 : 0} = 1 AND status = 'done')
             )
-          RETURNING
-            id,
-            source_thread_id,
-            source_run_id,
-            source_project_id,
-            artifact_id,
-            declared_key,
-            kind,
-            label,
-            payload_json,
-            payload_digest,
-            declared_side_fx,
-            expires_at,
-            status,
-            result_json,
-            error_message,
-            invalidated_at,
-            executed_at,
-            created_at,
-            updated_at
+          RETURNING ${columns}
         `;
         const claimedRow = updatedRows[0];
         if (!claimedRow) {
-          return { kind: "already_executing", row: action } as const;
+          const [latest] = yield* sql<BottegaActionRow>`
+            SELECT ${columns}
+            FROM bottega_actions
+            WHERE id = ${input.actionId}
+            LIMIT 1
+          `;
+          if (!latest || latest.invalidated_at !== null) {
+            return { kind: "not_found" } as const;
+          }
+          if (latest.payload_digest !== input.expectedPayloadDigest) {
+            return { kind: "digest_mismatch", row: latest } as const;
+          }
+          return { kind: "already_executing", row: latest } as const;
         }
 
         const executionId = existingExec?.id ?? generatePrefixedId("exe");
@@ -522,7 +514,29 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
           `;
         }
 
-        return { kind: "claimed", executionId, row: claimedRow } as const;
+        return { kind: "claimed", executionId, previousStatus, row: claimedRow } as const;
+      }),
+    );
+
+  const releaseClaim: ActionStoreShape["releaseClaim"] = (input) =>
+    sql.withTransaction(
+      Effect.gen(function* () {
+        yield* sql`
+          DELETE FROM bottega_action_executions
+          WHERE id = ${input.executionId}
+            AND status = 'executing'
+        `;
+        const rows = yield* sql<BottegaActionRow>`
+          UPDATE bottega_actions
+          SET
+            status = ${input.restoreStatus},
+            updated_at = ${input.now}
+          WHERE id = ${input.actionId}
+            AND status = 'executing'
+            AND invalidated_at IS NULL
+          RETURNING ${columns}
+        `;
+        return rows[0] ?? null;
       }),
     );
 
@@ -548,26 +562,8 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
             executed_at = ${input.now},
             updated_at = ${input.now}
           WHERE id = ${input.actionId}
-          RETURNING
-            id,
-            source_thread_id,
-            source_run_id,
-            source_project_id,
-            artifact_id,
-            declared_key,
-            kind,
-            label,
-            payload_json,
-            payload_digest,
-            declared_side_fx,
-            expires_at,
-            status,
-            result_json,
-            error_message,
-            invalidated_at,
-            executed_at,
-            created_at,
-            updated_at
+            AND invalidated_at IS NULL
+          RETURNING ${columns}
         `;
         return rows[0] ?? null;
       }),
@@ -591,134 +587,188 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
             error_message = ${input.errorMessage},
             updated_at = ${input.now}
           WHERE id = ${input.actionId}
-          RETURNING
-            id,
-            source_thread_id,
-            source_run_id,
-            source_project_id,
-            artifact_id,
-            declared_key,
-            kind,
-            label,
-            payload_json,
-            payload_digest,
-            declared_side_fx,
-            expires_at,
-            status,
-            result_json,
-            error_message,
-            invalidated_at,
-            executed_at,
-            created_at,
-            updated_at
+            AND invalidated_at IS NULL
+          RETURNING ${columns}
         `;
         return rows[0] ?? null;
       }),
     );
 
-  const invalidateByThread: ActionStoreShape["invalidateByThread"] = (threadId, now) =>
-    sql<BottegaActionRow>`
-      UPDATE bottega_actions
-      SET invalidated_at = ${now}, updated_at = ${now}
-      WHERE source_thread_id = ${threadId}
-        AND invalidated_at IS NULL
-      RETURNING
-        id,
-        source_thread_id,
-        source_run_id,
-        source_project_id,
-        artifact_id,
-        declared_key,
-        kind,
-        label,
-        payload_json,
-        payload_digest,
-        declared_side_fx,
-        expires_at,
-        status,
-        result_json,
-        error_message,
-        invalidated_at,
-        executed_at,
-        created_at,
-        updated_at
-    `;
+  const findCommandReceipt: ActionStoreShape["findCommandReceipt"] = (commandId) =>
+    sql<CommandReceiptLookup>`
+      SELECT command_id, thread_id, command_type, status, error
+      FROM orchestration_v2_command_receipts
+      WHERE command_id = ${commandId}
+      LIMIT 1
+    `.pipe(
+      NodeSqliteClient.readOnly,
+      Effect.map((rows) => rows[0] ?? null),
+    );
 
-  const invalidateByRuns: ActionStoreShape["invalidateByRuns"] = (threadId, runIds, now) => {
-    if (runIds.length === 0) return Effect.succeed([]);
-    return sql<BottegaActionRow>`
-      UPDATE bottega_actions
-      SET invalidated_at = ${now}, updated_at = ${now}
-      WHERE source_thread_id = ${threadId}
-        AND source_run_id IN ${sql.in(runIds)}
-        AND invalidated_at IS NULL
-      RETURNING
-        id,
-        source_thread_id,
-        source_run_id,
-        source_project_id,
-        artifact_id,
-        declared_key,
-        kind,
-        label,
-        payload_json,
-        payload_digest,
-        declared_side_fx,
-        expires_at,
-        status,
-        result_json,
-        error_message,
-        invalidated_at,
-        executed_at,
-        created_at,
-        updated_at
-    `;
-  };
+  const findRunByUserMessageId: ActionStoreShape["findRunByUserMessageId"] = (
+    threadId,
+    messageId,
+  ) =>
+    sql<{ readonly run_id: string }>`
+      SELECT run_id
+      FROM orchestration_v2_projection_runs
+      WHERE thread_id = ${threadId}
+        AND json_extract(payload_json, '$.userMessageId') = ${messageId}
+      ORDER BY ordinal DESC
+      LIMIT 1
+    `.pipe(
+      NodeSqliteClient.readOnly,
+      Effect.map((rows) => rows[0]?.run_id ?? null),
+    );
+
+  const readProviderThreadContextUsage: ActionStoreShape["readProviderThreadContextUsage"] = (
+    threadId,
+    activeProviderThreadId,
+  ) =>
+    (activeProviderThreadId !== null
+      ? sql<{ readonly payload_json: string }>`
+          SELECT payload_json
+          FROM orchestration_v2_projection_provider_threads
+          WHERE thread_id = ${threadId}
+            AND provider_thread_id = ${activeProviderThreadId}
+          LIMIT 1
+        `
+      : sql<{ readonly payload_json: string }>`
+          SELECT payload_json
+          FROM orchestration_v2_projection_provider_threads
+          WHERE thread_id = ${threadId}
+          ORDER BY last_run_ordinal DESC, updated_at DESC
+          LIMIT 1
+        `
+    ).pipe(
+      NodeSqliteClient.readOnly,
+      Effect.map((rows) => {
+        const raw = rows[0]?.payload_json;
+        if (!raw) return null;
+        try {
+          const parsed = JSON.parse(raw) as {
+            readonly contextUsage?: {
+              readonly usedTokens?: number;
+              readonly maxTokens?: number;
+            } | null;
+          };
+          const usage = parsed.contextUsage;
+          if (
+            !usage ||
+            typeof usage.usedTokens !== "number" ||
+            typeof usage.maxTokens !== "number" ||
+            usage.maxTokens <= 0
+          ) {
+            return null;
+          }
+          const percent = Math.max(
+            0,
+            Math.min(100, Math.round((usage.usedTokens / usage.maxTokens) * 100)),
+          );
+          return {
+            usedTokens: usage.usedTokens,
+            maxTokens: usage.maxTokens,
+            percent,
+          } satisfies BottegaActionContextUsage;
+        } catch {
+          return null;
+        }
+      }),
+    );
 
   return {
     upsertAction,
     getById,
     listForScope,
+    listActiveReferencingThread,
+    listActiveReferencingProject,
+    listInvalidatedByThread,
+    listInvalidatedByRun,
     claimExecution,
+    releaseClaim,
     completeExecution,
     failExecution,
-    invalidateByThread,
-    invalidateByRuns,
+    findCommandReceipt,
+    findRunByUserMessageId,
+    readProviderThreadContextUsage,
   };
 }
 
 /**
- * Lightweight thread-deletion cascade hook usable from orchestration lifecycle layers below
- * `ActionService` without introducing a circular service dependency.
+ * Projection-transaction SQL statement invalidating actions emitted by a deleted source thread.
  */
-export const invalidateBottegaActionsForThread = (
+export const invalidateBottegaActionsForThreadWrite = (
   sql: SqlClient.SqlClient,
   threadId: string,
   now: string,
-): Effect.Effect<void> =>
+) =>
   sql`
     UPDATE bottega_actions
-    SET invalidated_at = ${now}, updated_at = ${now}
+    SET invalidated_at = COALESCE(invalidated_at, ${now}),
+        updated_at = ${now}
     WHERE source_thread_id = ${threadId}
       AND invalidated_at IS NULL
-  `.pipe(Effect.asVoid, Effect.ignore);
+  `;
 
 /**
- * Lightweight checkpoint-rollback cascade hook usable from `CheckpointRollbackService` without
- * introducing a circular dependency on `ActionService`.
+ * Projection-transaction SQL statement invalidating actions emitted by a rolled-back run
+ * (covering both explicit checkpoint rollback and provider-native rewinds).
  */
-export const invalidateBottegaActionsForRuns = (
+export const invalidateBottegaActionsForRunWrite = (
   sql: SqlClient.SqlClient,
   threadId: string,
-  runIds: ReadonlyArray<string>,
+  runId: string,
   now: string,
-): Effect.Effect<void> =>
-  runIds.length === 0
-    ? Effect.void
-    : sql`
-        UPDATE bottega_actions
-        SET invalidated_at = ${now}, updated_at = ${now}
-        WHERE source_thread_id = ${threadId}
-          AND source_run_id IN ${sql.in(runIds)}
-          AND invalidated_at IS NULL
-      `.pipe(Effect.asVoid, Effect.ignore);
+) =>
+  sql`
+    UPDATE bottega_actions
+    SET invalidated_at = COALESCE(invalidated_at, ${now}),
+        updated_at = ${now}
+    WHERE source_thread_id = ${threadId}
+      AND source_run_id = ${runId}
+      AND invalidated_at IS NULL
+  `;
+
+/**
+ * Physically deletes both `bottega_action_executions` and `bottega_actions` for a deleted thread
+ * during `ProjectionMaintenance` sweeps, honoring `stillDeletedGuard` for online re-import safety.
+ */
+export const purgeBottegaActionsForThread = Effect.fn("ActionStore.purgeBottegaActionsForThread")(
+  function* (
+    sql: SqlClient.SqlClient,
+    threadId: string,
+    stillDeletedGuard?: Statement.Fragment,
+  ): Effect.fn.Return<number, SqlError.SqlError> {
+    const execDeleted = stillDeletedGuard
+      ? yield* sql<{ readonly purged: number }>`
+          DELETE FROM bottega_action_executions
+          WHERE action_id IN (
+            SELECT id FROM bottega_actions WHERE source_thread_id = ${threadId}
+          )
+            AND ${stillDeletedGuard}
+          RETURNING 1 AS purged
+        `
+      : yield* sql<{ readonly purged: number }>`
+          DELETE FROM bottega_action_executions
+          WHERE action_id IN (
+            SELECT id FROM bottega_actions WHERE source_thread_id = ${threadId}
+          )
+          RETURNING 1 AS purged
+        `;
+
+    const actionDeleted = stillDeletedGuard
+      ? yield* sql<{ readonly purged: number }>`
+          DELETE FROM bottega_actions
+          WHERE source_thread_id = ${threadId}
+            AND ${stillDeletedGuard}
+          RETURNING 1 AS purged
+        `
+      : yield* sql<{ readonly purged: number }>`
+          DELETE FROM bottega_actions
+          WHERE source_thread_id = ${threadId}
+          RETURNING 1 AS purged
+        `;
+
+    return execDeleted.length + actionDeleted.length;
+  },
+);

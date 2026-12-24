@@ -1,145 +1,97 @@
 /**
- * [INPUT]: Bottega action card contracts and stream events.
- * [OUTPUT]: Pure stream reducer, scope key helpers, fallback/launch classifiers, effort formatting, and PREVIEW_REQUIRED error extraction for Mobile In-Place Action Cards.
- * [POS]: Unit-testable pure domain logic shared by mobile action RPC, store, card view, and composer sheet.
+ * [INPUT]: Shared client-runtime action-card helpers, Codex artifact template splitter, and Bottega action link splitter.
+ * [OUTPUT]: Re-exported shared client-runtime logic plus Mobile-specific block segmentation (`splitMobileAssistantActionSegments`) and feed run-index lookup (`findMobileFeedRowIndexForRun`).
+ * [POS]: Mobile pure domain logic shared by `ThreadFeed.tsx`, `assistantCitationSelection.ts`, and mobile action card components.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { BottegaActionStreamEvent, BottegaActionView } from "@t3tools/contracts/bottega";
-import * as Cause from "effect/Cause";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
+import {
+  splitBottegaActionMarkdown,
+  type BottegaActionMarkdownSegment,
+} from "@t3tools/shared/bottega/actionLinks";
+import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
+import { splitCodexArtifactTemplateMarkdown } from "@t3tools/shared/codexMarkdownDirectives";
 
-export interface ReducedMobileThreadActionState {
-  readonly loaded: boolean;
-  readonly actionsById: Readonly<Record<string, BottegaActionView>>;
-}
+import type { GroupedThreadFeedRow } from "../../threads/pending-thread-feed";
 
-export const EMPTY_REDUCED_MOBILE_THREAD_ACTION_STATE: ReducedMobileThreadActionState = {
-  loaded: false,
-  actionsById: {},
-};
+export {
+  actionScopeKey,
+  applyActionModelReasoningValue,
+  bottegaActionComposerResetKey,
+  buildDefaultActionModelSelection,
+  capInitialLaunchRuntimeMode,
+  EMPTY_REDUCED_THREAD_ACTION_STATE,
+  extractBottegaActionRpcError,
+  formatActionEffortLabel,
+  initialMessageForAction,
+  initialTitleForAction,
+  isActionScopedToThread,
+  isBottegaActionHardUnrecoverable,
+  isFallbackLaunchCandidate,
+  isLaunchLikeAction,
+  reduceBottegaActionStreamEvent,
+  resolveActionModelReasoningState,
+  resolveBottegaActionActivationPlan,
+  type ActionModelReasoningState,
+  type BottegaActionActivationPlan,
+  type ExtractedBottegaActionError,
+  type ReducedThreadActionState,
+} from "@t3tools/client-runtime/bottega/action-cards";
 
-export function mobileActionScopeKey(environmentId: EnvironmentId, threadId: ThreadId): string {
-  return `${environmentId}\u0000${threadId}`;
-}
-
-export function reduceMobileBottegaActionStreamEvent(
-  state: ReducedMobileThreadActionState,
-  event: BottegaActionStreamEvent,
-): ReducedMobileThreadActionState {
-  if (event.kind === "snapshot") {
-    const next: Record<string, BottegaActionView> = {};
-    for (const action of event.actions) {
-      next[action.actionId] = action;
+export type MobileAssistantActionSegment =
+  | {
+      readonly kind: "artifact-template";
+      readonly sourceOffset: number;
+      readonly template: CodexArtifactTemplate;
     }
-    return { loaded: true, actionsById: next };
-  }
-  if (event.kind === "upsert") {
-    return {
-      loaded: true,
-      actionsById: {
-        ...state.actionsById,
-        [event.action.actionId]: event.action,
-      },
-    };
-  }
-  if (event.actionIds.length === 0) return state;
-  const next = { ...state.actionsById };
-  let changed = false;
-  for (const id of event.actionIds) {
-    if (id in next) {
-      delete next[id];
-      changed = true;
-    }
-  }
-  return changed ? { ...state, actionsById: next } : state;
-}
+  | BottegaActionMarkdownSegment;
 
-export function isMobileActionScopedToThread(
-  action: BottegaActionView | null | undefined,
-  currentThreadId: ThreadId | null | undefined,
-): action is BottegaActionView {
-  if (!action || !currentThreadId) return false;
-  return action.sourceThreadId === currentThreadId;
-}
-
-export function isMobileFallbackLaunchAction(action: BottegaActionView): boolean {
-  return (
-    action.kind === "send_to_thread" &&
-    action.staleness.kind === "hard" &&
-    typeof action.staleness.fallbackProjectId === "string" &&
-    action.staleness.fallbackProjectId.length > 0
+/**
+ * Shared block-level segmentation used by both `ThreadFeed.tsx` and `assistantCitationSelection.ts`
+ * so standalone Bottega action cards stay identically indexed for rendering and citations.
+ */
+export function splitMobileAssistantActionSegments(
+  markdown: string,
+): ReadonlyArray<MobileAssistantActionSegment> {
+  return splitCodexArtifactTemplateMarkdown(markdown).flatMap<MobileAssistantActionSegment>(
+    (segment) =>
+      segment.kind === "markdown"
+        ? splitBottegaActionMarkdown(segment.markdown).map((part) => ({
+            ...part,
+            sourceOffset: segment.sourceOffset + part.sourceOffset,
+          }))
+        : [segment],
   );
 }
 
-export function isMobileLaunchLikeAction(action: BottegaActionView): boolean {
-  return action.kind === "launch_thread" || isMobileFallbackLaunchAction(action);
-}
-
-export function defaultMobileActionMessageText(action: BottegaActionView): string {
-  switch (action.payload.kind) {
-    case "followup_prompt":
-      return action.payload.prompt;
-    case "send_to_thread":
-    case "launch_thread":
-      return action.payload.message;
-    case "open_target":
-      return "";
+/**
+ * Locates the mobile feed row index for a follow-up action's `targetRunId`, preferring the run's
+ * latest assistant message and falling back to any row tagged with that run.
+ */
+export function findMobileFeedRowIndexForRun(
+  rows: ReadonlyArray<GroupedThreadFeedRow>,
+  runId: RunId | null | undefined,
+): number {
+  if (!runId) return -1;
+  for (let index = rows.length - 1; index >= 0; index -= 1) {
+    const row = rows[index]!;
+    if (row.type === "message" && row.message.role === "assistant" && row.message.runId === runId) {
+      return index;
+    }
   }
-}
-
-export function defaultMobileActionLaunchTitle(action: BottegaActionView): string {
-  if (action.payload.kind === "launch_thread") {
-    return action.payload.title;
+  for (let index = rows.length - 1; index >= 0; index -= 1) {
+    const row = rows[index]!;
+    if (row.type === "message" && row.message.runId === runId) return index;
+    if (
+      (row.type === "run-fold" ||
+        row.type === "activity-group" ||
+        row.type === "work-toggle" ||
+        row.type === "thinking") &&
+      row.runId === runId
+    ) {
+      return index;
+    }
   }
-  return action.label;
-}
-
-export function readMobileActionEffortOption(
-  modelSelection: BottegaActionView["targetModelSelection"],
-): string | null {
-  const options = modelSelection?.options;
-  if (!Array.isArray(options)) return null;
-  const entry = options.find(
-    (opt) => opt.id === "reasoningEffort" || opt.id === "effort" || opt.id === "thought_level",
-  );
-  return typeof entry?.value === "string" && entry.value.trim().length > 0
-    ? entry.value.trim()
-    : null;
-}
-
-export function formatMobileActionEffortLabel(
-  modelSelection: BottegaActionView["targetModelSelection"],
-): string | null {
-  const effort = readMobileActionEffortOption(modelSelection);
-  if (!effort) return null;
-  if (effort.toLowerCase() === "xhigh") return "XHigh";
-  return effort.charAt(0).toUpperCase() + effort.slice(1);
-}
-
-export interface ExtractedMobileActionRpcError {
-  readonly code: string;
-  readonly message: string;
-  readonly action?: BottegaActionView | undefined;
-}
-
-export function extractMobileActionRpcError(
-  cause: Cause.Cause<unknown>,
-): ExtractedMobileActionRpcError | null {
-  const raw = Cause.squash(cause);
-  if (typeof raw !== "object" || raw === null) return null;
-  const record = raw as Record<string, unknown>;
-  if (typeof record.code === "string" && typeof record.message === "string") {
-    return {
-      code: record.code,
-      message: record.message,
-      ...(typeof record.action === "object" && record.action !== null
-        ? { action: record.action as BottegaActionView }
-        : {}),
-    };
-  }
-  if (typeof record.message === "string") {
-    return { code: "UNKNOWN", message: record.message };
-  }
-  return null;
+  return -1;
 }

@@ -1,16 +1,9 @@
 import { type M, mSource } from "gt-react-native";
 import { markdownMathRanges } from "@t3tools/shared/markdownMath";
 import { createAssistantTextSelector } from "@t3tools/shared/assistantCitations";
-import {
-  splitCodexArtifactTemplateMarkdown,
-  renderCodexInlineDirectivesAsMarkdown,
-} from "@t3tools/shared/codexMarkdownDirectives";
-// bottega: Keep mobile citation segment indexing aligned with standalone Bottega action card splits.
-import {
-  splitBottegaActionMarkdown,
-  type BottegaActionMarkdownSegment,
-} from "@t3tools/shared/bottega/actionLinks";
-import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
+import { renderCodexInlineDirectivesAsMarkdown } from "@t3tools/shared/codexMarkdownDirectives";
+// bottega: Share ThreadFeed's block-level Bottega action card splitter so citation paths stay aligned.
+import { splitMobileAssistantActionSegments } from "../features/apps/actions/mobileActions.logic";
 import { splitMarkdownDetails } from "./markdownDetails";
 import {
   markdownReferenceDefinitions,
@@ -77,33 +70,20 @@ function citationSegments(
   return splitMarkdownDetails(markdown, m).flatMap((block, index) => {
     if (block.kind === "details")
       return citationSegments(block.body, `${path}${index}/`, definitions, m);
-    return (
-      splitCodexArtifactTemplateMarkdown(block.markdown)
-        // bottega: Mirror ThreadFeed's block-level Bottega action card split so citation paths stay aligned.
-        .flatMap<
-          | {
-              readonly kind: "artifact-template";
-              readonly sourceOffset: number;
-              readonly template: CodexArtifactTemplate;
-            }
-          | BottegaActionMarkdownSegment
-        >((segment) =>
-          segment.kind === "markdown" ? splitBottegaActionMarkdown(segment.markdown) : [segment],
-        )
-        .flatMap((segment, segmentIndex) =>
-          segment.kind === "markdown"
-            ? [
-                {
-                  path: `${path}${index}:${segmentIndex}`,
-                  text: citationText(
-                    renderCodexInlineDirectivesAsMarkdown(
-                      withReferenceDefinitions(segment.markdown, definitions),
-                    ),
-                  ),
-                },
-              ]
-            : [],
-        )
+    // bottega: Reuse the shared Bottega action segmenter so citation paths match rendered blocks.
+    return splitMobileAssistantActionSegments(block.markdown).flatMap((segment, segmentIndex) =>
+      segment.kind === "markdown"
+        ? [
+            {
+              path: `${path}${index}:${segmentIndex}`,
+              text: citationText(
+                renderCodexInlineDirectivesAsMarkdown(
+                  withReferenceDefinitions(segment.markdown, definitions),
+                ),
+              ),
+            },
+          ]
+        : [],
     );
   });
 }

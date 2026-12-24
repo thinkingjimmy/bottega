@@ -1,14 +1,16 @@
 /**
- * [INPUT]: Live stream-reduced mobile action scopes (`mobileActionsRpc.ts`), Effect Atom registry, mobile navigation, and Space artifact adapters.
- * [OUTPUT]: Reactive hooks for scoped mobile action cards, native Sheet composer state, TOCTOU `PREVIEW_REQUIRED` handling, and unified execution/navigation helpers.
+ * [INPUT]: Live stream-reduced mobile action scopes (`mobileActionsRpc.ts`), Effect Atom registry, mobile navigation, feed revealers, and Space artifact adapters.
+ * [OUTPUT]: Reactive hooks for scoped mobile action cards, inline-link subscriptions, native Sheet composer state, per-feed run revealers, TOCTOU `PREVIEW_REQUIRED` handling, and unified activation/execution/navigation helpers.
  * [POS]: Shared reactive store connecting `MobileInlineActionCard`, `MobileActionComposerSheet`, and `ThreadFeed.tsx`.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAtomValue } from "@effect/atom-react";
+import type { LegendListRef } from "@legendapp/list/react-native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   BOTTEGA_BASE_APP_ID,
   baseTableRoute,
@@ -17,31 +19,41 @@ import {
   type BottegaActionLaunchOptions,
   type BottegaActionView,
 } from "@t3tools/contracts/bottega";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import {
+  markdownHasBottegaActionLink,
+  parseBottegaActionHref,
+} from "@t3tools/shared/bottega/actionLinks";
 import { useNavigation } from "@react-navigation/native";
 import * as Atom from "effect/reactivity/Atom";
 import * as Haptics from "expo-haptics";
 import { useGT } from "gt-react-native";
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 import { Keyboard } from "react-native";
 
+import { scopedThreadKey } from "../../../lib/scopedEntities";
 import { uuidv4 } from "../../../lib/uuid";
 import { appAtomRegistry } from "../../../state/atom-registry";
+import { readEnvironmentScope } from "../../../state/session";
+import type { GroupedThreadFeedRow } from "../../threads/pending-thread-feed";
 import { useOpenThreadLink } from "../../threads/useOpenThreadLink";
 import { openSpaceArtifact } from "../space/spaceAdapter";
 import { spaceArtifactItemKey } from "../space/spaceScreen.logic";
 import {
-  defaultMobileActionLaunchTitle,
-  defaultMobileActionMessageText,
-  EMPTY_REDUCED_MOBILE_THREAD_ACTION_STATE,
-  extractMobileActionRpcError,
-  isMobileActionScopedToThread,
-  mobileActionScopeKey,
-  type ReducedMobileThreadActionState,
+  actionScopeKey,
+  EMPTY_REDUCED_THREAD_ACTION_STATE,
+  extractBottegaActionRpcError,
+  findMobileFeedRowIndexForRun,
+  initialMessageForAction,
+  initialTitleForAction,
+  isActionScopedToThread,
+  resolveBottegaActionActivationPlan,
+  type ReducedThreadActionState,
 } from "./mobileActions.logic";
 import { mobileActionsExecute, mobileActionsSubscribe } from "./mobileActionsRpc";
 
 export interface MobileActionCardsStoreSnapshot {
-  readonly scopes: Readonly<Record<string, ReducedMobileThreadActionState>>;
+  readonly scopes: Readonly<Record<string, ReducedThreadActionState>>;
 }
 
 const EMPTY_MOBILE_ACTION_CARDS_STORE: MobileActionCardsStoreSnapshot = {
@@ -55,6 +67,7 @@ export interface MobileActiveActionComposerState {
   readonly draftMessage: string;
   readonly draftTitle: string;
   readonly previewReason?: string | undefined;
+  readonly confirmationRevision: number;
 }
 
 export const mobileActionCardsStoreAtom = Atom.make<MobileActionCardsStoreSnapshot>(
@@ -70,12 +83,83 @@ const preservedMobileDraftsByKey = new Map<
   { readonly draftMessage: string; readonly draftTitle: string }
 >();
 
+let nextMobileConfirmationRevision = 1;
+
+/** Per-feed run revealers keyed by `feedThreadKey` (`${environmentId}:${threadId}`). */
+const mobileRunRevealersByThreadKey = new Map<
+  string,
+  Set<(runId: RunId | null | undefined) => boolean>
+>();
+
+export function registerMobileBottegaActionRunRevealer(
+  feedThreadKey: string,
+  reveal: (runId: RunId | null | undefined) => boolean,
+): () => void {
+  let set = mobileRunRevealersByThreadKey.get(feedThreadKey);
+  if (!set) {
+    set = new Set();
+    mobileRunRevealersByThreadKey.set(feedThreadKey, set);
+  }
+  set.add(reveal);
+  return () => {
+    const current = mobileRunRevealersByThreadKey.get(feedThreadKey);
+    if (!current) return;
+    current.delete(reveal);
+    if (current.size === 0) {
+      mobileRunRevealersByThreadKey.delete(feedThreadKey);
+    }
+  };
+}
+
+export function revealMobileBottegaActionRun(
+  environmentId: EnvironmentId,
+  threadId: ThreadId,
+  runId: RunId | null | undefined,
+): boolean {
+  const key = scopedThreadKey(environmentId, threadId);
+  const revealers = mobileRunRevealersByThreadKey.get(key);
+  if (!revealers || revealers.size === 0) return false;
+  let revealed = false;
+  for (const reveal of revealers) {
+    if (reveal(runId)) {
+      revealed = true;
+    }
+  }
+  return revealed;
+}
+
+/**
+ * Registers the mounted `ThreadFeed` list so `"View reply"` on a completed `followup_prompt` card
+ * scrolls directly to `result.targetRunId` inside this thread's own feed.
+ */
+export function useMobileBottegaActionRunRevealer(
+  feedThreadKey: string,
+  groupedFeed: ReadonlyArray<GroupedThreadFeedRow>,
+  listRef: RefObject<LegendListRef | null>,
+): void {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this feed so follow-up receipts reveal their reply row
+  useEffect(() => {
+    return registerMobileBottegaActionRunRevealer(feedThreadKey, (runId) => {
+      const list = listRef.current;
+      if (!list || groupedFeed.length === 0) return false;
+      const runIndex = findMobileFeedRowIndexForRun(groupedFeed, runId);
+      const targetIndex = runIndex >= 0 ? runIndex : groupedFeed.length - 1;
+      void list.scrollToIndex({
+        index: targetIndex,
+        viewPosition: 0.2,
+        animated: true,
+      });
+      return true;
+    });
+  }, [feedThreadKey, groupedFeed, listRef]);
+}
+
 export function syncMobileThreadActionsScope(
   environmentId: EnvironmentId,
   threadId: ThreadId,
-  reduced: ReducedMobileThreadActionState,
+  reduced: ReducedThreadActionState,
 ): void {
-  const key = mobileActionScopeKey(environmentId, threadId);
+  const key = actionScopeKey(environmentId, threadId);
   const current = appAtomRegistry.get(mobileActionCardsStoreAtom);
   appAtomRegistry.set(mobileActionCardsStoreAtom, {
     scopes: {
@@ -89,9 +173,9 @@ export function upsertMobileActionCardInStore(
   environmentId: EnvironmentId,
   action: BottegaActionView,
 ): void {
-  const key = mobileActionScopeKey(environmentId, action.sourceThreadId);
+  const key = actionScopeKey(environmentId, action.sourceThreadId);
   const current = appAtomRegistry.get(mobileActionCardsStoreAtom);
-  const existing = current.scopes[key] ?? EMPTY_REDUCED_MOBILE_THREAD_ACTION_STATE;
+  const existing = current.scopes[key] ?? EMPTY_REDUCED_THREAD_ACTION_STATE;
   appAtomRegistry.set(mobileActionCardsStoreAtom, {
     scopes: {
       ...current.scopes,
@@ -112,9 +196,9 @@ export function readMobileScopedAction(
   actionId: string,
 ): BottegaActionView | null {
   const snapshot = appAtomRegistry.get(mobileActionCardsStoreAtom);
-  const scope = snapshot.scopes[mobileActionScopeKey(environmentId, threadId)];
+  const scope = snapshot.scopes[actionScopeKey(environmentId, threadId)];
   const candidate = scope?.actionsById[actionId];
-  return isMobileActionScopedToThread(candidate, threadId) ? candidate : null;
+  return isActionScopedToThread(candidate, threadId) ? candidate : null;
 }
 
 export function openMobileActionComposerSheet(params: {
@@ -125,13 +209,15 @@ export function openMobileActionComposerSheet(params: {
 }): void {
   const draftKey = `${params.environmentId}:${params.action.actionId}`;
   const preserved = preservedMobileDraftsByKey.get(draftKey);
+  nextMobileConfirmationRevision += 1;
   appAtomRegistry.set(mobileActiveActionSheetAtom, {
     environmentId: params.environmentId,
     threadId: params.threadId,
     actionId: params.action.actionId,
-    draftMessage: preserved?.draftMessage ?? defaultMobileActionMessageText(params.action),
-    draftTitle: preserved?.draftTitle ?? defaultMobileActionLaunchTitle(params.action),
+    draftMessage: preserved?.draftMessage ?? initialMessageForAction(params.action),
+    draftTitle: preserved?.draftTitle ?? initialTitleForAction(params.action),
     previewReason: params.previewReason,
+    confirmationRevision: nextMobileConfirmationRevision,
   });
 }
 
@@ -170,7 +256,7 @@ export function useMobileThreadActionsSubscription(
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds a ref-counted WS action subscription for this mobile thread scope while mounted
   useEffect(() => {
     if (!environmentId || !threadId) return;
-    const key = mobileActionScopeKey(environmentId, threadId);
+    const key = actionScopeKey(environmentId, threadId);
     const existing = activeMobileScopeSubscribers.get(key);
     if (existing) {
       existing.count += 1;
@@ -200,6 +286,22 @@ export function useMobileThreadActionsSubscription(
   }, [environmentId, threadId]);
 }
 
+/**
+ * Ensures threads containing exclusively inline Bottega action links (without any standalone card
+ * mounted) still hold an active WS subscription so inline taps resolve immediately.
+ */
+export function useSubscribeMobileThreadActionsForMarkdown(
+  environmentId: EnvironmentId | null,
+  threadId: ThreadId | null,
+  markdown: string,
+): void {
+  const hasActionLink = markdownHasBottegaActionLink(markdown);
+  useMobileThreadActionsSubscription(
+    hasActionLink ? environmentId : null,
+    hasActionLink ? threadId : null,
+  );
+}
+
 export function useMobileScopedActionCard(
   environmentId: EnvironmentId | null,
   threadId: ThreadId | null,
@@ -210,11 +312,11 @@ export function useMobileScopedActionCard(
     if (!environmentId || !threadId) {
       return { action: null, loaded: false };
     }
-    const scope = snapshot.scopes[mobileActionScopeKey(environmentId, threadId)];
+    const scope = snapshot.scopes[actionScopeKey(environmentId, threadId)];
     if (!scope) return { action: null, loaded: false };
     const candidate = scope.actionsById[actionId];
     return {
-      action: isMobileActionScopedToThread(candidate, threadId) ? candidate : null,
+      action: isActionScopedToThread(candidate, threadId) ? candidate : null,
       loaded: scope.loaded,
     };
   });
@@ -227,6 +329,18 @@ export function useMobileNavigateToActionTarget(environmentId: EnvironmentId | n
   return async (action: BottegaActionView, result?: BottegaActionExecutionResult | null) => {
     if (!environmentId) return;
     Keyboard.dismiss();
+
+    if (action.kind === "followup_prompt") {
+      if (
+        !revealMobileBottegaActionRun(environmentId, action.sourceThreadId, result?.targetRunId)
+      ) {
+        openThreadLink(
+          scopeThreadRef(environmentId, action.sourceThreadId),
+          action.resolvedTarget.threadTitle ?? null,
+        );
+      }
+      return;
+    }
 
     const targetThreadId =
       result?.targetThreadId ??
@@ -299,6 +413,7 @@ export function useMobileExecuteActionCard(
     readonly editedTitle?: string | undefined;
     readonly fallbackLaunch?: boolean | undefined;
     readonly launchOptions?: BottegaActionLaunchOptions | undefined;
+    readonly expectedTargetRuntimeMode?: RuntimeMode | null | undefined;
   }): Promise<{
     readonly ok: boolean;
     readonly previewRequired?: boolean;
@@ -320,6 +435,9 @@ export function useMobileExecuteActionCard(
       ...(params.editedTitle !== undefined ? { editedTitle: params.editedTitle } : {}),
       ...(params.fallbackLaunch ? { fallbackLaunch: true } : {}),
       ...(params.launchOptions ? { launchOptions: params.launchOptions } : {}),
+      ...(params.expectedTargetRuntimeMode !== undefined
+        ? { expectedTargetRuntimeMode: params.expectedTargetRuntimeMode }
+        : {}),
     };
 
     const result = await runAtomCommand(
@@ -339,7 +457,7 @@ export function useMobileExecuteActionCard(
       return { ok: true };
     }
 
-    const parsed = extractMobileActionRpcError(result.cause);
+    const parsed = extractBottegaActionRpcError(result.cause);
     if (parsed?.action) {
       upsertMobileActionCardInStore(environmentId, parsed.action);
     }
@@ -357,5 +475,54 @@ export function useMobileExecuteActionCard(
       ok: false,
       errorMessage: parsed?.message ?? gt`Could not execute action.`,
     };
+  };
+}
+
+/**
+ * Shared mobile activation hook used by both standalone cards (`MobileInlineActionCard`) and
+ * inline prose links (`useHandleMobileInlineActionHref`).
+ */
+export function useActivateMobileActionCard(
+  environmentId: EnvironmentId | null,
+  threadId: ThreadId | null,
+) {
+  const executeAction = useMobileExecuteActionCard(environmentId, threadId);
+  const navigateToTarget = useMobileNavigateToActionTarget(environmentId);
+
+  return (action: BottegaActionView, canOperateHost: boolean) => {
+    if (!environmentId || !threadId) return;
+    const plan = resolveBottegaActionActivationPlan(action, canOperateHost);
+    switch (plan) {
+      case "noop":
+        return;
+      case "navigate_receipt":
+      case "navigate_local":
+        void navigateToTarget(action, action.result);
+        return;
+      case "open_preview":
+        openMobileActionComposerSheet({ environmentId, threadId, action });
+        return;
+      case "execute_direct":
+        void executeAction({ action, executionIntent: "direct" });
+        return;
+    }
+  };
+}
+
+/**
+ * Single-call inline link handler for inherited `ThreadFeed.tsx`. Returns `true` when `href`
+ * matched a Bottega action URI (even if unregistered or unrecoverable, preventing fallback opens).
+ */
+export function useHandleMobileInlineActionHref(environmentId: EnvironmentId, threadId: ThreadId) {
+  const activateAction = useActivateMobileActionCard(environmentId, threadId);
+  return (href: string): boolean => {
+    const parsed = parseBottegaActionHref(href);
+    if (!parsed) return false;
+    const action = readMobileScopedAction(environmentId, threadId, parsed.actionId);
+    if (action) {
+      const canOperate = readEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+      activateAction(action, canOperate);
+    }
+    return true;
   };
 }

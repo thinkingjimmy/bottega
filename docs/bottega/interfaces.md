@@ -1436,3 +1436,28 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 ### 画板附件
 
 网页、桌面、iOS 和 Android 共用画板编辑器。草稿使用 PNG 的私有块 `bsKT` 保存可编辑内容。主机接收画板后保留两份表示，消息和 agent 读取普通 PNG，已保存的图片附件带有 `editableSketch: true`。编辑排队消息时，客户端给 `assets.createUrl` 的 attachment 资源传入 `editableSketch: true`，签名链接只用于读取可编辑版本。两份文件随同一个附件清理。
+
+## 15. 统一原位行动卡片（In-Place Action Cards）
+
+文件：`<repo>/packages/contracts/src/bottegaActionCards.ts`、`<repo>/packages/shared/src/bottega/actionLinks.ts`、`<repo>/apps/server/src/bottega/actions/`。
+
+### 15.1 注册与作用域
+
+- 内置 Deferred MCP 工具 `bottega_register_actions`（仅限当前环境主会话 Agent 可见，对外客户端与子 Agent 隐藏，以调用方身份校验目标线程与项目可读性）把最多 10 条动作注册进主库 `bottega_actions`（迁移 `008_ActionRegistry.ts`），返回规范锚点 `http://bottega.localhost/action/<actionId>`（Chat 兼容短别名 `bottega-action://<actionId>`）。
+- 同一 `(source_thread_id, source_run_id, declared_key)` 重复注册时幂等复用原 `actionId` 并刷新载荷与 SHA-256 `payload_digest`。
+- `launch_thread` 注册契约禁止 Agent 指定 `runtimeMode`，服务端默认权限上限为 `auto-accept-edits`（并受组织托管上限约束）。
+
+### 15.2 实时视图、执行权威与防 TOCTOU
+
+- WebSocket RPC：`bottega.actions.listForScope`（需要 `orchestration:read`）、`bottega.actions.subscribe`（按线程或制品作用域推送 `snapshot` / `upsert` / `removed`）、`bottega.actions.execute`（需要 `orchestration:operate`）。
+- 服务端实时解析目标状态并权威计算 `requiresPreview`：`launch_thread`、硬失效降级、目标线程实时权限为 `auto` 或 `full-access`、或 `declared_side_fx === "external"` 时必须为 `true`；仅 `open_target` 为只读导航。
+- `execute` 仅接受人类客户端（`caller.kind === "human_client"` 且具备线程操作权限）；`direct` 与 `preview_confirmed` 均在原子抢占 SQL 中强校验 `payloadDigest`，不一致返回 `PAYLOAD_DIGEST_MISMATCH` 及最新视图。
+- 发送类动作（`send_to_thread`、`followup_prompt`）在编排命令锁下注入 `DispatchModeLimit`：`direct` 上限锁定为 `auto-accept-edits`，`preview_confirmed` 绑定人类在 H1 审阅时的 `expectedTargetRuntimeMode`。若命令锁下实际生效权限（含被接管运行中的高权限回合）高于上限，服务端撤销本次抢占并返回 `PREVIEW_REQUIRED` 与最新目标元数据。
+- 硬失效的 `send_to_thread` 仅在人类通过 H1 显式确认并传 `fallbackLaunch: true` 时降级到原目标 `fallbackProjectId` 新建线程，且弹窗重置为服务端安全默认权限与模型。
+
+### 15.3 幂等、重放、中断恢复与生命周期
+
+- `bottega_action_executions` 以 `(action_id, client_request_id)` 唯一键保证重试幂等；同一动作并发抢占返回 `ALREADY_EXECUTING`；已完成的状态变更动作不重复执行（仅 `open_target` 可重复打开，且硬失效目标一律拒绝）。
+- 派发命令使用由 `(actionId, clientRequestId)` 派生的确定性 `CommandId`；若执行期被中断或断开，终结器结合 `orchestration_v2_command_receipts` 对账，已提交回执补记 `done`，未提交则释放抢占避免永久卡在 `executing`。
+- 源线程删除（`thread.deleted`）与检查点/原生回滚（`run.updated` 且 `status = "rolled_back"`）在公共投影事务内原子作废对应动作，提交后广播 `removed` 且禁止在途完成回调回写已作废记录；`ProjectionMaintenance` 在受 `stillDeleted` 保护的清理与离线清扫中物理删除 `bottega_actions` 与 `bottega_action_executions`，不留存正文和标题。
+- 订阅流同步响应目标线程权限/模型/归档/删除事件、项目迁移围栏（`ProjectMoveFence` 变更与取消）以及动作 `expiresAt` 到期刷新。

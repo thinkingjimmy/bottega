@@ -782,6 +782,36 @@ it.effect("a deleted thread keeps only its tombstone", () =>
     const live = makeThread(ThreadId.make("thread:purge-live"), now);
     yield* writeThread(deleted, now);
     yield* writeThread(live, now);
+    // bottega: Seed an action card + execution record with private text to verify deleted-thread purge scrubs both tables.
+    yield* Effect.flatMap(SqlClient.SqlClient, (sql) =>
+      Effect.gen(function* () {
+        const nowIso = DateTime.formatIso(now);
+        yield* sql`
+          INSERT INTO bottega_actions (
+            id, source_thread_id, source_run_id, source_project_id, artifact_id,
+            declared_key, kind, label, payload_json, payload_digest, declared_side_fx,
+            expires_at, status, result_json, error_message, invalidated_at, executed_at,
+            created_at, updated_at
+          ) VALUES (
+            'act_purge0000001', ${deleted.id}, 'run:purge-1', ${deleted.projectId}, NULL,
+            'secret_action', 'followup_prompt', ${`Action for ${deleted.title}`},
+            ${JSON.stringify({ spec: { kind: "followup_prompt", prompt: `secret in ${deleted.id}` } })},
+            'digest-purge', 'none', NULL, 'done', '{"targetRunId":"run:purge-2"}',
+            NULL, NULL, ${nowIso}, ${nowIso}, ${nowIso}
+          )
+        `;
+        yield* sql`
+          INSERT INTO bottega_action_executions (
+            id, action_id, client_request_id, caller_session_id, surface, execution_intent,
+            status, edited_title, edited_text, result_json, error_message, created_at, completed_at
+          ) VALUES (
+            'exe_purge0000001', 'act_purge0000001', 'req-purge-1', 'sess-1', 'chat', 'direct',
+            'done', ${deleted.title}, ${`edited secret in ${deleted.id}`},
+            '{"targetRunId":"run:purge-2"}', NULL, ${nowIso}, ${nowIso}
+          )
+        `;
+      }),
+    );
     const liveProjection = yield* projections.getThreadProjection(live.id);
     assert.equal(yield* searchMatches("secret in thread:purge-deleted"), 1);
 
@@ -789,6 +819,17 @@ it.effect("a deleted thread keeps only its tombstone", () =>
     assert.isAbove(yield* maintenance.purgeDeletedThread(deleted.id), 0);
 
     assert.equal(yield* contentRowCount(deleted.id), 0);
+    // bottega: Deleted thread purge must remove all action cards and execution history for the thread.
+    const remainingActionRows = yield* Effect.flatMap(
+      SqlClient.SqlClient,
+      (sql) => sql<{ readonly count: number }>`
+        SELECT
+          (SELECT COUNT(*) FROM bottega_actions WHERE source_thread_id = ${deleted.id})
+          + (SELECT COUNT(*) FROM bottega_action_executions WHERE action_id = 'act_purge0000001')
+          AS count
+      `,
+    );
+    assert.equal(remainingActionRows[0]?.count, 0);
     assert.equal(yield* searchMatches("secret in thread:purge-deleted"), 0);
     assert.deepEqual(yield* remainingEventIds(deleted.id), [
       "event:purge:thread:purge-deleted",

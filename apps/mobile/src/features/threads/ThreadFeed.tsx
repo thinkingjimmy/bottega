@@ -44,7 +44,7 @@ import {
   ASSISTANT_CITATION_MAX_TEXT_LENGTH,
   type AssistantCitation,
 } from "@t3tools/contracts/assistantCitations";
-import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { AuthFilesystemReadScope } from "@t3tools/contracts/auth";
 import {
   type ThreadId,
   type EnvironmentId,
@@ -176,23 +176,16 @@ import {
   isStandaloneThoughtHeading,
   resolveViewedImageAsset,
 } from "@t3tools/client-runtime/work-log/presentation";
-import {
-  renderCodexInlineDirectivesAsMarkdown,
-  splitCodexArtifactTemplateMarkdown,
-} from "@t3tools/shared/codexMarkdownDirectives";
-// bottega: Split and parse Bottega In-Place Action Card links on mobile without touching SelectableMarkdownText.
-import {
-  maskStreamingBottegaActionMarkdown,
-  parseBottegaActionHref,
-  splitBottegaActionMarkdown,
-  type BottegaActionMarkdownSegment,
-} from "@t3tools/shared/bottega/actionLinks";
+import { renderCodexInlineDirectivesAsMarkdown } from "@t3tools/shared/codexMarkdownDirectives";
+// bottega: Split, mask, subscribe, and handle Bottega In-Place Action Cards on mobile.
+import { maskStreamingBottegaActionMarkdown } from "@t3tools/shared/bottega/actionLinks";
 import { MobileActionComposerSheetHost } from "../apps/actions/MobileActionComposerSheet";
 import { MobileInlineActionCard } from "../apps/actions/MobileInlineActionCard";
+import { splitMobileAssistantActionSegments } from "../apps/actions/mobileActions.logic";
 import {
-  openMobileActionComposerSheet,
-  readMobileScopedAction,
-  useMobileExecuteActionCard,
+  useHandleMobileInlineActionHref,
+  useMobileBottegaActionRunRevealer,
+  useSubscribeMobileThreadActionsForMarkdown,
 } from "../apps/actions/mobileActionsStore";
 import { CHAT_LIST_ANCHOR_OFFSET, resolveChatListAnchoredEndSpace } from "@t3tools/shared/chatList";
 import { imageMimeType } from "@t3tools/shared/image";
@@ -1616,8 +1609,8 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
   return (
     <>
       <AssistantMarkdownBlocks
+        // bottega: Mask streaming partial action URIs and pass thread/environment scope for inline cards.
         markdown={props.streaming ? maskStreamingBottegaActionMarkdown(liveMarkdown) : liveMarkdown}
-        // bottega: Thread/environment scope for inline Bottega action cards.
         environmentId={props.environmentId}
         threadId={props.citationSource?.threadId ?? null}
         onCiteText={
@@ -1706,28 +1699,16 @@ function AssistantMarkdownBlocks(props: {
     | undefined;
 }) {
   const m = useMessages();
+  // bottega: Subscribe when a message contains any inline Bottega action links even without standalone cards.
+  useSubscribeMobileThreadActionsForMarkdown(props.environmentId, props.threadId, props.markdown);
   const { blocks, definitions } = useMemo(() => {
     const blocks = splitMarkdownDetails(props.markdown, m).map((block) =>
       block.kind === "details"
         ? block
         : {
             ...block,
-            // bottega: Segment standalone Bottega action links beside artifact templates before native markdown rendering.
-            segments: splitCodexArtifactTemplateMarkdown(block.markdown).flatMap<
-              | {
-                  readonly kind: "artifact-template";
-                  readonly sourceOffset: number;
-                  readonly template: CodexArtifactTemplate;
-                }
-              | BottegaActionMarkdownSegment
-            >((segment) =>
-              segment.kind === "markdown"
-                ? splitBottegaActionMarkdown(segment.markdown).map((part) => ({
-                    ...part,
-                    sourceOffset: segment.sourceOffset + part.sourceOffset,
-                  }))
-                : [segment],
-            ),
+            // bottega: Segment standalone Bottega action links beside artifact templates via the shared helper.
+            segments: splitMobileAssistantActionSegments(block.markdown),
           },
     );
     const [first] = blocks;
@@ -3874,8 +3855,11 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const openPullRequest = useOpenPullRequest();
   const navigation = useNavigation();
   const openThreadLink = useOpenThreadLink(props.environmentId);
-  // bottega: Execute or preview inline Bottega action links tapped inside prose.
-  const executeMobileActionCard = useMobileExecuteActionCard(props.environmentId, props.threadId);
+  // bottega: Handle inline Bottega action links through the shared action card activation flow.
+  const handleMobileInlineActionHref = useHandleMobileInlineActionHref(
+    props.environmentId,
+    props.threadId,
+  );
   const openLocalPreview = useOpenLocalPreview();
   const previewTunnelOff = useEnvironmentPreviewTunnelOff(props.environmentId);
   // Without the tunnel, loopback links fall through to the system browser like any other link.
@@ -4250,31 +4234,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     markdownLinkRequest.current?.abort();
     const request = new AbortController();
     markdownLinkRequest.current = request;
-    // bottega: Intercept inline Bottega action links; unregistered or read-only mutating links no-op safely.
-    const bottegaAction = parseBottegaActionHref(href);
-    if (bottegaAction) {
-      const action = readMobileScopedAction(
-        props.environmentId,
-        props.threadId,
-        bottegaAction.actionId,
-      );
-      if (
-        action &&
-        (action.kind === "open_target" ||
-          readEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope))
-      ) {
-        if (action.requiresPreview || action.status === "failed") {
-          openMobileActionComposerSheet({
-            environmentId: props.environmentId,
-            threadId: props.threadId,
-            action,
-          });
-        } else {
-          void executeMobileActionCard({ action, executionIntent: "direct" });
-        }
-      }
-      return;
-    }
+    // bottega: Intercept inline Bottega action links via the shared activation handler.
+    if (handleMobileInlineActionHref(href)) return;
     const skill = enrichedSkillReference(href, props.skills);
     if (skill) {
       const instructionsPath = enrichedSkillInstructionsPath(skill);
@@ -5033,6 +4994,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       },
     });
   }, [listRef]);
+  // bottega: Register this feed so follow-up action receipts jump to their reply run.
+  useMobileBottegaActionRunRevealer(feedThreadKey, groupedFeed, listRef);
 
   const handleViewportLayout = (event: LayoutChangeEvent) => {
     const nextWidth = Math.round(event.nativeEvent.layout.width);

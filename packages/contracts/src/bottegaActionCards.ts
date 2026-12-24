@@ -258,7 +258,8 @@ export const BottegaActionExecuteInput = Schema.Struct({
   editedTitle: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(120))),
   fallbackLaunch: Schema.optionalKey(Schema.Boolean),
   launchOptions: Schema.optionalKey(BottegaActionLaunchOptions),
-  forceReplay: Schema.optionalKey(Schema.Boolean),
+  /** Effective target runtime mode reviewed by the human in H1; enforced under dispatch lock. */
+  expectedTargetRuntimeMode: Schema.optionalKey(Schema.NullOr(RuntimeMode)),
 });
 export type BottegaActionExecuteInput = typeof BottegaActionExecuteInput.Type;
 

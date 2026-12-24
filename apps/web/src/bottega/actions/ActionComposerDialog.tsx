@@ -38,10 +38,14 @@ import { useEnvironmentProviders } from "~/state/environments";
 
 import {
   actionScopeKey,
+  applyActionModelReasoningValue,
+  bottegaActionComposerResetKey,
+  buildDefaultActionModelSelection,
+  capInitialLaunchRuntimeMode,
   formatActionEffortLabel,
-  isFallbackLaunchAction,
+  isFallbackLaunchCandidate,
   isLaunchLikeAction,
-  readActionEffortOption,
+  resolveActionModelReasoningState,
 } from "./actions.logic";
 import {
   actionCardsStoreAtom,
@@ -50,8 +54,6 @@ import {
   updateActiveActionComposerDraft,
   useExecuteActionCard,
 } from "./actionsStore";
-
-const DEFAULT_EFFORT_OPTIONS = ["medium", "high", "xhigh"] as const;
 
 function ContextUsageRing({ percent }: { readonly percent: number }) {
   const clamped = Math.max(0, Math.min(100, percent));
@@ -108,40 +110,24 @@ function ActionProjectBadge({
   );
 }
 
-function formatEffortDisplay(value: string): string {
-  if (value.toLowerCase() === "xhigh") return "XHigh";
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
-function listAvailableModels(providers: ReadonlyArray<ServerProvider> | undefined): ReadonlyArray<{
+function listAvailableModels(providers: ReadonlyArray<ServerProvider>): ReadonlyArray<{
   readonly instanceId: ProviderInstanceId;
   readonly slug: string;
   readonly name: string;
-  readonly efforts: ReadonlyArray<string>;
 }> {
-  if (!providers || providers.length === 0) return [];
+  if (providers.length === 0) return [];
   const entries: Array<{
     readonly instanceId: ProviderInstanceId;
     readonly slug: string;
     readonly name: string;
-    readonly efforts: ReadonlyArray<string>;
   }> = [];
   for (const provider of providers) {
     if (!provider.enabled) continue;
     for (const model of provider.models) {
-      const capabilities = model.capabilities as
-        | { readonly reasoningEffortLevels?: ReadonlyArray<{ readonly value?: string }> }
-        | undefined;
-      const efforts =
-        capabilities?.reasoningEffortLevels
-          ?.map((level) => level.value)
-          .filter((value): value is string => typeof value === "string" && value.length > 0) ??
-        DEFAULT_EFFORT_OPTIONS;
       entries.push({
         instanceId: provider.instanceId,
         slug: model.slug,
         name: getDisplayModelName(model, { preferShortName: true }),
-        efforts: efforts.length > 0 ? efforts : DEFAULT_EFFORT_OPTIONS,
       });
     }
   }
@@ -155,6 +141,7 @@ export interface ActionComposerDialogContentProps {
   readonly draftMessage: string;
   readonly draftTitle: string;
   readonly previewReason?: string | undefined;
+  readonly providersOverride?: ReadonlyArray<ServerProvider> | undefined;
   readonly onDraftChange: (patch: {
     readonly draftMessage?: string | undefined;
     readonly draftTitle?: string | undefined;
@@ -165,6 +152,7 @@ export interface ActionComposerDialogContentProps {
     readonly editedTitle?: string | undefined;
     readonly fallbackLaunch?: boolean | undefined;
     readonly launchOptions?: BottegaActionLaunchOptions | undefined;
+    readonly expectedTargetRuntimeMode?: RuntimeMode | null | undefined;
   }) => Promise<{ readonly ok: boolean; readonly errorMessage?: string | undefined }>;
 }
 
@@ -174,6 +162,7 @@ export function ActionComposerDialogContent({
   draftMessage,
   draftTitle,
   previewReason,
+  providersOverride,
   onDraftChange,
   onClose,
   onSubmit,
@@ -182,10 +171,11 @@ export function ActionComposerDialogContent({
   const resolveMessages = useMessages();
   const serverConfigs = useServerConfigs();
   const managedPolicy = serverConfigs.get(environmentId)?.managedPolicy;
-  const providers = useEnvironmentProviders().get(environmentId);
+  const environmentProviders = useEnvironmentProviders().get(environmentId);
+  const providers = providersOverride ?? environmentProviders ?? [];
   const availableModels = listAvailableModels(providers);
 
-  const isFallback = isFallbackLaunchAction(action);
+  const isFallback = isFallbackLaunchCandidate(action);
   const isLaunch = isLaunchLikeAction(action);
   const targetProjectId =
     (isFallback ? action.staleness.fallbackProjectId : action.resolvedTarget.projectId) ??
@@ -193,20 +183,21 @@ export function ActionComposerDialogContent({
   const targetProjectName = action.resolvedTarget.projectName ?? gt`Project`;
   const targetThreadName = action.resolvedTarget.threadTitle ?? gt`Thread`;
 
-  const [selectedRuntimeMode, setSelectedRuntimeMode] = useState<RuntimeMode>(
-    action.targetRuntimeMode ?? "auto-accept-edits",
+  // Capture the effective permissions reviewed when this confirmation view mounted.
+  const [reviewedTargetRuntimeMode] = useState<RuntimeMode | null>(() => action.targetRuntimeMode);
+  const [selectedRuntimeMode, setSelectedRuntimeMode] = useState<RuntimeMode>(() =>
+    capInitialLaunchRuntimeMode(action.targetRuntimeMode),
   );
   const [selectedModel, setSelectedModel] = useState<ModelSelection | null>(
-    action.targetModelSelection ??
+    () =>
+      action.targetModelSelection ??
       (availableModels[0]
-        ? {
-            instanceId: availableModels[0].instanceId,
-            model: availableModels[0].slug,
-          }
+        ? buildDefaultActionModelSelection(
+            providers,
+            availableModels[0].instanceId,
+            availableModels[0].slug,
+          )
         : null),
-  );
-  const [selectedEffort, setSelectedEffort] = useState<string>(
-    () => readActionEffortOption(action.targetModelSelection) ?? "high",
   );
   const [workspaceMode, setWorkspaceMode] = useState<"root" | "worktree">("root");
   const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
@@ -233,13 +224,11 @@ export function ActionComposerDialogContent({
     resolveMessages,
   );
 
-  const currentModelEntry =
-    availableModels.find(
-      (m) =>
-        selectedModel &&
-        m.instanceId === selectedModel.instanceId &&
-        m.slug === selectedModel.model,
-    ) ?? availableModels[0];
+  const currentModelEntry = selectedModel
+    ? availableModels.find(
+        (m) => m.instanceId === selectedModel.instanceId && m.slug === selectedModel.model,
+      )
+    : availableModels[0];
 
   const readOnlyModelEntry = action.targetModelSelection
     ? availableModels.find(
@@ -248,6 +237,12 @@ export function ActionComposerDialogContent({
           m.slug === action.targetModelSelection!.model,
       )
     : undefined;
+
+  const activeReasoning = resolveActionModelReasoningState(providers, selectedModel);
+  const readOnlyReasoning = resolveActionModelReasoningState(
+    providers,
+    action.targetModelSelection,
+  );
 
   const activeModelDisplayName = selectedModel
     ? (currentModelEntry?.name ??
@@ -260,7 +255,8 @@ export function ActionComposerDialogContent({
         name: action.targetModelSelection.model,
       }))
     : gt`Current model`;
-  const readOnlyEffortLabel = formatActionEffortLabel(action.targetModelSelection);
+  const readOnlyEffortLabel =
+    readOnlyReasoning.currentLabel ?? formatActionEffortLabel(action.targetModelSelection);
 
   const branchLabel = action.resolvedTarget.workspaceBranch ?? "main";
   const verbLabel = isLaunch
@@ -282,17 +278,7 @@ export function ActionComposerDialogContent({
     const launchOptions: BottegaActionLaunchOptions | undefined = isLaunch
       ? {
           runtimeMode: selectedRuntimeMode,
-          ...(selectedModel
-            ? {
-                modelSelection: {
-                  ...selectedModel,
-                  options: [
-                    ...(selectedModel.options ?? []).filter((opt) => opt.id !== "reasoningEffort"),
-                    { id: "reasoningEffort", value: selectedEffort },
-                  ],
-                } satisfies ModelSelection,
-              }
-            : {}),
+          ...(selectedModel ? { modelSelection: selectedModel } : {}),
           workspaceStrategy:
             workspaceMode === "worktree"
               ? { type: "worktree", baseRef: branchLabel }
@@ -305,6 +291,7 @@ export function ActionComposerDialogContent({
       ...(isLaunch ? { editedTitle: draftTitle.trim() } : {}),
       ...(isFallback ? { fallbackLaunch: true } : {}),
       ...(launchOptions ? { launchOptions } : {}),
+      ...(!isLaunch ? { expectedTargetRuntimeMode: reviewedTargetRuntimeMode } : {}),
     });
     setSubmitting(false);
     if (!outcome.ok && outcome.errorMessage) {
@@ -326,6 +313,7 @@ export function ActionComposerDialogContent({
 
   const ActivePermIcon = activeRuntimeOption.icon;
   const ReadOnlyPermIcon = readOnlyRuntimeOption.icon;
+  const hasReasoningControl = activeReasoning.reasoningDescriptor !== null;
 
   return (
     <SharedTooltipProvider>
@@ -502,12 +490,26 @@ export function ActionComposerDialogContent({
                 >
                   <BotIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="max-w-36 truncate">{activeModelDisplayName}</span>
-                  <span className="text-2xs font-normal text-muted-foreground/75">
-                    {formatEffortDisplay(selectedEffort)}
-                  </span>
+                  {activeReasoning.currentLabel ? (
+                    <span className="text-2xs font-normal text-muted-foreground/75">
+                      {activeReasoning.currentLabel}
+                    </span>
+                  ) : null}
                 </PopoverTrigger>
-                <PopoverPopup side="top" align="end" width="md" padding="compact">
-                  <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] gap-2">
+                <PopoverPopup
+                  side="top"
+                  align="end"
+                  width={hasReasoningControl ? "md" : "sm"}
+                  padding="compact"
+                >
+                  <div
+                    className={cn(
+                      "grid gap-2",
+                      hasReasoningControl
+                        ? "grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]"
+                        : "grid-cols-1",
+                    )}
+                  >
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <div className="px-2 pt-0.5 pb-1 text-2xs font-semibold text-muted-foreground">
                         {gt`Model`}
@@ -524,12 +526,20 @@ export function ActionComposerDialogContent({
                                 type="button"
                                 role="radio"
                                 aria-checked={checked}
-                                onClick={() =>
-                                  setSelectedModel({
-                                    instanceId: entry.instanceId,
-                                    model: entry.slug,
-                                  })
-                                }
+                                onClick={() => {
+                                  const nextSelection = buildDefaultActionModelSelection(
+                                    providers,
+                                    entry.instanceId,
+                                    entry.slug,
+                                  );
+                                  setSelectedModel(nextSelection);
+                                  if (
+                                    !resolveActionModelReasoningState(providers, nextSelection)
+                                      .reasoningDescriptor
+                                  ) {
+                                    setModelPopoverOpen(false);
+                                  }
+                                }}
                                 className={cn(
                                   "flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 text-left text-xs transition-colors",
                                   checked
@@ -551,37 +561,43 @@ export function ActionComposerDialogContent({
                         )}
                       </div>
                     </div>
-                    <div className="flex min-w-0 flex-col gap-0.5 border-s border-border/70 ps-2">
-                      <div className="px-2 pt-0.5 pb-1 text-2xs font-semibold text-muted-foreground">
-                        {gt`Reasoning`}
+                    {hasReasoningControl ? (
+                      <div className="flex min-w-0 flex-col gap-0.5 border-s border-border/70 ps-2">
+                        <div className="px-2 pt-0.5 pb-1 text-2xs font-semibold text-muted-foreground">
+                          {gt`Reasoning`}
+                        </div>
+                        {activeReasoning.selectableOptions.map((option) => {
+                          const checked = activeReasoning.currentValue === option.id;
+                          return (
+                            <button
+                              key={option.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={checked}
+                              onClick={() => {
+                                setSelectedModel((prev) =>
+                                  prev
+                                    ? applyActionModelReasoningValue(providers, prev, option.id)
+                                    : prev,
+                                );
+                                setModelPopoverOpen(false);
+                              }}
+                              className={cn(
+                                "flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 text-left text-xs transition-colors",
+                                checked
+                                  ? "bg-muted font-semibold text-foreground"
+                                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                              )}
+                            >
+                              <span className="truncate">{option.label}</span>
+                              {checked ? (
+                                <CheckIcon aria-hidden className="size-3.5 shrink-0" />
+                              ) : null}
+                            </button>
+                          );
+                        })}
                       </div>
-                      {(currentModelEntry?.efforts ?? DEFAULT_EFFORT_OPTIONS).map((effort) => {
-                        const checked = selectedEffort.toLowerCase() === effort.toLowerCase();
-                        return (
-                          <button
-                            key={effort}
-                            type="button"
-                            role="radio"
-                            aria-checked={checked}
-                            onClick={() => {
-                              setSelectedEffort(effort);
-                              setModelPopoverOpen(false);
-                            }}
-                            className={cn(
-                              "flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 text-left text-xs transition-colors",
-                              checked
-                                ? "bg-muted font-semibold text-foreground"
-                                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                            )}
-                          >
-                            <span className="truncate">{formatEffortDisplay(effort)}</span>
-                            {checked ? (
-                              <CheckIcon aria-hidden className="size-3.5 shrink-0" />
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    ) : null}
                   </div>
                 </PopoverPopup>
               </Popover>
@@ -665,7 +681,7 @@ export function ActionComposerDialogHost() {
       <DialogPopup showCloseButton={false} className="max-w-xl">
         {active && action ? (
           <ActionComposerDialogContent
-            key={`${active.actionId}:${action.payloadDigest}`}
+            key={`${bottegaActionComposerResetKey(action)}:${active.confirmationRevision}`}
             environmentId={active.environmentId}
             threadId={active.threadId}
             action={action}
@@ -682,6 +698,7 @@ export function ActionComposerDialogHost() {
                 editedTitle: submission.editedTitle,
                 fallbackLaunch: submission.fallbackLaunch,
                 launchOptions: submission.launchOptions,
+                expectedTargetRuntimeMode: submission.expectedTargetRuntimeMode,
               });
               return result;
             }}

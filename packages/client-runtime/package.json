@@ -8,6 +8,10 @@
     "./mobile-thread-title": "./src/mobileThreadTitle.ts",
     "./list-format": "./src/listFormat.ts",
     "./read-aloud": "./src/readAloud.ts",
+    "./bottega/action-cards": {
+      "types": "./src/bottega/actionCards.ts",
+      "default": "./src/bottega/actionCards.ts"
+    },
     "./bottega/app-bridge": {
       "types": "./src/bottega/appBridge.ts",
       "default": "./src/bottega/appBridge.ts"

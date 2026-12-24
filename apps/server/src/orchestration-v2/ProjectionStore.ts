@@ -24,6 +24,11 @@ import {
   ProjectId,
 } from "@t3tools/contracts/baseSchemas";
 import { pendingGuestMessageCount } from "@t3tools/contracts/guestShare";
+// bottega: Atomically invalidate registered action cards when a thread is deleted or a run rolls back.
+import {
+  invalidateBottegaActionsForRunWrite,
+  invalidateBottegaActionsForThreadWrite,
+} from "../bottega/actions/ActionStore.ts";
 import {
   isIntermediateCheckpointBaseline,
   isOrchestrationV2WorkActive,
@@ -3648,6 +3653,16 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   WHERE thread_id = ${event.threadId} AND fork_run_ids_json IS NULL
                 `);
               }
+              // bottega: Atomically invalidate registered action cards when their source thread is deleted.
+              if (event.type === "thread.deleted") {
+                writes.push(
+                  invalidateBottegaActionsForThreadWrite(
+                    sql,
+                    event.threadId,
+                    DateTime.formatIso(event.occurredAt),
+                  ),
+                );
+              }
               break;
             }
             case "run.created":
@@ -3699,6 +3714,17 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   ),
                 )}
             `);
+              // bottega: Atomically invalidate registered action cards emitted by rolled-back runs.
+              if (event.payload.status === "rolled_back") {
+                writes.push(
+                  invalidateBottegaActionsForRunWrite(
+                    sql,
+                    event.payload.threadId,
+                    event.payload.id,
+                    DateTime.formatIso(event.occurredAt),
+                  ),
+                );
+              }
               break;
             }
             case "run.background-work-cancelled": {

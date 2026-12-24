@@ -253,13 +253,10 @@ import { MarkdownTable } from "./chat/MarkdownTable";
 // bottega: Size Markdown columns from their contents and keep short values together.
 import { isShortTableValue, useMarkdownTableRef } from "../bottega/markdown/tableLayout";
 // bottega: Render standalone and inline Bottega In-Place Action Cards.
+import { isStandaloneActionHastElement } from "../bottega/actions/actions.logic";
 import {
-  extractStandaloneActionLinksFromHast,
-  isStandaloneActionHastElement,
-} from "../bottega/actions/actions.logic";
-import {
-  ChatInlineActionGroup,
-  ChatInlineActionPill,
+  renderBottegaActionGroupForNode,
+  renderBottegaActionPillForHref,
 } from "../bottega/actions/ChatInlineActionCard";
 import { MarkdownDetails } from "./chat/MarkdownDetails";
 import {
@@ -1422,18 +1419,13 @@ const CHAT_MARKDOWN_COMPONENTS = {
       ChatMarkdownRendererContext,
     );
     // bottega: Render standalone Bottega action link paragraphs as in-place A2 gallery cards.
-    const actionLinks = node ? extractStandaloneActionLinksFromHast(node) : null;
-    if (actionLinks) {
-      return (
-        <ChatInlineActionGroup
-          links={actionLinks}
-          environmentId={environmentId}
-          threadId={threadRef?.threadId ?? null}
-          canOperateHost={canOperateHost}
-          isStreaming={isStreaming}
-        />
-      );
-    }
+    const actionGroup = renderBottegaActionGroupForNode(node, {
+      environmentId,
+      threadId: threadRef?.threadId ?? null,
+      canOperateHost,
+      isStreaming,
+    });
+    if (actionGroup) return actionGroup;
     return (
       <p {...props}>
         {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
@@ -1481,20 +1473,13 @@ const CHAT_MARKDOWN_COMPONENTS = {
       ChatMarkdownRendererContext,
     );
     // bottega: Render standalone Bottega action link list items as in-place A2 gallery cards.
-    const actionLinks = node ? extractStandaloneActionLinksFromHast(node) : null;
-    if (actionLinks) {
-      return (
-        <li {...props}>
-          <ChatInlineActionGroup
-            links={actionLinks}
-            environmentId={environmentId}
-            threadId={threadRef?.threadId ?? null}
-            canOperateHost={canOperateHost}
-            isStreaming={isStreaming}
-          />
-        </li>
-      );
-    }
+    const actionGroup = renderBottegaActionGroupForNode(node, {
+      environmentId,
+      threadId: threadRef?.threadId ?? null,
+      canOperateHost,
+      isStreaming,
+    });
+    if (actionGroup) return <li {...props}>{actionGroup}</li>;
     return (
       <li {...props}>
         {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
@@ -1591,19 +1576,13 @@ const CHAT_MARKDOWN_COMPONENTS = {
       return <AssistantCitationEmbed citation={citation} leading={leading} trailing={trailing} />;
     }
     // bottega: Render inline Bottega action links as discreet pills or degrade silently if unregistered.
-    const bottegaAction = href ? parseBottegaActionHref(href) : null;
-    if (bottegaAction) {
-      return (
-        <ChatInlineActionPill
-          environmentId={environmentId}
-          threadId={threadRef?.threadId ?? null}
-          actionId={bottegaAction.actionId}
-          fallbackLabel={hastPlainTextDeep(node) || bottegaAction.actionId}
-          canOperateHost={canOperateHost}
-          isStreaming={isStreaming}
-        />
-      );
-    }
+    const actionPill = renderBottegaActionPillForHref(href, node, {
+      environmentId,
+      threadId: threadRef?.threadId ?? null,
+      canOperateHost,
+      isStreaming,
+    });
+    if (actionPill) return actionPill;
     const threadLink = href ? parseChatThreadLinkHref(href, environmentId) : null;
     if (threadLink) {
       const written = hastPlainTextDeep(node);

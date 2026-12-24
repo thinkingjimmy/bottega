@@ -20,9 +20,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
-// bottega: Cascade-invalidate registered in-place action cards from rolled-back runs.
-import * as SqlClient from "effect/sql/SqlClient";
-import { invalidateBottegaActionsForRuns } from "../bottega/actions/ActionStore.ts";
 
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import type * as ServerConfig from "../config.ts";
@@ -150,8 +147,6 @@ export const layer: Layer.Layer<
     const path = yield* Path.Path;
     const taskFolders = yield* TaskFolders.TaskFolders;
     const threadCommands = yield* ThreadCommandExecutor.ThreadCommandExecutor;
-    // bottega: Optional host SqlClient for invalidating action cards belonging to rolled-back runs.
-    const sqlClient = Option.getOrUndefined(yield* Effect.serviceOption(SqlClient.SqlClient));
     const isManagedWorktreePath = yield* makeIsManagedWorktreePath;
 
     // Merges `from` into `to` by renaming; an entry `to` already has stays as it is there.
@@ -672,15 +667,6 @@ export const layer: Layer.Layer<
         }),
       );
       if (committed === null) return;
-      // bottega: Cascade-invalidate action cards emitted by rolled-back runs.
-      if (sqlClient !== undefined && committed.runsToRollback.length > 0) {
-        yield* invalidateBottegaActionsForRuns(
-          sqlClient,
-          input.threadId,
-          committed.runsToRollback.map((run) => run.id),
-          DateTime.formatIso(yield* DateTime.now),
-        );
-      }
 
       // After the rewind commits: these wait on the folder's lock, which a turn-end capture can
       // hold until its Git timeout. Still before this effect ends, so the next turn's baseline
