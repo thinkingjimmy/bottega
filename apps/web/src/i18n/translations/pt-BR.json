@@ -883,6 +883,7 @@
   "08d3a0126b505350": "Contagem",
   "08dfe6dcf5ae8c40": "Usar um checkout específico",
   "08e2a3703f431839": "Redefinir o contraste para o padrão",
+  "08e4f118ba567126": "Aguardando nova tentativa",
   "08ec49219b8af68b": "Listar esta imagem de disco exige mais de 128 MB de dados.",
   "08edaeb8f59af541": ["Não autenticado · ", ["method"]],
   "08ee131f304c3cfa": "Fazer commit",
@@ -3062,22 +3063,6 @@
   "1ee723c0197d6afc": "Carregando nomes de span...",
   "1eeb84dba92f74c0": "Apresentação",
   "1ef62094cb3f667b": "Não foi possível desativar o backend",
-  "1ef62b9636671aea": [
-    "Contexto compactado de ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    {
-      "i": 2,
-      "t": "ArrowRightIcon"
-    },
-    {
-      "i": 3,
-      "v": "v"
-    },
-    " tokens"
-  ],
   "1ef799371d37970d": "Pré-visualização da gravação",
   "1ef8347df949159c": "Cancelando login",
   "1efb36c61329d47f": "Escolha qualquer sistema de design deste projeto ou de rascunhos pessoais",
@@ -5302,6 +5287,7 @@
   "34c0716e0a543b58": "Dispensar aviso de atualização",
   "34c43b7f8aa5b66c": "Linhas anteriores",
   "34c59c18996e6305": "O navegador integrado não está disponível neste runtime.",
+  "34cd7ecdba15034c": "Contexto compactado",
   "34d373f18ed2424f": "Executar manualmente no seu próprio terminal",
   "34dc99d92eeeff71": "Um alias pode ter até 50 caracteres.",
   "34e472ad2c868a09": "Abrir configurações de voz",
@@ -11694,6 +11680,22 @@
     "? Pressione"
   ],
   "6e63446be265174c": "Abrir issues",
+  "6e66ea25a61c51a4": [
+    "(",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "ArrowRightIcon",
+      "i": 2
+    },
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " tokens)"
+  ],
   "6e6d187c035215fe": "Filtrar pastas neste projeto…",
   "6e6eb3a3de0fd5fb": "Este Mac tem Apple Silicon, mas o Bottega ainda está rodando a versão Intel pelo Rosetta. Baixe a atualização disponível para mudar para a versão nativa para Apple Silicon.",
   "6e72b298ef439944": "Usar login ativo",
@@ -14848,26 +14850,6 @@
   "8c1ea46356f640a8": "Diminuir o intervalo de verificação dos provedores",
   "8c227cefbe4a2413": "Organizar",
   "8c24544d1d124d98": ["Instalar o Git em ", ["target"], " primeiro (recomendado)"],
-  "8c2d81e40e6a8454": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    {
-      "i": 3,
-      "t": "ArrowRightIcon"
-    },
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " tokens"
-  ],
   "8c390d604223f58f": [["via"], " não está mais vinculado a ", ["label"]],
   "8c3cd5db1f9c4a7f": "Abrir novamente",
   "8c3fa0a055274f13": ["Não consegue mais acessar ", ["target"], "?"],
@@ -16053,6 +16035,7 @@
   "99203222db28dd1c": "Esta cópia é somente leitura.",
   "9920fdb274a59504": "Preferir",
   "992b8be3ef4a1e89": "Requisitos",
+  "9934be8a15d616f3": [["amount"], " (parcial)"],
   "99388fe8ee69ad5c": "Revise as alterações de um pull request.",
   "993cd6be4bbfd191": ["App ", ["server"]],
   "993dcd04611f9571": "Salvar com segurança",

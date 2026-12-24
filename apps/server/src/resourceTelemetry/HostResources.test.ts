@@ -856,7 +856,7 @@ describe("HostResources pressure on Linux", () => {
   );
 
   // WSL2 without systemd: no agents slice, the server in the root cgroup, and host PSI rising
-  // for a job outside T3 while most memory is available.
+  // for a job outside Bottega while most memory is available.
   it.effect("does not report low memory from host PSI while most memory is available", () =>
     Effect.gen(function* () {
       expect((yield* (yield* HostResources.HostResources).readPressure).memory).toBe("none");

@@ -889,6 +889,7 @@
   "08d3a0126b505350": "Anzahl",
   "08dfe6dcf5ae8c40": "Bestimmten Checkout verwenden",
   "08e2a3703f431839": "Kontrast auf Standard zurücksetzen",
+  "08e4f118ba567126": "Warten auf den nächsten Versuch",
   "08ec49219b8af68b": "Zum Auflisten dieses Disk-Images werden mehr als 128 MB Daten benötigt.",
   "08edaeb8f59af541": ["Nicht authentifiziert · ", ["method"]],
   "08ee131f304c3cfa": "Committen",
@@ -3076,22 +3077,6 @@
   "1ee723c0197d6afc": "Span-Namen werden geladen...",
   "1eeb84dba92f74c0": "Präsentation",
   "1ef62094cb3f667b": "Backend konnte nicht ausgeschaltet werden",
-  "1ef62b9636671aea": [
-    "Kontext komprimiert: ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    {
-      "i": 2,
-      "t": "ArrowRightIcon"
-    },
-    {
-      "i": 3,
-      "v": "v"
-    },
-    " Tokens"
-  ],
   "1ef799371d37970d": "Vorschau der Aufnahme",
   "1ef8347df949159c": "Anmeldung wird abgebrochen",
   "1efb36c61329d47f": "Beliebiges Design-System in diesem Projekt oder aus persönlichen Entwürfen wählen",
@@ -5332,6 +5317,7 @@
   "34c0716e0a543b58": "Update-Hinweis schließen",
   "34c43b7f8aa5b66c": "Vorherige Zeilen",
   "34c59c18996e6305": "Der integrierte Browser ist in dieser Laufzeitumgebung nicht verfügbar.",
+  "34cd7ecdba15034c": "Kontext komprimiert",
   "34d373f18ed2424f": "Manuell im eigenen Terminal ausführen",
   "34dc99d92eeeff71": "Ein Alias darf höchstens 50 Zeichen haben.",
   "34e472ad2c868a09": "Spracheinstellungen öffnen",
@@ -11749,6 +11735,22 @@
     " antworten? Drück"
   ],
   "6e63446be265174c": "Issues öffnen",
+  "6e66ea25a61c51a4": [
+    "(",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "ArrowRightIcon",
+      "i": 2
+    },
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " Tokens)"
+  ],
   "6e6d187c035215fe": "Ordner in diesem Projekt filtern…",
   "6e6eb3a3de0fd5fb": "Dieser Mac hat Apple Silicon, aber Bottega läuft noch als Intel-Build unter Rosetta. Lade das verfügbare Update herunter, um zum nativen Apple-Silicon-Build zu wechseln.",
   "6e72b298ef439944": "Aktive Anmeldung verwenden",
@@ -14888,26 +14890,6 @@
   "8c1ea46356f640a8": "Intervall der Anbieter-Zustandsprüfung verringern",
   "8c227cefbe4a2413": "Organisieren",
   "8c24544d1d124d98": ["Zuerst Git auf ", ["target"], " installieren (empfohlen)"],
-  "8c2d81e40e6a8454": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    {
-      "i": 3,
-      "t": "ArrowRightIcon"
-    },
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " Tokens"
-  ],
   "8c390d604223f58f": [["via"], " ist nicht mehr mit ", ["label"], " verknüpft"],
   "8c3cd5db1f9c4a7f": "Erneut öffnen",
   "8c3fa0a055274f13": [["target"], " gar nicht mehr erreichbar?"],
@@ -16101,6 +16083,7 @@
   "99203222db28dd1c": "Diese Kopie ist schreibgeschützt.",
   "9920fdb274a59504": "Bevorzugen",
   "992b8be3ef4a1e89": "Voraussetzungen",
+  "9934be8a15d616f3": [["amount"], " (teilweise)"],
   "99388fe8ee69ad5c": "Änderungen in einem Pull Request prüfen.",
   "993cd6be4bbfd191": [["server"], "-App"],
   "993dcd04611f9571": "Sicher speichern",

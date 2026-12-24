@@ -2096,6 +2096,7 @@
   "247819431e4df255": "Inga skapelser i det här projektet ännu",
   "2482e5cf1d3e2443": "Instruktioner för MCP-servrar",
   "24894c6827082fb9": "Ta bort gren",
+  "248c22f54b1a8665": "Användningsgränsen har nåtts. Väntar på ett nytt försök.",
   "24acaf6376f08666": ["Temat ", ["theme"]],
   "24ad1bebc3d6d26c": [
     [
@@ -9080,6 +9081,7 @@
   "991b6ef93df44316": "Sessionshistorik",
   "99203222db28dd1c": "Den här kopian är skrivskyddad.",
   "9928b8d47dd6995d": "Köade, ej köade och ospårade filer",
+  "9934be8a15d616f3": [["amount"], " (delvis)"],
   "99362b68d5f91f77": "Installationsguide",
   "993aae06fd910ae5": "Välj ett projekt för bilden du delade",
   "993cd6be4bbfd191": ["Appen ", ["server"]],
@@ -14586,6 +14588,7 @@
   "f5655e9e3559a718": "Arbetar",
   "f56657b4fb3399f3": "Automatisk komprimering sker snart. Komprimera nu eller starta en ny tråd.",
   "f574e91662aef3a8": "Avvisa",
+  "f583165987358d39": "Väntar på ett nytt försök.",
   "f585190f86076b05": "Byter gren",
   "f58539dda26ef3a3": "Tråd flyttad",
   "f59949f88261d67a": "Fäller ihop arbetsflödet",

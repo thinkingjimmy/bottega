@@ -2103,6 +2103,7 @@
   "247819431e4df255": "Aún no hay creaciones en este proyecto",
   "2482e5cf1d3e2443": "Instrucciones de servidores MCP",
   "24894c6827082fb9": "Eliminar rama",
+  "248c22f54b1a8665": "Se alcanzó el límite de uso. Esperando para volver a intentarlo.",
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "24ad1bebc3d6d26c": [
     [
@@ -9151,6 +9152,7 @@
   "991b6ef93df44316": "Historial de sesiones",
   "99203222db28dd1c": "Esta copia es de solo lectura.",
   "9928b8d47dd6995d": "Archivos preparados, sin preparar y sin seguimiento",
+  "9934be8a15d616f3": [["amount"], " (parcial)"],
   "99362b68d5f91f77": "Guía de instalación",
   "993aae06fd910ae5": "Elige un proyecto para la imagen que compartiste",
   "993cd6be4bbfd191": ["App ", ["server"]],
@@ -14729,6 +14731,7 @@
   "f5655e9e3559a718": "Trabajando",
   "f56657b4fb3399f3": "La compactación automática se activará pronto. Compacta ahora o inicia un nuevo hilo.",
   "f574e91662aef3a8": "Rechazar",
+  "f583165987358d39": "Esperando para volver a intentarlo.",
   "f585190f86076b05": "Cambiando de rama",
   "f58539dda26ef3a3": "Hilo movido",
   "f59949f88261d67a": "Contrae el flujo de trabajo",

@@ -880,6 +880,7 @@
   "08d3a0126b505350": "Antal",
   "08dfe6dcf5ae8c40": "Använd en specifik utcheckning",
   "08e2a3703f431839": "Återställ kontrast till standard",
+  "08e4f118ba567126": "Väntar på ett nytt försök",
   "08ec49219b8af68b": "Att lista den här skivavbilden kräver mer än 128 MB data.",
   "08edaeb8f59af541": ["Inte autentiserad · ", ["method"]],
   "08ee131f304c3cfa": "Committa",
@@ -3049,22 +3050,6 @@
   "1ee723c0197d6afc": "Läser in spannamn...",
   "1eeb84dba92f74c0": "Presentation",
   "1ef62094cb3f667b": "Kunde inte stänga av backenden",
-  "1ef62b9636671aea": [
-    "Kontexten komprimerades ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    {
-      "i": 2,
-      "t": "ArrowRightIcon"
-    },
-    {
-      "i": 3,
-      "v": "v"
-    },
-    " token"
-  ],
   "1ef799371d37970d": "Spelar in förhandsvisning",
   "1ef8347df949159c": "Avbryter inloggning",
   "1efb36c61329d47f": "Välj valfritt designsystem i detta projekt eller personliga utkast",
@@ -5288,6 +5273,7 @@
   "34c0716e0a543b58": "Stäng uppdateringsmeddelandet",
   "34c43b7f8aa5b66c": "Föregående rader",
   "34c59c18996e6305": "Den integrerade webbläsaren är inte tillgänglig i den här körmiljön.",
+  "34cd7ecdba15034c": "Kontexten komprimerades",
   "34d373f18ed2424f": "Kör manuellt i din egen terminal",
   "34dc99d92eeeff71": "Ett alias får innehålla högst 50 tecken.",
   "34e472ad2c868a09": "Öppna röstinställningar",
@@ -11617,6 +11603,22 @@
     "? Tryck på"
   ],
   "6e63446be265174c": "Öppna ärenden",
+  "6e66ea25a61c51a4": [
+    "(",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "ArrowRightIcon",
+      "i": 2
+    },
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " token)"
+  ],
   "6e6d187c035215fe": "Filtrera mappar i detta projekt…",
   "6e6eb3a3de0fd5fb": "Den här Macen har Apple Silicon, men Bottega kör fortfarande Intel-versionen under Rosetta. Ladda ned den tillgängliga uppdateringen för att byta till den inbyggda Apple Silicon-versionen.",
   "6e72b298ef439944": "Använd aktiv inloggning",
@@ -14737,26 +14739,6 @@
   "8c1ea46356f640a8": "Minska intervall för leverantörens hälsokontroll",
   "8c227cefbe4a2413": "Organisera",
   "8c24544d1d124d98": ["Installera Git på ", ["target"], " först (rekommenderas)"],
-  "8c2d81e40e6a8454": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    {
-      "i": 3,
-      "t": "ArrowRightIcon"
-    },
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " token"
-  ],
   "8c390d604223f58f": [["via"], " är inte längre länkad till ", ["label"]],
   "8c3cd5db1f9c4a7f": "Öppna igen",
   "8c3fa0a055274f13": ["Kan inte nå ", ["target"], " längre?"],
@@ -15929,6 +15911,7 @@
   "99203222db28dd1c": "Den här kopian är skrivskyddad.",
   "9920fdb274a59504": "Föredra",
   "992b8be3ef4a1e89": "Krav",
+  "9934be8a15d616f3": [["amount"], " (delvis)"],
   "99388fe8ee69ad5c": "Granska ändringarna i en pull request.",
   "993cd6be4bbfd191": ["Appen ", ["server"]],
   "993dcd04611f9571": "Spara säkert",

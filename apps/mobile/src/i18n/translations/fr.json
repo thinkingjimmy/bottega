@@ -2118,6 +2118,7 @@
   "247819431e4df255": "Aucune création dans ce projet pour l’instant",
   "2482e5cf1d3e2443": "Instructions des serveurs MCP",
   "24894c6827082fb9": "Supprimer la branche",
+  "248c22f54b1a8665": "Limite d’utilisation atteinte. En attente d’une nouvelle tentative.",
   "24acaf6376f08666": ["Thème ", ["theme"]],
   "24ad1bebc3d6d26c": [
     [
@@ -9182,6 +9183,7 @@
   "991b6ef93df44316": "Historique de sessions",
   "99203222db28dd1c": "Cette copie est en lecture seule.",
   "9928b8d47dd6995d": "Fichiers indexés, non indexés et non suivis",
+  "9934be8a15d616f3": [["amount"], " (partiel)"],
   "99362b68d5f91f77": "Guide d’installation",
   "993aae06fd910ae5": "Choisissez un projet pour l’image que vous avez partagée",
   "993cd6be4bbfd191": ["App ", ["server"]],
@@ -14757,6 +14759,7 @@
   "f5655e9e3559a718": "En cours",
   "f56657b4fb3399f3": "La compaction automatique va bientôt se déclencher. Compactez maintenant ou démarrez un nouveau fil.",
   "f574e91662aef3a8": "Refuser",
+  "f583165987358d39": "En attente d’une nouvelle tentative.",
   "f585190f86076b05": "Changement de branche",
   "f58539dda26ef3a3": "Fil déplacé",
   "f59949f88261d67a": "Réduit le workflow",

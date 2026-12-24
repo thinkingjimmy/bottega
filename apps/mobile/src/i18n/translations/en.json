@@ -2087,6 +2087,7 @@
   "247819431e4df255": "No creations in this project yet",
   "2482e5cf1d3e2443": "MCP server instructions",
   "24894c6827082fb9": "Delete branch",
+  "248c22f54b1a8665": "Usage limit reached. Waiting to retry.",
   "24acaf6376f08666": [["theme"], " theme"],
   "24ad1bebc3d6d26c": [
     [
@@ -9039,6 +9040,7 @@
   "991b6ef93df44316": "Session history",
   "99203222db28dd1c": "This copy is read-only.",
   "9928b8d47dd6995d": "Staged, unstaged, and untracked files",
+  "9934be8a15d616f3": [["amount"], " (partial)"],
   "99362b68d5f91f77": "Install docs",
   "993aae06fd910ae5": "Choose a project for the image you shared",
   "993cd6be4bbfd191": [["server"], " app"],
@@ -14502,6 +14504,7 @@
   "f5655e9e3559a718": "Working",
   "f56657b4fb3399f3": "Auto-compact will trigger soon. Compact now or start a new thread.",
   "f574e91662aef3a8": "Reject",
+  "f583165987358d39": "Waiting to retry.",
   "f585190f86076b05": "Switching branch",
   "f58539dda26ef3a3": "Thread moved",
   "f59949f88261d67a": "Collapses the workflow",

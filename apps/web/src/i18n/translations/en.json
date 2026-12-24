@@ -889,6 +889,7 @@
   "08d3a0126b505350": "Count",
   "08dfe6dcf5ae8c40": "Use a specific checkout",
   "08e2a3703f431839": "Reset contrast to default",
+  "08e4f118ba567126": "Waiting to retry",
   "08ec49219b8af68b": "Listing this disk image needs more than 128 MB of data.",
   "08edaeb8f59af541": ["Not authenticated · ", ["method"]],
   "08ee131f304c3cfa": "Commit",
@@ -3027,22 +3028,6 @@
   "1ee723c0197d6afc": "Loading span names...",
   "1eeb84dba92f74c0": "Slides",
   "1ef62094cb3f667b": "Could not switch backend off",
-  "1ef62b9636671aea": [
-    "Context compacted ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    {
-      "t": "ArrowRightIcon",
-      "i": 2
-    },
-    {
-      "i": 3,
-      "v": "v"
-    },
-    " tokens"
-  ],
   "1ef799371d37970d": "Recording preview",
   "1ef8347df949159c": "Cancelling sign-in",
   "1efb36c61329d47f": "Pick any design system in this project or personal drafts",
@@ -5254,6 +5239,7 @@
   "34c0716e0a543b58": "Dismiss update notice",
   "34c43b7f8aa5b66c": "Previous rows",
   "34c59c18996e6305": "The integrated browser is unavailable in this runtime.",
+  "34cd7ecdba15034c": "Context compacted",
   "34d373f18ed2424f": "Run manually in your own terminal",
   "34dc99d92eeeff71": "An alias can have up to 50 characters.",
   "34e472ad2c868a09": "Open voice settings",
@@ -11533,6 +11519,22 @@
     "? Press"
   ],
   "6e63446be265174c": "Open issues",
+  "6e66ea25a61c51a4": [
+    "(",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "ArrowRightIcon",
+      "i": 2
+    },
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " tokens)"
+  ],
   "6e6d187c035215fe": "Filter folders in this project…",
   "6e6eb3a3de0fd5fb": "This Mac has Apple Silicon, but Bottega is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
   "6e72b298ef439944": "Use active login",
@@ -14639,26 +14641,6 @@
   "8c1ea46356f640a8": "Decrease provider health check interval",
   "8c227cefbe4a2413": "Organize",
   "8c24544d1d124d98": ["Install Git on ", ["target"], " first (recommended)"],
-  "8c2d81e40e6a8454": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    {
-      "t": "ArrowRightIcon",
-      "i": 3
-    },
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " tokens"
-  ],
   "8c390d604223f58f": [["via"], " is no longer linked to ", ["label"]],
   "8c3cd5db1f9c4a7f": "Open again",
   "8c3fa0a055274f13": ["Can't reach ", ["target"], " anymore?"],
@@ -15829,6 +15811,7 @@
   "99203222db28dd1c": "This copy is read-only.",
   "9920fdb274a59504": "Prefer",
   "992b8be3ef4a1e89": "Requirements",
+  "9934be8a15d616f3": [["amount"], " (partial)"],
   "99388fe8ee69ad5c": "Review the changes in a pull request.",
   "993cd6be4bbfd191": [["server"], " app"],
   "993dcd04611f9571": "Save securely",

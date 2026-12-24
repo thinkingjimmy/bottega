@@ -2118,6 +2118,7 @@
   "247819431e4df255": "Noch keine Kreationen in diesem Projekt",
   "2482e5cf1d3e2443": "MCP-Serveranweisungen",
   "24894c6827082fb9": "Branch löschen",
+  "248c22f54b1a8665": "Nutzungslimit erreicht. Warten auf den nächsten Versuch.",
   "24acaf6376f08666": ["Design ", ["theme"]],
   "24ad1bebc3d6d26c": [
     [
@@ -9164,6 +9165,7 @@
   "991b6ef93df44316": "Sitzungsverlauf",
   "99203222db28dd1c": "Diese Kopie ist schreibgeschützt.",
   "9928b8d47dd6995d": "Gestagte, nicht gestagte und nicht versionierte Dateien",
+  "9934be8a15d616f3": [["amount"], " (teilweise)"],
   "99362b68d5f91f77": "Installationsdoku",
   "993aae06fd910ae5": "Wähle ein Projekt für das geteilte Bild",
   "993cd6be4bbfd191": [["server"], "-App"],
@@ -14768,6 +14770,7 @@
   "f5655e9e3559a718": "Arbeitet",
   "f56657b4fb3399f3": "Die automatische Komprimierung wird bald ausgelöst. Jetzt komprimieren oder einen neuen Thread starten.",
   "f574e91662aef3a8": "Ablehnen",
+  "f583165987358d39": "Warten auf den nächsten Versuch.",
   "f585190f86076b05": "Branch wird gewechselt",
   "f58539dda26ef3a3": "Thread verschoben",
   "f59949f88261d67a": "Klappt den Workflow ein",

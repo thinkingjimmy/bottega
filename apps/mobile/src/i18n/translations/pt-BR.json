@@ -2114,6 +2114,7 @@
   "247819431e4df255": "Ainda não há criações neste projeto",
   "2482e5cf1d3e2443": "Instruções dos servidores MCP",
   "24894c6827082fb9": "Excluir branch",
+  "248c22f54b1a8665": "Limite de uso atingido. Aguardando nova tentativa.",
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "24ad1bebc3d6d26c": [
     [
@@ -9148,6 +9149,7 @@
   "991b6ef93df44316": "Histórico de sessões",
   "99203222db28dd1c": "Esta cópia é somente leitura.",
   "9928b8d47dd6995d": "Arquivos preparados, não preparados e não rastreados",
+  "9934be8a15d616f3": [["amount"], " (parcial)"],
   "99362b68d5f91f77": "Docs de instalação",
   "993aae06fd910ae5": "Escolha um projeto para a imagem que você compartilhou",
   "993cd6be4bbfd191": ["App ", ["server"]],
@@ -14710,6 +14712,7 @@
   "f5655e9e3559a718": "Trabalhando",
   "f56657b4fb3399f3": "A compactação automática será acionada em breve. Compacte agora ou inicie uma nova conversa.",
   "f574e91662aef3a8": "Rejeitar",
+  "f583165987358d39": "Aguardando nova tentativa.",
   "f585190f86076b05": "Trocando de branch",
   "f58539dda26ef3a3": "Thread movida",
   "f59949f88261d67a": "Recolhe o workflow",

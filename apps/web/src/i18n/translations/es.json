@@ -883,6 +883,7 @@
   "08d3a0126b505350": "Recuento",
   "08dfe6dcf5ae8c40": "Usar un checkout concreto",
   "08e2a3703f431839": "Restablecer el contraste al valor predeterminado",
+  "08e4f118ba567126": "Esperando para volver a intentarlo",
   "08ec49219b8af68b": "Para listar esta imagen de disco se necesitan más de 128 MB de datos.",
   "08edaeb8f59af541": ["No autenticado · ", ["method"]],
   "08ee131f304c3cfa": "Hacer commit",
@@ -3062,22 +3063,6 @@
   "1ee723c0197d6afc": "Cargando nombres de span...",
   "1eeb84dba92f74c0": "Presentación",
   "1ef62094cb3f667b": "No se pudo desactivar el backend",
-  "1ef62b9636671aea": [
-    "Contexto compactado ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    {
-      "i": 2,
-      "t": "ArrowRightIcon"
-    },
-    {
-      "i": 3,
-      "v": "v"
-    },
-    " tokens"
-  ],
   "1ef799371d37970d": "Grabando la vista previa",
   "1ef8347df949159c": "Cancelando inicio de sesión",
   "1efb36c61329d47f": "Elige cualquier sistema de diseño de este proyecto o de borradores personales",
@@ -5306,6 +5291,7 @@
   "34c0716e0a543b58": "Descartar el aviso de actualización",
   "34c43b7f8aa5b66c": "Filas anteriores",
   "34c59c18996e6305": "El navegador integrado no está disponible en este entorno de ejecución.",
+  "34cd7ecdba15034c": "Contexto compactado",
   "34d373f18ed2424f": "Ejecutar manualmente en tu propio terminal",
   "34dc99d92eeeff71": "Un alias puede tener hasta 50 caracteres.",
   "34e472ad2c868a09": "Abrir ajustes de voz",
@@ -11698,6 +11684,22 @@
     "? Pulsa"
   ],
   "6e63446be265174c": "Abrir issues",
+  "6e66ea25a61c51a4": [
+    "(",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "ArrowRightIcon",
+      "i": 2
+    },
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " tokens)"
+  ],
   "6e6d187c035215fe": "Filtrar carpetas en este proyecto…",
   "6e6eb3a3de0fd5fb": "Este Mac tiene Apple Silicon, pero Bottega sigue ejecutando la versión para Intel con Rosetta. Descarga la actualización disponible para cambiar a la versión nativa para Apple Silicon.",
   "6e72b298ef439944": "Usar el inicio de sesión activo",
@@ -14849,26 +14851,6 @@
   "8c1ea46356f640a8": "Reducir el intervalo de comprobación de estado de proveedores",
   "8c227cefbe4a2413": "Organizar",
   "8c24544d1d124d98": ["Instalar Git primero en ", ["target"], " (recomendado)"],
-  "8c2d81e40e6a8454": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    {
-      "i": 3,
-      "t": "ArrowRightIcon"
-    },
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " tokens"
-  ],
   "8c390d604223f58f": [["via"], " ya no está vinculado a ", ["label"]],
   "8c3cd5db1f9c4a7f": "Abrir de nuevo",
   "8c3fa0a055274f13": ["¿Ya no puedes conectar con ", ["target"], "?"],
@@ -16055,6 +16037,7 @@
   "99203222db28dd1c": "Esta copia es de solo lectura.",
   "9920fdb274a59504": "Preferir",
   "992b8be3ef4a1e89": "Requisitos",
+  "9934be8a15d616f3": [["amount"], " (parcial)"],
   "99388fe8ee69ad5c": "Revisa los cambios de una solicitud de cambios.",
   "993cd6be4bbfd191": ["App ", ["server"]],
   "993dcd04611f9571": "Guardar de forma segura",

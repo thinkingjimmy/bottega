@@ -2177,6 +2177,7 @@
   "247819431e4df255": "Brak kreacji w tym projekcie",
   "2482e5cf1d3e2443": "MCP server instructions",
   "24894c6827082fb9": "Usuń gałąź",
+  "248c22f54b1a8665": "Osiągnięto limit użycia. Oczekiwanie na ponowną próbę.",
   "24acaf6376f08666": ["Motyw ", ["theme"]],
   "24ad1bebc3d6d26c": [
     [
@@ -9780,6 +9781,7 @@
   "991b6ef93df44316": "Historia sesji",
   "99203222db28dd1c": "Ta kopia jest tylko do odczytu.",
   "9928b8d47dd6995d": "Pliki staged, unstaged i nieśledzone",
+  "9934be8a15d616f3": [["amount"], " (częściowo)"],
   "99362b68d5f91f77": "Instrukcja instalacji",
   "993aae06fd910ae5": "Wybierz projekt dla udostępnionego obrazu",
   "993cd6be4bbfd191": ["aplikacja ", ["server"]],
@@ -15788,6 +15790,7 @@
   "f5655e9e3559a718": "Pracuje",
   "f56657b4fb3399f3": "Auto-compact will trigger soon. Compact now or start a new thread.",
   "f574e91662aef3a8": "Odrzuć",
+  "f583165987358d39": "Oczekiwanie na ponowną próbę.",
   "f585190f86076b05": "Przełączanie gałęzi",
   "f58539dda26ef3a3": "Wątek przeniesiony",
   "f59949f88261d67a": "Zwija workflow",
