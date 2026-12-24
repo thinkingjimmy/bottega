@@ -76,6 +76,10 @@
       "types": "./src/bottega/scheduledTaskBoundModel.ts",
       "default": "./src/bottega/scheduledTaskBoundModel.ts"
     },
+    "./bottega/scoped-switch": {
+      "types": "./src/bottega/scopedSwitch.ts",
+      "default": "./src/bottega/scopedSwitch.ts"
+    },
     "./bottega/snooze-timeline": {
       "types": "./src/bottega/snoozeTimeline.ts",
       "default": "./src/bottega/snoozeTimeline.ts"
@@ -327,6 +331,10 @@
     "./usage-sources": {
       "types": "./src/usageSources.ts",
       "default": "./src/usageSources.ts"
+    },
+    "./text-generators": {
+      "types": "./src/textGenerators.ts",
+      "default": "./src/textGenerators.ts"
     },
     "./chatgpt-accounts": {
       "types": "./src/chatGptAccounts.ts",
