@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { isProviderUpdateActive } from "@t3tools/client-runtime/provider-update";
 import { SettingsGroup } from "./SettingsGroup";
 // bottega: Gate unapproved upstream settings behind BOTTEGA_HIDDEN_FEATURES.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
@@ -106,11 +107,6 @@ import {
   connectionPhaseDotClassName,
   connectionPhasePingClassName,
 } from "../ConnectionStatusDot";
-import {
-  isProviderSettingsUpdateCandidate,
-  isProviderUpdateActive,
-  type ProviderSettingsUpdateCandidate,
-} from "../ProviderUpdateLaunchNotification.logic";
 import { ProviderUpdatesAction } from "../ProviderUpdatesAction";
 import { Button } from "../ui/button";
 import {
@@ -147,7 +143,7 @@ import { ProviderRepairSection } from "../../bottega/notices/ProviderRepairSecti
 import { isBrokenCli } from "../../onboarding/welcomePage.logic";
 import { normalizeProviderAccentColor } from "../../providerInstances";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
-import { getProviderReinstallCommand, PROVIDER_STATUS_STYLES } from "./providerStatus";
+import { PROVIDER_STATUS_STYLES } from "./providerStatus";
 import { providerClients } from "./providerDriverMeta";
 import { useSearchableSetting } from "./settingsSearch";
 import { CompactIdleThreadsRow } from "./SettingsPanels";
@@ -687,10 +683,7 @@ export function EnvironmentProviderSettings({
   };
 
   const runProviderUpdate = useStableCallback(
-    async (
-      candidate: Pick<ProviderSettingsUpdateCandidate, "driver" | "instanceId">,
-      targetVersion?: string,
-    ) => {
+    async (candidate: Pick<ServerProvider, "driver" | "instanceId">, targetVersion?: string) => {
       if (!readEnvironmentScope(environmentId, AuthProvidersManageScope)) return;
       // Guard re-entry with a ref; deferred state updates cannot gate dispatch.
       if (updatingInstanceIdsRef.current.has(candidate.instanceId)) {
@@ -1209,7 +1202,7 @@ interface ProviderInstanceRowActions {
     action: AcpRegistryUrlAuthAction,
   ) => void;
   readonly runProviderUpdate: (
-    candidate: Pick<ProviderSettingsUpdateCandidate, "driver" | "instanceId">,
+    candidate: Pick<ServerProvider, "driver" | "instanceId">,
     targetVersion?: string,
   ) => Promise<void>;
   readonly updateInstance: (
@@ -1287,14 +1280,6 @@ function ProviderInstanceRow({
   const instance = explicitInstance ?? { driver };
   const row = { instanceId, driver, explicitInstance, isDefault };
   const driverOption = providerClients.get(driver);
-  const updateCandidate =
-    liveProvider !== undefined &&
-    (isProviderSettingsUpdateCandidate(liveProvider) ||
-      getProviderReinstallCommand(liveProvider) !== null)
-      ? liveProvider
-      : undefined;
-  const isInstanceUpdateRunning =
-    isUpdateDispatching || (liveProvider !== undefined && isProviderUpdateActive(liveProvider));
   const hiddenModels = modelPreferences?.hiddenModels ?? NO_MODELS;
   const modelOrder = modelPreferences?.modelOrder ?? NO_MODELS;
   const favoriteModels = Arr.filterMap(favorites, (favorite) =>
@@ -1325,13 +1310,6 @@ function ProviderInstanceRow({
     readOnly,
     updateInstance: actions.updateInstance,
   });
-  const recommendedVersion = liveProvider?.compatibilityAdvisory?.recommendedVersion;
-  const canInstallRecommended =
-    !readOnly &&
-    liveProvider !== undefined &&
-    Boolean(liveProvider.compatibilityAdvisory?.message) &&
-    Boolean(recommendedVersion) &&
-    liveProvider.versionAdvisory?.canInstallVersion === true;
 
   const card = (
     <ProviderInstanceCard
@@ -1471,21 +1449,16 @@ function ProviderInstanceRow({
           setProviderModelOrder: { provider: instanceId, modelOrder: nextOrder },
         });
       }}
-      onInstallRecommended={
-        canInstallRecommended
-          ? () => {
-              void actions.runProviderUpdate(liveProvider, recommendedVersion ?? undefined);
-            }
-          : undefined
-      }
       onRunUpdate={
-        !readOnly && updateCandidate
-          ? () => {
-              if (!isInstanceUpdateRunning) void actions.runProviderUpdate(updateCandidate);
+        readOnly || liveProvider === undefined
+          ? undefined
+          : (targetVersion) => {
+              if (!isUpdateDispatching && !isProviderUpdateActive(liveProvider)) {
+                void actions.runProviderUpdate(liveProvider, targetVersion);
+              }
             }
-          : undefined
       }
-      isUpdating={isInstanceUpdateRunning}
+      isUpdateDispatching={isUpdateDispatching}
       account={
         setupOrchestration.accountFirst &&
         !setupOrchestration.setupIsAccount &&

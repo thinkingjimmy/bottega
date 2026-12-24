@@ -15,14 +15,14 @@ import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { mSource, msg, part, plural } from "gt-react";
 
 import {
+  getProviderRestartNotice,
+  isProviderUpdateActive,
+} from "@t3tools/client-runtime/provider-update";
+import {
   getDesktopUpdateDownloadedVersion,
   manualUpdateGuidance,
   type DesktopUpdateButtonAction,
 } from "~/components/desktopUpdate.logic";
-import {
-  getProviderRestartNotice,
-  isProviderUpdateActive,
-} from "~/components/ProviderUpdateLaunchNotification.logic";
 import type { ServerUpdateTarget } from "~/components/ServerUpdateAction";
 import {
   formatUpdateElapsed,
