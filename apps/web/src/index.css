@@ -10,6 +10,8 @@
 @import "tailwindcss";
 /* bottega: Share the App runtime tokens with the shell. */
 @import "@t3tools/shared/bottega/tokens.css" layer(theme);
+/* bottega: Keep short CJK headers readable beside long inline code. */
+@import "./bottega/markdown/tables.css";
 /* The terminal surface builds its DOM with utility classes from the shared package. */
 @source "../../../packages/terminal-ghostty/src";
 

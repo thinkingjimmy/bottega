@@ -1,0 +1,96 @@
+/**
+ * [INPUT]: Rendered Markdown tables, measured column widths, and scroll viewport state.
+ * [OUTPUT]: Column sizing, text wrapping, and pinned labels for overflowing tables.
+ * [POS]: Chat table styles shared by the web and desktop clients.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* Column hints from content measurement; short headings stay intact via [data-short-value]. */
+.chat-markdown table th {
+  width: var(--markdown-column-width, auto);
+  min-width: var(--markdown-column-min, auto);
+}
+
+.chat-markdown td[data-wrap-label]:not([data-short-value]) {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Limit how much space a long heading or identifier can demand from adjacent columns. */
+.chat-markdown table th,
+.chat-markdown td:has([data-inline-code]) {
+  max-width: 16em;
+  text-wrap: balance;
+}
+
+.chat-markdown :is(th, td)[data-short-value] {
+  text-wrap: nowrap;
+}
+
+/* Wrapped code repeats its padding on each line, including at the scroll edge. */
+.chat-markdown :is(th, td):last-child:has([data-inline-code]) {
+  padding-inline-end: 0.5em;
+}
+
+/* ScrollArea sets both fades inline. Keep the one on the moving edge. */
+.chat-markdown [data-pinned-column="left"] {
+  --scroll-area-overflow-x-start: 0px !important;
+  scroll-padding-left: var(--pinned-column-width);
+}
+
+.chat-markdown [data-pinned-column="right"] {
+  --scroll-area-overflow-x-end: 0px !important;
+  --column-fade-direction: to left;
+  scroll-padding-right: var(--pinned-column-width);
+}
+
+.chat-markdown
+  :is(
+    [data-pinned-column="left"][data-overflow-x-start],
+    [data-pinned-column="right"][data-overflow-x-end]
+  ) {
+  --column-divider-opacity: 1;
+}
+
+.chat-markdown.user-message-markdown {
+  --column-surface: var(--message-surface);
+}
+
+.chat-markdown [data-pinned-column] > table > * > tr > :is(th, td):first-child {
+  position: sticky;
+  z-index: 1;
+  background: var(--column-surface, var(--background));
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    width: 1em;
+    background: linear-gradient(
+      var(--column-fade-direction, to right),
+      var(--column-surface, var(--background)),
+      transparent
+    );
+    opacity: var(--column-divider-opacity, 0);
+    pointer-events: none;
+  }
+}
+
+/* Pin against the table's side even when the first cell has the opposite text direction. */
+.chat-markdown [data-pinned-column="left"] > table > * > tr > :is(th, td):first-child {
+  left: 0;
+
+  &::after {
+    left: 100%;
+    border-left: 1px solid color-mix(in srgb, var(--contrast-border) 80%, transparent);
+  }
+}
+
+.chat-markdown [data-pinned-column="right"] > table > * > tr > :is(th, td):first-child {
+  right: 0;
+
+  &::after {
+    right: 100%;
+    border-right: 1px solid color-mix(in srgb, var(--contrast-border) 80%, transparent);
+  }
+}

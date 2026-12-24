@@ -1,6 +1,8 @@
 import { type Canvas2D, createCanvas } from "~/lib/imageCanvas";
 import { encodeCanvas } from "~/lib/imageCompression";
 import { textDirection } from "~/textDirection";
+// bottega: Use the original cell positions when exporting a scrolled table.
+import { pinnedCellOffset } from "~/bottega/markdown/tableLayout";
 
 /*
  * Paints a rendered table onto a canvas from the layout the browser has already computed: one
@@ -258,7 +260,8 @@ export async function renderTablePng(table: HTMLTableElement): Promise<Blob> {
   if (!surface) throw new Error("A canvas is unavailable for the table image.");
   const { canvas, context } = surface;
 
-  const originX = bounds.left - MARGIN;
+  // bottega: A sticky cell and its descendants share a shifted origin.
+  let originX = bounds.left - MARGIN;
   const originY = bounds.top - MARGIN;
   const toBox = (rect: DOMRect): Box => ({
     x: rect.left - originX,
@@ -621,6 +624,9 @@ export async function renderTablePng(table: HTMLTableElement): Promise<Blob> {
       return;
     }
 
+    // bottega: Undo pinning for the entire cell without changing the live layout.
+    const previousOriginX = originX;
+    if (style.position === "sticky") originX += pinnedCellOffset(element, bounds);
     const inline = (parent?.inline ?? false) || style.display.startsWith("inline");
     if (visible) {
       for (const rect of element.getClientRects()) {
@@ -670,6 +676,8 @@ export async function renderTablePng(table: HTMLTableElement): Promise<Blob> {
       blockOps.push({ kind: "unclip" });
       contentOps.push({ kind: "unclip" });
     }
+    // bottega: Subsequent cells stay in the table's coordinate space.
+    originX = previousOriginX;
   };
 
   // The backdrop: the nearest opaque background behind the table and every layer above it.

@@ -15,6 +15,8 @@ import {
 } from "react";
 
 import { MarkdownFindContext } from "~/components/chat/markdownFindContext";
+// bottega: Account for pinned Markdown row labels.
+import { markdownViewportBounds } from "~/bottega/markdown/tableLayout";
 import { formatThreadFindCount } from "~/components/chat/threadFind";
 import {
   collectFindRuns,
@@ -159,7 +161,8 @@ function scrollRangeIntoView(range: Range, surface: HTMLElement) {
     const scrollsX = /auto|scroll/.test(overflowX) && element.scrollWidth > element.clientWidth;
     if (!scrollsY && !scrollsX) continue;
     const match = range.getBoundingClientRect();
-    const box = element.getBoundingClientRect();
+    // bottega: Keep matches clear of pinned table cells in file previews.
+    const box = markdownViewportBounds(element, range);
     if (
       scrollsY &&
       (match.top < box.top + REVEAL_MARGIN_PX || match.bottom > box.bottom - REVEAL_MARGIN_PX)
