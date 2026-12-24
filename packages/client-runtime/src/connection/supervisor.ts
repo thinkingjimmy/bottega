@@ -1369,8 +1369,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       const next: ConnectedLeaseSignal = yield* Effect.raceFirst(takeSignal, requestUnanswered);
       const end = yield* connectedLeaseEnd(next, lease);
       if (end !== undefined) {
-        // bottega: BetterRouteAvailable no longer ends the live lease with "reset".
-        return false;
+        return end === "reset";
       }
       if (
         (next._tag === "NetworkChanged" && next.network !== "offline") ||
@@ -1757,7 +1756,10 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       synchronizationTimeout,
       timeoutError: () =>
         new ConnectionTransientError({ reason: "timeout", ...setupTimeoutDetail }),
-      trace: (dial) => traceEstablishment(dial, 1, connectedLease.generation + 1, Option.none()),
+      trace: (dial) =>
+        traceEstablishment(dial, 1, connectedLease.generation + 1, Option.none()).pipe(
+          Effect.map((established) => ({ ...established, upgraded: true })),
+        ),
       extractError: (failure) => failure.error,
       coolDownRoute,
       onRefusedRoute: (route) => recordRefusedRoutes(connectedLease, [route], ["refused"]),

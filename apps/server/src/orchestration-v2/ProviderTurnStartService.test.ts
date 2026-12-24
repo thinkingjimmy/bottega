@@ -240,6 +240,16 @@ function startWithMissingWorktree(
             const allowed = new Set(runIds);
             return Effect.succeed(projection.turnItems.filter((item) => allowed.has(item.runId)));
           },
+          getProviderSwitchHistory: (_id, runIds) => {
+            if (!runIds) return Effect.succeed(projection.turnItems);
+            const allowed = new Set(runIds);
+            return Effect.succeed(projection.turnItems.filter((item) => allowed.has(item.runId)));
+          },
+          getBoundedHandoffItems: (_id, runIds) => {
+            if (!runIds) return Effect.succeed(projection.turnItems);
+            const allowed = new Set(runIds);
+            return Effect.succeed(projection.turnItems.filter((item) => allowed.has(item.runId)));
+          },
           sumTurnStartHistory: (_id, cost) =>
             Effect.succeed(projection.turnItems.reduce((sum, item) => sum + cost(item), 0)),
           getNodeErrorItems: (_threadId, runId, nodeId) =>
@@ -1713,6 +1723,22 @@ function makeLocalCommandHarness(input: {
           getForkSourceRunIds,
           // bottega: Kept ProviderTurnStartService.test.ts mock aligned with ProjectionStoreV2 history readers.
           getHandoffItems: (id, runIds) =>
+            getThreadRecords(id, ["turnItems"]).pipe(
+              Effect.map((records) => {
+                if (!runIds) return records.turnItems;
+                const allowed = new Set(runIds);
+                return records.turnItems.filter((item) => allowed.has(item.runId));
+              }),
+            ),
+          getProviderSwitchHistory: (id, runIds) =>
+            getThreadRecords(id, ["turnItems"]).pipe(
+              Effect.map((records) => {
+                if (!runIds) return records.turnItems;
+                const allowed = new Set(runIds);
+                return records.turnItems.filter((item) => allowed.has(item.runId));
+              }),
+            ),
+          getBoundedHandoffItems: (id, runIds) =>
             getThreadRecords(id, ["turnItems"]).pipe(
               Effect.map((records) => {
                 if (!runIds) return records.turnItems;

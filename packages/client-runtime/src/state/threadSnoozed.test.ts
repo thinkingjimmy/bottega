@@ -322,11 +322,15 @@ describe("planThreadUndo snooze restoration", () => {
   it("restores the original letter and its postmark after a settle", () => {
     const letter = { text: "Pick up here", sentAt: SNOOZED_AT };
     expect(
-      planThreadUndo("settle", {
-        pinnedAt: null,
-        snoozedUntil: FUTURE_WAKE,
-        snoozeLetter: letter,
-      }).at(-1),
+      planThreadUndo(
+        "settle",
+        {
+          pinnedAt: null,
+          snoozedUntil: FUTURE_WAKE,
+          snoozeLetter: letter,
+        },
+        { now: NOW },
+      ).at(-1),
     ).toEqual({
       action: "snooze",
       snoozedUntil: FUTURE_WAKE,

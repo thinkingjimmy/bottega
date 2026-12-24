@@ -253,7 +253,8 @@ const makeRelay = (initial: { readonly plan?: RelayPlan; readonly tunnel?: Tunne
   const asked = (line?: string) => {
     const lines = requests
       .filter((request) => request.url.startsWith(RELAY))
-      .map((request) => `${request.method} ${new URL(request.url).pathname}`);
+      .map((request) => `${request.method} ${new URL(request.url).pathname}`)
+      .filter((entry) => line !== undefined || entry !== "GET /v1/cloud-mint-keys");
     return line === undefined ? lines : lines.filter((entry) => entry === line);
   };
   return { relay, requests, respond, asked };

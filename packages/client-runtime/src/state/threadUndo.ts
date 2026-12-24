@@ -1,6 +1,8 @@
 import * as Cause from "effect/Cause";
 import type { AsyncResult } from "effect/reactivity";
 
+import { effectiveSnoozed, type ThreadSnoozeShell } from "./threadSettled.ts";
+
 // Shared across hook instances so sidebar, header and menu actions invalidate each other.
 const currentActions = new Map<string, symbol>();
 const listeners = new Set<() => void>();
@@ -54,40 +56,57 @@ export type ThreadUndoStep =
 
 export type ThreadUndoPlan = readonly [ThreadUndoStep, ...ThreadUndoStep[]];
 
+export type ThreadUndoSource = {
+  readonly pinnedAt?: string | null;
+  readonly pinOrderKey?: string | null;
+  readonly activeOrderKey?: string | null;
+  readonly unsettledAt?: string | null;
+  // bottega: Carry the user’s note through settle, snooze, and pin undo.
+  readonly snoozeLetter?: { readonly text: string; readonly sentAt: string } | null;
+} & Partial<ThreadSnoozeShell>;
+
 export function planThreadUndo(
   action: "settle" | "snooze" | "unpin",
-  thread?: {
-    readonly pinnedAt?: string | null;
-    readonly pinOrderKey?: string | null;
-    readonly activeOrderKey?: string | null;
-    readonly unsettledAt?: string | null;
-    readonly snoozedUntil?: string | null;
-    // bottega: Carry the user’s note through settle and pin undo.
-    readonly snoozeLetter?: { readonly text: string; readonly sentAt: string } | null;
-  } | null,
+  thread?: ThreadUndoSource | null,
+  options?: { readonly now?: string },
 ): ThreadUndoPlan {
-  if (action === "snooze") return [{ action: "unsnooze" }];
+  // oxlint-disable-next-line effecttsgo/global-date -- synchronous planner; callers can inject `now` and the wall clock is only the default
+  const now = options?.now ?? new Date().toISOString();
+  const snoozedUntil =
+    thread?.snoozedUntil != null &&
+    effectiveSnoozed(
+      {
+        ...thread,
+        hasPendingApprovals: thread.hasPendingApprovals ?? false,
+        hasPendingUserInput: thread.hasPendingUserInput ?? false,
+      },
+      { now },
+    )
+      ? thread.snoozedUntil
+      : null;
+  const restoreSnoozeStep = (until: string): ThreadUndoStep => ({
+    action: "snooze" as const,
+    snoozedUntil: until,
+    // bottega: Do not manufacture a letter for a plain snooze.
+    ...(thread?.snoozeLetter
+      ? {
+          snoozeNote: thread.snoozeLetter.text,
+          restoreLetterSentAt: thread.snoozeLetter.sentAt,
+        }
+      : {}),
+  });
+  if (action === "snooze") {
+    if (snoozedUntil != null) {
+      return [restoreSnoozeStep(snoozedUntil)];
+    }
+    return [{ action: "unsnooze" }];
+  }
   const pin: ThreadUndoStep = {
     action: "pin",
     ...(thread != null ? { orderKey: thread.pinOrderKey ?? null } : {}),
   };
   // Pinning clears snooze on the server; restore it after restoring pin placement.
-  const snooze =
-    thread?.snoozedUntil != null
-      ? // bottega: Do not manufacture a letter for a plain snooze.
-        [
-          {
-            action: "snooze" as const,
-            snoozedUntil: thread.snoozedUntil,
-            ...(thread.snoozeLetter
-              ? {
-                  snoozeNote: thread.snoozeLetter.text,
-                  restoreLetterSentAt: thread.snoozeLetter.sentAt,
-                }
-              : {}),
-          },
-        ]
-      : [];
+  const snooze = snoozedUntil != null ? [restoreSnoozeStep(snoozedUntil)] : [];
   if (action === "unpin") return [pin, ...snooze];
   // Settling clears the pin and the manual active position; a pinned thread keeps both for unpin.
   // The server rejects active reorders while pinned, so the active order goes first.

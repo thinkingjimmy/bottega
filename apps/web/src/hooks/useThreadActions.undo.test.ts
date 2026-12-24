@@ -317,7 +317,8 @@ describe("Undo of a snooze that replaced an earlier wake time", () => {
     });
     expect(commands.unsnooze).toHaveBeenCalledExactlyOnceWith({
       environmentId: awake.environmentId,
-      input: { threadId: awake.threadId, reason: "user" },
+      // bottega: The host must know this was an undo.
+      input: { threadId: awake.threadId, reason: "user", discardLetter: true },
     });
   });
 
