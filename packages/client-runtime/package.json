@@ -1168,6 +1168,10 @@
     "./html-render-citation": {
       "types": "./src/htmlRenderCitation.ts",
       "default": "./src/htmlRenderCitation.ts"
+    },
+    "./provider-sign-in": {
+      "types": "./src/providerSignIn.ts",
+      "default": "./src/providerSignIn.ts"
     }
   },
   "scripts": {
