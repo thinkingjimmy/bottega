@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Partitioned sidebar threads, environment thread-group flags, workspace layout settings, and project folder metadata.
- * [OUTPUT]: Pure gating, non-splitting single-row group projection, status aggregation, group navigation, action targets, and project-folder placement.
+ * [OUTPUT]: Pure gating, non-splitting single-row group projection, status aggregation, group navigation, action targets, project-folder placement, and rendered thread lookup merging.
  * [POS]: Core pure logic for Phase 1 Multi-column × Thread groups sidebar integration.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -970,4 +970,41 @@ export function projectMultiColumnSidebar<
     groupById,
     orderedRowThreadKeys,
   };
+}
+
+/**
+ * Ensures every rendered ungrouped row in a Multi-column projection resolves through `threadByKey`.
+ * Collapsing grouped rows frees slots in Settled and Project folder previews, exposing ungrouped
+ * threads beyond upstream's ungrouped+grouped page cutoffs that `baseThreadByKey` omitted.
+ */
+export function mergeMultiColumnThreadByKey<
+  TFolderGroup extends MultiColumnFolderGroupInput,
+  TThread extends MultiColumnGroupThreadInput = EnvironmentThreadShell,
+>(
+  baseThreadByKey: ReadonlyMap<string, TThread>,
+  projection: MultiColumnSidebarProjection<TFolderGroup, TThread>,
+): ReadonlyMap<string, TThread> {
+  if (!projection.active) return baseThreadByKey;
+  const merged = new Map(baseThreadByKey);
+  const addAll = (threads: readonly TThread[]) => {
+    for (const thread of threads) {
+      merged.set(threadKeyOf(thread), thread);
+    }
+  };
+  addAll(projection.ungroupedPinnedThreads);
+  if (projection.projectFolders === null) {
+    addAll(projection.ungroupedActiveThreads);
+  } else {
+    for (const folder of projection.projectFolders) {
+      for (const entry of folder.entries) {
+        if (entry.kind === "thread") {
+          merged.set(threadKeyOf(entry.thread), entry.thread);
+        }
+      }
+    }
+  }
+  addAll(projection.visibleUngroupedWorkingThreads);
+  addAll(projection.visibleUngroupedSnoozedThreads);
+  addAll(projection.visibleUngroupedSettledThreads);
+  return merged;
 }

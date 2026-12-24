@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SidebarMultiColumnGroupRow, Sidebar, real AtomRegistry with seeded environment/shell/config atoms, TooltipProvider, and vitest browser userEvent.
- * [OUTPUT]: Zero-mock browser tests covering single-row click navigation, hover member preview card, hover quick actions, whole-group context menu actions, and full Sidebar integration (non-splitting + Project folders placement + classic fallback).
+ * [OUTPUT]: Zero-mock browser tests covering single-row click navigation, hover member preview card, hover quick actions, whole-group context menu actions, and full Sidebar integration (non-splitting, Project folders placement, expanded Settled pagination past upstream cutoffs, and classic fallback).
  * [POS]: Browser coverage for apps/web/src/bottega/sidebar/SidebarMultiColumnGroupRow.tsx and its Sidebar.tsx integration.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -642,5 +642,72 @@ describe("Sidebar multi-column single-row groups integration", () => {
       'button[data-sidebar-row="mc-group:g-single"]',
     )!;
     expect(singleButton.dataset.sidebarParent).toContain("folder:");
+  });
+
+  it("renders ungrouped settled threads past the upstream settled page limit when Settled is expanded", async () => {
+    await using _viewport = await useDesktopViewport();
+    using stack = new DisposableStack();
+    const settledExpandedKey = "t3code:sidebar:settled-expanded";
+    const previousSettledExpanded = window.localStorage.getItem(settledExpandedKey);
+    stack.defer(() => {
+      if (previousSettledExpanded === null) window.localStorage.removeItem(settledExpandedKey);
+      else window.localStorage.setItem(settledExpandedKey, previousSettledExpanded);
+    });
+    window.localStorage.setItem(settledExpandedKey, "true");
+
+    const settledGroup: ThreadGroup = { id: "g-settled", name: "Release Cleanup" };
+    // 2 grouped settled threads + 9 ungrouped settled threads = 11 settled threads total.
+    // Upstream slices the first 10 threads into baseThreadByKey (dropping ungrouped-9), while
+    // multi-column collapses the 2 grouped threads into 1 group row so all 9 ungrouped rows fit.
+    const threads: OrchestrationV2ThreadShell[] = [
+      makeWireThread({
+        id: "grouped-s1",
+        title: "Cleanup part 1",
+        group: settledGroup,
+        settledOverride: "settled",
+        settledAt: "2026-06-10T11:59:00.000Z",
+        updatedAt: "2026-06-10T11:59:00.000Z",
+      }),
+      makeWireThread({
+        id: "grouped-s2",
+        title: "Cleanup part 2",
+        group: settledGroup,
+        settledOverride: "settled",
+        settledAt: "2026-06-10T11:58:00.000Z",
+        updatedAt: "2026-06-10T11:58:00.000Z",
+      }),
+      ...Array.from({ length: 9 }, (_, index) => {
+        const minute = String(50 - index).padStart(2, "0");
+        return makeWireThread({
+          id: `ungrouped-s${index + 1}`,
+          title: `Settled task ${index + 1}`,
+          settledOverride: "settled",
+          settledAt: `2026-06-10T11:${minute}:00.000Z`,
+          updatedAt: `2026-06-10T11:${minute}:00.000Z`,
+        });
+      }),
+    ];
+
+    const registry = setupSidebarState(stack, {
+      settings: { desktopWorkspaceLayout: "multi-column", boringSidebarEnabled: false },
+      projects: [makeWireProject(PROJECT_A, "Core")],
+      threads,
+    });
+
+    await using screen = await render(
+      <RegistryContext.Provider value={registry}>
+        <SidebarProvider>
+          <div className="flex w-64 flex-col">
+            <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+          </div>
+        </SidebarProvider>
+      </RegistryContext.Provider>,
+    );
+
+    const groupRow = screen.container.querySelector<HTMLButtonElement>(
+      'button[data-sidebar-row="mc-group:g-settled"]',
+    );
+    expect(groupRow).not.toBeNull();
+    await expect.element(screen.getByText("Settled task 9")).toBeVisible();
   });
 });

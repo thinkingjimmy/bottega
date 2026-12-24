@@ -20,6 +20,7 @@ import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { resolveProjectExpanded, useUiStateStore } from "~/uiStateStore";
 
 import {
+  mergeMultiColumnThreadByKey,
   projectMultiColumnSidebar,
   type MultiColumnSidebarGroup,
   type MultiColumnSidebarProjection,
@@ -214,7 +215,7 @@ export function useSidebarMultiColumnGroups(
   return {
     projection,
     active,
-    threadByKey: input.baseThreadByKey,
+    threadByKey: mergeMultiColumnThreadByKey(input.baseThreadByKey, projection),
     pinnedThreads: active ? projection.ungroupedPinnedThreads : input.pinnedThreads,
     activeThreads: active ? projection.ungroupedActiveThreads : input.activeThreads,
     workingThreads: active ? projection.ungroupedWorkingThreads : input.workingThreads,
