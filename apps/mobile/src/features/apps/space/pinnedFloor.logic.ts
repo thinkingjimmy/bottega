@@ -26,7 +26,7 @@ export const PINNED_IOS_NAV_ROW_HEIGHT = 44;
 export const PINNED_IOS_PARKED_TOP_PADDING = 12;
 export const PINNED_IOS_PARKED_HEADER_HEIGHT =
   PINNED_IOS_PARKED_TOP_PADDING + PINNED_IOS_NAV_ROW_HEIGHT;
-export const PINNED_PULL_MAX_DISTANCE = 156;
+export const PINNED_PULL_MAX_DISTANCE = 270;
 const PINNED_NARROW_GRID_MAX_WIDTH = 320;
 const PINNED_COMPACT_GRID_MAX_WIDTH = 390;
 const PINNED_IOS_WIDE_PHONE_MIN_WIDTH = 414;
@@ -322,9 +322,7 @@ export function rubberBandPullDistance(rawDeltaY: number): number {
   if (rawDeltaY <= 0) return 0;
   const linearKnee = 90;
   const distance =
-    rawDeltaY <= linearKnee
-      ? rawDeltaY * 0.85
-      : linearKnee * 0.85 + (rawDeltaY - linearKnee) * 0.36;
+    rawDeltaY <= linearKnee ? rawDeltaY * 0.85 : linearKnee * 0.85 + (rawDeltaY - linearKnee) * 0.5;
   return Math.min(distance, PINNED_PULL_MAX_DISTANCE);
 }
 

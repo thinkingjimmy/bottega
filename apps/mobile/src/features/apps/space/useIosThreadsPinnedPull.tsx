@@ -45,7 +45,10 @@ import { usePaneRole } from "../../../components/ui/Pane";
 import { nativeSidebarColumnWidth } from "../../../lib/layout";
 import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { useNativeColumnLayoutMetrics } from "../../../native/native-layout-metrics";
-import { NativeWorkspaceTabActivityContext } from "../../../native/v5-workspace-context";
+import {
+  NativePrimaryColumnContext,
+  NativeWorkspaceTabActivityContext,
+} from "../../../native/v5-workspace-context";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import {
   PinnedSecondFloorOverlay,
@@ -105,6 +108,7 @@ export function useIosThreadsPinnedPull<
   const { layout } = useAdaptiveWorkspaceLayout();
   const columnMetrics = useNativeColumnLayoutMetrics();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const nativePrimary = use(NativePrimaryColumnContext) !== null;
   const paneRole = usePaneRole();
   const inSidebar = options.inSidebar === true || paneRole === "sidebar";
   const isFocused = useIsFocused();
@@ -178,13 +182,13 @@ export function useIosThreadsPinnedPull<
     },
   );
 
-  // The release app uses the stack's status bar. The Expo client also needs the in-tree StatusBar.
+  // The native primary keeps the compact route's override after a resize. The separate JS sidebar
+  // does not own that route, so only the primary should restore the app's explicit theme.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronize the native workspace's status bar with the pull
   useEffect(() => {
-    if (!lightStatus) return;
-    navigation.setOptions({ statusBarStyle: "light" });
-    return () => navigation.setOptions({ statusBarStyle: undefined });
-  }, [lightStatus, navigation]);
+    if (Platform.OS !== "ios" || (inSidebar && !nativePrimary)) return;
+    navigation.setOptions({ statusBarStyle: dark || lightStatus ? "light" : "dark" });
+  }, [dark, inSidebar, lightStatus, nativePrimary, navigation]);
 
   const bindEmptyScroll = useCallback(
     (node: ComponentRef<typeof ScrollView> | null) => {

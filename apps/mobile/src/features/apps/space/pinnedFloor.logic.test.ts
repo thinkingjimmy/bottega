@@ -308,6 +308,8 @@ describe("pull-down and dismiss physics", () => {
     expect(rubberBandPullDistance(0)).toBe(0);
     expect(rubberBandPullDistance(60)).toBeCloseTo(51, 5);
     expect(rubberBandPullDistance(150)).toBeLessThan(150 * 0.85);
+    // A deep Android pull must expose the first row and finish fading the dots before release.
+    expect(rubberBandPullDistance(480)).toBeGreaterThanOrEqual(269);
     expect(rubberBandPullDistance(1000)).toBe(PINNED_PULL_MAX_DISTANCE);
   });
 

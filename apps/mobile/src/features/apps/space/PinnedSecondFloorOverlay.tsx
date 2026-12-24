@@ -87,6 +87,7 @@ const PINNED_SPRING_SETTLE = { damping: 26, stiffness: 320, mass: 0.78 } as cons
 export function usePinnedCurtainMotion(options: {
   readonly open: boolean;
   readonly panEnabled: boolean;
+  readonly animateEntry?: boolean;
   readonly translateY: SharedValue<number>;
   readonly openOffset: number;
   readonly surfaceHeight: number;
@@ -100,6 +101,7 @@ export function usePinnedCurtainMotion(options: {
   const {
     open,
     panEnabled,
+    animateEntry = true,
     translateY,
     openOffset,
     radiusRange,
@@ -119,16 +121,17 @@ export function usePinnedCurtainMotion(options: {
   const openOffsetValue = useSharedValue(openOffset);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- syncs curtain parking offset on metrics changes and animates entry when opening
-  useEffect(() => {
+  useLayoutEffect(() => {
     openOffsetValue.set(openOffset);
     if (!open) {
       closing.set(false);
       return;
     }
+    // Resizing or returning from a card must not cancel an in-flight dismissal.
     if (closing.value) return;
-    if (reduceMotion || Math.abs(translateY.value - openOffset) < 1) {
+    if (!animateEntry || reduceMotion || Math.abs(translateY.value - openOffset) < 1) {
       translateY.set(openOffset);
-      onEntered?.();
+      if (animateEntry) onEntered?.();
       return;
     }
     translateY.set(
@@ -144,7 +147,16 @@ export function usePinnedCurtainMotion(options: {
         },
       ),
     );
-  }, [closing, onEntered, open, openOffset, openOffsetValue, reduceMotion, translateY]);
+  }, [
+    animateEntry,
+    closing,
+    onEntered,
+    open,
+    openOffset,
+    openOffsetValue,
+    reduceMotion,
+    translateY,
+  ]);
 
   const dismissAnimated = useCallback(() => {
     "worklet";
@@ -529,19 +541,13 @@ export function PinnedSecondFloorBody(props: {
 export function PinnedSecondFloorOverlay(props: PinnedSecondFloorOverlayProps) {
   const { open, visible, onClose } = props;
   const [hasEntered, setHasEntered] = useState(false);
-  const [previousOpen, setPreviousOpen] = useState(open);
   const dismissRef = useRef<(() => void) | null>(null);
   // Read workspace navigation outside OverlayPortal (OverlayPortalHost renders above NavigationContainer).
   const { openingKey, openError, openCard, resetOpenState } = useOpenPinnedFloorItem(
     open && visible,
   );
 
-  if (previousOpen !== open) {
-    setPreviousOpen(open);
-    if (!open && hasEntered) {
-      setHasEntered(false);
-    }
-  }
+  if (!open && hasEntered) setHasEntered(false);
 
   const handleEntered = useCallback(() => {
     setHasEntered(true);
@@ -668,7 +674,6 @@ function PinnedSecondFloorSurface(props: {
   const travel = Math.max(1, openOffset - restTop);
   const previewing = props.preview !== null;
   const [parked, setParked] = useState(!props.animateEntry);
-  const returningToPins = !props.animateEntry;
   const useLightInk = parked || isDark;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the original list sits outside the portal and must use its measured header geometry
@@ -676,11 +681,6 @@ function PinnedSecondFloorSurface(props: {
     geometry.set({ restTop, openOffset, restBarHeight, parkedHeight });
     return () => geometry.set(null);
   }, [geometry, openOffset, parkedHeight, restBarHeight, restTop]);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- return from a card or a resize at the parked position, without replaying the opening
-  useLayoutEffect(() => {
-    if (returningToPins) pullDistance.set(travel);
-  }, [pullDistance, returningToPins, travel]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the tab dock is outside the portal and survives navigation away from Pinned
   useLayoutEffect(() => () => dockProgress?.set(0), [dockProgress]);
@@ -719,6 +719,7 @@ function PinnedSecondFloorSurface(props: {
     usePinnedCurtainMotion({
       open: !previewing,
       panEnabled: !previewing,
+      animateEntry: props.animateEntry,
       translateY: pullDistance,
       openOffset: travel,
       surfaceHeight,
