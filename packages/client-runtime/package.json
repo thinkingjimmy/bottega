@@ -188,6 +188,22 @@
       "types": "./src/argumentRows.ts",
       "default": "./src/argumentRows.ts"
     },
+    "./custom-model-editor": {
+      "types": "./src/customModelEditor.ts",
+      "default": "./src/customModelEditor.ts"
+    },
+    "./grouped-row-drag": {
+      "types": "./src/groupedRowDrag.ts",
+      "default": "./src/groupedRowDrag.ts"
+    },
+    "./model-ordering": {
+      "types": "./src/modelOrdering.ts",
+      "default": "./src/modelOrdering.ts"
+    },
+    "./provider-models": {
+      "types": "./src/providerModels.ts",
+      "default": "./src/providerModels.ts"
+    },
     "./tools-settings": {
       "types": "./src/toolsSettings.ts",
       "default": "./src/toolsSettings.ts"

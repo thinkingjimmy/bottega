@@ -121,6 +121,7 @@ export interface AppBarProps {
   readonly menus?: ReadonlyArray<AppBarMenu>;
   // bottega: A tab can explicitly clear the preceding tab's native search toolbar.
   readonly search?: AppBarSearch | null;
+  readonly hideBarWithBottomSearch?: boolean;
   readonly onBack?: () => void;
   /** Back runs `onBack` and swipe-back is off, so a `usePreventRemove` guard sees it first. */
   readonly guardBack?: boolean;
