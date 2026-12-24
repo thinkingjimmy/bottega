@@ -21,6 +21,7 @@ import type { MobileSpaceFolder, SpaceArtifactItem } from "./spaceTypes";
 export function SpaceFolderDesignSystemSheet(props: {
   readonly open: boolean;
   readonly folder: MobileSpaceFolder | null;
+  readonly projectTitle: string;
   readonly compatibleSystems: readonly SpaceArtifactItem[];
   readonly inheritedDefault: ResolvedMobileFolderDesignSystem | null;
   readonly saving: boolean;
@@ -124,7 +125,7 @@ export function SpaceFolderDesignSystemSheet(props: {
                       {ds.title}
                     </AppText>
                     <AppText numberOfLines={1} className="text-xs text-foreground-muted">
-                      {ds.projectName || gt`Personal drafts`}
+                      {ds.projectId ? props.projectTitle : gt`Uncategorized`}
                     </AppText>
                   </View>
                 </View>
@@ -143,7 +144,7 @@ export function SpaceFolderDesignSystemSheet(props: {
 
         {props.compatibleSystems.length === 0 ? (
           <AppText className="text-center text-xs text-foreground-muted">
-            {gt`No Design Systems in this project or personal drafts yet. Create one in Space first.`}
+            {gt`No design systems in this project or Uncategorized yet. Create one in Space first.`}
           </AppText>
         ) : null}
       </ScrollView>

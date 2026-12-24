@@ -3095,7 +3095,6 @@
   "1ef62094cb3f667b": "Não foi possível desativar o backend",
   "1ef799371d37970d": "Pré-visualização da gravação",
   "1ef8347df949159c": "Cancelando login",
-  "1efb36c61329d47f": "Escolha qualquer sistema de design deste projeto ou de rascunhos pessoais",
   "1f04bb13e0cc55da": "Ferramenta",
   "1f05d83c5885d069": "Escolher arquivo",
   "1f0b4e11d0f21fc5": "Falha ao fixar o projeto",
@@ -4369,6 +4368,16 @@
   "2b93a48530141456": "Não foi possível copiar o comando de checkout",
   "2b998f08a74ca924": "Falha no stream.",
   "2b9999cdd82a2860": ["Use ", ["version"], " para suporte completo."],
+  "2b9bd921242b5600": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dispositivo"],
+        "other": [["count"], " dispositivos"]
+      }
+    ]
+  ],
   "2ba9d34961bf8a86": "Editor: worktree anterior",
   "2baafdd458681dbe": "Ações do Git",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
@@ -4705,6 +4714,7 @@
     ]
   ],
   "2f0365a92862cf13": "Ferramenta",
+  "2f08f585360f7b3f": "Aqui aparecem as criações feitas diretamente ou em conversas sem projeto.",
   "2f0c483a5aea8b35": "Arte",
   "2f0da542d4c7e9dc": "Mais ações do dispositivo",
   "2f1833ad03b2c8e2": "Agentes anteriores",
@@ -5471,7 +5481,6 @@
   "35d8256c1b3e02ba": "Adicionar",
   "35dbd4fa0d95b57e": "As outras entradas deste projeto agrupado não são afetadas.",
   "35e215c75ee4d42c": "Mensagens de acompanhamento",
-  "35e2ee7b4ab1c337": "Anotações pessoais, quadros brancos e sistemas de design reutilizáveis sem vínculo com projeto.",
   "35e3215e8ad8e268": ["Issue ", ["key"], ": ", ["title"]],
   "35ec87449559ba42": "Configuração",
   "35ed9ff75aeec07f": "Automático usa a GPU do ambiente quando houver uma.",
@@ -10659,6 +10668,7 @@
     " está executando uma versão mais recente do Bottega. Atualize o Bottega neste computador para conectar."
   ],
   "65dacd78e64ee408": "Este navegador não consegue decodificar o stream deste dispositivo (WebCodecs indisponível).",
+  "65e4bfe7213bc927": "Escolha um sistema de design deste projeto ou de “Sem categoria”",
   "65e5249652a40535": "Captura de tela · Shift-clique para gravar",
   "65f3b974446a77d7": "Copiar link",
   "65fcb94b55fc1078": [
@@ -10769,6 +10779,7 @@
   "670c758e070f7814": "Não foi possível listar os microfones. O padrão do sistema continua funcionando.",
   "6717e2e8af697d48": "Decodificação da imagem cancelada.",
   "671bbeb40c37e051": "Adicionar fluxos de trabalho dinâmicos ao app móvel",
+  "671c331f4360af73": "Sem categoria",
   "671fafa169f9e4e6": "A instalação falhou.",
   "67222d11010203e0": "Mudar para este computador",
   "6729bb6c1d5d4333": "Todas as atualizações selecionadas foram concluídas.",
@@ -13411,7 +13422,6 @@
       }
     ]
   ],
-  "7d740c58adf8e8eb": "Rascunhos pessoais",
   "7d76f922ff9ae0bd": ["servidor ", ["label"]],
   "7d79f3ae32610465": [
     {
@@ -16270,6 +16280,7 @@
     ", abra Configurações → Compartilhamento e acesso e selecione Controlar este computador por outro computador → Mesmo Wi-Fi. Cole o código de pareamento aqui."
   ],
   "9a835a956650e76e": "Nomes de branch dos worktrees",
+  "9a9015b12139432f": "Projetos vazios",
   "9a92a9b8966dab05": "Claro",
   "9a96cfddf03ad9f6": "Imagem da saída da ferramenta",
   "9a9813c9ac981d18": "Fazer a triagem de um problema",
@@ -16594,6 +16605,7 @@
   "9e1e1979787e6e67": "Webhooks retidos enquanto offline",
   "9e1e62e0dcb6c4a6": "Citar a seleção no editor de mensagens",
   "9e2be427e443b069": "Herdar",
+  "9e2da07e9bfedf08": "Da conversa",
   "9e2ee18abaf3ec2a": [
     [
       "count",
@@ -17973,7 +17985,6 @@
   ],
   "aa043d5d3cbc027c": "Usar prompt sugerido",
   "aa0675d23935cd93": "Pull requests não estão disponíveis para este projeto.",
-  "aa08e6b76f01024b": "Raiz do projeto sincronizada com a barra lateral. Organize criações em pastas pelo menu de qualquer item.",
   "aa1023c0da042671": "Skill do sistema",
   "aa136a6a72e0aa8b": ["Novas tentativas no provedor interrompidas (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Tudo certo",
@@ -18643,6 +18654,7 @@
   "b02d02abfb3fbce9": "Não foi possível abrir este aplicativo.",
   "b02e4541d711fc02": "O arquivo no disco não carrega. A última versão que carregou continua em execução.",
   "b03457154b0510c0": "Falha ao mesclar",
+  "b0377b6d32c639e1": "Ver por dispositivo",
   "b03fcaabf3fbb5a4": "Mostrar captura de tela",
   "b04065ad698d9865": "Pasta onde os novos worktrees são criados, em qualquer unidade, como D:\\worktrees ou ~/worktrees. Os worktrees existentes ficam onde estão. Deixe vazio para usar a pasta Bottega home.",
   "b04636a77e7686a9": "Recomendado",
@@ -24471,6 +24483,7 @@
   "e7b09b2e4c6c3bf5": ["Pesquisou arquivos ", ["glob"], " em ", ["target"]],
   "e7b903477a595cf7": "Fazer push",
   "e7b9b5e4a3ea91e6": "Dispositivo remoto",
+  "e7ba20214aaf6d0a": "Criado aqui",
   "e7bc1ae8c3cc7ad1": [["step"], ", etapa ", ["number"], ", ", ["summary"]],
   "e7bc4bcbd3a22324": "Parar a geração",
   "e7bd97e7e42f893c": "Escolher uma pasta de trabalho",

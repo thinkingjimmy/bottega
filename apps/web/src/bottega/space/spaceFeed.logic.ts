@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { SpaceProject } from "@t3tools/client-runtime/bottega/space-projects";
 import type {
   AppSummary,
   EnvironmentId,
@@ -174,21 +175,29 @@ export function filterAndSortSpaceItems(
 export function collectSpaceProjectOptions(
   items: ReadonlyArray<SpaceItem>,
   multiEnvironment: boolean,
+  byRoot?: ReadonlyMap<string, SpaceProject>,
 ): ReadonlyArray<SpaceProjectOption> {
   const seen = new Map<string, SpaceProjectOption>();
   let hasPersonal = false;
   for (const item of items) {
-    if (item.projectId === null) {
+    const group = byRoot?.get(item.projectKey);
+    if (item.projectId === null || group?.projectId === null) {
       hasPersonal = true;
       continue;
     }
-    if (!seen.has(item.projectKey)) {
-      const name = item.projectName ?? item.projectId;
+    const key = group?.key ?? item.projectKey;
+    if (!seen.has(key)) {
+      const name =
+        group && group.roots.length > 1 && group.title
+          ? group.title
+          : (item.projectName ?? item.projectId);
       const environmentLabel =
-        multiEnvironment && item.environmentLabel ? item.environmentLabel : undefined;
+        multiEnvironment && (group?.devices.length ?? 1) === 1 && item.environmentLabel
+          ? item.environmentLabel
+          : undefined;
       const label = environmentLabel ? `${name} · ${environmentLabel}` : name;
-      seen.set(item.projectKey, {
-        key: item.projectKey,
+      seen.set(key, {
+        key,
         label,
         name,
         ...(environmentLabel ? { environmentLabel } : {}),

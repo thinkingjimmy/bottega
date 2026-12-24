@@ -79,6 +79,7 @@ export type SpaceLocation =
   | {
       readonly kind: "project";
       readonly projectKey: string;
+      readonly allDevices?: true;
       readonly environmentId?: EnvironmentId;
       readonly projectId: ProjectId | null;
     }
@@ -87,6 +88,7 @@ export type SpaceLocation =
       readonly environmentId: EnvironmentId;
       readonly projectId: ProjectId | null;
       readonly projectKey: string;
+      readonly allDevices?: true;
       readonly folderId: SpaceFolderId;
     };
 

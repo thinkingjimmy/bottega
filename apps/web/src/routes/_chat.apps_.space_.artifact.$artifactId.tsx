@@ -25,24 +25,14 @@ export const Route = createFileRoute("/_chat/apps_/space_/artifact/$artifactId")
   }),
   component: () => {
     const { artifactId } = Route.useParams();
-    const { environmentId, from, spaceEnv, spaceProjectId, spacePersonal, spaceFolderId } =
-      Route.useSearch();
+    const { environmentId, from, ...returnParams } = Route.useSearch();
     if (!isOpenArtifactId(artifactId)) return null;
     return (
       <SpaceArtifactPage
         artifactId={artifactId}
         environmentId={environmentId}
         fromSpace={from === "space"}
-        spaceReturnSearch={
-          from === "space"
-            ? returnParamsToSpaceSearch({
-                spaceEnv,
-                spaceProjectId,
-                spacePersonal,
-                spaceFolderId,
-              })
-            : undefined
-        }
+        spaceReturnSearch={from === "space" ? returnParamsToSpaceSearch(returnParams) : undefined}
       />
     );
   },

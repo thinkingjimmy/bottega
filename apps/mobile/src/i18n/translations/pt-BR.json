@@ -583,6 +583,7 @@
   "0a70d902051d79b2": "Limpar pesquisa de modelos",
   "0a75caabeab05f0e": "O acesso total ignora as aprovações, mas o agente ainda para em algumas verificações de segurança próprias que nenhuma configuração ignora, como uma exclusão cujo caminho ele não consegue verificar. O Bottega não consegue desativá-las, então confira a solicitação e aprove se for o que você espera.",
   "0a75e07822f0a9dc": "Não foi possível alterar o modelo. Tente novamente.",
+  "0a7f471aa31f8f21": "Ainda não há sistemas de design neste projeto nem em “Sem categoria”. Crie um no Espaço primeiro.",
   "0a85b907cb9dc873": "Concluído",
   "0a8819ea096ec814": ["Pesquisou ", ["query"], " em ", ["target"]],
   "0a88f7770070aeed": ["Terminal ", ["number"]],
@@ -1449,7 +1450,6 @@
   "1a91e028fcc66d25": "Tente outra rede ou adicione uma rota direta, como um endereço do Tailscale.",
   "1aa522c85e766100": "Chave de API de leitura em voz alta",
   "1aa5cbd1d8ce8285": "Opções de merge",
-  "1aa8bc52c11eca4c": "1 pasta",
   "1ab119761e56e578": "Define as aparências clara e escura",
   "1ab7e046a358fe79": "Ambiente",
   "1abe7fdace9bed26": "Adicionar filtro",
@@ -2601,6 +2601,16 @@
   "2b80316cad15eeed": "Se continuar aguardando, recarregue ou reinicie o Bottega neste dispositivo.",
   "2b90e6673f2ebded": "O picture-in-picture não está disponível.",
   "2b9745f9017f252d": "Mantenha pressionado para copiar o ID do trace",
+  "2b9bd921242b5600": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dispositivo"],
+        "other": [["count"], " dispositivos"]
+      }
+    ]
+  ],
   "2b9c5e85ef930e1e": "Comentário",
   "2ba0f280f63fb82d": ["Pesquisar modelos do ", ["provider"]],
   "2bae91275688481b": "Verificar e entrar",
@@ -2907,7 +2917,6 @@
   "3166aac59e03e6b1": "Fazer commit das alterações",
   "3175535cfc53fc61": "Abra o link novamente depois da clonagem para obter o prompt.",
   "3185100fcff5e9b5": "O commit não está disponível no momento.",
-  "318f5d8cd973a820": [["count"], " pastas"],
   "3191668c53a48a74": "Parar de gravar vídeo",
   "31951cb0a84889e1": "Início",
   "319bb3c969a8d5b5": "Só é possível parear diretamente um endereço encontrado pelo Bottega Connect.",
@@ -3176,7 +3185,6 @@
   "35d3aee0a3844ea9": ["Remover ", ["environment"], " deste dispositivo"],
   "35dbd4fa0d95b57e": "As outras entradas deste projeto agrupado não são afetadas.",
   "35deec95da214069": "Abrindo terminal…",
-  "35f71b5d05c619f6": "Ainda não há sistemas de design neste projeto nem em Rascunhos pessoais. Crie um primeiro no Espaço.",
   "35ff303c3f0d69f5": "A conexão de ambiente do relay atingiu o tempo limite.",
   "36077fe718aa5cf5": [
     "Reabrir ",
@@ -3542,6 +3550,7 @@
   "3b7381489ace8b65": "Prompt do link pronto. Substituir o rascunho?",
   "3b7695a8c8d2065b": "Opções da aba do navegador",
   "3b7c21201052446a": "Adicionar comentário",
+  "3b7e26e260873ba9": "Aqui aparecem as criações feitas diretamente ou em conversas sem projeto.",
   "3b83ac2c1d6ca9ae": "Limites de uso",
   "3b89afbe41e33667": "Caminho da pasta",
   "3b8f7cfb0ec3233b": [
@@ -4866,7 +4875,6 @@
       }
     ]
   ],
-  "52f8fbef88cb6819": "Organize itens em pastas usando “••• → Mover para pasta…”.",
   "52faf41995975ee3": "Pronta",
   "53207498f814efe0": "Misto · Desativar",
   "53224e9bbdc3dd86": [
@@ -5845,6 +5853,7 @@
   "65ce18ed9e68a629": ["Respondeu ", ["choice"], ": ", ["reason"]],
   "65d1463e4c4ac6d0": [["count"], " solicitações"],
   "65dacd78e64ee408": "Este navegador não consegue decodificar o stream deste dispositivo (WebCodecs indisponível).",
+  "65e4bfe7213bc927": "Escolha um sistema de design deste projeto ou de “Sem categoria”",
   "65ff4c2423e824b4": "Quebra de palavras",
   "66029954dc3532cb": "Servidores MCP",
   "660cc8dae49b790d": "Não foi possível enviar a mensagem na fila",
@@ -5894,6 +5903,7 @@
   "66ba1b117a722687": "Todos os apps",
   "66c6b478f21bc67a": "O armazenamento do cliente está temporariamente indisponível. Tente novamente depois de reiniciar o app.",
   "66cfa2b205f47297": "Aguardar a página de pré-visualização",
+  "66ec43b5d9656869": "Projetos vazios",
   "66f3d1a4e9616bf6": ["Ver anexo: ", ["caption"]],
   "66f7a4348b77956c": "Quantidade da duração",
   "66f913e97eedb754": "Limpar filtro",
@@ -5910,6 +5920,7 @@
   ],
   "670c6738240e9fa6": "Notifications & sharing",
   "671bbeb40c37e051": "Adicionar fluxos de trabalho dinâmicos ao app móvel",
+  "671c331f4360af73": "Sem categoria",
   "6736b8861264ef69": "Nenhum ambiente corresponde aos filtros atuais. Altere os filtros para criar uma tarefa.",
   "6742616f8bdf1698": ["Fork de ", ["title"]],
   "6744cde782dac8f4": "Adiciona seu prefixo ao nome de branch gerado.",
@@ -6240,6 +6251,7 @@
       }
     ]
   ],
+  "6bf79cbfbe8bcefe": "Escolher dispositivo",
   "6bf89f76f3c14957": "abas",
   "6c0f36e93d8e8707": "Parar um workflow",
   "6c14f01f5493a9d3": ["Use no máximo ", ["max"], " filtros."],
@@ -6852,7 +6864,6 @@
   "76039f6be23b0a56": "Citação",
   "7612080b5f5f187c": "Não foi possível abrir o anexo",
   "761dcc4ab9495a43": "Espera por E/S de disco",
-  "7622efc87df02f49": "Notas pessoais, quadros brancos e sistemas de design reutilizáveis não vinculados a um projeto.",
   "7622fc5f36567f48": "Fazer uma pergunta paralela em um novo chat paralelo",
   "7635dd64bbbe10ec": "Abrir automação",
   "76381aba1fa60acd": "Tente copiar esta thread novamente.",
@@ -7355,7 +7366,6 @@
   "7d3ed21c942e923d": "Pegue um código de pareamento em uma máquina: Configurações → Compartilhamento e acesso → Adicionar dispositivo → Outro computador controla → Mesmo Wi-Fi, e cole aqui.",
   "7d45d006412e4910": ["Desativar ", ["server"], " para os agentes no Bottega"],
   "7d58eea9b7b3617b": "Não foi possível sincronizar os dados do ambiente.",
-  "7d740c58adf8e8eb": "Rascunhos pessoais",
   "7d74a624fd65f8a2": "Mantenha pressionado para copiar.",
   "7d81dfc4935197f7": "Acompanhar alterações",
   "7d822069545a9d88": [
@@ -9648,6 +9658,16 @@
   "9d66c6d090b00f0d": "O acesso à câmera foi negado para este app. Abra os Ajustes para permitir.",
   "9d81377ebcc1ad8c": ["Valor de ", ["name"]],
   "9d82ebf35bfb4043": "Nada aconteceu aqui ainda.",
+  "9d83a31eea8780ee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pasta"],
+        "other": [["count"], " pastas"]
+      }
+    ]
+  ],
   "9d8419ae066f8832": "Reordenar",
   "9d8ceefbe758be27": [["description"], " é grande demais."],
   "9d90749256c2e447": ["Abrir navegador, ", ["title"]],
@@ -9699,6 +9719,7 @@
     ]
   ],
   "9e0bfb0117e752dd": "A URL do ambiente é inválida.",
+  "9e2da07e9bfedf08": "Da conversa",
   "9e3d155e5b7ce987": [
     [
       "count",
@@ -10719,6 +10740,7 @@
   "b02a974c5fade816": "Sem atividade",
   "b02ad7ba26736263": "Ocultar provedores indisponíveis",
   "b02b6e9e7a51aa97": "Quarta-feira",
+  "b0377b6d32c639e1": "Ver por dispositivo",
   "b04636a77e7686a9": "Recomendado",
   "b0476c8482e006fa": [
     [
@@ -11769,7 +11791,6 @@
   "c1899370994a56c8": "Provedor",
   "c191069dded46bcc": "Este ambiente está desconectado. Reconecte antes de salvar.",
   "c19358bac32e58e8": "Esta conexão não pode controlar esta tarefa. Você ainda pode editar seu rascunho.",
-  "c1a27cb862c5a172": "Escolha qualquer sistema de design deste projeto ou de Rascunhos pessoais",
   "c1b092ee7c07bdf9": "Feedback para a equipe do Bottega",
   "c1b3a8d67bf48697": "Perguntar ao agente primeiro",
   "c1b814a739c4b5a3": "Importar CSV",
@@ -13564,6 +13585,16 @@
       "t": "s"
     }
   },
+  "de3f2fa2c1500ee8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " item"],
+        "other": [["count"], " itens"]
+      }
+    ]
+  ],
   "de4527462589ccca": ["Nenhuma thread em ", ["project"]],
   "de47f523169f904e": "Escolha a fonte da citação",
   "de5331276861cb54": "Copiar mensagem",
@@ -14172,6 +14203,7 @@
   "e7a5f92008d567ce": "Digite a URL do servidor.",
   "e7b09b2e4c6c3bf5": ["Pesquisou arquivos ", ["glob"], " em ", ["target"]],
   "e7b903477a595cf7": "Fazer push",
+  "e7ba20214aaf6d0a": "Criado aqui",
   "e7bd97e7e42f893c": "Escolher uma pasta de trabalho",
   "e7bff5dbea1b3e0c": "App",
   "e7cc39b36832e481": "Use a mesma conta do seu computador para descobrir dispositivos vinculados automaticamente.",

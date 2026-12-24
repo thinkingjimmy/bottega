@@ -581,6 +581,7 @@
   "0a70d902051d79b2": "Modellsuche leeren",
   "0a75caabeab05f0e": "Vollzugriff überspringt Genehmigungen, aber der Agent hält trotzdem für einige eigene Sicherheitsprüfungen an, die keine Einstellung überspringen kann, etwa beim Löschen eines Pfads, den er nicht prüfen kann. Bottega kann diese nicht abschalten. Prüfe also die Anfrage und genehmige sie, wenn sie deinen Erwartungen entspricht.",
   "0a75e07822f0a9dc": "Das Modell konnte nicht geändert werden. Versuchen Sie es erneut.",
+  "0a7f471aa31f8f21": "Dieses Projekt und „Nicht zugeordnet“ enthalten noch keine Designsysteme. Erstelle zuerst eines im Bereich „Space“.",
   "0a85b907cb9dc873": "Fertig",
   "0a8819ea096ec814": [["query"], " in ", ["target"], " gesucht"],
   "0a88f7770070aeed": ["Terminal ", ["number"]],
@@ -1454,7 +1455,6 @@
   "1a91e028fcc66d25": "Versuche ein anderes Netzwerk oder füge eine direkte Route hinzu, etwa eine Tailscale-Adresse.",
   "1aa522c85e766100": "API-Schlüssel zum Vorlesen",
   "1aa5cbd1d8ce8285": "Merge-Optionen",
-  "1aa8bc52c11eca4c": "1 Ordner",
   "1ab119761e56e578": "Legt helle und dunkle Darstellung fest",
   "1ab7e046a358fe79": "Umgebung",
   "1abe7fdace9bed26": "Filter hinzufügen",
@@ -2602,6 +2602,16 @@
   "2b80316cad15eeed": "Wenn es weiter wartet, lade Bottega auf diesem Gerät neu oder starte es neu.",
   "2b90e6673f2ebded": "Bild-in-Bild ist nicht verfügbar.",
   "2b9745f9017f252d": "Lange drücken, um die Trace-ID zu kopieren",
+  "2b9bd921242b5600": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Gerät"],
+        "other": [["count"], " Geräte"]
+      }
+    ]
+  ],
   "2b9c5e85ef930e1e": "Kommentar",
   "2ba0f280f63fb82d": [["provider"], "-Modelle suchen"],
   "2bae91275688481b": "Bestätigen & anmelden",
@@ -2904,7 +2914,6 @@
   "3166aac59e03e6b1": "Änderungen committen",
   "3175535cfc53fc61": "Öffne den Link nach dem Klonen erneut, um den Prompt zu erhalten.",
   "3185100fcff5e9b5": "Committen ist derzeit nicht verfügbar.",
-  "318f5d8cd973a820": [["count"], " Ordner"],
   "3191668c53a48a74": "Videoaufnahme beenden",
   "31951cb0a84889e1": "Home",
   "319bb3c969a8d5b5": "Nur eine Adresse, die Bottega Connect gefunden hat, kann direkt gekoppelt werden.",
@@ -3173,7 +3182,6 @@
   "35d3aee0a3844ea9": [["environment"], " von diesem Gerät entfernen"],
   "35dbd4fa0d95b57e": "Andere Einträge in diesem gruppierten Projekt sind nicht betroffen.",
   "35deec95da214069": "Terminal wird geöffnet…",
-  "35f71b5d05c619f6": "Noch keine Design-Systeme in diesem Projekt oder in Persönliche Entwürfe. Erstelle zuerst eines in Space.",
   "35ff303c3f0d69f5": "Zeitüberschreitung bei der Verbindung zur Relay-Umgebung.",
   "36077fe718aa5cf5": [
     [
@@ -3543,6 +3551,7 @@
   "3b7381489ace8b65": "Verlinkter Prompt bereit. Entwurf ersetzen?",
   "3b7695a8c8d2065b": "Optionen für Browser-Tab",
   "3b7c21201052446a": "Kommentar hinzufügen",
+  "3b7e26e260873ba9": "Hier findest du Inhalte, die du direkt oder in Chats ohne Projekt erstellt hast.",
   "3b83ac2c1d6ca9ae": "Nutzungslimits",
   "3b89afbe41e33667": "Ordnerpfad",
   "3b8f7cfb0ec3233b": [
@@ -4893,7 +4902,6 @@
       }
     ]
   ],
-  "52f8fbef88cb6819": "Sortiere Einträge über „••• → In Ordner verschieben…“ in Ordner ein.",
   "52faf41995975ee3": "Fertig",
   "53207498f814efe0": "Gemischt · Ausschalten",
   "53224e9bbdc3dd86": [
@@ -5870,6 +5878,7 @@
   "65ce18ed9e68a629": [["choice"], " geantwortet: ", ["reason"]],
   "65d1463e4c4ac6d0": [["count"], " Anfragen"],
   "65dacd78e64ee408": "Dieser Browser kann den Stream dieses Geräts nicht decodieren (WebCodecs nicht verfügbar).",
+  "65e4bfe7213bc927": "Wähle ein Designsystem aus diesem Projekt oder aus „Nicht zugeordnet“ aus",
   "65ff4c2423e824b4": "Wortumbruch",
   "66029954dc3532cb": "MCP-Server",
   "660cc8dae49b790d": "Eingereihte Nachricht konnte nicht gesendet werden",
@@ -5919,6 +5928,7 @@
   "66ba1b117a722687": "Alle Apps",
   "66c6b478f21bc67a": "Der Client-Speicher ist vorübergehend nicht verfügbar. Versuch es nach einem Neustart der App erneut.",
   "66cfa2b205f47297": "Auf die Vorschauseite warten",
+  "66ec43b5d9656869": "Leere Projekte",
   "66f3d1a4e9616bf6": ["Anhang ansehen: ", ["caption"]],
   "66f7a4348b77956c": "Dauer",
   "66f913e97eedb754": "Filter löschen",
@@ -5935,6 +5945,7 @@
   ],
   "670c6738240e9fa6": "Notifications & sharing",
   "671bbeb40c37e051": "Dynamische Workflows zur mobilen App hinzufügen",
+  "671c331f4360af73": "Nicht zugeordnet",
   "6736b8861264ef69": "Keine Umgebungen entsprechen den aktuellen Filtern. Ändere die Filter, um eine Aufgabe zu erstellen.",
   "6742616f8bdf1698": ["Fork von ", ["title"]],
   "6744cde782dac8f4": "Dein Präfix zum generierten Branch-Namen hinzufügen.",
@@ -6273,6 +6284,7 @@
       }
     ]
   ],
+  "6bf79cbfbe8bcefe": "Gerät auswählen",
   "6bf89f76f3c14957": "tabs",
   "6c0f36e93d8e8707": "Workflow stoppen",
   "6c14f01f5493a9d3": ["Verwende höchstens ", ["max"], " Filter."],
@@ -6884,7 +6896,6 @@
   "76039f6be23b0a56": "Zitat",
   "7612080b5f5f187c": "Anhang konnte nicht geöffnet werden",
   "761dcc4ab9495a43": "Wartezeiten bei Datenträgerzugriffen",
-  "7622efc87df02f49": "Persönliche Notizen, Whiteboards und wiederverwendbare Design-Systeme ohne Projektbindung.",
   "7622fc5f36567f48": "Eine Nebenfrage in einem neuen Nebenchat stellen",
   "7635dd64bbbe10ec": "Automatisierung öffnen",
   "76381aba1fa60acd": "Versuch erneut, diesen Thread zu kopieren.",
@@ -7391,7 +7402,6 @@
   "7d3ed21c942e923d": "Hol dir auf einem Rechner einen Kopplungscode: Einstellungen → Freigabe & Zugriff → Gerät hinzufügen → Anderen Computer steuern lassen → Gleiches WLAN, und füge ihn hier ein.",
   "7d45d006412e4910": [["server"], " für Agenten in Bottega deaktivieren"],
   "7d58eea9b7b3617b": "Die Umgebungsdaten konnten nicht synchronisiert werden.",
-  "7d740c58adf8e8eb": "Persönliche Entwürfe",
   "7d74a624fd65f8a2": "Lange drücken zum Kopieren.",
   "7d81dfc4935197f7": "Auf Änderungen beobachten",
   "7d822069545a9d88": [
@@ -9664,6 +9674,16 @@
   "9d66c6d090b00f0d": "Der Kamerazugriff wurde für diese App verweigert. Öffne die Einstellungen, um ihn zu aktivieren.",
   "9d81377ebcc1ad8c": ["Wert von ", ["name"]],
   "9d82ebf35bfb4043": "Hier ist noch nichts passiert.",
+  "9d83a31eea8780ee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Ordner"],
+        "other": [["count"], " Ordner"]
+      }
+    ]
+  ],
   "9d8419ae066f8832": "Neu anordnen",
   "9d8ceefbe758be27": [["description"], " ist zu groß."],
   "9d90749256c2e447": ["Browser öffnen, ", ["title"]],
@@ -9715,6 +9735,7 @@
     ]
   ],
   "9e0bfb0117e752dd": "Die URL der Umgebung ist ungültig.",
+  "9e2da07e9bfedf08": "Aus einem Chat",
   "9e3d155e5b7ce987": [
     [
       "count",
@@ -10753,6 +10774,7 @@
   "b02a974c5fade816": "Keine Aktivität",
   "b02ad7ba26736263": "Nicht verfügbare Anbieter ausblenden",
   "b02b6e9e7a51aa97": "Mittwoch",
+  "b0377b6d32c639e1": "Nach Gerät anzeigen",
   "b04636a77e7686a9": "Empfohlen",
   "b0476c8482e006fa": [
     [
@@ -11799,7 +11821,6 @@
   "c1899370994a56c8": "Anbieter",
   "c191069dded46bcc": "Diese Umgebung ist getrennt. Verbinde sie erneut, bevor du speicherst.",
   "c19358bac32e58e8": "Diese Verbindung kann diese Aufgabe nicht steuern. Du kannst deinen Entwurf weiterhin bearbeiten.",
-  "c1a27cb862c5a172": "Beliebiges Design-System aus diesem Projekt oder Persönliche Entwürfe wählen",
   "c1b092ee7c07bdf9": "Feedback für das Bottega-Team",
   "c1b3a8d67bf48697": "Erst den Agenten fragen",
   "c1b814a739c4b5a3": "CSV importieren",
@@ -13612,6 +13633,16 @@
       "t": "s"
     }
   },
+  "de3f2fa2c1500ee8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Element"],
+        "other": [["count"], " Elemente"]
+      }
+    ]
+  ],
   "de4527462589ccca": ["Keine Threads in ", ["project"]],
   "de47f523169f904e": "Zitatquelle auswählen",
   "de5331276861cb54": "Nachricht kopieren",
@@ -14226,6 +14257,7 @@
   "e7a5f92008d567ce": "Gib die URL des Servers ein.",
   "e7b09b2e4c6c3bf5": ["Dateien ", ["glob"], " in ", ["target"], " gesucht"],
   "e7b903477a595cf7": "Pushen",
+  "e7ba20214aaf6d0a": "Hier erstellt",
   "e7bd97e7e42f893c": "Arbeitsordner auswählen",
   "e7bff5dbea1b3e0c": "App",
   "e7cc39b36832e481": "Nutze dasselbe Konto wie auf deinem Computer, um verknüpfte Geräte automatisch zu finden.",

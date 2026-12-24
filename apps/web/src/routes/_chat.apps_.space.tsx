@@ -43,6 +43,9 @@ export const Route = createFileRoute("/_chat/apps_/space")({
   validateSearch: (value: Record<string, unknown>): SpaceRouteSearch => ({
     ...(isEnvironmentId(value.environmentId) ? { environmentId: value.environmentId } : {}),
     ...(isProjectId(value.projectId) ? { projectId: value.projectId } : {}),
+    ...(value.allDevices === true || value.allDevices === "true"
+      ? { allDevices: true as const }
+      : {}),
     ...(value.personal === true || value.personal === "true" ? { personal: true as const } : {}),
     ...(isSpaceFolderId(value.folderId) ? { folderId: value.folderId } : {}),
   }),

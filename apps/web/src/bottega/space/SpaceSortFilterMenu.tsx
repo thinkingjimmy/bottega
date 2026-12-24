@@ -104,7 +104,7 @@ export function SpaceSortFilterMenu({
 
   const openedWindowOptions = useSpaceOpenedWindowOptions();
 
-  const personalLabel = gt`Personal drafts`;
+  const personalLabel = gt`Uncategorized`;
   const unavailableProjectLabel = gt({ context: "filter option" })`Unavailable`;
   const selectedProject = projectOptions.find((option) => option.key === filters.projectKey);
   const missingSelectedProjectLabel =

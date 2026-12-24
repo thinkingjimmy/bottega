@@ -3082,7 +3082,6 @@
   "1ef62094cb3f667b": "Kunde inte stänga av backenden",
   "1ef799371d37970d": "Spelar in förhandsvisning",
   "1ef8347df949159c": "Avbryter inloggning",
-  "1efb36c61329d47f": "Välj valfritt designsystem i detta projekt eller personliga utkast",
   "1f04bb13e0cc55da": "Verktyg",
   "1f05d83c5885d069": "Välj fil",
   "1f0b4e11d0f21fc5": "Det gick inte att fästa projektet",
@@ -4350,6 +4349,16 @@
   "2b93a48530141456": "Kunde inte kopiera utcheckningskommandot",
   "2b998f08a74ca924": "Strömmen misslyckades.",
   "2b9999cdd82a2860": ["Använd ", ["version"], " för fullt stöd."],
+  "2b9bd921242b5600": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " enhet"],
+        "other": [["count"], " enheter"]
+      }
+    ]
+  ],
   "2ba9d34961bf8a86": "Inmatningsfält: föregående worktree",
   "2baafdd458681dbe": "Git-åtgärder",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
@@ -4692,6 +4701,7 @@
     ]
   ],
   "2f0365a92862cf13": "Verktyg",
+  "2f08f585360f7b3f": "Här visas det du skapar direkt eller i chattar utan projekt.",
   "2f0c483a5aea8b35": "Grafik",
   "2f0da542d4c7e9dc": "Fler enhetsåtgärder",
   "2f1833ad03b2c8e2": "Tidigare agenter",
@@ -5451,7 +5461,6 @@
   "35d8256c1b3e02ba": "Lägg till",
   "35dbd4fa0d95b57e": "Andra poster i det här grupperade projektet påverkas inte.",
   "35e215c75ee4d42c": "Uppföljningar",
-  "35e2ee7b4ab1c337": "Personliga anteckningar, whiteboards och återanvändbara designsystem utan projektkoppling.",
   "35e3215e8ad8e268": ["Ärende ", ["key"], ": ", ["title"]],
   "35ec87449559ba42": "Konfiguration",
   "35ed9ff75aeec07f": "Auto använder miljöns GPU om den har en.",
@@ -10602,6 +10611,7 @@
     " kör en nyare version av Bottega. Uppdatera Bottega på den här datorn för att ansluta."
   ],
   "65dacd78e64ee408": "Den här webbläsaren kan inte avkoda enhetens ström (WebCodecs är inte tillgängligt).",
+  "65e4bfe7213bc927": "Välj ett designsystem från det här projektet eller från Okategoriserat",
   "65e5249652a40535": "Skärmbild · Shift-klicka för att spela in",
   "65f3b974446a77d7": "Kopiera länk",
   "65fcb94b55fc1078": [
@@ -10706,6 +10716,7 @@
   "670c758e070f7814": "Kunde inte lista mikrofoner. Systemets standard fungerar fortfarande.",
   "6717e2e8af697d48": "Bildavkodningen avbröts.",
   "671bbeb40c37e051": "Lägg till dynamiska arbetsflöden i mobilappen",
+  "671c331f4360af73": "Okategoriserat",
   "671fafa169f9e4e6": "Installationen misslyckades.",
   "67222d11010203e0": "Byt till den här datorn",
   "6729bb6c1d5d4333": "Alla valda uppdateringar är klara.",
@@ -13327,7 +13338,6 @@
       }
     ]
   ],
-  "7d740c58adf8e8eb": "Personliga utkast",
   "7d76f922ff9ae0bd": ["Servern ", ["label"]],
   "7d79f3ae32610465": [
     {
@@ -16146,6 +16156,7 @@
     " och välj Styr den här datorn från en annan dator → Samma wifi. Klistra in parkopplingskoden här."
   ],
   "9a835a956650e76e": "Namngivning av worktree-grenar",
+  "9a9015b12139432f": "Tomma projekt",
   "9a92a9b8966dab05": "Ljust",
   "9a96cfddf03ad9f6": "Bild från verktygsutdata",
   "9a9813c9ac981d18": "Triagera ett ärende",
@@ -16470,6 +16481,7 @@
   "9e1e1979787e6e67": "Webhooks hålls kvar i offlineläge",
   "9e1e62e0dcb6c4a6": "Citera markeringen i inmatningsfältet",
   "9e2be427e443b069": "Ärv",
+  "9e2da07e9bfedf08": "Från chatt",
   "9e2ee18abaf3ec2a": [
     [
       "count",
@@ -17815,7 +17827,6 @@
   ],
   "aa043d5d3cbc027c": "Använd föreslagen prompt",
   "aa0675d23935cd93": "Pull requests är inte tillgängliga för det här projektet.",
-  "aa08e6b76f01024b": "Projektrot synkad med sidofältet. Organisera skapelser i mappar via valfri objektmeny.",
   "aa1023c0da042671": "Systemfärdighet",
   "aa136a6a72e0aa8b": ["Nya försök med leverantören stoppades (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Ser bra ut",
@@ -18499,6 +18510,7 @@
   "b02d02abfb3fbce9": "Det gick inte att öppna appen.",
   "b02e4541d711fc02": "Filen på disken går inte att läsa in. Den senaste versionen som gick att läsa in körs vidare.",
   "b03457154b0510c0": "Sammanslagningen misslyckades",
+  "b0377b6d32c639e1": "Visa per enhet",
   "b03fcaabf3fbb5a4": "Visa skärmbild",
   "b04065ad698d9865": "Mapp där nya worktrees skapas, på valfri enhet, till exempel D:\\worktrees eller ~/worktrees. Befintliga worktrees ligger kvar där de är. Lämna tomt för att använda Bottega-hemmappen.",
   "b04636a77e7686a9": "Rekommenderad",
@@ -24299,6 +24311,7 @@
   "e7b09b2e4c6c3bf5": ["Sökte efter filer ", ["glob"], " i ", ["target"]],
   "e7b903477a595cf7": "Pusha",
   "e7b9b5e4a3ea91e6": "Fjärrenhet",
+  "e7ba20214aaf6d0a": "Skapat här",
   "e7bc1ae8c3cc7ad1": [["step"], ", steg ", ["number"], ", ", ["summary"]],
   "e7bc4bcbd3a22324": "Stoppa generering",
   "e7bd97e7e42f893c": "Välj en arbetsmapp",

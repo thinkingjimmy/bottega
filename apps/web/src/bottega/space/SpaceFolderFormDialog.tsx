@@ -50,6 +50,7 @@ export type SpaceFolderFormState =
   | {
       readonly mode: "create";
       readonly fromHome: boolean;
+      readonly pickerKeys?: ReadonlySet<string>;
       readonly environmentId?: EnvironmentId | undefined;
       readonly projectId?: ProjectId | null | undefined;
       readonly parentId?: SpaceFolderId | null | undefined;
@@ -88,8 +89,8 @@ function useWritableFolderDestinations() {
       ...projectOptions,
       {
         value: `personal:${environmentId}`,
-        label: withHost(gt`Personal drafts`),
-        shortLabel: gt`Personal drafts`,
+        label: withHost(gt`Uncategorized`),
+        shortLabel: gt`Uncategorized`,
         environmentId,
         projectId: null as ProjectId | null,
       },
@@ -113,9 +114,14 @@ export function SpaceFolderFormDialog({
 }) {
   const gt = useGT();
   const registry = useContext(RegistryContext);
-  const { destinations, writableConnectedEnvIds } = useWritableFolderDestinations();
+  const { destinations: available, writableConnectedEnvIds } = useWritableFolderDestinations();
+  const destinations =
+    state.mode === "create" && state.pickerKeys
+      ? available.filter((option) => state.pickerKeys?.has(option.value))
+      : available;
   const isEdit = state.mode === "edit";
-  const showProjectPicker = state.mode === "create" && state.fromHome;
+  const showProjectPicker =
+    state.mode === "create" && (state.fromHome || state.pickerKeys !== undefined);
 
   const initialKey = (() => {
     if (!showProjectPicker) return null;
@@ -187,7 +193,7 @@ export function SpaceFolderFormDialog({
       const targetParentId = showProjectPicker ? null : (state.parentId ?? null);
       const targetProjectLabel = showProjectPicker
         ? selectedDestination!.shortLabel
-        : (state.locationLabel ?? gt`Personal drafts`);
+        : (state.locationLabel ?? gt`Uncategorized`);
       const rememberedKey =
         targetProjectId === null
           ? `personal:${targetEnvId}`
@@ -274,12 +280,14 @@ export function SpaceFolderFormDialog({
                     ))}
                   </SelectPopup>
                 </Select>
-                <p className="text-2xs leading-snug text-muted-foreground">
-                  <T>
-                    Defaults to your last-used project. Inside a project folder, folders are created
-                    directly in place.
-                  </T>
-                </p>
+                {state.fromHome ? (
+                  <p className="text-2xs leading-snug text-muted-foreground">
+                    <T>
+                      Defaults to your last-used project. Inside a project folder, folders are
+                      created directly in place.
+                    </T>
+                  </p>
+                ) : null}
               </div>
             ) : null}
 
