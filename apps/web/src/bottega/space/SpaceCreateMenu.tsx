@@ -5,10 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { RegistryContext } from "@effect/atom-react";
 import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
 import {
-  AuthOrchestrationOperateScope,
   type BottegaDesignOptions,
   type BottegaDesignStyle,
   type EnvironmentId,
@@ -58,14 +57,11 @@ import {
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
 import { cn } from "~/lib/utils";
-import { useProjects } from "~/state/entities";
-import { useEnvironments } from "~/state/environments";
-import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
-import { useEnvironmentsWithScope } from "~/state/session";
 import { createBlankTable, createOpenArtifact, runAppCommand } from "../apps/appRpc";
 import { DesignStyleSwatch } from "../skills/DesignStyleSwatch";
 import { useProjectDesignFile } from "../skills/useProjectDesignFile";
 import { savePendingSpaceDesignOptions } from "./spaceDesignDefaults";
+import { useSpaceDestinations } from "./useSpaceDestinations";
 import { spaceProjectFilterKey, type SpaceItem, type SpaceOpenTarget } from "./spaceFeed.logic";
 import { moveSpaceFolderItems, type SpaceFolderEnvironmentStatus } from "./spaceFolderRpc";
 import {
@@ -206,48 +202,6 @@ export function SpaceCreateMenu({
   );
 }
 
-function useDestinations(type: SpaceCreationTypeId, context: SpaceCreateLocationContext | null) {
-  const gt = useGT();
-  const projects = useProjects();
-  const primary = useAtomValue(primaryEnvironmentIdAtom);
-  const { environments } = useEnvironments();
-  const writable = useEnvironmentsWithScope(environments, AuthOrchestrationOperateScope);
-  const hosts = environments
-    .filter((host) => host.connection.phase === "connected" && writable.has(host.environmentId))
-    .toSorted((a, b) => Number(b.environmentId === primary) - Number(a.environmentId === primary));
-
-  return hosts.flatMap(({ environmentId, label }) => {
-    const withHost = (name: string) => (environments.length > 1 ? `${name} · ${label}` : name);
-    const options = projects
-      .filter(
-        (project) =>
-          project.environmentId === environmentId &&
-          (!project.isScratch ||
-            type === "base" ||
-            (context?.environmentId === environmentId && context.folder?.projectId === project.id)),
-      )
-      .toSorted((a, b) => Number(Boolean(a.isScratch)) - Number(Boolean(b.isScratch)))
-      .map((project) => ({
-        value: spaceProjectFilterKey(environmentId, project.id),
-        label: withHost(project.isScratch ? gt`Uncategorized` : project.title),
-        shortLabel: project.isScratch ? gt`Uncategorized` : project.title,
-        environmentId,
-        projectId: project.id as ProjectId | null,
-      }));
-    if (type === "base") return options;
-    return [
-      {
-        value: `personal:${environmentId}`,
-        label: withHost(gt`Uncategorized`),
-        shortLabel: gt`Uncategorized`,
-        environmentId,
-        projectId: null as ProjectId | null,
-      },
-      ...options,
-    ];
-  });
-}
-
 function CreateSpaceItemDialog({
   type,
   projectKey,
@@ -280,7 +234,7 @@ function CreateSpaceItemDialog({
   const registry = useContext(RegistryContext);
   const isBase = type === "base";
   const [origin] = useState(createContext);
-  const available = useDestinations(type, origin);
+  const { destinations: available } = useSpaceDestinations(type, origin?.folder);
   const pickerKeys = isBase && origin?.projectId === null ? origin.baseKeys : origin?.pickerKeys;
   const destinations = pickerKeys
     ? available.filter((option) => pickerKeys.has(option.value))
@@ -611,7 +565,9 @@ function CreateSpaceItemDialog({
                   <SelectPopup alignItemWithTrigger={false}>
                     {destinations.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
-                        <span className="block truncate">{option.label}</span>
+                        <span className="block whitespace-normal wrap-anywhere">
+                          {option.label}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectPopup>

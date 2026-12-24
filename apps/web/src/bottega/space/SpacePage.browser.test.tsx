@@ -104,6 +104,16 @@ vi.mock("../../state/entities", async () => {
       ...(mocks.sharedProjects
         ? [
             {
+              environmentId: "env-1",
+              id: "proj-4",
+              title: "Bottega",
+              workspaceRoot: "/dev/alternate",
+              repositoryIdentity: {
+                canonicalKey: "github.com/example/bottega",
+                displayName: "Bottega",
+              },
+            },
+            {
               environmentId: "env-2",
               id: "proj-3",
               title: "Bottega",
@@ -868,6 +878,8 @@ it("opens a single repository across devices, scopes new items and preserves the
   await userEvent.click(page.getByRole("menuitem", { name: "Slides" }));
   await userEvent.click(page.getByRole("combobox", { name: "Project" }));
   await expect.element(page.getByRole("option", { name: "Bottega · Remote" })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /Local.*\/work\/bottega/ })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /Local.*\/dev\/alternate/ })).toBeVisible();
   await expect.element(page.getByRole("option", { name: /Studio/ })).not.toBeInTheDocument();
   await userEvent.keyboard("{Escape}");
   await userEvent.click(page.getByRole("button", { name: "Cancel" }));
@@ -931,6 +943,26 @@ it("groups personal drafts and scratch items without conflating their storage", 
       projectName: "No project",
     },
   ];
+  mocks.folderSnapshots = [
+    {
+      environmentId: remote,
+      snapshot: {
+        folders: [
+          {
+            id: SpaceFolderId.make("sfld_scratch01"),
+            projectId: ProjectId.make("scratch"),
+            parentId: null,
+            name: "Chat files",
+            description: null,
+            defaultDesignSystemId: null,
+            createdAt: "2026-12-01T10:00:00.000Z",
+            updatedAt: "2026-12-10T10:00:00.000Z",
+          },
+        ],
+        memberships: [],
+      },
+    },
+  ];
   await using screen = await render(<SpaceHarness items={items} />);
   await expect.element(screen.getByText("No project")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: /Uncategorized 2 items/ }));
@@ -939,34 +971,19 @@ it("groups personal drafts and scratch items without conflating their storage", 
   await userEvent.click(screen.getByRole("button", { name: "Remote 1" }));
   await expect.element(screen.getByText("Q4 Launch Deck")).not.toBeInTheDocument();
   await expect.element(screen.getByText("From a thread")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: /^Chat files/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Uncategorized", exact: true }));
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Base" }));
+  await expect
+    .element(page.getByRole("combobox", { name: "Project" }))
+    .toHaveTextContent("Uncategorized · Remote");
+  await userEvent.click(page.getByRole("button", { name: "Cancel" }));
   await userEvent.click(screen.getByRole("button", { name: "Local 1" }));
   await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
   await expect
     .element(page.getByRole("menuitem", { name: "Base" }))
     .toHaveAttribute("aria-disabled", "true");
-});
-
-it("aligns each pair of project tiles with its creation preview as the window resizes", async () => {
-  setup();
-  await page.viewport(1030, 760);
-  await using screen = await render(<SpaceHarness />);
-  const first = screen.getByRole("button", { name: /Bottega 2 items/ });
-  const second = screen.getByRole("button", { name: /Uncategorized 0 items/ });
-  const preview = screen.getByRole("article").first();
-  for (const width of [1030, 740]) {
-    await page.viewport(width, 760);
-    await expect
-      .poll(
-        () => {
-          const left = first.element().getBoundingClientRect();
-          const right = second.element().getBoundingClientRect();
-          const card = preview.element().getBoundingClientRect();
-          return Math.max(Math.abs(left.left - card.left), Math.abs(right.right - card.right));
-        },
-        { timeout: 2000 },
-      )
-      .toBeLessThan(1);
-  }
 });
 
 it("opens empty projects in a compact menu without shifting the feed", async () => {

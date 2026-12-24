@@ -40,6 +40,7 @@ import {
   resolveFolderDefaultDesignSystem,
   resolveHomeCreationProjectKey,
   resolveSpaceCreationProject,
+  resolveSpaceCreationTarget,
   resolveMoveSheetCatalogStatus,
   spaceFolderKey,
   toSpaceFolderItemRef,
@@ -387,6 +388,22 @@ describe("spaceFolders.logic", () => {
     const scratch = PROJECTS[1]!;
     const writable = new Map(PROJECTS.map((project) => [project.key, project]));
     const personal = [{ environmentId: ENV_1, projectId: scratch.projectId }];
+    const home = {
+      homeProjectKey: PERSONAL_PROJECT_KEY,
+      writable,
+      personalEnvironmentId: ENV_2,
+    };
+    const target = resolveSpaceCreationTarget({ kind: "home" }, null, home);
+    expect(target).toEqual({ environmentId: ENV_2, projectId: null });
+    const all = {
+      kind: "project" as const,
+      projectKey: scratch.key,
+      projectGroup: "group:shared",
+      ...personal[0]!,
+    };
+    const other = { environmentId: ENV_2, projectId: PROJ_WEB };
+    expect(resolveSpaceCreationTarget(all, other, home)).toEqual(other);
+    expect(resolveSpaceCreationTarget(all, null, home)).toBeUndefined();
     expect(resolveSpaceCreationProject(writable, personal, ENV_2, null)).toBeUndefined();
     expect(resolveSpaceCreationProject(writable, personal, ENV_1, null)?.key).toBe(scratch.key);
     expect(resolveSpaceCreationProject(writable, personal, ENV_1, PROJ_WEB)?.key).toBe(

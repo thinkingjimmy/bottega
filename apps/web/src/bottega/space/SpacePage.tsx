@@ -427,6 +427,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const pickerKeys =
     creationRoots.length > 1 ? new Set(creationRoots.map(spaceRootKey)) : undefined;
   const creationRoot = creationRoots[0];
+  const creationProjectId = creationRoot ? creationRoot.projectId : currentProjectId;
 
   function resolveProjectLabel(environmentId: EnvironmentId, projectId: ProjectId | null): string {
     const entry = catalog.byRoot.get(spaceRootKey({ environmentId, projectId }));
@@ -714,7 +715,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
       mode: "create",
       fromHome: false,
       environmentId: creationRoot?.environmentId ?? currentEnvironmentId,
-      projectId: creationRoot ? creationRoot.projectId : currentProjectId,
+      projectId: creationProjectId,
       parentId: currentFolder?.id ?? null,
       locationLabel: currentFolder
         ? `${currentProjectLabel} / ${currentFolder.name}`
@@ -781,10 +782,10 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
     !isUnresolvedFolder && !isHome && currentEnvironmentId !== null
       ? {
           environmentId: creationRoot?.environmentId ?? currentEnvironmentId,
-          projectId: creationRoot ? creationRoot.projectId : currentProjectId,
+          projectId: creationProjectId,
           pickerKeys,
           baseKeys:
-            currentProjectId === null
+            creationProjectId === null
               ? new Set(
                   personalBaseRoots
                     .filter((root) => writableEnvironmentIds.has(root.environmentId))

@@ -697,6 +697,24 @@ export function moveTargetCurrentParentId(
   return foldersByKey.get(folderKey)?.id ?? null;
 }
 
+// A device chosen for a new item does not change which devices the project view shows.
+export function resolveSpaceCreationTarget(
+  location: SpaceLocation,
+  selection: SpaceRoot | null,
+  home: {
+    readonly homeProjectKey: string;
+    readonly writable: ReadonlyMap<string, SpaceProjectOption>;
+    readonly personalEnvironmentId: EnvironmentId | undefined;
+  },
+): SpaceRoot | undefined {
+  if (location.kind === "folder") return location;
+  if (location.kind === "project") return selection ?? undefined;
+  if (home.homeProjectKey !== PERSONAL_PROJECT_KEY) return home.writable.get(home.homeProjectKey);
+  return home.personalEnvironmentId
+    ? { environmentId: home.personalEnvironmentId, projectId: null }
+    : undefined;
+}
+
 // A chat or Base table needs a real project. A personal creation can only use this host’s scratch project.
 export function resolveSpaceCreationProject(
   writable: ReadonlyMap<string, SpaceProjectOption>,
