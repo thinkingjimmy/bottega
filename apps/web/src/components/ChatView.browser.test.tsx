@@ -1318,7 +1318,10 @@ it("a confirmed sidebar rename shows the new title while the server is saving it
     expect(element).not.toBeNull();
     return element!;
   });
-  await userEvent.click(page.elementLocator(row));
+  // bottega: Clicking the open row focuses the composer, so focus the row before F2 rename.
+  await act(() => {
+    row.focus();
+  });
   await userEvent.keyboard("{F2}");
   const input = await vi.waitFor(() => {
     const element = document.querySelector<HTMLInputElement>(

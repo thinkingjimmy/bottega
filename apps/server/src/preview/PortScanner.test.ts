@@ -460,7 +460,8 @@ effectIt.effect.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
             readDirectory: (path, options) =>
               path === "/proc"
                 ? Effect.succeed([
-                    String(process.pid),
+                    // bottega: The real /proc table holds the worker's real PID, not the synthetic process.pid above.
+                    String(realPid),
                     ...Array.from({ length: absentPids }, (_, i) => String(99_999_000 + i)),
                   ])
                 : real.readDirectory(path, options),
@@ -472,7 +473,7 @@ effectIt.effect.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
         ),
       ).pipe(Layer.provide(NodeServices.layer));
       return Effect.gen(function* () {
-        const scanner = yield* ownedScanner([process.pid]);
+        const scanner = yield* ownedScanner([realPid]);
         const servers = yield* scanner.scan();
         return {
           owner: servers
@@ -501,7 +502,7 @@ effectIt.effect.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
       ).pipe(Effect.map(({ port }) => port));
       const inWorker = yield* scanWithProcessTable(127, port);
       const onEventLoop = yield* scanWithProcessTable(126, port);
-      expect(inWorker.owner).toEqual([{ pid: process.pid, processName: expect.any(String) }]);
+      expect(inWorker.owner).toEqual([{ pid: realPid, processName: expect.any(String) }]);
       expect(inWorker.owner).toEqual(onEventLoop.owner);
       expect(onEventLoop.fdReadLinks).toBeGreaterThan(0);
       expect(inWorker.fdReadLinks, "per-descriptor readLink jobs on the event loop").toBe(0);
