@@ -1,3 +1,4 @@
+// bottega: What `bottega connect remote on` gets back.
 import type { EnvironmentRemoteControlTurnOnResult } from "@t3tools/contracts/bottega";
 import type {
   EnvironmentCloudLinkStateResult,

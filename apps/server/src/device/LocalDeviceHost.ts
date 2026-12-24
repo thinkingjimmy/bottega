@@ -8,7 +8,7 @@ import {
   type DevicePlatform,
   type DevicePlatformAvailability,
 } from "@t3tools/contracts/device";
-// The hub runs at origin root; T3 strips its prefix and the Device panel derives stream URLs from it.
+// The hub runs at origin root; Bottega strips its prefix and the Device panel derives stream URLs from it.
 import { waitForHttpReady } from "@t3tools/shared/httpReadiness";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import {

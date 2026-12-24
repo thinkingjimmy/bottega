@@ -1557,8 +1557,26 @@ function makeLocalCommandHarness(input: {
   const getForkSourceRunIds = vi.fn<ProjectionStore.ProjectionStoreV2Shape["getForkSourceRunIds"]>(
     () => Effect.succeed(parentRecords.runs.map((run) => run.id)),
   );
-  const getThreadRecords = vi.fn<ProjectionStore.ProjectionStoreV2Shape["getThreadRecords"]>((id) =>
-    Effect.succeed(id === parentThreadId ? parentRecords : projection),
+  const getThreadRecords = vi.fn<ProjectionStore.ProjectionStoreV2Shape["getThreadRecords"]>(
+    (id, _fields, filter) => {
+      const records = id === parentThreadId ? parentRecords : projection;
+      if (!filter?.forkSource?.withLaterWork) return Effect.succeed(records);
+      const rolledBackAttemptIds = new Set(
+        records.attempts
+          .filter((attempt) =>
+            records.runs.some(
+              (candidate) => candidate.id === attempt.runId && candidate.status === "rolled_back",
+            ),
+          )
+          .map((attempt) => attempt.id),
+      );
+      return Effect.succeed({
+        ...records,
+        providerTurns: records.providerTurns.filter(
+          (turn) => turn.runAttemptId === null || !rolledBackAttemptIds.has(turn.runAttemptId),
+        ),
+      });
+    },
   );
   const prepareProviderHandoff = vi.fn<
     ContextHandoffService.ContextHandoffServiceV2["Service"]["prepareProviderHandoff"]

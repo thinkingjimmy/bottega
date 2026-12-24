@@ -6,6 +6,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+// bottega: A thread can update a PR by merging its base without rebasing.
 import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
   PullRequestAction,

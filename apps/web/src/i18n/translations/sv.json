@@ -902,6 +902,7 @@
   "08edaeb8f59af541": ["Inte autentiserad · ", ["method"]],
   "08ee131f304c3cfa": "Committa",
   "08ef681bba89e0dc": "Fjärrstyrning av",
+  "08f051faff6541de": "Kopiera sökväg till loggen",
   "08f39c0fb3e4e22b": "Kontexten nästan full",
   "08f7eac977f783a0": "Skriv till ditt framtida jag",
   "08f979c38ed4282d": ["Använder ", ["model"]],
@@ -2639,6 +2640,7 @@
   "1a91e028fcc66d25": "Prova ett annat nätverk eller lägg till en direkt rutt, till exempel en Tailscale-adress.",
   "1aac3a16e99a8450": "Could not update Linux (WSL) setting.",
   "1ab673a0ed313801": "Veckogräns",
+  "1ab7245a1a413ac2": "Kontexten har mergats tillbaka. Ditt nästa meddelande tar med den.",
   "1ab7dd271817a331": "Återställ bekräftelse vid borttagning till standard",
   "1abe7fdace9bed26": "Lägg till filter",
   "1ac7f8808875fbe3": "Koppla loss Magic Keyboard",
@@ -6731,6 +6733,7 @@
   "40a8b4e2270637a2": ["Visa hela titeln: ", ["title"]],
   "40ac2ccd1592697e": ["Snitt ", ["average"], " %, topp ", ["peak"], " %"],
   "40ad1b4baf743921": "Kontrollera åtkomst för skärmfångst",
+  "40adb5cd08074f76": "Utdata har kortats ned",
   "40aef797726fc7a7": ["Söker på alla värdar efter ”", ["query"], "”"],
   "40b075c72a465e10": ["· ", ["count"]],
   "40bd3f35b245e2d4": "Bekräftelse vid lossning",
@@ -6905,6 +6908,7 @@
   "4232ec1946495fe2": "Läser in trådar",
   "423906ca882e2e7a": "Kunde inte uppdatera nätverksåtkomsten",
   "42477c06fd4c7f42": "Testa mikrofonen",
+  "4250f1bc9600c13a": "Ingen fil på den sökvägen matchar en modellvariant som stöds och som inte redan är installerad.",
   "425c9652750d97d1": ["Skapade ”", ["name"], "”, men kunde inte placera objektet i mappen."],
   "425cff0e1ea97726": "Det gick inte att spara Codex-konfigurationen.",
   "426354e32729bb5a": "Rensa",
@@ -7453,6 +7457,7 @@
   ],
   "46e0dbe24888689d": "Låt Bottega läsa dina skrivbordsinställningar. Du granskar eventuella ändringar här innan de sparas.",
   "46e0fb2a028ebd01": ["Autosammanslagning (", ["method"], ")"],
+  "46eba878b119d765": "Läs in igen eller starta om Bottega på den här enheten.",
   "46f3ce2313cc1fbf": "Länka till tråd",
   "46f452f48c809231": "Välj de varianter du vill ta bort. Du kan återställa dem genom att importera tillägget igen.",
   "46f608cd8fa95054": "Worktree:n är redo, konfigurationsskriptet misslyckades",
@@ -9133,6 +9138,7 @@
   "56f4a07d3a111330": "Försök igen",
   "56f4cf580fe3fccc": "Högre noggrannhet med längre bearbetningstid i referenstestet för dina valda språk.",
   "5703a3b19899551e": "Inte klart än. Slutför steget ovan.",
+  "5703fb82746790ad": "Bottega Connect-inloggningen lästes inte in.",
   "570979af44ad1b2d": "Användarmeddelande",
   "570cc7f3230efa0a": "Största visas",
   "570fc00b92df0235": "Flygande bäckasiner söka hwila på mjuka tuvor.",
@@ -9503,6 +9509,11 @@
         "other": ["Tog emot ", ["count"], " uppdateringar"]
       }
     ]
+  ],
+  "5a80f2639be53551": [
+    "Krymper av sig själv med tiden. Om du återtar utrymmet nu startas Bottega om där. Det är offline i cirka ",
+    ["minutes"],
+    " min."
   ],
   "5a86a03dc0c05673": ["Ta bort mappen ”", ["name"], "”?"],
   "5a8b7ed8982653e0": "Stäng",
@@ -10019,6 +10030,7 @@
     },
     " för att hantera dess hemlighetsleverantörer."
   ],
+  "60596eecf48fd5ad": "Växla DevTools",
   "605d6aca9ffe186e": ["Konfigurera skärmfångst för ", ["desktop"]],
   "605ded004a2d1c82": "macOS kan räkna in lokala agenter och deras verktyg i minnesanvändningen för Bottega.",
   "6066693d4bd53250": "Only control other computers",
@@ -10052,7 +10064,6 @@
     ["to"],
     "."
   ],
-  "60edca873aeab5aa": "Databaserna håller fortfarande utrymme som frigjorts av historikrensning. Kör kommandot på varje dator för att återta det. Det startar om bakgrundstjänsten. Avsluta skrivbordsappen först om den är värd för miljön.",
   "60ee21cddc4b38d4": [
     [
       "status",
@@ -10201,6 +10212,7 @@
   "6272c750185df417": "Inga iOS-simulatorer hittades i den här miljön.",
   "6274c9c302ffafc6": "Sidofält",
   "627a580dbfb77bc7": "Bottega stötte på ett enhetsfel. Hjälp mig att felsöka och åtgärda felet nedan:",
+  "627edeaa6c3ac7d9": "Databaserna håller fortfarande utrymme som frigjorts av historikrensning. Om en dator visar ett kommando kör du det där. Det startar om bakgrundstjänsten. Avsluta skrivbordsappen först om den är värd för miljön.",
   "627f87891e8b72de": "No settled threads",
   "628f5a2b4d213790": ["Granskning (", ["count"], ")"],
   "6299380f954608f7": "Kunde inte nå den här miljön. Försök igen.",
@@ -11314,6 +11326,22 @@
   "6b9de06f6b52d674": "Måldator",
   "6bb1e2138bb2258b": "Få aviseringar och liveaktiviteter när en agent blir klar eller behöver svar.",
   "6bb2c8872392ed0c": "App-ID",
+  "6bb3737f6cec520c": [
+    "Öppna Inställningar → Delning och åtkomst på en enhet som redan är ansluten till den här miljön och godkänn koden. Eller kör",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": [
+        "t3 auth connect-device approve ",
+        {
+          "i": 2,
+          "v": "v"
+        }
+      ]
+    },
+    " på miljöns dator. Ladda sedan om den här sidan."
+  ],
   "6bbf019322d4310a": "Tak på 0 $",
   "6bc7d41e095831d3": "Visa alla",
   "6bcf6692e0565d08": "Väntar på servern",
@@ -11599,6 +11627,7 @@
     ]
   ],
   "6e121d73fc197357": "Ändra storlek på filutforskaren",
+  "6e19c4581ed09924": "Om den fortfarande inte läses in loggar du in på Bottega Connect igen under Inställningar.",
   "6e1cf7870eb5af9c": "Pausad",
   "6e213186f9f6f071": "Öppna överordnad",
   "6e22cbe17bed242f": "Tältställ",
@@ -12448,7 +12477,6 @@
   "7620ccd8545bfb0d": "Tillåt varje behörighet och fortsätt sedan.",
   "7622fc5f36567f48": "Ställ en sidofråga i en ny sidochatt",
   "7629a52e715e3b44": "Lägg till i granskning",
-  "7632e576bfdde552": "Öppna DevTools",
   "7634aedf589a2967": "Färger",
   "7635dd64bbbe10ec": "Öppna automatisering",
   "763ad513af5fa9d2": "Bara ljud",
@@ -14291,6 +14319,18 @@
   "878dcb18b94a11d9": ["Sida ", ["number"]],
   "878dfa56ffa95ed2": ["Öka ", ["label"]],
   "87925bc70e6eb4fb": "Återställ kloning till värdmappar till standard",
+  "8797da8e9b2e9e27": [
+    ["error"],
+    " ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " projekt till kunde inte genomsökas."],
+        "other": [["count"], " projekt till kunde inte genomsökas."]
+      }
+    ]
+  ],
   "8799017564b99353": "Väntar på den inbyggda processövervakaren.",
   "879a50cb8891852d": "Filtrera färger",
   "879ba17e4841fdc9": "Långsammaste spann",
@@ -14542,6 +14582,14 @@
   "8910ec76eacf26db": "Basic kan ha 1 dator påslagen",
   "8911e168161fd65e": "Skrivbordsappens WSL-status är inte tillgänglig.",
   "8911e269f60273b8": "Letar efter webbläsare…",
+  "89156df0382ac23d": [
+    "Det gick inte att slutföra sökningen efter ”",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "”"
+  ],
   "8916271b7399914a": ["Återställs ", ["resetsAt"], " · ", ["resetsIn"]],
   "89170f30e5543893": [
     [
@@ -15692,6 +15740,7 @@
   "95745db4630ee73f": [["description"], " har oläsbar storleksmetadata."],
   "9576ed9e37ba8a78": "Rensa sökningen i inställningar",
   "95773595a18f152c": ["Sign ", ["device"], " out of your account?"],
+  "9577b6785c21baa7": "Den här enhetens Bottega Connect-inloggning lästes inte in",
   "957f597e50409e51": "Tråden slutfördes",
   "95873c4ad1cb22f4": "Lös den här punkten på den ursprungliga datorn först",
   "9588289bb956e0d6": "Dokumentation",
@@ -18015,6 +18064,11 @@
   "ac2e22b4e62ee519": ["Installera det på ", ["environment"], " och kontrollera sedan igen."],
   "ac35d6faa2908652": [["count"], "+ olösta granskningar"],
   "ac3fff08b014545c": "Ta kontrollen för att svara.",
+  "ac44ca38bf5ed888": [
+    "Om det inte hjälper, kopiera diagnostiken och sök efter spårnings-ID:t i Bottegas logg på ",
+    ["host"],
+    "."
+  ],
   "ac4686684b004c65": "Spara förfrågningar i upp till 24 timmar och leverera dem när datorn är online. När inställningen är avstängd vidarebefordras förfrågningar utan att sparas.",
   "ac497701853768ee": [["provider"], " är avstängd."],
   "ac4e802cda2c7745": [["name"], " är ansluten"],
@@ -23299,6 +23353,7 @@
     "."
   ],
   "dcd6d2153897f9d9": "Användarmeddelande",
+  "dce58d50fa8b38e9": "Tidigare godkänd",
   "dce85eef4a49db6c": ["Xcode och iOS-simulatorn är tillgängliga på ", ["host"], "."],
   "dce9a5486e536bcd": "App",
   "dcefaa8ae3ee40f0": "Bottega kan inte visa gränser för ChatGPT-anslutningar. Visa din användning i ChatGPT eller använd en prenumerationsinloggning i Codex CLI för att se gränserna här.",
@@ -25928,6 +25983,7 @@
   "f6781685f0d26730": "Lägg till i grupp…",
   "f679a90b37c71003": "Skapande",
   "f6847180c0cc3391": ["Ta bort utcheckningen ", ["path"]],
+  "f68664df7b4798b1": ["Bottega på ", ["host"], " returnerade ett fel"],
   "f689ede1f84bc14f": "Kunde inte kopiera URL:en",
   "f68c98020a1dcb99": "Det finns fler personer än som listas här.",
   "f6958f38dc87c712": "Forka från det här svaret",
@@ -26668,6 +26724,11 @@
   "fdf333d770d205eb": "Det gick inte att forka det här svaret.",
   "fdf7427f8ae3ab9f": ["Sök i ", ["project"]],
   "fdfb7966ab932a7c": "Input behövs",
+  "fe05ec973209cbf5": [
+    "Försök igen. Om det fortsätter att misslyckas, starta om Bottega på ",
+    ["host"],
+    "."
+  ],
   "fe07417ad744e88c": "Agentåtkomst",
   "fe09180838251ba1": "Dator att flytta projektet till",
   "fe1fbe68bd6d5208": "startar om efter servrarna",

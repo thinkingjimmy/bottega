@@ -29,6 +29,7 @@ import {
 } from "@t3tools/contracts/environmentHttp";
 import type { AuthEnvironmentScope } from "@t3tools/contracts/auth";
 import type { DpopFailureReason } from "@t3tools/contracts/baseSchemas";
+// bottega: Forward Connect refusal reasons on HTTP 401 auth_invalid responses.
 import type { ConnectPeerRefusalReason } from "@t3tools/contracts/bottega";
 // bottega: Connect peer access policy and atomic sign-out orchestration live in Bottega's own module.
 // bottega: Atomic Connect device sign-out and peer-link session revocation handlers.

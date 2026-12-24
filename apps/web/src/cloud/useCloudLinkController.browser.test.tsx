@@ -5,6 +5,7 @@ import {
   AuthRelayConfigureScope,
 } from "@t3tools/contracts/auth";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+// bottega: the refusals of an ended plan and of a full plan.
 import { RelayPlanExpiredError, RelayPlanFullError } from "@t3tools/contracts/bottega";
 import type { EnvironmentCloudLinkStateResult } from "@t3tools/contracts/environmentHttp";
 import { ManagedRelay } from "@t3tools/client-runtime/relay";

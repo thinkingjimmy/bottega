@@ -28,6 +28,7 @@ import {
   DpopFailureReason,
   type DpopFailureReason as DpopFailureReasonType,
 } from "@t3tools/contracts/baseSchemas";
+// bottega: The server and device list share the Connect session subject and refusal reasons.
 import {
   ConnectPeerRefusalReason,
   type ConnectPeerRefusalReason as ConnectPeerRefusalReasonType,

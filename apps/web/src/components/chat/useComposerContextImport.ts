@@ -5,6 +5,7 @@ import { applyRestoredDesignOptions } from "~/bottega/skills/composerSkills";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { RefObject } from "react";
 import type { ChatComposerProps } from "./ChatComposer";
+// bottega: Preserve artifact targets only when pasting into the same conversation.
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   type ChatAttachment,

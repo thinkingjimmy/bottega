@@ -400,7 +400,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       reason: "session-pending",
       hop: "device",
       failureCause: "sign_in_missing",
-      ...translatableDetail(msg("The T3 Connect sign-in did not load.")),
+      ...translatableDetail(msg("The Bottega Connect sign-in did not load.")),
     });
 
   const assertSession = Effect.fnUntraced(function* (

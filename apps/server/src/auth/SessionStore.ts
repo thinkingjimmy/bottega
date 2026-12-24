@@ -9,6 +9,7 @@ import {
   AuthWebSocketTicketUse,
   type ServerAuthSessionMethod,
 } from "@t3tools/contracts/auth";
+// bottega: Only Connect sessions publish a device identity in the access list.
 import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
 import { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import * as Context from "effect/Context";

@@ -37,7 +37,7 @@ export interface ConnectionDiagnosis {
   readonly hops: ReadonlyArray<ConnectionDiagnosisHop>;
   readonly steps: ReadonlyArray<string>;
   readonly facts: ReadonlyArray<readonly [label: string, value: string]>;
-  /** The troubleshooting guide section for this failure. Null for direct routes, except a missing T3 Connect sign-in. */
+  /** The troubleshooting guide section for this failure. Null for direct routes, except a missing Bottega Connect sign-in. */
   readonly moreInfoUrl: string | null;
   /** bottega: Bottega keeps retrying on its own. False when someone must act before it tries again. */
   readonly retrying: boolean;
@@ -220,8 +220,8 @@ function steps(
       ];
     case "sign_in_missing":
       return [
-        resolve(msg("Reload or restart T3 Code on this device.")),
-        resolve(msg("If it still does not load, sign in to T3 Connect again in Settings.")),
+        resolve(msg("Reload or restart Bottega on this device.")),
+        resolve(msg("If it still does not load, sign in to Bottega Connect again in Settings.")),
       ];
     case "approval_pending": {
       const code =
@@ -305,9 +305,9 @@ function steps(
       ];
     case "server_error":
       return [
-        resolve(msg`Retry. If it keeps failing, restart T3 Code on ${{ host }}.`),
+        resolve(msg`Retry. If it keeps failing, restart Bottega on ${{ host }}.`),
         resolve(
-          msg`If that doesn't help, copy the diagnostics and check T3 Code's log on ${{ host }} for the trace ID.`,
+          msg`If that doesn't help, copy the diagnostics and check Bottega's log on ${{ host }} for the trace ID.`,
         ),
       ];
     case "tunnel_not_enabled":

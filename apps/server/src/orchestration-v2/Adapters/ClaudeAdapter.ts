@@ -140,6 +140,7 @@ import {
   type RunId,
   type ThreadId,
 } from "@t3tools/contracts/baseSchemas";
+// bottega: The read-only database tools are allowed in Claude plan sessions.
 import { BOTTEGA_BASE_TOOLS } from "@t3tools/contracts/bottega";
 import {
   type ChatAttachment,
@@ -6376,7 +6377,7 @@ interface ClaudeLiveQueryContext {
   transcriptPath: string | undefined;
 }
 
-// Once T3 stops the process or its output ends, it takes no further input.
+// Once Bottega stops the process or its output ends, it takes no further input.
 const hasClaudeQueryEnded = (query: ClaudeLiveQueryContext): boolean =>
   query.stopping || query.streamEnded;
 
@@ -7818,7 +7819,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             }
           >(),
         );
-        // The last turn whose first event is out. T3 drops a request that comes before that event.
+        // The last turn whose first event is out. Bottega drops a request that comes before that event.
         let announcedTurn: ActiveClaudeTurnContext | null = null;
         // Completes when a turn is announced or a wake is retired; replaced each time.
         let turnChange = Deferred.makeUnsafe<void>();
@@ -15392,7 +15393,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           return undefined;
         });
 
-        // Claude can start a turn on its own and ask before T3 opens the run that shows it. Asking in
+        // Claude can start a turn on its own and ask before Bottega opens the run that shows it. Asking in
         // that run keeps its card, answer, plan and stop where every other turn has them.
         const askerOf = Effect.fnUntraced(
           function* (agentId: string | undefined, holder: "agent" | "turn", _signal: AbortSignal) {
@@ -15421,7 +15422,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   }
                 }
                 const wake = (yield* Ref.get(requestedContinuations)).get(live.nativeThreadId);
-                // Claude's own request proves a wake, but T3 may not have read that wake's start.
+                // Claude's own request proves a wake, but Bottega may not have read that wake's start.
                 // A cancelled wake never gets a run.
                 if (
                   wake === undefined ? agentId !== undefined || unoffered : wake.retired !== null
@@ -16848,7 +16849,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                       }
                     }
                   }
-                  // A new process reports subagents lost in a crash as stopped, as if T3 had asked.
+                  // A new process reports subagents lost in a crash as stopped, as if Bottega had asked.
                   if (
                     message.type === "system" &&
                     (message.subtype === "task_started" ||

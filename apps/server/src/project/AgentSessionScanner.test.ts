@@ -657,7 +657,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       }),
     );
 
-    it.effect("excludes home, tmp, and T3 data dir until home is added as a project", () =>
+    it.effect("excludes home, tmp, and Bottega data dir until home is added as a project", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const claudeHomePath = yield* makeTempDir("t3code-claude-home-");

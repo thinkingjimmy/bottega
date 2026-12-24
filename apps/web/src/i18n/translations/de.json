@@ -911,6 +911,7 @@
   "08edaeb8f59af541": ["Nicht authentifiziert · ", ["method"]],
   "08ee131f304c3cfa": "Committen",
   "08ef681bba89e0dc": "Fernsteuerung deaktiviert",
+  "08f051faff6541de": "Protokollpfad kopieren",
   "08f39c0fb3e4e22b": "Kontext fast voll",
   "08f7eac977f783a0": "Schreib deinem zukünftigen Ich",
   "08f979c38ed4282d": ["Verwendet ", ["model"]],
@@ -2666,6 +2667,7 @@
   "1a91e028fcc66d25": "Versuche ein anderes Netzwerk oder füge eine direkte Route hinzu, etwa eine Tailscale-Adresse.",
   "1aac3a16e99a8450": "Could not update Linux (WSL) setting.",
   "1ab673a0ed313801": "Wochenlimit",
+  "1ab7245a1a413ac2": "Kontext zurückgeführt. Deine nächste Nachricht enthält ihn.",
   "1ab7dd271817a331": "Bestätigung beim Löschen auf Standard zurücksetzen",
   "1abe7fdace9bed26": "Filter hinzufügen",
   "1ac7f8808875fbe3": "Magic Keyboard abnehmen",
@@ -6818,6 +6820,7 @@
   "40a8b4e2270637a2": ["Vollständigen Titel anzeigen: ", ["title"]],
   "40ac2ccd1592697e": ["Ø ", ["average"], " %, Spitze ", ["peak"], " %"],
   "40ad1b4baf743921": "Aufnahmezugriff prüfen",
+  "40adb5cd08074f76": "Ausgabe gekürzt",
   "40aef797726fc7a7": ["Alle Hosts werden nach „", ["query"], "“ durchsucht"],
   "40b075c72a465e10": ["· ", ["count"]],
   "40bd3f35b245e2d4": "Loslösen bestätigen",
@@ -6993,6 +6996,7 @@
   "4232ec1946495fe2": "Threads werden geladen",
   "423906ca882e2e7a": "Netzwerkzugriff konnte nicht aktualisiert werden",
   "42477c06fd4c7f42": "Mikrofon testen",
+  "4250f1bc9600c13a": "Unter diesem Pfad passt keine Datei zu einer unterstützten Modellvariante, die noch nicht installiert ist.",
   "425c9652750d97d1": [
     "„",
     ["name"],
@@ -7547,6 +7551,7 @@
   ],
   "46e0dbe24888689d": "Erlaube Bottega, deine Desktop-Einstellungen zu lesen. Du prüfst alle Änderungen hier, bevor sie gespeichert werden.",
   "46e0fb2a028ebd01": ["Auto-Merge (", ["method"], ")"],
+  "46eba878b119d765": "Lade Bottega auf diesem Gerät neu oder starte es neu.",
   "46f3ce2313cc1fbf": "Mit Thread verknüpfen",
   "46f452f48c809231": "Wähle die Varianten, die du entfernen möchtest. Du kannst sie wiederherstellen, indem du die Erweiterung erneut importierst.",
   "46f608cd8fa95054": "Worktree bereit, Setup-Skript fehlgeschlagen",
@@ -9242,6 +9247,7 @@
   "56f4a07d3a111330": "Wiederholen",
   "56f4cf580fe3fccc": "Höhere Genauigkeit bei längerer Referenz-Verarbeitungszeit für deine ausgewählten Sprachen.",
   "5703a3b19899551e": "Noch nicht bereit. Schließe den Schritt oben ab.",
+  "5703fb82746790ad": "Die Bottega-Connect-Anmeldung wurde nicht geladen.",
   "570979af44ad1b2d": "Benutzernachricht",
   "570cc7f3230efa0a": "Größte angezeigt",
   "570fc00b92df0235": "Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich.",
@@ -9614,6 +9620,11 @@
         "other": [["count"], " Updates erhalten"]
       }
     ]
+  ],
+  "5a80f2639be53551": [
+    "Wird mit der Zeit von selbst kleiner. Wenn du den Speicher jetzt zurückgewinnst, startet Bottega dort neu. Es ist etwa ",
+    ["minutes"],
+    " Min. offline."
   ],
   "5a86a03dc0c05673": ["Ordner „", ["name"], "“ löschen?"],
   "5a8b7ed8982653e0": "Verwerfen",
@@ -10132,6 +10143,7 @@
     },
     ", um seine Geheimnisanbieter zu verwalten."
   ],
+  "60596eecf48fd5ad": "DevTools ein-/ausblenden",
   "605d6aca9ffe186e": ["Aufnahme für ", ["desktop"], " einrichten"],
   "605ded004a2d1c82": "macOS kann lokale Agenten und ihre Tools zum Speicherverbrauch von Bottega zählen.",
   "6066693d4bd53250": "Only control other computers",
@@ -10165,7 +10177,6 @@
     ["to"],
     "-Version."
   ],
-  "60edca873aeab5aa": "Diese Datenbanken belegen noch Speicher, der durch die Verlaufsbereinigung frei wurde. Führe den Befehl auf jedem Rechner aus, um ihn zurückzugewinnen. Dabei wird der Hintergrunddienst neu gestartet. Beende zuerst die Desktop-App, falls sie die Umgebung hostet.",
   "60ee21cddc4b38d4": [
     [
       "status",
@@ -10318,6 +10329,7 @@
   "6272c750185df417": "In dieser Umgebung wurden keine iOS-Simulatoren gefunden.",
   "6274c9c302ffafc6": "Seitenleiste",
   "627a580dbfb77bc7": "Bei Bottega ist ein Gerätefehler aufgetreten. Hilf mir, den folgenden Fehler zu diagnostizieren und zu beheben:",
+  "627edeaa6c3ac7d9": "Diese Datenbanken belegen noch Speicher, der durch die Verlaufsbereinigung frei wurde. Zeigt ein Rechner einen Befehl, führe ihn dort aus. Dabei wird der Hintergrunddienst neu gestartet. Beende zuerst die Desktop-App, falls sie die Umgebung hostet.",
   "627f87891e8b72de": "No settled threads",
   "628f5a2b4d213790": ["Review (", ["count"], ")"],
   "6299380f954608f7": "Diese Umgebung ist nicht erreichbar. Versuche es erneut.",
@@ -11444,6 +11456,22 @@
   "6b9de06f6b52d674": "Zielcomputer",
   "6bb1e2138bb2258b": "Du erhältst Mitteilungen und Live-Aktivitäten, wenn ein Agent fertig ist oder eine Antwort benötigt.",
   "6bb2c8872392ed0c": "App-ID",
+  "6bb3737f6cec520c": [
+    "Öffne auf einem Gerät, das bereits mit dieser Umgebung verbunden ist, Einstellungen → Freigabe & Zugriff und genehmige den Code. Oder führe",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": [
+        "t3 auth connect-device approve ",
+        {
+          "i": 2,
+          "v": "v"
+        }
+      ]
+    },
+    " auf dem Rechner der Umgebung aus. Lade danach diese Seite neu."
+  ],
   "6bbf019322d4310a": "0-$-Limit",
   "6bc7d41e095831d3": "Alle anzeigen",
   "6bcf6692e0565d08": "Warte auf den Server",
@@ -11731,6 +11759,7 @@
     ]
   ],
   "6e121d73fc197357": "Größe des Datei-Explorers ändern",
+  "6e19c4581ed09924": "Wenn sie dann immer noch nicht lädt, melde dich in den Einstellungen erneut bei Bottega Connect an.",
   "6e1cf7870eb5af9c": "Pausiert",
   "6e213186f9f6f071": "Übergeordnetes Element öffnen",
   "6e22cbe17bed242f": "Zelt-Ständer",
@@ -12584,7 +12613,6 @@
   "7620ccd8545bfb0d": "Erlaube jede Berechtigung und fahre dann fort.",
   "7622fc5f36567f48": "Eine Nebenfrage in einem neuen Nebenchat stellen",
   "7629a52e715e3b44": "Zum Review hinzufügen",
-  "7632e576bfdde552": "DevTools öffnen",
   "7634aedf589a2967": "Farben",
   "7635dd64bbbe10ec": "Automatisierung öffnen",
   "763ad513af5fa9d2": "Nur Ton",
@@ -14435,6 +14463,18 @@
   "878dcb18b94a11d9": ["Seite ", ["number"]],
   "878dfa56ffa95ed2": [["label"], " erhöhen"],
   "87925bc70e6eb4fb": "In Host-Ordner klonen auf Standard zurücksetzen",
+  "8797da8e9b2e9e27": [
+    ["error"],
+    " ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " weiteres Projekt konnte nicht durchsucht werden."],
+        "other": [["count"], " weitere Projekte konnten nicht durchsucht werden."]
+      }
+    ]
+  ],
   "8799017564b99353": "Warte auf den nativen Prozessmonitor.",
   "879a50cb8891852d": "Farben filtern",
   "879ba17e4841fdc9": "Langsamste Spans",
@@ -14682,6 +14722,14 @@
   "8910ec76eacf26db": "Basic kann 1 Computer eingeschaltet haben",
   "8911e168161fd65e": "Der WSL-Status des Desktops ist nicht verfügbar.",
   "8911e269f60273b8": "Browser werden gesucht…",
+  "89156df0382ac23d": [
+    "Die Suche nach „",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "“ konnte nicht abgeschlossen werden"
+  ],
   "8916271b7399914a": ["Zurückgesetzt ", ["resetsAt"], " · ", ["resetsIn"]],
   "89170f30e5543893": [
     [
@@ -15858,6 +15906,7 @@
   "95745db4630ee73f": [["description"], " hat unlesbare Größenangaben."],
   "9576ed9e37ba8a78": "Einstellungssuche leeren",
   "95773595a18f152c": ["Sign ", ["device"], " out of your account?"],
+  "9577b6785c21baa7": "Die Bottega-Connect-Anmeldung dieses Geräts wurde nicht geladen",
   "957f597e50409e51": "Thread abgeschlossen",
   "95873c4ad1cb22f4": "Behebe diesen Punkt zuerst auf dem ursprünglichen Computer",
   "9588289bb956e0d6": "Doku",
@@ -18216,6 +18265,11 @@
   "ac2e22b4e62ee519": ["Installiere es auf ", ["environment"], " und prüfe dann erneut."],
   "ac35d6faa2908652": [["count"], "+ ungelöste Reviews"],
   "ac3fff08b014545c": "Übernimm die Steuerung, um zu antworten.",
+  "ac44ca38bf5ed888": [
+    "Wenn das nicht hilft, kopiere die Diagnosedaten und suche im Protokoll von Bottega auf ",
+    ["host"],
+    " nach der Trace-ID."
+  ],
   "ac4686684b004c65": "Anfragen werden bis zu 24 Stunden gespeichert und zugestellt, sobald dieser Computer wieder online ist. Wenn die Option aus ist, werden Anfragen ohne Speicherung weitergeleitet.",
   "ac497701853768ee": [["provider"], " ist ausgeschaltet."],
   "ac4e802cda2c7745": [["name"], " ist verbunden"],
@@ -23533,6 +23587,7 @@
     " ein."
   ],
   "dcd6d2153897f9d9": "Benutzernachricht",
+  "dce58d50fa8b38e9": "Zuvor genehmigt",
   "dce85eef4a49db6c": ["Xcode und iOS-Simulator sind auf ", ["host"], " verfügbar."],
   "dce9a5486e536bcd": "App",
   "dcefaa8ae3ee40f0": "Bottega kann für ChatGPT-Verbindungen keine Limits anzeigen. Sieh dir deine Nutzung in ChatGPT an oder verwende ein Codex-CLI-Abo-Login, um die Limits hier zu sehen.",
@@ -26183,6 +26238,7 @@
   "f6781685f0d26730": "Zur Gruppe hinzufügen…",
   "f679a90b37c71003": "Erstellung",
   "f6847180c0cc3391": ["Checkout ", ["path"], " entfernen"],
+  "f68664df7b4798b1": ["Bottega auf ", ["host"], " hat einen Fehler zurückgegeben"],
   "f689ede1f84bc14f": "URL konnte nicht kopiert werden",
   "f68c98020a1dcb99": "Es gibt mehr Personen, als hier aufgeführt sind.",
   "f6958f38dc87c712": "Ab dieser Antwort forken",
@@ -26930,6 +26986,11 @@
   "fdf333d770d205eb": "Diese Antwort konnte nicht geforkt werden.",
   "fdf7427f8ae3ab9f": ["In ", ["project"], " suchen"],
   "fdfb7966ab932a7c": "Eingabe nötig",
+  "fe05ec973209cbf5": [
+    "Versuche es erneut. Wenn es weiter fehlschlägt, starte Bottega auf ",
+    ["host"],
+    " neu."
+  ],
   "fe07417ad744e88c": "Agentenzugriff",
   "fe09180838251ba1": "Zielcomputer für das Projekt",
   "fe1fbe68bd6d5208": "Neustart nach den Servern",

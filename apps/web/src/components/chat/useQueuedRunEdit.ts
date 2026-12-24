@@ -18,6 +18,7 @@ import type { ComposerDispatchMode } from "@t3tools/client-runtime/state/compose
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { deriveThreadQueueWorkflowState } from "@t3tools/client-runtime/state/thread-workflows";
 import type { EnvironmentId, MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+// bottega: Preserve Design mode/style overrides while editing queued messages.
 import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,

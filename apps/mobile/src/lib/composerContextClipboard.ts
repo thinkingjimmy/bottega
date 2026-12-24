@@ -1,6 +1,7 @@
 import { requireNativeModule } from "expo";
 import { getMessages, msg } from "gt-react-native";
 import { translatableError } from "@t3tools/client-runtime/errors";
+// bottega: Carry destination thread identity to scope pasted Design artifact targets.
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,

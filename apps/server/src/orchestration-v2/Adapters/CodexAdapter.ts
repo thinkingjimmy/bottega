@@ -83,6 +83,7 @@ import type {
   ServerProviderCompatibilityAdvisory,
   ServerProviderModel,
 } from "@t3tools/contracts/server";
+// bottega: Base calls stay direct in Codex Code Mode.
 import {
   type AgentFeedbackMode,
   codexMcpToolApprovalKey,
@@ -9205,7 +9206,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               yield* emitSystemNotice(
                 context,
                 `codex-program-replaced:${payload.turn.id}`,
-                "Codex was updated outside T3 Code",
+                "Codex was updated outside Bottega",
                 "Send another message if a tool failed. Codex was updated.",
                 "warning",
               );

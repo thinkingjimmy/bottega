@@ -484,6 +484,7 @@
   "08dda9f2f412fd4b": ["Resets ", ["date"], "."],
   "08e6731c7e71f01a": "You can't edit this issue.",
   "08ea1663a3af10a2": "Bottega couldn't verify the MCP server's TLS certificate when checking for sign-in. If you use a private CA, set NODE_EXTRA_CA_CERTS to its PEM file and restart the Bottega server.",
+  "08f051faff6541de": "Copy log path",
   "08f39c0fb3e4e22b": "Context nearly full",
   "08f7eac977f783a0": "Write to your future self",
   "08f84137ff220fcd": "Date and time",
@@ -994,6 +995,7 @@
   "1264a8595d7f54c0": "This device's clock is off",
   "126e9cbfa92cec84": "Choose environments you trust to share PR data and use each other's source control access. Enable both environments. This applies only to this client.",
   "126fbad19fa72d64": "Old file has no newline at end of file.",
+  "127d03b4d22e1c7e": ["The last attempt failed: ", ["reason"]],
   "12872ba12102e52f": [
     [
       "count",
@@ -1431,6 +1433,7 @@
   "1aa522c85e766100": "Read-aloud API key",
   "1aa5cbd1d8ce8285": "Merge options",
   "1ab119761e56e578": "Sets both light and dark appearances",
+  "1ab7245a1a413ac2": "Context merged back. Your next message will include it.",
   "1ab7e046a358fe79": "Environment",
   "1abe7fdace9bed26": "Add filter",
   "1abf6226cbbaa6cb": "Discard",
@@ -2163,6 +2166,13 @@
     " or check your organization policy to read threads on other computers."
   ],
   "2509339fe338e38f": "thumbs down",
+  "2512ff86a28778cc": [
+    "Bottega on ",
+    ["environment"],
+    " stops, rebuilds its database, and starts again. It will be offline for about ",
+    ["minutes"],
+    " min. Running agents stop when it restarts."
+  ],
   "25182e5ca205e3b4": "Reconnect now",
   "2525b77b189c24a5": [
     [
@@ -2395,6 +2405,7 @@
   ],
   "289a225a6b746ff3": "Close a preview tab",
   "28a1a0e55dfe76f7": "Diff was truncated before it could be parsed completely. Showing the raw excerpt.",
+  "28a7fc63df8afd24": "These databases still hold space freed by history cleanup.",
   "28b1dbe7f0bc5e45": [["names"], " reacted with hooray emoji"],
   "28b61d66af6934a2": "Cache read",
   "28c0be74dd5fad3b": "Refresh archived threads",
@@ -3853,6 +3864,7 @@
   "4099b1606b7e8dab": "References & skills",
   "40a5dc7485c8277f": "Cyan",
   "40a6e4f62efd2581": [["days"], " at ", ["time"], " ", ["zone"]],
+  "40adb5cd08074f76": "Output truncated",
   "40b3a2f037d77f4e": "Remote control off",
   "40b65812be393a15": "Keep mine",
   "40bad16ca15b4cb8": "Delete pending task?",
@@ -3925,6 +3937,7 @@
   "422734bb99eac85f": ["You can attach up to ", ["max"], " files per message."],
   "4232ec1946495fe2": "Loading threads",
   "423bf0fb5c489b8d": "Confirm",
+  "4250f1bc9600c13a": "No file at that path matches a supported model variant that is not installed yet.",
   "4254e3d054697333": ["Next reset ", ["time"]],
   "426e688beafeafb5": "Ask for a secret",
   "426f839dd0edd25a": "Review link…",
@@ -4172,6 +4185,7 @@
     ]
   ],
   "46e0fb2a028ebd01": ["Auto-merge (", ["method"], ")"],
+  "46eba878b119d765": "Reload or restart Bottega on this device.",
   "46f608cd8fa95054": "Worktree ready, setup script failed",
   "470973131e369710": "That extension package expands beyond the safe import limit.",
   "470e06009bb38fb8": "Unavailable · tap play to retry",
@@ -4672,6 +4686,21 @@
   "50bf2c8a1914d74d": "No longer registered on this server",
   "50f167ba2a9765f4": "Context handoff",
   "51010804cdb18f40": "Open browser previews and host browser automation.",
+  "51086378047a279e": [
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    {
+      "t": "Text",
+      "i": 3,
+      "c": " previously approved"
+    }
+  ],
   "51193c00b6c7443c": "This environment",
   "5124470f73c12ee5": "Final localhost URL",
   "512c0fd8ae5f4b68": "Archived",
@@ -4993,6 +5022,7 @@
   "56ecc44609d48e5f": "Reconnect and check the thread list before trying again.",
   "56ef974c72b05473": "Take Photo",
   "56f2dbd498ad43c7": "Couldn't reach it to check for a sign-in.",
+  "5703fb82746790ad": "The Bottega Connect sign-in did not load.",
   "5704ebaa25b15f55": "Couldn’t save your computer",
   "57068f635a61dfa4": [
     [
@@ -5181,6 +5211,11 @@
         "other": ["Received ", ["count"], " updates"]
       }
     ]
+  ],
+  "5a80f2639be53551": [
+    "Shrinks on its own over time. Reclaiming it now restarts Bottega there. It will be offline for about ",
+    ["minutes"],
+    " min."
   ],
   "5a86a03dc0c05673": ["Delete folder \"", ["name"], "\"?"],
   "5a9071da109c45cb": "That theme file is not valid JSON.",
@@ -5465,7 +5500,6 @@
   "60c9501df6c4b923": "Schedule a task",
   "60cda93de4503e9b": "Hint: Try again. If the problem continues, copy the trace ID.",
   "60dfc98f29650e37": "File",
-  "60edca873aeab5aa": "These databases still hold space freed by history cleanup. Run the command on each machine to reclaim it. It restarts the background service. Quit the desktop app first if it hosts the environment.",
   "60ee21cddc4b38d4": [
     [
       "status",
@@ -5561,6 +5595,7 @@
   "627487be0e11d5fd": "Environment",
   "6274c9c302ffafc6": "Sidebar",
   "627b14be9aa10437": "The device could not save your views. Try again.",
+  "627edeaa6c3ac7d9": "These databases still hold space freed by history cleanup. If a machine shows a command, run it there. It restarts the background service. Quit the desktop app first if it hosts the environment.",
   "629d11d746318d75": "Already up to date",
   "62a91d7d9601d676": "UI components",
   "62bc1a4e6d8c13a7": "Replace",
@@ -5954,6 +5989,7 @@
   ],
   "693b52d94887fcc3": "Microphone access is required for voice input. Allow access in your browser or system settings and try again.",
   "693ea2b78c273b2a": "Installed",
+  "694791dcf5061fb0": ["Reclaim space on ", ["environment"]],
   "69495053c1e89227": "Remove from navigation",
   "694bf6d358938305": "Loading video...",
   "6953d289ea04ff15": [
@@ -6363,6 +6399,7 @@
       }
     ]
   ],
+  "6e19c4581ed09924": "If it still does not load, sign in to Bottega Connect again in Settings.",
   "6e1d559a3856612e": "Input",
   "6e23c5cd99081fc7": "assigned someone",
   "6e25510bf3a902c4": ["Show ", ["tab"]],
@@ -8003,6 +8040,7 @@
     ]
   ],
   "891e0ec4c7b45484": "VS Code theme",
+  "891e6a0042a5823d": ["Could not reclaim space on ", ["environment"]],
   "89225c450ff7f5a6": [
     "Some file contents are unavailable. Open the ",
     [
@@ -8672,6 +8710,7 @@
   "91f39260b17d267c": "License notice",
   "91fd96002f12aebc": "Plan updated",
   "9206d477561d1383": "Pairing code is invalid or has expired. Create a new pairing link on your computer.",
+  "920c19c9e8f5cbc7": ["Reclaim ", ["amount"], " on ", ["environment"], "?"],
   "92163b55f329fb76": "checkouts",
   "921d084f1108785b": "Machine",
   "921e608e5fef7ef6": "Error",
@@ -8718,6 +8757,7 @@
   "929542200fbf35bf": "Filter",
   "929573e3cfc82ae9": "Only one model can be downloaded or changed at a time. Wait for the current one to finish, then try again.",
   "929daedfc89d9e03": "Settled",
+  "92aea06216a52d30": "Restart and reclaim",
   "92b38d7625968c1e": "Incorrect password. Try again.",
   "92bd394f12ce9d85": "Since last update",
   "92be104537cb5f65": "Starting the thread…",
@@ -8921,6 +8961,7 @@
     ]
   ],
   "95745db4630ee73f": [["description"], " has unreadable size metadata."],
+  "9577b6785c21baa7": "This device's Bottega Connect sign-in did not load",
   "95893f3af79e8bf9": [["provider"], " model unavailable"],
   "958ec4f90d68fdc9": "Source control action failed.",
   "95954cda3130bded": "Send approval feedback without attachments or added context.",
@@ -10104,6 +10145,11 @@
   "a5c40a364c408a84": "Some act on your threads and machines, so expect rough edges.",
   "a5c7dbc7c3a4452d": "It tries again by itself, or resume it now.",
   "a5d0450a81e31cfa": "Paste the secret",
+  "a5d72872f2563619": [
+    "Restarts Bottega there. It will be offline for about ",
+    ["minutes"],
+    " min."
+  ],
   "a5e29a3587e3625c": [["project"], " · Archived"],
   "a5f0bcfda41e0b8c": "Resume reading",
   "a5f1381358ff85c4": "Low on memory",
@@ -10383,6 +10429,11 @@
   "ac29b0467dc525e8": "Recent",
   "ac35d6faa2908652": [["count"], "+ unresolved reviews"],
   "ac3738ed4aa2003c": "Refresh the stack to load its latest revisions before merging.",
+  "ac44ca38bf5ed888": [
+    "If that doesn't help, copy the diagnostics and check Bottega's log on ",
+    ["host"],
+    " for the trace ID."
+  ],
   "ac651a03d06afa23": "Could not update the API key",
   "ac6e291d0364e865": ["Could not check releases (", ["status"], "). Try again."],
   "ac73cf5a2fe2e009": [["name"], " is almost out of disk space"],
@@ -11962,6 +12013,21 @@
   ],
   "c73b6841a79e2e6d": ["Offer ", ["provider"], " when adding or publishing a project"],
   "c73d016420bae71c": "Filter by assignee",
+  "c74217b40d06cd8f": [
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    {
+      "t": "Text",
+      "i": 3,
+      "c": " withdrew approval"
+    }
+  ],
   "c74470d26f3f9ce6": "Developer tools",
   "c7450e8d6a3fcc4a": [["share"], " of tokens"],
   "c762ca23f1fbabe1": "Once",
@@ -14816,6 +14882,7 @@
     " has no model available. Install or sign in to a provider there to choose one."
   ],
   "f685b6f885e3b148": "Back to chat",
+  "f68664df7b4798b1": ["Bottega on ", ["host"], " returned an error"],
   "f68c98020a1dcb99": "More people exist than are listed here.",
   "f68ff0d3f701cb10": "Save privately",
   "f69207ea8e9677de": ["Back to ", ["target"]],
@@ -15299,6 +15366,7 @@
   ],
   "fdf05ae83a79abfe": "This environment is no longer saved.",
   "fdf7427f8ae3ab9f": ["Search in ", ["project"]],
+  "fe05ec973209cbf5": ["Retry. If it keeps failing, restart Bottega on ", ["host"], "."],
   "fe277c9640f8d0cb": [["table"], " · Filtered view"],
   "fe315230bfb476ef": "Transcription models",
   "fe37795066feca8e": "No workflow runs yet",

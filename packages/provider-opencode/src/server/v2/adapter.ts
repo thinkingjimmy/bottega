@@ -312,7 +312,7 @@ interface ThreadState {
   policy: RulesPolicy;
   readonly grants: Array<Rule>;
   readonly calls: Map<string, SubagentCall>;
-  /** When a stored thread was loaded; T3 does not track children created before it. */
+  /** When a stored thread was loaded; Bottega does not track children created before it. */
   loadedAt?: DateTime.Utc;
   subagent:
     | {
@@ -4701,7 +4701,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         policy.runtimeMode === "full-access" ? [] : thread.grants,
         appThreadId === null ? null : yield* mcpServerNameFor(appThreadId),
         {
-          // External servers never receive T3's scheduler. A temporary MCP failure on a managed
+          // External servers never receive Bottega's scheduler. A temporary MCP failure on a managed
           // server must not silently send a follow-up outside the thread.
           denyNativeScheduler: appThreadId !== null && !connection.external,
           mcpServers,

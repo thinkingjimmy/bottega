@@ -17,6 +17,7 @@ import {
   mcpClientScopes,
   parseMcpApprovalCode,
 } from "@t3tools/contracts/auth";
+// bottega: Carry peer_environment_id through MCP OAuth registration into session metadata.
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { managedCapabilityDenial } from "@t3tools/contracts/managedPolicy";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";

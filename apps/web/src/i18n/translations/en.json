@@ -911,6 +911,7 @@
   "08edaeb8f59af541": ["Not authenticated · ", ["method"]],
   "08ee131f304c3cfa": "Commit",
   "08ef681bba89e0dc": "Remote control off",
+  "08f051faff6541de": "Copy log path",
   "08f39c0fb3e4e22b": "Context nearly full",
   "08f7eac977f783a0": "Write to your future self",
   "08f979c38ed4282d": ["Using ", ["model"]],
@@ -2627,6 +2628,7 @@
   "1a91e028fcc66d25": "Try another network, or add a direct route such as a Tailscale address.",
   "1aac3a16e99a8450": "Could not update Linux (WSL) setting.",
   "1ab673a0ed313801": "Weekly limit",
+  "1ab7245a1a413ac2": "Context merged back. Your next message will include it.",
   "1ab7dd271817a331": "Reset delete confirmation to default",
   "1abe7fdace9bed26": "Add filter",
   "1ac7f8808875fbe3": "Detach Magic Keyboard",
@@ -6692,6 +6694,7 @@
   "40a8b4e2270637a2": ["Show full title: ", ["title"]],
   "40ac2ccd1592697e": ["Avg ", ["average"], "%, peak ", ["peak"], "%"],
   "40ad1b4baf743921": "Check capture access",
+  "40adb5cd08074f76": "Output truncated",
   "40aef797726fc7a7": ["Searching every host for “", ["query"], "”"],
   "40b075c72a465e10": ["· ", ["count"]],
   "40bd3f35b245e2d4": "Unpin confirmation",
@@ -6866,6 +6869,7 @@
   "4232ec1946495fe2": "Loading threads",
   "423906ca882e2e7a": "Could not update network access",
   "42477c06fd4c7f42": "Test microphone",
+  "4250f1bc9600c13a": "No file at that path matches a supported model variant that is not installed yet.",
   "425c9652750d97d1": ["Created \"", ["name"], "\", but could not place it in the folder."],
   "425cff0e1ea97726": "Could not save Codex setup.",
   "426354e32729bb5a": "Clear",
@@ -7408,6 +7412,7 @@
   ],
   "46e0dbe24888689d": "Allow Bottega to read your desktop settings. You'll review any changes here before saving.",
   "46e0fb2a028ebd01": ["Auto-merge (", ["method"], ")"],
+  "46eba878b119d765": "Reload or restart Bottega on this device.",
   "46f3ce2313cc1fbf": "Link to thread",
   "46f452f48c809231": "Select the variants you want to remove. You can restore them by importing the extension again.",
   "46f608cd8fa95054": "Worktree ready, setup script failed",
@@ -9076,6 +9081,7 @@
   "56f4a07d3a111330": "Retry",
   "56f4cf580fe3fccc": "Higher accuracy with a longer reference processing budget for your selected languages.",
   "5703a3b19899551e": "Not ready yet. Finish the step above.",
+  "5703fb82746790ad": "The Bottega Connect sign-in did not load.",
   "570979af44ad1b2d": "User message",
   "570cc7f3230efa0a": "Largest shown",
   "570fc00b92df0235": "The quick brown fox jumps over the lazy dog.",
@@ -9433,6 +9439,11 @@
         "other": ["Received ", ["count"], " updates"]
       }
     ]
+  ],
+  "5a80f2639be53551": [
+    "Shrinks on its own over time. Reclaiming it now restarts Bottega there. It will be offline for about ",
+    ["minutes"],
+    " min."
   ],
   "5a86a03dc0c05673": ["Delete folder \"", ["name"], "\"?"],
   "5a8b7ed8982653e0": "Dismiss",
@@ -9945,6 +9956,7 @@
     },
     " to manage its secret providers."
   ],
+  "60596eecf48fd5ad": "Toggle DevTools",
   "605d6aca9ffe186e": ["Set up ", ["desktop"], " capture"],
   "605ded004a2d1c82": "macOS can include local agents and their tools in Bottega’s memory total.",
   "6066693d4bd53250": "Only control other computers",
@@ -9978,7 +9990,6 @@
     ["to"],
     " release."
   ],
-  "60edca873aeab5aa": "These databases still hold space freed by history cleanup. Run the command on each machine to reclaim it. It restarts the background service. Quit the desktop app first if it hosts the environment.",
   "60ee21cddc4b38d4": [
     [
       "status",
@@ -10131,6 +10142,7 @@
   "6272c750185df417": "No iOS simulators were found on this environment.",
   "6274c9c302ffafc6": "Sidebar",
   "627a580dbfb77bc7": "Bottega encountered a device error. Help me diagnose and fix the error below:",
+  "627edeaa6c3ac7d9": "These databases still hold space freed by history cleanup. If a machine shows a command, run it there. It restarts the background service. Quit the desktop app first if it hosts the environment.",
   "627f87891e8b72de": "No settled threads",
   "628f5a2b4d213790": ["Review (", ["count"], ")"],
   "6299380f954608f7": "Could not reach this environment. Try again.",
@@ -11236,6 +11248,23 @@
   "6b9de06f6b52d674": "Target computer",
   "6bb1e2138bb2258b": "Get notifications and Live Activities when an agent finishes or needs a reply.",
   "6bb2c8872392ed0c": "App ID",
+  "6bb3737f6cec520c": [
+    "On a device already connected to this environment, open Settings → Sharing & access and approve the code. Or run",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": [
+        "t3 auth connect-device approve ",
+        {
+          "i": 2,
+          "v": "v"
+        }
+      ]
+    },
+    " ",
+    "on the environment's machine. Then reload this page."
+  ],
   "6bbf019322d4310a": "$0 cap",
   "6bc7d41e095831d3": "Show all",
   "6bcf6692e0565d08": "Waiting for the host",
@@ -11515,6 +11544,7 @@
     ]
   ],
   "6e121d73fc197357": "Resize file explorer",
+  "6e19c4581ed09924": "If it still does not load, sign in to Bottega Connect again in Settings.",
   "6e1cf7870eb5af9c": "Paused",
   "6e213186f9f6f071": "Open parent",
   "6e22cbe17bed242f": "Tent stand",
@@ -12359,7 +12389,6 @@
   "7620ccd8545bfb0d": "Allow each permission, then continue.",
   "7622fc5f36567f48": "Ask a side question in a new side chat",
   "7629a52e715e3b44": "Add to review",
-  "7632e576bfdde552": "Open DevTools",
   "7634aedf589a2967": "Colors",
   "7635dd64bbbe10ec": "Open automation",
   "763ad513af5fa9d2": "Sound only",
@@ -14193,6 +14222,18 @@
   "878dcb18b94a11d9": ["Page ", ["number"]],
   "878dfa56ffa95ed2": ["Increase ", ["label"]],
   "87925bc70e6eb4fb": "Reset clone into host folders to default",
+  "8797da8e9b2e9e27": [
+    ["error"],
+    " ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " more project could not be searched."],
+        "other": [["count"], " more projects could not be searched."]
+      }
+    ]
+  ],
   "8799017564b99353": "Waiting for the native process monitor.",
   "879a50cb8891852d": "Filter colors",
   "879ba17e4841fdc9": "Slowest Spans",
@@ -14444,6 +14485,14 @@
   "8910ec76eacf26db": "Basic can have 1 computer on",
   "8911e168161fd65e": "Desktop WSL state is unavailable.",
   "8911e269f60273b8": "Looking for browsers…",
+  "89156df0382ac23d": [
+    "Could not finish searching for “",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "”"
+  ],
   "8916271b7399914a": ["Resets ", ["resetsAt"], " · ", ["resetsIn"]],
   "89170f30e5543893": [
     [
@@ -15585,6 +15634,7 @@
   "95745db4630ee73f": [["description"], " has unreadable size metadata."],
   "9576ed9e37ba8a78": "Clear settings search",
   "95773595a18f152c": ["Sign ", ["device"], " out of your account?"],
+  "9577b6785c21baa7": "This device's Bottega Connect sign-in did not load",
   "957f597e50409e51": "Thread completed",
   "95873c4ad1cb22f4": "Resolve this item on the original computer first",
   "9588289bb956e0d6": "Docs",
@@ -17919,6 +17969,11 @@
   "ac2e22b4e62ee519": ["Install it on ", ["environment"], ", then check again."],
   "ac35d6faa2908652": [["count"], "+ unresolved reviews"],
   "ac3fff08b014545c": "Take control to respond.",
+  "ac44ca38bf5ed888": [
+    "If that doesn't help, copy the diagnostics and check Bottega's log on ",
+    ["host"],
+    " for the trace ID."
+  ],
   "ac4686684b004c65": "Keep requests for up to 24 hours and deliver them when this computer is online. When off, requests are forwarded without storing them.",
   "ac497701853768ee": [["provider"], " is turned off."],
   "ac4e802cda2c7745": [["name"], " connected"],
@@ -23140,6 +23195,7 @@
     "."
   ],
   "dcd6d2153897f9d9": "User message",
+  "dce58d50fa8b38e9": "Previously approved",
   "dce85eef4a49db6c": ["Xcode and iOS Simulator are available on ", ["host"], "."],
   "dce9a5486e536bcd": "App",
   "dcefaa8ae3ee40f0": "Bottega cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex CLI subscription login to see limits here.",
@@ -25761,6 +25817,7 @@
   "f6781685f0d26730": "Add to group…",
   "f679a90b37c71003": "Creation",
   "f6847180c0cc3391": ["Remove checkout ", ["path"]],
+  "f68664df7b4798b1": ["Bottega on ", ["host"], " returned an error"],
   "f689ede1f84bc14f": "Could not copy url",
   "f68c98020a1dcb99": "More people exist than are listed here.",
   "f6958f38dc87c712": "Fork from this response",
@@ -26491,6 +26548,7 @@
   "fdf333d770d205eb": "Failed to fork this response.",
   "fdf7427f8ae3ab9f": ["Search in ", ["project"]],
   "fdfb7966ab932a7c": "Input needed",
+  "fe05ec973209cbf5": ["Retry. If it keeps failing, restart Bottega on ", ["host"], "."],
   "fe07417ad744e88c": "Agent access",
   "fe09180838251ba1": "Computer to move project to",
   "fe1fbe68bd6d5208": "restarts after the servers",

@@ -9,6 +9,7 @@ import {
   PositiveInt,
   ProjectId,
 } from "@t3tools/contracts/baseSchemas";
+// bottega: Share the same limits as interactive snoozes.
 import { SnoozeNote } from "@t3tools/contracts/bottega";
 import { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {

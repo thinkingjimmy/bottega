@@ -487,6 +487,7 @@
   "08dda9f2f412fd4b": ["Wird am ", ["date"], " zurückgesetzt."],
   "08e6731c7e71f01a": "Du kannst dieses Issue nicht bearbeiten.",
   "08ea1663a3af10a2": "Bottega konnte das TLS-Zertifikat des MCP-Servers beim Prüfen der Anmeldeoptionen nicht verifizieren. Wenn du eine private Zertifizierungsstelle verwendest, setze NODE_EXTRA_CA_CERTS auf den Pfad zu ihrer PEM-Datei und starte den Bottega-Server neu.",
+  "08f051faff6541de": "Protokollpfad kopieren",
   "08f39c0fb3e4e22b": "Kontext fast voll",
   "08f7eac977f783a0": "Schreib deinem zukünftigen Ich",
   "08f84137ff220fcd": "Datum und Uhrzeit",
@@ -1011,6 +1012,7 @@
   "1264a8595d7f54c0": "Die Uhr dieses Geräts geht falsch",
   "126e9cbfa92cec84": "Wähle Umgebungen, denen du vertraust, um PR-Daten zu teilen und den Versionskontrollzugriff der jeweils anderen zu nutzen. Aktiviere es in beiden Umgebungen. Gilt nur für diesen Client.",
   "126fbad19fa72d64": "Alte Datei hat keinen Zeilenumbruch am Dateiende.",
+  "127d03b4d22e1c7e": ["Der letzte Versuch ist fehlgeschlagen: ", ["reason"]],
   "12872ba12102e52f": [
     [
       "count",
@@ -1456,6 +1458,7 @@
   "1aa522c85e766100": "API-Schlüssel zum Vorlesen",
   "1aa5cbd1d8ce8285": "Merge-Optionen",
   "1ab119761e56e578": "Legt helle und dunkle Darstellung fest",
+  "1ab7245a1a413ac2": "Kontext zurückgeführt. Deine nächste Nachricht enthält ihn.",
   "1ab7e046a358fe79": "Umgebung",
   "1abe7fdace9bed26": "Filter hinzufügen",
   "1abf6226cbbaa6cb": "Verwerfen",
@@ -2194,6 +2197,13 @@
     " oder prüfe deine Organisationsrichtlinie, um Threads auf anderen Computern zu lesen."
   ],
   "2509339fe338e38f": "Daumen runter",
+  "2512ff86a28778cc": [
+    "Bottega auf ",
+    ["environment"],
+    " wird beendet, baut seine Datenbank neu auf und startet erneut. Es ist etwa ",
+    ["minutes"],
+    " Min. offline. Laufende Agenten werden beim Neustart beendet."
+  ],
   "25182e5ca205e3b4": "Jetzt neu verbinden",
   "2525b77b189c24a5": [
     [
@@ -2435,6 +2445,7 @@
   ],
   "289a225a6b746ff3": "Vorschau-Tab schließen",
   "28a1a0e55dfe76f7": "Der Diff wurde gekürzt, bevor er vollständig geparst werden konnte. Der rohe Auszug wird angezeigt.",
+  "28a7fc63df8afd24": "Diese Datenbanken belegen noch Speicher, der durch die Verlaufsbereinigung frei wurde.",
   "28b1dbe7f0bc5e45": [["names"], " hat mit „Hurra“ reagiert"],
   "28b61d66af6934a2": "Cache-Lesen",
   "28c0be74dd5fad3b": "Archivierte Threads aktualisieren",
@@ -3930,6 +3941,7 @@
   "4099b1606b7e8dab": "Referenzen & Skills",
   "40a5dc7485c8277f": "Cyan",
   "40a6e4f62efd2581": [["days"], " um ", ["time"], " ", ["zone"]],
+  "40adb5cd08074f76": "Ausgabe gekürzt",
   "40b3a2f037d77f4e": "Fernsteuerung aus",
   "40b65812be393a15": "Meinen behalten",
   "40bad16ca15b4cb8": "Ausstehende Aufgabe löschen?",
@@ -4010,6 +4022,7 @@
   "422734bb99eac85f": ["Du kannst bis zu ", ["max"], " Dateien pro Nachricht anhängen."],
   "4232ec1946495fe2": "Threads werden geladen",
   "423bf0fb5c489b8d": "Bestätigen",
+  "4250f1bc9600c13a": "Unter diesem Pfad passt keine Datei zu einer unterstützten Modellvariante, die noch nicht installiert ist.",
   "4254e3d054697333": ["Nächste Zurücksetzung ", ["time"]],
   "426e688beafeafb5": "Nach einem Geheimnis fragen",
   "426f839dd0edd25a": "Verknüpfung prüfen…",
@@ -4261,6 +4274,7 @@
     ]
   ],
   "46e0fb2a028ebd01": ["Auto-Merge (", ["method"], ")"],
+  "46eba878b119d765": "Lade Bottega auf diesem Gerät neu oder starte es neu.",
   "46f608cd8fa95054": "Worktree bereit, Setup-Skript fehlgeschlagen",
   "470973131e369710": "Dieses Erweiterungspaket überschreitet entpackt das sichere Importlimit.",
   "470e06009bb38fb8": "Nicht verfügbar · tippe auf Abspielen, um es erneut zu versuchen",
@@ -4761,6 +4775,21 @@
   "50bf2c8a1914d74d": "Auf diesem Server nicht mehr registriert",
   "50f167ba2a9765f4": "Kontextübergabe",
   "51010804cdb18f40": "Browservorschauen öffnen und die Browserautomatisierung des Hosts nutzen.",
+  "51086378047a279e": [
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    {
+      "t": "Text",
+      "i": 3,
+      "c": " hat zuvor genehmigt"
+    }
+  ],
   "51193c00b6c7443c": "Diese Umgebung",
   "5124470f73c12ee5": "Abschließende localhost-URL",
   "512c0fd8ae5f4b68": "Archiviert",
@@ -5083,6 +5112,7 @@
   "56ecc44609d48e5f": "Verbinde dich erneut und prüfe die Thread-Liste, bevor du es noch einmal versuchst.",
   "56ef974c72b05473": "Foto aufnehmen",
   "56f2dbd498ad43c7": "Konnte ihn nicht erreichen, um eine Anmeldung zu prüfen.",
+  "5703fb82746790ad": "Die Bottega-Connect-Anmeldung wurde nicht geladen.",
   "5704ebaa25b15f55": "Computer konnte nicht gespeichert werden",
   "57068f635a61dfa4": [
     [
@@ -5276,6 +5306,11 @@
         "other": [["count"], " Updates erhalten"]
       }
     ]
+  ],
+  "5a80f2639be53551": [
+    "Wird mit der Zeit von selbst kleiner. Wenn du den Speicher jetzt zurückgewinnst, startet Bottega dort neu. Es ist etwa ",
+    ["minutes"],
+    " Min. offline."
   ],
   "5a86a03dc0c05673": ["Ordner „", ["name"], "“ löschen?"],
   "5a9071da109c45cb": "Diese Design-Datei ist kein gültiges JSON.",
@@ -5559,7 +5594,6 @@
   "60c9501df6c4b923": "Aufgabe planen",
   "60cda93de4503e9b": "Tipp: Versuche es erneut. Wenn das Problem bestehen bleibt, kopiere die Trace-ID.",
   "60dfc98f29650e37": "Datei",
-  "60edca873aeab5aa": "Diese Datenbanken belegen noch Speicher, der durch die Verlaufsbereinigung frei wurde. Führe den Befehl auf jedem Rechner aus, um ihn zurückzugewinnen. Dabei wird der Hintergrunddienst neu gestartet. Beende zuerst die Desktop-App, falls sie die Umgebung hostet.",
   "60ee21cddc4b38d4": [
     [
       "status",
@@ -5654,6 +5688,7 @@
   "627487be0e11d5fd": "Umgebung",
   "6274c9c302ffafc6": "Seitenleiste",
   "627b14be9aa10437": "Das Gerät konnte deine Ansichten nicht speichern. Versuche es erneut.",
+  "627edeaa6c3ac7d9": "Diese Datenbanken belegen noch Speicher, der durch die Verlaufsbereinigung frei wurde. Zeigt ein Rechner einen Befehl, führe ihn dort aus. Dabei wird der Hintergrunddienst neu gestartet. Beende zuerst die Desktop-App, falls sie die Umgebung hostet.",
   "629d11d746318d75": "Bereits auf dem neuesten Stand",
   "62a91d7d9601d676": "UI-Komponenten",
   "62bc1a4e6d8c13a7": "Ersetzen",
@@ -6049,6 +6084,7 @@
   ],
   "693b52d94887fcc3": "Für die Spracheingabe ist Mikrofonzugriff erforderlich. Erlaube den Zugriff in den Browser- oder Systemeinstellungen und versuche es erneut.",
   "693ea2b78c273b2a": "Installiert",
+  "694791dcf5061fb0": ["Speicher auf ", ["environment"], " zurückgewinnen"],
   "69495053c1e89227": "Aus der Navigation entfernen",
   "694bf6d358938305": "Video wird geladen...",
   "6953d289ea04ff15": [
@@ -6469,6 +6505,7 @@
       }
     ]
   ],
+  "6e19c4581ed09924": "Wenn sie dann immer noch nicht lädt, melde dich in den Einstellungen erneut bei Bottega Connect an.",
   "6e1d559a3856612e": "Eingabe",
   "6e23c5cd99081fc7": "hat jemanden zugewiesen",
   "6e25510bf3a902c4": [["tab"], " anzeigen"],
@@ -8130,6 +8167,7 @@
     ]
   ],
   "891e0ec4c7b45484": "VS-Code-Design",
+  "891e6a0042a5823d": ["Speicher auf ", ["environment"], " konnte nicht zurückgewonnen werden"],
   "89225c450ff7f5a6": [
     [
       "term",
@@ -8803,6 +8841,7 @@
   "91f39260b17d267c": "Lizenzhinweis",
   "91fd96002f12aebc": "Plan aktualisiert",
   "9206d477561d1383": "Der Kopplungscode ist ungültig oder abgelaufen. Erstelle einen neuen Kopplungslink auf deinem Computer.",
+  "920c19c9e8f5cbc7": [["amount"], " auf ", ["environment"], " zurückgewinnen?"],
   "92163b55f329fb76": "checkouts",
   "921d084f1108785b": "Rechner",
   "921e608e5fef7ef6": "Fehler",
@@ -8849,6 +8888,7 @@
   "929542200fbf35bf": "Filtern",
   "929573e3cfc82ae9": "Es kann immer nur ein Modell gleichzeitig heruntergeladen oder geändert werden. Warten Sie, bis der aktuelle Vorgang abgeschlossen ist, und versuchen Sie es dann erneut.",
   "929daedfc89d9e03": "Erledigt",
+  "92aea06216a52d30": "Neu starten und zurückgewinnen",
   "92b38d7625968c1e": "Falsches Passwort. Versuche es erneut.",
   "92bd394f12ce9d85": "Seit der letzten Aktualisierung",
   "92be104537cb5f65": "Thread wird gestartet…",
@@ -9050,6 +9090,7 @@
     ]
   ],
   "95745db4630ee73f": [["description"], " hat unlesbare Größenangaben."],
+  "9577b6785c21baa7": "Die Bottega-Connect-Anmeldung dieses Geräts wurde nicht geladen",
   "95893f3af79e8bf9": [["provider"], "-Modell nicht verfügbar"],
   "958ec4f90d68fdc9": "Die Versionskontrollaktion ist fehlgeschlagen.",
   "95954cda3130bded": "Sende Feedback zur Genehmigung ohne Anhänge oder zusätzlichen Kontext.",
@@ -10232,6 +10273,7 @@
   "a5c40a364c408a84": "Manche wirken sich auf deine Threads und Rechner aus, also rechne mit Ecken und Kanten.",
   "a5c7dbc7c3a4452d": "Sie versucht es von selbst erneut, oder setze sie jetzt fort.",
   "a5d0450a81e31cfa": "Geheimnis einfügen",
+  "a5d72872f2563619": ["Startet Bottega dort neu. Es ist etwa ", ["minutes"], " Min. offline."],
   "a5e29a3587e3625c": [["project"], " · Archiviert"],
   "a5f0bcfda41e0b8c": "Vorlesen fortsetzen",
   "a5f1381358ff85c4": "Wenig Arbeitsspeicher",
@@ -10520,6 +10562,11 @@
   "ac29b0467dc525e8": "Zuletzt verwendet",
   "ac35d6faa2908652": [["count"], "+ ungelöste Reviews"],
   "ac3738ed4aa2003c": "Aktualisiere den Stack, um vor dem Mergen seine neuesten Revisionen zu laden.",
+  "ac44ca38bf5ed888": [
+    "Wenn das nicht hilft, kopiere die Diagnosedaten und suche im Protokoll von Bottega auf ",
+    ["host"],
+    " nach der Trace-ID."
+  ],
   "ac651a03d06afa23": "Der API-Schlüssel konnte nicht aktualisiert werden",
   "ac6e291d0364e865": [
     "Versionen konnten nicht geprüft werden (",
@@ -12161,6 +12208,21 @@
     " beim Hinzufügen oder Veröffentlichen eines Projekts anbieten"
   ],
   "c73d016420bae71c": "Nach zugewiesener Person filtern",
+  "c74217b40d06cd8f": [
+    {
+      "t": "Text",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    {
+      "t": "Text",
+      "i": 3,
+      "c": " hat die Genehmigung zurückgezogen"
+    }
+  ],
   "c74470d26f3f9ce6": "Entwicklertools",
   "c7450e8d6a3fcc4a": [["share"], " der Token"],
   "c762ca23f1fbabe1": "Einmal",
@@ -15087,6 +15149,7 @@
     " hat kein verfügbares Modell. Installiere dort einen Anbieter oder melde dich an, um eines zu wählen."
   ],
   "f685b6f885e3b148": "Zurück zum Chat",
+  "f68664df7b4798b1": ["Bottega auf ", ["host"], " hat einen Fehler zurückgegeben"],
   "f68c98020a1dcb99": "Es gibt mehr Personen, als hier aufgeführt sind.",
   "f68ff0d3f701cb10": "Privat speichern",
   "f69207ea8e9677de": ["Zurück zu ", ["target"]],
@@ -15587,6 +15650,11 @@
   ],
   "fdf05ae83a79abfe": "Diese Umgebung ist nicht mehr gespeichert.",
   "fdf7427f8ae3ab9f": ["In ", ["project"], " suchen"],
+  "fe05ec973209cbf5": [
+    "Versuche es erneut. Wenn es weiter fehlschlägt, starte Bottega auf ",
+    ["host"],
+    " neu."
+  ],
   "fe277c9640f8d0cb": [["table"], " · Gefilterte Ansicht"],
   "fe315230bfb476ef": "Transkriptionsmodelle",
   "fe37795066feca8e": "Noch keine Workflow-Ausführungen",

@@ -7,6 +7,8 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import type * as HttpClient from "effect/http/HttpClient";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+// bottega: the id of the reservation a sign-in link names.
+// bottega: the id of the swap a link names when it takes the place of another computer.
 import type {
   RelayRemoteControlReservationId,
   RelayRemoteControlSwapId,

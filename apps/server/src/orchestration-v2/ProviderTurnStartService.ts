@@ -11,6 +11,7 @@ import { modelSelectionsEqual } from "@t3tools/shared/model";
 import * as ComposerSkills from "../skills/ComposerSkills.ts";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
+// bottega: Retained for projecting the primary message with ComposerSkills before restartSteerPrompt.
 import {
   CommandId,
   type CheckpointId,

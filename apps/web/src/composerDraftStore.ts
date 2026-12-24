@@ -21,6 +21,7 @@ import {
 } from "./components/chat/pendingKeys";
 import { elementContextToPreviewAnnotation } from "./lib/elementContext";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+// bottega: The composer and the host stash persist the same attachment format.
 import {
   BottegaDesignOptions,
   PersistedComposerFileAttachment,

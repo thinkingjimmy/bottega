@@ -22,6 +22,7 @@ import {
   COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
 } from "@t3tools/contracts/composerContext";
 import type { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+// bottega: Carry optional design mode and style preset selection into outgoing bottega-skill records.
 import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import type { ChatFileAttachment, ChatImageAttachment } from "@t3tools/contracts/chatAttachment";
 import type {

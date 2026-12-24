@@ -905,6 +905,7 @@
   "08edaeb8f59af541": ["Não autenticado · ", ["method"]],
   "08ee131f304c3cfa": "Fazer commit",
   "08ef681bba89e0dc": "Controle remoto desativado",
+  "08f051faff6541de": "Copiar caminho do log",
   "08f39c0fb3e4e22b": "Contexto quase cheio",
   "08f7eac977f783a0": "Escreva para seu eu do futuro",
   "08f979c38ed4282d": ["Usando ", ["model"]],
@@ -2651,6 +2652,7 @@
   "1a91e028fcc66d25": "Tente outra rede ou adicione uma rota direta, como um endereço do Tailscale.",
   "1aac3a16e99a8450": "Could not update Linux (WSL) setting.",
   "1ab673a0ed313801": "Limite semanal",
+  "1ab7245a1a413ac2": "Contexto mesclado de volta. Sua próxima mensagem vai incluí-lo.",
   "1ab7dd271817a331": "Redefinir a confirmação ao excluir para o padrão",
   "1abe7fdace9bed26": "Adicionar filtro",
   "1ac7f8808875fbe3": "Desconectar o Magic Keyboard",
@@ -6764,6 +6766,7 @@
   "40a8b4e2270637a2": ["Mostrar título completo: ", ["title"]],
   "40ac2ccd1592697e": ["Média ", ["average"], "%, pico ", ["peak"], "%"],
   "40ad1b4baf743921": "Verificar acesso à captura",
+  "40adb5cd08074f76": "Saída truncada",
   "40aef797726fc7a7": ["Pesquisando “", ["query"], "” em todos os hosts"],
   "40b075c72a465e10": ["· ", ["count"]],
   "40bd3f35b245e2d4": "Confirmação ao desafixar",
@@ -6938,6 +6941,7 @@
   "4232ec1946495fe2": "Carregando threads",
   "423906ca882e2e7a": "Não foi possível atualizar o acesso à rede",
   "42477c06fd4c7f42": "Testar microfone",
+  "4250f1bc9600c13a": "Nenhum arquivo nesse caminho corresponde a uma variante de modelo compatível que ainda não esteja instalada.",
   "425c9652750d97d1": ["\"", ["name"], "\" foi criado, mas não foi possível colocá-lo na pasta."],
   "425cff0e1ea97726": "Não foi possível salvar a configuração do Codex.",
   "426354e32729bb5a": "Limpar",
@@ -7485,6 +7489,7 @@
   ],
   "46e0dbe24888689d": "Permita que o Bottega leia as configurações do seu desktop. Você revisa qualquer alteração aqui antes de salvar.",
   "46e0fb2a028ebd01": ["Mesclagem automática (", ["method"], ")"],
+  "46eba878b119d765": "Recarregue ou reinicie o Bottega neste dispositivo.",
   "46f3ce2313cc1fbf": "Vincular à thread",
   "46f452f48c809231": "Selecione as variantes que deseja remover. Você pode restaurá-las importando a extensão novamente.",
   "46f608cd8fa95054": "Worktree pronto, falha no script de configuração",
@@ -9180,6 +9185,7 @@
   "56f4a07d3a111330": "Tentar novamente",
   "56f4cf580fe3fccc": "Maior precisão com um tempo de processamento de referência mais longo para os idiomas selecionados.",
   "5703a3b19899551e": "Ainda não está pronto. Conclua a etapa acima.",
+  "5703fb82746790ad": "O login do Bottega Connect não carregou.",
   "570979af44ad1b2d": "Mensagem do usuário",
   "570cc7f3230efa0a": "Maiores",
   "570fc00b92df0235": "Um pequeno jabuti xereta viu dez cegonhas felizes.",
@@ -9550,6 +9556,11 @@
         "other": ["Recebeu ", ["count"], " atualizações"]
       }
     ]
+  ],
+  "5a80f2639be53551": [
+    "Diminui sozinho com o tempo. Recuperar o espaço agora reinicia o Bottega nessa máquina. Ele ficará offline por cerca de ",
+    ["minutes"],
+    " min."
   ],
   "5a86a03dc0c05673": ["Excluir a pasta \"", ["name"], "\"?"],
   "5a8b7ed8982653e0": "Dispensar",
@@ -10074,6 +10085,7 @@
     },
     " para gerenciar os provedores de segredos dele."
   ],
+  "60596eecf48fd5ad": "Alternar DevTools",
   "605d6aca9ffe186e": ["Configurar captura do ", ["desktop"]],
   "605ded004a2d1c82": "O macOS pode incluir os agentes locais e suas ferramentas no uso de memória do Bottega.",
   "6066693d4bd53250": "Only control other computers",
@@ -10107,7 +10119,6 @@
     ["to"],
     "."
   ],
-  "60edca873aeab5aa": "Estes bancos de dados ainda retêm o espaço liberado pela limpeza do histórico. Execute o comando em cada máquina para recuperá-lo. Isso reinicia o serviço em segundo plano. Feche o app desktop antes se ele hospedar o ambiente.",
   "60ee21cddc4b38d4": [
     [
       "status",
@@ -10260,6 +10271,7 @@
   "6272c750185df417": "Nenhum simulador iOS foi encontrado neste ambiente.",
   "6274c9c302ffafc6": "Barra lateral",
   "627a580dbfb77bc7": "O Bottega encontrou um erro de dispositivo. Ajude-me a diagnosticar e corrigir o erro abaixo:",
+  "627edeaa6c3ac7d9": "Estes bancos de dados ainda retêm o espaço liberado pela limpeza do histórico. Se uma máquina mostrar um comando, execute-o nela. Isso reinicia o serviço em segundo plano. Feche o app desktop antes se ele hospedar o ambiente.",
   "627f87891e8b72de": "No settled threads",
   "628f5a2b4d213790": ["Revisão (", ["count"], ")"],
   "6299380f954608f7": "Não foi possível acessar este ambiente. Tente novamente.",
@@ -11384,6 +11396,22 @@
   "6b9de06f6b52d674": "Computador de destino",
   "6bb1e2138bb2258b": "Receba notificações e atividades em tempo real quando um agente terminar ou precisar de resposta.",
   "6bb2c8872392ed0c": "ID do app",
+  "6bb3737f6cec520c": [
+    "Em um dispositivo já conectado a este ambiente, abra Configurações → Compartilhamento e acesso e aprove o código. Ou execute",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": [
+        "t3 auth connect-device approve ",
+        {
+          "i": 2,
+          "v": "v"
+        }
+      ]
+    },
+    " na máquina do ambiente. Depois, recarregue esta página."
+  ],
   "6bbf019322d4310a": "Limite de $0",
   "6bc7d41e095831d3": "Mostrar tudo",
   "6bcf6692e0565d08": "Aguardando o servidor",
@@ -11676,6 +11704,7 @@
     ]
   ],
   "6e121d73fc197357": "Redimensionar o explorador de arquivos",
+  "6e19c4581ed09924": "Se ainda não carregar, entre no Bottega Connect novamente em Configurações.",
   "6e1cf7870eb5af9c": "Pausado",
   "6e213186f9f6f071": "Abrir thread pai",
   "6e22cbe17bed242f": "Suporte tenda",
@@ -12532,7 +12561,6 @@
   "7620ccd8545bfb0d": "Permita cada permissão e continue.",
   "7622fc5f36567f48": "Fazer uma pergunta paralela em um novo chat paralelo",
   "7629a52e715e3b44": "Adicionar à revisão",
-  "7632e576bfdde552": "Abrir DevTools",
   "7634aedf589a2967": "Cores",
   "7635dd64bbbe10ec": "Abrir automação",
   "763ad513af5fa9d2": "Só som",
@@ -14390,6 +14418,18 @@
   "878dcb18b94a11d9": ["Página ", ["number"]],
   "878dfa56ffa95ed2": ["Aumentar ", ["label"]],
   "87925bc70e6eb4fb": "Redefinir a clonagem em pastas por host para o padrão",
+  "8797da8e9b2e9e27": [
+    ["error"],
+    " ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " outro projeto não pôde ser pesquisado."],
+        "other": [["count"], " outros projetos não puderam ser pesquisados."]
+      }
+    ]
+  ],
   "8799017564b99353": "Aguardando o monitor de processos nativo.",
   "879a50cb8891852d": "Filtrar cores",
   "879ba17e4841fdc9": "Spans mais lentos",
@@ -14651,6 +14691,14 @@
   "8910ec76eacf26db": "O Basic permite 1 computador ativado",
   "8911e168161fd65e": "O estado do WSL do desktop não está disponível.",
   "8911e269f60273b8": "Procurando navegadores…",
+  "89156df0382ac23d": [
+    "Não foi possível concluir a pesquisa por “",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "”"
+  ],
   "8916271b7399914a": ["Redefine ", ["resetsAt"], " · ", ["resetsIn"]],
   "89170f30e5543893": [
     [
@@ -15808,6 +15856,7 @@
   "95745db4630ee73f": [["description"], " tem metadados de tamanho ilegíveis."],
   "9576ed9e37ba8a78": "Limpar pesquisa de configurações",
   "95773595a18f152c": ["Sign ", ["device"], " out of your account?"],
+  "9577b6785c21baa7": "O login do Bottega Connect deste dispositivo não carregou",
   "957f597e50409e51": "Thread concluída",
   "95873c4ad1cb22f4": "Resolva este item primeiro no computador original",
   "9588289bb956e0d6": "Documentação",
@@ -18182,6 +18231,11 @@
   "ac2e22b4e62ee519": ["Instale em ", ["environment"], " e verifique de novo."],
   "ac35d6faa2908652": [["count"], "+ revisões não resolvidas"],
   "ac3fff08b014545c": "Assuma o controle para responder.",
+  "ac44ca38bf5ed888": [
+    "Se isso não ajudar, copie o diagnóstico e procure o ID de rastreamento no log do Bottega em ",
+    ["host"],
+    "."
+  ],
   "ac4686684b004c65": "Guarda solicitações por até 24 horas e as entrega quando este computador estiver online. Se desativado, apenas encaminha as solicitações.",
   "ac497701853768ee": [["provider"], " está desativado."],
   "ac4e802cda2c7745": [["name"], " conectado"],
@@ -23466,6 +23520,7 @@
     "."
   ],
   "dcd6d2153897f9d9": "Mensagem do usuário",
+  "dce58d50fa8b38e9": "Aprovação anterior",
   "dce85eef4a49db6c": ["O Xcode e o iOS Simulator estão disponíveis em ", ["host"], "."],
   "dce9a5486e536bcd": "Aplicativo",
   "dcefaa8ae3ee40f0": "O Bottega não consegue mostrar os limites das conexões do ChatGPT. Veja seu uso no ChatGPT ou use um login de assinatura do Codex CLI para ver os limites aqui.",
@@ -26122,6 +26177,7 @@
   "f6781685f0d26730": "Adicionar ao grupo…",
   "f679a90b37c71003": "Criação",
   "f6847180c0cc3391": ["Remover o checkout ", ["path"]],
+  "f68664df7b4798b1": ["O Bottega em ", ["host"], " retornou um erro"],
   "f689ede1f84bc14f": "Não foi possível copiar a URL",
   "f68c98020a1dcb99": "Há mais pessoas do que as listadas aqui.",
   "f6958f38dc87c712": "Criar fork a partir desta resposta",
@@ -26868,6 +26924,11 @@
   "fdf333d770d205eb": "Falha ao criar um fork desta resposta.",
   "fdf7427f8ae3ab9f": ["Pesquisar em ", ["project"]],
   "fdfb7966ab932a7c": "Resposta necessária",
+  "fe05ec973209cbf5": [
+    "Tente novamente. Se continuar falhando, reinicie o Bottega em ",
+    ["host"],
+    "."
+  ],
   "fe07417ad744e88c": "Acesso dos agentes",
   "fe09180838251ba1": "Computador para onde mover o projeto",
   "fe1fbe68bd6d5208": "reinicia depois dos servidores",

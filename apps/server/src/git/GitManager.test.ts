@@ -45,6 +45,7 @@ import {
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
+// bottega: Exercise the detached guard across the request boundary.
 import {
   GitCommandError,
   GitRunStackedActionInput,

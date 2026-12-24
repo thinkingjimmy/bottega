@@ -1,7 +1,9 @@
 import { assert, it } from "@effect/vitest";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { CommandId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+// bottega: Base side-chat launch test helpers.
 import { AppId, BOTTEGA_BASE_APP_ID } from "@t3tools/contracts/bottega";
+// bottega: Assert Base side threads are hidden from listed sidebar lineage.
 import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Cause from "effect/Cause";

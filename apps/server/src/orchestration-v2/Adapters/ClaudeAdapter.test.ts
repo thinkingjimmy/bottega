@@ -2808,7 +2808,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         wakeTurnInit,
         F.assistantToolUse({ id: toolUseID, name: toolName, input: toolInput }),
       ]);
-      // Claude asks before T3 opens the run.
+      // Claude asks before Bottega opens the run.
       const answer = yield* h.claude
         .requestToolPermission({ toolName, toolInput, toolUseID })
         .pipe(Effect.forkScoped);
@@ -2822,7 +2822,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
       );
       const turn = h.lastProviderTurn();
       assert.equal(request.providerTurnId, turn.id);
-      // T3 stores a turn's request only after it knows the turn.
+      // Bottega stores a turn's request only after it knows the turn.
       const events = h.harness.events();
       assert.isBelow(
         events.findIndex(

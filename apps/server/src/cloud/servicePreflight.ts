@@ -132,7 +132,7 @@ export function runServicePreflight(input: {
           ? "Could not verify that the running service launcher can safely roll back this update."
           : `The running t3@${running} service launcher can damage the database if an update rolls back.`,
         "Nothing was stopped or changed.",
-        "Before stopping the service, disconnect all T3 Code SSH environments for this home. Keep them disconnected on every desktop until recovery is complete. Regular SSH terminals can stay open.",
+        "Before stopping the service, disconnect all Bottega SSH environments for this home. Keep them disconnected on every desktop until recovery is complete. Regular SSH terminals can stay open.",
         "On the server, if you started `__service-launcher` in the foreground, press Ctrl-C in its terminal. Otherwise,",
         trial.platform === "darwin"
           ? "run `launchctl bootout gui/$(id -u)/com.t3tools.t3code.service`. Keep the plist."
@@ -140,7 +140,7 @@ export function runServicePreflight(input: {
             ? `disable the \`${trial.windowsTask}\` task in Task Scheduler, then end it. Keep the task.`
             : "run `systemctl --user stop t3code.service`. Keep the unit installed.",
         `Wait for the launcher and server to exit, then copy ${input.databasePath} and any -wal and -shm files beside it (this way makes no backup).`,
-        `In a fresh ${trial.platform === "win32" ? "PowerShell window" : "terminal"} outside T3 Code, run \`${trial.updateCommand}\`.`,
+        `In a fresh ${trial.platform === "win32" ? "PowerShell window" : "terminal"} outside Bottega, run \`${trial.updateCommand}\`.`,
         "With the updated CLI and the same `--base-dir`, check `t3 service status` and run `t3 service install` if stopped, disabled or missing.",
       ].join(" "),
     };

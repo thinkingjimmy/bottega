@@ -49,6 +49,7 @@ import {
   type ThreadId,
   type RunId,
 } from "@t3tools/contracts/baseSchemas";
+// bottega: Snapshot per-draft Design mode/style selection so failed sends restore it.
 import type { BottegaDesignOptions } from "@t3tools/contracts/bottega";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
