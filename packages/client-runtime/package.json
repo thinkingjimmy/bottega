@@ -320,6 +320,10 @@
       "types": "./src/providerUpdateAll.ts",
       "default": "./src/providerUpdateAll.ts"
     },
+    "./usage-sources": {
+      "types": "./src/usageSources.ts",
+      "default": "./src/usageSources.ts"
+    },
     "./chatgpt-accounts": {
       "types": "./src/chatGptAccounts.ts",
       "default": "./src/chatGptAccounts.ts"

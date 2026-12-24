@@ -47,6 +47,8 @@ export function EnvironmentMatrix<Row extends MatrixRow>(props: {
     row: Row,
   ) => { readonly tone: MatrixNote["tone"]; readonly text: string | Msg } | null;
   readonly onOpen: (row: Row) => void;
+  // bottega: Allow UsageSourcesSection and TextGeneratorsSection to title an EnvironmentMatrix without pulling in unapproved Sharing & access commits.
+  readonly title?: string;
   readonly footer?: string | undefined;
   readonly children?: ReactNode;
 }) {
@@ -63,11 +65,18 @@ export function EnvironmentMatrix<Row extends MatrixRow>(props: {
           environments.length,
           (fontScale * fontSize) / MOBILE_TYPOGRAPHY.body.fontSize,
         );
+  const labelled = column !== null;
   return (
     <View className="gap-2" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-      {column === null ? null : <ColumnHeader environments={environments} column={column} />}
+      {labelled ? (
+        <ColumnHeader environments={environments} column={column} title={props.title} />
+      ) : null}
       {width === 0 ? null : (
-        <SettingsSection separated {...(props.footer ? { footer: props.footer } : {})}>
+        <SettingsSection
+          separated
+          {...(props.title === undefined || labelled ? {} : { title: props.title })}
+          {...(props.footer ? { footer: props.footer } : {})}
+        >
           {rows.map((row) => {
             const label = matrixRowLabel(row, environments, m);
             const onPress = () => props.onOpen(row);
@@ -110,19 +119,24 @@ export function EnvironmentMatrix<Row extends MatrixRow>(props: {
 function ColumnHeader(props: {
   readonly environments: ReadonlyArray<MatrixEnvironment>;
   readonly column: number;
+  readonly title: string | undefined;
 }) {
   const labels = matrixColumnLabels(props.environments);
   return (
-    // Every row already says each environment's name with its state.
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      className="flex-row items-start pl-4 pr-1"
-    >
-      <View className="flex-1" />
+    <View className="flex-row items-start pl-4 pr-1">
+      <View className="min-w-0 flex-1 self-end">
+        {props.title === undefined ? null : (
+          <Text textRole="footnote" className="font-t3-medium text-foreground-muted">
+            {props.title}
+          </Text>
+        )}
+      </View>
       {props.environments.map((environment, index) => (
+        // Every row already says each environment's name with its state.
         <View
           key={environment.environmentId}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
           className="items-center gap-1"
           style={{ width: props.column }}
         >
