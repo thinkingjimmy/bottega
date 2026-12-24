@@ -1160,6 +1160,14 @@
     "./preview/epub-location": {
       "types": "./src/preview/epubLocation.ts",
       "default": "./src/preview/epubLocation.ts"
+    },
+    "./thread-message-jump": {
+      "types": "./src/threadMessageJump.ts",
+      "default": "./src/threadMessageJump.ts"
+    },
+    "./html-render-citation": {
+      "types": "./src/htmlRenderCitation.ts",
+      "default": "./src/htmlRenderCitation.ts"
     }
   },
   "scripts": {

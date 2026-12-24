@@ -2,6 +2,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   HTML_RENDER_COLUMN_WIDTH,
+  HTML_RENDER_SELECTION_PARAM,
   htmlRenderFileName,
   htmlRenderFitHeight,
   type HtmlRenderReference,
@@ -30,7 +31,15 @@ import { HtmlRenderDialog } from "./HtmlRenderDialog";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+function previewRemoteSrc(url: string) {
+  const src = new URL(url, window.location.href);
+  src.searchParams.set(HTML_RENDER_SELECTION_PARAM, "");
+  return src.href;
+}
+
 export function HtmlRenderFrame(props: {
+  readonly onAskInSideChat?: ((text: string) => boolean) | undefined;
+  readonly onCite?: ((text: string) => boolean) | undefined;
   readonly environmentId: EnvironmentId;
   readonly htmlRender: HtmlRenderReference;
   readonly threadRef: ScopedThreadRef | undefined;
@@ -81,10 +90,14 @@ export function HtmlRenderFrame(props: {
       {cached.resolved !== null ? (
         <>
           <HtmlRenderDocument
-            src={cached.resolved.kind === "remote" ? cached.resolved.url : undefined}
+            src={
+              cached.resolved.kind === "remote" ? previewRemoteSrc(cached.resolved.url) : undefined
+            }
             srcDoc={cached.resolved.kind === "html" ? cached.resolved.html : undefined}
             title={title}
             threadRef={props.threadRef}
+            onAskInSideChat={props.onAskInSideChat}
+            onCite={props.onCite}
             className={cn("block size-full", !frameLoaded && "opacity-0")}
             containScroll
             awaitingHeight={knownHeight === undefined}
@@ -137,6 +150,8 @@ export function HtmlRenderFrame(props: {
               srcDoc={expandedSource.kind === "html" ? expandedSource.html : undefined}
               htmlRender={props.htmlRender}
               threadRef={props.threadRef}
+              onAskInSideChat={props.onAskInSideChat}
+              onCite={props.onCite}
               onClose={() => setExpandedSource(null)}
             />
           ) : null}

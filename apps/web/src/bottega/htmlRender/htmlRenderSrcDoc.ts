@@ -7,6 +7,7 @@
 import {
   HTML_RENDER_CONTAIN_SCROLL_FRAGMENT,
   HTML_RENDER_ESCAPE_SCRIPT,
+  HTML_RENDER_SELECTION_SCRIPT,
   htmlRenderThemeFragment,
   type HtmlRenderTheme,
 } from "@t3tools/shared/htmlRender";
@@ -44,11 +45,13 @@ export function prepareHtmlRenderSrcDoc(
     readonly theme: HtmlRenderTheme;
     readonly containScroll?: boolean | undefined;
     readonly fullscreen?: boolean | undefined;
+    readonly selection?: boolean | undefined;
   },
 ): string {
   const fragment = `${htmlRenderThemeFragment(options.theme)}${options.containScroll ? HTML_RENDER_CONTAIN_SCROLL_FRAGMENT : ""}`;
   const escapedFragment = JSON.stringify(fragment).replace(/</g, "\\u003c");
   const hashInitScript = `<script>try{location.hash=${escapedFragment};}catch(e){}</script>`;
   const prepared = insertHeadScript(html, hashInitScript);
-  return options.fullscreen ? `${prepared}${HTML_RENDER_ESCAPE_SCRIPT}` : prepared;
+  const trailingScripts = `${options.fullscreen ? HTML_RENDER_ESCAPE_SCRIPT : ""}${options.selection ? HTML_RENDER_SELECTION_SCRIPT : ""}`;
+  return trailingScripts ? `${prepared}${trailingScripts}` : prepared;
 }

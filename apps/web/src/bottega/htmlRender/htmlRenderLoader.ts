@@ -26,6 +26,7 @@ import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { htmlRenderNeedsIndependentCsp } from "@t3tools/shared/bottega/htmlRenderCsp";
 import {
   HTML_RENDER_FULLSCREEN_PARAM,
+  HTML_RENDER_SELECTION_PARAM,
   htmlRenderFileName,
   type HtmlRenderReference,
 } from "@t3tools/shared/htmlRender";
@@ -329,6 +330,7 @@ export function useCachedHtmlRender(
         : await refreshRemoteUrl().catch(() => null);
     if (url === null) return null;
     const fullscreenUrl = new URL(url, window.location.href);
+    fullscreenUrl.searchParams.set(HTML_RENDER_SELECTION_PARAM, "");
     fullscreenUrl.searchParams.set(HTML_RENDER_FULLSCREEN_PARAM, "");
     return { kind: "remote", url: fullscreenUrl.href };
   };
