@@ -89,7 +89,8 @@ export function SpaceProjectShelf({
           {projects.projectCount}
         </span>
       </div>
-      <div className="grid grid-cols-3 gap-x-1 gap-y-1.5 @max-[270px]:grid-cols-2 @min-[480px]:gap-x-2.5 @min-[860px]:grid-cols-5">
+      {/* Each two-track repeat occupies one preview column, including the inner gap. */}
+      <div className="grid grid-cols-3 gap-x-1 gap-y-1.5 [--tile-min:calc((var(--preview-min)-var(--preview-gap))/2)] @max-[270px]:grid-cols-2 @min-[522px]:grid-cols-[repeat(auto-fill,minmax(var(--tile-min),1fr)_minmax(var(--tile-min),1fr))] @min-[522px]:gap-x-(--preview-gap)">
         {projects.populated.map((entry) => (
           <button
             key={entry.key}

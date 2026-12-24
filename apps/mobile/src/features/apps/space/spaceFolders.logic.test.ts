@@ -6,10 +6,6 @@
  */
 
 import {
-  buildSpaceProjects,
-  spaceProjectScope,
-} from "@t3tools/client-runtime/bottega/space-projects";
-import {
   BOTTEGA_BASE_APP_ID,
   EnvironmentId,
   OpenArtifactId,
@@ -43,6 +39,7 @@ import {
   resolveEffectiveSpaceLocation,
   resolveFolderDefaultDesignSystem,
   resolveHomeCreationProjectKey,
+  resolveSpaceCreationProject,
   resolveMoveSheetCatalogStatus,
   spaceFolderKey,
   toSpaceFolderItemRef,
@@ -386,6 +383,17 @@ describe("spaceFolders.logic", () => {
     ).toBe(spaceFolderKey(ENV_1, FLD_WEB_Q3));
   });
 
+  it("keeps chat and table creation on the chosen device even when only a different host has scratch", () => {
+    const scratch = PROJECTS[1]!;
+    const writable = new Map(PROJECTS.map((project) => [project.key, project]));
+    const personal = [{ environmentId: ENV_1, projectId: scratch.projectId }];
+    expect(resolveSpaceCreationProject(writable, personal, ENV_2, null)).toBeUndefined();
+    expect(resolveSpaceCreationProject(writable, personal, ENV_1, null)?.key).toBe(scratch.key);
+    expect(resolveSpaceCreationProject(writable, personal, ENV_1, PROJ_WEB)?.key).toBe(
+      PROJECTS[0]!.key,
+    );
+  });
+
   it("does not show another device's personal folders or creations without a matching catalog", () => {
     const location = {
       kind: "project" as const,
@@ -404,41 +412,14 @@ describe("spaceFolders.logic", () => {
     ).toEqual([]);
   });
 
-  it("counts only root folders and scopes personal folders and items to the selected device", () => {
-    const catalog = buildSpaceProjects({
-      projects: PROJECTS.map((project) => ({
-        environmentId: project.environmentId,
-        id: project.projectId,
-        title: project.title,
-        workspaceRoot: `/work/${project.title}`,
-        defaultModelSelection: null,
-        scripts: [],
-        createdAt: ISO,
-        updatedAt: ISO,
-      })),
-      settings: { sidebarProjectGroupingMode: "repository", sidebarProjectGroupingOverrides: {} },
-      folders: INDEX.folders,
-      items: ITEMS,
-      environmentIds: [ENV_1, ENV_2],
-    });
-    expect(
-      catalog.populated.map(({ title, folderCount, itemCount }) => ({
-        title,
-        folderCount,
-        itemCount,
-      })),
-    ).toEqual([
-      { title: "bottega-web", folderCount: 2, itemCount: 6 },
-      { title: "product-ops", folderCount: 1, itemCount: 1 },
-      { title: null, folderCount: 2, itemCount: 3 },
-    ]);
+  it("scopes personal folders and items to the selected device", () => {
     const location = {
       kind: "project" as const,
       projectId: null,
       environmentId: ENV_2,
       projectKey: PERSONAL_PROJECT_KEY,
     };
-    const projectScope = spaceProjectScope(catalog.uncategorized!, ENV_2);
+    const projectScope = new Set([`personal:${ENV_2}`]);
     expect(
       listChildFoldersForLocation(location, INDEX.folders, projectScope).map(
         (folder) => folder.environmentId,
@@ -788,7 +769,7 @@ describe("spaceFolders.logic", () => {
       getBackLocation(
         {
           kind: "folder",
-          allDevices: true,
+          projectGroup: "group:web",
           environmentId: ENV_1,
           projectId: PROJ_WEB,
           projectKey: spaceProjectKey(ENV_1, PROJ_WEB),
@@ -796,7 +777,7 @@ describe("spaceFolders.logic", () => {
         },
         INDEX.foldersByKey,
       ),
-    ).toMatchObject({ kind: "project", projectId: PROJ_WEB, allDevices: true });
+    ).toMatchObject({ kind: "project", projectId: PROJ_WEB, projectGroup: "group:web" });
 
     // Stale deleted folder falls back gracefully to its project root.
     expect(

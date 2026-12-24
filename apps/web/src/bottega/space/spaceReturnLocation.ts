@@ -16,7 +16,7 @@ const isSpaceFolderId = Schema.is(SpaceFolderId);
 export interface SpaceRouteSearch {
   readonly environmentId?: EnvironmentId | undefined;
   readonly projectId?: ProjectId | undefined;
-  readonly allDevices?: true | undefined;
+  readonly projectGroup?: string | undefined;
   readonly personal?: true | undefined;
   readonly folderId?: SpaceFolderId | undefined;
 }
@@ -24,7 +24,7 @@ export interface SpaceRouteSearch {
 export interface SpaceReturnSearchParams {
   readonly spaceEnv?: EnvironmentId | undefined;
   readonly spaceProjectId?: ProjectId | undefined;
-  readonly spaceAllDevices?: true | undefined;
+  readonly spaceProjectGroup?: string | undefined;
   readonly spacePersonal?: true | undefined;
   readonly spaceFolderId?: SpaceFolderId | undefined;
 }
@@ -33,13 +33,13 @@ export type SpaceRouteLocation =
   | { readonly kind: "home" }
   | {
       readonly kind: "project";
-      readonly allDevices?: true;
+      readonly projectGroup?: string;
       readonly environmentId: EnvironmentId;
       readonly projectId: ProjectId | null;
     }
   | {
       readonly kind: "folder";
-      readonly allDevices?: true;
+      readonly projectGroup?: string;
       readonly environmentId: EnvironmentId;
       /** Undefined when the URL specified folderId without projectId or personal=true. */
       readonly projectId?: ProjectId | null | undefined;
@@ -52,7 +52,7 @@ export function parseSpaceRouteLocation(
 ): SpaceRouteLocation {
   const envId = search.environmentId ?? primaryEnvironmentId;
   if (!envId) return { kind: "home" };
-  const scope = search.allDevices ? { allDevices: true as const } : {};
+  const scope = search.projectGroup ? { projectGroup: search.projectGroup } : {};
   if (search.folderId) {
     const projectId: ProjectId | null | undefined = search.personal
       ? null
@@ -87,7 +87,7 @@ export function spaceLocationToSearch(
     ...(location.environmentId === primaryEnvironmentId
       ? {}
       : { environmentId: location.environmentId }),
-    ...(location.allDevices ? { allDevices: true as const } : {}),
+    ...(location.projectGroup ? { projectGroup: location.projectGroup } : {}),
   };
   const projectSearch =
     location.projectId === null ? { personal: true as const } : { projectId: location.projectId };
@@ -101,8 +101,8 @@ export function validateSpaceReturnParams(value: Record<string, unknown>): Space
   return {
     ...(isEnvironmentId(value.spaceEnv) ? { spaceEnv: value.spaceEnv } : {}),
     ...(isProjectId(value.spaceProjectId) ? { spaceProjectId: value.spaceProjectId } : {}),
-    ...(value.spaceAllDevices === true || value.spaceAllDevices === "true"
-      ? { spaceAllDevices: true as const }
+    ...(typeof value.spaceProjectGroup === "string" && value.spaceProjectGroup.length > 0
+      ? { spaceProjectGroup: value.spaceProjectGroup }
       : {}),
     ...(value.spacePersonal === true || value.spacePersonal === "true"
       ? { spacePersonal: true as const }
@@ -115,7 +115,7 @@ export function spaceSearchToReturnParams(search: SpaceRouteSearch): SpaceReturn
   return {
     ...(search.environmentId !== undefined ? { spaceEnv: search.environmentId } : {}),
     ...(search.projectId !== undefined ? { spaceProjectId: search.projectId } : {}),
-    ...(search.allDevices ? { spaceAllDevices: true as const } : {}),
+    ...(search.projectGroup ? { spaceProjectGroup: search.projectGroup } : {}),
     ...(search.personal ? { spacePersonal: true as const } : {}),
     ...(search.folderId !== undefined ? { spaceFolderId: search.folderId } : {}),
   };
@@ -132,7 +132,7 @@ export function returnParamsToSpaceSearch(params: SpaceReturnSearchParams): Spac
   return {
     ...(params.spaceEnv !== undefined ? { environmentId: params.spaceEnv } : {}),
     ...(params.spaceProjectId !== undefined ? { projectId: params.spaceProjectId } : {}),
-    ...(params.spaceAllDevices ? { allDevices: true as const } : {}),
+    ...(params.spaceProjectGroup ? { projectGroup: params.spaceProjectGroup } : {}),
     ...(params.spacePersonal ? { personal: true as const } : {}),
     ...(params.spaceFolderId !== undefined ? { folderId: params.spaceFolderId } : {}),
   };

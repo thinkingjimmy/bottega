@@ -34,13 +34,13 @@ export type SpaceLocation =
   | { readonly kind: "home" }
   | {
       readonly kind: "project";
-      readonly allDevices?: true;
+      readonly projectGroup?: string;
       readonly environmentId: EnvironmentId;
       readonly projectId: ProjectId | null;
     }
   | {
       readonly kind: "folder";
-      readonly allDevices?: true;
+      readonly projectGroup?: string;
       readonly environmentId: EnvironmentId;
       readonly projectId: ProjectId | null;
       readonly folderId: SpaceFolderId;
@@ -416,6 +416,8 @@ export function filterSpaceItemsForLocation(input: {
       ? getDescendantFolderIds(folderIndex, location.environmentId, location.folderId)
       : null;
     scopedItems = items.filter((item) => {
+      if (isSearching && searchProjectScope && projectScope)
+        return projectScope.has(spaceRootKey(item));
       if (item.environmentId !== location.environmentId) return false;
       if (item.projectId !== location.projectId) return false;
       const folder = getFolderForItem(folderIndex, item);

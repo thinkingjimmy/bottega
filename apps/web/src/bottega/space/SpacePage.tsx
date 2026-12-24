@@ -347,7 +347,9 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const isUnresolvedFolder = unresolvedFolderStatus !== null;
 
   const parentScope =
-    rawLocation.kind !== "home" && rawLocation.allDevices ? { allDevices: true as const } : {};
+    rawLocation.kind !== "home" && rawLocation.projectGroup
+      ? { projectGroup: rawLocation.projectGroup }
+      : {};
   const location: SpaceLocation =
     rawLocation.kind === "folder"
       ? matchedFolder !== null
@@ -413,12 +415,15 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const {
     currentProject,
     currentDevice,
+    selectedProject,
     projectScope,
     showDevice,
     creationRoots,
     personalBaseRoots,
   } = resolveSpaceProjectView(catalog, location, filters.projectKey);
   const currentProjectRecord = currentProject?.project;
+  const creationProjectKey =
+    isHome && selectedProject?.projectId ? spaceRootKey(selectedProject) : filters.projectKey;
   const pickerKeys =
     creationRoots.length > 1 ? new Set(creationRoots.map(spaceRootKey)) : undefined;
   const creationRoot = creationRoots[0];
@@ -427,9 +432,11 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
     const entry = catalog.byRoot.get(spaceRootKey({ environmentId, projectId }));
     return entry ? (entry.title ?? gt`Uncategorized`) : (projectId ?? gt`Uncategorized`);
   }
-  const currentProjectLabel = currentEnvironmentId
-    ? resolveProjectLabel(currentEnvironmentId, currentProjectId)
-    : "";
+  const currentProjectLabel = currentProject
+    ? (currentProject.title ?? gt`Uncategorized`)
+    : currentEnvironmentId
+      ? resolveProjectLabel(currentEnvironmentId, currentProjectId)
+      : "";
 
   function openProject(project: SpaceProject, device: EnvironmentId | null) {
     const root = device ? project.roots.find((entry) => entry.environmentId === device) : project;
@@ -438,7 +445,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
       kind: "project" as const,
       environmentId: root.environmentId,
       projectId: root.projectId,
-      ...(device === null && project.devices.length > 1 ? { allDevices: true as const } : {}),
+      ...(device === null ? { projectGroup: project.key } : {}),
     };
     if (isProjectRoot) {
       onLocationChange(next, { replace: true });
@@ -693,7 +700,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
         filters.projectKey !== "all"
           ? filters.projectKey === "personal" && primaryEnvironmentId
             ? `personal:${primaryEnvironmentId}`
-            : filters.projectKey
+            : creationProjectKey
           : lastUsedProjectKey || undefined;
       setFolderForm({
         mode: "create",
@@ -776,9 +783,14 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
           environmentId: creationRoot?.environmentId ?? currentEnvironmentId,
           projectId: creationRoot ? creationRoot.projectId : currentProjectId,
           pickerKeys,
-          baseKeys: personalBaseRoots.length
-            ? new Set(personalBaseRoots.map(spaceRootKey))
-            : undefined,
+          baseKeys:
+            currentProjectId === null
+              ? new Set(
+                  personalBaseRoots
+                    .filter((root) => writableEnvironmentIds.has(root.environmentId))
+                    .map(spaceRootKey),
+                )
+              : undefined,
           projectLabel: currentProjectLabel,
           folder: currentFolder,
         }
@@ -946,7 +958,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
         )}
 
         <SpaceCreateMenu
-          projectKey={filters.projectKey}
+          projectKey={creationProjectKey}
           disabled={isUnresolvedFolder || (isProjectRoot && !currentProject)}
           catalogPending={pending}
           folderEnvironmentStatusById={environmentStatusById}
@@ -960,7 +972,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
       </WorkspacePageHeader>
 
       <main className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto px-5 pt-2 pb-10 sm:px-9">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 [--preview-gap:1.125rem] [--preview-min:252px]">
           {isUnresolvedFolder ? (
             <section
               data-space-unresolved-folder={unresolvedFolderStatus}
@@ -1354,7 +1366,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                   {/* Feed Content */}
                   {visibleItems.length > 0 ? (
                     layout === "grid" ? (
-                      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(252px,100%),1fr))] gap-4.5">
+                      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(var(--preview-min),100%),1fr))] gap-(--preview-gap)">
                         {visibleItems.map((item) => {
                           const typeId = item.kind === "base" ? "base" : item.type;
                           const meta = SPACE_TYPE_META[typeId];

@@ -7,7 +7,11 @@
 
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import type { EnvironmentProject } from "../state/models.ts";
-import { buildProjectGroups, type ProjectGroupingSettings } from "../state/projectGrouping.ts";
+import {
+  buildProjectGroups,
+  derivePhysicalProjectKey,
+  type ProjectGroupingSettings,
+} from "../state/projectGrouping.ts";
 
 export { emptyProjectsArt, uncategorizedArt } from "./spaceFolderArtwork.ts";
 
@@ -76,6 +80,7 @@ export function buildSpaceProjects(input: {
   for (const folder of input.folders) if (folder.parentId === null) count(folder, "folders");
 
   const byRoot = new Map<string, SpaceProject>();
+  const byGroup = new Map<string, SpaceProject>();
   const populated: SpaceProject[] = [];
   const empty: SpaceProject[] = [];
 
@@ -84,6 +89,7 @@ export function buildSpaceProjects(input: {
     roots: readonly SpaceRoot[],
     title: string | null,
     project: EnvironmentProject | null,
+    key = primary.projectId === null ? "personal" : spaceRootKey(primary),
   ) {
     const devices = new Map<EnvironmentId, number>();
     let itemCount = 0;
@@ -96,7 +102,7 @@ export function buildSpaceProjects(input: {
     }
     const result: SpaceProject = {
       ...primary,
-      key: primary.projectId === null ? "personal" : spaceRootKey(primary),
+      key,
       title,
       project,
       roots,
@@ -107,6 +113,7 @@ export function buildSpaceProjects(input: {
         itemCount: count,
       })),
     };
+    byGroup.set(key, result);
     for (const root of roots) byRoot.set(spaceRootKey(root), result);
     return result;
   }
@@ -120,13 +127,15 @@ export function buildSpaceProjects(input: {
     settings: input.settings,
     preferredEnvironmentId: input.preferredEnvironmentId ?? null,
   });
-  for (const { representative, memberProjectRefs, label } of groups) {
+  for (const { key, representative, memberProjectRefs, label } of groups) {
     addProject(
       group(
         { environmentId: representative.environmentId, projectId: representative.id },
         memberProjectRefs,
         label,
         representative,
+        // Physical sidebar keys include a local path. Only repository identities belong in URLs.
+        key === derivePhysicalProjectKey(representative) ? undefined : `group:${key}`,
       ),
     );
   }
@@ -164,7 +173,7 @@ export function buildSpaceProjects(input: {
   empty.sort(byTitle);
   const projectCount = populated.length + empty.length;
   if (uncategorized) populated.push(uncategorized);
-  return { populated, empty, projectCount, uncategorized, byRoot };
+  return { populated, empty, projectCount, uncategorized, byRoot, byGroup };
 }
 
 export type SpaceProjects = ReturnType<typeof buildSpaceProjects>;
@@ -175,7 +184,7 @@ type SpaceViewLocation =
       readonly kind: "project" | "folder";
       readonly environmentId?: EnvironmentId;
       readonly projectId: ProjectId | null;
-      readonly allDevices?: true;
+      readonly projectGroup?: string;
     };
 
 // A folder always belongs to one physical root, even when entered from All devices.
@@ -184,42 +193,49 @@ export function resolveSpaceProjectView(
   location: SpaceViewLocation,
   filterKey: string,
 ) {
+  const physical =
+    location.kind !== "home" && location.environmentId
+      ? catalog.byRoot.get(
+          spaceRootKey({ environmentId: location.environmentId, projectId: location.projectId }),
+        )
+      : undefined;
+  // Only All can follow a different checkout when the previous device goes offline.
   const currentProject =
     location.kind === "home"
       ? undefined
-      : location.environmentId
-        ? catalog.byRoot.get(
-            spaceRootKey({ environmentId: location.environmentId, projectId: location.projectId }),
-          )
-        : location.projectId === null
-          ? (catalog.uncategorized ?? undefined)
-          : undefined;
-  const multipleDevices = location.kind === "project" && (currentProject?.devices.length ?? 0) > 1;
+      : (physical ??
+        (location.projectGroup ? catalog.byGroup.get(location.projectGroup) : undefined));
   const currentDevice =
-    multipleDevices && !location.allDevices ? (location.environmentId ?? null) : null;
+    location.kind !== "home" && !location.projectGroup ? (location.environmentId ?? null) : null;
   const selectedProject =
     location.kind === "home"
-      ? catalog.populated.find((project) => project.key === filterKey)
+      ? (catalog.byGroup.get(filterKey) ?? catalog.byRoot.get(filterKey))
       : currentProject;
-  const projectScope =
-    selectedProject && location.kind !== "folder"
-      ? spaceProjectScope(selectedProject, currentDevice)
-      : undefined;
+  const projectScope = selectedProject
+    ? spaceProjectScope(selectedProject, currentDevice)
+    : undefined;
   const roots =
-    location.kind === "project" && currentProject
-      ? currentProject.roots.filter(
-          (root) => !currentDevice || root.environmentId === currentDevice,
-        )
-      : [];
-  // New standalone artifacts use the personal root. Base tables require a real project ID.
+    currentProject?.roots.filter((root) =>
+      location.kind === "folder"
+        ? root.environmentId === location.environmentId
+        : !currentDevice || root.environmentId === currentDevice,
+    ) ?? [];
   const personal = currentProject?.projectId === null;
   return {
     currentProject,
     currentDevice,
     selectedProject,
     projectScope,
-    showDevice: multipleDevices && currentDevice === null,
-    creationRoots: personal ? roots.filter((root) => root.projectId === null) : roots,
+    showDevice:
+      (currentProject?.devices.length ?? 0) > 1 &&
+      currentDevice === null &&
+      location.kind === "project",
+    creationRoots:
+      location.kind !== "project"
+        ? []
+        : personal
+          ? roots.filter((root) => root.projectId === null)
+          : roots,
     personalBaseRoots: personal ? roots.filter((root) => root.projectId !== null) : [],
   };
 }
