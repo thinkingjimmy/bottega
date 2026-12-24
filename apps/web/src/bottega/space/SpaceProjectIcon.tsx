@@ -33,7 +33,13 @@ export function SpaceFolderIcon({
 }) {
   return (
     <span className={cn("inline-flex shrink-0 items-center justify-center", className)}>
-      <img alt="" draggable={false} src={folderImages[kind]} className="size-full scale-[1.16]" />
+      {/* Both illustrations draw 118 units of artwork inside a 128-unit canvas. */}
+      <img
+        alt=""
+        draggable={false}
+        src={folderImages[kind]}
+        className="size-full scale-[calc(128/118)]"
+      />
     </span>
   );
 }

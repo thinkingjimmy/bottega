@@ -13,14 +13,15 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
 import { cn } from "~/lib/utils";
 import { SpaceFolderIcon, SpaceProjectIcon } from "./SpaceProjectIcon";
 
+// Extend the hit area into the gutter so the icon and text start at the preview edge.
 const tileClass =
-  "group/tile flex min-w-0 cursor-pointer flex-col items-center rounded-2xl px-0.5 py-3 text-center transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset @min-[480px]:px-1 @min-[480px]:py-4 @min-[860px]:py-4.5";
+  "group/tile -ms-1 flex min-w-0 cursor-pointer flex-col items-start rounded-2xl px-1 py-3 text-start transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset @min-[480px]:py-4 @min-[522px]:-ms-3 @min-[522px]:px-3 @min-[860px]:py-4.5";
 const iconClass =
   "motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover/tile:-translate-y-0.5 motion-safe:group-active/tile:scale-95";
 const titleClass =
   "mt-2.5 line-clamp-2 max-w-full text-xs leading-snug font-medium text-balance wrap-anywhere text-foreground @min-[480px]:text-sm";
 const countClass =
-  "mt-0.5 flex items-center justify-center gap-1 text-xs leading-4 text-muted-foreground tabular-nums";
+  "mt-0.5 flex items-center gap-1 text-xs leading-4 text-muted-foreground tabular-nums";
 
 function ProjectCount({
   project,
@@ -134,6 +135,7 @@ export function SpaceProjectShelf({
               </span>
             </MenuTrigger>
             <MenuPopup
+              align="start"
               surface="solid"
               sideOffset={2}
               className="w-58 min-w-0 [&>div]:max-h-[min(212px,var(--available-height))] [&>div]:overscroll-contain"
