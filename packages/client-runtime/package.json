@@ -328,6 +328,14 @@
       "types": "./src/providerUpdateAll.ts",
       "default": "./src/providerUpdateAll.ts"
     },
+    "./provider-advanced": {
+      "types": "./src/providerAdvanced.ts",
+      "default": "./src/providerAdvanced.ts"
+    },
+    "./scoped-choice": {
+      "types": "./src/scopedChoice.ts",
+      "default": "./src/scopedChoice.ts"
+    },
     "./usage-sources": {
       "types": "./src/usageSources.ts",
       "default": "./src/usageSources.ts"
