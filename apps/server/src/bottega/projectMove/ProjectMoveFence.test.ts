@@ -265,7 +265,8 @@ it.live(
     Effect.gen(function* () {
       const workspaceRoot = yield* makeTempWorkspace("bottega-pm-cold-ro-");
       const blankRoot = yield* makeTempWorkspace("bottega-pm-cold-blank-");
-      const dbPath = NodePath.join(workspaceRoot, ".bottega-test-host.db");
+      const hostDir = yield* makeTempWorkspace("bottega-pm-cold-host-");
+      const dbPath = NodePath.join(hostDir, "host.db");
 
       // Phase 1: create a real Base table in workspaceRoot, then close the layer so no worker is cached.
       const makeLayer = () => {

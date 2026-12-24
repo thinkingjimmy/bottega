@@ -1924,8 +1924,8 @@ const make = Effect.gen(function* () {
                   {
                     projectId: project.project.id,
                     projectTitle: project.project.title,
+                    // bottega: PullRequestListProjectError omits telemetry-only reason field from refused 43328e8f0a6
                     message: repositoryReadError(project.repository, error),
-                    ...(error.reason === "failed" ? {} : { reason: error.reason }),
                   },
                 ],
                 // A continuation keeps its cursor so the next load retries the slice that failed.
