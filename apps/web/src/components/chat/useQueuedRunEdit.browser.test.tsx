@@ -163,6 +163,7 @@ function Harness(props: {
       [{ id: RUN, status: props.runStatus, modelSelection: savedContent("").modelSelection }],
       props.messages,
     ),
+    openQuestionCount: 0,
     promptRef: props.composer?.promptRef ?? { current: "" },
     composerRef: props.composer?.composerRef ?? { current: null },
   });
