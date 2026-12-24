@@ -1079,7 +1079,17 @@ export interface ProviderAdapterSessionRuntime {
     readonly awaited: boolean;
     /** Only a person can end this work, so the thread asks for input instead of showing Working. */
     readonly needsUserAction?: boolean;
-  }) => Effect.Effect<{ readonly matched: ReadonlyArray<string> }, ProviderAdapterError>;
+  }) => Effect.Effect<
+    {
+      readonly matched: ReadonlyArray<string>;
+      /**
+       * Why nothing matched. `foreground_subagent`: the tasks run and were marked, but stop when the
+       * subagent that owns them ends its turn, so they cannot wake it.
+       */
+      readonly unmatchedKind?: "finished" | "never_listed" | "foreground_subagent";
+    },
+    ProviderAdapterError
+  >;
   /**
    * Set when an awaited task holds the provider turn open, so the run stays active and the
    * thread cannot leave Working. Marks with `needsUserAction` are then refused.
