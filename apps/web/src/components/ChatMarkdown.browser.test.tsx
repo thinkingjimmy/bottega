@@ -463,7 +463,7 @@ it("highlights an inline-code path inside a link label as written", async () => 
   const markdown = "See [`/tmp/a.ts`](https://example.com) then `/tmp/a.ts`";
   await using _screen = await render(
     <div ref={readAloudHighlightRoot("reply")}>
-      <ChatMarkdown cwd="/tmp/project" text={markdown} speechOffsets />
+      <ChatMarkdown cwd="/tmp/project" text={markdown} />
     </div>,
   );
   const reading = readAloudController.start("reply", markdown, {

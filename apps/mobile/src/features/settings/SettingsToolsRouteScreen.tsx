@@ -50,7 +50,7 @@ import { SettingsSection } from "./components/SettingsSection";
 import { useSettingsEnvironmentFilter, type SettingsTarget } from "./settings-environment-filter";
 
 /**
- * Settings → Tools, as on web: each environment's own MCP servers with the sign-ins T3 holds for
+ * Settings → Tools, as on web: each environment's own MCP servers with the sign-ins Bottega holds for
  * them, and the servers its agents load from their own configs. Adding and editing a server stay
  * on web and desktop.
  */
@@ -492,7 +492,7 @@ function AgentMcpServerSection(props: {
     );
   }
   const servers = sortAgentMcpServers(query.data.servers, settings.mcpServers);
-  // A disabled server may come from a file T3 doesn't read, such as a plugin's.
+  // A disabled server may come from a file Bottega doesn't read, such as a plugin's.
   const found = new Set(query.data.servers.map((server) => server.name));
   const unlisted = settings.disabledAgentMcpServers.filter(
     (name) => isOff(name) && !found.has(name),
@@ -527,7 +527,7 @@ function AgentMcpServerSection(props: {
               off
                 ? undefined
                 : added
-                  ? gt({ context: "agent MCP server already added to T3 Code" })`Added`
+                  ? gt({ context: "agent MCP server already added to Bottega" })`Added`
                   : server.transport === undefined
                     ? gt({ context: "agent MCP server uses unsupported transport" })`Unsupported`
                     : undefined

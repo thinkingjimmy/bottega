@@ -36,7 +36,7 @@ export type McpSignInTarget =
       readonly providerThreadId: ProviderThreadId;
       readonly server: string;
     }
-  /** One of the environment's own servers, signed in from Settings → Tools; T3 keeps it. */
+  /** One of the environment's own servers, signed in from Settings → Tools; Bottega keeps it. */
   | { readonly gateway: true; readonly server: string };
 
 /**

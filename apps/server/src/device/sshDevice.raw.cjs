@@ -1,4 +1,4 @@
-// oxlint-disable t3code/no-global-process-runtime -- The SSH host runs this script without T3 dependencies.
+// oxlint-disable t3code/no-global-process-runtime -- The SSH host runs this script without Bottega dependencies.
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");

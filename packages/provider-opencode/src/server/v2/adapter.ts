@@ -4950,7 +4950,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         toAdd,
         Effect.fnUntraced(function* ({ server, mcp }) {
           // One start at a time: a second one beside it could connect the server twice.
-          // Its settings stay the same meanwhile: T3 reads them only when it attaches the thread.
+          // Its settings stay the same meanwhile: Bottega reads them only when it attaches the thread.
           if (mcp.start === undefined || mcp.start.fiber.pollUnsafe() !== undefined) {
             // OpenCode adds one server of a directory at a time and connects it before the next, so
             // one that hangs would hold up all others. Added disabled, each connects on its own.

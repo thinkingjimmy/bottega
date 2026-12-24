@@ -219,6 +219,7 @@
   ],
   "019717b4c58809c6": ["'", ["name"], "' é grande demais para anexar, mesmo após a compressão."],
   "01988d83c978dcb0": "Tente citar a seleção depois que a conexão ou a resposta pendente for resolvida.",
+  "01a419e11bbdf6df": "Adicionar máquina",
   "01a5a4203bb508e0": ["Executando ", ["program"]],
   "01ae2533bad86ff9": "De sua autoria",
   "01ae7bfcc27aa6eb": "Texto de atualização",
@@ -897,6 +898,7 @@
   "08dfe6dcf5ae8c40": "Usar um checkout específico",
   "08e2a3703f431839": "Redefinir o contraste para o padrão",
   "08e4f118ba567126": "Aguardando nova tentativa",
+  "08ea1663a3af10a2": "O Bottega não conseguiu verificar o certificado TLS do servidor MCP ao consultar as opções de login. Se você usa uma autoridade certificadora privada, defina NODE_EXTRA_CA_CERTS com o caminho do arquivo PEM dessa autoridade e reinicie o servidor do Bottega.",
   "08ec49219b8af68b": "Listar esta imagem de disco exige mais de 128 MB de dados.",
   "08edaeb8f59af541": ["Não autenticado · ", ["method"]],
   "08ee131f304c3cfa": "Fazer commit",
@@ -941,7 +943,6 @@
   "09592a930d28bb13": "Servidores",
   "095a31bac63ac346": "Não foi possível atualizar o pull request da thread",
   "095abb3f0fdaa0a3": "Escolha o som reproduzido quando a captura começa.",
-  "09699211838572a5": "Precisa de login",
   "0969a0e94e3a10f3": [
     {
       "c": "Faça upgrade no Bottega account",
@@ -1531,6 +1532,7 @@
   "0e8cd07aef3ac786": "Confirmando pagamento",
   "0e8dde6012141c76": "IDs de tema só podem conter letras minúsculas, números e hífens.",
   "0e8e6c1fcc13f183": "Não foi possível desenhar este slide.",
+  "0e9bbe8311d5a039": "Adicionar máquina ao Bottega Connect?",
   "0e9bcadb0926d4dd": "Não foi possível abrir as Configurações do Sistema.",
   "0ea59749ddaba675": "Move tabelas do Base, anexos, Apps, artefatos e arquivos de um computador para outro online. Conversas antigas ficam somente leitura no computador original.",
   "0eac66517269efa7": "Dados",
@@ -2099,7 +2101,6 @@
   "14f96c8b70800339": "Não foi possível ler as configurações dos seus agentes",
   "15054a99a0bf2e22": "A credencial salva foi recusada.",
   "150fd524f5957957": "Assim, dispositivos na mesma rede podem se conectar com um código de pareamento, sem conta. Ao ativar, o Bottega reinicia uma vez e as tarefas em execução param.",
-  "1513719fec2eab1c": "Conectado",
   "1513a15edb785f58": "Voltar para a execução",
   "15166c1be00d83be": "Indisponível",
   "1517e82329a0bdd1": ["Excluir o branch ", ["branch"], "?"],
@@ -2317,16 +2318,6 @@
   "16bb4da15e24b84c": "Host diagnostics",
   "16c02d4e869171fd": "Contexto compactado",
   "16c4d5f3c37666d0": "Redefinir \"Novos worktrees começam a partir do remoto\" para o padrão",
-  "16c4ec04bb4ced1f": [
-    [
-      "attempt",
-      "plural",
-      {
-        "one": ["Erro do provedor após ", ["progress"], " tentativas"],
-        "other": ["Erro do provedor após ", ["progress"], " tentativas"]
-      }
-    ]
-  ],
   "16c7db717f07a9cc": [
     "Verifique se um proxy reverso na frente de ",
     ["host"],
@@ -2599,7 +2590,6 @@
   "19df05d390e2c3ae": "Mostrar todos os projetos",
   "19e2a9ff13a49122": "Voz",
   "19eaab0f8c742cb5": "A resposta citada não está disponível",
-  "19eb5d33bba23381": "O Gateway MCP está desativado, então os agentes não usam estes logins.",
   "19f2cd6eba241fe0": "Branch atualizado com o branch base",
   "19f516bedbfd712b": ["Não foi possível ler esta thread por ", ["via"]],
   "19fd1473d84aba97": "Escolher ícone do projeto",
@@ -3673,6 +3663,7 @@
     ", com uma thread aberta nele."
   ],
   "24d6ed67b6dcbe09": "Arquivos",
+  "24d9cbd49d4a3685": "A conexão caiu antes de isto terminar.",
   "24e2372c24823798": "Escolher data para adiar",
   "24ea0f1c7bd46287": "Merge automático (merge fast-forward)",
   "24eea689f67a94a3": "Workflow iniciado",
@@ -3823,6 +3814,16 @@
   "2628614d596fcd69": "Reiniciar e desativar",
   "262b629fedc268a3": "Verde-azulado",
   "26385d745de3bcb3": "Rolar o navegador de pré-visualização",
+  "263afa19a3ef31de": [
+    [
+      "attempt",
+      "plural",
+      {
+        "one": ["Provedor recuperado (", ["progress"], " tentativa)"],
+        "other": ["Provedor recuperado (", ["progress"], " tentativas)"]
+      }
+    ]
+  ],
   "264293d91243f251": [
     "Abrir no ",
     {
@@ -4001,7 +4002,6 @@
   ],
   "27d2e730321e3af4": ["Reabrir ", ["title"]],
   "27e2c59b9e59f246": "Esta conexão não pode importar projetos nem histórico de threads.",
-  "27e7ad8e58037a82": "O Gateway MCP está desativado, então você não pode fazer login aqui.",
   "27eaed50af3b806b": "Esta conexão não pode alterar as configurações do ambiente.",
   "27ed0fe1082a5cd1": [
     [
@@ -4167,6 +4167,7 @@
   "29b296900c01419b": "Configurações de webhook inválidas",
   "29b733563e67f413": "A captura automática não está disponível aqui. Escolha uma janela.",
   "29b81a372276b911": "Trabalhou",
+  "29ba57da72ff00ca": "O Bottega gerencia o login nos servidores MCP HTTP. Se você entrou em outro lugar, entre novamente aqui. Assim que o Bottega identifica as ferramentas, o Claude inicia os servidores de comandos no primeiro uso. Para iniciar um servidor em todas as sessões, acesse Configurações → Ferramentas. As alterações entram em vigor quando o agente é reiniciado.",
   "29d01a21b68f3db0": "Grande",
   "29d8b88c443dab1f": "Atualizados recentemente",
   "29da4b42e31e8c18": "Tema: selecionar",
@@ -6782,7 +6783,6 @@
   "4118e144d24c2659": "Aplicar commits linearmente sobre a branch base",
   "411b3008f0e37e38": "Gerenciar todas as atualizações",
   "41210f99adeeba78": "Exige um segundo clique para confirmar antes de arquivar uma thread.",
-  "412211be51fc42c1": "O Gateway MCP está desativado. Ative-o em Labs para usar logins aqui.",
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
   "4125238369262ae7": "Modelo para mensagens de commit, texto de pull requests e nomes de branches ou bookmarks. Quando desativado, usa o modelo de geração de texto configurado para este ambiente.",
   "4126e9ffcc03ecca": "Aprovar a execução dos workflows",
@@ -6826,6 +6826,15 @@
   "41ac21fdaa637d6d": "A anotação foi mantida sem a captura de tela.",
   "41b352210a46bacd": ["Pasta do projeto não encontrada em ", ["source"]],
   "41b6d988e2415a3f": "Pré-visualização limitada ao primeiro 1 MB. Salve o arquivo para lê-lo por inteiro.",
+  "41bbc658cf19dbe0": [
+    "'",
+    ["name"],
+    "' excede o limite de anexo de ",
+    ["limit"],
+    " MB nesta conexão. Conecte-se por LAN ou Tailscale para anexar arquivos de até ",
+    ["directLimit"],
+    " GB."
+  ],
   "41c978af6006ea19": "Mais agentes no ACP Registry",
   "41d0b1af4ffb4911": [
     "Informe a senha ou o código de verificação exigido por",
@@ -7997,6 +8006,7 @@
   "4c02201b4a55b4e9": "Arquivo a ler",
   "4c036a30f07c7caf": ["Última conexão às ", ["time"]],
   "4c0ada2e443d6ec8": "Faça commit ou stash das alterações locais antes de fazer push.",
+  "4c0c891c91aca1dd": "Não foi possível marcar a thread como não lida",
   "4c0fe26a3113568e": "Reiniciar agora",
   "4c1dd2053f429b07": "Conversa de publicação",
   "4c1fdaa577df7517": "A API da área de transferência não está disponível ao copiar o código do dispositivo.",
@@ -8101,7 +8111,6 @@
   "4cedf35251137750": "Terminal: alternar",
   "4cf9f622f256004d": "Pasta de trabalho ausente",
   "4cfac1a091aae90a": "Tudo concluído",
-  "4cfc9c05b5b568d7": "Outros servidores",
   "4d039d9988e03605": [
     [
       "count",
@@ -8231,16 +8240,6 @@
   "4e8cd5d0917d4178": "este dispositivo",
   "4e9261fd5a8a796f": ["Captura ", ["id"], ": ", ["error"]],
   "4ea34a7a4ea1a5fe": "Tentou verificar os pull requests vinculados",
-  "4eabca0c205a03e4": [
-    [
-      "attempt",
-      "plural",
-      {
-        "one": ["Limite de uso atingido após ", ["progress"], " tentativas"],
-        "other": ["Limite de uso atingido após ", ["progress"], " tentativas"]
-      }
-    ]
-  ],
   "4eb6ec087020ac5a": "Redefinir a confirmação ao desafixar para o padrão",
   "4eb7f15cce666cb4": "Branch excluído",
   "4ec0de91eee41e29": ["Usando o token agent-device desta máquina (", ["signedInAs"], ")."],
@@ -8410,6 +8409,7 @@
   "5002d941c547bd74": "Não foi possível criar o artefato.",
   "500714b9d5155e96": "Uses local memory",
   "500858aa642a94f8": "Configurar, instalar, entrar e atualizar provedores e fontes de uso.",
+  "500ee9f256ddaf2f": "Certificado não confiável",
   "5012753505e77a68": "Entrada",
   "5013d99244264f02": [["environment"], ": só manualmente"],
   "501f7cad16bb6365": "Executada",
@@ -8732,6 +8732,16 @@
   "52c1065afd9755da": "Escrever",
   "52cc0414cbdbfbcf": "integração configuração primeira execução primeiros passos agentes importar projetos",
   "52cc62b0f93983f8": "O host recusou. Verifique se você tem acesso de gravação neste repositório e se essas pessoas ainda têm acesso a ele.",
+  "52d574b7f1eaf3ce": [
+    [
+      "attempt",
+      "plural",
+      {
+        "one": ["Limite de uso atingido após ", ["progress"], " tentativa"],
+        "other": ["Limite de uso atingido após ", ["progress"], " tentativas"]
+      }
+    ]
+  ],
   "52d8225fa570dd7e": "Mesma altura",
   "52d8d9d6e2c07f51": "Falha ao conectar ao host SSH.",
   "52e0f2acd8eefc92": "Imagem anexada",
@@ -9562,6 +9572,15 @@
   "5adbdf76021798f2": "Envia a atividade às notificações móveis e às Live Activities sem o Bottega Connect.",
   "5adbe01453656c71": "Período de uso",
   "5adbfd44f824ee4e": "Acessar esta máquina via",
+  "5adf3c7402df44c8": [
+    "'",
+    ["name"],
+    "' excede o limite de anexo de ",
+    ["limit"],
+    " MB pelo Bottega Connect. Conecte-se por LAN ou Tailscale para anexar arquivos de até ",
+    ["directLimit"],
+    " GB."
+  ],
   "5adf4a9b90f2f182": ["Trabalhou por ", ["duration"]],
   "5adf6b20efd9050f": "Mocks",
   "5ae22d360954ed5e": [
@@ -15216,6 +15235,7 @@
   ],
   "8fd193dc021bfb86": "Cota de uso para modelos de terceiros, como Claude, GPT e Gemini.",
   "8fe52f1fad4a4e9c": "Esta planilha tem texto demais para pré-visualizar.",
+  "8fe865d8891b046f": "O Gateway MCP está desativado. Ative-o em Labs para usar logins aqui.",
   "8fef72f17b8b2003": "Redimensionar a viewport do navegador pela borda esquerda",
   "8ff45796457632f4": ["Thread ", ["id"]],
   "8ff6ca8bac63a92d": "Buscar criações ou tabelas Base",
@@ -16858,6 +16878,16 @@
     ]
   ],
   "a0ad371da6de2f3a": "Agente",
+  "a0b431fe56ba143a": [
+    [
+      "attempt",
+      "plural",
+      {
+        "one": ["Erro do provedor após ", ["progress"], " tentativa"],
+        "other": ["Erro do provedor após ", ["progress"], " tentativas"]
+      }
+    ]
+  ],
   "a0b4a113fd4995d4": "Encaminhadas",
   "a0badd802045c16c": "Indexando arquivos do workspace…",
   "a0d101eb315155fe": "Dica: tente novamente. Se ainda falhar, a causa pode ser diferença de relógio; verifique se data e hora automáticas estão ativadas nos dois dispositivos.",
@@ -17207,6 +17237,7 @@
   "a41005111643191b": "Cross-platform (iOS)",
   "a413c99814db28ad": "Aprovação de hooks de push",
   "a41860df090da07d": "Avançado",
+  "a41f942a5d5544d7": "Precisa de login",
   "a4203e75586b0b84": [
     "Mais ",
     {
@@ -17670,6 +17701,7 @@
       }
     ]
   ],
+  "a86edd84a6619968": "Solicitações de entrada no Bottega Connect",
   "a8719ef28bc70f35": "Quando",
   "a87212dee280b4c9": "Nenhum",
   "a873f2aae7b6ff56": ["O Bottega precisa de ", ["target"], ". Alguns recursos podem falhar."],
@@ -18227,6 +18259,7 @@
   "ad42a5a54e037bcd": "Não foi possível verificar a configuração de captura",
   "ad44ecf88755e999": "Tamanho real da imagem",
   "ad45a833487361a1": ["Pergunta: ", ["question"], " e mais ", ["more"]],
+  "ad480c858a398334": "É executado nesta máquina.",
   "ad4c0dc7cb149010": "Reiniciar e desativar",
   "ad503706e1739f5f": "Redefinir a remoção de créditos de agentes para o padrão",
   "ad54b42fb39e5444": "mover entre controles",
@@ -18520,6 +18553,7 @@
     ]
   ],
   "af8099f1a01cf6f0": [["count"], " more in ", ["project"]],
+  "af82430ae1f4707a": "Mostrar uma notificação quando uma máquina solicitar acesso. Dispensar a notificação ou rejeitar a solicitação silencia novas notificações por 24 horas.",
   "af8cf253663d2106": "Instruções do sistema",
   "af90864d7f8b2f3e": "Configuração compartilhada e scripts desativados",
   "af9108e599eef9ba": "Ocultar árvore de arquivos",
@@ -19807,16 +19841,6 @@
       }
     ]
   ],
-  "bbcaa620cee86923": [
-    [
-      "attempt",
-      "plural",
-      {
-        "one": ["Provedor recuperado (", ["progress"], " tentativas)"],
-        "other": ["Provedor recuperado (", ["progress"], " tentativas)"]
-      }
-    ]
-  ],
   "bbcecf4812943489": "Atualizar",
   "bbdf85f06b8cc315": "O proprietário vê seu nome e aprova cada mensagem antes que o agente a receba.",
   "bbe34284050132a0": "Abrir a thread criada",
@@ -21059,6 +21083,7 @@
   "c79c264491fe6fdf": "Nome de usuário",
   "c7ad0565a997b609": "Verificação noturna de dependências",
   "c7b337b413a0b228": "Pré-visualização fechada.",
+  "c7b3ae5f93e6f973": "Outros servidores",
   "c7b7ceb884664b8e": "Esta mensagem tem um anexo que não pode ser restaurado.",
   "c7b97f0636ba5228": "diretório base pasta navegador caminho home",
   "c7ba21a985fdc9c2": "Pré-visualização: diminuir zoom",
@@ -21537,6 +21562,7 @@
   "cbe8fe54536d2f1a": "Padrão",
   "cbed6044d8606d3d": "Não é possível mover uma pasta para dentro dela mesma",
   "cbf46839bd191a3b": "Após 1 hora",
+  "cbf47c59b0ae22c4": "Conectado",
   "cbf6a6bbc17e75e1": "Mostra um aviso quando outra thread termina, falha ou precisa de uma resposta ou aprovação enquanto o app está em foco.",
   "cbf7bfa25528c7cd": "Reverter os arquivos também desfaz as suas alterações na árvore de trabalho desta conversa.",
   "cbfe160828e3769a": ["Conectando a ", ["computer"], "…"],
@@ -21887,6 +21913,7 @@
       }
     ]
   ],
+  "cf0dbeb129806aeb": "Revisão",
   "cf0eef1386be7820": [
     [
       "status",
@@ -22364,7 +22391,6 @@
   "d3f32dede5097df3": "Não foi possível carregar os vínculos",
   "d3f471b112c784d1": "Filtrar perguntas",
   "d3fcfd3978110b84": "Redefinir o agrupamento de projetos para o padrão",
-  "d40055bd638b0da2": "Os agentes acessam servidores MCP HTTP pelo Bottega, que faz o login neles e mantém o login fora da configuração do agente. Servidores conectados em outro lugar fazem login de novo aqui. Threads abertas mudam quando o agente reinicia.",
   "d401d208d8c246e9": [
     [
       "total",
@@ -23250,6 +23276,7 @@
   "db7559738bc38ba6": "uso de provedores tokens gastos custo de API limites de assinatura",
   "db8a12ebaa37d796": "Mais de 1 MB",
   "db8f903a7fe7f4bc": "Esse pacote de extensão não corresponde à licença anunciada.",
+  "db97f5806fa2df30": "Nome informado",
   "db9a5b6f1dab6330": "concluída",
   "dba14c96f4876016": "O Bottega Connect não está disponível. Tente novamente.",
   "dba32c047867fc75": "Sistema de design",
@@ -23607,7 +23634,6 @@
   "df39fd80b3b9e7e7": "Resultados da pesquisa de configurações",
   "df3ecd16393d3436": ["O Bottega em ", ["host"], " não respondeu"],
   "df402692553d8fd4": "Outras saídas",
-  "df44fd2648fe2216": "Roda nesta máquina; os agentes o iniciam por conta própria.",
   "df473787d3255703": "Libera a memória do modelo no ambiente depois que ele fica ocioso.",
   "df4cf566c6d08a4b": "Importar scripts",
   "df4db48ca02b7737": "Ainda não há criações.",
@@ -24091,6 +24117,7 @@
   "e3c9ceb7fbf1f7e7": "Endpoint de métricas",
   "e3d6dc96e9aef388": ["Permitir que agentes em ", ["device"], " usem este computador"],
   "e3da1d6d6694b748": "Agrupar por repositório",
+  "e3dc3aec2178d44a": "Iniciar a cada sessão do Claude",
   "e3e334ddd37c8ac5": [
     [
       "count",
@@ -24296,6 +24323,7 @@
     }
   ],
   "e686e0ac1986b577": "Ritmo uniforme",
+  "e68dd637d9cfef4e": "O Gateway MCP está desativado, então você não pode fazer login aqui.",
   "e68e472b27c5037c": "Rápido",
   "e6923dd37872e51a": "Cinza",
   "e692e031f82cd6d3": "Editor",
@@ -24939,6 +24967,7 @@
     " de novo para incluí-lo na mensagem."
   ],
   "ebd8fcabd21bedb9": "Somente leitura. Até 50 colunas e 1.024 caracteres por célula. O conteúdo de blobs é omitido.",
+  "ebdbdde697bb064d": "O Gateway MCP está desativado, então os agentes não usam estes logins.",
   "ebe3d7c09c1fc470": ["Atualização ", ["version"], " baixada"],
   "ebfb8b0bf0c186d9": "Limite máximo de cartões de navegador abertos atingido. Minimize ou feche um primeiro.",
   "ec010ae84682fb57": "A instalação do cliente do relay terminou sem um status final.",

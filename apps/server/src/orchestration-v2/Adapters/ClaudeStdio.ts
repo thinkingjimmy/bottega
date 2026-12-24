@@ -120,7 +120,7 @@ const claudeCommands = Effect.fn("ClaudeAdapter.claudeCommands")(function* (
   }
   // The SDK resolves managed files, drop-ins, remote settings and OS policy in CLI order.
   const resolved = yield* Effect.tryPromise({
-    // The CLI may use a different home from the T3 process. Read its user files below.
+    // The CLI may use a different home from the Bottega process. Read its user files below.
     try: () =>
       resolveSettings({
         cwd,
