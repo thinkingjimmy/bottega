@@ -25,7 +25,12 @@ const DIRECT_TOOLS: ReadonlySet<string> = new Set([
   ...Object.values(BOTTEGA_APP_TOOLS),
 ]);
 
-const PROXY_DIRECT_TOOLS: ReadonlySet<string> = new Set([...DIRECT_TOOLS, TOOL_CALL]);
+// Listed because output requests name it: an agent with its own `tool_search` only finds listed tools.
+const PROXY_DIRECT_TOOLS: ReadonlySet<string> = new Set([
+  ...DIRECT_TOOLS,
+  TOOL_CALL,
+  "t3_submit_output",
+]);
 
 const MAX_RESULTS = 10;
 // Antigravity caps inline MCP tool results around 10 KB; stay comfortably under it so JSON schemas never truncate.
