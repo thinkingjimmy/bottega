@@ -1156,6 +1156,10 @@
     "./thread-jump-hints": {
       "types": "./src/threadJumpHints.ts",
       "default": "./src/threadJumpHints.ts"
+    },
+    "./preview/epub-location": {
+      "types": "./src/preview/epubLocation.ts",
+      "default": "./src/preview/epubLocation.ts"
     }
   },
   "scripts": {
