@@ -64,11 +64,10 @@ import {
   waitForComposerDraftsLoaded,
 } from "../../../state/use-composer-drafts";
 import {
-  allowedMergeMethods,
+  allowedPullRequestMergeMethods as allowedMergeMethods,
   canPerformPullRequestAction,
-  MERGE_METHODS,
-  resolveMergeMethod,
-} from "../../pull-requests/pullRequestActions";
+} from "@t3tools/client-runtime/pull-request-actions";
+import { MERGE_METHODS, resolveMergeMethod } from "../../pull-requests/pullRequestActions";
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 import {
   PullRequestAvatar,

@@ -139,7 +139,7 @@ const askPreflight = (
   }).pipe(
     Effect.provideService(HostProcess.Environment, {
       ...env,
-      ...(context === undefined ? {} : { T3_SERVICE_LAUNCHER_CONTEXT: context }),
+      ...(context === undefined ? {} : { BOTTEGA_SERVICE_LAUNCHER_CONTEXT: context }),
     }),
     Effect.provide(Layer.fresh(TestConsole.layer)),
   );
@@ -162,7 +162,7 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
       {},
     ],
     [
-      "`t3 update` in a T3 terminal, after an older launcher timed out",
+      "`t3 update` in a Bottega terminal, after an older launcher timed out",
       "ready",
       { ...launcher, update: timedOut },
       { T3CODE_THREAD_ID: "thread-1" },
@@ -186,7 +186,7 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
       const trial = yield* trialUnderLauncher("/missing/statev2.sqlite", SERVICE_LAUNCHER_PROTOCOL);
       expect(trial !== undefined).toBe(expected);
     }).pipe(
-      Effect.provideService(HostProcess.Environment, { T3_SERVICE_LAUNCHER_CONTEXT: context }),
+      Effect.provideService(HostProcess.Environment, { BOTTEGA_SERVICE_LAUNCHER_CONTEXT: context }),
     ),
   );
 
@@ -212,7 +212,7 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
   );
 
   it.effect.each([
-    ["a local update", undefined, { T3_SERVICE_LAUNCHER_CONTEXT: "" }],
+    ["a local update", undefined, { BOTTEGA_SERVICE_LAUNCHER_CONTEXT: "" }],
     ["the server's request", SERVICE_LAUNCHER_PROTOCOL, undefined],
   ] as const)("the staged preflight of %s gets the right context", ([, protocol, expected]) =>
     Effect.gen(function* () {

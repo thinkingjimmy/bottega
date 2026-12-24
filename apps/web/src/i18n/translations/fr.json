@@ -432,6 +432,20 @@
   "041b79d69a47936f": "Réorienter avec un message en file d’attente",
   "041ee8b4635da2e2": ["Toutes les machines connectées sont déjà sur ", ["label"], "."],
   "04206aff9fdbec11": "Par exemple, ouvrez localhost:3000 sur votre téléphone. Quand ce réglage est désactivé, ces pages sont diffusées sous forme d’images.",
+  "0423fedc1a75d222": [
+    ["workflow"],
+    " · démarré ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
+      }
+    ]
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -484,7 +498,6 @@
     ["path"],
     " passe en premier dans un nouveau terminal. Supprimez-le pour utiliser celui de Bottega."
   ],
-  "0494da6b334ce1dc": [["count"], " j"],
   "04a3ebfb80162c53": "Fusion restreinte",
   "04a84241de5bffb4": "Une session peut durer jusqu’à 115 minutes. Le délai d’inactivité doit être inférieur à la durée maximale de la session.",
   "04abeda4a56d909d": "Autres dépôts...",
@@ -1132,10 +1145,24 @@
     ["tracker"],
     " pour chaque projet. Leurs tickets s'affichent à côté de ceux du dépôt, et les agents créent les nouveaux tickets dans le premier, sauf si vous leur indiquez une autre destination."
   ],
+  "0aa70bdc67e51816": "notification son silencieux fin terminé approbation saisie échec",
   "0ab0a23e9ef2d537": "Commande en échec",
   "0ac46648469c172c": [["used"], " / ", ["total"], " utilisés (", ["percent"], "%)"],
   "0acdabe0cc54abe7": "Suivre le système",
   "0ad343123a7c449b": "L’API Presse-papiers n’est pas disponible pour copier le lien de connexion du fournisseur.",
+  "0ae5631a48a3f69f": [
+    "Mis à jour ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
+      }
+    ]
+  ],
   "0aec0587f838a979": ["Impossible d’activer ou de désactiver la connexion : ", ["cause"]],
   "0aed6e958d5fffcd": "Impossible d’enregistrer la règle de regroupement",
   "0af4a9f87c780f10": "Rétabli",
@@ -3810,7 +3837,6 @@
   "261991dd979b4b5a": "Impossible de copier le lien du prompt",
   "261dc1d79b08bab9": ["Impossible de rediriger le port ", ["port"]],
   "26219f91e1ed3059": ["Depuis ", ["branch"]],
-  "2623428ac6566efa": [["count"], " h"],
   "262507a4a1f27cc2": [
     "Exécution de l’installateur officiel de ",
     ["vendor"],
@@ -3934,6 +3960,7 @@
   "27333e09aaf7ce13": "En attente de la vidéo de l’appareil…",
   "2735bf6ac16b6be7": "Cette page de code du texte enrichi n’est pas prise en charge.",
   "273bbf3c4e0ccbe3": "Chemin relatif",
+  "27418c5d14b935cf": "Utilisez des lettres, des chiffres et des tirets bas, en commençant par une lettre ou un tiret bas.",
   "27462e1470f4846e": "Préparation de la saisie vocale",
   "27476552e042a3c1": ["réveil dans ", ["duration"]],
   "274e087f814611a7": "Voir les instructions",
@@ -5302,6 +5329,7 @@
   "34a4998e4c2bc901": ["L’option ", ["position"], " contient un choix sans valeur."],
   "34a59f5a86403a52": "Impossible de transformer le fil en projet",
   "34a97cfcb55a8a1b": ["Cette app : ", ["failure"]],
+  "34aabf4a37fed1e5": "Ajouter un secret",
   "34b2fc1931b046b5": "Impossible de décoder la police.",
   "34bb5bc6948a02bf": [
     "Impossible de charger l’activité de la ",
@@ -7959,7 +7987,6 @@
   ],
   "4b4f2abe09e6fc61": "Diminuer l’intervalle de fetch Git",
   "4b53176b7af3d87a": "Reporter le fil",
-  "4b560e8031503fc3": "Joindre des fichiers ou un dossier",
   "4b5c5d3580308d43": "Authentification unique (SSO)",
   "4b615738deb70c94": "Tout mettre à jour",
   "4b626d7d63a2f060": "Paramètres de mise à jour auto",
@@ -9360,6 +9387,7 @@
   "58515932773d9d0e": ["Modèles ", ["name"]],
   "58561d3d6e47f44c": "Sélectionner une icône",
   "585ecb69e932ca53": "Trier et filtrer",
+  "5862b59a59f2ffb3": "Votre brouillon restera ici. Si vous oubliez cette tentative, un nouvel envoi ouvrira une autre discussion parallèle.",
   "587680cf8c576047": ["Plus d’actions pour ", ["label"]],
   "5887433c45d03e78": "Fil copié",
   "589c483faad39d4b": [
@@ -10562,6 +10590,7 @@
   "6526628c1a28d2a6": "Le brouillon a changé pendant la préparation de ce message. Relisez-le et renvoyez-le.",
   "652b166e9c350086": "Approbation en attente",
   "652d49a870f94e28": ["Contexte compacté de ", ["before"], " → ", ["after"], " tokens"],
+  "652e3e4292197762": "Seulement quand un fil a besoin de vous",
   "652f4d960cad23e0": "Échec de la reconnexion.",
   "653405e4ed498d9f": "Envoyer",
   "6535a3ef7ba9a4f6": [
@@ -10819,6 +10848,19 @@
   "6776ca527dd2a19f": "Réinitialiser l’icône du projet à la valeur par défaut",
   "6776f9ac91120fcc": [["list"], " +", ["count"], " autres"],
   "67869bdb794465ef": "Résultats de la recherche de fils",
+  "6788f89a9d8b676d": [
+    "demandé ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
+      }
+    ]
+  ],
   "67896b614e2bb340": "Afficher le compte",
   "6793112a0a873441": "Gérer la clé",
   "679bb783fb9f6dc5": "Mettez à jour le serveur Bottega de cet environnement pour parcourir les tickets.",
@@ -11378,6 +11420,7 @@
       }
     ]
   ],
+  "6b9a9acebe42c1e4": "Joindre",
   "6b9b6ebc5d641bc1": "Votre forfait ChatGPT est connecté",
   "6b9d2b7e175ebfa0": "Vérification de l’appartenance à la pile…",
   "6b9de06f6b52d674": "Ordinateur cible",
@@ -11933,6 +11976,7 @@
   "705ed11783a22be1": "Bottega va redémarrer et lancer uniquement le backend WSL. Vos projets côté Windows ne seront pas accessibles tant que vous n’aurez pas désactivé cette option.",
   "70637b2572ccdabd": "Autorisations limitées",
   "706a381ab54273c1": "Aucune connexion dans l’app proposée. Suivez la documentation du fournisseur pour terminer la configuration.",
+  "706af922fb7e59d9": "Ce message contient déjà une clé portant ce nom.",
   "706cecbec562025a": "Approuvée, avant les derniers commits",
   "707019ccc7785f68": "Chargement des refs...",
   "707775b217e0ff0b": "Raccourci d’envoi",
@@ -13269,7 +13313,6 @@
   "7c2614aa89993513": "Échec de la suppression de la saisie du terminal",
   "7c2af1631c00a70c": "Aucune erreur signalée",
   "7c32d550f0146dc8": "Ouvrir les liens dans",
-  "7c3356f5c9b20257": "<1 min",
   "7c34683f9c12650d": "Supprimer la clé…",
   "7c3adb711cde1998": ["Crée ", ["path"]],
   "7c402f91e23efd0d": "En attente d'approbation",
@@ -13733,6 +13776,7 @@
   "809d0e3585ae77f9": "Les fils de sous-agents ne peuvent pas lancer de discussions annexes.",
   "809d74fd98dd8b0f": "Basculer sur une branche de fonctionnalité et continuer",
   "80a405cece3f5468": "Parcours UI",
+  "80a5a5cada75eaa6": "Approbations, questions et échecs. Les tours terminés restent silencieux.",
   "80a67966e7dfb289": "Une erreur s’est produite lors de la copie.",
   "80a98fbe1ba4772d": "Moyenne",
   "80aef62df7099103": "Prévisualiser une page HTML",
@@ -13949,6 +13993,19 @@
     ", puis vous guide pour la connexion."
   ],
   "82da957e7e4f0b27": "Impossible d’arrêter le workflow",
+  "82db057fe2984d62": [
+    "répondu ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
+      }
+    ]
+  ],
   "82e06f1c9780e8ed": [["days"], " j"],
   "82e38af285845cd4": "Chargement du diff...",
   "82f7793c0d231d3a": "Réduire le panneau du terminal",
@@ -14394,6 +14451,19 @@
     ]
   ],
   "87b0b4cbe64e9021": "Mot de passe",
+  "87b26e723e2264c4": [
+    "par vous, ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
+      }
+    ]
+  ],
   "87b62d18b0d19c65": [
     [
       "threads",
@@ -14977,6 +15047,7 @@
   "8cdd7f00d12998d9": "Expire dans un instant",
   "8cebd63fc4c967d5": "Seule l’étape en échec est relancée ; ce qui s’est terminé avant est conservé.",
   "8d085c9ed0273724": "Arrêter tout le flux de travail",
+  "8d152cc8a5489b5d": "Valeur",
   "8d1657c6225e144a": [["target"], " (Déconnecté)"],
   "8d197b81c6f5e184": ["Connexion à ", ["provider"]],
   "8d21a36c50817d28": "Commiter et pousser sur la ref par défaut ?",
@@ -15813,6 +15884,7 @@
   "95e8a42009e3e264": "Cette app ne peut pas basculer : son serveur n’est pas connecté, sa base de données ne peut donc pas être vérifiée.",
   "95edd468c7119d8f": "Impossible de rouvrir la vue",
   "95f022c48452dc26": "Erreur de suppression IndexedDB inconnue",
+  "95f6e6eb39eb739a": "La remise n’est pas confirmée. Le message d’origine peut encore arriver.",
   "95fcf13ff18f4fd5": "Le sélecteur de modèle est désactivé",
   "95fdc73f6ac30759": "L’accès à distance est déjà configuré. Modifiez l’exposition réseau là où le serveur démarre.",
   "9601411b66e0e2a4": "Révoquer tous les autres clients ?",
@@ -16514,6 +16586,19 @@
   ],
   "9d9ffe259f365f53": "Aperçu limité : ce document Word contient trop de balisage auxiliaire.",
   "9da0b636c4316b2a": ["Hérité de « ", ["folder"], " »"],
+  "9da2c420fd6b4f71": [
+    "Demandé ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
+      }
+    ]
+  ],
   "9da717fbc5b08a6d": "Pour votre sécurité, les connexions d’agents ne peuvent pas être approuvées depuis un autre site.",
   "9db16884c1c9d324": "Retour",
   "9db33b41d0c1c895": "En-tête",
@@ -16719,6 +16804,19 @@
   "9f3768c03757283e": "Exit side-by-side & stop added devices",
   "9f3f07294dea7d56": "Activer l’extension",
   "9f42e4d4e7c6d292": "Pull requests associées vérifiées",
+  "9f42ea1a264a99bd": [
+    "Ouvert ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
+      }
+    ]
+  ],
   "9f481f15058d36fd": ["Portée du diff : ", ["scope"]],
   "9f574222c0dc9b59": "Épingler le groupe",
   "9f57a1daf0a75a15": "Historique de sessions et connexion",
@@ -18872,6 +18970,7 @@
   "b2ca78e944d7f42b": "Impossible de mettre à jour l’automatisation",
   "b2cf1a7da9b4aca6": "Bottega Connect est désynchronisé. Cet environnement est associé uniquement pour publier l’activité des agents, les autres appareils ne peuvent donc pas se connecter. Activez Bottega Connect pour le réparer.",
   "b2d8f33a1225dbf3": ["JSON des en-têtes en écriture seule de ", ["provider"]],
+  "b2df1f5aabfaddb7": "Ajouter au message",
   "b2e270059d7496e5": "Ce navigateur n’a pas de polices dans les workers",
   "b2e5cee0a962b3a5": [
     [
@@ -20088,7 +20187,6 @@
   "bdf0ae3b21ae39bf": "restaurer rouvrir supprimés historique projets",
   "bdfb316219f1fdff": "Modifier le message",
   "bdfd50409fc94532": "Fermer l’aperçu flottant",
-  "be0b1613de92e6ea": [["count"], " min"],
   "be1746a1df2979ff": "Réinitialiser l’ouverture des pull requests dans Bottega à la valeur par défaut",
   "be1da3273ffdb5bd": "Réessayer",
   "be1e716fc1201e27": "Suivant",
@@ -21437,6 +21535,7 @@
   "caa7eab3d2b45bf3": [["environment"], " n’est pas connecté."],
   "caa8ec64b0e6c62c": "Vérifier que le secret se résout",
   "cab08d42617e77cc": "Saisissez le chemin du checkout où exécuter la tâche.",
+  "cabc718fa1a5c436": "Valeur",
   "cabd8a3de13ec801": "Tous les fichiers locaux",
   "cabdf3e44412b144": "Activez-le pour associer automatiquement.",
   "cac09e9841b2fb51": "Aperçu du plan indisponible.",
@@ -22097,6 +22196,7 @@
   ],
   "d06cdbf2d15062e4": "Choisissez une heure.",
   "d07e2b7e8fb4477a": "Le fichier n’a pas pu être chargé. Reconnectez-vous et réessayez.",
+  "d081e3732b61a373": "Ajouter une clé ou un mot de passe, gardé hors du chat",
   "d08ccb18ce9f350f": "La connexion HTTP de l’environnement n’est pas prête.",
   "d09775b3946ffc98": "Assembleur",
   "d09966287c279086": "Lignes de fil de la barre latérale",
@@ -22608,6 +22708,7 @@
   "d5fd2016193915a0": [["label"], " (local)"],
   "d5fee41d56b41893": "Extrait de fichier",
   "d6018ca70eb31354": "Thread organization",
+  "d6064ab3de2ceb9b": "Oublier cette tentative d’envoi ?",
   "d614e1263207ab30": [
     [
       "count",
@@ -23461,6 +23562,19 @@
   "dd60a46ac888eaea": ["« ", ["role"], " » n’est pas un rôle de couleur de thème pris en charge."],
   "dd60f32ec278b01d": "Outils de l’agent",
   "dd633616606eb095": "Rechercher des labels",
+  "dd64ea6549b72a54": [
+    "Fermé ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
+      }
+    ]
+  ],
   "dd67785d7253cec3": "Renvoyer à la ligne le code, les diffs et les aperçus de fichiers par défaut",
   "dd6d9503934ab707": "Mettre à jour l’existant",
   "dd7535564926eee7": "Installez l’assistant de capture pour continuer",
@@ -24226,6 +24340,7 @@
   "e5b509b5b752259f": "Ce projet ou ce transfert est introuvable.",
   "e5ba045957d50f0e": "Aucun fil trouvé.",
   "e5c53813e256fccc": "aujourd’hui",
+  "e5c66582b2bd9e12": "Joindre des fichiers ou un secret",
   "e5c6ef0aac4e9a37": "Terminez d’abord la modification de ce message.",
   "e5c81eaa8d4c8500": [
     [
@@ -25565,6 +25680,21 @@
     ]
   ],
   "f1a92226021b1db2": "Privé",
+  "f1acf6250b2122a1": [
+    "par ",
+    ["who"],
+    ", ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["il y a ", ["count"], " h"],
+        "minutes": ["il y a ", ["count"], " min"],
+        "now": "à l’instant",
+        "other": ["il y a ", ["count"], " j"]
+      }
+    ]
+  ],
   "f1ad1d5accee1f1c": "Patientez quelques minutes. Bottega réessaie tout seul.",
   "f1b07f6969cbae2f": "Nom du fichier",
   "f1b20923096a555b": "Générer un nouveau code",
@@ -26453,6 +26583,7 @@
   "fa8fc2599c4baea4": [["program"], " refusé"],
   "fa9ae82cd3823ae7": "Rouvrir la page de connexion",
   "fa9c85e51c3cf8d6": ["Fils clos (", ["count"], ")"],
+  "faa1b39d65f7cb62": "Secret…",
   "faa445c38ffaeb3f": "Ignorer l’avis de commentaires",
   "faa750474945192c": [
     [

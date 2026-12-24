@@ -19,7 +19,7 @@ import * as ProcessRunner from "../processRunner.ts";
 import { hostShellWord } from "./invocation.ts";
 
 // Remote and local updates pass the same arguments. Only the server's own request runs here
-// with its launcher's context and no agent thread. T3 terminals and most agents name their thread.
+// with its launcher's context and no agent thread. Bottega terminals and most agents name their thread.
 // CLIs that clear the context for a local update need no thread id; older ones pass it on.
 export const trialUnderLauncher = Effect.fn("cli.service_preflight.trial")(function* (
   databasePath: string,
@@ -32,8 +32,8 @@ export const trialUnderLauncher = Effect.fn("cli.service_preflight.trial")(funct
   // one still running: a committed update repoints it without restarting the launcher.
   if (launcher.waitsForMigrations) return undefined;
   const available = yield* HostProcess.AvailableMemoryBytes;
-  // The server's database is in <T3 home>/userdata. Always pass --base-dir so an outside shell's
-  // T3CODE_HOME cannot redirect the update away from this service.
+  // The server's database is in <Bottega home>/userdata. Always pass --base-dir so an outside shell's
+  // BOTTEGA_HOME cannot redirect the update away from this service.
   const path = yield* Path.Path;
   const baseDir = path.dirname(path.dirname(databasePath));
   return {

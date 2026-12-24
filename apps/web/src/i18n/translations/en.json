@@ -432,6 +432,20 @@
   "041b79d69a47936f": "Steer with a queued message",
   "041ee8b4635da2e2": ["Every connected machine is already on ", ["label"], "."],
   "04206aff9fdbec11": "For example, open localhost:3000 from your phone. When off, those pages are streamed as images.",
+  "0423fedc1a75d222": [
+    ["workflow"],
+    " · started ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h ago"],
+        "minutes": [["count"], "m ago"],
+        "now": "just now",
+        "other": [["count"], "d ago"]
+      }
+    ]
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -484,7 +498,6 @@
     ["path"],
     " runs first in a new terminal. Remove it to use Bottega's."
   ],
-  "0494da6b334ce1dc": [["count"], "d"],
   "04a3ebfb80162c53": "Merge restricted",
   "04a84241de5bffb4": "Sessions can run for up to 115 minutes. The idle timeout must be shorter than the session limit.",
   "04abeda4a56d909d": "Other repositories...",
@@ -1122,10 +1135,24 @@
     ["scope"],
     "s for each project. Their issues list beside the repository's own, and agents file new issues in the first one unless asked for another."
   ],
+  "0aa70bdc67e51816": "notification sound quiet completion finished approval input failure",
   "0ab0a23e9ef2d537": "Failed command",
   "0ac46648469c172c": [["used"], " / ", ["total"], " used (", ["percent"], "%)"],
   "0acdabe0cc54abe7": "Follow system",
   "0ad343123a7c449b": "Clipboard API is unavailable while copying Provider sign-in link.",
+  "0ae5631a48a3f69f": [
+    "Updated ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h ago"],
+        "minutes": [["count"], "m ago"],
+        "now": "just now",
+        "other": [["count"], "d ago"]
+      }
+    ]
+  ],
   "0aec0587f838a979": ["Could not set connection enabled: ", ["cause"]],
   "0aed6e958d5fffcd": "Could not save grouping rule",
   "0af4a9f87c780f10": "Recovered",
@@ -3749,7 +3776,6 @@
   "261991dd979b4b5a": "Could not copy the prompt link",
   "261dc1d79b08bab9": ["Could not forward port ", ["port"]],
   "26219f91e1ed3059": ["From ", ["branch"]],
-  "2623428ac6566efa": [["count"], "h"],
   "262507a4a1f27cc2": ["Running ", ["vendor"], "'s official installer on ", ["host"], "."],
   "2628614d596fcd69": "Restart and disable",
   "262b629fedc268a3": "Teal",
@@ -3867,6 +3893,7 @@
   "27333e09aaf7ce13": "Waiting for device video…",
   "2735bf6ac16b6be7": "This rich text code page is not supported.",
   "273bbf3c4e0ccbe3": "Relative path",
+  "27418c5d14b935cf": "Use letters, digits and underscores, starting with a letter or underscore.",
   "27462e1470f4846e": "Preparing voice input",
   "27476552e042a3c1": ["wakes in ", ["duration"]],
   "274e087f814611a7": "View instructions",
@@ -5222,6 +5249,7 @@
   "34a4998e4c2bc901": ["Option ", ["position"], " has a choice without a value."],
   "34a59f5a86403a52": "Could not turn thread into a project",
   "34a97cfcb55a8a1b": ["This app: ", ["failure"]],
+  "34aabf4a37fed1e5": "Add a secret",
   "34b2fc1931b046b5": "The font could not be decoded.",
   "34bb5bc6948a02bf": [
     "Could not load ",
@@ -7815,7 +7843,6 @@
   ],
   "4b4f2abe09e6fc61": "Decrease Git fetch interval",
   "4b53176b7af3d87a": "Snooze thread",
-  "4b560e8031503fc3": "Attach files or a folder",
   "4b5c5d3580308d43": "Single sign-on",
   "4b615738deb70c94": "Update all",
   "4b626d7d63a2f060": "Auto-update settings",
@@ -9164,6 +9191,7 @@
   "58515932773d9d0e": [["name"], " models"],
   "58561d3d6e47f44c": "Select icon",
   "585ecb69e932ca53": "Sort and filter",
+  "5862b59a59f2ffb3": "Your draft will stay here. If you forget this attempt, sending again starts a separate side chat.",
   "587680cf8c576047": ["More actions for ", ["label"]],
   "5887433c45d03e78": "Thread copied",
   "589c483faad39d4b": [
@@ -10356,6 +10384,7 @@
   "6526628c1a28d2a6": "Draft changed while preparing this message. Review it and send again.",
   "652b166e9c350086": "Pending Approval",
   "652d49a870f94e28": ["Context compacted ", ["before"], " → ", ["after"], " tokens"],
+  "652e3e4292197762": "Only when a thread needs you",
   "652f4d960cad23e0": "Failed to reconnect.",
   "653405e4ed498d9f": "Send",
   "6535a3ef7ba9a4f6": ["Click to queue, ", ["modifier"], "-click to steer"],
@@ -10609,6 +10638,19 @@
   "6776ca527dd2a19f": "Reset project icon to default",
   "6776f9ac91120fcc": [["list"], " +", ["count"], " more"],
   "67869bdb794465ef": "Thread search results",
+  "6788f89a9d8b676d": [
+    "asked ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h ago"],
+        "minutes": [["count"], "m ago"],
+        "now": "just now",
+        "other": [["count"], "d ago"]
+      }
+    ]
+  ],
   "67896b614e2bb340": "Show account",
   "6793112a0a873441": "Manage key",
   "679bb783fb9f6dc5": "Update this environment's Bottega server to browse issues.",
@@ -11154,6 +11196,7 @@
       }
     ]
   ],
+  "6b9a9acebe42c1e4": "Attach",
   "6b9b6ebc5d641bc1": "Your ChatGPT plan is connected",
   "6b9d2b7e175ebfa0": "Checking stack membership…",
   "6b9de06f6b52d674": "Target computer",
@@ -11699,6 +11742,7 @@
   "705ed11783a22be1": "Bottega will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.",
   "70637b2572ccdabd": "Limited permissions",
   "706a381ab54273c1": "No in-app sign-in advertised. Follow the provider's docs to finish setup.",
+  "706af922fb7e59d9": "This message already has a key with that name.",
   "706cecbec562025a": "Approved, before the latest commits",
   "707019ccc7785f68": "Loading refs...",
   "707775b217e0ff0b": "Send shortcut",
@@ -13016,7 +13060,6 @@
   "7c2614aa89993513": "Failed to delete terminal input",
   "7c2af1631c00a70c": "No reported errors",
   "7c32d550f0146dc8": "Open links in",
-  "7c3356f5c9b20257": "<1m",
   "7c34683f9c12650d": "Remove key…",
   "7c3adb711cde1998": ["Creates ", ["path"]],
   "7c402f91e23efd0d": "Awaiting approval",
@@ -13470,6 +13513,7 @@
   "809d0e3585ae77f9": "Subagent threads cannot start side chats.",
   "809d74fd98dd8b0f": "Check out feature branch & continue",
   "80a405cece3f5468": "UI Journey",
+  "80a5a5cada75eaa6": "Approvals, questions and failures. Finished turns stay quiet.",
   "80a67966e7dfb289": "An error occurred while copying.",
   "80a98fbe1ba4772d": "Average",
   "80aef62df7099103": "Preview an HTML page",
@@ -13686,6 +13730,19 @@
     ", then guides you through sign-in."
   ],
   "82da957e7e4f0b27": "Could not stop workflow",
+  "82db057fe2984d62": [
+    "answered ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h ago"],
+        "minutes": [["count"], "m ago"],
+        "now": "just now",
+        "other": [["count"], "d ago"]
+      }
+    ]
+  ],
   "82e06f1c9780e8ed": [["days"], "d"],
   "82e38af285845cd4": "Loading the diff...",
   "82f7793c0d231d3a": "Collapse terminal drawer",
@@ -14117,6 +14174,19 @@
     ]
   ],
   "87b0b4cbe64e9021": "Password",
+  "87b26e723e2264c4": [
+    "by you, ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h ago"],
+        "minutes": [["count"], "m ago"],
+        "now": "just now",
+        "other": [["count"], "d ago"]
+      }
+    ]
+  ],
   "87b62d18b0d19c65": [
     [
       "threads",
@@ -14686,6 +14756,7 @@
   "8cdd7f00d12998d9": "Expires in a moment",
   "8cebd63fc4c967d5": "Only the failed step runs again; what finished before it is kept.",
   "8d085c9ed0273724": "Stop entire workflow",
+  "8d152cc8a5489b5d": "Value",
   "8d1657c6225e144a": [["target"], " (Disconnected)"],
   "8d197b81c6f5e184": ["Connecting to ", ["provider"]],
   "8d21a36c50817d28": "Commit & push to default ref?",
@@ -15500,6 +15571,7 @@
   "95e8a42009e3e264": "This app cannot switch: its server is not connected, so its database cannot be checked.",
   "95edd468c7119d8f": "Could not reopen view",
   "95f022c48452dc26": "Unknown IndexedDB remove error",
+  "95f6e6eb39eb739a": "Delivery is unconfirmed. The original message may still arrive.",
   "95fcf13ff18f4fd5": "Model picker is disabled",
   "95fdc73f6ac30759": "Remote access is already configured. Change network exposure where the server starts.",
   "9601411b66e0e2a4": "Revoke all other clients?",
@@ -16199,6 +16271,19 @@
   ],
   "9d9ffe259f365f53": "Preview limited: this Word document has too much auxiliary markup.",
   "9da0b636c4316b2a": ["Inherited from \"", ["folder"], "\""],
+  "9da2c420fd6b4f71": [
+    "Requested ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h ago"],
+        "minutes": [["count"], "m ago"],
+        "now": "just now",
+        "other": [["count"], "d ago"]
+      }
+    ]
+  ],
   "9da717fbc5b08a6d": "For your safety, agent sign-ins cannot be approved inside another site.",
   "9db16884c1c9d324": "Back",
   "9db33b41d0c1c895": "Header",
@@ -16393,6 +16478,19 @@
   "9f3768c03757283e": "Exit side-by-side & stop added devices",
   "9f3f07294dea7d56": "Enable the extension",
   "9f42e4d4e7c6d292": "Checked linked pull requests",
+  "9f42ea1a264a99bd": [
+    "Opened ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h ago"],
+        "minutes": [["count"], "m ago"],
+        "now": "just now",
+        "other": [["count"], "d ago"]
+      }
+    ]
+  ],
   "9f481f15058d36fd": ["Diff scope: ", ["scope"]],
   "9f574222c0dc9b59": "Pin group",
   "9f57a1daf0a75a15": "Session history and sign-in",
@@ -18499,6 +18597,7 @@
   "b2ca78e944d7f42b": "Could not update automation",
   "b2cf1a7da9b4aca6": "Bottega Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn Bottega Connect on to repair it.",
   "b2d8f33a1225dbf3": [["provider"], " write-only headers JSON"],
+  "b2df1f5aabfaddb7": "Add to message",
   "b2e270059d7496e5": "This browser has no fonts in workers",
   "b2e5cee0a962b3a5": [
     [
@@ -19687,7 +19786,6 @@
   "bdf0ae3b21ae39bf": "restore reopen deleted history projects",
   "bdfb316219f1fdff": "Edit message",
   "bdfd50409fc94532": "Close floating preview",
-  "be0b1613de92e6ea": [["count"], "m"],
   "be1746a1df2979ff": "Reset open pull requests in Bottega to default",
   "be1da3273ffdb5bd": "Try again",
   "be1e716fc1201e27": "Forward",
@@ -21015,6 +21113,7 @@
   "caa7eab3d2b45bf3": [["environment"], " is not connected."],
   "caa8ec64b0e6c62c": "Check that the secret resolves",
   "cab08d42617e77cc": "Enter the path of the checkout to run in.",
+  "cabc718fa1a5c436": "Value",
   "cabd8a3de13ec801": "Any local files",
   "cabdf3e44412b144": "Turn it on to link automatically.",
   "cac09e9841b2fb51": "Plan preview unavailable.",
@@ -21665,6 +21764,7 @@
   "d06916c7f844b313": ["Delete ", ["file"], "? The workflows it defines can no longer be started."],
   "d06cdbf2d15062e4": "Pick a time.",
   "d07e2b7e8fb4477a": "The file could not be loaded. Reconnect and try again.",
+  "d081e3732b61a373": "Add a key or password, kept out of chat",
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
   "d09775b3946ffc98": "Assembly",
   "d09966287c279086": "Sidebar thread rows",
@@ -22168,6 +22268,7 @@
   "d5fd2016193915a0": [["label"], " (Local)"],
   "d5fee41d56b41893": "File excerpt",
   "d6018ca70eb31354": "Thread organization",
+  "d6064ab3de2ceb9b": "Forget this send attempt?",
   "d614e1263207ab30": [
     [
       "count",
@@ -23007,6 +23108,19 @@
   "dd60a46ac888eaea": ["\"", ["role"], "\" is not a supported theme color role."],
   "dd60f32ec278b01d": "Agent tools",
   "dd633616606eb095": "Search labels",
+  "dd64ea6549b72a54": [
+    "Closed ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h ago"],
+        "minutes": [["count"], "m ago"],
+        "now": "just now",
+        "other": [["count"], "d ago"]
+      }
+    ]
+  ],
   "dd67785d7253cec3": "Wrap code, diffs, and file previews by default",
   "dd6d9503934ab707": "Update existing",
   "dd7535564926eee7": "Install the capture helper to continue",
@@ -23756,6 +23870,7 @@
   "e5b509b5b752259f": "This project or transfer could not be found anymore.",
   "e5ba045957d50f0e": "No threads found.",
   "e5c53813e256fccc": "today",
+  "e5c66582b2bd9e12": "Attach files or a secret",
   "e5c6ef0aac4e9a37": "Finish editing this message first.",
   "e5c81eaa8d4c8500": [
     [
@@ -25080,6 +25195,21 @@
     ]
   ],
   "f1a92226021b1db2": "Private",
+  "f1acf6250b2122a1": [
+    "by ",
+    ["who"],
+    ", ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h ago"],
+        "minutes": [["count"], "m ago"],
+        "now": "just now",
+        "other": [["count"], "d ago"]
+      }
+    ]
+  ],
   "f1ad1d5accee1f1c": "Wait a few minutes. Bottega retries on its own.",
   "f1b07f6969cbae2f": "File name",
   "f1b20923096a555b": "Regenerate",
@@ -25943,6 +26073,7 @@
   "fa8fc2599c4baea4": ["Declined ", ["program"]],
   "fa9ae82cd3823ae7": "Reopen sign-in page",
   "fa9c85e51c3cf8d6": ["Settled threads (", ["count"], ")"],
+  "faa1b39d65f7cb62": "Secret…",
   "faa445c38ffaeb3f": "Dismiss feedback notice",
   "faa750474945192c": [
     [

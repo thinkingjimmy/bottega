@@ -1393,7 +1393,6 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
             yield* ready.releaseAgentSession(name, session.deviceId).pipe(Effect.ignore);
           }
         }
-        yield* releaseLaunchers(activeSessions);
         yield* publish((current) => ({
           ...current,
           sessions: current.sessions.filter(

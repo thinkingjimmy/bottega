@@ -150,8 +150,8 @@ function useResolvedThreadBranchState({
       : (serverThread?.branch ?? draftThread?.branch ?? null);
   const effectiveEnvMode: EnvMode = forceNewWorktree ? "worktree" : envMode;
   const currentGitBranch = branchStatusQuery.data?.isRepo
-    ? branchStatusQuery.data.refName
-    : undefined;
+    ? (branchStatusQuery.data.refName ?? null)
+    : null;
   const resolvedActiveBranch = resolveBranchToolbarValue({
     envMode: effectiveEnvMode,
     activeWorktreePath,
