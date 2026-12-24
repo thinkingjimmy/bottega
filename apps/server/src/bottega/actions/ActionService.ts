@@ -112,6 +112,10 @@ type DispatchFailure =
       readonly message: string;
     }
   | {
+      readonly kind: "invalidated";
+      readonly message: string;
+    }
+  | {
       readonly kind: "failed";
       readonly message: string;
     };
@@ -137,6 +141,22 @@ function makeResolutionCache(): ResolutionCache {
     isNonGit: new Map(),
     launchDefaults: new Map(),
   };
+}
+
+function isActionRowCurrent(expected: BottegaActionRow, latest: BottegaActionRow | null): boolean {
+  return (
+    latest !== null &&
+    latest.invalidated_at === null &&
+    latest.status === expected.status &&
+    latest.updated_at === expected.updated_at &&
+    latest.payload_digest === expected.payload_digest &&
+    latest.artifact_id === expected.artifact_id &&
+    latest.label === expected.label &&
+    latest.expires_at === expected.expires_at &&
+    latest.result_json === expected.result_json &&
+    latest.error_message === expected.error_message &&
+    latest.executed_at === expected.executed_at
+  );
 }
 
 const RUNTIME_MODE_ORDER: Record<RuntimeMode, number> = {
@@ -323,6 +343,17 @@ const makeActionService = Effect.gen(function* () {
           ),
         );
     });
+
+  const withActionPublishLocks = <A, E, R>(
+    actionIds: ReadonlyArray<string>,
+    effect: Effect.Effect<A, E, R>,
+  ): Effect.Effect<A, E, R> => {
+    const uniqueSorted = Array.from(new Set(actionIds)).toSorted();
+    return uniqueSorted.reduceRight<Effect.Effect<A, E, R>>(
+      (acc, id) => withActionPublishLock(id, acc),
+      effect,
+    );
+  };
 
   const storageFailure = (cause: unknown) =>
     new BottegaActionError({
@@ -735,17 +766,37 @@ const makeActionService = Effect.gen(function* () {
       action: view,
     }).pipe(Effect.asVoid);
 
+  const publishUpsertIfCurrent = (
+    expectedRow: BottegaActionRow,
+    view: BottegaActionView,
+  ): Effect.Effect<boolean> =>
+    withActionPublishLock(
+      expectedRow.id,
+      Effect.gen(function* () {
+        const latest = yield* store.getById(expectedRow.id).pipe(Effect.orElseSucceed(() => null));
+        if (!isActionRowCurrent(expectedRow, latest)) {
+          return false;
+        }
+        yield* publishUpsert(view).pipe(Effect.ignore);
+        return true;
+      }),
+    );
+
   const publishRemovedRows = (sourceThreadId: ThreadId, rows: ReadonlyArray<BottegaActionRow>) => {
     if (rows.length === 0) return Effect.void;
     const artifactIds = Array.from(
       new Set(rows.flatMap((row) => (row.artifact_id ? [row.artifact_id] : []))),
     );
-    return PubSub.publish(pubSub, {
-      kind: "removed",
-      sourceThreadId,
-      artifactIds,
-      actionIds: rows.map((row) => row.id),
-    }).pipe(Effect.asVoid, Effect.ignore);
+    const actionIds = rows.map((row) => row.id);
+    return withActionPublishLocks(
+      actionIds,
+      PubSub.publish(pubSub, {
+        kind: "removed",
+        sourceThreadId,
+        artifactIds,
+        actionIds,
+      }).pipe(Effect.asVoid, Effect.ignore),
+    );
   };
 
   const publishRemovedFromArtifact = (artifactId: string, actionId: string) =>
@@ -770,23 +821,7 @@ const makeActionService = Effect.gen(function* () {
       if (view === null) continue;
       // Revalidate under the per-action publish lock so delayed refreshes never overwrite
       // newer execution states (e.g. `executing -> done -> idle`) or invalidated rows.
-      yield* withActionPublishLock(
-        row.id,
-        Effect.gen(function* () {
-          const latest = yield* store.getById(row.id).pipe(Effect.orElseSucceed(() => null));
-          if (
-            !latest ||
-            latest.invalidated_at !== null ||
-            latest.status !== row.status ||
-            latest.updated_at !== row.updated_at ||
-            latest.payload_digest !== row.payload_digest ||
-            latest.artifact_id !== row.artifact_id
-          ) {
-            return;
-          }
-          yield* publishUpsert(view).pipe(Effect.ignore);
-        }),
-      );
+      yield* publishUpsertIfCurrent(row, view);
     }
   });
 
@@ -985,10 +1020,19 @@ const makeActionService = Effect.gen(function* () {
       yield* withActionPublishLock(
         row.id,
         Effect.gen(function* () {
-          if (previousArtifactId !== null && previousArtifactId !== row.artifact_id) {
+          const latest = yield* store.getById(row.id).pipe(Effect.orElseSucceed(() => null));
+          if (
+            previousArtifactId !== null &&
+            previousArtifactId !== row.artifact_id &&
+            (latest === null ||
+              latest.invalidated_at !== null ||
+              latest.artifact_id !== previousArtifactId)
+          ) {
             yield* publishRemovedFromArtifact(previousArtifactId, row.id);
           }
-          yield* publishUpsert(view);
+          if (isActionRowCurrent(row, latest)) {
+            yield* publishUpsert(view).pipe(Effect.ignore);
+          }
         }),
       );
 
@@ -1291,12 +1335,35 @@ const makeActionService = Effect.gen(function* () {
         const commandId = CommandId.make(`act:${claim.executionId}`);
         const messageId = MessageId.make(`actmsg:${claim.executionId}`);
 
+        const assertClaimStillCurrent = Effect.fn("ActionService.assertClaimStillCurrent")(
+          function* (): Effect.fn.Return<void, DispatchFailure> {
+            const latest = yield* store.getById(claim.row.id).pipe(
+              Effect.mapError((err): DispatchFailure => ({
+                kind: "failed",
+                message: err instanceof Error ? err.message : String(err),
+              })),
+            );
+            if (!isActionRowCurrent(claim.row, latest)) {
+              return yield* Effect.fail<DispatchFailure>({
+                kind: "invalidated",
+                message: `Action ${input.actionId} was invalidated before dispatch.`,
+              });
+            }
+          },
+        );
+
         const runClaimedEffect: Effect.Effect<BottegaActionExecutionResult, DispatchFailure> =
           Effect.gen(function* () {
             const executingView = yield* resolveActionView(claim.row).pipe(
               Effect.mapError((err): DispatchFailure => ({ kind: "failed", message: err.message })),
             );
-            yield* withActionPublishLock(input.actionId, publishUpsert(executingView));
+            const publishedExecuting = yield* publishUpsertIfCurrent(claim.row, executingView);
+            if (!publishedExecuting) {
+              return yield* Effect.fail<DispatchFailure>({
+                kind: "invalidated",
+                message: `Action ${input.actionId} was invalidated before dispatch.`,
+              });
+            }
 
             const environmentId = serverEnvironment
               ? yield* serverEnvironment.getEnvironmentId
@@ -1360,6 +1427,7 @@ const makeActionService = Effect.gen(function* () {
               if (sendable !== null) {
                 return yield* Effect.fail<DispatchFailure>({ kind: "failed", message: sendable });
               }
+              yield* assertClaimStillCurrent();
 
               const refused = yield* Ref.make<DispatchModeRefusal | undefined>(undefined);
               const sent = yield* threads
@@ -1429,6 +1497,7 @@ const makeActionService = Effect.gen(function* () {
                   message: "This conversation is archived or no longer available.",
                 });
               }
+              yield* assertClaimStillCurrent();
               const refused = yield* Ref.make<DispatchModeRefusal | undefined>(undefined);
               const sent = yield* threads
                 .sendToThread({
@@ -1529,6 +1598,7 @@ const makeActionService = Effect.gen(function* () {
             const defaultMessage = spec.message;
             const finalTitle = input.editedTitle ?? defaultTitle;
             const finalMessage = input.editedMessage ?? defaultMessage;
+            yield* assertClaimStillCurrent();
 
             const launched = yield* threadLaunch
               .launch({
@@ -1566,25 +1636,51 @@ const makeActionService = Effect.gen(function* () {
             };
           });
 
+        const buildFallbackCompletedView = (
+          completedRow: BottegaActionRow,
+          result: BottegaActionExecutionResult,
+        ): BottegaActionView => ({
+          ...freshView,
+          status: completedRow.status,
+          result,
+          errorMessage: null,
+          executedAt: completedRow.executed_at ? IsoDateTime.make(completedRow.executed_at) : null,
+          updatedAt: IsoDateTime.make(completedRow.updated_at),
+        });
+
         // Reconciles against orchestration_v2_command_receipts whenever post-claim execution
         // is interrupted, defects, or fails ambiguously after a command may have committed.
         const tryReconcileAcceptedReceipt = Effect.fn("ActionService.reconcileAcceptedReceipt")(
           function* (finishedAt: string): Effect.fn.Return<
             | {
-                readonly reconciled: true;
-                readonly completedView: BottegaActionView | null;
+                readonly status: "reconciled";
+                readonly completedView: BottegaActionView;
                 readonly result: BottegaActionExecutionResult;
               }
-            | { readonly reconciled: false }
+            | {
+                readonly status: "invalidated";
+                readonly result: BottegaActionExecutionResult;
+              }
+            | { readonly status: "not_accepted" }
+            | { readonly status: "indeterminate"; readonly message: string }
           > {
             if (spec.kind === "open_target") {
-              return { reconciled: false } as const;
+              return { status: "not_accepted" } as const;
             }
-            const receipt = yield* store
-              .findCommandReceipt(commandId)
-              .pipe(Effect.orElseSucceed(() => null));
+            const receiptExit = yield* Effect.exit(store.findCommandReceipt(commandId));
+            if (Exit.isFailure(receiptExit)) {
+              const cause = Cause.squash(receiptExit.cause);
+              return {
+                status: "indeterminate",
+                message:
+                  cause instanceof Error
+                    ? cause.message
+                    : "Could not verify command receipt; keeping action locked to prevent duplicate dispatch.",
+              } as const;
+            }
+            const receipt = receiptExit.value;
             if (!receipt || receipt.status !== "accepted") {
-              return { reconciled: false } as const;
+              return { status: "not_accepted" } as const;
             }
             const environmentId = serverEnvironment
               ? yield* serverEnvironment.getEnvironmentId.pipe(
@@ -1607,33 +1703,40 @@ const makeActionService = Effect.gen(function* () {
               ...(isFallbackLaunch ? { fallbackLaunched: true } : {}),
               ...(link ? { link } : {}),
             };
-            const completedRow = yield* store
-              .completeExecution({
+            const completeExit = yield* Effect.exit(
+              store.completeExecution({
                 executionId: claim.executionId,
                 actionId: input.actionId,
                 resultJson: encodeJsonString(reconciledResult),
                 keepIdle: false,
                 now: finishedAt,
-              })
-              .pipe(Effect.orElseSucceed(() => null));
+              }),
+            );
+            if (Exit.isFailure(completeExit)) {
+              const cause = Cause.squash(completeExit.cause);
+              return {
+                status: "indeterminate",
+                message:
+                  cause instanceof Error
+                    ? cause.message
+                    : "Accepted command could not be recorded as completed; keeping action locked.",
+              } as const;
+            }
+            const completedRow = completeExit.value;
             if (completedRow === null) {
               return {
-                reconciled: true,
-                completedView: null,
+                status: "invalidated",
                 result: reconciledResult,
               } as const;
             }
-            const completedView = yield* resolveActionView(completedRow).pipe(
+            const resolvedView = yield* resolveActionView(completedRow).pipe(
               Effect.orElseSucceed(() => null),
             );
-            if (completedView !== null) {
-              yield* withActionPublishLock(
-                input.actionId,
-                publishUpsert(completedView).pipe(Effect.ignore),
-              );
-            }
+            const completedView =
+              resolvedView ?? buildFallbackCompletedView(completedRow, reconciledResult);
+            yield* publishUpsertIfCurrent(completedRow, completedView);
             return {
-              reconciled: true,
+              status: "reconciled",
               completedView,
               result: reconciledResult,
             } as const;
@@ -1661,8 +1764,11 @@ const makeActionService = Effect.gen(function* () {
               message: `Action ${input.actionId} was invalidated while executing.`,
             });
           }
-          const completedView = yield* resolveActionView(completedRow);
-          yield* withActionPublishLock(input.actionId, publishUpsert(completedView));
+          const resolvedView = yield* resolveActionView(completedRow).pipe(
+            Effect.orElseSucceed(() => null),
+          );
+          const completedView = resolvedView ?? buildFallbackCompletedView(completedRow, result);
+          yield* publishUpsertIfCurrent(completedRow, completedView);
           return {
             action: completedView,
             result,
@@ -1671,9 +1777,10 @@ const makeActionService = Effect.gen(function* () {
 
         const failureOption = Cause.findErrorOption(exit.cause);
         if (Option.isNone(failureOption)) {
-          // Interruption or unexpected defect: reconcile against command receipts or release claim.
+          // Interruption or unexpected defect: reconcile against command receipts or release claim
+          // only when receipt lookup conclusively shows the command was NOT accepted.
           const reconciled = yield* tryReconcileAcceptedReceipt(finishedAt);
-          if (!reconciled.reconciled) {
+          if (reconciled.status === "not_accepted") {
             const releasedRow = yield* store
               .releaseClaim({
                 executionId: claim.executionId,
@@ -1687,10 +1794,7 @@ const makeActionService = Effect.gen(function* () {
                 Effect.orElseSucceed(() => null),
               );
               if (releasedView !== null) {
-                yield* withActionPublishLock(
-                  input.actionId,
-                  publishUpsert(releasedView).pipe(Effect.ignore),
-                );
+                yield* publishUpsertIfCurrent(releasedRow, releasedView);
               }
             }
           }
@@ -1701,6 +1805,12 @@ const makeActionService = Effect.gen(function* () {
         }
 
         const dispatchFailure = failureOption.value;
+        if (dispatchFailure.kind === "invalidated") {
+          return yield* new BottegaActionError({
+            code: "NOT_FOUND",
+            message: dispatchFailure.message,
+          });
+        }
         if (dispatchFailure.kind === "dispatch_mode_refused") {
           const releasedRow = yield* store
             .releaseClaim({
@@ -1727,7 +1837,7 @@ const makeActionService = Effect.gen(function* () {
             targetRuntimeMode: effectiveMode,
             requiresPreview: true,
           };
-          yield* withActionPublishLock(input.actionId, publishUpsert(escalatedView));
+          yield* publishUpsertIfCurrent(releasedRow, escalatedView);
           return yield* new BottegaActionError({
             code: "PREVIEW_REQUIRED",
             message: dispatchFailure.message,
@@ -1738,17 +1848,23 @@ const makeActionService = Effect.gen(function* () {
         // Before marking a typed failure as `failed`, check if the underlying orchestration
         // command was already accepted (preventing duplicate sends after a post-commit failure).
         const reconciled = yield* tryReconcileAcceptedReceipt(finishedAt);
-        if (reconciled.reconciled) {
-          if (reconciled.completedView === null) {
-            return yield* new BottegaActionError({
-              code: "NOT_FOUND",
-              message: `Action ${input.actionId} was invalidated while executing.`,
-            });
-          }
+        if (reconciled.status === "reconciled") {
           return {
             action: reconciled.completedView,
             result: reconciled.result,
           };
+        }
+        if (reconciled.status === "invalidated") {
+          return yield* new BottegaActionError({
+            code: "NOT_FOUND",
+            message: `Action ${input.actionId} was invalidated while executing.`,
+          });
+        }
+        if (reconciled.status === "indeterminate") {
+          return yield* new BottegaActionError({
+            code: "INTERNAL_ERROR",
+            message: reconciled.message,
+          });
         }
 
         const failedRow = yield* store
@@ -1766,7 +1882,7 @@ const makeActionService = Effect.gen(function* () {
           });
         }
         const failedView = yield* resolveActionView(failedRow);
-        yield* withActionPublishLock(input.actionId, publishUpsert(failedView));
+        yield* publishUpsertIfCurrent(failedRow, failedView);
         return yield* new BottegaActionError({
           code: "TARGET_UNAVAILABLE",
           message: dispatchFailure.message,
@@ -1799,18 +1915,23 @@ const makeActionService = Effect.gen(function* () {
         // Schedule targeted refreshes when any action in this scope reaches its `expiresAt`.
         const outQueue = yield* Queue.unbounded<BottegaActionStreamEvent>();
         const expirations = new Map<string, number>();
-        const trackExpiry = (action: BottegaActionView) => {
+        const trackExpiry = (action: BottegaActionView, nowMs: number) => {
           if (action.expiresAt === null || action.staleness.reason === "expired") {
             expirations.delete(action.actionId);
             return;
           }
           const ms = Date.parse(action.expiresAt);
-          if (!Number.isNaN(ms)) {
-            expirations.set(action.actionId, ms);
+          // Exclude already-elapsed deadlines regardless of displayed staleness reason
+          // (e.g. `thread_deleted`) so expired hard-stale cards never cause a tight reschedule loop.
+          if (Number.isNaN(ms) || ms <= nowMs) {
+            expirations.delete(action.actionId);
+            return;
           }
+          expirations.set(action.actionId, ms);
         };
+        const initialNowMs = DateTime.toEpochMillis(yield* DateTime.now);
         for (const action of initial) {
-          trackExpiry(action);
+          trackExpiry(action, initialNowMs);
         }
 
         const viewMatchesScope = (view: BottegaActionView): boolean =>
@@ -1840,38 +1961,55 @@ const makeActionService = Effect.gen(function* () {
           const nowMs = DateTime.toEpochMillis(yield* DateTime.now);
           const delayMs = Math.max(0, nextMs - nowMs + 5);
           const targetActionId = nextId;
-          const fiber = yield* Effect.sleep(Duration.millis(delayMs)).pipe(
+          const waitUntilDue =
+            delayMs > 0
+              ? Effect.interruptible(Effect.sleep(Duration.millis(delayMs)))
+              : Effect.void;
+          const fiber = yield* waitUntilDue.pipe(
             Effect.andThen(
-              Effect.gen(function* () {
-                const currentNowMs = DateTime.toEpochMillis(yield* DateTime.now);
-                const dueIds: Array<string> = [];
-                for (const [id, ms] of expirations) {
-                  if (ms <= currentNowMs) {
-                    dueIds.push(id);
+              // Once due, complete emitting expiry updates atomically so an unrelated upsert
+              // rescheduling the timer cannot drop a due card mid-refresh.
+              Effect.uninterruptible(
+                Effect.gen(function* () {
+                  const currentNowMs = DateTime.toEpochMillis(yield* DateTime.now);
+                  const dueIds: Array<string> = [];
+                  for (const [id, ms] of expirations) {
+                    if (ms <= currentNowMs) {
+                      dueIds.push(id);
+                    }
                   }
-                }
-                if (dueIds.length === 0) {
-                  dueIds.push(targetActionId);
-                }
-                for (const dueId of dueIds) {
-                  expirations.delete(dueId);
-                  const freshRow = yield* store
-                    .getById(dueId)
-                    .pipe(Effect.orElseSucceed(() => null));
-                  if (freshRow && freshRow.invalidated_at === null) {
-                    const view = yield* resolveActionView(freshRow).pipe(
-                      Effect.orElseSucceed(() => null),
-                    );
-                    if (view && viewMatchesScope(view)) {
-                      trackExpiry(view);
-                      yield* Queue.offer(outQueue, { kind: "upsert", action: view });
+                  if (dueIds.length === 0) {
+                    dueIds.push(targetActionId);
+                  }
+                  for (const dueId of dueIds) {
+                    const freshRow = yield* store
+                      .getById(dueId)
+                      .pipe(Effect.orElseSucceed(() => null));
+                    if (freshRow && freshRow.invalidated_at === null) {
+                      const view = yield* resolveActionView(freshRow).pipe(
+                        Effect.orElseSucceed(() => null),
+                      );
+                      if (view !== null) {
+                        expirations.delete(dueId);
+                        if (viewMatchesScope(view)) {
+                          trackExpiry(view, currentNowMs);
+                          yield* Queue.offer(outQueue, { kind: "upsert", action: view });
+                        } else {
+                          yield* Queue.offer(outQueue, { kind: "removed", actionIds: [dueId] });
+                        }
+                      } else {
+                        expirations.delete(dueId);
+                      }
                     } else {
+                      expirations.delete(dueId);
                       yield* Queue.offer(outQueue, { kind: "removed", actionIds: [dueId] });
                     }
-                  } else {
-                    yield* Queue.offer(outQueue, { kind: "removed", actionIds: [dueId] });
                   }
-                }
+                }),
+              ),
+            ),
+            Effect.andThen(
+              Effect.gen(function* () {
                 // Clear our own fiber reference before rescheduling so we never self-interrupt.
                 if (timerGeneration === myGeneration) {
                   yield* Ref.set(timerFiberRef, null);
@@ -1889,23 +2027,25 @@ const makeActionService = Effect.gen(function* () {
           }
         });
 
-        yield* Queue.offer(outQueue, { kind: "snapshot", actions: initial });
         yield* rescheduleExpiry;
+        yield* Queue.offer(outQueue, { kind: "snapshot", actions: initial });
 
         yield* Stream.fromSubscription(subscription).pipe(
           Stream.filter(matchesScope),
           Stream.runForEach((event) =>
             Effect.gen(function* () {
               if (event.kind === "upsert") {
-                trackExpiry(event.action);
+                const nowMs = DateTime.toEpochMillis(yield* DateTime.now);
+                trackExpiry(event.action, nowMs);
+                yield* rescheduleExpiry;
                 yield* Queue.offer(outQueue, { kind: "upsert", action: event.action });
               } else {
                 for (const id of event.actionIds) {
                   expirations.delete(id);
                 }
+                yield* rescheduleExpiry;
                 yield* Queue.offer(outQueue, { kind: "removed", actionIds: event.actionIds });
               }
-              yield* rescheduleExpiry;
             }),
           ),
           Effect.ignore,

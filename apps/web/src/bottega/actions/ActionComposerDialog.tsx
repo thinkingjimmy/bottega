@@ -316,19 +316,20 @@ export function ActionComposerDialogContent({
     }
   };
 
-  const quietNotice =
-    submitError ??
-    action.errorMessage ??
-    (permissionsChangedSinceReview
-      ? gt`Target thread permissions changed to ${{ mode: readOnlyRuntimeOption.label }}. Review and confirm again before sending.`
-      : isFallback
+  const permissionChangeNotice = permissionsChangedSinceReview
+    ? gt`Target thread permissions changed to ${{ mode: readOnlyRuntimeOption.label }}. Review and confirm again before sending.`
+    : null;
+  const errorNotice = submitError ?? action.errorMessage ?? null;
+  const infoNotice =
+    errorNotice === null && permissionChangeNotice === null
+      ? isFallback
         ? gt`The original thread is archived or unavailable. Confirm to start a new thread in the same project.`
         : previewReason
           ? previewReason
           : action.staleness.kind === "soft"
             ? gt`This action was suggested in an earlier briefing.`
-            : null);
-  const isErrorNotice = Boolean(submitError || action.errorMessage);
+            : null
+      : null;
 
   const ActivePermIcon = activeRuntimeOption.icon;
   const ReadOnlyPermIcon = readOnlyRuntimeOption.icon;
@@ -406,15 +407,20 @@ export function ActionComposerDialogContent({
           </button>
         </div>
 
-        {quietNotice ? (
+        {permissionChangeNotice ? (
           <div
-            className={cn(
-              "px-4 pt-1.5 text-xs",
-              isErrorNotice ? "text-destructive" : "text-muted-foreground",
-            )}
+            role="status"
+            data-bottega-permission-change-notice="true"
+            className="px-4 pt-1.5 text-xs font-medium text-warning-foreground"
           >
-            {quietNotice}
+            {permissionChangeNotice}
           </div>
+        ) : null}
+
+        {errorNotice ? (
+          <div className="px-4 pt-1.5 text-xs text-destructive">{errorNotice}</div>
+        ) : infoNotice ? (
+          <div className="px-4 pt-1.5 text-xs text-muted-foreground">{infoNotice}</div>
         ) : null}
 
         {isLaunch ? (

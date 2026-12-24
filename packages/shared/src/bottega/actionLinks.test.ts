@@ -92,6 +92,10 @@ describe("maskStreamingBottegaActionMarkdown", () => {
 
     const spaceTabIndented = " \t[Forward alert](http://bottega.localhost/action/act_01jf";
     expect(maskStreamingBottegaActionMarkdown(spaceTabIndented)).toBe(spaceTabIndented);
+
+    const nestedQuotedTabFence =
+      ">\t> ~~~md\n>\t> [Forward alert](http://bottega.localhost/action/act_01jf";
+    expect(maskStreamingBottegaActionMarkdown(nestedQuotedTabFence)).toBe(nestedQuotedTabFence);
   });
 });
 
@@ -181,6 +185,27 @@ describe("splitBottegaActionMarkdown", () => {
       "Example:\n\n \t[Action](http://bottega.localhost/action/act_111111111111)";
     expect(splitBottegaActionMarkdown(spaceTabIndentedCode)).toEqual([
       { kind: "markdown", markdown: spaceTabIndentedCode, sourceOffset: 0 },
+    ]);
+
+    const nestedQuotedTabFence = [
+      ">\t> ~~~md",
+      ">\t> [Action](http://bottega.localhost/action/act_111111111111)",
+      ">\t> ~~~",
+    ].join("\n");
+    expect(splitBottegaActionMarkdown(nestedQuotedTabFence)).toEqual([
+      { kind: "markdown", markdown: nestedQuotedTabFence, sourceOffset: 0 },
+    ]);
+
+    // `>\t[Action](...)` keeps raw string offset (2) separate from expanded tab indentation.
+    const quotedTabAction = ">\t[Action](http://bottega.localhost/action/act_111111111111)";
+    expect(splitBottegaActionMarkdown(quotedTabAction)).toEqual([
+      {
+        kind: "action-card",
+        actionId: "act_111111111111",
+        fallbackLabel: "Action",
+        href: "http://bottega.localhost/action/act_111111111111",
+        sourceOffset: 2,
+      },
     ]);
 
     const threeLinks =

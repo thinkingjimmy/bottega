@@ -256,19 +256,20 @@ function MobileActionComposerSheetContent({
     }
   };
 
-  const quietNotice =
-    submitError ??
-    action.errorMessage ??
-    (permissionsChangedSinceReview
-      ? gt`Target thread permissions changed to ${{ mode: resolveMessages(readOnlyRuntimeChoice.label) }}. Review and confirm again before sending.`
-      : isFallback
+  const permissionChangeNotice = permissionsChangedSinceReview
+    ? gt`Target thread permissions changed to ${{ mode: resolveMessages(readOnlyRuntimeChoice.label) }}. Review and confirm again before sending.`
+    : null;
+  const errorNotice = submitError ?? action.errorMessage ?? null;
+  const infoNotice =
+    errorNotice === null && permissionChangeNotice === null
+      ? isFallback
         ? gt`The original thread is archived or unavailable. Confirm to start a new thread in the same project.`
         : previewReason
           ? previewReason
           : action.staleness.kind === "soft"
             ? gt`This action was suggested in an earlier briefing.`
-            : null);
-  const isErrorNotice = Boolean(submitError || action.errorMessage);
+            : null
+      : null;
   const hasReasoningControl = activeReasoning.reasoningDescriptor !== null;
 
   return (
@@ -613,12 +614,14 @@ function MobileActionComposerSheetContent({
         ) : null}
       </View>
 
-      {quietNotice ? (
-        <AppText
-          className={cn("text-xs", isErrorNotice ? "text-destructive" : "text-muted-foreground")}
-        >
-          {quietNotice}
-        </AppText>
+      {permissionChangeNotice ? (
+        <AppText className="text-xs font-medium text-warning">{permissionChangeNotice}</AppText>
+      ) : null}
+
+      {errorNotice ? (
+        <AppText className="text-xs text-destructive">{errorNotice}</AppText>
+      ) : infoNotice ? (
+        <AppText className="text-xs text-muted-foreground">{infoNotice}</AppText>
       ) : null}
 
       {isLaunch ? (

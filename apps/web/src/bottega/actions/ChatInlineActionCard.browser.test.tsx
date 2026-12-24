@@ -410,6 +410,7 @@ describe("ChatInlineActionCardView & ActionComposerDialogContent", () => {
       kind: "send_to_thread",
       requiresPreview: false,
       targetRuntimeMode: "approval-required",
+      errorMessage: "Previous send timed out",
     });
 
     await screen.rerender(
@@ -428,7 +429,8 @@ describe("ChatInlineActionCardView & ActionComposerDialogContent", () => {
       />,
     );
 
-    // First click acknowledges the updated displayed permissions without submitting stale full-access.
+    // An existing error must never hide the permission-change notice; first click acknowledges.
+    expect(screen.container.textContent).toContain("Previous send timed out");
     expect(screen.container.textContent).toContain("Target thread permissions changed");
     await userEvent.click(page.getByRole("button", { name: "Confirm and send" }));
     expect(onAcknowledge).toHaveBeenCalledWith("approval-required");

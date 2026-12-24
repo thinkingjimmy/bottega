@@ -67,7 +67,8 @@ function leadingIndentColumns(text: string, initialColumn = 0): number {
 
 /**
  * Strips leading CommonMark blockquote markers (`>`), tracking quote depth and column-aware
- * indentation (`>= 4` columns, including space+tab combinations, counts as indented code).
+ * indentation (`>= 4` columns, including space+tab combinations, counts as indented code)
+ * while keeping `contentStart` aligned to original string indices.
  */
 function stripBlockquotePrefix(line: string): {
   readonly quoteDepth: number;
@@ -78,36 +79,47 @@ function stripBlockquotePrefix(line: string): {
   let pos = 0;
   let quoteDepth = 0;
   let col = 0;
-  while (pos < line.length) {
+  let pendingSpaces = 0;
+
+  while (pos < line.length || pendingSpaces > 0) {
     let probePos = pos;
-    let probeCol = col;
-    while (probePos < line.length && (line[probePos] === " " || line[probePos] === "\t")) {
-      const ch = line[probePos];
-      const nextCol = ch === "\t" ? probeCol + (4 - (probeCol % 4)) : probeCol + 1;
-      if (nextCol - col > 3) break;
-      probeCol = nextCol;
-      probePos += 1;
+    let probeCol = col + pendingSpaces;
+    let indent = pendingSpaces;
+    if (indent <= 3) {
+      while (probePos < line.length && (line[probePos] === " " || line[probePos] === "\t")) {
+        const ch = line[probePos];
+        const step = ch === "\t" ? 4 - (probeCol % 4) : 1;
+        if (indent + step > 3) break;
+        indent += step;
+        probeCol += step;
+        probePos += 1;
+      }
     }
-    if (probePos < line.length && line[probePos] === ">" && probeCol - col <= 3) {
+    if (indent <= 3 && probePos < line.length && line[probePos] === ">") {
       quoteDepth += 1;
       pos = probePos + 1;
       col = probeCol + 1;
+      pendingSpaces = 0;
       if (line[pos] === " ") {
         pos += 1;
         col += 1;
       } else if (line[pos] === "\t") {
+        // CommonMark §2.2: optional space after `>` consumes 1 column of a tab; remaining
+        // virtual columns stay separate so `contentStart` matches raw string offsets.
         const tabWidth = 4 - (col % 4);
-        const rest = " ".repeat(tabWidth - 1) + line.slice(pos + 1);
-        const isIndentedCode = leadingIndentColumns(rest, col + 1) >= 4;
-        return { quoteDepth, content: rest, contentStart: pos + 1, isIndentedCode };
+        pos += 1;
+        col += 1;
+        pendingSpaces = tabWidth - 1;
       }
       continue;
     }
     break;
   }
-  const rest = line.slice(pos);
-  const isIndentedCode = leadingIndentColumns(rest, col) >= 4;
-  return { quoteDepth, content: rest, contentStart: pos, isIndentedCode };
+
+  const content = line.slice(pos);
+  const leadingSpaces = pendingSpaces + leadingIndentColumns(content, col + pendingSpaces);
+  const isIndentedCode = leadingSpaces >= 4;
+  return { quoteDepth, content, contentStart: pos, isIndentedCode };
 }
 
 interface OpenCodeFenceState {
@@ -124,7 +136,8 @@ function advanceCodeFenceState(line: string, state: OpenCodeFenceState): boolean
     state.quoteDepth = 0;
   }
   if (stripped.isIndentedCode) return false;
-  const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(stripped.content);
+  // Indentation < 4 columns is already verified by `stripped.isIndentedCode`.
+  const match = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(stripped.content);
   if (!match) return false;
   const fence = match[1]!;
   const char = fence[0] as "`" | "~";
