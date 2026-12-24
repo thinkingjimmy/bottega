@@ -2,7 +2,7 @@
 
 Replays small fake threads on Claude and Codex models and checks how they use T3's MCP tools: delegation, PR linking, previews, scheduling, and more. Each case reproduces a real mistake an agent made in T3 Code.
 
-The model sees what it sees in T3 Code. A trimmed capture of a real harness turn supplies the harness prompt and native tools. T3's instructions, tool descriptions, and schemas come from this checkout. A cheap model plays the shell, so nothing runs on your machine.
+The model sees what it sees in T3 Code. A trimmed capture of a real harness turn supplies the harness prompt and native tools. T3's instructions, tool descriptions, and schemas come from this checkout. A cheap model plays the shell, so nothing runs on your machine. The [pull request diff cases](#pull-request-diff-cases) are the exception: they run the agent's commands in a macOS sandbox.
 
 ## Run
 
@@ -53,6 +53,19 @@ Run the cases from `evals/` with `pnpm mcp-tool-use --cases mcp-tool-use/cases/o
 | `base-multi-script-ambiguous-confirm`  | bad     | Ambiguous "second script" delete lists every storyboard script name and asks to confirm in chat or `AskUserQuestion` without mutating any table or announcing a guessed deletion.                 |
 
 Run the cases from `evals/` with `pnpm mcp-tool-use --cases mcp-tool-use/cases/base-rich-media.ndjson --dry-run` (and `--model gpt-6.1-sol` to include the Codex-only arming case).
+
+## Pull request diff cases
+
+`cases/pull-request-diffs.ndjson` checks that an agent finds what matters in a PR's diff through `pull_request_read`, without paying for the whole patch. Compare designs with `--diff-design`: `current` is this checkout's, `inline` returns the whole patch, `files` only the changed files, and `file` always saves the patch to a file.
+
+```sh
+pnpm mcp-tool-use --model gpt-6.3-astra --cases mcp-tool-use/cases/pull-request-diffs.ndjson --diff-design inline --out runs/diff-inline
+```
+
+- A model cannot play `rg` and `sed` over a 160 KB patch faithfully, so `world.pullRequestMachine` runs the agent's commands for real, on throwaway git repositories built from the made-up PRs in `pull-request-diffs.ts`. `sandbox-exec` denies them the network, this process's environment, your home directory, and writes outside the sample's temporary folder. These cases need macOS.
+- Output is cut as each harness cuts it, because that decides what the agent sees of an inline patch. Codex keeps the first and last 5,000 tokens of a cell. Claude Code saves an MCP result over 25,000 tokens as one line of JSON.
+- `gh` answers only reads of these PRs. A sample that ran anything else is an error, not a pass or a fail; its row lists the commands under `unanswered`.
+- Judge a design on right answers first, then on tokens and calls.
 
 ## Device manager cases
 
