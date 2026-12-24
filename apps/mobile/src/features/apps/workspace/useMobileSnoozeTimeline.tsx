@@ -4,6 +4,7 @@
  * [POS]: Keeps letters outside the provider's message and turn grouping.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { useIsFocused } from "@react-navigation/native";
 import {
   letterVisit,
   receiptPositions,
@@ -33,6 +34,7 @@ export function useMobileSnoozeTimeline(
   hasMoreHistory: boolean,
   width: number,
 ) {
+  const focused = useIsFocused();
   const thread = useQuietThreadStructure(ref)?.projection.thread;
   const receipts = thread?.snoozeReceipts;
   const line = statusLines?.find((item) => item.delivery);
@@ -40,7 +42,7 @@ export function useMobileSnoozeTimeline(
   const [seen, setSeen] = useState<LetterVisit<Delivery> | null>(null);
   const visit = letterVisit(
     seen,
-    identity,
+    focused ? identity : null,
     delivery,
     thread?.snoozeLetter?.sentAt,
     receipts?.at(-1),
@@ -52,6 +54,7 @@ export function useMobileSnoozeTimeline(
     : undefined;
   // A reply moves the postcard from the footer into a different list cell.
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  if (!focused && expanded.size) setExpanded(new Set());
   if (!receipts?.length && !pending) return { cards: emptyCards, statusLines };
   function presentation(sentAt: string) {
     const id = identity + ":" + sentAt;
@@ -73,7 +76,7 @@ export function useMobileSnoozeTimeline(
       key,
       letters.map((letter) => (
         <MobileSnoozeLetterNotice
-          key={letter.sentAt}
+          key={focused ? letter.sentAt : `covered:${letter.sentAt}`}
           {...presentation(letter.sentAt)}
           letter={letter}
           time={letter.wokeAt}

@@ -100,9 +100,13 @@ function taskFixture() {
   return { projection: { ...projection, runs: [run] }, run };
 }
 
-it("starts a subagent child with none of the parent's issue links", () => {
+// bottega: The parent's pending and signed letters both stay private.
+it("keeps the parent's issue links and private letters out of a child", () => {
+  const sentAt = DateTime.formatIso(parentCreatedAt);
   const parent: OrchestrationV2AppThread = {
     ...makeParentThread(),
+    snoozeLetter: { text: "Pending", sentAt },
+    snoozeReceipts: [{ text: "Read", sentAt, wokeAt: sentAt, receivedAt: sentAt }],
     issues: [
       {
         tracker: IssueTrackerKind.make("github"),
@@ -131,6 +135,9 @@ it("starts a subagent child with none of the parent's issue links", () => {
     creationSource: "mcp",
   });
   assert.deepStrictEqual(child.issues ?? [], []);
+  // bottega: A child has no reminder history of its own yet.
+  assert.isUndefined(child.snoozeLetter);
+  assert.isUndefined(child.snoozeReceipts);
 });
 
 it("truncates long subagent titles at a grapheme boundary", () => {

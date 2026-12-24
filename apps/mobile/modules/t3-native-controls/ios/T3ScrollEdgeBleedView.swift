@@ -97,25 +97,6 @@ final class T3ScrollEdgeBleedView: ExpoView {
     apply()
   }
 
-  // bottega: The Screens marker registers once in willMoveToWindow. Retry after attachment
-  // only if its owner missed that registration or still points into another column.
-  private func repairScrollRegistration(_ scrollView: UIScrollView) {
-    let register = NSSelectorFromString("registerDescendantScrollView:")
-    let cached = NSSelectorFromString("cachedContentScrollView")
-    var ancestor = superview
-    while let view = ancestor {
-      if view.responds(to: register) {
-        guard view.responds(to: cached) else { return }
-        let current = view.perform(cached)?.takeUnretainedValue() as? UIScrollView
-        if current?.isDescendant(of: view) != true {
-          view.perform(register, with: scrollView)
-        }
-        return
-      }
-      ancestor = view.superview
-    }
-  }
-
   /// How far the vertical bar's safe area reaches past this view's edge, when this view sits flush
   /// against the padding its column added for it. Nothing else is bled into: not a sidebar column
   /// overlapping this one, and not a notch.

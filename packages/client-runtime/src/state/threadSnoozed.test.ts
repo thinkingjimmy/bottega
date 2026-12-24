@@ -38,6 +38,11 @@ it("retains one delivery through either update order and forgets it on thread ch
   const received = letterVisit(first, "a", null, undefined, receipt);
   expect(received).toEqual({ identity: "a", sentAt: SNOOZED_AT, pending: null });
   expect(letterVisit(first, "a", delivery, undefined, receipt)).toEqual(received);
+  // A pushed route covers this screen without unmounting it. Back keeps the same thread ID.
+  expect(letterVisit(first, null, delivery, SNOOZED_AT, undefined)).toBeNull();
+  const covered = letterVisit(received, null, null, undefined, receipt);
+  expect(covered).toBeNull();
+  expect(letterVisit(covered, "a", null, undefined, receipt)).toBeNull();
   expect(letterVisit(received, "b", null, undefined, receipt)).toBeNull();
   expect(letterVisit(null, "a", null, undefined, receipt)).toBeNull();
 });

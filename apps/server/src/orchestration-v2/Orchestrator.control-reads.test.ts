@@ -841,6 +841,69 @@ it.effect(
     }).pipe(Effect.provide(layerTest)),
 );
 
+// bottega: A side chat can wake its parent before the deadline.
+it.effect("signs the parent's letter when a side chat asks the user a question", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const { threadId } = yield* completeAndSnoozeThread("side-chat-wake", 60, "Follow up");
+    const parent = yield* projections.getThread(threadId);
+    const id = ThreadId.make("side-chat");
+    yield* TestClock.adjust("1 minute");
+    const now = yield* DateTime.now;
+    yield* projections.apply({
+      id: EventId.make("create-side-chat"),
+      type: "thread.created",
+      threadId: id,
+      occurredAt: now,
+      payload: {
+        ...parent,
+        id,
+        snoozedAt: null,
+        snoozedUntil: null,
+        snoozeLetter: null,
+        lineage: {
+          ...parent.lineage,
+          parentThreadId: threadId,
+          relationshipToParent: "fork",
+          sideChat: true,
+        },
+      },
+    });
+    yield* projections.apply({
+      id: EventId.make("side-chat-question"),
+      type: "runtime-request.updated",
+      threadId: id,
+      occurredAt: now,
+      payload: {
+        id: RuntimeRequestId.make("side-chat-request"),
+        nodeId: NodeId.make("side-chat-question"),
+        providerTurnId: null,
+        nativeRequestRef: null,
+        kind: "user_input",
+        status: "pending",
+        responseCapability: { type: "message" },
+        createdAt: now,
+        resolvedAt: null,
+      },
+    });
+    assert.equal(
+      (yield* projections.getThreadShell(id))?.pendingRuntimeRequest?.kind,
+      "user_input",
+    );
+    yield* orchestrator.dispatch({
+      type: "thread.visit",
+      commandId: CommandId.make("acknowledge-side-chat-wake"),
+      threadId,
+      visitedAt: DateTime.formatIso(now),
+      acknowledgeLetterSentAt: parent.snoozeLetter!.sentAt,
+    });
+    const received = yield* projections.getThread(threadId);
+    assert.isNull(received.snoozeLetter);
+    assert.equal(received.snoozeReceipts?.at(-1)?.wokeAt, DateTime.formatIso(now));
+  }).pipe(Effect.provide(layerTest)),
+);
+
 // bottega: Only a delivered reminder leaves a private receipt when a message cancels the timer.
 it.effect.each([false, true])("a reply keeps the letter only after delivery (due=%s)", (due) =>
   Effect.gen(function* () {
@@ -4157,6 +4220,20 @@ it.effect("keeps a live question's answer after the provider reports it resolved
       occurredAt: now,
       payload: pendingItem,
     });
+    // bottega: A manually delivered note is still there when its timer is gone.
+    yield* orchestrator.dispatch({
+      type: "thread.snooze",
+      commandId: CommandId.make("snooze-before-answer"),
+      threadId,
+      snoozedUntil: "2099-07-25T09:00:00.000Z",
+      snoozeNote: "Choose the button colour",
+    });
+    yield* orchestrator.dispatch({
+      type: "thread.unsnooze",
+      commandId: CommandId.make("wake-before-answer"),
+      threadId,
+      reason: "user",
+    });
     const answers = { colour: "Green" };
     yield* orchestrator.dispatch({
       type: "runtime-request.respond",
@@ -4194,6 +4271,9 @@ it.effect("keeps a live question's answer after the provider reports it resolved
     const projection = yield* projections.getThreadProjection(threadId);
     const reply = projection.messages.find((message) => message.role === "user");
     assert.equal(reply?.text, "Which colour should the button be?\nGreen");
+    // bottega: The receipt belongs immediately before the recorded answer.
+    assert.isNull(projection.thread.snoozeLetter);
+    assert.equal(projection.thread.snoozeReceipts?.at(-1)?.beforeMessageId, reply?.id);
     assert.equal(reply?.createdBy, "user");
     assert.equal(reply?.creationSource, "web");
     assert.isTrue(

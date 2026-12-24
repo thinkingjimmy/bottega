@@ -5187,46 +5187,24 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           command.searchQuery,
         )
       : null;
-    // bottega: Explicit receipts change private thread metadata, even after a newer visit.
-    const receipt = command.acknowledgeLetterSentAt
-      ? yield* SnoozeLetter.receipt(
-          thread,
-          command.acknowledgeLetterSentAt,
-          occurredAt,
-          projectionStore.getThreadShell,
-        ).pipe(mapDispatchError(command))
-      : null;
-    if (!movesForward && opens === null && !receipt) return;
-    // bottega: Keep passive visits small and commit the archived letter atomically.
-    const visit = {
-      lastVisitedAt: movesForward ? visitedAt.value : thread.lastVisitedAt,
-      ...(opens ? { opens } : {}),
-    };
-    if (receipt) {
-      yield* emit(
-        events,
-        command,
-      )({
-        type: "thread.visited",
-        threadId: thread.id,
-        providerInstanceId: thread.providerInstanceId,
-        occurredAt,
-        payload: { ...receipt, ...visit },
-      });
-      return;
-    }
-    // Viewing a thread changes read state only. Loading its transcript, bumping
-    // updatedAt, or copying the thread into the event makes a read receipt scale with it.
+    // bottega: An explicit receipt may arrive after a newer passive visit.
+    const visit = yield* SnoozeLetter.visitEvent(
+      thread,
+      movesForward ? visitedAt.value : null,
+      opens,
+      command.acknowledgeLetterSentAt,
+      occurredAt,
+      projectionStore,
+    ).pipe(mapDispatchError(command));
+    if (!visit) return;
     yield* emit(
       events,
       command,
     )({
-      type: "thread.visit-recorded",
-      threadId: command.threadId,
+      ...visit,
+      threadId: thread.id,
       providerInstanceId: thread.providerInstanceId,
       occurredAt,
-      // bottega: Ordinary visits do not acknowledge letters.
-      payload: visit,
     });
   });
 
@@ -6948,7 +6926,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         thread,
         updatedThread,
         now,
-        projectionStore.getThreadShell,
+        projectionStore,
       ).pipe(mapDispatchError(command)),
     });
     // Archiving ends the guest share, so its waiting files go too.
@@ -9156,13 +9134,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.delegatedCompletion !== undefined ||
       command.scheduledTaskId !== undefined;
     // bottega: A user message resumes the thread even after a manual delivery.
-    if (SnoozeLetter.hasReminder(projection.thread) && !automaticWake) {
+    if (
+      command.createdBy === "user" &&
+      !automaticWake &&
+      SnoozeLetter.hasReminder(projection.thread)
+    ) {
       const now = yield* DateTime.now;
       // bottega: Keep the receipt just before the accepted message.
       const thread = yield* SnoozeLetter.resume(
         projection.thread,
         now,
-        projectionStore.getThreadShell,
+        projectionStore,
         command.messageId,
       ).pipe(mapDispatchError(command));
       const event = yield* emit(
@@ -13412,11 +13394,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           providerInstanceId: projection.thread.providerInstanceId,
           occurredAt: now,
           // bottega: A completed user action ends the reminder.
-          payload: yield* SnoozeLetter.resume(
-            projection.thread,
-            now,
-            projectionStore.getThreadShell,
-          ).pipe(mapDispatchError(command)),
+          payload: yield* SnoozeLetter.resume(projection.thread, now, projectionStore).pipe(
+            mapDispatchError(command),
+          ),
         });
       }
       yield* emit(
@@ -13784,11 +13764,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           providerInstanceId: projection.thread.providerInstanceId,
           occurredAt: now,
           // bottega: A completed user action ends the reminder.
-          payload: yield* SnoozeLetter.resume(
-            projection.thread,
-            now,
-            projectionStore.getThreadShell,
-          ).pipe(mapDispatchError(command)),
+          payload: yield* SnoozeLetter.resume(projection.thread, now, projectionStore).pipe(
+            mapDispatchError(command),
+          ),
         });
       }
       yield* emit(
@@ -14353,20 +14331,29 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         );
       }
       if (providerSessionId === null) return;
-      if (runtimeRequest.kind === "user_input" && resolvedNodeStatus === "completed") {
+      // bottega: A provider or background task cannot sign the owner's letter.
+      if (
+        runtimeRequest.kind === "user_input" &&
+        resolvedNodeStatus === "completed" &&
+        (command.createdBy === undefined || command.createdBy === "user")
+      ) {
         const thread = yield* projectionStore
           .getThread(command.threadId)
           .pipe(mapDispatchError(command));
-        if (thread.snoozedUntil != null) {
+        // bottega: A manual wake clears the timer but leaves a pending letter.
+        if (SnoozeLetter.hasReminder(thread)) {
           yield* emitEvent({
             type: "thread.unsnoozed",
             threadId: command.threadId,
             providerInstanceId: thread.providerInstanceId,
             occurredAt: now,
             // bottega: A completed reply ends the reminder.
-            payload: yield* SnoozeLetter.resume(thread, now, projectionStore.getThreadShell).pipe(
-              mapDispatchError(command),
-            ),
+            payload: yield* SnoozeLetter.resume(
+              thread,
+              now,
+              projectionStore,
+              userReply?.messageId,
+            ).pipe(mapDispatchError(command)),
           });
         }
       }

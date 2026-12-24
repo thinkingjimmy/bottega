@@ -82,11 +82,13 @@ export interface LetterVisit<Delivery> {
 // for a letter seen in this visit, dropping its action once the host signs it.
 export function letterVisit<Delivery extends { readonly letter: SnoozeLetter }>(
   previous: LetterVisit<Delivery> | null,
-  identity: string,
+  identity: string | null,
   delivery: Delivery | null | undefined,
   pendingSentAt: string | undefined,
   latest: SnoozeReceipt | undefined,
 ): LetterVisit<Delivery> | null {
+  // A covered native screen stays mounted, but its visit has ended.
+  if (identity === null) return null;
   const seen = previous?.identity === identity ? previous : null;
   if (delivery && delivery.letter.sentAt !== latest?.sentAt) {
     const sentAt = delivery.letter.sentAt;

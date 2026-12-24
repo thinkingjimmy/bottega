@@ -9,6 +9,7 @@ import { deliveredSnoozeLetter, makeSnoozeLetter } from "@t3tools/contracts/bott
 import type {
   OrchestrationV2AppThread,
   OrchestrationV2ServerCommand,
+  OrchestrationV2ThreadOpens,
 } from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -21,22 +22,38 @@ export function hasReminder(thread: OrchestrationV2AppThread) {
 const deliveredLetter = Effect.fnUntraced(function* (
   thread: OrchestrationV2AppThread,
   now: DateTime.Utc,
-  getShell: ProjectionStoreV2Shape["getThreadShell"],
+  store: ProjectionStoreV2Shape,
 ) {
   if (!thread.snoozeLetter || thread.snoozeLetter.wokeAt) return thread.snoozeLetter ?? null;
-  // Only the shell knows if a question or failed run woke the thread early.
-  return deliveredSnoozeLetter((yield* getShell(thread.id)) ?? thread, now);
+  const shell = yield* store.getThreadShell(thread.id);
+  const delivered = deliveredSnoozeLetter(shell ?? thread, now);
+  if (delivered || !thread.snoozedUntil) return delivered;
+
+  // Clients also surface a side chat's question on its parent. Only inspect this
+  // family if the parent itself would still be asleep.
+  const family = yield* store.getShellSnapshot({ location: "active", familyOf: thread.id });
+  for (const child of family.threads) {
+    if (!child.lineage.sideChat || child.lineage.parentThreadId !== thread.id) continue;
+    const request = child.pendingRuntimeRequest;
+    const task = child.pendingBackgroundTasks?.find((item) => item.needsUserAction);
+    const askedAt =
+      request && request.kind !== "auth_refresh"
+        ? request.createdAt
+        : task?.needsUserActionAt
+          ? DateTime.makeUnsafe(task.needsUserActionAt)
+          : task && child.updatedAt;
+    if (askedAt) return { ...thread.snoozeLetter, wokeAt: DateTime.formatIso(askedAt) };
+  }
+  return null;
 });
 
-export const receipt = Effect.fnUntraced(function* (
+const receipt = Effect.fnUntraced(function* (
   thread: OrchestrationV2AppThread,
-  sentAt: string | undefined,
   now: DateTime.Utc,
-  getShell: ProjectionStoreV2Shape["getThreadShell"],
+  store: ProjectionStoreV2Shape,
   beforeMessageId?: MessageId,
 ) {
-  if (!sentAt || sentAt !== thread.snoozeLetter?.sentAt) return null;
-  const letter = yield* deliveredLetter(thread, now, getShell);
+  const letter = yield* deliveredLetter(thread, now, store);
   if (!letter?.wokeAt) return null;
   return {
     ...thread,
@@ -55,19 +72,31 @@ export const receipt = Effect.fnUntraced(function* (
   } satisfies OrchestrationV2AppThread;
 });
 
+// Visits stay small unless the owner explicitly signs a delivered letter.
+export const visitEvent = Effect.fnUntraced(function* (
+  thread: OrchestrationV2AppThread,
+  visitedAt: DateTime.Utc | null,
+  opens: OrchestrationV2ThreadOpens | null,
+  sentAt: string | undefined,
+  now: DateTime.Utc,
+  store: ProjectionStoreV2Shape,
+) {
+  const signed =
+    sentAt && sentAt === thread.snoozeLetter?.sentAt ? yield* receipt(thread, now, store) : null;
+  if (!signed && !visitedAt && !opens) return null;
+  const visit = { lastVisitedAt: visitedAt ?? thread.lastVisitedAt, ...(opens ? { opens } : {}) };
+  return signed
+    ? { type: "thread.visited" as const, payload: { ...signed, ...visit } }
+    : { type: "thread.visit-recorded" as const, payload: visit };
+});
+
 export const resume = Effect.fnUntraced(function* (
   thread: OrchestrationV2AppThread,
   now: DateTime.Utc,
-  getShell: ProjectionStoreV2Shape["getThreadShell"],
+  store: ProjectionStoreV2Shape,
   beforeMessageId?: MessageId,
 ) {
-  const received = yield* receipt(
-    thread,
-    thread.snoozeLetter?.sentAt,
-    now,
-    getShell,
-    beforeMessageId,
-  );
+  const received = yield* receipt(thread, now, store, beforeMessageId);
   // Sending before delivery cancels the reminder without creating a receipt.
   return {
     ...(received ?? { ...thread, snoozedUntil: null, snoozedAt: null, snoozeLetter: null }),
@@ -80,7 +109,7 @@ export const applyMutation = Effect.fnUntraced(function* (
   before: OrchestrationV2AppThread,
   after: OrchestrationV2AppThread,
   now: DateTime.Utc,
-  getShell: ProjectionStoreV2Shape["getThreadShell"],
+  store: ProjectionStoreV2Shape,
 ) {
   if (command.type === "thread.snooze") {
     return { ...after, snoozeLetter: makeSnoozeLetter(command, now) };
@@ -96,7 +125,7 @@ export const applyMutation = Effect.fnUntraced(function* (
   }
   if (before.snoozedUntil == null) return after;
 
-  const delivered = yield* deliveredLetter(before, now, getShell);
+  const delivered = yield* deliveredLetter(before, now, store);
   const snoozeLetter =
     delivered ??
     (command.type === "thread.unsnooze" ? { ...letter, wokeAt: DateTime.formatIso(now) } : null);
