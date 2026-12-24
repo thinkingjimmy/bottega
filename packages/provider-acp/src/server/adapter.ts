@@ -2710,7 +2710,7 @@ interface SnapshotMessageState {
   readonly messages: Map<string, OrchestrationV2ConversationMessage>;
   /** Messages loaded from thought chunks; `messages` stores them as assistant text. */
   readonly reasoningIds: ReadonlySet<OrchestrationV2ConversationMessage["id"]>;
-  /** Uncut text of user messages whose display cut may have broken T3's prompt envelope. */
+  /** Uncut text of user messages whose display cut may have broken Bottega's prompt envelope. */
   readonly uncutUserText: Map<string, string>;
   loadingRole: "user" | "assistant" | "thought" | null;
   loadingMessageId: string | null;

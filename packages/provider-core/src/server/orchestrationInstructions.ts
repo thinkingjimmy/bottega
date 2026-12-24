@@ -150,23 +150,24 @@ export function t3AcpPromptWithInstructions(input: {
   return `<bottega_instructions>\n${instructions.join("\n\n")}\n</bottega_instructions>\n\n<user_request>\n${input.prompt}\n</user_request>`;
 }
 
+// bottega: Strip Bottega's renamed prompt tags as well as older T3 Code tags.
 const T3_PROMPT_INSTRUCTIONS_ENVELOPE =
-  /^<t3_code(?:_orchestration)?_instructions>[\s\S]*?<\/t3_code(?:_orchestration)?_instructions>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/;
+  /^<((?:bottega|t3_code)(?:_orchestration)?_instructions)>[\s\S]*?<\/\1>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/;
 // buildRuntimeInstructions' block always opens with this and is always the prompt's last block.
 const T3_RUNTIME_INSTRUCTIONS =
-  /^\s*<runtime_info>In case you're asked: you are running in T3 Code/;
+  /^\s*<runtime_info>In case you're asked: you are running in (?:Bottega|T3 Code)/;
 
-/** Whether text opens like T3's prompt envelope, before its end has been seen. */
+/** Whether text opens like Bottega's prompt envelope, before its end has been seen. */
 export function startsWithT3PromptInstructions(text: string): boolean {
-  return /^<t3_code(?:_orchestration)?_instructions>/.test(text);
+  return /^<(?:bottega|t3_code)(?:_orchestration)?_instructions>/.test(text);
 }
 
-/** Unwraps T3's prompt envelope and drops its runtime block when a provider echoes or replays a user prompt. */
+/** Unwraps Bottega's prompt envelope and drops its runtime block when a provider echoes or replays a user prompt. */
 export function stripT3PromptInstructions(text: string): string {
   if (T3_RUNTIME_INSTRUCTIONS.test(text)) return "";
   const match = T3_PROMPT_INSTRUCTIONS_ENVELOPE.exec(text);
   if (match === null) return text;
-  return match[1] ?? match[2] ?? "";
+  return match[2] ?? match[3] ?? "";
 }
 
 const orchestrationInstructions = (hasDeviceTools: boolean, hasBrowserTools: boolean) =>

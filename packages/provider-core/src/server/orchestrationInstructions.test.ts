@@ -128,7 +128,7 @@ describe("T3 device instructions", () => {
     assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
   });
 
-  it("strips echoed T3 prompt-instruction envelopes without mangling normal prose", () => {
+  it("strips echoed Bottega prompt-instruction envelopes without mangling normal prose", () => {
     const wrappedAcp = t3AcpPromptWithInstructions({
       prompt: "PR #123 checks failed.\nPlease fix them.",
       state: {
@@ -170,7 +170,7 @@ describe("T3 device instructions", () => {
     });
     assert.equal(stripT3PromptInstructions(wrappedOrch), "Run tests.");
 
-    const prose = "Why does <t3_code_instructions> show up in chat?";
+    const prose = "Why does <bottega_instructions> show up in chat?";
     assert.equal(stripT3PromptInstructions(prose), prose);
   });
 });

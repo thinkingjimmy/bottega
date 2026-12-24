@@ -117,7 +117,7 @@ export class ProviderRegistry extends Context.Service<
     }) => Effect.Effect<ReadonlyArray<ServerProvider>>;
 
     /**
-     * Queues a rescan of `cwd` for every instance that already scanned it, for when T3 itself
+     * Queues a rescan of `cwd` for every instance that already scanned it, for when Bottega itself
      * changed its skills (a worktree setup script). Clients refetch when the result differs.
      */
     readonly rescanWorkspace: (cwd: string) => Effect.Effect<void>;
