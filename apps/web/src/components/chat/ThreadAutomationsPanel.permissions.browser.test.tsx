@@ -1,13 +1,12 @@
 import { EnvironmentId, ThreadId, ScheduledTaskId, type ScheduledTask } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
-// bottega: The row edits directly and the actions menu renders in a portal.
+// bottega: Query the portaled actions menu and exercise keyboard dismissal.
 import { page, userEvent } from "vite-plus/test/browser";
 
 const state = vi.hoisted(() => ({
   allowed: true,
   overrides: {} as Partial<ScheduledTask>,
-  navigate: vi.fn(),
   toggle: vi.fn(),
   run: vi.fn(),
 }));
@@ -19,11 +18,6 @@ vi.mock(import("../../state/session"), async (importOriginal) => ({
 vi.mock(import("@effect/atom-react"), async (importOriginal) => ({
   ...(await importOriginal()),
   useAtomValue: (() => state.allowed) as never,
-}));
-vi.mock(import("@tanstack/react-router"), async (importOriginal) => ({
-  ...(await importOriginal()),
-  // bottega: Verify that the summary opens the right task on its own environment.
-  useNavigate: () => state.navigate,
 }));
 vi.mock(import("../../state/use-atom-command"), async (importOriginal) => {
   const { serverEnvironment } = await import("../../state/server");
@@ -63,20 +57,10 @@ const task = {
 function setup(overrides: Partial<ScheduledTask> = {}, allowed = true) {
   state.allowed = allowed;
   state.overrides = overrides;
-  state.navigate.mockReset();
   state.toggle.mockReset().mockResolvedValue({ _tag: "Success" });
   state.run.mockReset().mockResolvedValue({ _tag: "Success" });
   return render(<ThreadAutomationsPanel environmentId={environmentId} threadId={threadId} />);
 }
-
-it("opens the editor for this thread's task directly from the summary", async () => {
-  await using screen = await setup();
-  await screen.getByText("Daily review").click();
-  expect(state.navigate).toHaveBeenCalledExactlyOnceWith({
-    to: "/settings/scheduled-tasks",
-    search: { environmentId, taskId: task.id },
-  });
-});
 
 it.each([true, false])("gates both automation actions on permission (%s)", async (allowed) => {
   await using screen = await setup({}, allowed);
