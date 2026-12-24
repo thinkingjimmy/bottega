@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Synthetic thread shells, folder groups, and multiColumnSidebarGroups.logic pure functions.
- * [OUTPUT]: Unit tests covering gating, non-splitting section priority, status ranking, wake time, group navigation, action targets, and project-folder placement.
+ * [OUTPUT]: Unit tests covering gating, non-splitting section priority, status ranking, wake time, group navigation, action targets, project-folder placement, and rendered thread lookup merging.
  * [POS]: Unit test suite beside apps/web/src/bottega/sidebar/multiColumnSidebarGroups.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -19,6 +19,7 @@ import { makeThreadFixture } from "~/test-fixtures";
 import {
   groupHasAvailableMember,
   isMultiColumnSidebarGroupsActive,
+  mergeMultiColumnThreadByKey,
   projectMultiColumnSidebar,
   resolveMultiColumnGroupActionTargets,
   resolveMultiColumnGroupHeadingStatus,
@@ -544,5 +545,36 @@ describe("Project folders (boringSidebarEnabled) cross-project group placement",
     expect(projected.visibleUngroupedWorkingThreads.map((thread) => thread.id)).toEqual([
       ungroupedWorking.id,
     ]);
+  });
+
+  it("merges visible ungrouped folder threads omitted by upstream preview cutoffs into threadByKey", () => {
+    const folder = makeFolder("folder-a", [{ environmentId: ENV_LOCAL, projectId: PROJECT_A }]);
+    const group: ThreadGroup = { id: "g-folder", name: "Grouped Feature" };
+    // 2 grouped active threads + 6 ungrouped active threads: upstream's 6-item folder preview
+    // stops at u4, while multi-column collapses the group to 1 row so u5 fits (and u6 stays hidden).
+    const g1 = makeThread("g1", { group, updatedAt: "2026-06-10T11:59:00.000Z" });
+    const g2 = makeThread("g2", { group, updatedAt: "2026-06-10T11:58:00.000Z" });
+    const u1 = makeThread("u1", { updatedAt: "2026-06-10T11:50:00.000Z" });
+    const u2 = makeThread("u2", { updatedAt: "2026-06-10T11:49:00.000Z" });
+    const u3 = makeThread("u3", { updatedAt: "2026-06-10T11:48:00.000Z" });
+    const u4 = makeThread("u4", { updatedAt: "2026-06-10T11:47:00.000Z" });
+    const u5 = makeThread("u5", { updatedAt: "2026-06-10T11:46:00.000Z" });
+    const u6 = makeThread("u6", { updatedAt: "2026-06-10T11:45:00.000Z" });
+    const allThreads = [g1, g2, u1, u2, u3, u4, u5, u6];
+
+    const baseThreadByKey = new Map(
+      [g1, g2, u1, u2, u3, u4].map((thread) => [`${thread.environmentId}:${thread.id}`, thread]),
+    );
+    const projected = projectWithDefaults(allThreads, {
+      folderGroups: [folder],
+      crossProjectGroupPlacement: "primary-project",
+    });
+    const merged = mergeMultiColumnThreadByKey(baseThreadByKey, projected);
+
+    expect(merged.get(`${ENV_LOCAL}:${u5.id}`)?.id).toBe(u5.id);
+    expect(merged.has(`${ENV_LOCAL}:${u6.id}`)).toBe(false);
+
+    const inactive = projectWithDefaults(allThreads, { desktopWorkspaceLayout: "default" });
+    expect(mergeMultiColumnThreadByKey(baseThreadByKey, inactive)).toBe(baseThreadByKey);
   });
 });
