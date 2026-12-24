@@ -10,13 +10,13 @@ import type { BrowserContext, Page, Request, Route } from "playwright";
 const audits = new WeakMap<Page, () => Promise<string[]>>();
 
 function isLinkIcon(request: Request, url: URL): boolean {
-  // The "Link icons" row in docs/bottega/privacy.md:36 permits this request.
+  // The "Link icons" row in docs/bottega/privacy.md:45 permits Google's icon service.
   // Update that document before adding any exception here.
   return (
     request.resourceType() === "image" &&
     request.method() === "GET" &&
-    url.origin === "https://www.google.com" &&
-    url.pathname === "/s2/favicons"
+    ((url.origin === "https://www.google.com" && url.pathname === "/s2/favicons") ||
+      (url.origin === "https://t2.gstatic.com" && url.pathname === "/faviconV2"))
   );
 }
 

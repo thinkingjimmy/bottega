@@ -100,33 +100,33 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
       ).toBe("sudo /opt/bottega/bottega browser setup");
 
       // The POSIX install script execs the versioned runtime instead of symlinking it.
-      const runtime = path.join(home, "data/runtime/versions/1.0.0/t3");
-      const otherRuntime = path.join(home, "data/runtime/versions/0.9.0/t3");
-      const runtimeAlias = path.join(home, ".t3/runtime/versions/1.0.0/t3");
+      const runtime = path.join(home, "data/runtime/versions/1.0.0/bottega");
+      const otherRuntime = path.join(home, "data/runtime/versions/0.9.0/bottega");
+      const runtimeAlias = path.join(home, ".bottega/runtime/versions/1.0.0/bottega");
       const installBin = path.join(home, "install-bin");
       yield* fs.makeDirectory(path.dirname(runtime), { recursive: true });
       yield* fs.makeDirectory(path.dirname(otherRuntime), { recursive: true });
       yield* fs.makeDirectory(installBin, { recursive: true });
       yield* fs.writeFileString(runtime, "", { mode: 0o755 });
       yield* fs.writeFileString(otherRuntime, "", { mode: 0o755 });
-      yield* fs.symlink(path.join(home, "data"), path.join(home, ".t3"));
-      const installLauncher = path.join(installBin, "t3");
+      yield* fs.symlink(path.join(home, "data"), path.join(home, ".bottega"));
+      const installLauncher = path.join(installBin, "bottega");
       const installed = { node: runtime, entry: runtime, executable: true, path: installBin };
       yield* fs.writeFileString(installLauncher, posixLauncherScript(runtimeAlias), {
         mode: 0o755,
       });
-      expect(yield* rootCommand(installed)).toBe('sudo env "PATH=$PATH" t3 browser setup');
+      expect(yield* rootCommand(installed)).toBe('sudo env "PATH=$PATH" bottega browser setup');
       const launcherAlias = path.join(home, "launcher-alias");
       yield* fs.makeDirectory(launcherAlias, { recursive: true });
-      yield* fs.symlink(installLauncher, path.join(launcherAlias, "t3"));
+      yield* fs.symlink(installLauncher, path.join(launcherAlias, "bottega"));
       expect(yield* rootCommand({ ...installed, path: launcherAlias })).toBe(
-        'sudo env "PATH=$PATH" t3 browser setup',
+        'sudo env "PATH=$PATH" bottega browser setup',
       );
       yield* fs.writeFileString(installLauncher, posixLauncherScript(otherRuntime), {
         mode: 0o755,
       });
       expect(yield* rootCommand(installed)).toBe(`sudo ${runtime} browser setup`);
-      yield* fs.writeFileString(installLauncher, posixLauncherScript("./t3"), { mode: 0o755 });
+      yield* fs.writeFileString(installLauncher, posixLauncherScript("./bottega"), { mode: 0o755 });
       expect(yield* rootCommand(installed)).toBe(`sudo ${runtime} browser setup`);
 
       // A global npm launcher runs the downloaded executable; PATH's `t3` is that launcher.
