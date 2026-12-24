@@ -97,11 +97,11 @@ const queryData = () => ({
   })),
   // bottega: The update must use an explicitly allowed method.
   capabilities: {
-    actions: ["merge", "ready"],
+    actions: ["merge", "ready", "update-branch"],
     mergeMethods: state.mergeMethods,
     updateMethods: ["merge"],
   },
-  viewerPermissions: { actions: ["merge", "ready"], updateMethods: ["merge"] },
+  viewerPermissions: { actions: ["merge", "ready", "update-branch"], updateMethods: ["merge"] },
   mergeCapabilities: {
     merge: state.mergeMethods.includes("merge"),
     squash: state.mergeMethods.includes("squash"),

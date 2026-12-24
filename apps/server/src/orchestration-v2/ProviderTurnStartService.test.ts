@@ -216,14 +216,21 @@ function startWithMissingWorktree(
           pruneWorktrees,
           createWorktree,
           listLocalBranchNames,
+          repositoryRoot: () => Effect.succeed(null),
         }),
         Layer.mock(ProjectService.ProjectService)({
           getById: () =>
-            Effect.succeedSome({ workspaceRoot: "/tmp/provider-turn-start-project" } as never),
+            Effect.succeedSome({
+              workspaceRoot: "/tmp/provider-turn-start-project",
+              trackedFolders: [],
+            } as never),
         }),
         Layer.mock(ProjectStore.ProjectStoreV2)({
           get: () =>
-            Effect.succeedSome({ workspaceRoot: "/tmp/provider-turn-start-project" } as never),
+            Effect.succeedSome({
+              workspaceRoot: "/tmp/provider-turn-start-project",
+              trackedFolders: [],
+            } as never),
         }),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({
           getForkSourceRunIds: () => Effect.succeed(projection.runs.map((run) => run.id)),
@@ -383,14 +390,21 @@ const layerRestoreLeaseTest = () =>
           pruneWorktrees: () => Effect.void,
           createWorktree: restoreLeaseCreateWorktree,
           listLocalBranchNames: () => Effect.succeed(["feature/restore"]),
+          repositoryRoot: () => Effect.succeed(null),
         }),
         Layer.mock(ProjectService.ProjectService)({
           getById: () =>
-            Effect.succeedSome({ workspaceRoot: "/tmp/provider-turn-start-project" } as never),
+            Effect.succeedSome({
+              workspaceRoot: "/tmp/provider-turn-start-project",
+              trackedFolders: [],
+            } as never),
         }),
         Layer.mock(ProjectStore.ProjectStoreV2)({
           get: () =>
-            Effect.succeedSome({ workspaceRoot: "/tmp/provider-turn-start-project" } as never),
+            Effect.succeedSome({
+              workspaceRoot: "/tmp/provider-turn-start-project",
+              trackedFolders: [],
+            } as never),
         }),
       ),
     ),
@@ -494,10 +508,14 @@ effectIt.effect("hands a checkout left by a failed recreate to the next restore 
               pruneWorktrees: () => Effect.void,
               createWorktree,
               listLocalBranchNames: () => Effect.succeed(["feature/restore"]),
+              repositoryRoot: () => Effect.succeed(null),
             }),
             Layer.mock(ProjectService.ProjectService)({
               getById: () =>
-                Effect.succeedSome({ workspaceRoot: "/tmp/provider-turn-start-project" } as never),
+                Effect.succeedSome({
+                  workspaceRoot: "/tmp/provider-turn-start-project",
+                  trackedFolders: [],
+                } as never),
             }),
           ),
         ),
@@ -542,11 +560,14 @@ it.each([
               worktreesDir: managedWorktreesDir,
             } as ServerConfig.ServerConfig["Service"]),
             ServerSettings.layerTest(),
-            Layer.mock(GitWorkflow.GitWorkflowService)({}),
+            Layer.mock(GitWorkflow.GitWorkflowService)({
+              repositoryRoot: () => Effect.succeed(null),
+            }),
             Layer.mock(ProjectService.ProjectService)({
               getById: () =>
                 Effect.succeedSome({
                   workspaceRoot: input.workspaceRoot ?? "/tmp/t3-home/scratch",
+                  trackedFolders: [],
                 } as never),
             }),
           ),
@@ -1654,6 +1675,7 @@ function makeLocalCommandHarness(input: {
               return {
                 project: {
                   workspaceRoot: input.workspaceRoot ?? "/tmp/native-account-project",
+                  trackedFolders: [],
                 } as never,
                 worktreePath: input.worktreePath,
               };
@@ -1670,18 +1692,21 @@ function makeLocalCommandHarness(input: {
               listLocalBranchNames: () => Effect.succeed(["feature/restore"]),
               createWorktree,
               updateWorktreeSubmodules,
+              repositoryRoot: () => Effect.succeed(null),
             })
           : Layer.succeed(GitWorkflow.GitWorkflowService, input.gitWorkflow),
         Layer.mock(ProjectService.ProjectService)({
           getById: () =>
             Effect.succeedSome({
               workspaceRoot: input.workspaceRoot ?? "/tmp/native-account-project",
+              trackedFolders: [],
             } as never),
         }),
         Layer.mock(ProjectStore.ProjectStoreV2)({
           get: () =>
             Effect.succeedSome({
               workspaceRoot: input.workspaceRoot ?? "/tmp/native-account-project",
+              trackedFolders: [],
             } as never),
         }),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({
@@ -3118,7 +3143,12 @@ effectIt.effect.each([
     );
     if (boundary === "policy resolution") {
       harness.resolveRuntimePolicy.mockReturnValue(
-        gate.pipe(Effect.as({ cwd: "/tmp/native-account-command" } as never)),
+        gate.pipe(
+          Effect.as({
+            cwd: "/tmp/native-account-project",
+            runtimeMode: projection.thread.runtimeMode,
+          } as never),
+        ),
       );
     }
 

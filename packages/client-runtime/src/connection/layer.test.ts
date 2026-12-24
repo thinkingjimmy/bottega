@@ -49,11 +49,9 @@ describe("connection layer relay adoption", () => {
       );
       const registered = yield* Deferred.make<void>();
       const started = yield* Deferred.make<void>();
-      const generationStamped = yield* Deferred.make<void>();
       const calls: Array<string> = [];
       const registry = EnvironmentRegistry.EnvironmentRegistry.of({
         entries,
-        relayGeneration: Deferred.complete(generationStamped, Effect.void).pipe(Effect.as(0)),
         register: (registration: ConnectionRegistration) =>
           Effect.gen(function* () {
             calls.push(registration.target.environmentId);
@@ -72,12 +70,8 @@ describe("connection layer relay adoption", () => {
           yield* Deferred.await(started);
           yield* SubscriptionRef.set(state, {
             ...RelayEnvironmentDiscovery.EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE,
-            refreshing: true,
-          });
-          yield* Deferred.await(generationStamped);
-          yield* SubscriptionRef.set(state, {
-            ...RelayEnvironmentDiscovery.EMPTY_RELAY_ENVIRONMENT_DISCOVERY_STATE,
             listed: true,
+            relayGeneration: 0,
             environments: new Map([
               // The manual environment comes first, so its skip is decided before the
               // tunnel registration resolves.
