@@ -93,6 +93,8 @@ export function ThreadDetailsAutomationRow({
   const webhook = task.schedule.type === "webhook";
   const status = reportedScheduledRunStatus(task);
   const active = status === "running" || status === "queued";
+  // A held occurrence can report failure while its message is still in the queue.
+  const runPending = active || task.lastRunQueued === true || task.lastRunInProgress === true;
   const failed = status === "failed";
   const succeeded = useNewRunSuccess(status === "succeeded" ? task.lastRunAt : null);
   const result = messages(RUN_LABELS[status]);
@@ -190,7 +192,7 @@ export function ThreadDetailsAutomationRow({
           {!webhook && (
             <MenuItem
               aria-label={active || failed ? undefined : gt`Run ${{ title: task.title }} now`}
-              disabled={!canOperate || active}
+              disabled={!canOperate || runPending}
               onClick={onRun}
             >
               <RunIcon />
@@ -206,11 +208,6 @@ export function ThreadDetailsAutomationRow({
             checked={task.enabled}
             disabled={!canOperate}
             closeOnClick={false}
-            aria-label={
-              task.enabled
-                ? gt`Pause ${{ title: task.title }}`
-                : gt`Resume ${{ title: task.title }}`
-            }
             onCheckedChange={onEnabledChange}
           >
             <span className="flex items-center gap-2">

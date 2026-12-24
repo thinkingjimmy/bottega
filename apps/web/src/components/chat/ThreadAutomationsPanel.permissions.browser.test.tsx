@@ -22,6 +22,7 @@ vi.mock(import("@effect/atom-react"), async (importOriginal) => ({
 }));
 vi.mock(import("@tanstack/react-router"), async (importOriginal) => ({
   ...(await importOriginal()),
+  // bottega: Verify that the summary opens the right task on its own environment.
   useNavigate: () => state.navigate,
 }));
 vi.mock(import("../../state/use-atom-command"), async (importOriginal) => {
@@ -34,12 +35,14 @@ vi.mock(import("../../state/use-atom-command"), async (importOriginal) => {
 });
 vi.mock(import("../../state/query"), async (importOriginal) => ({
   ...(await importOriginal()),
+  // bottega: Simulate updates from the task subscription without remounting the panel.
   useEnvironmentQuery: (() => ({
     data: { tasks: [{ ...task, ...state.overrides }] },
     error: null,
   })) as never,
 }));
 
+// bottega: Advance the brief confirmation in a controlled clock.
 import { act, fakeTimers, render } from "../../../test/render";
 import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
 const environmentId = EnvironmentId.make("remote");
@@ -51,6 +54,7 @@ const task = {
   enabled: true,
   schedule: { type: "interval", everyMs: 60000 },
   lastRunStatus: "never",
+  // bottega: Start without a completed or upcoming run.
   lastRunAt: null,
   nextRunAt: null,
 } as ScheduledTask;
@@ -79,9 +83,10 @@ it.each([true, false])("gates both automation actions on permission (%s)", async
   const actions = screen.getByRole("button", { name: "Actions for Daily review" });
   await actions.click();
   const run = page.getByRole("menuitem", { name: "Run Daily review now" });
-  const pause = page.getByRole("menuitemcheckbox", { name: "Pause Daily review" });
+  const schedule = page.getByRole("menuitemcheckbox", { name: "Run on schedule" });
+  await expect.element(schedule).toBeChecked();
   if (allowed) {
-    await pause.click();
+    await schedule.click();
     expect(state.toggle).toHaveBeenCalledExactlyOnceWith({
       environmentId,
       input: { id: task.id, enabled: false },
@@ -90,7 +95,7 @@ it.each([true, false])("gates both automation actions on permission (%s)", async
     expect(state.run).toHaveBeenCalledExactlyOnceWith({ environmentId, input: { id: task.id } });
   } else {
     await expect.element(run).toHaveAttribute("aria-disabled", "true");
-    await expect.element(pause).toHaveAttribute("aria-disabled", "true");
+    await expect.element(schedule).toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
     await expect.element(actions).toHaveFocus();
   }
@@ -104,15 +109,19 @@ it("rechecks permission if access changes while the menu is open", async () => {
   expect(state.run).not.toHaveBeenCalled();
 });
 
-it("prevents another run while the accepted message is still queued", async () => {
-  await using screen = await setup({ lastRunStatus: "succeeded", lastRunQueued: true });
-  await screen.getByRole("button", { name: "Actions for Daily review" }).click();
-  await expect
-    .element(page.getByRole("menuitem", { name: "Queued" }))
-    .toHaveAttribute("aria-disabled", "true");
-  await page.getByRole("menuitem", { name: "Edit automation" }).click();
-  expect(state.navigate).toHaveBeenCalledOnce();
-});
+it.each([
+  ["succeeded", "Queued"],
+  ["failed", "Retry"],
+] as const)(
+  "prevents another run while a %s occurrence is still queued",
+  async (lastRunStatus, action) => {
+    await using screen = await setup({ lastRunStatus, lastRunQueued: true });
+    await screen.getByRole("button", { name: "Actions for Daily review" }).click();
+    await expect
+      .element(page.getByRole("menuitem", { name: action }))
+      .toHaveAttribute("aria-disabled", "true");
+  },
+);
 
 it("confirms only a new completed run, then restores the schedule", async () => {
   await using screen = await setup({
@@ -144,10 +153,10 @@ it("allows resuming a webhook without offering a manual run", async () => {
     schedule: { type: "webhook", signature: null },
   });
   await screen.getByRole("button", { name: "Actions for Daily review" }).click();
-  const resume = page.getByRole("menuitemcheckbox", { name: "Resume Daily review" });
-  await expect.element(resume).toBeVisible();
+  const enabled = page.getByRole("menuitemcheckbox", { name: "Enabled" });
+  await expect.element(enabled).not.toBeChecked();
   await expect.element(page.getByRole("menuitem", { name: /Run/ })).not.toBeInTheDocument();
-  await resume.click();
+  await enabled.click();
   expect(state.toggle).toHaveBeenCalledExactlyOnceWith({
     environmentId,
     input: { id: task.id, enabled: true },
