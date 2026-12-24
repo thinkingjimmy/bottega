@@ -94,6 +94,7 @@ function makeMerged(
       modelPricedShare: 0,
       unpricedShare: 0,
       cacheSavingsUsd: 0,
+      cacheSavingsStatus: "unavailable",
     },
     categoryCost: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, unsplit: 0 },
     speedCost: { standard: 0, fast: 0, ultrafast: 0, premium: 0 },

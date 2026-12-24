@@ -516,7 +516,9 @@ export function resolveMobileGroupHeaderState(input: {
   const isGroupSnoozed =
     unsettledMembers.length > 0 && snoozedMembers.length === unsettledMembers.length;
   const isCurrentSettled = input.currentThread.settledOverride === "settled";
-  const wakeableMembers = snoozedMembers.filter((member) => !threadLimitRecoveryOwnsSnooze(member));
+  const wakeableMembers = snoozedMembers.filter(
+    (member) => !threadLimitRecoveryOwnsSnooze(member, Date.parse(input.now)),
+  );
 
   return {
     group,
