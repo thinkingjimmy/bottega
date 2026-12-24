@@ -112,6 +112,7 @@ import {
   resolveEffectiveSpaceLocation,
   resolveFolderDefaultDesignSystem,
   resolveHomeCreationProjectKey,
+  resolveSpaceCreationProject,
   spaceFolderKey,
 } from "./spaceFolders.logic";
 import {
@@ -385,14 +386,16 @@ export function SpaceScreen(
     projectScope,
     showDevice,
     creationRoots: roots,
-    personalBaseRoots,
   } = resolveSpaceProjectView(catalog, effectiveLocation, filter.projectKey);
   const activeProjectTitle = isHome
     ? gt`Space`
     : currentProject
       ? (currentProject.title ?? gt`Uncategorized`)
       : gt`Project`;
-  const parentScope = !isHome && effectiveLocation.allDevices ? { allDevices: true as const } : {};
+  const parentScope =
+    !isHome && effectiveLocation.projectGroup
+      ? { projectGroup: effectiveLocation.projectGroup }
+      : {};
   const childFolders = listChildFoldersForLocation(
     effectiveLocation,
     foldersCatalog.folders,
@@ -511,20 +514,31 @@ export function SpaceScreen(
 
   const homeCreationProjectKey = resolveHomeCreationProjectKey({
     lastUsedProjectKey,
-    filterProjectKey: filter.projectKey,
+    filterProjectKey: selectedProject?.projectId
+      ? spaceRootKey(selectedProject)
+      : filter.projectKey,
     projects: creationProjects,
     operableEnvironmentIds: operableEnvironments,
     allowPersonal: operablePersonalEnvironmentId !== undefined,
   });
 
-  const preferredRealProject: SpaceProjectOption | undefined =
-    (effectiveLocation.kind !== "home" && effectiveLocation.projectId !== null
-      ? writableProjectByKey.get(effectiveLocation.projectKey)
-      : undefined) ??
-    writableProjectByKey.get(homeCreationProjectKey) ??
-    writableProjectByKey.get(filter.projectKey) ??
-    creationProjects[0] ??
-    writableProjectOptions[0];
+  const projectForCreation = (
+    environmentId: EnvironmentId | undefined,
+    projectId: ProjectId | null | undefined,
+  ) =>
+    resolveSpaceCreationProject(
+      writableProjectByKey,
+      catalog.uncategorized?.roots ?? [],
+      environmentId,
+      projectId,
+    );
+  const preferredRealProject =
+    effectiveLocation.kind === "home"
+      ? (writableProjectByKey.get(homeCreationProjectKey) ??
+        creationProjects[0] ??
+        writableProjectOptions[0])
+      : projectForCreation(effectiveLocation.environmentId, effectiveLocation.projectId);
+  const lockedBaseProjectKey = isHome ? undefined : preferredRealProject?.key;
 
   const resolvedFolderDs = activeFolder
     ? resolveFolderDefaultDesignSystem({
@@ -587,7 +601,7 @@ export function SpaceScreen(
       projectKey: root.projectId === null ? PERSONAL_PROJECT_KEY : spaceRootKey(root),
       environmentId: root.environmentId,
       projectId: root.projectId,
-      ...(device === null && project.devices.length > 1 ? { allDevices: true } : {}),
+      ...(device === null ? { projectGroup: project.key } : {}),
     };
     if (isProjectRoot) {
       openGuardRef.current.invalidate();
@@ -615,10 +629,19 @@ export function SpaceScreen(
     else if (creationRoots.length > 1) {
       void Dialog.choose(
         gt`Choose a device`,
-        creationRoots.map((root) => ({
-          text: deviceLabels.get(root.environmentId) ?? root.environmentId,
-          onPress: () => select(root),
-        })),
+        creationRoots.map((root) => {
+          const device = deviceLabels.get(root.environmentId) ?? root.environmentId;
+          const checkout = projectByKey.get(spaceRootKey(root));
+          const sameDevice = creationRoots.some(
+            (other) => other !== root && other.environmentId === root.environmentId,
+          );
+          return {
+            text: sameDevice
+              ? `${device} · ${checkout?.workspaceRoot || checkout?.title || root.projectId}`
+              : device,
+            onPress: () => select(root),
+          };
+        }),
       );
     }
   };
@@ -675,10 +698,8 @@ export function SpaceScreen(
 
   const openNewFolderSheet = () => {
     if (!canCreateFolderHere) return;
-    chooseDestination(() => {
-      setFolderFormError(null);
-      setFolderFormState({ mode: "create" });
-    });
+    setFolderFormError(null);
+    setFolderFormState({ mode: "create" });
   };
 
   const openEditFolderSheet = (folder: MobileSpaceFolder) => {
@@ -1021,25 +1042,14 @@ export function SpaceScreen(
     });
   };
 
-  const startArtifactFromChat = (kind: OpenArtifactTypeId) => {
+  const startArtifactFromChat = (kind: OpenArtifactTypeId, project: SpaceProjectOption) => {
     if (isCurrentLocationLocked) return;
-    if (!preferredRealProject) {
-      if (projectOptions.length === 0) {
-        Dialog.alert(gt`No project connected`, gt`Connect a host with a project to start a chat.`);
-      }
-      return;
-    }
-    if (
-      readIsMobileProjectWriteLockedByMove(
-        preferredRealProject.environmentId,
-        preferredRealProject.projectId,
-      )
-    ) {
+    if (readIsMobileProjectWriteLockedByMove(project.environmentId, project.projectId)) {
       return;
     }
     const draftId = createNewTaskDraft({
-      environmentId: preferredRealProject.environmentId,
-      projectId: preferredRealProject.projectId,
+      environmentId: project.environmentId,
+      projectId: project.projectId,
     });
     const skill = mobileComposerSkills.find(
       (entry) => openArtifactTypeForComposerSkill(entry.skillId) === kind,
@@ -1047,27 +1057,45 @@ export function SpaceScreen(
     if (skill) {
       insertAppSkill(draftId, skill.skillId, resolveMessage(skill.title), {
         project: {
-          environmentId: preferredRealProject.environmentId,
-          projectId: preferredRealProject.projectId,
+          environmentId: project.environmentId,
+          projectId: project.projectId,
         },
       });
     }
     navigation.dispatch(
       StackActions.push("Thread", {
         draft: {
-          environmentId: String(preferredRealProject.environmentId),
-          projectId: String(preferredRealProject.projectId),
+          environmentId: String(project.environmentId),
+          projectId: String(project.projectId),
           draftId,
-          title: preferredRealProject.title,
+          title: project.title,
         },
       }),
     );
   };
 
+  const offerChatFallback = (
+    kind: OpenArtifactTypeId,
+    environmentId: EnvironmentId,
+    projectId?: ProjectId,
+  ) => {
+    const project = projectForCreation(environmentId, projectId);
+    if (!project) {
+      Dialog.alert(gt`No project connected`, gt`Connect a host with a project to start a chat.`);
+      return;
+    }
+    Dialog.confirm({
+      title: gt`Start from chat`,
+      message: gt`Direct blank creation requires an updated Bottega host. Would you like to create this artifact from a new chat instead?`,
+      confirmText: gt`Start from chat`,
+      onConfirm: () => startArtifactFromChat(kind, project),
+    });
+  };
+
   const handleSelectCreateKind = (kind: SpaceCreationKind) => {
     if (isCurrentLocationLocked) return;
     if (kind === "base") {
-      if (writableProjectOptions.length === 0) return;
+      if (!preferredRealProject) return;
       setCreateBaseError(null);
       setCreateBaseOpen(true);
       return;
@@ -1152,12 +1180,7 @@ export function SpaceScreen(
         return;
       }
       if (result.reason === "unsupported") {
-        Dialog.confirm({
-          title: gt`Start from chat`,
-          message: gt`Direct blank creation requires an updated Bottega host. Would you like to create this artifact from a new chat instead?`,
-          confirmText: gt`Start from chat`,
-          onConfirm: () => startArtifactFromChat(kind),
-        });
+        offerChatFallback(kind, targetEnvId, targetProjectId);
         return;
       }
       Dialog.alert(
@@ -1188,12 +1211,7 @@ export function SpaceScreen(
     if (!result.ok) {
       if (result.reason === "unsupported") {
         setCreateArtifactKind(null);
-        Dialog.confirm({
-          title: gt`Start from chat`,
-          message: gt`Direct blank creation requires an updated Bottega host. Would you like to create this artifact from a new chat instead?`,
-          confirmText: gt`Start from chat`,
-          onConfirm: () => startArtifactFromChat(input.artifactType),
-        });
+        offerChatFallback(input.artifactType, input.environmentId, input.projectId);
         return;
       }
       setCreateArtifactError(
@@ -1781,16 +1799,6 @@ export function SpaceScreen(
   const scrollBottomPadding = Math.max((workspace?.bottomClearance ?? 0) + 12, insets.bottom + 96);
   const toastBottom = Math.max((workspace?.bottomClearance ?? 0) - 4, insets.bottom + 92);
 
-  const personalBaseRoot =
-    isProjectRoot &&
-    personalBaseRoots.find((root) => root.environmentId === effectiveLocation.environmentId);
-  const lockedBaseProjectKey =
-    effectiveLocation.kind !== "home" && effectiveLocation.projectId !== null
-      ? effectiveLocation.projectKey
-      : personalBaseRoot
-        ? spaceRootKey(personalBaseRoot)
-        : undefined;
-
   const folderFormInitialProjectKey =
     effectiveLocation.kind === "home" ? homeCreationProjectKey : effectiveLocation.projectKey;
 
@@ -1903,7 +1911,7 @@ export function SpaceScreen(
                             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
                               () => undefined,
                             );
-                            startArtifactFromChat(kind);
+                            startArtifactFromChat(kind, preferredRealProject);
                           }
                         : undefined
                     }
@@ -2304,7 +2312,7 @@ export function SpaceScreen(
                 <Pressable
                   testID="space-empty-new-folder"
                   accessibilityRole="button"
-                  onPress={openNewFolderSheet}
+                  onPress={() => chooseDestination(openNewFolderSheet)}
                   className="min-h-[38px] flex-row items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3.5 active:opacity-75"
                 >
                   <SymbolView
@@ -3079,7 +3087,12 @@ export function SpaceScreen(
         onClose={() => setCreateSheetOpen(false)}
         onCreateFolder={canCreateFolderHere ? openNewFolderSheet : undefined}
         onSelectKind={handleSelectCreateKind}
-        onStartArtifactFromChat={startArtifactFromChat}
+        canCreateBase={!!preferredRealProject}
+        onStartArtifactFromChat={
+          preferredRealProject
+            ? (kind) => startArtifactFromChat(kind, preferredRealProject)
+            : undefined
+        }
       />
 
       {/* Create / Edit Folder Sheet */}
@@ -3146,7 +3159,7 @@ export function SpaceScreen(
       {/* Minimal Create Base Sheet (files into current real-project folder when drilled in) */}
       <SpaceCreateBaseSheet
         key={createBaseOpen ? `create-base-open-${locationKey}` : "create-base-closed"}
-        open={createBaseOpen && !isCurrentLocationLocked && writableProjectOptions.length > 0}
+        open={createBaseOpen && !isCurrentLocationLocked && !!preferredRealProject}
         projects={writableProjectOptions}
         initialProjectKey={preferredRealProject?.key}
         lockedProjectKey={lockedBaseProjectKey}

@@ -889,7 +889,7 @@ it("opens a single repository across devices, scopes new items and preserves the
   );
   await userEvent.click(devices.getByRole("button", { name: "All 3" }));
   expect(change).toHaveBeenLastCalledWith(
-    { projectId: projId, allDevices: true },
+    { projectId: projId, projectGroup: "group:github.com/example/bottega" },
     { replace: true },
   );
   await expect.element(screen.getByText("Q4 Launch Deck")).toBeVisible();
@@ -909,7 +909,7 @@ it("keeps a zero-item device inside its populated project and returns from a tab
   const search = mocks.navigate.mock.calls.at(-1)?.[0].search;
   expect(returnParamsToSpaceSearch(validateSpaceReturnParams(search))).toEqual({
     projectId: projId,
-    allDevices: true,
+    projectGroup: "group:github.com/example/bottega",
   });
 });
 
@@ -939,6 +939,34 @@ it("groups personal drafts and scratch items without conflating their storage", 
   await userEvent.click(screen.getByRole("button", { name: "Remote 1" }));
   await expect.element(screen.getByText("Q4 Launch Deck")).not.toBeInTheDocument();
   await expect.element(screen.getByText("From a thread")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Local 1" }));
+  await userEvent.click(screen.getByRole("button", { name: "New", exact: true }));
+  await expect
+    .element(page.getByRole("menuitem", { name: "Base" }))
+    .toHaveAttribute("aria-disabled", "true");
+});
+
+it("aligns each pair of project tiles with its creation preview as the window resizes", async () => {
+  setup();
+  await page.viewport(1030, 760);
+  await using screen = await render(<SpaceHarness />);
+  const first = screen.getByRole("button", { name: /Bottega 2 items/ });
+  const second = screen.getByRole("button", { name: /Uncategorized 0 items/ });
+  const preview = screen.getByRole("article").first();
+  for (const width of [1030, 740]) {
+    await page.viewport(width, 760);
+    await expect
+      .poll(
+        () => {
+          const left = first.element().getBoundingClientRect();
+          const right = second.element().getBoundingClientRect();
+          const card = preview.element().getBoundingClientRect();
+          return Math.max(Math.abs(left.left - card.left), Math.abs(right.right - card.right));
+        },
+        { timeout: 2000 },
+      )
+      .toBeLessThan(1);
+  }
 });
 
 it("opens empty projects in a compact menu without shifting the feed", async () => {
@@ -1421,6 +1449,7 @@ it("supports Move to folder with cycle prevention and inline folder creation, fo
       search: {
         from: "space",
         spaceProjectId: projId,
+        spaceProjectGroup: "group:github.com/example/bottega",
         spaceFolderId: fQ3,
       },
     }),

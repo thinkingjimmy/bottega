@@ -163,7 +163,12 @@ export function SpaceCreateMenu({
             <Fragment key={group[0]}>
               {index > 0 ? <MenuSeparator /> : null}
               {group.map((id) => (
-                <MenuItem key={id} className="min-h-10 sm:min-h-8" onClick={() => setType(id)}>
+                <MenuItem
+                  key={id}
+                  disabled={id === "base" && createContext?.baseKeys?.size === 0}
+                  className="min-h-10 sm:min-h-8"
+                  onClick={() => setType(id)}
+                >
                   <span
                     className={cn(
                       "grid size-5.5 shrink-0 place-items-center rounded-md",

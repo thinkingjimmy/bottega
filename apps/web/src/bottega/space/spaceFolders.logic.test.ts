@@ -490,20 +490,74 @@ it("shortens default device names only when the model still identifies the host"
   ]).toEqual([local.label, "Jo’s MacBook Pro"]);
 });
 
+function project(id: ProjectId, title: string): EnvironmentProject {
+  return {
+    environmentId: env1,
+    id,
+    title,
+    workspaceRoot: `/work/${id}`,
+    defaultModelSelection: null,
+    scripts: [],
+    createdAt: "2026-12-01T10:00:00.000Z",
+    updatedAt: "2026-12-01T10:00:00.000Z",
+  };
+}
+
+it("keeps All and home filters on the same repository when devices join and leave", () => {
+  const local = {
+    ...project(projWeb, "Web"),
+    repositoryIdentity: {
+      canonicalKey: "github.com/example/web",
+      locator: {
+        source: "git-remote" as const,
+        remoteName: "origin",
+        remoteUrl: "https://github.com/example/web.git",
+      },
+    },
+  };
+  const remote = { ...local, environmentId: env2, id: projOps };
+  function catalog(environmentIds: EnvironmentId[]) {
+    return buildSpaceProjects({
+      settings: { sidebarProjectGroupingMode: "repository", sidebarProjectGroupingOverrides: {} },
+      projects: [local, remote],
+      environmentIds,
+      preferredEnvironmentId: env2,
+      items: [
+        { environmentId: env1, projectId: projWeb },
+        { environmentId: env2, projectId: projOps },
+      ],
+      folders: [],
+    });
+  }
+  const localOnly = catalog([env1]);
+  const selected = localOnly.populated[0]!;
+  const all = {
+    kind: "project" as const,
+    environmentId: env1,
+    projectId: projWeb,
+    projectGroup: selected.key,
+  };
+  const both = catalog([env1, env2]);
+  const view = resolveSpaceProjectView(both, all, "all");
+  expect(view.projectScope?.size).toBe(2);
+  expect(resolveSpaceProjectView(both, { kind: "home" }, selected.key).projectScope).toEqual(
+    view.projectScope,
+  );
+  const remoteOnly = catalog([env2]);
+  expect(resolveSpaceProjectView(remoteOnly, all, "all").creationRoots).toEqual([
+    { environmentId: env2, projectId: projOps },
+  ]);
+  expect(
+    resolveSpaceProjectView(
+      remoteOnly,
+      { kind: "project", environmentId: env1, projectId: projWeb },
+      "all",
+    ).creationRoots,
+  ).toEqual([]);
+});
+
 it("keeps folder-only projects visible and combines scratch and direct creations per host", () => {
   const scratch = ProjectId.make("proj-scratch");
-  function project(id: ProjectId, title: string): EnvironmentProject {
-    return {
-      environmentId: env1,
-      id,
-      title,
-      workspaceRoot: `/work/${id}`,
-      defaultModelSelection: null,
-      scripts: [],
-      createdAt: "2026-12-01T10:00:00.000Z",
-      updatedAt: "2026-12-01T10:00:00.000Z",
-    };
-  }
   const catalog = buildSpaceProjects({
     settings: { sidebarProjectGroupingMode: "repository", sidebarProjectGroupingOverrides: {} },
     projects: [
@@ -534,6 +588,15 @@ it("keeps folder-only projects visible and combines scratch and direct creations
     { projectId: projWeb, folderCount: 1, itemCount: 0 },
     { projectId: null, folderCount: 1, itemCount: 4 },
   ]);
+  const personalLocation = { kind: "project" as const, projectId: null };
+  expect(
+    resolveSpaceProjectView(catalog, { ...personalLocation, environmentId: env2 }, "all")
+      .personalBaseRoots,
+  ).toEqual([]);
+  expect(
+    resolveSpaceProjectView(catalog, { ...personalLocation, environmentId: env1 }, "all")
+      .personalBaseRoots,
+  ).toEqual([{ environmentId: env1, projectId: scratch }]);
   expect(catalog.uncategorized?.devices).toEqual([
     { environmentId: env1, itemCount: 3 },
     { environmentId: env2, itemCount: 1 },
@@ -617,14 +680,21 @@ it("filters creations accurately across Home, Project root, Subfolder, and subfo
   // Toggling searchProjectScope expands search to the whole project.
   expect(
     filterSpaceItemsForLocation({
-      items: sampleItems,
+      items: [
+        ...sampleItems,
+        { ...sampleItems[0]!, environmentId: env2, projectId: projOps, title: "Remote pricing" },
+      ],
+      projectScope: new Set([
+        spaceProjectFilterKey(env1, projWeb),
+        spaceProjectFilterKey(env2, projOps),
+      ]),
       folderIndex: sampleIndex,
       location: { kind: "folder", environmentId: env1, projectId: projWeb, folderId: fWeb },
       filters: { ...DEFAULT_SPACE_FILTERS, query: "pricing" },
       searchProjectScope: true,
       nowMs: NOW,
     }).map((item) => item.title),
-  ).toEqual(["Pricing Page Concept"]);
+  ).toEqual(expect.arrayContaining(["Pricing Page Concept", "Remote pricing"]));
 });
 
 it("builds createOpenArtifact design/slides payloads for untouched defaults, explicit DS, and explicit None opt-out", () => {

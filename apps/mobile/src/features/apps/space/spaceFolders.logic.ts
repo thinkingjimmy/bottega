@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { spaceRootKey } from "@t3tools/client-runtime/bottega/space-projects";
+import { spaceRootKey, type SpaceRoot } from "@t3tools/client-runtime/bottega/space-projects";
 import {
   BOTTEGA_BASE_APP_ID,
   OpenArtifactId,
@@ -261,7 +261,7 @@ export function resolveEffectiveSpaceLocation(
     if (folder.projectId !== location.projectId || folder.projectKey !== location.projectKey) {
       return {
         kind: "folder",
-        ...(location.allDevices ? { allDevices: true } : {}),
+        ...(location.projectGroup ? { projectGroup: location.projectGroup } : {}),
         environmentId: folder.environmentId,
         projectId: folder.projectId,
         projectKey: folder.projectKey,
@@ -274,7 +274,7 @@ export function resolveEffectiveSpaceLocation(
     kind: "project",
     projectKey: location.projectKey,
     environmentId: location.environmentId,
-    ...(location.allDevices ? { allDevices: true } : {}),
+    ...(location.projectGroup ? { projectGroup: location.projectGroup } : {}),
     projectId: location.projectId,
   };
 }
@@ -292,7 +292,7 @@ export function getBackLocation(
     if (parent) {
       return {
         kind: "folder",
-        ...(location.allDevices ? { allDevices: true } : {}),
+        ...(location.projectGroup ? { projectGroup: location.projectGroup } : {}),
         environmentId: parent.environmentId,
         projectId: parent.projectId,
         projectKey: parent.projectKey,
@@ -304,7 +304,7 @@ export function getBackLocation(
     kind: "project",
     projectKey: location.projectKey,
     environmentId: location.environmentId,
-    ...(location.allDevices ? { allDevices: true } : {}),
+    ...(location.projectGroup ? { projectGroup: location.projectGroup } : {}),
     projectId: location.projectId,
   };
 }
@@ -396,6 +396,8 @@ export function filterSpaceItemsForLocation(input: {
     const descendants =
       isSearching && !searchWholeProject ? getDescendantFolderKeys(activeFolderKey, folders) : null;
     scopedItems = items.filter((item) => {
+      if (isSearching && searchWholeProject && projectScope)
+        return projectScope.has(spaceRootKey(item));
       const inProject =
         location.projectId === null
           ? !item.projectId && item.environmentId === location.environmentId
@@ -693,6 +695,21 @@ export function moveTargetCurrentParentId(
   const folderKey = folderKeyByItemKey.get(target.itemKey);
   if (!folderKey) return null;
   return foldersByKey.get(folderKey)?.id ?? null;
+}
+
+// A chat or Base table needs a real project. A personal creation can only use this host’s scratch project.
+export function resolveSpaceCreationProject(
+  writable: ReadonlyMap<string, SpaceProjectOption>,
+  personalRoots: readonly SpaceRoot[],
+  environmentId: EnvironmentId | undefined,
+  projectId: ProjectId | null | undefined,
+): SpaceProjectOption | undefined {
+  if (!environmentId) return undefined;
+  const id =
+    projectId ??
+    personalRoots.find((root) => root.environmentId === environmentId && root.projectId !== null)
+      ?.projectId;
+  return id ? writable.get(spaceProjectKey(environmentId, id)) : undefined;
 }
 
 export function resolveHomeCreationProjectKey(input: {
