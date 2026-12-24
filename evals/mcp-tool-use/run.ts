@@ -1612,7 +1612,6 @@ export const t3Default = (
                 check.state === "action-required"
               ? check.state
               : "success",
-        description: null,
         url: null,
       }));
       const comments = (Array.isArray(world?.comments) ? world.comments : []).filter(isRecord);
@@ -1645,7 +1644,9 @@ export const t3Default = (
         },
         unresolvedThreads: 0,
         ...(include.includes("body") ? { body: valueText(world?.body ?? "") } : {}),
-        ...(include.includes("checks") ? { checkRuns } : {}),
+        ...(include.includes("checks")
+          ? { checkRuns: checkRuns.filter((check) => check.status !== "success") }
+          : {}),
         ...(include.includes("diff")
           ? { diff: { patch: valueText(world?.diff ?? ""), truncated: false, nextCursor: null } }
           : {}),
