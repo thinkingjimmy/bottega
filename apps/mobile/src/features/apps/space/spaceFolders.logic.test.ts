@@ -6,6 +6,10 @@
  */
 
 import {
+  buildSpaceProjects,
+  spaceProjectScope,
+} from "@t3tools/client-runtime/bottega/space-projects";
+import {
   BOTTEGA_BASE_APP_ID,
   EnvironmentId,
   OpenArtifactId,
@@ -24,7 +28,6 @@ import {
   buildFolderDeletePlan,
   buildMobileSpaceFoldersIndex,
   buildMoveFolderTree,
-  buildSpaceProjectRows,
   countFolderContents,
   filterSpaceItemsForLocation,
   getBackLocation,
@@ -383,28 +386,72 @@ describe("spaceFolders.logic", () => {
     ).toBe(spaceFolderKey(ENV_1, FLD_WEB_Q3));
   });
 
-  it("builds ALL real project rows directly without collapsing plus Personal drafts with accurate counts", () => {
-    const rows = buildSpaceProjectRows({
-      projects: PROJECTS,
+  it("does not show another device's personal folders or creations without a matching catalog", () => {
+    const location = {
+      kind: "project" as const,
+      projectId: null,
+      environmentId: EnvironmentId.make("env-offline"),
+      projectKey: PERSONAL_PROJECT_KEY,
+    };
+    expect(listChildFoldersForLocation(location, INDEX.folders)).toEqual([]);
+    expect(
+      filterSpaceItemsForLocation({
+        ...INDEX,
+        location,
+        items: ITEMS,
+        filter: { ...DEFAULT_SPACE_FILTER_STATE, query: "Personal" },
+      }),
+    ).toEqual([]);
+  });
+
+  it("counts only root folders and scopes personal folders and items to the selected device", () => {
+    const catalog = buildSpaceProjects({
+      projects: PROJECTS.map((project) => ({
+        environmentId: project.environmentId,
+        id: project.projectId,
+        title: project.title,
+        workspaceRoot: `/work/${project.title}`,
+        defaultModelSelection: null,
+        scripts: [],
+        createdAt: ISO,
+        updatedAt: ISO,
+      })),
+      settings: { sidebarProjectGroupingMode: "repository", sidebarProjectGroupingOverrides: {} },
       folders: INDEX.folders,
       items: ITEMS,
-      includePersonalDrafts: true,
-      personalDraftsLabel: "Personal drafts",
+      environmentIds: [ENV_1, ENV_2],
     });
-
     expect(
-      rows.map((row) => ({
-        title: row.title,
-        isPersonal: row.isPersonal,
-        topFolders: row.topLevelFolderCount,
-        items: row.itemCount,
+      catalog.populated.map(({ title, folderCount, itemCount }) => ({
+        title,
+        folderCount,
+        itemCount,
       })),
     ).toEqual([
-      // Only top-level folders (FLD_WEB, FLD_WEB_EMPTY) count toward topLevelFolderCount; nested folders do not double-count.
-      { title: "bottega-web", isPersonal: false, topFolders: 2, items: 6 },
-      { title: "product-ops", isPersonal: false, topFolders: 1, items: 1 },
-      { title: "Personal drafts", isPersonal: true, topFolders: 2, items: 3 },
+      { title: "bottega-web", folderCount: 2, itemCount: 6 },
+      { title: "product-ops", folderCount: 1, itemCount: 1 },
+      { title: null, folderCount: 2, itemCount: 3 },
     ]);
+    const location = {
+      kind: "project" as const,
+      projectId: null,
+      environmentId: ENV_2,
+      projectKey: PERSONAL_PROJECT_KEY,
+    };
+    const projectScope = spaceProjectScope(catalog.uncategorized!, ENV_2);
+    expect(
+      listChildFoldersForLocation(location, INDEX.folders, projectScope).map(
+        (folder) => folder.environmentId,
+      ),
+    ).toEqual([ENV_2]);
+    const visible = filterSpaceItemsForLocation({
+      ...INDEX,
+      location,
+      projectScope,
+      items: ITEMS,
+      filter: { ...DEFAULT_SPACE_FILTER_STATE, query: "Personal" },
+    });
+    expect(visible.map((item) => item.title)).toEqual(["Remote Host Personal DS"]);
   });
 
   it("scopes items across Home, Project root (unfiled vs search), and Subfolder (direct vs descendants vs whole project)", () => {
@@ -741,6 +788,7 @@ describe("spaceFolders.logic", () => {
       getBackLocation(
         {
           kind: "folder",
+          allDevices: true,
           environmentId: ENV_1,
           projectId: PROJ_WEB,
           projectKey: spaceProjectKey(ENV_1, PROJ_WEB),
@@ -748,7 +796,7 @@ describe("spaceFolders.logic", () => {
         },
         INDEX.foldersByKey,
       ),
-    ).toMatchObject({ kind: "project", projectId: PROJ_WEB });
+    ).toMatchObject({ kind: "project", projectId: PROJ_WEB, allDevices: true });
 
     // Stale deleted folder falls back gracefully to its project root.
     expect(

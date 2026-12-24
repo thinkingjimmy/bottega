@@ -584,6 +584,7 @@
   "0a70d902051d79b2": "Effacer la recherche de modèles",
   "0a75caabeab05f0e": "L’accès complet ignore les approbations, mais l’agent s’arrête quand même pour quelques contrôles de sécurité qui lui sont propres et qu’aucun paramètre ne peut ignorer, comme une suppression dont il ne peut pas vérifier le chemin. Bottega ne peut pas les désactiver ; vérifiez donc la demande et approuvez-la si elle correspond à ce que vous attendez.",
   "0a75e07822f0a9dc": "Impossible de modifier le modèle. Réessayez.",
+  "0a7f471aa31f8f21": "Aucun système de design dans ce projet ou dans « Non classé ». Créez-en un dans l’espace de création.",
   "0a85b907cb9dc873": "Terminé",
   "0a8819ea096ec814": ["Recherche de ", ["query"], " dans ", ["target"]],
   "0a88f7770070aeed": ["Terminal ", ["number"]],
@@ -1454,7 +1455,6 @@
   "1a91e028fcc66d25": "Essayez un autre réseau, ou ajoutez une route directe comme une adresse Tailscale.",
   "1aa522c85e766100": "Clé d’API de lecture à voix haute",
   "1aa5cbd1d8ce8285": "Options de fusion",
-  "1aa8bc52c11eca4c": "1 dossier",
   "1ab119761e56e578": "Définit les apparences claire et sombre",
   "1ab7e046a358fe79": "Environnement",
   "1abe7fdace9bed26": "Ajouter un filtre",
@@ -2605,6 +2605,16 @@
   "2b80316cad15eeed": "Si l’attente se prolonge, rechargez ou redémarrez Bottega sur cet appareil.",
   "2b90e6673f2ebded": "Le mode image dans l’image n’est pas disponible.",
   "2b9745f9017f252d": "Appuyez longuement pour copier l’ID de trace",
+  "2b9bd921242b5600": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " appareil"],
+        "other": [["count"], " appareils"]
+      }
+    ]
+  ],
   "2b9c5e85ef930e1e": "Commentaire",
   "2ba0f280f63fb82d": ["Rechercher des modèles ", ["provider"]],
   "2bae91275688481b": "Vérifier et se connecter",
@@ -2911,7 +2921,6 @@
   "3166aac59e03e6b1": "Commiter les modifications",
   "3175535cfc53fc61": "Ouvrez à nouveau le lien après le clonage pour obtenir le prompt.",
   "3185100fcff5e9b5": "Le commit est actuellement indisponible.",
-  "318f5d8cd973a820": [["count"], " dossiers"],
   "3191668c53a48a74": "Arrêter l’enregistrement vidéo",
   "31951cb0a84889e1": "Accueil",
   "319bb3c969a8d5b5": "Seule une adresse trouvée par Bottega Connect peut être associée directement.",
@@ -3184,7 +3193,6 @@
   "35d3aee0a3844ea9": ["Retirer ", ["environment"], " de cet appareil"],
   "35dbd4fa0d95b57e": "Les autres entrées de ce projet regroupé ne sont pas affectées.",
   "35deec95da214069": "Ouverture du terminal…",
-  "35f71b5d05c619f6": "Aucun système de design dans ce projet ou dans Brouillons personnels. Créez-en d’abord un dans Espace.",
   "35ff303c3f0d69f5": "Délai dépassé pour la connexion à l’environnement du relais.",
   "36077fe718aa5cf5": [
     "Rouvrir la ",
@@ -3551,6 +3559,7 @@
   "3b7381489ace8b65": "Prompt du lien prêt. Remplacer le brouillon ?",
   "3b7695a8c8d2065b": "Options de l’onglet du navigateur",
   "3b7c21201052446a": "Ajouter un commentaire",
+  "3b7e26e260873ba9": "Retrouvez ici les créations réalisées directement ou dans des discussions sans projet.",
   "3b83ac2c1d6ca9ae": "Limites d’utilisation",
   "3b89afbe41e33667": "Chemin du dossier",
   "3b8f7cfb0ec3233b": [
@@ -4882,7 +4891,6 @@
       }
     ]
   ],
-  "52f8fbef88cb6819": "Rangez des éléments dans des dossiers via « ••• → Déplacer vers un dossier… ».",
   "52faf41995975ee3": "Terminé",
   "53207498f814efe0": "Mixte · Désactiver",
   "53224e9bbdc3dd86": [
@@ -5861,6 +5869,7 @@
   "65ce18ed9e68a629": ["A répondu ", ["choice"], " : ", ["reason"]],
   "65d1463e4c4ac6d0": [["count"], " demandes"],
   "65dacd78e64ee408": "Ce navigateur ne peut pas décoder le flux de cet appareil (WebCodecs indisponible).",
+  "65e4bfe7213bc927": "Choisissez un système de design dans ce projet ou dans « Non classé »",
   "65ff4c2423e824b4": "Coupure des mots",
   "66029954dc3532cb": "Serveurs MCP",
   "660cc8dae49b790d": "Impossible d’envoyer le message en file d’attente",
@@ -5910,6 +5919,7 @@
   "66ba1b117a722687": "Toutes les apps",
   "66c6b478f21bc67a": "Le stockage du client est temporairement indisponible. Réessayez après avoir redémarré l’app.",
   "66cfa2b205f47297": "Attendre la page d’aperçu",
+  "66ec43b5d9656869": "Projets vides",
   "66f3d1a4e9616bf6": ["Voir la pièce jointe : ", ["caption"]],
   "66f7a4348b77956c": "Durée",
   "66f913e97eedb754": "Effacer le filtre",
@@ -5926,6 +5936,7 @@
   ],
   "670c6738240e9fa6": "Notifications & sharing",
   "671bbeb40c37e051": "Ajouter des workflows dynamiques à l’app mobile",
+  "671c331f4360af73": "Non classé",
   "6736b8861264ef69": "Aucun environnement ne correspond aux filtres actuels. Modifiez les filtres pour créer une tâche.",
   "6742616f8bdf1698": ["Fork de ", ["title"]],
   "6744cde782dac8f4": "Ajoute votre préfixe au nom de branche généré.",
@@ -6266,6 +6277,7 @@
       }
     ]
   ],
+  "6bf79cbfbe8bcefe": "Choisir un appareil",
   "6bf89f76f3c14957": "onglets",
   "6c0f36e93d8e8707": "Arrêter un workflow",
   "6c14f01f5493a9d3": ["Utilisez au plus ", ["max"], " filtres."],
@@ -6878,7 +6890,6 @@
   "76039f6be23b0a56": "Citation",
   "7612080b5f5f187c": "Impossible d’ouvrir la pièce jointe",
   "761dcc4ab9495a43": "Attente des E/S disque",
-  "7622efc87df02f49": "Notes personnelles, tableaux blancs et systèmes de design réutilisables sans projet associé.",
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",
   "7635dd64bbbe10ec": "Ouvrir l’automatisation",
   "76381aba1fa60acd": "Essayez de copier à nouveau ce fil.",
@@ -7385,7 +7396,6 @@
   "7d3ed21c942e923d": "Obtenez un code d’appairage sur une machine : Paramètres → Partage et accès → Ajouter un appareil → Laisser un autre ordinateur contrôler → Même Wi-Fi, puis collez-le ici.",
   "7d45d006412e4910": ["Désactiver ", ["server"], " pour les agents dans Bottega"],
   "7d58eea9b7b3617b": "Impossible de synchroniser les données de l’environnement.",
-  "7d740c58adf8e8eb": "Brouillons personnels",
   "7d74a624fd65f8a2": "Appuyez longuement pour copier.",
   "7d81dfc4935197f7": "Surveiller les changements",
   "7d822069545a9d88": [
@@ -9682,6 +9692,16 @@
   "9d66c6d090b00f0d": "L’accès à l’appareil photo a été refusé pour cette app. Ouvrez les Réglages pour l’activer.",
   "9d81377ebcc1ad8c": ["Valeur de ", ["name"]],
   "9d82ebf35bfb4043": "Rien ne s’est encore passé ici.",
+  "9d83a31eea8780ee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dossier"],
+        "other": [["count"], " dossiers"]
+      }
+    ]
+  ],
   "9d8419ae066f8832": "Réordonner",
   "9d8ceefbe758be27": [["description"], " est trop volumineux."],
   "9d90749256c2e447": ["Ouvrir le navigateur, ", ["title"]],
@@ -9733,6 +9753,7 @@
     ]
   ],
   "9e0bfb0117e752dd": "L’URL de l’environnement n’est pas valide.",
+  "9e2da07e9bfedf08": "Depuis une discussion",
   "9e3d155e5b7ce987": [
     [
       "count",
@@ -10749,6 +10770,7 @@
   "b02a974c5fade816": "Aucune activité",
   "b02ad7ba26736263": "Masquer les fournisseurs indisponibles",
   "b02b6e9e7a51aa97": "Mercredi",
+  "b0377b6d32c639e1": "Afficher par appareil",
   "b04636a77e7686a9": "Recommandé",
   "b0476c8482e006fa": [
     [
@@ -11795,7 +11817,6 @@
   "c1899370994a56c8": "Fournisseur",
   "c191069dded46bcc": "Cet environnement est déconnecté. Reconnectez-le avant d’enregistrer.",
   "c19358bac32e58e8": "Cette connexion ne peut pas contrôler cette tâche. Vous pouvez toujours modifier votre brouillon.",
-  "c1a27cb862c5a172": "Choisissez n’importe quel système de design de ce projet ou de Brouillons personnels",
   "c1b092ee7c07bdf9": "Retour pour l'équipe Bottega",
   "c1b3a8d67bf48697": "Demander d’abord à l’agent",
   "c1b814a739c4b5a3": "Importer un CSV",
@@ -13597,6 +13618,16 @@
       "t": "s"
     }
   },
+  "de3f2fa2c1500ee8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " élément"],
+        "other": [["count"], " éléments"]
+      }
+    ]
+  ],
   "de4527462589ccca": ["Aucun fil dans ", ["project"]],
   "de47f523169f904e": "Choisir la source de la citation",
   "de5331276861cb54": "Copier le message",
@@ -14215,6 +14246,7 @@
   "e7a5f92008d567ce": "Saisissez l’URL du serveur.",
   "e7b09b2e4c6c3bf5": ["Recherche des fichiers ", ["glob"], " dans ", ["target"]],
   "e7b903477a595cf7": "Pousser",
+  "e7ba20214aaf6d0a": "Créé ici",
   "e7bd97e7e42f893c": "Choisir un dossier de travail",
   "e7bff5dbea1b3e0c": "App",
   "e7cc39b36832e481": "Utilisez le même compte que sur votre ordinateur pour détecter automatiquement les appareils associés.",

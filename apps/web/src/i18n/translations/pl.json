@@ -3252,7 +3252,6 @@
   "1ef62094cb3f667b": "Nie udało się wyłączyć backendu",
   "1ef799371d37970d": "Podgląd nagrania",
   "1ef8347df949159c": "Anulowanie logowania",
-  "1efb36c61329d47f": "Wybierz dowolny system projektowy z tego projektu lub szkiców osobistych",
   "1f04bb13e0cc55da": "Narzędzie",
   "1f05d83c5885d069": "Wybierz plik",
   "1f0b4e11d0f21fc5": "Nie udało się przypiąć projektu",
@@ -4596,6 +4595,18 @@
   "2b93a48530141456": "Nie udało się skopiować polecenia checkout",
   "2b998f08a74ca924": "Strumień nie powiódł się.",
   "2b9999cdd82a2860": ["Użyj wersji ", ["version"], " dla pełnego wsparcia."],
+  "2b9bd921242b5600": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " urządzenie"],
+        "few": [["count"], " urządzenia"],
+        "many": [["count"], " urządzeń"],
+        "other": [["count"], " urządzenia"]
+      }
+    ]
+  ],
   "2ba9d34961bf8a86": "Composer: Poprzedni worktree",
   "2baafdd458681dbe": "Działania git",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
@@ -4945,6 +4956,7 @@
     ]
   ],
   "2f0365a92862cf13": "Narzędzie",
+  "2f08f585360f7b3f": "Tutaj znajdziesz prace utworzone bezpośrednio lub w czatach bez przypisanego projektu.",
   "2f0c483a5aea8b35": "Grafika",
   "2f0da542d4c7e9dc": "Więcej akcji urządzenia",
   "2f1833ad03b2c8e2": "Poprzedni agenci",
@@ -5746,7 +5758,6 @@
   "35d8256c1b3e02ba": "Dodaj",
   "35dbd4fa0d95b57e": "Inne wpisy w tym zgrupowanym projekcie pozostają nietknięte.",
   "35e215c75ee4d42c": "Kontynuacje",
-  "35e2ee7b4ab1c337": "Osobiste notatki, tablice i systemy projektowe niepowiązane z projektem.",
   "35e3215e8ad8e268": ["Zgłoszenie ", ["key"], ": ", ["title"]],
   "35ec87449559ba42": "Konfiguracja",
   "35ed9ff75aeec07f": "Auto używa GPU środowiska, gdy je ma.",
@@ -11287,6 +11298,7 @@
     " działa na nowszej wersji Bottega. Zaktualizuj Bottega na tym komputerze, aby się połączyć."
   ],
   "65dacd78e64ee408": "Ta przeglądarka nie może dekodować strumienia tego urządzenia (WebCodecs niedostępne).",
+  "65e4bfe7213bc927": "Wybierz system projektowy z tego projektu lub z sekcji „Bez kategorii”",
   "65e5249652a40535": "Zrzut ekranu · Shift+kliknij, aby nagrywać",
   "65f3b974446a77d7": "Skopiuj link",
   "65fcb94b55fc1078": [
@@ -11395,6 +11407,7 @@
   "670c758e070f7814": "Nie udało się wyświetlić listy mikrofonów. Domyślny systemowy nadal działa.",
   "6717e2e8af697d48": "Anulowano dekodowanie obrazu.",
   "671bbeb40c37e051": "Dodaj dynamiczne przepływy pracy do aplikacji mobilnej",
+  "671c331f4360af73": "Bez kategorii",
   "671fafa169f9e4e6": "Instalacja nie powiodła się.",
   "67222d11010203e0": "Przełącz na ten komputer",
   "6729bb6c1d5d4333": "Wszystkie wybrane aktualizacje zakończyły się.",
@@ -14205,7 +14218,6 @@
       }
     ]
   ],
-  "7d740c58adf8e8eb": "Osobiste szkice",
   "7d76f922ff9ae0bd": ["Serwer ", ["label"]],
   "7d79f3ae32610465": [
     {
@@ -17202,6 +17214,7 @@
     ", open Settings → Sharing & access, then choose Let another computer control this one → Same Wi-Fi. Paste the pairing code here."
   ],
   "9a835a956650e76e": "Nazywanie gałęzi worktreea",
+  "9a9015b12139432f": "Puste projekty",
   "9a92a9b8966dab05": "Jasny",
   "9a96cfddf03ad9f6": "Obraz wyjścia narzędzia",
   "9a9813c9ac981d18": "Klasyfikuj zgłoszenie",
@@ -17534,6 +17547,7 @@
   "9e1e1979787e6e67": "Webhooki wstrzymywane w trybie offline",
   "9e1e62e0dcb6c4a6": "Zacytuj zaznaczenie w kompozytorze",
   "9e2be427e443b069": "Dziedzicz",
+  "9e2da07e9bfedf08": "Z czatu",
   "9e2ee18abaf3ec2a": [
     [
       "count",
@@ -19020,7 +19034,6 @@
   ],
   "aa043d5d3cbc027c": "Użyj sugerowanego promptu",
   "aa0675d23935cd93": "Pull requesty nie są dostępne dla tego projektu.",
-  "aa08e6b76f01024b": "Katalog główny projektu zsynchronizowany z paskiem bocznym. Organizuj kreacje w foldery z menu dowolnego elementu.",
   "aa1023c0da042671": "Umiejętność systemowa",
   "aa136a6a72e0aa8b": ["Zatrzymano ponawianie dostawcy (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Looking good",
@@ -19752,6 +19765,7 @@
   "b02d02abfb3fbce9": "Could not open this app.",
   "b02e4541d711fc02": "Plik na dysku nie wczytuje się. Ostatnia wersja, która się wczytała, nadal działa.",
   "b03457154b0510c0": "Scalanie nie powiodło się",
+  "b0377b6d32c639e1": "Pokaż według urządzenia",
   "b03fcaabf3fbb5a4": "Pokaż zrzut ekranu",
   "b04065ad698d9865": "Folder, w którym tworzone są nowe worktree, na dowolnym dysku, np. D:\\worktrees lub ~/worktrees. Istniejące worktree zostają tam, gdzie są. Zostaw puste, aby użyć katalogu domowego T3.",
   "b04636a77e7686a9": "Zalecane",
@@ -26034,6 +26048,7 @@
   "e7b09b2e4c6c3bf5": ["Przeszukano pliki ", ["glob"], " w ", ["target"]],
   "e7b903477a595cf7": "Push",
   "e7b9b5e4a3ea91e6": "Urządzenie zdalne",
+  "e7ba20214aaf6d0a": "Utworzono tutaj",
   "e7bc1ae8c3cc7ad1": [["step"], ", krok ", ["number"], ", ", ["summary"]],
   "e7bc4bcbd3a22324": "Zatrzymaj generowanie",
   "e7bd97e7e42f893c": "Wybierz folder roboczy",

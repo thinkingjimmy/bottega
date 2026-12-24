@@ -27,24 +27,14 @@ export const Route = createFileRoute("/_chat/apps_/$projectId/$appId")({
   }),
   component: () => {
     const { projectId, appId } = Route.useParams();
-    const { environmentId, route, from, spaceEnv, spaceProjectId, spacePersonal, spaceFolderId } =
-      Route.useSearch();
+    const { environmentId, route, from, ...returnParams } = Route.useSearch();
     return (
       <AppPage
         app={{ projectId: ProjectId.make(projectId), appId }}
         environmentId={environmentId}
         route={route}
         fromSpace={from === "space"}
-        spaceReturnSearch={
-          from === "space"
-            ? returnParamsToSpaceSearch({
-                spaceEnv,
-                spaceProjectId,
-                spacePersonal,
-                spaceFolderId,
-              })
-            : undefined
-        }
+        spaceReturnSearch={from === "space" ? returnParamsToSpaceSearch(returnParams) : undefined}
       />
     );
   },

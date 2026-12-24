@@ -3095,7 +3095,6 @@
   "1ef62094cb3f667b": "No se pudo desactivar el backend",
   "1ef799371d37970d": "Grabando la vista previa",
   "1ef8347df949159c": "Cancelando inicio de sesión",
-  "1efb36c61329d47f": "Elige cualquier sistema de diseño de este proyecto o de borradores personales",
   "1f04bb13e0cc55da": "Herramienta",
   "1f05d83c5885d069": "Elegir archivo",
   "1f0b4e11d0f21fc5": "No se pudo fijar el proyecto",
@@ -4365,6 +4364,16 @@
   "2b93a48530141456": "No se pudo copiar el comando de checkout",
   "2b998f08a74ca924": "Falló la transmisión.",
   "2b9999cdd82a2860": ["Usa ", ["version"], " para tener compatibilidad completa."],
+  "2b9bd921242b5600": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dispositivo"],
+        "other": [["count"], " dispositivos"]
+      }
+    ]
+  ],
   "2ba9d34961bf8a86": "Cuadro de mensaje: worktree anterior",
   "2baafdd458681dbe": "Acciones de Git",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
@@ -4707,6 +4716,7 @@
     ]
   ],
   "2f0365a92862cf13": "Herramienta",
+  "2f08f585360f7b3f": "Aquí aparecen las creaciones que haces directamente o en chats sin proyecto.",
   "2f0c483a5aea8b35": "Ilustración",
   "2f0da542d4c7e9dc": "Más acciones del dispositivo",
   "2f1833ad03b2c8e2": "Agentes anteriores",
@@ -5475,7 +5485,6 @@
   "35d8256c1b3e02ba": "Añadir",
   "35dbd4fa0d95b57e": "Las demás entradas de este proyecto agrupado no se ven afectadas.",
   "35e215c75ee4d42c": "Seguimientos",
-  "35e2ee7b4ab1c337": "Notas personales, pizarras y sistemas de diseño reutilizables no vinculados a un proyecto.",
   "35e3215e8ad8e268": ["Issue ", ["key"], ": ", ["title"]],
   "35ec87449559ba42": "Configuración",
   "35ed9ff75aeec07f": "Automático usa la GPU del entorno cuando tiene una.",
@@ -10682,6 +10691,7 @@
     " ejecuta una versión más reciente de Bottega. Actualiza Bottega en esta computadora para conectar."
   ],
   "65dacd78e64ee408": "Este navegador no puede decodificar la transmisión de este dispositivo (WebCodecs no disponible).",
+  "65e4bfe7213bc927": "Elige un sistema de diseño de este proyecto o de «Sin clasificar»",
   "65e5249652a40535": "Captura de pantalla · Shift-clic para grabar",
   "65f3b974446a77d7": "Copiar enlace",
   "65fcb94b55fc1078": [
@@ -10786,6 +10796,7 @@
   "670c758e070f7814": "No se pudieron listar los micrófonos. El predeterminado del sistema sigue funcionando.",
   "6717e2e8af697d48": "Se canceló la decodificación de la imagen.",
   "671bbeb40c37e051": "Añadir flujos de trabajo dinámicos a la app móvil",
+  "671c331f4360af73": "Sin clasificar",
   "671fafa169f9e4e6": "Error en la instalación.",
   "67222d11010203e0": "Cambiar a este ordenador",
   "6729bb6c1d5d4333": "Todas las actualizaciones seleccionadas finalizaron.",
@@ -13429,7 +13440,6 @@
       }
     ]
   ],
-  "7d740c58adf8e8eb": "Borradores personales",
   "7d76f922ff9ae0bd": ["servidor ", ["label"]],
   "7d79f3ae32610465": [
     {
@@ -16280,6 +16290,7 @@
     ", abre Ajustes → Acceso compartido y elige Controlar este ordenador desde otro ordenador → Misma red Wi-Fi. Pega el código de emparejamiento aquí."
   ],
   "9a835a956650e76e": "Nombres de ramas de los worktrees",
+  "9a9015b12139432f": "Proyectos vacíos",
   "9a92a9b8966dab05": "Claro",
   "9a96cfddf03ad9f6": "Imagen de salida de la herramienta",
   "9a9813c9ac981d18": "Analizar un problema",
@@ -16603,6 +16614,7 @@
   "9e1e1979787e6e67": "Webhooks retenidos sin conexión",
   "9e1e62e0dcb6c4a6": "Citar la selección en el cuadro de mensaje",
   "9e2be427e443b069": "Heredar",
+  "9e2da07e9bfedf08": "Desde un chat",
   "9e2ee18abaf3ec2a": [
     [
       "count",
@@ -17968,7 +17980,6 @@
   ],
   "aa043d5d3cbc027c": "Usar el prompt sugerido",
   "aa0675d23935cd93": "Las pull requests no están disponibles para este proyecto.",
-  "aa08e6b76f01024b": "Raíz del proyecto sincronizada con la barra lateral. Organiza creaciones en carpetas desde el menú de cualquier elemento.",
   "aa1023c0da042671": "Skill del sistema",
   "aa136a6a72e0aa8b": ["Se detuvieron los reintentos con el proveedor (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Todo bien",
@@ -18645,6 +18656,7 @@
   "b02d02abfb3fbce9": "No se pudo abrir esta aplicación.",
   "b02e4541d711fc02": "El archivo en disco no se carga. Sigue en ejecución la última versión que sí cargó.",
   "b03457154b0510c0": "Error al fusionar",
+  "b0377b6d32c639e1": "Ver por dispositivo",
   "b03fcaabf3fbb5a4": "Mostrar captura de pantalla",
   "b04065ad698d9865": "Carpeta donde se crean los nuevos worktrees, en cualquier unidad, como D:\\worktrees o ~/worktrees. Los worktrees existentes se quedan donde están. Déjalo vacío para usar la carpeta de inicio de Bottega.",
   "b04636a77e7686a9": "Recomendado",
@@ -24464,6 +24476,7 @@
   "e7b09b2e4c6c3bf5": ["Buscó archivos ", ["glob"], " en ", ["target"]],
   "e7b903477a595cf7": "Hacer push",
   "e7b9b5e4a3ea91e6": "Dispositivo remoto",
+  "e7ba20214aaf6d0a": "Creado aquí",
   "e7bc1ae8c3cc7ad1": [["step"], ", paso ", ["number"], ", ", ["summary"]],
   "e7bc4bcbd3a22324": "Detener la generación",
   "e7bd97e7e42f893c": "Elegir una carpeta de trabajo",

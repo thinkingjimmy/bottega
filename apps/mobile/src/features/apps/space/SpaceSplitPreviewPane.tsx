@@ -819,7 +819,12 @@ function SpaceSplitSelectedWorkbench(props: {
             : undefined
       : undefined;
   const typeText = kindLabel(headerItem.creationKind);
-  const projectLabel = headerItem.projectName || gt`Personal drafts`;
+  const headerProject = useProject(
+    headerItem.projectId ? scopeProjectRef(headerItem.environmentId, headerItem.projectId) : null,
+  );
+  const projectLabel = headerProject?.isScratch
+    ? gt`Uncategorized`
+    : headerItem.projectName || gt`Uncategorized`;
   const activeArtifactUrl =
     artifactItem !== null
       ? (urlCache.get(artifactItem.key) ?? artifactItem.url ?? undefined)

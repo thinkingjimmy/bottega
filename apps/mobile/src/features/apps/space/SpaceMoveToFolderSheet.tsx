@@ -25,7 +25,7 @@ import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useProjects } from "../../../state/entities";
 import { useEnvironmentScope } from "../../../state/session";
 import { useIsMobileProjectWriteLockedByMove } from "../projectMove/mobileProjectMoveStore";
-import { SpacePersonalDraftsIcon } from "./SpaceArtwork";
+import { SpaceCollectionIcon } from "./SpaceArtwork";
 import {
   createSpaceFolder,
   moveSpaceItemsToFolder,
@@ -112,8 +112,8 @@ export function SpaceMoveToFolderSheet(props: {
         )
       : undefined;
   const projectLabel =
-    projectId === null
-      ? gt`Personal drafts`
+    projectId === null || matchedProject?.isScratch
+      ? gt`Uncategorized`
       : matchedProject?.title || target.projectName || gt`Project`;
   const topLevelLabel = gt`${{ project: projectLabel }} (Top level)`;
 
@@ -286,7 +286,7 @@ export function SpaceMoveToFolderSheet(props: {
               className="active:opacity-75"
             >
               <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-                {projectId !== null ? (
+                {projectId !== null && !matchedProject?.isScratch ? (
                   <ProjectFavicon
                     environmentId={environmentId}
                     projectTitle={projectLabel}
@@ -296,7 +296,7 @@ export function SpaceMoveToFolderSheet(props: {
                     size={20}
                   />
                 ) : (
-                  <SpacePersonalDraftsIcon size={20} />
+                  <SpaceCollectionIcon size={20} />
                 )}
                 <AppText
                   numberOfLines={1}

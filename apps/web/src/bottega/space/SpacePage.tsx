@@ -6,6 +6,14 @@
  */
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import {
+  buildSpaceProjects,
+  spaceDeviceLabels,
+  resolveSpaceProjectView,
+  spaceRootKey,
+  type SpaceProject,
+} from "@t3tools/client-runtime/bottega/space-projects";
+import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import { BOTTEGA_BASE_APP_ID, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
@@ -34,6 +42,7 @@ import { SidebarInset } from "~/components/ui/sidebar";
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
 import { isElectron } from "~/env";
+import { useClientSettings } from "~/hooks/useSettings";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
@@ -56,6 +65,7 @@ import { SpaceDeleteFolderDialog } from "./SpaceDeleteFolderDialog";
 import { SpaceFolderDesignSystemPicker } from "./SpaceFolderDesignSystemPicker";
 import { SpaceFolderFormDialog, type SpaceFolderFormState } from "./SpaceFolderFormDialog";
 import { SpaceMoveToFolderDialog, type SpaceMoveTarget } from "./SpaceMoveToFolderDialog";
+import { SpaceProjectHeader, SpaceProjectShelf } from "./SpaceProjects";
 import { SpaceProjectIcon } from "./SpaceProjectIcon";
 import { SpaceSortFilterMenu, useSpaceOpenedWindowOptions } from "./SpaceSortFilterMenu";
 import { rememberOpenArtifactSeed } from "./spaceArtifactSummaryCache.logic";
@@ -63,14 +73,12 @@ import {
   collectSpaceProjectOptions,
   countActiveSpaceFilters,
   DEFAULT_SPACE_FILTERS,
-  spaceProjectFilterKey,
   type SpaceFilterState,
   type SpaceItem,
   type SpaceOpenTarget,
 } from "./spaceFeed.logic";
 import { updateSpaceFolder, useSpaceFolderCatalog } from "./spaceFolderRpc";
 import {
-  buildSpaceProjectRoots,
   countFolderItemsRecursive,
   filterSpaceItemsForLocation,
   getChildFolders,
@@ -276,6 +284,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const navigate = useNavigate();
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const projects = useProjects();
+  const groupingSettings = useClientSettings(selectProjectGroupingSettings);
   const { environments } = useEnvironments();
   const { items, multiEnvironment, pending, failed, connected } = useSpaceCatalog();
   const {
@@ -306,11 +315,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
     setSearchProjectScope(false);
     setFilters((prev) => (prev.query ? { ...prev, query: "" } : prev));
     if (next.kind === "project" || next.kind === "folder") {
-      const key =
-        next.projectId === null
-          ? `personal:${next.environmentId}`
-          : spaceProjectFilterKey(next.environmentId, next.projectId);
-      setLastUsedProjectKey(key);
+      setLastUsedProjectKey(spaceRootKey(next));
     }
   }
 
@@ -341,11 +346,14 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
       : null;
   const isUnresolvedFolder = unresolvedFolderStatus !== null;
 
+  const parentScope =
+    rawLocation.kind !== "home" && rawLocation.allDevices ? { allDevices: true as const } : {};
   const location: SpaceLocation =
     rawLocation.kind === "folder"
       ? matchedFolder !== null
         ? {
             kind: "folder",
+            ...parentScope,
             environmentId: matchedFolder.environmentId,
             projectId: matchedFolder.projectId,
             folderId: matchedFolder.id,
@@ -354,6 +362,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
           ? rawLocation.projectId !== undefined
             ? {
                 kind: "project",
+                ...parentScope,
                 environmentId: rawLocation.environmentId,
                 projectId: rawLocation.projectId,
               }
@@ -391,28 +400,53 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const canMutateCurrentEnv =
     currentEnvironmentId !== null && writableEnvironmentIds.has(currentEnvironmentId);
 
-  const projectByKey = new Map(
-    projects.map((project) => [`${project.environmentId}\0${project.id}`, project]),
-  );
+  const catalog = buildSpaceProjects({
+    projects,
+    settings: groupingSettings,
+    environmentIds: readableEnvironmentIds,
+    preferredEnvironmentId: primaryEnvironmentId,
+    items,
+    folders: folderIndex.folders,
+  });
+  const deviceLabels = spaceDeviceLabels(environments);
+  const fullLabels = new Map(environments.map((env) => [env.environmentId, env.label]));
+  const {
+    currentProject,
+    currentDevice,
+    projectScope,
+    showDevice,
+    creationRoots,
+    personalBaseRoots,
+  } = resolveSpaceProjectView(catalog, location, filters.projectKey);
+  const currentProjectRecord = currentProject?.project;
+  const pickerKeys =
+    creationRoots.length > 1 ? new Set(creationRoots.map(spaceRootKey)) : undefined;
+  const creationRoot = creationRoots[0];
 
   function resolveProjectLabel(environmentId: EnvironmentId, projectId: ProjectId | null): string {
-    if (projectId === null) return gt`Personal drafts`;
-    const found = projectByKey.get(`${environmentId}\0${projectId}`);
-    if (found) return found.title;
-    const fromItem = items.find(
-      (item) => item.environmentId === environmentId && item.projectId === projectId,
-    );
-    return fromItem?.projectName ?? projectId;
+    const entry = catalog.byRoot.get(spaceRootKey({ environmentId, projectId }));
+    return entry ? (entry.title ?? gt`Uncategorized`) : (projectId ?? gt`Uncategorized`);
   }
+  const currentProjectLabel = currentEnvironmentId
+    ? resolveProjectLabel(currentEnvironmentId, currentProjectId)
+    : "";
 
-  const currentProjectRecord =
-    currentEnvironmentId !== null && currentProjectId !== null
-      ? (projectByKey.get(`${currentEnvironmentId}\0${currentProjectId}`) ?? null)
-      : null;
-  const currentProjectLabel =
-    currentEnvironmentId !== null
-      ? resolveProjectLabel(currentEnvironmentId, currentProjectId)
-      : "";
+  function openProject(project: SpaceProject, device: EnvironmentId | null) {
+    const root = device ? project.roots.find((entry) => entry.environmentId === device) : project;
+    if (!root) return;
+    const next = {
+      kind: "project" as const,
+      environmentId: root.environmentId,
+      projectId: root.projectId,
+      ...(device === null && project.devices.length > 1 ? { allDevices: true as const } : {}),
+    };
+    if (isProjectRoot) {
+      onLocationChange(next, { replace: true });
+      setLastUsedProjectKey(spaceRootKey(root));
+    } else {
+      setLocation(next);
+    }
+  }
 
   const ancestorChain = currentFolder
     ? getFolderAncestorChain(folderIndex, currentFolder.environmentId, currentFolder.id)
@@ -426,27 +460,15 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
         currentFolder.id,
       )
     : isProjectRoot && currentEnvironmentId !== null
-      ? getChildFolders(folderIndex, currentEnvironmentId, currentProjectId, null)
+      ? getChildFolders(folderIndex, currentEnvironmentId, currentProjectId, null, projectScope)
       : [];
 
-  const projectRoots = buildSpaceProjectRoots({
-    projects,
-    environments,
-    readableEnvironmentIds:
-      readableEnvironmentIds.length > 0
-        ? readableEnvironmentIds
-        : primaryEnvironmentId
-          ? [primaryEnvironmentId]
-          : [],
-    items,
-    folderIndex,
-  });
-
-  const projectOptions = collectSpaceProjectOptions(items, multiEnvironment);
+  const projectOptions = collectSpaceProjectOptions(items, multiEnvironment, catalog.byRoot);
   const visibleItems = filterSpaceItemsForLocation({
     items,
     folderIndex,
     location,
+    projectScope,
     filters,
     searchProjectScope,
     nowMs,
@@ -464,7 +486,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   if (isHome && filters.projectKey !== "all") {
     const projectLabel =
       filters.projectKey === "personal"
-        ? gt`Personal drafts`
+        ? gt`Uncategorized`
         : (projectOptions.find((option) => option.key === filters.projectKey)?.label ??
           gt({ context: "filter option" })`Unavailable`);
     activeSummaryParts.push(projectLabel);
@@ -491,35 +513,6 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   function clearFiltersAndSearch() {
     setFilters(DEFAULT_SPACE_FILTERS);
     setSearchProjectScope(false);
-  }
-
-  function formatProjectStats(folderCount: number, itemCount: number): string {
-    const parts: string[] = [];
-    if (folderCount > 0) {
-      parts.push(
-        gt`${plural(
-          { count: folderCount },
-          {
-            one: part`${{ count: folderCount }} folder`,
-            other: part`${{ count: folderCount }} folders`,
-          },
-        )}`,
-      );
-    }
-    if (itemCount > 0) {
-      parts.push(
-        gt`${plural(
-          { count: itemCount },
-          {
-            one: part`${{ count: itemCount }} item`,
-            other: part`${{ count: itemCount }} items`,
-          },
-        )}`,
-      );
-    } else {
-      parts.push(gt`No items`);
-    }
-    return parts.join(" · ");
   }
 
   function handleOpenItem(item: SpaceOpenTarget) {
@@ -691,6 +684,10 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   function openNewFolderDialog() {
+    if (pickerKeys) {
+      setFolderForm({ mode: "create", fromHome: false, pickerKeys });
+      return;
+    }
     if (isHome) {
       const defaultKey =
         filters.projectKey !== "all"
@@ -709,8 +706,8 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
     setFolderForm({
       mode: "create",
       fromHome: false,
-      environmentId: currentEnvironmentId,
-      projectId: currentProjectId,
+      environmentId: creationRoot?.environmentId ?? currentEnvironmentId,
+      projectId: creationRoot ? creationRoot.projectId : currentProjectId,
       parentId: currentFolder?.id ?? null,
       locationLabel: currentFolder
         ? `${currentProjectLabel} / ${currentFolder.name}`
@@ -754,8 +751,17 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   }
 
   function itemMetaText(item: SpaceItem): string {
-    const projectLabel = item.projectName ?? gt`Personal drafts`;
-    const envPart = multiEnvironment && item.environmentLabel ? ` (${item.environmentLabel})` : "";
+    const group = catalog.byRoot.get(spaceRootKey(item));
+    const projectLabel =
+      group?.projectId === null
+        ? isHome || item.kind === "base"
+          ? gt`Uncategorized`
+          : item.threadId || item.projectId !== null
+            ? gt`From chat`
+            : gt`Created here`
+        : (group?.title ?? item.projectName ?? gt`Uncategorized`);
+    const device = deviceLabels.get(item.environmentId) ?? item.environmentLabel;
+    const envPart = (showDevice || (isHome && multiEnvironment)) && device ? ` (${device})` : "";
     const folder = showFolderPathInMeta ? getFolderForItem(folderIndex, item) : null;
     const locationText = folder
       ? `${projectLabel}${envPart} / ${folder.name}`
@@ -767,15 +773,24 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const createContext: SpaceCreateLocationContext | null =
     !isUnresolvedFolder && !isHome && currentEnvironmentId !== null
       ? {
-          environmentId: currentEnvironmentId,
-          projectId: currentProjectId,
+          environmentId: creationRoot?.environmentId ?? currentEnvironmentId,
+          projectId: creationRoot ? creationRoot.projectId : currentProjectId,
+          pickerKeys,
+          baseKeys: personalBaseRoots.length
+            ? new Set(personalBaseRoots.map(spaceRootKey))
+            : undefined,
           projectLabel: currentProjectLabel,
           folder: currentFolder,
         }
       : null;
 
   const canCreateFolderHere =
-    !isUnresolvedFolder && (isHome ? writableEnvironmentIds.size > 0 : canMutateCurrentEnv);
+    !isUnresolvedFolder &&
+    (isHome
+      ? writableEnvironmentIds.size > 0
+      : creationRoots.length
+        ? creationRoots.some((root) => writableEnvironmentIds.has(root.environmentId))
+        : canMutateCurrentEnv);
 
   const creationsHeading = isHome ? (
     <T>Recent creations</T>
@@ -860,7 +875,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                 {currentEnvironmentId ? (
                   <SpaceProjectIcon
                     project={currentProjectRecord}
-                    projectId={currentProjectId}
+                    projectId={currentProject?.projectId === null ? null : currentProjectId}
                     environmentId={currentEnvironmentId}
                     fallbackTitle={currentProjectLabel}
                     size="sm"
@@ -875,6 +890,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                   if (currentEnvironmentId !== null) {
                     setLocation({
                       kind: "project",
+                      ...parentScope,
                       environmentId: currentEnvironmentId,
                       projectId: currentProjectId,
                     });
@@ -885,7 +901,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                 {currentEnvironmentId ? (
                   <SpaceProjectIcon
                     project={currentProjectRecord}
-                    projectId={currentProjectId}
+                    projectId={currentProject?.projectId === null ? null : currentProjectId}
                     environmentId={currentEnvironmentId}
                     fallbackTitle={currentProjectLabel}
                     size="sm"
@@ -912,6 +928,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                       onClick={() =>
                         setLocation({
                           kind: "folder",
+                          ...parentScope,
                           environmentId: folder.environmentId,
                           projectId: folder.projectId,
                           folderId: folder.id,
@@ -930,7 +947,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
 
         <SpaceCreateMenu
           projectKey={filters.projectKey}
-          disabled={isUnresolvedFolder}
+          disabled={isUnresolvedFolder || (isProjectRoot && !currentProject)}
           catalogPending={pending}
           folderEnvironmentStatusById={environmentStatusById}
           createContext={createContext}
@@ -974,38 +991,14 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
             </section>
           ) : (
             <>
-              {/* Project Root Hero Header */}
-              {isProjectRoot && currentEnvironmentId !== null ? (
-                <section
-                  data-space-project-hero=""
-                  className="flex items-center gap-3.5 border-b border-border pb-4"
-                >
-                  <SpaceProjectIcon
-                    project={currentProjectRecord}
-                    projectId={currentProjectId}
-                    environmentId={currentEnvironmentId}
-                    fallbackTitle={currentProjectLabel}
-                    size="lg"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <h1 className="truncate text-xl font-semibold tracking-tight text-foreground">
-                      {currentProjectLabel}
-                    </h1>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {currentProjectId === null ? (
-                        <T>
-                          Personal notes, whiteboards, and reusable design systems not bound to a
-                          project.
-                        </T>
-                      ) : (
-                        <T>
-                          Project root synced with sidebar. Organize creations into folders from any
-                          item menu.
-                        </T>
-                      )}
-                    </p>
-                  </div>
-                </section>
+              {isProjectRoot && currentProject ? (
+                <SpaceProjectHeader
+                  project={currentProject}
+                  device={currentDevice}
+                  labels={deviceLabels}
+                  fullLabels={fullLabels}
+                  onDeviceChange={(device) => openProject(currentProject, device)}
+                />
               ) : null}
 
               {/* User Subfolder Hero Header */}
@@ -1064,75 +1057,11 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                 </section>
               ) : null}
 
-              {/* Section 1 (Home Space): All Projects directly + Personal drafts */}
-              {isHome && projectRoots.length > 0 ? (
-                <section aria-labelledby="space-projects-heading" className="flex flex-col gap-2.5">
-                  <div className="flex items-center gap-2">
-                    <h2
-                      id="space-projects-heading"
-                      className="text-xs font-medium text-muted-foreground"
-                    >
-                      <T>Projects</T>
-                    </h2>
-                    <span className="text-xs tabular-nums text-muted-foreground/80">
-                      {projectRoots.length}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(min(252px,100%),1fr))] gap-2.5">
-                    {projectRoots.map((entry) => {
-                      const projectRecord =
-                        entry.projectId !== null
-                          ? (projectByKey.get(`${entry.environmentId}\0${entry.projectId}`) ?? null)
-                          : null;
-                      const title = entry.title ?? gt`Personal drafts`;
-                      const stats = formatProjectStats(entry.folderCount, entry.itemCount);
-                      return (
-                        <button
-                          key={entry.key}
-                          type="button"
-                          data-space-project-card={entry.projectId ?? "personal"}
-                          onClick={() =>
-                            setLocation({
-                              kind: "project",
-                              environmentId: entry.environmentId,
-                              projectId: entry.projectId,
-                            })
-                          }
-                          className="group/project flex min-h-15 w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-colors outline-none hover:border-foreground/22 hover:bg-muted/35 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                        >
-                          <span className="flex min-w-0 flex-1 items-center gap-2.5">
-                            <SpaceProjectIcon
-                              project={projectRecord}
-                              projectId={entry.projectId}
-                              environmentId={entry.environmentId}
-                              fallbackTitle={title}
-                              size="md"
-                            />
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                              <span className="flex min-w-0 items-center gap-1.5">
-                                <span className="truncate text-sm font-medium text-foreground">
-                                  {title}
-                                </span>
-                                {entry.environmentLabel ? (
-                                  <span className="shrink-0 truncate text-2xs text-muted-foreground">
-                                    · {entry.environmentLabel}
-                                  </span>
-                                ) : null}
-                              </span>
-                              <span className="truncate text-2xs text-muted-foreground">
-                                {stats}
-                              </span>
-                            </span>
-                          </span>
-                          <ChevronRightIcon
-                            aria-hidden
-                            className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover/project:translate-x-0.5 group-hover/project:text-foreground"
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
+              {isHome && catalog.populated.length > 0 ? (
+                <SpaceProjectShelf
+                  projects={catalog}
+                  onOpen={(entry) => openProject(entry, null)}
+                />
               ) : null}
 
               {/* User Subfolders Grid (Project Root & Subfolder Views) */}
@@ -1181,7 +1110,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
 
                       return (
                         <div
-                          key={folder.id}
+                          key={`${folder.environmentId}:${folder.id}`}
                           data-space-folder-card={folder.id}
                           className="group/folder relative flex min-h-15 items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:border-foreground/22 hover:bg-muted/35 focus-within:border-foreground/22"
                         >
@@ -1190,6 +1119,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                             onClick={() =>
                               setLocation({
                                 kind: "folder",
+                                ...parentScope,
                                 environmentId: folder.environmentId,
                                 projectId: folder.projectId,
                                 folderId: folder.id,
@@ -1223,6 +1153,9 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                                 ) : null}
                               </span>
                               <span className="truncate text-2xs text-muted-foreground">
+                                {showDevice
+                                  ? `${deviceLabels.get(folder.environmentId) ?? folder.environmentId} · `
+                                  : null}
                                 {subline}
                               </span>
                             </span>
@@ -1269,25 +1202,29 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
                     <FolderIcon className="size-5" strokeWidth={1.7} />
                   </span>
                   <h2 className="text-sm font-semibold text-foreground">
-                    {isEmptyProjectView ? (
+                    {isEmptyProjectView && currentProject?.projectId === null ? (
+                      <T>No creations yet.</T>
+                    ) : isEmptyProjectView ? (
                       <T>No creations in this project yet</T>
                     ) : (
                       <T>This folder is empty</T>
                     )}
                   </h2>
-                  <p className="max-w-sm text-xs text-muted-foreground">
-                    {isEmptyProjectView ? (
-                      <T>
-                        Create subfolders, designs, decks, or Base tables directly inside this
-                        project.
-                      </T>
-                    ) : (
-                      <T>
-                        Create new items here, or use “••• → Move to folder…” on any item inside
-                        this project.
-                      </T>
-                    )}
-                  </p>
+                  {isEmptyProjectView && currentProject?.projectId === null ? null : (
+                    <p className="max-w-sm text-xs text-muted-foreground">
+                      {isEmptyProjectView ? (
+                        <T>
+                          Create subfolders, designs, decks, or Base tables directly inside this
+                          project.
+                        </T>
+                      ) : (
+                        <T>
+                          Create new items here, or use “••• → Move to folder…” on any item inside
+                          this project.
+                        </T>
+                      )}
+                    </p>
+                  )}
                   {canCreateFolderHere ? (
                     <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
                       <Button
@@ -1685,10 +1622,14 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
           projectLabel={resolveProjectLabel(deletingFolder.environmentId, deletingFolder.projectId)}
           onClose={() => setDeletingFolder(null)}
           onDeleted={(result) => {
-            if (currentFolder?.id === result.deletedId) {
+            if (
+              currentFolder?.environmentId === deletingFolder.environmentId &&
+              currentFolder.id === result.deletedId
+            ) {
               if (result.targetParentId) {
                 setLocation({
                   kind: "folder",
+                  ...parentScope,
                   environmentId: deletingFolder.environmentId,
                   projectId: deletingFolder.projectId,
                   folderId: result.targetParentId,
@@ -1696,6 +1637,7 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
               } else {
                 setLocation({
                   kind: "project",
+                  ...parentScope,
                   environmentId: deletingFolder.environmentId,
                   projectId: deletingFolder.projectId,
                 });

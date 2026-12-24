@@ -22,7 +22,7 @@ import { Button } from "../../../components/ui/Button";
 import { Sheet } from "../../../components/ui/Sheet";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useEnvironmentScope } from "../../../state/session";
-import { SpacePersonalDraftsIcon } from "./SpaceArtwork";
+import { SpaceCollectionIcon } from "./SpaceArtwork";
 import { isValidSpaceFolderDescription, isValidSpaceFolderName } from "./spaceFolders.logic";
 import { PERSONAL_PROJECT_KEY } from "./spaceScreen.logic";
 import type { MobileSpaceFolder, SpaceProjectOption } from "./spaceTypes";
@@ -212,7 +212,7 @@ export function SpaceFolderFormSheet(props: {
                   gap: 7,
                 }}
               >
-                <SpacePersonalDraftsIcon size={18} />
+                <SpaceCollectionIcon size={18} />
                 <AppText
                   numberOfLines={1}
                   style={
@@ -226,7 +226,7 @@ export function SpaceFolderFormSheet(props: {
                       : "text-[13px] font-t3-normal text-foreground-muted"
                   }
                 >
-                  {gt`Personal drafts`}
+                  {gt`Uncategorized`}
                 </AppText>
               </Pressable>
             </View>

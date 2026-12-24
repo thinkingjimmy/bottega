@@ -90,6 +90,8 @@ export interface SpaceCreateLocationContext {
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId | null;
   readonly projectLabel: string;
+  readonly pickerKeys?: ReadonlySet<string> | undefined;
+  readonly baseKeys?: ReadonlySet<string> | undefined;
   readonly folder: ScopedSpaceFolder | null;
 }
 
@@ -199,7 +201,7 @@ export function SpaceCreateMenu({
   );
 }
 
-function useDestinations(type: SpaceCreationTypeId) {
+function useDestinations(type: SpaceCreationTypeId, context: SpaceCreateLocationContext | null) {
   const gt = useGT();
   const projects = useProjects();
   const primary = useAtomValue(primaryEnvironmentIdAtom);
@@ -212,11 +214,18 @@ function useDestinations(type: SpaceCreationTypeId) {
   return hosts.flatMap(({ environmentId, label }) => {
     const withHost = (name: string) => (environments.length > 1 ? `${name} · ${label}` : name);
     const options = projects
-      .filter((project) => project.environmentId === environmentId && !project.isScratch)
+      .filter(
+        (project) =>
+          project.environmentId === environmentId &&
+          (!project.isScratch ||
+            type === "base" ||
+            (context?.environmentId === environmentId && context.folder?.projectId === project.id)),
+      )
+      .toSorted((a, b) => Number(Boolean(a.isScratch)) - Number(Boolean(b.isScratch)))
       .map((project) => ({
         value: spaceProjectFilterKey(environmentId, project.id),
-        label: withHost(project.title),
-        shortLabel: project.title,
+        label: withHost(project.isScratch ? gt`Uncategorized` : project.title),
+        shortLabel: project.isScratch ? gt`Uncategorized` : project.title,
         environmentId,
         projectId: project.id as ProjectId | null,
       }));
@@ -224,8 +233,8 @@ function useDestinations(type: SpaceCreationTypeId) {
     return [
       {
         value: `personal:${environmentId}`,
-        label: withHost(gt`Personal drafts`),
-        shortLabel: gt`Personal drafts`,
+        label: withHost(gt`Uncategorized`),
+        shortLabel: gt`Uncategorized`,
         environmentId,
         projectId: null as ProjectId | null,
       },
@@ -264,16 +273,20 @@ function CreateSpaceItemDialog({
   const gt = useGT();
   const translate = useMessages();
   const registry = useContext(RegistryContext);
-  const destinations = useDestinations(type);
   const isBase = type === "base";
+  const [origin] = useState(createContext);
+  const available = useDestinations(type, origin);
+  const pickerKeys = isBase && origin?.projectId === null ? origin.baseKeys : origin?.pickerKeys;
+  const destinations = pickerKeys
+    ? available.filter((option) => pickerKeys.has(option.value))
+    : available;
   const isDesign = type === "design";
   const supportsDesignSystem = type === "design" || type === "slides";
 
   // Capture the originating locked project/folder context when the dialog opens so transient
   // catalog failures or removals cannot silently downgrade an open dialog to the project root.
-  const [lockedContext] = useState<SpaceCreateLocationContext | null>(() =>
-    createContext && (!isBase || createContext.projectId !== null) ? createContext : null,
-  );
+  const lockedContext =
+    origin && !pickerKeys && (!isBase || origin.projectId !== null) ? origin : null;
   const lockedKey = lockedContext
     ? lockedContext.projectId === null
       ? `personal:${lockedContext.environmentId}`
@@ -282,7 +295,7 @@ function CreateSpaceItemDialog({
 
   const [selectedKey, setSelectedKey] = useState<string | null>(() => {
     if (lockedKey !== null) return lockedKey;
-    return projectKey === "all" || projectKey === "personal"
+    return origin || projectKey === "all" || projectKey === "personal"
       ? (destinations[0]?.value ?? null)
       : projectKey;
   });
@@ -393,7 +406,7 @@ function CreateSpaceItemDialog({
         ? gt`Pre-selected from "${{ folder: resolvedFolderDs.sourceFolder.name }}"`
         : gt`Inherited from "${{ folder: resolvedFolderDs.sourceFolder.name }}"`
       : compatibleDesignSystems.length > 0
-        ? gt`Pick any design system in this project or personal drafts`
+        ? gt`Pick a design system from this project or Uncategorized`
         : gt`No design systems in this project yet`;
   const highlightDesignSystemCaption =
     resolvedFolderDs !== null && displayedDesignSystemId === resolvedFolderDs.artifact.artifactId;
@@ -655,8 +668,8 @@ function CreateSpaceItemDialog({
                     const checked = displayedDesignSystemId === ds.artifactId;
                     const sourceLabel =
                       ds.projectId === null
-                        ? gt`Personal drafts`
-                        : (ds.projectName ?? selected?.shortLabel ?? "");
+                        ? gt`Uncategorized`
+                        : (selected?.shortLabel ?? ds.projectName ?? "");
                     return (
                       <button
                         key={ds.artifactId}

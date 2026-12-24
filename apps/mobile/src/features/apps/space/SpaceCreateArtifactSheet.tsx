@@ -16,7 +16,7 @@ import { AppText } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
 import { Sheet } from "../../../components/ui/Sheet";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
-import { SpaceCreationIcon, SpacePersonalDraftsIcon } from "./SpaceArtwork";
+import { SpaceCreationIcon, SpaceCollectionIcon } from "./SpaceArtwork";
 import { useSpaceLabels } from "./SpaceLabels";
 import {
   getCompatibleDesignSystems,
@@ -121,7 +121,7 @@ export function SpaceCreateArtifactSheet(props: {
     ? props.resolvedFolderDefault.source === "folder"
       ? gt`Pre-selected from "${{ folder: props.resolvedFolderDefault.sourceFolder.name }}"; change anytime`
       : gt`Inherited from "${{ folder: props.resolvedFolderDefault.sourceFolder.name }}"; change anytime`
-    : gt`Pick any Design System in this project or personal drafts`;
+    : gt`Pick a design system from this project or Uncategorized`;
 
   const chipActiveBg = isDark ? "#1f2e4f" : "#edf3ff";
   const chipActiveFg = isDark ? "#a9c7ff" : "#1d4298";
@@ -289,7 +289,7 @@ export function SpaceCreateArtifactSheet(props: {
                   gap: 7,
                 }}
               >
-                <SpacePersonalDraftsIcon size={18} />
+                <SpaceCollectionIcon size={18} />
                 <AppText
                   numberOfLines={1}
                   style={
@@ -303,7 +303,7 @@ export function SpaceCreateArtifactSheet(props: {
                       : "text-[13px] font-t3-normal text-foreground-muted"
                   }
                 >
-                  {gt`Personal drafts`}
+                  {gt`Uncategorized`}
                 </AppText>
               </Pressable>
             </View>
@@ -419,7 +419,9 @@ export function SpaceCreateArtifactSheet(props: {
                         {ds.title}
                       </AppText>
                       <AppText numberOfLines={1} className="text-xs text-foreground-muted">
-                        {ds.projectName || gt`Personal drafts`}
+                        {ds.projectId
+                          ? (selectedProject?.title ?? ds.projectName)
+                          : gt`Uncategorized`}
                       </AppText>
                     </View>
                   </View>

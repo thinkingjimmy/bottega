@@ -148,7 +148,7 @@ export function SpaceFolderDesignSystemPicker({
           {compatibleSystems.length > 0 ? (
             compatibleSystems.map((ds) => {
               const selected = folder.defaultDesignSystemId === ds.artifactId;
-              const sourceLabel = ds.projectId === null ? gt`Personal drafts` : projectLabel;
+              const sourceLabel = ds.projectId === null ? gt`Uncategorized` : projectLabel;
               return (
                 <MenuItem key={ds.artifactId} onClick={() => void handleSelect(ds.artifactId)}>
                   <span className="flex min-w-0 flex-1 flex-col">

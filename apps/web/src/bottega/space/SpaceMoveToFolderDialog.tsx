@@ -98,8 +98,8 @@ export function SpaceMoveToFolderDialog({
         ) ?? null)
       : null;
   const projectLabel =
-    projectId === null
-      ? gt`Personal drafts`
+    projectId === null || projectRecord?.isScratch
+      ? gt`Uncategorized`
       : (projectRecord?.title ?? target.projectName ?? projectId);
 
   const catalogReady = catalogStatus === "ready";
@@ -328,7 +328,7 @@ export function SpaceMoveToFolderDialog({
                   <span className="flex min-w-0 items-center gap-2">
                     <SpaceProjectIcon
                       project={projectRecord}
-                      projectId={projectId}
+                      projectId={projectRecord?.isScratch ? null : projectId}
                       environmentId={environmentId}
                       fallbackTitle={projectLabel}
                       size="sm"

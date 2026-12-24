@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { spaceRootKey } from "@t3tools/client-runtime/bottega/space-projects";
 import {
   BOTTEGA_BASE_APP_ID,
   OpenArtifactId,
@@ -41,17 +42,6 @@ import type {
 export interface HostSpaceFoldersSnapshot {
   readonly environmentId: EnvironmentId;
   readonly snapshot: SpaceFolderCatalogSnapshot;
-}
-
-export interface SpaceProjectRow {
-  readonly key: string;
-  readonly isPersonal: boolean;
-  readonly environmentId?: EnvironmentId;
-  readonly projectId: ProjectId | null;
-  readonly title: string;
-  readonly project?: SpaceProjectOption;
-  readonly topLevelFolderCount: number;
-  readonly itemCount: number;
 }
 
 export interface SpaceMoveTreeEntry {
@@ -271,6 +261,7 @@ export function resolveEffectiveSpaceLocation(
     if (folder.projectId !== location.projectId || folder.projectKey !== location.projectKey) {
       return {
         kind: "folder",
+        ...(location.allDevices ? { allDevices: true } : {}),
         environmentId: folder.environmentId,
         projectId: folder.projectId,
         projectKey: folder.projectKey,
@@ -282,7 +273,8 @@ export function resolveEffectiveSpaceLocation(
   return {
     kind: "project",
     projectKey: location.projectKey,
-    ...(location.projectId !== null ? { environmentId: location.environmentId } : {}),
+    environmentId: location.environmentId,
+    ...(location.allDevices ? { allDevices: true } : {}),
     projectId: location.projectId,
   };
 }
@@ -300,6 +292,7 @@ export function getBackLocation(
     if (parent) {
       return {
         kind: "folder",
+        ...(location.allDevices ? { allDevices: true } : {}),
         environmentId: parent.environmentId,
         projectId: parent.projectId,
         projectKey: parent.projectKey,
@@ -310,70 +303,30 @@ export function getBackLocation(
   return {
     kind: "project",
     projectKey: location.projectKey,
-    ...(location.projectId !== null ? { environmentId: location.environmentId } : {}),
+    environmentId: location.environmentId,
+    ...(location.allDevices ? { allDevices: true } : {}),
     projectId: location.projectId,
   };
-}
-
-/**
- * Builds ALL top-level Project rows directly (never collapsed) plus a Personal drafts row
- * whenever at least one environment is connected or personal content exists.
- */
-export function buildSpaceProjectRows(input: {
-  readonly projects: readonly SpaceProjectOption[];
-  readonly folders: readonly MobileSpaceFolder[];
-  readonly items: readonly SpaceItem[];
-  readonly includePersonalDrafts: boolean;
-  readonly personalDraftsLabel: string;
-}): readonly SpaceProjectRow[] {
-  const { projects, folders, items, includePersonalDrafts, personalDraftsLabel } = input;
-
-  const topFolderCounts = new Map<string, number>();
-  for (const folder of folders) {
-    if (folder.parentId !== null) continue;
-    topFolderCounts.set(folder.projectKey, (topFolderCounts.get(folder.projectKey) ?? 0) + 1);
-  }
-
-  const itemCounts = new Map<string, number>();
-  for (const item of items) {
-    itemCounts.set(item.projectKey, (itemCounts.get(item.projectKey) ?? 0) + 1);
-  }
-
-  const rows: SpaceProjectRow[] = projects.map((project) => ({
-    key: project.key,
-    isPersonal: false,
-    environmentId: project.environmentId,
-    projectId: project.projectId,
-    title: project.title,
-    project,
-    topLevelFolderCount: topFolderCounts.get(project.key) ?? 0,
-    itemCount: itemCounts.get(project.key) ?? 0,
-  }));
-
-  const personalFolderCount = topFolderCounts.get(PERSONAL_PROJECT_KEY) ?? 0;
-  const personalItemCount = itemCounts.get(PERSONAL_PROJECT_KEY) ?? 0;
-  if (includePersonalDrafts || personalFolderCount > 0 || personalItemCount > 0) {
-    rows.push({
-      key: PERSONAL_PROJECT_KEY,
-      isPersonal: true,
-      projectId: null,
-      title: personalDraftsLabel,
-      topLevelFolderCount: personalFolderCount,
-      itemCount: personalItemCount,
-    });
-  }
-
-  return rows;
 }
 
 export function listChildFoldersForLocation(
   location: SpaceLocation,
   folders: readonly MobileSpaceFolder[],
+  projectScope?: ReadonlySet<string>,
 ): readonly MobileSpaceFolder[] {
   if (location.kind === "home") return [];
   if (location.kind === "project") {
+    if (projectScope)
+      return folders.filter(
+        (folder) => folder.parentId === null && projectScope.has(spaceRootKey(folder)),
+      );
     if (location.projectId === null) {
-      return folders.filter((folder) => folder.projectId === null && folder.parentId === null);
+      return folders.filter(
+        (folder) =>
+          folder.projectId === null &&
+          folder.parentId === null &&
+          (!location.environmentId || location.environmentId === folder.environmentId),
+      );
     }
     return folders.filter(
       (folder) =>
@@ -403,6 +356,7 @@ export function filterSpaceItemsForLocation(input: {
   readonly foldersByKey: ReadonlyMap<string, MobileSpaceFolder>;
   readonly folderKeyByItemKey: ReadonlyMap<string, string>;
   readonly filter: SpaceFilterState;
+  readonly projectScope?: ReadonlySet<string> | undefined;
   readonly searchWholeProject?: boolean;
   readonly nowMs?: number;
 }): readonly SpaceItem[] {
@@ -413,6 +367,7 @@ export function filterSpaceItemsForLocation(input: {
     foldersByKey,
     folderKeyByItemKey,
     filter,
+    projectScope,
     searchWholeProject = false,
     nowMs,
   } = input;
@@ -421,12 +376,16 @@ export function filterSpaceItemsForLocation(input: {
 
   let scopedItems: readonly SpaceItem[];
   if (location.kind === "home") {
-    scopedItems = items;
+    scopedItems = projectScope
+      ? items.filter((item) => projectScope.has(spaceRootKey(item)))
+      : items;
   } else if (location.kind === "project") {
     scopedItems = items.filter((item) => {
-      const inProject =
-        location.projectId === null
-          ? !item.projectId
+      const inProject = projectScope
+        ? projectScope.has(spaceRootKey(item))
+        : location.projectId === null
+          ? !item.projectId &&
+            (!location.environmentId || item.environmentId === location.environmentId)
           : item.environmentId === location.environmentId && item.projectId === location.projectId;
       if (!inProject) return false;
       if (isSearching) return true;
@@ -453,7 +412,9 @@ export function filterSpaceItemsForLocation(input: {
 
   // Inside a project or folder, project filter is implicit; ignore stale Home projectKey filter.
   const effectiveFilter: SpaceFilterState =
-    location.kind === "home" ? filter : { ...filter, projectKey: ALL_PROJECTS_KEY };
+    location.kind === "home" && !projectScope
+      ? filter
+      : { ...filter, projectKey: ALL_PROJECTS_KEY };
 
   // Also allow searching by folder name by keeping matching folder items before standard text matching.
   const normalizedQuery = effectiveFilter.query.trim().toLowerCase();

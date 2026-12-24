@@ -5,10 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { emptyProjectsArt, uncategorizedArt } from "@t3tools/client-runtime/bottega/space-projects";
 import { View } from "react-native";
-import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
+import Svg, { SvgXml, Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
-import { SymbolView } from "../../../components/ui/AppSymbol";
 import { spaceTilePalette } from "./spaceScreen.logic";
 import type { SpaceCreationKind } from "./spaceTypes";
 
@@ -418,25 +418,17 @@ export function SpaceCreationTileArtwork(props: {
   );
 }
 
-export function SpacePersonalDraftsIcon(props: { readonly size?: number }) {
-  const size = props.size ?? 30;
-  const radius = Math.round(size * 0.26);
-  const iconSize = Math.max(11, Math.round(size * 0.48));
+export function SpaceCollectionIcon({
+  size = 30,
+  empty = false,
+}: {
+  readonly size?: number;
+  readonly empty?: boolean;
+}) {
+  const width = size * 1.16;
   return (
-    <View
-      className="items-center justify-center border border-dashed border-border bg-subtle"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: radius,
-      }}
-    >
-      <SymbolView
-        name="pencil"
-        size={iconSize}
-        tintColorClassName="accent-foreground-muted"
-        type="monochrome"
-      />
+    <View className="items-center justify-center" style={{ width: size, height: size }}>
+      <SvgXml xml={empty ? emptyProjectsArt : uncategorizedArt} width={width} height={width} />
     </View>
   );
 }

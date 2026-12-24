@@ -3109,7 +3109,6 @@
   "1ef62094cb3f667b": "Backend konnte nicht ausgeschaltet werden",
   "1ef799371d37970d": "Vorschau der Aufnahme",
   "1ef8347df949159c": "Anmeldung wird abgebrochen",
-  "1efb36c61329d47f": "Beliebiges Design-System in diesem Projekt oder aus persönlichen Entwürfen wählen",
   "1f04bb13e0cc55da": "Tool",
   "1f05d83c5885d069": "Datei auswählen",
   "1f0b4e11d0f21fc5": "Projekt konnte nicht angeheftet werden",
@@ -4387,6 +4386,16 @@
   "2b93a48530141456": "Checkout-Befehl konnte nicht kopiert werden",
   "2b998f08a74ca924": "Stream fehlgeschlagen.",
   "2b9999cdd82a2860": ["Verwende ", ["version"], " für volle Unterstützung."],
+  "2b9bd921242b5600": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Gerät"],
+        "other": [["count"], " Geräte"]
+      }
+    ]
+  ],
   "2ba9d34961bf8a86": "Eingabefeld: Vorheriger Worktree",
   "2baafdd458681dbe": "Git-Aktionen",
   "2bb797b37ed91130": "Check that the code on the other device matches before allowing it to connect:",
@@ -4728,6 +4737,7 @@
     ]
   ],
   "2f0365a92862cf13": "Tool",
+  "2f08f585360f7b3f": "Hier findest du Inhalte, die du direkt oder in Chats ohne Projekt erstellt hast.",
   "2f0c483a5aea8b35": "Artwork",
   "2f0da542d4c7e9dc": "Weitere Geräteaktionen",
   "2f1833ad03b2c8e2": "Frühere Agenten",
@@ -5501,7 +5511,6 @@
   "35d8256c1b3e02ba": "Hinzufügen",
   "35dbd4fa0d95b57e": "Andere Einträge in diesem gruppierten Projekt sind nicht betroffen.",
   "35e215c75ee4d42c": "Folgenachrichten",
-  "35e2ee7b4ab1c337": "Persönliche Notizen, Whiteboards und wiederverwendbare Design-Systeme ohne Projektbindung.",
   "35e3215e8ad8e268": ["Issue ", ["key"], ": ", ["title"]],
   "35ec87449559ba42": "Einrichtung",
   "35ed9ff75aeec07f": "„Automatisch“ verwendet die GPU der Umgebung, sofern vorhanden.",
@@ -10721,6 +10730,7 @@
     " läuft eine neuere Version von Bottega. Aktualisiere Bottega auf diesem Computer, um eine Verbindung herzustellen."
   ],
   "65dacd78e64ee408": "Dieser Browser kann den Stream dieses Geräts nicht decodieren (WebCodecs nicht verfügbar).",
+  "65e4bfe7213bc927": "Wähle ein Designsystem aus diesem Projekt oder aus „Nicht zugeordnet“ aus",
   "65e5249652a40535": "Screenshot · Shift-Klick zum Aufnehmen",
   "65f3b974446a77d7": "Link kopieren",
   "65fcb94b55fc1078": [
@@ -10825,6 +10835,7 @@
   "670c758e070f7814": "Mikrofone konnten nicht aufgelistet werden. Der Systemstandard funktioniert weiterhin.",
   "6717e2e8af697d48": "Bilddecodierung abgebrochen.",
   "671bbeb40c37e051": "Dynamische Workflows zur mobilen App hinzufügen",
+  "671c331f4360af73": "Nicht zugeordnet",
   "671fafa169f9e4e6": "Installation fehlgeschlagen.",
   "67222d11010203e0": "Zu diesem Computer wechseln",
   "6729bb6c1d5d4333": "Alle ausgewählten Updates wurden abgeschlossen.",
@@ -13472,7 +13483,6 @@
       }
     ]
   ],
-  "7d740c58adf8e8eb": "Persönliche Entwürfe",
   "7d76f922ff9ae0bd": ["Server ", ["label"]],
   "7d79f3ae32610465": [
     {
@@ -16326,6 +16336,7 @@
     " „Einstellungen → Teilen und Zugriff“ und wähle „Diesen Computer von einem anderen Computer aus steuern → Gleiches WLAN“. Füge den Kopplungscode hier ein."
   ],
   "9a835a956650e76e": "Benennung von Worktree-Branches",
+  "9a9015b12139432f": "Leere Projekte",
   "9a92a9b8966dab05": "Hell",
   "9a96cfddf03ad9f6": "Bild aus Tool-Ausgabe",
   "9a9813c9ac981d18": "Ein Issue einordnen",
@@ -16648,6 +16659,7 @@
   "9e1e1979787e6e67": "Webhooks werden offline zurückgehalten",
   "9e1e62e0dcb6c4a6": "Auswahl im Eingabefeld zitieren",
   "9e2be427e443b069": "Übernehmen",
+  "9e2da07e9bfedf08": "Aus einem Chat",
   "9e2ee18abaf3ec2a": [
     [
       "count",
@@ -18014,7 +18026,6 @@
   ],
   "aa043d5d3cbc027c": "Vorgeschlagenen Prompt verwenden",
   "aa0675d23935cd93": "Für dieses Projekt sind keine Pull Requests verfügbar.",
-  "aa08e6b76f01024b": "Mit der Seitenleiste synchronisierter Projektstamm. Sortieren Sie Kreationen über das Menü eines Eintrags in Ordner ein.",
   "aa1023c0da042671": "System-Skill",
   "aa136a6a72e0aa8b": ["Wiederholung beim Anbieter gestoppt (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Alles im grünen Bereich",
@@ -18717,6 +18728,7 @@
   "b02d02abfb3fbce9": "Diese App konnte nicht geöffnet werden.",
   "b02e4541d711fc02": "Die Datei auf der Festplatte lässt sich nicht laden. Die letzte funktionierende Version läuft weiter.",
   "b03457154b0510c0": "Merge fehlgeschlagen",
+  "b0377b6d32c639e1": "Nach Gerät anzeigen",
   "b03fcaabf3fbb5a4": "Screenshot anzeigen",
   "b04065ad698d9865": "Ordner, in dem neue Worktrees erstellt werden, auf einem beliebigen Laufwerk, etwa D:\\worktrees oder ~/worktrees. Bestehende Worktrees bleiben, wo sie sind. Leer lassen, um den Bottega-Home-Ordner zu verwenden.",
   "b04636a77e7686a9": "Empfohlen",
@@ -24554,6 +24566,7 @@
   "e7b09b2e4c6c3bf5": ["Dateien ", ["glob"], " in ", ["target"], " gesucht"],
   "e7b903477a595cf7": "Pushen",
   "e7b9b5e4a3ea91e6": "Remote-Gerät",
+  "e7ba20214aaf6d0a": "Hier erstellt",
   "e7bc1ae8c3cc7ad1": [["step"], ", Schritt ", ["number"], ", ", ["summary"]],
   "e7bc4bcbd3a22324": "Generierung stoppen",
   "e7bd97e7e42f893c": "Arbeitsordner auswählen",
