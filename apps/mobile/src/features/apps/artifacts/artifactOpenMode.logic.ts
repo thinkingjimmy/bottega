@@ -115,7 +115,10 @@ export function isLocalArtifactEntry(initial: string, failed: string): boolean {
   const left = new URL(entry);
   const right = new URL(target);
   return (
-    left.protocol === right.protocol && left.port === right.port && left.pathname === right.pathname
+    left.protocol === right.protocol &&
+    left.port === right.port &&
+    left.pathname === right.pathname &&
+    left.search === right.search
   );
 }
 

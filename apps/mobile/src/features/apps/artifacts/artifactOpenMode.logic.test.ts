@@ -134,8 +134,10 @@ describe("shouldAutoFallbackArtifactToStreamedBrowser", () => {
   });
 
   it("only recovers a failure of the same artifact and respects a refused port", () => {
-    const recover = (failure: { url: string; cause?: "port" | "environment" | "outdated" }) =>
-      shouldAutoFallbackArtifactToStreamedBrowser({ ...local, failure });
+    const recover = (
+      failure: { url: string; cause?: "port" | "environment" | "outdated" },
+      entry = url,
+    ) => shouldAutoFallbackArtifactToStreamedBrowser({ ...local, url: entry, failure });
     expect(recover({ url: "http://localhost:41234/a/art_0123456789" })).toBe(true);
     expect(recover({ url, cause: "outdated" })).toBe(true);
     expect(recover({ url, cause: "environment" })).toBe(true);
@@ -148,6 +150,10 @@ describe("shouldAutoFallbackArtifactToStreamedBrowser", () => {
     expect(recover({ url: "https://localhost:41234/a/art_0123456789", cause: "outdated" })).toBe(
       false,
     );
+
+    const report = `${url}?document=one`;
+    expect(recover({ url: `${url}?document=two` }, report)).toBe(false);
+    expect(recover({ url: report.replace("127.0.0.1", "localhost") }, report)).toBe(true);
 
     const moved = mergeInspectorLiveSelection(
       {
