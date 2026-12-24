@@ -2674,6 +2674,7 @@
   "1ab7245a1a413ac2": "Contexte fusionné. Votre prochain message l’inclura.",
   "1ab7dd271817a331": "Réinitialiser la confirmation de suppression à la valeur par défaut",
   "1abe7fdace9bed26": "Ajouter un filtre",
+  "1ac19f51685a7ad4": "Reçu",
   "1ac7f8808875fbe3": "Détacher le Magic Keyboard",
   "1acdad1899cb6e45": "Faire pivoter vers…",
   "1ad453f8658db1fe": "Il se déplace avec sa conversation et son code, modifications non validées comprises. Cette copie passe en lecture seule.",
@@ -9676,6 +9677,7 @@
   "5abf8a1989d957e3": "Pousser seulement",
   "5ac1024352ce36a5": "Contenu des paramètres",
   "5ac8ffe5a0115823": "langue traduction locale english anglais deutsch allemand español espagnol français french português portugais brasil brésilien chinois 中文 japonais 日本語 coréen 한국어 russe русский suédois swedish svenska sprache idioma langue 语言 言語 언어 язык",
+  "5ad27a5bfebf4ce4": "Développer la note",
   "5ad5aa4104cfe16f": "Plusieurs environnements",
   "5ada4dd68270c9ff": "Ajouté",
   "5adabd515ad931c3": "sources d’utilisation CLIProxyAPI proxy CLI hub quota abonnement limites clé de gestion ajouter supprimer",
@@ -11466,6 +11468,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Afficher plus",
   "6b9a9acebe42c1e4": "Joindre",
   "6b9b6ebc5d641bc1": "Votre forfait ChatGPT est connecté",
   "6b9d2b7e175ebfa0": "Vérification de l’appartenance à la pile…",
@@ -12449,6 +12452,7 @@
   "74718b8533319acb": "Suit le modèle de génération de texte",
   "7473d7e64ef5e2f7": "Environnement supprimé",
   "747a2a601e144c99": "Modèle de génération de texte",
+  "74828f3f36220f66": "Afficher moins",
   "74860643820a198d": "Certains prix d’environnement ne sont pas disponibles.",
   "748868c96e771b99": "Sélectionnez un environnement pour voir les limites.",
   "74892f6cb1b355a4": "Utiliser un modèle distinct pour les guides de revue",
@@ -15132,6 +15136,7 @@
   "8cdd7f00d12998d9": "Expire dans un instant",
   "8cebd63fc4c967d5": "Seule l’étape en échec est relancée ; ce qui s’est terminé avant est conservé.",
   "8d085c9ed0273724": "Arrêter tout le flux de travail",
+  "8d0c698829ab7ad0": ["Livrée à ", ["time"]],
   "8d152cc8a5489b5d": "Valeur",
   "8d1657c6225e144a": [["target"], " (Déconnecté)"],
   "8d197b81c6f5e184": ["Connexion à ", ["provider"]],
@@ -18683,6 +18688,7 @@
       }
     ]
   ],
+  "af4a0d627e117150": "Bien reçu",
   "af4a669aaea79520": ["Ignorer l’avertissement d’appareil pour ", ["host"]],
   "af4b70dd40131e42": "Linux distribution",
   "af52f21d4bb04853": "Revenir à la dernière sélection",
@@ -19465,6 +19471,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Reçu",
   "b5943dd2cffc2eaa": "Ce soir",
   "b5962fe496b968b8": "Mettez à jour Bottega sur cet environnement pour le renommer.",
   "b5971dabf86941ef": "Saisissez plutôt le chemin du dossier avec @.",
@@ -20825,7 +20832,6 @@
   "c39262527ef4b7a0": "Transfert et délégation d’agents",
   "c39d3d15fe08b066": "Cette exécution ne le mentionne plus.",
   "c3a48b9bbe9004ae": "Afficher la consommation",
-  "c3aeaa45820bf6e8": "Bien reçu",
   "c3b322e041dd88da": "Créer un jeton",
   "c3b53d05717c10dd": "Gestion de versions",
   "c3b9d0afcb711282": "Échantillons de processus conservés en mémoire par le serveur. Le serveur échantillonne seulement quand les diagnostics sont ouverts, et ils sont réinitialisés au redémarrage du serveur.",
@@ -21949,7 +21955,6 @@
   "cdda050d769e26c1": "Afficher/masquer le panneau des détails du fil",
   "cddc988a3dec56bf": "Utilise le dernier commit de la branche distante suivie par la branche de base, même si son nom diffère. Sinon, utilise la branche du même nom sur origin. Utilise votre branche locale si cette branche distante n’existe pas.",
   "cddefc89c74b753c": "Échec des mises à jour des fournisseurs",
-  "cde8a8ab3737dea3": "Lettre rangée",
   "cdea84304882e4b6": [
     "L’identifiant avec lequel les pull requests de ",
     ["repository"],
@@ -23873,6 +23878,7 @@
       }
     ]
   ],
+  "df77510d5955ec76": "Réduire la note",
   "df7ef2aa0b99739a": "Continuer avec l’e-mail",
   "df82478034ae69c6": "Modifier le commentaire de la citation",
   "df8a2415aeec1605": "Impossible de copier le code à usage unique.",

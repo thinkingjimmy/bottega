@@ -2655,6 +2655,7 @@
   "1ab7245a1a413ac2": "Contexto mesclado de volta. Sua próxima mensagem vai incluí-lo.",
   "1ab7dd271817a331": "Redefinir a confirmação ao excluir para o padrão",
   "1abe7fdace9bed26": "Adicionar filtro",
+  "1ac19f51685a7ad4": "Recebido",
   "1ac7f8808875fbe3": "Desconectar o Magic Keyboard",
   "1acdad1899cb6e45": "Girar para…",
   "1ad453f8658db1fe": "Ela se move com a conversa e o código, incluindo alterações sem commit. Esta cópia passa a ser somente leitura.",
@@ -9589,6 +9590,7 @@
   "5abf8a1989d957e3": "Só enviar",
   "5ac1024352ce36a5": "Conteúdo das configurações",
   "5ac8ffe5a0115823": "idioma localidade tradução inglês english deutsch alemão español espanhol français francês português portuguese brasil brasileiro chinês 中文 japonês 日本語 coreano 한국어 russo русский sueco swedish svenska sprache idioma langue 语言 言語 언어 язык",
+  "5ad27a5bfebf4ce4": "Expandir nota",
   "5ad5aa4104cfe16f": "Vários ambientes",
   "5ada4dd68270c9ff": "Adicionado",
   "5adabd515ad931c3": "fontes de uso CLIProxyAPI proxy de CLI hub cota assinatura limites chave de gerenciamento adicionar remover",
@@ -11390,6 +11392,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Mostrar mais",
   "6b9a9acebe42c1e4": "Anexar",
   "6b9b6ebc5d641bc1": "Seu plano do ChatGPT está conectado",
   "6b9d2b7e175ebfa0": "Verificando a participação na pilha…",
@@ -12378,6 +12381,7 @@
   "74718b8533319acb": "Segue o modelo de geração de texto",
   "7473d7e64ef5e2f7": "Ambiente removido",
   "747a2a601e144c99": "Modelo de geração de texto",
+  "74828f3f36220f66": "Mostrar menos",
   "74860643820a198d": "Alguns preços de ambientes não estão disponíveis.",
   "748868c96e771b99": "Selecione um ambiente para ver os limites.",
   "74892f6cb1b355a4": "Usar um modelo separado para o guia de revisão",
@@ -15050,6 +15054,7 @@
   "8cdd7f00d12998d9": "Expira em instantes",
   "8cebd63fc4c967d5": "Só a etapa que falhou é executada de novo; o que terminou antes dela é mantido.",
   "8d085c9ed0273724": "Parar todo o fluxo de trabalho",
+  "8d0c698829ab7ad0": ["Entregue às ", ["time"]],
   "8d152cc8a5489b5d": "Valor",
   "8d1657c6225e144a": [["target"], " (Desconectado)"],
   "8d197b81c6f5e184": ["Conectando ao ", ["provider"]],
@@ -18589,6 +18594,7 @@
       }
     ]
   ],
+  "af4a0d627e117150": "Recebi",
   "af4a669aaea79520": ["Dispensar aviso de dispositivo de ", ["host"]],
   "af4b70dd40131e42": "Linux distribution",
   "af52f21d4bb04853": "Redefinir para o último selecionado",
@@ -19360,6 +19366,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Recebido",
   "b5943dd2cffc2eaa": "Hoje à noite",
   "b5962fe496b968b8": "Atualize o Bottega neste ambiente para renomeá-lo.",
   "b5971dabf86941ef": "Digite o caminho da pasta com @.",
@@ -20711,7 +20718,6 @@
   "c39262527ef4b7a0": "Transferência e delegação de agentes",
   "c39d3d15fe08b066": "Esta execução não o lista mais.",
   "c3a48b9bbe9004ae": "Mostrar uso consumido",
-  "c3aeaa45820bf6e8": "Recebi",
   "c3b322e041dd88da": "Criar um token",
   "c3b53d05717c10dd": "Controle de versão",
   "c3b9d0afcb711282": "Amostras de processos mantidas em memória pelo servidor. O servidor só coleta amostras enquanto o diagnóstico está aberto, e isso é zerado quando o servidor reinicia.",
@@ -21836,7 +21842,6 @@
   "cdda050d769e26c1": "Alternar painel de detalhes da thread",
   "cddc988a3dec56bf": "Usa o commit mais recente do branch remoto rastreado pelo branch base, mesmo que o nome seja diferente. Caso contrário, usa o branch de mesmo nome no origin. Usa seu branch local se esse branch remoto não existir.",
   "cddefc89c74b753c": "Falha ao atualizar os provedores",
-  "cde8a8ab3737dea3": "Carta guardada",
   "cdea84304882e4b6": [
     "O login usado para ler e escrever pull requests em ",
     ["repository"],
@@ -23754,6 +23759,7 @@
       }
     ]
   ],
+  "df77510d5955ec76": "Recolher nota",
   "df7ef2aa0b99739a": "Continuar com e-mail",
   "df82478034ae69c6": "Editar comentário da citação",
   "df8a2415aeec1605": "Não foi possível copiar o código único.",

@@ -7,6 +7,8 @@
 
 // bottega: Read aloud waits for product approval.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+// bottega: Place private receipts beside their replies in the native feed.
+import { useMobileSnoozeTimeline } from "../apps/workspace/useMobileSnoozeTimeline";
 import { useAtomValue } from "@effect/atom-react";
 import {
   linkPastedSecretReferences,
@@ -4838,6 +4840,16 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     sourceFeed: props.feed,
     latestRun: props.latestRun,
   });
+  // bottega: Place postcards after grouping so they cannot enter a model turn.
+  const letters = useMobileSnoozeTimeline(
+    props.detailRef,
+    feedThreadKey,
+    groupedFeed,
+    props.statusLines,
+    props.historyControls?.hasMoreHistory ?? false,
+    // bottega: Use the settled message width even inside a split pane.
+    contentWidth,
+  );
   // The list reads its initial scroll once, so later rows cannot move a feed that opened at its end.
   const [resumeScroll] = useState(() =>
     resolveThreadWorkGroupInitialScroll(groupedFeed, props.resumePosition),
@@ -4854,6 +4866,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const gapRowsKey = gapSeamsByRow.size === 0 ? "" : JSON.stringify([...gapSeamsByRow]);
   const historyLoading = props.historyControls?.loading ?? false;
   const listExtraData = {
+    // bottega: A receipt can change without a new message.
+    letters: letters.cards,
     appearance: listAppearanceData,
     gapRowsKey,
     gapLoading: gapSeamsByRow.size > 0 && historyLoading,
@@ -5387,7 +5401,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   // estimatedItemSize tall, and scrolling up through unmeasured content
   // corrects each row's height as it mounts — the feed visibly jumps.
   const getFixedItemSize = (entry: ThreadFeedRow) => {
-    if (gapSeamsByRow.has(entry.id)) return undefined;
+    // bottega: Measure the row again when a postcard opens or folds.
+    if (gapSeamsByRow.has(entry.id) || letters.cards.has(entry.id)) return undefined;
     if (entry.type === "guest-pending") return undefined;
     if (entry.type === "pending-fold") {
       return workRowSizing.fixedRowHeight === undefined
@@ -5523,6 +5538,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       >
         <ThreadMediaVisibility rowId={info.item.id} setRetainedRowId={setRetainedMediaRowId}>
           {gapControls(info.item.id)}
+          {/* bottega: Keep a signed letter immediately above its reply. */}
+          {letters.cards.get(info.item.id)}
           {info.item.type === "message" &&
           info.item.message.projectedItem?.item.type === "user_message" &&
           info.item.message.projectedItem.item.freshContext ? (
@@ -5623,7 +5640,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
 
   // bottega: With no rows the list aligns its footer behind the composer. Let
   // a standalone status or postcard take the space of the empty placeholder.
-  const statusOnly = presentedFeed.length === 0 && Boolean(props.statusLines?.length);
+  // bottega: An empty thread can still have a private receipt.
+  const statusOnly =
+    presentedFeed.length === 0 && Boolean(letters.statusLines?.length || letters.cards.has(null));
   return (
     <PresentationSource identifier={fileShareSourceIdentifier} style={{ flex: 1 }}>
       <View ref={viewportRef} className="flex-1" onLayout={handleViewportLayout}>
@@ -5761,7 +5780,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             ListFooterComponent={
               props.pendingHandoff ||
               props.mergeBackPending ||
-              props.statusLines?.length ||
+              // bottega: A manual acknowledgement may have no following reply yet.
+              letters.cards.has(null) ||
+              letters.statusLines?.length ||
               gapSeamsByRow.has(null) ||
               props.footer ? (
                 <>
@@ -5782,7 +5803,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
                       label={gt`Context merged back. Your next message will include it.`}
                     />
                   ) : null}
-                  {props.statusLines?.map((line) => (
+                  {/* bottega: Only ordinary status lines remain below the postcards. */}
+                  {letters.cards.get(null)}
+                  {letters.statusLines?.map((line) => (
                     <ThreadStatusLine key={line.key} line={line} iconColor={iconSubtleColor} />
                   ))}
                   {props.footer}

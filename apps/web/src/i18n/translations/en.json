@@ -2631,6 +2631,7 @@
   "1ab7245a1a413ac2": "Context merged back. Your next message will include it.",
   "1ab7dd271817a331": "Reset delete confirmation to default",
   "1abe7fdace9bed26": "Add filter",
+  "1ac19f51685a7ad4": "Received",
   "1ac7f8808875fbe3": "Detach Magic Keyboard",
   "1acdad1899cb6e45": "Rotate to…",
   "1ad453f8658db1fe": "It moves with its conversation and its code, uncommitted changes included. This copy becomes read-only.",
@@ -9472,6 +9473,7 @@
   "5abf8a1989d957e3": "Push only",
   "5ac1024352ce36a5": "Settings content",
   "5ac8ffe5a0115823": "locale translation english deutsch german español spanish français french português portuguese brasil brazilian chinese 中文 japanese 日本語 korean 한국어 russian русский swedish svenska sprache idioma langue 语言 言語 언어 язык",
+  "5ad27a5bfebf4ce4": "Expand note",
   "5ad5aa4104cfe16f": "Multiple environments",
   "5ada4dd68270c9ff": "Added",
   "5adabd515ad931c3": "usage sources CLIProxyAPI CLI proxy hub quota subscription limits management key add remove",
@@ -11242,6 +11244,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Show more",
   "6b9a9acebe42c1e4": "Attach",
   "6b9b6ebc5d641bc1": "Your ChatGPT plan is connected",
   "6b9d2b7e175ebfa0": "Checking stack membership…",
@@ -12205,6 +12208,7 @@
   "74718b8533319acb": "Follows the text generation model",
   "7473d7e64ef5e2f7": "Environment removed",
   "747a2a601e144c99": "Text generation model",
+  "74828f3f36220f66": "Show less",
   "74860643820a198d": "Some environment prices are unavailable.",
   "748868c96e771b99": "Select an environment to see limits.",
   "74892f6cb1b355a4": "Use a separate review guide model",
@@ -14842,6 +14846,7 @@
   "8cdd7f00d12998d9": "Expires in a moment",
   "8cebd63fc4c967d5": "Only the failed step runs again; what finished before it is kept.",
   "8d085c9ed0273724": "Stop entire workflow",
+  "8d0c698829ab7ad0": ["Delivered ", ["time"]],
   "8d152cc8a5489b5d": "Value",
   "8d1657c6225e144a": [["target"], " (Disconnected)"],
   "8d197b81c6f5e184": ["Connecting to ", ["provider"]],
@@ -18328,6 +18333,7 @@
     ],
     " composer"
   ],
+  "af4a0d627e117150": "Got it",
   "af4a669aaea79520": ["Dismiss device warning for ", ["host"]],
   "af4b70dd40131e42": "Linux distribution",
   "af52f21d4bb04853": "Reset to last selected",
@@ -19089,6 +19095,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Received",
   "b5943dd2cffc2eaa": "This evening",
   "b5962fe496b968b8": "Update Bottega on this environment to rename it.",
   "b5971dabf86941ef": "Type the folder path with @ instead.",
@@ -20409,7 +20416,6 @@
   "c39262527ef4b7a0": "Agent handoff & delegation",
   "c39d3d15fe08b066": "This run no longer lists it.",
   "c3a48b9bbe9004ae": "Show usage consumed",
-  "c3aeaa45820bf6e8": "Got it",
   "c3b322e041dd88da": "Create a token",
   "c3b53d05717c10dd": "Source control",
   "c3b9d0afcb711282": "In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.",
@@ -21528,7 +21534,6 @@
   "cdda050d769e26c1": "Toggle thread details panel",
   "cddc988a3dec56bf": "Uses the latest commit of the base branch’s tracked remote branch, even if its name differs. Otherwise uses the same-named branch on origin. Uses your local branch if that remote branch is missing.",
   "cddefc89c74b753c": "Provider updates failed",
-  "cde8a8ab3737dea3": "Letter put away",
   "cdea84304882e4b6": [
     "The login pull requests in ",
     ["repository"],
@@ -23424,6 +23429,7 @@
     ],
     " number"
   ],
+  "df77510d5955ec76": "Collapse note",
   "df7ef2aa0b99739a": "Continue with email",
   "df82478034ae69c6": "Edit citation comment",
   "df8a2415aeec1605": "Could not copy the one-time code.",

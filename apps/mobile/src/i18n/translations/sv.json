@@ -1447,6 +1447,7 @@
   "1ab7e046a358fe79": "Miljö",
   "1abe7fdace9bed26": "Lägg till filter",
   "1abf6226cbbaa6cb": "Kasta",
+  "1ac19f51685a7ad4": "Mottaget",
   "1adacc19d5be9bbf": "Formatet stöds inte. Diffens innehåll är inte tillgängligt.",
   "1ae1c265cf9f96a7": "Spårnings-id:",
   "1aeb08d0bf9bcace": "Skicka kod",
@@ -2092,6 +2093,7 @@
     ["computer"],
     ". Logga ut från ditt konto och logga in igen på den här enheten för att återansluta."
   ],
+  "235d71b9577e9ab9": "Skickat",
   "23690dc2752c51ab": "Klar",
   "236a3358c0e50ed0": "Allmänt",
   "2376abb5040f2fe6": ["Pullade senaste på ", ["branch"]],
@@ -4005,6 +4007,7 @@
       }
     ]
   ],
+  "436898b8a75ff12e": "Från dig för en stund sedan",
   "437648969f55db6f": "Värden svarade inte. Försök igen om en stund.",
   "4381c94345c4140e": "Inga matchande kommandon.",
   "438717cb520d3941": [
@@ -4344,6 +4347,7 @@
     ]
   ],
   "497c9e51db9e4bce": "Bara utkast",
+  "497cf1a8e970447e": ["Från dig ", ["elapsed"]],
   "49816888a5864cc9": "Slutför radering…",
   "498701a5b08b60f0": "Flytta tråden till ett projekt",
   "4999654db9f660b2": "Tillbaka till dokumentet",
@@ -4366,6 +4370,7 @@
   "49f113d61f699273": "Android (This device)",
   "4a026afae5f2ff86": "Inget att återställa just nu.",
   "4a0fe16bbac8d9cf": "Lägg till en reaktion",
+  "4a1a94d3cc14ed0e": "Visa när brevet skickades och kom fram",
   "4a2528bddfc4b083": "Begäran misslyckades.",
   "4a432449bad5c54a": "svep",
   "4a498d0b15b91d52": "Användarindata krävs",
@@ -5256,6 +5261,7 @@
       }
     ]
   ],
+  "5ad27a5bfebf4ce4": "Visa anteckning",
   "5adf3c7402df44c8": [
     "”",
     ["name"],
@@ -6216,6 +6222,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Visa mer",
   "6b9d2b7e175ebfa0": "Kontrollerar medlemskap i stacken…",
   "6bbcee8617171c8e": [["label"], ". Visa konfigurationsdetaljer."],
   "6bda9f2059aaaad9": [
@@ -6478,6 +6485,7 @@
   "6f0b0faf488b3b8f": "Visade filer är dolda i den här granskningen.",
   "6f19b01cfe807788": "Agenterna slutar få den från Bottega.",
   "6f1c7414253a4eeb": "Markerar som ej klar...",
+  "6f2e438c18a44dfa": ["Ett brev från ", ["date"]],
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -6766,6 +6774,7 @@
   "7464b878a45eda77": "Poster om krascher vid start sparas bara i App Store- och TestFlight-versioner.",
   "74676ac4a7cd9524": "Grenprefix",
   "74705a91379492f2": "Din provperiod slutar i dag.",
+  "74828f3f36220f66": "Visa mindre",
   "748868c96e771b99": "Välj en miljö för att se gränser.",
   "7489306a36fff015": "Anslut miljön för att hantera den.",
   "748a0d26f36336fd": "Skapa en datarapport",
@@ -8368,6 +8377,7 @@
     ]
   ],
   "8d035762fcba998e": "Tabellen är begränsad till de första 100 raderna och 30 kolumnerna. Källa visar resten.",
+  "8d0c698829ab7ad0": ["Levererat ", ["time"]],
   "8d152cc8a5489b5d": "Värde",
   "8d197b81c6f5e184": ["Ansluter till ", ["provider"]],
   "8d24ceefd60e376d": [["url"], " misslyckades: ", ["detail"]],
@@ -8841,6 +8851,7 @@
   "93ba9bd4e6aea7c1": "Dina osparade ändringar går förlorade.",
   "93cd1976850fed52": ["Relay avvisade datorbegäran (", ["reason"], ")."],
   "93d04f9d5961e823": "Skicka till en Bottega-tråd",
+  "93d09b982a05c1cd": "Levererat",
   "93d59b8f1587be26": "Det här projektet spårar inga repon",
   "93d9ddb725efba2a": "Endast den här mappgruppen tas bort.",
   "93e4cb5e21ff0d3c": ["Flytta upp ", ["tab"]],
@@ -10669,6 +10680,7 @@
   "af202eef507795c9": "Misslyckad",
   "af303641e397a79c": "Inaktivera aviseringar",
   "af3f008d527296eb": "Stoppa röstinmatning",
+  "af4a0d627e117150": "Läst",
   "af612491478aa04d": "Skapa en Base-tabell eller artefakt för att förhandsgranska och arbeta med den direkt här.",
   "af66f8779ab54d0d": "Ansluter till din dator…",
   "af8cf253663d2106": "Systeminstruktion",
@@ -11084,6 +11096,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Mottaget",
   "b5943dd2cffc2eaa": "I kväll",
   "b5b36c15ab6a86c1": "Kunde inte spara det köade meddelandet.",
   "b5bb030441c94d6d": "Sök granskare",
@@ -11116,6 +11129,7 @@
   "b64f938e8214f6f9": "Kopiera rad",
   "b655b62eded46c1a": "Kunde inte läsa in äldre trådar. Försök igen",
   "b657e8b493467eb8": ["Återansluter till ", ["environment"]],
+  "b65e8e5ff1dfdfc8": "Från dig igår",
   "b66171431b1948db": "Ordna trådar",
   "b66902d7f3da7cb5": "Appen rapporterade ett fel.",
   "b6696b946a92478c": [["name"], " (installation, när klar)"],
@@ -13611,6 +13625,7 @@
     }
   ],
   "df6cb24194da05fb": "Den här anslutningen kan inte ändra projekt i den här miljön.",
+  "df77510d5955ec76": "Dölj anteckning",
   "df7afcdf1b878813": "Välj ett ärende i sidofältet för att läsa det.",
   "df92dd799e6892c1": "Kunde inte bekräfta forken",
   "df9802dc2391f80d": "Kunde inte öppna videon",

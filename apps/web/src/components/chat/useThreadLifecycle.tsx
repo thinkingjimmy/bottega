@@ -85,7 +85,7 @@ import { useChildThreadInputs, readThreadShell, waitForThreadShell } from "../..
 import { serverEnvironment } from "../../state/server";
 import { environmentShell } from "../../state/shell";
 // bottega: A delivered note takes the place of the plain wake reminder.
-import { SnoozeLetterNotice } from "~/bottega/snooze/SnoozeLetterNotice";
+import type { LetterDelivery } from "~/bottega/snooze/useSnoozeRows";
 import {
   SettledThreadStatusLine,
   SnoozedThreadStatusLine,
@@ -777,6 +777,15 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       onAction={() => void handleUnsettleActiveThreadStable()}
     />
   ) : null;
+  // bottega: A letter occupies a timeline row through delivery and receipt.
+  const snoozeDelivery: LetterDelivery | null =
+    activeThreadWokeVisible && activeThreadWokeAt && activeThreadShell?.snoozeLetter
+      ? {
+          letter: activeThreadShell.snoozeLetter,
+          wokeAt: activeThreadWokeAt,
+          onAcknowledge: acknowledgeActiveThreadWoke,
+        }
+      : null;
   const threadStatusLine = activeThreadSnoozed ? (
     limitRecoveryHoldsSnooze ? null : (
       <SnoozedThreadStatusLine
@@ -787,14 +796,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       />
     )
   ) : // bottega: A group member can receive a letter while staying settled.
-  activeThreadWokeVisible && activeThreadWokeAt && activeThreadShell?.snoozeLetter ? (
-    <SnoozeLetterNotice
-      key={`${activeThreadKey}:${activeThreadWokeAt}`}
-      letter={activeThreadShell.snoozeLetter}
-      wokeAt={activeThreadWokeAt}
-      onAcknowledge={acknowledgeActiveThreadWoke}
-    />
-  ) : activeThreadSettled ? (
+  snoozeDelivery ? null : activeThreadSettled ? (
     showSettledComposer ? null : (
       settledStatus
     )
@@ -905,7 +907,10 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   } satisfies ChatShortcutCommands;
   return {
     shortcuts,
-    acknowledgeActiveThreadWoke,
+    // bottega: The host signs a delivered letter in the same command as the reply.
+    acknowledgeActiveThreadWoke: () => {
+      if (!snoozeDelivery) void acknowledgeActiveThreadWoke();
+    },
     activeBranchMismatchKey,
     // A Stop that went unanswered needs the user; one in progress is the thread's work.
     attentionNow: runStop?.state === "unresponsive" ? runStopNow : childInputNow,
@@ -922,6 +927,8 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     setBranchMismatchDismissTick,
     showBranchMismatchBanner,
     settledComposerBar: showSettledComposer ? settledStatus : null,
+    // bottega: Keep the letter separate from the transient status footer.
+    snoozeDelivery,
     threadStatusLine,
   };
 }

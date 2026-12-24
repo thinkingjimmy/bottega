@@ -5187,9 +5187,34 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           command.searchQuery,
         )
       : null;
-    // bottega: A receipt can arrive after a newer visit.
-    const receipt = SnoozeLetter.receipt(thread, command.acknowledgeLetterSentAt);
+    // bottega: Explicit receipts change private thread metadata, even after a newer visit.
+    const receipt = command.acknowledgeLetterSentAt
+      ? yield* SnoozeLetter.receipt(
+          thread,
+          command.acknowledgeLetterSentAt,
+          occurredAt,
+          projectionStore.getThreadShell,
+        ).pipe(mapDispatchError(command))
+      : null;
     if (!movesForward && opens === null && !receipt) return;
+    // bottega: Keep passive visits small and commit the archived letter atomically.
+    const visit = {
+      lastVisitedAt: movesForward ? visitedAt.value : thread.lastVisitedAt,
+      ...(opens ? { opens } : {}),
+    };
+    if (receipt) {
+      yield* emit(
+        events,
+        command,
+      )({
+        type: "thread.visited",
+        threadId: thread.id,
+        providerInstanceId: thread.providerInstanceId,
+        occurredAt,
+        payload: { ...receipt, ...visit },
+      });
+      return;
+    }
     // Viewing a thread changes read state only. Loading its transcript, bumping
     // updatedAt, or copying the thread into the event makes a read receipt scale with it.
     yield* emit(
@@ -5200,12 +5225,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       threadId: command.threadId,
       providerInstanceId: thread.providerInstanceId,
       occurredAt,
-      payload: {
-        lastVisitedAt: movesForward ? visitedAt.value : thread.lastVisitedAt,
-        // bottega: Only an explicit receipt retires the letter.
-        ...receipt,
-        ...(opens ? { opens } : {}),
-      },
+      // bottega: Ordinary visits do not acknowledge letters.
+      payload: visit,
     });
   });
 
@@ -9137,7 +9158,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     // bottega: A user message resumes the thread even after a manual delivery.
     if (SnoozeLetter.hasReminder(projection.thread) && !automaticWake) {
       const now = yield* DateTime.now;
-      const thread = SnoozeLetter.resume(projection.thread, now);
+      // bottega: Keep the receipt just before the accepted message.
+      const thread = yield* SnoozeLetter.resume(
+        projection.thread,
+        now,
+        projectionStore.getThreadShell,
+        command.messageId,
+      ).pipe(mapDispatchError(command));
       const event = yield* emit(
         events,
         command,
@@ -13385,7 +13412,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           providerInstanceId: projection.thread.providerInstanceId,
           occurredAt: now,
           // bottega: A completed user action ends the reminder.
-          payload: SnoozeLetter.resume(projection.thread, now),
+          payload: yield* SnoozeLetter.resume(
+            projection.thread,
+            now,
+            projectionStore.getThreadShell,
+          ).pipe(mapDispatchError(command)),
         });
       }
       yield* emit(
@@ -13753,7 +13784,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           providerInstanceId: projection.thread.providerInstanceId,
           occurredAt: now,
           // bottega: A completed user action ends the reminder.
-          payload: SnoozeLetter.resume(projection.thread, now),
+          payload: yield* SnoozeLetter.resume(
+            projection.thread,
+            now,
+            projectionStore.getThreadShell,
+          ).pipe(mapDispatchError(command)),
         });
       }
       yield* emit(
@@ -14329,7 +14364,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             providerInstanceId: thread.providerInstanceId,
             occurredAt: now,
             // bottega: A completed reply ends the reminder.
-            payload: SnoozeLetter.resume(thread, now),
+            payload: yield* SnoozeLetter.resume(thread, now, projectionStore.getThreadShell).pipe(
+              mapDispatchError(command),
+            ),
           });
         }
       }

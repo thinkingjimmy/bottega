@@ -18,6 +18,7 @@ import { PastedTextAttachmentSource, SnapShotSource } from "./chatAttachment.ts"
 import {
   EnvironmentId,
   IsoDateTime,
+  MessageId,
   NonBlankString,
   NonNegativeInt,
   PositiveInt,
@@ -53,6 +54,15 @@ export const SnoozeLetter = Schema.Struct({
   wokeAt: Schema.optional(IsoDateTime),
 });
 export type SnoozeLetter = typeof SnoozeLetter.Type;
+
+/** A private timeline entry. A reply anchors it even if the client's clock differs. */
+export const SnoozeReceipt = Schema.Struct({
+  ...SnoozeLetter.fields,
+  wokeAt: IsoDateTime,
+  receivedAt: IsoDateTime,
+  beforeMessageId: Schema.optional(MessageId),
+});
+export type SnoozeReceipt = typeof SnoozeReceipt.Type;
 
 export function makeSnoozeLetter(
   input: {

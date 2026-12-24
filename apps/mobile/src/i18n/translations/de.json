@@ -1462,6 +1462,7 @@
   "1ab7e046a358fe79": "Umgebung",
   "1abe7fdace9bed26": "Filter hinzufügen",
   "1abf6226cbbaa6cb": "Verwerfen",
+  "1ac19f51685a7ad4": "Erhalten",
   "1adacc19d5be9bbf": "Nicht unterstütztes Format. Diff-Inhalte sind nicht verfügbar.",
   "1ae1c265cf9f96a7": "Trace-ID:",
   "1aeb08d0bf9bcace": "Code senden",
@@ -2114,6 +2115,7 @@
     ["computer"],
     " abgemeldet. Melde dich auf diesem Gerät von deinem Konto ab und erneut an, um die Verbindung wiederherzustellen."
   ],
+  "235d71b9577e9ab9": "Abgeschickt",
   "23690dc2752c51ab": "Fertig",
   "236a3358c0e50ed0": "Allgemein",
   "2376abb5040f2fe6": ["Neuester Stand auf ", ["branch"], " gepullt"],
@@ -4072,6 +4074,7 @@
       }
     ]
   ],
+  "436898b8a75ff12e": "Von dir, gerade eben",
   "437648969f55db6f": "Der Host hat nicht geantwortet. Versuch es gleich noch einmal.",
   "4381c94345c4140e": "Keine passenden Befehle.",
   "438717cb520d3941": [
@@ -4416,6 +4419,7 @@
     ]
   ],
   "497c9e51db9e4bce": "Nur Entwürfe",
+  "497cf1a8e970447e": ["Von dir, ", ["elapsed"]],
   "49816888a5864cc9": "Radieren wird abgeschlossen…",
   "498701a5b08b60f0": "Thread in ein Projekt verschieben",
   "4999654db9f660b2": "Zurück zum Dokument",
@@ -4438,6 +4442,7 @@
   "49f113d61f699273": "Android (This device)",
   "4a026afae5f2ff86": "Gerade gibt es nichts zurückzusetzen.",
   "4a0fe16bbac8d9cf": "Reaktion hinzufügen",
+  "4a1a94d3cc14ed0e": "Versand- und Zustellzeit anzeigen",
   "4a2528bddfc4b083": "Die Anfrage ist fehlgeschlagen.",
   "4a432449bad5c54a": "wischen",
   "4a498d0b15b91d52": "Benutzereingabe erforderlich",
@@ -5329,6 +5334,7 @@
       }
     ]
   ],
+  "5ad27a5bfebf4ce4": "Notiz aufklappen",
   "5adf3c7402df44c8": [
     "„",
     ["name"],
@@ -6301,6 +6307,7 @@
       }
     ]
   ],
+  "6b952f61d1694a5c": "Mehr anzeigen",
   "6b9d2b7e175ebfa0": "Zugehörigkeit zum Stack wird geprüft…",
   "6bbcee8617171c8e": [["label"], ". Einrichtungsdetails anzeigen."],
   "6bda9f2059aaaad9": [
@@ -6562,6 +6569,7 @@
   "6f0b0faf488b3b8f": "Angesehene Dateien sind in diesem Review ausgeblendet.",
   "6f19b01cfe807788": "Agenten erhalten ihn nicht mehr über Bottega.",
   "6f1c7414253a4eeb": "Erledigt wird aufgehoben...",
+  "6f2e438c18a44dfa": ["Ein Brief vom ", ["date"]],
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -6854,6 +6862,7 @@
   "7464b878a45eda77": "Aufzeichnungen über Abstürze beim Start werden nur in Store- und TestFlight-Builds gespeichert.",
   "74676ac4a7cd9524": "Branch-Präfix",
   "74705a91379492f2": "Dein Testzeitraum endet heute.",
+  "74828f3f36220f66": "Weniger anzeigen",
   "748868c96e771b99": "Wähle eine Umgebung, um Limits zu sehen.",
   "7489306a36fff015": "Verbinde diese Umgebung, um sie zu verwalten.",
   "748a0d26f36336fd": "Datenbericht erstellen",
@@ -8459,6 +8468,7 @@
     ]
   ],
   "8d035762fcba998e": "Tabelle auf die ersten 100 Zeilen und 30 Spalten begrenzt. „Quelltext“ zeigt den Rest.",
+  "8d0c698829ab7ad0": ["Zugestellt um ", ["time"]],
   "8d152cc8a5489b5d": "Wert",
   "8d197b81c6f5e184": ["Verbindung zu ", ["provider"], " wird hergestellt"],
   "8d24ceefd60e376d": [["url"], " fehlgeschlagen: ", ["detail"]],
@@ -8929,6 +8939,7 @@
   "93ba9bd4e6aea7c1": "Deine nicht gespeicherten Änderungen gehen verloren.",
   "93cd1976850fed52": ["Relay hat die Rechneranfrage abgelehnt (", ["reason"], ")."],
   "93d04f9d5961e823": "An einen Bottega-Thread senden",
+  "93d09b982a05c1cd": "Zugestellt",
   "93d59b8f1587be26": "Dieses Projekt verfolgt keine Repositorys",
   "93d9ddb725efba2a": "Nur diese Ordnergruppe wird entfernt.",
   "93e4cb5e21ff0d3c": [["tab"], " nach oben verschieben"],
@@ -10774,6 +10785,7 @@
   "af202eef507795c9": "Fehlgeschlagen",
   "af303641e397a79c": "Benachrichtigungen deaktivieren",
   "af3f008d527296eb": "Spracheingabe stoppen",
+  "af4a0d627e117150": "Gelesen",
   "af612491478aa04d": "Erstelle eine Base-Tabelle oder ein Artefakt, um direkt hier eine Vorschau anzuzeigen und daran zu arbeiten.",
   "af66f8779ab54d0d": "Verbindung zum Computer wird hergestellt…",
   "af8cf253663d2106": "Systemprompt",
@@ -11193,6 +11205,7 @@
       }
     ]
   ],
+  "b590490c3348b61d": "Erhalten",
   "b5943dd2cffc2eaa": "Heute Abend",
   "b5b36c15ab6a86c1": "Die eingereihte Nachricht konnte nicht gespeichert werden.",
   "b5bb030441c94d6d": "Reviewer suchen",
@@ -11225,6 +11238,7 @@
   "b64f938e8214f6f9": "Zeile kopieren",
   "b655b62eded46c1a": "Ältere Threads konnten nicht geladen werden. Erneut versuchen",
   "b657e8b493467eb8": ["Verbindung zu ", ["environment"], " wird wiederhergestellt"],
+  "b65e8e5ff1dfdfc8": "Von deinem gestrigen Ich",
   "b66171431b1948db": "Threads anordnen",
   "b66902d7f3da7cb5": "Diese App hat einen Fehler gemeldet.",
   "b6696b946a92478c": [["name"], " (Setup, beim Erledigen)"],
@@ -13766,6 +13780,7 @@
     }
   ],
   "df6cb24194da05fb": "Diese Verbindung kann in dieser Umgebung keine Projekte ändern.",
+  "df77510d5955ec76": "Notiz zuklappen",
   "df7afcdf1b878813": "Wähle ein Issue in der Seitenleiste aus, um es zu lesen.",
   "df92dd799e6892c1": "Fork konnte nicht bestätigt werden",
   "df9802dc2391f80d": "Video konnte nicht geöffnet werden",

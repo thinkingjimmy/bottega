@@ -63,6 +63,16 @@ function makeSourceThread(): OrchestrationV2AppThread {
     lastVisitedAt: null,
     snoozedUntil,
     snoozedAt,
+    // bottega: A fork starts with no private mail, including receipts for earlier deliveries.
+    snoozeLetter: { text: "Pending", sentAt: DateTime.formatIso(snoozedAt) },
+    snoozeReceipts: [
+      {
+        text: "Read",
+        sentAt: DateTime.formatIso(sourceCreatedAt),
+        wokeAt: DateTime.formatIso(snoozedAt),
+        receivedAt: DateTime.formatIso(snoozedAt),
+      },
+    ],
     deletedAt: null,
   };
 }
@@ -197,6 +207,9 @@ it.effect("resets a fork's pin, snooze, settle and delegation state but keeps it
 
     assert.isNull(result.targetThread.snoozedUntil);
     assert.isNull(result.targetThread.snoozedAt);
+    // bottega: The owner's postcards stay in their original thread.
+    assert.isNull(result.targetThread.snoozeLetter);
+    assert.isUndefined(result.targetThread.snoozeReceipts);
     assert.isNull(result.targetThread.lastSnoozeWakeAt);
     assert.isNull(result.targetThread.pinnedAt);
     assert.isNull(result.targetThread.pinOrderKey);

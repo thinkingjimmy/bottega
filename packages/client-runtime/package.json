@@ -68,6 +68,10 @@
       "types": "./src/bottega/messagePullRequestCard.ts",
       "default": "./src/bottega/messagePullRequestCard.ts"
     },
+    "./bottega/snooze-timeline": {
+      "types": "./src/bottega/snoozeTimeline.ts",
+      "default": "./src/bottega/snoozeTimeline.ts"
+    },
     "./bottega/steady-shell-always-on": {
       "types": "./src/bottega/steadyShellAlwaysOn.ts",
       "default": "./src/bottega/steadyShellAlwaysOn.ts"

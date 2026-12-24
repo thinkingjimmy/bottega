@@ -13,6 +13,9 @@ import { toastReadAloudError } from "./ReadAloudButton";
 import { T, useGT, useMessages, Var } from "gt-react";
 // bottega: Prefetch recent inline HTML renders and preconnect remote origins ahead of virtualized mount.
 import { useTimelineHtmlRenderPrefetch } from "~/bottega/htmlRender/htmlRenderPrefetch";
+// bottega: Keep the owner's postcards in their own virtualized rows.
+import { useSnoozeRows, type TimelineLetters } from "~/bottega/snooze/useSnoozeRows";
+import { SnoozeLetterNotice } from "~/bottega/snooze/SnoozeLetterNotice";
 import type { MessageEditControls } from "~/bottega/messageEdit/MessageEditPopover";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import {
@@ -287,6 +290,8 @@ export interface MessagesTimelineHistoryControls {
 }
 
 interface MessagesTimelineProps {
+  // bottega: Receipt history comes from thread detail, never the message list.
+  letters?: TimelineLetters;
   pendingApprovals?: ReadonlyArray<PendingApproval>;
   heldApprovalRequestIds?: ReadonlySet<string> | undefined;
   respondingRequestIds?: TimelineRowSharedState["respondingRequestIds"];
@@ -437,6 +442,8 @@ export function MessagesTimeline(props: MessagesTimelineProps) {
 }
 
 const ConversationTimeline = memo(function ConversationTimeline({
+  // bottega: Private snooze letters.
+  letters,
   pendingApprovals = EMPTY_PENDING_APPROVALS,
   heldApprovalRequestIds,
   respondingRequestIds = EMPTY_RESPONDING_REQUEST_IDS,
@@ -789,7 +796,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
     toolCallVisibility,
     revealedMessageId,
   });
-  const rows = useStableRows(rawRows, listIdentityKey);
+  // bottega: Anchor a postcard before its reply without changing turn grouping.
+  const rows = useStableRows(
+    useSnoozeRows(rawRows, listIdentityKey, letters, historyControls?.hasMoreHistory === true),
+    listIdentityKey,
+  );
   // A long turn can page its user message out; that thread opens at the end like any other.
   const anchorLastUserMessage =
     openAtLastUserMessage &&
@@ -2183,6 +2194,8 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
           {row.kind === "thinking" ? <ThinkingTimelineRow row={row} /> : null}
         </WorkLogBlock>
       ) : null}
+      {/* bottega: Preserve the same card and its expanded note through signing. */}
+      {row.kind === "snooze-letter" ? <SnoozeLetterNotice key={row.id} {...row.postcard} /> : null}
       {row.kind === "turn-fold" ? <TurnFoldTimelineRow key={row.id} row={row} /> : null}
       {row.kind === "attempt-fold" ? <AttemptFoldTimelineRow row={row} /> : null}
       {row.kind === "context-compaction" ? <ContextCompactionTimelineRow row={row} /> : null}

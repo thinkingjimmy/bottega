@@ -244,11 +244,19 @@ const threadOf = (event: OrchestrationV2DomainEvent): OrchestrationV2AppThread |
   }
 };
 
-// bottega: Guest streams use cached owner events. Strip private metadata on a copy.
+// bottega: Keep both pending and received letters out of guest snapshots and events.
+function withoutLetters<T extends object>(source: T) {
+  const {
+    snoozeLetter: _letter,
+    snoozeReceipts: _receipts,
+    ...shared
+  } = source as T & Pick<OrchestrationV2AppThread, "snoozeLetter" | "snoozeReceipts">;
+  return shared;
+}
+
 function guestEvent<Event extends { readonly payload: object }>(event: Event): Event {
-  if (!("snoozeLetter" in event.payload)) return event;
-  const { snoozeLetter: _letter, ...payload } = event.payload;
-  return { ...event, payload };
+  if (!("snoozeLetter" in event.payload || "snoozeReceipts" in event.payload)) return event;
+  return { ...event, payload: withoutLetters(event.payload) };
 }
 
 /** Guests see the command preview and changed filenames, without host log paths or file diffs. */
@@ -659,7 +667,7 @@ const make = Effect.gen(function* () {
       Math.max(0, Date.parse(share.expiresAt) - DateTime.toEpochMillis(yield* DateTime.now)),
     );
     // bottega: The opening snapshot has the same privacy boundary as live events.
-    const { snoozeLetter: _letter, ...sharedThread } = snapshot.projection.thread;
+    const sharedThread = withoutLetters(snapshot.projection.thread);
     const bounded = buildBoundedThreadProjection({
       snapshotSequence: snapshot.snapshotSequence,
       projection: projectThreadProjectionForWire({

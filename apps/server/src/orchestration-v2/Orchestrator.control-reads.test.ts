@@ -758,6 +758,13 @@ it.effect(
       const receipt = { ...visit, acknowledgeLetterSentAt: letter.sentAt };
       yield* orchestrator.dispatch({ ...receipt, commandId: CommandId.make("read-letter") });
       assert.isNull((yield* projections.getThread(threadId)).snoozeLetter);
+      // bottega: Putting a letter away keeps it in the owner's thread detail.
+      const firstReceipt = {
+        ...letter,
+        wokeAt: visit.visitedAt,
+        receivedAt: visit.visitedAt,
+      };
+      assert.deepEqual((yield* projections.getThread(threadId)).snoozeReceipts, [firstReceipt]);
       yield* orchestrator.dispatch({
         ...snooze,
         commandId: CommandId.make("replacement"),
@@ -802,7 +809,80 @@ it.effect(
           wokeAt: snooze.snoozedUntil,
         });
       }
+      // bottega: Sending archives just this delivery before the new message, even after pinning.
+      yield* TestClock.adjust("2 minutes");
+      const messageId = MessageId.make("after-letter");
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("after-letter"),
+        threadId,
+        messageId,
+        text: "Check the layout",
+        attachments: [],
+        dispatchMode: { type: "defer_start" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      const resumed = yield* projections.getThreadProjection(threadId);
+      assert.isNull(resumed.thread.snoozeLetter);
+      assert.deepEqual(resumed.thread.snoozeReceipts, [
+        firstReceipt,
+        {
+          ...mailed,
+          wokeAt: snooze.snoozedUntil,
+          receivedAt: DateTime.formatIso(yield* DateTime.now),
+          beforeMessageId: messageId,
+        },
+      ]);
+      assert.isFalse(JSON.stringify(resumed.messages).includes("Check mobile"));
+      assert.isFalse(
+        JSON.stringify(yield* projections.getThreadShell(threadId)).includes("Check mobile"),
+      );
     }).pipe(Effect.provide(layerTest)),
+);
+
+// bottega: Only a delivered reminder leaves a private receipt when a message cancels the timer.
+it.effect.each([false, true])("a reply keeps the letter only after delivery (due=%s)", (due) =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const { threadId, snoozedUntil } = yield* completeAndSnoozeThread(
+      "timed-letter",
+      60,
+      "Follow up",
+    );
+    const sentAt = DateTime.formatIso(yield* DateTime.now);
+    if (due) yield* TestClock.adjust("61 minutes");
+    const messageId = MessageId.make("continue-waiting-thread");
+    yield* orchestrator.dispatch({
+      type: "message.dispatch",
+      commandId: CommandId.make("continue-waiting-thread"),
+      threadId,
+      messageId,
+      text: "Continue",
+      attachments: [],
+      dispatchMode: { type: "defer_start" },
+      createdBy: "user",
+      creationSource: "web",
+    });
+    const thread = yield* projections.getThread(threadId);
+    assert.isNull(thread.snoozeLetter);
+    assert.isNull(thread.snoozedUntil);
+    assert.deepEqual(
+      thread.snoozeReceipts ?? [],
+      due
+        ? [
+            {
+              text: "Follow up",
+              sentAt,
+              wokeAt: DateTime.formatIso(snoozedUntil),
+              receivedAt: DateTime.formatIso(yield* DateTime.now),
+              beforeMessageId: messageId,
+            },
+          ]
+        : [],
+    );
+  }).pipe(Effect.provide(layerTest)),
 );
 
 // bottega: Pinning drops the timer. Only a delivered letter should survive it.
