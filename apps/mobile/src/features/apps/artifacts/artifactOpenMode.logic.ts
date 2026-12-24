@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Environment tunnel settings, session permissions, prepared auth, inspector context, open server browser tabs, and preview/navigation callbacks.
- * [OUTPUT]: Pure strategy resolution, thread browser tab target resolution, tunnel-fallback predicates, and execution for opening Open Artifact links and tabs on this device or via streamed preview.
+ * [OUTPUT]: Preview and tab selection, failed artifact URL matching, and device or streamed opening.
  * [POS]: Shared open-on-device flow for mobile timeline artifact cards, feedback links, composer tab pills, floating browser previews, and inspector launchers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,10 +15,13 @@ import { allowsPreviewTunnel } from "@t3tools/contracts/managedPolicy";
 import type { PreviewOpenInput, PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import type { ServerConfig } from "@t3tools/contracts/server";
 import { browserTabUrl, latestBrowserTab, loopbackUrlForDevice } from "../../browser/browserTabs";
+import type { TunnelFailureCause } from "../../browser/TunnelWebView";
 
 export type ArtifactOpenStrategy = "device-resolve" | "device-via-open" | "streamed-browser";
 
 export interface LocalPreviewArtifactRef {
+  /** The original document can differ from the live URL after a layout change. */
+  readonly entryUrl?: string;
   readonly panelThreadId: string;
   readonly artifactThreadId: string;
   readonly artifactItemId: string;
@@ -104,14 +107,30 @@ export function resolveArtifactOpenStrategy(input: {
     : "device-via-open";
 }
 
-/** Tunnel failure states where an artifact preview should try switching automatically to the streamed browser. */
+/** WebKit reports the stand-in host as localhost, including for a 127.0.0.1 entry URL. */
+export function isLocalArtifactEntry(initial: string, failed: string): boolean {
+  const entry = loopbackUrlForDevice(initial);
+  const target = loopbackUrlForDevice(failed);
+  if (!entry || !target) return false;
+  const left = new URL(entry);
+  const right = new URL(target);
+  return (
+    left.protocol === right.protocol && left.port === right.port && left.pathname === right.pathname
+  );
+}
+
+/** A failed link followed inside the document must not reopen the original artifact. */
 export function shouldAutoFallbackArtifactToStreamedBrowser(input: {
   readonly tunnelOff: boolean;
   readonly unsupported: boolean;
-  readonly outdated: boolean;
-  readonly disconnected: boolean;
+  readonly url: string;
+  readonly artifact?: LocalPreviewArtifactRef | undefined;
+  readonly failure: { readonly url: string; readonly cause?: TunnelFailureCause } | null;
 }): boolean {
-  return input.tunnelOff || input.unsupported || input.outdated || input.disconnected;
+  const entry = input.artifact?.entryUrl ?? input.url;
+  if (input.tunnelOff || input.unsupported) return isLocalArtifactEntry(entry, input.url);
+  const { failure } = input;
+  return failure !== null && failure.cause !== "port" && isLocalArtifactEntry(entry, failure.url);
 }
 
 export async function openArtifactOnMobile(input: {

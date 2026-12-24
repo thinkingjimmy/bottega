@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread, browser, and device targets and the inspector's navigation.
- * [OUTPUT]: The active preview and full-screen escapes for the column or sheet.
+ * [OUTPUT]: The active preview and full-screen handoffs that preserve the original artifact.
  * [POS]: Hosts thread-scoped content inside the workspace inspector.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,6 +18,8 @@ import {
   WorkspaceSettledContentWidthContext,
 } from "../layout/workspace-content-width";
 import { InspectorSheetContext } from "../layout/workspace-inspector-sheet";
+// bottega: Maximize carries the same recovery target as a column collapse.
+import { localPreviewHandoff } from "../apps/workspace/inspector/threadInspectorOverview.logic";
 // bottega: Host thread-opened pull requests inside the third-column inspector.
 import { PullRequestInspectorPane } from "../apps/workspace/inspector/PullRequestInspectorPane";
 import {
@@ -108,12 +110,13 @@ export function ThreadInspectorPreview(props: {
             }
             onClose={props.onClose}
             onMaximize={(url) => {
-              props.onOpen({ ...target, url });
+              // bottega: The current page may be a link followed from the artifact.
+              const preview = localPreviewHandoff(target, url);
+              props.onOpen({ ...target, ...preview });
               present(() =>
                 navigation.navigate("ThreadLocalPreview", {
                   environmentId: target.environmentId,
-                  url,
-                  ...(target.artifact ? { artifact: target.artifact } : {}),
+                  ...preview,
                   ...(target.sessionKey ? { sessionKey: target.sessionKey } : {}),
                 }),
               );

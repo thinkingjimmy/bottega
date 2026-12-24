@@ -417,13 +417,6 @@
   "0711643f9d3fb731": "Reläet avvisade ett utgånget bevis för publicering av agentaktivitet.",
   "071b8c1c6ac06f60": "Skicka ett meddelande för att avböja och styra om agenten",
   "07376fb60aafbb40": ["Nekad · ", ["path"]],
-  "07627d52520f91af": [
-    "Inget lyssnar på port ",
-    ["port"],
-    " i ",
-    ["environment"],
-    ". Starta servern där och försök sedan igen."
-  ],
   "07701e39324b0099": "Kontrollera att siffrorna stämmer på datorn innan du godkänner.",
   "0785d19a6f4077ec": "Orange",
   "078830e03f731f41": "Inga matchande skapelser",

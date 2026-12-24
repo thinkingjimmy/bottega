@@ -6,6 +6,8 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
+// bottega: Show progress while the streamed preview opens.
+import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -21,7 +23,11 @@ import { useInlineInspectorClose } from "../apps/workspace/inspectorChrome";
 import type { LocalPreviewSpaceArtifact } from "../apps/artifacts/artifactCollaboration.logic";
 import type { LocalPreviewArtifactRef } from "../apps/artifacts/artifactOpenMode.logic";
 import { disposePreviewTunnelSession } from "../apps/artifacts/previewTunnelBridge";
-import { useLocalPreviewArtifact } from "../apps/artifacts/useLocalPreviewArtifact";
+// bottega: Share recovery state between the page and its streaming controls.
+import {
+  useLocalPreviewArtifact,
+  useLocalPreviewFailure,
+} from "../apps/artifacts/useLocalPreviewArtifact";
 import { BrowserChrome } from "./BrowserBar";
 import { localPreviewUrlForDevice } from "./browserTabs";
 import { TunnelWebView, type TunnelNavigation, type TunnelWebViewRef } from "./TunnelWebView";
@@ -94,13 +100,17 @@ export function LocalPreviewScreen(props: {
   const webView = useRef<TunnelWebViewRef>(null);
   const [requested, setRequested] = useState(initialUrl);
   const [page, setPage] = useState<TunnelNavigation | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [disconnected, setDisconnected] = useState(false);
-  const [outdated, setOutdated] = useState(false);
-  const [debug, setDebug] = useState<string | undefined>(undefined);
+  // bottega: Keep the failed address and cause together across WebKit navigation events.
+  const recovery = useLocalPreviewFailure(initialUrl);
+  const { failure } = recovery;
+  const failed = failure !== null;
+  const disconnected = failure?.cause === "environment";
+  const outdated = failure?.cause === "outdated";
+  const debug = failure?.debug;
   const [unsupported, setUnsupported] = useState<string | null>(null);
   // After a failed load the webview reports no URL, so the address stays on the one asked for.
-  const current = (!failed && page?.url) || requested;
+  // bottega: Prefer the actual failed link, including when the previous page remains visible.
+  const current = failure?.url || page?.url || requested;
   // bottega: Report the current local URL so collapsing the third column hands off the active page.
   useReportInspectorSelection(
     onMaximize
@@ -115,15 +125,21 @@ export function LocalPreviewScreen(props: {
       Dialog.alert(m(msg("Could not open this address")), m(msg("Enter an http or https URL.")));
       return;
     }
-    setFailed(false);
+    // bottega: Clear the previous navigation's cause.
+    recovery.clear();
     setRequested(next);
     void webView.current?.loadUrl(next);
   };
   const retry = () => {
-    setFailed(false);
+    // bottega: A retry starts a fresh attempt.
+    recovery.clear();
     void webView.current?.reload();
   };
-  const back = () => void webView.current?.goBack();
+  // bottega: Returning to a page also supersedes the failed load.
+  const back = () => {
+    recovery.clear();
+    void webView.current?.goBack();
+  };
   const canGoBack = page?.canGoBack ?? false;
   const pageColor = failed || tunnelOff || unsupported !== null ? null : page?.pageColor || null;
   // bottega: Provide streamed-browser switch, tab switching, Ask agent collaboration, narrow-pane Back folding, and fallback for Open Artifact previews.
@@ -139,8 +155,8 @@ export function LocalPreviewScreen(props: {
     onEvaluateJavaScript: (script) => void webView.current?.evaluateJavaScript?.(script),
     tunnelOff,
     unsupported: unsupported !== null,
-    outdated: failed && outdated,
-    disconnected: failed && disconnected,
+    // bottega: Match every failure to the original document before streaming.
+    failure,
     onOpenBrowserTab: props.onOpenBrowserTab,
     onSelectLocalPreview: props.onSelectLocalPreview,
   });
@@ -190,23 +206,28 @@ export function LocalPreviewScreen(props: {
               onPageMessage={artifactControls.onPageMessage}
               topInset={topInset}
               onNavigationChange={(next) => {
-                if (next.loading) setFailed(false);
+                // bottega: Never reuse a failure across navigations.
+                recovery.onNavigationChange(next);
                 setPage(next);
               }}
               onScrollDirection={onScrollDirection}
-              onAccess={(available) => setDisconnected(!available)}
-              onLoadError={(failure) => {
-                if (failure.unsupported) return setUnsupported(failure.description);
+              // bottega: Classify only the failed navigation, independent of access granted to other sockets.
+              onLoadError={(error) => {
+                if (error.unsupported) return setUnsupported(error.description);
                 // A link to another port fails with that port's address, not the one typed earlier.
-                if (failure.url) setRequested(failure.url);
-                setDebug(failure.debug);
-                // Without a cause, a refused tunnel request reported through onAccess stands in.
-                if (failure.cause) setDisconnected(failure.cause === "environment");
-                setOutdated(failure.cause === "outdated");
-                setFailed(true);
+                if (error.url) setRequested(error.url);
+                recovery.onLoadError(error);
               }}
             />
-            {tunnelOff ? (
+            {/* bottega: Show recovery actions only if automatic streaming also fails. */}
+            {artifactControls.openingStream ? (
+              <View
+                className="absolute inset-0 items-center justify-center"
+                style={{ backgroundColor: themeVariables["--color-sheet-solid"] }}
+              >
+                <AppActivityIndicator colorClassName="accent-icon" />
+              </View>
+            ) : tunnelOff ? (
               <View
                 className="absolute inset-0 items-center justify-center"
                 style={{ backgroundColor: themeVariables["--color-sheet-solid"] }}
@@ -250,12 +271,13 @@ export function LocalPreviewScreen(props: {
                           ? gt`Not connected to ${{ environment: environmentLabel }}`
                           : gt`Can't reach ${{ host: hostOf(current) }}`
                     }
+                    // bottega: A port refusal also covers ports that the host blocks by policy.
                     detail={
                       outdated
                         ? gt`${{ environment: environmentLabel }} runs a version of Bottega that can't open its localhost pages on this device. Update it there, then try again.`
                         : disconnected
                           ? gt`Pages on ${{ environment: environmentLabel }}’s localhost load through its connection. Try again once it reconnects.`
-                          : gt`Nothing is listening on port ${{ port: portOf(current) }} on ${{ environment: environmentLabel }}. Start the server there, then try again.`
+                          : gt`The page could not be loaded.`
                     }
                     actionLabel={
                       outdated && artifactControls.fallbackAction
@@ -286,15 +308,6 @@ export function LocalPreviewScreen(props: {
       {artifactControls.overlay}
     </SafeAreaView>
   );
-}
-
-function portOf(value: string): string {
-  try {
-    const url = new URL(value);
-    return url.port || (url.protocol === "https:" ? "443" : "80");
-  } catch {
-    return "?";
-  }
 }
 
 function hostOf(value: string): string {
