@@ -461,8 +461,8 @@
       "count",
       "plural",
       {
-        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
-        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+        "one": ["Excluiu um widget da Tela de Início ", ["count"], " vez"],
+        "other": ["Excluiu widgets da Tela de Início ", ["count"], " vezes"]
       }
     ]
   ],
@@ -917,6 +917,7 @@
   "10b0c3e874fd8ef7": "Não foi possível mover o item. Tente novamente.",
   "10be04f0deb38648": "Renova agora",
   "10cef7320fb0d0e9": "Desarquivar",
+  "10d6f017dc592aeb": "Todo agente o recebe do Bottega. A configuração do próprio agente continua como está.",
   "10da7d087cc8511f": "Fechar",
   "10dd46df0a211c98": [
     "Base: ",
@@ -1061,6 +1062,7 @@
     ]
   ],
   "13ae98076a9970ef": ["Remover ", ["route"], "?"],
+  "13b3dd55930d0427": "Adicionar",
   "13cfc0f405e9b0cf": ["O arquivo não foi encontrado em ", ["path"], "."],
   "13d56443ba6e775f": [
     [
@@ -1086,7 +1088,6 @@
   "146f0153eea600a0": "Nome do projeto",
   "1471c1a627424816": "Tempo esgotado",
   "14818869352bed1b": "A transcrição de voz não conseguiu preparar este idioma.",
-  "148bd28258dc8545": "Use um cliente que você registrou no servidor, para servidores como os do Google que não deixam o Bottega registrar um.",
   "1492ec5f1b946150": "Não foi possível fazer checkout do branch.",
   "14986f11a9551b0d": [
     [
@@ -1555,7 +1556,7 @@
   ],
   "1bad334541b79533": ["Remover a solicitação de revisão de ", ["login"]],
   "1baf224aab602ee7": "Fechar imagem",
-  "1bb7a8064185c372": "View",
+  "1bb7a8064185c372": "Ver",
   "1bc077d73c9484de": "acesso ao navegador",
   "1bc76534865951ed": "Abra-o no visualizador de arquivos, salve-o ou adicione-o ao chat.",
   "1bc98082547bea7b": "Esta thread está trabalhando. Interrompa-a primeiro e tente novamente.",
@@ -2124,7 +2125,7 @@
     }
   ],
   "240d74d5b3cc8755": "Copiar URL do webhook",
-  "2418e32afde270c2": "Collapse",
+  "2418e32afde270c2": "Recolher",
   "24313b515b7fdaa2": "Período",
   "24356fad345e8d70": "Contando objetos",
   "24481034b2d9cab7": "Este app não tem funções de IA.",
@@ -2302,7 +2303,6 @@
     ]
   ],
   "26424b49761bacf4": "modelo de transcrição",
-  "2658bf077d28e922": "O Bottega registra um cliente sozinho quando o servidor faz login com OAuth e permite isso.",
   "2658f051a485969e": [
     [
       "count",
@@ -3145,7 +3145,7 @@
       }
     ]
   ],
-  "359a378d204fef31": "Dev",
+  "359a378d204fef31": "Desenvolvimento",
   "35a2947ad2c83f4d": "Ler a saída e o status dos terminais existentes.",
   "35acdd5b785b9f56": "Cabeçalhos",
   "35ae3cbd471897be": ["O perfil de conexão ", ["connectionId"], " não é uma conexão bearer."],
@@ -4051,7 +4051,6 @@
   "439396cf73bd66d6": "Isso remove as threads offline, os metadados do servidor e os branches em cache deste ambiente. A conexão salva e as credenciais permanecem intactas.",
   "43958d41c4759e96": "Versão desconhecida",
   "43a4f3d9d06615c9": "Não foi possível obter o status do ambiente do relay:",
-  "43c4789676bae0d0": "Servidores das configurações próprias dos seus agentes. Adicione um ao Bottega pela web ou pelo desktop.",
   "43c5fbd02c6f330a": "Mostrar menos",
   "43d4ed1d0f0b2b36": "Abrir thread pai",
   "43d902dbe42420e5": "modo escuro",
@@ -4277,15 +4276,15 @@
   ],
   "477da4673de3dc5d": "Itens de contexto demais",
   "47918b4364fd4f57": "Terminal",
-  "4794fd5ae2302a97": [["count"], " always allowed"],
+  "4794fd5ae2302a97": ["Sempre permitidas: ", ["count"]],
   "479890264f91101c": "Remova parte do contexto do rascunho desta thread e tente novamente.",
   "47aa325158f38dbc": [
     [
       "count",
       "plural",
       {
-        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
-        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+        "one": ["Tentou definir um widget da Tela de Início ", ["count"], " vez"],
+        "other": ["Tentou definir widgets da Tela de Início ", ["count"], " vezes"]
       }
     ]
   ],
@@ -5784,7 +5783,6 @@
     },
     ". Abra o ChatGPT com a conta que você conectou."
   ],
-  "654df89ca5d0cb31": "Os agentes no Bottega deixarão de carregar este servidor. A configuração original será mantida. Você pode reativá-lo em “Encontrados nos seus agentes”.",
   "65532f45ab2a7a6f": [
     "Título ",
     [
@@ -5855,7 +5853,6 @@
   "66185fb44d236449": "ID de rastreamento",
   "6622ca7bd0bfb109": "Dispensar",
   "662e3aee2fab6995": "Comportamento da conclusão automática",
-  "66436082d2f0231b": ["Adicionar ", ["server"], " ao Bottega"],
   "6646c4deecd326f1": [["login"], ", revisão solicitada"],
   "6659637c81a4ae2f": [
     "Digite este código em ",
@@ -6290,6 +6287,7 @@
     "? Os branches locais e os worktrees não são alterados."
   ],
   "6c91097864a2f81e": "Verificando chaves de API…",
+  "6c9654376372ed3f": ["Adicionar ", ["server"], " ao Bottega"],
   "6c987c36a20ce867": "Tente novamente.",
   "6c9aa89730dc32f3": "Por modelo",
   "6c9cb181dee397d3": ["Aguardando · ", ["label"]],
@@ -6769,6 +6767,7 @@
   ],
   "742e09370bcf1022": "Renderizar matemática",
   "742ebcf8df19d4d8": "Comentar",
+  "7449633a5710a394": "Use um cliente que você registrou no servidor, para servidores como os do Google que não deixam o Bottega registrar um.",
   "744985ab3a0d1e4e": "Cancelar",
   "744a9a7c84032115": "Cancelar uma execução na fila",
   "7464b878a45eda77": "Os registros de falhas na inicialização só são mantidos nas builds da loja e do TestFlight.",
@@ -6790,6 +6789,7 @@
   ],
   "74af5724665f324b": "Adiar",
   "74e399545dcd6c39": "Na próxima sexta",
+  "74ef638b35b6ad6f": ["O Bottega não mantém estas configurações: ", ["settings"], "."],
   "74f297a7ce3240b7": "Não foi possível cancelar a execução",
   "74f2a3cac928b01b": "Mostrar tudo",
   "750644884d474a34": "Usa o t3.json do repositório ou o checkout atual.",
@@ -6857,6 +6857,7 @@
   "7635dd64bbbe10ec": "Abrir automação",
   "76381aba1fa60acd": "Tente copiar esta thread novamente.",
   "7648cd8201317d85": "Falhou",
+  "7649181bd2173f19": "Automático",
   "765b349b61bb515d": "Este ambiente não está mais salvo neste dispositivo.",
   "765df8cc0e8f9ddd": "Alteração de arquivo",
   "766eecc1c2a407e8": "Desvincular um pull request",
@@ -7307,7 +7308,7 @@
       }
     ]
   ],
-  "7c16da895b8f6c2a": "Update",
+  "7c16da895b8f6c2a": "Atualizar",
   "7c1807136c3a6c13": "Todos os PRs",
   "7c2012f984145017": "Crie uma tarefa para iniciar um novo runtime de programação em um dos seus projetos conectados.",
   "7c23536b145592bd": [["used"], " / ", ["budget"], " tokens"],
@@ -8006,7 +8007,7 @@
   "87db335d17f1a59a": "Descobrindo métodos de login…",
   "87ed8d13a31a4900": "Em andamento",
   "87f474254f5564fe": "Desativado nas configurações.",
-  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
+  "87fb3f6be3f8e816": ["Revogar a aprovação de ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -8105,6 +8106,7 @@
   ],
   "8924ca1641a1173b": "Skill",
   "892bb98d33e1ccf2": "Não foi possível marcar a thread como não lida.",
+  "893bcdd65cc94f60": "Os agentes no Bottega deixarão de carregar este servidor. A configuração original será mantida. Você pode reativá-lo em “Encontrados nos seus agentes”.",
   "8952c7b5414527c2": "Adicionar à mensagem",
   "895ce63c150664bc": "Os trechos ficam ocultos até o guia ser reescrito para o head atual.",
   "895fa5806e9d7771": ["Áudio · ", ["size"]],
@@ -8142,7 +8144,6 @@
   "89e943b7b71b1bef": "Esta conexão não tem acesso ao diagnóstico e ao uso.",
   "8a02676e6a758c38": "Relatório de dados sem título",
   "8a0d63098b57730b": "Workspace padrão",
-  "8a15529a74e3f76b": "Servidores das configurações dos seus agentes. Adicionar um copia para o Bottega sem alterar os arquivos deles.",
   "8a19f6f0c1001fca": "O download do modelo de fala falhou. Verifique sua conexão de rede e tente novamente.",
   "8a1f9bbe21d7c3c8": "Anterior",
   "8a23ffa6c47b6760": "Há mais revisores correspondentes do que o provedor retornou. Continue digitando para refinar.",
@@ -8294,7 +8295,6 @@
   "8c56b3d0091c0616": "atual",
   "8c5e9c0debffcc50": "Falha na conexão do stream do dispositivo. Reconectando…",
   "8c601b3e4fbc2b12": "Capturar cor da tela",
-  "8c7e8e15a62e2dea": "Como o Bottega o acessa",
   "8c80d344438840fa": "Amarelo",
   "8c90379238e33099": "Disponível · Verificando o status do relay...",
   "8c94dde3db81a3ee": [
@@ -9844,12 +9844,11 @@
       "count",
       "plural",
       {
-        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
-        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+        "one": ["Tentou listar os widgets da Tela de Início ", ["count"], " vez"],
+        "other": ["Tentou listar os widgets da Tela de Início ", ["count"], " vezes"]
       }
     ]
   ],
-  "a09e9567c6f08d66": ["O Bottega não mantém estas configurações: ", ["settings"], "."],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -10720,7 +10719,7 @@
   "b02a974c5fade816": "Sem atividade",
   "b02ad7ba26736263": "Ocultar provedores indisponíveis",
   "b02b6e9e7a51aa97": "Quarta-feira",
-  "b04636a77e7686a9": "Recommended",
+  "b04636a77e7686a9": "Recomendado",
   "b0476c8482e006fa": [
     [
       "count",
@@ -11034,8 +11033,8 @@
       "count",
       "plural",
       {
-        "one": ["Set a Home Screen widget ", ["count"], " time"],
-        "other": ["Set Home Screen widgets ", ["count"], " times"]
+        "one": ["Definiu um widget da Tela de Início ", ["count"], " vez"],
+        "other": ["Definiu widgets da Tela de Início ", ["count"], " vezes"]
       }
     ]
   ],
@@ -11294,8 +11293,8 @@
       "count",
       "plural",
       {
-        "one": ["Listed Home Screen widgets ", ["count"], " time"],
-        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+        "one": ["Listou os widgets da Tela de Início ", ["count"], " vez"],
+        "other": ["Listou os widgets da Tela de Início ", ["count"], " vezes"]
       }
     ]
   ],
@@ -11465,7 +11464,7 @@
   "bd6c96d9e7947515": "Novo branch",
   "bd711f8382029bd2": "Pronto",
   "bd8767b2d7624e12": "Fechados",
-  "bd8c6798c25a4b73": ["Source control providers · ", ["environment"]],
+  "bd8c6798c25a4b73": ["Provedores de controle de versão · ", ["environment"]],
   "bd8ff8a574e0730c": "Branch base indisponível",
   "bd9638c8c6126488": "Responder ao cliente",
   "bd96d1be6b0a3e4e": "Novas threads",
@@ -11732,7 +11731,6 @@
       }
     ]
   ],
-  "c11300489c517d29": "O Bottega já tem um servidor com este nome.",
   "c13537d20c3ff6a9": ["Mostrar detalhes da conexão de ", ["title"]],
   "c13b0dcd28ab3056": {
     "t": "Plural",
@@ -12111,7 +12109,7 @@
       }
     ]
   ],
-  "c73b6841a79e2e6d": ["Offer ", ["provider"], " when adding or publishing a project"],
+  "c73b6841a79e2e6d": ["Oferecer ", ["provider"], " ao adicionar ou publicar um projeto"],
   "c73d016420bae71c": "Filtrar por responsável",
   "c74470d26f3f9ce6": "Ferramentas de desenvolvimento",
   "c7450e8d6a3fcc4a": [["share"], " dos tokens"],
@@ -12135,6 +12133,7 @@
   "c8167d85aa7c6334": "Não foi possível trocar de projeto",
   "c81b5fc1ee2bc0e6": ["Criar ", ["shortLabel"], " não está disponível no momento."],
   "c81f48a1488d2e78": "Excluir thread?",
+  "c82bdab688211eaf": "Servidores das configurações dos seus agentes. Adicionar um copia para o Bottega sem alterar os arquivos deles.",
   "c83f1bb3e7755ff6": [
     "Instalar ",
     ["product"],
@@ -12646,6 +12645,7 @@
   "d07e2b7e8fb4477a": "Não foi possível carregar o arquivo. Reconecte e tente novamente.",
   "d07e72ae66464500": "Falha ao verificar",
   "d081e3732b61a373": "Adicionar uma chave ou senha, mantida fora do chat",
+  "d08b3684b369fc14": "O Bottega já tem um servidor com este nome.",
   "d08ccb18ce9f350f": "A conexão HTTP do ambiente não está pronta.",
   "d0a56145cb89b208": "Aguardando um subagente",
   "d0a666fc240c218c": "Na próxima quarta",
@@ -12786,7 +12786,7 @@
     ["expected"],
     "). Remova esta conexão e adicione-a novamente."
   ],
-  "d2f1f49377d898f6": "Viewing",
+  "d2f1f49377d898f6": "Visualizando",
   "d312196d36b0344c": [
     [
       "day",
@@ -12809,6 +12809,7 @@
   "d350577ea4664029": [["count"], " itens"],
   "d35062d3bf8aee3b": "atualizações de provedores",
   "d3525873a1d4f72a": "Nova aba",
+  "d353305f973e8355": "O Bottega registra um cliente sozinho quando o servidor faz login com OAuth e permite isso.",
   "d35e15e79ab8b8eb": "Thread sem título",
   "d36051f565e7adbe": "Não foi possível baixar o modelo. Verifique a conexão e o espaço em disco do ambiente.",
   "d37284be709c98cf": "Could not install update",
@@ -13503,7 +13504,6 @@
   ],
   "dd7a0e610bf902ea": ["Interrompido · ", ["label"]],
   "dd905a924a0fe461": "Descreva suas alterações…",
-  "dd93409ad3cb22af": "Todo agente o recebe do Bottega. A configuração do próprio agente continua como está.",
   "dd955cc248d3f3c2": [
     "A política de ",
     ["organization"],
@@ -14137,7 +14137,6 @@
     " nesta máquina."
   ],
   "e6f8df86f9a695b1": "Compactação do contexto interrompida",
-  "e70e15600bd79a77": "Adicionar",
   "e71312b4146fa272": "Caches dos ambientes",
   "e717147a59538055": [["label"], ", precisa de permissão"],
   "e72aa4c8d6e56a06": "Estação de trabalho",
@@ -14183,8 +14182,8 @@
       "count",
       "plural",
       {
-        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
-        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+        "one": ["Tentou excluir um widget da Tela de Início ", ["count"], " vez"],
+        "other": ["Tentou excluir widgets da Tela de Início ", ["count"], " vezes"]
       }
     ]
   ],
@@ -14243,7 +14242,7 @@
     ]
   ],
   "e8b5fff8f268640f": "Conecte um ambiente para gerenciar seus provedores de controle de versão.",
-  "e8b8e11bd5c037c3": "Stop",
+  "e8b8e11bd5c037c3": "Parar",
   "e8ca66826fa1869f": "Mostrar arquivos alterados",
   "e8dda92caec01b81": [
     [
@@ -15401,6 +15400,7 @@
   "fd144eb429d8dc15": "Não foi possível iniciar a vinculação com o Bottega account.",
   "fd1831a838558e1c": "Conecte seu computador",
   "fd18f42dccbb6610": "Excluir tarefa?",
+  "fd1c1ed477c6fb3c": "Como o Bottega o acessa",
   "fd27cb192580730f": [
     [
       "count",

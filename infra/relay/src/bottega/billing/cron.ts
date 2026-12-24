@@ -66,6 +66,7 @@ const allocationRow = {
   hostname: allocation.hostname,
   tunnelId: allocation.tunnelId,
   tunnelName: allocation.tunnelName,
+  connectorToken: allocation.connectorToken,
   dnsRecordId: allocation.dnsRecordId,
   readyAt: allocation.readyAt,
   origin: allocation.origin,

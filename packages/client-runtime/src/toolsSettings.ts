@@ -220,12 +220,12 @@ export async function removeMcpServer(
 export function removeMcpServerCopy(source: McpServerSource): string {
   if (source === "agent") {
     return msg(
-      "Agents in T3 Code will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.",
+      "Agents in Bottega will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.",
     );
   }
   return source.transport.type === "http"
-    ? msg("T3 Code signs out unless another configuration uses this sign-in.")
-    : msg("Agents stop getting it from T3 Code.");
+    ? msg("Bottega signs out unless another configuration uses this sign-in.")
+    : msg("Agents stop getting it from Bottega.");
 }
 
 /**
@@ -497,7 +497,7 @@ export function agentMcpServerList(
   ];
   // An agent whose servers are gone falls back to all of them.
   const shown = agents.some((source) => source.driver === agentFilter) ? agentFilter : ALL_AGENTS;
-  // A disabled server may come from a file T3 doesn't read, such as a plugin's.
+  // A disabled server may come from a file Bottega doesn't read, such as a plugin's.
   const found = new Set((servers ?? []).map((server) => server.name));
   return {
     agents,

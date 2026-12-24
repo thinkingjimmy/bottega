@@ -458,8 +458,8 @@
       "count",
       "plural",
       {
-        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
-        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+        "one": ["Tog bort en hemskärmswidget ", ["count"], " gång"],
+        "other": ["Tog bort hemskärmswidgetar ", ["count"], " gånger"]
       }
     ]
   ],
@@ -910,6 +910,7 @@
   "10b0c3e874fd8ef7": "Det gick inte att flytta objektet. Försök igen.",
   "10be04f0deb38648": "Återställs nu",
   "10cef7320fb0d0e9": "Avarkivera",
+  "10d6f017dc592aeb": "Alla agenter får den från Bottega. Agentens egen konfiguration förblir som den är.",
   "10da7d087cc8511f": "Stäng",
   "10dd46df0a211c98": [
     "Bas: ",
@@ -1054,6 +1055,7 @@
     ]
   ],
   "13ae98076a9970ef": ["Ta bort ", ["route"], "?"],
+  "13b3dd55930d0427": "Lägg till",
   "13cfc0f405e9b0cf": ["Filen hittades inte på ", ["path"], "."],
   "13d56443ba6e775f": [
     [
@@ -1079,7 +1081,6 @@
   "146f0153eea600a0": "Projektnamn",
   "1471c1a627424816": "Tidsgränsen nådd",
   "14818869352bed1b": "Rösttranskriberingen kunde inte förbereda det här språket.",
-  "148bd28258dc8545": "Använd en klient du registrerat hos servern, för servrar som Googles som inte låter Bottega registrera en.",
   "1492ec5f1b946150": "Grenen kunde inte checkas ut.",
   "14986f11a9551b0d": [
     [
@@ -1549,7 +1550,7 @@
   ],
   "1bad334541b79533": ["Ta bort granskningsbegäran från ", ["login"]],
   "1baf224aab602ee7": "Stäng bild",
-  "1bb7a8064185c372": "View",
+  "1bb7a8064185c372": "Visa",
   "1bc077d73c9484de": "webbläsaråtkomst",
   "1bc76534865951ed": "Öppna den i filvisaren, spara den eller lägg till den i chatten.",
   "1bc98082547bea7b": "Tråden arbetar. Avbryt den först och försök sedan igen.",
@@ -2106,7 +2107,7 @@
     }
   ],
   "240d74d5b3cc8755": "Kopiera webhook-URL",
-  "2418e32afde270c2": "Collapse",
+  "2418e32afde270c2": "Dölj",
   "24313b515b7fdaa2": "Tidsintervall",
   "24356fad345e8d70": "Räknar objekt",
   "24481034b2d9cab7": "Den här appen har inga AI-funktioner.",
@@ -2280,7 +2281,6 @@
     ]
   ],
   "26424b49761bacf4": "transkriberingsmodell",
-  "2658bf077d28e922": "Bottega registrerar själv en klient när servern loggar in med OAuth och tillåter det.",
   "2658f051a485969e": [
     [
       "count",
@@ -3113,7 +3113,7 @@
       }
     ]
   ],
-  "359a378d204fef31": "Dev",
+  "359a378d204fef31": "Utveckling",
   "35a2947ad2c83f4d": "Läsa befintlig terminalutdata och status.",
   "35acdd5b785b9f56": "HTTP-headers",
   "35ae3cbd471897be": ["Anslutningsprofilen ", ["connectionId"], " är ingen bearer-anslutning."],
@@ -4009,7 +4009,6 @@
   "439396cf73bd66d6": "Detta tar bort offlinetrådar, servermetadata och cachade grenar för den här miljön. Den sparade anslutningen och autentiseringsuppgifterna påverkas inte.",
   "43958d41c4759e96": "Okänd version",
   "43a4f3d9d06615c9": "Kunde inte hämta relämiljöns status:",
-  "43c4789676bae0d0": "Servrar från dina agenters egna konfigurationer. Lägg till en i Bottega från webben eller datorn.",
   "43c5fbd02c6f330a": "Visa mindre",
   "43d4ed1d0f0b2b36": "Öppna överordnad",
   "43d902dbe42420e5": "mörkt läge",
@@ -4235,15 +4234,15 @@
   ],
   "477da4673de3dc5d": "För många kontextobjekt",
   "47918b4364fd4f57": "Terminal",
-  "4794fd5ae2302a97": [["count"], " always allowed"],
+  "4794fd5ae2302a97": ["Alltid tillåtna: ", ["count"]],
   "479890264f91101c": "Ta bort viss kontext från trådens utkast och försök sedan igen.",
   "47aa325158f38dbc": [
     [
       "count",
       "plural",
       {
-        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
-        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+        "one": ["Försökte ställa in en hemskärmswidget ", ["count"], " gång"],
+        "other": ["Försökte ställa in hemskärmswidgetar ", ["count"], " gånger"]
       }
     ]
   ],
@@ -5730,7 +5729,6 @@
     },
     ". Öppna ChatGPT med kontot du anslöt."
   ],
-  "654df89ca5d0cb31": "Agenter i Bottega slutar läsa in den här servern. Den ursprungliga konfigurationen finns kvar. Du kan aktivera servern igen under Hittade i dina agenter.",
   "65532f45ab2a7a6f": [
     "Titel för ",
     [
@@ -5801,7 +5799,6 @@
   "66185fb44d236449": "Spårnings-ID",
   "6622ca7bd0bfb109": "Avvisa",
   "662e3aee2fab6995": "Beteende för automatisk markering som klar",
-  "66436082d2f0231b": ["Lägg till ", ["server"], " i Bottega"],
   "6646c4deecd326f1": [["login"], ", granskning begärd"],
   "6659637c81a4ae2f": [
     "Ange koden på ",
@@ -6238,6 +6235,7 @@
     "? Lokala grenar och worktrees ändras inte."
   ],
   "6c91097864a2f81e": "Kontrollerar API-nycklar…",
+  "6c9654376372ed3f": ["Lägg till ", ["server"], " i Bottega"],
   "6c987c36a20ce867": "Försök igen.",
   "6c9aa89730dc32f3": "Per modell",
   "6c9cb181dee397d3": ["Väntar · ", ["label"]],
@@ -6713,6 +6711,7 @@
   ],
   "742e09370bcf1022": "Rendera matematik",
   "742ebcf8df19d4d8": "Kommentera",
+  "7449633a5710a394": "Använd en klient du registrerat hos servern, för servrar som Googles som inte låter Bottega registrera en.",
   "744985ab3a0d1e4e": "Avbryt",
   "744a9a7c84032115": "Avbryt en köad körning",
   "7464b878a45eda77": "Poster om krascher vid start sparas bara i App Store- och TestFlight-versioner.",
@@ -6734,6 +6733,7 @@
   ],
   "74af5724665f324b": "Snooza",
   "74e399545dcd6c39": "Nästa fredag",
+  "74ef638b35b6ad6f": ["Bottega behåller inte de här inställningarna: ", ["settings"], "."],
   "74f297a7ce3240b7": "Kunde inte avbryta körningen",
   "74f2a3cac928b01b": "Visa alla",
   "750644884d474a34": "Använd repots t3.json, eller den aktuella utcheckningen.",
@@ -6801,6 +6801,7 @@
   "7635dd64bbbe10ec": "Öppna automatisering",
   "76381aba1fa60acd": "Försök kopiera tråden igen.",
   "7648cd8201317d85": "Misslyckades",
+  "7649181bd2173f19": "Automatisk",
   "765b349b61bb515d": "Miljön är inte längre sparad på den här enheten.",
   "765df8cc0e8f9ddd": "Filändring",
   "766eecc1c2a407e8": "Ta bort länk till en pull request",
@@ -7251,7 +7252,7 @@
       }
     ]
   ],
-  "7c16da895b8f6c2a": "Update",
+  "7c16da895b8f6c2a": "Uppdatera",
   "7c1807136c3a6c13": "Alla PR",
   "7c2012f984145017": "Skapa en uppgift för att starta en ny kodkörning i ett av dina anslutna projekt.",
   "7c23536b145592bd": [["used"], " / ", ["budget"], " token"],
@@ -7946,7 +7947,7 @@
   "87db335d17f1a59a": "Söker efter inloggningsmetoder…",
   "87ed8d13a31a4900": "Arbetar",
   "87f474254f5564fe": "Avstängd i inställningarna.",
-  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
+  "87fb3f6be3f8e816": ["Återkalla godkännandet för ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -8045,6 +8046,7 @@
   ],
   "8924ca1641a1173b": "Färdighet",
   "892bb98d33e1ccf2": "Tråden kunde inte markeras som oläst.",
+  "893bcdd65cc94f60": "Agenter i Bottega slutar läsa in den här servern. Den ursprungliga konfigurationen finns kvar. Du kan aktivera servern igen under Hittade i dina agenter.",
   "8952c7b5414527c2": "Lägg till i meddelandet",
   "895ce63c150664bc": "Utdrag är dolda tills guiden har skrivits om för det aktuella huvudet.",
   "895fa5806e9d7771": ["Ljud · ", ["size"]],
@@ -8082,7 +8084,6 @@
   "89e943b7b71b1bef": "Den här anslutningen har inte åtkomst till diagnostik och användning.",
   "8a02676e6a758c38": "Datarapport utan titel",
   "8a0d63098b57730b": "Standardarbetsyta",
-  "8a15529a74e3f76b": "Servrar från dina agenters egna konfigurationer. När du lägger till en kopieras den till Bottega utan att ändra deras filer.",
   "8a19f6f0c1001fca": "Nedladdningen av talmodellen misslyckades. Kontrollera nätverksanslutningen och försök igen.",
   "8a1f9bbe21d7c3c8": "Föregående",
   "8a23ffa6c47b6760": "Fler granskare matchar än leverantören returnerade. Fortsätt skriva för att begränsa.",
@@ -8234,7 +8235,6 @@
   "8c56b3d0091c0616": "aktuell",
   "8c5e9c0debffcc50": "Anslutningen för enhetsströmmen misslyckades. Återansluter…",
   "8c601b3e4fbc2b12": "Hämta färg från ritytan",
-  "8c7e8e15a62e2dea": "Hur Bottega når den",
   "8c80d344438840fa": "Gul",
   "8c90379238e33099": "Tillgänglig · Kontrollerar reläets status...",
   "8c94dde3db81a3ee": [
@@ -9775,12 +9775,11 @@
       "count",
       "plural",
       {
-        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
-        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+        "one": ["Försökte lista hemskärmswidgetar ", ["count"], " gång"],
+        "other": ["Försökte lista hemskärmswidgetar ", ["count"], " gånger"]
       }
     ]
   ],
-  "a09e9567c6f08d66": ["Bottega behåller inte de här inställningarna: ", ["settings"], "."],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -10646,7 +10645,7 @@
   "b02a974c5fade816": "Ingen aktivitet",
   "b02ad7ba26736263": "Dölj otillgängliga leverantörer",
   "b02b6e9e7a51aa97": "Onsdag",
-  "b04636a77e7686a9": "Recommended",
+  "b04636a77e7686a9": "Rekommenderas",
   "b0476c8482e006fa": [
     [
       "count",
@@ -10955,8 +10954,8 @@
       "count",
       "plural",
       {
-        "one": ["Set a Home Screen widget ", ["count"], " time"],
-        "other": ["Set Home Screen widgets ", ["count"], " times"]
+        "one": ["Ställde in en hemskärmswidget ", ["count"], " gång"],
+        "other": ["Ställde in hemskärmswidgetar ", ["count"], " gånger"]
       }
     ]
   ],
@@ -11211,8 +11210,8 @@
       "count",
       "plural",
       {
-        "one": ["Listed Home Screen widgets ", ["count"], " time"],
-        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+        "one": ["Listade hemskärmswidgetar ", ["count"], " gång"],
+        "other": ["Listade hemskärmswidgetar ", ["count"], " gånger"]
       }
     ]
   ],
@@ -11382,7 +11381,7 @@
   "bd6c96d9e7947515": "Ny gren",
   "bd711f8382029bd2": "Redo",
   "bd8767b2d7624e12": "Stängda",
-  "bd8c6798c25a4b73": ["Source control providers · ", ["environment"]],
+  "bd8c6798c25a4b73": ["Leverantörer för versionshantering · ", ["environment"]],
   "bd8ff8a574e0730c": "Basgrenen är inte tillgänglig",
   "bd9638c8c6126488": "Svara kunden",
   "bd96d1be6b0a3e4e": "Nya trådar",
@@ -11645,7 +11644,6 @@
       }
     ]
   ],
-  "c11300489c517d29": "Bottega har redan en server med det här namnet.",
   "c13537d20c3ff6a9": ["Visa anslutningsdetaljer för ", ["title"]],
   "c13b0dcd28ab3056": {
     "t": "Plural",
@@ -12018,7 +12016,7 @@
       }
     ]
   ],
-  "c73b6841a79e2e6d": ["Offer ", ["provider"], " when adding or publishing a project"],
+  "c73b6841a79e2e6d": ["Erbjud ", ["provider"], " när ett projekt läggs till eller publiceras"],
   "c73d016420bae71c": "Filtrera efter tilldelad",
   "c74470d26f3f9ce6": "Utvecklarverktyg",
   "c7450e8d6a3fcc4a": [["share"], " av alla token"],
@@ -12042,6 +12040,7 @@
   "c8167d85aa7c6334": "Kunde inte byta projekt",
   "c81b5fc1ee2bc0e6": ["Skapa ", ["shortLabel"], " är inte tillgängligt just nu."],
   "c81f48a1488d2e78": "Ta bort tråden?",
+  "c82bdab688211eaf": "Servrar från dina agenters egna konfigurationer. När du lägger till en kopieras den till Bottega utan att ändra deras filer.",
   "c83f1bb3e7755ff6": [
     "Installera ",
     ["product"],
@@ -12544,6 +12543,7 @@
   "d07e2b7e8fb4477a": "Filen kunde inte läsas in. Återanslut och försök igen.",
   "d07e72ae66464500": "Verifiering misslyckades",
   "d081e3732b61a373": "Lägg till en nyckel eller ett lösenord, hålls utanför chatten",
+  "d08b3684b369fc14": "Bottega har redan en server med det här namnet.",
   "d08ccb18ce9f350f": "Miljöns HTTP-anslutning är inte klar.",
   "d0a56145cb89b208": "Väntar på en subagent",
   "d0a666fc240c218c": "Nästa onsdag",
@@ -12684,7 +12684,7 @@
     ["expected"],
     "). Ta bort anslutningen och lägg till den igen."
   ],
-  "d2f1f49377d898f6": "Viewing",
+  "d2f1f49377d898f6": "Visas",
   "d312196d36b0344c": [
     [
       "day",
@@ -12707,6 +12707,7 @@
   "d350577ea4664029": [["count"], " objekt"],
   "d35062d3bf8aee3b": "leverantörsuppdateringar",
   "d3525873a1d4f72a": "Ny flik",
+  "d353305f973e8355": "Bottega registrerar själv en klient när servern loggar in med OAuth och tillåter det.",
   "d35e15e79ab8b8eb": "Namnlös tråd",
   "d36051f565e7adbe": "Det gick inte att ladda ned modellen. Kontrollera miljöns anslutning och diskutrymme.",
   "d37284be709c98cf": "Could not install update",
@@ -13397,7 +13398,6 @@
   ],
   "dd7a0e610bf902ea": ["Stoppad · ", ["label"]],
   "dd905a924a0fe461": "Beskriv dina ändringar…",
-  "dd93409ad3cb22af": "Alla agenter får den från Bottega. Agentens egen konfiguration förblir som den är.",
   "dd955cc248d3f3c2": [
     ["organization"],
     "s policy tillåter inte att den här datorns lokala servrar öppnas på andra enheter."
@@ -14021,7 +14021,6 @@
   ],
   "e6f3e7ba99fb4039": ["Appen behöver en nyare version av ", ["product"], " på den här datorn."],
   "e6f8df86f9a695b1": "Kontextkomprimeringen stoppades",
-  "e70e15600bd79a77": "Lägg till",
   "e71312b4146fa272": "Miljöcacher",
   "e717147a59538055": [["label"], ", kräver tillstånd"],
   "e72aa4c8d6e56a06": "Arbetsstation",
@@ -14063,8 +14062,8 @@
       "count",
       "plural",
       {
-        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
-        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+        "one": ["Försökte ta bort en hemskärmswidget ", ["count"], " gång"],
+        "other": ["Försökte ta bort hemskärmswidgetar ", ["count"], " gånger"]
       }
     ]
   ],
@@ -14123,7 +14122,7 @@
     ]
   ],
   "e8b5fff8f268640f": "Anslut en miljö för att hantera dess leverantörer av versionshantering.",
-  "e8b8e11bd5c037c3": "Stop",
+  "e8b8e11bd5c037c3": "Stoppa",
   "e8ca66826fa1869f": "Visa ändrade filer",
   "e8dda92caec01b81": [
     [
@@ -15259,6 +15258,7 @@
   "fd144eb429d8dc15": "Kunde inte starta länkning av Bottega account.",
   "fd1831a838558e1c": "Anslut din dator",
   "fd18f42dccbb6610": "Ta bort uppgiften?",
+  "fd1c1ed477c6fb3c": "Hur Bottega når den",
   "fd27cb192580730f": [
     [
       "count",

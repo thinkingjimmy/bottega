@@ -451,7 +451,7 @@ describe("DirectEndpoints Tailscale Serve", () => {
   );
 });
 
-describe("DirectEndpoints over T3 Connect", () => {
+describe("DirectEndpoints over Bottega Connect", () => {
   const makeLinked = Effect.fnUntraced(function* (
     platform: NodeJS.Platform,
     files: Readonly<Record<string, string>> = {},
@@ -497,24 +497,26 @@ describe("DirectEndpoints over T3 Connect", () => {
     return { service, tunnelWanted, listened };
   });
 
-  effectIt.effect("opens a loopback server to private networks only while T3 Connect is on", () =>
-    Effect.gen(function* () {
-      const { service, tunnelWanted, listened } = yield* makeLinked("darwin");
-      expect(yield* service.resolve()).toEqual([]);
-      expect(yield* Queue.take(listened)).toEqual([]);
+  effectIt.effect(
+    "opens a loopback server to private networks only while Bottega Connect is on",
+    () =>
+      Effect.gen(function* () {
+        const { service, tunnelWanted, listened } = yield* makeLinked("darwin");
+        expect(yield* service.resolve()).toEqual([]);
+        expect(yield* Queue.take(listened)).toEqual([]);
 
-      // The listeners open with the link, before any device asks for an address.
-      yield* Queue.offer(tunnelWanted, true);
-      expect(yield* Queue.take(listened)).toEqual(["192.168.1.10", "100.101.102.103"]);
-      expect(yield* service.resolve()).toEqual([
-        { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
-      ]);
-      yield* Queue.take(listened);
+        // The listeners open with the link, before any device asks for an address.
+        yield* Queue.offer(tunnelWanted, true);
+        expect(yield* Queue.take(listened)).toEqual(["192.168.1.10", "100.101.102.103"]);
+        expect(yield* service.resolve()).toEqual([
+          { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
+        ]);
+        yield* Queue.take(listened);
 
-      yield* Queue.offer(tunnelWanted, false);
-      expect(yield* Queue.take(listened)).toEqual([]);
-      expect(yield* service.resolve()).toEqual([]);
-    }),
+        yield* Queue.offer(tunnelWanted, false);
+        expect(yield* Queue.take(listened)).toEqual([]);
+        expect(yield* service.resolve()).toEqual([]);
+      }),
   );
 
   effectIt.effect.each([

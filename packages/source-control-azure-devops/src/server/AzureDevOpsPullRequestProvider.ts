@@ -501,7 +501,7 @@ export const make = Effect.gen(function* () {
           mergeCapabilities: {
             merge: forbidden?.has("noFastForward") !== true,
             squash: forbidden?.has("squash") !== true,
-            // T3's rebase stands for both of Azure's, with and without a merge commit.
+            // Bottega's rebase stands for both of Azure's, with and without a merge commit.
             rebase: !(forbidden?.has("rebase") && forbidden.has("rebaseMerge")),
           },
           viewerPermissions: AZURE_DEVOPS_VIEWER_PERMISSIONS,

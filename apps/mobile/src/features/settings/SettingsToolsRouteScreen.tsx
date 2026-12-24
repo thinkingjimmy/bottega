@@ -412,7 +412,7 @@ function McpFailureRow(props: {
     actions.push({
       id: "remove",
       label: gt`Remove`,
-      accessibilityLabel: gt`Remove ${{ server: name }} from T3 Code`,
+      accessibilityLabel: gt`Remove ${{ server: name }} from Bottega`,
       destructive: true,
       disabled: removing || !props.canRemove,
       onPress: () => remove(name, source, props.projectLabel),
@@ -888,8 +888,8 @@ function AgentMcpServerSection(props: {
                 turnOnAction(server.name)
               ) : added || server.transport === undefined ? undefined : (
                 <RowAction
-                  label={gt({ context: "verb, adds an agent's MCP server to T3 Code" })`Add`}
-                  accessibilityLabel={gt`Add ${{ server: server.name }} to T3 Code`}
+                  label={gt({ context: "verb, adds an agent's MCP server to Bottega" })`Add`}
+                  accessibilityLabel={gt`Add ${{ server: server.name }} to Bottega`}
                   disabled={!props.canAdd}
                   onPress={() => props.onImport(server)}
                 />

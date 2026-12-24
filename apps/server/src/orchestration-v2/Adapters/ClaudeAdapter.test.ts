@@ -4437,8 +4437,8 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
     }).pipe(Effect.provide(layerAdapterTest)),
   );
 
-  // regression: #63203 Claude Code reports T3's own move as "manually backgrounded by user"
-  it.effect("tells Claude that T3 can cause a move reported as backgrounded by the user", () =>
+  // regression: #63203 Claude Code reports Bottega's own move as "manually backgrounded by user"
+  it.effect("tells Claude that Bottega can cause a move reported as backgrounded by the user", () =>
     Effect.gen(function* () {
       const moves: Array<string> = [];
       const h = yield* makeClaudeHarness({

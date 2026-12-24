@@ -471,8 +471,10 @@
       "count",
       "plural",
       {
-        "one": ["Deleted a Home Screen widget ", ["count"], " time"],
-        "other": ["Deleted Home Screen widgets ", ["count"], " times"]
+        "few": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"],
+        "many": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"],
+        "one": ["Usunięto widżet ekranu początkowego ", ["count"], " raz"],
+        "other": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"]
       }
     ]
   ],
@@ -927,6 +929,7 @@
   "10b0c3e874fd8ef7": "Nie udało się przenieść elementu. Spróbuj ponownie.",
   "10be04f0deb38648": "Resetuje się teraz",
   "10cef7320fb0d0e9": "Przywróć z archiwum",
+  "10d6f017dc592aeb": "Każdy agent dostaje go od Bottega. Własna konfiguracja agenta pozostaje bez zmian.",
   "10da7d087cc8511f": "Zamknij",
   "10dd46df0a211c98": [
     "Baza: ",
@@ -1075,6 +1078,7 @@
     ]
   ],
   "13ae98076a9970ef": ["Usunąć ", ["route"], "?"],
+  "13b3dd55930d0427": "Dodaj",
   "13cfc0f405e9b0cf": ["Nie znaleziono pliku w ścieżce ", ["path"], "."],
   "13d56443ba6e775f": [
     [
@@ -1102,7 +1106,6 @@
   "146f0153eea600a0": "Nazwa projektu",
   "1471c1a627424816": "Timed out",
   "14818869352bed1b": "Transkrypcja głosowa nie mogła przygotować tego języka.",
-  "148bd28258dc8545": "Użyj klienta zarejestrowanego na serwerze, dla serwerów takich jak Google, które nie pozwalają Bottega zarejestrować własnego.",
   "1492ec5f1b946150": "Nie udało się wykonać checkout gałęzi.",
   "14986f11a9551b0d": [
     [
@@ -1455,7 +1458,7 @@
   "1a4c5a5a50fc2363": "Nowe worktree",
   "1a687f91232d154f": "Nie udało się teraz autoryzować tego komputera. Upewnij się w Ustawienia → Connect, że jest online, i spróbuj ponownie.",
   "1a6b35db7df4873b": "Wklej",
-  "1a72bbbe42a2aaa1": "Needs sign-in",
+  "1a72bbbe42a2aaa1": "Wymagają logowania",
   "1a7617a039b685ae": ["Zamknąć terminal „", ["label"], "“?"],
   "1a7fe432ef6320c8": "Automatycznie wykryto adres hosta i kod parowania",
   "1a81ba3d88b688b6": "Zaznacz koniec zakresu",
@@ -1589,7 +1592,7 @@
   ],
   "1bad334541b79533": ["Usuń żądanie przeglądu od ", ["login"]],
   "1baf224aab602ee7": "Zamknij obraz",
-  "1bb7a8064185c372": "View",
+  "1bb7a8064185c372": "Widok",
   "1bc077d73c9484de": "dostęp do przeglądarki",
   "1bc76534865951ed": "Otwórz go w przeglądarce plików, zapisz albo dodaj do czatu.",
   "1bc98082547bea7b": "Ten wątek pracuje. Najpierw go przerwij, a potem spróbuj ponownie.",
@@ -1642,7 +1645,7 @@
     " tokenów historii"
   ],
   "1ca703499cf01b7f": ["Desktop (", ["device"], ")"],
-  "1cc0f3ddca490b5f": "Blue",
+  "1cc0f3ddca490b5f": "Niebieski",
   "1cc3606699b32265": "Nie udało się utworzyć dowodu autoryzacji żądania środowiska.",
   "1cccc8d7714fb9e6": "diagnostyka",
   "1ccdf4fc5e883bf8": "kontrole oczekują",
@@ -2187,7 +2190,7 @@
     }
   ],
   "240d74d5b3cc8755": "Skopiuj adres URL webhooka",
-  "2418e32afde270c2": "Collapse",
+  "2418e32afde270c2": "Zwiń",
   "24313b515b7fdaa2": "Zakres czasu",
   "24356fad345e8d70": "Zliczanie obiektów",
   "24481034b2d9cab7": "This app has no AI functions.",
@@ -2375,7 +2378,6 @@
     ]
   ],
   "26424b49761bacf4": "model transkrypcji",
-  "2658bf077d28e922": "Bottega sam rejestruje klienta, gdy serwer loguje przez OAuth i na to pozwala.",
   "2658f051a485969e": [
     [
       "count",
@@ -2550,7 +2552,7 @@
     "."
   ],
   "297002eb1e342a9e": "Przeglądarka podglądu zatrzymała się nieoczekiwanie.",
-  "2972f2817ea47c52": "Connecting…",
+  "2972f2817ea47c52": "Łączenie…",
   "2986641f41a54a69": "Wyłącz zawijanie wierszy",
   "29896686c8f8f380": [["host"], " nie odpowiedział podczas konfigurowania połączenia."],
   "298e2b4f7b736140": "zarchiwizowane",
@@ -3004,7 +3006,7 @@
   "31951cb0a84889e1": "Ekran główny",
   "319bb3c969a8d5b5": "Only an address Bottega Connect found can be paired directly.",
   "31a015355ca74dc7": "Wątek niedostępny",
-  "31b2ff2fd55d999b": "Select",
+  "31b2ff2fd55d999b": "Zaznacz",
   "31b3ce6a65cc2e18": "Nieoczekiwana odpowiedź strumienia mowy.",
   "31bba4f1e8eedc76": "Synchronizowanie wiadomości…",
   "31bc3fb433fde533": "Nie udało się napisać przewodnika",
@@ -3253,7 +3255,7 @@
       }
     ]
   ],
-  "359a378d204fef31": "Dev",
+  "359a378d204fef31": "Deweloperskie",
   "35a2947ad2c83f4d": "Odczyt istniejących danych wyjściowych terminali i ich statusu.",
   "35acdd5b785b9f56": "Nagłówki",
   "35ae3cbd471897be": ["Profil połączenia ", ["connectionId"], " nie jest połączeniem bearer."],
@@ -3371,7 +3373,7 @@
   "377aa4ea24aa0c3b": "Zapisz zadanie, aby otrzymać jego adres URL webhooka.",
   "3784848cc2c6116c": "Kontrolowanie podglądów",
   "378f8cb35ac0e8fd": "Udostępnia dane PR do odczytu",
-  "37bef3d33abcbb52": "Update Bottega on this environment to pair directly.",
+  "37bef3d33abcbb52": "Zaktualizuj Bottega w tym środowisku, aby sparować bezpośrednio.",
   "37c2334897cd002b": ["Faza ", ["number"]],
   "37c363ef09a08a15": ["usunął etykietę ", ["label"]],
   "37cf0f199f9afac1": "Przestań obserwować",
@@ -4214,7 +4216,6 @@
   "439396cf73bd66d6": "Usuwa to wątki offline, metadane serwera i zapisane w pamięci podręcznej gałęzie dla tego środowiska. Zachowane połączenie i dane uwierzytelniające pozostają nienaruszone.",
   "43958d41c4759e96": "Nieznana wersja",
   "43a4f3d9d06615c9": "Nie udało się uzyskać statusu środowiska relaya:",
-  "43c4789676bae0d0": "Serwery z własnych konfiguracji Twoich agentów. Dodaj je do Bottega w wersji webowej lub na komputerze.",
   "43c5fbd02c6f330a": "Pokaż mniej",
   "43d4ed1d0f0b2b36": "Otwórz nadrzędny",
   "43d902dbe42420e5": "tryb ciemny",
@@ -4442,7 +4443,7 @@
   "474caea13d8fc842": "W tym środowisku nie skonfigurowano żadnych serwerów MCP.",
   "474db3fce8eb73f9": "Aktualizacje",
   "4763a31cc2958f08": "Wątki, które zarchiwizujesz, pojawią się tutaj.",
-  "4765c26f3c0df655": "Green",
+  "4765c26f3c0df655": "Zielony",
   "476fd625ccf17b09": "Brak połączonych środowisk",
   "47719334d5ef34c0": ["Link z ", ["via"], " do ", ["label"], " wygasł"],
   "47767104cca3319b": "Edytowanie plików obszaru roboczego i zapisywanie planów na dysku.",
@@ -4457,15 +4458,17 @@
   ],
   "477da4673de3dc5d": "Za dużo elementów kontekstu",
   "47918b4364fd4f57": "Terminal",
-  "4794fd5ae2302a97": [["count"], " always allowed"],
+  "4794fd5ae2302a97": ["Zawsze dozwolone: ", ["count"]],
   "479890264f91101c": "Usuń trochę kontekstu ze szkicu tego wątku, a następnie spróbuj ponownie.",
   "47aa325158f38dbc": [
     [
       "count",
       "plural",
       {
-        "one": ["Tried to set a Home Screen widget ", ["count"], " time"],
-        "other": ["Tried to set Home Screen widgets ", ["count"], " times"]
+        "few": ["Próbowano ustawić widżety ekranu początkowego ", ["count"], " razy"],
+        "many": ["Próbowano ustawić widżety ekranu początkowego ", ["count"], " razy"],
+        "one": ["Próbowano ustawić widżet ekranu początkowego ", ["count"], " raz"],
+        "other": ["Próbowano ustawić widżety ekranu początkowego ", ["count"], " razy"]
       }
     ]
   ],
@@ -4904,7 +4907,7 @@
   "50202720d8a9c7b6": "Klonuj ze zdalnego adresu URL",
   "5022f68899d7f68b": "Szukaj modeli mowy",
   "50313f4fcf8196cb": "Zarządzanie dostawcami",
-  "50438f6f8c6a1bfd": "Create",
+  "50438f6f8c6a1bfd": "Utwórz",
   "504971142f6036b6": "W przyszłym tygodniu",
   "505a2a9deaa8fa0e": "Wyloguj się",
   "505fb5b0a5ca1385": "Aktualizacje aktywności agenta są włączone dla kwalifikujących się środowisk.",
@@ -6038,7 +6041,6 @@
     },
     ". Otwórz ChatGPT na połączonym koncie."
   ],
-  "654df89ca5d0cb31": "Agenci w Bottega przestaną wczytywać ten serwer. Oryginalna konfiguracja pozostanie bez zmian. Możesz go ponownie włączyć w sekcji „Znalezione u Twoich agentów”.",
   "65532f45ab2a7a6f": [
     "Tytuł ",
     [
@@ -6109,7 +6111,6 @@
   "66185fb44d236449": "Identyfikator trace'a",
   "6622ca7bd0bfb109": "Odrzuć",
   "662e3aee2fab6995": "Zachowanie automatycznego dokańczania",
-  "66436082d2f0231b": ["Dodaj ", ["server"], " do Bottega"],
   "6646c4deecd326f1": [["login"], ", zażądano przeglądu"],
   "6659637c81a4ae2f": [
     "Wpisz ten kod na ",
@@ -6362,7 +6363,7 @@
       }
     ]
   ],
-  "6a566abbb26c0730": ["Retrying in ", ["delay"], "s."],
+  "6a566abbb26c0730": ["Ponawianie za ", ["delay"], "s."],
   "6a66deb361123960": "Wysyłanie komentarza",
   "6a67f836cb338c80": "Tunel podglądu na żywo jest wyłączony",
   "6a6f6301fe7d1059": "Na komputerze włącz dostęp przez tę samą sieć Wi-Fi w Udostępnianiu i dostępie.",
@@ -6611,6 +6612,7 @@
     "? Lokalne gałęzie i worktree nie są zmieniane."
   ],
   "6c91097864a2f81e": "Sprawdzanie kluczy API…",
+  "6c9654376372ed3f": ["Dodaj ", ["server"], " do Bottega"],
   "6c987c36a20ce867": "Spróbuj ponownie.",
   "6c9aa89730dc32f3": "Wg modelu",
   "6c9cb181dee397d3": ["Oczekiwanie · ", ["label"]],
@@ -6721,7 +6723,7 @@
   ],
   "6da640c1bb806b85": "Tylko najwyższy poziom",
   "6db8626a6ba79629": "To realizuje jeden kredyt na Twoim koncie i czyści bieżące okna limitów szybkości. Nie można tego cofnąć.",
-  "6dbdcb74c7042b05": "This is Bottega. Your agent’s response is ready to read aloud.",
+  "6dbdcb74c7042b05": "To jest Bottega. Odpowiedź Twojego agenta jest gotowa do przeczytania na głos.",
   "6dc6e15aee107fc5": ["Z ", ["origin"]],
   "6dd742567b09bc91": [
     [
@@ -6871,7 +6873,7 @@
   "702686f194689cec": "Nie pytaj ponownie",
   "702991d004304b1c": "oczekuje",
   "702ff6b513e4f343": "Relay zwróciło dane uwierzytelniające dla innego środowiska.",
-  "703685bb1916cc7e": "Verifying…",
+  "703685bb1916cc7e": "Weryfikowanie…",
   "703ad72bfbc7072b": [
     [
       "count",
@@ -7132,6 +7134,7 @@
   ],
   "742e09370bcf1022": "Renderowanie matematyki",
   "742ebcf8df19d4d8": "Skomentuj",
+  "7449633a5710a394": "Użyj klienta zarejestrowanego na serwerze, dla serwerów takich jak Google, które nie pozwalają Bottega zarejestrować własnego.",
   "744985ab3a0d1e4e": "Anuluj",
   "744a9a7c84032115": "Anuluj uruchomienie w kolejce",
   "7464b878a45eda77": "Zapisy awarii przy uruchamianiu są przechowywane tylko w wersjach ze sklepu i TestFlight.",
@@ -7155,6 +7158,7 @@
   ],
   "74af5724665f324b": "Uśpij",
   "74e399545dcd6c39": "W przyszły piątek",
+  "74ef638b35b6ad6f": ["Bottega nie zachowuje tych ustawień: ", ["settings"], "."],
   "74f297a7ce3240b7": "Nie udało się anulować uruchomienia",
   "74f2a3cac928b01b": "Pokaż wszystko",
   "750644884d474a34": "Użyj t3.json repozytorium albo bieżącego checkoutu.",
@@ -7224,6 +7228,7 @@
   "7635dd64bbbe10ec": "Otwórz automatyzację",
   "76381aba1fa60acd": "Spróbuj skopiować ten wątek ponownie.",
   "7648cd8201317d85": "Nieudane",
+  "7649181bd2173f19": "Automatycznie",
   "765b349b61bb515d": "To środowisko nie jest już zapisane na tym urządzeniu.",
   "765df8cc0e8f9ddd": "Zmiana pliku",
   "766eecc1c2a407e8": "Odłącz pull requesta",
@@ -7708,7 +7713,7 @@
   "7bab2b82defa0500": "Nie możesz tu komentować.",
   "7baeba88b961ec4c": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
   "7baec0e91cb4ca72": "W przyszły poniedziałek",
-  "7bb15878b4ca3ccb": "Ultrafast",
+  "7bb15878b4ca3ccb": "Ultra szybki",
   "7bb6892b74ef851f": "Nie udało się wyłączyć zdalnego sterowania dla tego komputera:",
   "7bbe0419bcc804fa": "Nie udało się zmienić nazwy wątku",
   "7bd4bc60d5154717": "Wczytywanie zmian",
@@ -7726,7 +7731,7 @@
       }
     ]
   ],
-  "7c16da895b8f6c2a": "Update",
+  "7c16da895b8f6c2a": "Aktualizuj",
   "7c1807136c3a6c13": "Wszystkie PR-y",
   "7c2012f984145017": "Utwórz zadanie, aby rozpocząć nową sesję kodowania w jednym z Twoich połączonych projektów.",
   "7c23536b145592bd": [["used"], " / ", ["budget"], " tokenów"],
@@ -8474,7 +8479,7 @@
   "87db335d17f1a59a": "Wykrywanie metod logowania…",
   "87ed8d13a31a4900": "W toku",
   "87f474254f5564fe": "Wyłączony w ustawieniach.",
-  "87fb3f6be3f8e816": ["Revoke approval for ", ["tool"]],
+  "87fb3f6be3f8e816": ["Cofnij zgodę na użycie ", ["tool"]],
   "8802e6b9ae8df7b9": [
     [
       "count",
@@ -8581,7 +8586,8 @@
   ],
   "8924ca1641a1173b": "Umiejętność",
   "892bb98d33e1ccf2": "Nie udało się oznaczyć wątku jako nieprzeczytanego.",
-  "8952c7b5414527c2": "Add to message",
+  "893bcdd65cc94f60": "Agenci w Bottega przestaną wczytywać ten serwer. Oryginalna konfiguracja pozostanie bez zmian. Możesz go ponownie włączyć w sekcji „Znalezione u Twoich agentów”.",
+  "8952c7b5414527c2": "Dodaj do wiadomości",
   "895ce63c150664bc": "Fragmenty są ukryte, dopóki przewodnik nie zostanie przepisany dla bieżącego head.",
   "895fa5806e9d7771": ["Audio · ", ["size"]],
   "89607fc089432360": ["Wyczyścić pamięć podręczną ", ["environment"], "?"],
@@ -8620,7 +8626,6 @@
   "89e943b7b71b1bef": "To połączenie nie ma dostępu do diagnostyki i użycia.",
   "8a02676e6a758c38": "Untitled data report",
   "8a0d63098b57730b": "Domyślny obszar roboczy",
-  "8a15529a74e3f76b": "Serwery z własnych konfiguracji Twoich agentów. Dodanie kopiuje serwer do Bottega bez zmieniania ich plików.",
   "8a19f6f0c1001fca": "Pobieranie modelu mowy nie powiodło się. Sprawdź połączenie sieciowe i spróbuj ponownie.",
   "8a1f9bbe21d7c3c8": "Wstecz",
   "8a23ffa6c47b6760": "Dopasowało się więcej recenzentów, niż zwrócił dostawca. Pisz dalej, aby zawęzić.",
@@ -8789,7 +8794,6 @@
   "8c56b3d0091c0616": "bieżąca",
   "8c5e9c0debffcc50": "Połączenie strumienia urządzenia nie powiodło się. Łączenie ponownie…",
   "8c601b3e4fbc2b12": "Pick from canvas",
-  "8c7e8e15a62e2dea": "Jak Bottega się z nim łączy",
   "8c80d344438840fa": "Żółty",
   "8c90379238e33099": "Dostępne · Sprawdzanie stanu Relay...",
   "8c94dde3db81a3ee": [
@@ -10497,12 +10501,13 @@
       "count",
       "plural",
       {
-        "one": ["Tried to list Home Screen widgets ", ["count"], " time"],
-        "other": ["Tried to list Home Screen widgets ", ["count"], " times"]
+        "few": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " razy"],
+        "many": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " razy"],
+        "one": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " raz"],
+        "other": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " razy"]
       }
     ]
   ],
-  "a09e9567c6f08d66": ["Bottega nie zachowuje tych ustawień: ", ["settings"], "."],
   "a0ab6f156dfbd7cf": [
     [
       "count",
@@ -11070,7 +11075,7 @@
   "a96c8598ac960564": "Odrzuć zmiany",
   "a96d64f451f486ff": "Testy w toku",
   "a97a2bca7216d622": "Otwórz zatwierdzenie",
-  "a97d902d2ae15d65": [["count"], "m"],
+  "a97d902d2ae15d65": [["count"], " min"],
   "a98430e73239726f": "Dodaj projekt",
   "a98dd2820514f1f8": "Aktualizacja w kolejce",
   "a9a28873cfcc18bd": "Te serwery dotyczą całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
@@ -11139,7 +11144,7 @@
   "ab2bc227a65b87d3": "Wybierz inne środowisko albo utwórz nowe zadanie.",
   "ab3942bf93ba68fc": "Transkrybowanie",
   "ab3dc6c00b89941e": "Bottega Connect nie zaakceptował logowania tego urządzenia",
-  "ab3eb29c2afd79f9": "Needs input",
+  "ab3eb29c2afd79f9": "Wymaga odpowiedzi",
   "ab5a84914ebe86c8": "To repozytorium nie ma etykiet",
   "ab679a5ba95bf9b2": ["Nie udało się utworzyć ", ["label"]],
   "ab6c5c4ec7614435": "Push jest obecnie niedostępny.",
@@ -11464,7 +11469,7 @@
   "b02a974c5fade816": "Brak aktywności",
   "b02ad7ba26736263": "Ukryj niedostępnych dostawców",
   "b02b6e9e7a51aa97": "Środa",
-  "b04636a77e7686a9": "Recommended",
+  "b04636a77e7686a9": "Zalecane",
   "b0476c8482e006fa": [
     [
       "count",
@@ -11646,7 +11651,7 @@
   "b305d7ec9afe74c5": "Wczytaj pominiętą aktywność",
   "b309ef79a47395cb": "Dlaczego, w jednym zdaniu. Towarzyszy dowolnej odpowiedzi, którą wybierzesz.",
   "b30df6c651944a20": "Automatycznie dokańczaj scalone wątki",
-  "b32b65fa2a092bf0": "Red",
+  "b32b65fa2a092bf0": "Czerwony",
   "b32c7529737314e1": "Klonuj projekt",
   "b342eb56e62beedd": "Zgodnie z ustawieniami",
   "b351998a51606c47": [
@@ -11793,8 +11798,10 @@
       "count",
       "plural",
       {
-        "one": ["Set a Home Screen widget ", ["count"], " time"],
-        "other": ["Set Home Screen widgets ", ["count"], " times"]
+        "few": ["Ustawiono widżety ekranu początkowego ", ["count"], " razy"],
+        "many": ["Ustawiono widżety ekranu początkowego ", ["count"], " razy"],
+        "one": ["Ustawiono widżet ekranu początkowego ", ["count"], " raz"],
+        "other": ["Ustawiono widżety ekranu początkowego ", ["count"], " razy"]
       }
     ]
   ],
@@ -12052,8 +12059,10 @@
       "count",
       "plural",
       {
-        "one": ["Listed Home Screen widgets ", ["count"], " time"],
-        "other": ["Listed Home Screen widgets ", ["count"], " times"]
+        "few": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " razy"],
+        "many": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " razy"],
+        "one": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " raz"],
+        "other": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " razy"]
       }
     ]
   ],
@@ -12229,7 +12238,7 @@
   "bd6c96d9e7947515": "Nowa gałąź",
   "bd711f8382029bd2": "Gotowe",
   "bd8767b2d7624e12": "Zamknięte",
-  "bd8c6798c25a4b73": ["Source control providers · ", ["environment"]],
+  "bd8c6798c25a4b73": ["Dostawcy kontroli wersji · ", ["environment"]],
   "bd8ff8a574e0730c": "Gałąź bazowa niedostępna",
   "bd9638c8c6126488": "Odpowiedz klientowi",
   "bd96d1be6b0a3e4e": "Nowe wątki",
@@ -12504,7 +12513,6 @@
       }
     ]
   ],
-  "c11300489c517d29": "Bottega ma już serwer o tej nazwie.",
   "c13537d20c3ff6a9": ["Pokaż szczegóły połączenia dla ", ["title"]],
   "c13b0dcd28ab3056": {
     "t": "Plural",
@@ -12943,7 +12951,7 @@
       }
     ]
   ],
-  "c73b6841a79e2e6d": ["Offer ", ["provider"], " when adding or publishing a project"],
+  "c73b6841a79e2e6d": ["Proponuj ", ["provider"], " przy dodawaniu lub publikowaniu projektu"],
   "c73d016420bae71c": "Filtruj według przydzielonego",
   "c74470d26f3f9ce6": "Developer tools",
   "c7450e8d6a3fcc4a": [["share"], " tokenów"],
@@ -12967,6 +12975,7 @@
   "c8167d85aa7c6334": "Nie udało się zmienić projektu",
   "c81b5fc1ee2bc0e6": ["Utworzenie ", ["shortLabel"], " jest obecnie niedostępne."],
   "c81f48a1488d2e78": "Usunąć wątek?",
+  "c82bdab688211eaf": "Serwery z własnych konfiguracji Twoich agentów. Dodanie kopiuje serwer do Bottega bez zmieniania ich plików.",
   "c83f1bb3e7755ff6": [
     "Instaluje ",
     ["product"],
@@ -13534,6 +13543,7 @@
   "d07e2b7e8fb4477a": "Nie udało się wczytać pliku. Połącz się ponownie i spróbuj ponownie.",
   "d07e72ae66464500": "Błąd weryfikacji",
   "d081e3732b61a373": "Dodaj klucz lub hasło, trzymane poza czatem",
+  "d08b3684b369fc14": "Bottega ma już serwer o tej nazwie.",
   "d08ccb18ce9f350f": "Połączenie HTTP środowiska nie jest gotowe.",
   "d0a56145cb89b208": "Oczekiwanie na subagenta",
   "d0a666fc240c218c": "W przyszłą środę",
@@ -13678,7 +13688,7 @@
     ["expected"],
     "). Usuń to połączenie i dodaj je ponownie."
   ],
-  "d2f1f49377d898f6": "Viewing",
+  "d2f1f49377d898f6": "Otwarty",
   "d312196d36b0344c": [
     [
       "day",
@@ -13701,6 +13711,7 @@
   "d350577ea4664029": [["count"], " elementów"],
   "d35062d3bf8aee3b": "aktualizacje dostawców",
   "d3525873a1d4f72a": "Nowa karta",
+  "d353305f973e8355": "Bottega sam rejestruje klienta, gdy serwer loguje przez OAuth i na to pozwala.",
   "d35e15e79ab8b8eb": "Wątek bez tytułu",
   "d36051f565e7adbe": "Nie udało się pobrać modelu. Sprawdź połączenie środowiska i wolne miejsce na dysku.",
   "d37284be709c98cf": "Could not install update",
@@ -14453,7 +14464,6 @@
   ],
   "dd7a0e610bf902ea": ["Zatrzymano · ", ["label"]],
   "dd905a924a0fe461": "Opisz swoje zmiany…",
-  "dd93409ad3cb22af": "Każdy agent dostaje go od Bottega. Własna konfiguracja agenta pozostaje bez zmian.",
   "dd955cc248d3f3c2": [
     "Polityka ",
     ["organization"],
@@ -14980,7 +14990,7 @@
   "e2fb20ffcf133b45": "Zmienione pliki",
   "e302d19ce54a659b": "Otwórz urządzenie w panelu Device",
   "e30448848a98f7b2": "Nie połączono jeszcze żadnych innych komputerów. Zaloguj się do Bottega na innym komputerze w Ustawienia → Połącz.",
-  "e30ed48a0b98a0ca": ["Retrying in ", ["delay"], "ms."],
+  "e30ed48a0b98a0ca": ["Ponawianie za ", ["delay"], "ms."],
   "e312df138d5ee316": [
     [
       "term",
@@ -15192,7 +15202,6 @@
   ],
   "e6f3e7ba99fb4039": ["Ta aplikacja wymaga nowszej wersji ", ["product"], " na tej maszynie."],
   "e6f8df86f9a695b1": "Kompaktowanie kontekstu zatrzymane",
-  "e70e15600bd79a77": "Dodaj",
   "e71312b4146fa272": "Pamięć podręczna środowisk",
   "e717147a59538055": [["label"], ", wymaga zgody"],
   "e72aa4c8d6e56a06": "Stacja robocza",
@@ -15238,8 +15247,10 @@
       "count",
       "plural",
       {
-        "one": ["Tried to delete a Home Screen widget ", ["count"], " time"],
-        "other": ["Tried to delete Home Screen widgets ", ["count"], " times"]
+        "few": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"],
+        "many": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"],
+        "one": ["Próbowano usunąć widżet ekranu początkowego ", ["count"], " raz"],
+        "other": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"]
       }
     ]
   ],
@@ -15298,7 +15309,7 @@
     ]
   ],
   "e8b5fff8f268640f": "Połącz środowisko, aby zarządzać jego dostawcami kontroli wersji.",
-  "e8b8e11bd5c037c3": "Stop",
+  "e8b8e11bd5c037c3": "Zatrzymaj",
   "e8ca66826fa1869f": "Pokaż zmienione pliki",
   "e8dda92caec01b81": [
     [
@@ -15734,7 +15745,7 @@
   "efdbd4ccb92477cc": "Przestrzeń",
   "efdbea5c2d108c35": "Live Activities włączone",
   "efe351f7ec99eea8": "Nie udało się odczytać tej odpowiedzi.",
-  "efe494823426a7f9": "Sign in again",
+  "efe494823426a7f9": "Zaloguj się ponownie",
   "efe68a5abe55a3c9": "MCP tools",
   "efecdbff3e0124d7": "Najpierw kompaktuje",
   "effd38f94f9c4f95": "Rectangle",
@@ -16501,6 +16512,7 @@
   "fd144eb429d8dc15": "Could not start Bottega account linking.",
   "fd1831a838558e1c": "Połącz swój komputer",
   "fd18f42dccbb6610": "Usunąć zadanie?",
+  "fd1c1ed477c6fb3c": "Jak Bottega się z nim łączy",
   "fd27cb192580730f": [
     [
       "count",

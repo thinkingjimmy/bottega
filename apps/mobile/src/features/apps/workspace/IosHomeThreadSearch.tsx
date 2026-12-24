@@ -143,6 +143,7 @@ export function IosHomeThreadSearchContent(
     environmentIds: searchEnvironmentIds,
     projectRefs: scopedProjectGroup?.projectRefs ?? null,
     query,
+    selectedThreadKey: null,
   });
 
   const { items, contentOnlyThreadKeys } = useThreadList({

@@ -17,6 +17,8 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  agentMcpServerList,
+  ALL_AGENTS,
   classifyMcpServerGroup,
   configOf,
   formatAgentSourcesCompact,
@@ -25,7 +27,6 @@ import {
   groupMcpServers,
   isAgentMcpServerInT3,
   mcpServerNote,
-  sortAgentMcpServers,
 } from "./toolsSettings.ts";
 
 function gatewayServer(
@@ -334,14 +335,15 @@ describe("toolsSettings.logic", () => {
         transport: { type: "http", url: "https://github.example/mcp", headers: [] },
       },
     };
-    const sorted = sortAgentMcpServers(
+    const { servers: sorted } = agentMcpServerList(
       [
         agentServer("sse-only", { transport: undefined, unsupported: "sse" }),
         agentServer("github"),
         agentServer("zebra"),
         agentServer("alpha"),
       ],
-      configs,
+      { disabledAgentMcpServers: [], mcpServers: configs, projectSettingsOverrides: {} },
+      ALL_AGENTS,
     );
 
     expect(sorted.map((server) => server.name)).toEqual(["alpha", "zebra", "github", "sse-only"]);
