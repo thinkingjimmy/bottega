@@ -3,85 +3,31 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages, Var } from "gt-react";
-import type { MessageResolver } from "~/i18n/messages";
 // bottega: Use the thread details icon set.
-import {
-  CalendarClockIcon,
-  PencilIcon,
-  PlayIcon,
-  SlidersHorizontalIcon as Settings2Icon,
-} from "~/bottega/icons";
+import { CalendarClockIcon, SlidersHorizontalIcon as Settings2Icon } from "~/bottega/icons";
 import { useState } from "react";
-import { textDirection } from "~/textDirection";
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
   type ScheduledTask,
   type ThreadId,
-  reportedScheduledRunStatus,
 } from "@t3tools/contracts";
-import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 
-// bottega: Make Automations collapsible with Bottega's stored collapsible section.
+// bottega: Match the other collapsible sections and split controls in thread details.
+import { ThreadDetailsAutomationRow } from "~/bottega/composer/ThreadDetailsAutomationRow";
 import { ThreadDetailsStoredCollapsibleSection } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
 import { useClientSettings } from "../../hooks/useSettings";
-import { cn } from "../../lib/utils";
-import { ScheduledRelativeLabel } from "../settings/ScheduledRelativeLabel";
-import { scheduleLabel } from "../settings/scheduledTasksSettings.logic";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 
 import { readEnvironmentScope } from "../../state/session";
-import { Switch } from "../ui/switch";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import {
-  THREAD_DETAILS_PANEL_ICON_CLASS,
-  THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
-} from "./threadDetailsPanelStyles";
-
-const STATUS_DOT_CLASS: Record<ReturnType<typeof reportedScheduledRunStatus>, string> = {
-  never: "bg-muted-foreground/40",
-  running: "bg-sky-500",
-  queued: "bg-amber-500",
-  succeeded: "bg-emerald-500",
-  failed: "bg-destructive",
-};
-
-function taskScheduleLine(
-  task: ScheduledTask,
-  timestampFormat: TimestampFormat,
-  timeZone: string | undefined,
-  resolve: MessageResolver,
-) {
-  return (
-    <>
-      {scheduleLabel(task.schedule, timestampFormat, timeZone, task.nextRunAt, resolve)}
-      {task.blockedByPolicy !== undefined ? (
-        ` · ${task.blockedByPolicy}`
-      ) : task.enabled && task.nextRunAt !== null ? (
-        <>
-          {" · "}
-          <T>
-            next <ScheduledRelativeLabel value={task.nextRunAt} />
-          </T>
-        </>
-      ) : task.enabled ? (
-        ""
-      ) : (
-        <>
-          {" · "}
-          <T context="automation state">paused</T>
-        </>
-      )}
-    </>
-  );
-}
 
 export function ThreadAutomationsPanel(props: {
   readonly environmentId: EnvironmentId;
@@ -197,105 +143,22 @@ export function ThreadAutomationsPanel(props: {
     >
       <ul className="m-0 max-h-[13.5rem] list-none overflow-y-auto p-0">
         {boundTasks.map((task) => (
-          <li
+          // bottega: Keep the schedule readable and put secondary actions in the row menu.
+          <ThreadDetailsAutomationRow
             key={task.id}
-            className={cn(
-              "group flex items-center rounded-lg py-1.5",
-              THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
-            )}
-          >
-            <span className="relative inline-flex size-4 shrink-0 items-center justify-center">
-              <CalendarClockIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-              <span
-                className={cn(
-                  "absolute -right-1 -top-1 size-1.5 rounded-full",
-                  STATUS_DOT_CLASS[reportedScheduledRunStatus(task)],
-                )}
-                aria-hidden
-              />
-            </span>
-            <SharedTooltipTrigger
-              render={<div className="min-w-0 flex-1" />}
-              label={
-                <>
-                  <p className="font-medium" dir={textDirection(task.title)}>
-                    {task.title}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {taskScheduleLine(task, timestampFormat, tasksQuery.data?.timeZone, m)}
-                  </p>
-                </>
-              }
-              side="left"
-            >
-              <span
-                className="block truncate text-sm font-medium text-foreground/80"
-                dir={textDirection(task.title)}
-              >
-                {task.title}
-              </span>
-              <p className="truncate text-2xs text-muted-foreground">
-                {taskScheduleLine(task, timestampFormat, tasksQuery.data?.timeZone, m)}
-              </p>
-            </SharedTooltipTrigger>
-            <SharedTooltipTrigger
-              render={
-                <ThreadDetailsControl
-                  size="icon-xs"
-                  variant="ghost"
-                  part="icon"
-                  aria-label={gt`Edit ${{ title: task.title }}`}
-                  onClick={() =>
-                    void navigate({
-                      to: "/settings/scheduled-tasks",
-                      search: { environmentId: props.environmentId, taskId: task.id },
-                    })
-                  }
-                >
-                  <PencilIcon className="size-3.5" />
-                </ThreadDetailsControl>
-              }
-              label={
-                <>
-                  <T>Edit automation</T>
-                </>
-              }
-            />
-            {/* Webhook tasks need a request from their URL. */}
-            {task.schedule.type === "webhook" ? null : (
-              <SharedTooltipTrigger
-                render={
-                  <ThreadDetailsControl
-                    size="icon-xs"
-                    variant="ghost"
-                    part="icon"
-                    aria-label={gt`Run ${{ title: task.title }} now`}
-                    disabled={
-                      !canOperate || busyTaskId !== null || task.lastRunStatus === "running"
-                    }
-                    onClick={() => void runNow(task)}
-                  >
-                    <PlayIcon className="size-3.5" />
-                  </ThreadDetailsControl>
-                }
-                label={
-                  <>
-                    <T>Run now</T>
-                  </>
-                }
-              />
-            )}
-            <Switch
-              checked={task.enabled}
-              disabled={!canOperate || busyTaskId !== null}
-              aria-label={
-                task.enabled
-                  ? gt`Pause ${{ title: task.title }}`
-                  : gt`Resume ${{ title: task.title }}`
-              }
-              onCheckedChange={(enabled) => void toggleEnabled(task, enabled)}
-            />
-          </li>
+            task={task}
+            timestampFormat={timestampFormat}
+            timeZone={tasksQuery.data?.timeZone}
+            canOperate={canOperate && busyTaskId === null}
+            onEdit={() =>
+              void navigate({
+                to: "/settings/scheduled-tasks",
+                search: { environmentId: props.environmentId, taskId: task.id },
+              })
+            }
+            onRun={() => void runNow(task)}
+            onEnabledChange={(enabled) => void toggleEnabled(task, enabled)}
+          />
         ))}
       </ul>
       {/* Kept last: the details card treats a section whose last child is empty as empty. */}
