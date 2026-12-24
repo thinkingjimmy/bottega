@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./machine-symbols": "./src/machineSymbols.ts",
     "./mobile-terminal-input": "./src/mobileTerminalInput.ts",
     "./mobile-thread-title": "./src/mobileThreadTitle.ts",
     "./list-format": "./src/listFormat.ts",
