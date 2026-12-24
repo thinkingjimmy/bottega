@@ -88,11 +88,32 @@ final class T3ScrollEdgeBleedView: ExpoView {
       container = parent
       // React Native adds one plain UIView to its scroll view and mounts every child into it.
       content = found.subviews.first { type(of: $0) == UIView.self }
+      // bottega: A replacement subtree may enter the window before its screen is reachable.
+      repairScrollRegistration(found)
     }
     bleed = verticalBarBleed()
     // Without the content view to shift back, bleeding left would move the rows under the bar.
     if content == nil { bleed.left = 0 }
     apply()
+  }
+
+  // bottega: The Screens marker registers once in willMoveToWindow. Retry after attachment
+  // only if its owner missed that registration or still points into another column.
+  private func repairScrollRegistration(_ scrollView: UIScrollView) {
+    let register = NSSelectorFromString("registerDescendantScrollView:")
+    let cached = NSSelectorFromString("cachedContentScrollView")
+    var ancestor = superview
+    while let view = ancestor {
+      if view.responds(to: register) {
+        guard view.responds(to: cached) else { return }
+        let current = view.perform(cached)?.takeUnretainedValue() as? UIScrollView
+        if current?.isDescendant(of: view) != true {
+          view.perform(register, with: scrollView)
+        }
+        return
+      }
+      ancestor = view.superview
+    }
   }
 
   /// How far the vertical bar's safe area reaches past this view's edge, when this view sits flush

@@ -12,6 +12,8 @@ export interface InspectorPane {
   readonly render: () => ReactNode;
   /** Opening one of these panes soon mounts the others too, so switching between them is instant. */
   readonly prewarm?: boolean;
+  // bottega: Release the native screen with a pane that drops its scroll view on close.
+  readonly unmountOnHide?: boolean;
 }
 
 /** What a route shows in the workspace's inspector: its panes and the one on screen. */

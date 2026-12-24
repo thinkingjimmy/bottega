@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The iOS workspace stack navigator driven through Chats Home, Settings Home, split inspector state, and modal routes.
- * [OUTPUT]: Regression coverage verifying modal dock visibility and active-tab inspector scoping on iOS.
+ * [OUTPUT]: Regression coverage for modal dock visibility, split lifetimes and inspector ownership on iOS.
  * [POS]: Guards iOS Liquid Glass dock visibility and prevents hidden split tabs from claiming shared inspector content.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,6 +9,7 @@ import { act, createContext, use, type ComponentProps, type Context, type ReactN
 import { createRoot } from "react-dom/client";
 import type { Stack as NativeStack } from "react-native-screens";
 import { expect, it, vi } from "vite-plus/test";
+import type { InspectorContent } from "../../layout/inspector-panes";
 
 type ScreenProps = ComponentProps<typeof NativeStack.Screen>;
 type RouteEntry = { readonly key: string; readonly name: string; readonly presentation?: string };
@@ -326,7 +327,7 @@ vi.mock("../../layout/workspace/WorkspaceNativeTabs.ios", async () => {
             state: { selectedTab: harness.selectedTab },
             settingsOpen: harness.routes.some((route) => route.name === "Settings"),
           },
-          false,
+          use(NativeWorkspaceTabActivityContext)?.headerOnly ?? false,
         )}
         <IosHomeDock visible={!props.hidden} />
       </>
@@ -400,8 +401,9 @@ function mountNavigator(
     readonly usesSplitView?: boolean;
     readonly selectedTab?: "threads" | "space";
     readonly tabActive?: boolean;
+    readonly headerOnly?: boolean;
     readonly inspector?: {
-      readonly content: { readonly active: string; readonly panes: readonly [] } | undefined;
+      readonly content: InspectorContent | undefined;
       readonly visible: boolean;
     };
   },
@@ -421,8 +423,12 @@ function mountNavigator(
   const tabActivity =
     options?.tabActive === undefined
       ? null
-      : { active: options.tabActive, isActive: () => options.tabActive! };
-  const inspector = options?.inspector ?? { content: undefined, visible: false };
+      : {
+          active: options.tabActive,
+          isActive: () => options.tabActive!,
+          headerOnly: options.headerOnly === true,
+        };
+  let inspector = options?.inspector ?? { content: undefined, visible: false };
   const render = () =>
     act(() =>
       root.render(
@@ -438,6 +444,10 @@ function mountNavigator(
     dockMounted: () => host.querySelector('[role="tablist"]') !== null,
     setRoutes: (next: RouteEntry[]) => {
       harness.routes = next;
+      render();
+    },
+    setInspectorVisible: (visible: boolean) => {
+      inspector = { ...inspector, visible };
       render();
     },
     [Symbol.dispose]() {
@@ -497,6 +507,28 @@ it("keeps the iOS dock mounted behind a formSheet opened from Home", () => {
   expect(nav.dockMounted()).toBe(true);
 });
 
+it("defers an unvisited tab's split until its controller can attach to the window", () => {
+  const home = { key: "home", name: "Home" };
+  {
+    // Pairing can replace the workspace before the tab ever becomes visible.
+    using _unvisitedTab = mountNavigator([home], {
+      usesSplitView: true,
+      tabActive: false,
+      headerOnly: true,
+    });
+    expect(harness.splitHostProps).toBeNull();
+  }
+
+  const routes = [home, { key: "remembered", name: "Thread" }];
+  using tab = mountNavigator(routes, {
+    usesSplitView: true,
+    tabActive: true,
+  });
+  expect(harness.screens.get("remembered")?.animatesPush).toBe(false);
+  tab.setRoutes([...routes, { key: "next", name: "PullRequest" }]);
+  expect(harness.screens.get("next")?.animatesPush).toBe(true);
+});
+
 it("scopes shared iOS split inspector content and visibility to the active workspace tab", () => {
   const homeRoutes = [{ key: "home", name: "Home" }];
   const content = { active: "preview", panes: [] as const };
@@ -526,6 +558,25 @@ it("scopes shared iOS split inspector content and visibility to the active works
     harness.splitHostProps?.onInspectorHide?.();
     expect(harness.toggleAuxiliaryPane).toHaveBeenCalledTimes(1);
   }
+});
+
+it("releases the overview while the inspector is closed across threads and keeps Files mounted", () => {
+  const home = { key: "home", name: "Home" };
+  const files = { key: "files", render: () => null, prewarm: true };
+  const overview = { key: "overview", render: () => null, unmountOnHide: true };
+  const content = { active: "overview", panes: [overview, files] };
+  using tab = mountNavigator([home, { key: "thread-1", name: "Thread" }], {
+    usesSplitView: true,
+    tabActive: true,
+    inspector: { content, visible: true },
+  });
+  expect(harness.inspectorProps?.content).toBe(content);
+  tab.setInspectorVisible(false);
+  expect(harness.inspectorProps?.content).toMatchObject({ panes: [files] });
+  tab.setRoutes([home, { key: "thread-2", name: "Thread" }]);
+  expect(harness.inspectorProps?.content).toMatchObject({ panes: [files] });
+  tab.setInspectorVisible(true);
+  expect(harness.inspectorProps?.content).toBe(content);
 });
 
 it("exposes WorkspaceTabsContext, keeps iPad Space inside split columns, and hides compact Space dock over pushed routes", () => {
