@@ -4,8 +4,10 @@
  * [POS]: Empty list body of the Pull Requests App on web and desktop.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { T, useGT } from "gt-react";
-import { PlusIcon } from "lucide-react";
+import { graphemePrefix } from "@t3tools/shared/graphemes";
+import { part, plural, T, useGT, Var } from "gt-react";
+import { PlusIcon, SearchIcon } from "lucide-react";
+import { RefreshIcon } from "~/components/ui/refresh-icon";
 
 // bottega: Share the PR empty state with Issues.
 import {
@@ -19,6 +21,7 @@ export function PullRequestListEmptyState({
   query,
   filtered,
   searching,
+  searchErrors,
   hasProjects,
   canLoadMore,
   loadingMore,
@@ -30,6 +33,7 @@ export function PullRequestListEmptyState({
   query: string;
   filtered: boolean;
   searching: boolean;
+  searchErrors: ReadonlyArray<{ readonly message: string }>;
   hasProjects: boolean;
   canLoadMore: boolean;
   loadingMore: boolean;
@@ -49,6 +53,43 @@ export function PullRequestListEmptyState({
           <PlusIcon className="size-3.5" />
           <T>Add project</T>
         </Button>
+      </RepositoryListEmptyState>
+    );
+  }
+
+  if (!searching && query.length > 0 && searchErrors.length > 0) {
+    const shownQuery = graphemePrefix(query, 40);
+    const searchError = searchErrors[0]!;
+    const otherErrorCount = searchErrors.length - 1;
+    return (
+      <RepositoryListEmptyState
+        title={
+          <T>
+            Could not finish searching for “<Var>{shownQuery}</Var>”
+          </T>
+        }
+        description={
+          otherErrorCount === 0
+            ? searchError.message
+            : gt`${{ error: searchError.message }} ${plural(
+                { count: otherErrorCount },
+                {
+                  one: part`${{ count: otherErrorCount }} more project could not be searched.`,
+                  other: part`${{ count: otherErrorCount }} more projects could not be searched.`,
+                },
+              )}`
+        }
+      >
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button size="sm" variant="outline" onClick={onClearQuery}>
+            <SearchIcon className="size-3.5" />
+            <T>Clear search</T>
+          </Button>
+          <Button size="sm" variant="outline" disabled={refreshing} onClick={onRefresh}>
+            <RefreshIcon size="sm" refreshing={refreshing} />
+            {refreshing ? gt`Checking...` : gt`Check again`}
+          </Button>
+        </div>
       </RepositoryListEmptyState>
     );
   }
