@@ -1,5 +1,4 @@
 import {
-  ChatAttachmentId,
   EventId,
   GuestMessageId,
   GuestShareId,
@@ -7,6 +6,7 @@ import {
   RunId,
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
+import { ChatAttachmentId } from "@t3tools/contracts/chatAttachment";
 import type { ThreadGuestMessage } from "@t3tools/contracts/guestShare";
 import type { GuestShareView, GuestStreamEvent } from "@t3tools/contracts/guestStream";
 import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";

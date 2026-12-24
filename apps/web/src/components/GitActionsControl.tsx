@@ -993,6 +993,11 @@ function CheckoutGitActionsControl({
     configAtom,
     (config) => config?.settings.offeredSourceControlProviders,
   );
+  // bottega: Preserve pull-request capability check without re-subscribing to full serverConfig.
+  const pullRequestsCapability = useAtomValue(
+    configAtom,
+    (config) => config?.environment.capabilities.pullRequests,
+  );
   const openInPreferredEditor = useOpenInPreferredEditor(
     activeEnvironmentId,
     availableEditors ?? [],
@@ -1153,8 +1158,7 @@ function CheckoutGitActionsControl({
     repoPrWorkflow,
     canWriteSourceControl,
     canCreateFeatureBranch,
-    pullRequestsEnabled:
-      !isHidden("pull-requests") && serverConfig?.environment.capabilities.pullRequests !== false,
+    pullRequestsEnabled: !isHidden("pull-requests") && pullRequestsCapability !== false,
     error: gitStatusError,
   });
   const { actions } = threadActions.view;
