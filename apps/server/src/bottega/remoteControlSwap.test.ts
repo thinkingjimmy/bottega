@@ -99,6 +99,7 @@ const confirmAgainst = Effect.fnUntraced(function* (
         hostname: null,
         origin: null,
         protocol: "quic",
+        connectedOrConfiguredAt: Effect.succeed(0),
       })),
       withLinkStateLock: (effect) => effect,
     },

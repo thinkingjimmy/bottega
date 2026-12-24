@@ -862,7 +862,7 @@ describe("bottega_space_folders MCP toolkit", () => {
       expect(exposure.isListed("session-1", tool.name, "deferred-proxy")).toBe(false);
 
       const found = yield* exposure.search("session-1", "space folders");
-      expect(found.map((entry) => entry.name)).toEqual([BOTTEGA_SPACE_FOLDERS_TOOLS.folders]);
+      expect(found.tools.map((entry) => entry.name)).toEqual([BOTTEGA_SPACE_FOLDERS_TOOLS.folders]);
       expect(exposure.isListed("session-1", tool.name, "deferred")).toBe(true);
     }),
   );

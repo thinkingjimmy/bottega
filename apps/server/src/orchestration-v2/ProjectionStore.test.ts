@@ -79,9 +79,11 @@ import {
   makeProviderThread,
   makeRun,
   makeThread,
+  makeTurnItem,
   providerThreadUpdatedEvent,
   runEvent,
   threadCreatedEvent,
+  turnItemUpdatedEvent,
 } from "../../testkit/PersistenceFixtures.ts";
 
 declare module "node:sqlite" {

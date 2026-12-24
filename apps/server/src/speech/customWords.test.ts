@@ -13,8 +13,10 @@ it("refuses duplicate terms case-insensitively and drops blank or overlong entri
     { term: "x".repeat(51), aliases: [] },
     { term: "Cursor", aliases: ["cursor", "CURSOR "] },
   ]);
-  expect(normalized.map(({ term }) => term)).toEqual(["Bottega", "Cursor"]);
-  expect(normalized[1]?.aliases).toEqual([]);
+  expect(normalized.terms).toEqual(["Bottega", "Cursor"]);
+  expect(
+    normalized.spellings.filter((entry) => entry.term === "Cursor").map((entry) => entry.spelling),
+  ).toEqual(["Cursor"]);
 });
 
 it("caps the dictionary at 100 terms and the aliases at 8", () => {
@@ -25,8 +27,11 @@ it("caps the dictionary at 100 terms and the aliases at 8", () => {
     },
     ...Array.from({ length: 120 }, (_, index) => ({ term: `word-${index}`, aliases: [] })),
   ]);
-  expect(normalized.length).toBe(100);
-  expect(normalized[0]?.aliases.length).toBe(8);
+  expect(normalized.terms.length).toBe(100);
+  expect(
+    normalized.spellings.filter((entry) => entry.term === "term" && entry.spelling !== "term")
+      .length,
+  ).toBe(8);
 });
 
 it("rewrites an alias to its preferred spelling without touching other words", () => {
