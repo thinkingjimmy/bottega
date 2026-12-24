@@ -25,6 +25,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { useDiffPanelStore } from "../../diffPanelStore";
+import { closeThreadDevTools } from "../../browser/desktopTabLifetime";
 // bottega: Mirror DiffPanel's repository-switch base reset when opening Changes from ThreadDetailsPanel.
 import { selectThreadDiffRepositoryForChanges } from "~/bottega/composer/openThreadChangesInDiffPanel";
 // bottega: Keep per-card Diff and Browser toggle logic for Labs Multi-column mode in a Bottega helper.
@@ -246,6 +247,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
             source.kind === "device" ? readLoadedDeviceState(activeThreadRef.environmentId) : null,
         });
       }
+      closeThreadDevTools(activeThreadRef);
       useRightPanelStore.getState().setMaximized(activeThreadRef, false);
       useRightPanelStore.getState().close(activeThreadRef);
     }
