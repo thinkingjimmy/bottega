@@ -8,7 +8,8 @@
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { AgentFeedbackSetting } from "~/bottega/feedback/AgentFeedbackSetting";
 import { TextGenerationModelSetting } from "~/bottega/settings/TextGenerationModelSetting";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+// bottega: Share feedback for manual checks with the update center.
+import { checkForDesktopUpdate } from "~/bottega/sidebar/updates/checkForDesktopUpdate";
 
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
@@ -228,34 +229,8 @@ function AboutVersionSection() {
 
     if (typeof bridge.checkForUpdate !== "function") return;
     void checkProviderUpdates();
-    void bridge
-      .checkForUpdate()
-      .then((result) => {
-        if (!result.checked) {
-          toastManager.add(
-            stackedThreadToast({
-              type: "error",
-              title: gt`Could not check for updates`,
-              description:
-                updatesDenial ??
-                result.state.message ??
-                gt`Automatic updates are not available in this build.`,
-            }),
-          );
-        }
-      })
-      .catch((error: unknown) => {
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Could not check for updates`,
-            description:
-              error instanceof Error
-                ? (thrownErrorMessage(error, messages) ?? error.message)
-                : gt`Update check failed.`,
-          }),
-        );
-      });
+    // bottega: Report check failures only to the user who requested the check.
+    void checkForDesktopUpdate(bridge, messages);
   };
 
   const action = updateState ? resolveDesktopUpdateButtonAction(updateState) : "none";

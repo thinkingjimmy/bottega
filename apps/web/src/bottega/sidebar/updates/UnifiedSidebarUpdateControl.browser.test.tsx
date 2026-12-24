@@ -1,5 +1,5 @@
 /**
- * [INPUT]: UnifiedSidebarUpdateControl rendered via SidebarUpdatePill with live desktop, batch, server, and provider fixtures.
+ * [INPUT]: SidebarUpdatePill with desktop check results, live update events, and server and provider fixtures.
  * [OUTPUT]: Browser coverage of fixed geometry, L1 hover enter/leave, Auto-Peek dedup, Hub retry confirmation, inline provider upgrade confirmation, scoped navigation, and toast fallback.
  * [POS]: Browser regression suite for the unified Option C sidebar update experience.
  * [PROTOCOL]: Update this header when making changes.
@@ -14,6 +14,7 @@ import {
   type DesktopUpdateState,
   type ServerProvider,
 } from "@t3tools/contracts";
+import { getMessages, msg } from "gt-react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -29,7 +30,7 @@ import {
   waitForUpdateRestart,
 } from "~/components/sidebar/updateEverythingRun";
 import { SidebarProvider, SidebarTrigger } from "~/components/ui/sidebar";
-import { toastManager } from "~/components/ui/toast";
+import { toastManager, ToastProvider } from "~/components/ui/toast";
 import { confirmDialogsFor } from "~/confirmDialog";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { act, fakeTimers, render, stubGlobal } from "../../../../test/render";
@@ -224,6 +225,38 @@ function acquireFixture(): Disposable {
 }
 
 describe("UnifiedSidebarUpdateControl", () => {
+  it("reports a manual check failure in the user's language and lets them check again", async () => {
+    using _fixture = acquireFixture();
+    const message = "Electron updater failed to check for updates on channel latest.";
+    using _bridge = stubGlobal("desktopBridge", {
+      getLocalEnvironmentBootstraps: () => [],
+      checkForUpdate: async () => {
+        const state = makeDesktop({
+          status: "error",
+          errorContext: "check",
+          message,
+          canRetry: true,
+        });
+        mocks.desktop = state;
+        mocks.notifyDesktop();
+        return { checked: true, state };
+      },
+    });
+    await using screen = await render(
+      <ToastProvider>
+        <SidebarUpdatePill />
+      </ToastProvider>,
+      { locale: "zh" },
+    );
+
+    const resolve = await getMessages();
+    const check = screen.getByRole("button", { name: resolve(msg("Check for updates")) });
+    await userEvent.click(check);
+    await expect.element(page.getByText(resolve(msg("Could not check for updates")))).toBeVisible();
+    await expect.element(page.getByText(message)).not.toBeInTheDocument();
+    await expect.element(check).toBeEnabled();
+  });
+
   it("opens L1 hover preview on hover, stays open inside preview, and closes when pointer leaves", async () => {
     using _fixture = acquireFixture();
     mocks.desktop = makeDesktop({

@@ -1,13 +1,12 @@
 /**
  * [INPUT]: Desktop updater state (including manual extracted-AppImage notices), active batch runs, per-environment provider snapshots, recent server outcomes, and sidebar visibility.
- * [OUTPUT]: Unified Option C update anchor button, Auto-Peek card, L1 hover preview, L2 per-device hub, manual download/dismiss interactions, and SoftwareUpdatesDialog wiring.
+ * [OUTPUT]: Update button with manual check feedback, automatic alerts, hover preview, per-device hub, and SoftwareUpdatesDialog.
  * [POS]: Single unified update control rendered in both the sidebar footer (32x32) and TopTabBar (28x28).
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAtomValue } from "@effect/atom-react";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { DesktopUpdateState, EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { desktopDownloadPage } from "@t3tools/shared/cliRelease";
@@ -61,7 +60,6 @@ import {
   PopoverTrigger,
 } from "~/components/ui/popover";
 import { SidebarMenuItem, useOptionalSidebarVisibility } from "~/components/ui/sidebar";
-import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { requestConfirmDialog } from "~/confirmDialog";
 import { isElectron } from "~/env";
@@ -73,6 +71,7 @@ import { environmentIdsKey } from "~/state/environmentAtomList";
 import { useEnvironmentProviders } from "~/state/environments";
 import { usePrimaryManagedPolicy } from "~/state/managedPolicy";
 import { environmentUpdateStatesAtom } from "~/state/server";
+import { checkForDesktopUpdate } from "./checkForDesktopUpdate";
 import {
   clearBatchUpdateSuccess,
   clearServerUpdateOutcome,
@@ -691,28 +690,7 @@ export function UnifiedSidebarUpdateControl({
       setIsCheckAnimationLatched(true);
       setCheckAnimationKey((key) => key + 1);
     }
-    const appCheck = bridge
-      .checkForUpdate()
-      .then((result) => {
-        if (result.checked) return;
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Could not check for updates`,
-            description:
-              result.state.message ?? gt`Automatic updates are not available in this build.`,
-          }),
-        );
-      })
-      .catch((error) => {
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Could not check for updates`,
-            description: thrownErrorMessage(error, messages) ?? gt`Update check failed.`,
-          }),
-        );
-      });
+    const appCheck = checkForDesktopUpdate(bridge, messages);
     void Promise.allSettled([appCheck, checkProviderUpdates()]).then(() =>
       setIsManualCheckPending(false),
     );

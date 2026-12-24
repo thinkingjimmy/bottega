@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Share feedback for manual checks with the update center.
+import { checkForDesktopUpdate } from "~/bottega/sidebar/updates/checkForDesktopUpdate";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { type DesktopBridge, type DesktopUpdateState } from "@t3tools/contracts";
@@ -403,28 +405,8 @@ function SidebarUpdateControl({ placement }: { readonly placement: "sidebar" | "
       setIsCheckAnimationLatched(true);
       setCheckAnimationKey((key) => key + 1);
     }
-    const appCheck = bridge
-      .checkForUpdate()
-      .then((result) => {
-        if (result.checked) return;
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Could not check for updates`,
-            description:
-              result.state.message ?? gt`Automatic updates are not available in this build.`,
-          }),
-        );
-      })
-      .catch((error) => {
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Could not check for updates`,
-            description: thrownErrorMessage(error, messages) ?? gt`Update check failed.`,
-          }),
-        );
-      });
+    // bottega: Report check failures only to the user who requested the check.
+    const appCheck = checkForDesktopUpdate(bridge, messages);
     void Promise.allSettled([appCheck, checkProviderUpdates()]).then(() =>
       setIsManualCheckPending(false),
     );

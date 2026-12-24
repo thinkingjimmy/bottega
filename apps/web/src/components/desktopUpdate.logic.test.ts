@@ -28,6 +28,20 @@ const baseState: DesktopUpdateState = {
 };
 
 describe("desktop update button state", () => {
+  // bottega: Settings should explain track mismatches without exposing updater diagnostics.
+  it("keeps check diagnostics out of the tooltip and retains track guidance", () => {
+    const state: DesktopUpdateState = {
+      ...baseState,
+      status: "error",
+      errorContext: "check",
+      message: "Electron updater failed to check for updates on channel latest.",
+    };
+    expect(getDesktopUpdateButtonTooltip(state)).toBe("Could not check for updates");
+    expect(
+      getDesktopUpdateButtonTooltip({ ...state, trackMismatch: { buildChannel: "nightly" } }),
+    ).toContain("Nightly");
+  });
+
   it("explains a restart refused because the downloaded version changed", () => {
     const result = {
       accepted: false,

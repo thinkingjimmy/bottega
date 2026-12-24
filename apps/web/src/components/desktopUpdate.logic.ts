@@ -186,6 +186,8 @@ export function getDesktopUpdateButtonTooltip(
         }),
       );
     }
+    // bottega: Keep the updater's channel diagnostic out of the settings tooltip.
+    if (state.errorContext === "check") return resolve(msg("Could not check for updates"));
     return state.message ?? resolve(msg("Update failed"));
   }
   if (state.status === "manual") return resolve(msg("Manual update required"));
