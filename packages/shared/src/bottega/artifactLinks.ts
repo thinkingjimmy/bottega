@@ -23,7 +23,9 @@ export function proseLinkMatches(text: string, windowsDrivePaths?: boolean) {
   const matches = absoluteFilePathMatches(text, windowsDrivePaths);
   if (!text.includes("open-artifact")) return matches;
   for (const { 0: path, index } of text.matchAll(bareArtifact)) {
-    if (parseOpenArtifactHref(path)) matches.push({ index, path });
+    if (parseOpenArtifactHref(path)) {
+      matches.push({ index, path, href: path, isDrivePath: false });
+    }
   }
   return matches.sort((a, b) => a.index - b.index);
 }
