@@ -1,6 +1,6 @@
 /**
  * [INPUT]: All group members, their layout, and the current keyboard focus.
- * [OUTPUT]: Shelf and conversation commands for all members of the group.
+ * [OUTPUT]: Shelf and conversation commands, including the result of removing a member by drag or menu.
  * [POS]: Shared group operations, independent of individual ChatView lifetimes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -162,7 +162,7 @@ export function useGroupWorkspaceActions(input: {
           candidate.environmentId === targetRef.environmentId &&
           candidate.id === targetRef.threadId,
       ) ?? null;
-    if (member) void setThreadGroups(ungrouped([member]));
+    return member ? setThreadGroups(ungrouped([member])) : Promise.resolve(false);
   };
   const visibleThreadKeys = new Set(
     layout.visibleColumnKeys.flatMap((key) => {

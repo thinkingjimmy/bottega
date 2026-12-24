@@ -40,6 +40,8 @@ import {
   threadDropLifecycle,
 } from "../threads/threadOrder";
 import { getThreadListOrderedSection } from "../threads/threadList";
+// bottega: Removing a conversation can leave one member in its group.
+import { setThreadGroups } from "../threads/threadGroupActions";
 import { threadCanArchive } from "./threadArchive";
 import { resolveThreadTitleRename } from "../threads/thread-title-rename";
 import { useStableCallback } from "../../lib/useStableCallback";
@@ -209,6 +211,8 @@ function useThreadActionExecutor(
       }
       onSucceeded?.(result.value);
       if (action === "archive" || action === "delete") {
+        // bottega: Only a confirmed removal can dissolve the group.
+        if (thread.group) await setThreadGroups({ thread, removedBy: action });
         for (const kind of ["settle", "snooze", "pin"]) ThreadUndo.invalidate(kind, key);
       }
       if (action === "archive" || action === "unarchive" || action === "delete") {

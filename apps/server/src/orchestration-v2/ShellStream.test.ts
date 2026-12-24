@@ -473,6 +473,8 @@ describe("omitOlderSettledShells", () => {
           settledAt: null,
         });
         const old = row("old", 30);
+        // bottega: Removing a member must count conversations beyond the settled page.
+        const grouped = row("grouped", 32, { group: { id: "launch", name: "Launch" } });
         const moved = row("thread:import:moved", 35);
         // Hidden from thread lists: neither counted nor among the 25 newest.
         const step = (id: string, settledDaysAgo: number) =>
@@ -486,7 +488,16 @@ describe("omitOlderSettledShells", () => {
           });
         // "late-step" is newer than the 25th listed thread, but not among the 25 newest settled.
         const steps = [step("new-step", 0), step("late-step", 2.35), step("old-step", 30)];
-        const all = [...newest, ...steps, old, moved, remoteParent, remoteChildParent, idleChild];
+        const all = [
+          ...newest,
+          ...steps,
+          old,
+          grouped,
+          moved,
+          remoteParent,
+          remoteChildParent,
+          idleChild,
+        ];
         const { snapshot } = yield* loadSubscriberShellSnapshot({
           sql,
           listShellIndex: Effect.succeed(
@@ -496,6 +507,7 @@ describe("omitOlderSettledShells", () => {
               snoozedUntil: null,
               mayBeLive: false,
               hasRemoteTasks: thread.id.startsWith("remote-"),
+              grouped: thread.group != null,
             })),
           ),
           readThreads: (threadIds) =>
@@ -514,13 +526,16 @@ describe("omitOlderSettledShells", () => {
         expect(snapshot.threads.map((thread) => thread.id)).toEqual([
           ...newest.map((thread) => thread.id),
           "new-step",
+          "grouped",
           "thread:import:moved",
           "remote-parent",
           "remote-child-parent",
         ]);
-        expect(snapshot.olderSettled?.counts).toEqual([{ projectId: "project-a", count: 3 }]);
+        expect(snapshot.olderSettled?.counts).toEqual([{ projectId: "project-a", count: 4 }]);
         // Trimming full shells, as the HTTP snapshot does, keeps the same rows.
-        expect(omit(all).threads.map((thread) => thread.id)).toContain("thread:import:moved");
+        expect(omit(all).threads.map((thread) => thread.id)).toEqual(
+          expect.arrayContaining(["grouped", "thread:import:moved"]),
+        );
       }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
   );
 });

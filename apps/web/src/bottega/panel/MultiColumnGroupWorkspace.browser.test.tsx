@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnWorkspaceShell, MultiColumnChatColumn/Header components, real useRightPanelStore, and zero-mock AtomRegistry snapshots.
- * [OUTPUT]: Tests conversation order, draft retention, shared shelf, resize and per-thread tools.
+ * [OUTPUT]: Tests mixed column reordering, draft retention, shelf motion, resize and per-thread tools.
  * [POS]: Zero-mock browser test coverage for Multi-column × Thread Groups workspace engine.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -416,6 +416,113 @@ it("retains reordered drafts through hiding, maximizing, reopening and removing 
     await expect.element(column(b)).not.toBeInTheDocument();
     await expect.element(column(a).getByRole("button", { name: "Hide Alpha" })).toBeDisabled();
     await expect.element(draft).toHaveValue("Review the launch");
+  } finally {
+    registry.dispose();
+  }
+});
+
+it("moves the actual conversation to its chip and restores it without shifting the far edge", async () => {
+  await page.viewport(1440, 900);
+  resetStores();
+  const registry = createGroupTestRegistry([a, b]);
+  try {
+    await using screen = await render(<View registry={registry} members={[a, b]} />);
+    const left = column(a).element();
+    const right = column(b).element();
+    const canvas = left.closest<HTMLElement>("[data-multi-column-group]")!;
+    const start = left.getBoundingClientRect();
+    const sibling = right.getBoundingClientRect();
+    const animations = () => [canvas, left, right].flatMap((node) => node.getAnimations());
+    const seek = (fraction: number) => {
+      for (const animation of animations()) {
+        animation.pause();
+        animation.currentTime = Number(animation.effect!.getComputedTiming().endTime) * fraction;
+      }
+      return left.getBoundingClientRect();
+    };
+
+    await userEvent.click(column(a).getByRole("button", { name: "Hide Alpha" }));
+    expect(seek(0).width).toBeCloseTo(start.width, 0);
+    const chip = screen.getByRole("button", { name: a.title, exact: true });
+    const lifted = seek(0.12);
+    expect(lifted.width).toBeLessThan(start.width);
+    expect(lifted.top + lifted.height / 2).toBeCloseTo(start.top + start.height / 2, 0);
+    expect(right.getBoundingClientRect().left).toBeCloseTo(sibling.left, 0);
+    const mid = seek(0.55);
+    expect(mid.width).toBeLessThan(lifted.width);
+    expect(mid.width).toBeGreaterThan(chip.element().getBoundingClientRect().width);
+    expect(mid.top + mid.height / 2).toBeLessThan(start.top + start.height / 2);
+    expect(right.getBoundingClientRect().left).toBeLessThan(sibling.left);
+    expect(Math.abs(right.getBoundingClientRect().right - sibling.right)).toBeLessThan(1);
+    for (const animation of animations()) animation.finish();
+    await expect.element(column(a)).not.toBeVisible();
+
+    const origin = chip.element().getBoundingClientRect();
+    await userEvent.click(chip);
+    const restored = seek(0);
+    expect(restored.left + restored.width / 2).toBeCloseTo(origin.left + origin.width / 2, 0);
+    expect(restored.height).toBeCloseTo(origin.height, 0);
+    expect(seek(0.4).width).toBeGreaterThan(origin.width);
+    for (const animation of animations()) animation.finish();
+    await vi.waitFor(() => expect(left.hasAttribute("data-shelf-flight")).toBe(false));
+    expect(left.getBoundingClientRect().width).toBeCloseTo(start.width, 0);
+  } finally {
+    registry.dispose();
+  }
+});
+
+it("slides only crossed conversations and keeps a dragged tool's editor mounted", async () => {
+  await page.viewport(1800, 900);
+  resetStores();
+  const registry = createGroupTestRegistry([a, b, c]);
+  try {
+    await using screen = await render(<View registry={registry} members={[a, b, c]} />);
+    useRightPanelStore.getState().open(ref(a), "files");
+    const files = groupToolColumnKey(ref(a), "container:files");
+    await vi.waitFor(() => expect(visible()).toEqual([id(a), id(b), id(c), files]));
+    const editor = screen.getByTestId("card-input-files");
+    await userEvent.fill(editor, "Keep this draft");
+    const input = editor.element();
+    const card = input.closest<HTMLElement>("[data-multi-column-card]")!;
+    const grip = card.querySelector<HTMLElement>("[data-multi-column-drag-handle]")!;
+    await vi.waitFor(() => expect(card.closest("[data-multi-column-transitioning]")).toBeNull());
+    const tracks = [column(a).element(), column(b).element(), column(c).element(), card];
+    const initial = tracks.map((track) => track.getBoundingClientRect());
+    const point = (type: string, rect: DOMRect) => {
+      grip.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          isPrimary: true,
+          pointerId: 1,
+          button: 0,
+          buttons: type === "pointerup" ? 0 : 1,
+          clientX: rect.x + rect.width / 2,
+          clientY: rect.y + rect.height / 2,
+        }),
+      );
+    };
+    point("pointerdown", grip.getBoundingClientRect());
+    point("pointermove", initial[1]!);
+    await vi.waitFor(() => {
+      for (const [index, dest] of [0, 2, 3].entries()) {
+        const rect = tracks[index]!.getBoundingClientRect();
+        expect(rect.x).toBeCloseTo(initial[dest]!.x, 0);
+        expect(rect.height).toBe(initial[index]!.height);
+        expect(rect.width).toBeCloseTo(initial[index]!.width, 0);
+      }
+      expect(card.getBoundingClientRect().height).toBeLessThan(initial[3]!.height / 2);
+    });
+    // Retreat one divider and release before the neighbors finish reversing.
+    point("pointermove", initial[2]!);
+    point("pointerup", initial[2]!);
+    await vi.waitFor(() => {
+      expect(visible()).toEqual([id(a), id(b), files, id(c)]);
+      expect(card.hasAttribute("data-column-drag")).toBe(false);
+      expect(card.getBoundingClientRect().x).toBeCloseTo(initial[2]!.x, 0);
+      expect(column(b).element().getBoundingClientRect().x).toBeCloseTo(initial[1]!.x, 0);
+    });
+    expect(editor.element()).toBe(input);
+    await expect.element(editor).toHaveValue("Keep this draft");
   } finally {
     registry.dispose();
   }

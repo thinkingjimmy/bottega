@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Conversation title, details control and column actions.
- * [OUTPUT]: Shared conversation controls for standalone and grouped columns.
+ * [OUTPUT]: Conversation controls shared by live columns and their drag previews.
  * [POS]: Multi-column workspace headers for regular and grouped conversations.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,6 +10,7 @@ import {
   EllipsisIcon,
   MaximizeIcon,
   MinimizeIcon,
+  ThreadDetailsIcon,
   Undo2Icon,
   UngroupIcon,
   XIcon,
@@ -19,7 +20,33 @@ import { useState, type ReactNode } from "react";
 import { Button } from "~/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { Toggle } from "~/components/ui/toggle";
 import { cn } from "~/lib/utils";
+
+const threadActionsClass = cn(
+  "flex shrink-0 items-center gap-0.5 transition-opacity duration-150 [-webkit-app-region:no-drag]",
+  "[&_[data-workspace-titlebar-controls]]:static! [&_[data-workspace-titlebar-controls]]:inset-auto [&_[data-workspace-titlebar-controls]]:h-auto",
+  // The details toggle keeps its minimum width even in the compact card header.
+  "[&_[data-thread-panel-toggle]_button]:size-6! [&_[data-thread-panel-toggle]_button]:rounded-md! [&_[data-thread-panel-toggle]_button]:p-0! [&_[data-thread-panel-toggle]_button]:text-muted-foreground [&_[data-thread-panel-toggle]_button]:hover:text-foreground [&_[data-thread-panel-toggle]_button[aria-pressed=true]]:text-foreground [&_[data-thread-panel-toggle]_svg]:size-3.5!",
+);
+
+export function MultiColumnThreadActionsPreview({ detailsOpen }: { detailsOpen: boolean }) {
+  return (
+    <div className={threadActionsClass}>
+      <span className="flex shrink-0" data-thread-panel-toggle>
+        <Toggle variant="ghost" size="sm" pressed={detailsOpen}>
+          <ThreadDetailsIcon className="size-4" />
+        </Toggle>
+      </span>
+      <Button variant="ghost-muted" size="icon-xs" render={<span />}>
+        <EllipsisIcon />
+      </Button>
+      <Button variant="ghost-muted" size="icon-xs" render={<span />}>
+        <XIcon />
+      </Button>
+    </div>
+  );
+}
 
 interface GroupThreadActions {
   readonly isSettled: boolean;
@@ -62,10 +89,7 @@ export function MultiColumnThreadActions({
     <div
       data-multi-column-thread-actions={columnId}
       className={cn(
-        "flex shrink-0 items-center gap-0.5 transition-opacity duration-150 [-webkit-app-region:no-drag]",
-        "[&_[data-workspace-titlebar-controls]]:static! [&_[data-workspace-titlebar-controls]]:inset-auto [&_[data-workspace-titlebar-controls]]:h-auto",
-        // Match the original SquareMenu thread details toggle to the card header's compact 24px / 14px control scale.
-        "[&_[data-thread-panel-toggle]_button]:size-6! [&_[data-thread-panel-toggle]_button]:rounded-md! [&_[data-thread-panel-toggle]_button]:p-0! [&_[data-thread-panel-toggle]_button]:text-muted-foreground [&_[data-thread-panel-toggle]_button]:hover:text-foreground [&_[data-thread-panel-toggle]_button[aria-pressed=true]]:text-foreground [&_[data-thread-panel-toggle]_svg]:size-3.5!",
+        threadActionsClass,
         // Every member's details should be discoverable before the user picks a column.
         quietUnfocused && (group ? "opacity-75" : "opacity-0"),
         "group-hover/mc-card:opacity-100 focus-within:opacity-100 has-[[aria-pressed=true]]:opacity-100",

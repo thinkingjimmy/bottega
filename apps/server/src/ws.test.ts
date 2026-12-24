@@ -1386,6 +1386,8 @@ it.live.each(["events", "changes", "live", "live-compact-deltas"] as const)(
                 ...row,
                 mayBeLive: row.activityRunStatus !== null,
                 hasRemoteTasks: false,
+                // bottega: Mirror the active group index.
+                grouped: row.group != null,
               })),
             ),
           readShellSnapshot: (options) =>

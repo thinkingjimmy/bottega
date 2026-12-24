@@ -62,6 +62,8 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn } from "~/lib/utils";
 import { refreshPreviewStreamAccess, usePreviewStreamAccess } from "~/state/previewStream";
 import { observeResize } from "~/lib/observeResize";
+// bottega: Keep the stream at the expanded viewport size while restoring from the shelf.
+import { browserStreamLayoutSize } from "../bottega/panel/browserSurfaceShelfMotion";
 
 export interface ServerBrowserHandle {
   readonly navigate: (url: string) => void;
@@ -530,7 +532,8 @@ export function ServerBrowserSurface(props: {
     };
     const measure = () => {
       timer = null;
-      const rect = element.getBoundingClientRect();
+      // bottega: A card transform changes the painted size without resizing the page.
+      const rect = browserStreamLayoutSize(element);
       if (rect.width < 1 || rect.height < 1) return;
       const size = { width: Math.round(rect.width), height: Math.round(rect.height) };
       const previous = sizeRef.current;

@@ -19,11 +19,8 @@ import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
-import {
-  dropThreadContext,
-  endThreadContextDrag,
-  moveThreadContextDrag as moveThreadContextDragGhost,
-} from "./chat/threadContextDrag";
+// bottega: A dragged thread can join a conversation or supply context to its composer.
+import { useSidebarThreadDrag } from "~/bottega/panel/ThreadGroupDrag";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 // bottega: Group and individual actions carry the same optional letter.
 import { chooseSnooze } from "~/bottega/snooze/chooseSnooze";
@@ -1057,9 +1054,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const regenerateThreadTitle = useOrchestrationCommand(threadEnvironment.regenerateTitle, {
     reportFailure: false,
   });
-  const setThreadGroup = useOrchestrationCommand(threadEnvironment.setGroup, {
-    reportFailure: false,
-  });
   const { copyToClipboard: copyPathToClipboard } = useCopyToClipboard<{ path: string }>({
     onError: (error) => {
       toastManager.add(
@@ -1535,6 +1529,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const threadByKey = multiColumnSidebar.threadByKey;
 
   const setThreadGroups = useSetThreadGroups();
+  // bottega: Keep the pointer sensor stable while the destination changes.
+  const {
+    move: moveThreadContextDragGhost,
+    end: endThreadContextDrag,
+    drop: dropThreadContext,
+    indicator: groupDropIndicator,
+  } = useSidebarThreadDrag(setThreadGroups);
   const {
     outlines,
     groupOutlines,
@@ -2172,7 +2173,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       groupDragThreads(dragKey)[0]?.group?.name ||
       (threadRef && readThreadShell(threadRef)?.title.trim()) ||
       gt`Thread`;
-    moveThreadContextDragGhost(point, { title, count: threads.length });
+    // bottega: Only a single ungrouped thread can be dropped onto a conversation.
+    moveThreadContextDragGhost(point, { title, count: threads.length }, threads);
     return true;
   };
   const dropThreadContextDrag = (point: { x: number; y: number }) => {
@@ -2188,7 +2190,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
     if (!pointerOutsideThreadList(point)) return false;
     restoreDragScroll();
-    dropThreadContext(point, contextDragThreads());
+    // bottega: The group write can outlive the pointer gesture.
+    void dropThreadContext(point, contextDragThreads());
     return true;
   };
   // useSensor memoizes options identity; fresh options rebuild DndContext and every sortable row.
@@ -2824,19 +2827,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         )
           return;
       }
-      if (group) {
-        await run(
-          setThreadGroup({
-            environmentId: activeThread.environmentId,
-            input: {
-              threadId: activeThread.id,
-              group: group.to,
-              expectedGroup: activeThread.group ?? null,
-            },
-          }),
-          gt`Failed to update the thread group`,
-        );
-      }
+      // bottega: A sidebar move can dissolve the old group just like a column drag.
+      if (group && !(await setThreadGroups([{ thread: activeThread, group: group.to }])))
+        setOptimisticDrop((current) => (current === drop ? null : current));
     })();
   };
   // bottega: Pass the whole choice through navigation and pending-state checks.
@@ -3768,6 +3761,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   return (
     <SidebarFolderDrop>
+      {/* bottega: Show the card and keep sidebar hover previews out of the way. */}
+      {groupDropIndicator}
       <SidebarChromeHeader isElectron={isElectron} />
       <SidebarContent
         ref={sidebarContentRef}

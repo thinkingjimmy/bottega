@@ -1,22 +1,12 @@
 /**
- * [INPUT]: Active thread panel state, optional group column, responsive breakpoint state, preview metadata, launcher actions, conversation children, and fallback right panel.
+ * [INPUT]: Thread panel state, group columns, shelf motion, sidebar drops, saved tool positions, responsive layout, preview metadata, launcher actions and conversation children.
  * [OUTPUT]: Unified Multi-column workspace hook (with effective-layout quota host sync, group-level stable layout engine, silent multi-column card focus tracking, single-card maximize/restore, and group actions), framing CSS constants, conversation column with shared thread header actions, header control, and MultiColumnWorkspaceShell hosting unified drag-and-drop resizable cards and the narrow-screen sheet under one stable tree.
  * [POS]: Single Bottega workspace shell entry point called by inherited ChatView.tsx when Labs Workspace layout is set to Multi-column.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  closestCenter,
-  DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type DraggableAttributes,
-} from "@dnd-kit/core";
-import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
-import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
-import { CSS, useCombinedRefs } from "@dnd-kit/utilities";
+import { DndContext, useDraggable, type DraggableAttributes } from "@dnd-kit/core";
+import { useCombinedRefs } from "@dnd-kit/utilities";
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -27,6 +17,7 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
+import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
 import { GripVerticalIcon, PanelRightOpenIcon } from "lucide-react";
 import {
@@ -46,6 +37,7 @@ import { openArtifactList } from "~/bottega/apps/appRpc";
 import { isVisiblePanel } from "~/bottega/featureVisibility";
 import { dockFloatingPreviewInPanel } from "~/components/preview/agentOpenedPreviews";
 import { Button } from "~/components/ui/button";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useClientSettings } from "~/hooks/useSettings";
 import type { ShortcutMatchContext } from "~/keybindings";
 import { observeResize } from "~/lib/observeResize";
@@ -65,13 +57,18 @@ import { environmentThreadShells } from "~/state/threads";
 import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
 import { type WarmPanelAppEntry } from "../apps/appPanelKeepAlive.logic";
 import { MultiColumnThreadActions } from "./MultiColumnThreadHeader";
+import { useColumnDrag } from "./ThreadGroupDrag";
+import type { useGroupWorkspaceActions } from "./useGroupWorkspaceActions";
+import { ReservedColumn, useReservedColumn } from "./ThreadGroupDragPreview";
 import { MultiColumnCardDeck } from "./MultiColumnCardDeck";
+import { SHELF_FLIGHT_CLASS } from "./multiColumnShelfMotion";
 import { useMultiColumnContainerSelection } from "./multiColumnContainerSelection";
 import {
   canRevealMultiColumnCard,
   deriveMultiColumnDeck,
   EMPTY_MULTI_COLUMN_DECK,
-  reorderMultiColumnSurfaces,
+  reorderMultiColumnColumnIds,
+  surfaceIdsInColumnOrder,
   type MultiColumnCard,
   type MultiColumnDeck,
 } from "./multiColumnDeck.logic";
@@ -140,6 +137,7 @@ export interface MultiColumnWorkspaceState {
   readonly deck: MultiColumnDeck;
   /** Logical ordered visible column IDs, shared by every member of a group. */
   readonly orderedColumnIds: readonly string[];
+  readonly saveChatPosition: (order: readonly string[]) => void;
   /** Currently rendered column IDs (1 item when a card is maximized, otherwise `orderedColumnIds`). */
   readonly renderedColumnIds: readonly string[];
   readonly chatVisible: boolean;
@@ -186,7 +184,7 @@ export interface MultiColumnWorkspaceShellProps {
  * reordering, hiding, or maximizing cards smoothly updates the same mounted card element without re-wrapping.
  */
 export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
-  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:[grid-column:var(--multi-column-chat-col,1)] [[data-multi-column-chat-hidden=true]>&]:hidden [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:rounded-xl [[data-multi-column-canvas=true]>&]:border [[data-multi-column-canvas=true]>&]:border-border/80 [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:border-border [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:shadow-sm/10 [[data-multi-column-canvas=true]>&]:bg-background [[data-multi-column-canvas=true]>&]:surface-grain [[data-multi-column-canvas=true]>&]:shadow-sm/5 [[data-multi-column-canvas=true]>&]:transition-[border-color,box-shadow] [[data-multi-column-canvas=true]>&]:duration-150 [[data-multi-column-canvas=true]>&[data-multi-column-focused=false]_[data-chat-header]_h2]:text-muted-foreground [[data-multi-column-canvas=true]>&[data-multi-column-focused=false]_[data-chat-header]_h2]:font-normal [[data-multi-column-canvas=true]>&_[data-chat-header]_h2]:transition-colors [[data-multi-column-canvas=true]>&_[data-chat-header]_h2]:duration-150";
+  "[[data-multi-column-canvas=true]>&]:row-start-2 [[data-multi-column-canvas=true]>&]:[grid-column:var(--multi-column-chat-col,2)] [[data-multi-column-chat-hidden=true]>&]:hidden [[data-multi-column-canvas=true]>&]:overflow-hidden [[data-multi-column-canvas=true]>&]:rounded-xl [[data-multi-column-canvas=true]>&]:border [[data-multi-column-canvas=true]>&]:border-border/80 [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:border-border [[data-multi-column-canvas=true]>&[data-multi-column-focused=true]]:shadow-sm/10 [[data-multi-column-canvas=true]>&]:bg-background [[data-multi-column-canvas=true]>&]:surface-grain [[data-multi-column-canvas=true]>&]:shadow-sm/5 [[data-multi-column-canvas=true]>&]:transition-[border-color,box-shadow] [[data-multi-column-canvas=true]>&]:duration-150 [[data-multi-column-canvas=true]>&[data-multi-column-focused=false]_[data-chat-header]_h2]:text-muted-foreground [[data-multi-column-canvas=true]>&[data-multi-column-focused=false]_[data-chat-header]_h2]:font-normal [[data-multi-column-canvas=true]>&_[data-chat-header]_h2]:transition-colors [[data-multi-column-canvas=true]>&_[data-chat-header]_h2]:duration-150";
 
 /**
  * Switches ChatView's header into a compact card header while the Multi-column top shelf owns the
@@ -195,7 +193,7 @@ export const MULTI_COLUMN_CHAT_COLUMN_CLASS =
 export const MULTI_COLUMN_CHAT_HEADER_CLASS =
   "[[data-multi-column-workspace=active]_&]:h-10! [[data-multi-column-workspace=active]_&]:min-h-10! [[data-multi-column-workspace=active]_&]:gap-1.5 [[data-multi-column-workspace=active]_&]:pl-2.5! [[data-multi-column-workspace=active]_&]:pr-2.5! [[data-multi-column-workspace=active]_&]:[-webkit-app-region:no-drag]";
 
-const DRAG_MODIFIERS = [restrictToHorizontalAxis];
+const BeforeChatSchema = Schema.Array(Schema.String);
 
 const EMPTY_SIDE_CHATS: ReadonlyArray<EnvironmentThreadShell> = [];
 const EMPTY_SIDE_CHATS_ATOM = Atom.make(EMPTY_SIDE_CHATS);
@@ -229,18 +227,18 @@ interface MultiColumnChatColumnContextValue {
 
 const MultiColumnChatColumnContext = createContext<MultiColumnChatColumnContextValue | null>(null);
 
-type SortableListeners = ReturnType<typeof useSortable>["listeners"];
+type DragListeners = ReturnType<typeof useDraggable>["listeners"];
 
 interface ChatDragHandleBinding {
   readonly attributes: DraggableAttributes;
-  readonly listeners: SortableListeners;
+  readonly listeners: DragListeners;
 }
 
 const MultiColumnChatDragHandleContext = createContext<ChatDragHandleBinding | null>(null);
 
 const ignoreColumnRef = () => {};
 
-function MultiColumnSortableChatColumn({
+function MultiColumnDraggableChatColumn({
   chatColumn,
   className,
   style,
@@ -253,7 +251,7 @@ function MultiColumnSortableChatColumn({
   const effectivelyHidden =
     propHidden === true ||
     (chatColumn.cardsActive && (!chatColumn.visible || chatColumn.hiddenByMaximize));
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef } = useDraggable({
     id: chatColumn.columnId,
     disabled:
       !chatColumn.cardsActive ||
@@ -273,8 +271,6 @@ function MultiColumnSortableChatColumn({
           order: chatColumn.visualOrder,
           gridRow: 2,
           gridColumn: chatColumn.gridColumn,
-          transform: CSS.Translate.toString(transform),
-          transition,
         }
       : style;
 
@@ -288,6 +284,8 @@ function MultiColumnSortableChatColumn({
           chatColumn.groupMode && !effectivelyHidden ? chatColumn.columnId : undefined
         }
         data-multi-column-card-category={chatColumn.groupMode ? "group-thread" : undefined}
+        data-shelf-column={chatColumn.groupMode ? chatColumn.columnId : undefined}
+        inert={effectivelyHidden || rest.inert}
         hidden={effectivelyHidden}
         data-multi-column-focused={
           chatColumn.cardsActive && !effectivelyHidden
@@ -324,8 +322,8 @@ function MultiColumnSortableChatColumn({
         className={cn(
           className,
           chatColumn.cardsActive && "group/mc-card",
+          chatColumn.groupMode && SHELF_FLIGHT_CLASS,
           effectivelyHidden && "hidden",
-          chatColumn.cardsActive && isDragging && "z-40 opacity-90 shadow-md",
         )}
         style={mergedStyle}
       >
@@ -345,7 +343,7 @@ export function MultiColumnChatColumn(props: ComponentPropsWithoutRef<"div">) {
   if (!chatColumn) {
     return <div {...props} />;
   }
-  return <MultiColumnSortableChatColumn {...props} chatColumn={chatColumn} />;
+  return <MultiColumnDraggableChatColumn {...props} chatColumn={chatColumn} />;
 }
 
 /**
@@ -498,9 +496,7 @@ function multiColumnWorkspaceContainerProps(
       gridTemplateRows: shelfActive
         ? `${MULTI_COLUMN_TOP_SHELF_HEIGHT} minmax(0, 1fr)`
         : "0px minmax(0, 1fr)",
-      gridTemplateColumns: shelfActive
-        ? buildMultiColumnGridTemplateColumns(fractions)
-        : "minmax(0, 1fr)",
+      gridTemplateColumns: buildMultiColumnGridTemplateColumns(shelfActive ? fractions : [1]),
       ...(chatGridColumn !== undefined
         ? ({ "--multi-column-chat-col": String(chatGridColumn) } as CSSProperties)
         : {}),
@@ -608,9 +604,17 @@ export function useMultiColumnWorkspace(input: {
     sideChatThreadIds,
   });
 
+  // Tool order lives in the panel store. Only their position relative to chat is local to this layout.
+  const [beforeChat, setBeforeChat] = useLocalStorage(
+    `bottega.multiColumnBeforeChat.${threadKey}`,
+    [],
+    BeforeChatSchema,
+  );
+  const tools = deck.visibleCards.map((card) => card.id);
   const orderedColumnIds = member?.orderedColumnIds ?? [
+    ...tools.filter((id) => beforeChat.includes(id)),
     MULTI_COLUMN_CHAT_COLUMN_ID,
-    ...deck.visibleCards.map((card) => card.id),
+    ...tools.filter((id) => !beforeChat.includes(id)),
   ];
   const columnId = member?.columnId ?? MULTI_COLUMN_CHAT_COLUMN_ID;
   const { maximizedColumnId, renderedColumnIds, toggleMaximizeColumn, clearMaximize } =
@@ -642,6 +646,11 @@ export function useMultiColumnWorkspace(input: {
     previewSessions: mergedPreviewSessions,
     deck,
     orderedColumnIds,
+    saveChatPosition(order) {
+      const left = order.slice(0, order.indexOf(MULTI_COLUMN_CHAT_COLUMN_ID));
+      const hidden = deck.minimizedCards.filter(({ id }) => beforeChat.includes(id));
+      setBeforeChat([...left, ...hidden.map(({ id }) => id)]);
+    },
     renderedColumnIds,
     maximizedColumnId,
     chatVisible: orderedColumnIds.includes(columnId),
@@ -799,7 +808,6 @@ function MultiColumnWorkspaceDeckSlot(props: {
   readonly deck: MultiColumnDeck;
   readonly compactSheet: boolean;
   readonly sheetOpen: boolean;
-  readonly externalDndContext: boolean;
   readonly visualOrderById: ReadonlyMap<string, number>;
   readonly layoutRevision: number;
   readonly previewServerEpoch?: string | null | undefined;
@@ -812,7 +820,6 @@ function MultiColumnWorkspaceDeckSlot(props: {
   readonly onCloseSheet?: (() => void) | undefined;
   readonly onCloseSurface: (surface: RightPanelSurface) => void;
   readonly onCloseSelectedSurfaces: (surfaces: ReadonlyArray<RightPanelSurface>) => void;
-  readonly onReorderSurfaces: (orderedSurfaceIds: readonly string[]) => void;
   readonly warmAppEntries?: ReadonlyArray<WarmPanelAppEntry> | undefined;
   readonly renderCardSurface: (input: {
     readonly surface: RightPanelSurface;
@@ -844,7 +851,12 @@ function MultiColumnWorkspaceDeckSlot(props: {
       ? [...props.deck.mountedCards, ...parkedAppCards]
       : props.deck.mountedCards;
 
-  if (effectiveMountedCards.length === 0 && !(props.compactSheet && props.sheetOpen)) return null;
+  if (
+    effectiveMountedCards.length === 0 &&
+    props.deck.minimizedCards.length === 0 &&
+    !(props.compactSheet && props.sheetOpen)
+  )
+    return null;
 
   const activeCardId =
     props.deck.visibleCards.find(
@@ -882,16 +894,15 @@ function MultiColumnWorkspaceDeckSlot(props: {
   return (
     <MultiColumnCardDeck
       threadRef={props.threadRef}
-      surfaces={props.surfaces}
       allCards={props.deck.allCards}
       visibleCards={props.deck.visibleCards}
+      minimizedCards={props.deck.minimizedCards}
       mountedCards={effectiveMountedCards}
       activeCardId={activeCardId}
       focusedColumnId={props.focusedColumnId}
       shelfActive={props.deck.shelfActive}
       compactSheet={props.compactSheet}
       sheetOpen={props.sheetOpen}
-      externalDndContext={props.externalDndContext}
       visualOrderById={props.visualOrderById}
       totalVisibleColumns={props.workspace.orderedColumnIds.length}
       groupMode={props.workspace.groupMode}
@@ -920,7 +931,6 @@ function MultiColumnWorkspaceDeckSlot(props: {
       }}
       onCloseCard={handleCloseCard}
       onToggleMaximizeCard={props.workspace.toggleMaximizeColumn}
-      onReorderSurfaces={props.onReorderSurfaces}
       renderSurface={({ card, active, hidden, parked, threadRef: cardThreadRef, layoutVersion }) =>
         props.renderCardSurface({
           surface: card.surface,
@@ -1067,16 +1077,13 @@ export function MultiColumnWorkspaceShell({
       if (threadRef) useRightPanelStore.getState().reorderSurfaces(threadRef, orderedIds);
     });
 
-  const handleUnifiedDragEnd = (event: DragEndEvent) => {
-    const overId = event.over?.id;
-    if (typeof overId !== "string" || typeof event.active.id !== "string") return;
-    const orderedIds = reorderMultiColumnSurfaces(
-      workspace.surfaces,
-      workspace.deck.visibleCards,
-      event.active.id,
-      overId,
+  const reorder = (from: string, to: string) => {
+    const next = reorderMultiColumnColumnIds(orderedColumnIds, from, to);
+    if (!next) return;
+    workspace.saveChatPosition(next);
+    handleReorderSurfaces(
+      surfaceIdsInColumnOrder(workspace.surfaces, workspace.deck.visibleCards, next),
     );
-    if (orderedIds) handleReorderSurfaces(orderedIds);
   };
 
   const chatColumnContextValue = chatColumnContext({
@@ -1111,7 +1118,6 @@ export function MultiColumnWorkspaceShell({
           deck={workspace.deck}
           compactSheet={workspace.compactSheet}
           sheetOpen={rightPanelOpen}
-          externalDndContext={true}
           visualOrderById={visualOrderById}
           layoutRevision={member?.layoutRevision ?? layoutRevision}
           previewServerEpoch={previewServerEpoch}
@@ -1124,7 +1130,6 @@ export function MultiColumnWorkspaceShell({
           onCloseSheet={onCloseSheet}
           onCloseSurface={onCloseSurface}
           onCloseSelectedSurfaces={onCloseSelectedSurfaces}
-          onReorderSurfaces={handleReorderSurfaces}
           warmAppEntries={warmAppEntries}
           renderCardSurface={renderCardSurface}
         />
@@ -1177,10 +1182,7 @@ export function MultiColumnWorkspaceShell({
       maximizedColumnId={workspace.maximizedColumnId}
       weightsById={perThreadWeightsById}
       minimizedCardIds={workspace.deck.minimizedCards.map((card) => card.id)}
-      sortableItems={
-        workspace.cardsActive ? workspace.deck.visibleCards.map((card) => card.id) : []
-      }
-      onDragEnd={handleUnifiedDragEnd}
+      onReorder={reorder}
       onCommitWeights={(weights) => {
         if (threadKey) setMultiColumnWeights(threadKey, weights, retainColumnIds);
       }}
@@ -1218,8 +1220,9 @@ export function MultiColumnCanvas(props: {
   maximizedColumnId: string | null;
   weightsById: Readonly<Record<string, number>>;
   minimizedCardIds: readonly string[];
-  sortableItems: string[];
-  onDragEnd: (event: DragEndEvent) => void;
+  groupActions?: ReturnType<typeof useGroupWorkspaceActions>;
+  removingColumn?: boolean;
+  onReorder: (from: string, to: string) => void;
   onCommitWeights: (weights: Readonly<Record<string, number>>) => void;
   onResetWeights: () => void;
   onTransitionSettled: () => void;
@@ -1229,24 +1232,21 @@ export function MultiColumnCanvas(props: {
 }) {
   const {
     scope: threadKey,
-    columnIds: renderedColumnIds,
-    shelfActive,
+    columnIds,
     weightsById,
     containerRef,
-    sortableItems,
-    onDragEnd: handleUnifiedDragEnd,
     onCommitWeights: commitColumnWeights,
     onResetWeights: resetColumnWeights,
     minimizedCardIds,
   } = props;
   const isMaximized = props.maximizedColumnId !== null;
-  const fractions = isMaximized ? [1] : resolveMultiColumnFractions(renderedColumnIds, weightsById);
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 6 },
-    }),
-  );
-
+  const { toolSlot, ...drag } = useColumnDrag(props.onReorder, props.groupActions);
+  const reserved = useReservedColumn(threadKey, props.groupId, columnIds) ?? toolSlot;
+  const reordering = reserved?.action === "reorder";
+  const renderedColumnIds = reserved && !reordering ? [...columnIds, reserved.columnId] : columnIds;
+  const shelfActive = props.shelfActive || reserved !== null;
+  const fractions =
+    isMaximized && !reserved ? [1] : resolveMultiColumnFractions(renderedColumnIds, weightsById);
   const { shellRef, ghostHostRef } = useMultiColumnTransition({
     threadKey,
     cardsActive: props.cardsActive,
@@ -1294,22 +1294,22 @@ export function MultiColumnCanvas(props: {
       data-multi-column-chat-hidden={props.chatHidden ? "true" : undefined}
       data-multi-column-maximized={props.maximizedColumnId ?? undefined}
       data-multi-column-workspace={props.cardsActive ? (shelfActive ? "active" : "idle") : "sheet"}
-      className={container.className}
+      className={cn(
+        container.className,
+        (props.removingColumn || reordering) &&
+          "cursor-grabbing [&_iframe]:pointer-events-none [&_webview]:pointer-events-none [&_[data-multi-column-card]]:transition-none!",
+      )}
       style={container.style}
     >
       {props.shelf}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        modifiers={DRAG_MODIFIERS}
-        onDragEnd={handleUnifiedDragEnd}
-      >
-        <SortableContext items={sortableItems} strategy={horizontalListSortingStrategy}>
-          {props.children}
-        </SortableContext>
-      </DndContext>
+      {reserved && <ReservedColumn preview={reserved} ids={columnIds} />}
+      <DndContext {...drag}>{props.children}</DndContext>
 
-      {shelfActive && threadKey !== null && !isMaximized && renderedColumnIds.length > 1
+      {!reserved &&
+      props.shelfActive &&
+      threadKey !== null &&
+      !isMaximized &&
+      renderedColumnIds.length > 1
         ? renderedColumnIds
             .slice(0, -1)
             .map((leftId, gapIndex) => (

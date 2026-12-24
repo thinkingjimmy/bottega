@@ -29,6 +29,8 @@ import {
   threadFollowsConnection,
   threadRuntimeIsActive,
 } from "./models.ts";
+// bottega: A group can contain members hidden by display preferences.
+import { createGroupMembershipShellsAtom } from "../bottega/threadGroupMembership.ts";
 import { createListedThreadGroupsCache } from "./threadGroups.ts";
 import { hiddenThreadKeys, NO_HIDDEN_THREADS } from "./threadTagFilter.ts";
 import { type EnvironmentCatalogState, enabledEnvironmentIds } from "./connections.ts";
@@ -1153,6 +1155,13 @@ export function createEnvironmentThreadShellAtoms(input: {
     Atom.withLabel("environment-thread-shell-list"),
   );
 
+  // bottega: Reconcile only groups visible in full across machines.
+  const groupMembershipShellsAtom = createGroupMembershipShellsAtom(
+    input,
+    threadShellsAtom,
+    movedThreadCopyKeys,
+  );
+
   // Point reads and threadShellsAtom stay complete, so code that asks whether a thread
   // exists (outboxes, drafts, removals) never mistakes a hidden thread for a missing one.
   let previousHiddenThreadKeys: ReadonlySet<string> = NO_HIDDEN_THREADS;
@@ -1404,6 +1413,8 @@ export function createEnvironmentThreadShellAtoms(input: {
     environmentThreadRefsByProjectAtom,
     threadRefsAtom,
     threadShellsAtom,
+    // bottega: Membership checks require a complete list.
+    groupMembershipShellsAtom,
     visibleThreadShellsAtom,
     hiddenThreadKeysAtom,
     anyEnvironmentHidingAtom,

@@ -109,10 +109,26 @@ describe("v2 thread shell lists", () => {
 
     registry.set(threadGroupsEnabledAtom(remoteEnvironmentId), false);
     expect(groups()).toEqual([group, null]);
+    // bottega: A stored member on the other machine still prevents dissolution.
+    const candidates = () =>
+      registry.get(threads.groupMembershipShellsAtom)?.filter((thread) => thread.group);
+    expect(candidates()).toEqual([]);
     expect(registry.get(threads.threadShellAtom(remoteRef))?.group ?? null).toBeNull();
 
     registry.set(threadGroupsEnabledAtom(remoteEnvironmentId), true);
     expect(groups()).toEqual([group, group]);
+    expect(candidates()).toHaveLength(2);
+  });
+
+  // bottega: A cached machine can be missing the member that keeps a group alive.
+  it("does not decide group membership from a partially connected list", () => {
+    const { registry, threads, shellStateAtom } = makeHarness([environmentId, remoteEnvironmentId]);
+    const remote = shellStateAtom(remoteEnvironmentId);
+    const live = registry.get(remote);
+    registry.set(remote, { ...live, status: "cached" });
+    expect(registry.get(threads.groupMembershipShellsAtom)).toBeNull();
+    registry.set(remote, live);
+    expect(registry.get(threads.groupMembershipShellsAtom)).toHaveLength(2);
   });
 
   it("hides a moved thread's copy only once its continuation is known to be archived or deleted", () => {
@@ -162,6 +178,10 @@ describe("v2 thread shell lists", () => {
     };
     const dispose = registry.mount(threads.navigationThreadShellsAtom);
     try {
+      // bottega: A handoff still represents one conversation for membership changes.
+      expect(registry.get(threads.groupMembershipShellsAtom)?.map((thread) => thread.id)).toEqual([
+        continuationId,
+      ]);
       // A listed continuation leaves the copy to list-level deduplication, which honours scopes.
       expect(ids(threads.quietThreadShellsAtom)).toEqual([
         "thread-left-behind",

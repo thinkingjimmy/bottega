@@ -1,18 +1,18 @@
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { randomUUID } from "../lib/utils";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
 import {
   searchableThreadGroups,
   threadGroupSearch,
 } from "@t3tools/client-runtime/state/thread-groups";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
+// bottega: Share group changes with drag, archive and delete actions.
+import { useSetThreadGroups } from "../bottega/panel/useSetThreadGroups";
 import type { ThreadGroup } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT } from "gt-react";
 import { ListTreeIcon } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { create } from "zustand";
@@ -23,8 +23,7 @@ import {
   useThreadShells,
   useDelegatedUnderParent,
 } from "../state/entities";
-import { environmentThreadShells, threadEnvironment } from "../state/threads";
-import { useOrchestrationCommand } from "../state/use-orchestration-command";
+import { environmentThreadShells } from "../state/threads";
 import { textDirection } from "../textDirection";
 import { Button } from "./ui/button";
 import { DialogWindow } from "./DialogWindow";
@@ -38,7 +37,6 @@ import {
   DialogFooter,
 } from "./ui/dialog";
 import { Input } from "./ui/input";
-import { toastManager } from "./ui/toast";
 import { ThreadGroupIcon } from "./ProjectFavicon";
 
 // The full Lucide set loads only when a group is edited.
@@ -91,35 +89,8 @@ export function joinableGroups(threads: readonly Thread[]): ThreadGroup[] | null
     .filter((group) => threads.some((thread) => thread.group?.id !== group.id));
 }
 
-/**
- * Moves threads into or out of groups, each on its own environment. A thread that changed group
- * since the caller read it keeps its newer group.
- */
-export function useSetThreadGroups() {
-  const gt = useGT();
-  const m = useMessages();
-  const setGroup = useOrchestrationCommand(threadEnvironment.setGroup, { reportFailure: false });
-  return async (changes: readonly GroupChange[]) => {
-    const results = await Promise.all(
-      changes.map(({ thread, group }) =>
-        setGroup({
-          environmentId: thread.environmentId,
-          input: { threadId: thread.id, group, expectedGroup: thread.group ?? null },
-        }),
-      ),
-    );
-    const failed = results.find((result) => result._tag === "Failure");
-    if (failed) {
-      toastManager.add({
-        type: "error",
-        title: gt`Some threads could not be updated`,
-        description:
-          thrownErrorMessage(squashAtomCommandFailure(failed), m) ??
-          gt`Check the connection and try again.`,
-      });
-    }
-  };
-}
+// bottega: Keep the existing menu entry point for group edits.
+export { useSetThreadGroups };
 
 const searchableGroupsAtom = Atom.make((get) =>
   searchableThreadGroups(get(environmentThreadShells.listedThreadGroupsAtom)),

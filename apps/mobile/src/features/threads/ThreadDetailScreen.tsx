@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The active thread, workspace layout, and composer and activity state.
- * [OUTPUT]: The conversation feed and its composer, status, and background stop controls.
+ * [OUTPUT]: The conversation's moving canvas and its stationary composer, status, and background stop controls.
  * [POS]: Renders both live conversations and drafts in the thread outlet.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -1976,7 +1976,7 @@ function ThreadDetailBody(
           onTouchEnd={handleFeedTouchEnd}
           onTouchCancel={handleFeedTouchCancel}
         >
-          <View pointerEvents="none" className="absolute inset-0 bg-thread-canvas" />
+          {/* bottega: Move the canvas with its feed so the old conversation stays visible. */}
           <RenderErrorBoundary
             key={selectedThreadKey}
             resetKeys={[props.threadCwd]}

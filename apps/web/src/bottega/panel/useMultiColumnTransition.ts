@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Multi-column layout state (threadKey, cardsActive, shelfActive, columnIds, fractions, minimizedCardIds) and settled callback.
- * [OUTPUT]: useMultiColumnTransition hook returning shell/ghost refs and coordinating interruptible WAAPI CSS Grid shrink/expand, shelf reveal, card entrance, and exit ghost animations.
+ * [OUTPUT]: Interruptible grid and shelf transitions for conversations and tool cards.
  * [POS]: Drives layout motion for MultiColumnWorkspaceShell without causing extra React re-renders or touching App iframe DOM nodes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,13 +21,16 @@ import {
   type MultiColumnExitGhost,
   type MultiColumnLayoutSnapshot,
 } from "./multiColumnMotion.logic";
+import { animateColumnShelf, measureColumnShelf } from "./multiColumnShelfMotion";
 
 interface StoredLayoutSnapshot extends MultiColumnLayoutSnapshot {
+  readonly shelf: ReturnType<typeof measureColumnShelf>;
   readonly fractions: readonly number[];
   readonly rootFontSizePx: number;
 }
 
 interface ActiveTransition {
+  readonly clearShelf: () => void;
   readonly generation: number;
   readonly container: HTMLDivElement;
   readonly ghostHost: HTMLSpanElement | null;
@@ -137,6 +140,7 @@ function stopActiveTransition(
   activeTransitionRef.current = null;
   generationRef.current += 1;
   active.removeResizeListener();
+  active.clearShelf();
   for (const animation of active.animations) {
     animation.onfinish = null;
     animation.oncancel = null;
@@ -249,18 +253,17 @@ export function useMultiColumnTransition(input: {
           metricsBeforeCancel.computed.gridTemplateColumns,
         );
         const liveRowTracks = parseGridTrackPixels(metricsBeforeCancel.computed.gridTemplateRows);
-        const requiredTrackCount = prev.columnIds.length * 2 - 1;
+        const requiredTrackCount = prev.columnIds.length * 2 + 1;
         let columnWidthsPx: Readonly<Record<string, number>> = prev.columnWidthsPx;
         let gutterWidthsPx: readonly number[] = prev.gutterWidthsPx;
-        // Adding or restoring a card mid-animation can append implicit grid tracks beyond the
-        // animated explicit tracks, so read the previous columns from the leading tracks.
+        // Read the leading gap and the old columns, ignoring any implicit tracks appended on restore.
         if (requiredTrackCount > 0 && liveColTracks.length >= requiredTrackCount) {
           const liveWidths: Record<string, number> = {};
           const liveGutters: number[] = [];
           for (let index = 0; index < prev.columnIds.length; index += 1) {
-            liveWidths[prev.columnIds[index]!] = liveColTracks[index * 2] ?? 0;
+            liveWidths[prev.columnIds[index]!] = liveColTracks[index * 2 + 1] ?? 0;
             if (index < prev.columnIds.length - 1) {
-              liveGutters.push(liveColTracks[index * 2 + 1] ?? 0);
+              liveGutters.push(liveColTracks[index * 2 + 2] ?? 0);
             }
           }
           columnWidthsPx = liveWidths;
@@ -268,6 +271,7 @@ export function useMultiColumnTransition(input: {
         }
         effectivePrev = {
           ...prev,
+          columnOffsetPx: liveColTracks[0] ?? 0,
           shelfHeightPx: liveRowTracks[0] ?? prev.shelfHeightPx,
           paddingTopPx: metricsBeforeCancel.paddingTopPx,
           paddingLeftPx: metricsBeforeCancel.paddingLeftPx,
@@ -325,8 +329,8 @@ export function useMultiColumnTransition(input: {
     const nextPaddingTopPx = metrics.paddingTopPx;
     const computedNextTracks = parseGridTrackPixels(metrics.computed.gridTemplateColumns);
     const nextGutterPx =
-      columnIds.length > 1 && computedNextTracks.length >= 2 && computedNextTracks[1]! > 0
-        ? computedNextTracks[1]!
+      columnIds.length > 1 && computedNextTracks.length >= 3 && computedNextTracks[2]! > 0
+        ? computedNextTracks[2]!
         : metrics.remMetrics.gutterPx;
     const nextWidths = computeColumnWidthsFromFractions(
       columnIds,
@@ -336,6 +340,7 @@ export function useMultiColumnTransition(input: {
     );
 
     const nextSnapshot: StoredLayoutSnapshot = {
+      shelf: measureColumnShelf(container),
       threadKey,
       cardsActive,
       shelfActive,
@@ -354,6 +359,7 @@ export function useMultiColumnTransition(input: {
     prevSnapshotRef.current = nextSnapshot;
 
     if (
+      !prev ||
       effectivePrev === null ||
       durationMs <= 0 ||
       container.dataset.multiColumnResizing === "true" ||
@@ -370,6 +376,13 @@ export function useMultiColumnTransition(input: {
 
     setTransitionMarkers(container, plan.shelfTransition === "enter");
 
+    const shelf = animateColumnShelf({
+      canvas: container,
+      plan,
+      previous: prev.shelf,
+      current: nextSnapshot.shelf,
+      duration: durationMs,
+    });
     const containerAnim = container.animate(
       [
         {
@@ -383,10 +396,7 @@ export function useMultiColumnTransition(input: {
           paddingTop: plan.toPaddingTop,
         },
       ],
-      {
-        duration: durationMs,
-        easing: MULTI_COLUMN_TRANSITION_EASING,
-      },
+      shelf.gridTiming,
     );
     animations.push(containerAnim);
 
@@ -406,6 +416,7 @@ export function useMultiColumnTransition(input: {
     }
 
     for (const cardId of plan.enteringCardIds) {
+      if (shelf.cards.has(cardId)) continue;
       const cardEl = container.querySelector<HTMLElement>(
         `[data-multi-column-card="${escapeAttributeValue(cardId)}"]`,
       );
@@ -433,6 +444,7 @@ export function useMultiColumnTransition(input: {
       ghostHost.replaceChildren();
       const ghostDuration = Math.max(1, Math.round(durationMs * 0.65));
       for (const ghost of plan.exitingGhosts) {
+        if (shelf.cards.has(ghost.id)) continue;
         const ghostEl = createGhostElement(container.ownerDocument, ghost);
         ghostHost.append(ghostEl);
         if (typeof ghostEl.animate === "function") {
@@ -470,6 +482,7 @@ export function useMultiColumnTransition(input: {
     };
 
     activeTransitionRef.current = {
+      clearShelf: shelf.clear,
       generation,
       container,
       ghostHost,
@@ -481,6 +494,7 @@ export function useMultiColumnTransition(input: {
       if (activeTransitionRef.current?.generation !== generation) return;
       activeTransitionRef.current = null;
       removeResizeListener();
+      shelf.clear();
       for (const animation of animations) {
         animation.onfinish = null;
         animation.oncancel = null;

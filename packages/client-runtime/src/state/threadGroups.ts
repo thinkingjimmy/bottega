@@ -10,6 +10,13 @@ import {
 import type { EnvironmentThreadShell } from "./models.ts";
 import type { ThreadListSection } from "./threadList.ts";
 
+// bottega: All clients dissolve a group after a move leaves one member.
+export {
+  applyThreadGroupChanges,
+  type ThreadGroupChange,
+  type ThreadGroupUpdate,
+} from "../bottega/threadGroupMembership.ts";
+
 type Grouped = { readonly group?: ThreadGroup | null | undefined };
 
 export function threadGroupIcons(threads: readonly Listed[]) {

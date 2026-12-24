@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The active group route and the conversation that owns keyboard focus.
- * [OUTPUT]: A transient command target for thread-specific actions outside the grid.
+ * [OUTPUT]: A command target for actions outside the grid and a return target after dissolution.
  * [POS]: Connects the group workspace to the command palette and global shortcuts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -44,6 +44,10 @@ export function readThreadCommandTarget(router: AnyRouter) {
     if (threadRef) return { kind: "server" as const, threadRef };
   }
   return resolveThreadRouteTarget(params);
+}
+
+export function focusRemainingGroupMember(groupId: string, key: string) {
+  if (useGroupFocus.getState()?.groupId === groupId) focusGroupMember(groupId, key);
 }
 
 export function useGroupFocusTarget(groupId: string | undefined) {

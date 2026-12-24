@@ -506,6 +506,23 @@ async function growPanel(screen: Awaited<ReturnType<typeof renderSurface>>["scre
 }
 
 describe("ServerBrowserSurface frame cap", () => {
+  // bottega: A preview can reconnect while its card is still growing from the shelf.
+  it("requests the full page size while a card is scaling up", async () => {
+    setup();
+    using _timers = fakeTimers({ shouldAdvanceTime: true });
+    const { screen } = await renderSurface("you");
+    await using _screen = screen;
+    screen.container.dataset.shelfFlight = "restore";
+    screen.container.style.transform = "scale(0.25)";
+
+    await growPanel(screen);
+
+    expect(mocks.setFrameCap).toHaveBeenCalledWith(
+      Math.round(800 * devicePixelRatio),
+      Math.round(600 * devicePixelRatio),
+    );
+  });
+
   it("keeps its stream connection, and the control it holds, when the panel grows", async () => {
     setup();
     using _timers = fakeTimers({ shouldAdvanceTime: true });

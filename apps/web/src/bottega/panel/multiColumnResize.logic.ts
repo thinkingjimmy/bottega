@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Ordered visible column IDs, persisted per-thread or group column weights, drag deltas, and container dimensions.
- * [OUTPUT]: Proportional column fractions, adjacent-pair resize clamping, CSS Grid template/track helpers, and a bounded localStorage-backed column weights store.
+ * [OUTPUT]: Proportional column fractions, resize clamping, grid tracks with outer spacers, and stored column weights.
  * [POS]: Pure layout math and lightweight persistence for dragging gaps between Labs Multi-column cards.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -251,16 +251,17 @@ export function resizeAdjacentMultiColumns(input: {
 }
 
 export function buildMultiColumnGridTemplateColumns(fractions: readonly number[]): string {
-  if (fractions.length <= 1) return "minmax(0, 1fr)";
-  return fractions
+  // The two edge tracks hold space for departing columns while the shelf spans the entire grid.
+  const tracks = (fractions.length > 1 ? fractions : [1])
     .map((fraction) => `minmax(0, ${Number(fraction.toFixed(6))}fr)`)
     .join(` ${MULTI_COLUMN_GUTTER_CSS} `);
+  return `0px ${tracks} 0px`;
 }
 
 export function multiColumnCardGridColumn(visualOrder: number): number {
-  return visualOrder * 2 + 1;
+  return visualOrder * 2 + 2;
 }
 
 export function multiColumnGutterGridColumn(gapIndex: number): number {
-  return (gapIndex + 1) * 2;
+  return multiColumnCardGridColumn(gapIndex) + 1;
 }

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnGroupContext and local thread visit timestamps from useUiStateStore.
- * [OUTPUT]: MultiColumnGroupStatusChips rendering at most 3 ordered off-canvas status chips (single-click or aggregate Popover with active/settled history sections).
+ * [OUTPUT]: Off-canvas thread chips and the destination of each hidden or settled conversation.
  * [POS]: Lives in the left zone of MultiColumnTopShelf beside MultiColumnGroupHeaderPill.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -26,6 +26,7 @@ import {
   type MultiColumnGroupChipMember,
 } from "./multiColumnGroupChips.logic";
 import type { MultiColumnGroupContext } from "./multiColumnGroupTypes";
+import { threadShelfChipRef } from "./multiColumnShelfMotion";
 
 export interface MultiColumnGroupStatusChipsProps {
   readonly groupContext: MultiColumnGroupContext;
@@ -219,6 +220,7 @@ function AggregateGroupChip({
             type="button"
             data-multi-column-group-chip={bucket.bucket}
             data-multi-column-group-chip-mode="aggregate"
+            ref={threadShelfChipRef(bucket)}
             aria-label={chipAriaLabel}
             className={cn(
               "flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium text-foreground shadow-xs/5 transition-colors data-popup-open:border-border data-popup-open:bg-background focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
@@ -381,6 +383,7 @@ export function MultiColumnGroupStatusChips({ groupContext }: MultiColumnGroupSt
                   type="button"
                   data-multi-column-group-chip={bucket.bucket}
                   data-multi-column-group-chip-mode="single"
+                  ref={threadShelfChipRef(bucket)}
                   onClick={() => groupContext.onOpenGroupThread(item.thread)}
                   className={cn(
                     "flex h-7 max-w-44 min-w-0 shrink cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium text-foreground shadow-xs/5 transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
