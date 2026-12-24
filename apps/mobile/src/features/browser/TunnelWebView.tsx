@@ -1,5 +1,7 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { requireNativeView } from "expo";
+// bottega: Display a prefetched cover while the editor loads.
+import { Image } from "expo-image";
 import { useEffect, useRef, type Ref } from "react";
 import {
   Platform,
@@ -14,6 +16,8 @@ import {
   prewarmPreviewTunnel,
   resolvePreviewTunnelAccessRequest,
 } from "../apps/artifacts/previewTunnelBridge";
+// bottega: Coordinate user navigation with the foreground artifact preloader.
+import { useRecentArtifactView } from "../apps/artifacts/recentArtifactSessions";
 
 export interface TunnelNavigation {
   readonly url: string;
@@ -44,6 +48,8 @@ const NativeTunnelWebView = requireNativeView<
     readonly url: string;
     // bottega: Shared session key for zero-reload native WebView reparenting across pane and fullscreen.
     readonly sessionKey?: string;
+    // bottega: Suspend a mounted editor without interrupting another environment's proxy.
+    readonly parked?: boolean;
     // bottega: Multi-frame injected script, verified origin, and page-to-native message bridge for Open Artifact collaboration.
     readonly injectedJavaScript?: string;
     readonly bridgeAllowedOrigin?: string;
@@ -70,6 +76,10 @@ export function TunnelWebView({
   environmentId,
   url,
   sessionKey,
+  // bottega: A hidden load yields to any interactive preview.
+  preload = false,
+  // bottega: Only supplied by an in-place parking host.
+  parked,
   injectedJavaScript,
   bridgeAllowedOrigin,
   ref,
@@ -85,6 +95,10 @@ export function TunnelWebView({
   readonly url: string;
   // bottega: Shared session key for zero-reload native WebView reparenting across pane and fullscreen.
   readonly sessionKey?: string;
+  // bottega: Speculative views never count as user visits.
+  readonly preload?: boolean;
+  // bottega: Hidden editors have no foreground tunnel or bridge activity.
+  readonly parked?: boolean | undefined;
   // bottega: Multi-frame injected script, verified origin, and page-to-native message callback for Open Artifact collaboration.
   readonly injectedJavaScript?: string;
   readonly bridgeAllowedOrigin?: string;
@@ -95,6 +109,8 @@ export function TunnelWebView({
    * `unsupported` means this device's webview cannot route localhost at all.
    */
   readonly onLoadError: (failure: {
+    // bottega: Retry must discard the exact revision that failed.
+    readonly nativeSessionKey?: string;
     readonly url: string;
     readonly unsupported: boolean;
     readonly description: string;
@@ -115,11 +131,13 @@ export function TunnelWebView({
   readonly onScrollDirection?: (direction: "up" | "down") => void;
 }) {
   const scrollY = useRef(0);
+  // bottega: Reuse the verified page across artifact entry points.
+  const recent = useRecentArtifactView(environmentId, url, sessionKey, preload, parked);
   // bottega: Push fresh tunnel access and pre-warm the multiplexed socket whenever a TunnelWebView mounts for an environment.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- triggers an imperative native pre-warm side effect when the target environment changes
   useEffect(() => {
-    prewarmPreviewTunnel(environmentId);
-  }, [environmentId]);
+    if (!parked) prewarmPreviewTunnel(environmentId);
+  }, [environmentId, parked]);
   // Styling goes on a plain View: a native view from `requireNativeView` ignores className.
   return (
     <View {...props}>
@@ -128,7 +146,10 @@ export function TunnelWebView({
         ref={ref}
         environmentId={environmentId}
         url={url}
-        {...(sessionKey ? { sessionKey } : {})}
+        // bottega: Native page identity includes the authenticated session and content revision.
+        {...(recent.nativeKey ? { sessionKey: recent.nativeKey } : {})}
+        // bottega: A missing prop preserves the normal navigation lifecycle.
+        {...(parked !== undefined ? { parked } : {})}
         // bottega: Scope Open Artifact bridge script injection and message forwarding to the verified origin.
         {...(injectedJavaScript ? { injectedJavaScript } : {})}
         {...(bridgeAllowedOrigin ? { bridgeAllowedOrigin } : {})}
@@ -136,27 +157,53 @@ export function TunnelWebView({
         onAccessRequest={({ nativeEvent }) => {
           void resolvePreviewTunnelAccessRequest(environmentId, nativeEvent.requestId, onAccess);
         }}
-        onNavigationChange={({ nativeEvent }) => onNavigationChange(nativeEvent)}
-        // bottega: Forward verified page bridge messages from native WebView to React Native.
+        // bottega: Only a loaded artifact is eligible for instant reopening.
+        onNavigationChange={({ nativeEvent }) => {
+          recent.onNavigation(nativeEvent);
+          if (!parked) onNavigationChange(nativeEvent);
+        }}
+        // bottega: Only park a page once its editor reports that it has loaded.
         {...(onPageMessage
-          ? { onPageMessage: ({ nativeEvent }) => onPageMessage(nativeEvent.data) }
+          ? {
+              onPageMessage: ({ nativeEvent }) => {
+                // bottega: Ignore late bridge actions from a hidden page.
+                if (parked) return;
+                recent.onMessage(nativeEvent.data);
+                onPageMessage(nativeEvent.data);
+              },
+            }
           : {})}
         onPageScroll={({ nativeEvent }) => {
           const down = nativeEvent.y > 0 && nativeEvent.y > scrollY.current;
           scrollY.current = nativeEvent.y;
           onScrollDirection?.(down ? "down" : "up");
         }}
-        onLoadError={({ nativeEvent }) =>
+        // bottega: Discard failed pages.
+        onLoadError={({ nativeEvent }) => {
+          recent.onFailure();
+          if (parked) return;
           onLoadError({
+            ...(recent.nativeKey ? { nativeSessionKey: recent.nativeKey } : {}),
             url: nativeEvent.url,
             // The view reports a setup failure with no URL and code -1, before any page loads.
             unsupported: nativeEvent.code === -1 && nativeEvent.url === "",
             description: nativeEvent.description,
             debug: nativeEvent.debug,
             cause: TUNNEL_FAILURE_CAUSES.find((cause) => cause === nativeEvent.cause),
-          })
-        }
+          });
+        }}
       />
+      {/* bottega: Use the local first screen until the verified editor is ready. */}
+      {recent.firstScreen ? (
+        <Image
+          source={{ uri: recent.firstScreen }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+          contentFit="contain"
+          contentPosition="top"
+          accessible={false}
+        />
+      ) : null}
     </View>
   );
 }

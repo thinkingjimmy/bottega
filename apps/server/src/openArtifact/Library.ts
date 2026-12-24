@@ -357,6 +357,7 @@ export function toOpenArtifactSummary(
     createdAt: view.createdAt,
     updatedAt: view.updatedAt,
     openedAt: view.openedAt ?? null,
+    ...(view.contentAt ? { contentAt: view.contentAt } : {}),
     thumbnailUrl,
   };
 }

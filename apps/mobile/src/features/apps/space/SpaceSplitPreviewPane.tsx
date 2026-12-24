@@ -518,6 +518,7 @@ function SpaceSplitArtifactPreview(props: {
   const [openingStreamed, setOpeningStreamed] = useState(false);
 
   const sessionKey = spaceArtifactItemKey(environmentId, artifactId);
+  const failedSession = useRef<string | undefined>(undefined);
   const bridgeToken = getOrCreateArtifactBridgeToken(sessionKey);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- boots the selected Open Artifact on the host daemon whenever the active split selection has no cached loopback URL
@@ -635,7 +636,7 @@ function SpaceSplitArtifactPreview(props: {
               accessibilityRole="button"
               onPress={() => {
                 openGuard.invalidate();
-                disposePreviewTunnelSession(sessionKey);
+                disposePreviewTunnelSession(failedSession.current ?? sessionKey);
                 evictSpaceSplitArtifactUrl(itemKey);
                 onRetry();
               }}
@@ -696,6 +697,7 @@ function SpaceSplitArtifactPreview(props: {
           setUnsupported(failure.description);
           return;
         }
+        failedSession.current = failure.nativeSessionKey;
         setLoadFailed(true);
       }}
     />

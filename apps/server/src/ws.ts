@@ -83,6 +83,8 @@ import {
   AuthAccessStreamError,
   type AuthAccessStreamEvent,
   AuthOrchestrationOperateScope,
+  // bottega: Only tunnel-capable sessions receive the artifact preload address.
+  AuthPreviewOperateScope,
   AuthTerminalOperateScope,
   AuthProvidersManageScope,
   AuthSettingsWriteScope,
@@ -4597,6 +4599,10 @@ const layerWsRpc = (
             knownWorkspaces,
             git: gitVcs,
             currentSessionId,
+            // bottega: Keep the preview origin out of read-only catalogs.
+            allowPreviewHints:
+              currentSession.scopes.includes(AuthPreviewOperateScope) &&
+              currentSession.scopes.includes(AuthTerminalOperateScope),
           }),
           // bottega: Dispatch project move RPCs with explicit session identity enforcement.
           ...makeProjectMoveWsHandlers({

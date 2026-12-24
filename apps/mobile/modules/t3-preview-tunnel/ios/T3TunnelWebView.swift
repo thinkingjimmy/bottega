@@ -17,6 +17,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
   private var environmentId: String?
   // bottega: Delegate session pooling, batched prop deferral, and live handoff state to BottegaTunnelWebViewHost.
   private let bottegaHost = BottegaTunnelWebViewHost()
+  // bottega: A parked editor retains its WebKit layer, without focus or media playback.
+  var parked: Bool { bottegaHost.parked }
   // bottega: Delegate multi-frame script injection and message bridging to BottegaTunnelPageBridge.
   private let bottegaBridge = BottegaTunnelPageBridge()
   private var pendingUrl: String?
@@ -54,6 +56,16 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
   }
   func commitProps() { if let envId = bottegaHost.commitProps() { setEnvironment(envId) } }
 
+  // bottega: Resume the existing editor in place, or recover normally after eviction.
+  func setPreviewParked(_ value: Bool) {
+    bottegaHost.setParked(value, owner: self, webView: webView, onResume: reportNavigation)
+  }
+
+  // bottega: A terminated parked renderer must not leave a blank editor in the pool.
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    BottegaTunnelWebViewPool.shared.webViewWebContentProcessDidTerminate(webView)
+  }
+
   // bottega: Detach this host when another host acquires the shared pooled WKWebView.
   func detachPooledWebViewForHandoff() {
     bottegaBridge.detach()
@@ -76,7 +88,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     BottegaTunnelWebViewHost.scheduleReleaseOnDeinit(sessionKey: bottegaHost.currentSessionKey)
   }
 
-  private func attachWebView() {
+  // bottega: The pool can finish a deferred handoff once the previous host releases the editor.
+  func attachWebView() {
     guard webView == nil, let proxyPort, let environmentId else { return }
     // bottega: Acquire an existing live WKWebView for sessionKey as a zero-reload handoff.
     if let acquired = bottegaHost.acquireForHandoff(
@@ -100,6 +113,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
       reportNavigation()
       return
     }
+    // bottega: Never start a background navigation for an empty parked host.
+    guard !parked else { return }
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = T3EnvironmentProxy.forEnvironment(environmentId)
       .store(proxyPort: proxyPort)

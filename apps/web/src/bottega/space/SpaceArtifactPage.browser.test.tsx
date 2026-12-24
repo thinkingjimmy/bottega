@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SpaceArtifactPage and settled-thread artifact notice rendered with mocked RPC, preview, and embedded ChatView.
- * [OUTPUT]: Browser tests for Space Ask agent routing (active/none/settled/archived), single anchored 2-item popover, multi-tab anti-nesting, fromSpace back link, and settled-thread toast.
+ * [OUTPUT]: Browser tests for Space Ask agent routing (active/none/settled/archived), single anchored 2-item popover, live tab revisits, multi-tab anti-nesting, fromSpace back link, and settled-thread toast.
  * [POS]: Covers Space × Open Artifact workbench collaboration interactions in real Chromium.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -334,6 +334,7 @@ vi.mock("../apps/appRpc", async () => {
   return {
     runAppCommand: mocks.runAppCommand,
     openOpenArtifact: cmd("openOpenArtifact"),
+    activateOpenArtifact: cmd("activateOpenArtifact"),
     setOpenArtifactToolbar: cmd("setOpenArtifactToolbar"),
     resolveOpenArtifactChat: cmd("resolveOpenArtifactChat"),
     updateOpenArtifact: cmd("updateOpenArtifact"),
@@ -569,8 +570,21 @@ it("expands 3rd-column Chat via canvas Ask agent without header duplication, sup
   await expect.element(page.getByTestId(`embedded-chat-${activeThreadId}`)).toBeVisible();
 
   // Switching to Secondary Deck keeps Chat stable; triggering Ask agent on Secondary Deck switches Chat to thread-second.
+  mocks.runAppCommand.mockClear();
   await userEvent.click(page.getByRole("tab", { name: "Secondary Deck" }));
   await expect.element(page.getByTestId(`embedded-chat-${activeThreadId}`)).toBeVisible();
+  await vi.waitFor(() => {
+    expect(mocks.runAppCommand).toHaveBeenCalledWith(
+      registry,
+      expect.objectContaining({ id: "activateOpenArtifact" }),
+      { environmentId: envId, input: { id: secondaryArtifactId, tabId: "tab-second" } },
+    );
+  });
+  expect(mocks.runAppCommand).not.toHaveBeenCalledWith(
+    registry,
+    expect.objectContaining({ id: "openOpenArtifact" }),
+    expect.anything(),
+  );
   registry.set(
     mocks.changeAtom!,
     AsyncResult.success<OpenArtifactChanged>({

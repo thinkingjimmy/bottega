@@ -43,6 +43,8 @@ import {
   openArtifactOnMobile,
   resolveArtifactOpenStrategy,
 } from "../../apps/artifacts/artifactOpenMode.logic";
+// bottega: Open previously verified cards immediately.
+import { presentResolvedCard, recentCards } from "../../apps/artifacts/recentArtifactSessions";
 import { prewarmPreviewTunnel } from "../../apps/artifacts/previewTunnelBridge";
 
 type Selection = NonNullable<
@@ -121,16 +123,18 @@ export function ArtifactPreviewLink(props: {
       source,
       inInspector,
       strategy,
+      // bottega: Resolve the host in parallel with a live local page.
+      recentCards,
       resolveArtifact,
       openPreview: open,
       openLocalPreview,
+      // bottega: Reuse the retained editor after dismissing the inspector sheet.
       openLocalPreviewFullScreen: (params) =>
-        presentRoute(() =>
-          navigation.navigate("ThreadLocalPreview", {
-            ...params,
-            sessionKey: artifactPreviewSessionKey(params.environmentId, params.artifact),
-          }),
-        ),
+        presentRoute(() => {
+          const sessionKey = artifactPreviewSessionKey(params.environmentId, params.artifact);
+          if (presentResolvedCard(params.environmentId, params.artifact, params.url)) return;
+          navigation.navigate("ThreadLocalPreview", { ...params, sessionKey });
+        }),
       openBrowserPreview: (params) =>
         presentRoute(() => navigation.navigate("ThreadBrowserPreview", params)),
       onBeforeNavigate: () => Keyboard.dismiss(),

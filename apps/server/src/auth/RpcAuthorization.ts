@@ -237,6 +237,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.openArtifactsDelete]: AuthOrchestrationOperateScope,
   [WS_METHODS.openArtifactsRestore]: AuthOrchestrationOperateScope,
   [WS_METHODS.openArtifactsOpen]: AuthPreviewOperateScope,
+  // bottega: Match the existing preview operations.
+  [WS_METHODS.openArtifactsActivate]: AuthPreviewOperateScope,
   [WS_METHODS.openArtifactsSetToolbar]: AuthPreviewOperateScope,
   [WS_METHODS.openArtifactsResolveChat]: AuthOrchestrationOperateScope,
   [WS_METHODS.openArtifactsSubscribe]: AuthOrchestrationReadScope,

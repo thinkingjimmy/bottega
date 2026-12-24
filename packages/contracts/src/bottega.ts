@@ -1658,6 +1658,7 @@ export const OpenArtifactSummary = Schema.Struct({
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
   openedAt: Schema.NullOr(IsoDateTime),
+  contentAt: Schema.optionalKey(Schema.String),
   thumbnailUrl: Schema.NullOr(Schema.String),
 });
 export type OpenArtifactSummary = typeof OpenArtifactSummary.Type;
@@ -1669,6 +1670,12 @@ export type OpenArtifactListInput = typeof OpenArtifactListInput.Type;
 
 export const OpenArtifactListResult = Schema.Struct({
   artifacts: Schema.Array(OpenArtifactSummary),
+  mobilePreview: Schema.optionalKey(
+    Schema.Struct({
+      origin: Schema.String,
+      desktop: Schema.optionalKey(Schema.Struct({ id: OpenArtifactId, openedAt: IsoDateTime })),
+    }),
+  ),
 });
 export type OpenArtifactListResult = typeof OpenArtifactListResult.Type;
 
@@ -1954,6 +1961,12 @@ export const OpenArtifactOpenInput = Schema.Struct({
   spaceToolbar: Schema.optionalKey(SpaceArtifactToolbarConfigSchema),
 });
 export type OpenArtifactOpenInput = typeof OpenArtifactOpenInput.Type;
+
+export const OpenArtifactActivateInput = Schema.Struct({
+  id: OpenArtifactId,
+  tabId: PreviewTabId,
+});
+export type OpenArtifactActivateInput = typeof OpenArtifactActivateInput.Type;
 
 export const OpenArtifactSetToolbarInput = Schema.Struct({
   id: OpenArtifactId,

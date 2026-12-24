@@ -12,6 +12,7 @@ import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
+  createRecentCards,
   artifactRefForBrowserTab,
   openArtifactOnMobile,
   resolveArtifactOpenStrategy,
@@ -169,6 +170,57 @@ describe("shouldAutoFallbackArtifactToStreamedBrowser", () => {
 });
 
 describe("openArtifactOnMobile", () => {
+  it("dismisses a mismatched card without closing a later selection", async () => {
+    const url = "http://127.0.0.1:41234/a/art_0123456789";
+    let visible: string | null = null;
+    const cards = createRecentCards(
+      () => "session",
+      () => {
+        visible = "cached";
+        return () => {
+          if (visible === "cached") visible = null;
+        };
+      },
+    );
+    const open = (
+      resolveArtifact: () => Promise<AsyncResult.Success<PreviewResolveArtifactResult, never>>,
+    ) =>
+      openArtifactOnMobile({
+        environmentId: ENV_ID,
+        panelThreadId: PARENT_THREAD_ID,
+        source: { threadId: SIDE_THREAD_ID, itemId: ITEM_ID },
+        inInspector: false,
+        strategy: "device-resolve",
+        recentCards: cards,
+        resolveArtifact,
+        openPreview: vi.fn(),
+        openLocalPreview: () => {
+          visible = "confirmed";
+        },
+        openLocalPreviewFullScreen: vi.fn(),
+        openBrowserPreview: vi.fn(),
+      });
+    const verify = () => open(async () => AsyncResult.success({ url }));
+    await verify();
+    expect(visible).toBe("confirmed");
+    const first = Promise.withResolvers<AsyncResult.Success<PreviewResolveArtifactResult, never>>();
+    const opening = open(() => first.promise);
+    expect(visible).toBe("cached");
+    first.resolve(AsyncResult.success({ url: "http://127.0.0.1:41234/a/art_9876543210" }));
+    await opening;
+    expect(visible).toBeNull();
+    await verify();
+    expect(visible).toBe("confirmed");
+    const second =
+      Promise.withResolvers<AsyncResult.Success<PreviewResolveArtifactResult, never>>();
+    const reopening = open(() => second.promise);
+    expect(visible).toBe("cached");
+    visible = "next";
+    second.reject(new Error("Access revoked"));
+    await reopening;
+    expect(visible).toBe("next");
+  });
+
   it("resolves directly, carries the artifact ref, and opens full-screen from inspector-hosted threads", async () => {
     const resolveArtifact = vi.fn(async () =>
       AsyncResult.success({ url: "http://127.0.0.1:41234/a/art_0123456789" }),

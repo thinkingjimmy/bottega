@@ -34,6 +34,7 @@ export const {
   updateOpenArtifact,
   deleteOpenArtifact,
   restoreOpenArtifact,
+  activateOpenArtifact,
   openOpenArtifact,
   setOpenArtifactToolbar,
   resolveOpenArtifactChat,

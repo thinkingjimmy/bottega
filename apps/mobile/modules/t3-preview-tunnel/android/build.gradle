@@ -15,7 +15,11 @@ android {
 }
 
 dependencies {
+  // bottega: Cover editor handoffs and renderer recovery on the JVM.
+  testImplementation 'junit:junit:4.13.2'
   implementation project(':expo-modules-core')
+  // bottega: Route React touches to the editor only after it becomes active.
+  implementation 'com.facebook.react:react-android'
   implementation "androidx.webkit:webkit:${rootProject.ext.has('webkitVersion') ? rootProject.ext.get('webkitVersion') : '1.14.0'}"
   implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 }

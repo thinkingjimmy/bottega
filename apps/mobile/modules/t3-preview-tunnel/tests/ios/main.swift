@@ -1,5 +1,5 @@
 // [INPUT]: T3SocksListener and BottegaTunnelWebSocketSession compiled against a local loopback WebSocket server.
-// [OUTPUT]: Verifies WebSocket open handling without an extra ping/pong RTT, host rewriting, and refusal classification.
+// [OUTPUT]: Verifies parked artifact presentation, WebSocket open handling, host rewriting, and refusal classification.
 // [POS]: Native Swift test suite for the iOS preview tunnel SOCKS5 proxy.
 // [PROTOCOL]: Update this header when making changes.
 
@@ -17,6 +17,46 @@ func check(_ passed: Bool, _ message: String) {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
   }
+}
+
+MainActor.assumeIsolated {
+  let page = "http://127.0.0.1:9876/a/art_0123456789"
+  let preload = URL(string: "http://t3lo.test:9876/a/art_0123456789?bottegaPreload=1")
+  check(BottegaTunnelPageBridge.matchesArtifact(preload, expected: page), "A preloaded editor should match its shell")
+  for other in [
+    "http://t3lo.test:9876/a/art_9876543210",
+    "http://t3lo.test:9877/a/art_0123456789",
+    "http://example.org:9876/a/art_0123456789",
+    "http://t3lo.test:9876/a/art_0123456789/other",
+  ] {
+    check(!BottegaTunnelPageBridge.matchesArtifact(URL(string: other), expected: page),
+      "A navigated editor must not be revealed")
+  }
+}
+
+do {
+  var surface = BottegaArtifactPresentation()
+  surface.commit(routeKey: "space", active: false)
+  check(!surface.request(routeKey: "chat"), "A different toolbar must not be revealed")
+  check(surface.request(routeKey: "space"), "A parked editor should accept the first tap")
+  check(!surface.request(routeKey: "space"), "A second tap must not schedule another frame")
+  surface.commit(routeKey: "chat", active: false)
+  surface.displayFrame(eligible: true)
+  check(surface.phase == .parked, "A covered route must discard its pending reveal")
+  check(surface.request(routeKey: "chat"), "The new route can request its own reveal")
+  surface.displayFrame(eligible: false)
+  check(surface.phase == .parked, "A handoff or eviction must cancel the reveal")
+  check(surface.request(routeKey: "chat"), "A canceled reveal should not block reopening")
+  surface.displayFrame(eligible: true)
+  check(surface.phase == .preview, "The first frame must not activate the editor")
+  surface.commit(routeKey: "chat", active: true)
+  check(surface.phase == .active, "React enables editor interaction")
+  surface.commit(routeKey: "chat", active: false)
+  check(surface.request(routeKey: "chat"), "A closed editor can be reopened")
+  surface.commit(routeKey: "chat", active: true)
+  surface.commit(routeKey: "chat", active: false)
+  surface.displayFrame(eligible: true)
+  check(surface.phase == .parked, "A late frame must never reopen a closed editor")
 }
 
 /// Minimal RFC 6455 WebSocket server that relays binary frames directly to a fixed HTTP reply

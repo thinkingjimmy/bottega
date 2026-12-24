@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Active environment, optional Open Artifact card ref, pane width/back state, tunnel failure state, and optional in-pane tab/browser switchers.
+ * [INPUT]: Active environment, optional Open Artifact card ref, pane width, visibility, and back state, tunnel failure state, and optional in-pane tab/browser switchers.
  * [OUTPUT]: Multi-tab, narrow-pane Back, and streamed-browser menu controls, EmptyState recovery action, and one-shot automatic fallback guarded against unmount, blur, and target changes.
  * [POS]: Connects LocalPreviewScreen to thread browser tab switching, narrow-pane chrome adaptation, and on-demand streamed Open Artifact tabs without crowding the inherited screen.
  * [PROTOCOL]: Update this header when making changes.
@@ -28,6 +28,7 @@ import {
   spaceArtifactsAtom,
 } from "../space/spaceAdapter";
 import { moveTargetFromSpaceItem } from "../space/spaceFolders.logic";
+import { spaceArtifactItemKey } from "../space/spaceScreen.logic";
 import type { SpaceMoveTarget } from "../space/spaceTypes";
 import type { LocalPreviewSpaceArtifact } from "./artifactCollaboration.logic";
 import {
@@ -54,6 +55,7 @@ export function useLocalPreviewArtifact(props: {
   readonly sessionKey?: string | undefined;
   readonly artifact: LocalPreviewArtifactRef | undefined;
   readonly spaceArtifact?: LocalPreviewSpaceArtifact | undefined;
+  readonly parked?: boolean | undefined;
   readonly inPane: boolean;
   readonly canGoBack: boolean;
   readonly onBack: () => void;
@@ -65,6 +67,8 @@ export function useLocalPreviewArtifact(props: {
   readonly onOpenBrowserTab?: (target: {
     readonly threadId: ThreadId;
     readonly tabId: string;
+    readonly spaceArtifact?: LocalPreviewSpaceArtifact;
+    readonly closeTabOnExit?: boolean;
   }) => void;
   readonly onSelectLocalPreview?: (target: {
     readonly url: string;
@@ -76,7 +80,7 @@ export function useLocalPreviewArtifact(props: {
   const resolveMessage = useMessages();
   const navigation = useNavigation();
   const route = useRoute();
-  const focused = useIsFocused();
+  const focused = useIsFocused() && !props.parked;
   const [paneWidth, setPaneWidth] = useState<number | null>(null);
   const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
   const canOperateSpace = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
@@ -88,11 +92,14 @@ export function useLocalPreviewArtifact(props: {
           entry.artifactId === props.spaceArtifact?.artifact.artifactId,
       ) ?? props.spaceArtifact.artifact)
     : null;
-  // Keep one token per pooled WebView sessionKey so pane maximize/collapse handoffs keep Shell and editor in sync.
+  // Space and chat can acquire the same live Shell, including its already injected editor.
+  const allowedTarget = resolveArtifactBridgeAllowedTarget(props.url);
+  const bridgeKey =
+    allowedTarget && props.sessionKey?.startsWith("artifact:")
+      ? spaceArtifactItemKey(props.environmentId, allowedTarget.shellPath.slice("/a/".length))
+      : props.sessionKey;
   const [fallbackToken] = useState(() => getOrCreateArtifactBridgeToken(undefined));
-  const bridgeToken = props.sessionKey
-    ? getOrCreateArtifactBridgeToken(props.sessionKey)
-    : fallbackToken;
+  const bridgeToken = bridgeKey ? getOrCreateArtifactBridgeToken(bridgeKey) : fallbackToken;
   const open = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const panelThreadId = props.artifact ? ThreadId.make(props.artifact.panelThreadId) : null;
   const { tabs } = useThreadServerBrowserTabs({
@@ -136,8 +143,8 @@ export function useLocalPreviewArtifact(props: {
       readonly closeTabOnExit: boolean;
     },
   ) => {
-    if (props.onOpenBrowserTab && !spaceOptions) {
-      props.onOpenBrowserTab({ threadId, tabId });
+    if (props.onOpenBrowserTab) {
+      props.onOpenBrowserTab({ threadId, tabId, ...spaceOptions });
     } else {
       navigation.dispatch({
         ...StackActions.replace("ThreadBrowserPreview", {
@@ -248,7 +255,6 @@ export function useLocalPreviewArtifact(props: {
     },
   });
 
-  const allowedTarget = resolveArtifactBridgeAllowedTarget(props.url);
   const webViewBridgeScript =
     allowedTarget !== undefined
       ? (buildArtifactWebViewBridgeScript(

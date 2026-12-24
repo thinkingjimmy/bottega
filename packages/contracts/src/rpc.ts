@@ -611,6 +611,8 @@ export const WS_METHODS = {
   openArtifactsDelete: "openArtifacts.delete",
   openArtifactsRestore: "openArtifacts.restore",
   openArtifactsOpen: "openArtifacts.open",
+  // bottega: Report foreground visits without reopening the desktop editor.
+  openArtifactsActivate: "openArtifacts.activate",
   openArtifactsSetToolbar: "openArtifacts.setToolbar",
   openArtifactsResolveChat: "openArtifacts.resolveChat",
   openArtifactsSubscribe: "openArtifacts.subscribe",
@@ -2221,6 +2223,12 @@ const WsOpenArtifactsOpenRpc = Rpc.make(WS_METHODS.openArtifactsOpen, {
   success: Apps.OpenArtifactOpenResult,
   error: openArtifactLibraryRpcError,
 });
+// bottega: Only the active Space preview should become the phone's next editor.
+const WsOpenArtifactsActivateRpc = Rpc.make(WS_METHODS.openArtifactsActivate, {
+  payload: Apps.OpenArtifactActivateInput,
+  success: Schema.Struct({}),
+  error: openArtifactLibraryRpcError,
+});
 const WsOpenArtifactsSetToolbarRpc = Rpc.make(WS_METHODS.openArtifactsSetToolbar, {
   payload: Apps.OpenArtifactSetToolbarInput,
   success: Schema.Struct({}),
@@ -3492,6 +3500,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsOpenArtifactsDeleteRpc,
   WsOpenArtifactsRestoreRpc,
   WsOpenArtifactsOpenRpc,
+  // bottega: Register Space preview activation.
+  WsOpenArtifactsActivateRpc,
   WsOpenArtifactsSetToolbarRpc,
   WsOpenArtifactsResolveChatRpc,
   WsOpenArtifactsSubscribeRpc,

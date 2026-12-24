@@ -114,12 +114,44 @@ export function shouldAutoFallbackArtifactToStreamedBrowser(input: {
   return input.tunnelOff || input.unsupported || input.outdated || input.disconnected;
 }
 
+// A card may point at another document later. Only a successful host resolution can
+// establish the association, and only a mounted editor can be shown speculatively.
+export function createRecentCards(
+  sessionFor: (env: EnvironmentId, url: string) => string | undefined,
+  present: (sessionKey: string, from: LocalPreviewArtifactRef) => false | (() => void),
+) {
+  const verified = new Map<string, { url: string; sessionKey: string }>();
+  return {
+    verify(key: string, env: EnvironmentId, url: string) {
+      verified.delete(key);
+      const sessionKey = sessionFor(env, url);
+      if (!sessionKey) return;
+      if (verified.size >= 2) verified.delete(verified.keys().next().value!);
+      verified.set(key, { url, sessionKey });
+    },
+    present(key: string, env: EnvironmentId, from: LocalPreviewArtifactRef) {
+      const entry = verified.get(key);
+      if (!entry || sessionFor(env, entry.url) !== entry.sessionKey) return;
+      const dismiss = present(entry.sessionKey, from);
+      if (!dismiss) return;
+      return {
+        url: entry.url,
+        invalidate() {
+          if (verified.get(key) === entry) verified.delete(key);
+          dismiss();
+        },
+      };
+    },
+  };
+}
+
 export async function openArtifactOnMobile(input: {
   readonly environmentId: EnvironmentId;
   readonly panelThreadId: ThreadId;
   readonly source: { readonly threadId: ThreadId; readonly itemId: TurnItemId };
   readonly inInspector: boolean;
   readonly strategy: ArtifactOpenStrategy;
+  readonly recentCards?: ReturnType<typeof createRecentCards>;
   readonly resolveArtifact: (args: {
     readonly environmentId: EnvironmentId;
     readonly input: PreviewResolveArtifactInput;
@@ -172,7 +204,7 @@ export async function openArtifactOnMobile(input: {
   };
 
   if (input.strategy === "device-resolve") {
-    const result = await input.resolveArtifact({
+    const resolving = input.resolveArtifact({
       environmentId: input.environmentId,
       input: {
         threadId: input.panelThreadId,
@@ -180,7 +212,20 @@ export async function openArtifactOnMobile(input: {
         artifactItemId: input.source.itemId,
       },
     });
-    return result._tag === "Success" && openOnDevice(result.value.url);
+    const key = artifactPreviewSessionKey(input.environmentId, artifact);
+    const recent =
+      !input.inInspector && input.recentCards?.present(key, input.environmentId, artifact);
+    if (recent) {
+      input.onBeforeNavigate?.();
+      void resolving.then((result) => {
+        if (result._tag !== "Success" || result.value.url !== recent.url) recent.invalidate();
+      }, recent.invalidate);
+      return true;
+    }
+    const result = await resolving;
+    if (result._tag !== "Success" || !openOnDevice(result.value.url)) return false;
+    input.recentCards?.verify(key, input.environmentId, result.value.url);
+    return true;
   }
 
   const result = await input.openPreview({

@@ -216,6 +216,8 @@ export const PreviewOpenInput = Schema.Struct({
   threadId: ThreadId,
   // bottega: The host resolves the current loopback URL from a persisted Design card.
   artifactItemId: Schema.optionalKey(TurnItemId),
+  // bottega: Only a user opening a card in the desktop or web client should warm it on mobile.
+  fromDesktop: Schema.optionalKey(Schema.Boolean),
   artifactThreadId: Schema.optionalKey(ThreadId),
   url: Schema.optional(Url),
   viewport: Schema.optional(PreviewViewportSetting),

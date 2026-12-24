@@ -29,6 +29,7 @@ import {
   type OpenArtifactResolveChatInput,
   type OpenArtifactResolveChatResult,
   type OpenArtifactRestoreInput,
+  type OpenArtifactActivateInput,
   type OpenArtifactSetToolbarInput,
   type OpenArtifactSummary,
   type OpenArtifactTypeId,
@@ -203,6 +204,7 @@ export class OpenArtifact extends Context.Service<
     readonly isLiveServicePort: (port: number) => Effect.Effect<boolean>;
     readonly listArtifacts: (
       input: OpenArtifactListInput,
+      includePreview?: boolean,
     ) => Effect.Effect<OpenArtifactListResult, OpenArtifactLibraryError>;
     readonly createArtifact: (
       input: OpenArtifactCreateInput,
@@ -220,6 +222,9 @@ export class OpenArtifact extends Context.Service<
       input: OpenArtifactOpenInput,
       callerSessionId?: string,
     ) => Effect.Effect<OpenArtifactOpenResult, OpenArtifactLibraryError>;
+    readonly activateArtifact: (
+      input: OpenArtifactActivateInput,
+    ) => Effect.Effect<Record<string, never>>;
     readonly setToolbar: (
       input: OpenArtifactSetToolbarInput,
       callerSessionId?: string,
@@ -814,14 +819,28 @@ const make = Effect.gen(function* () {
       ),
   );
 
+  // A phone reconnecting after a desktop open gets the same hint as a live subscriber.
+  let desktop: NonNullable<OpenArtifactListResult["mobilePreview"]>["desktop"];
+  const recordDesktopOpen = Effect.fn("OpenArtifact.recordDesktopOpen")(function* (
+    id: typeof OpenArtifactId.Type,
+  ) {
+    desktop = { id, openedAt: DateTime.formatIso(yield* DateTime.now) };
+  });
+
   const openCard: OpenArtifact["Service"]["openCard"] = Effect.fn("OpenArtifact.openCard")(
     function* (input) {
       const current = yield* getConnection();
       const origin = current.daemon.origin;
-      const preview = yield* host.openCard(origin, input, (sourceThreadId, artifactId, type) =>
-        verifyCard(origin, sourceThreadId, artifactId, type),
-      );
+      let verifiedId: typeof OpenArtifactId.Type | undefined;
+      const preview = yield* host.openCard(origin, input, (sourceThreadId, artifactId, type) => {
+        verifiedId = artifactId;
+        return verifyCard(origin, sourceThreadId, artifactId, type);
+      });
       yield* attach(current, input.artifactThreadId ?? input.threadId).pipe(Effect.ignore);
+      if (input.fromDesktop && verifiedId) {
+        yield* recordDesktopOpen(verifiedId);
+        notifyLibrary(verifiedId);
+      }
       return preview;
     },
     (effect) =>
@@ -1341,7 +1360,7 @@ const make = Effect.gen(function* () {
 
   const listArtifacts: OpenArtifact["Service"]["listArtifacts"] = Effect.fn(
     "OpenArtifact.listArtifacts",
-  )(function* (input) {
+  )(function* (input, includePreview = false) {
     const current = yield* getLibraryConnection();
     const [{ artifacts }, projectList] = yield* Effect.all([
       daemonRequestJson(
@@ -1364,8 +1383,15 @@ const make = Effect.gen(function* () {
         concurrency: 8,
       },
     );
+    const visible = mapped.filter((item): item is OpenArtifactSummary => item !== null);
+    if (!includePreview) return { artifacts: visible };
+    const recent = desktop;
     return {
-      artifacts: mapped.filter((item): item is OpenArtifactSummary => item !== null),
+      artifacts: visible,
+      mobilePreview: {
+        origin: current.daemon.origin,
+        ...(recent && visible.some((item) => item.id === recent.id) ? { desktop: recent } : {}),
+      },
     };
   });
 
@@ -1746,6 +1772,17 @@ const make = Effect.gen(function* () {
     yield* warmLocalhostShell(viewUrl.href);
     notifyLibrary(artifact.id);
     return { artifact, preview: session };
+  });
+
+  const activateArtifact: OpenArtifact["Service"]["activateArtifact"] = Effect.fn(
+    "OpenArtifact.activateArtifact",
+  )(function* ({ id, tabId }) {
+    const { sessions } = yield* preview.list({ threadId: ThreadId.make(`space-artifact-${id}`) });
+    if (sessions.some((session) => session.tabId === tabId)) {
+      yield* recordDesktopOpen(id);
+      notifyLibrary(id);
+    }
+    return {};
   });
 
   const setToolbar: OpenArtifact["Service"]["setToolbar"] = Effect.fn("OpenArtifact.setToolbar")(
@@ -2490,6 +2527,7 @@ const make = Effect.gen(function* () {
     deleteArtifact,
     restoreArtifact,
     openArtifact,
+    activateArtifact,
     setToolbar,
     resolveChat,
     getThumbnail,

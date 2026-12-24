@@ -3109,7 +3109,7 @@ index 3ef00c3..be29b89 100755
 +  BottegaFeedbackBlocked, BottegaFeedbackTooLarge, bottegaCanAccessArtifact, checkFeedbackSubmission, bottegaCanCallArtifactTool, bottegaCanReadPersonalDraftDesignSystem, bottegaManaged, bottegaOwnsInbox, canSendBottegaFeedback, createBottegaAccessMatcher, createBottegaOutbox, feedbackUnavailable,
 +  managedRuntime, ownerFeedback, ownerFeedbackText, ownBottegaDaemon, readBottegaLocalZipImport, rejectedFeedback, sharingUnavailable
 +} from "./bottega-feedback.mjs";
-+import { personalHome, personalShell, personalShellAsset, shellEditorAddress } from "./bottega-personal-shell.mjs";
++import { personalEditor, personalEditorAsset, personalHome, personalShell, personalShellAsset, shellEditorAddress } from "./bottega-personal-shell.mjs";
  import { createRequire as __openArtifactsCreateRequire } from 'node:module'; const require = __openArtifactsCreateRequire(import.meta.url);
  var __create = Object.create;
  var __defProp = Object.defineProperty;
@@ -5011,13 +5011,52 @@ index 3ef00c3..be29b89 100755
          this.models.close();
          void this.pageMcp.close();
          for (const res of this.eventClients) res.end();
-@@ -71364,6 +71660,25 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -71332,6 +71628,29 @@
+           return;
+         }
++        // Warm only the bundled entry assets. Never execute an editor or load a document here.
++        if (bottegaManaged() && req.method === "GET" && p.startsWith("/_open-artifacts/")) {
++          const editorDir = type => join80(this.shellDir, "..", "type-server", "editors", type);
++          const editor = /^\/_open-artifacts\/editors\/(docs|design|design-system|sheets|slides|whiteboard|data|motion)\/assets\/([a-zA-Z0-9_.-]+\.(?:js|css))$/.exec(p);
++          if (editor) return this.staticUnder(req, res, editorDir(editor[1]), "assets/" + editor[2], editor[1]);
++          if (p === "/_open-artifacts/mobile-preload") {
++            req.resume();
++            const assets = new Set();
++            const collect = (html, base) => {
++              for (const match of html.matchAll(/(?:src|href)="(?:\.\/|\/_open-artifacts\/shell\/)assets\/([a-zA-Z0-9_.-]+\.(?:js|css))"/g)) assets.add(base + match[1]);
++            };
++            const log = line => this.log(line);
++            collect(personalShell(readFileSync37(join80(this.shellDir, "index.html"), "utf8"), null, this.shellDir, log), "/_open-artifacts/shell/assets/");
++            for (const type of new Set(url.searchParams.getAll("type").slice(0, 5))) {
++              if (!/^(docs|design|design-system|sheets|slides|whiteboard|data|motion)$/.test(type)) continue;
++              const dir = editorDir(type);
++              const html = readFileSync37(join80(dir, "index.html"), "utf8");
++              collect(personalEditor(html, type, dir, log), "/_open-artifacts/editors/" + type + "/assets/");
++            }
++            res.setHeader("Connection", "close");
++            return sendHtml(res, `<!doctype html><script type="module">for(const url of ${scriptJson([...assets])}){try{await (await fetch(url,{priority:"low"})).arrayBuffer()}catch{}}document.title="ready"</script>`);
++          }
++        }
+         if (p.startsWith(UI_PATHS.shell)) return this.staticUnder(req, res, this.shellDir, p.slice(UI_PATHS.shell.length));
+         if (p.startsWith(UI_PATHS.home)) return this.staticUnder(req, res, this.homeDir, p.slice(UI_PATHS.home.length));
+         const shell = /^\/a\/(art_[0-9a-z]+)\/?$/.exec(p);
+         if (shell) return this.shellPage(req, res, shell[1]);
+@@ -71344,7 +71663,7 @@
+         res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }).end("Not found");
+       }
+       /** A file under `dir` (no path escapes, no dot files), for GET and HEAD. */
+-      staticUnder(req, res, dir, rel) {
++      staticUnder(req, res, dir, rel, editorType) {
+         req.resume();
+         if (req.method !== "GET" && req.method !== "HEAD") {
+           res.writeHead(405, { Allow: "GET, HEAD" }).end();
+@@ -71364,6 +71683,25 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
          } catch {
            return this.notFound(req, res);
          }
 +        const asset = dir === this.shellDir && parts.length === 2 && parts[0] === "assets"
 +          ? personalShellAsset(dir, parts[1], (line) => this.log(line))
-+          : null;
++          : editorType ? personalEditorAsset(editorType, dir, parts[1], (line) => this.log(line)) : null;
 +        if (asset !== null) {
 +          res.writeHead(200, {
 +            "Content-Type": "text/javascript; charset=utf-8",
@@ -5037,7 +5076,7 @@ index 3ef00c3..be29b89 100755
          this.sendFile(req, res, file, file.includes(`${sep19}assets${sep19}`) ? "public, max-age=31536000, immutable" : "no-cache");
        }
        sendFile(req, res, file, cache) {
-@@ -71395,7 +71710,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -71395,7 +71733,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
        homePage(req, res) {
          req.resume();
          try {
@@ -5046,7 +5085,7 @@ index 3ef00c3..be29b89 100755
            return;
          } catch {
          }
-@@ -71448,12 +71763,12 @@ ${rows}
+@@ -71448,12 +71786,12 @@ ${rows}
            // for a frame type's page, inside its own page).
            ...restrictedStatic(type) ? { sandbox: RESTRICTED_FRAME_SANDBOX } : {},
            // The models panel is named for connectors too once the page declares one or has a connector permission.
@@ -5061,7 +5100,7 @@ index 3ef00c3..be29b89 100755
          };
        }
        /**
-@@ -71462,16 +71777,23 @@ ${rows}
+@@ -71462,16 +71800,23 @@ ${rows}
         * boot request that follows the page that started it (so a failure is not kept past that pair, and a reload retries).
         */
        openForShell(record6, req, reuse) {
@@ -5090,7 +5129,7 @@ index 3ef00c3..be29b89 100755
          const opening2 = {
            shell: context2.shell,
            at: null,
-@@ -71481,11 +71803,14 @@ ${rows}
+@@ -71481,11 +71826,14 @@ ${rows}
              (error) => ({ page: null, problem: error?.message ?? String(error) })
            )
          };
@@ -5107,7 +5146,7 @@ index 3ef00c3..be29b89 100755
            };
            if (opening2.taken) forget();
            else setTimeout(forget, BOOT_REUSE_MS).unref();
-@@ -71501,7 +71826,7 @@ ${rows}
+@@ -71501,7 +71849,7 @@ ${rows}
          if (boot.empty) return boot;
          const opened = await this.openForShell(record6, req, options.reuse ?? false);
          const port = this.portOf(req);
@@ -5116,7 +5155,7 @@ index 3ef00c3..be29b89 100755
          return { ...boot, page: here2(opened.page?.page), pageUrl: here2(opened.page?.page_url), pageKind: opened.page?.kind ?? null, problem: opened.problem };
        }
        /**
-@@ -71516,7 +71841,7 @@ ${rows}
+@@ -71516,12 +71864,13 @@ ${rows}
            res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }).end(`No artifact ${id}.`);
            return;
          }
@@ -5125,16 +5164,24 @@ index 3ef00c3..be29b89 100755
            res.writeHead(302, { Location: found10.remote.url, "Cache-Control": "no-store" }).end();
            return;
          }
-@@ -71538,7 +71863,7 @@ ${rows}
+-        const record6 = this.touchOpened(found10);
++        const preload = bottegaManaged() && new URL(req.url, "http://local").searchParams.get("bottegaPreload") === "1";
++        const record6 = preload ? found10 : this.touchOpened(found10);
+         this.shellsServed.add(record6.id);
+         let template = null;
+         try {
+           template = readFileSync37(join80(this.shellDir, "index.html"), "utf8");
+@@ -71538,7 +71887,8 @@ ${rows}
          }
          const port = this.portOf(req);
          const policy = restrictedStatic(this.typeOf(record6)) ? `frame-src http://*.frame.localhost${port ? `:${port}` : ""}` : null;
 -        sendHtml(res, (template ?? FALLBACK_SHELL).replace(BOOT_PLACEHOLDER, () => scriptJson(boot)), policy);
++        if (preload && template) template = template.replace("<head>", '<head><script>history.replaceState(null,"",location.pathname)</script>');
 +        sendHtml(res, personalShell((template ?? FALLBACK_SHELL).replace(BOOT_PLACEHOLDER, () => scriptJson(boot)), boot.type, this.shellDir, (line) => this.log(line)), policy);
        }
        // ---- library helpers ---------------------------------------------------------------------------------------------
        /** Opened in the Shell or from a list: when (the record's `updatedAt` stays). */
-@@ -71862,7 +72187,7 @@ ${rows}
+@@ -71862,7 +72212,7 @@ ${rows}
          const meta = isPageType(type) ? this.pageMeta.of(record6.root) : null;
          const live = this.harnesses.statusOf(record6.owner);
          const wakes = !live.live && this.wakesSession(record6.owner);
@@ -5143,7 +5190,7 @@ index 3ef00c3..be29b89 100755
          const info = this.pages.has(record6.id) ? this.harnesses.infos.get(record6.owner) : this.harnesses.infos.peek(record6.owner);
          return {
            id: record6.id,
-@@ -71875,6 +72200,7 @@ ${rows}
+@@ -71875,6 +72225,7 @@ ${rows}
            // Moved or renamed outside Open Artifacts (or deleted): the record still names the old place.
            folderMissing: !existsSync34(record6.root),
            project: record6.project ?? null,
@@ -5151,7 +5198,7 @@ index 3ef00c3..be29b89 100755
            folderId: this.folders.liveId(record6.folderId),
            view_url: this.viewUrl(record6.id),
            page_url: this.pages.get(record6.id)?.page_url ?? this.viewUrl(record6.id),
-@@ -71902,12 +72228,12 @@ ${rows}
+@@ -71902,12 +72253,12 @@ ${rows}
            shared: shares.some((target) => target.site === LOCAL_SITE && target.shared),
            shares,
            open: this.pages.has(record6.id),
@@ -5167,7 +5214,7 @@ index 3ef00c3..be29b89 100755
          };
        }
        typeView(type) {
-@@ -72134,6 +72460,7 @@ ${rows}
+@@ -72134,6 +72485,7 @@ ${rows}
        async sitePackage(address2) {
          const page = isAddress(address2) ? siteTypePageOf(address2) : null;
          if (!page) return null;
@@ -5175,7 +5222,7 @@ index 3ef00c3..be29b89 100755
          const got = await this.link.siteTypePackage(page.origin, page.id, PACKAGE_DOWNLOAD_MAX);
          return { bytes: got.bytes, source: page.origin + siteTypePagePath(page.id), site: { origin: page.origin, publisher: got.publisher, remote: got.remote } };
        }
-@@ -72147,6 +72474,10 @@ ${rows}
+@@ -72147,6 +72499,10 @@ ${rows}
         */
        async packageCall(req, res, name) {
          const preview = name === LIBRARY_ROUTES.typesPreview;
@@ -5186,7 +5233,7 @@ index 3ef00c3..be29b89 100755
          const max = preview ? PACKAGE_DOWNLOAD_MAX : ARTIFACT_IMPORT_LIMITS.zipBytes;
          const json = String(req.headers["content-type"] ?? "").startsWith("application/json");
          const url = new URL(req.url ?? "/", "http://localhost");
-@@ -72245,11 +72576,11 @@ ${rows}
+@@ -72245,11 +72601,11 @@ ${rows}
            out2 = { kind, page, page_url: page };
            this.watchFolder(record6);
          } else {
@@ -5200,7 +5247,7 @@ index 3ef00c3..be29b89 100755
          return out2;
        }
        /**
-@@ -72269,8 +72600,9 @@ ${rows}
+@@ -72269,8 +72625,9 @@ ${rows}
          this.unwatch(record6.id);
          const type = this.typeOf(record6);
          if (type?.entry?.kind === "server" && type.entry.open && this.servers.isReady(type.id)) {
@@ -5211,7 +5258,7 @@ index 3ef00c3..be29b89 100755
        }
        /** A static entry's artifact folder: what changed goes out as `artifacts/changed` with the paths. */
        watchFolder(record6) {
-@@ -72482,11 +72814,19 @@ data: ${JSON.stringify(e)}
+@@ -72482,11 +72839,19 @@ data: ${JSON.stringify(e)}
            return record6;
          };
          if (name.startsWith("mcp.")) {
@@ -5231,7 +5278,7 @@ index 3ef00c3..be29b89 100755
            if (get3) throw new OpenArtifactsError("invalid_argument", `type.${name} is a POST.`, { status: 405 });
            const request2 = await readJsonBody(req, SAMPLE_BODY_LIMIT);
            const record6 = theirs(request2.id);
-@@ -72512,31 +72852,44 @@ data: ${JSON.stringify(e)}
+@@ -72512,31 +72877,44 @@ data: ${JSON.stringify(e)}
            }
            case TYPE_API_ROUTES.artifactInfo: {
              const request2 = body;
@@ -5285,7 +5332,7 @@ index 3ef00c3..be29b89 100755
              const answer = {
                status,
                via: result2.via,
-@@ -72600,15 +72953,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -72600,15 +72978,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
              return sendJson(res, 200, { ok: true });
            }
            case TYPE_API_ROUTES.sampleTool: {
@@ -5304,7 +5351,7 @@ index 3ef00c3..be29b89 100755
              const artifact = this.sampleArtifact(theirs(url.searchParams.get("id")));
              return sendJson(res, 200, { state: this.models.grants.lookup(artifact.id, artifact.typeId, artifact.imagesDeclared === true).state });
            }
-@@ -72661,6 +73017,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -72661,6 +73042,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
        }
        /** The person's model routes: `models.*`, `grants.*`, `usage.summary` (bodies in sample.ts). */
        async modelsCall(req, res, name, url, get3) {
@@ -5315,7 +5362,7 @@ index 3ef00c3..be29b89 100755
          const S = SAMPLE_LIBRARY_ROUTES;
          const reads = [S.modelsList, S.modelsCatalog, S.grantsList, S.usageSummary];
          if (reads.includes(name)) {
-@@ -72753,6 +73113,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -72753,6 +73138,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
         * says it runs inside an agent's session, and each is an `audit:` line. No answer carries the device token.
         */
        async webShareCall(req, res, name, url, get3) {
@@ -5326,7 +5373,7 @@ index 3ef00c3..be29b89 100755
          const W = WEB_SHARE_ROUTES;
          const refusal2 = this.originRefusal(req, name);
          if (refusal2) {
-@@ -72872,6 +73236,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -72872,6 +73261,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
         * line.
         */
        async folderSharesCall(req, res, name, url, get3) {
@@ -5337,7 +5384,7 @@ index 3ef00c3..be29b89 100755
          const R2 = LIBRARY_ROUTES;
          const refusal2 = this.originRefusal(req, name);
          if (refusal2) {
-@@ -72928,6 +73296,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -72928,6 +73321,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
         * that says it runs inside an agent's session, and each change is an `audit:` line. No answer carries a token.
         */
        async sitesCall(req, res, name, url, get3) {
@@ -5348,7 +5395,7 @@ index 3ef00c3..be29b89 100755
          const S = SITES_ROUTES;
          const refused4 = this.sharingGate(req, name, get3, [S.list], {
            [S.add]: "Adding a site to share to",
-@@ -73025,6 +73397,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73025,6 +73422,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
         * updating, stopping and changing a share are refused to a caller inside an agent's session, each an `audit:` line.
         */
        async sharesCall(req, res, name, url, get3) {
@@ -5359,7 +5406,7 @@ index 3ef00c3..be29b89 100755
          const H = SHARES_ROUTES;
          const refused4 = this.sharingGate(req, name, get3, [H.get, H.facts, H.list], {
            [H.start]: "Sharing an artifact",
-@@ -73098,6 +73474,27 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73098,6 +73499,27 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
        }
        async libraryCall(req, res, name, url, get3) {
          const R2 = LIBRARY_ROUTES;
@@ -5387,7 +5434,7 @@ index 3ef00c3..be29b89 100755
          switch (name) {
            case R2.artifacts: {
              const type = url.searchParams.get("type");
-@@ -73105,13 +73502,13 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73105,13 +73527,13 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
              const sharing = url.searchParams.get("sharing");
              if (sharing && sharing !== "shared" && sharing !== "private") throw new OpenArtifactsError("invalid_argument", "sharing: shared or private.");
              const records = this.store.list().filter((a) => (!type || a.type === type) && (!harness || a.owner?.harness === harness));
@@ -5404,7 +5451,7 @@ index 3ef00c3..be29b89 100755
              const detail = { ...this.artifactView(record6), bytes: this.folderBytes(record6.root) };
              return sendJson(res, 200, detail);
            }
-@@ -73199,7 +73596,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73199,7 +73621,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
            case R2.harnesses: {
              const info = this.harnesses.info();
              const own = new Set(info.adapters.filter((a) => a.caps.sessions?.start === true && !a.polling).map((a) => a.harness));
@@ -5413,7 +5460,7 @@ index 3ef00c3..be29b89 100755
              const recent = this.harnesses.recentSessions((harness) => nudgeReady(harness));
              return sendJson(res, 200, { ...info, ...starters.length ? { starters } : {}, ...recent.length ? { recent } : {} });
            }
-@@ -73263,6 +73660,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73263,6 +73685,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
              return;
            }
            case R2.share: {
@@ -5421,7 +5468,7 @@ index 3ef00c3..be29b89 100755
              const body = get3 ? {} : await readJsonBody(req);
              const record6 = this.store.require(get3 ? url.searchParams.get("id") : body.id ?? body.url);
              const access = await this.shareOf(record6);
-@@ -73324,7 +73722,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73324,7 +73747,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
              const body = await readJsonBody(req);
              const record6 = this.store.restore(artifactIdOf(body.id));
              if (!record6) throw new OpenArtifactsError("not_found", "Nothing to restore.");
@@ -5430,7 +5477,7 @@ index 3ef00c3..be29b89 100755
              return sendJson(res, 200, this.artifactView(record6));
            }
            case R2.open: {
-@@ -73338,7 +73736,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
+@@ -73338,7 +73761,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record6) })}
            case R2.preview: {
              const body = await readJsonBody(req);
              const record6 = this.store.require(body.id ?? body.url);
@@ -5439,7 +5486,7 @@ index 3ef00c3..be29b89 100755
              return sendJson(res, 200, { page_url: retargetLocalName(page.page_url, this.portOf(req)), view_url: this.viewUrl(record6.id) });
            }
            case R2.create: {
-@@ -73394,6 +73792,10 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
+@@ -73394,6 +73817,10 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
              return sendJson(res, 200, this.artifactView(next));
            }
            case R2.add: {
@@ -5450,7 +5497,7 @@ index 3ef00c3..be29b89 100755
              const body = await readJsonBody(req);
              const root = this.folderArg(body.folder);
              const known = this.store.byRoot(root);
-@@ -73426,7 +73828,7 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
+@@ -73426,7 +73853,7 @@ ${takeOverPrompt(record6, view2.typeTitle)}` : takeOverPrompt(record6, view2.typ
              const other = this.store.byRoot(root);
              if (other && other.id !== record6.id) throw new OpenArtifactsError("conflict", `${root} is already the folder of ${other.id}.`);
              if (resolve37(record6.root) === root) return sendJson(res, 200, this.artifactView(record6));
@@ -5459,7 +5506,7 @@ index 3ef00c3..be29b89 100755
              this.shellOpens.delete(record6.id);
              this.contentStamps.delete(record6.root);
              const next = this.store.update(record6.id, { root, updatedAt: record6.updatedAt });
-@@ -73728,7 +74130,7 @@ ${takeOver}`;
+@@ -73728,7 +74155,7 @@ ${takeOver}`;
            case R2.delete: {
              const body = await readJsonBody(req);
              const record6 = this.store.require(body.id ?? body.url);
@@ -5468,7 +5515,7 @@ index 3ef00c3..be29b89 100755
              this.store.remove(record6.id);
              const shared = record6.share && link ? { webShare: { url: link, manage: webShareAccountUrl(record6.share.endpoint) } } : {};
              if (record6.share) this.log(`share: ${record6.id} was deleted here; its share ${link} stays live until the person stops it`);
-@@ -73755,8 +74157,18 @@ ${takeOver}`;
+@@ -73755,8 +74182,18 @@ ${takeOver}`;
              return sendJson(res, 200, kept);
            }
            case R2.ask: {
@@ -5487,7 +5534,7 @@ index 3ef00c3..be29b89 100755
              const text5 = askRequestText(body.text);
              const attachments = askAttachments(record6.root, body.attachments);
              let userText = text5;
-@@ -73794,7 +74206,7 @@ ${prompt}` : prompt)) userText = brief;
+@@ -73794,7 +74231,7 @@ ${prompt}` : prompt)) userText = brief;
              if (pane) void this.orcaKind.read(ref.workspace && isAbsolute24(ref.workspace) && existsSync34(ref.workspace) ? ref.workspace : void 0);
              const keys = [sessionKeyOf(ref), sessionKeyOf({ harness: ref.harness, session: null, workspace: ref.workspace })].filter((k) => !!k);
              if (body.event === "UserPromptSubmit" || body.event === "Stop" && body.take !== false) this.harnesses.hookRunning(keys);
@@ -5496,7 +5543,7 @@ index 3ef00c3..be29b89 100755
              if (body.event === "Stop") {
                for (const key of keys) this.stopHooks.add(key);
                if (!messages.length) {
-@@ -73939,6 +74351,7 @@ ${prompt}` : prompt)) userText = brief;
+@@ -73939,6 +74376,7 @@ ${prompt}` : prompt)) userText = brief;
            }
            case R2.runtimeUpdate: {
              if (get3) throw new OpenArtifactsError("invalid_argument", `${R2.runtimeUpdate} is a write (POST).`);
@@ -5504,7 +5551,7 @@ index 3ef00c3..be29b89 100755
              const refusal2 = this.originRefusal(req, name);
              if (refusal2) throw new OpenArtifactsError("not_granted", refusal2);
              if (req.headers["x-open-artifacts-agent"]) {
-@@ -73949,6 +74362,7 @@ ${prompt}` : prompt)) userText = brief;
+@@ -73949,6 +74387,7 @@ ${prompt}` : prompt)) userText = brief;
            }
            case R2.runtimePolicy: {
              if (get3) throw new OpenArtifactsError("invalid_argument", `${R2.runtimePolicy} is a write (POST).`);
@@ -5512,7 +5559,7 @@ index 3ef00c3..be29b89 100755
              const refusal2 = this.originRefusal(req, name);
              if (refusal2) throw new OpenArtifactsError("not_granted", refusal2);
              if (req.headers["x-open-artifacts-agent"]) {
-@@ -73959,6 +74373,7 @@ ${prompt}` : prompt)) userText = brief;
+@@ -73959,6 +74398,7 @@ ${prompt}` : prompt)) userText = brief;
            }
            case R2.runtimeRestart: {
              if (get3) throw new OpenArtifactsError("invalid_argument", `${R2.runtimeRestart} is a write (POST).`);
@@ -5520,7 +5567,7 @@ index 3ef00c3..be29b89 100755
              const refusal2 = this.originRefusal(req, name);
              if (refusal2) throw new OpenArtifactsError("not_granted", refusal2);
              if (req.headers["x-open-artifacts-agent"]) {
-@@ -74073,7 +74488,9 @@ ${prompt}` : prompt)) userText = brief;
+@@ -74073,7 +74513,9 @@ ${prompt}` : prompt)) userText = brief;
          body = Array.isArray(body) ? messages : messages[0];
          if (!Array.isArray(body) && requestEra(body, MCP_PROTOCOL_VERSIONS).era === "modern") return this.mcpModern(req, res, body, ui);
          let sampling = null;
@@ -5530,7 +5577,7 @@ index 3ef00c3..be29b89 100755
            const caller2 = callerFromRequest(req, this.harnesses, message8?.params?._meta, this.workspaceFoldersOnly);
            if (message8?.method === "initialize") sampling = this.mcpSampling.initialize(message8, caller2.harness) ?? sampling;
            return handleMcp(message8, { tools: this.tools, resolvedCaller: caller2, version: VERSION6, ui, preview: (url, page) => this.cardPreview(url, page), origin: this.origin });
-@@ -74084,6 +74501,7 @@ ${prompt}` : prompt)) userText = brief;
+@@ -74084,6 +74526,7 @@ ${prompt}` : prompt)) userText = brief;
            res.writeHead(202).end();
            return;
          }
@@ -5538,7 +5585,7 @@ index 3ef00c3..be29b89 100755
          const out2 = await one(body);
          if (out2) return sendJson(res, 200, out2, { "Mcp-Session-Id": sampling ?? (this.mcpSampling.knows(mcpSession) ? mcpSession : "open-artifacts") });
          res.writeHead(202).end();
-@@ -74094,6 +74512,9 @@ ${prompt}` : prompt)) userText = brief;
+@@ -74094,6 +74537,9 @@ ${prompt}` : prompt)) userText = brief;
         * `events/stream` is answered with a stream of its own ({@link mcpEventStream}).
         */
        async mcpModern(req, res, message8, ui) {
@@ -5548,7 +5595,7 @@ index 3ef00c3..be29b89 100755
          const header2 = (name) => {
            const value = req.headers[name];
            return Array.isArray(value) ? value[0] : value;
-@@ -81871,6 +82292,7 @@ async function daemon2(sub) {
+@@ -81871,6 +82317,7 @@ async function daemon2(sub) {
          exit();
        };
        for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, stop);

@@ -250,6 +250,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.openArtifactsDelete]: "openArtifacts",
   [WS_METHODS.openArtifactsRestore]: "openArtifacts",
   [WS_METHODS.openArtifactsOpen]: "openArtifacts",
+  // bottega: Match the existing preview operations.
+  [WS_METHODS.openArtifactsActivate]: "openArtifacts",
   [WS_METHODS.openArtifactsSetToolbar]: "openArtifacts",
   [WS_METHODS.openArtifactsResolveChat]: "openArtifacts",
   [WS_METHODS.openArtifactsSubscribe]: "openArtifacts",

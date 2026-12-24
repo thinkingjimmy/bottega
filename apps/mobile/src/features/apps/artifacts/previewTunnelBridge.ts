@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Environment IDs, cached preview tunnel credentials, server capabilities, and live WebView session keys.
- * [OUTPUT]: Native tunnel access synchronization, connection pre-warming, and pooled WebView disposal helpers.
+ * [OUTPUT]: Native tunnel access, pre-warming, in-place presentation, and session disposal.
  * [POS]: Bridges Bottega mobile preview actions to the native T3PreviewTunnel mux, cache, and reparenting primitives.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,6 +13,7 @@ import { serverEnvironment } from "../../../state/server";
 import { clearArtifactBridgeToken } from "./artifactWebViewBridge.logic";
 
 interface NativePreviewTunnelModule {
+  revealArtifact?(sessionKey: string, routeKey: string): void;
   resolveAccess(requestId: string, url: string | null): void;
   setAccess?(
     environmentId: string,
@@ -21,6 +22,7 @@ interface NativePreviewTunnelModule {
     muxSupported: boolean,
   ): void;
   prewarm?(environmentId: string): void;
+  retainArtifactSessions?(keys: readonly string[]): void;
   disposeSession?(sessionKey: string): void;
 }
 
@@ -76,6 +78,12 @@ export function prewarmPreviewTunnel(environmentId: EnvironmentId): void {
     })
     .catch(() => undefined);
 }
+
+export function retainArtifactSessions(keys: readonly string[]): void {
+  nativeModule()?.retainArtifactSessions?.(keys);
+}
+
+export const revealArtifact = nativeModule()?.revealArtifact;
 
 /** Immediately destroys a pooled native WebView session when explicitly closed by the user. */
 export function disposePreviewTunnelSession(sessionKey: string | undefined): void {

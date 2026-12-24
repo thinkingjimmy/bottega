@@ -69,6 +69,7 @@ import { useDirectoryCatalog } from "../directory/AppDirectory";
 import {
   deleteOpenArtifact,
   openArtifactChanges,
+  activateOpenArtifact,
   openOpenArtifact,
   resolveOpenArtifactChat,
   restoreOpenArtifact,
@@ -570,6 +571,23 @@ function SpaceArtifactTabPane({
       }
     };
   }, [canOpenArtifact, environmentId, gt, registry, tab.artifactId]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- report the active desktop visit to the host only when a live pane becomes visible
+  useEffect(() => {
+    if (!visible || !environmentId || !canOpenArtifact || !tab.previewTabId || tab.error) return;
+    void runAppCommand(registry, activateOpenArtifact, {
+      environmentId,
+      input: { id: tab.artifactId, tabId: tab.previewTabId },
+    }).catch(() => {});
+  }, [
+    visible,
+    environmentId,
+    canOpenArtifact,
+    tab.artifactId,
+    tab.previewTabId,
+    tab.error,
+    registry,
+  ]);
 
   if (tab.error) {
     return (

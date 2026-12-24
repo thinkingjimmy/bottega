@@ -33,6 +33,37 @@ function evaluateBridgeScriptInWindow(targetWindow: Record<string, unknown>, scr
 }
 
 describe("artifactWebViewBridge.logic", () => {
+  it("only parks Docs after the editor renders editable content, even when the frame is already loaded", async () => {
+    const doc = document.implementation.createHTMLDocument("editor");
+    const postMessage = vi.fn();
+    const editor = {
+      location: new URL(`http://127.0.0.1:4200${DOCS_MOUNT}/index.html`),
+      document: doc,
+      top: { postMessage },
+      addEventListener: vi.fn(),
+      MutationObserver,
+    };
+    const script = buildArtifactWebViewBridgeScript(
+      resolveArtifactWebViewBridgeConfig({
+        origin: "space",
+        threadState: "active",
+        shellOrigin: "http://127.0.0.1:4100",
+        shellPath: "/a/art_0123456789",
+        bridgeToken: "test-token",
+      }),
+    )!;
+    evaluateBridgeScriptInWindow(editor, script);
+    doc.body.innerHTML = '<div class="doc-editor"></div>';
+    await Promise.resolve();
+    expect(postMessage).not.toHaveBeenCalled();
+    doc.body.firstElementChild!.innerHTML = '<div contenteditable="true"></div>';
+    await Promise.resolve();
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ payload: { type: "bottega:editor-ready" } }),
+      "http://127.0.0.1:4100",
+    );
+  });
+
   it("resolves bridge configs, exact allowed shell target, and session-scoped bridge tokens", () => {
     expect(resolveArtifactWebViewBridgeConfig({ origin: null, threadState: "active" })).toBeNull();
     expect(buildArtifactWebViewBridgeScript(null)).toBeNull();

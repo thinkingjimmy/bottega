@@ -41,13 +41,15 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
   private val main = Handler(Looper.getMainLooper())
   private var webView: WebView? = null
   // bottega: Read on Chromium's IO thread by shouldInterceptRequest while suspended behind another environment.
-  @Volatile private var proxied = false
+  @Volatile internal var proxied = false
   private var pendingUrl: String? = null
   private var loading = false
   private var environmentId: String? = null
   private var reportedScrollY = 0f
   // bottega: Delegate session pooling, batched prop deferral, and live handoff state to BottegaTunnelWebViewHost.
   private val bottegaHost = BottegaTunnelWebViewHost()
+  // bottega: The compact workspace can park a mounted editor without owning the shared proxy.
+  internal val parked get() = bottegaHost.parked
   // bottega: Delegate script injection and JS message bridging to BottegaTunnelPageBridge.
   private val bottegaBridge = BottegaTunnelPageBridge()
 
@@ -58,6 +60,9 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
   fun evaluateBridgeJavaScript(script: String) =
     main.post { bottegaBridge.evaluateJavaScript(script, webView) }
   fun commitProps() { bottegaHost.commitProps()?.let { setEnvironment(it) } }
+  // bottega: Keep Chromium attached for a warm reopen without running hidden requests.
+  fun setPreviewParked(value: Boolean) = bottegaHost.setParked(value, this, environmentId, webView)
+  internal fun matchesArtifact(view: WebView) = bottegaBridge.matchesArtifact(view)
   internal fun dispatchAccessRequest(requestId: String) =
     onAccessRequest(mapOf("requestId" to requestId))
 
@@ -68,6 +73,8 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
     BottegaAndroidEnvironmentProxy.parkWebView(current, stopInFlight = stopInFlight)
     current.webChromeClient = null
     current.setOnScrollChangeListener(null)
+    // bottega: Finish the native-stack exit transition while the page is still a child.
+    endViewTransition(current)
     removeView(current)
     webView = null
   }
@@ -84,11 +91,12 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
       return
     }
     ensureWebViewAttached(environmentId)
-    if (bottegaHost.attachedToWindow) attachProxy(environmentId)
+    // bottega: Hidden previews cannot acquire the process-wide proxy.
+    if (bottegaHost.attachedToWindow && !parked) attachProxy(environmentId)
   }
 
   // bottega: Re-acquire pooled WebView or create a fresh one (used on initial mount and reattach after handoff/release).
-  private fun ensureWebViewAttached(environmentId: String) {
+  internal fun ensureWebViewAttached(environmentId: String) {
     if (webView != null) return
     val acquired = bottegaHost.acquireForHandoff(environmentId, pendingUrl, this)
     if (acquired != null) {
@@ -102,6 +110,8 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
       report(null)
       return
     }
+    // bottega: Only reuse a complete editor while hidden. Never boot another WebView.
+    if (parked) return
     val profile = "t3-preview-tunnel-$environmentId"
     ProfileStore.getInstance().getOrCreateProfile(profile)
     val webView = WebView(context)
@@ -123,6 +133,13 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
 
   private fun installClients(webView: WebView) {
     webView.webViewClient = object : WebViewClient() {
+      // bottega: A mounted editor can lose its renderer while parked.
+      override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) =
+        bottegaHost.rendererGone(view, this@T3TunnelWebView.webView, bottegaBridge) { url ->
+          this@T3TunnelWebView.webView = null
+          fail("The preview process stopped.", url)
+        }
+
       // bottega: Block loopback network loads and navigations while another environment owns the proxy.
       override fun shouldInterceptRequest(
         view: WebView,
@@ -186,7 +203,8 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
     onPageScroll(mapOf("y" to y))
   }
 
-  private fun report(nowLoading: Boolean?) {
+  // bottega: The host reports the resumed page after presentation.
+  internal fun report(nowLoading: Boolean?) {
     val webView = webView ?: return
     if (nowLoading != null) loading = nowLoading
     // bottega: Keep pooled loading state synced across handoffs.
@@ -202,13 +220,15 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
     )
   }
 
-  private fun attachProxy(environmentId: String) {
+  // bottega: The host restores proxy ownership on a warm reopen.
+  internal fun attachProxy(environmentId: String) {
     // bottega: Share an environment-aware SocksListener + ProxyController; suspend while another env owns the proxy.
     BottegaAndroidEnvironmentProxy.attach(
       view = this,
       environmentId = environmentId,
       onReady = {
-        if (!bottegaHost.attachedToWindow || this.environmentId != environmentId) return@attach
+        // bottega: An asynchronous proxy callback can arrive after parking.
+        if (parked || !bottegaHost.attachedToWindow || this.environmentId != environmentId) return@attach
         proxied = true
         BottegaAndroidEnvironmentProxy.resumeWebView(webView)
         pendingUrl?.let { setPropUrl(it) }
@@ -227,7 +247,8 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
     bottegaHost.onAttached(this)
     environmentId?.let { envId ->
       ensureWebViewAttached(envId)
-      attachProxy(envId)
+      // bottega: Reattaching the workspace must not wake background editors.
+      if (!parked) attachProxy(envId)
     }
   }
 
@@ -283,7 +304,10 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
 
   fun goForward() = main.post { if (proxied) webView?.goForward() }
 
-  fun reload() = main.post { if (proxied) webView?.reload() }
+  // bottega: A renderer failure leaves the visible host without a WebView.
+  fun reload() = main.post {
+    if (proxied) bottegaHost.reload(webView, environmentId, ::ensureWebViewAttached)
+  }
 
   private companion object {
     const val SCROLL_STEP_DP = 24f

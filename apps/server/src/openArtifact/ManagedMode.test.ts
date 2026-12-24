@@ -768,12 +768,41 @@ it.live(
         // 127.0.0.1 Shell opened the same artifact.
         const daemonPort = Number(new URL(daemon.origin).port);
         const localhostOrigin = `http://localhost:${daemonPort}`;
+        const readOpenedAt = () =>
+          daemonJson(daemon, `artifact?id=${docs.id}`).pipe(
+            Effect.map(({ body }) => body.openedAt),
+          );
+        const beforePreload = yield* readOpenedAt();
+        const assets = yield* Effect.promise(() =>
+          loopbackGet(daemonPort, "/_open-artifacts/mobile-preload?type=docs&type=unknown", {
+            host: `localhost:${daemonPort}`,
+          }),
+        );
+        expect(assets.status).toBe(200);
+        expect(assets.text).not.toContain("unknown");
+        const entry = assets.text.match(
+          /\/_open-artifacts\/editors\/docs\/assets\/bottega-docs-[a-f0-9]{64}\.js/,
+        )?.[0];
+        expect(entry).toBeTruthy();
+        const bundle = yield* Effect.promise(() =>
+          loopbackGet(daemonPort, entry!, { host: `localhost:${daemonPort}` }),
+        );
+        expect(bundle.status).toBe(200);
+        const preloaded = yield* Effect.promise(() =>
+          loopbackGet(daemonPort, `/a/${docs.id}?bottegaPreload=1`, {
+            host: `localhost:${daemonPort}`,
+          }),
+        );
+        expect(preloaded.status).toBe(200);
+        expect(preloaded.text).toContain(docs.id);
+        expect(yield* readOpenedAt()).toEqual(beforePreload);
         const shell127 = yield* Effect.promise(() =>
           loopbackGet(daemonPort, `/a/${encodeURIComponent(docs.id)}`, {
             host: `127.0.0.1:${daemonPort}`,
           }),
         );
         expect(shell127.status).toBe(200);
+        expect(yield* readOpenedAt()).toBeTruthy();
         const localhostBootResponse = yield* Effect.promise(() =>
           loopbackGet(
             daemonPort,

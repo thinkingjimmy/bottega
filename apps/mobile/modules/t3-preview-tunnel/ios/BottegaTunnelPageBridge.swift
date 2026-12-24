@@ -86,6 +86,12 @@ private final class BottegaScriptMessageProxy: NSObject, WKScriptMessageHandler 
 final class BottegaTunnelPageBridge {
   static let handlerName = "bottegaBridge"
 
+  static func matchesArtifact(_ url: URL?, expected: String?) -> Bool {
+    BottegaArtifactOriginGuard.matchesShellTarget(
+      url, allowed: BottegaArtifactOriginGuard.parseShellTarget(expected)
+    )
+  }
+
   private var injectedJavaScript: String?
   private var allowedTarget: BottegaAllowedShellTarget?
   private var proxy: BottegaScriptMessageProxy?

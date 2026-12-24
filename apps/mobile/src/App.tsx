@@ -103,6 +103,8 @@ import { SubscriptionUsageCoordinator } from "./widgets/SubscriptionUsageCoordin
 import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectDeviceApprovalCoordinator";
 // bottega: Subscribe to live project move updates so open Apps and threads enforce read-only locks immediately.
 import { MobileProjectMoveSubscriptions } from "./features/apps/projectMove/MobileProjectMoveSubscriptions";
+// bottega: Prepare recent desktop artifacts as soon as the paired phone is active.
+import { RecentArtifactPreloader } from "./features/apps/artifacts/RecentArtifactPreloader";
 import { installSubscriptionUsageRefresh } from "./widgets/useSubscriptionUsage";
 import { GlobalVoiceInputControl } from "./features/voice-input/GlobalVoiceInputControl";
 // bottega: LaunchSplash owns the system splash and the Android handoff.
@@ -321,6 +323,8 @@ function AppContent() {
       {/* bottega: Keep open Apps and threads synced with live project move locks and moved-out notices. */}
       <MobileProjectMoveSubscriptions />
       <GestureHandlerRootView className="flex-1">
+        {/* bottega: Warm eligible editors independently of the selected screen. */}
+        <RecentArtifactPreloader />
         <KeyboardProvider statusBarTranslucent>
           <SafeAreaProvider>
             <StatusBar barStyle={themeAppearance === "dark" ? "light-content" : "dark-content"} />
