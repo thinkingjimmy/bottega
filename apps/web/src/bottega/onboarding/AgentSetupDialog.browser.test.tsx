@@ -181,6 +181,11 @@ describe("AgentSetupDialog & GuidedAgentSetup", () => {
       .element(page.getByText(/curl -fsSL https:\/\/claude\.ai\/install\.sh \| bash/))
       .toBeVisible();
     await expect
+      .element(
+        page.getByText("Runs Anthropic's installer, which may also change your shell profile."),
+      )
+      .toBeVisible();
+    await expect
       .element(page.getByRole("button", { name: "Install Claude Code", exact: true }))
       .toBeVisible();
     expect(setup.startInstall).not.toHaveBeenCalled();
