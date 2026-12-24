@@ -69,6 +69,7 @@ export function revealCreatedSpaceItemFilters(
     readonly projectKey: string;
     readonly pinned: boolean;
   },
+  byRoot: ReadonlyMap<string, { readonly key: string }>,
 ): {
   readonly nextFilter: SpaceFilterState;
   readonly filterChanged: boolean;
@@ -77,8 +78,9 @@ export function revealCreatedSpaceItemFilters(
   const nextPinnedOnly = filter.pinnedOnly && !created.pinned ? false : filter.pinnedOnly;
   const nextTypeFilter =
     filter.typeFilter !== "all" && filter.typeFilter !== created.kind ? "all" : filter.typeFilter;
+  const groupKey = byRoot.get(created.projectKey)?.key ?? created.projectKey;
   const nextProjectKey =
-    filter.projectKey !== ALL_PROJECTS_KEY && filter.projectKey !== created.projectKey
+    filter.projectKey !== ALL_PROJECTS_KEY && filter.projectKey !== groupKey
       ? ALL_PROJECTS_KEY
       : filter.projectKey;
   const filterChanged =
@@ -107,6 +109,7 @@ export function revealCreatedSpaceItemFilters(
  */
 export function resolveCreatedBaseSidebarLocation(input: {
   readonly location: SpaceLocation;
+  readonly projectScope?: ReadonlySet<string> | undefined;
   readonly targetProject: {
     readonly key: string;
     readonly environmentId: EnvironmentId;
@@ -117,7 +120,11 @@ export function resolveCreatedBaseSidebarLocation(input: {
   if (input.location.kind === "home" || input.filedInTargetFolder) {
     return null;
   }
-  if (input.location.kind === "project" && input.location.projectKey === input.targetProject.key) {
+  if (
+    input.location.kind === "project" &&
+    (input.location.projectKey === input.targetProject.key ||
+      input.projectScope?.has(input.targetProject.key))
+  ) {
     return null;
   }
   return {

@@ -5,9 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { RegistryContext } from "@effect/atom-react";
 import {
-  AuthOrchestrationOperateScope,
   SPACE_FOLDER_DESCRIPTION_MAX_LENGTH,
   SPACE_FOLDER_NAME_MAX_LENGTH,
   type EnvironmentId,
@@ -37,11 +36,8 @@ import {
 } from "~/components/ui/select";
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
-import { useProjects } from "~/state/entities";
-import { useEnvironments } from "~/state/environments";
-import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
-import { useEnvironmentsWithScope } from "~/state/session";
 import { runAppCommand } from "../apps/appRpc";
+import { useSpaceDestinations } from "./useSpaceDestinations";
 import { spaceProjectFilterKey } from "./spaceFeed.logic";
 import { createSpaceFolder, updateSpaceFolder } from "./spaceFolderRpc";
 import type { ScopedSpaceFolder } from "./spaceFolders.logic";
@@ -63,43 +59,6 @@ export type SpaceFolderFormState =
       readonly locationLabel: string;
     };
 
-function useWritableFolderDestinations() {
-  const gt = useGT();
-  const projects = useProjects();
-  const primary = useAtomValue(primaryEnvironmentIdAtom);
-  const { environments } = useEnvironments();
-  const writable = useEnvironmentsWithScope(environments, AuthOrchestrationOperateScope);
-  const hosts = environments
-    .filter((host) => host.connection.phase === "connected" && writable.has(host.environmentId))
-    .toSorted((a, b) => Number(b.environmentId === primary) - Number(a.environmentId === primary));
-  const writableConnectedEnvIds = new Set(hosts.map((host) => host.environmentId));
-
-  const destinations = hosts.flatMap(({ environmentId, label }) => {
-    const withHost = (name: string) => (environments.length > 1 ? `${name} · ${label}` : name);
-    const projectOptions = projects
-      .filter((project) => project.environmentId === environmentId && !project.isScratch)
-      .map((project) => ({
-        value: spaceProjectFilterKey(environmentId, project.id),
-        label: withHost(project.title),
-        shortLabel: project.title,
-        environmentId,
-        projectId: project.id as ProjectId | null,
-      }));
-    return [
-      ...projectOptions,
-      {
-        value: `personal:${environmentId}`,
-        label: withHost(gt`Uncategorized`),
-        shortLabel: gt`Uncategorized`,
-        environmentId,
-        projectId: null as ProjectId | null,
-      },
-    ];
-  });
-
-  return { destinations, writableConnectedEnvIds };
-}
-
 export function SpaceFolderFormDialog({
   state,
   onClose,
@@ -114,7 +73,7 @@ export function SpaceFolderFormDialog({
 }) {
   const gt = useGT();
   const registry = useContext(RegistryContext);
-  const { destinations: available, writableConnectedEnvIds } = useWritableFolderDestinations();
+  const { destinations: available, writableConnectedEnvIds } = useSpaceDestinations("folder");
   const destinations =
     state.mode === "create" && state.pickerKeys
       ? available.filter((option) => state.pickerKeys?.has(option.value))
@@ -275,7 +234,9 @@ export function SpaceFolderFormDialog({
                   <SelectPopup alignItemWithTrigger={false}>
                     {destinations.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
-                        <span className="block truncate">{option.label}</span>
+                        <span className="block whitespace-normal wrap-anywhere">
+                          {option.label}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectPopup>

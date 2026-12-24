@@ -113,6 +113,7 @@ import {
   resolveFolderDefaultDesignSystem,
   resolveHomeCreationProjectKey,
   resolveSpaceCreationProject,
+  resolveSpaceCreationTarget,
   spaceFolderKey,
 } from "./spaceFolders.logic";
 import {
@@ -295,6 +296,7 @@ export function SpaceScreen(
   const [filter, setFilter] = useState<SpaceFilterState>(DEFAULT_SPACE_FILTER_STATE);
   const [viewMode, setViewMode] = useState<SpaceViewMode>("grid");
   const [searchWholeProject, setSearchWholeProject] = useState(false);
+  const [creationRootKey, setCreationRootKey] = useState<string | null>(null);
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [createBaseOpen, setCreateBaseOpen] = useState(false);
@@ -532,13 +534,28 @@ export function SpaceScreen(
       environmentId,
       projectId,
     );
-  const preferredRealProject =
-    effectiveLocation.kind === "home"
-      ? (writableProjectByKey.get(homeCreationProjectKey) ??
-        creationProjects[0] ??
-        writableProjectOptions[0])
-      : projectForCreation(effectiveLocation.environmentId, effectiveLocation.projectId);
+  const creationTarget = resolveSpaceCreationTarget(
+    effectiveLocation,
+    creationRoots.find((root) => spaceRootKey(root) === creationRootKey) ?? null,
+    {
+      homeProjectKey: homeCreationProjectKey,
+      writable: writableProjectByKey,
+      personalEnvironmentId: operablePersonalEnvironmentId,
+    },
+  );
+  const creationProjectKey = creationTarget?.projectId
+    ? spaceRootKey(creationTarget)
+    : PERSONAL_PROJECT_KEY;
+  const personalDestination = isHome
+    ? operablePersonalEnvironmentId
+    : creationTarget?.environmentId;
+  const preferredRealProject = projectForCreation(
+    creationTarget?.environmentId,
+    creationTarget?.projectId,
+  );
   const lockedBaseProjectKey = isHome ? undefined : preferredRealProject?.key;
+  const canCreateBase = isHome ? writableProjectOptions.length > 0 : !!preferredRealProject;
+  const canUseDestination = !isCurrentLocationLocked && (!isProjectRoot || !!creationTarget);
 
   const resolvedFolderDs = activeFolder
     ? resolveFolderDefaultDesignSystem({
@@ -617,12 +634,7 @@ export function SpaceScreen(
       return;
     }
     const select = (root: (typeof creationRoots)[number]) => {
-      setSpaceLocation({
-        kind: "project",
-        environmentId: root.environmentId,
-        projectId: root.projectId,
-        projectKey: root.projectId === null ? PERSONAL_PROJECT_KEY : spaceRootKey(root),
-      });
+      setCreationRootKey(spaceRootKey(root));
       open();
     };
     if (creationRoots.length === 1 && creationRoots[0]) select(creationRoots[0]);
@@ -1006,7 +1018,7 @@ export function SpaceScreen(
     expectedTopRouteKey: string | null,
   ) => {
     recordSpaceItemOpened(created.key);
-    const revealed = revealCreatedSpaceItemFilters(filter, searchQuery, created);
+    const revealed = revealCreatedSpaceItemFilters(filter, searchQuery, created, catalog.byRoot);
     if (revealed.filterChanged) {
       setFilter(revealed.nextFilter);
     }
@@ -1093,9 +1105,9 @@ export function SpaceScreen(
   };
 
   const handleSelectCreateKind = (kind: SpaceCreationKind) => {
-    if (isCurrentLocationLocked) return;
+    if (!canUseDestination) return;
     if (kind === "base") {
-      if (!preferredRealProject) return;
+      if (!canCreateBase) return;
       setCreateBaseError(null);
       setCreateBaseOpen(true);
       return;
@@ -1112,29 +1124,8 @@ export function SpaceScreen(
       return;
     }
 
-    const targetEnvId = activeFolder
-      ? activeFolder.environmentId
-      : effectiveLocation.kind === "project" && effectiveLocation.environmentId
-        ? effectiveLocation.environmentId
-        : effectiveLocation.kind === "home" && homeCreationProjectKey !== PERSONAL_PROJECT_KEY
-          ? (writableProjectByKey.get(homeCreationProjectKey)?.environmentId ??
-            preferredRealProject?.environmentId ??
-            defaultPersonalEnvironmentId)
-          : defaultPersonalEnvironmentId;
-    const targetProjectId = activeFolder
-      ? (activeFolder.projectId ?? undefined)
-      : effectiveLocation.kind === "project"
-        ? (effectiveLocation.projectId ?? undefined)
-        : effectiveLocation.kind === "home" && homeCreationProjectKey === PERSONAL_PROJECT_KEY
-          ? undefined
-          : (writableProjectByKey.get(homeCreationProjectKey)?.projectId ??
-            preferredRealProject?.projectId);
-    const targetProjectKey = targetProjectId
-      ? (projectOptions.find(
-          (project) =>
-            project.environmentId === targetEnvId && project.projectId === targetProjectId,
-        )?.key ?? PERSONAL_PROJECT_KEY)
-      : PERSONAL_PROJECT_KEY;
+    const targetEnvId = creationTarget?.environmentId;
+    const targetProjectId = creationTarget?.projectId ?? undefined;
 
     if (!targetEnvId || isProjectLockedByMove(targetEnvId, targetProjectId)) {
       if (!targetEnvId) {
@@ -1147,7 +1138,7 @@ export function SpaceScreen(
     const createToken = guard.begin(`create:${kind}`);
     if (createToken === null) return;
     const startTopRouteKey = currentTopRoute()?.key ?? null;
-    setSpaceLastUsedProjectKey(targetProjectKey);
+    setSpaceLastUsedProjectKey(creationProjectKey);
     void createSpaceArtifact({
       environmentId: targetEnvId,
       ...(targetProjectId ? { projectId: targetProjectId } : {}),
@@ -1164,7 +1155,7 @@ export function SpaceScreen(
             {
               key: result.value.key,
               kind,
-              projectKey: targetProjectKey,
+              projectKey: creationProjectKey,
               pinned: result.value.pinned,
             },
             startTopRouteKey,
@@ -1373,6 +1364,7 @@ export function SpaceScreen(
     if (isSidebar) {
       const nextSidebarLocation = resolveCreatedBaseSidebarLocation({
         location: effectiveLocation,
+        projectScope,
         targetProject: input.project,
         filedInTargetFolder: targetFolder !== null,
       });
@@ -1798,12 +1790,6 @@ export function SpaceScreen(
 
   const scrollBottomPadding = Math.max((workspace?.bottomClearance ?? 0) + 12, insets.bottom + 96);
   const toastBottom = Math.max((workspace?.bottomClearance ?? 0) - 4, insets.bottom + 92);
-
-  const folderFormInitialProjectKey =
-    effectiveLocation.kind === "home" ? homeCreationProjectKey : effectiveLocation.projectKey;
-
-  const createArtifactInitialProjectKey =
-    effectiveLocation.kind === "home" ? homeCreationProjectKey : effectiveLocation.projectKey;
 
   return (
     <View className={isSidebar ? "flex-1 bg-drawer" : "flex-1 bg-screen"}>
@@ -3082,12 +3068,12 @@ export function SpaceScreen(
 
       {/* Full 3x3 Create Bottom Sheet with top New folder row */}
       <SpaceCreateSheet
-        open={createSheetOpen && !isCurrentLocationLocked}
+        open={createSheetOpen && canUseDestination}
         folderDestinationLabel={destinationLabelForCreate}
         onClose={() => setCreateSheetOpen(false)}
         onCreateFolder={canCreateFolderHere ? openNewFolderSheet : undefined}
         onSelectKind={handleSelectCreateKind}
-        canCreateBase={!!preferredRealProject}
+        canCreateBase={canCreateBase}
         onStartArtifactFromChat={
           preferredRealProject
             ? (kind) => startArtifactFromChat(kind, preferredRealProject)
@@ -3107,7 +3093,7 @@ export function SpaceScreen(
         open={
           folderFormState !== null &&
           (folderFormState.mode === "create"
-            ? canCreateFolderHere
+            ? canCreateFolderHere && canUseDestination
             : !isProjectLockedByMove(
                 folderFormState.folder.environmentId,
                 folderFormState.folder.projectId,
@@ -3122,11 +3108,9 @@ export function SpaceScreen(
             : destinationLabelForCreate
         }
         projects={folderFormState?.mode === "edit" ? projectOptions : creationProjects}
-        initialProjectKey={folderFormInitialProjectKey}
+        initialProjectKey={creationProjectKey}
         defaultPersonalEnvironmentId={
-          folderFormState?.mode === "edit"
-            ? defaultPersonalEnvironmentId
-            : operablePersonalEnvironmentId
+          folderFormState?.mode === "edit" ? defaultPersonalEnvironmentId : personalDestination
         }
         submitting={savingFolder}
         error={folderFormError}
@@ -3139,14 +3123,14 @@ export function SpaceScreen(
       {/* Create Design / Slides Sheet with optional Design System selection */}
       <SpaceCreateArtifactSheet
         key={createArtifactKind ? `create-artifact-${createArtifactKind}-${locationKey}` : "closed"}
-        open={createArtifactKind !== null && !isCurrentLocationLocked}
+        open={createArtifactKind !== null && canUseDestination}
         kind={createArtifactKind ?? "design"}
         fromHome={isHome}
         destinationLabel={destinationLabelForCreate}
         projects={creationProjects}
         allItems={allItems}
-        initialProjectKey={createArtifactInitialProjectKey}
-        defaultPersonalEnvironmentId={defaultPersonalEnvironmentId}
+        initialProjectKey={creationProjectKey}
+        defaultPersonalEnvironmentId={personalDestination}
         resolvedFolderDefault={resolvedFolderDs}
         submitting={creatingArtifact}
         error={createArtifactError}
@@ -3159,7 +3143,7 @@ export function SpaceScreen(
       {/* Minimal Create Base Sheet (files into current real-project folder when drilled in) */}
       <SpaceCreateBaseSheet
         key={createBaseOpen ? `create-base-open-${locationKey}` : "create-base-closed"}
-        open={createBaseOpen && !isCurrentLocationLocked && !!preferredRealProject}
+        open={createBaseOpen && canUseDestination && canCreateBase}
         projects={writableProjectOptions}
         initialProjectKey={preferredRealProject?.key}
         lockedProjectKey={lockedBaseProjectKey}
