@@ -472,6 +472,8 @@ const linksUnavailable = new OrchestratorMcpFailure({
 
 const THREAD_ONLY = new Set<unknown>([
   McpInvocationContext.hiddenFromOutsideClients,
+  // bottega: Allow thread-only tools that are additionally hidden from subagents.
+  McpInvocationContext.hiddenFromOutsideClientsAndSubagents,
   McpInvocationContext.hiddenWithoutBackgroundWait,
 ]);
 

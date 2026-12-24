@@ -101,7 +101,8 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.projectDbSubscribe
   | typeof WS_METHODS.openArtifactsSubscribe
   | typeof WS_METHODS.spaceFoldersSubscribe
-  | typeof WS_METHODS.projectMoveSubscribe;
+  | typeof WS_METHODS.projectMoveSubscribe
+  | typeof WS_METHODS.actionsSubscribe;
 
 export type EnvironmentStreamCommandRpcTag =
   | typeof WS_METHODS.chatGptHandoffSubscribe

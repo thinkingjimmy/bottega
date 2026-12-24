@@ -380,6 +380,10 @@ const RPC_AGGREGATES = {
   [WS_METHODS.subscribeServerConfig]: "server",
   [WS_METHODS.subscribeServerLifecycle]: "server",
   [WS_METHODS.subscribeAuthAccess]: "auth",
+  // bottega: Instrument Bottega In-Place Action Cards RPCs.
+  [WS_METHODS.actionsListForScope]: "actions",
+  [WS_METHODS.actionsExecute]: "actions",
+  [WS_METHODS.actionsSubscribe]: "actions",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 
 const RPC_SPAN_PREFIX = "ws.rpc";

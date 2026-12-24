@@ -634,6 +634,10 @@ export const WS_METHODS = {
   projectMoveExportReadOnlyArchive: "bottega.projectMove.exportReadOnlyArchive",
   projectMoveAcceptProposal: "bottega.projectMove.acceptProposal",
   projectMoveDeclineProposal: "bottega.projectMove.declineProposal",
+  // bottega: Unified In-Place Action Cards registry, execution, and live status stream.
+  actionsListForScope: "bottega.actions.listForScope",
+  actionsExecute: "bottega.actions.execute",
+  actionsSubscribe: "bottega.actions.subscribe",
   appsList: "apps.list",
   appsGet: "apps.get",
   appsPin: "apps.pin",
@@ -2347,6 +2351,28 @@ const WsProjectMoveDeclineProposalRpc = Rpc.make(WS_METHODS.projectMoveDeclinePr
   error: projectMoveRpcError,
 });
 
+// bottega: Unified In-Place Action Cards RPCs.
+const bottegaActionsRpcError = Schema.Union([
+  Apps.BottegaActionError,
+  EnvironmentAuthorizationError,
+]);
+const WsActionsListForScopeRpc = Rpc.make(WS_METHODS.actionsListForScope, {
+  payload: Apps.BottegaActionScopeInput,
+  success: Apps.BottegaActionListResult,
+  error: bottegaActionsRpcError,
+});
+const WsActionsExecuteRpc = Rpc.make(WS_METHODS.actionsExecute, {
+  payload: Apps.BottegaActionExecuteInput,
+  success: Apps.BottegaActionExecuteResponse,
+  error: bottegaActionsRpcError,
+});
+const WsActionsSubscribeRpc = Rpc.make(WS_METHODS.actionsSubscribe, {
+  payload: Apps.BottegaActionScopeInput,
+  success: Apps.BottegaActionStreamEvent,
+  error: bottegaActionsRpcError,
+  stream: true,
+});
+
 export const ThreadWorkspaceDestination = Schema.Union([
   Schema.Struct({ type: Schema.Literal("project"), projectId: ProjectId }),
   Schema.Struct({ type: Schema.Literal("scratch") }),
@@ -3515,6 +3541,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectMoveExportReadOnlyArchiveRpc,
   WsProjectMoveAcceptProposalRpc,
   WsProjectMoveDeclineProposalRpc,
+  // bottega: Register In-Place Action Cards registry, execution, and live stream RPCs.
+  WsActionsListForScopeRpc,
+  WsActionsExecuteRpc,
+  WsActionsSubscribeRpc,
   WsAppsListRpc,
   WsAppsGetRpc,
   WsAppsPinRpc,

@@ -363,6 +363,7 @@
   "061db4286660c980": "Dieses Gerät ist offline",
   "0625920ba828a476": "Weitere Antworten laden",
   "06377b5d61f6e8ce": "Desktop",
+  "063f85ef14d8b7e6": "Preview draft",
   "0645eef229b535b3": "Es wurde keine Sprache erkannt. Sprich erneut und wiederhole das Diktieren.",
   "064952735a6b1186": "Abstand",
   "064af21492c230de": "Deine Antwort konnte nicht gesendet werden. Versuche es erneut.",
@@ -467,6 +468,7 @@
   "08155183d8929aa3": "Zurück",
   "08387e59694640ef": "Check your environment connections in Settings.",
   "083d5ea0ddfdc86c": "Diese Datei konnte nicht gelesen werden.",
+  "0841b01882a1b6e2": "Switch between local workspace and a new worktree",
   "08423c29da470aa7": "Nachricht senden",
   "08450a53b35a1bec": [["count"], " Umgebungen werden aktualisiert…"],
   "084c02a1fa1468b4": [
@@ -716,6 +718,7 @@
     "."
   ],
   "0c883e0c85fa0dc2": "Code",
+  "0c9405268c4a7341": "Bottega",
   "0c977be7a4dbb10b": "HTML",
   "0ca0aac1e87c7b75": "Sauber",
   "0cb3ef0a31d378bd": [["count"], " Std."],
@@ -860,6 +863,7 @@
   "0f1e41a02b11074e": "Geteilten API-Schlüssel entfernen",
   "0f2b6eaef80ed06f": [["count"], " limitiert"],
   "0f31682a17c49180": [["used"], " % verbraucht"],
+  "0f31d85551fc79d0": "Edit message before sending…",
   "0f383e3376d7de0b": ["Zugriff auf ", ["target"], " wird geprüft…"],
   "0f3a7823d6ec8641": [["provider"], " auf ", ["environment"]],
   "0f504cbe523e5f00": "Bis es behoben ist",
@@ -1854,6 +1858,7 @@
   "1f45af9042672b0d": "Ihr Tarif konnte nicht gelesen werden.",
   "1f4cbbe2dbf718ea": "Verbinde eine Umgebung, um ihre Workflow-Ausführungen zu sehen.",
   "1f4dc1494d57db1f": "Melde dich bei Bottega Connect an, bevor du Bottega account trennst.",
+  "1f6f71b5cd8be993": ["Local · ", ["branch"]],
   "1f8486f9b5a75976": "Nutzungszugriff konnte nicht gespeichert werden",
   "1f8e6f95b0424eec": "Konnte nicht zum Entwurf hinzugefügt werden",
   "1f98096d0fadb260": ["von ", ["author"]],
@@ -2357,6 +2362,7 @@
   ],
   "270bc6ec122a3a2f": "Umlenkung wartet darauf, dass der Agent sie nach Ende des laufenden Befehls liest",
   "271334d88b8554f9": "Server-Update fehlgeschlagen.",
+  "27133e7b6b432531": "No connected environment.",
   "2722434ea4c58f16": "Klonen konnte nicht wiederholt werden",
   "272eb179bb3070e5": "Die Fotomediathek ist gerade nicht verfügbar.",
   "27322e827210ee7b": "Ungelöste Diskussion in der Übersicht öffnen",
@@ -3423,6 +3429,7 @@
   "3993cda2f9c34815": "Repositorys im Ordner dieses Projekts gehören dazu, sobald sie dort liegen.",
   "39a66c878b4e7a04": "Stack-Zugehörigkeit konnte nicht geprüft werden. Aktualisiere vor dem Mergen.",
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
+  "39aec173ddca3634": "View reply",
   "39b198b273068df8": "Wird verknüpft…",
   "39b2599ab56ad7c3": "Diese Datei fehlt möglicherweise, wird nicht unterstützt oder ist in dieser Umgebung nicht verfügbar.",
   "39c50a06a75ce971": "90 T.",
@@ -3619,6 +3626,7 @@
   "3be8820e21d6191e": "Terminals ansehen",
   "3c0b3799786c80b5": ["Aus „", ["parent"], "“: ", ["name"]],
   "3c1a42111c032ddc": "Sie wartet darauf, dass du sie fortsetzt.",
+  "3c1b66a2c683daa3": "Send",
   "3c2bc9e956ca3e16": [
     "Letzte Ausführung fehlgeschlagen: ",
     {
@@ -3758,6 +3766,7 @@
     ["actions"],
     "."
   ],
+  "3e38a1728bc3bed7": "Reasoning",
   "3e3a40cbf9002768": "Klonen fehlgeschlagen",
   "3e4009e52983e6cb": [["command"], " kopieren"],
   "3e40d8b828e2990d": ["Stelle sicher, dass Bottega auf ", ["host"], " läuft."],
@@ -3834,6 +3843,7 @@
   "3f4816ce10ab1b3d": "Bildschirm des iOS-Simulators",
   "3f4c4394275ba960": ["Wartet auf ", ["step"]],
   "3f4ff0cbfbaa6f2b": "Ziel fortsetzen",
+  "3f53742368378c5e": "Current model",
   "3f60320bf9dc8087": "Löschen",
   "3f7a4f552eb9ee75": "Verbunden",
   "3f83762ec350f84b": ["Bottega auf ", ["host"], " hat die Anmeldung dieses Geräts nicht erhalten"],
@@ -4403,6 +4413,7 @@
   "49413c094f376c9d": "Diese Umgebung konnte keine Nutzung melden.",
   "49456d0b531c962d": "Schalte die Fernsteuerung auf dem anderen Computer ein, um ihn von hier aus zu verwenden.",
   "4959f93cc44b0b17": "Windows-Pfade werden nur in Windows-Umgebungen unterstützt.",
+  "496074c30ad0194a": "Confirm and send",
   "4969a1bfcb993ff3": "Use it from this phone",
   "496bff2884345755": [
     [
@@ -5228,6 +5239,7 @@
   "58e26374ba52ebca": [["provider"], "-Konfigurationsordner"],
   "58eb132e69179c66": "Verbinde die Umgebung erneut, um das Review zu laden.",
   "58eb9bf9b32663c0": "Erstelle Unterordner, Entwürfe, Folien oder Base-Tabellen direkt in diesem Projekt.",
+  "58eda1ca2b8deb24": "Could not execute action.",
   "58f82f7100dc158f": ["Von dir nach ", ["duration"], " gestoppt"],
   "5906e2d9c2a37c35": ["„", ["name"], "“ überschreitet das Anhanglimit von ", ["size"], "."],
   "5910fee0e62286fd": "Diese Aufgabe lief bisher mehr als einmal pro Minute. Zum Speichern ist ein Intervall von mindestens 1 Minute nötig.",
@@ -5367,6 +5379,7 @@
   "5b5ace0d962333ba": "Zwischengespeicherte Daten werden untersucht…",
   "5b5b588ee3da3387": "Benutzerdefiniertes Zurückstellen abbrechen",
   "5b5ed7a7a3fd3c62": "Ziel festgelegt",
+  "5b5feb505186478b": "Model and reasoning effort",
   "5b60debdda719afc": "Antwortet gerade nicht.",
   "5b6419104919e4c6": "Design-Dateien brauchen einen Namen (höchstens 48 Zeichen).",
   "5b7a10450b9b39b8": "Keine Ergebnisse",
@@ -5547,6 +5560,7 @@
   "5f20ea4e1d582557": "CLI auf dem Computer installieren",
   "5f26a635669705d3": "Bottega-Tools",
   "5f26aef235acd5f7": "heller modus",
+  "5f3517413a3bb854": "New thread title…",
   "5f452876d6f22e93": "Der DPoP-Nachweis für das Relay-Token konnte nicht erstellt werden.",
   "5f4b5c713e83e97f": "Laufende Terminals",
   "5f57f3ac58f21b31": "Modus",
@@ -6188,6 +6202,7 @@
   ],
   "6a89b55580e58502": "Umgebungen suchen",
   "6a8a218eb3d45efb": "Die lokale Datei ist nicht verfügbar. Hänge sie erneut an.",
+  "6a8eb002d70c2a5f": "Default model",
   "6aa38c9ff03e2b8f": [
     [
       "count",
@@ -7188,6 +7203,7 @@
     ["host"],
     " hat ein Update der Serverkonfiguration gesendet, das dieser Client nicht lesen konnte."
   ],
+  "79b0864aa8274031": "Run",
   "79b7c6cb7b5ba6e9": "3 Optionen",
   "79b89bde5872dc29": "Melde dich bei Bottega Connect an, bevor du einen Computer hinzufügst oder ablehnst.",
   "79be67c8885af022": "Neu verbinden",
@@ -7389,6 +7405,7 @@
   "7bb6892b74ef851f": "Die Fernsteuerung für diesen Computer konnte nicht deaktiviert werden:",
   "7bbe0419bcc804fa": "Thread konnte nicht umbenannt werden",
   "7bd4bc60d5154717": "Änderungen werden geladen",
+  "7bf35980c3e7d115": "This action was suggested in an earlier briefing.",
   "7bfe6d72241ff293": "Filter",
   "7c0f0a7a9d297cfa": "Repository-Status aktualisieren",
   "7c15527455d1ff2d": [
@@ -7754,6 +7771,7 @@
   "831c6136a8c83755": "Die Uhrzeit verwendet die Zeitzone der Umgebung, die von der deines Smartphones abweichen kann.",
   "83297c79d5753217": "Diese Umgebung ist nicht verbunden.",
   "8331636ba4228be0": [["agent"], " (geteilt)"],
+  "83415d81aad5dbb9": "Creating…",
   "8354df41546ca2a0": [
     [
       "term",
@@ -7989,6 +8007,7 @@
   "867c4eca1aa35e9d": "Änderungen",
   "867fcf71df86d4e0": ["Verbindung zu ", ["environment"], " wird hergestellt"],
   "86a8b19a5f0fe2f5": ["Versuch ", ["progress"]],
+  "86ae5caa593f405f": "Project moving",
   "86b7869000313bf8": [
     "Keine ungelösten Reviews · ",
     [
@@ -8879,6 +8898,7 @@
   "92482884b20a2264": "Thread-Einstellungen abbrechen",
   "925784e5630d12ab": "Diese App ist nicht damit verbunden",
   "926484cbb3c88023": "Dieses Issue liegt außerhalb des Bereichs aller Projekte und ist hier daher schreibgeschützt.",
+  "92847123afd84c75": "Preview & send",
   "928d3424675dfce4": [
     {
       "t": "Text",
@@ -8916,6 +8936,7 @@
   "932d6aea729f42bd": "Tarife sind noch nicht aktiviert.",
   "93518930036bf744": "Thread geforkt",
   "9356ebdd147d1485": "URL rotieren?",
+  "93578cfe5d20a3bc": "Send to",
   "93588122692ad0be": "Thread wird geöffnet…",
   "935cb589bd5676b6": "Vor dem letzten Commit genehmigt",
   "936d9a0e60f04dcf": [
@@ -9535,6 +9556,7 @@
     ]
   ],
   "9a70fa00bc48d579": "Der ursprüngliche Thread ist archiviert. Starte einen neuen Thread oder öffne den ursprünglichen Thread erneut, um weiterzubearbeiten.",
+  "9a726dafca1759f6": "Reply",
   "9a72bddd0bfab649": "Summen",
   "9a7af577fc282616": "Den vollständigen Namen ohne zusätzliches Präfix oder Suffix generieren.",
   "9a835a956650e76e": "Benennung von Worktree-Branches",
@@ -9993,6 +10015,7 @@
       }
     ]
   ],
+  "a132ea5e51a516dc": "Send to thread",
   "a135458db20815f8": "Lokales Modell",
   "a13e24621d73dee1": [
     "Die Anmeldung dieses Geräts bei ",
@@ -10143,6 +10166,7 @@
   "a33449919483e344": "Weitere Pull Requests werden geladen",
   "a338ec1b5745c745": [["count"], " s"],
   "a341e665c0919cf8": [["step"], " arbeitet"],
+  "a353748659f1663d": "Create thread and send",
   "a35685d9ad9de747": "Verknüpfte Cloud-Umgebungen werden geladen.",
   "a359bc4328ef13ba": ["In der Arbeitsbereichsdatei aufgeführt · ", ["path"]],
   "a36c546f930bd744": "Mit einem Beispiel beginnen",
@@ -10340,6 +10364,7 @@
   "a76a071c564dd82b": "Gemergt",
   "a7723be8b02333ac": "Keine Vorschau für diese Datei",
   "a7795d3f8e482c38": ["Erledigt-Status von ", ["title"], " aufheben"],
+  "a780c1b51c861343": ["Permissions: ", ["mode"]],
   "a788b88c997a29aa": "Git nicht verfügbar",
   "a78c8455ab1af621": "Die Genehmigungsentscheidung konnte nicht übermittelt werden.",
   "a793f341a24b2f28": "Zwischengespeicherte Daten bleiben verfügbar. Das Terminal wird geladen, sobald deine Verbindung zurück ist.",
@@ -11344,6 +11369,7 @@
     ["target"],
     " verschoben."
   ],
+  "b8373e73100736e0": "Earlier briefing",
   "b8434f1fce7a0d70": "Als ungelöst markieren",
   "b85b2b5b53c9a874": "Eine andere Umgebung hat geantwortet",
   "b85f92fbcebef3f9": "Anbieter werden gescannt…",
@@ -11424,6 +11450,7 @@
     ]
   ],
   "b9ae8ebd3b9b0fa2": "Audio bleibt auf diesem Gerät und wird hier transkribiert.",
+  "b9c19444783017e5": "Action message",
   "b9c4c7d3dfe7987e": "Client-Registrierung",
   "b9c75a1af7e185ed": "Extra",
   "b9cf50b7e7b1bc54": "Kontext wird kopiert…",
@@ -11444,6 +11471,7 @@
     ["product"],
     " registriert werden. Benachrichtigungen starten, sobald die Registrierung erfolgreich ist."
   ],
+  "ba8d5d38bac36bdf": "Sent",
   "ba8e8fdf3b1af88d": [
     ["label"],
     ": ",
@@ -11474,6 +11502,7 @@
   "bb1921b7d8586a4d": [["project"], " · Offline"],
   "bb2de4c542ba09b3": "Dieser Thread wurde gelöscht oder ist nicht mehr verfügbar.",
   "bb39394924cd6ba0": "Arbeit konnte nicht geladen werden. Tippe, um es erneut zu versuchen.",
+  "bb3c6dfd5990a364": "Project moved",
   "bb45f1f3e73b1a88": "Gemischt",
   "bb48cde32e9806cb": "Inspektor schließen",
   "bb53479ab88146fa": "Der Viewport konnte nicht geändert werden",
@@ -11760,6 +11789,7 @@
   "bfa67bf6b0dd1bdf": "Branch wird gewechselt...",
   "bfaab8aec0d2ab23": "Zitat konnte nicht aktualisiert werden",
   "bfafbe8a8ebfd36d": ["Basis-Branch ", ["branch"], " kopieren"],
+  "bfb1516b9bde3c04": ["Worktree · ", ["branch"]],
   "bfb41b8d99a6f69d": "Pull Requests getrennt",
   "bfb70041503745f6": [
     "Filter ",
@@ -11783,6 +11813,7 @@
   "c0099ed3c14dc372": "Ein anderer Computer in diesem Konto hat die Fernsteuerung zuerst aktiviert.",
   "c00fece8b9e39d92": "Frühere Aktivität wird geladen…",
   "c014d27805c34e8e": ["hat ", ["person"], " zugewiesen"],
+  "c01ab1d4ea65a399": "Draft only",
   "c04f14e1b85eb47f": [
     [
       "count",
@@ -12489,6 +12520,7 @@
   "cc219dda86f357ab": "Unterbrochene Threads nach einem Update oder Neustart fortsetzen.",
   "cc274ca68179cb42": "Browserzugriff für Agenten",
   "cc40fa7b1a0a2f5b": "Diesen Schlüssel privat speichern?",
+  "cc420335d4578fab": "The original thread is archived or unavailable. Confirm to start a new thread in the same project.",
   "cc499174112e9433": "Fehlgeschlagen",
   "cc49f30722bb861a": "Die Sprachtranskription unterstützt keine deiner Sprachen.",
   "cc4f9fbfd2386384": [
@@ -13405,6 +13437,7 @@
   "d9c969ed5c516772": "Sonstige kabelgebundene",
   "d9d985895fec59a3": "Deine Claude-Einstellungen schalten den Auto-Modus ab.",
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
+  "d9e1765307098ba6": "Started",
   "d9f2653c30769c69": "Erstelle eine Aufgabe, um eine neue Coding-Sitzung zu starten.",
   "d9f6965d342cec70": "App-Version",
   "d9fb5f81e4193e31": "Nicht gesendet",
@@ -14033,6 +14066,7 @@
   "e2428d6c91729176": ["Vollbildvorschau von ", ["name"], " öffnen"],
   "e24e37b097fc521a": ["In ", ["editor"], " öffnen"],
   "e24e7413a7f190ff": "Die Spracheingabe verwendet das erste verbundene Mikrofon in dieser Liste. Ein kabelgebundenes oder Bluetooth-Mikrofon wird beim ersten Diktieren mit ihm namentlich hinzugefügt; bis dahin fällt es unter „Sonstige“. Wische auf einem benannten Mikrofon nach links, um es zu vergessen. Android verwendet eventuell trotzdem ein anderes Mikrofon, wenn das bevorzugte nicht geroutet werden kann.",
+  "e24fb63f0a9102eb": "New thread title",
   "e25a7a45eabb4287": "Eigene Farbe",
   "e2609c7786505d7f": "Benachrichtigungsberechtigungen konnten nicht angefordert werden.",
   "e2688849f060f4c9": [
@@ -14274,6 +14308,7 @@
   "e697bbad1db9f49c": [["count"], " bereit"],
   "e69cef7d18483f7d": "Eigene Schriftgröße",
   "e6a12b29a5c2e085": "Pakete suchen",
+  "e6a303e4c6bade09": "View thread",
   "e6b6d7c2d3ae4edf": ["Checks, ", ["summary"]],
   "e6ba1e177afbaf94": "Sie ist abgelaufen oder wurde anderswo beantwortet.",
   "e6bbd3172ca966b4": "System",
@@ -14475,6 +14510,7 @@
   "e97081b544864b59": "Committen",
   "e97a2d246812a23c": "Bild nicht verfügbar",
   "e97d4e7821636f8b": "Gespeichert. Tippe, um ihn zu ersetzen.",
+  "e99415bce01b1962": "Created",
   "e99e4f88c2647948": "Sende oder verwirf ausstehende Gastnachrichten im Thread, bevor du einen neuen Link erstellst.",
   "e9a32d3bc6c4b17d": "Unter dem Tempo",
   "e9ad5923798dfaa4": "Datei-Navigator ausblenden",
@@ -15711,6 +15747,7 @@
   ],
   "fe999572b8ed6fe7": "Diese Skizze ist zu groß für einen Anhang.",
   "feb51d2aa0bc4416": "Neues Projekt",
+  "feb5e9101eaf532a": "Original thread archived",
   "feb74aaaa671c005": "Dieser Zeitpunkt ist bereits vorbei. Wähle einen anderen.",
   "febd60fc49e52e52": ["Tunnel von ", ["host"]],
   "fec209115d4b4c5c": "Älteste zuerst",

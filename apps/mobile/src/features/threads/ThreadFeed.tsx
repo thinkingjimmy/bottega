@@ -44,7 +44,7 @@ import {
   ASSISTANT_CITATION_MAX_TEXT_LENGTH,
   type AssistantCitation,
 } from "@t3tools/contracts/assistantCitations";
-import { AuthFilesystemReadScope } from "@t3tools/contracts/auth";
+import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
   type ThreadId,
   type EnvironmentId,
@@ -180,6 +180,20 @@ import {
   renderCodexInlineDirectivesAsMarkdown,
   splitCodexArtifactTemplateMarkdown,
 } from "@t3tools/shared/codexMarkdownDirectives";
+// bottega: Split and parse Bottega In-Place Action Card links on mobile without touching SelectableMarkdownText.
+import {
+  maskStreamingBottegaActionMarkdown,
+  parseBottegaActionHref,
+  splitBottegaActionMarkdown,
+  type BottegaActionMarkdownSegment,
+} from "@t3tools/shared/bottega/actionLinks";
+import { MobileActionComposerSheetHost } from "../apps/actions/MobileActionComposerSheet";
+import { MobileInlineActionCard } from "../apps/actions/MobileInlineActionCard";
+import {
+  openMobileActionComposerSheet,
+  readMobileScopedAction,
+  useMobileExecuteActionCard,
+} from "../apps/actions/mobileActionsStore";
 import { CHAT_LIST_ANCHOR_OFFSET, resolveChatListAnchoredEndSpace } from "@t3tools/shared/chatList";
 import { imageMimeType } from "@t3tools/shared/image";
 import { videoMimeType } from "@t3tools/shared/video";
@@ -1554,6 +1568,8 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
   readonly readAloudId?: string | undefined;
   /** The reply is finished, so a selection in it can be read from. */
   readonly readAloudReadable?: boolean;
+  // bottega: Mask partial trailing Bottega action URIs while an assistant reply is still streaming.
+  readonly streaming?: boolean;
 }) {
   const m = useMessages();
   const gt = useGT();
@@ -1600,7 +1616,10 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
   return (
     <>
       <AssistantMarkdownBlocks
-        markdown={liveMarkdown}
+        markdown={props.streaming ? maskStreamingBottegaActionMarkdown(liveMarkdown) : liveMarkdown}
+        // bottega: Thread/environment scope for inline Bottega action cards.
+        environmentId={props.environmentId}
+        threadId={props.citationSource?.threadId ?? null}
         onCiteText={
           props.onCiteAssistantText && props.citationSource
             ? (text, path) => {
@@ -1669,6 +1688,9 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
 // Folds split first, so an artifact card inside a fold stays inside it.
 function AssistantMarkdownBlocks(props: {
   readonly markdown: string;
+  // bottega: Scoped thread/environment metadata for rendering Bottega In-Place Action Cards.
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId | null;
   readonly citationPath?: string;
   readonly onCiteText?: (text: string, path: string) => void;
   /** The reply's reference definitions, passed down by the enclosing fold. */
@@ -1688,7 +1710,25 @@ function AssistantMarkdownBlocks(props: {
     const blocks = splitMarkdownDetails(props.markdown, m).map((block) =>
       block.kind === "details"
         ? block
-        : { ...block, segments: splitCodexArtifactTemplateMarkdown(block.markdown) },
+        : {
+            ...block,
+            // bottega: Segment standalone Bottega action links beside artifact templates before native markdown rendering.
+            segments: splitCodexArtifactTemplateMarkdown(block.markdown).flatMap<
+              | {
+                  readonly kind: "artifact-template";
+                  readonly sourceOffset: number;
+                  readonly template: CodexArtifactTemplate;
+                }
+              | BottegaActionMarkdownSegment
+            >((segment) =>
+              segment.kind === "markdown"
+                ? splitBottegaActionMarkdown(segment.markdown).map((part) => ({
+                    ...part,
+                    sourceOffset: segment.sourceOffset + part.sourceOffset,
+                  }))
+                : [segment],
+            ),
+          },
     );
     const [first] = blocks;
     // A reply rendered as one document resolves its own references; skip the extra parse.
@@ -1723,6 +1763,18 @@ function AssistantMarkdownBlocks(props: {
             key={`artifact-template:${offset}`}
             template={segment.template}
             onUse={props.onUseArtifactTemplate}
+          />
+        );
+      }
+      // bottega: Render standalone Bottega action link paragraphs as native M1 action cards.
+      if (segment.kind === "action-card") {
+        return (
+          <MobileInlineActionCard
+            key={`bottega-action:${offset}:${segment.actionId}`}
+            environmentId={props.environmentId}
+            threadId={props.threadId}
+            actionId={segment.actionId}
+            fallbackLabel={segment.fallbackLabel}
           />
         );
       }
@@ -2324,6 +2376,8 @@ const AssistantMessageRow = memo(function AssistantMessageRow(props: AssistantMe
             skills={props.skills}
             readAloudId={readAloudId}
             readAloudReadable={showAssistantMeta}
+            // bottega: Mask incomplete trailing Bottega action URIs while streaming.
+            streaming={Boolean(message.streaming)}
           />
         </MarkdownImageAvailableWidthContext>
       ) : null}
@@ -3820,6 +3874,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const openPullRequest = useOpenPullRequest();
   const navigation = useNavigation();
   const openThreadLink = useOpenThreadLink(props.environmentId);
+  // bottega: Execute or preview inline Bottega action links tapped inside prose.
+  const executeMobileActionCard = useMobileExecuteActionCard(props.environmentId, props.threadId);
   const openLocalPreview = useOpenLocalPreview();
   const previewTunnelOff = useEnvironmentPreviewTunnelOff(props.environmentId);
   // Without the tunnel, loopback links fall through to the system browser like any other link.
@@ -4194,6 +4250,31 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     markdownLinkRequest.current?.abort();
     const request = new AbortController();
     markdownLinkRequest.current = request;
+    // bottega: Intercept inline Bottega action links; unregistered or read-only mutating links no-op safely.
+    const bottegaAction = parseBottegaActionHref(href);
+    if (bottegaAction) {
+      const action = readMobileScopedAction(
+        props.environmentId,
+        props.threadId,
+        bottegaAction.actionId,
+      );
+      if (
+        action &&
+        (action.kind === "open_target" ||
+          readEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope))
+      ) {
+        if (action.requiresPreview || action.status === "failed") {
+          openMobileActionComposerSheet({
+            environmentId: props.environmentId,
+            threadId: props.threadId,
+            action,
+          });
+        } else {
+          void executeMobileActionCard({ action, executionIntent: "direct" });
+        }
+      }
+      return;
+    }
     const skill = enrichedSkillReference(href, props.skills);
     if (skill) {
       const instructionsPath = enrichedSkillInstructionsPath(skill);
@@ -5855,6 +5936,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           onRequestClose={closeFilePreview}
           onAttachFile={props.onAttachPreviewFile}
         />
+        {/* bottega: Mount the native system Sheet composer for Mobile In-Place Action Cards. */}
+        <MobileActionComposerSheetHost />
         {Platform.OS === "ios" && savedToPhotos ? (
           <View
             pointerEvents="none"

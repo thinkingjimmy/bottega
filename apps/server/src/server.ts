@@ -255,6 +255,8 @@ import * as LinkThreadHttp from "./peer/linkThreadHttp.ts";
 import * as ProjectMoveFence from "./bottega/projectMove/ProjectMoveFence.ts";
 import * as ProjectMoveReceiver from "./bottega/projectMove/ProjectMoveReceiver.ts";
 import * as ProjectMoveCoordinator from "./bottega/projectMove/ProjectMoveCoordinator.ts";
+// bottega: Unified In-Place Action Cards registry, live resolver, and execution engine.
+import * as ActionService from "./bottega/actions/ActionService.ts";
 import * as ProjectMovePeerHttp from "./bottega/projectMove/peerHttp.ts";
 import * as CloudLink from "./cloud/CloudLink.ts";
 import * as HostEnrollment from "./cloud/HostEnrollment.ts";
@@ -1143,6 +1145,8 @@ const layerMakeRoutes = Layer.mergeAll(
         // bottega: Source coordinator and target receiver for cross-computer project moves.
         ProjectMoveReceiver.layer,
         ProjectMoveCoordinator.layer,
+        // bottega: Unified In-Place Action Cards service shared by WS RPC, MCP, and lifecycle hooks.
+        ActionService.layer,
       ).pipe(Layer.provideMerge(HandoffGit.layer)),
     ),
     // Share the service so HTTP/WS clients single-flight reads and invalidate each other's cached patches.

@@ -1,5 +1,7 @@
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+// bottega: Invalidate registered in-place action cards when a thread is purged after deletion.
+import { invalidateBottegaActionsForThread } from "../bottega/actions/ActionStore.ts";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -658,6 +660,12 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
             AND ${stillDeleted}
           RETURNING 1 AS purged
         `);
+        // bottega: Cascade-invalidate registered action cards when their source thread is deleted.
+        yield* invalidateBottegaActionsForThread(
+          sql,
+          threadId,
+          DateTime.formatIso(yield* DateTime.now),
+        );
         // Keep only what the pruner keeps for any stream: replay still delivers the deletion.
         yield* drain(sql`
           DELETE FROM orchestration_events
@@ -769,6 +777,12 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
             // bottega: Purge Base pending writebacks during offline deleted-thread sweeps.
             yield* sql`DELETE FROM bottega_base_pending_writebacks WHERE thread_id = ${threadId}`;
             purged += yield* readChanges();
+            // bottega: Cascade-invalidate action cards during offline deleted-thread sweeps.
+            yield* invalidateBottegaActionsForThread(
+              sql,
+              threadId,
+              DateTime.formatIso(yield* DateTime.now),
+            );
             yield* sql`
               DELETE FROM orchestration_events
               WHERE application_event_version = 2

@@ -105,6 +105,11 @@ import React, {
   type ReactNode,
 } from "react";
 import { parseAssistantCitationHref } from "@t3tools/shared/assistantCitations";
+// bottega: Parse and mask Bottega In-Place Action Card links inside ChatMarkdown.
+import {
+  maskStreamingBottegaActionMarkdown,
+  parseBottegaActionHref,
+} from "@t3tools/shared/bottega/actionLinks";
 import { parseComposerContextHref } from "@t3tools/shared/composerContextReferences";
 import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
 import { parseWorkflowRunHref } from "@t3tools/shared/workflowRunLinks";
@@ -247,6 +252,15 @@ import { MarkdownMermaidCodeBlock } from "./chat/MarkdownMermaidCodeBlock";
 import { MarkdownTable } from "./chat/MarkdownTable";
 // bottega: Size Markdown columns from their contents and keep short values together.
 import { isShortTableValue, useMarkdownTableRef } from "../bottega/markdown/tableLayout";
+// bottega: Render standalone and inline Bottega In-Place Action Cards.
+import {
+  extractStandaloneActionLinksFromHast,
+  isStandaloneActionHastElement,
+} from "../bottega/actions/actions.logic";
+import {
+  ChatInlineActionGroup,
+  ChatInlineActionPill,
+} from "../bottega/actions/ChatInlineActionCard";
 import { MarkdownDetails } from "./chat/MarkdownDetails";
 import {
   authoredImageSizeStyle,
@@ -482,6 +496,8 @@ const parseChatThreadLinkHref = (href: string, environmentId: EnvironmentId | nu
   parseThreadLinkHref(href, threadLinkOrigins(environmentId));
 
 function markdownUrlTransform(href: string) {
+  // bottega: Preserve Bottega In-Place Action Card links during URL sanitization.
+  if (parseBottegaActionHref(href)) return href;
   if (parseAssistantCitationHref(href)) return href;
   if (parseComposerContextHref(href)) return href;
   if (parseThreadLinkHref(href)) return href;
@@ -554,7 +570,8 @@ function blockFileLinkSources(
   homeDirectory: string | undefined,
 ): BlockFileLinkSources {
   const hrefs = extractMarkdownLinkHrefs(renderCodexInlineDirectivesAsMarkdown(text))
-    .filter((href) => !parseComposerContextHref(href))
+    // bottega: Exclude Bottega action URIs from workspace file-link resolution.
+    .filter((href) => !parseComposerContextHref(href) && !parseBottegaActionHref(href))
     .map((href) => encodeMarkdownLinkBoundaryWhitespace(decodeMarkdownLinkEscapes(href), false))
     .map(normalizeMarkdownLinkHrefKey)
     .filter((href) => resolveMarkdownFileLinkMeta(href, cwd, imageBaseDir ?? cwd, homeDirectory));
@@ -1400,8 +1417,23 @@ const CHAT_MARKDOWN_COMPONENTS = {
     }
     return <div {...props}>{children}</div>;
   },
-  p: function MarkdownParagraph({ node: _node, children, ...props }) {
-    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);
+  p: function MarkdownParagraph({ node, children, ...props }) {
+    const { canOperateHost, isStreaming, skills, threadRef, environmentId } = use(
+      ChatMarkdownRendererContext,
+    );
+    // bottega: Render standalone Bottega action link paragraphs as in-place A2 gallery cards.
+    const actionLinks = node ? extractStandaloneActionLinksFromHast(node) : null;
+    if (actionLinks) {
+      return (
+        <ChatInlineActionGroup
+          links={actionLinks}
+          environmentId={environmentId}
+          threadId={threadRef?.threadId ?? null}
+          canOperateHost={canOperateHost}
+          isStreaming={isStreaming}
+        />
+      );
+    }
     return (
       <p {...props}>
         {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
@@ -1444,8 +1476,25 @@ const CHAT_MARKDOWN_COMPONENTS = {
       <ol {...props} start={start} style={gutterStyle ? { ...style, ...gutterStyle } : style} />
     );
   },
-  li: function MarkdownListItem({ node: _node, children, ...props }) {
-    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);
+  li: function MarkdownListItem({ node, children, ...props }) {
+    const { canOperateHost, isStreaming, skills, threadRef, environmentId } = use(
+      ChatMarkdownRendererContext,
+    );
+    // bottega: Render standalone Bottega action link list items as in-place A2 gallery cards.
+    const actionLinks = node ? extractStandaloneActionLinksFromHast(node) : null;
+    if (actionLinks) {
+      return (
+        <li {...props}>
+          <ChatInlineActionGroup
+            links={actionLinks}
+            environmentId={environmentId}
+            threadId={threadRef?.threadId ?? null}
+            canOperateHost={canOperateHost}
+            isStreaming={isStreaming}
+          />
+        </li>
+      );
+    }
     return (
       <li {...props}>
         {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
@@ -1508,6 +1557,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       environmentId,
       homeDirectory,
       imageBaseDir,
+      isStreaming,
       markdownFileLinkMetaByHref,
       threadRef,
       openMarkdownMedia,
@@ -1539,6 +1589,20 @@ const CHAT_MARKDOWN_COMPONENTS = {
     const trailing = after !== undefined && CITATION_ENDS_BLOCK.test(text.slice(after));
     if (citation) {
       return <AssistantCitationEmbed citation={citation} leading={leading} trailing={trailing} />;
+    }
+    // bottega: Render inline Bottega action links as discreet pills or degrade silently if unregistered.
+    const bottegaAction = href ? parseBottegaActionHref(href) : null;
+    if (bottegaAction) {
+      return (
+        <ChatInlineActionPill
+          environmentId={environmentId}
+          threadId={threadRef?.threadId ?? null}
+          actionId={bottegaAction.actionId}
+          fallbackLabel={hastPlainTextDeep(node) || bottegaAction.actionId}
+          canOperateHost={canOperateHost}
+          isStreaming={isStreaming}
+        />
+      );
     }
     const threadLink = href ? parseChatThreadLinkHref(href, environmentId) : null;
     if (threadLink) {
@@ -2397,7 +2461,8 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
         }
         case "p":
         case "li":
-          return hastTextHasChip(node, skills);
+          // bottega: Treat standalone Bottega action paragraphs/list items as React islands.
+          return hastTextHasChip(node, skills) || isStandaloneActionHastElement(node);
         default:
           return false;
       }
@@ -2479,14 +2544,17 @@ function ChatMarkdown({
   useEffect(() => {
     if (isStreaming && streamingId !== undefined) shownStreamingIds.add(streamingId);
   }, [isStreaming, streamingId]);
+  // bottega: Mask incomplete trailing Bottega action URIs during streaming so raw URLs never flash.
+  const effectiveText =
+    props.isStreaming === true ? maskStreamingBottegaActionMarkdown(text) : text;
   // Streaming re-renders only the last block; offsets for task edits, and extensions that read
   // the whole message, need the whole text.
   const streamingBlocks =
     props.isStreaming === true && !inline && extensions === NO_EXTENSIONS && !props.onTaskListChange
-      ? (splitMarkdownBlocks(text) ?? [text])
+      ? (splitMarkdownBlocks(effectiveText) ?? [effectiveText])
       : null;
   const { componentState, handleCopy, markdownRef, localMediaPreview, closeLocalMediaPreview } =
-    useChatMarkdownState({ text, inline, ...props }, streamingBlocks);
+    useChatMarkdownState({ text: effectiveText, inline, ...props }, streamingBlocks);
   const Root = inline ? "span" : "div";
   const bindMarkdownRef = (node: HTMLElement | null) => {
     markdownRef.current = node;
@@ -2496,9 +2564,9 @@ function ChatMarkdown({
     breaks: lineBreaks,
     escapeHtml: !parseRawHtml,
     questions: renderInsights,
-    insights: renderInsights && text.includes("★ Insight"),
+    insights: renderInsights && effectiveText.includes("★ Insight"),
   });
-  const blocks = streamingBlocks ?? [text];
+  const blocks = streamingBlocks ?? [effectiveText];
 
   return (
     <Root
