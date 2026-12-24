@@ -901,6 +901,10 @@
     "./codexQuestionBlocks": {
       "types": "./src/codexQuestionBlocks.ts",
       "import": "./src/codexQuestionBlocks.ts"
+    },
+    "./markdownRanges": {
+      "types": "./src/markdownRanges.ts",
+      "import": "./src/markdownRanges.ts"
     }
   },
   "scripts": {

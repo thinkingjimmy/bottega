@@ -20,6 +20,7 @@ import {
 import { remarkCodexDirectives } from "./codexMarkdownDirectives.ts";
 // bottega: Recognize copied artifact links alongside absolute paths in prose.
 import { proseLinkMatches } from "./bottega/artifactLinks.ts";
+import { ascendingRangeLookup, type MarkdownRange } from "./markdownRanges.ts";
 import { remarkEndAutolinksAtScriptPunctuation } from "./markdownScriptPunctuationAutolinks.ts";
 import { isWindowsAbsolutePath, isWindowsDrivePath } from "./path.ts";
 import { scanRawHtmlAnchors } from "./markdownRawHtmlAnchors.ts";
@@ -411,7 +412,9 @@ export function remarkAssistantInsights(this: Processor) {
     const bom = text.startsWith("\uFEFF") ? "\uFEFF" : "";
     const source = text.slice(bom.length);
     if (!source.includes("★ Insight")) return;
-    const protectedRanges: { start: number; end: number; code: boolean }[] = [];
+    // A parent starts no later than its children, so both lists are sorted by start.
+    const codeRanges: Array<MarkdownRange> = [];
+    const codeAndQuoteRanges: Array<MarkdownRange> = [];
     const inspect = (node: RootContent | PhrasingContent) => {
       const start = node.position?.start.offset;
       const end = node.position?.end.offset;
@@ -420,11 +423,14 @@ export function remarkAssistantInsights(this: Processor) {
           node.type === "code" ||
           node.type === "html" ||
           (node.type === "inlineCode" && node.position?.start.line !== node.position?.end.line);
-        if (code || node.type === "blockquote") protectedRanges.push({ start, end, code });
+        if (code) codeRanges.push([start, end]);
+        if (code || node.type === "blockquote") codeAndQuoteRanges.push([start, end]);
       }
       if ("children" in node) node.children.forEach(inspect);
     };
     tree.children.forEach(inspect);
+    const blocksClosing = ascendingRangeLookup(codeRanges);
+    const blocksOpening = ascendingRangeLookup(codeAndQuoteRanges);
     const starts = new Set<number>();
     const offsets: { original: number; rewritten: number; prefix: number }[] = [];
     let indent: string | undefined;
@@ -434,10 +440,7 @@ export function remarkAssistantInsights(this: Processor) {
       const value = line.replace(/[\r\n]+$/u, "");
       const blocked =
         value.includes("───") &&
-        protectedRanges.some(
-          (range) =>
-            original >= range.start && original < range.end && (indent === undefined || range.code),
-        );
+        (indent === undefined ? blocksOpening(original) : blocksClosing(original));
       const opening =
         indent === undefined && !blocked
           ? /^( {0,3})(`?)★ Insight[ \t]+─{3,}\2[ \t]*$/u.exec(value)
