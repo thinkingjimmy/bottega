@@ -7,6 +7,7 @@
 
 import { useNavigation } from "@react-navigation/native";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
+import type { UsageAccessPrompt } from "@t3tools/client-runtime/state/usage-access";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { UsageLimitsReport } from "@t3tools/contracts/providerUsageLimits";
@@ -24,7 +25,7 @@ import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicato
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
-import { UsageAccessCard, type UsageAccessPrompt } from "../../usage/UsageAccessCard";
+import { UsageAccessCard } from "../../usage/UsageAccessCard";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import { type AndroidPickerAnchor, measurePickerAnchor } from "./AndroidPickerOverlay";
 import { ComposerPanel } from "./ComposerPanel";

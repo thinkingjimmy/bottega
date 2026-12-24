@@ -7,13 +7,13 @@
 import type { ReactNode } from "react";
 import { T } from "gt-react";
 
+import type { UsageAccessPrompt } from "@t3tools/client-runtime/state/usage-access";
 import {
   UsageAccessActions,
   UsageAccessIntro,
   UsageAccessRows,
   UsageAccessTitle,
   useUsageAccessChoices,
-  type UsageAccessPrompt,
 } from "~/components/usage/UsageAccessDialog";
 import { UsageChartSkeleton } from "./UsageSkeleton";
 

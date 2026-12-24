@@ -64,7 +64,7 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SettingsPageContainer, SettingsSearchTarget } from "../settings/settingsLayout";
-import type { UsageAccessPrompt } from "./UsageAccessDialog";
+import type { UsageAccessPrompt } from "@t3tools/client-runtime/state/usage-access";
 // bottega: Bottega's skeleton, first-run access card, breakdown workbench, and new-agent rows.
 import { UsageAccessFirstRun } from "~/bottega/usage/UsageAccessFirstRun";
 import { UsageBreakdownWorkbench } from "~/bottega/usage/UsageBreakdownWorkbench";
