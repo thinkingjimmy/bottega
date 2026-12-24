@@ -2,6 +2,8 @@ import type { LegendListRef } from "@legendapp/list/react";
 import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import type { ThreadFindMatch } from "./threadFind";
 import { useThreadFindHighlights } from "./threadFindHighlights";
+// bottega: Account for pinned Markdown row labels.
+import { markdownViewportBounds } from "~/bottega/markdown/tableLayout";
 
 const FIND_MATCH_VIEW_MARGIN = 96;
 const FIND_SCROLL_VIEWPORT_SELECTOR =
@@ -136,7 +138,8 @@ function revealThreadFindMatch(
     )
   ) {
     const rect = range.getBoundingClientRect();
-    const viewport = horizontalViewport.getBoundingClientRect();
+    // bottega: Reveal matches that would otherwise sit under the pinned column.
+    const viewport = markdownViewportBounds(horizontalViewport, range);
     if (rect.left < viewport.left) horizontalViewport.scrollLeft += rect.left - viewport.left - 16;
     else if (rect.right > viewport.right)
       horizontalViewport.scrollLeft += rect.right - viewport.right + 16;

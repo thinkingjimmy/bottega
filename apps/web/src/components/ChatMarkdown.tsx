@@ -244,6 +244,8 @@ import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-m
 import { splitMarkdownBlocks } from "@t3tools/shared/markdownStreamBlocks";
 import { MarkdownMermaidCodeBlock } from "./chat/MarkdownMermaidCodeBlock";
 import { MarkdownTable } from "./chat/MarkdownTable";
+// bottega: Size Markdown columns from their contents and keep short values together.
+import { isShortTableValue, useMarkdownTableRef } from "../bottega/markdown/tableLayout";
 import { MarkdownDetails } from "./chat/MarkdownDetails";
 import {
   authoredImageSizeStyle,
@@ -1451,18 +1453,20 @@ const CHAT_MARKDOWN_COMPONENTS = {
       </li>
     );
   },
-  th: function MarkdownTableHeaderCell({ node: _node, children, ...props }) {
+  // bottega: Keep short headings intact while longer headings remain free to wrap.
+  th: function MarkdownTableHeaderCell({ node, children, ...props }) {
     const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);
     return (
-      <th {...props}>
+      <th {...props} data-short-value={isShortTableValue(node) || undefined}>
         {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
       </th>
     );
   },
-  td: function MarkdownTableCell({ node: _node, children, ...props }) {
+  // bottega: Leave prose and rich cells free to wrap.
+  td: function MarkdownTableCell({ node, children, ...props }) {
     const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);
     return (
-      <td {...props}>
+      <td {...props} data-short-value={isShortTableValue(node) || undefined}>
         {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
       </td>
     );
@@ -2123,8 +2127,11 @@ const CHAT_MARKDOWN_COMPONENTS = {
     }
     return <ChatMarkdownImageFallback alt={altText} copyMarkdown={copyMarkdown} kind={kind} />;
   },
-  table: function MarkdownTableRenderer({ node: _node, ...props }) {
-    return <MarkdownTable {...props} />;
+  // bottega: Measure a completed table once, without resampling each streamed token.
+  table: function MarkdownTableRenderer({ node, ...props }) {
+    const { isStreaming } = use(ChatMarkdownRendererContext);
+    const tableRef = useMarkdownTableRef(isStreaming ? undefined : node);
+    return <MarkdownTable {...props} ref={tableRef} />;
   },
   details: function MarkdownDetailsRenderer({ node: _node, children, open: detailsOpen, dir }) {
     return (
