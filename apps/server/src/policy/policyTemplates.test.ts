@@ -29,7 +29,7 @@ it("keeps shipped Windows Group Policy registry names intact", () => {
     "MaxRuntimeMode",
     "Connect",
     "WebhookTasks",
-    "Telemetry",
+    // bottega: Telemetry policy was removed per docs/bottega/privacy.md.
     "BrowserCookieImport",
     "PreviewTunnel",
     "WorktreeLayoutCommands",

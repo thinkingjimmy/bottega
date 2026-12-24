@@ -149,7 +149,6 @@
     "clients": ["desktop", "local-browser"],
     "connect": false,
     "webhookTasks": false,
-    "telemetry": false,
     "browserCookieImport": false,
     "previewTunnel": false,
     "worktreeLayoutCommands": false,
