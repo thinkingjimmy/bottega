@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mounted sidebar update anchor visibility, provider/server/batch settlement events, and desktop updater state.
- * [OUTPUT]: Toast deduplication helpers and recent non-provider update outcome atoms for the unified sidebar anchor.
+ * [OUTPUT]: Actionable update failures, toast deduplication, and recent non-provider update outcomes for the unified sidebar anchor.
  * [POS]: Shared coordination layer between the unified sidebar update anchor and global update actions/toasts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -54,7 +54,8 @@ const recentBatchUpdateSuccessAtom = Atom.make<RecentBatchUpdateSuccess | null>(
 export function hasActionableDesktopError(
   state: DesktopUpdateState | null,
 ): state is DesktopUpdateState {
-  if (!state) return false;
+  // A failed check says nothing about whether an update exists or failed to install.
+  if (!state || state.errorContext === "check") return false;
   if (state.errorContext === "download" || state.errorContext === "install") {
     return true;
   }

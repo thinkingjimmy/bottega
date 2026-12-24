@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Pure unified update model fixtures across desktop, batch runs, remote servers, and local/remote providers.
- * [OUTPUT]: Unit test coverage of Option C glyphs, Auto-Peek whitelist & per-outcome keys, scoped retries, and toast deduplication helpers.
+ * [OUTPUT]: Coverage of passive checks, update alerts, scoped retries, and toast deduplication.
  * [POS]: Unit test suite for apps/web/src/bottega/sidebar/updates/.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -149,7 +149,7 @@ afterEach(() => {
 });
 
 describe("deriveUnifiedUpdateModel", () => {
-  it("maps passive idle, checking, available, everything, and downloaded states without Auto-Peek", () => {
+  it("keeps update discovery passive even when a check fails", () => {
     const idle = deriveUnifiedUpdateModel(baseInput());
     expect(idle.glyph).toBe("idle");
     expect(idle.peekCandidate).toBeNull();
@@ -159,6 +159,21 @@ describe("deriveUnifiedUpdateModel", () => {
     const checking = deriveUnifiedUpdateModel(baseInput({ isChecking: true, showCheckIcon: true }));
     expect(checking.glyph).toBe("checking");
     expect(checking.peekCandidate).toBeNull();
+
+    const failedCheck = deriveUnifiedUpdateModel(
+      baseInput({
+        desktopState: makeDesktopState({
+          status: "error",
+          errorContext: "check",
+          message: "Connection closed",
+          canRetry: true,
+        }),
+      }),
+    );
+    expect(failedCheck.glyph).toBe("idle");
+    expect(failedCheck.failureCount).toBe(0);
+    expect(failedCheck.peekCandidate).toBeNull();
+    expect(failedCheck.hasInteractiveHub).toBe(false);
 
     const available = deriveUnifiedUpdateModel(
       baseInput({
@@ -224,6 +239,27 @@ describe("deriveUnifiedUpdateModel", () => {
     );
     expect(downloaded.glyph).toBe("downloaded");
     expect(downloaded.peekCandidate).toBeNull();
+  });
+
+  it.each([
+    { errorContext: "download", status: "available", action: "desktop-download" },
+    { errorContext: "install", status: "downloaded", action: "desktop-install" },
+  ] as const)("keeps a failed desktop $errorContext visible and retryable", (row) => {
+    const model = deriveUnifiedUpdateModel(
+      baseInput({
+        desktopState: makeDesktopState({
+          status: row.status,
+          errorContext: row.errorContext,
+          availableVersion: "0.1.25",
+          downloadedVersion: row.status === "downloaded" ? "0.1.25" : null,
+          canRetry: true,
+        }),
+        desktopAction: row.errorContext,
+      }),
+    );
+    expect(model.glyph).toBe("failed");
+    expect(model.peekCandidate).toMatchObject({ kind: "failed", failureCount: 1 });
+    expect(model.retryAllActions).toMatchObject([{ kind: row.action }]);
   });
 
   it("encodes desktop download percentage and never auto-peeks while downloading or slow", () => {
