@@ -846,6 +846,12 @@ describe("IdleCompactionService", () => {
       seed: scheduledFreshRunAfterConversation,
       command: undefined,
     },
+    // Losing this override lets a merged PR settle the thread over an open question.
+    {
+      label: "the user un-settled",
+      seed: records,
+      command: { type: "thread.unsettle", reason: "user" },
+    },
     // bottega: A manually delivered letter can coexist with an eligible idle compaction.
     {
       label: "woke",
@@ -856,7 +862,7 @@ describe("IdleCompactionService", () => {
         snoozeNote: "Check the layout",
       },
     },
-  ] as const)("drops an idle compaction that reaches a thread $label", (test) =>
+  ] as const)("does not undo the state of a thread $label with an idle compaction", (test) =>
     Effect.gen(function* () {
       yield* TestClock.setTime(NOW_MS);
       const settings = { idleCompaction: "beforeCacheExpires" } as const;
@@ -919,6 +925,11 @@ describe("IdleCompactionService", () => {
           expect(after.runs).toHaveLength(2);
           expect(after.thread.snoozeLetter?.text).toBe("Check the layout");
           expect(after.thread.snoozeReceipts ?? []).toEqual([]);
+          return;
+        }
+        if (test.command?.type === "thread.unsettle") {
+          expect(after.runs).toHaveLength(data.runs.length + 1);
+          expect(after.thread.settledOverride).toBe("active");
           return;
         }
         expect(after.runs.map((run) => run.id)).toEqual(data.runs.map((run) => run.id));
