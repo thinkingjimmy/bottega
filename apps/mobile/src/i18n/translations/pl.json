@@ -7296,6 +7296,11 @@
   "75e52cedfdbdcedd": "Nie udało się przeanalizować łatki. Wyświetlanie surowej łatki.",
   "75e822908134c8ee": "Otwórz szczegóły",
   "76039f6be23b0a56": "Cytat",
+  "76047432b30ee367": [
+    "Uprawnienia docelowego wątku zmieniły się na ",
+    ["mode"],
+    ". Sprawdź i potwierdź ponownie przed wysłaniem."
+  ],
   "7612080b5f5f187c": "Nie udało się otworzyć załącznika",
   "761dcc4ab9495a43": "Oczekiwanie na operacje dyskowe",
   "7622fc5f36567f48": "Zadaj pytanie poboczne w nowym czacie bocznym",

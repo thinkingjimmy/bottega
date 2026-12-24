@@ -6949,6 +6949,11 @@
   "75e52cedfdbdcedd": "Échec de l’analyse du patch. Affichage du patch brut.",
   "75e822908134c8ee": "Ouvrir les détails",
   "76039f6be23b0a56": "Citation",
+  "76047432b30ee367": [
+    "Les autorisations du fil cible ont changé en ",
+    ["mode"],
+    ". Vérifiez et confirmez à nouveau avant d’envoyer."
+  ],
   "7612080b5f5f187c": "Impossible d’ouvrir la pièce jointe",
   "761dcc4ab9495a43": "Attente des E/S disque",
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",

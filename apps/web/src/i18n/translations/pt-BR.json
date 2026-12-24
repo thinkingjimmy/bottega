@@ -12620,6 +12620,11 @@
   "75f79257fbe9b637": "Informe um ID oficial do registro e qualquer substituição local de executável ou autenticação.",
   "75f97d2bfc2fef04": "Editar host de dispositivos",
   "75fbeae8ec601c58": "Versões indisponíveis",
+  "76047432b30ee367": [
+    "As permissões da thread de destino mudaram para ",
+    ["mode"],
+    ". Revise e confirme novamente antes de enviar."
+  ],
   "760ab7c557e51486": "Carregando a lista de modelos.",
   "760cd2da38226a41": [
     [

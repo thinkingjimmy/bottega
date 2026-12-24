@@ -6955,6 +6955,11 @@
   "75e52cedfdbdcedd": "Patch konnte nicht geparst werden. Roher Patch wird angezeigt.",
   "75e822908134c8ee": "Details öffnen",
   "76039f6be23b0a56": "Zitat",
+  "76047432b30ee367": [
+    "Die Berechtigungen des Ziel-Threads wurden auf ",
+    ["mode"],
+    " geändert. Prüfe sie und bestätige vor dem Senden erneut."
+  ],
   "7612080b5f5f187c": "Anhang konnte nicht geöffnet werden",
   "761dcc4ab9495a43": "Wartezeiten bei Datenträgerzugriffen",
   "7622fc5f36567f48": "Eine Nebenfrage in einem neuen Nebenchat stellen",

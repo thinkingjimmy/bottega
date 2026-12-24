@@ -6867,6 +6867,11 @@
   "75e52cedfdbdcedd": "Det gick inte att tolka patchen. Visar rå patch.",
   "75e822908134c8ee": "Öppna detaljer",
   "76039f6be23b0a56": "Citat",
+  "76047432b30ee367": [
+    "Måltrådens behörigheter ändrades till ",
+    ["mode"],
+    ". Granska och bekräfta igen innan du skickar."
+  ],
   "7612080b5f5f187c": "Kunde inte öppna bilagan",
   "761dcc4ab9495a43": "Väntan på disk-I/O",
   "7622fc5f36567f48": "Ställ en sidofråga i en ny sidochatt",

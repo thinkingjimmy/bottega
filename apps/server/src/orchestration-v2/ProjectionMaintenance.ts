@@ -578,6 +578,8 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
                 ),
                 // bottega: Include WITHOUT ROWID Base pending writebacks in deleted-thread purge detection.
                 sql`EXISTS (SELECT 1 FROM bottega_base_pending_writebacks WHERE thread_id = thread.thread_id)`,
+                // bottega: Include registered in-place action cards in deleted-thread purge detection.
+                sql`EXISTS (SELECT 1 FROM bottega_actions WHERE source_thread_id = thread.thread_id)`,
               ])
         }
     `.pipe(NodeSqliteClient.readOnly);

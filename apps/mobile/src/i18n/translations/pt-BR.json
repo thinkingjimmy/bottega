@@ -6923,6 +6923,11 @@
   "75e52cedfdbdcedd": "Falha ao analisar o patch. Mostrando o patch bruto.",
   "75e822908134c8ee": "Abrir detalhes",
   "76039f6be23b0a56": "Citação",
+  "76047432b30ee367": [
+    "As permissões da thread de destino mudaram para ",
+    ["mode"],
+    ". Revise e confirme novamente antes de enviar."
+  ],
   "7612080b5f5f187c": "Não foi possível abrir o anexo",
   "761dcc4ab9495a43": "Espera por E/S de disco",
   "7622fc5f36567f48": "Fazer uma pergunta paralela em um novo chat paralelo",

@@ -12448,6 +12448,11 @@
   "75f79257fbe9b637": "Enter an official registry ID and any local executable or auth override.",
   "75f97d2bfc2fef04": "Edit device host",
   "75fbeae8ec601c58": "Versions unavailable",
+  "76047432b30ee367": [
+    "Target thread permissions changed to ",
+    ["mode"],
+    ". Review and confirm again before sending."
+  ],
   "760ab7c557e51486": "Loading the model list.",
   "760cd2da38226a41": [
     [

@@ -12691,6 +12691,11 @@
   "75f79257fbe9b637": "Saisissez un ID du registre officiel et, si besoin, un exécutable local ou un remplacement d’authentification.",
   "75f97d2bfc2fef04": "Modifier l’hôte d’appareils",
   "75fbeae8ec601c58": "Versions indisponibles",
+  "76047432b30ee367": [
+    "Les autorisations du fil cible ont changé en ",
+    ["mode"],
+    ". Vérifiez et confirmez à nouveau avant d’envoyer."
+  ],
   "760ab7c557e51486": "Chargement de la liste des modèles.",
   "760cd2da38226a41": [
     [

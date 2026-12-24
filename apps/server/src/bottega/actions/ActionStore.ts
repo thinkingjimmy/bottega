@@ -121,10 +121,21 @@ function generatePrefixedId(prefix: "act" | "exe", length = 16): string {
   return out;
 }
 
+export type UpsertActionOutcome =
+  | {
+      readonly kind: "upserted";
+      readonly row: BottegaActionRow;
+      readonly previousArtifactId: string | null;
+    }
+  | {
+      readonly kind: "source_invalidated";
+      readonly reason: "thread_deleted" | "run_rolled_back" | "action_invalidated";
+    };
+
 export interface ActionStoreShape {
   readonly upsertAction: (
     input: UpsertActionRowInput,
-  ) => Effect.Effect<BottegaActionRow, SqlError.SqlError>;
+  ) => Effect.Effect<UpsertActionOutcome, SqlError.SqlError>;
   readonly getById: (actionId: string) => Effect.Effect<BottegaActionRow | null, SqlError.SqlError>;
   readonly listForScope: (scope: {
     readonly threadId?: string | undefined;
@@ -226,9 +237,49 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
   const upsertAction: ActionStoreShape["upsertAction"] = (input) =>
     sql.withTransaction(
       Effect.gen(function* () {
+        // Validate source thread/run inside the registration transaction so an in-flight
+        // registration cannot insert or revive an action after deletion or rollback commits.
+        const [deletedThread] = yield* sql<{ readonly deleted: number }>`
+          SELECT 1 AS deleted
+          FROM orchestration_v2_projection_threads
+          WHERE thread_id = ${input.sourceThreadId}
+            AND deleted_at IS NOT NULL
+          LIMIT 1
+        `;
+        if (deletedThread) {
+          return { kind: "source_invalidated", reason: "thread_deleted" } as const;
+        }
+        const [rolledBackRun] = yield* sql<{ readonly rolled_back: number }>`
+          SELECT 1 AS rolled_back
+          FROM orchestration_v2_projection_runs
+          WHERE thread_id = ${input.sourceThreadId}
+            AND run_id = ${input.sourceRunId}
+            AND status = 'rolled_back'
+          LIMIT 1
+        `;
+        if (rolledBackRun) {
+          return { kind: "source_invalidated", reason: "run_rolled_back" } as const;
+        }
+
+        const [existingRow] = yield* sql<{
+          readonly artifact_id: string | null;
+          readonly invalidated_at: string | null;
+        }>`
+          SELECT artifact_id, invalidated_at
+          FROM bottega_actions
+          WHERE source_thread_id = ${input.sourceThreadId}
+            AND source_run_id = ${input.sourceRunId}
+            AND declared_key = ${input.declaredKey}
+          LIMIT 1
+        `;
+        if (existingRow && existingRow.invalidated_at !== null) {
+          return { kind: "source_invalidated", reason: "action_invalidated" } as const;
+        }
+        const previousArtifactId = existingRow?.artifact_id ?? null;
+
         const candidateId = generatePrefixedId("act");
         // Idempotent upsert keyed by (source_thread_id, source_run_id, declared_key).
-        // Keeps the existing stable actionId and never overwrites an executing/done action.
+        // Keeps the existing stable actionId and never overwrites an executing/done/invalidated row.
         yield* sql`
           INSERT INTO bottega_actions (
             id,
@@ -280,11 +331,12 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
             payload_digest = excluded.payload_digest,
             declared_side_fx = excluded.declared_side_fx,
             expires_at = excluded.expires_at,
-            invalidated_at = NULL,
+            result_json = NULL,
             error_message = NULL,
+            executed_at = NULL,
             updated_at = excluded.updated_at
-          WHERE bottega_actions.status IN ('idle', 'failed')
-             OR bottega_actions.invalidated_at IS NOT NULL
+          WHERE bottega_actions.invalidated_at IS NULL
+            AND bottega_actions.status IN ('idle', 'failed')
         `;
 
         const [row] = yield* sql<BottegaActionRow>`
@@ -295,7 +347,7 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
             AND declared_key = ${input.declaredKey}
           LIMIT 1
         `;
-        return row!;
+        return { kind: "upserted", row: row!, previousArtifactId } as const;
       }),
     );
 
@@ -355,6 +407,12 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
           OR json_extract(payload_json, '$.spec.projectId') = ${projectId}
           OR json_extract(payload_json, '$.spec.target.projectId') = ${projectId}
           OR json_extract(payload_json, '$.fallbackTargetProjectId') = ${projectId}
+          OR json_extract(payload_json, '$.targetProjectId') = ${projectId}
+          OR EXISTS (
+            SELECT 1 FROM orchestration_v2_projection_threads AS t
+            WHERE t.thread_id = json_extract(bottega_actions.payload_json, '$.spec.target.threadId')
+              AND t.project_id = ${projectId}
+          )
         )
       ORDER BY created_at DESC, id ASC
     `.pipe(NodeSqliteClient.readOnly);
@@ -605,21 +663,32 @@ export function makeActionStore(sql: SqlClient.SqlClient): ActionStoreShape {
       Effect.map((rows) => rows[0] ?? null),
     );
 
-  const findRunByUserMessageId: ActionStoreShape["findRunByUserMessageId"] = (
-    threadId,
-    messageId,
-  ) =>
-    sql<{ readonly run_id: string }>`
+  const findRunByUserMessageId: ActionStoreShape["findRunByUserMessageId"] = Effect.fn(
+    "ActionStore.findRunByUserMessageId",
+  )(function* (threadId, messageId) {
+    // Check projection messages first so accepted steers (which append to an existing run)
+    // resolve their run_id accurately instead of only matching initial run userMessageIds.
+    const msgRows = yield* sql<{ readonly run_id: string | null }>`
+      SELECT run_id
+      FROM orchestration_v2_projection_messages
+      WHERE message_id = ${messageId}
+        AND thread_id = ${threadId}
+        AND run_id IS NOT NULL
+      LIMIT 1
+    `.pipe(NodeSqliteClient.readOnly);
+    if (msgRows[0]?.run_id) {
+      return msgRows[0].run_id;
+    }
+    const runRows = yield* sql<{ readonly run_id: string }>`
       SELECT run_id
       FROM orchestration_v2_projection_runs
       WHERE thread_id = ${threadId}
         AND json_extract(payload_json, '$.userMessageId') = ${messageId}
       ORDER BY ordinal DESC
       LIMIT 1
-    `.pipe(
-      NodeSqliteClient.readOnly,
-      Effect.map((rows) => rows[0]?.run_id ?? null),
-    );
+    `.pipe(NodeSqliteClient.readOnly);
+    return runRows[0]?.run_id ?? null;
+  });
 
   const readProviderThreadContextUsage: ActionStoreShape["readProviderThreadContextUsage"] = (
     threadId,

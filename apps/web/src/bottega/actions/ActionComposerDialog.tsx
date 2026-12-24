@@ -48,6 +48,7 @@ import {
   resolveActionModelReasoningState,
 } from "./actions.logic";
 import {
+  acknowledgeActiveActionComposerPermissions,
   actionCardsStoreAtom,
   activeActionComposerAtom,
   closeActionComposerDialog,
@@ -141,7 +142,9 @@ export interface ActionComposerDialogContentProps {
   readonly draftMessage: string;
   readonly draftTitle: string;
   readonly previewReason?: string | undefined;
+  readonly reviewedTargetRuntimeMode?: RuntimeMode | null | undefined;
   readonly providersOverride?: ReadonlyArray<ServerProvider> | undefined;
+  readonly onAcknowledgePermissions?: ((nextMode: RuntimeMode | null) => void) | undefined;
   readonly onDraftChange: (patch: {
     readonly draftMessage?: string | undefined;
     readonly draftTitle?: string | undefined;
@@ -162,7 +165,9 @@ export function ActionComposerDialogContent({
   draftMessage,
   draftTitle,
   previewReason,
+  reviewedTargetRuntimeMode: reviewedRuntimeModeProp,
   providersOverride,
+  onAcknowledgePermissions,
   onDraftChange,
   onClose,
   onSubmit,
@@ -183,8 +188,15 @@ export function ActionComposerDialogContent({
   const targetProjectName = action.resolvedTarget.projectName ?? gt`Project`;
   const targetThreadName = action.resolvedTarget.threadTitle ?? gt`Thread`;
 
-  // Capture the effective permissions reviewed when this confirmation view mounted.
-  const [reviewedTargetRuntimeMode] = useState<RuntimeMode | null>(() => action.targetRuntimeMode);
+  // Bind confirmation to the permissions actually displayed; any live change while open
+  // requires renewed confirmation before submitting with the updated displayed ceiling.
+  const [localReviewedMode, setLocalReviewedMode] = useState<RuntimeMode | null>(
+    () => action.targetRuntimeMode,
+  );
+  const effectiveReviewedMode =
+    reviewedRuntimeModeProp !== undefined ? reviewedRuntimeModeProp : localReviewedMode;
+  const permissionsChangedSinceReview =
+    !isLaunch && action.targetRuntimeMode !== effectiveReviewedMode;
   const [selectedRuntimeMode, setSelectedRuntimeMode] = useState<RuntimeMode>(() =>
     capInitialLaunchRuntimeMode(action.targetRuntimeMode),
   );
@@ -273,6 +285,11 @@ export function ActionComposerDialogContent({
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
+    if (permissionsChangedSinceReview) {
+      setLocalReviewedMode(action.targetRuntimeMode);
+      onAcknowledgePermissions?.(action.targetRuntimeMode);
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     const launchOptions: BottegaActionLaunchOptions | undefined = isLaunch
@@ -291,7 +308,7 @@ export function ActionComposerDialogContent({
       ...(isLaunch ? { editedTitle: draftTitle.trim() } : {}),
       ...(isFallback ? { fallbackLaunch: true } : {}),
       ...(launchOptions ? { launchOptions } : {}),
-      ...(!isLaunch ? { expectedTargetRuntimeMode: reviewedTargetRuntimeMode } : {}),
+      ...(!isLaunch ? { expectedTargetRuntimeMode: action.targetRuntimeMode } : {}),
     });
     setSubmitting(false);
     if (!outcome.ok && outcome.errorMessage) {
@@ -302,13 +319,15 @@ export function ActionComposerDialogContent({
   const quietNotice =
     submitError ??
     action.errorMessage ??
-    (isFallback
-      ? gt`The original thread is archived or unavailable. Confirm to start a new thread in the same project.`
-      : previewReason
-        ? previewReason
-        : action.staleness.kind === "soft"
-          ? gt`This action was suggested in an earlier briefing.`
-          : null);
+    (permissionsChangedSinceReview
+      ? gt`Target thread permissions changed to ${{ mode: readOnlyRuntimeOption.label }}. Review and confirm again before sending.`
+      : isFallback
+        ? gt`The original thread is archived or unavailable. Confirm to start a new thread in the same project.`
+        : previewReason
+          ? previewReason
+          : action.staleness.kind === "soft"
+            ? gt`This action was suggested in an earlier briefing.`
+            : null);
   const isErrorNotice = Boolean(submitError || action.errorMessage);
 
   const ActivePermIcon = activeRuntimeOption.icon;
@@ -688,6 +707,8 @@ export function ActionComposerDialogHost() {
             draftMessage={active.draftMessage}
             draftTitle={active.draftTitle}
             previewReason={active.previewReason}
+            reviewedTargetRuntimeMode={active.reviewedTargetRuntimeMode}
+            onAcknowledgePermissions={acknowledgeActiveActionComposerPermissions}
             onDraftChange={updateActiveActionComposerDraft}
             onClose={closeActionComposerDialog}
             onSubmit={async (submission) => {

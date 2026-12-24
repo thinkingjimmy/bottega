@@ -60,6 +60,7 @@ export interface ActiveActionComposerState {
   readonly draftMessage: string;
   readonly draftTitle: string;
   readonly previewReason?: string | undefined;
+  readonly reviewedTargetRuntimeMode: RuntimeMode | null;
   readonly confirmationRevision: number;
 }
 
@@ -198,6 +199,19 @@ export function openActionComposerDialog(input: {
     draftMessage: preserved?.draftMessage ?? initialMessageForAction(input.action),
     draftTitle: preserved?.draftTitle ?? initialTitleForAction(input.action),
     ...(input.previewReason ? { previewReason: input.previewReason } : {}),
+    reviewedTargetRuntimeMode: input.action.targetRuntimeMode,
+    confirmationRevision: nextConfirmationRevision,
+  });
+}
+
+export function acknowledgeActiveActionComposerPermissions(nextMode: RuntimeMode | null): void {
+  const current = appAtomRegistry.get(activeActionComposerAtom);
+  if (!current) return;
+  nextConfirmationRevision += 1;
+  appAtomRegistry.set(activeActionComposerAtom, {
+    ...current,
+    reviewedTargetRuntimeMode: nextMode,
+    previewReason: undefined,
     confirmationRevision: nextConfirmationRevision,
   });
 }
@@ -463,8 +477,11 @@ export function useActivateActionCard(
       case "noop":
         return;
       case "navigate_receipt":
-      case "navigate_local":
         navigateToTarget(action, action.result);
+        return;
+      case "navigate_local":
+        // Read-only local open_target always uses the current payload, never a stale prior result.
+        navigateToTarget(action, null);
         return;
       case "open_preview":
         openActionComposerDialog({ environmentId, threadId, action });

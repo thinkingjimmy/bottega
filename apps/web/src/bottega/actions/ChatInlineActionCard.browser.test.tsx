@@ -374,4 +374,85 @@ describe("ChatInlineActionCardView & ActionComposerDialogContent", () => {
       options: [{ id: "effort", value: "high" }],
     });
   });
+
+  it("binds preview confirmation to displayed permissions and requires renewed confirmation when target permissions change while open", async () => {
+    const onSubmit = vi.fn<ActionComposerDialogContentProps["onSubmit"]>(async () => ({
+      ok: true,
+    }));
+    const onAcknowledge = vi.fn();
+
+    const fullAccessSend = makeAction({
+      actionId: "act_permchg00001",
+      kind: "send_to_thread",
+      requiresPreview: true,
+      targetRuntimeMode: "full-access",
+    });
+
+    // Opened at full-access, then live subscription updates target to approval-required.
+    await using screen = await render(
+      <ActionComposerDialogContent
+        environmentId={ENV_ID}
+        threadId={THREAD_SRC}
+        action={fullAccessSend}
+        draftMessage="Send update"
+        draftTitle=""
+        reviewedTargetRuntimeMode="full-access"
+        providersOverride={TEST_PROVIDERS}
+        onAcknowledgePermissions={onAcknowledge}
+        onDraftChange={() => {}}
+        onClose={() => {}}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    const downgradedSend = makeAction({
+      actionId: "act_permchg00001",
+      kind: "send_to_thread",
+      requiresPreview: false,
+      targetRuntimeMode: "approval-required",
+    });
+
+    await screen.rerender(
+      <ActionComposerDialogContent
+        environmentId={ENV_ID}
+        threadId={THREAD_SRC}
+        action={downgradedSend}
+        draftMessage="Send update"
+        draftTitle=""
+        reviewedTargetRuntimeMode="full-access"
+        providersOverride={TEST_PROVIDERS}
+        onAcknowledgePermissions={onAcknowledge}
+        onDraftChange={() => {}}
+        onClose={() => {}}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    // First click acknowledges the updated displayed permissions without submitting stale full-access.
+    expect(screen.container.textContent).toContain("Target thread permissions changed");
+    await userEvent.click(page.getByRole("button", { name: "Confirm and send" }));
+    expect(onAcknowledge).toHaveBeenCalledWith("approval-required");
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    // After renewing confirmation against the displayed mode, submit sends `approval-required`.
+    await screen.rerender(
+      <ActionComposerDialogContent
+        environmentId={ENV_ID}
+        threadId={THREAD_SRC}
+        action={downgradedSend}
+        draftMessage="Send update"
+        draftTitle=""
+        reviewedTargetRuntimeMode="approval-required"
+        providersOverride={TEST_PROVIDERS}
+        onAcknowledgePermissions={onAcknowledge}
+        onDraftChange={() => {}}
+        onClose={() => {}}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    await userEvent.click(page.getByRole("button", { name: "Confirm and send" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0]?.[0]?.expectedTargetRuntimeMode).toBe("approval-required");
+  });
 });

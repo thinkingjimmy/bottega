@@ -1458,6 +1458,6 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 ### 15.3 幂等、重放、中断恢复与生命周期
 
 - `bottega_action_executions` 以 `(action_id, client_request_id)` 唯一键保证重试幂等；同一动作并发抢占返回 `ALREADY_EXECUTING`；已完成的状态变更动作不重复执行（仅 `open_target` 可重复打开，且硬失效目标一律拒绝）。
-- 派发命令使用由 `(actionId, clientRequestId)` 派生的确定性 `CommandId`；若执行期被中断或断开，终结器结合 `orchestration_v2_command_receipts` 对账，已提交回执补记 `done`，未提交则释放抢占避免永久卡在 `executing`。
+- 派发命令使用本次执行记录生成的 `CommandId`（`act:<executionId>`，在 `(action_id, client_request_id)` 原子抢占事务内持久化）；整个抢占后区间运行在 `Effect.uninterruptibleMask` 保护之下，无论中断还是不确定失败均结合 `orchestration_v2_command_receipts` 对账（并用 `orchestration_v2_projection_messages.message_id` 还原 steer 对应的 `run_id`），已接受回执补记 `done`，未接受则释放抢占或记为 `failed`，避免永久卡在 `executing` 或重复派发。
 - 源线程删除（`thread.deleted`）与检查点/原生回滚（`run.updated` 且 `status = "rolled_back"`）在公共投影事务内原子作废对应动作，提交后广播 `removed` 且禁止在途完成回调回写已作废记录；`ProjectionMaintenance` 在受 `stillDeleted` 保护的清理与离线清扫中物理删除 `bottega_actions` 与 `bottega_action_executions`，不留存正文和标题。
 - 订阅流同步响应目标线程权限/模型/归档/删除事件、项目迁移围栏（`ProjectMoveFence` 变更与取消）以及动作 `expiresAt` 到期刷新。

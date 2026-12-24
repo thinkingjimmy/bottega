@@ -12666,6 +12666,11 @@
   "75f79257fbe9b637": "Gib eine offizielle Registry-ID und ggf. eine lokale Programmdatei oder Auth-Überschreibung ein.",
   "75f97d2bfc2fef04": "Geräte-Host bearbeiten",
   "75fbeae8ec601c58": "Versionen nicht verfügbar",
+  "76047432b30ee367": [
+    "Die Berechtigungen des Ziel-Threads wurden auf ",
+    ["mode"],
+    " geändert. Prüfe sie und bestätige vor dem Senden erneut."
+  ],
   "760ab7c557e51486": "Die Modellliste wird geladen.",
   "760cd2da38226a41": [
     [

@@ -83,6 +83,15 @@ describe("maskStreamingBottegaActionMarkdown", () => {
 
     const inCodeFence = "```md\n[Forward alert](http://bottega.localhost/action/act_01jf";
     expect(maskStreamingBottegaActionMarkdown(inCodeFence)).toBe(inCodeFence);
+
+    const quotedLineInsideTildeFence =
+      "~~~md\n> ~~~\n[Forward alert](http://bottega.localhost/action/act_01jf";
+    expect(maskStreamingBottegaActionMarkdown(quotedLineInsideTildeFence)).toBe(
+      quotedLineInsideTildeFence,
+    );
+
+    const spaceTabIndented = " \t[Forward alert](http://bottega.localhost/action/act_01jf";
+    expect(maskStreamingBottegaActionMarkdown(spaceTabIndented)).toBe(spaceTabIndented);
   });
 });
 
@@ -156,6 +165,22 @@ describe("splitBottegaActionMarkdown", () => {
       "> ```markdown\n> [Action](http://bottega.localhost/action/act_111111111111)\n> ```";
     expect(splitBottegaActionMarkdown(blockquotedFenced)).toEqual([
       { kind: "markdown", markdown: blockquotedFenced, sourceOffset: 0 },
+    ]);
+
+    const quotedFenceInsideOrdinaryFence = [
+      "~~~md",
+      "> ~~~",
+      "[Action](http://bottega.localhost/action/act_111111111111)",
+      "~~~",
+    ].join("\n");
+    expect(splitBottegaActionMarkdown(quotedFenceInsideOrdinaryFence)).toEqual([
+      { kind: "markdown", markdown: quotedFenceInsideOrdinaryFence, sourceOffset: 0 },
+    ]);
+
+    const spaceTabIndentedCode =
+      "Example:\n\n \t[Action](http://bottega.localhost/action/act_111111111111)";
+    expect(splitBottegaActionMarkdown(spaceTabIndentedCode)).toEqual([
+      { kind: "markdown", markdown: spaceTabIndentedCode, sourceOffset: 0 },
     ]);
 
     const threeLinks =

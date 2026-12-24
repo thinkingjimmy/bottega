@@ -12536,6 +12536,11 @@
   "75f79257fbe9b637": "Ange ett officiellt register-ID och eventuell lokal körbar fil eller autentiseringsöverstyrning.",
   "75f97d2bfc2fef04": "Redigera enhetsvärd",
   "75fbeae8ec601c58": "Versioner är inte tillgängliga",
+  "76047432b30ee367": [
+    "Måltrådens behörigheter ändrades till ",
+    ["mode"],
+    ". Granska och bekräfta igen innan du skickar."
+  ],
   "760ab7c557e51486": "Läser in modellistan.",
   "760cd2da38226a41": [
     [

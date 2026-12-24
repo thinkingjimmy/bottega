@@ -24,6 +24,7 @@ import * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -32,8 +33,10 @@ import * as Option from "effect/Option";
 import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
+import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
 import * as GitWorkflow from "../../git/GitWorkflowService.ts";
@@ -90,6 +93,13 @@ const MCP_CALLER: ActionCaller = {
   canOperateThread: true,
 };
 
+class TestDispatchDelayError extends Schema.TaggedError<TestDispatchDelayError>()(
+  "TestDispatchDelayError",
+  {
+    message: Schema.String,
+  },
+) {}
+
 interface TestHarnessState {
   threads: Map<ThreadId, OrchestrationV2ThreadShell>;
   projects: Map<ProjectId, { id: ProjectId; title: string; workspaceRoot: string }>;
@@ -102,8 +112,13 @@ interface TestHarnessState {
     workspaceStrategy: unknown;
   }>;
   sendDelayEffect:
-    | ((input: { readonly commandId: string; readonly threadId: ThreadId }) => Effect.Effect<void>)
+    | ((input: {
+        readonly commandId: string;
+        readonly messageId: string;
+        readonly threadId: ThreadId;
+      }) => Effect.Effect<void, TestDispatchDelayError>)
     | null;
+  getShellHook: ((id: ThreadId) => Effect.Effect<void>) | null;
   /** Optional simulated effective runtime mode under the command lock (e.g. active full-access turn). */
   effectiveDispatchRuntimeMode: Map<ThreadId, RuntimeMode>;
   gitBranchCalls: number;
@@ -154,6 +169,7 @@ function makeHarness(customize?: (state: TestHarnessState) => void) {
     sentMessages: [],
     launchedThreads: [],
     sendDelayEffect: null,
+    getShellHook: null,
     effectiveDispatchRuntimeMode: new Map(),
     gitBranchCalls: 0,
     domainEventQueue: [],
@@ -172,10 +188,17 @@ function makeHarness(customize?: (state: TestHarnessState) => void) {
       state.emitDomainEvent = (event) => PubSub.publish(domainPubSub, event).pipe(Effect.asVoid);
 
       return {
-        getThreadShell: (id: ThreadId) => Effect.succeed(state.threads.get(id) ?? null),
+        getThreadShell: (id: ThreadId) =>
+          Effect.gen(function* () {
+            if (state.getShellHook) {
+              yield* state.getShellHook(id);
+            }
+            return state.threads.get(id) ?? null;
+          }),
         streamDomainEvents: Stream.fromPubSub(domainPubSub),
         sendToThread: (input: {
           readonly commandId: string;
+          readonly messageId: string;
           readonly threadId: ThreadId;
           readonly text: string;
         }) =>
@@ -183,6 +206,7 @@ function makeHarness(customize?: (state: TestHarnessState) => void) {
             if (state.sendDelayEffect) {
               yield* state.sendDelayEffect({
                 commandId: input.commandId,
+                messageId: input.messageId,
                 threadId: input.threadId,
               });
             }
@@ -922,6 +946,433 @@ it.effect(
       });
       assert.strictEqual(retried.action.status, "done");
       assert.strictEqual(state.sentMessages.length, 1);
+    }).pipe(Effect.provide(layer));
+  },
+);
+
+it.effect(
+  "enforces required reviewed mode on confirmed sends, ProjectMoveFence on open_target, and rejects post-rollback registrations and invalidated completions",
+  () => {
+    const { state, layer } = makeHarness();
+    return Effect.gen(function* () {
+      const actions = yield* ActionService;
+      const fence = yield* ProjectMoveFence;
+      const sql = yield* SqlClient.SqlClient;
+
+      // F2: preview_confirmed send without expectedTargetRuntimeMode is rejected even on full-access.
+      state.threads.set(
+        THREAD_TGT,
+        makeThread(THREAD_TGT, { projectId: PROJ_OPS, runtimeMode: "full-access" }),
+      );
+      const regSend = yield* actions.registerActions(mainThreadScope, {
+        actions: [
+          {
+            key: "send_req_mode",
+            label: "Send check",
+            action: { kind: "send_to_thread", threadId: THREAD_TGT, message: "Check status" },
+          },
+        ],
+      });
+      const sendId = regSend.registered[0]!.actionId;
+      const sendView = (yield* actions.listForScope({ threadId: THREAD_SRC })).find(
+        (a) => a.actionId === sendId,
+      )!;
+
+      expectActionFailure(
+        yield* Effect.exit(
+          actions.execute(HUMAN_OPERATOR, {
+            actionId: sendId,
+            executionIntent: "preview_confirmed",
+            payloadDigest: sendView.payloadDigest,
+            clientRequestId: "req-missing-mode",
+            surface: "chat",
+          }),
+        ),
+        "PREVIEW_REQUIRED",
+      );
+      expectActionFailure(
+        yield* Effect.exit(
+          actions.execute(HUMAN_OPERATOR, {
+            actionId: sendId,
+            executionIntent: "preview_confirmed",
+            payloadDigest: sendView.payloadDigest,
+            clientRequestId: "req-null-mode",
+            surface: "chat",
+            expectedTargetRuntimeMode: null,
+          }),
+        ),
+        "PREVIEW_REQUIRED",
+      );
+      assert.strictEqual(state.sentMessages.length, 0);
+
+      // F13: open_target respects ProjectMoveFence on both resolution and execution.
+      const regOpen = yield* actions.registerActions(mainThreadScope, {
+        actions: [
+          {
+            key: "open_ops_thread",
+            label: "Open ops thread",
+            action: { kind: "open_target", target: { type: "thread", threadId: THREAD_TGT } },
+          },
+        ],
+      });
+      const openId = regOpen.registered[0]!.actionId;
+      yield* fence.setMoving({
+        projectId: PROJ_OPS,
+        moveId: ProjectMoveId.make("move-open-target"),
+        targetEnvironmentId: EnvironmentId.make("env-remote"),
+        targetLabel: "Office Mac",
+        workspaceRoot: "/tmp/payments-api",
+      });
+      const fencedOpenView = (yield* actions.listForScope({ threadId: THREAD_SRC })).find(
+        (a) => a.actionId === openId,
+      )!;
+      assert.strictEqual(fencedOpenView.staleness.kind, "hard");
+      assert.strictEqual(fencedOpenView.staleness.reason, "project_moving");
+      expectActionFailure(
+        yield* Effect.exit(
+          actions.execute(HUMAN_OPERATOR, {
+            actionId: openId,
+            executionIntent: "direct",
+            payloadDigest: fencedOpenView.payloadDigest,
+            clientRequestId: "req-open-fenced",
+            surface: "chat",
+          }),
+        ),
+        "TARGET_FENCED",
+      );
+      yield* fence.clearMoving(PROJ_OPS);
+
+      // F4 (part A): registration fails when source run was already rolled back in projection_runs.
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_runs (
+          run_id, thread_id, ordinal, provider, provider_thread_id, status, requested_at, payload_json
+        ) VALUES (
+          ${RUN_1}, ${THREAD_SRC}, 1, 'codex', NULL, 'rolled_back', '2026-12-24T10:00:00.000Z', '{}'
+        )
+      `;
+      expectActionFailure(
+        yield* Effect.exit(
+          actions.registerActions(mainThreadScope, {
+            actions: [
+              {
+                key: "after_rollback_key",
+                label: "Should reject",
+                action: { kind: "followup_prompt", prompt: "Never insert" },
+              },
+            ],
+          }),
+        ),
+        "FORBIDDEN",
+      );
+      const afterRollbackRows = yield* sql<{ readonly count: number }>`
+        SELECT COUNT(*) AS count FROM bottega_actions WHERE declared_key = 'after_rollback_key'
+      `;
+      assert.strictEqual(afterRollbackRows[0]?.count, 0);
+
+      // F4 (part B): completing an action invalidated mid-execution fails with NOT_FOUND and never
+      // returns a synthetic `done` action.
+      state.sendDelayEffect = () =>
+        invalidateBottegaActionsForThreadWrite(sql, THREAD_SRC, "2026-12-24T10:06:00.000Z").pipe(
+          Effect.asVoid,
+          Effect.orDie,
+        );
+      const invalidatedExit = yield* Effect.exit(
+        actions.execute(HUMAN_OPERATOR, {
+          actionId: sendId,
+          executionIntent: "preview_confirmed",
+          payloadDigest: sendView.payloadDigest,
+          clientRequestId: "req-invalidated-mid-exec",
+          surface: "chat",
+          expectedTargetRuntimeMode: "full-access",
+        }),
+      );
+      const invalidatedErr = expectActionFailure(invalidatedExit, "NOT_FOUND");
+      assert.strictEqual(invalidatedErr.action, undefined);
+    }).pipe(Effect.provide(layer));
+  },
+);
+
+it.effect(
+  "protects post-claim shell reads from interruption, reconciles typed post-commit steer failures with run_id, and prevents delayed refreshes from overwriting done",
+  () => {
+    const { state, layer } = makeHarness();
+    return Effect.gen(function* () {
+      const actions = yield* ActionService;
+      const sql = yield* SqlClient.SqlClient;
+
+      const reg = yield* actions.registerActions(mainThreadScope, {
+        actions: [
+          {
+            key: "post_claim_guard",
+            label: "Send safely",
+            action: { kind: "send_to_thread", threadId: THREAD_TGT, message: "Deliver once" },
+          },
+        ],
+      });
+      const actionId = reg.registered[0]!.actionId;
+      const action = (yield* actions.listForScope({ threadId: THREAD_SRC }))[0]!;
+
+      // F7 (part A): Interrupting during post-claim resolveActionView / shell read releases claim.
+      const enteredPostClaimRead = yield* Deferred.make<void>();
+      const holdPostClaimRead = yield* Deferred.make<void>();
+      let readCount = 0;
+      state.getShellHook = (id) => {
+        if (id !== THREAD_TGT) return Effect.void;
+        readCount += 1;
+        // 1st read is pre-claim resolveActionView; 2nd read is post-claim executingView resolution.
+        if (readCount === 2) {
+          return Deferred.succeed(enteredPostClaimRead, undefined).pipe(
+            Effect.andThen(Deferred.await(holdPostClaimRead)),
+          );
+        }
+        return Effect.void;
+      };
+
+      const interruptedFiber = yield* actions
+        .execute(HUMAN_OPERATOR, {
+          actionId,
+          executionIntent: "direct",
+          payloadDigest: action.payloadDigest,
+          clientRequestId: "req-post-claim-interrupt",
+          surface: "chat",
+        })
+        .pipe(Effect.forkChild);
+
+      yield* Deferred.await(enteredPostClaimRead);
+      yield* Fiber.interrupt(interruptedFiber);
+      state.getShellHook = null;
+
+      const afterPostClaimInterrupt = (yield* actions.listForScope({ threadId: THREAD_SRC }))[0]!;
+      assert.strictEqual(afterPostClaimInterrupt.status, "idle");
+
+      // F7 (part B) + F24: Typed failure AFTER command acceptance & steer message projection
+      // reconciles to `done` with the steered run_id (never `failed`, preventing duplicate sends).
+      const steeredRunId = RunId.make("run_existing_steered");
+      state.sendDelayEffect = ({ commandId, messageId, threadId }) =>
+        Effect.gen(function* () {
+          yield* sql`
+            INSERT INTO orchestration_v2_command_receipts (
+              command_id, thread_id, command_type, accepted_at, result_sequence, status, error
+            ) VALUES (
+              ${commandId}, ${threadId}, 'message.send', '2026-12-24T10:00:00.000Z', 1, 'accepted', NULL
+            )
+          `.pipe(Effect.orDie);
+          yield* sql`
+            INSERT INTO orchestration_v2_projection_messages (
+              message_id, thread_id, run_id, node_id, role, streaming, created_at, updated_at, payload_json
+            ) VALUES (
+              ${messageId}, ${threadId}, ${steeredRunId}, NULL, 'user', 0, '2026-12-24T10:00:00.000Z', '2026-12-24T10:00:00.000Z', '{}'
+            )
+          `.pipe(Effect.orDie);
+          return yield* new TestDispatchDelayError({
+            message: "Post-commit projection read failed",
+          });
+        });
+
+      const reconciled = yield* actions.execute(HUMAN_OPERATOR, {
+        actionId,
+        executionIntent: "direct",
+        payloadDigest: action.payloadDigest,
+        clientRequestId: "req-reconcile-steer",
+        surface: "chat",
+      });
+      assert.strictEqual(reconciled.action.status, "done");
+      assert.strictEqual(reconciled.result.targetRunId, steeredRunId);
+      state.sendDelayEffect = null;
+
+      // F23: Delayed metadata refresh paused while a second action executes `executing -> done`
+      // never overwrites `done` with stale `idle` on the subscription stream.
+      const reg2 = yield* actions.registerActions(mainThreadScope, {
+        actions: [
+          {
+            key: "race_refresh",
+            label: "Race refresh",
+            action: { kind: "send_to_thread", threadId: THREAD_TGT, message: "No regression" },
+          },
+        ],
+      });
+      const action2Id = reg2.registered[0]!.actionId;
+      const action2 = (yield* actions.listForScope({ threadId: THREAD_SRC })).find(
+        (a) => a.actionId === action2Id,
+      )!;
+
+      const streamEvents = yield* Queue.unbounded<BottegaActionStreamEvent>();
+      const subFiber = yield* actions.subscribe({ threadId: THREAD_SRC }).pipe(
+        Stream.runForEach((ev) => Queue.offer(streamEvents, ev)),
+        Effect.forkChild,
+      );
+      yield* Queue.take(streamEvents); // snapshot
+
+      const refreshPaused = yield* Deferred.make<void>();
+      const resumeRefresh = yield* Deferred.make<void>();
+      let pausedOnce = false;
+      state.getShellHook = (id) => {
+        if (id === THREAD_TGT && !pausedOnce) {
+          pausedOnce = true;
+          return Deferred.succeed(refreshPaused, undefined).pipe(
+            Effect.andThen(Deferred.await(resumeRefresh)),
+          );
+        }
+        return Effect.void;
+      };
+
+      // Trigger metadata refresh, let it pause after reading `idle` row.
+      yield* state.emitDomainEvent!({
+        type: "thread.metadata-updated",
+        threadId: THREAD_TGT,
+        occurredAt: DateTime.makeUnsafe("2026-12-24T10:07:00.000Z"),
+        payload: {},
+      } as unknown as OrchestrationV2DomainEvent);
+      yield* Deferred.await(refreshPaused);
+
+      // Now execute action2 to completion while the refresh is still paused.
+      yield* actions.execute(HUMAN_OPERATOR, {
+        actionId: action2Id,
+        executionIntent: "direct",
+        payloadDigest: action2.payloadDigest,
+        clientRequestId: "req-race-exec",
+        surface: "chat",
+      });
+
+      // Unblock the delayed refresh and let it settle.
+      yield* Deferred.succeed(resumeRefresh, undefined);
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
+      state.getShellHook = null;
+
+      const collected = yield* Queue.clear(streamEvents);
+      const action2Statuses = collected
+        .filter(
+          (ev): ev is Extract<BottegaActionStreamEvent, { kind: "upsert" }> =>
+            ev.kind === "upsert" && ev.action.actionId === action2Id,
+        )
+        .map((ev) => ev.action.status);
+      assert.deepStrictEqual(action2Statuses, ["executing", "done"]);
+      yield* Fiber.interrupt(subFiber);
+    }).pipe(Effect.provide(layer));
+  },
+);
+
+it.effect(
+  "fires expiry updates for multiple simultaneous expiring cards and never leaks across re-scoped artifact subscriptions",
+  () => {
+    const { layer } = makeHarness();
+    return Effect.gen(function* () {
+      const actions = yield* ActionService;
+      const nowMs = DateTime.toEpochMillis(yield* DateTime.now);
+      const expiresSoon = DateTime.formatIso(DateTime.makeUnsafe(nowMs + 1_000));
+
+      // F5: Two cards expiring together must BOTH push expired upsert updates.
+      const regBoth = yield* actions.registerActions(mainThreadScope, {
+        expiresAt: expiresSoon,
+        actions: [
+          {
+            key: "exp_a",
+            label: "Expiring A",
+            action: { kind: "followup_prompt", prompt: "Prompt A" },
+          },
+          {
+            key: "exp_b",
+            label: "Expiring B",
+            action: { kind: "followup_prompt", prompt: "Prompt B" },
+          },
+        ],
+      });
+      const [idA, idB] = regBoth.registered.map((r) => r.actionId) as [string, string];
+
+      const threadQueue = yield* Queue.unbounded<BottegaActionStreamEvent>();
+      const threadSub = yield* actions.subscribe({ threadId: THREAD_SRC }).pipe(
+        Stream.runForEach((ev) => Queue.offer(threadQueue, ev)),
+        Effect.forkChild,
+      );
+      yield* Queue.take(threadQueue); // snapshot
+
+      // F21: Artifact-bound action re-registered without artifactId must emit `removed` to the
+      // old artifact subscriber and NEVER leak its expiry refresh into the old artifact scope.
+      const regArt = yield* actions.registerActions(mainThreadScope, {
+        artifactId: ARTIFACT_OWN,
+        expiresAt: expiresSoon,
+        actions: [
+          {
+            key: "art_scoped",
+            label: "Artifact action",
+            action: { kind: "followup_prompt", prompt: "Original artifact prompt" },
+          },
+        ],
+      });
+      const artActionId = regArt.registered[0]!.actionId;
+      yield* Queue.take(threadQueue); // upsert for art_scoped
+
+      const artifactQueue = yield* Queue.unbounded<BottegaActionStreamEvent>();
+      const artifactSub = yield* actions.subscribe({ artifactId: ARTIFACT_OWN }).pipe(
+        Stream.runForEach((ev) => Queue.offer(artifactQueue, ev)),
+        Effect.forkChild,
+      );
+      const artSnap = yield* Queue.take(artifactQueue);
+      assert.strictEqual(artSnap.kind, "snapshot");
+      if (artSnap.kind === "snapshot") {
+        assert.deepStrictEqual(
+          artSnap.actions.map((a) => a.actionId),
+          [artActionId],
+        );
+      }
+
+      // Re-register the same key WITHOUT artifactId and with a slightly later expiry so we verify
+      // both simultaneous expiry (exp_a + exp_b) and subsequent rescheduled expiry (art_scoped).
+      const expiresLater = DateTime.formatIso(DateTime.makeUnsafe(nowMs + 1_300));
+      yield* actions.registerActions(mainThreadScope, {
+        expiresAt: expiresLater,
+        actions: [
+          {
+            key: "art_scoped",
+            label: "Replacement private prompt",
+            action: { kind: "followup_prompt", prompt: "Private replacement prompt" },
+          },
+        ],
+      });
+      yield* Queue.take(threadQueue); // upsert for re-registered art_scoped
+      const removedFromArt = yield* Queue.take(artifactQueue);
+      assert.strictEqual(removedFromArt.kind, "removed");
+      if (removedFromArt.kind === "removed") {
+        assert.deepStrictEqual(removedFromArt.actionIds, [artActionId]);
+      }
+      assert.strictEqual((yield* actions.listForScope({ artifactId: ARTIFACT_OWN })).length, 0);
+
+      // Advance test clock past expiresSoon: both exp_a and exp_b must emit expired updates.
+      yield* TestClock.adjust(Duration.millis(1_050));
+      const firstTwo = [yield* Queue.take(threadQueue), yield* Queue.take(threadQueue)];
+      const expiredIds = new Set(
+        firstTwo
+          .filter(
+            (ev): ev is Extract<BottegaActionStreamEvent, { kind: "upsert" }> =>
+              ev.kind === "upsert" && ev.action.staleness.reason === "expired",
+          )
+          .map((ev) => ev.action.actionId),
+      );
+      assert.isTrue(expiredIds.has(idA), "first expiring card should emit expired refresh");
+      assert.isTrue(
+        expiredIds.has(idB),
+        "second simultaneous expiring card should emit expired refresh",
+      );
+
+      // Advance test clock past expiresLater: rescheduled timer fires for art_scoped on thread scope,
+      // and the old artifact subscription MUST NOT receive any upsert.
+      yield* TestClock.adjust(Duration.millis(400));
+      const thirdExpired = yield* Queue.take(threadQueue);
+      assert.strictEqual(thirdExpired.kind, "upsert");
+      if (thirdExpired.kind === "upsert") {
+        assert.strictEqual(thirdExpired.action.actionId, artActionId);
+        assert.strictEqual(thirdExpired.action.staleness.reason, "expired");
+      }
+
+      const strayArtEvents = yield* Queue.clear(artifactQueue);
+      assert.isFalse(
+        strayArtEvents.some((ev) => ev.kind === "upsert"),
+        "old artifact subscriber must not receive replacement prompt after re-scoping",
+      );
+
+      yield* Fiber.interrupt(threadSub);
+      yield* Fiber.interrupt(artifactSub);
     }).pipe(Effect.provide(layer));
   },
 );

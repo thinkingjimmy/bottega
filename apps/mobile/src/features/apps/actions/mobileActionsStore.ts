@@ -67,6 +67,7 @@ export interface MobileActiveActionComposerState {
   readonly draftMessage: string;
   readonly draftTitle: string;
   readonly previewReason?: string | undefined;
+  readonly reviewedTargetRuntimeMode: RuntimeMode | null;
   readonly confirmationRevision: number;
 }
 
@@ -217,6 +218,19 @@ export function openMobileActionComposerSheet(params: {
     draftMessage: preserved?.draftMessage ?? initialMessageForAction(params.action),
     draftTitle: preserved?.draftTitle ?? initialTitleForAction(params.action),
     previewReason: params.previewReason,
+    reviewedTargetRuntimeMode: params.action.targetRuntimeMode,
+    confirmationRevision: nextMobileConfirmationRevision,
+  });
+}
+
+export function acknowledgeMobileActiveActionPermissions(nextMode: RuntimeMode | null): void {
+  const current = appAtomRegistry.get(mobileActiveActionSheetAtom);
+  if (!current) return;
+  nextMobileConfirmationRevision += 1;
+  appAtomRegistry.set(mobileActiveActionSheetAtom, {
+    ...current,
+    reviewedTargetRuntimeMode: nextMode,
+    previewReason: undefined,
     confirmationRevision: nextMobileConfirmationRevision,
   });
 }
@@ -496,8 +510,11 @@ export function useActivateMobileActionCard(
       case "noop":
         return;
       case "navigate_receipt":
-      case "navigate_local":
         void navigateToTarget(action, action.result);
+        return;
+      case "navigate_local":
+        // Read-only local open_target always uses the current payload, never a stale prior result.
+        void navigateToTarget(action, null);
         return;
       case "open_preview":
         openMobileActionComposerSheet({ environmentId, threadId, action });

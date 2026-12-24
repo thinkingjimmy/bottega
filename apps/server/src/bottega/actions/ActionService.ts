@@ -57,6 +57,7 @@ import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
+import * as Semaphore from "effect/Semaphore";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
@@ -87,6 +88,7 @@ export interface ActionCaller {
 interface StoredActionPayloadEnvelope {
   readonly spec: RegisteredActionSpec;
   readonly fallbackTargetProjectId?: ProjectId | null | undefined;
+  readonly targetProjectId?: ProjectId | null | undefined;
 }
 
 type InternalActionBroadcast =
@@ -98,7 +100,7 @@ type InternalActionBroadcast =
     }
   | {
       readonly kind: "removed";
-      readonly sourceThreadId: ThreadId;
+      readonly sourceThreadId: ThreadId | null;
       readonly artifactIds: ReadonlyArray<typeof OpenArtifactId.Type>;
       readonly actionIds: ReadonlyArray<string>;
     };
@@ -292,6 +294,35 @@ const makeActionService = Effect.gen(function* () {
 
   const store = makeActionStore(sql);
   const pubSub = yield* PubSub.sliding<InternalActionBroadcast>(256);
+
+  // Per-action serialization gate so delayed async metadata refreshes cannot publish stale
+  // status snapshots after a newer execution transition has committed and published.
+  const publishGates = new Map<string, { readonly gate: Semaphore.Semaphore; pending: number }>();
+  const withActionPublishLock = <A, E, R>(
+    actionId: string,
+    effect: Effect.Effect<A, E, R>,
+  ): Effect.Effect<A, E, R> =>
+    Effect.suspend(() => {
+      let entry = publishGates.get(actionId);
+      if (!entry) {
+        entry = { gate: Semaphore.makeUnsafe(1), pending: 0 };
+        publishGates.set(actionId, entry);
+      }
+      entry.pending += 1;
+      const held = entry;
+      return held.gate
+        .withPermits(1)(effect)
+        .pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              held.pending -= 1;
+              if (held.pending <= 0 && publishGates.get(actionId) === held) {
+                publishGates.delete(actionId);
+              }
+            }),
+          ),
+        );
+    });
 
   const storageFailure = (cause: unknown) =>
     new BottegaActionError({
@@ -608,14 +639,20 @@ const makeActionService = Effect.gen(function* () {
         const targetProject = targetShell
           ? yield* readProject(targetShell.projectId, cache)
           : undefined;
+        const resolvedProjectId = targetProject?.id ?? targetShell?.projectId ?? null;
+        const projectFenced = resolvedProjectId
+          ? checkProjectFenceStaleness(resolvedProjectId)
+          : null;
         resolvedTarget = {
-          projectId: targetProject?.id ?? targetShell?.projectId ?? null,
+          projectId: resolvedProjectId,
           projectName: targetProject?.title ?? null,
           threadId: target.threadId,
           threadTitle: targetShell?.title ?? null,
         };
         if (targetShell === null || targetShell.deletedAt !== null) {
           staleness = { kind: "hard", reason: "thread_deleted" };
+        } else if (projectFenced !== null) {
+          staleness = projectFenced;
         }
       } else if (target.type === "open_artifact") {
         const info = openArtifact
@@ -624,23 +661,32 @@ const makeActionService = Effect.gen(function* () {
               .pipe(Effect.orElseSucceed(() => null))
           : null;
         const project = info?.projectId ? yield* readProject(info.projectId, cache) : undefined;
+        const resolvedProjectId = project?.id ?? info?.projectId ?? null;
+        const projectFenced = resolvedProjectId
+          ? checkProjectFenceStaleness(resolvedProjectId)
+          : null;
         resolvedTarget = {
-          projectId: project?.id ?? info?.projectId ?? null,
+          projectId: resolvedProjectId,
           projectName: project?.title ?? null,
           artifactId: target.artifactId,
           artifactTitle: info?.title ?? null,
         };
         if (openArtifact && info === null) {
           staleness = { kind: "hard", reason: "artifact_missing" };
+        } else if (projectFenced !== null) {
+          staleness = projectFenced;
         }
       } else {
         const project = yield* readProject(target.projectId, cache);
+        const projectFenced = checkProjectFenceStaleness(target.projectId);
         resolvedTarget = {
           projectId: project?.id ?? target.projectId,
           projectName: project?.title ?? null,
           tableName: target.table,
         };
-        if (!project) {
+        if (projectFenced !== null) {
+          staleness = projectFenced;
+        } else if (!project) {
           staleness = { kind: "hard", reason: "project_not_found" };
         }
       }
@@ -702,6 +748,14 @@ const makeActionService = Effect.gen(function* () {
     }).pipe(Effect.asVoid, Effect.ignore);
   };
 
+  const publishRemovedFromArtifact = (artifactId: string, actionId: string) =>
+    PubSub.publish(pubSub, {
+      kind: "removed",
+      sourceThreadId: null,
+      artifactIds: [artifactId],
+      actionIds: [actionId],
+    }).pipe(Effect.asVoid, Effect.ignore);
+
   const refreshActiveRows = Effect.fn("ActionService.refreshActiveRows")(function* (
     rows: ReadonlyArray<BottegaActionRow>,
   ) {
@@ -713,9 +767,26 @@ const makeActionService = Effect.gen(function* () {
       );
       if (sourceShell === null || sourceShell.deletedAt !== null) continue;
       const view = yield* resolveActionView(row, cache).pipe(Effect.orElseSucceed(() => null));
-      if (view !== null) {
-        yield* publishUpsert(view).pipe(Effect.ignore);
-      }
+      if (view === null) continue;
+      // Revalidate under the per-action publish lock so delayed refreshes never overwrite
+      // newer execution states (e.g. `executing -> done -> idle`) or invalidated rows.
+      yield* withActionPublishLock(
+        row.id,
+        Effect.gen(function* () {
+          const latest = yield* store.getById(row.id).pipe(Effect.orElseSucceed(() => null));
+          if (
+            !latest ||
+            latest.invalidated_at !== null ||
+            latest.status !== row.status ||
+            latest.updated_at !== row.updated_at ||
+            latest.payload_digest !== row.payload_digest ||
+            latest.artifact_id !== row.artifact_id
+          ) {
+            return;
+          }
+          yield* publishUpsert(view).pipe(Effect.ignore);
+        }),
+      );
     }
   });
 
@@ -860,18 +931,31 @@ const makeActionService = Effect.gen(function* () {
       }
 
       let fallbackTargetProjectId: ProjectId | null = null;
+      let targetProjectId: ProjectId | null = null;
       if (spec.kind === "send_to_thread") {
         const targetShell = yield* readThreadShell(spec.threadId, cache);
         fallbackTargetProjectId = targetShell?.projectId ?? null;
+      } else if (
+        spec.kind === "open_target" &&
+        spec.target.type === "open_artifact" &&
+        openArtifact
+      ) {
+        const info = yield* openArtifact
+          .inspectArtifact(spec.target.artifactId)
+          .pipe(Effect.orElseSucceed(() => null));
+        targetProjectId = info?.projectId ?? null;
       }
 
-      const envelope: StoredActionPayloadEnvelope =
-        fallbackTargetProjectId !== null ? { spec, fallbackTargetProjectId } : { spec };
+      const envelope: StoredActionPayloadEnvelope = {
+        spec,
+        ...(fallbackTargetProjectId !== null ? { fallbackTargetProjectId } : {}),
+        ...(targetProjectId !== null ? { targetProjectId } : {}),
+      };
       const payloadJson = encodeJsonString(envelope);
       const payloadDigest = computeActionPayloadDigest(spec);
       const declaredSideFx = declaredSideEffectOf(spec);
 
-      const row = yield* store
+      const upsertOutcome = yield* store
         .upsertAction({
           sourceThreadId: callerThreadId,
           sourceRunId,
@@ -888,8 +972,25 @@ const makeActionService = Effect.gen(function* () {
         })
         .pipe(Effect.mapError(storageFailure));
 
+      if (upsertOutcome.kind === "source_invalidated") {
+        return yield* new BottegaActionError({
+          code: "FORBIDDEN",
+          message:
+            "The source thread or run was deleted or rolled back before registration completed.",
+        });
+      }
+
+      const { row, previousArtifactId } = upsertOutcome;
       const view = yield* resolveActionView(row, cache);
-      yield* publishUpsert(view);
+      yield* withActionPublishLock(
+        row.id,
+        Effect.gen(function* () {
+          if (previousArtifactId !== null && previousArtifactId !== row.artifact_id) {
+            yield* publishRemovedFromArtifact(previousArtifactId, row.id);
+          }
+          yield* publishUpsert(view);
+        }),
+      );
 
       const targetTitle =
         view.resolvedTarget.threadTitle ??
@@ -1038,22 +1139,34 @@ const makeActionService = Effect.gen(function* () {
       });
     }
 
-    // Bind preview confirmation to the effective permissions the human reviewed in H1.
-    if (
+    // Bind preview confirmation strictly to the effective permissions the human reviewed in H1.
+    const isConfirmedSend =
       input.executionIntent === "preview_confirmed" &&
       (row.kind === "send_to_thread" || row.kind === "followup_prompt") &&
-      !isFallbackLaunch &&
-      input.expectedTargetRuntimeMode !== undefined &&
-      input.expectedTargetRuntimeMode !== null &&
-      freshView.targetRuntimeMode !== null &&
-      isRuntimeModeAbove(freshView.targetRuntimeMode, input.expectedTargetRuntimeMode)
-    ) {
-      return yield* new BottegaActionError({
-        code: "PREVIEW_REQUIRED",
-        message:
-          "Target thread permissions increased since you opened preview. Please confirm the updated permissions.",
-        action: freshView,
-      });
+      !isFallbackLaunch;
+    if (isConfirmedSend) {
+      if (
+        input.expectedTargetRuntimeMode === undefined ||
+        input.expectedTargetRuntimeMode === null
+      ) {
+        return yield* new BottegaActionError({
+          code: "PREVIEW_REQUIRED",
+          message:
+            "Confirmed sends must include the target thread permissions reviewed in preview.",
+          action: freshView,
+        });
+      }
+      if (
+        freshView.targetRuntimeMode !== null &&
+        isRuntimeModeAbove(freshView.targetRuntimeMode, input.expectedTargetRuntimeMode)
+      ) {
+        return yield* new BottegaActionError({
+          code: "PREVIEW_REQUIRED",
+          message:
+            "Target thread permissions increased since you opened preview. Please confirm the updated permissions.",
+          action: freshView,
+        });
+      }
     }
 
     // Defense Layer 4: Target reachability and ProjectMoveFence enforcement (including open_target).
@@ -1086,13 +1199,13 @@ const makeActionService = Effect.gen(function* () {
       });
     }
 
-    // Verify ProjectMoveFence directly before claiming execution.
+    // Verify ProjectMoveFence directly before claiming execution (including open_target).
     if (projectMoveFence) {
       const targetProjectToCheck = isFallbackLaunch
         ? (freshView.staleness.fallbackProjectId ?? null)
         : spec.kind === "launch_thread"
           ? spec.projectId
-          : spec.kind === "send_to_thread"
+          : spec.kind === "send_to_thread" || spec.kind === "open_target"
             ? freshView.resolvedTarget.projectId
             : spec.kind === "followup_prompt"
               ? freshView.sourceProjectId
@@ -1112,390 +1225,422 @@ const makeActionService = Effect.gen(function* () {
       }
     }
 
-    // Defense Layer 5: Atomic SQLite claim conditioned on expected payload digest + execution idempotency.
-    const nowIso = DateTime.formatIso(yield* DateTime.now);
-    const claim = yield* store
-      .claimExecution({
-        actionId: input.actionId,
-        expectedPayloadDigest: input.payloadDigest,
-        clientRequestId: input.clientRequestId,
-        callerSessionId: caller.sessionId,
-        surface: input.surface,
-        executionIntent: input.executionIntent,
-        editedTitle: input.editedTitle ?? null,
-        editedText: input.editedMessage ?? null,
-        allowRepeatWhenDone: row.kind === "open_target",
-        now: nowIso,
-      })
-      .pipe(Effect.mapError(storageFailure));
-
-    if (claim.kind === "not_found") {
-      return yield* new BottegaActionError({
-        code: "NOT_FOUND",
-        message: `Action ${input.actionId} was not found.`,
-      });
-    }
-    if (claim.kind === "digest_mismatch") {
-      return yield* new BottegaActionError({
-        code: "PAYLOAD_DIGEST_MISMATCH",
-        message: "The action payload changed before execution. Please review and try again.",
-        action: yield* resolveActionView(claim.row),
-      });
-    }
-    if (claim.kind === "idempotent_done") {
-      const replayResult = parseResultJson(claim.execution.result_json) ?? {};
-      const replayView = yield* resolveActionView(claim.row);
-      return {
-        action: replayView,
-        result: replayResult,
-        idempotentReplay: true,
-      };
-    }
-    if (claim.kind === "already_executing") {
-      return yield* new BottegaActionError({
-        code: "ALREADY_EXECUTING",
-        message: "This action is already running.",
-        action: yield* resolveActionView(claim.row),
-      });
-    }
-    if (claim.kind === "already_done") {
-      return yield* new BottegaActionError({
-        code: "ALREADY_DONE",
-        message: "This action has already completed.",
-        action: yield* resolveActionView(claim.row),
-      });
-    }
-
-    // Notify subscribers that the action entered `executing`.
-    const executingView = yield* resolveActionView(claim.row);
-    yield* publishUpsert(executingView);
-
-    const environmentId = serverEnvironment ? yield* serverEnvironment.getEnvironmentId : undefined;
-    const threadLinkForResult = (threadId: ThreadId, title?: string) =>
-      environmentId ? formatThreadLink({ environmentId, threadId }, title) : undefined;
-
-    const commandId = CommandId.make(`act:${claim.executionId}`);
-    const messageId = MessageId.make(`actmsg:${claim.executionId}`);
+    // Defense Layer 5: Acquire claim and protect the entire claimed interval inside an
+    // uninterruptible mask so any post-claim interruption or ambiguous failure reconciles
+    // against command receipts instead of leaving `executing` stuck or allowing duplicate sends.
     const dispatchCeiling: RuntimeMode =
       input.executionIntent === "direct"
         ? "auto-accept-edits"
-        : (input.expectedTargetRuntimeMode ?? freshView.targetRuntimeMode ?? "auto-accept-edits");
-
-    const dispatchEffect: Effect.Effect<BottegaActionExecutionResult, DispatchFailure> = Effect.gen(
-      function* () {
-        if (spec.kind === "open_target") {
-          const t = spec.target;
-          if (t.type === "thread") {
-            const link = threadLinkForResult(
-              t.threadId,
-              freshView.resolvedTarget.threadTitle ?? undefined,
-            );
-            return {
-              targetThreadId: t.threadId,
-              ...(freshView.resolvedTarget.projectId
-                ? { targetProjectId: freshView.resolvedTarget.projectId }
-                : {}),
-              ...(link ? { link } : {}),
-            };
-          }
-          if (t.type === "open_artifact") {
-            return {
-              targetArtifactId: t.artifactId,
-              ...(freshView.resolvedTarget.projectId
-                ? { targetProjectId: freshView.resolvedTarget.projectId }
-                : {}),
-            };
-          }
-          return {
-            targetProjectId: t.projectId,
-            targetTableName: t.table,
-          };
-        }
-
-        if (spec.kind === "send_to_thread" && !isFallbackLaunch) {
-          const targetShell = yield* readThreadShell(spec.threadId).pipe(
-            Effect.mapError((err): DispatchFailure => ({ kind: "failed", message: err.message })),
-          );
-          if (!targetShell || targetShell.deletedAt !== null || targetShell.archivedAt !== null) {
-            return yield* Effect.fail<DispatchFailure>({
-              kind: "failed",
-              message: "The target thread is archived or no longer exists.",
-            });
-          }
-          const sendable = yield* assertSendableThread(
-            targetShell,
-            ThreadId.make(row.source_thread_id),
-          ).pipe(
-            Effect.as(null),
-            Effect.catch((err) => Effect.succeed(err.message)),
-          );
-          if (sendable !== null) {
-            return yield* Effect.fail<DispatchFailure>({ kind: "failed", message: sendable });
-          }
-
-          const refused = yield* Ref.make<DispatchModeRefusal | undefined>(undefined);
-          const sent = yield* threads
-            .sendToThread({
-              projectId: targetShell.projectId,
-              commandId,
-              threadId: spec.threadId,
-              messageId,
-              senderThreadId: ThreadId.make(row.source_thread_id),
-              text: input.editedMessage ?? spec.message,
-              attachments: [],
-              mode: spec.mode ?? "auto",
-              createdBy: "user",
-              creationSource: "server",
-            })
-            .pipe(
-              Effect.provideService(DispatchModeLimit, {
-                runtimeMode: dispatchCeiling,
-                interactionMode: "default",
-                refused,
-              }),
-              Effect.catch((err) =>
-                Effect.flatMap(Ref.get(refused), (refusal) =>
-                  refusal !== undefined
-                    ? Effect.fail<DispatchFailure>({
-                        kind: "dispatch_mode_refused",
-                        refusal,
-                        message:
-                          "Target thread permissions exceed what was reviewed. Please review and confirm.",
-                      })
-                    : Effect.fail<DispatchFailure>({
-                        kind: "failed",
-                        message:
-                          err instanceof Error
-                            ? err.message
-                            : "Could not deliver message to target thread.",
-                      }),
-                ),
-              ),
-            );
-
-          const link = threadLinkForResult(spec.threadId, targetShell.title);
-          return {
-            targetThreadId: spec.threadId,
-            targetProjectId: targetShell.projectId,
-            targetRunId: sent.run.id,
-            delivery: sent.delivery,
-            ...(link ? { link } : {}),
-          };
-        }
-
-        if (spec.kind === "followup_prompt") {
-          const sourceThreadId = ThreadId.make(row.source_thread_id);
-          const freshSourceShell = yield* readThreadShell(sourceThreadId).pipe(
-            Effect.mapError((err): DispatchFailure => ({ kind: "failed", message: err.message })),
-          );
-          if (
-            !freshSourceShell ||
-            freshSourceShell.deletedAt !== null ||
-            freshSourceShell.archivedAt !== null
-          ) {
-            return yield* Effect.fail<DispatchFailure>({
-              kind: "failed",
-              message: "This conversation is archived or no longer available.",
-            });
-          }
-          const refused = yield* Ref.make<DispatchModeRefusal | undefined>(undefined);
-          const sent = yield* threads
-            .sendToThread({
-              projectId: freshSourceShell.projectId,
-              commandId,
-              threadId: sourceThreadId,
-              messageId,
-              text: input.editedMessage ?? spec.prompt,
-              attachments: [],
-              mode: "auto",
-              createdBy: "user",
-              creationSource: "server",
-            })
-            .pipe(
-              Effect.provideService(DispatchModeLimit, {
-                runtimeMode: dispatchCeiling,
-                interactionMode: "default",
-                refused,
-              }),
-              Effect.catch((err) =>
-                Effect.flatMap(Ref.get(refused), (refusal) =>
-                  refusal !== undefined
-                    ? Effect.fail<DispatchFailure>({
-                        kind: "dispatch_mode_refused",
-                        refusal,
-                        message:
-                          "Conversation permissions exceed what was reviewed. Please review and confirm.",
-                      })
-                    : Effect.fail<DispatchFailure>({
-                        kind: "failed",
-                        message:
-                          err instanceof Error ? err.message : "Could not send follow-up prompt.",
-                      }),
-                ),
-              ),
-            );
-          const link = threadLinkForResult(sourceThreadId, freshSourceShell.title);
-          return {
-            targetThreadId: sourceThreadId,
-            targetProjectId: freshSourceShell.projectId,
-            targetRunId: sent.run.id,
-            delivery: sent.delivery,
-            ...(link ? { link } : {}),
-          };
-        }
-
-        // launch_thread OR hard-stale send_to_thread fallbackLaunch
-        const targetProjectId =
-          spec.kind === "launch_thread" ? spec.projectId : freshView.staleness.fallbackProjectId!;
-        const defaults = yield* resolveDefaultLaunchConfig(targetProjectId);
-        const modelSelection = input.launchOptions?.modelSelection ?? defaults.modelSelection;
-        if (!modelSelection) {
-          return yield* Effect.fail<DispatchFailure>({
-            kind: "failed",
-            message: "No model is configured to launch a new thread.",
-          });
-        }
-        const requestedMode = input.launchOptions?.runtimeMode;
-        const runtimeMode: RuntimeMode =
-          requestedMode !== undefined
-            ? (clampManagedRuntimeMode(serverSettings.managedPolicy, requestedMode) ??
-              requestedMode)
-            : defaults.runtimeMode;
-
-        const requestedWorkspace = input.launchOptions?.workspaceStrategy;
-        let workspaceStrategy: ThreadLaunchService.ThreadLaunchWorkspaceStrategy = {
-          type: "root",
-          ...(requestedWorkspace?.type === "root" && requestedWorkspace.branch
-            ? { branch: requestedWorkspace.branch }
-            : {}),
-        };
-        if (requestedWorkspace?.type === "worktree") {
-          const baseRef =
-            requestedWorkspace.baseRef ?? freshView.resolvedTarget.workspaceBranch ?? "main";
-          workspaceStrategy = yield* threadLaunch
-            .resolveClientWorkspaceStrategy({
-              projectId: targetProjectId,
-              workspaceStrategy: {
-                type: "worktree",
-                baseRef,
-                ...(requestedWorkspace.branch ? { branch: requestedWorkspace.branch } : {}),
-              },
-            })
-            .pipe(
-              Effect.mapError((err): DispatchFailure => ({
-                kind: "failed",
-                message:
-                  err instanceof Error ? err.message : "Could not resolve worktree workspace.",
-              })),
-            );
-        }
-
-        const defaultTitle = spec.kind === "launch_thread" ? spec.title : row.label;
-        const defaultMessage = spec.message;
-        const finalTitle = input.editedTitle ?? defaultTitle;
-        const finalMessage = input.editedMessage ?? defaultMessage;
-
-        const launched = yield* threadLaunch
-          .launch({
-            commandId,
-            projectId: targetProjectId,
-            title: finalTitle,
-            titleRenamed: true,
-            modelSelection,
-            runtimeMode,
-            interactionMode: "default",
-            workspaceStrategy,
-            initialMessage: {
-              messageId,
-              senderThreadId: ThreadId.make(row.source_thread_id),
-              text: finalMessage,
-              attachments: [],
-            },
-            createdBy: "user",
-            creationSource: "server",
-            launchedFrom: { threadId: ThreadId.make(row.source_thread_id) },
-          })
-          .pipe(
-            Effect.mapError((err): DispatchFailure => ({
-              kind: "failed",
-              message: err instanceof Error ? err.message : "Could not launch the new thread.",
-            })),
-          );
-
-        const link = threadLinkForResult(launched.threadId, finalTitle);
-        return {
-          targetThreadId: launched.threadId,
-          targetProjectId,
-          ...(isFallbackLaunch ? { fallbackLaunched: true } : {}),
-          ...(link ? { link } : {}),
-        };
-      },
-    );
-
-    // Interruption-safe claim finalization with command-receipt reconciliation (Defense Layer 5).
-    const finalizeInterruptedOrDefected = Effect.gen(function* () {
-      const finishedAt = DateTime.formatIso(yield* DateTime.now);
-      const receipt =
-        spec.kind === "open_target"
-          ? null
-          : yield* store.findCommandReceipt(commandId).pipe(Effect.orElseSucceed(() => null));
-
-      if (receipt && receipt.status === "accepted") {
-        const targetThreadId = ThreadId.make(receipt.thread_id);
-        const targetRunId = yield* store
-          .findRunByUserMessageId(receipt.thread_id, messageId)
-          .pipe(Effect.orElseSucceed(() => null));
-        const link = threadLinkForResult(targetThreadId);
-        const reconciledResult: BottegaActionExecutionResult = {
-          targetThreadId,
-          ...(freshView.resolvedTarget.projectId
-            ? { targetProjectId: freshView.resolvedTarget.projectId }
-            : {}),
-          ...(targetRunId ? { targetRunId: RunId.make(targetRunId) } : {}),
-          ...(isFallbackLaunch ? { fallbackLaunched: true } : {}),
-          ...(link ? { link } : {}),
-        };
-        const completedRow = yield* store
-          .completeExecution({
-            executionId: claim.executionId,
-            actionId: input.actionId,
-            resultJson: encodeJsonString(reconciledResult),
-            keepIdle: false,
-            now: finishedAt,
-          })
-          .pipe(Effect.orElseSucceed(() => null));
-        if (completedRow !== null) {
-          const completedView = yield* resolveActionView(completedRow).pipe(
-            Effect.orElseSucceed(() => null),
-          );
-          if (completedView !== null) {
-            yield* publishUpsert(completedView).pipe(Effect.ignore);
-          }
-        }
-        return;
-      }
-
-      const releasedRow = yield* store
-        .releaseClaim({
-          executionId: claim.executionId,
-          actionId: input.actionId,
-          restoreStatus: claim.previousStatus,
-          now: finishedAt,
-        })
-        .pipe(Effect.orElseSucceed(() => null));
-      if (releasedRow !== null) {
-        const releasedView = yield* resolveActionView(releasedRow).pipe(
-          Effect.orElseSucceed(() => null),
-        );
-        if (releasedView !== null) {
-          yield* publishUpsert(releasedView).pipe(Effect.ignore);
-        }
-      }
-    });
+        : (input.expectedTargetRuntimeMode ?? "auto-accept-edits");
 
     return yield* Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
-        const exit = yield* Effect.exit(restore(dispatchEffect));
+        const nowIso = DateTime.formatIso(yield* DateTime.now);
+        const claim = yield* store
+          .claimExecution({
+            actionId: input.actionId,
+            expectedPayloadDigest: input.payloadDigest,
+            clientRequestId: input.clientRequestId,
+            callerSessionId: caller.sessionId,
+            surface: input.surface,
+            executionIntent: input.executionIntent,
+            editedTitle: input.editedTitle ?? null,
+            editedText: input.editedMessage ?? null,
+            allowRepeatWhenDone: row.kind === "open_target",
+            now: nowIso,
+          })
+          .pipe(Effect.mapError(storageFailure));
+
+        if (claim.kind === "not_found") {
+          return yield* new BottegaActionError({
+            code: "NOT_FOUND",
+            message: `Action ${input.actionId} was not found.`,
+          });
+        }
+        if (claim.kind === "digest_mismatch") {
+          return yield* new BottegaActionError({
+            code: "PAYLOAD_DIGEST_MISMATCH",
+            message: "The action payload changed before execution. Please review and try again.",
+            action: yield* restore(resolveActionView(claim.row)),
+          });
+        }
+        if (claim.kind === "idempotent_done") {
+          const replayResult = parseResultJson(claim.execution.result_json) ?? {};
+          const replayView = yield* restore(resolveActionView(claim.row));
+          return {
+            action: replayView,
+            result: replayResult,
+            idempotentReplay: true,
+          };
+        }
+        if (claim.kind === "already_executing") {
+          return yield* new BottegaActionError({
+            code: "ALREADY_EXECUTING",
+            message: "This action is already running.",
+            action: yield* restore(resolveActionView(claim.row)),
+          });
+        }
+        if (claim.kind === "already_done") {
+          return yield* new BottegaActionError({
+            code: "ALREADY_DONE",
+            message: "This action has already completed.",
+            action: yield* restore(resolveActionView(claim.row)),
+          });
+        }
+
+        const commandId = CommandId.make(`act:${claim.executionId}`);
+        const messageId = MessageId.make(`actmsg:${claim.executionId}`);
+
+        const runClaimedEffect: Effect.Effect<BottegaActionExecutionResult, DispatchFailure> =
+          Effect.gen(function* () {
+            const executingView = yield* resolveActionView(claim.row).pipe(
+              Effect.mapError((err): DispatchFailure => ({ kind: "failed", message: err.message })),
+            );
+            yield* withActionPublishLock(input.actionId, publishUpsert(executingView));
+
+            const environmentId = serverEnvironment
+              ? yield* serverEnvironment.getEnvironmentId
+              : undefined;
+            const threadLinkForResult = (threadId: ThreadId, title?: string) =>
+              environmentId ? formatThreadLink({ environmentId, threadId }, title) : undefined;
+
+            if (spec.kind === "open_target") {
+              const t = spec.target;
+              if (t.type === "thread") {
+                const link = threadLinkForResult(
+                  t.threadId,
+                  freshView.resolvedTarget.threadTitle ?? undefined,
+                );
+                return {
+                  targetThreadId: t.threadId,
+                  ...(freshView.resolvedTarget.projectId
+                    ? { targetProjectId: freshView.resolvedTarget.projectId }
+                    : {}),
+                  ...(link ? { link } : {}),
+                };
+              }
+              if (t.type === "open_artifact") {
+                return {
+                  targetArtifactId: t.artifactId,
+                  ...(freshView.resolvedTarget.projectId
+                    ? { targetProjectId: freshView.resolvedTarget.projectId }
+                    : {}),
+                };
+              }
+              return {
+                targetProjectId: t.projectId,
+                targetTableName: t.table,
+              };
+            }
+
+            if (spec.kind === "send_to_thread" && !isFallbackLaunch) {
+              const targetShell = yield* readThreadShell(spec.threadId).pipe(
+                Effect.mapError((err): DispatchFailure => ({
+                  kind: "failed",
+                  message: err.message,
+                })),
+              );
+              if (
+                !targetShell ||
+                targetShell.deletedAt !== null ||
+                targetShell.archivedAt !== null
+              ) {
+                return yield* Effect.fail<DispatchFailure>({
+                  kind: "failed",
+                  message: "The target thread is archived or no longer exists.",
+                });
+              }
+              const sendable = yield* assertSendableThread(
+                targetShell,
+                ThreadId.make(row.source_thread_id),
+              ).pipe(
+                Effect.as(null),
+                Effect.catch((err) => Effect.succeed(err.message)),
+              );
+              if (sendable !== null) {
+                return yield* Effect.fail<DispatchFailure>({ kind: "failed", message: sendable });
+              }
+
+              const refused = yield* Ref.make<DispatchModeRefusal | undefined>(undefined);
+              const sent = yield* threads
+                .sendToThread({
+                  projectId: targetShell.projectId,
+                  commandId,
+                  threadId: spec.threadId,
+                  messageId,
+                  senderThreadId: ThreadId.make(row.source_thread_id),
+                  text: input.editedMessage ?? spec.message,
+                  attachments: [],
+                  mode: spec.mode ?? "auto",
+                  createdBy: "user",
+                  creationSource: "server",
+                })
+                .pipe(
+                  Effect.provideService(DispatchModeLimit, {
+                    runtimeMode: dispatchCeiling,
+                    interactionMode: "default",
+                    refused,
+                  }),
+                  Effect.catch((err) =>
+                    Effect.flatMap(Ref.get(refused), (refusal) =>
+                      refusal !== undefined
+                        ? Effect.fail<DispatchFailure>({
+                            kind: "dispatch_mode_refused",
+                            refusal,
+                            message:
+                              "Target thread permissions exceed what was reviewed. Please review and confirm.",
+                          })
+                        : Effect.fail<DispatchFailure>({
+                            kind: "failed",
+                            message:
+                              err instanceof Error
+                                ? err.message
+                                : "Could not deliver message to target thread.",
+                          }),
+                    ),
+                  ),
+                );
+
+              const link = threadLinkForResult(spec.threadId, targetShell.title);
+              return {
+                targetThreadId: spec.threadId,
+                targetProjectId: targetShell.projectId,
+                targetRunId: sent.run.id,
+                delivery: sent.delivery,
+                ...(link ? { link } : {}),
+              };
+            }
+
+            if (spec.kind === "followup_prompt") {
+              const sourceThreadId = ThreadId.make(row.source_thread_id);
+              const freshSourceShell = yield* readThreadShell(sourceThreadId).pipe(
+                Effect.mapError((err): DispatchFailure => ({
+                  kind: "failed",
+                  message: err.message,
+                })),
+              );
+              if (
+                !freshSourceShell ||
+                freshSourceShell.deletedAt !== null ||
+                freshSourceShell.archivedAt !== null
+              ) {
+                return yield* Effect.fail<DispatchFailure>({
+                  kind: "failed",
+                  message: "This conversation is archived or no longer available.",
+                });
+              }
+              const refused = yield* Ref.make<DispatchModeRefusal | undefined>(undefined);
+              const sent = yield* threads
+                .sendToThread({
+                  projectId: freshSourceShell.projectId,
+                  commandId,
+                  threadId: sourceThreadId,
+                  messageId,
+                  text: input.editedMessage ?? spec.prompt,
+                  attachments: [],
+                  mode: "auto",
+                  createdBy: "user",
+                  creationSource: "server",
+                })
+                .pipe(
+                  Effect.provideService(DispatchModeLimit, {
+                    runtimeMode: dispatchCeiling,
+                    interactionMode: "default",
+                    refused,
+                  }),
+                  Effect.catch((err) =>
+                    Effect.flatMap(Ref.get(refused), (refusal) =>
+                      refusal !== undefined
+                        ? Effect.fail<DispatchFailure>({
+                            kind: "dispatch_mode_refused",
+                            refusal,
+                            message:
+                              "Conversation permissions exceed what was reviewed. Please review and confirm.",
+                          })
+                        : Effect.fail<DispatchFailure>({
+                            kind: "failed",
+                            message:
+                              err instanceof Error
+                                ? err.message
+                                : "Could not send follow-up prompt.",
+                          }),
+                    ),
+                  ),
+                );
+              const link = threadLinkForResult(sourceThreadId, freshSourceShell.title);
+              return {
+                targetThreadId: sourceThreadId,
+                targetProjectId: freshSourceShell.projectId,
+                targetRunId: sent.run.id,
+                delivery: sent.delivery,
+                ...(link ? { link } : {}),
+              };
+            }
+
+            // launch_thread OR hard-stale send_to_thread fallbackLaunch
+            const targetProjectId =
+              spec.kind === "launch_thread"
+                ? spec.projectId
+                : freshView.staleness.fallbackProjectId!;
+            const defaults = yield* resolveDefaultLaunchConfig(targetProjectId);
+            const modelSelection = input.launchOptions?.modelSelection ?? defaults.modelSelection;
+            if (!modelSelection) {
+              return yield* Effect.fail<DispatchFailure>({
+                kind: "failed",
+                message: "No model is configured to launch a new thread.",
+              });
+            }
+            const requestedMode = input.launchOptions?.runtimeMode;
+            const runtimeMode: RuntimeMode =
+              requestedMode !== undefined
+                ? (clampManagedRuntimeMode(serverSettings.managedPolicy, requestedMode) ??
+                  requestedMode)
+                : defaults.runtimeMode;
+
+            const requestedWorkspace = input.launchOptions?.workspaceStrategy;
+            let workspaceStrategy: ThreadLaunchService.ThreadLaunchWorkspaceStrategy = {
+              type: "root",
+              ...(requestedWorkspace?.type === "root" && requestedWorkspace.branch
+                ? { branch: requestedWorkspace.branch }
+                : {}),
+            };
+            if (requestedWorkspace?.type === "worktree") {
+              const baseRef =
+                requestedWorkspace.baseRef ?? freshView.resolvedTarget.workspaceBranch ?? "main";
+              workspaceStrategy = yield* threadLaunch
+                .resolveClientWorkspaceStrategy({
+                  projectId: targetProjectId,
+                  workspaceStrategy: {
+                    type: "worktree",
+                    baseRef,
+                    ...(requestedWorkspace.branch ? { branch: requestedWorkspace.branch } : {}),
+                  },
+                })
+                .pipe(
+                  Effect.mapError((err): DispatchFailure => ({
+                    kind: "failed",
+                    message:
+                      err instanceof Error ? err.message : "Could not resolve worktree workspace.",
+                  })),
+                );
+            }
+
+            const defaultTitle = spec.kind === "launch_thread" ? spec.title : row.label;
+            const defaultMessage = spec.message;
+            const finalTitle = input.editedTitle ?? defaultTitle;
+            const finalMessage = input.editedMessage ?? defaultMessage;
+
+            const launched = yield* threadLaunch
+              .launch({
+                commandId,
+                projectId: targetProjectId,
+                title: finalTitle,
+                titleRenamed: true,
+                modelSelection,
+                runtimeMode,
+                interactionMode: "default",
+                workspaceStrategy,
+                initialMessage: {
+                  messageId,
+                  senderThreadId: ThreadId.make(row.source_thread_id),
+                  text: finalMessage,
+                  attachments: [],
+                },
+                createdBy: "user",
+                creationSource: "server",
+                launchedFrom: { threadId: ThreadId.make(row.source_thread_id) },
+              })
+              .pipe(
+                Effect.mapError((err): DispatchFailure => ({
+                  kind: "failed",
+                  message: err instanceof Error ? err.message : "Could not launch the new thread.",
+                })),
+              );
+
+            const link = threadLinkForResult(launched.threadId, finalTitle);
+            return {
+              targetThreadId: launched.threadId,
+              targetProjectId,
+              ...(isFallbackLaunch ? { fallbackLaunched: true } : {}),
+              ...(link ? { link } : {}),
+            };
+          });
+
+        // Reconciles against orchestration_v2_command_receipts whenever post-claim execution
+        // is interrupted, defects, or fails ambiguously after a command may have committed.
+        const tryReconcileAcceptedReceipt = Effect.fn("ActionService.reconcileAcceptedReceipt")(
+          function* (finishedAt: string): Effect.fn.Return<
+            | {
+                readonly reconciled: true;
+                readonly completedView: BottegaActionView | null;
+                readonly result: BottegaActionExecutionResult;
+              }
+            | { readonly reconciled: false }
+          > {
+            if (spec.kind === "open_target") {
+              return { reconciled: false } as const;
+            }
+            const receipt = yield* store
+              .findCommandReceipt(commandId)
+              .pipe(Effect.orElseSucceed(() => null));
+            if (!receipt || receipt.status !== "accepted") {
+              return { reconciled: false } as const;
+            }
+            const environmentId = serverEnvironment
+              ? yield* serverEnvironment.getEnvironmentId.pipe(
+                  Effect.orElseSucceed(() => undefined),
+                )
+              : undefined;
+            const targetThreadId = ThreadId.make(receipt.thread_id);
+            const targetRunId = yield* store
+              .findRunByUserMessageId(receipt.thread_id, messageId)
+              .pipe(Effect.orElseSucceed(() => null));
+            const link = environmentId
+              ? formatThreadLink({ environmentId, threadId: targetThreadId })
+              : undefined;
+            const reconciledResult: BottegaActionExecutionResult = {
+              targetThreadId,
+              ...(freshView.resolvedTarget.projectId
+                ? { targetProjectId: freshView.resolvedTarget.projectId }
+                : {}),
+              ...(targetRunId ? { targetRunId: RunId.make(targetRunId) } : {}),
+              ...(isFallbackLaunch ? { fallbackLaunched: true } : {}),
+              ...(link ? { link } : {}),
+            };
+            const completedRow = yield* store
+              .completeExecution({
+                executionId: claim.executionId,
+                actionId: input.actionId,
+                resultJson: encodeJsonString(reconciledResult),
+                keepIdle: false,
+                now: finishedAt,
+              })
+              .pipe(Effect.orElseSucceed(() => null));
+            if (completedRow === null) {
+              return {
+                reconciled: true,
+                completedView: null,
+                result: reconciledResult,
+              } as const;
+            }
+            const completedView = yield* resolveActionView(completedRow).pipe(
+              Effect.orElseSucceed(() => null),
+            );
+            if (completedView !== null) {
+              yield* withActionPublishLock(
+                input.actionId,
+                publishUpsert(completedView).pipe(Effect.ignore),
+              );
+            }
+            return {
+              reconciled: true,
+              completedView,
+              result: reconciledResult,
+            } as const;
+          },
+        );
+
+        const exit = yield* Effect.exit(restore(runClaimedEffect));
         const finishedAt = DateTime.formatIso(yield* DateTime.now);
 
         if (Exit.isSuccess(exit)) {
@@ -1511,18 +1656,13 @@ const makeActionService = Effect.gen(function* () {
             })
             .pipe(Effect.mapError(storageFailure));
           if (completedRow === null) {
-            const fallbackAction: BottegaActionView = {
-              ...executingView,
-              status: row.kind === "open_target" ? "idle" : "done",
-              result,
-            };
-            return {
-              action: fallbackAction,
-              result,
-            };
+            return yield* new BottegaActionError({
+              code: "NOT_FOUND",
+              message: `Action ${input.actionId} was invalidated while executing.`,
+            });
           }
           const completedView = yield* resolveActionView(completedRow);
-          yield* publishUpsert(completedView);
+          yield* withActionPublishLock(input.actionId, publishUpsert(completedView));
           return {
             action: completedView,
             result,
@@ -1532,7 +1672,28 @@ const makeActionService = Effect.gen(function* () {
         const failureOption = Cause.findErrorOption(exit.cause);
         if (Option.isNone(failureOption)) {
           // Interruption or unexpected defect: reconcile against command receipts or release claim.
-          yield* finalizeInterruptedOrDefected;
+          const reconciled = yield* tryReconcileAcceptedReceipt(finishedAt);
+          if (!reconciled.reconciled) {
+            const releasedRow = yield* store
+              .releaseClaim({
+                executionId: claim.executionId,
+                actionId: input.actionId,
+                restoreStatus: claim.previousStatus,
+                now: finishedAt,
+              })
+              .pipe(Effect.orElseSucceed(() => null));
+            if (releasedRow !== null) {
+              const releasedView = yield* resolveActionView(releasedRow).pipe(
+                Effect.orElseSucceed(() => null),
+              );
+              if (releasedView !== null) {
+                yield* withActionPublishLock(
+                  input.actionId,
+                  publishUpsert(releasedView).pipe(Effect.ignore),
+                );
+              }
+            }
+          }
           if (Cause.hasInterruptsOnly(exit.cause)) {
             return yield* Effect.interrupt;
           }
@@ -1549,7 +1710,13 @@ const makeActionService = Effect.gen(function* () {
               now: finishedAt,
             })
             .pipe(Effect.mapError(storageFailure));
-          const baseView = releasedRow ? yield* resolveActionView(releasedRow) : executingView;
+          if (releasedRow === null) {
+            return yield* new BottegaActionError({
+              code: "NOT_FOUND",
+              message: `Action ${input.actionId} was invalidated while executing.`,
+            });
+          }
+          const baseView = yield* resolveActionView(releasedRow);
           const effectiveMode =
             baseView.targetRuntimeMode === null ||
             isRuntimeModeAbove(dispatchFailure.refusal.runtimeMode, baseView.targetRuntimeMode)
@@ -1560,14 +1727,28 @@ const makeActionService = Effect.gen(function* () {
             targetRuntimeMode: effectiveMode,
             requiresPreview: true,
           };
-          if (releasedRow !== null) {
-            yield* publishUpsert(escalatedView);
-          }
+          yield* withActionPublishLock(input.actionId, publishUpsert(escalatedView));
           return yield* new BottegaActionError({
             code: "PREVIEW_REQUIRED",
             message: dispatchFailure.message,
             action: escalatedView,
           });
+        }
+
+        // Before marking a typed failure as `failed`, check if the underlying orchestration
+        // command was already accepted (preventing duplicate sends after a post-commit failure).
+        const reconciled = yield* tryReconcileAcceptedReceipt(finishedAt);
+        if (reconciled.reconciled) {
+          if (reconciled.completedView === null) {
+            return yield* new BottegaActionError({
+              code: "NOT_FOUND",
+              message: `Action ${input.actionId} was invalidated while executing.`,
+            });
+          }
+          return {
+            action: reconciled.completedView,
+            result: reconciled.result,
+          };
         }
 
         const failedRow = yield* store
@@ -1578,10 +1759,14 @@ const makeActionService = Effect.gen(function* () {
             now: finishedAt,
           })
           .pipe(Effect.mapError(storageFailure));
-        const failedView = failedRow ? yield* resolveActionView(failedRow) : executingView;
-        if (failedRow !== null) {
-          yield* publishUpsert(failedView);
+        if (failedRow === null) {
+          return yield* new BottegaActionError({
+            code: "NOT_FOUND",
+            message: `Action ${input.actionId} was invalidated while executing.`,
+          });
         }
+        const failedView = yield* resolveActionView(failedRow);
+        yield* withActionPublishLock(input.actionId, publishUpsert(failedView));
         return yield* new BottegaActionError({
           code: "TARGET_UNAVAILABLE",
           message: dispatchFailure.message,
@@ -1628,9 +1813,16 @@ const makeActionService = Effect.gen(function* () {
           trackExpiry(action);
         }
 
+        const viewMatchesScope = (view: BottegaActionView): boolean =>
+          (input.threadId !== undefined && view.sourceThreadId === input.threadId) ||
+          (input.artifactId !== undefined && view.artifactId === input.artifactId);
+
         const timerFiberRef = yield* Ref.make<Fiber.Fiber<void, never> | null>(null);
+        let timerGeneration = 0;
 
         const rescheduleExpiry: Effect.Effect<void, never, Scope.Scope> = Effect.gen(function* () {
+          timerGeneration += 1;
+          const myGeneration = timerGeneration;
           const prev = yield* Ref.getAndSet(timerFiberRef, null);
           if (prev !== null) {
             yield* Fiber.interrupt(prev).pipe(Effect.ignore);
@@ -1651,26 +1843,50 @@ const makeActionService = Effect.gen(function* () {
           const fiber = yield* Effect.sleep(Duration.millis(delayMs)).pipe(
             Effect.andThen(
               Effect.gen(function* () {
-                expirations.delete(targetActionId);
-                const freshRow = yield* store
-                  .getById(targetActionId)
-                  .pipe(Effect.orElseSucceed(() => null));
-                if (freshRow && freshRow.invalidated_at === null) {
-                  const view = yield* resolveActionView(freshRow).pipe(
-                    Effect.orElseSucceed(() => null),
-                  );
-                  if (view) {
-                    trackExpiry(view);
-                    yield* Queue.offer(outQueue, { kind: "upsert", action: view });
+                const currentNowMs = DateTime.toEpochMillis(yield* DateTime.now);
+                const dueIds: Array<string> = [];
+                for (const [id, ms] of expirations) {
+                  if (ms <= currentNowMs) {
+                    dueIds.push(id);
                   }
                 }
-                yield* rescheduleExpiry;
+                if (dueIds.length === 0) {
+                  dueIds.push(targetActionId);
+                }
+                for (const dueId of dueIds) {
+                  expirations.delete(dueId);
+                  const freshRow = yield* store
+                    .getById(dueId)
+                    .pipe(Effect.orElseSucceed(() => null));
+                  if (freshRow && freshRow.invalidated_at === null) {
+                    const view = yield* resolveActionView(freshRow).pipe(
+                      Effect.orElseSucceed(() => null),
+                    );
+                    if (view && viewMatchesScope(view)) {
+                      trackExpiry(view);
+                      yield* Queue.offer(outQueue, { kind: "upsert", action: view });
+                    } else {
+                      yield* Queue.offer(outQueue, { kind: "removed", actionIds: [dueId] });
+                    }
+                  } else {
+                    yield* Queue.offer(outQueue, { kind: "removed", actionIds: [dueId] });
+                  }
+                }
+                // Clear our own fiber reference before rescheduling so we never self-interrupt.
+                if (timerGeneration === myGeneration) {
+                  yield* Ref.set(timerFiberRef, null);
+                  yield* rescheduleExpiry;
+                }
               }),
             ),
             Effect.ignore,
             Effect.forkScoped,
           );
-          yield* Ref.set(timerFiberRef, fiber);
+          if (timerGeneration === myGeneration) {
+            yield* Ref.set(timerFiberRef, fiber);
+          } else {
+            yield* Fiber.interrupt(fiber).pipe(Effect.ignore);
+          }
         });
 
         yield* Queue.offer(outQueue, { kind: "snapshot", actions: initial });

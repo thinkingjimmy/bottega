@@ -858,6 +858,55 @@ it.effect("a deleted thread keeps only its tombstone", () =>
     assert.equal(leaked[0]?.count, 0);
     assert.deepEqual(yield* projections.getThreadProjection(live.id), liveProjection);
     assert.equal(yield* maintenance.purgeDeletedThread(deleted.id), 0);
+
+    // bottega: Already-tombstoned threads whose only remaining content is action data are still
+    // picked up and scrubbed by both online and offline maintenance sweeps (F8).
+    const seedResidualAction = (actionId: string, execId: string) =>
+      Effect.flatMap(SqlClient.SqlClient, (sql) =>
+        Effect.gen(function* () {
+          const nowIso = DateTime.formatIso(now);
+          yield* sql`
+            INSERT INTO bottega_actions (
+              id, source_thread_id, source_run_id, source_project_id, artifact_id,
+              declared_key, kind, label, payload_json, payload_digest, declared_side_fx,
+              expires_at, status, result_json, error_message, invalidated_at, executed_at,
+              created_at, updated_at
+            ) VALUES (
+              ${actionId}, ${deleted.id}, 'run-residual', ${deleted.projectId}, NULL,
+              ${actionId}, 'followup_prompt', 'Residual secret', '{"spec":{"kind":"followup_prompt","prompt":"residual"}}',
+              'digest-residual', 'workspace', NULL, 'done', '{"targetThreadId":"x"}', NULL,
+              ${nowIso}, ${nowIso}, ${nowIso}, ${nowIso}
+            )
+          `;
+          yield* sql`
+            INSERT INTO bottega_action_executions (
+              id, action_id, client_request_id, caller_session_id, surface, execution_intent,
+              status, edited_title, edited_text, result_json, error_message, created_at, completed_at
+            ) VALUES (
+              ${execId}, ${actionId}, ${execId}, 'sess-1', 'chat', 'direct',
+              'done', 'Residual title', 'Residual prompt', '{}', NULL, ${nowIso}, ${nowIso}
+            )
+          `;
+        }),
+      );
+    const countActionsForDeleted = Effect.flatMap(
+      SqlClient.SqlClient,
+      (sql) => sql<{ readonly count: number }>`
+        SELECT
+          (SELECT COUNT(*) FROM bottega_actions WHERE source_thread_id = ${deleted.id})
+          + (SELECT COUNT(*) FROM bottega_action_executions WHERE action_id LIKE 'act_resid%')
+          AS count
+      `,
+    ).pipe(Effect.map((rows) => rows[0]?.count ?? 0));
+
+    yield* seedResidualAction("act_residonline01", "exe_residonline01");
+    assert.isAbove(yield* maintenance.purgeDeletedThread(deleted.id), 0);
+    assert.equal(yield* countActionsForDeleted, 0);
+
+    yield* seedResidualAction("act_residoffln01", "exe_residoffln01");
+    const offlineSweep = yield* maintenance.pruneEventStore(undefined, { offline: true });
+    assert.isAbove(offlineSweep.purgedRowCount, 0);
+    assert.equal(yield* countActionsForDeleted, 0);
   }).pipe(Effect.provide(layerTest)),
 );
 

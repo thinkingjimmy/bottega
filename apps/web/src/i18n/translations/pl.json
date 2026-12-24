@@ -13380,6 +13380,11 @@
   "75f79257fbe9b637": "Wprowadź identyfikator z oficjalnego rejestru oraz dowolny lokalny plik wykonywalny lub nadpisanie uwierzytelniania.",
   "75f97d2bfc2fef04": "Edytuj host urządzenia",
   "75fbeae8ec601c58": "Wersje niedostępne",
+  "76047432b30ee367": [
+    "Uprawnienia docelowego wątku zmieniły się na ",
+    ["mode"],
+    ". Sprawdź i potwierdź ponownie przed wysłaniem."
+  ],
   "760ab7c557e51486": "Ładowanie listy modeli.",
   "760cd2da38226a41": [
     [

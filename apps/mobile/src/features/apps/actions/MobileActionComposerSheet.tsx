@@ -41,6 +41,7 @@ import {
   resolveActionModelReasoningState,
 } from "./mobileActions.logic";
 import {
+  acknowledgeMobileActiveActionPermissions,
   closeMobileActionComposerSheet,
   mobileActionCardsStoreAtom,
   mobileActiveActionSheetAtom,
@@ -107,6 +108,8 @@ function MobileActionComposerSheetContent({
   draftMessage,
   draftTitle,
   previewReason,
+  reviewedTargetRuntimeMode,
+  onAcknowledgePermissions,
   onDraftChange,
   onSubmit,
 }: {
@@ -116,6 +119,8 @@ function MobileActionComposerSheetContent({
   readonly draftMessage: string;
   readonly draftTitle: string;
   readonly previewReason?: string | undefined;
+  readonly reviewedTargetRuntimeMode: RuntimeMode | null;
+  readonly onAcknowledgePermissions: (nextMode: RuntimeMode | null) => void;
   readonly onDraftChange: (patch: {
     readonly draftMessage?: string | undefined;
     readonly draftTitle?: string | undefined;
@@ -148,8 +153,10 @@ function MobileActionComposerSheetContent({
   const targetThreadName = action.resolvedTarget.threadTitle ?? gt`Thread`;
   const branchLabel = action.resolvedTarget.workspaceBranch ?? "main";
 
-  // Capture the effective permissions reviewed when this confirmation view mounted.
-  const [reviewedTargetRuntimeMode] = useState<RuntimeMode | null>(() => action.targetRuntimeMode);
+  // Bind confirmation to the permissions actually displayed; any live change while open
+  // requires renewed confirmation before submitting with the updated displayed ceiling.
+  const permissionsChangedSinceReview =
+    !isLaunch && action.targetRuntimeMode !== reviewedTargetRuntimeMode;
   const [selectedRuntimeMode, setSelectedRuntimeMode] = useState<RuntimeMode>(() =>
     capInitialLaunchRuntimeMode(action.targetRuntimeMode),
   );
@@ -219,6 +226,10 @@ function MobileActionComposerSheetContent({
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
+    if (permissionsChangedSinceReview) {
+      onAcknowledgePermissions(action.targetRuntimeMode);
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     const launchOptions: BottegaActionLaunchOptions | undefined = isLaunch
@@ -237,7 +248,7 @@ function MobileActionComposerSheetContent({
       ...(isLaunch ? { editedTitle: draftTitle.trim() } : {}),
       ...(isFallback ? { fallbackLaunch: true } : {}),
       ...(launchOptions ? { launchOptions } : {}),
-      ...(!isLaunch ? { expectedTargetRuntimeMode: reviewedTargetRuntimeMode } : {}),
+      ...(!isLaunch ? { expectedTargetRuntimeMode: action.targetRuntimeMode } : {}),
     });
     setSubmitting(false);
     if (!outcome.ok && outcome.errorMessage) {
@@ -248,13 +259,15 @@ function MobileActionComposerSheetContent({
   const quietNotice =
     submitError ??
     action.errorMessage ??
-    (isFallback
-      ? gt`The original thread is archived or unavailable. Confirm to start a new thread in the same project.`
-      : previewReason
-        ? previewReason
-        : action.staleness.kind === "soft"
-          ? gt`This action was suggested in an earlier briefing.`
-          : null);
+    (permissionsChangedSinceReview
+      ? gt`Target thread permissions changed to ${{ mode: resolveMessages(readOnlyRuntimeChoice.label) }}. Review and confirm again before sending.`
+      : isFallback
+        ? gt`The original thread is archived or unavailable. Confirm to start a new thread in the same project.`
+        : previewReason
+          ? previewReason
+          : action.staleness.kind === "soft"
+            ? gt`This action was suggested in an earlier briefing.`
+            : null);
   const isErrorNotice = Boolean(submitError || action.errorMessage);
   const hasReasoningControl = activeReasoning.reasoningDescriptor !== null;
 
@@ -673,6 +686,8 @@ export function MobileActionComposerSheetHost() {
         draftMessage={active.draftMessage}
         draftTitle={active.draftTitle}
         previewReason={active.previewReason}
+        reviewedTargetRuntimeMode={active.reviewedTargetRuntimeMode}
+        onAcknowledgePermissions={acknowledgeMobileActiveActionPermissions}
         onDraftChange={updateMobileActiveActionDraft}
         onSubmit={async (submission) =>
           executeAction({

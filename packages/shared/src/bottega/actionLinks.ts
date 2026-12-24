@@ -50,76 +50,118 @@ export function markdownHasBottegaActionLink(markdown: string): boolean {
   return INLINE_ACTION_HREF_REGEX.test(markdown);
 }
 
+function leadingIndentColumns(text: string, initialColumn = 0): number {
+  let col = initialColumn;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === " ") {
+      col += 1;
+    } else if (ch === "\t") {
+      col += 4 - (col % 4);
+    } else {
+      break;
+    }
+  }
+  return col - initialColumn;
+}
+
 /**
- * Strips leading CommonMark blockquote markers (`>` with optional indentation) and reports
- * whether the remaining line content is an indented code block (`>= 4` spaces or leading tab).
+ * Strips leading CommonMark blockquote markers (`>`), tracking quote depth and column-aware
+ * indentation (`>= 4` columns, including space+tab combinations, counts as indented code).
  */
 function stripBlockquotePrefix(line: string): {
+  readonly quoteDepth: number;
   readonly content: string;
   readonly contentStart: number;
   readonly isIndentedCode: boolean;
 } {
   let pos = 0;
+  let quoteDepth = 0;
+  let col = 0;
   while (pos < line.length) {
-    let spaces = 0;
-    while (pos + spaces < line.length && line[pos + spaces] === " " && spaces < 3) {
-      spaces += 1;
+    let probePos = pos;
+    let probeCol = col;
+    while (probePos < line.length && (line[probePos] === " " || line[probePos] === "\t")) {
+      const ch = line[probePos];
+      const nextCol = ch === "\t" ? probeCol + (4 - (probeCol % 4)) : probeCol + 1;
+      if (nextCol - col > 3) break;
+      probeCol = nextCol;
+      probePos += 1;
     }
-    if (line[pos + spaces] === ">") {
-      pos += spaces + 1;
-      if (line[pos] === " " || line[pos] === "\t") {
+    if (probePos < line.length && line[probePos] === ">" && probeCol - col <= 3) {
+      quoteDepth += 1;
+      pos = probePos + 1;
+      col = probeCol + 1;
+      if (line[pos] === " ") {
         pos += 1;
+        col += 1;
+      } else if (line[pos] === "\t") {
+        const tabWidth = 4 - (col % 4);
+        const rest = " ".repeat(tabWidth - 1) + line.slice(pos + 1);
+        const isIndentedCode = leadingIndentColumns(rest, col + 1) >= 4;
+        return { quoteDepth, content: rest, contentStart: pos + 1, isIndentedCode };
       }
       continue;
     }
     break;
   }
   const rest = line.slice(pos);
-  const isIndentedCode = rest.startsWith("    ") || rest.startsWith("\t");
-  return { content: rest, contentStart: pos, isIndentedCode };
+  const isIndentedCode = leadingIndentColumns(rest, col) >= 4;
+  return { quoteDepth, content: rest, contentStart: pos, isIndentedCode };
 }
 
-function matchCodeFence(line: string): {
-  readonly char: "`" | "~";
-  readonly length: number;
-  readonly rest: string;
-} | null {
+interface OpenCodeFenceState {
+  char: "`" | "~" | null;
+  length: number;
+  quoteDepth: number;
+}
+
+function advanceCodeFenceState(line: string, state: OpenCodeFenceState): boolean {
   const stripped = stripBlockquotePrefix(line);
-  if (stripped.isIndentedCode) return null;
+  if (state.char !== null && stripped.quoteDepth < state.quoteDepth) {
+    state.char = null;
+    state.length = 0;
+    state.quoteDepth = 0;
+  }
+  if (stripped.isIndentedCode) return false;
   const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(stripped.content);
-  if (!match) return null;
+  if (!match) return false;
   const fence = match[1]!;
-  return {
-    char: fence[0] as "`" | "~",
-    length: fence.length,
-    rest: match[2] ?? "",
-  };
+  const char = fence[0] as "`" | "~";
+  const length = fence.length;
+  const rest = match[2] ?? "";
+
+  if (state.char === null) {
+    if (char === "`" && rest.includes("`")) return false;
+    state.char = char;
+    state.length = length;
+    state.quoteDepth = stripped.quoteDepth;
+    return true;
+  }
+  if (
+    stripped.quoteDepth === state.quoteDepth &&
+    char === state.char &&
+    length >= state.length &&
+    rest.trim() === ""
+  ) {
+    state.char = null;
+    state.length = 0;
+    state.quoteDepth = 0;
+    return true;
+  }
+  return false;
 }
 
 /**
- * Detects an unclosed fenced code block (including inside blockquotes) at the end of a markdown
- * prefix so streaming masking and block splitting never touch literal code examples.
+ * Detects an unclosed fenced code block (tracking blockquote depth and column-aware indentation)
+ * at the end of a markdown prefix so streaming masking never alters literal code examples.
  */
 function isInsideOpenCodeFence(text: string): boolean {
-  let openFenceChar: "`" | "~" | null = null;
-  let openFenceLen = 0;
+  const state: OpenCodeFenceState = { char: null, length: 0, quoteDepth: 0 };
   for (const line of text.split(/\r?\n/)) {
-    const fence = matchCodeFence(line);
-    if (!fence) continue;
-    if (openFenceChar === null) {
-      if (fence.char === "`" && fence.rest.includes("`")) continue;
-      openFenceChar = fence.char;
-      openFenceLen = fence.length;
-    } else if (
-      fence.char === openFenceChar &&
-      fence.length >= openFenceLen &&
-      fence.rest.trim() === ""
-    ) {
-      openFenceChar = null;
-      openFenceLen = 0;
-    }
+    advanceCodeFenceState(line, state);
   }
-  return openFenceChar !== null;
+  return state.char !== null;
 }
 
 const PARTIAL_ACTION_URL_PREFIXES = [
@@ -250,8 +292,7 @@ export function splitBottegaActionMarkdown(
   }
 
   const segments: BottegaActionMarkdownSegment[] = [];
-  let openFenceChar: "`" | "~" | null = null;
-  let openFenceLen = 0;
+  const fenceState: OpenCodeFenceState = { char: null, length: 0, quoteDepth: 0 };
   let markdownStart = 0;
   let pos = 0;
   let foundAnyAction = false;
@@ -275,26 +316,12 @@ export function splitBottegaActionMarkdown(
     const rawLine = markdown.slice(pos, lineEnd);
     const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
 
-    const fence = matchCodeFence(line);
-    if (fence) {
-      if (openFenceChar === null) {
-        if (!(fence.char === "`" && fence.rest.includes("`"))) {
-          openFenceChar = fence.char;
-          openFenceLen = fence.length;
-        }
-      } else if (
-        fence.char === openFenceChar &&
-        fence.length >= openFenceLen &&
-        fence.rest.trim() === ""
-      ) {
-        openFenceChar = null;
-        openFenceLen = 0;
-      }
+    if (advanceCodeFenceState(line, fenceState)) {
       pos = nextPos;
       continue;
     }
 
-    if (openFenceChar === null) {
+    if (fenceState.char === null) {
       const actions = parseStandaloneActionLine(line);
       if (actions !== null) {
         foundAnyAction = true;

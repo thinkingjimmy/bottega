@@ -6841,6 +6841,11 @@
   "75e52cedfdbdcedd": "Failed to parse patch. Showing raw patch.",
   "75e822908134c8ee": "Open details",
   "76039f6be23b0a56": "Quote",
+  "76047432b30ee367": [
+    "Target thread permissions changed to ",
+    ["mode"],
+    ". Review and confirm again before sending."
+  ],
   "7612080b5f5f187c": "Could not open attachment",
   "761dcc4ab9495a43": "Disk I/O waits",
   "7622fc5f36567f48": "Ask a side question in a new side chat",

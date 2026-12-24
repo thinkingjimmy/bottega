@@ -6925,6 +6925,11 @@
   "75e52cedfdbdcedd": "No se pudo analizar el parche. Se muestra el parche sin procesar.",
   "75e822908134c8ee": "Abrir detalles",
   "76039f6be23b0a56": "Cita",
+  "76047432b30ee367": [
+    "Los permisos del hilo de destino cambiaron a ",
+    ["mode"],
+    ". Revísalos y vuelve a confirmar antes de enviar."
+  ],
   "7612080b5f5f187c": "No se pudo abrir el adjunto",
   "761dcc4ab9495a43": "Esperas de E/S de disco",
   "7622fc5f36567f48": "Hacer una pregunta aparte en un chat lateral nuevo",
