@@ -16,6 +16,7 @@ import {
   type ComposerTrigger,
   collapseExpandedComposerCursor,
   composerSubmissionIntentForKey,
+  isComposerMenuShown,
 } from "../../composer-logic";
 import { promptSuggestionToAccept } from "./usePromptSuggestion";
 import type {
@@ -276,11 +277,10 @@ export function composerCommandKeyHandler(input: {
         key === "ArrowLeft" ||
         key === "Backspace" ||
         key === "Enter" ||
-        key === "Tab" ||
-        key === "ArrowRight")
+        key === "Tab")
         ? resolveActiveComposerTrigger().trigger
         : null;
-    const menuIsActive = trigger !== null;
+    const menuIsActive = isComposerMenuShown(trigger, composerMenuItemsRef.current.length);
     if (key === "Escape") {
       if (event.isComposing || event.keyCode === 229) return false;
       if (!menuIsActive && promptSuggestion !== null && promptRef.current.length === 0) {
@@ -317,7 +317,7 @@ export function composerCommandKeyHandler(input: {
       if (key === "ArrowRight" && drillComposerMenuCategory()) {
         return true;
       }
-      if ((key === "ArrowLeft" || key === "Backspace") && trigger.query === "") {
+      if ((key === "ArrowLeft" || key === "Backspace") && trigger?.query === "") {
         if (stepBackComposerMenuCategory()) return true;
       }
       if (key === "Enter" || key === "Tab") {

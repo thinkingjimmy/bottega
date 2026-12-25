@@ -1128,6 +1128,10 @@
       "types": "./src/composerEditor/mentions.ts",
       "default": "./src/composerEditor/mentions.ts"
     },
+    "./composer-editor/trigger-continuation": {
+      "types": "./src/composerEditor/triggerContinuation.ts",
+      "default": "./src/composerEditor/triggerContinuation.ts"
+    },
     "./composer-editor/inline-context-references": {
       "types": "./src/composerEditor/inlineContextReferences.ts",
       "default": "./src/composerEditor/inlineContextReferences.ts"
