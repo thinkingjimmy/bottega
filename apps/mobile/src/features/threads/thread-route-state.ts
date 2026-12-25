@@ -13,6 +13,7 @@ export type NewTaskDraftRouteParams = {
   readonly draftId?: string | string[];
   readonly incomingShareId?: string | string[];
   readonly appEdit?: AppEditIntent | undefined;
+  /** The group the new thread joins, when the draft starts from a group heading. */
   readonly group?: ThreadGroup | undefined;
 };
 

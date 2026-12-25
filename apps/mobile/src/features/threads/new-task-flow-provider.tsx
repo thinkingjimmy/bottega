@@ -203,7 +203,8 @@ type NewTaskFlowContextValue = {
   readonly selectedModelOption: ModelOption | null;
   readonly selectedProviderStatus: ServerProvider | null;
   readonly providerGroups: ReadonlyArray<ProviderGroup>;
-  readonly setProject: (project: EnvironmentProject) => void;
+  /** `group` is the group a new draft's thread joins; an existing draft keeps its own. */
+  readonly setProject: (project: EnvironmentProject, group?: ThreadGroup) => void;
   /** The flow's project, read when a continuation resumes after an await. */
   readonly getSelectedProjectKey: () => string | null;
   /**
@@ -633,6 +634,7 @@ export function NewTaskFlowProvider(
   const carryDraftContentTo = (
     project: EnvironmentProject,
     options?: Parameters<typeof retargetNewTaskDraft>[2],
+    group?: ThreadGroup,
   ): string => {
     const target = { environmentId: project.environmentId, projectId: project.id };
     const current = readFlow().draftKey;
@@ -640,12 +642,12 @@ export function NewTaskFlowProvider(
       retargetNewTaskDraft(current, target, options);
       return current;
     }
-    return createNewTaskDraft(target);
+    return createNewTaskDraft(target, group);
   };
 
-  const setProject = (project: EnvironmentProject) => {
+  const setProject = (project: EnvironmentProject, group?: ThreadGroup) => {
     updateFlow({
-      draftKey: carryDraftContentTo(project),
+      draftKey: carryDraftContentTo(project, undefined, group),
       environmentId: project.environmentId,
       projectKey: scopedProjectKey(project.environmentId, project.id),
     });
@@ -930,7 +932,7 @@ export function NewTaskFlowProvider(
           : {}),
         ...(mode === "worktree" ? worktreeCreation(workspaceSelection.repositories) : {}),
         // bottega: Carry target group into queued thread creation so launchThread assigns membership on creation.
-        ...(options?.group ? { group: options.group } : {}),
+        ...(options?.group || draft.group ? { group: options?.group ?? draft.group } : {}),
       },
       createdAt: metadata.createdAt,
     };

@@ -72,9 +72,9 @@ export function buildProjectThreadStartTurnInput(
         interactionMode: spec.interactionMode,
         branch: spec.branch,
         worktreePath: isWorktree ? null : spec.worktreePath,
+        createdAt: spec.createdAt,
         // bottega: Assign initial group membership during thread bootstrap when launched from a group.
         ...(spec.group ? { group: spec.group } : {}),
-        createdAt: spec.createdAt,
       },
       ...(isWorktree
         ? {

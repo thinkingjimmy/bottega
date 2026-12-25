@@ -5,7 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thread-groups";
+import {
+  createListedThreadGroupsCache,
+  createThreadGroupDestinationsCache,
+} from "@t3tools/client-runtime/state/thread-groups";
 import { threadGroupHeadingPermissions } from "../threads/threadList";
 import type { ThreadGroupHeadingActions } from "../threads/threadGroupActions";
 import { useGT, useMessages } from "gt-react-native";
@@ -481,6 +484,25 @@ export function HomeScreen(props: HomeScreenProps) {
     titleRegenerationEnvironmentIds,
   } = useAtomValue(threadListEnvironmentsAtom);
   const rowPermissionsByEnvironmentId = useAtomValue(threadRowPermissionsAtom);
+  const [readGroupDestinations] = useState(createThreadGroupDestinationsCache);
+  const groupDestinationsOf = readGroupDestinations({
+    threads: props.threads,
+    projectLabel: (projectRef) => {
+      const key = scopedProjectKey(projectRef.environmentId, projectRef.projectId);
+      const project = projectByKey.get(key);
+      return project &&
+        project.archivedAt == null &&
+        props.environments.some(
+          (environment) =>
+            environment.environmentId === projectRef.environmentId &&
+            environment.connectionState === "connected",
+        ) &&
+        rowPermissionsByEnvironmentId.get(projectRef.environmentId)?.canGroupThreads === true
+        ? (projectDisplayNameByKey.get(key) ?? project.title)
+        : null;
+    },
+    environmentLabel: (environmentId) => environmentLabelsById.get(environmentId) ?? null,
+  });
   const {
     locale: snoozeMenuLocale,
     minute: snoozePresetMinute,
@@ -716,6 +738,13 @@ export function HomeScreen(props: HomeScreenProps) {
                 Promise.all(targets.map((target) => handleUnsnoozeThread(target))),
             } satisfies ThreadGroupHeadingActions
           }
+          newThreadDestinations={groupDestinationsOf(item.heading.group.id)}
+          onNewThreadInGroup={(group, projectRef) => {
+            const project = projectByKey.get(
+              scopedProjectKey(projectRef.environmentId, projectRef.projectId),
+            );
+            if (project) handleNewThreadInGroup(project, group);
+          }}
           onToggle={toggleThreadGroup}
           pane={sidebarSurface ? "sidebar" : "screen"}
         />
