@@ -235,21 +235,25 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
 }) {
   const pendingOwners = usePendingKeyOwners();
   const gt = useGT();
-  const draftThreadsByThreadKey = useComposerDraftStore((store) => store.draftThreadsByThreadKey);
-  const draftsByThreadKey = useComposerDraftStore(
-    useShallow((store) =>
-      Object.fromEntries(
-        Object.keys(store.draftThreadsByThreadKey).map(
-          (key) => [key, store.draftsByThreadKey[key]] as const,
-        ),
-      ),
-    ),
-  );
   const [frozenActive, setFrozenActive] = useState<{
     routeDraftId: string | null;
     row: SidebarDraftRowData | null;
   }>({ routeDraftId: null, row: null });
-  if (frozenActive.routeDraftId !== props.routeDraftId) {
+  const freezePending = frozenActive.routeDraftId !== props.routeDraftId;
+  const draftThreadsByThreadKey = useComposerDraftStore((store) => store.draftThreadsByThreadKey);
+  const draftsByThreadKey = useComposerDraftStore(
+    useShallow((store) =>
+      Object.fromEntries(
+        // The open draft shows its frozen composer, so its keystrokes need no render here.
+        Object.keys(store.draftThreadsByThreadKey).flatMap((key) =>
+          key === props.routeDraftId && !freezePending && !pendingOwners.has(key)
+            ? []
+            : [[key, store.draftsByThreadKey[key]] as const],
+        ),
+      ),
+    ),
+  );
+  if (freezePending) {
     let row: SidebarDraftRowData | null = null;
     if (props.routeDraftId !== null) {
       const draftId = DraftId.make(props.routeDraftId);

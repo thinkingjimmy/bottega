@@ -860,6 +860,9 @@ export function SidebarMultiColumnProjectFolders(props: {
   readonly bindings: SidebarMultiColumnGroupRowBindings;
   readonly folderRowsMultiline: boolean;
   readonly revealRowClassName: string;
+  readonly onDragProject?: ((key: string | null) => void) | undefined;
+  readonly draggedProject?: SidebarProjectSnapshot | undefined;
+  readonly onDropProject?: ((group: SidebarProjectSnapshot) => void) | undefined;
   readonly onToggleFolder: (group: SidebarProjectSnapshot) => void;
   readonly onNewThreadInFolder: (group: SidebarProjectSnapshot) => void;
   readonly onFolderContextMenu: (
@@ -898,6 +901,9 @@ export function SidebarMultiColumnProjectFolders(props: {
         group={folder.group}
         collapsed={folder.collapsed}
         hiddenThreads={folder.hiddenThreads}
+        onDragProject={props.onDragProject}
+        draggedProject={props.draggedProject}
+        onDropProject={props.onDropProject}
         onToggle={props.onToggleFolder}
         onNewThread={props.onNewThreadInFolder}
         onContextMenu={props.onFolderContextMenu}

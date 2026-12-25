@@ -451,7 +451,12 @@ export function SidebarThreadTooltip({
               kind={environmentMachine}
               className="size-3 shrink-0 stroke-muted-foreground"
             />
-            <div className="min-w-0 truncate text-foreground/75">{environmentLabel}</div>
+            <div
+              className="min-w-0 truncate text-foreground/75"
+              dir={textDirection(environmentLabel)}
+            >
+              {environmentLabel}
+            </div>
             {/* bottega: Mark connecting or offline computers inside the thread hover card. */}
             {environmentAvailability ? (
               <SidebarEnvironmentStatusBadge availability={environmentAvailability} />
@@ -1787,7 +1792,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           // bottega: Reuse the pinned-aware card project icon when lane layout includes projectIcon.
           projectIcon: cardProjectIcon,
           projectName: props.projectDisplayName ? (
-            <span className="min-w-0 truncate font-normal text-secondary-label text-xs">
+            <span
+              className="min-w-0 truncate font-normal text-secondary-label text-xs"
+              dir={textDirection(props.projectDisplayName)}
+            >
               {props.projectDisplayName}
             </span>
           ) : null,
@@ -2236,6 +2244,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       className={cn(
                         "min-w-0 flex-1 truncate font-normal text-secondary-label text-xs",
                       )}
+                      dir={textDirection(props.projectDisplayName)}
                     >
                       {props.projectDisplayName}
                     </span>
@@ -2347,6 +2356,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
   environmentAvailability?: EnvironmentListIssue | undefined;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
   isHighlighted: boolean;
+  isKeyboardHighlighted?: boolean;
   scrollIntoView: boolean;
   isRouteActive: boolean;
   resultId: string;
@@ -2485,6 +2495,10 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                 props.isHighlighted || props.isRouteActive
                   ? "bg-sidebar-row-active text-sidebar-foreground"
                   : "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
+                // Show the focus ring only for keyboard navigation; keep the forced-colors outline for active selection.
+                props.isKeyboardHighlighted && "ring-2 ring-inset ring-ring",
+                props.isHighlighted &&
+                  "forced-colors:outline-solid forced-colors:outline-2 forced-colors:-outline-offset-2",
                 isFileDragOver && "ring-1 ring-inset ring-primary/70",
                 isFileDragOver && !props.isRouteActive && "bg-sidebar-row-hover",
               )}
@@ -2518,6 +2532,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                       ? "text-secondary-label/70 group-hover/sidebar-row:text-foreground"
                       : "text-foreground",
                 )}
+                dir={textDirection(thread.title)}
               >
                 {thread.title}
                 {isRegeneratingTitle ? (

@@ -16,6 +16,7 @@ import { useGT } from "gt-react";
 import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 
 export function environmentAvailabilityLabel(
   availability: EnvironmentListIssue,
@@ -189,7 +190,9 @@ export function SidebarEnvironmentMetaSlot(props: {
             kind={props.machine}
             className="size-3.5 shrink-0 text-icon-muted"
           />
-          <span className="min-w-0 truncate">{props.label}</span>
+          <span className="min-w-0 truncate" dir={textDirection(props.label)}>
+            {props.label}
+          </span>
         </span>
         {props.badge ? (
           <>
@@ -225,7 +228,9 @@ export function SidebarEnvironmentWideLane(props: {
           kind={props.machine}
           className="size-3.5 shrink-0 text-icon-muted"
         />
-        <span className="min-w-0 truncate">{props.label}</span>
+        <span className="min-w-0 truncate" dir={textDirection(props.label)}>
+          {props.label}
+        </span>
       </span>
       {props.badge ? (
         <>
