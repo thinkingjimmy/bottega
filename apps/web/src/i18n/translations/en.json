@@ -11263,6 +11263,7 @@
   "6b24800eb19dce6d": "Rotated logs",
   "6b2743e5e1d65c18": "Only someone who can run agents on this machine can move it or decline.",
   "6b2748dff14da0f2": "Provider instance added",
+  "6b283ade3bc91978": "Checks passing",
   "6b2e4620956635b0": "Sending your edit replaces this message and removes the turns that follow.",
   "6b3d4217064fa954": ["Daily at ", ["time"]],
   "6b3d4937bd201f1a": "No environment connected",
@@ -13642,6 +13643,7 @@
     ["version"],
     " again from the update button."
   ],
+  "8077d6efcae6cf94": "Loading issues",
   "8079fe8e4342525f": [
     "Moves all tables, attachments, Apps, and files; ",
     ["source"],
@@ -14805,6 +14807,7 @@
       "v": "v"
     }
   ],
+  "8bab2d861adc005b": "Ready to merge",
   "8babdbdd84de9c84": "Ready to save.",
   "8bae99285e3f8243": "Default viewport width",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
@@ -20673,6 +20676,7 @@
   ],
   "c4d74f9abcd6ac54": "Could not switch remote control to this computer.",
   "c4d98b8e8539d89c": "Thread Panel: Toggle",
+  "c4da46c1c7f9360f": "Review required",
   "c4e024a0269050de": ["Delete side chat \"", ["title"], "\"?"],
   "c4e68ca143d1cb28": "Change account",
   "c4e936e6f0030294": "The most constrained window is nearly empty until it resets.",
@@ -21603,6 +21607,7 @@
   ],
   "cd7ad8d91a063d09": "Set up Tailscale HTTPS?",
   "cd7b04b6cf312a8e": "Auto-compacted before cache expiry",
+  "cd87cdd348f8dc82": "Could not load issues",
   "cd8f5ca94ad56497": "Review pull requests across your projects.",
   "cd904b1454c70227": "This client can change who can issue pairing credentials.",
   "cd9b1c1e88f7f0e7": "Cleanup model",
@@ -25381,6 +25386,7 @@
   "f106196e1bc1a00a": "Unable to pop out preview",
   "f10b3c4292c41962": "Wake now",
   "f111451253420256": "Run the official install command here. Bottega checks again when it finishes.",
+  "f123603fdca4349c": "Checks failing",
   "f127c8501fcc93c3": "e.g. Work",
   "f12c220132c148da": "Reason (r). Goes with whichever answer you pick.",
   "f12e33ac6932d443": "Child Processes",
@@ -25977,6 +25983,7 @@
   "f7282949d5f19ab0": "It disconnects right away. It needs a new pairing code to connect again.",
   "f73a8436ffb6d9d8": "Squash merge",
   "f73cafb0c66c7b0e": "Assigned to me",
+  "f73f0112ae73e143": "Your review",
   "f747f15315fb3022": "Create an API token",
   "f74bda2f439dc17e": [
     "This device's access to ",

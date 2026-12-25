@@ -11481,6 +11481,7 @@
   "6b24800eb19dce6d": "Journaux archivés",
   "6b2743e5e1d65c18": "Seule une personne autorisée à exécuter des agents sur cette machine peut le déplacer ou refuser.",
   "6b2748dff14da0f2": "Instance du fournisseur ajoutée",
+  "6b283ade3bc91978": "Vérifications réussies",
   "6b2e4620956635b0": "L’envoi de la modification remplace ce message et supprime les échanges suivants.",
   "6b3d4217064fa954": ["Tous les jours à ", ["time"]],
   "6b3d4937bd201f1a": "Aucun environnement connecté",
@@ -13904,6 +13905,7 @@
     ["version"],
     " depuis le bouton de mise à jour."
   ],
+  "8077d6efcae6cf94": "Chargement des tickets",
   "8079fe8e4342525f": [
     "Déplace toutes les tables, pièces jointes, Apps et fichiers ; ",
     ["source"],
@@ -15090,6 +15092,7 @@
       "v": "v"
     }
   ],
+  "8bab2d861adc005b": "Prête à fusionner",
   "8babdbdd84de9c84": "Prêt à enregistrer.",
   "8bae99285e3f8243": "Largeur d’affichage par défaut",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
@@ -21089,6 +21092,7 @@
   ],
   "c4d74f9abcd6ac54": "Impossible de passer le contrôle à distance sur cet ordinateur.",
   "c4d98b8e8539d89c": "Panneau du fil : afficher/masquer",
+  "c4da46c1c7f9360f": "Revue requise",
   "c4e024a0269050de": ["Supprimer la discussion annexe « ", ["title"], " » ?"],
   "c4e68ca143d1cb28": "Changer de compte",
   "c4e936e6f0030294": "La fenêtre la plus contrainte est presque vide jusqu'à sa réinitialisation.",
@@ -22024,6 +22028,7 @@
   ],
   "cd7ad8d91a063d09": "Configurer Tailscale HTTPS ?",
   "cd7b04b6cf312a8e": "Compacté automatiquement avant l’expiration du cache",
+  "cd87cdd348f8dc82": "Impossible de charger les tickets",
   "cd8f5ca94ad56497": "Examinez les pull requests de vos projets.",
   "cd904b1454c70227": "Ce client peut modifier les personnes autorisées à émettre des identifiants d’appairage.",
   "cd9b1c1e88f7f0e7": "Modèle de nettoyage",
@@ -25861,6 +25866,7 @@
   "f106196e1bc1a00a": "Impossible de détacher l’aperçu",
   "f10b3c4292c41962": "Réveiller maintenant",
   "f111451253420256": "Exécutez ici la commande d'installation officielle. Bottega vérifiera à nouveau une fois terminé.",
+  "f123603fdca4349c": "Vérifications en échec",
   "f127c8501fcc93c3": "ex. Travail",
   "f12c220132c148da": "Motif (r). Joint à la réponse que vous choisissez.",
   "f12e33ac6932d443": "Processus enfants",
@@ -26477,6 +26483,7 @@
   "f7282949d5f19ab0": "Il est déconnecté immédiatement. Il lui faudra un nouveau code d’association pour se reconnecter.",
   "f73a8436ffb6d9d8": "Squash et fusion",
   "f73cafb0c66c7b0e": "Assignés à moi",
+  "f73f0112ae73e143": "Votre revue",
   "f747f15315fb3022": "Créer un jeton d’API",
   "f74bda2f439dc17e": [
     "L’accès de cet appareil à ",

@@ -12127,6 +12127,7 @@
   "6b24800eb19dce6d": "Rotowane logi",
   "6b2743e5e1d65c18": "Tylko osoba, która może uruchamiać agentów na tym komputerze, może go przenieść lub odmówić.",
   "6b2748dff14da0f2": "Dodano instancję dostawcy",
+  "6b283ade3bc91978": "Kontrole przechodzą",
   "6b2e4620956635b0": "Sending your edit replaces this message and removes the turns that follow.",
   "6b3d4217064fa954": ["Codziennie o ", ["time"]],
   "6b3d4937bd201f1a": "Brak połączonego środowiska",
@@ -14665,6 +14666,7 @@
     ["version"],
     " ponownie z przycisku aktualizacji."
   ],
+  "8077d6efcae6cf94": "Wczytywanie zgłoszeń",
   "8079fe8e4342525f": [
     "Przenosi wszystkie tabele, załączniki, aplikacje i pliki; ",
     ["source"],
@@ -15903,6 +15905,7 @@
       "v": "v"
     }
   ],
+  "8bab2d861adc005b": "Gotowe do scalenia",
   "8babdbdd84de9c84": "Gotowe do zapisania.",
   "8bae99285e3f8243": "Domyślna szerokość viewportu",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
@@ -22335,6 +22338,7 @@
   ],
   "c4d74f9abcd6ac54": "Nie udało się przełączyć zdalnego sterowania na ten komputer.",
   "c4d98b8e8539d89c": "Panel wątków: Przełącz",
+  "c4da46c1c7f9360f": "Wymagany przegląd",
   "c4e024a0269050de": ["Usuń czat boczny \\\"", ["title"], "\\\"?"],
   "c4e68ca143d1cb28": "Zmień konto",
   "c4e936e6f0030294": "The most constrained window is nearly empty until it resets.",
@@ -23331,6 +23335,7 @@
   ],
   "cd7ad8d91a063d09": "Skonfigurować Tailscale HTTPS?",
   "cd7b04b6cf312a8e": "Automatycznie skompaktowano przed wygaśnięciem cache",
+  "cd87cdd348f8dc82": "Nie udało się wczytać zgłoszeń",
   "cd8f5ca94ad56497": "Review pull requests across your projects.",
   "cd904b1454c70227": "Ten klient może zmieniać, kto może wystawiać dane parowania.",
   "cd9b1c1e88f7f0e7": "Model czyszczenia",
@@ -27368,6 +27373,7 @@
   "f106196e1bc1a00a": "Nie udało się odpiąć podglądu",
   "f10b3c4292c41962": "Obudź teraz",
   "f111451253420256": "Uruchom tutaj oficjalne polecenie instalacji. Bottega sprawdzi ponownie po zakończeniu.",
+  "f123603fdca4349c": "Kontrole nie przechodzą",
   "f127c8501fcc93c3": "np. Praca",
   "f12c220132c148da": "Powód (r). Dołączany do wybranej odpowiedzi.",
   "f12e33ac6932d443": "Procesy potomne",
@@ -28011,6 +28017,7 @@
   "f7282949d5f19ab0": "Zostanie od razu rozłączone. Aby połączyć się ponownie, potrzebny będzie nowy kod parowania.",
   "f73a8436ffb6d9d8": "Squash i scal",
   "f73cafb0c66c7b0e": "Przypisane do mnie",
+  "f73f0112ae73e143": "Twój przegląd",
   "f747f15315fb3022": "Utwórz token API",
   "f74bda2f439dc17e": [
     "Dostęp tego urządzenia do ",
