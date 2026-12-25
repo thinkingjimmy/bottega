@@ -1,10 +1,10 @@
 {
-  "version": "0.2.8",
-  "tag": "v0.2.8",
+  "version": "0.2.9",
+  "tag": "v0.2.9",
   "prerelease": false,
   "assets": {
-    "mac": "Bottega-0.2.8-arm64.dmg",
-    "windows": "Bottega-0.2.8-x64.exe",
+    "mac": "Bottega-0.2.9-arm64.dmg",
+    "windows": "Bottega-0.2.9-x64.exe",
     "linux": "Bottega-x86_64.AppImage"
   }
 }
