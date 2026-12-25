@@ -21,6 +21,7 @@ import {
   DatabaseIcon,
   FileIcon,
   FolderIcon,
+  KeyRoundIcon,
   PaperclipIcon,
   WhiteboardIcon,
   PlusIcon,
@@ -80,6 +81,7 @@ export function ComposerSkillMenu({
   prompt,
   onAttach,
   onPickFolder,
+  onAddSecret,
   onSketch,
   onMention,
   onSelect,
@@ -88,6 +90,7 @@ export function ComposerSkillMenu({
   onSketch?: (() => void) | undefined;
   onAttach?: (() => void) | undefined;
   onPickFolder?: (() => void) | undefined;
+  onAddSecret?: (() => void) | undefined;
   onMention?: (() => void) | undefined;
   onSelect: (skill: ComposerContextReference) => void;
 }) {
@@ -153,6 +156,16 @@ export function ComposerSkillMenu({
             <MenuItemLabel>{gt`Attach files`}</MenuItemLabel>
           </MenuItem>
         ) : null}
+        {onAddSecret && (
+          <MenuItem onClick={onAddSecret}>
+            <KeyRoundIcon aria-hidden />
+            <MenuItemLabel>
+              <T context="attach menu item, opens a dialog to add an API key or password to the message">
+                Secret…
+              </T>
+            </MenuItemLabel>
+          </MenuItem>
+        )}
         {onSketch && (
           <MenuItem onClick={onSketch}>
             <WhiteboardIcon aria-hidden />
@@ -168,7 +181,7 @@ export function ComposerSkillMenu({
         )}
         {visibleComposerSkills.length > 0 && (
           <>
-            {(onAttach || onSketch || onMention) && <MenuSeparator />}
+            {(onAttach || onAddSecret || onSketch || onMention) && <MenuSeparator />}
             <MenuSub>
               <MenuSubTrigger>
                 <CreateIcon aria-hidden />
