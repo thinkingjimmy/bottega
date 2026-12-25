@@ -574,6 +574,11 @@ export function DeviceSourcesSettings(props: {
 
   return (
     <SettingsSection id="device-sources" title={gt`Device sources`} headerAction={addMenu}>
+      {projectScope ? (
+        <p className="px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
+          <T>Environment-wide setting. Select All projects to change it.</T>
+        </p>
+      ) : null}
       {/* bottega: Expand local simulators per connected machine and show the Environment column in multi-environment scope. */}
       <DeviceSourcesTable
         {...prepareDeviceSourcesTable(

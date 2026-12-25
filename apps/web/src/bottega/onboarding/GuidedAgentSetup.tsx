@@ -1106,7 +1106,7 @@ function GuidedAgentSetupContent({
               className="inline-flex items-center gap-2 text-sm font-medium text-foreground"
             >
               <Spinner className="size-3.5" />
-              <span>{gt`Checking your account…`}</span>
+              <span>{auth?.message ?? gt`Checking your account…`}</span>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {gt`This usually takes a few seconds.`}

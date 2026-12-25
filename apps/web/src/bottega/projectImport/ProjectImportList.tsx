@@ -137,7 +137,7 @@ export function ProjectImportList({
         ) : null}
       </div>
       {canWrite ? (
-        <ScrollArea scrollFade className="h-auto min-h-0 shrink">
+        <ScrollArea scrollFade chainVerticalScroll className="h-auto min-h-0 shrink">
           <fieldset className="min-w-0 px-2.5 pt-1 pb-2" disabled={isImporting}>
             <ImportCandidateList
               candidates={candidates}
@@ -255,6 +255,7 @@ function ImportRepositoryGroup({
       <label className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 hover:bg-muted/40 has-disabled:cursor-default">
         <span className="flex h-5 items-center">
           <Checkbox
+            aria-label={group.label}
             checked={selectedCount === keys.length}
             indeterminate={selectedCount > 0 && selectedCount < keys.length}
             onCheckedChange={(checked) => onToggle(keys, checked === true)}

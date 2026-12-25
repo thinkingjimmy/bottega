@@ -136,10 +136,13 @@ import { cn } from "../../lib/utils";
 export function WelcomePage({
   environmentId,
   onDone,
+  onCancel,
   reviewProjects = false,
 }: {
   readonly environmentId: EnvironmentId;
   readonly onDone: (projectRef?: ScopedProjectRef, firstApp?: boolean) => void | Promise<void>;
+  // Leaves without importing or finishing setup, such as back to Settings.
+  readonly onCancel?: (() => void) | undefined;
   readonly reviewProjects?: boolean;
 }) {
   const { environments } = useEnvironments();
@@ -264,6 +267,19 @@ export function WelcomePage({
     }
     void projectImport.importSelected();
   };
+  const cancelable = onCancel !== undefined;
+  const cancel = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    if (isImporting || holdPageRef.current) return;
+    onCancel?.();
+  });
+  // On window so popups and the sign-in terminal, which handle Escape on document, go first.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for Escape anywhere on the page, including with nothing focused
+  useEffect(() => {
+    if (!cancelable) return;
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [cancelable]);
 
   // bottega: Agents first, then projects while there is history to import.
   const [chosenStep, setChosenStep] = useState<OnboardingStep>(() =>
@@ -322,6 +338,12 @@ export function WelcomePage({
     scan.error !== null &&
     projectImport.candidates.length === 0 &&
     !scan.isPending;
+  const backButton =
+    onCancel === undefined ? null : (
+      <Button variant="ghost-muted" className="-ml-3" disabled={isImporting} onClick={onCancel}>
+        <T context="verb, leaves without importing">Back</T>
+      </Button>
+    );
   const startWithoutImporting = (
     <Button variant="ghost-muted" className="-ml-3" disabled={isImporting} onClick={start}>
       <T>Start without importing</T>
@@ -381,20 +403,21 @@ export function WelcomePage({
             ),
             actions: (
               <>
-                {agentReady ? null : (
-                  <Button
-                    variant="ghost-muted"
-                    className="-ml-3"
-                    disabled={isImporting}
-                    onClick={advance}
-                  >
-                    {hasProjectsStep ? (
-                      gt`Continue without an agent`
-                    ) : (
-                      <T>Start without an agent</T>
-                    )}
-                  </Button>
-                )}
+                {backButton ??
+                  (agentReady ? null : (
+                    <Button
+                      variant="ghost-muted"
+                      className="-ml-3"
+                      disabled={isImporting}
+                      onClick={advance}
+                    >
+                      {hasProjectsStep ? (
+                        gt`Continue without an agent`
+                      ) : (
+                        <T>Start without an agent</T>
+                      )}
+                    </Button>
+                  ))}
                 <span className="flex-1" />
                 <Button
                   variant={firstApp ? "outline" : "default"}
@@ -431,7 +454,7 @@ export function WelcomePage({
             // bottega: No Back. Skipping the import is the quiet action on the left.
             actions: !scanRequested ? (
               <>
-                {startWithoutImporting}
+                {backButton ?? startWithoutImporting}
                 <span className="flex-1" />
                 <Button
                   className="whitespace-nowrap"
@@ -444,7 +467,7 @@ export function WelcomePage({
               </>
             ) : scanFailedEmpty ? (
               <>
-                {startWithoutImporting}
+                {backButton ?? startWithoutImporting}
                 <span className="flex-1" />
                 <Button disabled={isImporting} onClick={scan.refresh}>
                   {gt`Try again`}
@@ -452,6 +475,7 @@ export function WelcomePage({
               </>
             ) : (
               <>
+                {backButton}
                 <span className="flex-1" />
                 <Button
                   variant={firstApp ? "outline" : "default"}

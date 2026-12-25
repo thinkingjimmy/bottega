@@ -568,7 +568,7 @@ export function SidebarAppearanceSection() {
                       >
                         <SelectTrigger
                           size="sm"
-                          className="w-full @min-[24rem]/sidebar-row:w-44"
+                          className="w-full @min-[24rem]/sidebar-row:w-auto @min-[24rem]/sidebar-row:min-w-44!"
                           aria-label={gt`Project order`}
                         >
                           <SelectValue>

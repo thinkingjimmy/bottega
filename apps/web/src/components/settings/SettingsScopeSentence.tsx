@@ -23,6 +23,7 @@ import {
   useEnvironments,
   type EnvironmentPresentation,
 } from "../../state/environments";
+import { textDirection } from "../../textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { useVirtualizedCombobox, VirtualizedComboboxList } from "../VirtualizedComboboxList";
@@ -209,7 +210,11 @@ function ScopeOptionLabel({ option }: { option: ScopeOption }) {
     <>
       <PickerRowContent
         icon={option.icon}
-        title={<span className="truncate">{option.label}</span>}
+        title={
+          <span className="truncate" dir={textDirection(option.label)}>
+            {option.label}
+          </span>
+        }
         description={
           option.secondary ? (
             <span className="truncate text-xs text-muted-foreground">{option.secondary}</span>
@@ -267,7 +272,10 @@ function ScopeMenu({
       className="min-w-0 max-w-72 shrink"
     >
       {icon}
-      <span className={cn("min-w-0 truncate", prominent && "text-lg font-semibold tracking-tight")}>
+      <span
+        className={cn("min-w-0 truncate", prominent && "text-lg font-semibold tracking-tight")}
+        dir={textDirection(label)}
+      >
         {label}
       </span>
       <ChevronDownIcon
