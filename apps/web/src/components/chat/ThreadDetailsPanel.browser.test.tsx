@@ -283,7 +283,8 @@ function setup(input: {
   state.canFollow = true;
   state.configLoaded = input.configLoaded ?? true;
   if (state.configAtom === null) {
-    state.configAtom = Atom.make<unknown>(undefined);
+    // bottega: Keep the mocked config atom alive across unmount/remount within a test fixture.
+    state.configAtom = Atom.keepAlive(Atom.make<unknown>(undefined));
   }
   appAtomRegistry.set(
     state.configAtom as Atom.Writable<unknown>,
