@@ -80,8 +80,11 @@ import {
 import { environmentCatalog } from "~/connection/catalog";
 import { isElectron } from "~/env";
 import { useEnvironmentSupportsServerBrowser } from "~/state/entities";
-import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "~/state/environments";
-import { environmentSummaries } from "~/state/presentation";
+import {
+  useEnvironmentHttpBaseUrl,
+  useEnvironmentMachine,
+  usePrimaryEnvironmentId,
+} from "~/state/environments";
 import { previewEnvironment } from "~/state/preview";
 import { usePreviewStreamAccess } from "~/state/previewStream";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -368,11 +371,7 @@ export function PreviewView({
           (session.runtime === "server" &&
             !rendersServerTabNatively(threadRef.environmentId, primaryEnvironmentId, session)),
     );
-  // bottega: Read this environment's machine kind until f9f0c5de4bf exports useEnvironmentMachine.
-  const environmentMachine = useAtomValue(
-    environmentSummaries.machineByIdAtom,
-    (machines) => machines.get(threadRef.environmentId) ?? "server",
-  );
+  const environmentMachine = useEnvironmentMachine(threadRef.environmentId);
   const serverBrowserName =
     (threadRef.environmentId === primaryEnvironmentId ? null : environmentLabel) ??
     messages(msg("Server"));
