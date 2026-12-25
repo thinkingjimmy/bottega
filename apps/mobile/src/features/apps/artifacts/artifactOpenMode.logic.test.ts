@@ -1,12 +1,16 @@
 /**
  * [INPUT]: Simulated environment configs, permissions, inspector state, and preview RPC responses.
- * [OUTPUT]: Unit coverage for mobile Open Artifact on-device strategy, card retargeting, inspector routing, and tunnel fallback decisions.
+ * [OUTPUT]: Unit coverage for mobile links, on-device strategy, card retargeting, inspector routing, and tunnel fallback decisions.
  * [POS]: Guards direct on-device artifact opening, inspector preservation, and streamed-browser fallback rules.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { artifactLinkTarget } from "@t3tools/client-runtime/bottega/thread-panel-resources";
 import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
-import type { PreviewResolveArtifactResult } from "@t3tools/contracts/bottega";
+import {
+  parseOpenArtifactLink,
+  type PreviewResolveArtifactResult,
+} from "@t3tools/contracts/bottega";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -187,6 +191,42 @@ describe("shouldAutoFallbackArtifactToStreamedBrowser", () => {
 });
 
 describe("openArtifactOnMobile", () => {
+  it("uses the host's current port for an older chat link without a visible card", async () => {
+    const id = parseOpenArtifactLink("http://127.0.0.1:41001/a/art_0123456789");
+    if (!id) throw new Error("Expected a legacy artifact link");
+    const { itemId } = artifactLinkTarget([], id);
+    const url = "http://127.0.0.1:41002/a/art_0123456789";
+    const resolveArtifact = vi.fn(async () => AsyncResult.success({ url }));
+    const openLocalPreview = vi.fn();
+    const openBrowserPreview = vi.fn();
+    await openArtifactOnMobile({
+      environmentId: ENV_ID,
+      panelThreadId: PARENT_THREAD_ID,
+      source: { threadId: SIDE_THREAD_ID, itemId },
+      inInspector: false,
+      strategy: "device-resolve",
+      resolveArtifact,
+      openPreview: vi.fn(),
+      openLocalPreview,
+      openLocalPreviewFullScreen: vi.fn(),
+      openBrowserPreview,
+    });
+    expect(resolveArtifact).toHaveBeenCalledWith({
+      environmentId: ENV_ID,
+      input: {
+        threadId: PARENT_THREAD_ID,
+        artifactThreadId: SIDE_THREAD_ID,
+        artifactItemId: itemId,
+      },
+    });
+    expect(openLocalPreview).toHaveBeenCalledWith(
+      { environmentId: ENV_ID, threadId: SIDE_THREAD_ID },
+      url,
+      expect.objectContaining({ artifactItemId: itemId }),
+    );
+    expect(openBrowserPreview).not.toHaveBeenCalled();
+  });
+
   it("follows a changed card target only while its cached preview is still selected", async () => {
     const url = "http://127.0.0.1:41234/a/art_0123456789";
     const replacement = "http://127.0.0.1:41234/a/art_9876543210";

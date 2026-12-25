@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Authenticated Harness callbacks with upstream feedback parts, verified cards, orchestration, and the browser manager.
- * [OUTPUT]: Saved artifact cards and types, preview tabs, resolved loopback card URLs, owner feedback, and agent task results.
+ * [OUTPUT]: Verified artifact cards and links, preview tabs, resolved loopback URLs, owner feedback, and agent task results.
  * [POS]: Maps Open Artifact callbacks to Bottega conversation behavior.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,7 +15,10 @@ import {
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
 import {
+  ARTIFACT_REFERENCE_PREFIX,
+  isOpenArtifactId,
   OpenArtifactId,
+  parseOpenArtifactHref,
   type OpenArtifactTypeId,
   type PreviewResolveArtifactInput,
 } from "@t3tools/contracts/bottega";
@@ -86,7 +89,6 @@ const requestFeedback = Schema.decodeUnknownOption(
   }),
 );
 const legacyFeedback = { kind: "legacy" } as const;
-const artifactIdFromUrl = /^open-artifacts?:\/\/artifact\/(art_[0-9a-z]{10,40})$/;
 const digest = (...parts: ReadonlyArray<string>) =>
   NodeCrypto.createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 const artifactCardId = (threadId: ThreadId, id: string) =>
@@ -99,7 +101,7 @@ type VerifyCard = (
 ) => Effect.Effect<OpenArtifactTypeId, OpenArtifactUnavailableError>;
 
 export function artifactId(url: string) {
-  return artifactIdFromUrl.exec(url)?.[1];
+  return parseOpenArtifactHref(url) ?? undefined;
 }
 
 function artifactAddress(origin: string, id: string, candidate?: string) {
@@ -168,12 +170,16 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
   ) {
     const { sessions } = yield* preview.list({ threadId: input.threadId });
     const runtime = input.runtime ?? "server";
+    // A link can open before the card arrives. Both have already resolved to a verified address.
+    const sourceThreadId = input.artifactThreadId ?? input.threadId;
     const existing = sessions.find(
       (session) =>
         session.runtime === runtime &&
-        session.artifactItemId === input.artifactItemId &&
+        session.artifactItemId !== undefined &&
+        (session.artifactThreadId ?? session.threadId) === sourceThreadId &&
         "url" in session.navStatus &&
-        session.navStatus.url === url,
+        // Editors use the hash for the user's current page. Preserve it when focusing the tab.
+        session.navStatus.url.split("#", 1)[0] === url.split("#", 1)[0],
     );
     if (existing) {
       if (reveal)
@@ -419,9 +425,9 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* (
         host?.group?.id === source.group.id;
       if (!isSideChat && !isSameGroupPeer) return yield* new OpenArtifactUnavailableError();
     }
-    const GROUP_ARTIFACT_ITEM_PREFIX = "group-artifact-";
-    if (input.artifactItemId.startsWith(GROUP_ARTIFACT_ITEM_PREFIX)) {
-      const artifactId = input.artifactItemId.slice(GROUP_ARTIFACT_ITEM_PREFIX.length);
+    if (input.artifactItemId.startsWith(ARTIFACT_REFERENCE_PREFIX)) {
+      const artifactId = input.artifactItemId.slice(ARTIFACT_REFERENCE_PREFIX.length);
+      if (!isOpenArtifactId(artifactId)) return yield* new OpenArtifactUnavailableError();
       const address = artifactAddress(origin, artifactId);
       if (!address) return yield* new OpenArtifactUnavailableError();
       const { item } = yield* threads.getTurnItem({

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: A MultiColumnCard, preview session snapshots, desktop overlays, thread turn items, and terminal labels.
  * [OUTPUT]: Localized Type / Title breadcrumb strings, category icons (including peer group thread cards across environments), and Open Artifact metadata for card headers and minimized chips.
- * [POS]: Shared display resolver for MultiColumnCardDeck and MultiColumnMinimizedChip.
+ * [POS]: Shared display resolver for right panel tabs, MultiColumnCardDeck and MultiColumnMinimizedChip.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -12,10 +12,9 @@ import {
 } from "@t3tools/client-runtime/state/shell";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
 import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { OpenArtifactTypeId } from "@t3tools/contracts/bottega";
+import { ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { parseOpenArtifactLink, type OpenArtifactTypeId } from "@t3tools/contracts/bottega";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
@@ -36,6 +35,7 @@ import {
 } from "lucide-react";
 
 import { artifactTypeIcons } from "~/bottega/artifacts/artifactTypeIcons";
+import { getCachedOpenArtifactSeed } from "~/bottega/space/spaceArtifactSummaryCache.logic";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import type { MessageResolver } from "~/i18n/messages";
 import { linkedThreadTitle } from "~/linkedThreadSurface";
@@ -61,21 +61,38 @@ export interface MultiColumnCardDisplay {
   readonly activeRunning: boolean;
 }
 
-function indexThreadArtifactsByItemId(
-  turnItems: ReadonlyArray<{ readonly item: OrchestrationV2TurnItem }>,
+export function usePreviewArtifactInfo(
+  environmentId: EnvironmentId | null,
+  snapshot: PreviewSessionSnapshot | undefined,
   resolve: MessageResolver,
-): ReadonlyMap<string, MultiColumnArtifactInfo> {
-  const map = new Map<string, MultiColumnArtifactInfo>();
-  for (const { item } of turnItems) {
-    if (item.type === "system_notice" && item.openArtifactId !== undefined) {
-      map.set(item.id, {
-        openArtifactId: item.openArtifactId,
-        openArtifactType: item.openArtifactType,
-        title: artifactCardTitle(item, resolve),
-      });
-    }
+) {
+  const itemId = snapshot?.artifactItemId;
+  const source =
+    itemId && environmentId
+      ? scopeThreadRef(environmentId, snapshot.artifactThreadId ?? ThreadId.make(snapshot.threadId))
+      : null;
+  const rows = useTimelineVisibleTurnItems(source);
+  if (!itemId) return null;
+  const nav = snapshot.navStatus;
+  const linkedId = "url" in nav ? parseOpenArtifactLink(nav.url) : null;
+  const notice = rows.findLast(
+    ({ item }) =>
+      item.type === "system_notice" && (item.id === itemId || item.openArtifactId === linkedId),
+  )?.item;
+  if (notice?.type === "system_notice" && notice.openArtifactId) {
+    return {
+      openArtifactId: notice.openArtifactId,
+      openArtifactType: notice.openArtifactType,
+      title: artifactCardTitle(notice, resolve),
+    };
   }
-  return map;
+  if (!linkedId) return null;
+  const seed = getCachedOpenArtifactSeed(environmentId, linkedId);
+  return {
+    openArtifactId: linkedId,
+    openArtifactType: seed?.type,
+    title: ("title" in nav && nav.title.trim()) || seed?.title || resolve(msg("Artifact")),
+  };
 }
 
 function fileBasename(relativePath: string): string {
@@ -336,19 +353,13 @@ export function useCardArtifactInfo(
     card.surface.kind === "preview" && card.surface.resourceId
       ? previewSessions[card.surface.resourceId]
       : undefined;
-  const artifactItemId = snapshot?.artifactItemId;
   const previewOwner =
     card.surface.kind === "preview" &&
     card.surface.resourceId !== null &&
     card.surface.targetThreadRef !== undefined
       ? card.surface.targetThreadRef
       : threadRef;
-  const sourceThreadRef = artifactItemId
-    ? scopeThreadRef(previewOwner.environmentId, snapshot.artifactThreadId ?? previewOwner.threadId)
-    : null;
-  const turnItems = useTimelineVisibleTurnItems(sourceThreadRef);
-  if (!artifactItemId) return null;
-  return indexThreadArtifactsByItemId(turnItems, resolve).get(artifactItemId) ?? null;
+  return usePreviewArtifactInfo(previewOwner.environmentId, snapshot, resolve);
 }
 
 export function useCardThreadShell(

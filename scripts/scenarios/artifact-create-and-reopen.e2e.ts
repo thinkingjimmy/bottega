@@ -1,8 +1,10 @@
 // oxlint-disable effecttsgo/node-builtin-import -- The scenario writes the scripted agent's turn file.
 // An agent publishes a document through the real bottega_open_artifact MCP tool, and the user
-// opens its card beside the chat; after a full reload the card is still there and opens again.
+// opens the card, a published link and an older reference to the same document.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 
@@ -47,7 +49,8 @@ test(
             },
           },
         ],
-        reply: "The pilot notes are ready.",
+        reply:
+          "The [pilot notes]({{view_url}}) are ready. [Earlier link](http://127.0.0.1:41111/a/{{artifactId}}).",
       },
     ];
     await NodeFSP.writeFile(
@@ -92,59 +95,82 @@ test(
 
       const { cli } = makeState(T3_HOME);
       const started = await runPromise(
-        cli(
-          [
-            "thread",
-            "start",
-            project,
-            "Write the pilot notes",
-            "--title",
-            "Notes chat",
-            "--provider",
-            "artifact-agent",
-            "--model",
-            "default",
-            "--wait",
-            "--json",
-          ],
-          [0, 1],
-        ),
+        cli([
+          "thread",
+          "start",
+          project,
+          "Write the pilot notes",
+          "--title",
+          "Notes chat",
+          "--provider",
+          "artifact-agent",
+          "--model",
+          "default",
+          "--json",
+        ]),
       );
-      const run = JSON.parse(started.stdout) as {
-        threadId: string;
-        status: string;
-        error: string | null;
-      };
-      if (run.status !== "completed")
-        throw new Error(`The artifact turn did not complete: ${JSON.stringify(run)}`);
+      const run = JSON.parse(started.stdout) as { threadId: string };
 
-      // The streamed picture of the surface is checked before a release; this harness gets no stream frame.
+      await t3.open({ threadId: run.threadId });
+      const card = screen
+        .getByRole("region", { name: "Activity", exact: true })
+        .getByRole("button", { name: `Open artifact ${title}`, exact: true });
+      const editor = screen.getByRole("button", { name: title, exact: true });
+      const published = screen.getByRole("link", { name: "pilot notes", exact: true });
+      const earlier = screen.getByRole("link", { name: "Earlier link", exact: true });
+      await published.waitFor({ timeout: 60_000 });
+      await card.waitFor({ timeout: 60_000 });
+      await app.screenshot("artifact-links");
+      const href = await published.getAttribute("href");
+      expect(href).toMatch(/^open-artifact:\/\/artifact\/art_[a-z0-9]+$/);
+      expect(await earlier.getAttribute("href")).toBe(href);
+
       const daemon = JSON.parse(
         await NodeFSP.readFile(NodePath.join(T3_HOME, "open-artifact", "daemon.json"), "utf8"),
       ) as { port: number };
-      const daemonAddress = new RegExp(`127\\.0\\.0\\.1:${daemon.port}`);
-      const openCard = async () => {
-        const card = screen
-          .getByRole("region", { name: "Activity", exact: true })
-          .getByRole("button", { name: `Open artifact ${title}`, exact: true });
-        await card.waitFor({ timeout: 60_000 });
-        await card.tap();
-        await screen.getByText(daemonAddress).first().waitFor({ timeout: 60_000 });
+      const expectedUrl = `http://127.0.0.1:${daemon.port}/a/${href?.split("/").at(-1)}`;
+      // In this harness the host loads the editor, but streamed pixels are a release check.
+      const checkEditor = async () => {
+        await editor.waitFor({ timeout: 15_000 });
+        await expect
+          .poll(
+            () =>
+              runPromise(
+                Effect.gen(function* () {
+                  const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
+                  const { sessions } = yield* client["preview.list"]({
+                    threadId: ThreadId.make(run.threadId),
+                  });
+                  return sessions.map(({ artifactItemId, navStatus }) =>
+                    artifactItemId && navStatus._tag === "Success" && navStatus.title === title
+                      ? navStatus.url.split("#")[0]
+                      : null,
+                  );
+                }).pipe(Effect.scoped),
+              ),
+            { timeout: 15_000 },
+          )
+          .toEqual([expectedUrl]);
+        await expect(browser.locator("[data-preview-url-input]")).toBeHidden();
       };
 
-      await t3.open({ threadId: run.threadId });
-      await openCard();
+      await published.tap();
+      await checkEditor();
+      await card.tap();
+      await checkEditor();
       await app.screenshot("artifact-open");
+      await screen.getByRole("button", { name: `Close ${title}`, exact: true }).tap();
+      await editor.waitFor({ state: "hidden" });
 
       await browser.evaluate(() => {
         location.reload();
         return null;
       });
-      await screen
-        .getByRole("region", { name: "Activity", exact: true })
-        .getByRole("button", { name: `Open artifact ${title}`, exact: true })
-        .waitFor({ timeout: 60_000 });
-      await openCard();
+      await card.waitFor({ timeout: 60_000 });
+      await earlier.tap();
+      await checkEditor();
+      await card.tap();
+      await checkEditor();
       await app.screenshot("artifact-reopen");
     } finally {
       await NodeFSP.writeFile(settingsPath, originalSettings);

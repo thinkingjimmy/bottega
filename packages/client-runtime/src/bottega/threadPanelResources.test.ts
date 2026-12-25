@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Synthetic turn items (artifact notices, Base tool calls, Base table notices), Base table indices, and device service state.
- * [OUTPUT]: Unit tests for shared thread resource extraction used by PC and Mobile surface launchers.
+ * [OUTPUT]: Unit tests for shared thread resources and artifact link targets on desktop and mobile.
  * [POS]: Covers deduplication, cross-project isolation, dropped/CTE/running filtering, and device matching in threadPanelResources.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,6 +21,7 @@ import type { ThreadSubagentOverviewRow } from "../state/threadSubagents.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { v2Now, v2ThreadId } from "../state/orchestrationV2TestFixtures.ts";
 import {
+  artifactLinkTarget,
   deriveThreadArtifacts,
   deriveThreadBaseTables,
   deriveThreadDeviceResources,
@@ -89,6 +90,14 @@ describe("threadPanelResources", () => {
       },
     ];
 
+    expect(artifactLinkTarget(rows, "art_design000001")).toEqual({
+      itemId: "art-new",
+      type: "design",
+      title: "Third-column redesign v2",
+    });
+    expect(artifactLinkTarget(rows, "art_other000001").itemId).toBe(
+      "group-artifact-art_other000001",
+    );
     expect(deriveThreadArtifacts(rows, resolveMessage)).toEqual([
       {
         key: "art_design000001",

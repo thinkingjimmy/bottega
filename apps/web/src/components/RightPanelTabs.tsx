@@ -1,12 +1,14 @@
 /**
  * [INPUT]: Open panel surfaces, feature actions, active content, and shared panel styles.
- * [OUTPUT]: The right panel tab strip, surface launcher, and preview menu target.
+ * [OUTPUT]: The right panel tab strip with artifact labels, surface launcher, and preview menu target.
  * [POS]: Hosts the right panel and the active surface's controls.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 // bottega: List the thread's Designs in the add-surface menu.
-import { ArtifactPanelMenu } from "~/bottega/artifacts/ArtifactPanelEntry";
+import { ArtifactPanelMenu, ArtifactTabIcon } from "~/bottega/artifacts/ArtifactPanelEntry";
+// bottega: Share artifact names and icons with the multi-column layout.
+import { usePreviewArtifactInfo } from "~/bottega/panel/multiColumnSurfaceMeta";
 // bottega: Apply the product feature policy at this entry point.
 import { isVisiblePanelLauncherAction } from "~/bottega/featureVisibility";
 // bottega: Add the App picker, which lists Base first, to both panel launchers.
@@ -775,6 +777,12 @@ function surfaceTitle(
       return linkedThreadTitle(surface, resolve(msg`Thread on ${{ label: surface.label }}`));
     case "preview": {
       const snapshot = surface.resourceId ? sessions[surface.resourceId] : null;
+      // bottega: Never display the private daemon address as an artifact title.
+      if (
+        snapshot?.artifactItemId &&
+        (snapshot.navStatus._tag === "Idle" || !snapshot.navStatus.title.trim())
+      )
+        return resolve(msg("Artifact"));
       if (!snapshot || snapshot.navStatus._tag === "Idle") return resolve(msg("Browser"));
       if (snapshot.navStatus.title.trim().length > 0) return snapshot.navStatus.title;
       try {
@@ -1139,6 +1147,8 @@ function RightPanelTab(
     title: string;
     audio: TabAudioState;
     audioRuntimeTabId: string | null;
+    // bottega: Resolve artifact names from the owning thread while the page loads.
+    previewSession: PreviewSessionSnapshot | undefined;
     previewUrl: string | null;
     previewCapturedUrl: string | null;
     theme: "light" | "dark";
@@ -1189,9 +1199,17 @@ function RightPanelTab(
       ? scopeThreadRef(props.environmentId, surface.threadId)
       : null,
   );
+  // bottega: Recognize artifacts in the regular panel as well as in multi-column mode.
+  const artifact = usePreviewArtifactInfo(
+    surface.kind === "preview" && surface.resourceId !== null && surface.targetThreadRef
+      ? surface.targetThreadRef.environmentId
+      : props.environmentId,
+    props.previewSession,
+    messages,
+  );
   const title =
     sideChatShell === null
-      ? props.title
+      ? (artifact?.title ?? props.title)
       : sideChatShell.lineage.sideChat === true
         ? sideChatShell.title
         : formatSubagentDisplayTitle(sideChatShell.title);
@@ -1210,15 +1228,20 @@ function RightPanelTab(
   const content = (
     <>
       <PanelTabCloseButton label={gt`Close ${{ title }}`} onClick={() => onClose(surface)}>
-        <SurfaceIcon
-          surface={surface}
-          previewUrl={props.previewUrl}
-          previewCapturedUrl={props.previewCapturedUrl}
-          theme={props.theme}
-          environmentId={props.environmentId}
-          pullRequestStatusSeed={props.pullRequestStatusSeed}
-          subagentsStatus={props.subagentsStatus}
-        />
+        {/* bottega: An editor uses the artifact icon instead of a website favicon. */}
+        {artifact ? (
+          <ArtifactTabIcon type={artifact.openArtifactType} />
+        ) : (
+          <SurfaceIcon
+            surface={surface}
+            previewUrl={props.previewUrl}
+            previewCapturedUrl={props.previewCapturedUrl}
+            theme={props.theme}
+            environmentId={props.environmentId}
+            pullRequestStatusSeed={props.pullRequestStatusSeed}
+            subagentsStatus={props.subagentsStatus}
+          />
+        )}
         {props.pending ? (
           <span
             className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full bg-current"
@@ -1906,6 +1929,10 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                         previewTabId ? (props.previewRuntimeTabId?.(previewTabId) ?? null) : null
                       }
                       previewUrl={favicon.url}
+                      // bottega: Identify the artifact independently of the address bar.
+                      previewSession={
+                        previewTabId ? props.previewSessions[previewTabId] : undefined
+                      }
                       previewCapturedUrl={favicon.capturedUrl}
                       theme={resolvedTheme}
                       environmentId={props.environmentId}

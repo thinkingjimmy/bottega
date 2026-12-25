@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A persisted artifact turn item and its scoped thread.
- * [OUTPUT]: A chat card that opens the artifact in the thread's browser panel.
+ * [OUTPUT]: A chat card that opens the artifact beside the conversation or in a Space tab.
  * [POS]: The history entry for Open Artifact previews.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,7 +14,6 @@ import { useGT, useMessages } from "gt-react";
 import { BoxesIcon } from "lucide-react";
 import { useEnvironmentScope } from "~/state/session";
 import { PanelOpenButton } from "../panel/PanelOpenButton";
-import { useSpaceWorkbenchCardTarget } from "../space/spaceWorkbenchContext";
 import { artifactTypeIcons } from "./artifactTypeIcons";
 import { useOpenArtifact } from "./openArtifactPreview";
 
@@ -32,7 +31,6 @@ export function ArtifactCard({
   const m = useMessages();
   const canOpen = useEnvironmentScope(threadRef.environmentId, AuthPreviewOperateScope);
   const openArtifact = useOpenArtifact(threadRef);
-  const spaceWorkbench = useSpaceWorkbenchCardTarget();
   const title = artifactCardTitle(item, m);
 
   return (
@@ -41,19 +39,14 @@ export function ArtifactCard({
       icon={item.openArtifactType ? artifactTypeIcons[item.openArtifactType] : BoxesIcon}
       label={gt`Open artifact ${{ title }}`}
       disabled={!canOpen}
-      onClick={() => {
-        if (spaceWorkbench && item.openArtifactId) {
-          spaceWorkbench.openArtifact({
-            artifactId: item.openArtifactId,
-            sourceThreadRef: threadRef,
-            itemId: item.id,
-            title,
-            type: item.openArtifactType,
-          });
-          return;
-        }
-        void openArtifact(item.id);
-      }}
+      onClick={() =>
+        void openArtifact(
+          item.id,
+          item.openArtifactId
+            ? { artifactId: item.openArtifactId, title, type: item.openArtifactType }
+            : undefined,
+        )
+      }
     />
   );
 }

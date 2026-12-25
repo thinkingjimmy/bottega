@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread entries and actions, shared bubble geometry, and native message and artifact views.
- * [OUTPUT]: The native feed, including group transitions, expandable image stacks, user message bubbles and steer markers.
+ * [OUTPUT]: The native feed, including inline artifact links, group transitions, expandable images, message bubbles and steer markers.
  * [POS]: Displays the conversation in the native thread screen.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -501,6 +501,8 @@ import { anchorImageStack, MessageImageStack, useStackImageSize } from "../apps/
 import { openSettings } from "../settings/settings-navigation";
 import { loopbackUrlForDevice } from "../browser/browserTabs";
 import { useOpenLocalPreview } from "../browser/useOpenLocalPreview";
+// bottega: Treat conversation artifacts as editor references on this device.
+import { useArtifactLinks } from "../apps/artifacts/useArtifactLinks";
 import {
   THREAD_FEED_MAINTAIN_SCROLL_AT_END,
   THREAD_FEED_MAINTAIN_SCROLL_AT_END_THRESHOLD,
@@ -3863,6 +3865,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     props.threadId,
   );
   const openLocalPreview = useOpenLocalPreview();
+  // bottega: Use the card's native editor, even for earlier links to a host port.
+  const artifactLinks = useArtifactLinks(props.detailRef);
   const previewTunnelOff = useEnvironmentPreviewTunnelOff(props.environmentId);
   // Without the tunnel, loopback links fall through to the system browser like any other link.
   const deviceLoopbackUrl = (href: string) =>
@@ -4238,6 +4242,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     markdownLinkRequest.current = request;
     // bottega: Intercept inline Bottega action links via the shared activation handler.
     if (handleMobileInlineActionHref(href)) return;
+    // bottega: Resolve the artifact before trying the device's localhost.
+    if (artifactLinks.open(href)) return;
     const skill = enrichedSkillReference(href, props.skills);
     if (skill) {
       const instructionsPath = enrichedSkillInstructionsPath(skill);
@@ -4383,7 +4389,10 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         standalone,
       ),
     onLinkPress: (href, reply) => onMarkdownLinkPress(href, false, reply),
-    linkCustomization: enrichedThreadLinkCustomization,
+    // bottega: Preserve the link label alongside the artifact's type icon.
+    linkCustomization: (href) =>
+      artifactLinks.customization(href, markdownStyles.assistant.nativeTextStyle.linkColor) ??
+      enrichedThreadLinkCustomization(href),
     onImagePress: (href, withGallery) => onMarkdownLinkPress(href, true, undefined, withGallery),
     resolveImageSource,
     windowsDrivePaths,
@@ -4394,6 +4403,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         }
       : {}),
     fileContextMenu: (href, checkpoints, reply) => {
+      // bottega: Offer the stable reference instead of a host address.
+      const artifactMenu = artifactLinks.menu(href);
+      if (artifactMenu) return artifactMenu;
       const skill = enrichedSkillReference(href, props.skills);
       if (skill) {
         return {
@@ -4443,6 +4455,12 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         : undefined;
     },
     onFileContextMenuAction: (href, actionId, reply) => {
+      // bottega: Copy a reference that survives a daemon restart.
+      if (actionId === "copy-artifact-link") {
+        cancelPendingWorkRowCopy();
+        artifactLinks.copy(href);
+        return;
+      }
       const skill = enrichedSkillReference(href, props.skills);
       if (skill) {
         const instructionsPath = enrichedSkillInstructionsPath(skill);
