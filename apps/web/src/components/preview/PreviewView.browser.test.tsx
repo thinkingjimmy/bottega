@@ -13,7 +13,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
-import { render } from "../../../test/render";
+// bottega: Advance the loading delay without waiting on wall time.
+import { act, fakeTimers, render } from "../../../test/render";
 
 import type { PreviewableServer } from "./useDiscoveredLocalServers";
 
@@ -34,7 +35,11 @@ const mocks = vi.hoisted(() => ({
   idleServerTab: false,
   idleDesktopTab: false,
   idleDesktopOverlay: false,
-  loading: false,
+  // bottega: Simulate navigation on each side of a native server tab.
+  tabId: "tab-1",
+  desktopStatus: "Success" as "Loading" | "Success" | "LoadFailed",
+  serverLoading: false,
+  stopLoading: vi.fn(),
   nativeServerTab: false,
   streamedServerTab: false,
   serverEpoch: null as string | null,
@@ -68,6 +73,8 @@ vi.mock(import("./previewBridge"), async (original) => ({
     annotationVoice: { onEvent: () => () => {}, update: async () => {} },
     setAnnotationSendEnabled: mocks.setAnnotationSendEnabled,
     cancelPickElement: mocks.cancelPickElement,
+    // bottega: Keep Stop pending until the test delivers the next tab state.
+    stopLoading: mocks.stopLoading,
     refresh: vi.fn(async () => undefined),
     goBack: vi.fn(async () => undefined),
     goForward: vi.fn(async () => undefined),
@@ -107,17 +114,18 @@ vi.mock(import("~/previewStateStore"), async (original) => ({
   ...(await original()),
   rememberPreviewUrl: mocks.rememberPreviewUrl,
   useThreadPreviewState: (() => ({
-    activeTabId: "tab-1",
+    // bottega: Follow the active tab through the same mounted view.
+    activeTabId: mocks.tabId,
     serverEpoch: mocks.serverEpoch,
     desktopByTabId: {
-      "tab-1": {
+      [mocks.tabId]: {
         hasWebContents: true,
         navStatus: mocks.idleDesktopOverlay
           ? { _tag: "Idle" }
-          : { _tag: "Success", url: "http://example.com/", title: "Example" },
+          : { _tag: mocks.desktopStatus, url: "http://example.com/", title: "Example" },
         canGoBack: false,
         canGoForward: false,
-        loading: mocks.loading,
+        loading: mocks.desktopStatus === "Loading",
         zoomFactor: 1,
         pictureInPicture: mocks.pictureInPicture,
         colorScheme: "system",
@@ -142,11 +150,16 @@ vi.mock(import("~/previewStateStore"), async (original) => ({
             },
           }
         : {
-            "tab-1": {
+            // bottega: Let the server snapshot lag behind a native load.
+            [mocks.tabId]: {
               threadId: "thread-1",
-              tabId: "tab-1",
+              tabId: mocks.tabId,
               runtime: mocks.nativeServerTab || mocks.streamedServerTab ? "server" : "desktop",
-              navStatus: { _tag: "Success", url: "http://example.com/", title: "Example" },
+              navStatus: {
+                _tag: mocks.serverLoading ? "Loading" : "Success",
+                url: "http://example.com/",
+                title: "Example",
+              },
               canGoBack: false,
               canGoForward: false,
               updatedAt: "2026-07-13T00:00:00.000Z",
@@ -231,7 +244,8 @@ function view(onSendAnnotation?: ComponentProps<typeof PreviewView>["onSendAnnot
   return (
     <PreviewView
       threadRef={TEST_THREAD_REF}
-      tabId="tab-1"
+      // bottega: Allow switching tabs while a navigation is in flight.
+      tabId={mocks.tabId}
       visible
       {...(onSendAnnotation ? { onSendAnnotation } : {})}
     />
@@ -250,7 +264,10 @@ function setup() {
   mocks.idleServerTab = false;
   mocks.idleDesktopTab = false;
   mocks.idleDesktopOverlay = false;
-  mocks.loading = false;
+  // bottega: Start each view with a settled navigation.
+  mocks.tabId = "tab-1";
+  mocks.desktopStatus = "Success";
+  mocks.serverLoading = false;
   mocks.nativeServerTab = false;
   mocks.streamedServerTab = false;
   mocks.serverEpoch = null;
@@ -286,6 +303,80 @@ describe("PreviewView", () => {
         <ToastProvider timeout={0}>{view()}</ToastProvider>
       </ComposerHandleContext>,
     );
+
+  // bottega: Control the delay without waiting on the browser clock.
+  const advance = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  // bottega: Stop must hide the indicator through acknowledgement, only on its own tab.
+  it("keeps quick loads quiet and isolates Stop across loading tabs", async () => {
+    setup();
+    await using screen = await render(view());
+    using _clock = fakeTimers();
+    const progress = screen.getByRole("progressbar");
+    const stop = screen.getByRole("button", { name: "Stop" });
+    const navigate = (status: typeof mocks.desktopStatus) => {
+      mocks.desktopStatus = status;
+      return screen.rerender(view());
+    };
+
+    await navigate("Loading");
+    await advance(90);
+    expect(progress.query()).toBeNull();
+    await navigate("Success");
+    await advance(90);
+    expect(progress.query()).toBeNull();
+
+    await navigate("Loading");
+    await advance(160);
+    expect(progress.element().getAttribute("aria-valuenow")).toBeNull();
+    await userEvent.click(stop);
+    expect(progress.query()).toBeNull();
+    await navigate("Success");
+
+    await navigate("Loading");
+    await advance(100);
+    expect(progress.query()).toBeNull();
+    await userEvent.click(stop);
+    expect(mocks.stopLoading).toHaveBeenCalledTimes(2);
+    await advance(100);
+    expect(progress.query()).toBeNull();
+
+    mocks.tabId = "tab-2";
+    await screen.rerender(view());
+    await advance(160);
+    expect(progress.query()).not.toBeNull();
+  });
+
+  // bottega: The desktop can finish before the server reports a result.
+  it("finishes native progress only on success while the server is still loading", async () => {
+    setup();
+    mocks.nativeServerTab = true;
+    mocks.serverLoading = true;
+    await using screen = await render(view());
+    using _clock = fakeTimers();
+    const progress = screen.getByRole("progressbar");
+
+    for (const outcome of ["LoadFailed", "Success"] as const) {
+      mocks.desktopStatus = "Loading";
+      await screen.rerender(view());
+      await advance(160);
+      const bar = progress.element();
+      mocks.desktopStatus = outcome;
+      await screen.rerender(view());
+      expect(progress.query()).toBeNull();
+
+      const [exit] = bar.getAnimations();
+      if (!exit?.effect) throw new Error("Expected the progress bar to finish");
+      exit.pause();
+      exit.currentTime = 0;
+      const start = bar.getBoundingClientRect().width;
+      exit.currentTime = Number(exit.effect.getComputedTiming().endTime) / 2;
+      expect(bar.getBoundingClientRect().width > start).toBe(outcome === "Success");
+    }
+  });
 
   it.each([
     { kind: "screenshot", capture: "Capture screenshot", saved: "Screenshot saved" },

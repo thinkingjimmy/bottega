@@ -320,7 +320,8 @@ export function PreviewView({
   const layoutZoomFactor = useBrowserLayoutZoomFactor(desktopOverlay?.zoomFactor ?? 1);
   const navStatus = previewNavStatus(snapshot, desktopOverlay);
   const url = navStatus._tag === "Idle" ? "" : navStatus.url;
-  const loading = desktopOverlay?.loading ?? navStatus._tag === "Loading";
+  // bottega: A native tab can finish before its server snapshot catches up.
+  const loadStatus = (desktopOverlay?.navStatus ?? navStatus)._tag;
   const canGoBack = desktopOverlay?.canGoBack ?? snapshot?.canGoBack ?? false;
   const canGoForward = desktopOverlay?.canGoForward ?? snapshot?.canGoForward ?? false;
   const refreshDisabled = navStatus._tag === "Idle";
@@ -1101,8 +1102,11 @@ export function PreviewView({
       {/* bottega: Let Design canvases use the space below the tab strip. */}
       {showBrowserChrome ? (
         <PreviewChromeRow
+          // bottega: Keep an unacknowledged Stop local to the tab that received it.
+          key={runtimeTabId}
           url={url}
-          loading={loading || serverStreamPending}
+          loading={loadStatus === "Loading" || serverStreamPending}
+          loadSucceeded={loadStatus === "Success"}
           canGoBack={canGoBack && !serverInputDisabled}
           canGoForward={canGoForward && !serverInputDisabled}
           refreshDisabled={refreshDisabled || serverInputDisabled}

@@ -759,7 +759,6 @@ export function UnifiedSidebarUpdateControl({
         failureCount={model.failureCount}
         isTopBar={isTopBar}
         isCheckAnimating={showCheckIcon && !prefersReducedMotion}
-        prefersReducedMotion={prefersReducedMotion}
         onCheckAnimationIteration={handleCheckAnimationIteration}
       />
     </button>
