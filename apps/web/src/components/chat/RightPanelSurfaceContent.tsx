@@ -1,8 +1,12 @@
 // bottega: Keep App documents mounted while switching panel surfaces and same-project threads.
 import { AppPanelSurfaces } from "../../bottega/apps/AppPage";
 import type { WarmPanelAppEntry } from "../../bottega/apps/appPanelKeepAlive.logic";
-// bottega: Resolve cross-checkout workspace metadata when Files targets another thread in a group.
+// bottega: Resolve cross-checkout workspace metadata and partition kept Office documents per checkout.
 import { useTargetedFileSurfaceProps } from "../../bottega/panel/multiColumnTargetSurface";
+import {
+  partitionRightPanelFilePanels,
+  type FilePanelSurface,
+} from "../../bottega/panel/rightPanelFilePanels.logic";
 import { useGT } from "gt-react";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { EditorId } from "@t3tools/contracts/editor";
@@ -125,11 +129,6 @@ interface RightPanelSurfaceContentProps {
   readonly appHostScopeKey?: string | undefined;
 }
 
-type FilePanelSurface = Extract<RightPanelSurface, { kind: "files" | "file" }>;
-
-const isAttachmentSurface = (surface: FilePanelSurface): boolean =>
-  surface.kind === "file" && surface.attachment !== undefined;
-
 /**
  * The selected tab's content, and behind it the file panels of recently selected Office
  * documents. Their viewer parses and lays out the whole file, so a document that unmounted on
@@ -154,45 +153,21 @@ export function RightPanelSurfaceContent(props: RightPanelSurfaceContentProps) {
     return open && isOfficeDocumentSurface(open) ? [open] : [];
   });
   const activeFile = surface?.kind === "files" || surface?.kind === "file" ? surface : null;
-  const keptWorkspace = keptSurfaces.filter((candidate) => !isAttachmentSurface(candidate));
-  // Workspace file tabs share one panel, which shows the selected one or else the last document.
   const hasHostWorkspace = files.projectName !== null && Boolean(files.workspaceRoot);
-  const workspaceSurface =
-    activeFile && !isAttachmentSurface(activeFile)
-      ? hasHostWorkspace || activeFile.targetThreadRef !== undefined
-        ? activeFile
-        : null
-      : hasHostWorkspace
-        ? (keptWorkspace[0] ?? null)
-        : null;
-  const keptAttachments = keptSurfaces.filter(isAttachmentSurface);
-  const attachmentSurfaces =
-    activeFile && isAttachmentSurface(activeFile) && !keptIds.includes(activeFile.id)
-      ? [...keptAttachments, activeFile]
-      : keptAttachments;
-  // Ordered by key: React moves the nodes of keyed children that change order, and a moved
-  // scroller starts over.
-  const panels = [...(workspaceSurface ? [workspaceSurface] : []), ...attachmentSurfaces]
-    .map((panel) => {
-      const attachment = panel.kind === "file" ? panel.attachment : undefined;
-      const targetKey = panel.targetThreadRef ? scopedThreadKey(panel.targetThreadRef) : null;
-      return {
-        panel,
-        attachment,
-        key: `${props.environmentId}:${
-          attachment
-            ? `attachment:${attachment.id}`
-            : targetKey !== null
-              ? `target:${targetKey}`
-              : files.workspaceRoot
-        }`,
-      };
-    })
-    .toSorted((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
+  // bottega: Partition workspace file panels and kept Office document paths by owning checkout.
+  const panels = partitionRightPanelFilePanels({
+    hostThreadRef: props.threadRef,
+    environmentId: props.environmentId,
+    workspaceRoot: files.workspaceRoot,
+    hasHostWorkspace,
+    activeFile,
+    keptIds,
+    keptSurfaces,
+  });
   return (
     <>
       <SelectedSurface key="selected" {...props} />
-      {panels.map(({ panel, attachment, key }) => {
+      {panels.map(({ panel, key, keptDocumentPaths }) => {
         const shown = panel.id === surface?.id;
         return (
           // The wrapper is there for every file panel, shown or not, so keeping a document
@@ -213,11 +188,7 @@ export function RightPanelSurfaceContent(props: RightPanelSurfaceContentProps) {
                 {...props}
                 surface={panel}
                 shown={shown}
-                keptDocumentPaths={
-                  attachment
-                    ? undefined
-                    : keptWorkspace.map((candidate) => candidate.relativePath).toSorted()
-                }
+                keptDocumentPaths={keptDocumentPaths}
               />
             </Suspense>
           </div>
