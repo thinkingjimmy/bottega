@@ -1,5 +1,7 @@
+import { trimAsciiWhitespace } from "@t3tools/contracts/baseSchemas";
 import { sha1 } from "@noble/hashes/legacy";
 import { GENERIC_MIME_TYPES } from "@t3tools/shared/image";
+import { scriptNumber } from "@t3tools/shared/scriptNumber";
 import { graphemeCutIndex } from "@t3tools/shared/String";
 import { parseUrl } from "@t3tools/shared/url";
 import type JSZip from "jszip";
@@ -299,7 +301,34 @@ const switchBranch = (node: XmlNode) =>
     );
   }) ?? node.children.find((child) => child.name === "epub:default");
 
+const mathGroup = (part: XmlNode[]) => {
+  const value = part.map(navLabelText).join("").trim();
+  return /^[\p{L}\p{N}.,]*$/u.test(value) ? value : `(${value})`;
+};
+
+// Only a plain number or sign, not a fraction or another script, whose digits would run together.
+const plainMath = (node: XmlNode): boolean =>
+  node.name === "#text" ||
+  (/^(?:mn|mo|mi|mrow)$/.test(tagName(node)) && node.children.every(plainMath));
+
+const isAriaHidden = (node: XmlNode) => node.attrs["aria-hidden"]?.trim().toLowerCase() === "true";
+
+// MathML drops XML whitespace around each token; an authored no-break space still parts digits.
+const plainMathText = (node: XmlNode): string => {
+  if (node.name === "#text")
+    return node.text
+      .split(/[ \t\r\n]+/)
+      .filter(Boolean)
+      .join(" ");
+  return isAriaHidden(node) ? "" : node.children.map(plainMathText).join("");
+};
+
 function navLabelText(node: XmlNode): string {
+  return isAriaHidden(node) ? "" : labelText(node);
+}
+
+// An element that aria-labelledby references directly names the link even when it is aria-hidden.
+function labelText(node: XmlNode): string {
   if (node.name === "br") return " ";
   if (node.name === "epub:switch")
     return switchBranch(node)?.children.map(navLabelText).join("") ?? "";
@@ -308,10 +337,97 @@ function navLabelText(node: XmlNode): string {
   // script, or an SVG's metadata and description.
   const tag = tagName(node);
   if (omitted.has(tag) || tag === "metadata" || tag === "desc") return "";
+  // Pandoc's $5\,\mathrm{kg}$ and $x=1 \quad y=2$ space their parts with <mspace>. Keep a space
+  // where it has a positive width, as the page shows, so the title does not read 5kg or x=1y=2.
+  if (tag === "mspace") {
+    const width = node.attrs.width?.trim() ?? "";
+    if (/^(?:(?:very){0,2}(?:thin|thick)|medium)mathspace$/.test(width)) return " ";
+    const length = /^\+?((?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)([a-z]+)$/i.exec(width);
+    const unit =
+      /^(?:px|in|cm|mm|pt|pc|q|r?(?:em|ex|ch|cap|ic|lh)|(?:[sld]?v|cq)(?:[whib]|min|max))$/i;
+    return length && Number(length[1]) > 0 && unit.test(length[2]!) ? " " : "";
+  }
   if (node.name === "img")
     return node.attrs.alt?.trim() ? node.attrs.alt : (node.attrs.title ?? "");
-  return node.name === "#text" ? node.text : node.children.map(navLabelText).join("");
+  // A plain-text title keeps the 2 of m² and H₂O raised or lowered, as the page shows it.
+  const only = node.children.length === 1 ? node.children[0] : undefined;
+  if ((tag === "sup" || tag === "sub") && only?.name === "#text")
+    return scriptNumber(tag, only.text) ?? only.text;
+  // A MathML script such as Pandoc's $x^2$ or $\mathrm{SO}_4^{2-}$ reads the same way.
+  if (tag === "msup" || tag === "msub" || tag === "msubsup") {
+    const [base, ...scripts] = node.children.filter((child) => child.name !== "#text");
+    const kinds: ("sup" | "sub")[] =
+      tag === "msubsup" ? ["sub", "sup"] : [tag === "msup" ? "sup" : "sub"];
+    const numbers = scripts.map((script, index) => {
+      const kind = kinds[index];
+      return kind && plainMath(script)
+        ? scriptNumber(kind, plainMathText(script).trim())
+        : undefined;
+    });
+    if (base && scripts.length === kinds.length && numbers.every(Boolean))
+      return navLabelText(base) + numbers.join("");
+  }
+  // Pandoc's $\frac{1}{2}$ and $\sqrt{2}$ read 1/2 and √2, not as digits run together.
+  if (tag === "msqrt") return `√${mathGroup(node.children)}`;
+  // $\sqrt[3]{125}$ reads ³√125, not 1253, when the index is a plain number.
+  if (tag === "mroot") {
+    const [base, index, extra] = node.children.filter((child) => child.name !== "#text");
+    const value = index && !extra && plainMath(index) ? plainMathText(index).trim() : "";
+    const number = value ? scriptNumber("sup", value) : undefined;
+    if (base && number) return `${number}√${mathGroup([base])}`;
+  }
+  if (tag === "mfrac") {
+    const [top, bottom, extra] = node.children.filter((child) => child.name !== "#text");
+    if (top && bottom && !extra) {
+      // Without a bar it is no division: Pandoc's $\binom{6}{3}$ reads (6 3).
+      if (parseFloat(node.attrs.linethickness ?? "1") === 0)
+        return `${navLabelText(top)} ${navLabelText(bottom)}`.trim();
+      return `${mathGroup([top])}/${mathGroup([bottom])}`;
+    }
+  }
+  // Pandoc's $\begin{pmatrix}1 & 23\\ 4 & 5\end{pmatrix}$ reads (1 23; 4 5), not (12345).
+  if (tag === "mtable" || tag === "mtr") {
+    let text = "";
+    for (const child of node.children) {
+      const part = navLabelText(child).trim();
+      if (!part) continue;
+      // Aligned equations split a=b into two cells that the page draws without a gap.
+      const flush = /padding-left:\s*0(?![.\d])/.test(child.attrs.style ?? "");
+      if (text) text += tag === "mtable" ? "; " : flush ? "" : " ";
+      text += part;
+    }
+    return text;
+  }
+  if (node.name === "#text") return node.text;
+  const parts = node.children.map(navLabelText);
+  // As in the document text, a MathML space only parts a word or number from the next one; beside
+  // an operator it is left out, so $a \, + b$ reads a+b.
+  const after: string[] = [];
+  for (let index = parts.length - 1, next = ""; index >= 0; index--) {
+    after[index] = next;
+    next = parts[index]!.trimStart().slice(0, 1) || next;
+  }
+  let before = "";
+  parts.forEach((part, index) => {
+    if (part === " " && tagName(node.children[index]!) === "mspace") {
+      const next = after[index]!;
+      if (
+        (before && !/[\p{L}\p{M}\p{Nd})]/u.test(before)) ||
+        (next && !/[\p{L}\p{Nd}(]/u.test(next))
+      )
+        parts[index] = "";
+    }
+    before = part.trimEnd().slice(-1) || before;
+  });
+  return parts.join("");
 }
+
+// A hidden element that names a link is read whole, so the hidden parts inside it count too.
+const withoutAriaHidden = (node: XmlNode): XmlNode => ({
+  ...node,
+  attrs: { ...node.attrs, "aria-hidden": "false" },
+  children: node.children.map(withoutAriaHidden),
+});
 
 // Resolve references once per navigation document, including labels after the table of contents.
 function navLinkTitles(root: XmlNode, links: XmlNode[]) {
@@ -320,19 +436,20 @@ function navLinkTitles(root: XmlNode, links: XmlNode[]) {
   );
   requested.delete("");
   const titles = new Map<string, string>();
-  function visit(node: XmlNode) {
+  function visit(node: XmlNode, insideHidden: boolean) {
     if (omitted.has(tagName(node))) return;
+    const hidden = insideHidden || isAriaHidden(node) || node.attrs.hidden !== undefined;
     const id = node.attrs.id;
     if (id && requested.delete(id)) {
       // A referenced element names itself by its own aria-label before its contents.
       const title =
         normalizeTitleSpace(node.attrs["aria-label"] ?? "") ||
-        normalizeTitleSpace(navLabelText(node));
+        normalizeTitleSpace(labelText(hidden ? withoutAriaHidden(node) : node));
       if (title) titles.set(id, title.slice(0, 122));
     }
-    if (requested.size) for (const child of node.children) visit(child);
+    if (requested.size) for (const child of node.children) visit(child, hidden);
   }
-  if (requested.size) visit(root);
+  if (requested.size) visit(root, false);
   return (link: XmlNode) => {
     const refs = link.attrs["aria-labelledby"]?.split(/\s+/) ?? [];
     return shortTitle(
@@ -442,7 +559,12 @@ function archiveEntryPath(archive: JSZip, base: string, href: string) {
 }
 
 function localPath(archive: JSZip, base: string, href: string) {
-  return archiveEntryPath(archive, base, href.trim());
+  // Nonbreaking spaces can belong to a filename. Only fall back to the
+  // more permissive trim when the literal name is missing.
+  return (
+    archiveEntryPath(archive, base, trimAsciiWhitespace(href)) ??
+    archiveEntryPath(archive, base, href.trim())
+  );
 }
 
 function dimensions(width: number, height: number) {
@@ -593,7 +715,7 @@ export async function openEpub(archive: JSZip) {
   function resolve(base: string, href: string, current?: number): EpubLocation | undefined {
     const [path, fragment] = href.trim().split(/#(.*)/s);
     const samePage = !path || path.startsWith("?");
-    const target = samePage ? base : localPath(archive, base, path);
+    const target = samePage ? base : localPath(archive, base, href.split("#", 1)[0]!);
     const index =
       samePage && current !== undefined ? current : target ? chapterIndex.get(target) : undefined;
     if (index === undefined) return;
@@ -1052,7 +1174,7 @@ export async function openEpub(archive: JSZip) {
       if (tag === "object" && namespace === undefined) {
         const data = (node.attrs.data ?? "").trim();
         const embedded = /^data:/i.test(data);
-        const target = embedded ? null : localPath(archive, base, data);
+        const target = embedded ? null : localPath(archive, base, node.attrs.data ?? "");
         const type = normalizeImageMime(node.attrs.type?.trim().toLowerCase());
         const ext = target ? extension(target) : "";
         const imageType = !type || imageTypes.has(type);
@@ -1109,11 +1231,12 @@ export async function openEpub(archive: JSZip) {
       const imageControl = formTag && tag === "input" && node.attrs.type?.toLowerCase() === "image";
       const svgImage = namespace === "svg" && tag === "image";
       if (tag === "img" || imageControl || svgImage) {
-        const source = (node.attrs.src ?? node.attrs.href ?? node.attrs["xlink:href"] ?? "").trim();
+        const authored = node.attrs.src ?? node.attrs.href ?? node.attrs["xlink:href"] ?? "";
+        const source = authored.trim();
         const embedded = /^data:/i.test(source);
         const src = embedded
           ? embeddedAsset(source, "raster")
-          : await resource(localPath(archive, base, source));
+          : await resource(localPath(archive, base, authored));
         if (!src && !imageControl)
           return tag === "img" ? bounded(escape(node.attrs.alt ?? "")) : "";
         const fragment = embedded ? "" : urlFragment(source);
@@ -1131,7 +1254,7 @@ export async function openEpub(archive: JSZip) {
         const embedded = /^data:/i.test(href);
         const src = embedded
           ? embeddedAsset(href, "media")
-          : await resource(localPath(archive, base, href));
+          : await resource(localPath(archive, base, node.attrs.src ?? ""));
         if (tag === "source" && !src) return "";
         if (src) props += attr("src", src + mediaFragment(href));
         if (tag !== "source") props += " controls" + attr("preload", node.attrs.preload);
@@ -1143,7 +1266,7 @@ export async function openEpub(archive: JSZip) {
           const posterEmbedded = /^data:/i.test(posterHref);
           const poster = posterEmbedded
             ? embeddedAsset(posterHref, "raster")
-            : await resource(localPath(archive, base, posterHref));
+            : await resource(localPath(archive, base, node.attrs.poster ?? ""));
           if (poster)
             props += attr("poster", poster + (posterEmbedded ? "" : urlFragment(posterHref)));
         }

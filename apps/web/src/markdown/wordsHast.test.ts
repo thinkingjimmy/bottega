@@ -480,6 +480,10 @@ describe("wordsHast", () => {
     expect(html.match(/<svg /g)).toHaveLength(2);
     expect(html).toContain('aria-label="x^2 \\text{ for } n"');
     expect(html).toContain('style="white-space:pre"> for </text>');
+    // A heading slugs math from its TeX, so links GitHub would write still reach it.
+    expect(wordsHtml("## Energy $E=mc^2$", { math: true })).toContain(
+      'id="user-content-energy-emc2"',
+    );
     for (const [source, expected] of [
       ["$x^2$", '<p dir="ltr">$x^2$</p>'],
       ["$$\n\\frac{a}{b}\n$$", '<p dir="ltr">$$\n\\frac{a}{b}\n$$</p>'],
@@ -504,6 +508,21 @@ describe("wordsHast", () => {
     });
     expect(html).toContain(`src="https://gitlab.example.com/group/app${upload}"`);
     expect(html).toContain("<svg ");
+  });
+
+  it("keeps a change request's backslash-escaped brackets as text, as its forge does", () => {
+    const changeRequest = {
+      provider: "github",
+      url: "https://github.com/o/r/pull/1",
+      autolinks: null,
+    };
+    const html = wordsHtml("- [T-1](https://x.dev/T-1) - \\[Endpoint MFE\\] text, \\(foo bar\\)", {
+      math: true,
+      extensions: { changeRequest },
+    });
+    expect(html).not.toContain("<svg ");
+    expect(html).toContain("[Endpoint MFE] text, (foo bar)");
+    expect(wordsHtml("$x^2$", { math: true, extensions: { changeRequest } })).toContain("<svg ");
   });
 
   it.each([

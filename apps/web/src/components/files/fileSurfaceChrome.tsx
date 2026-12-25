@@ -6,6 +6,7 @@ import {
 } from "react";
 import { readFilePreviewSize } from "@t3tools/client-runtime/file-preview";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
+import { resolveEventKeys } from "@t3tools/shared/keybindingMatching";
 
 import { T, useGT, useMessages } from "gt-react";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
@@ -166,10 +167,10 @@ export function isScopedSelectAllEvent(event: ReactKeyboardEvent<HTMLElement>) {
   // bottega: Check nodeType instead of main-realm Node so Select All works in pop-out windows.
   const target = event.target;
   return (
-    event.key.toLowerCase() === "a" &&
     (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) &&
     !event.shiftKey &&
     !event.altKey &&
+    resolveEventKeys(event).has("a") &&
     typeof target === "object" &&
     target !== null &&
     "nodeType" in target &&
