@@ -64,6 +64,7 @@ vi.mock("../bottega/apps/appRpc", () => ({
 
 const SIDE_CHAT_TITLE = "مراجعة صفحة الإعدادات قبل إطلاق النسخة الجديدة (v2)";
 vi.mock(import("../state/threads"), async (original) => {
+  const actual = await original();
   const EffectAtom = await import("effect/reactivity/Atom");
   const sideChatShellAtom = EffectAtom.make(() => ({
     title: SIDE_CHAT_TITLE,
@@ -72,8 +73,9 @@ vi.mock(import("../state/threads"), async (original) => {
   }));
   const emptyShellAtom = EffectAtom.make(null);
   return {
-    ...(await original()),
+    ...actual,
     environmentThreadShells: {
+      ...actual.environmentThreadShells,
       quietThreadShellAtom: (ref: { readonly threadId: string }) =>
         ref.threadId === "side-chat-1" ? sideChatShellAtom : emptyShellAtom,
     } as never,
