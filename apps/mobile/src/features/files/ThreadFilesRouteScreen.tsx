@@ -61,6 +61,7 @@ import {
 // bottega: Hide the middle-column inspector toggle while the inline third column is open.
 import { shouldShowMiddleColumnInspectorToggle } from "../apps/workspace/inspectorChrome.logic";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+import { fileReturnToThread } from "../threads/thread-inspector-navigation";
 import { ThreadRouteScreen } from "../threads/ThreadRouteScreen";
 import { FilePreviewLoading, FilePreviewNotice } from "./FilePreviewFeedback";
 import { FileMarkdownPreview } from "./FileMarkdownPreview";
@@ -639,7 +640,7 @@ export function ThreadFilesTreeScreen(props: ThreadFilesRouteScreenProps) {
         onRefresh={entriesQuery.refresh}
         onBack={handleReturnToThread}
       />
-      <ScreenContent>
+      <ScreenContent avoidsKeyboard>
         <FileTreeBrowser
           key={JSON.stringify([environmentId, cwd])}
           revealSelection={entriesQuery.revealSelection}
@@ -675,6 +676,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
   const insets = useSafeAreaInsets();
   const bottomInset = useUnadjustedBottomInset();
   const { fileInspector } = useWorkspacePaneState();
+  const { showInspector } = useAdaptiveWorkspaceLayout();
   const { appearance, setCodeWordBreak } = useAppearancePreferences();
   const params = props.route.params;
   const targetLine = normalizeRouteLine(firstRouteParam(params.line));
@@ -1125,12 +1127,13 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
 
   const handleReturnToThread = () => {
     if (environmentId !== null && threadId !== null) {
-      navigation.dispatch(
-        StackActions.replace("Thread", {
-          environmentId: String(environmentId),
-          threadId: String(threadId),
-        }),
-      );
+      const { action, revealInspector } = fileReturnToThread(navigation.getState(), {
+        environmentId: String(environmentId),
+        threadId: String(threadId),
+      });
+      navigation.dispatch(action);
+      // The split keeps its inspector params, so its reveal effect won't undo "Hide file navigator".
+      if (revealInspector) showInspector();
     }
   };
   const handleBack = () => {
@@ -1189,7 +1192,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
           onRefresh={entriesQuery.refresh}
           onBack={handleBack}
         />
-        <ScreenContent>
+        <ScreenContent avoidsKeyboard>
           <FileTreeBrowser
             key={JSON.stringify([environmentId, directoryPath])}
             revealSelection={entriesQuery.revealSelection}

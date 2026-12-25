@@ -12,7 +12,7 @@ interface Move extends Pointer {
 const pressedPens = new Set<number>();
 
 /** Records pen contacts in a document; a thread pop-out's must be tracked as well as this page's. */
-function trackPenPresses(doc: Document) {
+export function trackPenPresses(doc: Document) {
   const lift = (event: PointerEvent) => pressedPens.delete(event.pointerId);
   doc.addEventListener(
     "pointerdown",

@@ -70,6 +70,7 @@ import { isIosSplitSpaceSidebarDock } from "../apps/space/spaceSplitLayout";
 import { WORKSPACE_PANEL_GUTTER } from "../../lib/designTokens";
 import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { setNativelyPoppingWorkspaceRoute } from "./workspace/workspace-detail-selection";
+import { threadSelectionDeferral } from "./deferred-navigation";
 import { useCollapsedSplitColumn } from "./useCollapsedSplitColumn";
 import { useDeviceType, useNativeLayoutMetrics } from "../../native/native-layout-metrics";
 
@@ -324,20 +325,41 @@ function WorkspaceColumns(
   // bottega: iPad and portrait Duo place New chat in the workspace dock instead of the detail bar.
   const detailCompose = useIosColumnDetailCompose(compose);
   // bottega: Keep shared inspector content mounted only in the active tab so hidden tabs do not steal pooled WebViews.
-  const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
+  const tabActivity = use(NativeWorkspaceTabActivityContext);
+  const tabActive = tabActivity?.active ?? true;
+  // Animating a detail change during prewarm can leave the columns at their pre-rotation size.
+  const headerOnly = tabActivity?.headerOnly === true;
   // bottega: Mounting on first selection should show the tab's remembered pages in place.
   const [initialDetailKeys] = useState(() => new Set(props.detail.map((route) => route.key)));
   const inspector = use(NativeWorkspaceInspectorContext);
-  // bottega: Scope shared inspector state to the active tab so hidden tabs cannot claim pooled WebViews or hide the inspector.
-  const inspectorVisible = tabActive && inspector.visible;
+  const activeDetailKey = props.detail.at(-1)?.key;
+  // Every retained tab has its own split, and a column opened in a hidden one can stay open. The
+  // page that registers an inspector is on top, and its tab keeps it until another page registers:
+  // that happens after a push or pop commits, and letting go in between would close the column.
+  const [owned, setOwned] = useState<{ tabActive: boolean; routeKey: string | undefined }>({
+    tabActive,
+    routeKey: undefined,
+  });
+  let ownedRouteKey = owned.routeKey;
+  if (activeDetailKey !== undefined && activeDetailKey === inspector.routeKey)
+    ownedRouteKey = activeDetailKey;
+  // A tab reopens on its own page, which may not be the one it owned.
+  else if (tabActive && !owned.tabActive) ownedRouteKey = undefined;
+  if (owned.tabActive !== tabActive || owned.routeKey !== ownedRouteKey)
+    setOwned({ tabActive, routeKey: ownedRouteKey });
+  // bottega: Scope shared inspector state to the active tab and owning route so hidden tabs cannot claim pooled WebViews or hide the inspector.
+  const showInspector =
+    tabActive &&
+    inspector.visible &&
+    ownedRouteKey !== undefined &&
+    ownedRouteKey === inspector.routeKey;
   // bottega: Release only transient screens so Files and Git keep their local state.
   const inspectorContent = tabActive
-    ? iosInspectorContent(inspector.content, inspectorVisible)
+    ? iosInspectorContent(inspector.content, showInspector)
     : undefined;
   const hideInspector = () => {
-    if (inspectorVisible) toggleAuxiliaryPane();
+    if (showInspector) toggleAuxiliaryPane();
   };
-  const activeDetailKey = props.detail.at(-1)?.key;
   const compactColumn = activeDetailKey ? "secondary" : "primary";
   const hostRef = useRef<SplitHostCommands>(null);
   const { followAppearance, onCollapse, onExpand } = useCollapsedSplitColumn({
@@ -390,7 +412,7 @@ function WorkspaceColumns(
   if (!primary) return null;
   // bottega: Treat the Threads inspector column as a flush workspace panel joined to the middle column.
   const inspectorWorkspacePanel = !settingsOpen && selectedTab === "threads";
-  const inspectorJoined = inspectorWorkspacePanel && inspectorVisible;
+  const inspectorJoined = inspectorWorkspacePanel && showInspector;
   const primaryColumnWidth = nativeSidebarColumnWidth(layout);
   return (
     <Split.Host
@@ -413,7 +435,7 @@ function WorkspaceColumns(
             ([...NAVIGATION_TAB_ORDER, "space"] as const).find((candidate) =>
               workspaceTabs?.isTabActive(candidate),
             );
-        openWorkspaceTab(tab ?? "threads", { columns: true });
+        openWorkspaceTab(tab ?? "threads", { columns: true, keepPages: true });
       }}
       preferredDisplayMode={sidebarDisplayMode(
         // UIKit expands before JS receives the new width, so keep the expanded preference ready.
@@ -429,7 +451,7 @@ function WorkspaceColumns(
       displayModeButtonVisibility="never"
       presentsWithGesture
       // bottega: Only show the shared inspector column on the active workspace tab.
-      showInspector={inspectorVisible}
+      showInspector={showInspector}
       onInspectorHide={hideInspector}
       columnMetrics={{
         minimumPrimaryColumnWidth: layout.variant === "medium" ? primaryColumnWidth : 280,
@@ -513,7 +535,7 @@ function WorkspaceColumns(
                 attached={props.detail.some((current) => current.key === route.key)}
                 isTopDetail={route.key === activeDetailKey}
                 // bottega: Only pages pushed after the tab opens animate.
-                animatesPush={!initialDetailKeys.has(route.key)}
+                animatesPush={!headerOnly && !initialDetailKeys.has(route.key)}
                 inspectorJoined={inspectorJoined}
                 onDismiss={handleNativeDismiss}
                 onAppearance={followAppearance}
@@ -530,7 +552,7 @@ function WorkspaceColumns(
         workspacePanel={inspectorWorkspacePanel}
         onClose={hideInspector}
         overlay={
-          inspectorVisible ? (
+          showInspector ? (
             <GestureHandlerRootView
               style={[StyleSheet.absoluteFill, { zIndex: 100 }]}
               pointerEvents="box-none"
@@ -567,6 +589,16 @@ function WorkspaceColumns(
       />
     </Split.Host>
   );
+}
+
+/**
+ * Native Back takes a card off UIKit's stack when the pop starts. A selection that mounts before
+ * the pop ends makes react-native-screens drop Home in that card's place, leaving the selection
+ * with no Back, so thread selection waits until UIKit finishes or cancels the pop.
+ */
+function followNativeCardPop(key: string | null) {
+  setNativelyPoppingWorkspaceRoute(key);
+  threadSelectionDeferral.hold(key !== null);
 }
 
 function WorkspaceStackView(props: ViewProps & { readonly nativeColumns: boolean }) {
@@ -649,7 +681,7 @@ function WorkspaceStackView(props: ViewProps & { readonly nativeColumns: boolean
             <V5CardStackView
               {...props}
               onRootVisibilityChange={dock.onRootVisibilityChange}
-              onNativePopChange={setNativelyPoppingWorkspaceRoute}
+              onNativePopChange={followNativeCardPop}
               descriptors={slotDescriptors}
               state={{
                 ...props.state,

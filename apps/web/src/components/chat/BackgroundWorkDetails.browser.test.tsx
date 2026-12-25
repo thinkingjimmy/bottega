@@ -19,6 +19,7 @@ vi.mock(import("./CommandOutputPanel"), () => ({
 import { render } from "../../../test/render";
 // bottega: Drive the same background work control that ChatView mounts.
 import { BackgroundWorkBar } from "~/bottega/composer/backgroundWork/BackgroundWorkBar";
+import { ThreadNow } from "./ThreadNow";
 
 it("shows the scope of Stop and expands details inline", async () => {
   const onStop = vi.fn(async () => undefined);
@@ -122,4 +123,73 @@ it("offers to open a subagent running in a linked environment inline", async () 
   await expect.element(details.getByRole("button", { name: "Open subagent" })).toBeVisible();
   await trigger.click();
   await expect.element(details).not.toBeInTheDocument();
+});
+
+it("shows Waiting for an awaited command in background work details while its turn item runs", async () => {
+  const commandItemId = TurnItemId.make("awaited-cmd-1");
+  await using screen = await render(
+    <BackgroundWorkBar
+      environmentId={EnvironmentId.make("test")}
+      threadId={ThreadId.make("thread")}
+      tasks={[
+        {
+          taskId: "awaited-cmd",
+          itemId: commandItemId,
+          kind: "command",
+          command: "sleep 600 && echo done",
+          awaited: true,
+        },
+      ]}
+      turnItems={[
+        {
+          id: commandItemId,
+          threadId: ThreadId.make("thread"),
+          runId: null,
+          nodeId: null,
+          providerThreadId: null,
+          providerTurnId: null,
+          nativeItemRef: null,
+          parentItemId: null,
+          ordinal: 1,
+          status: "running",
+          title: null,
+          startedAt: DateTime.makeUnsafe("2026-11-09T00:00:00Z"),
+          completedAt: null,
+          updatedAt: DateTime.makeUnsafe("2026-11-09T00:00:00Z"),
+          type: "command_execution",
+          input: "sleep 600 && echo done",
+        },
+      ]}
+      stopDisabled={false}
+      stopping={false}
+      onStop={async () => undefined}
+      onOpenThread={() => undefined}
+    />,
+  );
+  await screen.getByRole("button", { name: /Show details for/ }).click();
+  const details = page.getByRole("region", { name: "Background work" });
+  await expect.element(details.getByText("Waiting", { exact: true })).toBeVisible();
+  await expect.element(details.getByText("Command output stream")).toBeVisible();
+});
+
+it("keeps the ticking timer out of the alert that says a task waits on you", async () => {
+  await using _screen = await render(
+    <ThreadNow
+      work={null}
+      goal={null}
+      attention={{
+        id: "waiting-on-you",
+        icon: <span aria-hidden="true" />,
+        title: "Waiting on you · Wait for sign-in",
+        actions: <span>5s</span>,
+      }}
+    />,
+  );
+  await expect
+    .element(page.getByRole("alert").getByText("Waiting on you", { exact: false }))
+    .toBeVisible();
+  const timer = page.getByText(/^\d.*[dhms]$/);
+  await expect.element(timer).toBeVisible();
+  // Every tick inside an alert is announced again.
+  expect(timer.element().closest("[aria-live], [role]")?.getAttribute("role")).not.toBe("alert");
 });

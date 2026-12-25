@@ -6,6 +6,7 @@
  */
 
 import { T, Var, msg, useGT, useMessages, type Msg } from "gt-react";
+import { textDirection } from "~/textDirection";
 import { runStopReasonLabel } from "@t3tools/client-runtime/contract-labels";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { AgentElapsed } from "./AgentElapsed";
@@ -17,9 +18,14 @@ import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSid
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { useAtomValue } from "@effect/atom-react";
+import * as Atom from "effect/reactivity/Atom";
 import { scopeThreadRef, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { environmentThreadDetails } from "../../state/threads";
-import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
+import {
+  EMPTY_SERVER_PROVIDERS,
+  providersIgnoringCheckedAtAtom,
+  serverEnvironment,
+} from "../../state/server";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import ChatMarkdown from "../ChatMarkdown";
 import { sliceThoughtPreviewSource } from "./TimelineWorkEntryRow.logic";
@@ -170,7 +176,10 @@ export function V2LifecycleRow(props: {
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/60">
             <MessageSquareIcon className="size-4 text-secondary-label" aria-hidden />
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">
+          <span
+            className="min-w-0 flex-1 truncate text-sm font-medium"
+            dir={item.title ? textDirection(item.title) : undefined}
+          >
             {item.title ?? gt`Created thread`}
           </span>
           <Button
@@ -296,7 +305,9 @@ function SubagentAvatar({
     <span
       aria-hidden
       className={cn(
-        "relative inline-flex size-6 shrink-0 items-center justify-center",
+        "relative inline-flex shrink-0 items-center justify-center",
+        // The inset keeps the logo where a centered 16px icon sits in the 24px timeline column.
+        plain && showBadge ? "h-6 min-w-6 pl-1" : "size-6",
         !plain && "rounded-full border border-border/70 bg-muted ring-2 ring-background",
         // Room for the account tab, so the next stacked avatar does not cover it.
         driver && showBadge && !plain && "mr-5",
@@ -309,10 +320,9 @@ function SubagentAvatar({
           accentColor={accentColor}
           acpRegistryIconUrl={iconUrl}
           showBadge={showBadge}
-          badgePlacement={plain ? "overlap" : "corner"}
+          badgePlacement={plain ? "inline" : "corner"}
           size="compact"
-          // A work row clips its icon to 1.5rem, and the tab would end 0.0625rem past that.
-          className={cn("z-auto", plain && showBadge && "right-0.25 whitespace-nowrap")}
+          className="z-auto"
           iconClassName={plain ? "size-4" : "size-3.5"}
           indicatorBackground={plain ? "var(--background)" : "var(--card)"}
         />
@@ -349,16 +359,15 @@ export function EnvironmentSubagentAvatar({
   plain?: boolean | undefined;
 }) {
   const providerEnvironmentId = remote?.environmentId ?? environmentId;
-  const providersAtom = serverEnvironment.providersValueAtom(providerEnvironmentId);
+  const providersAtom = providersIgnoringCheckedAtAtom(providerEnvironmentId);
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(providerEnvironmentId));
-  const entries = (providers: ReadonlyArray<ServerProvider> | null | undefined) => {
-    const derived = deriveProviderInstanceEntries(providers ?? []);
+  const entries = (providers: ReadonlyArray<ServerProvider>) => {
+    const derived = deriveProviderInstanceEntries(providers);
     return settings ? brandProviderInstanceEntries(derived, settings) : derived;
   };
   const providerDriver = useAtomValue(
     providersAtom,
-    (providers) =>
-      providers?.find((provider) => provider.instanceId === providerInstanceId)?.driver,
+    (providers) => providers.find((provider) => provider.instanceId === providerInstanceId)?.driver,
   );
   const displayName = useAtomValue(
     providersAtom,
@@ -381,7 +390,7 @@ export function EnvironmentSubagentAvatar({
   const iconUrl = useAtomValue(
     providersAtom,
     (providers) =>
-      providers?.find((provider) => provider.instanceId === providerInstanceId)?.iconUrl,
+      providers.find((provider) => provider.instanceId === providerInstanceId)?.iconUrl,
   );
   return (
     <SubagentAvatar
@@ -551,16 +560,21 @@ function SubagentTimelineLink(props: {
     ),
     label: (
       <span className="flex min-w-0 items-baseline gap-2">
-        <span className="min-w-0 truncate font-medium text-foreground">{props.title}</span>
+        <span
+          className="min-w-0 truncate font-medium text-foreground"
+          dir={textDirection(props.title)}
+        >
+          {props.title}
+        </span>
         {remote !== undefined ? (
           <span className="max-w-1/3 truncate text-muted-foreground">
             {gt`on ${{ environment: remote.label }}`}
           </span>
         ) : null}
         {attention ? (
-          <span className="shrink-0 text-xs text-warning">{attention}</span>
+          <span className="shrink-0 text-xs text-warning-foreground">{attention}</span>
         ) : detail !== null && detail !== props.title && detail !== statusLabel ? (
-          <span className={cn("min-w-0 flex-1 truncate", failed && "text-destructive")}>
+          <span className={cn("min-w-0 flex-1 truncate", failed && "text-destructive-foreground")}>
             {detail.includes("/") && !detail.includes(" ") ? (
               <MiddleTruncate value={detail} showTitle={false} className="flex" />
             ) : (
@@ -586,7 +600,7 @@ function SubagentTimelineLink(props: {
       <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground tabular-nums">
         {props.event ? (
           <>
-            <span className={cn(failed && "text-destructive")}>{statusLabel}</span>
+            <span className={cn(failed && "text-destructive-foreground")}>{statusLabel}</span>
             {props.event.timestamp}
           </>
         ) : (
@@ -651,10 +665,9 @@ function SubagentTimelineTooltip(
 ) {
   const environmentId = props.parentRef.environmentId;
   // Read providers only in the open popup to avoid per-row subscriptions.
-  const providers =
-    useAtomValue(
-      serverEnvironment.providersValueAtom(props.remote?.environmentId ?? environmentId),
-    ) ?? EMPTY_SERVER_PROVIDERS;
+  const providers = useAtomValue(
+    providersIgnoringCheckedAtAtom(props.remote?.environmentId ?? environmentId),
+  );
   const parent = useThreadShell(props.parentRef)?.source;
   const childRef = props.threadId
     ? scopeThreadRef(environmentId, props.threadId)
@@ -662,6 +675,10 @@ function SubagentTimelineTooltip(
       ? scopeThreadRef(props.remote.environmentId, props.remote.threadId)
       : null;
   const child = useThreadShell(childRef)?.source;
+  const modelSelection =
+    props.modelSelection ??
+    (props.origin === "app_owned" && !props.model?.trim() ? child?.modelSelection : undefined);
+  const providerInstanceId = modelSelection?.instanceId ?? props.providerInstanceId;
   const parentProject = useProject(
     parent ? scopeProjectRef(environmentId, parent.projectId) : null,
   );
@@ -672,10 +689,10 @@ function SubagentTimelineTooltip(
     <SubagentTooltipContent
       title={formatSubagentDisplayTitle(child?.title ?? props.title)}
       model={props.model}
-      providerInstanceId={props.providerInstanceId}
+      providerInstanceId={providerInstanceId}
       origin={props.origin}
-      modelSelection={props.modelSelection}
-      provider={providers.find((provider) => provider.instanceId === props.providerInstanceId)}
+      modelSelection={modelSelection}
+      provider={providers.find((provider) => provider.instanceId === providerInstanceId)}
       providers={providers}
       driver={props.remote === undefined ? props.driver : undefined}
       elapsed={props.elapsed}
@@ -698,8 +715,7 @@ function EnvironmentHandoffRow({
   readonly endpoints: HandoffEndpoints;
   readonly failed: boolean;
 }) {
-  const providers =
-    useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
+  const providers = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
   return <HandoffRow {...props} environmentId={environmentId} providers={providers} />;
 }
 
@@ -709,15 +725,18 @@ export function FreshSessionRow() {
   return <TimelineSystemDivider label={gt`New session`} icon={EraserIcon} />;
 }
 
+const noSwitchProviders = Atom.make(EMPTY_SERVER_PROVIDERS);
+
 /** A same-harness model or effort change. Shows only what changed. */
-export function ModelSwitchRow(props: {
-  readonly environmentId: EnvironmentId;
-  readonly modelSwitch: OrchestrationV2ModelSwitch;
-}) {
-  const providers =
-    useAtomValue(serverEnvironment.providersValueAtom(props.environmentId)) ??
-    EMPTY_SERVER_PROVIDERS;
-  const change = resolveModelSwitchChange(props.modelSwitch, providers);
+export function useModelSwitchNote(
+  environmentId: EnvironmentId,
+  modelSwitch: OrchestrationV2ModelSwitch | undefined,
+) {
+  const providers = useAtomValue(
+    modelSwitch ? providersIgnoringCheckedAtAtom(environmentId) : noSwitchProviders,
+  );
+  if (!modelSwitch) return null;
+  const change = resolveModelSwitchChange(modelSwitch, providers);
   if (change === null) return null;
   // bottega: Keep each model or effort label paired with its provider icon.
   const renderEndpoint = (selection: ModelSelection, effort: string | undefined) => {
@@ -741,17 +760,13 @@ export function ModelSwitchRow(props: {
       </span>
     );
   };
-  const { from, to } = props.modelSwitch;
+  const { from, to } = modelSwitch;
   return (
-    <TimelineSystemDivider
-      label={
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          {renderEndpoint(from, change.effort?.from)}
-          <span className="shrink-0">{" → "}</span>
-          {renderEndpoint(to, change.effort?.to)}
-        </span>
-      }
-    />
+    <span className="inline-flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-end text-xs text-muted-foreground">
+      {renderEndpoint(from, change.effort?.from)}
+      <span className="shrink-0">{" → "}</span>
+      {renderEndpoint(to, change.effort?.to)}
+    </span>
   );
 }
 
@@ -782,10 +797,10 @@ export function HandoffRow(props: {
     <TimelineSystemDivider
       label={props.pending ? gt`Context handoff pending` : gt`Context handoff`}
       icon={ArrowRightLeftIcon}
-      showDetailSeparator={false}
+      centerDetail
       tone={props.failed ? "danger" : "neutral"}
       detail={
-        <span className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5">
+        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5">
           {fromEndpoints.map((endpoint, index) => (
             <span
               key={`${endpoint.instanceId}:${endpoint.model ?? ""}`}
@@ -803,10 +818,12 @@ export function HandoffRow(props: {
               ) : null}
             </span>
           ))}
-          {fromEndpoints.length > 0 ? (
-            <ArrowRightIcon aria-hidden="true" className="size-3 shrink-0" />
-          ) : null}
-          <HandoffEndpoint entries={entries} instanceId={to.instanceId} model={to.model} />
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            {fromEndpoints.length > 0 ? (
+              <ArrowRightIcon aria-hidden="true" className="size-3 shrink-0" />
+            ) : null}
+            <HandoffEndpoint entries={entries} instanceId={to.instanceId} model={to.model} />
+          </span>
         </span>
       }
     />
@@ -849,11 +866,10 @@ function HandoffEndpoint(props: {
             acpRegistryIconUrl={entry?.acpRegistryIconUrl}
             showBadge={showBadge}
             size="compact"
-            iconClassName={cn(showBadge && "opacity-60")}
             indicatorBackground="var(--background)"
           />
           <span
-            className={cn("truncate font-medium", labelColor.className)}
+            className={cn("min-w-0 wrap-anywhere font-medium", labelColor.className)}
             style={labelColor.style}
           >
             {label}

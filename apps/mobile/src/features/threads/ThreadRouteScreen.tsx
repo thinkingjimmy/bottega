@@ -6,6 +6,7 @@
  */
 
 // bottega: Apply the shared feature policy to mobile entry points.
+import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Dialog from "../../components/ui/Dialog";
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
@@ -15,6 +16,7 @@ import { useRememberThreadProject } from "./useRememberThreadProject";
 import { useOpenPullRequest } from "../../native/useOpenPullRequest";
 import { makeTurnCommandMetadata } from "../../lib/commandMetadata";
 import { buildProjectThreadStartTurnInput } from "../../lib/projectThreadStartTurn";
+import { armAgentAwarenessLiveActivityForLocalWork } from "../agent-awareness/remoteRegistration";
 import { useWorktreeSetup } from "./use-worktree-setup";
 import { worktreeSetupAgentStarted } from "@t3tools/client-runtime/worktree-setup";
 import { AppBar } from "../../components/ui/AppBar";
@@ -1235,10 +1237,18 @@ function ThreadRouteContent(
       startTurn: continueThreadRun,
       resumeQueue: resumeThreadQueue,
     });
-    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      const error = squashAtomCommandFailure(result);
-      Dialog.alert(gt`Could not resume thread`, errorDisplayMessage(error, m) ?? gt`Try again.`);
+    if (result._tag === "Failure") {
+      if (!isAtomCommandInterrupted(result)) {
+        const error = squashAtomCommandFailure(result);
+        Dialog.alert(gt`Could not resume thread`, errorDisplayMessage(error, m) ?? gt`Try again.`);
+      }
+      return;
     }
+    armAgentAwarenessLiveActivityForLocalWork({
+      environmentId: selectedThread.environmentId,
+      threadTitle: selectedThread.title,
+      projectTitle: selectedEnvironmentConnection?.environmentLabel ?? BOTTEGA_NAME,
+    });
   };
 
   const handleOpenTerminal = (nextTerminalId?: string | null) => {
@@ -1515,6 +1525,11 @@ function ThreadRouteContent(
     });
     localResendBusy.current = false;
     if (launched._tag !== "Success") return;
+    armAgentAwarenessLiveActivityForLocalWork({
+      environmentId: selectedThread.environmentId,
+      threadTitle: selectedThread.title,
+      projectTitle: selectedEnvironmentConnection?.environmentLabel ?? BOTTEGA_NAME,
+    });
     navigation.dispatch(
       StackActions.replace("Thread", {
         environmentId: String(selectedThread.environmentId),

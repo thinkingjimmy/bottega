@@ -16,7 +16,7 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { createBrowserHistory, createHashHistory } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { scratchProjectDefaultLabel } from "@t3tools/client-runtime/state/scratch-project-title";
-import { getMessages, onLocaleChange } from "gt-react";
+import { getMessages, msg, onLocaleChange } from "gt-react";
 
 import { applyAppearanceContrast } from "./appearanceContrast";
 import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "./appearanceFonts";
@@ -56,6 +56,7 @@ import { startThemeBackground } from "./themeBackground";
 import { readLocalStorageValue, subscribeLocalStorageKey } from "./hooks/useLocalStorage";
 import { startHostEnvironmentLookup } from "./state/primaryEnvironment";
 import {
+  ensureClientSettingsHydrated,
   getClientSettings,
   isClientSettingsHydrated,
   subscribeClientSettingsHydration,
@@ -72,6 +73,7 @@ import {
   syncDocumentElectronPlatformClasses,
   syncDocumentWindowControlsOverlayClass,
 } from "./lib/windowControlsOverlay";
+import { isLocalEnvironmentDisabled } from "./localEnvironment";
 import { startProviderAuthDelivery } from "./providerAuthDelivery";
 import { getRouter, type AppRouter } from "./router";
 import { useThreadPopoutStore } from "./threadPopoutStore";
@@ -126,8 +128,10 @@ function startClientAppearance(): void {
       root.style.setProperty("--glass-opacity", `${settings.glassOpacity}%`);
       if (settings.glassOpacity === 100) {
         root.style.setProperty("--glass-blur", "0px");
+        root.style.setProperty("--glass-backdrop-filter", "none");
       } else {
         root.style.removeProperty("--glass-blur");
+        root.style.removeProperty("--glass-backdrop-filter");
       }
     }
     if (
@@ -327,6 +331,17 @@ export function startAppServices(): AppRouter {
 
   startClientAppearance();
   startI18n();
+  if (isElectron && !isLocalEnvironmentDisabled()) {
+    const writeConnectionLabel = async () => {
+      await whenLocaleReady();
+      const panel = document.getElementById("boot-shell-progress");
+      if (!panel) return;
+      const m = await getMessages();
+      panel.dataset.connecting = m(msg("Connecting to environment"));
+    };
+    void writeConnectionLabel();
+    void ensureClientSettingsHydrated().then(writeConnectionLabel, () => undefined);
+  }
   startHostEnvironmentLookup();
   startEnvironmentThemeRepaint();
   startThemeBackground();

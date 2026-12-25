@@ -873,7 +873,8 @@ export const SidebarUsageEntry = memo(function SidebarUsageEntry({
 
   if (usageStyle === "button" || (entries.length === 0 && pendingPrompts.length === 0)) {
     return (
-      <SidebarMenuItem className="shrink-0">
+      // Shrinks only when the footer row runs out of room.
+      <SidebarMenuItem className="min-w-0 *:max-w-full">
         <Tooltip>
           <TooltipTrigger
             render={

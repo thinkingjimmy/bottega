@@ -78,8 +78,13 @@ import {
   resolveExternalServerUrl,
 } from "~/browser/browserTargetResolver";
 import { environmentCatalog } from "~/connection/catalog";
+import { isElectron } from "~/env";
 import { useEnvironmentSupportsServerBrowser } from "~/state/entities";
-import { useEnvironmentHttpBaseUrl, usePrimaryEnvironmentId } from "~/state/environments";
+import {
+  useEnvironmentHttpBaseUrl,
+  useEnvironmentMachine,
+  usePrimaryEnvironmentId,
+} from "~/state/environments";
 import { previewEnvironment } from "~/state/preview";
 import { usePreviewStreamAccess } from "~/state/previewStream";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -94,6 +99,7 @@ import { primaryServerKeybindingsAtom } from "~/state/server";
 import { PreviewAnnotationSpeech } from "./PreviewAnnotationSpeech";
 import { previewBridge } from "./previewBridge";
 import { subscribePreviewAction } from "./previewActionBus";
+import { isHiddenFromPanel } from "./agentOpenedPreviews";
 import { closePreviewSession } from "./closePreviewSession";
 import { openPreviewSession } from "./openPreviewSession";
 import { showPreviewPopup } from "./showPreviewPopup";
@@ -111,10 +117,12 @@ import { isBrowserSettingsReadError } from "~/browser/openFileInPreview";
 import { PreviewFileNotShown, PreviewUnreachable } from "./PreviewUnreachable";
 import type { MessageResolver } from "~/i18n/messages";
 import { revealInFileExplorerLabel } from "./fileExplorerLabel";
+import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
 import { BrowserSurfaceSlot } from "~/browser/BrowserSurfaceSlot";
 import { toggleDesktopTabDevTools } from "~/browser/desktopTabLifetime";
 import {
   alternatePreviewRuntime,
+  rendersServerTabNatively,
   useDesktopLoadsLoopback,
   useRendersServerTabNatively,
 } from "~/browser/previewRuntime";
@@ -351,6 +359,39 @@ export function PreviewView({
   // IPC interprets undefined profile ids as all profiles.
   const activeProfileId = snapshot?.profileId ?? DEFAULT_BROWSER_PROFILE_ID;
   const activeProfileName = previewProfileName(browserDefaults.profiles, activeProfileId, messages);
+  // Desktop and server browsers keep separate cookies under the same profile name.
+  // Only the desktop app can show both.
+  const hasTabInOtherBrowser =
+    isElectron &&
+    snapshot !== null &&
+    Object.values(previewState.sessions).some(
+      (session) =>
+        !isHiddenFromPanel(session, previewState.closingTabIds) &&
+        isServerTab !==
+          (session.runtime === "server" &&
+            !rendersServerTabNatively(threadRef.environmentId, primaryEnvironmentId, session)),
+    );
+  const environmentMachine = useEnvironmentMachine(threadRef.environmentId);
+  const serverBrowserName =
+    (threadRef.environmentId === primaryEnvironmentId ? null : environmentLabel) ??
+    messages(msg("Server"));
+  const profileLocation =
+    !isElectron || snapshot === null
+      ? null
+      : isServerTab
+        ? serverBrowserName
+        : messages(msg("Desktop app"));
+  const profileLabel = (
+    <>
+      <bdi>{activeProfileName}</bdi>
+      {profileLocation === null ? null : (
+        <>
+          {" · "}
+          <bdi>{profileLocation}</bdi>
+        </>
+      )}
+    </>
+  );
   const panelRect = useBrowserSurfaceStore((state) =>
     runtimeTabId ? (state.byTabId[runtimeTabId]?.rect ?? null) : null,
   );
@@ -1125,7 +1166,7 @@ export function PreviewView({
             tabId && (isServerTab || previewBridge) ? handlePictureInPicture : undefined
           }
           pictureInPictureDisabled={
-            isUnreachable || (!isServerTab && !desktopOverlay?.hasWebContents)
+            showEmptyState || isUnreachable || (!isServerTab && !desktopOverlay?.hasWebContents)
           }
           onPickElement={previewBridge && tabId && !isServerTab ? handlePickElement : undefined}
           pickActive={pickActive}
@@ -1137,10 +1178,20 @@ export function PreviewView({
           }
           // bottega: Describe the active profile within the navigation bar.
           profile={
-            activeProfileId !== browserDefaults.profileId
+            activeProfileId !== browserDefaults.profileId || hasTabInOtherBrowser
               ? {
                   name: activeProfileName,
+                  label: profileLabel,
+                  location: profileLocation,
                   incognito: activeProfileId === INCOGNITO_BROWSER_PROFILE_ID,
+                  badgeIcon:
+                    isElectron && isServerTab ? (
+                      <EnvironmentMachineIcon
+                        aria-hidden
+                        className="size-3.5 shrink-0"
+                        kind={environmentMachine}
+                      />
+                    ) : null,
                 }
               : undefined
           }
@@ -1155,7 +1206,7 @@ export function PreviewView({
                 {...(moveTarget
                   ? { move: { label: moveLabel, onMove: () => void handleMoveTab() } }
                   : {})}
-                profileName={activeProfileName}
+                profileLabel={profileLabel}
                 findShortcutLabel={shortcutLabelForCommand(keybindings, "preview.find", {
                   context: { previewFocus: true },
                 })}

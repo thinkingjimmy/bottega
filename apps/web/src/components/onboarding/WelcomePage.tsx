@@ -20,7 +20,9 @@ import {
 import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
 import { ProviderDriverKind, withProviderUsageAccess } from "@t3tools/contracts/providerInstance";
 import { Link, useBlocker } from "@tanstack/react-router";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Atom from "effect/reactivity/Atom";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -105,11 +107,15 @@ import {
   welcomeImportSelectionKey,
 } from "../../onboarding/welcomeState";
 import { waitForProject } from "../../state/entities";
-import { useEnvironment, useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
+import {
+  useEnvironment,
+  useEnvironmentIdentities,
+  usePrimaryEnvironmentId,
+} from "../../state/environments";
 import { useEnvironmentStateHeldFor } from "../../hooks/useEnvironmentDisconnectDelay";
 import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
 import { useProjectScans } from "../../onboarding/useProjectScans";
-import { serverEnvironment } from "../../state/server";
+import { environmentProvidersIgnoringCheckedAtAtom, serverEnvironment } from "../../state/server";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { getProviderSummary } from "../settings/providerStatus";
@@ -136,13 +142,16 @@ import { cn } from "../../lib/utils";
 export function WelcomePage({
   environmentId,
   onDone,
+  onCancel,
   reviewProjects = false,
 }: {
   readonly environmentId: EnvironmentId;
   readonly onDone: (projectRef?: ScopedProjectRef, firstApp?: boolean) => void | Promise<void>;
+  // Leaves without importing or finishing setup, such as back to Settings.
+  readonly onCancel?: (() => void) | undefined;
   readonly reviewProjects?: boolean;
 }) {
-  const { environments } = useEnvironments();
+  const environments = useEnvironmentIdentities();
   const gt = useGT();
   const label =
     environments.find((environment) => environment.environmentId === environmentId)?.label ??
@@ -264,6 +273,19 @@ export function WelcomePage({
     }
     void projectImport.importSelected();
   };
+  const cancelable = onCancel !== undefined;
+  const cancel = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    if (isImporting || holdPageRef.current) return;
+    onCancel?.();
+  });
+  // On window so popups and the sign-in terminal, which handle Escape on document, go first.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for Escape anywhere on the page, including with nothing focused
+  useEffect(() => {
+    if (!cancelable) return;
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [cancelable]);
 
   // bottega: Agents first, then projects while there is history to import.
   const [chosenStep, setChosenStep] = useState<OnboardingStep>(() =>
@@ -322,6 +344,12 @@ export function WelcomePage({
     scan.error !== null &&
     projectImport.candidates.length === 0 &&
     !scan.isPending;
+  const backButton =
+    onCancel === undefined ? null : (
+      <Button variant="ghost-muted" className="-ml-3" disabled={isImporting} onClick={onCancel}>
+        <T context="verb, leaves without importing">Back</T>
+      </Button>
+    );
   const startWithoutImporting = (
     <Button variant="ghost-muted" className="-ml-3" disabled={isImporting} onClick={start}>
       <T>Start without importing</T>
@@ -381,20 +409,21 @@ export function WelcomePage({
             ),
             actions: (
               <>
-                {agentReady ? null : (
-                  <Button
-                    variant="ghost-muted"
-                    className="-ml-3"
-                    disabled={isImporting}
-                    onClick={advance}
-                  >
-                    {hasProjectsStep ? (
-                      gt`Continue without an agent`
-                    ) : (
-                      <T>Start without an agent</T>
-                    )}
-                  </Button>
-                )}
+                {backButton ??
+                  (agentReady ? null : (
+                    <Button
+                      variant="ghost-muted"
+                      className="-ml-3"
+                      disabled={isImporting}
+                      onClick={advance}
+                    >
+                      {hasProjectsStep ? (
+                        gt`Continue without an agent`
+                      ) : (
+                        <T>Start without an agent</T>
+                      )}
+                    </Button>
+                  ))}
                 <span className="flex-1" />
                 <Button
                   variant={firstApp ? "outline" : "default"}
@@ -431,7 +460,7 @@ export function WelcomePage({
             // bottega: No Back. Skipping the import is the quiet action on the left.
             actions: !scanRequested ? (
               <>
-                {startWithoutImporting}
+                {backButton ?? startWithoutImporting}
                 <span className="flex-1" />
                 <Button
                   className="whitespace-nowrap"
@@ -444,7 +473,7 @@ export function WelcomePage({
               </>
             ) : scanFailedEmpty ? (
               <>
-                {startWithoutImporting}
+                {backButton ?? startWithoutImporting}
                 <span className="flex-1" />
                 <Button disabled={isImporting} onClick={scan.refresh}>
                   {gt`Try again`}
@@ -452,6 +481,7 @@ export function WelcomePage({
               </>
             ) : (
               <>
+                {backButton}
                 <span className="flex-1" />
                 <Button
                   variant={firstApp ? "outline" : "default"}
@@ -533,10 +563,41 @@ function RowIcon({
   );
 }
 
+// bottega: Keep cwd and keybindings alongside upstream's welcome config slice for guided agent terminals.
+type WelcomeServerConfig = Pick<
+  ServerConfig,
+  "cwd" | "environment" | "keybindings" | "managedPolicy" | "settings"
+>;
+
+const welcomeServerConfigAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get): WelcomeServerConfig | null => {
+    const config = get(serverEnvironment.configValueAtom(environmentId));
+    if (config === null) return null;
+    const previous = Option.getOrNull(get.self<WelcomeServerConfig | null>());
+    if (
+      previous !== null &&
+      previous.cwd === config.cwd &&
+      previous.environment === config.environment &&
+      previous.keybindings === config.keybindings &&
+      previous.managedPolicy === config.managedPolicy &&
+      previous.settings === config.settings
+    ) {
+      return previous;
+    }
+    return {
+      cwd: config.cwd,
+      environment: config.environment,
+      keybindings: config.keybindings,
+      settings: config.settings,
+      ...(config.managedPolicy !== undefined ? { managedPolicy: config.managedPolicy } : {}),
+    };
+  }).pipe(Atom.withLabel(`web-welcome-server-config:${environmentId}`)),
+);
+
 // Shared by the page (to enable Start) and the agents section, so both agree on what is ready.
 function useWelcomeAgents(environmentId: EnvironmentId) {
-  const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
-  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const providers = useAtomValue(environmentProvidersIgnoringCheckedAtAtom(environmentId));
+  const serverConfig = useAtomValue(welcomeServerConfigAtom(environmentId));
   const managedPolicy = serverConfig?.managedPolicy;
   return {
     providers,
@@ -1077,7 +1138,7 @@ function agentTerminal(
   environmentId: EnvironmentId,
   provider: ServerProvider,
   action: AgentAction,
-  serverConfig: ServerConfig,
+  serverConfig: WelcomeServerConfig,
 ): AgentSetupTerminal | undefined {
   if (!isTerminalDriver(provider.driver)) return undefined;
   const os = serverConfig.environment.platform.os;
@@ -1302,7 +1363,7 @@ function OnboardingCodexSetup({
 }: {
   readonly environmentId: EnvironmentId;
   readonly provider: ServerProvider;
-  readonly serverConfig: ServerConfig;
+  readonly serverConfig: WelcomeServerConfig;
   readonly autoStart?: boolean | undefined;
   readonly onAutoStartConsumed?: (() => void) | undefined;
   // True asks for guided setup or the CLI's terminal once Codex has checked the CLI.

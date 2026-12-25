@@ -193,8 +193,8 @@ import {
   ThreadSearchPullRequestNumber,
 } from "../ThreadStatusIndicators";
 // bottega: The shared rows resolve selections from these displayed times.
-import { resolveSnoozePresets } from "../Sidebar.snooze";
-import { useThreadShell } from "../../state/entities";
+import { resolveSnoozePresets, snoozeWakeLabel } from "../Sidebar.snooze";
+import { useQuietThreadShell } from "../../state/entities";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
 import { makeWorkspaceFileDropHandlers } from "../chat/workspaceFileDrop";
@@ -255,6 +255,12 @@ export function RelativeTimeLabel(props: { timestamp: string | null }) {
   return props.timestamp === null
     ? null
     : formatCompactRelativeTime(props.timestamp, m, Date.parse(`${nowMinute}:00.000Z`));
+}
+
+export function SnoozeWakeLabel(props: { snoozedUntil: string }) {
+  const nowMinute = useNowMinute();
+  const m = useMessages();
+  return snoozeWakeLabel(props.snoozedUntil, { now: `${nowMinute}:00.000Z` }, m);
 }
 
 function JumpHintBadge(props: { label: string }) {
@@ -451,7 +457,12 @@ export function SidebarThreadTooltip({
               kind={environmentMachine}
               className="size-3 shrink-0 stroke-muted-foreground"
             />
-            <div className="min-w-0 truncate text-foreground/75">{environmentLabel}</div>
+            <div
+              className="min-w-0 truncate text-foreground/75"
+              dir={textDirection(environmentLabel)}
+            >
+              {environmentLabel}
+            </div>
             {/* bottega: Mark connecting or offline computers inside the thread hover card. */}
             {environmentAvailability ? (
               <SidebarEnvironmentStatusBadge availability={environmentAvailability} />
@@ -668,9 +679,8 @@ export function SortableThreadRow(
     transition: contextDrag && isDragging ? "transform 150ms ease-out" : transition,
     isDragging: isDragging && !contextDrag,
   };
-  // The sidebar arranges rows from quiet shells, which hold still while a
-  // thread streams; reading the live shell here re-renders only this row.
-  const liveThread = useThreadShell(
+  // Quiet shells skip opens increments and running streaming-tick count/preview churn.
+  const liveThread = useQuietThreadShell(
     scopeThreadRef(rowProps.thread.environmentId, rowProps.thread.id),
   );
   // A runtime on the arranged copy but not the run-less live shell is the list's launch overlay.
@@ -972,7 +982,7 @@ type SidebarThreadRowProps = {
   dropVerb: SidebarDropVerb | null;
   dragOverPinned: boolean;
   sweepAction: SidebarSweepAction | null;
-  snoozeWakeLabelText: string | null;
+  snoozedUntil: string | null;
   wokeAt: string | null;
   isActive: boolean;
   // Set on the active row only; scrolls it into view when a reveal is owed.
@@ -1450,7 +1460,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     useSidebarRowEnvironmentAvailability({
       variant,
       variantAction,
-      snoozeWakeLabelText: props.snoozeWakeLabelText,
+      snoozeWakeLabelText: props.snoozedUntil,
       pendingSync,
       isDraftStatus,
       topStatusIcon: topStatus?.icon ?? null,
@@ -1787,7 +1797,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           // bottega: Reuse the pinned-aware card project icon when lane layout includes projectIcon.
           projectIcon: cardProjectIcon,
           projectName: props.projectDisplayName ? (
-            <span className="min-w-0 truncate font-normal text-secondary-label text-xs">
+            <span
+              className="min-w-0 truncate font-normal text-secondary-label text-xs"
+              dir={textDirection(props.projectDisplayName)}
+            >
               {props.projectDisplayName}
             </span>
           ) : null,
@@ -1829,7 +1842,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 />
               }
               side="top"
-              label={checkoutThread.branch}
+              label={<bdi dir="ltr">{checkoutThread.branch}</bdi>}
             >
               <GitBranchIcon aria-hidden className="size-3 shrink-0 text-icon-muted" />
             </SharedTooltipTrigger>
@@ -2012,7 +2025,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 multiline ? "flex h-6 min-w-0 items-center gap-(--sidebar-control-gap)" : "contents"
               }
             >
-              {inFolder ? null : (
+              {inFolder || !laneShows("projectIcon") ? null : (
                 <span
                   className={cn(
                     "flex shrink-0 items-center transition-opacity",
@@ -2088,11 +2101,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       <span className="text-xs">
                         <PendingSyncLabel />
                       </span>
-                    ) : variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
+                    ) : variantAction === "unsnooze" && props.snoozedUntil !== null ? (
                       <span className="inline-flex items-center gap-(--sidebar-control-gap) text-xs text-info-foreground tabular-nums">
                         {/* The clock tells a wake time from an age at a glance. */}
                         <SnoozeStatusIcon />
-                        {props.snoozeWakeLabelText}
+                        <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                       </span>
                     ) : topStatus && (inFolder || isDraftStatus || topStatus.icon === "woke") ? (
                       // Folder rows have no status line, so the status takes the time slot.
@@ -2236,6 +2249,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       className={cn(
                         "min-w-0 flex-1 truncate font-normal text-secondary-label text-xs",
                       )}
+                      dir={textDirection(props.projectDisplayName)}
                     >
                       {props.projectDisplayName}
                     </span>
@@ -2347,15 +2361,17 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
   environmentAvailability?: EnvironmentListIssue | undefined;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
   isHighlighted: boolean;
+  isKeyboardHighlighted?: boolean;
   scrollIntoView: boolean;
   isRouteActive: boolean;
   resultId: string;
+  resultIndex: number;
   searchMatch: EnvironmentThreadSearchMatch | null;
   searchQuery: string;
   /** The query `searchMatch` was found for, which lags `searchQuery` while a search runs. */
   searchMatchQuery?: string;
-  onHighlight: () => void;
-  onSelect: () => void;
+  onHighlight: (resultIndex: number) => void;
+  onSelect: (thread: SidebarThreadSummary) => void;
   onContextMenu: (
     threadRef: ScopedThreadRef,
     position: { x: number; y: number },
@@ -2366,7 +2382,8 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
   const messages = useMessages();
   const gt = useGT();
   const thread =
-    useThreadShell(scopeThreadRef(props.thread.environmentId, props.thread.id)) ?? props.thread;
+    useQuietThreadShell(scopeThreadRef(props.thread.environmentId, props.thread.id)) ??
+    props.thread;
   // bottega: A search result on a computer whose remote control is off or paused dims and
   // stays silent like the sidebar row; the reason stays in the accessible name and tooltip.
   const searchResultCarried = isRemoteControlCarriedAvailability(props.environmentAvailability);
@@ -2463,7 +2480,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
               aria-describedby={`${props.resultId}-pr`}
               aria-label={accessibility.label}
               {...dragListeners}
-              onMouseMove={props.onHighlight}
+              onMouseMove={() => props.onHighlight(props.resultIndex)}
               // Focus stays in the search box, as for Enter. A focused result would lose focus as
               // the results close, and its recovery scrolls the list away from the opened thread.
               // dnd-kit ignores a prevented press, so the drag listener runs first.
@@ -2471,7 +2488,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                 dragListeners?.onPointerDown?.(event);
                 event.preventDefault();
               }}
-              onClick={props.onSelect}
+              onClick={() => props.onSelect(props.thread)}
               onContextMenu={(event) => {
                 event.preventDefault();
                 props.onContextMenu(
@@ -2485,6 +2502,10 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                 props.isHighlighted || props.isRouteActive
                   ? "bg-sidebar-row-active text-sidebar-foreground"
                   : "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
+                // Show the focus ring only for keyboard navigation; keep the forced-colors outline for active selection.
+                props.isKeyboardHighlighted && "ring-2 ring-inset ring-ring",
+                props.isHighlighted &&
+                  "forced-colors:outline-solid forced-colors:outline-2 forced-colors:-outline-offset-2",
                 isFileDragOver && "ring-1 ring-inset ring-primary/70",
                 isFileDragOver && !props.isRouteActive && "bg-sidebar-row-hover",
               )}
@@ -2518,6 +2539,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                       ? "text-secondary-label/70 group-hover/sidebar-row:text-foreground"
                       : "text-foreground",
                 )}
+                dir={textDirection(thread.title)}
               >
                 {thread.title}
                 {isRegeneratingTitle ? (

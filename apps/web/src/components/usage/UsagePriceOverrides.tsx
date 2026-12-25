@@ -10,7 +10,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ChevronDownIcon, PlusIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
+import { msg, T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 
 import { USAGE_MODEL_PRICES_ID } from "~/bottega/usage/settings";
@@ -33,6 +33,7 @@ import {
   isEmptyUsagePriceDraft,
   usageAliasCell,
   usagePriceCell,
+  usagePriceIssueMessage,
   usagePriceTableChanges,
   usagePriceTableErrors,
   type UsagePriceDraft,
@@ -126,6 +127,7 @@ export function UsagePriceOverrides({
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const locale = useLocale();
   const sectionRef = useSettingsSearchTarget<HTMLElement>(USAGE_MODEL_PRICES_ID);
   const tableRef = useRef<HTMLTableElement>(null);
   const discardRef = useRef<HTMLButtonElement>(null);
@@ -140,6 +142,7 @@ export function UsagePriceOverrides({
   const [pending, setPending] = useState(false);
   const savingRef = useRef(false);
   const [attempt, setAttempt] = useState<SaveAttempt | null>(null);
+  const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const focusRowRef = useRef<string | null>(null);
   const nextRowId = useRef(0);
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
@@ -182,19 +185,25 @@ export function UsagePriceOverrides({
   ];
   const stagedDrafts = drafts.filter((draft) => !isEmptyUsagePriceDraft(draft));
   const errors = new Map(
-    stagedDrafts.flatMap((draft) => [...usagePriceTableErrors(selected, [draft], messages)]),
+    stagedDrafts.flatMap((draft) => [
+      ...usagePriceTableErrors(selected, [draft], locale, messages),
+    ]),
   );
   // A prefilled model ID is ready for editing before the user chooses a price or mapping.
   const awaitingPrice = new Set<string>();
   for (const draft of stagedDrafts) {
     if (!draft.isNew) continue;
-    if (draft.model.trim() === "") errors.set(draft.id, gt`Enter a model ID.`);
+    if (draft.model.trim() === "")
+      errors.set(draft.id, { message: gt`Enter a model ID.`, incomplete: false });
     else if (
       attempt?.draft.id !== draft.id &&
       (customModels.includes(draft.model.trim()) ||
         drafts.some((other) => other.id !== draft.id && other.model.trim() === draft.model.trim()))
     )
-      errors.set(draft.id, gt`This model already has a row. Edit its prices there.`);
+      errors.set(draft.id, {
+        message: gt`This model already has a row. Edit its prices there.`,
+        incomplete: false,
+      });
     else if (isModelOnlyDraft(draft)) awaitingPrice.add(draft.id);
   }
   const failedDestinations =
@@ -316,10 +325,7 @@ export function UsagePriceOverrides({
         },
     );
     const changes = new Map(
-      targets.map((target) => [
-        target.environmentId,
-        usagePriceTableChanges(target, [draft], messages),
-      ]),
+      targets.map((target) => [target.environmentId, usagePriceTableChanges(target, [draft])]),
     );
     savingRef.current = true;
     setPending(true);
@@ -333,11 +339,15 @@ export function UsagePriceOverrides({
     }));
     let failed = false;
     await writeUsagePrices({
-      targets: targets.map((target) => ({
-        ...target,
-        unavailable:
-          target.unavailable ?? [...changes.get(target.environmentId)!.errors.values()][0] ?? null,
-      })),
+      targets: targets.map((target) => {
+        const [issue] = changes.get(target.environmentId)!.errors.values();
+        return {
+          ...target,
+          unavailable:
+            target.unavailable ??
+            (issue ? usagePriceIssueMessage(issue, [target.label], locale, messages) : null),
+        };
+      }),
       changes: new Map([...changes].map(([id, plan]) => [id, plan.changes])),
       write: async (input) =>
         readEnvironmentScope(input.environmentId, AuthSettingsWriteScope)
@@ -427,7 +437,9 @@ export function UsagePriceOverrides({
                     }}
                   >
                     <span className="flex min-w-0 items-center gap-3">
-                      <span className="min-w-0 flex-1 truncate">{environment.label}</span>
+                      <span dir="auto" className="min-w-0 flex-1 truncate">
+                        {environment.label}
+                      </span>
                       {environment.unavailable ? (
                         <span className="text-xs text-muted-foreground">
                           {environment.unavailable}
@@ -494,18 +506,25 @@ export function UsagePriceOverrides({
                     rows.map((row) => {
                       const aliasCell = usageAliasCell(selected, row.model, messages);
                       const alias = (row.alias ?? aliasCell.value).trim();
-                      const error = awaitingPrice.has(row.id) ? undefined : errors.get(row.id);
+                      const rowError = errors.get(row.id);
+                      // A missing price waits until focus leaves the row, so Input → Output is not flagged.
+                      const error =
+                        awaitingPrice.has(row.id) ||
+                        (rowError?.incomplete && editingRowId === row.id)
+                          ? undefined
+                          : rowError?.message;
                       return (
                         <TableRow
                           key={row.id}
                           data-row-id={row.id}
                           tabIndex={-1}
+                          onFocus={() => setEditingRowId(row.id)}
                           onBlur={(event) => {
-                            if (
-                              !event.currentTarget.contains(event.relatedTarget) &&
-                              !discardRef.current?.contains(event.relatedTarget)
-                            )
-                              commitRow(row.id);
+                            if (!event.currentTarget.contains(event.relatedTarget)) {
+                              setEditingRowId(null);
+                              if (!discardRef.current?.contains(event.relatedTarget))
+                                commitRow(row.id);
+                            }
                           }}
                           onKeyDown={(event) => {
                             if (
@@ -517,6 +536,7 @@ export function UsagePriceOverrides({
                             )
                               return;
                             event.preventDefault();
+                            if (errors.get(row.id)?.incomplete) setEditingRowId(null);
                             commitRow(row.id);
                           }}
                           ref={(node) => {
@@ -686,7 +706,9 @@ export function UsagePriceOverrides({
               const result = attempt.results.get(destination.environmentId);
               return (
                 <div key={destination.environmentId} className="flex justify-between gap-3">
-                  <span className="truncate text-muted-foreground">{destination.label}</span>
+                  <span dir="auto" className="truncate text-muted-foreground">
+                    {destination.label}
+                  </span>
                   <span
                     className={
                       result?.status === "failed"

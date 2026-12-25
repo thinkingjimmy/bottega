@@ -6,7 +6,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
 import { type NavigateOptions, RouterContextProvider, useRouter } from "@tanstack/react-router";
 import { T } from "gt-react";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { ComposerHandleContext } from "../composerHandleContext";
@@ -34,6 +34,8 @@ import {
   useThreadPopoutStore,
   type ThreadPopout,
 } from "../threadPopoutStore";
+import { registerOpenFavoriteEditorCommand } from "./chat/OpenInPickerShortcut";
+import type { ChatComposerHandle } from "./chat/ChatComposer";
 import { ConfirmDialogHost } from "./ConfirmDialogHost";
 import { QuitHoldOverlay } from "./QuitHoldOverlay";
 import { Button } from "./ui/button";
@@ -108,6 +110,7 @@ function startPopoutWindow(view: Window): () => void {
       { "workspace.focusNext": moveFocus(1), "workspace.focusPrevious": moveFocus(-1) },
       { view, capture: true },
     ),
+    registerOpenFavoriteEditorCommand(view),
   ];
   return () => {
     for (const stop of stops) stop();
@@ -146,6 +149,7 @@ function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
   useEffect(() => startPopoutWindow(popout.window), [popout.window]);
   const panelAnimations = usePanelAnimationSettings();
   const broadcasting = useBroadcastMode(popout.window);
+  const composerRef = useRef<ChatComposerHandle | null>(null);
 
   if (gone) return null;
   return createPortal(
@@ -161,7 +165,7 @@ function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
           <PortalContainerContext value={popout.popups}>
             <ConfirmDialogHost />
             <SharedTooltipProvider>
-              <ComposerHandleContext value={null}>
+              <ComposerHandleContext value={composerRef}>
                 <ChatView
                   environmentId={threadRef.environmentId}
                   threadId={threadRef.threadId}

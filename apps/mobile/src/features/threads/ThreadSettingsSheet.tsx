@@ -1636,7 +1636,7 @@ function ThreadSettingsModelsScreen() {
         }}
         hideBottomBorder
       />
-      <ScreenContent>
+      <ScreenContent avoidsKeyboard>
         <ThreadSettingsMainContent bottomInset={searchToolbarInset} onOpenSubmenu={openSubmenu} />
       </ScreenContent>
     </>

@@ -448,6 +448,7 @@
       }
     ]
   ],
+  "04251538afa1eaf4": "Besitzer",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -874,6 +875,23 @@
   "08a29ac62ed7b44d": "Loslösen",
   "08a52827eb121ee5": "Erweiterung installiert",
   "08a665e9d68c0120": "Verbindung zur Live-Transkription fehlgeschlagen.",
+  "08af79b31299d04c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " über ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
+  ],
   "08b028810a47dcf4": "Typografie",
   "08b6c2cfe79acd94": "Wird verschoben…",
   "08b70d83badc5654": [
@@ -2258,6 +2276,7 @@
   "1607e460dcf336d2": "Diese Schreibweise ist bereits gespeichert.",
   "16145d56041713d5": "Radierer",
   "162c2231ff3c1679": "Dateien im Arbeitsbereich werden durchsucht...",
+  "163de303cac06994": "Wähle in der Seitenleiste „Zur Gruppe hinzufügen…“ oder „In Gruppe verschieben…“ (ggf. unter „Organisieren“). Forks und vom Agenten gestartete Threads kommen automatisch dazu. Subagenten bleiben getrennt.",
   "1643933e3ad3ea2c": "Neue Commits laden",
   "1645081e09be5377": ["„", ["project"], "“ wurde bereits verschoben"],
   "1645b77c83242e88": [
@@ -4517,6 +4536,7 @@
   "2c7dd1701c1e4878": "Der Anbieter hat Dateiinhalt ohne Diff aufgezeichnet.",
   "2c88228dcf68136f": "Klick eine Option an, oder drück Esc und wähl mit einer Zahl.",
   "2c8ebd861f54dfe7": "Stack wird geprüft…",
+  "2c9a9539e606d4fd": "Keine Threads in den ausgewählten Umgebungen",
   "2c9f15303f6643dd": "Anbieter",
   "2ca15ba9ec14d00b": "Trace-ID kopieren",
   "2ca1ff5c0f56bd97": "Bottega meldet dich ab, sofern keine andere Konfiguration diese Anmeldung verwendet.",
@@ -4675,7 +4695,6 @@
   "2e281fa90f45f417": "Der Status konnte nicht geändert werden",
   "2e2d1910c9859536": "Keine passenden Repositorys",
   "2e2db5059c528f47": "Durchsuchen",
-  "2e31de228d8d4aa6": "Umgebungsweite Einstellung. Wähle eine Umgebung, um sie zu ändern.",
   "2e3383ea80b314bd": "Bot-Kommentare",
   "2e34de0062311a6e": "Antwort senden",
   "2e3539a242bc0579": "Subagent",
@@ -6612,6 +6631,7 @@
   ],
   "3e9ddb26c2c59bcc": "Änderungen",
   "3ea184a9c11fcf12": ["Alias für ", ["term"], " hinzufügen"],
+  "3ea437f214bc0c1d": "Zurück",
   "3ea879ebf405b05e": [
     [
       "term",
@@ -7361,7 +7381,6 @@
   ],
   "45035e4e0f63b07a": ["iPhone Duo 3D erfordert Device Hub ", ["version"], " oder neuer"],
   "45084f66eb18094b": "Keine Projekte in diesem Arbeitsbereich",
-  "450a2adc716f74ab": "Hält zusammengehörige Threads dieses Rechners in der Seitenleiste zusammen, auch mit Threads aus anderen Projekten und von anderen Rechnern. Seine Agenten können Gruppen lesen und ändern. Schalte es für jeden Rechner ein. Solange es aus ist, behalten seine Threads ihre Gruppen, aber nichts zeigt sie an.",
   "451052f59781a678": "Zeitüberschreitung des Relays vor Abschluss der Anfrage (HTTP 504). Versuche es in ein paar Minuten erneut. Wenn es weiter fehlschlägt, kopiere beim Melden die Trace-ID.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "451565a3fbe62ebe": "Die fehlgeschlagenen Checks in einem neuen Thread beheben",
@@ -7386,6 +7405,7 @@
   "45481ffada5ed794": "Anderes Konto auf diesem Computer",
   "454bb336dd9f898e": "Zurück",
   "455002c606a67b6d": "Wähle einen laufenden lokalen Server, um ihn in diesem Browser-Tab zu öffnen.",
+  "4556e41a5090406b": "Diese Einstellung gibt es in der Bottega-Version dieser Umgebung nicht mehr.",
   "455a49ba1fb24aef": "Neues Terminal",
   "455cb08bf8dff9c6": "Wert",
   "455db81d47e486e4": "Bottega auf diesem Computer aktualisieren",
@@ -7680,6 +7700,7 @@
   ],
   "479399190a553894": "Organisation",
   "4794fd5ae2302a97": [["count"], " immer erlaubt"],
+  "479fd7841e2bcf7c": [["field"], " ist erforderlich."],
   "47a41c3c97c525ea": "Schreibgeschützt · Prüfung läuft",
   "47aa325158f38dbc": [
     [
@@ -7883,6 +7904,7 @@
   "4998003903fcb08c": "Do",
   "4998b32b94fbd13b": "Nachrichten werden synchronisiert...",
   "499d4cb718be8538": "Nutzungslimit erreicht",
+  "49a7a4ee4cebf518": "Modellzuordnungen dürfen keinen Zyklus bilden.",
   "49ab62abc64e7594": "Standard-Branch",
   "49acdb7e15af8e7b": "Gefahrenzone",
   "49b0057a6d4c8e2c": "Bottega-Umgebung",
@@ -10020,6 +10042,7 @@
   "5e3be85aabbe71d4": "Design-Editor: Umschalten",
   "5e3c7c602e902d63": "Eingereihte Nachricht lesen",
   "5e3fd73d7d8c5866": "Bereit melden",
+  "5e44213d3518a6cd": "beta gruppe zusammengehörige threads seitenleiste rechner zur Gruppe hinzufügen in Gruppe verschieben organisieren nach Thema Projekte Forks Subagenten",
   "5e4f65d543e41b85": "Gruppe und ihre Bedingungen entfernen",
   "5e566004b35a229c": [["amount"], " auf ", ["environment"], " wird zurückgewonnen"],
   "5e5f67876cc65fd5": "Die Umgebung, aus der es stammt, ist gerade nicht erreichbar.",
@@ -10280,6 +10303,7 @@
   "613390b4d97d353a": "Es konnte nicht geprüft werden, ob dieser Computer die Fernsteuerung aktiviert.",
   "61387b1a11ef4210": "Anwenden auf",
   "6138c85625cbc814": "In dieser Arbeitsmappe fehlt eine Tabelle.",
+  "613ad09677b05c45": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "613eaeb9848690c9": "caffeinate ruhezustand verhindern wach bleiben energie laptop deckel inhibit",
   "61483e3bf1a85123": "Textbeschriftung",
   "614cb7779d6932a5": "Keine Projekte verfügbar",
@@ -11472,6 +11496,7 @@
   "6b24800eb19dce6d": "Rotierte Logs",
   "6b2743e5e1d65c18": "Nur wer auf diesem Rechner Agenten ausführen kann, kann den Thread verschieben oder ablehnen.",
   "6b2748dff14da0f2": "Anbieterinstanz hinzugefügt",
+  "6b283ade3bc91978": "Checks erfolgreich",
   "6b2e4620956635b0": "Wenn du deine Änderung sendest, ersetzt sie diese Nachricht und entfernt die folgenden Gesprächsrunden.",
   "6b3d4217064fa954": ["Täglich um ", ["time"]],
   "6b3d4937bd201f1a": "Keine Umgebung verbunden",
@@ -13401,7 +13426,18 @@
   "7ba8be47d3481008": ["Gesamtes Projekt ", ["project"], " durchsuchen"],
   "7baaa4a8a5de0c41": "Mit derselben E-Mail-Adresse anmelden",
   "7bab2b82defa0500": "Du kannst hier nicht kommentieren.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Thread loslösen?"],
+        "other": [["count"], " Threads loslösen?"]
+      }
+    ]
+  ],
   "7bad506049b1cd9a": [["name"], " bereits hinzugefügt"],
+  "7baeba88b961ec4c": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "7baec0e91cb4ca72": "Nächsten Montag",
   "7bb03b6223c421ed": "Warnungshintergrund",
   "7bb1f03cc97c271a": "Projekt konnte nicht hinzugefügt werden",
@@ -13883,6 +13919,7 @@
     ["version"],
     " erneut über die Update-Schaltfläche."
   ],
+  "8077d6efcae6cf94": "Issues werden geladen",
   "8079fe8e4342525f": [
     "Verschiebt alle Tabellen, Anhänge, Apps und Dateien; ",
     ["source"],
@@ -14670,7 +14707,6 @@
   "883cb1fd1467ce6f": "Nutzung",
   "883d489d2c10e9c0": ["Für ", ["machine"], " angenommen"],
   "884319e9066e7ad0": "Virtuelles Scrollen großer Diffs optimieren",
-  "88466f5a03be2419": "Umgebungsweite Einstellung. Wähle eine Umgebung, um sie zu ändern.",
   "8848060105e09176": [
     "Dadurch wird der auf ",
     {
@@ -15065,6 +15101,7 @@
       "v": "v"
     }
   ],
+  "8bab2d861adc005b": "Bereit zum Mergen",
   "8babdbdd84de9c84": "Bereit zum Speichern.",
   "8bae99285e3f8243": "Standardbreite des Viewports",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
@@ -20930,6 +20967,22 @@
   "c3d8eeb0eb52e4da": "Verfügbar",
   "c3dd60b7e9467290": "Dies öffnet ein neues GitHub-Issue mit dem Bericht unten. Du kannst ihn dort ändern, bevor du ihn absendest. Andere können das Issue lesen.",
   "c3dd9706be366db1": "Keine Treffer.",
+  "c3de9d2c72180c5a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [
+          ["target"],
+          " ordnet dieses Modell zu. Entferne es aus „Anwenden auf“ oder lösche zuerst seine Zuordnung."
+        ],
+        "other": [
+          ["target"],
+          " ordnen dieses Modell zu. Entferne sie aus „Anwenden auf“ oder lösche zuerst ihre Zuordnungen."
+        ]
+      }
+    ]
+  ],
   "c3e67c8230a47a12": "Windows-Backend wieder aktivieren?",
   "c3e8cd9bf44e2f43": "Angezeigt wird, was zuvor gelesen wurde.",
   "c3ebf54d06929c29": [["label"], " aus"],
@@ -21067,6 +21120,7 @@
   ],
   "c4d74f9abcd6ac54": "Die Fernsteuerung konnte nicht zu diesem Computer gewechselt werden.",
   "c4d98b8e8539d89c": "Thread-Bereich: Umschalten",
+  "c4da46c1c7f9360f": "Review erforderlich",
   "c4e024a0269050de": ["Nebenchat „", ["title"], "“ löschen?"],
   "c4e68ca143d1cb28": "Konto wechseln",
   "c4e936e6f0030294": "Das am stärksten begrenzte Zeitfenster ist bis zum Zurücksetzen fast leer.",
@@ -21798,7 +21852,6 @@
   "cb675b95853cbb90": [["label"], ": Nicht verfügbar."],
   "cb68cc443bde7c35": "Separates Bereinigungsmodell verwenden",
   "cb6e80b32c4159b4": "Einreihen",
-  "cb6e8342b756a092": "beta gruppe zusammengehörige threads seitenleiste rechner",
   "cb7082b43eca91e3": "Geplante Aufgaben werden geladen…",
   "cb786d50180baabf": "Nutzung öffnen",
   "cb78e2584edf76d0": [["downloaded"], " MB"],
@@ -21994,6 +22047,7 @@
   ],
   "cd7ad8d91a063d09": "Tailscale HTTPS einrichten?",
   "cd7b04b6cf312a8e": "Vor Ablauf des Caches automatisch komprimiert",
+  "cd87cdd348f8dc82": "Issues konnten nicht geladen werden",
   "cd8f5ca94ad56497": "Prüfe Pull Requests in deinen Projekten.",
   "cd904b1454c70227": "Dieser Client kann ändern, wer Kopplungsdaten ausstellen darf.",
   "cd9b1c1e88f7f0e7": "Bereinigungsmodell",
@@ -22972,6 +23026,7 @@
   "d6b9cc301cbf178b": "Energie-Intervall des aktiven Hosts verringern",
   "d6bc87fc6d14aa0f": "Host & Erfassung",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
+  "d6c1accd646153b4": "Dadurch werden diese Threads aus deinem Bereich „Angeheftet“ entfernt.",
   "d6c43dfe20214413": "Zum Genehmigen anmelden",
   "d6ca66171d122263": "Dein Konto hat das Computer-Limit erreicht. Melde einen ungenutzten Computer ab, um diesen hinzuzufügen.",
   "d6cc08524015978e": "Wartet auf Genehmigung",
@@ -23998,6 +24053,7 @@
   "dfe5565a158d0542": "Unterhaltungen, die nicht im aktuellen Diff liegen",
   "dfe66420cf2c4485": ["Kollidiert mit ", ["commands"], " und weiteren."],
   "dfed99393c514126": "Diese Umgebungssitzung ist abgelaufen. Lade die Seite neu oder kopple dieses Gerät erneut.",
+  "dff03ea9a1e7f90c": "Rechtes Panel schließen",
   "dff11c9fb579760b": "Angeheftete Threads konnten nicht neu sortiert werden",
   "dff23614ef9faa84": "Kopplungslink konnte nicht widerrufen werden",
   "dff674027c718cb0": "Wird zum Verbinden der Computer deines Kontos verwendet",
@@ -25805,6 +25861,7 @@
   "f106196e1bc1a00a": "Vorschau kann nicht ausgelagert werden",
   "f10b3c4292c41962": "Jetzt wecken",
   "f111451253420256": "Führe hier den offiziellen Installationsbefehl aus. Bottega prüft danach automatisch erneut.",
+  "f123603fdca4349c": "Checks fehlgeschlagen",
   "f127c8501fcc93c3": "z. B. Arbeit",
   "f12c220132c148da": "Begründung (r). Gilt für die Antwort, die du wählst.",
   "f12e33ac6932d443": "Unterprozesse",
@@ -26421,6 +26478,7 @@
   "f7282949d5f19ab0": "Es wird sofort getrennt. Zum erneuten Verbinden ist ein neuer Kopplungscode nötig.",
   "f73a8436ffb6d9d8": "Squash-Merge",
   "f73cafb0c66c7b0e": "Mir zugewiesen",
+  "f73f0112ae73e143": "Dein Review",
   "f747f15315fb3022": "API-Token erstellen",
   "f74bda2f439dc17e": [
     "Der Zugriff dieses Geräts auf ",
@@ -26539,10 +26597,6 @@
   "f8abce94738017ae": "Kontext konnte nicht komprimiert werden.",
   "f8aff030f772cdeb": "Rechner, auf dem fortgesetzt wird",
   "f8b3f2e302dc515d": "Umgebungsbereich",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " ordnet dieses Modell zu. Entferne es aus „Anwenden auf“ oder lösche zuerst seine Zuordnung."
-  ],
   "f8c163a469780599": "Das Tastenkürzel wurde nicht entfernt.",
   "f8c4463601e2eb2e": "Details",
   "f8d774cd63910456": "Fehler werden geladen...",

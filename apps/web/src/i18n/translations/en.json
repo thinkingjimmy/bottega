@@ -448,6 +448,7 @@
       }
     ]
   ],
+  "04251538afa1eaf4": "Owner",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -874,6 +875,25 @@
   "08a29ac62ed7b44d": "Unpin",
   "08a52827eb121ee5": "Extension installed",
   "08a665e9d68c0120": "Could not connect to live transcription.",
+  "08af79b31299d04c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
+  ],
   "08b028810a47dcf4": "Typography",
   "08b6c2cfe79acd94": "Moving…",
   "08b70d83badc5654": [
@@ -2236,6 +2256,7 @@
   "1607e460dcf336d2": "This spelling is already saved.",
   "16145d56041713d5": "Eraser",
   "162c2231ff3c1679": "Searching workspace files...",
+  "163de303cac06994": "In the sidebar, choose Add to group… or Move to group… (under Organize if shown). Forks and agent-started threads join automatically. Subagents stay separate.",
   "1643933e3ad3ea2c": "Load new commits",
   "1645081e09be5377": ["\"", ["project"], "\" already moved"],
   "1645b77c83242e88": [
@@ -4454,6 +4475,7 @@
   "2c7dd1701c1e4878": "The provider recorded file content without a diff.",
   "2c88228dcf68136f": "Click a choice, or press Esc and pick with a number.",
   "2c8ebd861f54dfe7": "Checking stack…",
+  "2c9a9539e606d4fd": "No threads in the selected environments",
   "2c9f15303f6643dd": "Provider",
   "2ca15ba9ec14d00b": "Copy trace ID",
   "2ca1ff5c0f56bd97": "Bottega signs out unless another configuration uses this sign-in.",
@@ -4613,7 +4635,6 @@
   "2e281fa90f45f417": "The state could not be changed",
   "2e2d1910c9859536": "No repositories match",
   "2e2db5059c528f47": "Browse",
-  "2e31de228d8d4aa6": "Environment-wide setting. Select an environment to change it.",
   "2e3383ea80b314bd": "Bot comments",
   "2e34de0062311a6e": "Submit answer",
   "2e3539a242bc0579": "subagent",
@@ -6503,6 +6524,7 @@
   ],
   "3e9ddb26c2c59bcc": "Changes",
   "3ea184a9c11fcf12": ["Add an alias for ", ["term"]],
+  "3ea437f214bc0c1d": "Back",
   "3ea879ebf405b05e": [
     [
       "term",
@@ -7230,7 +7252,6 @@
   ],
   "45035e4e0f63b07a": ["iPhone Duo 3D requires Device Hub ", ["version"], " or newer"],
   "45084f66eb18094b": "No projects in this workspace",
-  "450a2adc716f74ab": "Keep this machine's related threads together in the sidebar, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. While off, its threads keep their groups but nothing shows them.",
   "451052f59781a678": "Relay timed out before it finished the request (HTTP 504). Try again in a few minutes. If it keeps failing, copy the trace ID when you report it.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "451565a3fbe62ebe": "Fix the failing checks in a new thread",
@@ -7255,6 +7276,7 @@
   "45481ffada5ed794": "Different account on this computer",
   "454bb336dd9f898e": "Go back",
   "455002c606a67b6d": "Select a live local server to open it in this browser tab.",
+  "4556e41a5090406b": "This setting no longer exists in the Bottega version this environment runs.",
   "455a49ba1fb24aef": "New Terminal",
   "455cb08bf8dff9c6": "Value",
   "455db81d47e486e4": "Update Bottega on this computer",
@@ -7547,6 +7569,7 @@
   ],
   "479399190a553894": "Organization",
   "4794fd5ae2302a97": [["count"], " always allowed"],
+  "479fd7841e2bcf7c": [["field"], " is required."],
   "47a41c3c97c525ea": "Read-only · verifying",
   "47aa325158f38dbc": [
     [
@@ -7747,6 +7770,7 @@
   "4998003903fcb08c": "Th",
   "4998b32b94fbd13b": "Syncing messages...",
   "499d4cb718be8538": "Usage limit reached",
+  "49a7a4ee4cebf518": "Model mappings cannot form a cycle.",
   "49ab62abc64e7594": "Default branch",
   "49acdb7e15af8e7b": "Danger",
   "49b0057a6d4c8e2c": "Bottega environment",
@@ -9837,6 +9861,7 @@
   "5e3be85aabbe71d4": "Theme Editor: Toggle",
   "5e3c7c602e902d63": "Read a queued message",
   "5e3fd73d7d8c5866": "Mark ready",
+  "5e44213d3518a6cd": "beta group related threads sidebar machines add to group move to group organize by topic projects forks subagents",
   "5e4f65d543e41b85": "Remove group and its conditions",
   "5e566004b35a229c": ["Reclaiming ", ["amount"], " on ", ["environment"]],
   "5e5f67876cc65fd5": "The environment it came from is not reachable right now.",
@@ -10099,6 +10124,7 @@
   "613390b4d97d353a": "Could not check whether this computer turns remote control on.",
   "61387b1a11ef4210": "Apply to",
   "6138c85625cbc814": "This workbook has a missing worksheet.",
+  "613ad09677b05c45": "Environment-wide setting. Select All projects to change it.",
   "613eaeb9848690c9": "caffeinate sleep prevent stay awake power laptop lid inhibit",
   "61483e3bf1a85123": "Text label",
   "614cb7779d6932a5": "No projects available",
@@ -11276,6 +11302,7 @@
   "6b24800eb19dce6d": "Rotated logs",
   "6b2743e5e1d65c18": "Only someone who can run agents on this machine can move it or decline.",
   "6b2748dff14da0f2": "Provider instance added",
+  "6b283ade3bc91978": "Checks passing",
   "6b2e4620956635b0": "Sending your edit replaces this message and removes the turns that follow.",
   "6b3d4217064fa954": ["Daily at ", ["time"]],
   "6b3d4937bd201f1a": "No environment connected",
@@ -13174,7 +13201,18 @@
   "7ba8be47d3481008": ["Search all of ", ["project"]],
   "7baaa4a8a5de0c41": "Sign in with the same email",
   "7bab2b82defa0500": "You cannot comment here.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Unpin ", ["count"], " thread?"],
+        "other": ["Unpin ", ["count"], " threads?"]
+      }
+    ]
+  ],
   "7bad506049b1cd9a": ["Already added ", ["name"]],
+  "7baeba88b961ec4c": "Environment-wide setting. Select All projects to change it.",
   "7baec0e91cb4ca72": "Next Monday",
   "7bb03b6223c421ed": "Warning background",
   "7bb1f03cc97c271a": "Failed to add project",
@@ -13656,6 +13694,7 @@
     ["version"],
     " again from the update button."
   ],
+  "8077d6efcae6cf94": "Loading issues",
   "8079fe8e4342525f": [
     "Moves all tables, attachments, Apps, and files; ",
     ["source"],
@@ -14436,7 +14475,6 @@
   "883cb1fd1467ce6f": "Usage",
   "883d489d2c10e9c0": ["Accepted for ", ["machine"]],
   "884319e9066e7ad0": "Optimize large diff virtual scroll",
-  "88466f5a03be2419": "Environment-wide setting. Select an environment to change it.",
   "8848060105e09176": [
     "This deletes the API key stored on ",
     {
@@ -14820,6 +14858,7 @@
       "v": "v"
     }
   ],
+  "8bab2d861adc005b": "Ready to merge",
   "8babdbdd84de9c84": "Ready to save.",
   "8bae99285e3f8243": "Default viewport width",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
@@ -20559,6 +20598,22 @@
   "c3d8eeb0eb52e4da": "Available",
   "c3dd60b7e9467290": "This opens a new GitHub issue with the report below. You can change it there before you submit it. Others can read the issue.",
   "c3dd9706be366db1": "No matches.",
+  "c3de9d2c72180c5a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [
+          ["target"],
+          " maps this model. Remove it from \"Apply to\" or clear its mapping first."
+        ],
+        "other": [
+          ["target"],
+          " map this model. Remove them from \"Apply to\" or clear their mappings first."
+        ]
+      }
+    ]
+  ],
   "c3e67c8230a47a12": "Re-enable the Windows backend?",
   "c3e8cd9bf44e2f43": "Showing what was read before.",
   "c3ebf54d06929c29": [["label"], " Off"],
@@ -20692,6 +20747,7 @@
   ],
   "c4d74f9abcd6ac54": "Could not switch remote control to this computer.",
   "c4d98b8e8539d89c": "Thread Panel: Toggle",
+  "c4da46c1c7f9360f": "Review required",
   "c4e024a0269050de": ["Delete side chat \"", ["title"], "\"?"],
   "c4e68ca143d1cb28": "Change account",
   "c4e936e6f0030294": "The most constrained window is nearly empty until it resets.",
@@ -21425,7 +21481,6 @@
   "cb675b95853cbb90": [["label"], ": Unavailable."],
   "cb68cc443bde7c35": "Use a separate cleanup model",
   "cb6e80b32c4159b4": "Queue",
-  "cb6e8342b756a092": "beta group related threads sidebar machines",
   "cb7082b43eca91e3": "Loading scheduled tasks…",
   "cb786d50180baabf": "Open usage",
   "cb78e2584edf76d0": [["downloaded"], " MB"],
@@ -21622,6 +21677,7 @@
   ],
   "cd7ad8d91a063d09": "Set up Tailscale HTTPS?",
   "cd7b04b6cf312a8e": "Auto-compacted before cache expiry",
+  "cd87cdd348f8dc82": "Could not load issues",
   "cd8f5ca94ad56497": "Review pull requests across your projects.",
   "cd904b1454c70227": "This client can change who can issue pairing credentials.",
   "cd9b1c1e88f7f0e7": "Cleanup model",
@@ -22594,6 +22650,7 @@
   "d6b9cc301cbf178b": "Decrease active host power interval",
   "d6bc87fc6d14aa0f": "Host & collection",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
+  "d6c1accd646153b4": "This will move these threads out of your pinned section.",
   "d6c43dfe20214413": "Sign in to approve",
   "d6ca66171d122263": "Your account has reached its computer limit. Sign out an unused computer to add this one.",
   "d6cc08524015978e": "Waiting for approval",
@@ -23602,6 +23659,7 @@
   "dfe5565a158d0542": "Conversations not on the current diff",
   "dfe66420cf2c4485": ["Conflicts with ", ["commands"], ", and more."],
   "dfed99393c514126": "This environment session has expired. Refresh the page or pair this device again.",
+  "dff03ea9a1e7f90c": "Close right panel",
   "dff11c9fb579760b": "Failed to reorder pinned threads",
   "dff23614ef9faa84": "Could not revoke pairing link",
   "dff674027c718cb0": "Used to connect the computers on your account",
@@ -25402,6 +25460,7 @@
   "f106196e1bc1a00a": "Unable to pop out preview",
   "f10b3c4292c41962": "Wake now",
   "f111451253420256": "Run the official install command here. Bottega checks again when it finishes.",
+  "f123603fdca4349c": "Checks failing",
   "f127c8501fcc93c3": "e.g. Work",
   "f12c220132c148da": "Reason (r). Goes with whichever answer you pick.",
   "f12e33ac6932d443": "Child Processes",
@@ -25998,6 +26057,7 @@
   "f7282949d5f19ab0": "It disconnects right away. It needs a new pairing code to connect again.",
   "f73a8436ffb6d9d8": "Squash merge",
   "f73cafb0c66c7b0e": "Assigned to me",
+  "f73f0112ae73e143": "Your review",
   "f747f15315fb3022": "Create an API token",
   "f74bda2f439dc17e": [
     "This device's access to ",
@@ -26110,10 +26170,6 @@
   "f8abce94738017ae": "Failed to compact context.",
   "f8aff030f772cdeb": "Machine to continue on",
   "f8b3f2e302dc515d": "Environment scope",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " maps this model. Remove it from \"Apply to\" or clear its mapping first."
-  ],
   "f8c163a469780599": "The keybinding was not removed.",
   "f8c4463601e2eb2e": "Details",
   "f8d774cd63910456": "Loading failures...",

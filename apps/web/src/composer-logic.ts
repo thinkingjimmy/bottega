@@ -48,6 +48,28 @@ export function formatAssistantCitationForComposer(citation: AssistantCitation, 
   return `${serializeAssistantCitation(withAssistantCitationComment(citation, comment))} `;
 }
 
+/**
+ * What else a send-and-next chord means in the same thread. A key bound only to send-and-next
+ * means nothing else and always leaves.
+ */
+export function sendAndNextChordMeanings(
+  input: Parameters<typeof composerSubmissionIntentForKey>[0],
+): { readonly sendsQueuedMessage: boolean; readonly followsUp: boolean } {
+  const sendsQueuedMessage =
+    resolveShortcutCommand(input.event, input.keybindings, {
+      ...(input.platform === undefined ? {} : { platform: input.platform }),
+      // The queued row resolves the chord it shows with this same context. Left out, editableFocus
+      // would be read from the focused composer.
+      context: { terminalFocus: false, editableFocus: false },
+    }) === "thread.steerQueuedMessage";
+  return {
+    sendsQueuedMessage,
+    followsUp:
+      sendsQueuedMessage ||
+      composerSubmissionIntentForKey({ ...input, isRunning: true }) === "alternate",
+  };
+}
+
 export function composerSubmissionIntentForKey(input: {
   event: ShortcutEventLike & { isComposing?: boolean; keyCode?: number; repeat?: boolean };
   keybindings: ResolvedKeybindingsConfig;
@@ -55,6 +77,8 @@ export function composerSubmissionIntentForKey(input: {
   context: Partial<ShortcutMatchContext> | (() => Partial<ShortcutMatchContext>);
   platform?: string;
   isSoftwareKeyboardOpen: boolean;
+  /** Whether the client can show a software keyboard at all, open or not. */
+  hasSoftwareKeyboard: boolean;
   isDraftThread: boolean;
   isRunning?: boolean;
   sendShortcut?: ClientSettings["sendShortcut"];
@@ -64,7 +88,9 @@ export function composerSubmissionIntentForKey(input: {
   if (event.isComposing || event.keyCode === 229 || event.repeat) return null;
   // A software keyboard's Enter has no physical key behind it, so its `code` is empty. Android
   // resizes both viewports for the keyboard, which the viewport check reads as a window resize.
-  const isSoftwareKeyboardEnter = input.isSoftwareKeyboardOpen || event.code === "";
+  // Dictation and macro tools on a computer inject Enter with an empty `code` too, and theirs sends.
+  const isSoftwareKeyboardEnter =
+    input.isSoftwareKeyboardOpen || (input.hasSoftwareKeyboard && event.code === "");
   if (isSoftwareKeyboardEnter && event.key === "Enter" && !event.metaKey && !event.ctrlKey)
     return null;
   const command = resolveShortcutCommand(event, input.keybindings, {

@@ -151,7 +151,7 @@ import {
   workspaceUsesColumns,
   type WorkspaceTab,
 } from "./workspace/workspace-tabs-state";
-import { workspaceRoutesOf } from "./workspace-overlay-routes";
+import { workspaceRoutesOf, workspaceTabRoutesOf } from "./workspace-overlay-routes";
 import { SettingsWorkspaceLayout } from "../settings/SettingsWorkspaceLayout";
 // bottega: Render Space's compact sidebar with its column dock in iPadOS 18-25 JS split columns when Space is active.
 import { IosSpaceSplitSidebar } from "../apps/space/IosSpaceSplitSidebar";
@@ -593,12 +593,13 @@ function AdaptiveWorkspaceLayoutContent(
    */
   const openWorkspaceTab = (
     tab: WorkspaceTab | "settings",
-    options?: { readonly columns?: boolean },
+    options?: { readonly columns?: boolean; readonly keepPages?: boolean },
   ) => {
     const state = rootStackState(navigation);
     if (!state) return;
-    const { workspace: routes, overlays } = workspaceRoutesOf(
+    const { workspace: routes, overlays } = workspaceTabRoutesOf(
       state.routes.slice(0, state.index + 1),
+      options?.keepPages,
     );
     const next = workspaceTabNavigationState(
       { ...state, routes },
@@ -1057,6 +1058,7 @@ function AdaptiveWorkspaceLayoutContent(
           <WorkspacePaneStateContext value={paneState}>
             <NativeWorkspaceInspectorContext
               value={{
+                routeKey: workspaceInspector?.routeKey,
                 // Without a column the sheet shows it; the hidden native column must not mount it too.
                 content: fileInspector.supported ? workspaceInspector?.content : undefined,
                 visible: inspectorColumnTargetWidth > 0,

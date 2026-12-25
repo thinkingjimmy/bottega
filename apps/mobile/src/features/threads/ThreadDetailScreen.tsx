@@ -46,6 +46,7 @@ import { ThreadHandoffCard } from "./ThreadHandoffCard";
 import { useIsMobileProjectWriteLockedByMove } from "../apps/projectMove/mobileProjectMoveStore";
 import { MobileProjectMoveThreadBanner } from "../apps/projectMove/MobileProjectMoveThreadBanner";
 import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
+import { useStableCallback } from "../../lib/useStableCallback";
 import { useAppActive } from "../../lib/appState";
 import {
   effectiveSnoozed,
@@ -154,14 +155,17 @@ import Animated, {
   Easing,
   FadeInDown,
   FadeOut,
+  measure,
   ReduceMotion,
   useAnimatedReaction,
+  useAnimatedRef,
   useAnimatedStyle,
   useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { scheduleOnUI } from "react-native-worklets";
 import { useBarOverlap } from "../../components/ui/useBarInset";
 import {
   useWorkspaceContentWidth,
@@ -743,10 +747,12 @@ function ThreadDetailBody(
   const threadScope = useRef(new AbortController());
   const [composerHeight, setComposerHeight] = useState<number | null>(null);
   // The composer animates its height and reports a layout every frame. The feed follows those
-  // frames on the UI thread through onComposerLayout; this is only an estimate, so committing
+  // frames on the UI thread through measureComposerOverlay; this is only an estimate, so committing
   // each frame would re-render the whole screen for the length of the animation.
   const composerHeightSettle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const liveComposerHeight = useSharedValue(0);
   const handleComposerHeightChange = (height: number) => {
+    liveComposerHeight.set(height);
     setComposerHeight((current) => current ?? height);
     if (composerHeightSettle.current !== null) clearTimeout(composerHeightSettle.current);
     composerHeightSettle.current = setTimeout(() => {
@@ -1400,13 +1406,9 @@ function ThreadDetailBody(
       : !keyboardStateSuspect;
   const estimatedOverlayHeight = composerOverlapHeight;
   const contentInsetEndAdjustment = useSharedValue(estimatedOverlayHeight);
-  const onComposerLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      // The composer already animates its measured height on each layout.
-      contentInsetEndAdjustment.set(event.nativeEvent.layout.height);
-    },
-    [contentInsetEndAdjustment],
-  );
+  const composerOverlayRef = useAnimatedRef<Animated.View>();
+  const composerRowRef = useAnimatedRef<Animated.View>();
+  const composerRowHeight = useSharedValue(0);
   // Android lays the screen out below its opaque header and reports a zero
   // header height, so the window height overstates the room by the header.
   const [screenHeight, setScreenHeight] = useState<number | null>(null);
@@ -1420,10 +1422,39 @@ function ThreadDetailBody(
   };
   const screenAreaHeight = screenHeight ?? windowHeight;
   const draftViewportHeight = screenAreaHeight - navigationHeaderHeight - liveKeyboardHeight;
+  const { height: keyboardTranslation, progress: keyboardProgress } =
+    useReanimatedKeyboardAnimation();
+  // Match KeyboardStickyView's translation so the menu stays below the header as the keyboard moves.
+  const commandMenuStyle = useAnimatedStyle(() => {
+    const keyboardOffset = keyboardStickyEnabled
+      ? keyboardTranslation.value + keyboardProgress.value * composerKeyboardOffset
+      : 0;
+    const composerTop =
+      screenAreaHeight + keyboardOffset - controlInsets.bottom - liveComposerHeight.value;
+    return { maxHeight: Math.max(0, composerTop - navigationHeaderHeight - 12) };
+  });
+  // A send keeps the JS thread busy, so the composer's layout events arrive late, and the feed
+  // caught up on its collapse in one jump after the keyboard had closed. Follow the editor row's
+  // animated height on the UI thread instead; it leads the measured layout by a frame.
+  const measureComposerOverlay = () => {
+    "worklet";
+    const overlay = measure(composerOverlayRef);
+    if (overlay === null) return;
+    const row = measure(composerRowRef);
+    contentInsetEndAdjustment.set(
+      overlay.height + (row === null ? 0 : composerRowHeight.get() - row.height),
+    );
+  };
+  useAnimatedReaction(
+    () => composerRowHeight.get(),
+    (height, previous) => {
+      if (!questionInFlow && previous !== null && height !== previous) measureComposerOverlay();
+    },
+    [questionInFlow],
+  );
   // The question card reads the keyboard frame on the UI thread, in the same frame the sticky
   // view translates, so it gets the full height while the keyboard is closed and never crosses
   // the header while the keyboard moves.
-  const { height: keyboardTranslation } = useReanimatedKeyboardAnimation();
   const pendingUserInputMaxHeight = useDerivedValue(() =>
     derivePendingUserInputMaxHeight({
       windowHeight: screenAreaHeight,
@@ -1457,7 +1488,7 @@ function ThreadDetailBody(
   const usageLimitsOpen = usageLimitsReport !== null && activeUserInputRequestId === null;
   const [usageLimitsLayout, setUsageLimitsLayout] = useState({ overlay: 0, panel: 0 });
   const handleComposerOverlayLayout = (event: LayoutChangeEvent) => {
-    if (!questionInFlow) onComposerLayout(event);
+    if (!questionInFlow) scheduleOnUI(measureComposerOverlay);
     if (!usageLimitsOpen) return;
     const overlay = event.nativeEvent.layout.height;
     setUsageLimitsLayout((current) =>
@@ -1788,7 +1819,7 @@ function ThreadDetailBody(
     !props.isSavingQueuedEdit &&
     !props.draftMode?.interactionLocked &&
     pendingSendOwnerKey !== props.composerDraftKey;
-  const handleCiteAssistantText = (citation: AssistantCitation) => {
+  const handleCiteAssistantText = useStableCallback((citation: AssistantCitation) => {
     if (!canCiteAssistantText || props.composerDraftKey === null) return;
     const target = captureComposerDraftInsertion(props.composerDraftKey);
     const prefix = target.start > 0 && !/\s/.test(target.text[target.start - 1]!) ? " " : "";
@@ -1803,9 +1834,9 @@ function ThreadDetailBody(
     }
     insertComposerDraftText(props.composerDraftKey, value, target);
     composerEditorRef.current?.focus();
-  };
+  });
 
-  const handleUseArtifactTemplate = (template: CodexArtifactTemplate) => {
+  const handleUseArtifactTemplate = useStableCallback((template: CodexArtifactTemplate) => {
     const draftMessage =
       props.composerDraftKey === null ? "" : getComposerDraftSnapshot(props.composerDraftKey).text;
     const nextDraft = appendCodexArtifactTemplateUsePrompt(draftMessage, template);
@@ -1814,7 +1845,7 @@ function ThreadDetailBody(
       composerEditorRef.current?.focus();
       composerEditorRef.current?.setSelection({ start: nextDraft.length, end: nextDraft.length });
     });
-  };
+  });
 
   const handleScrollToEnd = () => {
     void Haptics.selectionAsync();
@@ -2104,7 +2135,11 @@ function ThreadDetailBody(
                 {/* No paddingTop here: the overlay's measured height becomes the
                 list's bottom inset, so any padding above the pill/composer
                 pushes the resting content floor up by the same amount. */}
-                <View onLayout={handleComposerOverlayLayout} className="w-full">
+                <Animated.View
+                  ref={composerOverlayRef}
+                  onLayout={handleComposerOverlayLayout}
+                  className="w-full"
+                >
                   <View className="w-full self-center" style={{ maxWidth: contentMaxWidth }}>
                     <FloatingWorkingControl
                       colorScheme={isDarkMode ? "dark" : "light"}
@@ -2410,6 +2445,7 @@ function ThreadDetailBody(
                           }
                           contentMaxWidth={composerMaxWidth}
                           draftControls={props.draftMode?.controls(draftViewportHeight)}
+                          commandMenuStyle={commandMenuStyle}
                           connectionState={props.connectionStateLabel}
                           environmentLabel={props.environmentLabel}
                           selectedThread={props.selectedThread}
@@ -2486,6 +2522,8 @@ function ThreadDetailBody(
                                 }
                           }
                           bottomInset={composerBottomInset}
+                          rowRef={composerRowRef}
+                          rowHeight={composerRowHeight}
                           onChangeDraftMessage={props.onChangeDraftMessage}
                           onPickDraftMedia={props.onPickDraftMedia}
                           onPickDraftFiles={props.onPickDraftFiles}
@@ -2503,7 +2541,7 @@ function ThreadDetailBody(
                       </>
                     )}
                   </View>
-                </View>
+                </Animated.View>
               </Animated.View>
             </ComposerPopoverHost>
           </KeyboardStickyView>

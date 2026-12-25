@@ -6,6 +6,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import { isServerConfigPending } from "@t3tools/client-runtime/state/shared-settings";
 import { scheduledTaskDestinationRows } from "@t3tools/client-runtime/scheduled-task-destination";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import {
   AlarmClockIcon,
@@ -107,7 +108,12 @@ import {
   useEnvironmentHttpBaseUrl,
   type EnvironmentPresentation,
 } from "../../state/environments";
-import { useDestinationThreadShells, useProjects, useThreadShell } from "../../state/entities";
+import {
+  useDestinationThreadShells,
+  useProjects,
+  useQuietThreadShell,
+  useQuietThreadShellSelector,
+} from "../../state/entities";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { linkedThreadRouteParams } from "../../linkedThreadSurface";
 import { useLinkedThreadOpen } from "../../state/linkedThreadView";
@@ -316,6 +322,7 @@ function WebhookFiltersField({
           <div className="flex items-center gap-2">
             <div className="grid min-w-0 flex-1 grid-cols-1">
               <Input
+                dir="ltr"
                 aria-label={gt`Filter ${{ number: index + 1 }} path`}
                 placeholder="body.action"
                 value={filter.path}
@@ -626,6 +633,7 @@ function ScheduledTaskEnvironmentList({
     return {
       environment,
       connected: index >= 0,
+      pending: isServerConfigPending(environment),
       timeZone: data?.timeZone,
       hasAnyTask: (data?.tasks.length ?? 0) > 0,
       tasks: data?.tasks.filter((task) =>
@@ -639,7 +647,9 @@ function ScheduledTaskEnvironmentList({
 
   const loaded = states.filter((state) => state.connected && state.error === null && state.tasks);
   const populated = loaded.filter((state) => state.tasks && state.tasks.length > 0);
-  const loading = states.some((state) => state.connected && state.error === null && !state.tasks);
+  const loading = states.some(
+    (state) => (state.connected || state.pending) && state.error === null && !state.tasks,
+  );
   // Until one machine has tasks to show, rows stand in for the list instead of a status line.
   const placeholder = loading && populated.length === 0;
   const summaries: Record<string, string[]> = {
@@ -648,9 +658,9 @@ function ScheduledTaskEnvironmentList({
     "Could not load scheduled tasks:": [],
     "No tasks on": [],
   };
-  for (const { environment, connected, tasks, error } of states) {
+  for (const { environment, connected, pending, tasks, error } of states) {
     const label = settingsScopeEnvironmentLabel(environment, environments);
-    if (!connected) {
+    if (!connected && !pending) {
       summaries["Not connected:"]!.push(
         `${label} (${connectionStatusTitle(environment.connection, messages)})`,
       );
@@ -1016,7 +1026,11 @@ function ScheduledTaskRow({
   return (
     <SettingsRow
       title={<span dir={textDirection(task.title)}>{task.title}</span>}
-      description={<span className="line-clamp-2">{task.prompt}</span>}
+      description={
+        <span dir="auto" className="line-clamp-2">
+          {task.prompt}
+        </span>
+      }
       status={
         <div className="flex flex-wrap items-center gap-2">
           <span>
@@ -1132,6 +1146,9 @@ function ScheduledTaskRow({
     />
   );
 }
+
+const selectShellTitle = (shell: EnvironmentThreadShell | null) =>
+  shell === null ? null : shell.title.trim();
 
 function ScheduledTaskThreadLink({
   environmentId,
@@ -1512,12 +1529,29 @@ const THREAD_MODE_LABELS: Record<ScheduledTaskThreadMode, string> = {
 
 function useScheduledTaskThread(environmentId: EnvironmentId, threadId: ThreadId | null) {
   const ref = threadId === null ? null : scopeThreadRef(environmentId, threadId);
-  const shell = useThreadShell(ref);
+  const shell = useQuietThreadShell(ref);
   // The shell can omit older settled threads; their family read still carries the row.
   const family = useEnvironmentQuery(
     ref !== null && shell === null ? threadFamilies.familyAtom(environmentId, ref.threadId) : null,
   );
   return shell ?? family.data?.threads.find((row) => row.id === threadId) ?? null;
+}
+
+function useScheduledTaskThreadTitle(
+  environmentId: EnvironmentId,
+  threadId: ThreadId | null,
+): string | null {
+  const ref = threadId === null ? null : scopeThreadRef(environmentId, threadId);
+  const shellTitle = useQuietThreadShellSelector(ref, selectShellTitle);
+  // The shell can omit older settled threads; their family read still carries the row.
+  const family = useEnvironmentQuery(
+    ref !== null && shellTitle === null
+      ? threadFamilies.familyAtom(environmentId, ref.threadId)
+      : null,
+  );
+  return (
+    shellTitle ?? family.data?.threads.find((row) => row.id === threadId)?.title.trim() ?? null
+  );
 }
 
 function ScheduledTaskDestination({
@@ -1543,10 +1577,10 @@ function ScheduledTaskDestination({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const ref = threadId === null ? null : scopeThreadRef(environmentId, threadId);
-  const thread = useScheduledTaskThread(environmentId, threadId);
+  const threadTitle = useScheduledTaskThreadTitle(environmentId, threadId);
   const currentLabel =
     ref !== null
-      ? thread?.title.trim() || gt`Thread ${{ id: ref.threadId }}`
+      ? threadTitle || gt`Thread ${{ id: ref.threadId }}`
       : threadMode === "new_thread"
         ? gt`New thread each run`
         : gt`Started by the first run`;
@@ -2141,7 +2175,10 @@ function ScheduledTaskEditorForm({
                           (other.environmentId !== project.environmentId ||
                             other.id !== project.id),
                       ) ? (
-                        <span className="block max-w-72 truncate text-xs text-muted-foreground">
+                        <span
+                          dir="ltr"
+                          className="block max-w-72 truncate text-xs text-muted-foreground"
+                        >
                           {project.workspaceRoot}
                         </span>
                       ) : null}
@@ -2197,6 +2234,7 @@ function ScheduledTaskEditorForm({
             <Field label={gt`Checkout path`} htmlFor="scheduled-task-checkout">
               <Input
                 id="scheduled-task-checkout"
+                dir="ltr"
                 value={draft.existingWorktreePath}
                 placeholder="/path/to/checkout"
                 onChange={(event) =>
@@ -2602,6 +2640,7 @@ function ScheduledTaskEditorForm({
             <div className="space-y-2">
               <Field label={gt`Gate script`} hint={gt`optional`} htmlFor="scheduled-task-gate">
                 <Input
+                  dir="ltr"
                   id="scheduled-task-gate"
                   // oxlint-disable-next-line t3code/no-untranslated-copy -- example shell command
                   placeholder='test -n "$(git status --porcelain)"'

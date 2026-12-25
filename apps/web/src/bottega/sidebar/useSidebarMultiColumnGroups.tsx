@@ -5,18 +5,21 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
+import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import * as Option from "effect/Option";
+import * as Atom from "effect/reactivity/Atom";
 import type { ReactNode } from "react";
 
 import { sidebarFolderExpansionKeys } from "~/components/Sidebar.logic";
 import { useRightPanelSheetLayout } from "~/hooks/useRightPanelSheetLayout";
 import { useClientSettings } from "~/hooks/useSettings";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
+import { environmentServerConfigsAtom } from "~/state/server";
 import { resolveProjectExpanded, useUiStateStore } from "~/uiStateStore";
 
 import {
@@ -33,6 +36,27 @@ import {
 
 const EMPTY_LAST_VISITED_BY_ID: Readonly<Record<string, string>> = {};
 
+const threadGroupsEnabledEnvironmentIdsAtom = Atom.make((get): ReadonlySet<EnvironmentId> => {
+  const next = new Set<EnvironmentId>();
+  for (const [environmentId, config] of get(environmentServerConfigsAtom)) {
+    if (config.settings?.threadGroupsEnabled === true) {
+      next.add(environmentId);
+    }
+  }
+  const previous = Option.getOrNull(get.self<ReadonlySet<EnvironmentId>>());
+  if (previous !== null && previous.size === next.size) {
+    let equal = true;
+    for (const id of next) {
+      if (!previous.has(id)) {
+        equal = false;
+        break;
+      }
+    }
+    if (equal) return previous;
+  }
+  return next;
+}).pipe(Atom.withLabel("bottega-thread-groups-enabled-environment-ids"));
+
 interface SidebarProjectFolderSummary {
   readonly group: SidebarProjectSnapshot;
   readonly canShowLess: boolean;
@@ -41,7 +65,7 @@ interface SidebarProjectFolderSummary {
 
 export interface UseSidebarMultiColumnGroupsInput {
   readonly isMobile: boolean;
-  readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
+  readonly serverConfigs: ReadonlySet<EnvironmentId>;
   readonly listedThreads: readonly EnvironmentThreadShell[];
   readonly delegatedUnderParent: ReadonlySet<string>;
   readonly scopedProjectKeys: ReadonlySet<string> | null;
@@ -142,6 +166,7 @@ export function useSidebarMultiColumnGroups(
     (settings) => settings.multiColumnCrossProjectGroupPlacement,
   );
   const compactSheet = useRightPanelSheetLayout();
+  const threadGroupsEnabledIds = useAtomValue(threadGroupsEnabledEnvironmentIdsAtom);
   const localLastVisitedAtById = useUiStateStore((store) =>
     desktopWorkspaceLayout === "multi-column"
       ? store.threadLastVisitedAtById
@@ -155,7 +180,7 @@ export function useSidebarMultiColumnGroups(
     compactSheet,
     threadGroupsHidden: isHidden("thread-groups"),
     isThreadGroupsEnabled: (environmentId) =>
-      input.serverConfigs.get(environmentId)?.settings?.threadGroupsEnabled === true,
+      input.serverConfigs.has(environmentId) && threadGroupsEnabledIds.has(environmentId),
     allVisibleThreads:
       desktopWorkspaceLayout === "multi-column" && input.scopedProjectKeys !== null
         ? filterVisibleThreadListThreads(input.listedThreads, {

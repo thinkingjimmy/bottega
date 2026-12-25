@@ -41,7 +41,7 @@ type RowSelectionProps = {
 export function ModelRowContent(
   props: ModelRowProps &
     RowSelectionProps & {
-      readonly labelNumberOfLines: number;
+      readonly subtitleNumberOfLines: number;
     },
 ) {
   const gt = useGT();
@@ -107,7 +107,7 @@ export function ModelRowContent(
           <View className="flex-row items-center gap-2">
             <Text
               className="min-w-0 shrink text-base font-t3-medium text-foreground"
-              numberOfLines={props.labelNumberOfLines}
+              numberOfLines={2}
             >
               {props.option.label}
             </Text>
@@ -139,7 +139,7 @@ export function ModelRowContent(
           {subtitle ? (
             <Text
               className="text-xs text-foreground-muted"
-              numberOfLines={props.labelNumberOfLines}
+              numberOfLines={props.subtitleNumberOfLines}
             >
               {subtitle}
             </Text>

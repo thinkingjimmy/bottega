@@ -343,7 +343,8 @@ export function workspaceTabNavigationState<
     selections.threadsDraft === undefined &&
     selections.threads?.key !== undefined;
   const detail =
-    (options.columns && (tab === "threads" || tab === "pullRequests")) || returnsToChat
+    (options.columns && (tab === "threads" || tab === "pullRequests" || tab === "issues")) ||
+    returnsToChat
       ? detailRoute(state, tab, selections, options.check, options.seedPullRequest)
       : undefined;
   const routes = [keyed(home), ...(detail ? [keyedPage(detail)] : []), ...overlays];

@@ -16,6 +16,7 @@ import {
   Table2Icon,
 } from "lucide-react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
+import { shortcutLabelForCommand } from "~/keybindings";
 import { type MessageResolver } from "~/i18n/messages";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { namedClipboardTarget, useCopyToClipboard } from "~/hooks/useCopyToClipboard";
@@ -72,6 +73,7 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type ReactNode,
   type RefObject,
 } from "react";
 
@@ -100,7 +102,11 @@ import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
-import { buildFileReviewComment, type ReviewCommentContext } from "~/reviewCommentContext";
+import {
+  buildFileReviewComment,
+  fileReviewCommentMatches,
+  type ReviewCommentContext,
+} from "~/reviewCommentContext";
 import { assetEnvironment } from "~/state/assets";
 import { useFileDownload } from "./useFileDownload";
 import { usePreviewAvailable } from "~/browser/previewRuntime";
@@ -134,6 +140,7 @@ import {
   normalizeFileCommentRange,
   remapFileCommentAnnotations,
   promptFileCommentEntries,
+  restoreFileCommentAnnotations,
 } from "./fileCommentAnnotations";
 import { clearFileEditorNativeSelection, installFileEditorDismissal } from "./fileEditorDismissal";
 import {
@@ -193,6 +200,11 @@ interface FilePreviewPanelProps {
   projectId?: ProjectId | undefined;
   relativePath: string | null;
   attachment?: ChatFileAttachment;
+  /**
+   * Workspace documents whose previews stay mounted while the panel shows another file, in a
+   * stable order. The right panel keeps the Office documents of its recent tabs this way.
+   */
+  keptDocumentPaths?: ReadonlyArray<string> | undefined;
   onAttachFile?: AttachPreviewFile | undefined;
   // bottega: Standalone workspace previews (e.g. BaseFilePane) omit threadRef and composerDraftTarget.
   threadRef?: ScopedThreadRef | undefined;
@@ -678,6 +690,45 @@ function WorkspaceDocumentPreview(props: {
   );
 }
 
+/**
+ * A document preview that stays mounted, at the size it had, while the panel shows another
+ * file. Hidden, it keeps the revision it last showed, so it reloads only once it is read again.
+ */
+function KeptWorkspaceDocument(props: {
+  readonly shown: boolean;
+  readonly workspaceMutationId: string | null;
+  readonly refreshRevision: number;
+  readonly children: (revision: {
+    readonly workspaceMutationId: string | null;
+    readonly refreshRevision: number;
+  }) => ReactNode;
+}) {
+  const live = {
+    workspaceMutationId: props.workspaceMutationId,
+    refreshRevision: props.refreshRevision,
+  };
+  const [latest, setLatest] = useState(live);
+  if (
+    props.shown &&
+    (latest.workspaceMutationId !== live.workspaceMutationId ||
+      latest.refreshRevision !== live.refreshRevision)
+  ) {
+    setLatest(live);
+  }
+  return (
+    <div
+      inert={!props.shown}
+      className={
+        props.shown
+          ? "contents"
+          : "pointer-events-none invisible absolute inset-0 flex flex-col overflow-hidden"
+      }
+    >
+      {props.children(props.shown ? live : latest)}
+    </div>
+  );
+}
+
 /** Clamps to the file's last line; null while a file still loading has not reached the line. */
 function resolveRevealLine(contents: string | undefined, line: number | null, complete = true) {
   if (line === null || contents === undefined) return null;
@@ -1037,14 +1088,15 @@ function EditableFileSurface({
   const removeReviewComment = useComposerDraftStore((store) => store.removeReviewComment);
   // bottega: Hide review comments when standalone preview omits composerDraftTarget.
   const canComment = composerDraftTarget !== undefined;
-  const promptCommentIds = new Set(
-    useComposerDraftStore((store) =>
-      composerDraftTarget !== undefined
-        ? (store.getComposerDraft(composerDraftTarget)?.reviewComments ?? EMPTY_REVIEW_COMMENTS)
-        : EMPTY_REVIEW_COMMENTS,
-    ).map((comment) => comment.id),
+  const reviewComments = useComposerDraftStore((store) =>
+    composerDraftTarget !== undefined
+      ? (store.getComposerDraft(composerDraftTarget)?.reviewComments ?? EMPTY_REVIEW_COMMENTS)
+      : EMPTY_REVIEW_COMMENTS,
   );
-  const [lineAnnotations, setLineAnnotations] = useState<FileCommentLineAnnotation[]>([]);
+  const promptCommentIds = new Set(reviewComments.map((comment) => comment.id));
+  const [lineAnnotations, setLineAnnotations] = useState<FileCommentLineAnnotation[]>(() =>
+    restoreFileCommentAnnotations(reviewComments, relativePath, contents),
+  );
   const [selectionOverride, setSelectionOverride] = useState<FileSelectionOverride | null>(null);
   const selectedRange =
     selectionOverride?.revealRequestId === revealRequestId ? selectionOverride.range : null;
@@ -1074,11 +1126,17 @@ function EditableFileSurface({
     // hidden yet keep line selection and the comment button off for the whole file.
     // Lone CR breaks lines too, as the editor and resolveRevealLine count them.
     const lineCount = lineAnnotations.length ? countLineBreaks(contents) + 1 : 0;
-    if (lineAnnotations.some((annotation) => annotation.lineNumber > lineCount)) {
+    // The view can open on cached contents, so restored comments are checked again here.
+    const isStale = (entry: FileCommentAnnotationEntry) => {
+      if (entry.kind === "draft") return entry.endLine > lineCount;
+      if (!entry.restored) return false;
+      const comment = reviewComments.find((candidate) => candidate.id === entry.id);
+      return !comment || !fileReviewCommentMatches(comment, contents);
+    };
+    if (lineAnnotations.some((annotation) => annotation.metadata.entries.some(isStale))) {
       setLineAnnotations(
         lineAnnotations.flatMap((annotation) => {
-          if (annotation.lineNumber <= lineCount) return [annotation];
-          const entries = annotation.metadata.entries.filter((entry) => entry.kind !== "draft");
+          const entries = annotation.metadata.entries.filter((entry) => !isStale(entry));
           return entries.length > 0 ? [{ ...annotation, metadata: { entries } }] : [];
         }),
       );
@@ -1557,6 +1615,7 @@ function FilePreviewPanelContent({
   projectId,
   relativePath: requestedPath,
   attachment,
+  keptDocumentPaths,
   onAttachFile,
   threadRef,
   panelThreadRef,
@@ -1619,7 +1678,10 @@ function FilePreviewPanelContent({
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const hostEnvironmentId = useAtomValue(hostEnvironmentIdAtom);
   const remoteOpenState = useRemoteOpenState(environmentId);
-  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const canRevealInFileManager = useAtomValue(
+    serverEnvironment.configValueAtom(environmentId),
+    (config) => config?.shellRevealInFileManager === true,
+  );
   const environmentHttpBaseUrl = useEnvironmentHttpBaseUrl(environmentId);
   const previewAvailable = usePreviewAvailable(environmentId);
   const createAssetUrl = useAtomQueryRunner(assetEnvironment.createUrl, {
@@ -1673,7 +1735,7 @@ function FilePreviewPanelContent({
   const fileManagerAction = fileManagerActionForPath({
     isFolder: relativePath === null || file.isNotFile,
     isSettled: file.data !== null || file.error !== null,
-    canReveal: serverConfig?.shellRevealInFileManager === true,
+    canReveal: canRevealInFileManager,
   });
   // Everything preview-related keys off previewPath; a folder has no preview.
   const previewPath = isFolder ? null : relativePath;
@@ -2004,6 +2066,8 @@ function FilePreviewPanelContent({
   }
 
   const showsHeader = breadcrumbPath !== null && breadcrumbTrail !== null;
+  const keptDocuments = attachment === undefined ? (keptDocumentPaths ?? []) : [];
+  const showsKeptDocument = previewPath !== null && keptDocuments.includes(previewPath);
   return (
     <div
       ref={isWorkspaceImage ? measureImagePanel : undefined}
@@ -2044,7 +2108,10 @@ function FilePreviewPanelContent({
               remoteOpenState.mode !== "local-exec") ? (
               <OpenInPicker
                 environmentId={environmentId}
-                keybindings={keybindings}
+                openFavoriteEditorShortcutLabel={shortcutLabelForCommand(
+                  keybindings,
+                  "editor.openFavorite",
+                )}
                 availableEditors={availableEditors}
                 enableShortcut={openInShortcutEnabled}
                 openInCwd={absolutePath}
@@ -2074,6 +2141,12 @@ function FilePreviewPanelContent({
                       ? { path: relativePath, requestId: revealRequestId }
                       : null,
                   );
+                  // The local flag resets on remount; settle the stored reveal so the choice sticks.
+                  if (pressed && threadRef && requestedPath !== null && attachment === undefined) {
+                    useRightPanelStore
+                      .getState()
+                      .settleFileReveal(threadRef, requestedPath, revealRequestId);
+                  }
                 }}
               >
                 {rendered ? (
@@ -2177,10 +2250,53 @@ function FilePreviewPanelContent({
           {gt`${plural({ count: file.data.byteLength }, { one: part`Preview limited to the first 1 MB of a ${{ formatted: sizeFormat.format(file.data.byteLength) }} byte file.`, other: part`Preview limited to the first 1 MB of a ${{ formatted: sizeFormat.format(file.data.byteLength) }} byte file.` })}`}
         </div>
       ) : null}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 overflow-hidden",
+          keptDocuments.length > 0 && "relative",
+        )}
+      >
         <div
-          className={cn("min-w-0 flex-1 flex-col overflow-hidden", previewPath ? "flex" : "hidden")}
+          className={cn(
+            "min-w-0 flex-1 flex-col overflow-hidden",
+            previewPath
+              ? "flex"
+              : keptDocuments.length > 0
+                ? // Kept documents need a laid-out box while the explorer has the panel.
+                  "pointer-events-none invisible absolute inset-0 flex"
+                : "hidden",
+            keptDocuments.length > 0 && previewPath && "relative",
+          )}
         >
+          {keptDocuments.map((path) => {
+            const shown = path === previewPath;
+            return (
+              <KeptWorkspaceDocument
+                key={path}
+                shown={shown}
+                workspaceMutationId={workspaceMutationId}
+                refreshRevision={fileRefreshRevision}
+              >
+                {(revision) => (
+                  <WorkspaceDocumentPreview
+                    key={`${environmentId}:${threadRef?.threadId ?? "standalone"}:${resolvePathLinkTarget(path, cwd)}`}
+                    environmentId={environmentId}
+                    threadRef={threadRef}
+                    draft={draft}
+                    document
+                    sourceOnly={false}
+                    absolutePath={resolvePathLinkTarget(path, cwd)}
+                    workspaceRoot={cwd}
+                    name={path.split(/[\\/]/).at(-1) || path}
+                    workspaceMutationId={revision.workspaceMutationId}
+                    refreshRevision={revision.refreshRevision}
+                    // Only the shown document draws its actions in the panel's header.
+                    actionsTarget={showsHeader ? (shown ? documentActionsSlot : null) : undefined}
+                  />
+                )}
+              </KeptWorkspaceDocument>
+            );
+          })}
           {mayOpenEditor ? (
             // Panel focus lands here and passes to the editor once it attaches. sr-only keeps the
             // 1px box workspace focus needs, and clips it so clicks in the file never reach it.
@@ -2195,7 +2311,7 @@ function FilePreviewPanelContent({
               onFocus={() => queueMicrotask(focusEditorFromContent)}
             />
           ) : null}
-          {isFolder ? null : relativePath && attachment ? (
+          {isFolder || showsKeptDocument ? null : relativePath && attachment ? (
             <AttachmentFilePreview
               key={`${environmentId}:${attachment.id}`}
               name={attachment.name}

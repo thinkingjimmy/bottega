@@ -483,6 +483,7 @@
       }
     ]
   ],
+  "04251538afa1eaf4": "Właściciel",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -925,6 +926,23 @@
   "08a29ac62ed7b44d": "Odepnij",
   "08a52827eb121ee5": "Rozszerzenie zainstalowane",
   "08a665e9d68c0120": "Nie udało się połączyć z transkrypcją na żywo.",
+  "08af79b31299d04c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " przez ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
+  ],
   "08b028810a47dcf4": "Typografia",
   "08b6c2cfe79acd94": "Przenoszenie…",
   "08b70d83badc5654": [
@@ -2389,6 +2407,7 @@
   "1607e460dcf336d2": "This spelling is already saved.",
   "16145d56041713d5": "Eraser",
   "162c2231ff3c1679": "Przeszukiwanie plików obszaru roboczego...",
+  "163de303cac06994": "Na pasku bocznym wybierz „Dodaj do grupy…” lub „Przenieś do grupy…” (w „Uporządkuj”, jeśli jest widoczne). Forki i wątki uruchomione przez agenta dołączają automatycznie. Subagenci pozostają osobno.",
   "1643933e3ad3ea2c": "Wczytaj nowe commity",
   "1645081e09be5377": ["„", ["project"], "” został już przeniesiony"],
   "1645b77c83242e88": [
@@ -3363,7 +3382,7 @@
     ]
   ],
   "1f1e6490165e046e": "Tabela",
-  "1f2255cd761b5a11": ["za ", ["days"], " dni"],
+  "1f2255cd761b5a11": ["za ", ["days"], " d."],
   "1f234f546c8cb9d5": "Wszystkie workflowy",
   "1f2cb8dd96ddd135": "Wiadomość",
   "1f359038826418ff": ["Usuń zaznaczone (", ["count"], ")"],
@@ -4764,6 +4783,7 @@
   "2c7dd1701c1e4878": "Dostawca nagrał zawartość pliku bez diff.",
   "2c88228dcf68136f": "Kliknij opcję albo naciśnij Esc i wybierz numerem.",
   "2c8ebd861f54dfe7": "Sprawdzanie stosu…",
+  "2c9a9539e606d4fd": "Brak wątków w wybranych środowiskach",
   "2c9f15303f6643dd": "Dostawca",
   "2ca15ba9ec14d00b": "Skopiuj Trace ID",
   "2ca1ff5c0f56bd97": "Bottega wyloguje Cię, chyba że inna konfiguracja korzysta z tego logowania.",
@@ -4926,7 +4946,6 @@
   "2e281fa90f45f417": "Nie udało się zmienić stanu",
   "2e2d1910c9859536": "Brak pasujących repozytoriów",
   "2e2db5059c528f47": "Przeglądaj",
-  "2e31de228d8d4aa6": "Ustawienie dla całego środowiska. Wybierz środowisko, aby je zmienić.",
   "2e3383ea80b314bd": "Komentarze botów",
   "2e34de0062311a6e": "Prześlij odpowiedź",
   "2e3539a242bc0579": "subagent",
@@ -6948,6 +6967,7 @@
   ],
   "3e9ddb26c2c59bcc": "Zmiany",
   "3ea184a9c11fcf12": ["Dodaj alias dla ", ["term"]],
+  "3ea437f214bc0c1d": "Wstecz",
   "3ea879ebf405b05e": [
     [
       "term",
@@ -7753,7 +7773,6 @@
   ],
   "45035e4e0f63b07a": ["iPhone Duo 3D wymaga centrum urządzeń ", ["version"], " lub nowszego"],
   "45084f66eb18094b": "Brak projektów w tym obszarze roboczym",
-  "450a2adc716f74ab": "Trzymaj powiązane wątki tego komputera razem na pasku bocznym, z wątkami z innych projektów i komputerów. Jego agenci mogą odczytywać i zmieniać grupy. Włącz to dla każdego komputera. Gdy jest wyłączone, jego wątki zachowują grupy, ale nic ich nie pokazuje.",
   "451052f59781a678": "Relay przekroczyło limit czasu, zanim zakończyło żądanie (HTTP 504). Spróbuj ponownie za kilka minut. Jeśli nadal się nie udaje, skopiuj Trace ID podczas zgłaszania.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "451565a3fbe62ebe": "Napraw nieudane sprawdzenia w nowym wątku",
@@ -7778,6 +7797,7 @@
   "45481ffada5ed794": "Inne konto na tym komputerze",
   "454bb336dd9f898e": "Wróć",
   "455002c606a67b6d": "Wybierz aktywny serwer lokalny, aby otworzyć go w tej karcie przeglądarki.",
+  "4556e41a5090406b": "To ustawienie nie istnieje już w wersji Bottega działającej w tym środowisku.",
   "455a49ba1fb24aef": "Nowy terminal",
   "455cb08bf8dff9c6": "Wartość",
   "455db81d47e486e4": "Zaktualizuj Bottega na tym komputerze",
@@ -8090,6 +8110,7 @@
   ],
   "479399190a553894": "Organizacja",
   "4794fd5ae2302a97": ["Zawsze dozwolone: ", ["count"]],
+  "479fd7841e2bcf7c": [["field"], " jest wymagane."],
   "47a41c3c97c525ea": "Tylko do odczytu · weryfikacja",
   "47aa325158f38dbc": [
     [
@@ -8304,6 +8325,7 @@
   "4998003903fcb08c": "Cz",
   "4998b32b94fbd13b": "Synchronizowanie wiadomości...",
   "499d4cb718be8538": "Osiągnięto limit użycia",
+  "49a7a4ee4cebf518": "Mapowania modeli nie mogą tworzyć cyklu.",
   "49ab62abc64e7594": "Domyślna gałąź",
   "49acdb7e15af8e7b": "Niebezpieczeństwo",
   "49b0057a6d4c8e2c": "Środowisko Bottega",
@@ -10542,6 +10564,7 @@
   "5e3be85aabbe71d4": "Edytor motywów: Przełącz",
   "5e3c7c602e902d63": "Przeczytaj wiadomość w kolejce",
   "5e3fd73d7d8c5866": "Oznacz jako gotowe",
+  "5e44213d3518a6cd": "beta grupa powiązane wątki panel boczny komputery dodaj do grupy przenieś do grupy organizuj uporządkuj według tematu projekty forki subagenci",
   "5e4f65d543e41b85": "Usuń grupę i jej warunki",
   "5e566004b35a229c": ["Odzyskiwanie ", ["amount"], " w ", ["environment"]],
   "5e5f67876cc65fd5": "Środowisko, z którego pochodzi, jest teraz nieosiągalne.",
@@ -10828,6 +10851,7 @@
   "613390b4d97d353a": "Nie udało się sprawdzić, czy ten komputer włącza zdalne sterowanie.",
   "61387b1a11ef4210": "Zastosuj do",
   "6138c85625cbc814": "Ten skoroszyt ma brakujący arkusz.",
+  "613ad09677b05c45": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
   "613eaeb9848690c9": "caffeinate uśpienie zapobiegaj nie usypiaj zasilanie laptop pokrywa blokuj",
   "61483e3bf1a85123": "Etykieta tekstowa",
   "614cb7779d6932a5": "Brak dostępnych projektów",
@@ -12140,6 +12164,7 @@
   "6b24800eb19dce6d": "Rotowane logi",
   "6b2743e5e1d65c18": "Tylko osoba, która może uruchamiać agentów na tym komputerze, może go przenieść lub odmówić.",
   "6b2748dff14da0f2": "Dodano instancję dostawcy",
+  "6b283ade3bc91978": "Kontrole przechodzą",
   "6b2e4620956635b0": "Sending your edit replaces this message and removes the turns that follow.",
   "6b3d4217064fa954": ["Codziennie o ", ["time"]],
   "6b3d4937bd201f1a": "Brak połączonego środowiska",
@@ -14166,7 +14191,20 @@
   "7ba8be47d3481008": ["Szukaj w całym ", ["project"]],
   "7baaa4a8a5de0c41": "Zaloguj się tym samym adresem e-mail",
   "7bab2b82defa0500": "Nie możesz tutaj komentować.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Odepnąć ", ["count"], " wątki?"],
+        "many": ["Odepnąć ", ["count"], " wątków?"],
+        "one": ["Odepnąć ", ["count"], " wątek?"],
+        "other": ["Odepnąć ", ["count"], " wątków?"]
+      }
+    ]
+  ],
   "7bad506049b1cd9a": ["Już dodano ", ["name"]],
+  "7baeba88b961ec4c": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
   "7baec0e91cb4ca72": "Przyszły poniedziałek",
   "7bb03b6223c421ed": "Tło ostrzeżenia",
   "7bb1f03cc97c271a": "Nie udało się dodać projektu",
@@ -14679,6 +14717,7 @@
     ["version"],
     " ponownie z przycisku aktualizacji."
   ],
+  "8077d6efcae6cf94": "Wczytywanie zgłoszeń",
   "8079fe8e4342525f": [
     "Przenosi wszystkie tabele, załączniki, aplikacje i pliki; ",
     ["source"],
@@ -15518,7 +15557,6 @@
   "883cb1fd1467ce6f": "Użycie",
   "883d489d2c10e9c0": ["Zaakceptowano dla ", ["machine"]],
   "884319e9066e7ad0": "Optimize large diff virtual scroll",
-  "88466f5a03be2419": "Ustawienie dla całego środowiska. Wybierz środowisko, aby je zmienić.",
   "8848060105e09176": [
     "To usuwa klucz API zapisany na ",
     {
@@ -15918,6 +15956,7 @@
       "v": "v"
     }
   ],
+  "8bab2d861adc005b": "Gotowe do scalenia",
   "8babdbdd84de9c84": "Gotowe do zapisania.",
   "8bae99285e3f8243": "Domyślna szerokość viewportu",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
@@ -17069,7 +17108,7 @@
   "97585565390197f6": "Odrzuć",
   "975bae8637348e11": "Te pliki nie pasują do siebie. To, co działało wcześniej, nadal działa.",
   "9762cbaa0b29aea6": "Wyszukiwanie w Open VSX nie powiodło się.",
-  "9775810a912ece0a": [["days"], " dni temu"],
+  "9775810a912ece0a": [["days"], "d temu"],
   "977677ac3c17a288": "They come along as threads you can continue.",
   "9779e0598b05a0ea": ["Usunąć projekt \"", ["label"], "\"?"],
   "9785a8d8bda168a6": "Wyświetl listę wątków T3",
@@ -22181,6 +22220,30 @@
   "c3d8eeb0eb52e4da": "Dostępne",
   "c3dd60b7e9467290": "This opens a new GitHub issue with the report below. You can change it there before you submit it. Others can read the issue.",
   "c3dd9706be366db1": "Brak dopasowań.",
+  "c3de9d2c72180c5a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [
+          ["target"],
+          " mapuje ten model. Najpierw usuń go z „Zastosuj do” lub wyczyść jego mapowanie."
+        ],
+        "few": [
+          ["target"],
+          " mapują ten model. Najpierw usuń je z „Zastosuj do” lub wyczyść ich mapowania."
+        ],
+        "many": [
+          ["target"],
+          " mapują ten model. Najpierw usuń je z „Zastosuj do” lub wyczyść ich mapowania."
+        ],
+        "other": [
+          ["target"],
+          " mapują ten model. Najpierw usuń je z „Zastosuj do” lub wyczyść ich mapowania."
+        ]
+      }
+    ]
+  ],
   "c3e67c8230a47a12": "Włączyć ponownie backend Windows?",
   "c3e8cd9bf44e2f43": "Pokazuje to, co odczytano wcześniej.",
   "c3ebf54d06929c29": [["label"], ": wyłączone"],
@@ -22354,6 +22417,7 @@
   ],
   "c4d74f9abcd6ac54": "Nie udało się przełączyć zdalnego sterowania na ten komputer.",
   "c4d98b8e8539d89c": "Panel wątków: Przełącz",
+  "c4da46c1c7f9360f": "Wymagany przegląd",
   "c4e024a0269050de": ["Usuń czat boczny \\\"", ["title"], "\\\"?"],
   "c4e68ca143d1cb28": "Zmień konto",
   "c4e936e6f0030294": "The most constrained window is nearly empty until it resets.",
@@ -23149,7 +23213,6 @@
   "cb675b95853cbb90": [["label"], ": Niedostępne."],
   "cb68cc443bde7c35": "Użyj osobnego modelu czyszczenia",
   "cb6e80b32c4159b4": "Kolejkuj",
-  "cb6e8342b756a092": "beta grupa powiązane wątki panel boczny komputery",
   "cb7082b43eca91e3": "Ładowanie zaplanowanych zadań…",
   "cb786d50180baabf": "Otwórz użycie",
   "cb78e2584edf76d0": [["downloaded"], " MB"],
@@ -23350,6 +23413,7 @@
   ],
   "cd7ad8d91a063d09": "Skonfigurować Tailscale HTTPS?",
   "cd7b04b6cf312a8e": "Automatycznie skompaktowano przed wygaśnięciem cache",
+  "cd87cdd348f8dc82": "Nie udało się wczytać zgłoszeń",
   "cd8f5ca94ad56497": "Review pull requests across your projects.",
   "cd904b1454c70227": "Ten klient może zmieniać, kto może wystawiać dane parowania.",
   "cd9b1c1e88f7f0e7": "Model czyszczenia",
@@ -24426,6 +24490,7 @@
   "d6b9cc301cbf178b": "Zmniejsz interwał zasilania aktywnego hosta",
   "d6bc87fc6d14aa0f": "Host i zbieranie",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
+  "d6c1accd646153b4": "To przeniesie te wątki poza sekcję przypiętych.",
   "d6c43dfe20214413": "Zaloguj się, aby zatwierdzić",
   "d6ca66171d122263": "Twoje konto osiągnęło limit komputerów. Wyloguj nieużywany komputer, aby dodać ten.",
   "d6cc08524015978e": "Oczekiwanie na zatwierdzenie",
@@ -25506,6 +25571,7 @@
   "dfe5565a158d0542": "Rozmowy spoza bieżących różnic",
   "dfe66420cf2c4485": ["Konflikt z ", ["commands"], " i innymi."],
   "dfed99393c514126": "Ta sesja środowiska wygasła. Odśwież stronę lub sparuj to urządzenie ponownie.",
+  "dff03ea9a1e7f90c": "Zamknij prawy panel",
   "dff11c9fb579760b": "Nie udało się zmienić kolejności przypiętych wątków",
   "dff23614ef9faa84": "Nie udało się unieważnić linku parowania",
   "dff674027c718cb0": "Służy do łączenia komputerów na Twoim koncie",
@@ -27389,6 +27455,7 @@
   "f106196e1bc1a00a": "Nie udało się odpiąć podglądu",
   "f10b3c4292c41962": "Obudź teraz",
   "f111451253420256": "Uruchom tutaj oficjalne polecenie instalacji. Bottega sprawdzi ponownie po zakończeniu.",
+  "f123603fdca4349c": "Kontrole nie przechodzą",
   "f127c8501fcc93c3": "np. Praca",
   "f12c220132c148da": "Powód (r). Dołączany do wybranej odpowiedzi.",
   "f12e33ac6932d443": "Procesy potomne",
@@ -28032,6 +28099,7 @@
   "f7282949d5f19ab0": "Zostanie od razu rozłączone. Aby połączyć się ponownie, potrzebny będzie nowy kod parowania.",
   "f73a8436ffb6d9d8": "Squash i scal",
   "f73cafb0c66c7b0e": "Przypisane do mnie",
+  "f73f0112ae73e143": "Twój przegląd",
   "f747f15315fb3022": "Utwórz token API",
   "f74bda2f439dc17e": [
     "Dostęp tego urządzenia do ",
@@ -28150,10 +28218,6 @@
   "f8abce94738017ae": "Nie udało się skompaktować kontekstu.",
   "f8aff030f772cdeb": "Komputer, na którym kontynuować",
   "f8b3f2e302dc515d": "Zakres środowisk",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " mapuje ten model. Najpierw usuń go z „Zastosuj do” lub wyczyść jego mapowanie."
-  ],
   "f8c163a469780599": "Skrót klawiszowy nie został usunięty.",
   "f8c4463601e2eb2e": "Szczegóły",
   "f8d774cd63910456": "Ładowanie niepowodzeń...",

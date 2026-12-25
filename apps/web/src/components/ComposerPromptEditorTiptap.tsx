@@ -10,7 +10,10 @@ import { useNativeFileDrag } from "../useNativeFileDrag";
 import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { useAtomValue } from "@effect/atom-react";
 import { documentChipKindForFileName } from "~/pierre-icons";
-import { isProviderSkillUserInvocable } from "@t3tools/client-runtime/providerSkills";
+import {
+  isProviderSkillUserInvocable,
+  providerSkillHasFile,
+} from "@t3tools/client-runtime/providerSkills";
 // bottega: Built-in actions use the context node without provider skill metadata.
 import { BottegaSkillChip } from "~/bottega/skills/ComposerSkillMenu";
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
@@ -573,7 +576,9 @@ function ComposerSkillNodeView({ node }: NodeViewProps) {
         label={skillLabel}
         description={skill ? skillPopoverDescription(skill) : skillDescription}
         onViewInstructions={
-          skill?.path && actions.environmentId ? () => actions.openMention(skill.path) : undefined
+          skill?.path && providerSkillHasFile(skill) && actions.environmentId
+            ? () => actions.openMention(skill.path)
+            : undefined
         }
       />
     </NodeViewWrapper>
@@ -1841,7 +1846,7 @@ function ComposerPromptEditorTiptapInner(
             ) {
               return false;
             }
-            const selection = window.getSelection();
+            const selection = view.dom.ownerDocument.getSelection();
             if (
               selection?.anchorNode &&
               view.dom.contains(selection.anchorNode) &&
@@ -1851,11 +1856,26 @@ function ComposerPromptEditorTiptapInner(
               event.stopPropagation();
               const backward =
                 event.key === "Home" || event.key === "ArrowUp" || event.key === backArrow;
-              selection.modify(
-                event.shiftKey ? "extend" : "move",
-                backward ? "backward" : "forward",
-                boundary,
-              );
+              const alter = event.shiftKey ? "extend" : "move";
+              for (;;) {
+                const { focusNode, focusOffset } = selection;
+                selection.modify(alter, backward ? "backward" : "forward", boundary);
+                // Chromium does not move forward from just before a chip that starts a
+                // line, so step over the chip and retry.
+                const chip = focusNode?.childNodes[focusOffset];
+                if (
+                  backward ||
+                  !focusNode ||
+                  selection.focusNode !== focusNode ||
+                  selection.focusOffset !== focusOffset ||
+                  !(chip instanceof HTMLElement) ||
+                  chip.isContentEditable
+                ) {
+                  break;
+                }
+                if (event.shiftKey) selection.extend(focusNode, focusOffset + 1);
+                else selection.collapse(focusNode, focusOffset + 1);
+              }
               if (selection.anchorNode && selection.focusNode) {
                 const tr = view.state.tr.setSelection(
                   TextSelection.create(
@@ -2319,7 +2339,7 @@ function ComposerPromptEditorTiptapInner(
     selectionRangeRef.current = { start, end };
     setIsEmpty(value.length === 0);
     const rootElement = editor.view.dom;
-    const isFocused = Boolean(rootElement && document.activeElement === rootElement);
+    const isFocused = rootElement.ownerDocument.activeElement === rootElement;
     if (!initialSelection && previousSnapshot.value === value && !isFocused) return;
 
     const restoreSavedDraftState = (localSetAside: { key: string; state: EditorState } | null) => {
@@ -2754,7 +2774,7 @@ function ComposerPromptEditorTiptapInner(
               <div
                 dir="auto"
                 className={cn(
-                  "pointer-events-none relative col-start-1 row-start-1 text-start leading-relaxed wrap-break-word text-placeholder",
+                  "pointer-events-none relative col-start-1 row-start-1 select-none text-start leading-relaxed wrap-break-word text-placeholder",
                   placeholderClassName,
                 )}
               >

@@ -64,6 +64,13 @@ vi.mock(import("../../state/entities"), () => ({
   useReopenedRemoteTasks: () => new Set(),
   useQuietThreadShell: ((ref: { environmentId: EnvironmentId; threadId: ThreadId } | null) =>
     ref ? (state.remoteShells.get(`${ref.environmentId}/${ref.threadId}`) ?? null) : null) as never,
+  useQuietThreadShellSelector: ((
+    ref: { environmentId: EnvironmentId; threadId: ThreadId } | null,
+    select: (shell: { title: string } | null) => unknown,
+  ) =>
+    select(
+      ref ? (state.remoteShells.get(`${ref.environmentId}/${ref.threadId}`) ?? null) : null,
+    )) as never,
   useQuietThreadProjection: ((ref: unknown) =>
     ref === null ? null : { projection: state.projection }) as never,
   useThreadRelationshipShells: (() =>
@@ -79,15 +86,11 @@ vi.mock(import("../../state/environments"), () => ({
   // The click rule reads the client setting, whose module asks for these.
   useEnvironments: (() => []) as never,
   usePrimaryEnvironment: (() => null) as never,
-  useEnvironment: ((id: EnvironmentId | null) =>
-    id !== null && id === state.connectedEnvironment
-      ? { label: "Linked machine", connection: { phase: "connected" } }
-      : null) as never,
   useEnvironmentLabel: ((id: EnvironmentId | null) =>
     id !== null && id === state.connectedEnvironment ? "Linked machine" : null) as never,
   useEnvironmentConnected: ((id: EnvironmentId | null) =>
     id !== null && id === state.connectedEnvironment) as never,
-  useEnvironmentProviders: () => state.providers,
+  useEnvironmentProvidersIgnoringCheckedAt: () => state.providers,
 }));
 vi.mock(import("../../state/peerLinks"), () => ({
   peerLinkEnvironment: { readThread: {} } as never,
@@ -369,6 +372,7 @@ it("opens subagents in panel from the right rail, dismisses popover, and reflect
   const lineageToggle = screen.getByRole("button", { name: /^Lineage/ });
   const openPanelBtn = screen.getByRole("button", { name: "Open subagents in panel" });
   await expect.element(lineageToggle).toHaveAttribute("aria-expanded", "true");
+  await expect.element(openPanelBtn).toHaveAttribute("aria-expanded", "false");
   await expect.element(openPanelBtn).not.toHaveAttribute("data-active");
 
   await openPanelBtn.click();
@@ -387,9 +391,17 @@ it("opens subagents in panel from the right rail, dismisses popover, and reflect
     ),
   ).toBe(false);
   await expect.element(lineageToggle).toHaveAttribute("aria-expanded", "true");
-  await expect.element(openPanelBtn).toHaveAttribute("data-active", "true");
+  const closePanelBtn = screen.getByRole("button", { name: "Close right panel" });
+  await expect.element(closePanelBtn).toHaveAttribute("aria-expanded", "true");
+  await expect.element(closePanelBtn).toHaveAttribute("data-active", "true");
 
-  useRightPanelStore.getState().close(panelRef);
+  await closePanelBtn.click();
+  expect(
+    selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, panelRef),
+  ).toMatchObject({
+    isOpen: false,
+  });
+  await expect.element(openPanelBtn).toHaveAttribute("aria-expanded", "false");
   await expect.element(openPanelBtn).not.toHaveAttribute("data-active");
 });
 
@@ -443,4 +455,105 @@ it("shows a queued follow-up to a linked-environment thread in that thread's one
   await expect.element(screen.getByText("Lineage · 1 running")).toBeVisible();
   // Previous agents stays collapsed, so every visible row is in the active group.
   expect(screen.getByRole("button", { name: /Remote work/ }).all()).toHaveLength(1);
+});
+
+it("lays a right-to-left parent thread title out right to left", async () => {
+  setup();
+  const parentTitle = "مراجعة صفحة الإعدادات قبل إطلاق النسخة الجديدة";
+  state.threadTitles = { source: parentTitle };
+  await using screen = await render(
+    <ThreadRelationshipsPanel
+      environmentId={environmentId}
+      threadId={threadId}
+      showLineage
+      showSideChats
+    />,
+  );
+  const title = screen.getByText(parentTitle, { exact: true });
+  await expect.element(title).toBeVisible();
+  expect(title.element().getAttribute("dir")).toBe("rtl");
+});
+
+it("lays a right-to-left title out right to left in the Lineage row tooltip", async () => {
+  setup();
+  const parentTitle = "مراجعة صفحة الإعدادات قبل إطلاق النسخة الجديدة (v2)";
+  state.threadTitles = { source: parentTitle };
+  await using screen = await render(
+    <ThreadRelationshipsPanel
+      environmentId={environmentId}
+      threadId={threadId}
+      showLineage
+      showSideChats
+    />,
+  );
+  await screen.getByText(parentTitle, { exact: true }).hover();
+  const tooltipTitle = page.getByText(parentTitle, { exact: true }).last();
+  await vi.waitFor(() => {
+    expect(page.getByText(parentTitle, { exact: true }).all()).toHaveLength(2);
+  });
+  await expect.element(tooltipTitle).toBeVisible();
+  expect(tooltipTitle.element().closest("button")).toBeNull();
+  expect(tooltipTitle.element().getAttribute("dir")).toBe("rtl");
+});
+
+it("formats subagent tooltip previews as plain text and hides completion placeholders", async () => {
+  setup();
+  const projection = makeThreadProjectionFixture();
+  const completed = (id: string, title: string, result: string) => ({
+    id: NodeId.make(id),
+    threadId: projection.thread.id,
+    runId: null,
+    parentNodeId: NodeId.make("parent"),
+    origin: "app_owned",
+    createdBy: "agent",
+    driver: "codex",
+    providerInstanceId: projection.thread.providerInstanceId,
+    providerThreadId: null,
+    childThreadId: ThreadId.make(id),
+    nativeTaskRef: null,
+    prompt: title,
+    title,
+    model: null,
+    status: "completed",
+    result,
+    startedAt: null,
+    completedAt: projection.thread.updatedAt,
+    updatedAt: projection.thread.updatedAt,
+  });
+  state.projection = {
+    ...projection,
+    subagents: [
+      completed("md-child", "Markdown child", "## Heading\n**Result:** fixed `src/*.ts`"),
+      completed("placeholder-child", "Placeholder child", "Child task ended with status completed"),
+    ],
+  };
+  await using screen = await render(
+    <ThreadRelationshipsPanel
+      environmentId={environmentId}
+      threadId={projection.thread.id}
+      showLineage
+      showSideChats
+    />,
+  );
+  await screen.getByRole("button", { name: /Previous agents/ }).click();
+
+  const waitForTooltip = async (title: string) => {
+    let text = "";
+    await vi.waitFor(() => {
+      const popup = document.querySelector("[data-slot='tooltip-popup']");
+      expect(popup?.textContent).toContain(title);
+      text = popup?.textContent ?? "";
+    });
+    return text;
+  };
+
+  await screen.getByRole("button", { name: /Markdown child/ }).hover();
+  const markdownTooltip = await waitForTooltip("Markdown child");
+  expect(markdownTooltip).toContain("Heading Result: fixed src/*.ts");
+  expect(markdownTooltip).not.toContain("## Heading");
+  expect(markdownTooltip).not.toContain("**Result:**");
+
+  await screen.getByRole("button", { name: /Placeholder child/ }).hover();
+  const placeholderTooltip = await waitForTooltip("Placeholder child");
+  expect(placeholderTooltip).not.toContain("Child task ended with status completed");
 });

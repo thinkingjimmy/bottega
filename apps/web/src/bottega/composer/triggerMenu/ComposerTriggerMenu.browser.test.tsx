@@ -121,6 +121,7 @@ function MenuHarness(props: {
       </button>
       <ComposerCommandMenu
         listId="composer-trigger-test"
+        composerFormRef={{ current: null }}
         items={triggerMenu.entries.flatMap((entry) => (entry.kind === "item" ? [entry.item] : []))}
         resolvedTheme="light"
         isLoading={false}
@@ -141,6 +142,7 @@ function MenuHarness(props: {
           props.onSelect?.(item);
           setTrigger(null);
         }}
+        onDismiss={() => {}}
       />
     </div>
   );
@@ -215,6 +217,7 @@ describe("ComposerTriggerMenu browser behavior", () => {
           </button>
           <ComposerCommandMenu
             listId="composer-fallback-test"
+            composerFormRef={{ current: null }}
             items={triggerMenu.entries.flatMap((entry) =>
               entry.kind === "item" ? [entry.item] : [],
             )}
@@ -233,6 +236,7 @@ describe("ComposerTriggerMenu browser behavior", () => {
             activeItemId={triggerMenu.entries[0]?.id ?? null}
             onHighlightedItemChange={() => {}}
             onSelect={() => {}}
+            onDismiss={() => {}}
           />
         </div>
       );

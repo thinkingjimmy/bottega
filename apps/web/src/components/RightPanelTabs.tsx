@@ -31,6 +31,7 @@ import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/worksp
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
 // bottega: Expand thread-associated Artifacts, Base tables, Subagents, Side chats, and Devices in the empty right panel.
 import { RightPanelThreadLauncherShell } from "~/bottega/panel/RightPanelThreadLauncher";
+import { useAtomValue } from "@effect/atom-react";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import {
@@ -44,7 +45,9 @@ import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import { useProjects, useQuietThreadShell, useServerConfigs } from "~/state/entities";
+import * as Atom from "effect/reactivity/Atom";
+import { useProjects, useServerConfigs } from "~/state/entities";
+import { environmentThreadShells } from "~/state/threads";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ContextMenuItem } from "@t3tools/contracts/ipc";
@@ -922,13 +925,27 @@ function sideChatTabState(shell: EnvironmentThreadShell | null) {
   return threadRuntimeIsActive(shell.runtime) ? "running" : null;
 }
 
+const NO_THREAD_SHELL = Atom.make<EnvironmentThreadShell | null>(null);
+const selectIsSubagentTab = (shell: EnvironmentThreadShell | null) =>
+  shell !== null && shell.lineage.sideChat !== true;
+const selectSideChatTabTitle = (shell: EnvironmentThreadShell | null) =>
+  shell === null
+    ? null
+    : shell.lineage.sideChat === true
+      ? shell.title
+      : formatSubagentDisplayTitle(shell.title);
+
 // Static dots: a side chat or subagent tab can stay open for a whole run.
 function SideChatTabIcon(props: { environmentId: EnvironmentId | null; threadId: ThreadId }) {
-  const shell = useQuietThreadShell(
-    props.environmentId === null ? null : scopeThreadRef(props.environmentId, props.threadId),
-  );
-  const state = sideChatTabState(shell);
-  const Icon = shell !== null && shell.lineage.sideChat !== true ? Bot : MessagesSquare;
+  const shellAtom =
+    props.environmentId === null
+      ? NO_THREAD_SHELL
+      : environmentThreadShells.quietThreadShellAtom(
+          scopeThreadRef(props.environmentId, props.threadId),
+        );
+  const state = useAtomValue(shellAtom, sideChatTabState);
+  const isSubagent = useAtomValue(shellAtom, selectIsSubagentTab);
+  const Icon = isSubagent ? Bot : MessagesSquare;
   return (
     <>
       <Icon className="size-3 shrink-0" />
@@ -1190,11 +1207,12 @@ function RightPanelTab(
       strip.style.removeProperty("--selected-tab-drag-transform");
     };
   }, [groupTranslation, tabListRef]);
-  const sideChatShell = useQuietThreadShell(
+  const sideChatShellAtom =
     surface.kind === "thread" && props.environmentId !== null
-      ? scopeThreadRef(props.environmentId, surface.threadId)
-      : null,
-  );
+      ? environmentThreadShells.quietThreadShellAtom(
+          scopeThreadRef(props.environmentId, surface.threadId),
+        )
+      : NO_THREAD_SHELL;
   // bottega: Recognize artifacts in the regular panel as well as in multi-column mode.
   const artifact = usePreviewArtifactInfo(
     props.environmentId,
@@ -1202,13 +1220,9 @@ function RightPanelTab(
     props.previewSession,
     messages,
   );
-  const title =
-    sideChatShell === null
-      ? (artifact?.title ?? props.title)
-      : sideChatShell.lineage.sideChat === true
-        ? sideChatShell.title
-        : formatSubagentDisplayTitle(sideChatShell.title);
-  const sideChatState = sideChatTabState(sideChatShell);
+  const sideChatTitle = useAtomValue(sideChatShellAtom, selectSideChatTabTitle);
+  const title = sideChatTitle ?? artifact?.title ?? props.title;
+  const sideChatState = useAtomValue(sideChatShellAtom, sideChatTabState);
   const subagentsTabState =
     surface.kind !== "subagents" ||
     props.subagentsStatus === null ||
@@ -1251,6 +1265,7 @@ function RightPanelTab(
               type="button"
               className="cursor-pointer flex size-4 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
               aria-label={audio === "muted" ? gt`Unmute ${{ title }}` : gt`Mute ${{ title }}`}
+              onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
                 event.stopPropagation();
                 void previewBridge
@@ -1271,11 +1286,15 @@ function RightPanelTab(
       {props.renaming ? (
         <input
           aria-label={gt`Device tab name`}
+          dir={textDirection(title) ?? "auto"}
           className="w-24 min-w-0 rounded-sm bg-background px-1 outline-none ring-1 ring-inset ring-ring"
           defaultValue={title}
           ref={(element) => {
             element?.focus();
             element?.select();
+          }}
+          onInput={(event) => {
+            event.currentTarget.dir = textDirection(event.currentTarget.value) ?? "auto";
           }}
           onBlur={(event) => onFinishRename(surface.id, event.currentTarget.value)}
           onKeyDown={(event) => {
@@ -1321,7 +1340,11 @@ function RightPanelTab(
             >
               <span
                 className={cn("truncate", isPreviewFileSurface(surface) && "italic")}
-                dir={sideChatShell === null ? undefined : textDirection(title)}
+                dir={
+                  sideChatTitle === null && surface.kind !== "device"
+                    ? "auto"
+                    : textDirection(title)
+                }
               >
                 {title}
               </span>
@@ -1334,8 +1357,10 @@ function RightPanelTab(
                 environmentId={props.environmentId}
                 title={title}
               />
-            ) : (
+            ) : sideChatTitle === null ? (
               title
+            ) : (
+              <div dir={textDirection(title)}>{title}</div>
             )
           }
         />
@@ -2120,9 +2145,10 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           />
         ) : null}
       </div>
+      {/* Positioned for the document panels kept behind the selected tab. */}
       <div
         className={cn(
-          "flex min-h-0 flex-1 flex-col",
+          "relative flex min-h-0 flex-1 flex-col",
           // bottega: Frame issue tabs like file previews.
           focusedSurface?.kind === "issue" && [
             "overflow-hidden",
@@ -2187,7 +2213,7 @@ function DeviceTabTooltip(props: {
   const host = target ? state.hosts.find((entry) => entry.id === target.hostId) : undefined;
   return (
     <div className="flex flex-col gap-0.5">
-      <span>{props.title}</span>
+      <span dir={textDirection(props.title)}>{props.title}</span>
       {target ? (
         <span className="text-muted-foreground">
           {host?.label ?? gt`Device host`} ·{" "}

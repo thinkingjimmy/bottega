@@ -21,6 +21,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "../
 // bottega: Keep the Apps directory entry fixed below New thread while pinned items scroll below.
 import { SidebarAppsEntry } from "~/bottega/apps/AppsPage";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import type { SearchHighlight } from "./SidebarSearchResults";
 
 export interface SidebarThreadHeaderProps {
   hasProjects: boolean;
@@ -35,8 +36,8 @@ export interface SidebarThreadHeaderProps {
   onSearchQueryChange: (value: string) => void;
   onSearchKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
   isSearching: boolean;
-  searchResultCount: number;
-  activeSearchResultIndex: number;
+  searchResultKeys: ReadonlyArray<string>;
+  searchHighlight: SearchHighlight;
   onClearSearch: () => void;
 }
 

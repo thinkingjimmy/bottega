@@ -1,7 +1,9 @@
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 import type { ThreadGuestMessage, ThreadGuestShare } from "@t3tools/contracts/guestShare";
 import { isCompactionCommandMessage } from "@t3tools/contracts/orchestrationV2";
 import {
   LIVE_ACTIVITY_ROW_ID,
+  terminalAnswerIds,
   type ThreadFeedEntry,
   // bottega: Latest run type for turn-level PR consolidation options.
   type ThreadFeedLatestRun,
@@ -80,6 +82,8 @@ export interface PendingFoldFeedEntry {
 export type ThreadFeedRow = PendingThreadFeedEntry | GuestPendingFeedEntry | PendingFoldFeedEntry;
 
 export type GroupedThreadFeedRow = ThreadFeedRow & {
+  readonly terminalAssistant: boolean;
+  readonly failedRun: boolean;
   readonly userMessageGrouping: ReturnType<typeof resolveUserMessageGrouping>;
   // bottega: Deduplicated PR mentions consolidated at the bottom of this assistant turn.
   readonly pullRequestMentions?: ReadonlyArray<MessagePullRequestMention>;
@@ -96,8 +100,14 @@ export function createThreadFeedGrouping() {
       // bottega: Raw feed and latest run preserve response grouping across collapsed folds and wakes.
       readonly sourceFeed?: ReadonlyArray<ThreadFeedEntry>;
       readonly latestRun?: ThreadFeedLatestRun | null;
+      readonly unfoldedFeed?: ReadonlyArray<ThreadFeedEntry>;
+      readonly failedRunIds?: ReadonlySet<RunId>;
     },
   ): ReadonlyArray<GroupedThreadFeedRow> => {
+    // Folding can hide the last answer. Only that answer owns the response's footer.
+    const terminalAnswers = terminalAnswerIds(
+      options.unfoldedFeed ?? feed.filter((entry) => entry.type === "message"),
+    );
     const groupingMessage = (index: number) => {
       const entry = feed[index];
       return entry?.type === "message" &&
@@ -121,9 +131,18 @@ export function createThreadFeedGrouping() {
             );
       // bottega: Look up this row's consolidated PR mentions for cache invalidation and attachment.
       const pullRequestMentions = pullRequestMentionsByRowId.get(entry.id);
+      const assistant =
+        entry.type === "message" && entry.message.role === "assistant" ? entry.message : null;
+      const terminalAssistant = assistant !== null && terminalAnswers.has(assistant.id);
+      const failedRun =
+        terminalAssistant &&
+        assistant.runId !== null &&
+        options.failedRunIds?.has(assistant.runId) === true;
       const previous = rows.get(entry);
       if (
-        previous?.userMessageGrouping.groupedWithPrevious === grouping.groupedWithPrevious &&
+        previous?.terminalAssistant === terminalAssistant &&
+        previous.failedRun === failedRun &&
+        previous.userMessageGrouping.groupedWithPrevious === grouping.groupedWithPrevious &&
         previous.userMessageGrouping.groupedWithNext === grouping.groupedWithNext &&
         previous.userMessageGrouping.continuesSteer === grouping.continuesSteer &&
         // bottega: Invalidate cached row when consolidated turn PR card ownership shifts.
@@ -132,7 +151,7 @@ export function createThreadFeedGrouping() {
         return previous;
       // bottega: Attach consolidated PR mentions only when this row owns cards.
       const row = withMobileTurnPullRequestMentions(
-        { ...entry, userMessageGrouping: grouping },
+        { ...entry, userMessageGrouping: grouping, terminalAssistant, failedRun },
         pullRequestMentions,
       );
       rows.set(entry, row);

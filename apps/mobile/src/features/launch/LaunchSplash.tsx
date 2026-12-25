@@ -19,6 +19,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { T3Wordmark } from "../../components/T3Wordmark";
+import { markLaunchSettled } from "../../lib/launchSettled";
 import { shellCachesReadAtom } from "../../state/shell";
 import {
   launchSplashHomeRowsPending,
@@ -79,6 +80,8 @@ export function LaunchSplash() {
     finished.current = true;
     settleLaunchSplashHomeRows();
     if (isAndroid) {
+      // hide() lets Android draw. Give the first frame a chance to paint before starting speech.
+      requestAnimationFrame(() => requestAnimationFrame(markLaunchSettled));
       opacity.set(
         withTiming(0, androidExit, (ended) => {
           if (ended) runOnJS(setShowSky)(false);

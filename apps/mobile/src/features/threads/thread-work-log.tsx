@@ -139,7 +139,7 @@ import Animated, {
 import { useAssetUrl } from "../../state/assets";
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { useOpenLinkedThread, useOpenLinkedThreadRead } from "./useOpenLinkedThread";
-import { useThreadShell } from "../../state/entities";
+import { environmentThreadShells } from "../../state/threads";
 import { environmentPresentations } from "../../state/presentation";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
@@ -504,11 +504,16 @@ export type ViewedImageRenderer = (
   availableWidth?: number,
 ) => ReactNode;
 
+interface WorkLogMarkdownOptions {
+  readonly sourceId?: MessageId;
+  readonly copyThought?: boolean;
+}
+
 // bottega: Proposed plans use the message palette and thinking uses the activity palette.
 export type WorkLogMarkdownRenderer = (
   text: string,
   kind: "reasoning" | "plan",
-  sourceId?: MessageId,
+  options?: WorkLogMarkdownOptions,
 ) => ReactNode;
 
 interface ThreadWorkLogProps {
@@ -612,7 +617,9 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
         environmentId={props.environmentId}
         workspaceRoot={props.workspaceRoot}
         markdown={plan.markdown}
-        renderMarkdown={(text) => props.renderWorkMarkdown(text, "plan", MessageId.make(plan.id))}
+        renderMarkdown={(text) =>
+          props.renderWorkMarkdown(text, "plan", { sourceId: MessageId.make(plan.id) })
+        }
       />
     );
   }
@@ -659,7 +666,7 @@ function ThreadReasoningGroupEntry(props: {
   readonly row: ThreadFeedActivity;
   readonly detailRef?: ScopedThreadRef | null | undefined;
   readonly environmentId: EnvironmentId;
-  readonly renderReasoning: (text: string) => ReactNode;
+  readonly renderWorkMarkdown: WorkLogMarkdownRenderer;
 }) {
   const gt = useGT();
   const reasoning =
@@ -690,7 +697,7 @@ function ThreadReasoningGroupEntry(props: {
           : gt`Loading output…`;
   return (
     <View>
-      {text ? props.renderReasoning(text) : null}
+      {text ? props.renderWorkMarkdown(text, "reasoning", { copyThought: status === null }) : null}
       {status ? (
         <Text className="mt-1 font-mono text-2xs leading-normal text-foreground-muted">
           {status}
@@ -742,7 +749,7 @@ function ThreadReasoningGroup(props: {
             row={row}
             detailRef={props.detailRef}
             environmentId={props.environmentId}
-            renderReasoning={(text) => props.renderWorkMarkdown(text, "reasoning")}
+            renderWorkMarkdown={props.renderWorkMarkdown}
           />
         ))}
       </Animated.ScrollView>
@@ -858,6 +865,8 @@ function ThreadWorkGroupList(props: {
         dataKey={props.groupId}
         keyExtractor={workLogRowKey}
         estimatedItemSize={props.rowSizing.estimatedRowHeight + WORK_ROW_GAP}
+        estimatedListSize={{ height, width: 0 }}
+        // bottega: Omit LegendList 3.9 showImmediately while Bottega remains on @legendapp/list 3.7.3.
         getFixedItemSize={getFixedItemSize}
         initialScrollIndex={initialScrollIndex}
         recycleItems={false}
@@ -1027,7 +1036,9 @@ function HighlightedCodeText({
   );
 }
 
-const NO_TARGET_ENVIRONMENT = Atom.make(null);
+const NO_TARGET = Atom.make(null);
+const selectShellTitle = (shell: { readonly title: string } | null) =>
+  shell === null ? null : shell.title.trim();
 const NO_STREAMING_TEXT = Atom.make<string | null>(null);
 
 function ThreadReadWorkLogLink(props: {
@@ -1098,15 +1109,16 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
   const readRef = readTarget?.ref ?? null;
   const remoteRead = readRef !== null && readRef.environmentId !== props.environmentId;
   const targetConnectionPhase = useAtomValue(
-    remoteRead
-      ? environmentPresentations.presentationAtom(readRef.environmentId)
-      : NO_TARGET_ENVIRONMENT,
+    remoteRead ? environmentPresentations.presentationAtom(readRef.environmentId) : NO_TARGET,
     (environment) => environment?.connection.phase ?? null,
   );
   const targetConnected = targetConnectionPhase === "connected";
-  const readShell = useThreadShell(readRef);
+  const readShellTitle = useAtomValue(
+    readRef === null ? NO_TARGET : environmentThreadShells.quietThreadShellAtom(readRef),
+    selectShellTitle,
+  );
   const readTitleLookup = useEnvironmentQuery(
-    readRef && readShell === null && (!remoteRead || targetConnected)
+    readRef && readShellTitle === null && (!remoteRead || targetConnected)
       ? orchestrationEnvironment.threadTitles({
           environmentId: readRef.environmentId,
           input: { threadIds: [readRef.threadId] },
@@ -1115,7 +1127,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
   );
   const lookedUpTitle = readRef ? readTitleLookup.data?.[readRef.threadId] : undefined;
   const readTitle =
-    readShell?.title.trim() ||
+    readShellTitle ||
     (typeof lookedUpTitle === "string" ? lookedUpTitle.trim() : "") ||
     readTarget?.title;
   const streamsOutput =
@@ -1307,7 +1319,9 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
     <Animated.View
       layout={WORK_LOG_LAYOUT_TRANSITION}
       className="overflow-hidden"
-      {...(isFreshRow(row.createdAt) ? { entering: FadeIn.duration(200) } : {})}
+      {...(!row.groupedToolDetail && isFreshRow(row.createdAt)
+        ? { entering: FadeIn.duration(200) }
+        : {})}
     >
       <WorkLogPressable
         trailing={

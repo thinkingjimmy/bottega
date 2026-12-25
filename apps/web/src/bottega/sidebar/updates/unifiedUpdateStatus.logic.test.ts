@@ -451,7 +451,7 @@ describe("deriveUnifiedUpdateModel", () => {
   it("computes determinate batch ring progress and scopes failed batch server retries per device", () => {
     const run: UpdateEverythingRun = {
       localVersion: null,
-      phase: "servers",
+      phase: "updating",
       restartAt: null,
       machines: [
         {
@@ -754,7 +754,7 @@ describe("sidebarUpdateSurface toast deduplication", () => {
       // Case 1: server + provider both failed -> clearing providerFailure keeps server failure retryable.
       setUpdateEverythingRun(() => ({
         localVersion: null,
-        phase: "servers",
+        phase: "updating",
         restartAt: null,
         machines: [
           {
@@ -781,7 +781,7 @@ describe("sidebarUpdateSurface toast deduplication", () => {
       // Case 2: server already succeeded (server: null) + provider failed -> clearing settles and closes run.
       setUpdateEverythingRun(() => ({
         localVersion: null,
-        phase: "servers",
+        phase: "updating",
         restartAt: null,
         machines: [
           {

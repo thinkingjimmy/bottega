@@ -14,15 +14,6 @@
   ],
   "0d4569fb5cff90e0": "Verificando se há uma versão mais recente…",
   "0d91c5bf1f88e860": "Arquivo",
-  "0db1507e77648110": [
-    "O serviço em segundo plano do Bottega está usando este Bottega home (PID ",
-    ["pid"],
-    ", porta ",
-    ["port"],
-    ", versão ",
-    ["version"],
-    "). Pare-o com `bottega service uninstall`, passando `--base-dir` com este Bottega home, e reabra o Bottega. Você também pode definir um BOTTEGA_HOME separado e parear com o servidor em execução."
-  ],
   "1314a9133a4e95ce": "Iniciar fala",
   "15966797423d9820": "Confiar neste servidor de interface?",
   "1c99bdb4ea717497": [["host"], " tem um certificado não confiável"],
@@ -73,6 +64,15 @@
     ["port"],
     "). Se um app do Bottega em outra máquina o iniciou por SSH, esse app o reinicia: remova ou desconecte esse ambiente SSH lá ou feche esse app. Depois, pare o servidor e reabra o Bottega. Você também pode definir um BOTTEGA_HOME separado e parear com o servidor em execução."
   ],
+  "48ab5256f25e7dd5": [
+    "O serviço em segundo plano do Bottega está usando este Bottega home (PID ",
+    ["pid"],
+    ", porta ",
+    ["port"],
+    "). Pare-o com `",
+    ["command"],
+    "` e reabra o Bottega. Você também pode definir um BOTTEGA_HOME separado e parear com o servidor em execução."
+  ],
   "48b3cd9af32266c7": "Fala",
   "4a406815f8830c75": "Compare esta impressão digital com a exibida no terminal do servidor. Só continue se forem iguais e você confiar na rede.",
   "4a68edd86ac8138e": "Serviços",
@@ -110,18 +110,22 @@
   "8186594f19285dea": "URL do servidor de desenvolvimento ou pasta de compilação",
   "823f1de841139edb": "Use apenas código em que você confia.",
   "84da4a267b180590": "Compile o app web nesta pasta. A janela recarrega quando o index.html aparecer.",
+  "866a78a3064ab55a": [
+    "O serviço em segundo plano do Bottega está usando este Bottega home (PID ",
+    ["pid"],
+    ", porta ",
+    ["port"],
+    ", versão ",
+    ["version"],
+    "). Pare-o com `",
+    ["command"],
+    "` e reabra o Bottega. Você também pode definir um BOTTEGA_HOME separado e parear com o servidor em execução."
+  ],
   "87111169e6f002e4": "Configurações...",
   "875c75f97723efa8": "Colar como texto",
   "8930286b4c6e67d8": "Nenhuma autoridade confiável emitiu este certificado.",
   "8a377dbaf8e3aa33": "Minimizar",
   "8ac85f6f6b935f15": "O servidor não gerou saída.",
-  "8ad8aae515ba208a": [
-    "O serviço em segundo plano do Bottega está usando este Bottega home (PID ",
-    ["pid"],
-    ", porta ",
-    ["port"],
-    "). Pare-o com `bottega service uninstall`, passando `--base-dir` com este Bottega home, e reabra o Bottega. Você também pode definir um BOTTEGA_HOME separado e parear com o servidor em execução."
-  ],
   "8b7c108f4c450ea9": "Refazer",
   "8cfcc2b2943aae3e": "Escolha uma chave de acesso",
   "8d0e24a49eef1cd1": "Verifique o servidor de desenvolvimento e tente novamente.",
@@ -174,6 +178,11 @@
   "c3e4e91a4676891e": "Use por sua conta e risco. A responsabilidade do Bottega é limitada.",
   "c4e4ae0b8fe1b147": "Confiar e lembrar",
   "c53bda742e62e95f": "Abrir versões",
+  "c5bd41887344e9ab": [
+    "Outro servidor do Bottega, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `bottega update`. Se o inicializador mais antigo não conseguir atualizar, execute `bottega service uninstall` e, se quiser, reinstale com `bottega service install` a partir de uma CLI atual. Reinstale a CLI se o `bottega` estiver ausente ou desatualizado e passe `",
+    ["flag"],
+    "` em cada comando. Depois, reabra o Bottega. Você também pode definir um BOTTEGA_HOME separado e parear com o servidor em execução."
+  ],
   "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "ca6445ddae9080f7": ["Mudar para ", ["requestedApp"]],
   "cb27bf7770f47446": "Confiar e usar",

@@ -462,9 +462,15 @@ export function CommandPalette(props: {
           ? [["terminal", gt`Open terminal`, ["shell", "console"]] as const]
           : []),
         ...(!isHidden("diff")
-          ? [["review", gt`Review changes`, ["diff", "git", "pull request"]] as const]
+          ? [
+              [
+                "review",
+                gt`Review changes`,
+                ["diff", "git", "pull request", "merge request"],
+              ] as const,
+            ]
           : []),
-        ["copyThreadReference", gt`Copy PR link or thread`, ["reference", "clipboard"]],
+        ["copyThreadReference", gt`Copy PR link or thread`, ["mr", "reference", "clipboard"]],
       ] as const;
       actions.push(
         ...threadActions.map(([command, title, searchTerms]) => ({
@@ -547,7 +553,11 @@ export function CommandPalette(props: {
         key: scopedThreadKey(thread.environmentId, thread.id),
         kind: "thread",
         title: thread.title || gt`Untitled thread`,
-        detail: [project?.title, environment].filter(Boolean).join(" · "),
+        // First-strong isolates keep right-to-left names from reordering across the dot.
+        detail: [project?.title, environment]
+          .filter(Boolean)
+          .map((label) => `\u2068${label}\u2069`)
+          .join(" · "),
         searchTerms: [],
         threadSearch: threadOpens.subject(
           thread,

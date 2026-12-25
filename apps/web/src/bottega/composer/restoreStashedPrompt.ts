@@ -18,6 +18,7 @@ import {
   verifyStashedAttachmentUpload,
 } from "~/lib/attachmentUploadQueue";
 import { randomUUID } from "~/lib/utils";
+import { readVoiceRecording } from "~/lib/voiceRecordingStore";
 import type { PromptStashEntry } from "~/promptStashStore";
 import { takeConnectedStashEntry } from "./connectedPromptStash";
 import { useDownloadComposerAttachment } from "./downloadComposerAttachment";
@@ -107,7 +108,7 @@ async function takeStashedPrompt(
     ),
   );
   try {
-    const expiredAttachmentIds = new Set<string>();
+    const missingFiles: PersistedComposerFileAttachment[] = [];
     for (const [index, result] of prepared.entries()) {
       const file = files[index]!;
       if (result.status === "failed") {
@@ -118,8 +119,21 @@ async function takeStashedPrompt(
         });
         return null;
       }
-      if (result.status === "missing") expiredAttachmentIds.add(file.attachmentId);
+      if (result.status === "missing") missingFiles.push(file);
     }
+    // A voice recording outlives its pending upload; it restores as bytes that upload again.
+    const recoveredRecordings = await Promise.all(missingFiles.map(readVoiceRecording));
+    const recoveredFiles = new Map(
+      missingFiles.flatMap((file, index) => {
+        const recording = recoveredRecordings[index];
+        return recording ? [[file.attachmentId, recording] as const] : [];
+      }),
+    );
+    const expiredAttachmentIds = new Set(
+      missingFiles
+        .filter((file) => !recoveredFiles.has(file.attachmentId))
+        .map((file) => file.attachmentId),
+    );
     if (!canRestore()) return null;
     const taken = await takeConnectedStashEntry(entry, canRestore);
     if (!taken.entry) return null;
@@ -134,6 +148,7 @@ async function takeStashedPrompt(
       entry: restored ? { ...taken.entry, files: restored } : taken.entry,
       durable: taken.durable,
       expiredAttachmentIds,
+      recoveredFiles,
     };
   } finally {
     // A failed take or thread switch leaves the original stash intact.

@@ -37,7 +37,7 @@ import { registerChatOverlay } from "./threadOverlayRetention";
  */
 type ThreadOverlayAtom<T> = Atom.Writable<{ readonly threadKey: string; readonly value: T } | null>;
 
-function makeThreadOverlayAtom<T>(label: string): ThreadOverlayAtom<T> {
+export function makeThreadOverlayAtom<T>(label: string): ThreadOverlayAtom<T> {
   const atom = Atom.make<{ readonly threadKey: string; readonly value: T } | null>(null).pipe(
     Atom.keepAlive,
     Atom.withLabel(`chat:${label}`),

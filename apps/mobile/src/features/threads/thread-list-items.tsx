@@ -224,8 +224,13 @@ const STATUS_LABEL_BY_STATUS: Partial<Record<ThreadListStatus, StatusLabel>> = {
     iconTintClassName: "accent-warning-foreground",
   },
 };
+// Android's Tabler glyphs fill 20 of their 24 units (the filled alarm only 18); SF Symbols
+// fill the whole box, so Android draws a size up to match them.
+const STATUS_ICON_SIZE = Platform.OS === "android" ? (13 * 24) / 20 : 13;
+const WOKE_ICON_SIZE = Platform.OS === "android" ? (13 * 24) / 18 : 13;
 /** A row whose environment is checking in, so its content can be out of date. */
 const SYNC_DIMMED_STYLE = { opacity: 0.76 } as const;
+const FADED_CARD_STYLE = { opacity: 0.55 } as const;
 // bottega: Match filled Done status symbol from upstream b4740588a9.
 const DONE_STATUS_LABEL: StatusLabel = {
   label: msg({ context: "thread status, turn finished" })`Done`,
@@ -1871,7 +1876,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         <View className="flex-row items-center gap-1">
           <SymbolView
             name={statusLabel.icon}
-            size={13}
+            size={statusLabel.icon === "alarm.fill" ? WOKE_ICON_SIZE : STATUS_ICON_SIZE}
             tintColorClassName={
               selected ? selectedThreadRowColors.iconTintClassName : statusLabel.iconTintClassName
             }
@@ -2109,16 +2114,17 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     </>
   );
 
+  // Keep one View around cardContent so sync/busy opacity changes do not remount its subtree mid-tap.
+  const dimmedCardContent = (
+    <View style={recede ? FADED_CARD_STYLE : syncDimmed ? SYNC_DIMMED_STYLE : undefined}>
+      {cardContent}
+    </View>
+  );
+
   const fadedCardContent = props.outline ? (
     <View>
       <View className="pl-2" style={{ marginLeft: sidebarPane ? 16 : projectIconSize }}>
-        {recede ? (
-          <View style={{ opacity: 0.55 }}>{cardContent}</View>
-        ) : syncDimmed ? (
-          <View style={SYNC_DIMMED_STYLE}>{cardContent}</View>
-        ) : (
-          cardContent
-        )}
+        {dimmedCardContent}
         {snoozedRow && snoozeWakeLabelText ? (
           <Text
             className={cn(
@@ -2133,12 +2139,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         ) : null}
       </View>
     </View>
-  ) : recede ? (
-    <View style={{ opacity: 0.55 }}>{cardContent}</View>
-  ) : syncDimmed ? (
-    <View style={SYNC_DIMMED_STYLE}>{cardContent}</View>
   ) : (
-    cardContent
+    dimmedCardContent
   );
 
   const rowContent = (close: () => void) =>

@@ -59,6 +59,7 @@ import {
   handleFilePreviewLinksReady,
   useOpenDocumentFrameLink,
 } from "~/bottega/htmlRender/filePreviewLinkHandler";
+import { useHtmlRenderReveal } from "~/hooks/useHtmlRenderReveal";
 import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
 import { shortcutConflictKey } from "~/keybindings";
 import { useOpenIssueLink } from "~/lib/openIssueLink";
@@ -413,6 +414,8 @@ export function HtmlRenderDocument(props: {
     displayHeight: number,
     measured: { readonly width: number | undefined; readonly height: number },
   ) => void;
+  /** The frame still has an estimated height, so the page stays hidden until it reports its own. */
+  readonly awaitingHeight?: boolean;
   /** The page has reported in and finished loading, so it is not an error or cut page. */
   readonly onComplete?: () => void;
   readonly onUnhandledEscape?: () => void;
@@ -447,6 +450,7 @@ export function HtmlRenderDocument(props: {
         },
   );
   const [loaded, setLoaded] = useState(false);
+  const reveal = useHtmlRenderReveal(frameRef, props.awaitingHeight !== true || loaded);
   const progress = useRef({ hasHeight: false, hasLoaded: false });
   const report = (step: "hasHeight" | "hasLoaded") => {
     if (progress.current[step]) return;
@@ -463,7 +467,8 @@ export function HtmlRenderDocument(props: {
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const environmentKeybindings = useAtomValue(
     serverEnvironment.configValueAtom(props.threadRef?.environmentId ?? null),
-  )?.keybindings;
+    (config) => config?.keybindings,
+  );
   // Replay only Cmd/Ctrl chords exclusive to allowed commands regardless of when; live resolution could
   // otherwise type in the composer.
   const mac = isMacPlatform(navigator.platform);
@@ -628,7 +633,7 @@ export function HtmlRenderDocument(props: {
           postShortcuts();
         }}
         // Match the blank document's scheme to avoid dark-mode white flashes, then follow the app after load.
-        className={cn("border-0 scheme-light", props.className)}
+        className={cn("border-0 scheme-light", reveal, props.className)}
         style={loaded ? { colorScheme: theme.appearance } : undefined}
       />
       {expandedImage !== null ? (

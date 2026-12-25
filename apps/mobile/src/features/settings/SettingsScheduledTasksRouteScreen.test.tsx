@@ -175,6 +175,7 @@ vi.mock("../../state/entities", () => ({
   ],
   useServerConfigs: () => new Map(),
   useEnvironmentServerConfig: () => mocks.serverConfig,
+  useQuietThreadShell: () => mocks.boundThread,
   useThreadShell: () => mocks.boundThread,
 }));
 vi.mock("./settings-environment-filter", () => ({

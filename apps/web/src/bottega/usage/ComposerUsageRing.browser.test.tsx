@@ -2,9 +2,24 @@ import { RegistryContext } from "@effect/atom-react";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import * as Atom from "effect/reactivity/Atom";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+const state = vi.hoisted(() => ({
+  providersAtom: null as unknown,
+}));
+
+vi.mock(import("~/state/server"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    serverEnvironment: {
+      ...actual.serverEnvironment,
+      providersValueAtom: (() => state.providersAtom) as never,
+    },
+  };
+});
 vi.mock(import("~/state/session"), async (original) => ({
   ...(await original()),
   useEnvironmentScope: () => true,
@@ -35,27 +50,32 @@ const provider = {
   },
 } as unknown as ServerProvider;
 
-const ring = (onCompact: (() => void) | null, agent: ServerProvider = provider) => (
-  <RegistryContext.Provider value={appAtomRegistry}>
-    <ComposerUsageRing
-      environmentId={EnvironmentId.make("primary")}
-      threadId={null}
-      usage={{
-        providerInstanceId: instanceId,
-        model: null,
-        providers: [agent],
-        sources: [],
-        contextWindow: {
-          usedTokens: 88_200,
-          maxTokens: 200_000,
-          updatedAt: "2026-12-01T00:00:00.000Z",
-        } as never,
-        contextDetails: null,
-        compact: { onCompact, isCompacting: false },
-      }}
-    />
-  </RegistryContext.Provider>
-);
+const ring = (onCompact: (() => void) | null, agent: ServerProvider = provider) => {
+  if (state.providersAtom === null) {
+    state.providersAtom = Atom.keepAlive(Atom.make<readonly ServerProvider[]>([]));
+  }
+  appAtomRegistry.set(state.providersAtom as Atom.Writable<readonly ServerProvider[]>, [agent]);
+  return (
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <ComposerUsageRing
+        environmentId={EnvironmentId.make("primary")}
+        threadId={null}
+        usage={{
+          providerInstanceId: instanceId,
+          model: null,
+          sources: [],
+          contextWindow: {
+            usedTokens: 88_200,
+            maxTokens: 200_000,
+            updatedAt: "2026-12-01T00:00:00.000Z",
+          } as never,
+          contextDetails: null,
+          compact: { onCompact, isCompacting: false },
+        }}
+      />
+    </RegistryContext.Provider>
+  );
+};
 
 it("offers compaction to an agent that reports no context breakdown", async () => {
   const onCompact = vi.fn();

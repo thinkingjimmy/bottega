@@ -2,7 +2,7 @@ import "~/index.css";
 
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { Profiler } from "react";
+import { Profiler, type DragEvent as ReactDragEvent } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -40,6 +40,7 @@ it("keeps draft previews current through edits, promotion and removal", async ()
           routeDraftId={null}
           onNavigateToDraft={vi.fn()}
           onDraftContextMenu={vi.fn()}
+          onFileDropDraft={vi.fn()}
         />
       </ul>
     </Profiler>,
@@ -159,6 +160,7 @@ it("collapses drafts without a non-main branch to two lines and reveals the time
         routeDraftId={null}
         onNavigateToDraft={vi.fn()}
         onDraftContextMenu={vi.fn()}
+        onFileDropDraft={vi.fn()}
       />
     </ul>,
   );
@@ -220,6 +222,7 @@ it("lays a right-to-left project name out right to left above the draft preview"
         routeDraftId={null}
         onNavigateToDraft={vi.fn()}
         onDraftContextMenu={vi.fn()}
+        onFileDropDraft={vi.fn()}
       />
     </ul>,
   );
@@ -232,4 +235,103 @@ it("lays a right-to-left project name out right to left above the draft preview"
   });
 
   await expect.element(screen.getByText(projectName)).toHaveAttribute("dir", "rtl");
+});
+
+it("does not re-render while typing in the open draft", async () => {
+  const initial = useComposerDraftStore.getState();
+  using _store = {
+    [Symbol.dispose]: () => useComposerDraftStore.setState(initial, true),
+  };
+  useComposerDraftStore.setState({
+    draftsByThreadKey: {},
+    draftThreadsByThreadKey: {},
+    logicalProjectDraftThreadKeyByLogicalProjectKey: {},
+  });
+  const environmentId = EnvironmentId.make("open-draft-environment");
+  const draftId = DraftId.make("open-draft");
+  initial.setProjectDraftThreadId(
+    scopeProjectRef(environmentId, ProjectId.make("open-draft-project")),
+    draftId,
+    { threadId: ThreadId.make("open-draft-thread") },
+  );
+  initial.setPrompt(draftId, "Frozen preview");
+  const onRender = vi.fn();
+  await using screen = await render(
+    <Profiler id="draft-block" onRender={onRender}>
+      <ul>
+        <SidebarDraftBlock
+          projectByKey={new Map()}
+          projectDisplayNameByKey={new Map()}
+          scopedProjectKeys={null}
+          routeDraftId={draftId}
+          onNavigateToDraft={vi.fn()}
+          onDraftContextMenu={vi.fn()}
+          onFileDropDraft={vi.fn()}
+        />
+      </ul>
+    </Profiler>,
+  );
+  const row = screen.getByTestId("sidebar-draft-row");
+  await expect.element(row).toHaveAccessibleName("Frozen preview, Unsent draft");
+
+  const rendersBeforeTyping = onRender.mock.calls.length;
+  await act(() => initial.setPrompt(draftId, "Frozen preview, now edited"));
+  expect(onRender).toHaveBeenCalledTimes(rendersBeforeTyping);
+  await expect.element(row).toHaveAccessibleName("Frozen preview, Unsent draft");
+});
+
+it("claims file drags so the sidebar folder drop zone leaves them alone", async () => {
+  const initial = useComposerDraftStore.getState();
+  using _store = {
+    [Symbol.dispose]: () => useComposerDraftStore.setState(initial, true),
+  };
+  useComposerDraftStore.setState({
+    draftsByThreadKey: {},
+    draftThreadsByThreadKey: {},
+    logicalProjectDraftThreadKeyByLogicalProjectKey: {},
+  });
+  const environmentId = EnvironmentId.make("draft-drop-environment");
+  const draftId = DraftId.make("draft-drop");
+  initial.setProjectDraftThreadId(
+    scopeProjectRef(environmentId, ProjectId.make("draft-drop-project")),
+    draftId,
+    { threadId: ThreadId.make("draft-drop-thread") },
+  );
+  initial.setPrompt(draftId, "Drop an image here");
+  // SidebarFolderDrop only steps aside for drags a row already prevented.
+  const claimedByRow: Record<string, boolean> = {};
+  const recordClaim = (event: ReactDragEvent) => {
+    claimedByRow[event.type] = event.defaultPrevented;
+  };
+  const onFileDropDraft = vi.fn();
+  await using screen = await render(
+    <div onDragEnter={recordClaim} onDragOver={recordClaim} onDrop={recordClaim}>
+      <ul>
+        <SidebarDraftBlock
+          projectByKey={new Map()}
+          projectDisplayNameByKey={new Map()}
+          scopedProjectKeys={null}
+          routeDraftId={null}
+          onNavigateToDraft={vi.fn()}
+          onDraftContextMenu={vi.fn()}
+          onFileDropDraft={onFileDropDraft}
+        />
+      </ul>
+    </div>,
+  );
+  const row = screen.getByTestId("sidebar-draft-row");
+  await expect.element(row).toBeInTheDocument();
+
+  const dataTransfer = new DataTransfer();
+  dataTransfer.items.add(new File(["png"], "shot.png", { type: "image/png" }));
+  for (const type of ["dragenter", "dragover", "drop"]) {
+    row
+      .element()
+      .dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+  }
+
+  expect(claimedByRow).toEqual({ dragenter: true, dragover: true, drop: true });
+  expect(onFileDropDraft).toHaveBeenCalledWith(draftId, [
+    expect.objectContaining({ name: "shot.png" }),
+  ]);
 });

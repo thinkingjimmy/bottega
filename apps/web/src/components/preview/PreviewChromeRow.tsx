@@ -32,6 +32,7 @@ import { Button } from "~/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import { preloadThreadPreviewMiniPlayer } from "./ThreadPreviewMiniPlayerHost";
 
 interface Props {
@@ -61,7 +62,15 @@ interface Props {
   pickActive?: boolean | undefined;
   pickDisabled?: boolean | undefined;
   pickDisabledReason?: string | undefined;
-  profile?: { name: string; incognito: boolean } | undefined;
+  profile?:
+    | {
+        name: string;
+        incognito: boolean;
+        label?: ReactNode;
+        location?: string | null | undefined;
+        badgeIcon?: ReactNode;
+      }
+    | undefined;
   trailingActions?: ReactNode;
 }
 
@@ -200,11 +209,16 @@ export function PreviewChromeRow({
                   <span
                     id={profileDescriptionId}
                     className="hidden max-w-24 truncate @min-[14rem]/address:block"
+                    dir={textDirection(profile.name)}
                   >
                     {profile.name}
                   </span>
+                  {profile.badgeIcon}
+                  {profile.location === null || profile.location === undefined ? null : (
+                    <span className="sr-only">, {profile.location}</span>
+                  )}
                 </TooltipTrigger>
-                <TooltipPopup>{profile.name}</TooltipPopup>
+                <TooltipPopup>{profile.label ?? profile.name}</TooltipPopup>
               </Tooltip>
             </InputGroupAddon>
           ) : null}
@@ -284,8 +298,11 @@ export function PreviewChromeRow({
                 <Button
                   variant={pickActive ? "secondary" : "ghost"}
                   size="icon-xs"
-                  onClick={onPickElement}
-                  disabled={pickDisabled}
+                  onClick={pickDisabled ? undefined : onPickElement}
+                  aria-disabled={pickDisabled || undefined}
+                  aria-description={
+                    pickDisabled && pickDisabledReason ? pickDisabledReason : undefined
+                  }
                   aria-label={pickActive ? gt`Cancel annotation` : gt`Annotate preview`}
                   aria-pressed={pickActive ? "true" : "false"}
                   type="button"

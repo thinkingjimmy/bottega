@@ -1,9 +1,16 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- reads one binary test fixture.
+import * as NodeFS from "node:fs";
 import JSZip from "jszip";
 import { openRtf, openNotebook, openDocument } from "./extendedDocumentPreview";
 import { openEpub } from "./epubPreview";
+import { unlockOpenDocument } from "./openDocumentEncryption";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { describe, expect, it } from "vite-plus/test";
-import { remapFileCommentAnnotations } from "./fileCommentAnnotations";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { buildFileReviewComment } from "~/reviewCommentContext";
+import {
+  remapFileCommentAnnotations,
+  restoreFileCommentAnnotations,
+} from "./fileCommentAnnotations";
 import { resolveEditorSelectedLineRange } from "./FileSelectionToolbar";
 import {
   resolveFilePreviewPath,
@@ -12,6 +19,50 @@ import {
 } from "./filePreviewMode";
 
 describe("file comment annotations", () => {
+  it("restores this file's comments under their last line, without quotes", () => {
+    const comment = (id: string, filePath: string, startLine: number, text: string) =>
+      buildFileReviewComment({ id, filePath, startLine, endLine: 3, text, contents: "a\nb\nc\n" });
+
+    expect(
+      restoreFileCommentAnnotations(
+        [
+          comment("range", "a.ts", 1, "First"),
+          comment("quote", "a.ts", 3, ""),
+          comment("other-file", "b.ts", 3, "Elsewhere"),
+          { ...comment("diff", "a.ts", 3, "In a diff"), sectionId: "turn:1" },
+          comment("single", "a.ts", 3, "Second"),
+          { ...comment("changed", "a.ts", 3, "Code changed"), diff: "old" },
+        ],
+        "a.ts",
+        "a\nb\nc\n",
+      ),
+    ).toEqual([
+      {
+        lineNumber: 3,
+        metadata: {
+          entries: [
+            {
+              id: "range",
+              kind: "comment",
+              startLine: 1,
+              endLine: 3,
+              text: "First",
+              restored: true,
+            },
+            {
+              id: "single",
+              kind: "comment",
+              startLine: 3,
+              endLine: 3,
+              text: "Second",
+              restored: true,
+            },
+          ],
+        },
+      },
+    ]);
+  });
+
   it("keeps an annotation range attached when Pierre remaps its anchor line", () => {
     expect(
       remapFileCommentAnnotations([
@@ -149,10 +200,10 @@ describe("document preview contents", () => {
       "<p data-rtf-whitespace>A<br>B<br></p>",
       "<p data-rtf-whitespace>C</p>",
     ]);
-    // \pard and \intbl can follow the lines they format.
+    // \pard and \intbl can follow the lines they format, even past a hidden footnote.
     const lateTableProperties = openRtf(
       bytes(
-        String.raw`{\rtf1\trowd\cellx2000\pard A\'0aB\line C\intbl\par D\u10?E\cell\row F\'0a{\b G}\line H\pard\par}`,
+        String.raw`{\rtf1\trowd\cellx2000\pard A\'0aB\line C{\v\footnote hidden}\intbl\par D\u10?E\cell\row F\'0a{\b G}\line H\pard\par}`,
       ),
     );
     if (lateTableProperties.type !== "document") throw new Error("Expected document");
@@ -242,6 +293,27 @@ describe("document preview contents", () => {
     );
   });
 
+  it("keeps unescaped high bytes in RTF list markers and text", () => {
+    const source = String.raw`{\rtf1\ansi{\fonttbl{\f0 Arial;}{\f3\fcharset2 Symbol;}}{\listtext\f3 ${"\xb7"}\tab}one\par{\listtext\f0 ${"\x95"}\tab}two ${"\x80\xe9"}}`;
+    const result = openRtf(Uint8Array.from(source, (char) => char.charCodeAt(0)).buffer);
+    if (result.type !== "document") throw new Error("Expected document");
+    expect(result.pages[0]!.html).toBe(
+      "<p data-rtf-whitespace>\u2022\tone<br>\u2022\ttwo \u20ac\u00e9</p>",
+    );
+  });
+
+  it("shows characters LibreOffice saved in the Symbol font as the symbols, not private-use boxes", () => {
+    const result = openRtf(
+      bytes(
+        String.raw`{\rtf1\ansi\deff0{\fonttbl{\f0\froman\fprq2\fcharset0 Times New Roman;}{\f1\froman\fprq2\fcharset2{\*\panose 05050102010706020507}Symbol;}{\f6\fnil\fprq2\fcharset2 Wingdings;}}Angle {\rtlch\af7\ltrch\hich\af1\dbch\af7\loch\f1 \u-3999\'3f} = 5{\loch\f1 \u-3919\'b1}2 {\f1 \u-3968\'3f} {\f6 \u-3999\'3f}}`,
+      ),
+    );
+    if (result.type !== "document") throw new Error("Expected document");
+    expect(result.pages[0]!.html).toBe(
+      "<p data-rtf-whitespace>Angle \u03b1 = 5\u00b12 \uf080 \uf061</p>",
+    );
+  });
+
   it("shows WordPad's Symbol list bullets, written in its older pntext markers", () => {
     const result = openRtf(
       bytes(
@@ -308,6 +380,25 @@ describe("document preview contents", () => {
       expect.objectContaining({ code: "rtf-binary-data" }),
     );
   });
+
+  it("shows RTF runs that star their character style unless the style hides them", () => {
+    const html = (source: string) => {
+      const result = openRtf(bytes(source));
+      if (result.type !== "document") throw new Error("Expected document");
+      return result.pages[0]!.html;
+    };
+    // OpenOffice and StarWriter write `\*\csN` inside a text run, not only in the stylesheet.
+    expect(
+      html(
+        String.raw`{\rtf1\ansi{\stylesheet{\*\cs7\b Strong;}}\pard\plain Payment due {\loch\i0\b0\*\cs7\cf0 within 14 days}.{\*\csother skipped}\par}`,
+      ),
+    ).toBe("<p data-rtf-whitespace>Payment due within 14 days.<br></p>");
+    expect(
+      html(
+        String.raw`{\rtf1\ansi{\stylesheet{\*\cs8\v Hidden;}{\*\cs9\deleted Deleted;}{\*\cs10\sbasedon8 Based;}{\*\cs11\sbasedon8\v0 Shown;}}Total: {\*\cs8 draft }{\*\cs9 $500 }{\*\cs10 note }{\cs8\v0 $700}{\*\cs11  net}\cs8{ gone}\cs7 .}`,
+      ),
+    ).toBe("<p data-rtf-whitespace>Total: $700 net.</p>");
+  });
   it("decodes Mac Cyrillic RTF text with the Microsoft CP10007 mapping", () => {
     const macCyrillic = String.raw`\'8f\'f0\'e8 \'a2\'b6\'ff`;
     for (const source of [
@@ -327,6 +418,21 @@ describe("document preview contents", () => {
       [String.raw`{\rtf1\ansi{\fonttbl{\f0\cpg20866 K;}}\f0 \'f0\'d2\'c9}`, "При"],
       [String.raw`{\rtf1\ansi\ansicpg21866 \'a6\'a7}`, "ії"],
       [String.raw`{\rtf1\ansi{\fonttbl{\f0\cpg21866 K;}}\f0 \'a6\'a7}`, "ії"],
+    ] as const) {
+      const result = openRtf(bytes(source));
+      if (result.type !== "document") throw new Error("Expected document");
+      expect(result.pages[0]!.html).toBe(`<p data-rtf-whitespace>${text}</p>`);
+    }
+  });
+
+  it("decodes DOS PC-8 (437) and PC-850 RTF text like LibreOffice", () => {
+    const dos = String.raw`R\'82sum\'82: Price 10\'9b`;
+    for (const [source, text] of [
+      [String.raw`{\rtf1\pc ${dos}}`, "Résumé: Price 10¢"],
+      [String.raw`{\rtf1\ansi\ansicpg437 ${dos}}`, "Résumé: Price 10¢"],
+      [String.raw`{\rtf1\pca ${dos}}`, "Résumé: Price 10ø"],
+      [String.raw`{\rtf1\ansi\ansicpg850 ${dos}}`, "Résumé: Price 10ø"],
+      [String.raw`{\rtf1\ansi{\fonttbl{\f0\cpg850 D;}}\f0 ${dos}}`, "Résumé: Price 10ø"],
     ] as const) {
       const result = openRtf(bytes(source));
       if (result.type !== "document") throw new Error("Expected document");
@@ -640,6 +746,28 @@ describe("document preview contents", () => {
     expect(result.sheets[0]!.rows[0]).toEqual(["10 m²", "H₂O"]);
   });
 
+  it("keeps a raised or lowered ODS number whose span ends in a space", async () => {
+    // LibreOffice Calc keeps a space formatted with the number inside the same span.
+    const archive = new JSZip().file(
+      "content.xml",
+      '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:automatic-styles><style:style style:name="T1" style:family="text"><style:text-properties style:text-position="super 58%"/></style:style><style:style style:name="T2" style:family="text"><style:text-properties style:text-position="sub 58%"/></style:style></office:automatic-styles><office:body><office:spreadsheet><table:table table:name="Units"><table:table-row><table:table-cell office:value-type="string"><text:p>10<text:span text:style-name="T1">6 </text:span>requests, H<text:span text:style-name="T2">2 </text:span>gas</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet></office:body></office:document-content>',
+    );
+    const result = await openDocument(archive, "ods");
+    if (result.type !== "ods") throw new Error("Expected workbook");
+    expect(result.sheets[0]!.rows[0]).toEqual(["10⁶ requests, H₂ gas"]);
+  });
+
+  it("keeps raised and lowered ion charges in ODS cells", async () => {
+    // LibreOffice Calc saves a raised charge such as the 2+ of Ca²⁺ as one span with a text style.
+    const archive = new JSZip().file(
+      "content.xml",
+      '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:automatic-styles><style:style style:name="T1" style:family="text"><style:text-properties style:text-position="super 58%"/></style:style><style:style style:name="T2" style:family="text"><style:text-properties style:text-position="sub 58%"/></style:style><style:style style:name="Bottega" style:family="text"><style:text-properties style:text-position="0% 100%"/></style:style></office:automatic-styles><office:body><office:spreadsheet><table:table table:name="Ions"><table:table-row><table:table-cell office:value-type="string"><text:p>Ca<text:span text:style-name="T1">2+</text:span></text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>Na<text:span text:style-name="T1">+</text:span></text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>SO<text:span text:style-name="T2">4</text:span><text:span text:style-name="T1">2−</text:span></text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>a<text:span text:style-name="T1"><text:span text:style-name="Bottega">+</text:span></text:span>b</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>x<text:span text:style-name="T1"><text:span text:style-name="T1">2</text:span><text:span text:style-name="Bottega">+</text:span></text:span>y</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet></office:body></office:document-content>',
+    );
+    const result = await openDocument(archive, "ods");
+    if (result.type !== "ods") throw new Error("Expected workbook");
+    expect(result.sheets[0]!.rows[0]).toEqual(["Ca²⁺", "Na⁺", "SO₄²⁻", "a+b", "x²+y"]);
+  });
+
   it("keeps ODS ruby readings apart from their cell text", async () => {
     const cells = [
       "<text:p><text:ruby><text:ruby-base>漢字</text:ruby-base><text:ruby-text>かんじ</text:ruby-text></text:ruby>の話</text:p>",
@@ -840,6 +968,20 @@ describe("document preview contents", () => {
     // The browser's own markers always end in "."; a level that ends in "." keeps them.
     expect(result.pages[0]!.html).toBe(
       '<ol><li data-odf-prefix="" data-odf-suffix=")" data-odf-format="1"><p>One</p></li></ol><ol type="i"><li data-odf-prefix="(" data-odf-suffix=")" data-odf-format="i"><p>Two</p></li></ol><ol type="a"><li><p>Three</p></li></ol>',
+    );
+  });
+
+  it("shows ODT characters in the Symbol font as the symbols, not private-use boxes", async () => {
+    // Writer saves Symbol characters as U+F020 to U+F0FF; a style names the font directly or through
+    // a font-face declaration, which can be called something other than the family.
+    const archive = new JSZip().file(
+      "content.xml",
+      '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"><office:font-face-decls><style:font-face style:name="Symbol1" svg:font-family="Symbol" style:font-charset="x-symbol"/></office:font-face-decls><office:automatic-styles><style:style style:name="T1" style:family="text"><style:text-properties fo:font-family="Symbol" style:font-pitch="variable" style:font-charset="x-symbol"/></style:style><style:style style:name="T2" style:family="text"><style:text-properties style:font-name="Symbol1"/></style:style><style:style style:name="Bottega" style:family="text"><style:text-properties style:font-name="Wingdings"/></style:style></office:automatic-styles><office:body><office:text><text:p text:style-name="Standard">Angle <text:span text:style-name="T1">\uf061</text:span> = 5<text:span text:style-name="T2">\uf0b1</text:span>2 <text:span text:style-name="T2"><text:span text:style-name="Bottega">\uf061</text:span>\uf0ae</text:span> \uf061</text:p></office:text></office:body></office:document-content>',
+    );
+    const result = await openDocument(archive, "odt");
+    if (result.type !== "document") throw new Error("Expected document");
+    expect(result.pages[0]!.html).toBe(
+      "<p>Angle <span>\u03b1</span> = 5<span>\u00b1</span>2 <span><span>\uf061</span>\u2192</span> \uf061</p>",
     );
   });
 
@@ -1226,6 +1368,268 @@ describe("document preview contents", () => {
     expect((await book.page(1)).title).toBe("Area and π");
   });
 
+  it("keeps raised and lowered numbers in EPUB chapter titles", async () => {
+    // Pandoc writes H~2~O and m^2^ headings into nav.xhtml as <sub> and <sup>.
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+          <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">Water is H<sub>2</sub>O</a></li>
+          <li><a href="b.xhtml">Area in m<sup>2</sup> and Na<sup>+</sup></a></li>
+        </ol></nav></body></html>`,
+      )
+      .file("a.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>One.</p></body></html>')
+      .file(
+        "b.xhtml",
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Area in m<sup>2</sup></h1></body></html>',
+      );
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([
+      { index: 0, title: "Water is H₂O" },
+      { index: 1, title: "Area in m² and Na⁺" },
+    ]);
+    expect((await book.page(1)).title).toBe("Area in m²");
+  });
+
+  it("keeps raised and lowered MathML numbers in EPUB chapter titles", async () => {
+    // Pandoc writes a $x^2 = 4$ heading into nav.xhtml as MathML, not as <sup>.
+    const math = (body: string) =>
+      `<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics>${body}<annotation encoding="application/x-tex">tex</annotation></semantics></math>`;
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+          <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">Solving ${math("<mrow><msup><mi>x</mi><mn>2</mn></msup><mo>=</mo><mn>4</mn></mrow>")} for ${math("<msqrt><mn>2</mn></msqrt>")} and ${math("<mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mn>2</mn></mfrac>")}</a></li>
+          <li><a href="b.xhtml">Terms ${math("<msub><mi>a</mi><mn>1</mn></msub>")}, ${math("<msup><mn>10</mn><mrow><mo>−</mo><mn>3</mn></mrow></msup>")}, ${math("<msup><mi>x</mi><mi>n</mi></msup>")} and ${math("<msup><mi>x</mi><mfrac><mn>1</mn><mn>2</mn></mfrac></msup>")}</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file("a.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>One.</p></body></html>')
+      .file(
+        "b.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Area in ${math("<msup><mi>m</mi><mn>2</mn></msup>")} of side ${math("<msqrt><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></msqrt>")}</h1></body></html>`,
+      );
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([
+      { index: 0, title: "Solving x²=4 for √2 and (a+b)/2" },
+      { index: 1, title: "Terms a₁, 10⁻³, xn and x1/2" },
+    ]);
+    expect((await book.page(1)).title).toBe("Area in m² of side √(x+1)");
+  });
+
+  it("keeps the index of MathML roots in EPUB chapter titles", async () => {
+    // Pandoc writes a $\sqrt[3]{125}$ heading into nav.xhtml and the chapter as <mroot>.
+    const math = (body: string) =>
+      `<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics>${body}<annotation encoding="application/x-tex">tex</annotation></semantics></math>`;
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+          <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+          <item id="c" href="c.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/><itemref idref="b"/><itemref idref="c"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">Cube root ${math("<mroot><mn>125</mn><mn>3</mn></mroot>")}</a></li>
+          <li><a href="b.xhtml">Fourth root ${math("<mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>4</mn></mroot>")}</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file("a.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>One.</p></body></html>')
+      .file(
+        "b.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Side ${math("<mroot><mn>125</mn><mn>3</mn></mroot>")}</h1></body></html>`,
+      )
+      // An index that is itself a root is read once, not once per nesting level per level.
+      .file(
+        "c.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>${math(
+          "<mroot><mn>2</mn>".repeat(40) + "<mn>3</mn>" + "</mroot>".repeat(40),
+        )}</h1></body></html>`,
+      );
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([
+      { index: 0, title: "Cube root ³√125" },
+      { index: 1, title: "Fourth root ⁴√(x+1)" },
+    ]);
+    expect((await book.page(1)).title).toBe("Side ³√125");
+    expect((await book.page(2)).title).toBe(`${"2".repeat(39)}³√2`);
+  });
+
+  it("keeps MathML spaces between words and numbers in EPUB chapter titles", async () => {
+    // Pandoc writes $5\,\mathrm{kg}$ and $10\,000$ headings with <mspace width="0.167em"/>.
+    const math = (body: string) =>
+      `<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow>${body}</mrow><annotation encoding="application/x-tex">tex</annotation></semantics></math>`;
+    const kg =
+      '<mn>5</mn><mspace width="0.167em" /><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">g</mi></mrow>';
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+          <item id="b" href="b.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">Lifting ${math(kg)} and ${math('<mn>10</mn><mspace width="0.167em" /><mn>000</mn>')} stars</a></li>
+          <li><a href="b.xhtml">Case ${math('<mi>x</mi><mo>=</mo><mn>1</mn><mspace width="1em" /><mi>y</mi><mo>=</mo><mn>2</mn>')}</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file("a.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>One.</p></body></html>')
+      // \quad and \thinspace keep a space between numbers; a zero, negative or missing width joins, and a space
+      // beside an operator is left out, as in the document text.
+      .file(
+        "b.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>${math(
+          '<mn>1</mn><mspace width="1em"/><mn>2</mn><mspace width="thinmathspace"/><mn>3</mn>' +
+            '<mspace width="-0.167em"/><mn>4</mn><mspace width="0em"/><mn>5</mn><mspace/><mn>6</mn>' +
+            '<mspace width="5e-1em"/><mn>7</mn>',
+        )} ${math('<mi>a</mi><mspace width="0.167em"/><mo>+</mo><mspace width="0.167em"/><mi>b</mi>')}</h1></body></html>`,
+      );
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([
+      { index: 0, title: "Lifting 5 kg and 10 000 stars" },
+      { index: 1, title: "Case x=1 y=2" },
+    ]);
+    expect((await book.page(1)).title).toBe("1 2 3456 7 a+b");
+  });
+
+  it("keeps both MathML scripts of a number raised and lowered in EPUB chapter titles", async () => {
+    // Pandoc writes $\mathrm{SO}_4^{2-}$ and $x_1^2$ headings into nav.xhtml as <msubsup>.
+    const math = (body: string) =>
+      `<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics>${body}<annotation encoding="application/x-tex">tex</annotation></semantics></math>`;
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">Sulfate ${math('<msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">O</mi></mrow><mn>4</mn><mrow><mn>2</mn><mo>−</mo></mrow></msubsup>')}, ${math("<msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup>")} and ${math("<msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup>")}</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file(
+        "a.xhtml",
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>One.</p></body></html>',
+      );
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([{ index: 0, title: "Sulfate SO₄²⁻, x₁² and xi2" }]);
+  });
+
+  it("keeps MathML binomials and matrix rows and cells apart in EPUB chapter titles", async () => {
+    // Pandoc writes $\binom{6}{3}$ as a fraction without a bar between stretchy brackets.
+    const binomial =
+      '<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mfrac linethickness="0"><mn>6</mn><mn>3</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\\binom{6}{3}</annotation></semantics></math>';
+    // Pandoc writes $\begin{pmatrix}1 & 23\\ 4 & 5\end{pmatrix}$ this way.
+    const matrix =
+      '<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn>23</mn></mtd></mtr><mtr><mtd><mn>4</mn></mtd><mtd><mn>5</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">A</annotation></semantics></math>';
+    // Its $\begin{aligned}a &= b\\ c &= d\end{aligned}$ closes the gap before each equals sign.
+    const aligned =
+      '<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>a</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>b</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>c</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>d</mi></mtd></mtr></mtable></math>';
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">Choosing ${binomial} from ${matrix} when ${aligned}</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file(
+        "a.xhtml",
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>One.</p></body></html>',
+      );
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([
+      { index: 0, title: "Choosing (6 3) from (1 23; 4 5) when a=b; c=d" },
+    ]);
+  });
+
+  it("ignores formatting whitespace inside MathML scripts in EPUB chapter titles", async () => {
+    const power = `<math xmlns="http://www.w3.org/1998/Math/MathML"><msup><mn>10</mn><mrow>
+      <mo>−</mo>
+      <mn>3</mn>
+    </mrow></msup></math>`;
+    const archive = new JSZip()
+      .file(
+        "META-INF/container.xml",
+        '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+      )
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml">Scale ${power}</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file(
+        "a.xhtml",
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>One.</p></body></html>',
+      );
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([{ index: 0, title: "Scale 10⁻³" }]);
+  });
+
   it("leaves MathML annotations out of EPUB chapter titles", async () => {
     const math = (tex: string, body: string) =>
       `<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics>${body}<annotation encoding="application/x-tex">${tex}</annotation></semantics></math>`;
@@ -1262,7 +1666,7 @@ describe("document preview contents", () => {
         `<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Area and ${pi}</h1></body></html>`,
       );
     const book = await openEpub(archive);
-    expect(book.contents).toEqual([{ index: 0, title: "Proof of E=mc2" }]);
+    expect(book.contents).toEqual([{ index: 0, title: "Proof of E=mc²" }]);
     expect((await book.page(1)).title).toBe("Area and π");
   });
 
@@ -1378,7 +1782,7 @@ describe("document preview contents", () => {
           <li><a href="a.xhtml" aria-labelledby="route north" aria-label="Map"><img alt="Map"/></a></li>
           <li><a href="b.xhtml" aria-labelledby="missing" aria-label="South">Map</a></li>
           <li><a href="a.xhtml#more" aria-labelledby="named">More</a></li>
-        </ol></nav><span id="north">North</span><span id="route">Route</span>
+        </ol></nav><span id="north">North</span><img id="route" aria-hidden="true" alt="Route"/>
         <span id="named" aria-label="Appendix">Ignored</span></body></html>`,
       )
       .file("a.xhtml", '<html><body><p id="more">First</p></body></html>')
@@ -1390,6 +1794,49 @@ describe("document preview contents", () => {
       { index: 0, anchor: "more", title: "Appendix" },
     ]);
     expect(book.chapters[0]?.title).toBe("Route North");
+  });
+
+  it("leaves aria-hidden icon text out of EPUB contents titles", async () => {
+    // Material Symbols draws "menu_book" as an icon; the link's accessible name is "Chapter One".
+    const archive = new JSZip()
+      .file("META-INF/container.xml", '<container><rootfile full-path="book.opf"/></container>')
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml"><span aria-hidden="true" class="icon">menu_book</span> Chapter One</a></li>
+        </ol></nav></body></html>`,
+      )
+      .file("a.xhtml", "<html><body><p>First</p></body></html>");
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([{ index: 0, title: "Chapter One" }]);
+  });
+
+  it("keeps hidden text inside a hidden element that names an EPUB contents link", async () => {
+    const archive = new JSZip()
+      .file("META-INF/container.xml", '<container><rootfile full-path="book.opf"/></container>')
+      .file(
+        "book.opf",
+        `<package><manifest>
+          <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+          <item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>
+        </manifest><spine><itemref idref="a"/></spine></package>`,
+      )
+      .file(
+        "nav.xhtml",
+        `<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>
+          <li><a href="a.xhtml" aria-labelledby="r">Map</a></li>
+        </ol></nav><span id="r" aria-hidden="true">Route <b aria-hidden="true">North</b></span></body></html>`,
+      )
+      .file("a.xhtml", "<html><body><p>First</p></body></html>");
+    const book = await openEpub(archive);
+    expect(book.contents).toEqual([{ index: 0, title: "Route North" }]);
   });
 
   it("keeps a line break in an EPUB contents label as a space", async () => {
@@ -1930,5 +2377,32 @@ describe("resolveEditorSelectedLineRange", () => {
         10,
       ),
     ).toEqual({ startLine: 2, endLine: 7 });
+  });
+});
+
+describe("unlockOpenDocument", () => {
+  const fixture = NodeFS.readFileSync(
+    new URL("../../../test/fixtures/file-passwords/locked.odt", import.meta.url),
+  );
+
+  it("unlocks the fixture identically with and without crypto.subtle, and rejects wrong passwords", async () => {
+    const load = () => JSZip.loadAsync(fixture);
+    const native = await load();
+    await unlockOpenDocument(native, "open me");
+    const expected = await native.file("content.xml")?.async("uint8array");
+    expect(expected?.byteLength).toBeGreaterThan(0);
+
+    vi.stubGlobal("crypto", undefined);
+    try {
+      const fallback = await load();
+      await unlockOpenDocument(fallback, "open me");
+      expect(await fallback.file("content.xml")?.async("uint8array")).toEqual(expected);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    await expect(unlockOpenDocument(await load(), "wrong")).rejects.toMatchObject({
+      code: "password-incorrect",
+    });
   });
 });

@@ -37,7 +37,7 @@ import {
   UserRoundIcon,
 } from "~/bottega/icons";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
-import { memo, useLayoutEffect, useRef } from "react";
+import { memo, useEffect, useEffectEvent, useLayoutEffect, useRef, type RefObject } from "react";
 
 import { type ComposerSlashCommand, type ComposerTriggerKind } from "../../composer-logic";
 import { cn } from "~/lib/utils";
@@ -125,6 +125,7 @@ export type ComposerCommandItem =
 
 export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   listId: string;
+  composerFormRef: RefObject<HTMLFormElement | null>;
   items: ComposerCommandItem[];
   resolvedTheme: "light" | "dark";
   isLoading: boolean;
@@ -140,15 +141,17 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   activeItemId: string | null;
   onHighlightedItemChange: (itemId: string | null) => void;
   onSelect: (item: ComposerCommandItem) => void;
+  onDismiss: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
   const listRef = useRef<HTMLDivElement>(null);
   const pointerHighlightedItemIdRef = useRef<string | null>(null);
 
+  const { onHighlightedItemChange } = props;
   const onPointerHighlight = (itemId: string | null) => {
     pointerHighlightedItemIdRef.current = itemId;
-    props.onHighlightedItemChange(itemId);
+    onHighlightedItemChange(itemId);
   };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the highlighted menu item's DOM node into view
@@ -163,6 +166,27 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
       el?.scrollIntoView({ block: "nearest" });
     }
   }, [props.activeItemId]);
+
+  const onOutsidePointerDown = useEffectEvent((event: PointerEvent) => {
+    const path = event.composedPath();
+    const list = listRef.current;
+    const composerForm = props.composerFormRef.current;
+    if ((list && path.includes(list)) || (composerForm && path.includes(composerForm))) return;
+    props.onDismiss();
+  });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- dismisses the drawer on pointer down outside the drawer and composer
+  useEffect(() => {
+    if (props.triggerMenu && props.triggerSheet) return;
+    const list = listRef.current;
+    if (!list) return;
+    const doc = list.ownerDocument;
+    const onPointerDown = (event: PointerEvent) => onOutsidePointerDown(event);
+    doc.addEventListener("pointerdown", onPointerDown, { capture: true });
+    return () => {
+      doc.removeEventListener("pointerdown", onPointerDown, { capture: true });
+    };
+  }, [props.triggerMenu, props.triggerSheet]);
 
   const slashMenu = props.triggerKind === "slash-command";
   const listLabel = props.triggerKind ? m(LISTBOX_LABEL_BY_TRIGGER[props.triggerKind]) : undefined;
@@ -398,6 +422,7 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
           </span>
           <span
             ref={descriptionRef}
+            dir={props.item.type === "path" ? "ltr" : "auto"}
             className="min-w-0 flex-1 truncate text-left text-secondary-label text-xs"
           >
             {props.item.description}
@@ -434,7 +459,9 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
       }}
     >
       {option}
-      <TooltipPopup anchor={descriptionRef}>{props.item.description}</TooltipPopup>
+      <TooltipPopup anchor={descriptionRef} dir={props.item.type === "path" ? "ltr" : undefined}>
+        {props.item.description}
+      </TooltipPopup>
     </Tooltip>
   );
 });

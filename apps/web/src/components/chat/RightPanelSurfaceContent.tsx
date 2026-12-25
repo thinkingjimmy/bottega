@@ -1,8 +1,12 @@
 // bottega: Keep App documents mounted while switching panel surfaces and same-project threads.
 import { AppPanelSurfaces } from "../../bottega/apps/AppPage";
 import type { WarmPanelAppEntry } from "../../bottega/apps/appPanelKeepAlive.logic";
-// bottega: Resolve cross-checkout workspace metadata when Files targets another thread in a group.
+// bottega: Resolve cross-checkout workspace metadata and partition kept Office documents per checkout.
 import { useTargetedFileSurfaceProps } from "../../bottega/panel/multiColumnTargetSurface";
+import {
+  partitionRightPanelFilePanels,
+  type FilePanelSurface,
+} from "../../bottega/panel/rightPanelFilePanels.logic";
 import { useGT } from "gt-react";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { EditorId } from "@t3tools/contracts/editor";
@@ -17,7 +21,7 @@ import type {
 } from "@t3tools/contracts/threadPullRequest";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
@@ -35,10 +39,12 @@ import {
   PersistentThreadTerminalPanel,
   type PersistentThreadTerminalPanelProps,
 } from "../PersistentThreadTerminals";
+import { IssueGlyph } from "../issue/issuePresentation";
 import { getConfiguredPreviewUrls } from "../preview/previewEmptyStateLogic";
 import { pullRequestPanelContext } from "../pullRequest/pullRequestDetail.logic";
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
+import { isOfficeDocumentSurface, keptDocumentSurfaceIds } from "./rightPanelKeptDocuments.logic";
 import {
   IssueDetailPanel,
   loadPullRequestDetailPanel,
@@ -81,8 +87,10 @@ interface RightPanelFileProps {
   readonly onPendingChange: (relativePath: string, pending: boolean) => void;
 }
 
-type RightPanelSurfaceContentProps = {
+interface RightPanelSurfaceContentProps {
   readonly surface: RightPanelSurface | null;
+  /** Every open tab of this panel; a kept document leaves when its tab closes. */
+  readonly surfaces: ReadonlyArray<RightPanelSurface>;
   readonly activeSurfaceId: string | null;
   readonly threadRef: ScopedThreadRef;
   /** Null for a new thread that has no server thread yet. */
@@ -119,15 +127,73 @@ type RightPanelSurfaceContentProps = {
   readonly warmAppEntries?: ReadonlyArray<WarmPanelAppEntry> | undefined;
   readonly appSurfaceActive?: boolean | undefined;
   readonly appHostScopeKey?: string | undefined;
-};
+}
 
-// bottega: App tabs own a document for the lifetime of their open tab (and stay warm across same-project threads).
-export function RightPanelSurfaceContent(
-  props: RightPanelSurfaceContentProps & { readonly surfaces: ReadonlyArray<RightPanelSurface> },
-) {
+/**
+ * The selected tab's content, and behind it the file panels of recently selected Office
+ * documents. Their viewer parses and lays out the whole file, so a document that unmounted on
+ * every tab switch would start over each time the reader came back to it.
+ */
+// bottega: App tabs also own a document for the lifetime of their open tab (and stay warm across same-project threads).
+export function RightPanelSurfaceContent(props: RightPanelSurfaceContentProps) {
+  const { surface, files } = props;
+  const scope = scopedThreadKey(props.threadRef);
+  const [kept, setKept] = useState<{ scope: string; ids: ReadonlyArray<string> }>({
+    scope,
+    ids: [],
+  });
+  const keptIds = keptDocumentSurfaceIds(
+    kept.scope === scope ? kept.ids : [],
+    props.surfaces,
+    surface?.id ?? null,
+  );
+  if (kept.scope !== scope || kept.ids !== keptIds) setKept({ scope, ids: keptIds });
+  const keptSurfaces = keptIds.flatMap((id) => {
+    const open = props.surfaces.find((candidate) => candidate.id === id);
+    return open && isOfficeDocumentSurface(open) ? [open] : [];
+  });
+  const activeFile = surface?.kind === "files" || surface?.kind === "file" ? surface : null;
+  const hasHostWorkspace = files.projectName !== null && Boolean(files.workspaceRoot);
+  // bottega: Partition workspace file panels and kept Office document paths by owning checkout.
+  const panels = partitionRightPanelFilePanels({
+    hostThreadRef: props.threadRef,
+    environmentId: props.environmentId,
+    workspaceRoot: files.workspaceRoot,
+    hasHostWorkspace,
+    activeFile,
+    keptIds,
+    keptSurfaces,
+  });
   return (
     <>
-      <RightPanelActiveSurface {...props} />
+      <SelectedSurface key="selected" {...props} />
+      {panels.map(({ panel, key, keptDocumentPaths }) => {
+        const shown = panel.id === surface?.id;
+        return (
+          // The wrapper is there for every file panel, shown or not, so keeping a document
+          // never moves the selected tab's subtree.
+          <div
+            key={key}
+            data-right-panel-kept-surface
+            inert={!shown}
+            className={
+              shown
+                ? "contents"
+                : // Same box as when shown: a viewer that measured zero would lay out again.
+                  "pointer-events-none invisible absolute inset-0 flex flex-col overflow-hidden"
+            }
+          >
+            <Suspense fallback={null}>
+              <FilePanel
+                {...props}
+                surface={panel}
+                shown={shown}
+                keptDocumentPaths={keptDocumentPaths}
+              />
+            </Suspense>
+          </div>
+        );
+      })}
       <AppPanelSurfaces
         surfaces={props.surfaces}
         warmEntries={props.warmAppEntries}
@@ -142,10 +208,16 @@ export function RightPanelSurfaceContent(
   );
 }
 
-function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
-  const { surface, threadRef, visible, onCloseSurface } = props;
+function FilePanel(
+  props: RightPanelSurfaceContentProps & {
+    readonly surface: FilePanelSurface;
+    readonly shown: boolean;
+    readonly keptDocumentPaths: ReadonlyArray<string> | undefined;
+  },
+) {
+  const { surface, threadRef, shown } = props;
   // bottega: Gate card-owned keyboard shortcuts on the active card while keeping all cards visible.
-  const shortcutsActive = visible && (props.actionBusActive ?? true);
+  const shortcutsActive = props.visible && (props.actionBusActive ?? true);
   // bottega: Resolve optional cross-checkout targetThreadRef for Files surfaces in thread groups.
   const targetedFile = useTargetedFileSurfaceProps({
     hostThreadRef: threadRef,
@@ -155,6 +227,53 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
     defaultFiles: props.files,
     surface,
   });
+  const files = targetedFile.files;
+  const attachment = surface.kind === "file" ? surface.attachment : undefined;
+  // A panel nobody sees does not refetch on every workspace change; it catches up when shown.
+  const [workspaceMutationId, setWorkspaceMutationId] = useState(targetedFile.workspaceMutationId);
+  if (shown && workspaceMutationId !== targetedFile.workspaceMutationId) {
+    setWorkspaceMutationId(targetedFile.workspaceMutationId);
+  }
+  if (!attachment && (files.projectName === null || !files.workspaceRoot)) return null;
+  return (
+    <FilePreviewPanel
+      environmentId={targetedFile.environmentId}
+      cwd={files.workspaceRoot ?? ""}
+      projectName={files.projectName ?? ""}
+      projectId={files.projectId}
+      threadRef={targetedFile.targetThreadRef}
+      // bottega: Pass host panelThreadRef and checkout surfaceTargetThreadRef so editing keeps scoped group previews.
+      panelThreadRef={threadRef}
+      surfaceTargetThreadRef={surface.targetThreadRef}
+      composerDraftTarget={targetedFile.composerDraftTarget}
+      keybindings={props.keybindings}
+      availableEditors={files.availableEditors}
+      // bottega: Only the active card handles open-in-editor file shortcuts when multiple cards are visible.
+      openInShortcutEnabled={shortcutsActive && shown}
+      relativePath={surface.kind === "file" ? surface.relativePath : null}
+      {...(attachment ? { attachment } : {})}
+      keptDocumentPaths={props.keptDocumentPaths}
+      revealLine={surface.kind === "file" ? (surface.revealLine ?? null) : null}
+      revealRequestId={surface.kind === "file" ? surface.revealRequestId : 0}
+      onOpenFile={files.onOpenFile}
+      onAttachFile={files.onAttachFile}
+      onNavigateFolder={(relativePath, folderTrail, keepSource) =>
+        useRightPanelStore
+          .getState()
+          .navigateFolder(threadRef, surface.id, relativePath, folderTrail, keepSource)
+      }
+      folderTrail={surface.folderTrail}
+      onPendingChange={files.onPendingChange}
+      selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
+      workspaceMutationId={shown ? targetedFile.workspaceMutationId : workspaceMutationId}
+    />
+  );
+}
+
+function SelectedSurface(props: RightPanelSurfaceContentProps) {
+  const { surface, threadRef, visible, onCloseSurface } = props;
+  // bottega: Gate card-owned keyboard shortcuts on the active card while keeping all cards visible.
+  const shortcutsActive = visible && (props.actionBusActive ?? true);
   const gt = useGT();
   if (surface === null) return null;
   switch (surface.kind) {
@@ -275,6 +394,7 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
       if (!props.issuesSupported) {
         return (
           <PullRequestsUnavailableState
+            icon={<IssueGlyph.issue />}
             title={gt`Issues unavailable`}
             error={gt`Update this environment's Bottega server to browse issues.`}
           />
@@ -378,47 +498,7 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
         </Suspense>
       );
     case "files":
-    case "file": {
-      const files = targetedFile.files;
-      const attachment = surface.kind === "file" ? surface.attachment : undefined;
-      if (!attachment && (files.projectName === null || !files.workspaceRoot)) return null;
-      return (
-        <Suspense fallback={null}>
-          <FilePreviewPanel
-            key={`${targetedFile.environmentId}:${
-              attachment ? `attachment:${attachment.id}` : files.workspaceRoot
-            }`}
-            environmentId={targetedFile.environmentId}
-            cwd={files.workspaceRoot ?? ""}
-            projectName={files.projectName ?? ""}
-            projectId={files.projectId}
-            threadRef={targetedFile.targetThreadRef}
-            // bottega: Pass host panelThreadRef and checkout surfaceTargetThreadRef so editing keeps scoped group previews.
-            panelThreadRef={threadRef}
-            surfaceTargetThreadRef={surface.targetThreadRef}
-            composerDraftTarget={targetedFile.composerDraftTarget}
-            keybindings={props.keybindings}
-            availableEditors={files.availableEditors}
-            // bottega: Only the active card handles open-in-editor file shortcuts when multiple cards are visible.
-            openInShortcutEnabled={shortcutsActive}
-            relativePath={surface.kind === "file" ? surface.relativePath : null}
-            {...(attachment ? { attachment } : {})}
-            revealLine={surface.kind === "file" ? (surface.revealLine ?? null) : null}
-            revealRequestId={surface.kind === "file" ? surface.revealRequestId : 0}
-            onOpenFile={files.onOpenFile}
-            onAttachFile={files.onAttachFile}
-            onNavigateFolder={(relativePath, folderTrail, keepSource) =>
-              useRightPanelStore
-                .getState()
-                .navigateFolder(threadRef, surface.id, relativePath, folderTrail, keepSource)
-            }
-            folderTrail={surface.folderTrail}
-            onPendingChange={files.onPendingChange}
-            selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
-            workspaceMutationId={targetedFile.workspaceMutationId}
-          />
-        </Suspense>
-      );
-    }
+    case "file":
+      return null;
   }
 }

@@ -1,3 +1,4 @@
+import { foldSearchText } from "@t3tools/shared/path";
 import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
 import type { ThreadListMessageMatches } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -348,7 +349,10 @@ export function useThreadList(input: {
       scopes,
     ],
   );
-  useOlderSettledShelfGrowth(olderSettledShelf, layout.listedSettledThreads);
+  const olderSettledFailed = useOlderSettledShelfGrowth(
+    olderSettledShelf,
+    layout.listedSettledThreads,
+  );
   const contentOnlyThreadKeys = useKeySet([...layout.contentOnlyThreadKeys].sort().join("\n"));
   const pendingTasks = useMemo(() => {
     const scopedProjectKeys =
@@ -357,7 +361,7 @@ export function useThreadList(input: {
         : new Set(
             input.projectRefs.map((ref) => scopedProjectKey(ref.environmentId, ref.projectId)),
           );
-    const searchQuery = input.searchQuery.trim().toLocaleLowerCase();
+    const searchQuery = foldSearchText(input.searchQuery.trim());
     return input.pendingTasks.filter(
       (pendingTask) =>
         (input.environmentId === null || pendingTask.environmentId === input.environmentId) &&
@@ -365,7 +369,7 @@ export function useThreadList(input: {
           scopedProjectKeys.has(
             scopedProjectKey(pendingTask.environmentId, pendingTask.projectId),
           )) &&
-        (searchQuery.length === 0 || pendingTask.title.toLocaleLowerCase().includes(searchQuery)),
+        (searchQuery.length === 0 || foldSearchText(pendingTask.title).includes(searchQuery)),
     );
   }, [input.projectRefs, input.searchQuery, input.pendingTasks, input.environmentId]);
   const visibleReorderMask = visibleReorderSupportMask(
@@ -442,6 +446,7 @@ export function useThreadList(input: {
     items: visibleItems,
     contentOnlyThreadKeys,
     olderSettledShelf,
+    olderSettledFailed,
   };
 }
 

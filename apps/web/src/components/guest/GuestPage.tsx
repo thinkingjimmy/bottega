@@ -50,6 +50,7 @@ import { PierreEntryIcon } from "../chat/PierreEntryIcon";
 import { GuestMessageName, guestBubbleClassName } from "../chat/guestMessageStyle";
 import type { MessagesTimelineHistoryControls } from "../chat/MessagesTimeline";
 import { ReadOnlyThreadTimeline } from "../chat/ReadOnlyThreadTimeline";
+import { OwnerMessageAuthorContext } from "../chat/TimelineRowParts";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { getDisplayModelName, getTriggerDisplayModelName } from "../chat/providerIconUtils";
 import type { TimelineRow } from "../chat/timelineRowContext";
@@ -382,10 +383,10 @@ function GuestSession({ shareId }: { readonly shareId: string }) {
 
 function Notice({ title, detail }: { readonly title: string; readonly detail?: string }) {
   return (
-    <div className="m-auto flex max-w-sm flex-col gap-1 p-6 text-center">
+    <main className="m-auto flex max-w-sm flex-col gap-1 p-6 text-center">
       <p className="text-sm font-medium">{title}</p>
       {detail ? <p className="text-xs text-muted-foreground">{detail}</p> : null}
-    </div>
+    </main>
   );
 }
 
@@ -411,34 +412,35 @@ function NameForm({
     else setError(failure);
   };
   return (
-    <form className="m-auto flex w-full max-w-xs flex-col gap-3 p-6" onSubmit={submit}>
-      <h1 className="text-base font-medium">
-        <T>Join a shared thread</T>
-      </h1>
-      <label className="flex flex-col gap-1.5 text-sm" htmlFor="guest-name">
-        {gt`Your name`}
-        <Input
-          id="guest-name"
-          autoFocus
-          autoComplete="name"
-          dir="auto"
-          maxLength={GUEST_NAME_MAX_LENGTH}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </label>
-      {error !== null ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
+    <main className="m-auto w-full max-w-xs">
+      <form className="flex flex-col gap-3 p-6" onSubmit={submit}>
+        <h1 className="text-base font-medium">
+          <T>Join a shared thread</T>
+        </h1>
+        <label className="flex flex-col gap-1.5 text-sm" htmlFor="guest-name">
+          {gt`Your name`}
+          <Input
+            id="guest-name"
+            autoFocus
+            autoComplete="name"
+            maxLength={GUEST_NAME_MAX_LENGTH}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        {error !== null ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" disabled={submitting || name.trim() === ""}>
+          <T context="verb, join a shared thread">Join</T>
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          <T>The owner sees your name and approves each message before the agent gets it.</T>
         </p>
-      ) : null}
-      <Button type="submit" disabled={submitting || name.trim() === ""}>
-        <T context="verb, join a shared thread">Join</T>
-      </Button>
-      <p className="text-xs text-muted-foreground">
-        <T>The owner sees your name and approves each message before the agent gets it.</T>
-      </p>
-    </form>
+      </form>
+    </main>
   );
 }
 
@@ -454,6 +456,7 @@ function GuestThread({
   readonly awaitingRowIds: GuestStreamState["awaitingRowIds"];
   readonly historyControls: MessagesTimelineHistoryControls | undefined;
 }) {
+  const gt = useGT();
   // Files load through the guest route.
   const [attachmentUrls] = useState(() => createGuestAttachmentUrls(shareId));
   // Expanded rows read detail and command output through the guest routes.
@@ -468,45 +471,49 @@ function GuestThread({
     ),
   );
   return (
-    <>
+    <OwnerMessageAuthorContext
+      value={gt({ context: "author of the thread owner's messages, on the guest page" })`Owner`}
+    >
       <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-2.5">
         <h1 className="min-w-0 flex-1 truncate text-sm font-medium" dir={textDirection(title)}>
           {title}
         </h1>
         <ExpiryLabel expiresAt={expiresAt} />
       </header>
-      <HostImageUrlContext value={hostImageUrl}>
-        <ReadOnlyThreadTimeline
-          // No ":" so the timeline finds no environment thread behind the key.
-          threadKey={`guest-${shareId}`}
-          projection={projection}
-          historyControls={historyControls}
-          turnItemSource={turnItemSource}
-          attachmentUrls={attachmentUrls}
-          onImageExpand={openExpandedImage}
-          onFileOpen={openFile}
-          renderHtmlRender={renderHtmlRender}
-          renderFooter={(items) => {
-            const unplaced = unplacedGuestMessages(messages, items, awaitingRowIds);
-            return unplaced.length === 0 ? null : (
-              <ol className="chat-content-lane flex flex-col gap-4 pb-4">
-                {unplaced.map((message) => (
-                  <li key={message.id}>
-                    <UnplacedGuestMessage shareId={shareId} message={message} />
-                  </li>
-                ))}
-              </ol>
-            );
-          }}
-        >
-          {({ scrollToEnd }) => (
-            <div className={cn(LANE, "shrink-0 pb-4")}>
-              <GuestComposer shareId={shareId} model={model} onSent={scrollToEnd} />
-            </div>
-          )}
-        </ReadOnlyThreadTimeline>
-      </HostImageUrlContext>
-    </>
+      <main className="flex min-h-0 flex-1 flex-col">
+        <HostImageUrlContext value={hostImageUrl}>
+          <ReadOnlyThreadTimeline
+            // No ":" so the timeline finds no environment thread behind the key.
+            threadKey={`guest-${shareId}`}
+            projection={projection}
+            historyControls={historyControls}
+            turnItemSource={turnItemSource}
+            attachmentUrls={attachmentUrls}
+            onImageExpand={openExpandedImage}
+            onFileOpen={openFile}
+            renderHtmlRender={renderHtmlRender}
+            renderFooter={(items) => {
+              const unplaced = unplacedGuestMessages(messages, items, awaitingRowIds);
+              return unplaced.length === 0 ? null : (
+                <ol className="chat-content-lane flex flex-col gap-4 pb-4">
+                  {unplaced.map((message) => (
+                    <li key={message.id}>
+                      <UnplacedGuestMessage shareId={shareId} message={message} />
+                    </li>
+                  ))}
+                </ol>
+              );
+            }}
+          >
+            {({ scrollToEnd }) => (
+              <div className={cn(LANE, "shrink-0 pb-4")}>
+                <GuestComposer shareId={shareId} model={model} onSent={scrollToEnd} />
+              </div>
+            )}
+          </ReadOnlyThreadTimeline>
+        </HostImageUrlContext>
+      </main>
+    </OwnerMessageAuthorContext>
   );
 }
 

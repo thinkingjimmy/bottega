@@ -1,3 +1,4 @@
+import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { StartThreadTurnInput } from "@t3tools/client-runtime/operations";
@@ -25,8 +26,10 @@ import { useMessages, msg, useGT } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import { uuidv4 } from "../../lib/uuid";
 import { appAtomRegistry } from "../../state/atom-registry";
+import { environmentServerConfigsAtom } from "../../state/server";
 import { environmentThreadShells, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { armAgentAwarenessLiveActivityForLocalWork } from "../agent-awareness/remoteRegistration";
 import { waitForThreadShell } from "./threadForkNavigation";
 import { useOpenLinkedThread } from "./useOpenLinkedThread";
 
@@ -208,6 +211,13 @@ export function useStartSideChat() {
       return false;
     }
     unconfirmedForks.clear(source, turnId, turnKey);
+    armAgentAwarenessLiveActivityForLocalWork({
+      environmentId: source.environmentId,
+      threadTitle: titleSeed || sideChat.title,
+      projectTitle:
+        appAtomRegistry.get(environmentServerConfigsAtom).get(source.environmentId)?.environment
+          .label ?? BOTTEGA_NAME,
+    });
     openLinkedThread(targetRef);
     return true;
   };

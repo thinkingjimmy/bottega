@@ -12,7 +12,7 @@ import { act, render } from "../../test/render";
 import "../index.css";
 
 import { filesystemEnvironment } from "../state/filesystem";
-import { useRightPanelStore } from "../rightPanelStore";
+import { hostRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { markdownTree } from "../markdown/wordsHast";
@@ -265,11 +265,19 @@ import {
 it("paints the block and the repeated word being read aloud, and clears them on stop", async () => {
   const markdown =
     "Status amber complete.\n\nStatus cedar complete.\n\n- The cat saw the **cat** nap.\n  - nested cat\n\nThen:\n\n1. The server starts.\n\n   The server stops.\n\n- Check the logs.\n  > Check the docs.\n\nSources:\n\n- See https://github.com/pingdotgg/t3code\n  - Nested child one\n  - More on GitHub\n- > Quoted alpha words.";
-  await using _screen = await render(
+  const reply = (isStreaming: boolean) => (
     <div ref={readAloudHighlightRoot("reply")}>
-      <ChatMarkdown cwd={undefined} text={markdown} />
-    </div>,
+      <ChatMarkdown
+        cwd={undefined}
+        text={markdown}
+        streamingId="reply"
+        isStreaming={isStreaming}
+        speechOffsets
+      />
+    </div>
   );
+  await using screen = await render(reply(true));
+  await screen.rerender(reply(false));
   const reading = readAloudController.start("reply", markdown, {
     ...DEFAULT_READ_ALOUD_SETTINGS,
     provider: "system",
@@ -340,7 +348,7 @@ it("reads from a clicked block or a selected point only while that reply is read
       ref={readAloudHighlightRoot("reply")}
       onClick={(event) => void jumpReadAloudOnClick("reply", markdown, event.nativeEvent)}
     >
-      <ChatMarkdown cwd={undefined} text={markdown} />
+      <ChatMarkdown cwd={undefined} text={markdown} speechOffsets />
     </div>,
   );
   const settings = { ...DEFAULT_READ_ALOUD_SETTINGS, provider: "system" as const };
@@ -381,7 +389,7 @@ it("highlights the words of a block whose last word renders as a chip or with a 
     "Run the tests and open `apps/server/src/speech/SpeechAligner.ts:120`\n\nThis is cited[^1]\n\nSeen[^1] in 1 place, per the docs[^2] and guide[^2].\n\n[^1]: Spec.\n\n[^2]: https://Example.COM/docs explains details.";
   await using screen = await render(
     <div ref={readAloudHighlightRoot("reply")}>
-      <ChatMarkdown cwd="/tmp/project" text={markdown} />
+      <ChatMarkdown cwd="/tmp/project" text={markdown} speechOffsets />
     </div>,
   );
   const reading = readAloudController.start("reply", markdown, {
@@ -442,7 +450,7 @@ it.each([
   const markdown = "Open `src/app.ts:12` then L, the next line of app.ts in src";
   await using _screen = await render(
     <div ref={readAloudHighlightRoot("reply")}>
-      <ChatMarkdown cwd={cwd} text={markdown} />
+      <ChatMarkdown cwd={cwd} text={markdown} speechOffsets />
     </div>,
   );
   const reading = readAloudController.start("reply", markdown, {
@@ -510,7 +518,7 @@ it("finds a paragraph whose last word is a rendered formula, not an earlier head
     "## The math behind the alignment\n\nThe aligner minimizes the squared error $L = \\sum_{i=1}^{n} (y_i - \\hat{y}_i)^2$ over $n$ samples, where $\\hat{y}_i$ is the predicted start of word $i$.";
   await using _screen = await render(
     <div ref={readAloudHighlightRoot("reply")}>
-      <ChatMarkdown cwd={undefined} text={markdown} />
+      <ChatMarkdown cwd={undefined} text={markdown} speechOffsets />
     </div>,
   );
   const reading = readAloudController.start("reply", markdown, {
@@ -551,7 +559,7 @@ it("tints a block formula while its words are spoken", async () => {
   const markdown = "Euler wrote:\n\n$$\ne^{i\\pi} + 1 = 0\n$$\n\nAnd that was that.";
   await using _screen = await render(
     <div ref={readAloudHighlightRoot("reply")}>
-      <ChatMarkdown cwd={undefined} text={markdown} />
+      <ChatMarkdown cwd={undefined} text={markdown} speechOffsets />
     </div>,
   );
   const reading = readAloudController.start("reply", markdown, {
@@ -931,6 +939,40 @@ describe("ChatMarkdown workspace file opens", () => {
         undefined,
       ),
     );
+  });
+
+  // regression: #59716, a side chat's panel is its parent's, which reads relative paths elsewhere
+  it("opens a side chat's own file under the side chat's folder in the parent's panel", async () => {
+    setup();
+    const parentThread = { ...threadRef, threadId: ThreadId.make("parent-thread") };
+    const sideThread = { ...threadRef, threadId: ThreadId.make("side-thread") };
+    threadWorktrees.set(parentThread.threadId, "/scratch/side");
+    threadWorktrees.set(sideThread.threadId, "/scratch/side");
+    using _hosted = { [Symbol.dispose]: hostRightPanel(sideThread, parentThread) };
+    await using screen = await renderText(
+      "[example](/scratch/side/example.txt:10)\n\n![shot](shot.png)",
+      {
+        cwd: "/scratch/side",
+        threadRef: sideThread,
+      },
+    );
+    // Move the parent after mounting so memoized media rows must resolve the host root on click.
+    threadWorktrees.set(parentThread.threadId, "/repo-parent");
+    using openFile = vi.spyOn(useRightPanelStore.getState(), "openFile");
+    await act(async () => screen.container.querySelector("a")!.click());
+
+    await vi.waitFor(() => expect(openFile).toHaveBeenCalledOnce());
+    expect(openFile.mock.lastCall?.slice(1)).toEqual(["/scratch/side/example.txt", 10]);
+
+    contextMenuChoice.value = "open-file";
+    await act(async () =>
+      screen.container
+        .querySelector('[data-markdown-copy="![shot](shot.png)"]')!
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
+    );
+
+    await vi.waitFor(() => expect(openFile).toHaveBeenCalledTimes(2));
+    expect(openFile.mock.lastCall?.slice(1)).toEqual(["/scratch/side/shot.png"]);
   });
 
   // regression: a reply cites a file its delegate wrote with a leading `./`
@@ -1953,7 +1995,7 @@ it("reads a list item's word from its text, not from a formula's TeX beside it",
   const markdown = "- alpha $x$ x";
   await using _screen = await render(
     <div ref={readAloudHighlightRoot("reply")}>
-      <ChatMarkdown cwd={undefined} text={markdown} />
+      <ChatMarkdown cwd={undefined} text={markdown} speechOffsets />
     </div>,
   );
   const item = document.querySelector("li")!;
@@ -1963,6 +2005,22 @@ it("reads a list item's word from its text, not from a formula's TeX beside it",
   expect(last && readAloudSourceAt("reply", markdown, last, (last as Text).data.indexOf("x"))).toBe(
     markdown.lastIndexOf("x"),
   );
+});
+
+describe("ChatMarkdown copy of a triple-clicked paragraph", () => {
+  it.each([
+    "## Next steps",
+    "> [!NOTE]\n> Check the logs.",
+    "<details><summary>More</summary>\n\nHidden body\n\n</details>",
+  ])("leaves out the block after it: %s", async (block) => {
+    setup();
+    await using screen = await renderText(`Intro words here\n\n${block}`);
+    const paragraph = screen.container.querySelector("p")!;
+    window.getSelection()?.removeAllRanges();
+    await userEvent.tripleClick(paragraph, { position: { x: 5, y: 5 } });
+
+    expect(chatMarkdownClipboardPayload(window.getSelection()!)?.text).toBe("Intro words here");
+  });
 });
 
 describe("ChatMarkdown copy of a details block", () => {

@@ -4,9 +4,24 @@ import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { UsageLimitSourceSnapshots } from "@t3tools/contracts/providerUsageLimits";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
+import * as Atom from "effect/reactivity/Atom";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+const state = vi.hoisted(() => ({
+  providersAtom: null as unknown,
+}));
+
+vi.mock(import("~/state/server"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    serverEnvironment: {
+      ...actual.serverEnvironment,
+      providersValueAtom: (() => state.providersAtom) as never,
+    },
+  };
+});
 vi.mock(import("~/state/session"), async (original) => ({
   ...(await original()),
   useEnvironmentScope: () => true,
@@ -42,19 +57,25 @@ const codex = (usageLimits: unknown) =>
     usageLimits,
   }) as unknown as ServerProvider;
 
-const details = (provider: ServerProvider, sources: UsageLimitSourceSnapshots = []) => (
-  <RegistryContext.Provider value={appAtomRegistry}>
-    <SharedTooltipProvider>
-      <ThreadDetailsUsage
-        environmentId={EnvironmentId.make("primary")}
-        providerInstanceId={instanceId}
-        model={null}
-        providers={[provider]}
-        sources={sources}
-      />
-    </SharedTooltipProvider>
-  </RegistryContext.Provider>
-);
+const details = (provider: ServerProvider, sources: UsageLimitSourceSnapshots = []) => {
+  if (state.providersAtom === null) {
+    state.providersAtom = Atom.keepAlive(Atom.make<readonly ServerProvider[]>([]));
+  }
+  appAtomRegistry.set(state.providersAtom as Atom.Writable<readonly ServerProvider[]>, [provider]);
+  return (
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <SharedTooltipProvider>
+        <ThreadDetailsUsage
+          environmentId={EnvironmentId.make("primary")}
+          providerInstanceId={instanceId}
+          model={null}
+          sources={sources}
+          cwd={null}
+        />
+      </SharedTooltipProvider>
+    </RegistryContext.Provider>
+  );
+};
 
 it("shows provider branding, collapses Open usage label on narrow widths, and folds to dotted summary with hover details", async () => {
   using _collapse = cleanCollapseState();

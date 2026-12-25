@@ -472,7 +472,6 @@
     " aktiv ist und Bottega geöffnet ist, und versuche es erneut. Du kannst hier weiterlesen."
   ],
   "086ef2384b10a2f5": "Gehostete Anbieter erhalten den Antworttext über Ihre ausgewählte Umgebung, rechnen über die API ab und teilen Schlüssel mit dem Diktat. Ein lokales Modell läuft in dieser Umgebung. Die Wiedergabe endet, wenn Sie den Thread verlassen.",
-  "0894d32c42fe7e31": "Nur Text",
   "08a29ac62ed7b44d": "Loslösen",
   "08a665e9d68c0120": "Verbindung zur Live-Transkription fehlgeschlagen.",
   "08ace06c89b1257e": "Anmeldung abschließen",
@@ -2054,7 +2053,6 @@
   "22476fd7e2407d46": "Autor",
   "22519b96546a6019": "Bottega Connect einrichten oder ersetzen, einschließlich der vertrauenswürdigen Stelle, die Kopplungsdaten ausstellt.",
   "225944b1950da6d2": "notifications",
-  "2269639b96d04225": "Aufgabe konnte nicht gestartet werden",
   "227676d545ce20f6": "Zeitüberschreitung bei der Bottega-Chat-Verknüpfungsanfrage über das Relay.",
   "228a4d50a9bcd113": ["Aus Favoriten entfernen: ", ["provider"], ", ", ["model"]],
   "228db7a2da45aef5": [
@@ -2750,6 +2748,7 @@
   "2d72c0064c464437": "Zur Nachricht",
   "2d73953823ca7484": [["position"], " von ", ["total"]],
   "2d761e289538592f": "Das Gerät konnte nicht abgelehnt werden",
+  "2d7d1b0c9cbc05bf": "Unvollständiger Diff",
   "2d953f6a28ba58e5": "Datei auswählen",
   "2da10feda785e931": "Nicht angemeldet",
   "2dad4d16518ad413": "Das direkte Erstellen leerer Werke erfordert einen aktualisierten Bottega-Host. Möchtest du dieses Artefakt stattdessen in einem neuen Chat erstellen?",
@@ -3150,7 +3149,6 @@
   "3551bb2834c95a71": "die Umgebung",
   "355420556bea2dd8": "Client-ID",
   "355422b3b11276a5": [["size"], " KB"],
-  "3554fbab5a8480ce": "Genehmigung erforderlich",
   "35567b25014e8d8d": "Auf einen Bottega-Thread warten",
   "355c1fda8a1cc178": "Aufgabe konnte nicht eingereiht werden",
   "355f11d151598dc4": "Orchestrierungsfunktionen abrufen",
@@ -3293,6 +3291,7 @@
   "38333eaa6421616f": "Ziel löschen",
   "38366d977451e872": ["Agenten-Delegierung ist auf ", ["label"], " deaktiviert"],
   "383ec0d25615ca90": ["Verwende eine 1Password-Referenz wie ", ["example"], "."],
+  "3842b7c563d94e76": "Halte einen Thread gedrückt. Wähle unter „Mehr“ (ggf. „Organisieren“) „Zu Gruppe hinzufügen“ oder „In Gruppe verschieben“. Forks und vom Agenten gestartete Threads kommen automatisch dazu. Subagenten bleiben getrennt.",
   "385b362d0b1d06ed": [
     "Dieser Browser kann den ",
     ["codec"],
@@ -4099,13 +4098,6 @@
       }
     ]
   ],
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · Läuft eigenständig"
-  ],
   "439396cf73bd66d6": "Dadurch werden Offline-Threads, Server-Metadaten und zwischengespeicherte Branches dieser Umgebung entfernt. Die gespeicherte Verbindung und die Anmeldedaten bleiben erhalten.",
   "43958d41c4759e96": "Version unbekannt",
   "43a4f3d9d06615c9": "Der Status der Relay-Umgebung konnte nicht abgerufen werden:",
@@ -4455,7 +4447,6 @@
   "4a1a94d3cc14ed0e": "Versand- und Zustellzeit anzeigen",
   "4a2528bddfc4b083": "Die Anfrage ist fehlgeschlagen.",
   "4a432449bad5c54a": "wischen",
-  "4a498d0b15b91d52": "Benutzereingabe erforderlich",
   "4a5012f148aa9326": [
     [
       "status",
@@ -4498,7 +4489,6 @@
   "4ac409f8bf70ce6e": "Sonstige",
   "4ade356cf0d939f4": "Browser-Viewer konnte nicht starten. Verbinde dich erneut, um es noch einmal zu versuchen.",
   "4ae4eca99dafb0dc": "Dieses Gerät wartet auf die Genehmigung auf dem Host.",
-  "4ae50f4e814f3569": "Hält zusammengehörige Threads eines Rechners in der Thread-Liste zusammen, auch mit Threads aus anderen Projekten und von anderen Rechnern. Seine Agenten können Gruppen lesen und ändern. Schalte es für jeden Rechner ein. Drücke lange auf einen Thread, um ihn einer Gruppe hinzuzufügen, oder auf die Überschrift einer Gruppe, um sie umzubenennen oder aufzulösen.",
   "4ae5ac137a95b084": "Ziel konnte nicht aktualisiert werden",
   "4af9ddcb8e34d86e": "Diese Design-Erweiterung ist zu groß für einen sicheren Import.",
   "4afa63da40a79c24": "System",
@@ -5188,6 +5178,7 @@
   ],
   "57a3351e8b33d2a4": "Hänge die Datei erneut an und versuch es noch einmal.",
   "57b997ea239b01eb": "Die Umgebung hat keine Zugangsdaten für diese Anfrage erhalten.",
+  "57b9b005b24f55c5": "Nur Text",
   "57c3a483ab6a1fa5": ["Bottega auf ", ["computer"], " aktualisieren"],
   "57d8ca854c22553f": ["Labels (", ["count"], ")…"],
   "57e709214d46e57b": "Der Erledigt-Status des Threads konnte nicht aufgehoben werden.",
@@ -5806,6 +5797,7 @@
   "640735abeed14519": "Plan kopieren",
   "640ef61ba6165793": [["item"], " neu anordnen"],
   "6412eceb5b20f04d": "Die Commits behalten und einen Merge-Commit hinzufügen.",
+  "641b628eee739c41": "Genehmigung erforderlich",
   "6420d1b544e25bc0": "Befehle und Änderungen ohne Nachfrage erlauben.",
   "6422aaf10e826a7a": "Verhindern, dass der Computer in den Ruhezustand wechselt, während Agenten arbeiten. Das Zuklappen eines Laptops versetzt ihn trotzdem in den Ruhezustand.",
   "6423b27becef73d8": "Bottega-Connect-Daten konnten nicht geladen werden.",
@@ -9869,7 +9861,6 @@
       }
     ]
   ],
-  "9eb2dbf6073def42": "Speichern",
   "9ebb6f7648b9bd30": "Eingereiht",
   "9ec134e05179b9f0": "Unterhaltung konnte nicht geladen werden",
   "9ec40be10697b223": "Worktree wird eingerichtet…",
@@ -9925,6 +9916,7 @@
   "9f88f92f3dc304d1": "wird beobachtet",
   "9f8dd2a1ed8088ef": [["title"], " neu anordnen"],
   "9f91196ac3d30cab": "Konfigurationen deiner Agenten werden gelesen …",
+  "9f93cd2411723c4a": "Halte einen Thread gedrückt. Wähle „Mehr“ → „Zu Gruppe hinzufügen“ oder bei gruppierten Threads „Mehr“ → „Gruppe“. Forks und vom Agenten gestartete Threads kommen automatisch dazu. Subagenten bleiben getrennt.",
   "9fa1f2b28f48c18f": "Auto-Merge deaktivieren?",
   "9fb06cea56002723": "Abschicken",
   "9fb5b0ab2b41bf4d": "Nutzungsbalken von 0 % bis 100 % Verbrauch füllen, statt die verbleibende Menge zu leeren.",
@@ -9934,6 +9926,7 @@
   "9fc74d4e879282e0": ["Wird nach ", ["machine"], " verschoben…"],
   "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "Unterstützte Anbieter genehmigen Routineaktionen; andere fragen weiterhin nach.",
+  "9fe5d463353fda2c": "Gedanken kopieren",
   "9fe662d0d3580421": [["provider"], "-Regeln und -Skills werden geladen"],
   "9fe82cc5ff72fe82": "Einklappen",
   "9fe86c1eda93d28b": ["Bild nicht verfügbar. ", ["detail"]],
@@ -10209,6 +10202,16 @@
   "a413c99814db28ad": "Genehmigung für Push-Hooks",
   "a41805151a6b0023": "Verbindung fehlgeschlagen",
   "a41f942a5d5544d7": "Anmeldung erforderlich",
+  "a42873ec14e92426": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Frage"],
+        "other": [["count"], " Fragen"]
+      }
+    ]
+  ],
   "a43197fc01c3931b": "Der Thread konnte nicht verschoben werden.",
   "a4551afb9f8ca5db": "Zitieren",
   "a45ee8d7ba49d17f": "Jede Millisekunde",
@@ -10316,7 +10319,6 @@
   "a599c85188be9c7f": "Beispieldaten",
   "a59cc9a0c6cf4c01": "Stack in Details verwalten",
   "a59eafca0640e3af": "Aktion erforderlich",
-  "a5ab121035166e53": "Fülle die ausstehenden Antworten aus",
   "a5aed25e08158177": "Ordnerstandard",
   "a5bbe09b0c89d86c": "Beim Zusammenfassen wird die neueste Payload ausgeführt, wenn das Zeitfenster ab der ersten Zustellung endet. Leere Schlüssel werden normal ausgeführt.",
   "a5c40a364c408a84": "Manche wirken sich auf deine Threads und Rechner aus, also rechne mit Ecken und Kanten.",
@@ -10832,6 +10834,7 @@
     ["error"],
     " Speichere die ZIP-Datei, um sie in einer anderen App zu öffnen."
   ],
+  "af96352737147d90": "Aufgabe konnte nicht gestartet werden",
   "afb937fdab286709": [["label"], " in ", ["elapsed"]],
   "afba0a6ad3f9e711": "Artefakt konnte nicht geöffnet werden",
   "afbadb4e8f9cf280": "Schließe die Anmeldung bei OpenRouter ab und komm dann hierher zurück.",
@@ -11892,33 +11895,6 @@
     ]
   ],
   "c13537d20c3ff6a9": ["Verbindungsdetails für ", ["title"], " anzeigen"],
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "one": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "v": "v"
-            },
-            " Frage"
-          ]
-        },
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " Fragen"
-        ]
-      },
-      "t": "p"
-    }
-  },
   "c147bd28217fd690": "Server",
   "c14ef1651db95d7f": "Thread öffnen",
   "c153f5c952ec25fd": [["count"], " Rechner brauchen Aufmerksamkeit"],
@@ -13191,6 +13167,7 @@
       }
     ]
   ],
+  "d6b5637818cf8693": "Wähle alle zutreffenden Optionen aus",
   "d6b87a22ba495d54": "Bearbeiten",
   "d6cc08524015978e": "Wartet auf Genehmigung",
   "d6d44db75e57322b": "In Verwendung",
@@ -14591,7 +14568,6 @@
     ]
   ],
   "ea21c65daf87e2cb": "Gib einen Namen für diese Ansicht ein.",
-  "ea27dee4af84c962": "Unvollständiger Diff",
   "ea32f6cc2405afb2": "Einen Ordner auf der Festplatte durchsuchen",
   "ea335a9d9bd63e36": ["Automatisierung: ", ["summary"]],
   "ea338f713c58e123": "Warte eine Minute. Bottega versucht es von selbst erneut.",
@@ -14905,6 +14881,7 @@
   "f080d6e3b4b5fd44": ["Entferne Anhänge, bis es höchstens ", ["max"], " sind."],
   "f08d0c340f114844": "Alte und neue Datei haben keinen Zeilenumbruch am Dateiende.",
   "f0942d1691a681c6": "PR-Zugriffseinstellung konnte nicht gespeichert werden",
+  "f0974c4ebb196184": "Gib deine Antwort ein",
   "f0bfc2f4382b2a6c": "Diesen Entwurf löschen?",
   "f0d1a3ad1f6a872f": [
     "Diese Adresse führt zu ",

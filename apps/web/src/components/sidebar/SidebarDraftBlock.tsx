@@ -24,8 +24,9 @@ import { useShallow } from "zustand/react/shallow";
 import { terminalContextDisplayLabels } from "~/lib/terminalContext";
 import { cn } from "~/lib/utils";
 import { markdownProseDirection, textDirection } from "~/textDirection";
-import { resolveSidebarRowAccessibility } from "../Sidebar.logic";
+import { resolveSidebarRowAccessibility, setFileDragActive } from "../Sidebar.logic";
 import { usePendingKeyOwners } from "../chat/pendingKeys";
+import { makeWorkspaceFileDropHandlers } from "../chat/workspaceFileDrop";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import { MiddleTruncate } from "../ui/middle-truncate";
@@ -61,8 +62,9 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
     position: { x: number; y: number },
     source: ContextMenuSource,
   ) => void;
+  onFileDrop: (draftId: DraftId, files: File[]) => void;
 }) {
-  const { composer, draftId, onContextMenu, onNavigate } = props;
+  const { composer, draftId, onContextMenu, onFileDrop, onNavigate } = props;
   const gt = useGT();
   const messages = useMessages();
   const trimmedBranch = props.session.branch?.trim() || null;
@@ -125,6 +127,12 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
     event.preventDefault();
     onContextMenu(draftId, contextMenuPositionOf(event), contextMenuSourceOf(event));
   };
+  const [isFileDragOver, setIsFileDragOver] = useState(false);
+  const fileDropHandlers = makeWorkspaceFileDropHandlers({
+    setDragActive: (active) => setFileDragActive(setIsFileDragOver, active),
+    addFiles: (files) => onFileDrop(draftId, files),
+    addFolders: () => {},
+  });
   return (
     <li className="list-none py-0.5">
       <div
@@ -140,7 +148,9 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
           props.isActive
             ? "bg-sidebar-row-active light:ring-1 light:ring-inset light:ring-sidebar-border/70 forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
             : "bg-transparent hover:bg-sidebar-row-hover",
+          isFileDragOver && "ring-1 ring-inset ring-primary/70",
         )}
+        {...fileDropHandlers}
         onClick={handleActivate}
         onContextMenu={handleContextMenu}
         onKeyDown={handleKeyDown}
@@ -232,24 +242,29 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
     position: { x: number; y: number },
     source: ContextMenuSource,
   ) => void;
+  onFileDropDraft: (draftId: DraftId, files: File[]) => void;
 }) {
   const pendingOwners = usePendingKeyOwners();
   const gt = useGT();
-  const draftThreadsByThreadKey = useComposerDraftStore((store) => store.draftThreadsByThreadKey);
-  const draftsByThreadKey = useComposerDraftStore(
-    useShallow((store) =>
-      Object.fromEntries(
-        Object.keys(store.draftThreadsByThreadKey).map(
-          (key) => [key, store.draftsByThreadKey[key]] as const,
-        ),
-      ),
-    ),
-  );
   const [frozenActive, setFrozenActive] = useState<{
     routeDraftId: string | null;
     row: SidebarDraftRowData | null;
   }>({ routeDraftId: null, row: null });
-  if (frozenActive.routeDraftId !== props.routeDraftId) {
+  const freezePending = frozenActive.routeDraftId !== props.routeDraftId;
+  const draftThreadsByThreadKey = useComposerDraftStore((store) => store.draftThreadsByThreadKey);
+  const draftsByThreadKey = useComposerDraftStore(
+    useShallow((store) =>
+      Object.fromEntries(
+        // The open draft shows its frozen composer, so its keystrokes need no render here.
+        Object.keys(store.draftThreadsByThreadKey).flatMap((key) =>
+          key === props.routeDraftId && !freezePending && !pendingOwners.has(key)
+            ? []
+            : [[key, store.draftsByThreadKey[key]] as const],
+        ),
+      ),
+    ),
+  );
+  if (freezePending) {
     let row: SidebarDraftRowData | null = null;
     if (props.routeDraftId !== null) {
       const draftId = DraftId.make(props.routeDraftId);
@@ -319,6 +334,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
         isActive={draftId === props.routeDraftId}
         onNavigate={props.onNavigateToDraft}
         onContextMenu={props.onDraftContextMenu}
+        onFileDrop={props.onFileDropDraft}
       />
     );
   });

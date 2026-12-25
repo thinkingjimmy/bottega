@@ -7,11 +7,14 @@
 
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
+import type { CSSProperties } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { act, render, stubGlobal } from "../../../test/render";
+import { Sidebar, SidebarProvider } from "../ui/sidebar";
+import { SidebarChromeFooter } from "./SidebarChrome";
 import { SidebarUpdatePill } from "./SidebarUpdatePill";
 import type { ServerUpdateOutcome, ServerUpdateTarget } from "../ServerUpdateAction";
 import type { UpdateEverythingMachine } from "./updateEverything.logic";
@@ -320,5 +323,29 @@ describe("SidebarUpdatePill upgrade list", () => {
       .element(list.getByRole("button", { name: /Upgrade.*Development server/ }))
       .toBeVisible();
     expect(checkForUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("SidebarChromeFooter at the narrowest sidebar", () => {
+  it("keeps every footer button inside a narrow sidebar", async () => {
+    await page.viewport(1280, 800);
+    setup(nightlyUpdate([]), [serverTarget("Development server")]);
+    await using screen = await render(
+      <SidebarProvider style={{ "--sidebar-width": "13rem" } as CSSProperties}>
+        <Sidebar>
+          <SidebarChromeFooter isElectron />
+        </Sidebar>
+      </SidebarProvider>,
+    );
+    const updateButton = screen.getByRole("button", { name: "Software updates" });
+    await expect.element(updateButton).toBeVisible();
+    const footer = updateButton.element().closest('[data-sidebar="footer"]')!;
+    const buttons = Array.from(footer.querySelectorAll("button"));
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    for (const button of buttons) {
+      expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
+        footer.getBoundingClientRect().right,
+      );
+    }
   });
 });

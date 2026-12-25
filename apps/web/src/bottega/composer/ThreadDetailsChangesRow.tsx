@@ -4,7 +4,6 @@
  * [POS]: Bottega's redesigned working-tree Changes row inside GitActionsControl.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PullRequestChangeBreakdown } from "@t3tools/contracts/pullRequest";
 import { T, useGT } from "gt-react";
@@ -12,6 +11,7 @@ import { ChevronRightIcon, FileDiffIcon } from "~/bottega/icons";
 import { useId } from "react";
 
 import { ChangeBreakdownGrid } from "~/components/pullRequest/ChangeBreakdownGrid";
+import { useDiffTotalFormat } from "~/components/chat/DiffStatLabel";
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
@@ -19,6 +19,7 @@ import {
 } from "~/components/chat/threadDetailsPanelStyles";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useDiffPanelStore } from "~/diffPanelStore";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { cn } from "~/lib/utils";
 
 export function ThreadDetailsChangesRow({
@@ -37,6 +38,8 @@ export function ThreadDetailsChangesRow({
   readonly onOpenChanges?: (() => void) | undefined;
 }) {
   const gt = useGT();
+  const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
+  const formatDiffTotal = useDiffTotalFormat();
   const labelId = useId();
   const baseId = useId();
   const countsId = useId();
@@ -91,7 +94,7 @@ export function ThreadDetailsChangesRow({
               changesTotals.insertions ? "text-diff-addition-foreground" : "text-muted-foreground"
             }
           >
-            +{formatDiffCount(changesTotals.insertions)}
+            +{formatDiffTotal(changesTotals.insertions)}
           </span>
           <span
             aria-hidden="true"
@@ -99,7 +102,7 @@ export function ThreadDetailsChangesRow({
               changesTotals.deletions ? "text-diff-deletion-foreground" : "text-muted-foreground"
             }
           >
-            -{formatDiffCount(changesTotals.deletions)}
+            -{formatDiffTotal(changesTotals.deletions)}
           </span>
         </span>
         {onOpenChanges ? (
@@ -117,12 +120,15 @@ export function ThreadDetailsChangesRow({
         >
           <div className="flex flex-col gap-1.5">
             {changesBaseLabel ? (
-              <span className="text-xs text-muted-foreground">{changesBaseLabel}</span>
+              <span dir="ltr" className="text-xs text-muted-foreground">
+                {changesBaseLabel}
+              </span>
             ) : null}
             {changesBreakdown && hasCounts ? (
               <ChangeBreakdownGrid
                 breakdown={changesBreakdown}
                 total={{ additions: changesTotals.insertions, deletions: changesTotals.deletions }}
+                formatCount={formatCount}
               />
             ) : null}
           </div>

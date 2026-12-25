@@ -4,6 +4,7 @@
  * [POS]: Supplies options to both pointer and keyboard selection in the composer.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { foldSearchText } from "@t3tools/shared/path";
 import {
   insertRankedSearchResult,
   normalizeSearchQuery,
@@ -49,11 +50,9 @@ function scoreSlashCommandItem(item: SlashSearchItem, query: string): number | n
     return "skill".startsWith(query) ? Number.MAX_SAFE_INTEGER : null;
   }
 
-  const primaryValue =
-    item.type === "provider-slash-command"
-      ? item.command.name.normalize("NFC").toLowerCase()
-      : item.command.normalize("NFC").toLowerCase();
-  const commandQuery = query.normalize("NFC");
+  const name = item.type === "provider-slash-command" ? item.command.name : item.command;
+  const isExactName = name.normalize("NFC").toLowerCase() === query.normalize("NFC");
+  const commandQuery = foldSearchText(query);
   // bottega: Typing `/btw` matches `/side` without duplicating a row in the menu.
   if (
     item.type === "slash-command" &&
@@ -62,13 +61,14 @@ function scoreSlashCommandItem(item: SlashSearchItem, query: string): number | n
   ) {
     return 1;
   }
-  const description = item.description.normalize("NFC").toLowerCase();
+  const description = foldSearchText(item.description);
 
   const scores = [
     scoreQueryMatch({
-      value: primaryValue,
+      value: foldSearchText(name),
       query: commandQuery,
-      exactBase: 0,
+      // "/résumé" typed in full must rank above "/resume".
+      exactBase: isExactName ? 0 : 1,
       prefixBase: 2,
       boundaryBase: 4,
       includesBase: 6,

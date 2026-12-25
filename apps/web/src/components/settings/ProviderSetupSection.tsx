@@ -27,6 +27,8 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { InstalledRuntimeMenu } from "../../bottega/settings/InstalledRuntimeMenu";
 // bottega: The same provider controls fit inside an onboarding card.
 import { cn } from "../../lib/utils";
+import { textDirection } from "~/textDirection";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 
 interface ProviderSetupSectionProps {
   readonly environmentId: EnvironmentId;
@@ -79,7 +81,10 @@ export function ProviderSetupSection(props: ProviderSetupSectionProps) {
           description={gt`Device that runs this provider.`}
           control={
             <div className="flex min-w-0 flex-col gap-2 sm:items-end">
-              <span className="text-muted-foreground [overflow-wrap:anywhere]">
+              <span
+                className="text-muted-foreground [overflow-wrap:anywhere]"
+                dir={textDirection(props.environmentLabel)}
+              >
                 {props.environmentLabel}
               </span>
               {!props.enabled && !props.readOnly ? (
@@ -142,6 +147,10 @@ function ProviderSetupActions({
 }) {
   const m = useMessages();
   const gt = useGT();
+  const megabytes = new Intl.NumberFormat(useFormattingLocale(), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   const target = { environmentId, input: { instanceId } };
   const authQuery = useEnvironmentQuery(serverEnvironment.providerAuthState(target), useMessages());
   const installQuery = useEnvironmentQuery(
@@ -188,8 +197,8 @@ function ProviderSetupActions({
       ? gt`Checking ${{ name }}.`
       : installation?.phase === "downloading"
         ? installation.totalBytes === null
-          ? gt`Downloading ${{ downloaded: (installation.downloadedBytes / 1_000_000).toFixed(1) }} MB.`
-          : gt`Downloading ${{ downloaded: (installation.downloadedBytes / 1_000_000).toFixed(1) }} MB of ${{ total: (installation.totalBytes / 1_000_000).toFixed(1) }} MB.`
+          ? gt`Downloading ${{ downloaded: megabytes.format(installation.downloadedBytes / 1_000_000) }} MB.`
+          : gt`Downloading ${{ downloaded: megabytes.format(installation.downloadedBytes / 1_000_000) }} MB of ${{ total: megabytes.format(installation.totalBytes / 1_000_000) }} MB.`
         : installation?.phase === "extracting"
           ? gt`Extracting ${{ name }}.`
           : installation?.phase === "verifying"

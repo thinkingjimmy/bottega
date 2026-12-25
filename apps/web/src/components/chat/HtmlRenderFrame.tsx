@@ -47,11 +47,9 @@ export function HtmlRenderFrame(props: {
   };
   const [contentHeight, setContentHeight] = useState<number>();
   const [remembered] = useState(readRenderHeights);
-  const height = htmlRenderFitHeight(
-    props.htmlRender,
-    width,
-    contentHeight ?? remembered.get(renderHeightKey(props.environmentId, attachmentId, width)),
-  );
+  const knownHeight =
+    contentHeight ?? remembered.get(renderHeightKey(props.environmentId, attachmentId, width));
+  const height = htmlRenderFitHeight(props.htmlRender, width, knownHeight);
   const fileName = htmlRenderFileName(title);
   const resource = {
     _tag: "attachment" as const,
@@ -89,6 +87,7 @@ export function HtmlRenderFrame(props: {
             threadRef={props.threadRef}
             className={cn("block size-full", !frameLoaded && "opacity-0")}
             containScroll
+            awaitingHeight={knownHeight === undefined}
             // bottega: MessagesTimeline already virtualizes rows; load eagerly and clear the skeleton on load/height.
             eager
             onLoad={markFrameLoaded}

@@ -208,7 +208,7 @@ export function ThreadDetailsPrRow({
                 </div>
                 <div className="flex min-w-0 items-center gap-2">
                   <GitBranchIcon className="size-3 shrink-0 stroke-muted-foreground" />
-                  <div className="min-w-0 truncate text-foreground/75">
+                  <div dir="ltr" className="min-w-0 truncate text-foreground/75">
                     {detail.baseBranch} ← {detail.headBranch}
                   </div>
                 </div>
@@ -308,9 +308,10 @@ export function ThreadDetailsPrRow({
         className={cn(
           "min-w-0 flex-1 text-left",
           part === "summaryTitle"
-            ? "line-clamp-2 whitespace-normal leading-4.5"
+            ? "line-clamp-2 wrap-anywhere whitespace-normal leading-4.5"
             : cn("truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
         )}
+        dir={part === "summaryTitle" ? textDirection(text) : undefined}
       >
         {text}
       </span>

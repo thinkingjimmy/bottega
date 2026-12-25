@@ -58,6 +58,7 @@ vi.mock("react-native-safe-area-context", () => ({
 
 vi.mock("../../../components/ui/useBarInset", () => ({
   useBarInset: () => viewport.topBarInset,
+  usePreventHeaderMinimization: () => {},
 }));
 
 vi.mock("../../../components/ui/useControlTheme", () => ({

@@ -500,6 +500,7 @@ export function HomeScreen(props: HomeScreenProps) {
     items: threadListItems,
     contentOnlyThreadKeys,
     olderSettledShelf,
+    olderSettledFailed,
   } = useThreadList({
     threads: props.threads,
     pendingTasks: props.pendingTasks,
@@ -717,6 +718,14 @@ export function HomeScreen(props: HomeScreenProps) {
       );
     }
     const thread = item.item.thread;
+    const searchMatchKey = threadSearchMatchKey({
+      environmentId: thread.environmentId,
+      threadId: thread.id,
+    });
+    // Only rows listed for their messages show one and open at it.
+    const searchMatch = contentOnlyThreadKeys.has(searchMatchKey)
+      ? threadSearchMatchByKey.get(searchMatchKey)
+      : undefined;
     const rowPermissions =
       rowPermissionsByEnvironmentId.get(thread.environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS;
     return (
@@ -758,17 +767,9 @@ export function HomeScreen(props: HomeScreenProps) {
         environmentMachine={machineByEnvironmentId.get(thread.environmentId)}
         // bottega: Pass host availability into Home thread rows.
         environmentAvailability={environmentAvailabilityById.get(thread.environmentId)}
-        searchMatch={
-          // Only rows listed for their messages show one and open at it.
-          contentOnlyThreadKeys.has(
-            threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
-          )
-            ? threadSearchMatchByKey.get(
-                threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
-              )
-            : undefined
-        }
-        searchQuery={threadSearch.query}
+        searchMatch={searchMatch}
+        // Only rows that show the query get it, so a new one does not render the others.
+        searchQuery={searchMatch ? threadSearch.query : ""}
         onSelectThread={selectThread}
         onOpenThreadPullRequests={handleOpenThreadPullRequests}
         onDeleteThread={handleDeleteThread}
@@ -1030,14 +1031,23 @@ export function HomeScreen(props: HomeScreenProps) {
                         hiddenCount={threadListLayout.hiddenSettledCount}
                         {...(olderSettledShelf.loading
                           ? { state: "loading" as const }
-                          : olderSettledShelf.failed
+                          : olderSettledFailed
                             ? { state: "failed" as const }
                             : {})}
-                        onPress={() => showMoreOlderSettled(olderSettledShelf, showMoreSettled)}
+                        onPress={() =>
+                          showMoreOlderSettled(
+                            olderSettledShelf,
+                            olderSettledFailed,
+                            showMoreSettled,
+                          )
+                        }
                       />
                     ) : null
                   }
-                  ListEmptyComponent={listEmpty}
+                  // Rows inset their own content, so the card needs the same inset to clear the edges.
+                  ListEmptyComponent={
+                    <View className={sidebarSurface ? "px-3" : "px-5"}>{listEmpty}</View>
+                  }
                   style={{ flex: 1 }}
                   automaticallyAdjustsScrollIndicatorInsets={Platform.OS === "ios"}
                   contentInsetAdjustmentBehavior="never"

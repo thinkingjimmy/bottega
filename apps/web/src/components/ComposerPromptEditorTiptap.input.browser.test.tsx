@@ -12,7 +12,9 @@ import {
   getOrCreateComposerDraftPayloads,
 } from "@t3tools/client-runtime/composer-editor/draft-history-cache";
 
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ServerProviderSkill } from "@t3tools/contracts/server";
+import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import type { Editor } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
@@ -1223,4 +1225,100 @@ describe("Backspace at the start of a nested item", () => {
     await userEvent.keyboard("{Backspace}");
     await vi.waitFor(() => expect(serializeEditorDoc(editor.state.doc).value).toBe(expected));
   });
+});
+it("applies a cursor-only update to a focused composer in a thread pop-out", async () => {
+  const popoutWindow = window.open("about:blank", "", "popup,width=480,height=320");
+  if (popoutWindow === null) throw new Error("expected pop-out window to open");
+  using _popout = { [Symbol.dispose]: () => popoutWindow.close() };
+  const editorRef = createRef<ComposerPromptEditorHandle>();
+  const popoutComposer = (cursor: number) =>
+    createPortal(
+      <OwnerWindowContext value={popoutWindow}>
+        <ComposerPromptEditor
+          editorRef={editorRef}
+          value="alpha beta"
+          cursor={cursor}
+          richTextEnabled={false}
+          contextRecords={new Map()}
+          skills={[]}
+          disabled={false}
+          placeholder=""
+          onChange={() => {}}
+          onPaste={() => {}}
+          onCommandKeyDown={() => false}
+        />
+      </OwnerWindowContext>,
+      popoutWindow.document.body,
+    );
+  await using screen = await render(popoutComposer(10));
+  await act(async () => {
+    editorRef.current!.focusAt(10);
+  });
+  await vi.waitFor(() =>
+    expect(popoutWindow.document.activeElement?.getAttribute("contenteditable")).toBe("true"),
+  );
+
+  await screen.rerender(popoutComposer(3));
+
+  expect(editorRef.current!.readSelectionRange()).toEqual({ start: 3, end: 3 });
+});
+
+it.each([
+  ["", "{Meta>}{ArrowRight}{/Meta}", true],
+  [" xyz", "{Meta>}{ArrowRight}{/Meta}", true],
+  [" xyz", "{Shift>}{Meta>}{ArrowRight}{/Meta}{/Shift}", false],
+])(
+  "reaches the line end from before a leading citation chip (after: %j, keys: %s)",
+  async (after, keys, collapsed) => {
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const citation = serializeAssistantCitation({
+      version: 1,
+      environmentId: EnvironmentId.make("environment"),
+      threadId: ThreadId.make("thread"),
+      messageId: MessageId.make("source"),
+      text: "hello",
+      start: 0,
+      end: 5,
+      prefix: "",
+      suffix: "",
+    });
+    await using screen = await mountEditor(`${citation}${after}`);
+    const { editor } = screen;
+    await focusAt(editor, 1);
+    await userEvent.keyboard(keys);
+    const end = TextSelection.atEnd(editor.state.doc).to;
+    expect(editor.state.selection.head).toBe(end);
+    expect(editor.state.selection.anchor).toBe(collapsed ? end : 1);
+  },
+);
+
+it("moves the caret to the line start and end with Home and End in a thread pop-out", async () => {
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const popoutWindow = window.open("about:blank", "", "popup,width=480,height=320");
+  if (popoutWindow === null) throw new Error("expected pop-out window to open");
+  using _popout = { [Symbol.dispose]: () => popoutWindow.close() };
+  const editorRef = createRef<ComposerPromptEditorHandle>();
+  await using _screen = await render(
+    createPortal(
+      <OwnerWindowContext value={popoutWindow}>
+        <Composer value="alpha beta" richTextEnabled={false} skills={[]} editorRef={editorRef} />
+      </OwnerWindowContext>,
+      popoutWindow.document.body,
+    ),
+  );
+  await act(async () => {
+    editorRef.current!.focusAt(5);
+  });
+  const press = (key: string) =>
+    act(async () => {
+      const PopoutKeyboardEvent = (popoutWindow as typeof window).KeyboardEvent;
+      popoutWindow.document.activeElement?.dispatchEvent(
+        new PopoutKeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+    });
+
+  await press("Home");
+  expect(editorRef.current!.readSelectionRange()).toEqual({ start: 0, end: 0 });
+  await press("End");
+  expect(editorRef.current!.readSelectionRange()).toEqual({ start: 10, end: 10 });
 });

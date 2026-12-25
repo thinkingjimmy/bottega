@@ -624,21 +624,36 @@ describe("GhosttyTerminalSurface visibility", () => {
     );
   }
 
-  it.each(["native", "clipboard"])("pastes once when %s arrives first", async (first) => {
+  it.each([
+    { first: "native", platform: "MacIntel", chord: { metaKey: true } },
+    { first: "clipboard", platform: "MacIntel", chord: { metaKey: true } },
+    { first: "unsupported permission", platform: "MacIntel", chord: { metaKey: true } },
+    { first: "native", platform: "Win32", chord: { ctrlKey: true } },
+  ])("pastes once when $first arrives first on $platform", async ({ first, platform, chord }) => {
     const harness = createHarness();
     const read = Promise.resolve("echo hi");
+    const readText = vi.fn(() => read);
     vi.stubGlobal("navigator", {
-      platform: "MacIntel",
-      clipboard: { readText: () => read },
+      platform,
+      clipboard: { readText },
+      permissions: {
+        query: () =>
+          first === "unsupported permission"
+            ? Promise.reject(new TypeError("Unsupported permission"))
+            : Promise.resolve({ state: "granted" }),
+      },
     });
     const surface = await harness.create({ beforeKey: () => true });
 
-    key(surface, "v", "KeyV", { metaKey: true });
+    key(surface, "v", "KeyV", chord);
     if (first === "native") paste(surface, "echo hi");
+    await vi.advanceTimersByTimeAsync(0);
     await read;
-    if (first === "clipboard") paste(surface, "echo hi");
+    if (first !== "native") paste(surface, "echo hi");
 
     expect(harness.onData.mock.calls).toEqual([["echo hi"]]);
+    // Firefox and Safari answer a read with a focus-stealing Paste prompt.
+    expect(readText).toHaveBeenCalledTimes(first === "clipboard" ? 1 : 0);
   });
 
   it("does not paste on Cmd+Alt+V or Cmd+Ctrl+V on macOS", async () => {
@@ -668,6 +683,40 @@ describe("GhosttyTerminalSurface visibility", () => {
     expect(harness.onData.mock.calls.filter(([data]) => data === "clipboard text")).toHaveLength(3);
   });
 
+  it("does not paste on Alt+Shift+Insert or Ctrl+Alt+Shift+V", async () => {
+    const readText = vi.fn(() => Promise.resolve("clipboard text"));
+    vi.stubGlobal("navigator", {
+      platform: "Linux x86_64",
+      clipboard: { readText },
+      permissions: { query: async () => ({ state: "granted" }) },
+    });
+    const harness = createHarness();
+    const surface = await harness.create({ beforeKey: () => true });
+    key(surface, "Insert", "Insert", { altKey: true, shiftKey: true });
+    key(surface, "V", "KeyV", { altKey: true, ctrlKey: true, shiftKey: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(readText).not.toHaveBeenCalled();
+    key(surface, "Insert", "Insert", { shiftKey: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(harness.onData).toHaveBeenCalledWith("clipboard text");
+  });
+
+  it("leaves Ctrl+Alt+V on Windows and Ctrl+V on Linux to the terminal program", async () => {
+    const harness = createHarness();
+    const readText = vi.fn(() => Promise.resolve("echo hi"));
+    vi.stubGlobal("navigator", { platform: "Win32", clipboard: { readText } });
+    const windows = await harness.create({ beforeKey: () => true });
+    // Agent CLIs such as Codex paste clipboard images on Ctrl+Alt+V on Windows.
+    key(windows, "v", "KeyV", { ctrlKey: true, altKey: true });
+
+    vi.stubGlobal("navigator", { platform: "Linux x86_64", clipboard: { readText } });
+    const linux = await harness.create({ beforeKey: () => true });
+    key(linux, "v", "KeyV", { ctrlKey: true });
+
+    expect(harness.onData.mock.calls).toEqual([["\x1b\x16"], ["\x16"]]);
+    expect(readText).not.toHaveBeenCalled();
+  });
+
   it.each(["V keyup", "Meta keyup without V keyup"])(
     "accepts a later identical menu paste after %s",
     async (end) => {
@@ -676,10 +725,12 @@ describe("GhosttyTerminalSurface visibility", () => {
       vi.stubGlobal("navigator", {
         platform: "MacIntel",
         clipboard: { readText: () => read },
+        permissions: { query: () => Promise.resolve({ state: "granted" }) },
       });
       const surface = await harness.create({ beforeKey: () => true });
 
       key(surface, "v", "KeyV", { metaKey: true });
+      await vi.advanceTimersByTimeAsync(0);
       await read;
       expect(harness.onData.mock.calls).toEqual([["echo hi"]]);
       if (end === "blur") surface.input.dispatchEvent(new Event("blur"));

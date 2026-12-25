@@ -470,7 +470,6 @@
     " esté encendido con Bottega abierto e inténtalo de nuevo. Puedes seguir leyendo aquí."
   ],
   "086ef2384b10a2f5": "Los proveedores alojados reciben el texto a través del entorno seleccionado, usan facturación por API y comparten claves con el dictado. Un modelo local se ejecuta en ese entorno. La reproducción se detiene al salir del hilo.",
-  "0894d32c42fe7e31": "Texto sin formato",
   "08a29ac62ed7b44d": "Desfijar",
   "08a665e9d68c0120": "No se pudo conectar con la transcripción en directo.",
   "08ace06c89b1257e": "Terminar de iniciar sesión",
@@ -2039,7 +2038,6 @@
   "22476fd7e2407d46": "Autor",
   "22519b96546a6019": "Configura o reemplaza Bottega Connect, incluido el emisor de confianza de credenciales de emparejamiento.",
   "225944b1950da6d2": "notifications",
-  "2269639b96d04225": "No se pudo iniciar la tarea",
   "227676d545ce20f6": "Se agotó el tiempo de la solicitud de vínculo de Bottega account en el relay.",
   "228a4d50a9bcd113": ["Quitar de favoritos: ", ["provider"], ", ", ["model"]],
   "228db7a2da45aef5": [
@@ -2738,6 +2736,7 @@
   "2d72c0064c464437": "Ir al mensaje",
   "2d73953823ca7484": [["position"], " de ", ["total"]],
   "2d761e289538592f": "No se pudo denegar el dispositivo",
+  "2d7d1b0c9cbc05bf": "Diff parcial",
   "2d953f6a28ba58e5": "Elegir archivo",
   "2da10feda785e931": "Sin sesión iniciada",
   "2dad4d16518ad413": "Crear elementos en blanco directamente requiere un host de Bottega actualizado. ¿Quieres crear este artefacto desde un nuevo chat?",
@@ -3142,7 +3141,6 @@
   "3551bb2834c95a71": "el entorno",
   "355420556bea2dd8": "ID de cliente",
   "355422b3b11276a5": [["size"], " KB"],
-  "3554fbab5a8480ce": "Se necesita aprobación",
   "35567b25014e8d8d": "Esperar a un hilo de Bottega",
   "355c1fda8a1cc178": "No se pudo poner la tarea en cola",
   "355f11d151598dc4": "Obtener las capacidades de orquestación",
@@ -3286,6 +3284,7 @@
   "38333eaa6421616f": "Borrar objetivo",
   "38366d977451e872": ["La delegación de agentes está desactivada en ", ["label"]],
   "383ec0d25615ca90": ["Usa una referencia de 1Password como ", ["example"], "."],
+  "3842b7c563d94e76": "Mantén pulsado un hilo. En «Más» y luego «Organizar» si aparece, elige «Añadir al grupo» o «Mover al grupo». Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte.",
   "385b362d0b1d06ed": [
     "Este navegador no puede decodificar la transmisión ",
     ["codec"],
@@ -4060,13 +4059,6 @@
       }
     ]
   ],
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · Funciona por su cuenta"
-  ],
   "439396cf73bd66d6": "Esto quita los hilos sin conexión, los metadatos del servidor y las ramas en caché de este entorno. La conexión guardada y las credenciales se mantienen.",
   "43958d41c4759e96": "Versión desconocida",
   "43a4f3d9d06615c9": "No se pudo obtener el estado del entorno del relay:",
@@ -4415,7 +4407,6 @@
   "4a1a94d3cc14ed0e": "Ver horas de envío y entrega",
   "4a2528bddfc4b083": "La solicitud falló.",
   "4a432449bad5c54a": "deslizar",
-  "4a498d0b15b91d52": "Se necesita una respuesta del usuario",
   "4a5012f148aa9326": [
     [
       "status",
@@ -4462,7 +4453,6 @@
   "4ac409f8bf70ce6e": "Otras",
   "4ade356cf0d939f4": "No se pudo iniciar el visor del navegador. Vuelve a conectarte para intentarlo de nuevo.",
   "4ae4eca99dafb0dc": "Este dispositivo está esperando aprobación en el host.",
-  "4ae50f4e814f3569": "Mantén juntos en la lista de hilos los hilos relacionados de una máquina, con hilos de otros proyectos y máquinas. Sus agentes pueden leer y cambiar los grupos. Actívalo en cada máquina. Mantén pulsado un hilo para añadirlo a un grupo, o el encabezado de un grupo para renombrarlo o desagruparlo.",
   "4ae5ac137a95b084": "No se pudo actualizar el objetivo",
   "4af9ddcb8e34d86e": "Esa extensión de tema es demasiado grande para importarla de forma segura.",
   "4afa63da40a79c24": "Sistema",
@@ -5155,6 +5145,7 @@
   ],
   "57a3351e8b33d2a4": "Vuelve a adjuntar el archivo y reinténtalo.",
   "57b997ea239b01eb": "El entorno no recibió credenciales para esta solicitud.",
+  "57b9b005b24f55c5": "Texto sin formato",
   "57c3a483ab6a1fa5": ["Actualiza Bottega en ", ["computer"]],
   "57d8ca854c22553f": ["Etiquetas (", ["count"], ")…"],
   "57e709214d46e57b": "No se pudo quitar el hilo de resueltos.",
@@ -5776,6 +5767,7 @@
   "640735abeed14519": "Copiar plan",
   "640ef61ba6165793": ["Reordenar ", ["item"]],
   "6412eceb5b20f04d": "Conserva los commits y añade un commit de merge.",
+  "641b628eee739c41": "Se necesita aprobación",
   "6420d1b544e25bc0": "Permite comandos y ediciones sin preguntar.",
   "6422aaf10e826a7a": "Evita que el equipo entre en reposo mientras los agentes trabajan. Cerrar la tapa de un portátil lo pone en reposo igualmente.",
   "6423b27becef73d8": "No se pudieron cargar los datos de Bottega Connect.",
@@ -9856,7 +9848,6 @@
       }
     ]
   ],
-  "9eb2dbf6073def42": "Guardar",
   "9ebb6f7648b9bd30": "En cola",
   "9ec134e05179b9f0": "No se pudo cargar la conversación",
   "9ec40be10697b223": "Configurando el worktree…",
@@ -9912,6 +9903,7 @@
   "9f88f92f3dc304d1": "en seguimiento",
   "9f8dd2a1ed8088ef": ["Reordenar ", ["title"]],
   "9f91196ac3d30cab": "Leyendo las configuraciones de tus agentes…",
+  "9f93cd2411723c4a": "Mantén pulsado un hilo. Elige «Más» → «Añadir al grupo» o, si ya está agrupado, «Más» → «Grupo». Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte.",
   "9fa1f2b28f48c18f": "¿Desactivar la fusión automática?",
   "9fb06cea56002723": "Enviar",
   "9fb5b0ab2b41bf4d": "Llenar las barras de límites del 0 % al 100 % usado en lugar de vaciar la cuota restante.",
@@ -9921,6 +9913,7 @@
   "9fc74d4e879282e0": ["Moviendo a ", ["machine"], "…"],
   "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "Los proveedores compatibles aprueban las acciones rutinarias; los demás siguen preguntando.",
+  "9fe5d463353fda2c": "Copiar razonamiento",
   "9fe662d0d3580421": ["Cargando reglas y skills de ", ["provider"]],
   "9fe82cc5ff72fe82": "Contraer",
   "9fe86c1eda93d28b": ["Imagen no disponible. ", ["detail"]],
@@ -10193,6 +10186,16 @@
   "a413c99814db28ad": "Aprobación de hooks de push",
   "a41805151a6b0023": "No se pudo conectar",
   "a41f942a5d5544d7": "Requiere inicio de sesión",
+  "a42873ec14e92426": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pregunta"],
+        "other": [["count"], " preguntas"]
+      }
+    ]
+  ],
   "a43197fc01c3931b": "No se pudo mover el hilo.",
   "a4551afb9f8ca5db": "Citar",
   "a45ee8d7ba49d17f": "Cada milisegundo",
@@ -10302,7 +10305,6 @@
   "a599c85188be9c7f": "Datos de ejemplo",
   "a59cc9a0c6cf4c01": "Gestionar pila en detalles",
   "a59eafca0640e3af": "Acción requerida",
-  "a5ab121035166e53": "Completa las respuestas pendientes",
   "a5aed25e08158177": "Predeterminado de carpeta",
   "a5bbe09b0c89d86c": "La agrupación ejecuta la carga más reciente cuando se cierra la ventana abierta por la primera entrega. Las claves vacías se ejecutan con normalidad.",
   "a5c40a364c408a84": "Algunas actúan sobre tus hilos y máquinas, así que espera algún que otro fallo.",
@@ -10806,6 +10808,7 @@
   "af66f8779ab54d0d": "Conectando con tu ordenador…",
   "af8cf253663d2106": "Instrucciones del sistema",
   "af8f2a96e9672196": [["error"], " Guarda el ZIP para abrirlo en otra app."],
+  "af96352737147d90": "No se pudo iniciar la tarea",
   "afb937fdab286709": [["label"], " en ", ["elapsed"]],
   "afba0a6ad3f9e711": "No se pudo abrir el artefacto",
   "afbadb4e8f9cf280": "Termina de iniciar sesión en OpenRouter y luego vuelve aquí.",
@@ -11872,33 +11875,6 @@
     ]
   ],
   "c13537d20c3ff6a9": ["Mostrar los detalles de conexión de ", ["title"]],
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "one": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "v": "v"
-            },
-            " pregunta"
-          ]
-        },
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " preguntas"
-        ]
-      },
-      "t": "p"
-    }
-  },
   "c147bd28217fd690": "Servidor",
   "c14ef1651db95d7f": "Abrir hilo",
   "c153f5c952ec25fd": [["count"], " máquinas necesitan atención"],
@@ -13156,6 +13132,7 @@
       }
     ]
   ],
+  "d6b5637818cf8693": "Selecciona todas las opciones que correspondan",
   "d6b87a22ba495d54": "Editar",
   "d6cc08524015978e": "Esperando aprobación",
   "d6d44db75e57322b": "En uso",
@@ -14552,7 +14529,6 @@
     ]
   ],
   "ea21c65daf87e2cb": "Escribe un nombre para esta vista.",
-  "ea27dee4af84c962": "Diff parcial",
   "ea32f6cc2405afb2": "Explorar una carpeta del disco",
   "ea335a9d9bd63e36": ["Automatización: ", ["summary"]],
   "ea338f713c58e123": "Espera un minuto. Bottega lo reintenta solo.",
@@ -14867,6 +14843,7 @@
   "f080d6e3b4b5fd44": ["Quita adjuntos hasta que haya como máximo ", ["max"], "."],
   "f08d0c340f114844": "Los archivos antiguo y nuevo no tienen salto de línea al final.",
   "f0942d1691a681c6": "No se pudo guardar el ajuste de acceso a PR",
+  "f0974c4ebb196184": "Escribe tu respuesta",
   "f0bfc2f4382b2a6c": "¿Eliminar este borrador?",
   "f0d1a3ad1f6a872f": [
     "Esa dirección lleva a ",

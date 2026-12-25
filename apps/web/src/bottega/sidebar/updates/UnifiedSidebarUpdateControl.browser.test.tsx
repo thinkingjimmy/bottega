@@ -306,7 +306,7 @@ describe("UnifiedSidebarUpdateControl", () => {
     await act(() => {
       setUpdateEverythingRun(() => ({
         localVersion: "0.1.25",
-        phase: "servers",
+        phase: "updating",
         restartAt: null,
         machines: [],
       }));
@@ -647,7 +647,7 @@ describe("UnifiedSidebarUpdateControl", () => {
       mocks.providersByEnvironment = new Map([[REMOTE_ENV, [failedClaude]]]);
       setUpdateEverythingRun(() => ({
         localVersion: null,
-        phase: "servers",
+        phase: "updating",
         restartAt: null,
         machines: [
           {

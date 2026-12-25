@@ -469,7 +469,6 @@
     " is awake with Bottega open and try again. You can keep reading here."
   ],
   "086ef2384b10a2f5": "Hosted providers receive response text through your selected environment, use API billing, and share keys with dictation. A local model runs on that environment. Playback stops when you leave the thread.",
-  "0894d32c42fe7e31": "Plain text",
   "08a29ac62ed7b44d": "Unpin",
   "08a665e9d68c0120": "Could not connect to live transcription.",
   "08ace06c89b1257e": "Finish sign-in",
@@ -2023,7 +2022,6 @@
   "22476fd7e2407d46": "Author",
   "22519b96546a6019": "Set up or replace Bottega Connect, including its trusted pairing credential issuer.",
   "225944b1950da6d2": "notifications",
-  "2269639b96d04225": "Could not start task",
   "227676d545ce20f6": "Relay Bottega account link request timed out.",
   "228a4d50a9bcd113": ["Remove from favorites: ", ["provider"], ", ", ["model"]],
   "228db7a2da45aef5": [
@@ -2709,6 +2707,7 @@
   "2d72c0064c464437": "Go to message",
   "2d73953823ca7484": [["position"], " of ", ["total"]],
   "2d761e289538592f": "Could not deny the device",
+  "2d7d1b0c9cbc05bf": "Partial diff",
   "2d953f6a28ba58e5": "Choose file",
   "2da10feda785e931": "Not signed in",
   "2dad4d16518ad413": "Direct blank creation requires an updated Bottega host. Would you like to create this artifact from a new chat instead?",
@@ -3109,7 +3108,6 @@
   "3551bb2834c95a71": "the environment",
   "355420556bea2dd8": "Client ID",
   "355422b3b11276a5": [["size"], " KB"],
-  "3554fbab5a8480ce": "Approval needed",
   "35567b25014e8d8d": "Wait for a Bottega thread",
   "355c1fda8a1cc178": "Could not queue task",
   "355f11d151598dc4": "Get orchestration capabilities",
@@ -3253,6 +3251,7 @@
   "38333eaa6421616f": "Clear goal",
   "38366d977451e872": ["Agent delegation is off on ", ["label"]],
   "383ec0d25615ca90": ["Use a 1Password reference like ", ["example"], "."],
+  "3842b7c563d94e76": "Long-press a thread. Under More (then Organize if shown), choose Add to group or Move to group. Forks and agent-started threads join automatically. Subagents stay separate.",
   "385b362d0b1d06ed": ["This browser cannot decode the Duo panel's ", ["codec"], " stream."],
   "385c8e2059f2f19d": "Next Thursday",
   "385e9bf0c08c7967": "Your computer may be asleep or Bottega isn’t running there right now.",
@@ -4014,13 +4013,6 @@
       }
     ]
   ],
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · Runs on its own"
-  ],
   "439396cf73bd66d6": "This removes offline threads, server metadata, and cached branches for this environment. The saved connection and credentials stay intact.",
   "43958d41c4759e96": "Version unknown",
   "43a4f3d9d06615c9": "Could not get relay environment status:",
@@ -4366,7 +4358,6 @@
   "4a1a94d3cc14ed0e": "View mailing and delivery times",
   "4a2528bddfc4b083": "The request failed.",
   "4a432449bad5c54a": "swipe",
-  "4a498d0b15b91d52": "User input needed",
   "4a5012f148aa9326": [
     [
       "status",
@@ -4409,7 +4400,6 @@
   "4ac409f8bf70ce6e": "Other",
   "4ade356cf0d939f4": "Browser viewer could not start. Reconnect to try again.",
   "4ae4eca99dafb0dc": "This device is waiting for approval on the host.",
-  "4ae50f4e814f3569": "Keep a machine's related threads together in the thread list, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. Long press a thread to add it to a group, or a group's heading to rename or ungroup it.",
   "4ae5ac137a95b084": "Could not update goal",
   "4af9ddcb8e34d86e": "That theme extension is too large to import safely.",
   "4afa63da40a79c24": "System",
@@ -5093,6 +5083,7 @@
   "57a2b2f0a8bbe64e": ["Relay rejected the agent activity publish proof (", ["reason"], ")."],
   "57a3351e8b33d2a4": "Attach the file again and retry.",
   "57b997ea239b01eb": "The environment did not receive credentials for this request.",
+  "57b9b005b24f55c5": "Plain text",
   "57c3a483ab6a1fa5": ["Update Bottega on ", ["computer"]],
   "57d8ca854c22553f": ["Labels (", ["count"], ")…"],
   "57e709214d46e57b": "The thread could not be un-settled.",
@@ -5714,6 +5705,7 @@
   "640735abeed14519": "Copy plan",
   "640ef61ba6165793": ["Reorder ", ["item"]],
   "6412eceb5b20f04d": "Keep the commits and add a merge commit.",
+  "641b628eee739c41": "Approval needed",
   "6420d1b544e25bc0": "Allow commands and edits without prompts.",
   "6422aaf10e826a7a": "Stop the computer from sleeping while agents work. Closing a laptop lid still sleeps it.",
   "6423b27becef73d8": "Could not load Bottega Connect data.",
@@ -9744,7 +9736,6 @@
       }
     ]
   ],
-  "9eb2dbf6073def42": "Save",
   "9ebb6f7648b9bd30": "Queued",
   "9ec134e05179b9f0": "Could not load conversation",
   "9ec40be10697b223": "Setting up worktree…",
@@ -9800,6 +9791,7 @@
   "9f88f92f3dc304d1": "watching",
   "9f8dd2a1ed8088ef": ["Reorder ", ["title"]],
   "9f91196ac3d30cab": "Reading your agents' configs…",
+  "9f93cd2411723c4a": "Long-press a thread. Choose More → Add to group, or More → Group if already grouped. Forks and agent-started threads join automatically. Subagents stay separate.",
   "9fa1f2b28f48c18f": "Disable auto-merge?",
   "9fb06cea56002723": "Send",
   "9fb5b0ab2b41bf4d": "Fill usage limit bars from 0% to 100% used instead of draining the remaining allowance.",
@@ -9809,6 +9801,7 @@
   "9fc74d4e879282e0": ["Moving to ", ["machine"], "…"],
   "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "Supported providers approve routine actions; others still ask.",
+  "9fe5d463353fda2c": "Copy thought",
   "9fe662d0d3580421": ["Loading ", ["provider"], " rules and skills"],
   "9fe82cc5ff72fe82": "Collapse",
   "9fe86c1eda93d28b": ["Image unavailable. ", ["detail"]],
@@ -10080,6 +10073,16 @@
   "a413c99814db28ad": "Push hooks approval",
   "a41805151a6b0023": "Could not connect",
   "a41f942a5d5544d7": "Needs sign-in",
+  "a42873ec14e92426": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " question"],
+        "other": [["count"], " questions"]
+      }
+    ]
+  ],
   "a43197fc01c3931b": "The thread could not be moved.",
   "a4551afb9f8ca5db": "Cite",
   "a45ee8d7ba49d17f": "Every millisecond",
@@ -10188,7 +10191,6 @@
   "a599c85188be9c7f": "Sample data",
   "a59cc9a0c6cf4c01": "Manage stack in details",
   "a59eafca0640e3af": "Action required",
-  "a5ab121035166e53": "Fill in the pending answers",
   "a5aed25e08158177": "Folder default",
   "a5bbe09b0c89d86c": "Coalescing runs the latest payload when the window from the first delivery closes. Empty keys run normally.",
   "a5c40a364c408a84": "Some act on your threads and machines, so expect rough edges.",
@@ -10673,6 +10675,7 @@
   "af66f8779ab54d0d": "Connecting to your computer…",
   "af8cf253663d2106": "System prompt",
   "af8f2a96e9672196": [["error"], " Save the ZIP to open it in another app."],
+  "af96352737147d90": "Could not start task",
   "afb937fdab286709": [["label"], " in ", ["elapsed"]],
   "afba0a6ad3f9e711": "Could not open artifact",
   "afbadb4e8f9cf280": "Finish signing in on OpenRouter, then come back here.",
@@ -11703,33 +11706,6 @@
     ]
   ],
   "c13537d20c3ff6a9": ["Show connection details for ", ["title"]],
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "one": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "v": "v"
-            },
-            " question"
-          ]
-        },
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " questions"
-        ]
-      },
-      "t": "p"
-    }
-  },
   "c147bd28217fd690": "Server",
   "c14ef1651db95d7f": "Open thread",
   "c153f5c952ec25fd": [["count"], " machines need attention"],
@@ -12986,6 +12962,7 @@
       }
     ]
   ],
+  "d6b5637818cf8693": "Select all that apply",
   "d6b87a22ba495d54": "Edit",
   "d6cc08524015978e": "Waiting for approval",
   "d6d44db75e57322b": "In use",
@@ -14337,7 +14314,6 @@
     ]
   ],
   "ea21c65daf87e2cb": "Enter a name for this view.",
-  "ea27dee4af84c962": "Partial diff",
   "ea32f6cc2405afb2": "Browse a folder on disk",
   "ea335a9d9bd63e36": ["Automation: ", ["summary"]],
   "ea338f713c58e123": "Wait a minute. Bottega retries on its own.",
@@ -14642,6 +14618,7 @@
   "f080d6e3b4b5fd44": ["Remove attachments until there are at most ", ["max"], "."],
   "f08d0c340f114844": "Old and new files have no newline at end of file.",
   "f0942d1691a681c6": "Could not save PR access setting",
+  "f0974c4ebb196184": "Type your answer",
   "f0bfc2f4382b2a6c": "Delete this draft?",
   "f0d1a3ad1f6a872f": [
     "That address reaches ",

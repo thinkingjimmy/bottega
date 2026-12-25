@@ -1,29 +1,32 @@
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { randomUUID } from "../lib/utils";
+import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { useAtomValue } from "@effect/atom-react";
 import {
   searchableThreadGroups,
+  threadGroupName,
   threadGroupSearch,
 } from "@t3tools/client-runtime/state/thread-groups";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 // bottega: Share group changes with drag, archive and delete actions.
-import { useSetThreadGroups } from "../bottega/panel/useSetThreadGroups";
+import {
+  useSetThreadGroups,
+  useSetThreadGroupsWithFailures,
+} from "../bottega/panel/useSetThreadGroups";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import { T, useGT } from "gt-react";
 import { ListTreeIcon } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { create } from "zustand";
 
+import { environmentCatalog } from "../connection/catalog";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import {
-  readEnvironmentThreadGroupsEnabled,
-  useThreadShells,
-  useDelegatedUnderParent,
-} from "../state/entities";
-import { environmentThreadShells } from "../state/threads";
+import { readEnvironmentThreadGroupsEnabled, readThreadShells } from "../state/entities";
+import { environmentThreadShells, threadFamilies } from "../state/threads";
 import { textDirection } from "../textDirection";
 import { Button } from "./ui/button";
 import { DialogWindow } from "./DialogWindow";
@@ -92,48 +95,161 @@ export function joinableGroups(threads: readonly Thread[]): ThreadGroup[] | null
 // bottega: Keep the existing menu entry point for group edits.
 export { useSetThreadGroups };
 
-const searchableGroupsAtom = Atom.make((get) =>
+type SearchableThreadGroup = ReturnType<typeof searchableThreadGroups>[number];
+
+const EMPTY_SEARCHABLE_GROUPS_ATOM: Atom.Atom<readonly SearchableThreadGroup[]> = Atom.make<
+  readonly SearchableThreadGroup[]
+>(Object.freeze([]));
+const ZERO_MEMBER_COUNT_ATOM = Atom.make(0);
+
+const visibleThreadsAtom = Atom.make((get) =>
+  filterVisibleThreadListThreads(get(environmentThreadShells.threadShellsAtom), {
+    delegatedUnderParent: get(environmentThreadShells.delegatedUnderParentAtom),
+  }),
+);
+
+const searchableGroupsAtom: Atom.Atom<readonly SearchableThreadGroup[]> = Atom.make((get) =>
   searchableThreadGroups(get(environmentThreadShells.listedThreadGroupsAtom)),
+);
+
+const visibleGroupMemberCountAtom = Atom.family((groupId: string) =>
+  Atom.make(
+    (get) => get(visibleThreadsAtom).filter((thread) => thread.group?.id === groupId).length,
+  ),
+);
+
+// The server's row. The shown one already has the group a save in flight asks for.
+function serverThread(get: <A>(atom: Atom.Atom<A>) => A, { environmentId, id }: Thread) {
+  return get(threadFamilies.snapshotAtom(environmentId))?.threads.find((t) => t.id === id);
+}
+
+// A partially created group may be settled or still in flight. Respect a subsequent rename.
+const createdGroupsAtom = Atom.family((created: readonly ThreadGroup[]) =>
+  Atom.make((get) => {
+    const previous = Option.getOrElse(get.self<readonly ThreadGroup[]>(), () => created);
+    const environmentIds = [...enabledEnvironmentIds(get(environmentCatalog.catalogValueAtom))];
+    return previous.map((group) => {
+      const members = environmentIds.flatMap((id) =>
+        (get(threadFamilies.snapshotAtom(id))?.threads ?? []).filter(
+          (thread) => thread.archivedAt === null && thread.group?.id === group.id,
+        ),
+      );
+      return (members.find((thread) => thread.group?.icon) ?? members[0])?.group ?? group;
+    });
+  }),
+);
+
+type PendingThread = { thread: Thread; conflict: boolean };
+
+// The conflict can arrive before the shell update. Capture only the first move so a later
+// change while the dialog is open still fails the next membership check.
+const pendingThreadsAtom = Atom.family((failed: readonly PendingThread[]) =>
+  Atom.make((get) => {
+    const previous = Option.getOrElse(get.self<readonly PendingThread[]>(), () => failed);
+    return previous.map((entry) => {
+      if (!entry.conflict) return entry;
+      const { thread } = entry;
+      const current = serverThread(get, thread);
+      // A missing row is not a move. It returns when the thread leaves the archive.
+      if (
+        !current ||
+        (current.group?.id === thread.group?.id && current.group?.name === thread.group?.name)
+      ) {
+        return entry;
+      }
+      return { thread: { ...thread, group: current.group }, conflict: false };
+    });
+  }),
 );
 
 function ThreadGroupDialog({ request, close }: { request: Request; close: () => void }) {
   const gt = useGT();
-  const shells = useThreadShells();
-  const all = filterVisibleThreadListThreads(shells, {
-    delegatedUnderParent: useDelegatedUnderParent(),
-  });
-  const listedGroups = useAtomValue(searchableGroupsAtom);
+  const listedGroups = useAtomValue(
+    request.kind === "add" ? searchableGroupsAtom : EMPTY_SEARCHABLE_GROUPS_ATOM,
+  );
+  const memberCount = useAtomValue(
+    request.kind === "rename"
+      ? visibleGroupMemberCountAtom(request.group.id)
+      : ZERO_MEMBER_COUNT_ATOM,
+  );
   const [name, setName] = useState(request.kind === "rename" ? request.group.name : "");
   // The heading may miss the icon when a filter hides the member that holds it.
-  const [icon, setIcon] = useState<ThreadGroup["icon"] | null>(
+  const [icon, setIcon] = useState<ThreadGroup["icon"] | null>(() =>
     request.kind === "rename"
       ? (request.group.icon ??
-          shells.find((thread) => thread.group?.id === request.group.id && thread.group.icon)?.group
-            ?.icon)
+        readThreadShells().find(
+          (thread) => thread.group?.id === request.group.id && thread.group.icon,
+        )?.group?.icon)
       : undefined,
   );
   const [busy, setBusy] = useState(false);
   // A new group is in the list before the reply, but the dialog that makes it must not offer it.
   const [groups, setOfferedGroups] = useState(listedGroups);
   if (!busy && groups !== listedGroups) setOfferedGroups(listedGroups);
-  const setGroups = useSetThreadGroups();
+  const [failedThreads, setFailedThreads] = useState<readonly PendingThread[]>([]);
+  const pending = useAtomValue(pendingThreadsAtom(failedThreads));
+  const pendingThreads =
+    pending.length > 0 ? pending.map((entry) => entry.thread) : request.threads;
+  const [created, setCreated] = useState<readonly ThreadGroup[]>([]);
+  const retryGroups = useAtomValue(createdGroupsAtom(created));
+  const setGroups = useSetThreadGroupsWithFailures();
   const removing = request.kind === "dissolve";
-  // Match only offered groups so typing a name cannot silently reopen a settled group.
+  const groupName = threadGroupName(name);
+  // Only groups created by this dialog can be retried outside the list of offered groups.
   const namedGroup =
-    request.kind === "add"
-      ? groups.find((g) => g.lowercaseName === name.trim().toLowerCase())?.group
-      : undefined;
-  const matchesSearch = threadGroupSearch(name.trim());
+    groups.find((g) => g.lowercaseName === groupName?.toLowerCase())?.group ??
+    retryGroups.find((g) => g.name === groupName);
+  const matchesSearch = threadGroupSearch(groupName ?? "");
 
   const apply = async (target: ThreadGroup | null) => {
     setBusy(true);
     // A rename or ungroup covers every member, including threads a filter or the archive hides.
     const targets =
       request.kind === "add"
-        ? request.threads
-        : shells.filter((thread) => thread.group?.id === request.group.id);
-    await setGroups(targets.map((thread) => ({ thread, group: target })));
-    close();
+        ? pendingThreads
+        : readThreadShells().filter((thread) => thread.group?.id === request.group.id);
+    // A thread may move away and back while another server is still saving.
+    const attempt = pendingThreadsAtom(
+      request.kind === "add" ? targets.map((thread) => ({ thread, conflict: true })) : [],
+    );
+    // A new group can be renamed and hidden before the last server replies.
+    const creating =
+      request.kind === "add" &&
+      targets.length > 1 &&
+      target &&
+      !groups.some((g) => g.group.id === target.id) &&
+      !retryGroups.some((g) => g.id === target.id)
+        ? createdGroupsAtom([target, ...retryGroups])
+        : undefined;
+    const releaseCreated = creating && appAtomRegistry.mount(creating);
+    const release = appAtomRegistry.mount(attempt);
+    const failed = await setGroups(targets.map((thread) => ({ thread, group: target })));
+    const duringSave = appAtomRegistry.get(attempt);
+    const observed = creating && appAtomRegistry.get(creating);
+    releaseCreated?.();
+    release();
+    if (failed.length === 0) {
+      close();
+      return;
+    }
+    if (request.kind === "add") {
+      if (observed && failed.length < targets.length) setCreated(observed);
+      setFailedThreads(
+        failed.map((failure) => {
+          const firstMove = duringSave[failure.index];
+          if (!failure.conflict || !firstMove || firstMove.conflict) return failure;
+          const { thread } = failure;
+          const current = serverThread((atom) => appAtomRegistry.get(atom), thread);
+          // Only a return to the submitted membership supersedes the first move.
+          return current &&
+            current.group?.id === thread.group?.id &&
+            current.group?.name === thread.group?.name
+            ? { thread, conflict: false }
+            : firstMove;
+        }),
+      );
+    }
+    setBusy(false);
   };
 
   // bottega: Hide group icon/color editor UI until product decision.
@@ -149,11 +265,11 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   const submit = () => {
     if (busy) return;
     if (removing) return void apply(null);
-    if (!name.trim() || (showGroupAppearance && icon === null)) return;
+    if (groupName === null || (showGroupAppearance && icon === null)) return;
     void apply(
       request.kind === "rename"
-        ? { id: request.group.id, name: name.trim(), ...(icon ? { icon } : {}) }
-        : (namedGroup ?? { id: randomUUID(), name: name.trim() }),
+        ? { id: request.group.id, name: groupName, ...(icon ? { icon } : {}) }
+        : (namedGroup ?? { id: randomUUID(), name: groupName }),
     );
   };
   return (
@@ -201,13 +317,12 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
                   fallbackName={request.group.name}
                   icon={icon}
                   onIconChange={setIcon}
-                  count={all.filter((thread) => thread.group?.id === request.group.id).length}
+                  count={memberCount}
                 />
               </Suspense>
             ) : removing ? null : (
               <Input
                 aria-label={gt`Group name`}
-                dir="auto"
                 autoFocus
                 placeholder={gt`Group name`}
                 value={name}
@@ -220,7 +335,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
                 {groups
                   .filter(
                     (g) =>
-                      request.threads.some((t) => t.group?.id !== g.group.id) && matchesSearch(g),
+                      pendingThreads.some((t) => t.group?.id !== g.group.id) && matchesSearch(g),
                   )
                   .map(({ group: g }) => (
                     <button
@@ -249,7 +364,8 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
             <Button
               type="submit"
               disabled={
-                busy || (!removing && (!name.trim() || (showGroupAppearance && icon === null)))
+                busy ||
+                (!removing && (groupName === null || (showGroupAppearance && icon === null)))
               }
             >
               {removing

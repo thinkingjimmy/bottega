@@ -39,6 +39,7 @@ export function TimelineMinimapPreview({
           </time>
         ) : null}
         <div
+          dir="auto"
           className={cn("line-clamp-3 text-sm leading-5 wrap-break-word", timestamp && "mt-1.5")}
         >
           {item.userText ?? <T>User message</T>}

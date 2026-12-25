@@ -70,6 +70,7 @@ import {
   releaseAttachmentUpload,
   releasePersistedAttachmentUpload,
 } from "../../lib/attachmentUploadQueue";
+import { forgetVoiceRecording } from "../../lib/voiceRecordingStore";
 import { remainingComposerAttachmentSlots } from "./composerThreadImport";
 import { composerImageDedupKey } from "./composerAttachmentFiles";
 import {
@@ -96,8 +97,7 @@ import { isInsideRestingComposerControlScope } from "./composerEventScope";
 import { isEditableFocused } from "../../lib/editableFocus";
 import { isSideChatCommandTarget, isSideChatShortcutTarget } from "./useChatShortcuts";
 import { useStableCallback } from "../../hooks/useStableCallback";
-// bottega: Coordinate cross-tab encoding and destination file preparation for shared stashes.
-import { withStashImageEncoder } from "~/bottega/composer/stashImagePreparation";
+// bottega: Prepare files on the destination before consuming their shared stash entry.
 import { useTakeStashedPrompt } from "~/bottega/composer/restoreStashedPrompt";
 // bottega: The menu and shortcut see all stashes available on this computer.
 import {
@@ -107,7 +107,7 @@ import {
 } from "~/bottega/composer/connectedPromptStash";
 
 const OPEN_MODAL_DIALOG_SELECTOR =
-  ':is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], [data-slot="sidebar"][data-mobile="true"]):is([data-open],[data-ending-style])';
+  ':is([data-slot="dialog-popup"], [data-slot="media-dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], [data-slot="sidebar"][data-mobile="true"]):is([data-open],[data-ending-style])';
 const OPEN_SHEET_SELECTOR = '[data-slot="sheet-popup"]:is([data-open],[data-ending-style])';
 
 export interface QueuedMessageStashMove {
@@ -318,7 +318,7 @@ export function useComposerStash(input: {
         !refuseRestoreDuringQuestion(menuEntry),
     );
     if (!restored) return;
-    const { entry, durable, expiredAttachmentIds } = restored;
+    const { entry, durable, expiredAttachmentIds, recoveredFiles } = restored;
     if (!durable) {
       toastManager.add({
         type: "warning",
@@ -410,9 +410,9 @@ export function useComposerStash(input: {
           name: file.name,
           mimeType: file.mimeType,
           sizeBytes: file.sizeBytes,
-          file: null,
+          file: recoveredFiles.get(file.attachmentId) ?? null,
           ...(file.source ? { source: file.source } : {}),
-          ...(expired
+          ...(expired || recoveredFiles.has(file.attachmentId)
             ? {}
             : { uploadedAttachmentId: file.attachmentId, uploadEnvironmentId: environmentId }),
         };
@@ -489,6 +489,7 @@ export function useComposerStash(input: {
           });
         }
         for (const file of skippedFiles) {
+          forgetVoiceRecording(file.name);
           if (file.uploadedAttachmentId) {
             releasePersistedAttachmentUpload({
               id: file.id,
@@ -625,6 +626,7 @@ export function useComposerStash(input: {
     }
     if (durable && removed) {
       for (const file of removed.files ?? []) {
+        forgetVoiceRecording(file.name);
         releasePersistedAttachmentUpload({
           id: file.id,
           environmentId: file.environmentId,
@@ -901,6 +903,7 @@ export function useComposerStash(input: {
       const { kept, droppedNames } = partitionStashAttachments(candidateAttachments);
 
       const { attached, durable: imagesDurable } = finalizeStashEntryImages(entryId, {
+        sourceImageIds: images.map((image) => image.id),
         attachments: kept,
         droppedImageNames: [...oversizedImageNames, ...droppedNames],
         unreadableImageNames,
@@ -929,11 +932,7 @@ export function useComposerStash(input: {
         });
       }
     };
-    // bottega: Closing this tab releases the encoder so another tab can recover the prompt.
-    const saving = images.length
-      ? withStashImageEncoder(entryId, stashAndEncode)
-      : stashAndEncode();
-    await saving.finally(() => stashInFlightRef.current.delete(snapshotKey));
+    await stashAndEncode().finally(() => stashInFlightRef.current.delete(snapshotKey));
   };
   const stashCurrentPromptStable = useStableCallback(stashCurrentPrompt);
 

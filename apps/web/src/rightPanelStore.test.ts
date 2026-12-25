@@ -214,6 +214,30 @@ describe("rightPanelStore", () => {
     );
   });
 
+  it("closes a stopped device's tabs in that environment without dismissing them", () => {
+    const store = useRightPanelStore.getState();
+    const target = {
+      hostId: "nucbox",
+      deviceId: "emulator-5580",
+      name: "Pixel",
+      platform: "android",
+    } as const;
+    const otherEnv = scopeThreadRef("env-2" as EnvironmentId, ThreadId.make("thread-A"));
+    for (const ref of [refA, refB, otherEnv]) store.openDevice(ref, target);
+    store.closeStoppedDevice("env-1", target);
+    const deviceIds = (ref: typeof refA) =>
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref).surfaces.map(
+        (surface) => surface.id,
+      );
+    expect([deviceIds(refA), deviceIds(refB), deviceIds(otherEnv)]).toEqual([
+      [],
+      [],
+      ["device:nucbox:emulator-5580"],
+    ]);
+    store.openDevice(refA, target, true);
+    expect(deviceIds(refA)).toEqual(["device:nucbox:emulator-5580"]);
+  });
+
   const completedDiff = { kind: "diff", turnId: RunId.make("turn-1") } as const;
   const linkedPullRequest = pullRequestSurface({
     projectId: "project-a",
@@ -485,6 +509,36 @@ describe("rightPanelStore", () => {
     expect(panel.activeSurfaceId).toBe("thread:child");
   });
 
+  // regression: #56014 a starting subagent switched an active side chat to the Subagents tab
+  it("keeps an active side chat in front when subagents are offered proactively", () => {
+    const store = useRightPanelStore.getState();
+    store.openThread(refA, ThreadId.make("side"));
+    const revisionAtTurnStart = store.getUserActionRevision(refA);
+    store.openProactive(refA, { kind: "subagents", key: "c1" }, revisionAtTurnStart);
+    expect(selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA)?.id).toBe(
+      "thread:side",
+    );
+  });
+
+  it("adds the subagents tab behind an active side chat, and in front of one that shows no composer", () => {
+    const store = useRightPanelStore.getState();
+    store.openThread(refA, ThreadId.make("side"));
+    const revision = store.getUserActionRevision(refA);
+    expect(store.openProactive(refA, { kind: "subagents", key: "c1" }, revision)).toBe(true);
+    const behind = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+    expect(behind.surfaces.map((surface) => surface.id)).toEqual(["thread:side", "subagents"]);
+    expect(behind.activeSurfaceId).toBe("thread:side");
+
+    store.closeSurface(refA, "subagents");
+    store.openProactive(
+      refA,
+      { kind: "subagents", key: "c1,c2", activeThreadYields: true },
+      store.getUserActionRevision(refA),
+    );
+    expect(selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA)?.id).toBe(
+      "subagents",
+    );
+  });
   it("keeps side chat tabs saved before they became thread surfaces", () => {
     const migrated = migratePersistedRightPanelState({
       byThreadKey: {
@@ -772,6 +826,28 @@ describe("rightPanelStore", () => {
         },
       ],
     });
+  });
+
+  it("settles a file's line reveal only for the request that made it", () => {
+    const fileSurface = () => {
+      const surface = selectActiveRightPanelSurface(
+        useRightPanelStore.getState().byThreadKey,
+        refA,
+      );
+      if (surface?.kind !== "file") return expect.unreachable();
+      return surface;
+    };
+    useRightPanelStore.getState().openFile(refA, "README.md", 12);
+    const stale = fileSurface().revealRequestId;
+    useRightPanelStore.getState().openFile(refA, "README.md", 30);
+
+    useRightPanelStore.getState().settleFileReveal(refA, "README.md", stale);
+    expect(fileSurface().revealLine).toBe(30);
+
+    useRightPanelStore
+      .getState()
+      .settleFileReveal(refA, "README.md", fileSurface().revealRequestId);
+    expect(fileSurface()).toMatchObject({ relativePath: "README.md", revealLine: null });
   });
 
   it("tracks one surface per pull request", () => {

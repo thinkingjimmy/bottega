@@ -23,6 +23,7 @@ import { SettingsAppBar } from "../../apps/settings/SettingsAppBar";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import { useAndroidWorkspaceRoot } from "../../layout/workspace/AndroidWorkspaceTabsProvider";
 import { ScreenContent as SettingsScreenContent } from "../../../components/ui/ScreenContent";
+import { KeyboardPaddedBody } from "../../../components/ui/KeyboardPaddedBody";
 import { useWorkspaceTabControls } from "../../layout/workspace/WorkspaceTabsContext";
 import { useDeviceType } from "../../../native/native-layout-metrics";
 import { useCompactWorkspaceTabs } from "../../layout/workspace/useSystemWorkspaceTabBar";
@@ -127,7 +128,11 @@ export function SettingsScreen(
         <ScreenScrollViewBottomInset value={deviceType === "pad" || compactTabs ? 80 : 0}>
           <ScreenScrollViewSurface value={screenLayout.surfaceClassName}>
             {screenLayout.wrapWithScreenContent ? (
-              <SettingsScreenContent>{props.children}</SettingsScreenContent>
+              <SettingsScreenContent avoidsKeyboard={Boolean(props.search)}>
+                {props.children}
+              </SettingsScreenContent>
+            ) : props.search ? (
+              <KeyboardPaddedBody>{props.children}</KeyboardPaddedBody>
             ) : (
               <View className="flex-1">{props.children}</View>
             )}

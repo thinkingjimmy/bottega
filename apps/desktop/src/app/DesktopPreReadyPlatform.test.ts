@@ -125,6 +125,7 @@ describe("DesktopPreReadyPlatform", () => {
               DesktopConfig.layerTest({
                 XDG_DATA_HOME: "/xdg",
                 APPIMAGE: "/Applications/current.AppImage",
+                BOTTEGA_HOME: " /home/alice/.t3-desktop ",
               }),
             ),
           ),
@@ -133,6 +134,7 @@ describe("DesktopPreReadyPlatform", () => {
         assert.equal(identity.desktopName, "app.getbottega.desktop.desktop");
         assert.include(identity.desktopEntry ?? "", "Exec=/xdg/app.getbottega.desktop/open-url %U");
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
+        assert.include(identity.handler ?? "", "BOTTEGA_HOME='/home/alice/.t3-desktop'");
         assert.include(identity.desktopEntry ?? "", "Name=Bottega");
         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/bottega;");
         assert.include(

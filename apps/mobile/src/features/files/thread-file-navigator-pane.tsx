@@ -103,7 +103,11 @@ export function ThreadFileNavigatorPane(props: {
         refresh={{ accessibilityLabel: gt`Refresh files`, onPress: entriesQuery.refresh }}
       />
       {/* bottega: The inspector column already owns its outer rounding and position. */}
-      <ScreenContent insetHorizontal={!inInspector} cornerRadius={inInspector ? 0 : undefined}>
+      <ScreenContent
+        insetHorizontal={!inInspector}
+        cornerRadius={inInspector ? 0 : undefined}
+        avoidsKeyboard
+      >
         {fileTree}
       </ScreenContent>
     </SheetPane>

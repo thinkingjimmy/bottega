@@ -4,10 +4,10 @@
  * [POS]: Connects a thread's usage details to the full Usage report.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { UsageLimitSourceSnapshots } from "@t3tools/contracts/providerUsageLimits";
-import type { ServerProvider } from "@t3tools/contracts/server";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import { useState } from "react";
 import { normalizeUsageDisplay } from "~/bottega/usage/contextUsageRing.logic";
@@ -15,7 +15,9 @@ import { normalizeUsageDisplay } from "~/bottega/usage/contextUsageRing.logic";
 import { ThreadDetailsUsageSection } from "~/bottega/usage/ThreadDetailsUsageLimits";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
+import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
+import { resolveProvidersForCwd } from "@t3tools/client-runtime/providerSkills";
 import type { ThreadCompaction, ThreadContextDetails } from "~/bottega/usage/ThreadContextWindow";
 import { UsageAccessDialog } from "../usage/UsageAccessDialog";
 import { resolveThreadDetailsLimits, resolveThreadHttpQuotas } from "./ThreadDetailsUsage.logic";
@@ -23,7 +25,6 @@ import { resolveThreadDetailsLimits, resolveThreadHttpQuotas } from "./ThreadDet
 export interface ThreadDetailsUsageInput {
   readonly providerInstanceId: ProviderInstanceId | null;
   readonly model: string | null;
-  readonly providers: readonly ServerProvider[];
   readonly sources: UsageLimitSourceSnapshots;
   readonly contextWindow: ContextWindowSnapshot | null;
   readonly contextDetails: ThreadContextDetails | null;
@@ -36,12 +37,17 @@ export function ThreadDetailsUsage({
   environmentId,
   providerInstanceId,
   model,
-  providers,
   sources,
+  cwd,
 }: Omit<ThreadDetailsUsageInput, "contextWindow" | "contextDetails"> & {
   readonly environmentId: EnvironmentId;
+  readonly cwd: string | null;
 }) {
   const [askingAccess, setAskingAccess] = useState(false);
+  const providers = resolveProvidersForCwd(
+    useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS,
+    cwd,
+  );
   const nowMinute = useNowMinute();
   const now = Date.parse(`${nowMinute}:00Z`);
   const resolved = resolveThreadDetailsLimits(providerInstanceId, model, providers, sources, now);
