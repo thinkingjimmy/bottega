@@ -2549,3 +2549,214 @@ it.effect(
       );
     }),
 );
+
+it.effect(
+  "openArtifact skips duplicate detail and localhost warm on desktop and listArtifacts pre-warms the most recent server type once",
+  () =>
+    Effect.gen(function* () {
+      const tmp = yield* Effect.promise(() =>
+        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "artifact-adapter-fast-")),
+      );
+      yield* Effect.addFinalizer(() =>
+        Effect.promise(() => NodeFSP.rm(tmp, { recursive: true, force: true })),
+      );
+      const workspace = NodePath.join(tmp, "project");
+      const docRoot = NodePath.join(workspace, ".bottega", "artifacts", "doc-1");
+      const designRoot = NodePath.join(workspace, ".bottega", "artifacts", "design-1");
+      yield* Effect.forEach(
+        [workspace, docRoot, designRoot],
+        (dir) => Effect.promise(() => NodeFSP.mkdir(dir, { recursive: true })),
+        { concurrency: "unbounded", discard: true },
+      );
+
+      const docId = OpenArtifactId.make("art_docfast00001");
+      const designId = OpenArtifactId.make("art_dsgnfast0002");
+      const daemonOrigin = "http://127.0.0.1:9410";
+      const docView = {
+        id: docId,
+        title: "Spec Doc",
+        type: "docs",
+        root: docRoot,
+        createdAt: "2026-12-20T00:00:00.000Z",
+        updatedAt: "2026-12-20T00:00:00.000Z",
+        openedAt: "2026-12-24T12:00:00.000Z",
+      };
+      const designView = {
+        id: designId,
+        title: "Older Design",
+        type: "design",
+        root: designRoot,
+        createdAt: "2026-12-20T00:00:00.000Z",
+        updatedAt: "2026-12-20T00:00:00.000Z",
+        openedAt: "2026-12-22T12:00:00.000Z",
+      };
+      let includeInlineArtifact = true;
+      let detailFetchCount = 0;
+      let localhostBootCount = 0;
+      let warmAttempt = 0;
+      const warmedTypes: Array<string> = [];
+      const warmQueue = yield* Queue.unbounded<number>();
+      const localhostBootSignal = yield* Deferred.make<void>();
+
+      using _start = vi.spyOn(Daemon, "startDaemon").mockImplementation(async () => ({
+        token: "test-token",
+        origin: daemonOrigin,
+        alive: () => true,
+        close: async () => {},
+      }));
+      using _harness = vi.spyOn(Harness, "connectHarness").mockImplementation(async () => ({
+        alive: () => true,
+        close: () => {},
+        async call(method) {
+          if (method === "tools.list") return { tools: [] };
+          return { ok: true };
+        },
+      }));
+
+      const previewLayer = Layer.succeed(PreviewManager, {
+        open: (input: { readonly url?: string; readonly runtime?: "desktop" | "server" }) =>
+          Effect.succeed({
+            tabId: "tab-fast-1",
+            runtime: input.runtime ?? "server",
+            navStatus: { _tag: "Loaded", url: input.url ?? "", title: "Spec Doc" },
+          }),
+        registerBeforeClose: () => Effect.void,
+      } as unknown as PreviewManager["Service"]);
+
+      const services = Layer.mergeAll(
+        ServerConfig.layerTest(tmp, { prefix: "artifact-adapter-fast-" }).pipe(
+          Layer.provide(NodeServices.layer),
+        ),
+        NodeServices.layer,
+        IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer)),
+        Layer.succeed(FeedbackAuthorization, {
+          daemonEnv: {},
+          setAllowlist: () => {},
+          setBridge: () => {},
+          registerSpaceToolbar: () => Effect.void,
+          unregisterSpaceToolbar: () => {},
+        } as unknown as FeedbackAuthorization["Service"]),
+        previewLayer,
+        Layer.succeed(EventSinkV2, {
+          publish: () => Effect.void,
+          latestSequence: () => Effect.succeed(0),
+          stream: () => Stream.empty,
+        } as unknown as EventSinkV2["Service"]),
+        Layer.succeed(ProjectStoreV2, {
+          list: () => Effect.succeed([]),
+        } as unknown as ProjectStoreV2["Service"]),
+        Layer.succeed(ThreadManagementService, {
+          getThreadShell: () => Effect.succeed(null),
+        } as unknown as ThreadManagementService["Service"]),
+        Layer.succeed(
+          HttpClient.HttpClient,
+          HttpClient.make((request, parsed) => {
+            if (parsed.pathname === "/api/open-artifacts.artifacts") {
+              return Effect.succeed(
+                HttpClientResponse.fromWeb(
+                  request,
+                  Response.json({ artifacts: [designView, docView] }),
+                ),
+              );
+            }
+            if (parsed.pathname === "/api/open-artifacts.types.warm") {
+              const body =
+                request.body._tag === "Uint8Array"
+                  ? (JSON.parse(new TextDecoder().decode(request.body.body)) as { type?: string })
+                  : {};
+              warmAttempt += 1;
+              const attempt = warmAttempt;
+              if (body.type) warmedTypes.push(body.type);
+              const response =
+                attempt === 1
+                  ? new Response("upstream failure", { status: 500 })
+                  : attempt === 2
+                    ? Response.json({ ok: true, ready: false })
+                    : Response.json({ ok: true, ready: true });
+              return Queue.offer(warmQueue, attempt).pipe(
+                Effect.as(HttpClientResponse.fromWeb(request, response)),
+              );
+            }
+            if (parsed.pathname === "/api/open-artifacts.artifacts.open") {
+              const body =
+                request.body._tag === "Uint8Array"
+                  ? (JSON.parse(new TextDecoder().decode(request.body.body)) as { id: string })
+                  : { id: docId };
+              const view = body.id === docId ? docView : designView;
+              return Effect.succeed(
+                HttpClientResponse.fromWeb(
+                  request,
+                  Response.json({
+                    view_url: `${daemonOrigin}/a/${body.id}`,
+                    ...(includeInlineArtifact ? { artifact: view } : {}),
+                  }),
+                ),
+              );
+            }
+            if (parsed.pathname === "/api/open-artifacts.artifact") {
+              detailFetchCount += 1;
+              const id = parsed.searchParams.get("id");
+              const view = id === docId ? docView : designView;
+              return Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(view)));
+            }
+            if (parsed.pathname === "/api/open-artifact.artifacts.boot") {
+              localhostBootCount += 1;
+              return Deferred.succeed(localhostBootSignal, undefined).pipe(
+                Effect.as(HttpClientResponse.fromWeb(request, Response.json({}))),
+              );
+            }
+            return Effect.succeed(
+              HttpClientResponse.fromWeb(request, new Response("Not found", { status: 404 })),
+            );
+          }),
+        ),
+      );
+
+      yield* Effect.gen(function* () {
+        const adapter = yield* Adapter.OpenArtifact;
+
+        // 1. Failed HTTP 500 warm does not poison subsequent listings.
+        yield* adapter.listArtifacts({});
+        expect(yield* Queue.take(warmQueue)).toBe(1);
+        yield* Effect.yieldNow;
+
+        // 2. ready: false does not mark the type warmed either; next listing retries and succeeds.
+        yield* adapter.listArtifacts({});
+        expect(yield* Queue.take(warmQueue)).toBe(2);
+        yield* Effect.yieldNow;
+
+        yield* adapter.listArtifacts({});
+        expect(yield* Queue.take(warmQueue)).toBe(3);
+        yield* Effect.yieldNow;
+
+        // 3. Successful warm suppresses immediate duplicate warms until the TTL expires.
+        yield* adapter.listArtifacts({});
+        yield* Effect.yieldNow;
+        expect(warmedTypes).toEqual(["docs", "docs", "docs"]);
+
+        // 4. After TTL expiry, listing re-warms the type server cleanly.
+        yield* TestClock.adjust("11 minutes");
+        yield* adapter.listArtifacts({});
+        expect(yield* Queue.take(warmQueue)).toBe(4);
+        expect(warmedTypes).toEqual(["docs", "docs", "docs", "docs"]);
+
+        // Desktop openArtifact uses inline artifact from artifacts.open and skips localhost boot warm.
+        const desktopOpened = yield* adapter.openArtifact({ id: docId, runtime: "desktop" });
+        expect(desktopOpened.artifact.id).toBe(docId);
+        expect(detailFetchCount).toBe(0);
+        expect(localhostBootCount).toBe(0);
+
+        // Legacy daemon omitting inline artifact falls back to GET artifact; server runtime still warms localhost.
+        includeInlineArtifact = false;
+        const serverOpened = yield* adapter.openArtifact({ id: designId, runtime: "server" });
+        expect(serverOpened.artifact.id).toBe(designId);
+        expect(detailFetchCount).toBe(1);
+        yield* Deferred.await(localhostBootSignal);
+        expect(localhostBootCount).toBe(1);
+      }).pipe(
+        Effect.provide(
+          Adapter.layer.pipe(Layer.provideMerge(services), Layer.provide(NodeCrypto.layer)),
+        ),
+      );
+    }),
+);

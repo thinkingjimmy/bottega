@@ -539,8 +539,21 @@ contextBridge.exposeInMainWorld("desktopBridge", {
           wrappedListener,
         );
     },
-    resolveTunnelAccess: (requestId, url) =>
-      ipcRenderer.invoke(IpcChannels.PREVIEW_TUNNEL_ACCESS_RESOLVE_CHANNEL, { requestId, url }),
+    // bottega: Forward optional ticket expiry and mux capability to main-process tunnel cache.
+    resolveTunnelAccess: (requestId, url, options) =>
+      ipcRenderer.invoke(IpcChannels.PREVIEW_TUNNEL_ACCESS_RESOLVE_CHANNEL, {
+        requestId,
+        url,
+        ...(options?.expiresAtMillis !== undefined
+          ? { expiresAtMillis: options.expiresAtMillis }
+          : {}),
+        ...(options?.muxSupported !== undefined ? { muxSupported: options.muxSupported } : {}),
+      }),
+    // bottega: Pre-warm or invalidate main-process ticket cache and persistent `/api/preview/tunnel/mux` connection.
+    warmTunnel: (environmentId) =>
+      ipcRenderer.invoke(IpcChannels.PREVIEW_TUNNEL_WARM_CHANNEL, { environmentId }),
+    invalidateTunnel: (environmentId) =>
+      ipcRenderer.invoke(IpcChannels.PREVIEW_TUNNEL_INVALIDATE_CHANNEL, { environmentId }),
     forwardPort: (environmentId, remotePort) =>
       ipcRenderer.invoke(IpcChannels.PORT_FORWARD_START_CHANNEL, { environmentId, remotePort }),
     stopPortForward: (environmentId, remotePort) =>

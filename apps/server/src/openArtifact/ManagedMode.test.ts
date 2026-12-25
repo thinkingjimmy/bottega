@@ -8,8 +8,11 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Tests raw loopback Host/Origin headers against the real daemon and polls receipt cleanup.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeHttp from "node:http";
+import * as NodePath from "node:path";
+import * as NodeURL from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
+import { vi } from "vite-plus/test";
 import {
   OPEN_ARTIFACT_TYPE_IDS,
   OpenArtifactId,
@@ -26,6 +29,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import { chromium } from "playwright-core";
 import { startDaemon, type Daemon } from "./Daemon.ts";
 import { connectHarness } from "./Harness.ts";
+import { artifactPackageRoot } from "./Runtime.ts";
 import { makeThumbnailCapture } from "./ThumbnailCapture.ts";
 import { makeThumbnailReader } from "./ThumbnailReader.ts";
 
@@ -788,6 +792,12 @@ it.live(
           loopbackGet(daemonPort, entry!, { host: `localhost:${daemonPort}` }),
         );
         expect(bundle.status).toBe(200);
+        expect(bundle.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+        const editorBundle = yield* Effect.promise(() =>
+          loopbackGet(Number(docs.page.port), entry!, { host: docs.page.host }),
+        );
+        expect(editorBundle.status).toBe(200);
+        expect(editorBundle.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
         const preloaded = yield* Effect.promise(() =>
           loopbackGet(daemonPort, `/a/${docs.id}?bottegaPreload=1`, {
             host: `localhost:${daemonPort}`,
@@ -803,6 +813,45 @@ it.live(
         );
         expect(shell127.status).toBe(200);
         expect(yield* readOpenedAt()).toBeTruthy();
+        const parseShellBoot = (html: string) => {
+          const match = html.match(
+            /window\.__OPEN_ARTIFACTS_BOOT__\s*=\s*(\{[\s\S]*?\});<\/script>/,
+          );
+          expect(match?.[1]).toBeTruthy();
+          return JSON.parse(match![1]!) as Record<string, unknown>;
+        };
+        const shell127Boot = parseShellBoot(shell127.text);
+        expect(shell127Boot.pending).toBeUndefined();
+        expect(shell127Boot.problem).toBeNull();
+        expect(new URL(String(shell127Boot.page)).host).toBe(docs.page.host);
+        expect(new URL(String(shell127Boot.page)).searchParams.get("open_artifacts_shell")).toBe(
+          daemon.origin,
+        );
+        const openResult = yield* daemonJson(daemon, "artifacts.open", {
+          method: "POST",
+          body: { id: docs.id, host: false },
+        });
+        expect(openResult.status).toBe(200);
+        expect(openResult.body.artifact).toMatchObject({ id: docs.id, type: "docs" });
+        const warmResult = yield* daemonJson(daemon, "types.warm", {
+          method: "POST",
+          body: { type: "docs" },
+        });
+        expect(warmResult.status).toBe(200);
+        expect(warmResult.body).toMatchObject({ ok: true, ready: true });
+        const shellLocalhost = yield* Effect.promise(() =>
+          loopbackGet(daemonPort, `/a/${encodeURIComponent(docs.id)}`, {
+            host: `localhost:${daemonPort}`,
+          }),
+        );
+        expect(shellLocalhost.status).toBe(200);
+        const shellLocalhostBoot = parseShellBoot(shellLocalhost.text);
+        expect(shellLocalhostBoot.pending).toBeUndefined();
+        expect(shellLocalhostBoot.problem).toBeNull();
+        expect(new URL(String(shellLocalhostBoot.page)).hostname).toBe("localhost");
+        expect(
+          new URL(String(shellLocalhostBoot.page)).searchParams.get("open_artifacts_shell"),
+        ).toBe(localhostOrigin);
         const localhostBootResponse = yield* Effect.promise(() =>
           loopbackGet(
             daemonPort,
@@ -952,6 +1001,44 @@ it.live(
           }),
         );
         expect(relocatedSession.status).toBe(200);
+        const shellLocalhostAfterRelocate = yield* Effect.promise(() =>
+          loopbackGet(daemonPort, `/a/${encodeURIComponent(docs.id)}`, {
+            host: `localhost:${daemonPort}`,
+          }),
+        );
+        expect(shellLocalhostAfterRelocate.status).toBe(200);
+        const shellLocalhostAfterRelocateBoot = parseShellBoot(shellLocalhostAfterRelocate.text);
+        expect(shellLocalhostAfterRelocateBoot.pending).toBeUndefined();
+        expect(new URL(String(shellLocalhostAfterRelocateBoot.page)).pathname).toBe(
+          relocatedPage.pathname,
+        );
+
+        const shellAfterRelocate = yield* Effect.promise(() =>
+          loopbackGet(daemonPort, `/a/${encodeURIComponent(docs.id)}`, {
+            host: `127.0.0.1:${daemonPort}`,
+          }),
+        );
+        expect(shellAfterRelocate.status).toBe(200);
+        let shellAfterRelocateBoot = parseShellBoot(shellAfterRelocate.text);
+        if (shellAfterRelocateBoot.pending === true) {
+          const boot127Response = yield* Effect.promise(() =>
+            loopbackGet(
+              daemonPort,
+              `/api/open-artifact.artifacts.boot?id=${encodeURIComponent(docs.id)}`,
+              { host: `127.0.0.1:${daemonPort}` },
+            ),
+          );
+          expect(boot127Response.status).toBe(200);
+          const secondShell127 = yield* Effect.promise(() =>
+            loopbackGet(daemonPort, `/a/${encodeURIComponent(docs.id)}`, {
+              host: `127.0.0.1:${daemonPort}`,
+            }),
+          );
+          expect(secondShell127.status).toBe(200);
+          shellAfterRelocateBoot = parseShellBoot(secondShell127.text);
+        }
+        expect(shellAfterRelocateBoot.pending).toBeUndefined();
+        expect(new URL(String(shellAfterRelocateBoot.page)).pathname).toBe(relocatedPage.pathname);
         expect(relocatedSession.headers["access-control-allow-origin"]).toBe(localhostOrigin);
 
         const data = yield* publishAndBoot("data", "Managed Report");
@@ -3004,6 +3091,90 @@ it.live(
         expect(unownedAsk.status).toBe(409);
         expect(unownedAsk.body).toMatchObject({ code: "no_owner_conversation" });
         expect(yield* listFeedbackFiles).toEqual(filesBeforeUnownedAndStage);
+      }),
+    ).pipe(Effect.provide(testLayer)),
+);
+
+it.live(
+  "excludes daemon health probes from type-server idle accounting so the 120-minute idle timeout expires",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const pkgRoot = artifactPackageRoot();
+        const typeServerHref = NodeURL.pathToFileURL(
+          NodePath.join(pkgRoot, "vendor", "type-server", "cli.mjs"),
+        ).href;
+        const { createTypeServer } = (yield* Effect.promise(() => import(typeServerHref))) as {
+          createTypeServer: (options: {
+            readonly assetsDir: string;
+            readonly types?: ReadonlyArray<string>;
+            readonly secret: string;
+            readonly idleMs?: number;
+            readonly now?: () => number;
+            readonly onIdle?: () => void;
+          }) => {
+            readonly listen: (port?: number, host?: string) => Promise<string>;
+            readonly stop: () => Promise<void>;
+          };
+        };
+
+        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+        yield* Effect.addFinalizer(() => Effect.sync(() => vi.useRealTimers()));
+
+        const idleMs = 120 * 60_000;
+        let clock = 1_000_000;
+        let idleFired = 0;
+        const secret = "test-idle-secret";
+        const typeServer = createTypeServer({
+          assetsDir: NodePath.join(pkgRoot, "vendor", "type-server"),
+          types: ["docs"],
+          secret,
+          idleMs,
+          now: () => clock,
+          onIdle: () => {
+            idleFired += 1;
+          },
+        });
+        yield* Effect.addFinalizer(() => Effect.promise(() => typeServer.stop()));
+        const baseUrl = yield* Effect.promise(() => typeServer.listen(0, "127.0.0.1"));
+        const port = Number(new URL(baseUrl).port);
+        const authHeaders = {
+          host: `127.0.0.1:${port}`,
+          authorization: `Bearer ${secret}`,
+        };
+
+        // At 60 minutes, periodic health probes do not trigger idle yet.
+        clock += 60 * 60_000;
+        const health1 = yield* Effect.promise(() =>
+          loopbackGet(port, "/__open-artifacts/health", authHeaders),
+        );
+        expect(health1.status).toBe(200);
+        vi.advanceTimersByTime(60_000);
+        expect(idleFired).toBe(0);
+
+        // A real non-health request resets lastActivity to t=60m.
+        const actions = yield* Effect.promise(() =>
+          loopbackGet(port, "/__open-artifacts/actions", authHeaders),
+        );
+        expect(actions.status).toBe(200);
+
+        // At t=130m (70m after actions, >120m from start), health probes keep succeeding and idle has not fired.
+        clock += 70 * 60_000;
+        const health2 = yield* Effect.promise(() =>
+          loopbackGet(port, "/__open-artifacts/health", authHeaders),
+        );
+        expect(health2.status).toBe(200);
+        vi.advanceTimersByTime(60_000);
+        expect(idleFired).toBe(0);
+
+        // At t=181m (>120m after actions), even with continuing health probes right before the tick, idle fires.
+        clock += 51 * 60_000;
+        const health3 = yield* Effect.promise(() =>
+          loopbackGet(port, "/__open-artifacts/health", authHeaders),
+        );
+        expect(health3.status).toBe(200);
+        vi.advanceTimersByTime(60_000);
+        expect(idleFired).toBeGreaterThanOrEqual(1);
       }),
     ).pipe(Effect.provide(testLayer)),
 );

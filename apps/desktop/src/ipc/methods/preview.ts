@@ -32,6 +32,9 @@ import {
   DesktopPreviewCreateTabInputSchema,
   DesktopPreviewTabInputSchema,
   DesktopPreviewTunnelAccessResolutionInputSchema,
+  // bottega: Pre-warm or invalidate ticket cache and `/api/preview/tunnel/mux` socket for remote previews.
+  DesktopPreviewTunnelWarmInputSchema,
+  DesktopPreviewTunnelInvalidateInputSchema,
   DesktopPortForwardInputSchema,
   DesktopPortForwardSchema,
   DesktopSharesLoopbackInputSchema,
@@ -422,6 +425,27 @@ const resolveTunnelAccess = DesktopIpc.makeIpcMethod({
   }),
 });
 
+// bottega: Pre-warm or invalidate main-process ticket cache and persistent `/api/preview/tunnel/mux` connection.
+const warmTunnel = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.PREVIEW_TUNNEL_WARM_CHANNEL,
+  payload: DesktopPreviewTunnelWarmInputSchema,
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.preview.warmTunnel")(function* (input) {
+    const tunnel = yield* LoopbackTunnel.LoopbackTunnel;
+    yield* tunnel.warm(input.environmentId);
+  }),
+});
+
+const invalidateTunnel = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.PREVIEW_TUNNEL_INVALIDATE_CHANNEL,
+  payload: DesktopPreviewTunnelInvalidateInputSchema,
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.preview.invalidateTunnel")(function* (input) {
+    const tunnel = yield* LoopbackTunnel.LoopbackTunnel;
+    yield* tunnel.invalidate(input.environmentId);
+  }),
+});
+
 const forwardPort = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PORT_FORWARD_START_CHANNEL,
   payload: DesktopPortForwardInputSchema,
@@ -619,6 +643,9 @@ export const methods = [
   clearCache,
   getPreviewConfig,
   resolveTunnelAccess,
+  // bottega: Expose background preview tunnel pre-warming and route-change invalidation over IPC.
+  warmTunnel,
+  invalidateTunnel,
   forwardPort,
   stopPortForward,
   listPortForwards,

@@ -70,6 +70,7 @@ import { SpaceProjectHeader, SpaceProjectShelf } from "./SpaceProjects";
 import { SpaceProjectIcon } from "./SpaceProjectIcon";
 import { SpaceSortFilterMenu, useSpaceOpenedWindowOptions } from "./SpaceSortFilterMenu";
 import { rememberOpenArtifactSeed } from "./spaceArtifactSummaryCache.logic";
+import { warmRemotePreviewTunnel } from "./warmRemotePreviewTunnel";
 import {
   collectSpaceProjectOptions,
   countActiveSpaceFilters,
@@ -310,6 +311,17 @@ export function SpacePage({ location: rawLocation, onLocationChange }: SpacePage
   const [moveTarget, setMoveTarget] = useState<SpaceMoveTarget | null>(null);
   const [deletingFolder, setDeletingFolder] = useState<ScopedSpaceFolder | null>(null);
   const [nowMs] = useState(() => Date.now());
+
+  const remoteReadableEnvKey = readableEnvironmentIds
+    .filter((id) => id !== primaryEnvironmentId)
+    .join(",");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Pre-warms Desktop's remote preview tunnel ticket and persistent mux socket while the user browses Space.
+  useEffect(() => {
+    if (!remoteReadableEnvKey) return;
+    for (const envId of remoteReadableEnvKey.split(",")) {
+      warmRemotePreviewTunnel(envId as EnvironmentId);
+    }
+  }, [remoteReadableEnvKey]);
 
   function setLocation(next: SpaceLocation, options?: { readonly replace?: boolean }) {
     onLocationChange(next, options);

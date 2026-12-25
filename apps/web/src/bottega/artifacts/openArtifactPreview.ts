@@ -16,6 +16,7 @@ import { rightPanelHostRef, useRightPanelStore } from "~/rightPanelStore";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { previewEnvironment } from "~/state/preview";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { warmRemotePreviewTunnel } from "../space/warmRemotePreviewTunnel";
 
 export function artifactPreviewRuntime(environmentId: EnvironmentId) {
   return canOpenDesignOverTunnel(environmentId) ? "desktop" : "server";
@@ -28,6 +29,7 @@ export async function openArtifactPreview(
 ) {
   const crossEnvironment = host.environmentId !== source.environmentId;
   const previewOwner = crossEnvironment ? source : host;
+  warmRemotePreviewTunnel(source.environmentId);
   const result = await runAtomCommand(
     appAtomRegistry,
     previewEnvironment.open,
@@ -76,6 +78,7 @@ export function useOpenGroupArtifact(host: ScopedThreadRef | null) {
   const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   return async (source: ScopedThreadRef, artifactId: string) => {
     if (host === null || source.environmentId !== host.environmentId) return;
+    warmRemotePreviewTunnel(source.environmentId);
     const itemId = groupArtifactCardItemId(artifactId);
     const result = await openPreview({
       environmentId: source.environmentId,

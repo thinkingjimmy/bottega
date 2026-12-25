@@ -11,6 +11,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import { CommandId, ThreadId, TurnItemId, type ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
+  OPEN_ARTIFACT_TYPE_IDS,
   OpenArtifactId,
   OpenArtifactLibraryError,
   OpenArtifactTypeIdSchema,
@@ -63,6 +64,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as SynchronizedRef from "effect/SynchronizedRef";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as AssetSigner from "../assets/AssetSigner.ts";
@@ -131,6 +133,37 @@ const ArtifactRecord = Schema.Struct({
 const ArtifactRecordFileJson = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 const decodeArtifactRecordFile = Schema.decodeUnknownEffect(ArtifactRecordFileJson);
 const encodeArtifactRecordFile = Schema.encodeEffect(ArtifactRecordFileJson);
+
+const SERVER_BACKED_ARTIFACT_TYPES = new Set<OpenArtifactTypeId>(OPEN_ARTIFACT_TYPE_IDS);
+const TYPE_WARM_TTL_MS = 10 * 60_000;
+const DaemonTypeWarmResponse = Schema.Struct({
+  ok: Schema.optionalKey(Schema.Boolean),
+  ready: Schema.optionalKey(Schema.Boolean),
+});
+
+function pickWarmArtifactType(
+  artifacts: ReadonlyArray<OpenArtifactSummary>,
+  requestedType?: OpenArtifactTypeId,
+): OpenArtifactTypeId | null {
+  if (
+    requestedType !== undefined &&
+    SERVER_BACKED_ARTIFACT_TYPES.has(requestedType) &&
+    artifacts.length > 0
+  ) {
+    return requestedType;
+  }
+  let bestType: OpenArtifactTypeId | null = null;
+  let bestTimestamp = "";
+  for (const artifact of artifacts) {
+    if (!SERVER_BACKED_ARTIFACT_TYPES.has(artifact.type)) continue;
+    const timestamp = artifact.openedAt ?? artifact.updatedAt ?? artifact.createdAt;
+    if (bestType === null || timestamp > bestTimestamp) {
+      bestType = artifact.type;
+      bestTimestamp = timestamp;
+    }
+  }
+  return bestType;
+}
 
 const RunningTypeServers = Schema.Struct({
   servers: Schema.Array(
@@ -428,6 +461,8 @@ const make = Effect.gen(function* () {
           harness,
           tools,
           sessions,
+          warmedUntil: new Map<OpenArtifactTypeId, number>(),
+          warmingTypes: new Set<OpenArtifactTypeId>(),
           async close() {
             const signal = AbortSignal.timeout(1_000);
             await Promise.allSettled(
@@ -1358,6 +1393,44 @@ const make = Effect.gen(function* () {
     yield* Effect.addFinalizer(() => spaceFolders.registerDesignSystemLookup(null));
   }
 
+  const warmTypeServer = Effect.fn("OpenArtifact.warmTypeServer")(
+    function* (current: Connection, type: OpenArtifactTypeId) {
+      if (!current.daemon.alive()) return;
+      const now = yield* Clock.currentTimeMillis;
+      const validUntil = current.warmedUntil.get(type);
+      if ((validUntil !== undefined && validUntil > now) || current.warmingTypes.has(type)) {
+        return;
+      }
+      current.warmingTypes.add(type);
+      yield* Effect.gen(function* () {
+        const response = yield* http
+          .post(new URL("/api/open-artifacts.types.warm", current.daemon.origin), {
+            headers: { authorization: `Bearer ${current.daemon.token}` },
+            body: HttpBody.jsonUnsafe({ type }),
+          })
+          .pipe(
+            Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
+            Effect.timeout("10 seconds"),
+          );
+        if (response.status < 200 || response.status >= 300) return;
+        const payload = yield* HttpClientResponse.schemaBodyJson(DaemonTypeWarmResponse)(
+          response,
+        ).pipe(Effect.orElseSucceed(() => ({ ok: false, ready: false })));
+        if (payload.ready === true) {
+          const completedAt = yield* Clock.currentTimeMillis;
+          current.warmedUntil.set(type, completedAt + TYPE_WARM_TTL_MS);
+        }
+      }).pipe(
+        Effect.ensuring(
+          Effect.sync(() => {
+            current.warmingTypes.delete(type);
+          }),
+        ),
+      );
+    },
+    (effect) => effect.pipe(Effect.ignore, Effect.forkIn(adapterScope), Effect.asVoid),
+  );
+
   const listArtifacts: OpenArtifact["Service"]["listArtifacts"] = Effect.fn(
     "OpenArtifact.listArtifacts",
   )(function* (input, includePreview = false) {
@@ -1384,6 +1457,10 @@ const make = Effect.gen(function* () {
       },
     );
     const visible = mapped.filter((item): item is OpenArtifactSummary => item !== null);
+    const typeToWarm = pickWarmArtifactType(visible, input.type);
+    if (typeToWarm !== null) {
+      yield* warmTypeServer(current, typeToWarm);
+    }
     if (!includePreview) return { artifacts: visible };
     const recent = desktop;
     return {
@@ -1695,16 +1772,22 @@ const make = Effect.gen(function* () {
     "OpenArtifact.openArtifact",
   )(function* (input, callerSessionId) {
     const current = yield* getLibraryConnection();
-    const opened = yield* daemonRequestJson(
-      http,
-      current.daemon.origin,
-      current.daemon.token,
-      "artifacts.open",
-      DaemonArtifactOpenResponse,
-      {
-        method: "POST",
-        body: { id: input.id, host: false },
-      },
+    const [opened, projectList] = yield* Effect.all(
+      [
+        daemonRequestJson(
+          http,
+          current.daemon.origin,
+          current.daemon.token,
+          "artifacts.open",
+          DaemonArtifactOpenResponse,
+          {
+            method: "POST",
+            body: { id: input.id, host: false },
+          },
+        ),
+        projects.list().pipe(Effect.orElseSucceed(() => [])),
+      ],
+      { concurrency: "unbounded" },
     );
     const viewUrl = URL.parse(opened.view_url);
     if (
@@ -1714,23 +1797,19 @@ const make = Effect.gen(function* () {
     ) {
       return yield* libraryUnavailable("Open Artifact returned an invalid view URL.");
     }
-    const [detail, projectList] = yield* Effect.all(
-      [
-        daemonRequestJson(
-          http,
-          current.daemon.origin,
-          current.daemon.token,
-          "artifact",
-          DaemonArtifactView,
-          {
-            method: "GET",
-            searchParams: { id: input.id },
-          },
-        ),
-        projects.list().pipe(Effect.orElseSucceed(() => [])),
-      ],
-      { concurrency: "unbounded" },
-    );
+    const detail =
+      opened.artifact ??
+      (yield* daemonRequestJson(
+        http,
+        current.daemon.origin,
+        current.daemon.token,
+        "artifact",
+        DaemonArtifactView,
+        {
+          method: "GET",
+          searchParams: { id: input.id },
+        },
+      ));
     const artifact = yield* mapDaemonView(detail, projectList);
     if (!artifact) {
       return yield* new OpenArtifactLibraryError({
@@ -1738,9 +1817,7 @@ const make = Effect.gen(function* () {
         message: "Unsupported Open Artifact type.",
       });
     }
-    if (artifact.threadId !== null) {
-      yield* attach(current, artifact.threadId).pipe(Effect.ignore);
-    }
+    current.warmedUntil.set(artifact.type, (yield* Clock.currentTimeMillis) + TYPE_WARM_TTL_MS);
     const spaceThreadId = ThreadId.make(`space-artifact-${input.id}`);
     const artifactItemId = TurnItemId.make(`space-artifact-${input.id}`);
     const runtime = input.runtime ?? "server";
@@ -1749,27 +1826,39 @@ const make = Effect.gen(function* () {
         ? { ...input.spaceToolbar, pinned: artifact.pinned }
         : null;
     // Allocate a dedicated preview session per Space pane so closing one client's tab never closes another client's preview.
-    const session = yield* preview
-      .open({
-        threadId: spaceThreadId,
-        artifactItemId,
-        url: viewUrl.href,
-        runtime,
-        reveal: false,
-        ...(runtime === "server"
-          ? {
-              beforePublish: (snapshot) =>
-                authorization.registerSpaceToolbar({
-                  artifactId: input.id,
-                  tabId: snapshot.tabId,
-                  spaceToolbar: initialSpaceToolbar,
-                  ...(callerSessionId !== undefined ? { ownerSessionId: callerSessionId } : {}),
-                }),
-            }
-          : {}),
-      })
-      .pipe(Effect.mapError(() => libraryUnavailable("Could not open the artifact preview.")));
-    yield* warmLocalhostShell(viewUrl.href);
+    const [session] = yield* Effect.all(
+      [
+        preview
+          .open({
+            threadId: spaceThreadId,
+            artifactItemId,
+            url: viewUrl.href,
+            runtime,
+            reveal: false,
+            ...(runtime === "server"
+              ? {
+                  beforePublish: (snapshot) =>
+                    authorization.registerSpaceToolbar({
+                      artifactId: input.id,
+                      tabId: snapshot.tabId,
+                      spaceToolbar: initialSpaceToolbar,
+                      ...(callerSessionId !== undefined ? { ownerSessionId: callerSessionId } : {}),
+                    }),
+                }
+              : {}),
+          })
+          .pipe(Effect.mapError(() => libraryUnavailable("Could not open the artifact preview."))),
+        artifact.threadId !== null
+          ? attach(current, artifact.threadId).pipe(Effect.ignore)
+          : Effect.void,
+      ],
+      { concurrency: "unbounded" },
+    );
+    // Desktop opens on 127.0.0.1 which already matches the page opened above; avoid a redundant
+    // localhost boot request for desktop previews.
+    if (runtime !== "desktop") {
+      yield* warmLocalhostShell(viewUrl.href);
+    }
     notifyLibrary(artifact.id);
     return { artifact, preview: session };
   });

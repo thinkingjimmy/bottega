@@ -18,8 +18,9 @@ import {
   useActivePreviewSessions,
 } from "~/previewStateStore";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
+// bottega: Bridge preview tunnel access resolution, mux capability reporting, and route-change cache invalidation.
+import { startBottegaPreviewTunnelBridge } from "~/bottega/previewTunnelBridge";
 import { previewEnvironment } from "~/state/preview";
-import { readPreviewTunnelUrl } from "~/state/previewTunnel";
 import { useEnvironmentScope } from "~/state/session";
 
 import { readPreviewAnnotationTheme } from "./annotationTheme";
@@ -117,13 +118,8 @@ export function startElectronBrowserHost(): () => void {
       useBrowserPointerStore.getState().apply(event);
     }),
     preview.onOpenLink(openLinkInPreview),
-    // bottega: Forward rejectedUrl so the tunnel reader re-mints after a 401 rejection.
-    preview.onTunnelAccessRequest(({ requestId, environmentId, rejectedUrl }) => {
-      void readPreviewTunnelUrl(
-        environmentId,
-        rejectedUrl === undefined ? undefined : { rejectedUrl },
-      ).then((url) => preview.resolveTunnelAccess(requestId, url));
-    }),
+    // bottega: Resolve ticketed tunnel access with expiry/mux metadata and invalidate main's cache on route changes.
+    startBottegaPreviewTunnelBridge(preview),
   ];
   return () => {
     for (const dispose of disposers) dispose();

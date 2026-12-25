@@ -109,6 +109,7 @@ import {
   SpaceWorkbenchCardTargetContext,
   type SpaceWorkbenchCardTarget,
 } from "./spaceWorkbenchContext";
+import { warmRemotePreviewTunnel } from "./warmRemotePreviewTunnel";
 
 const IDLE_OPEN_ARTIFACT_CHANGE = Atom.make<AsyncResult.AsyncResult<OpenArtifactChanged, unknown>>(
   AsyncResult.initial(),
@@ -515,6 +516,9 @@ function SpaceArtifactTabPane({
     let openedPreviewTabId: string | null = null;
     const runtime = artifactPreviewRuntime(environmentId);
     const initialSpaceToolbar = runtime === "server" ? readInitialToolbar() : null;
+    if (runtime === "desktop") {
+      warmRemotePreviewTunnel(environmentId);
+    }
     const closePreview = (previewTabId: string) => {
       void runAtomCommand(
         registry,
