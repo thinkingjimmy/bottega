@@ -20,19 +20,18 @@ const lucideIconsDirectory = NodePath.join(
   NodePath.dirname(requireFromWeb.resolve("lucide-react/package.json")),
   "dist/esm/icons",
 );
-const webChipSource = NodeFS.readFileSync(
-  NodePath.join(repositoryRoot, "apps/web/src/components/composerInlineChip.ts"),
-  "utf8",
-);
-const skillSvg = webChipSource.match(/SKILL_CHIP_ICON_SVG = `([\s\S]*?)`;/)?.[1];
-
-if (!skillSvg) {
-  throw new Error(
-    "Could not read SKILL_CHIP_ICON_SVG from apps/web/src/components/composerInlineChip.ts",
-  );
-}
 
 const lucideIcons = [
+  // bottega: Inline artifact links use the same type icons as the conversation.
+  "boxes",
+  "chart-bar",
+  "clapperboard",
+  "file",
+  "layout-template",
+  "paintbrush",
+  "presentation",
+  "swatch-book",
+  "table",
   "bot",
   "circle-dashed",
   "film",
@@ -78,13 +77,12 @@ async function renderIcon(token, svg) {
     .toFile(NodePath.join(outputDirectory, `${token}.png`));
 }
 
-NodeFS.rmSync(outputDirectory, { recursive: true, force: true });
+// bottega: Keep the bundled skill icon now that the web composer no longer embeds its SVG.
 NodeFS.mkdirSync(outputDirectory, { recursive: true });
 
 for (const name of lucideIcons) {
   await renderIcon(name, await lucideSvg(name));
 }
-await renderIcon("skill", skillSvg);
 
 // Provider logos, so a model chip can show what the model menu shows. Native chips take images,
 // not SVG. Logos that swap between black and white per theme take the text color, like the chip;

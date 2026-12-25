@@ -36,6 +36,7 @@ import {
   checkoutFilesSurfaceId,
   checkoutFileSurfaceId,
   reconcileMinimizedPanelState,
+  reconcileTargetedPreviews,
   sameCheckoutTarget,
   sanitizePersistedMinimizedIds,
   sanitizePersistedTargetThreadRef,
@@ -680,7 +681,8 @@ const updateThreadPanelVisibilityMap = (
   return { ...byThreadKey, [threadKey]: next };
 };
 
-type RightPanelStoreData = Pick<
+// bottega: Targeted preview cleanup uses the same visibility updates as local tabs.
+export type RightPanelStoreData = Pick<
   RightPanelStoreState,
   "byThreadKey" | "threadPanelVisibilityByThreadKey"
 >;
@@ -1787,36 +1789,14 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
       reconcileBrowserSurfaces: (ref, tabIds, hiddenTabIds, openerTabIds) => {
         const state = get();
         const refKey = scopedThreadKey(ref);
-        const host = rightPanelHostRef(ref);
-        const hostKey = scopedThreadKey(host);
-        // bottega: Reconcile cross-environment peer previews hosted in another thread's panel without dropping foreign tabs during host reconciliation.
-        if (refKey !== hostKey) {
-          const validIds = new Set(tabIds.map((tabId) => `browser:${tabId}`));
-          const next = automaticUpdate(state, hostKey, (current) => {
-            const surfaces = current.surfaces.filter((surface) => {
-              if (surface.kind !== "preview" || !surface.resourceId || !surface.targetThreadRef) {
-                return true;
-              }
-              if (scopedThreadKey(surface.targetThreadRef) !== refKey) return true;
-              return validIds.has(surface.id);
-            });
-            if (surfaces.length === current.surfaces.length) return current;
-            const activeStillExists = surfaces.some(
-              (surface) => surface.id === current.activeSurfaceId,
-            );
-            return {
-              ...current,
-              surfaces,
-              activeSurfaceId: activeStillExists
-                ? current.activeSurfaceId
-                : (surfaces[0]?.id ?? null),
-            };
-          });
-          if (next.byThreadKey !== state.byThreadKey) set(next);
+        // bottega: Remove closed previews from all panels that display the owner's tabs.
+        const validIds = new Set(tabIds.map((tabId) => `browser:${tabId}`));
+        const reconciled = reconcileTargetedPreviews(state, refKey, validIds, updateThread);
+        if (refKey !== scopedThreadKey(rightPanelHostRef(ref))) {
+          if (reconciled !== state) set(reconciled);
           return;
         }
-        const next = automaticUpdate(state, refKey, (current) => {
-          const validIds = new Set(tabIds.map((tabId) => `browser:${tabId}`));
+        const next = updateThread(reconciled, refKey, (current) => {
           const kept = current.surfaces.filter(
             (surface) =>
               surface.kind !== "preview" ||

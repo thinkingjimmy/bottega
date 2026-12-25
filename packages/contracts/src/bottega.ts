@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, Bottega project move contracts, and Bottega in-place action card contracts.
  * [OUTPUT]: Snooze letters, shared message image stack settings and host contracts for Apps, project data, project move, in-place action cards, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, the remote control state of a computer, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
- * [POS]: Bottega contracts shared by the host, agents, and clients.
+ * [POS]: Bottega contracts and durable chat links shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -663,6 +663,33 @@ export const BOTTEGA_APP_TOOLS = {
 
 export const OpenArtifactId = Schema.String.check(Schema.isPattern(/^art_[0-9a-z]{10,40}$/));
 export const OpenArtifactTypeIdSchema = Schema.Literals(OPEN_ARTIFACT_TYPE_IDS);
+
+export const isOpenArtifactId = Schema.is(OpenArtifactId);
+const artifactHref = /^open-artifacts?:\/\/artifact\/([^/]+)$/;
+const legacyArtifactHref =
+  /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):([1-9]\d{0,4})\/a\/([^/?#]+)\/?(?:\?panel=export)?(?:#\S*)?$/;
+
+export function openArtifactHref(id: typeof OpenArtifactId.Type): string {
+  return `open-artifact://artifact/${id}`;
+}
+
+export function parseOpenArtifactHref(href: string): typeof OpenArtifactId.Type | null {
+  const id = artifactHref.exec(href)?.[1];
+  return isOpenArtifactId(id) ? id : null;
+}
+
+/** Only chat accepts historical loopback links. Never use their address to open the editor. */
+export function parseOpenArtifactLink(href: string): typeof OpenArtifactId.Type | null {
+  if (!href.startsWith("http:")) return parseOpenArtifactHref(href);
+  const match = legacyArtifactHref.exec(href);
+  return match && Number(match[1]) <= 65535 && isOpenArtifactId(match[2]) ? match[2] : null;
+}
+
+// A link can point to an authorized artifact without a visible card in this conversation.
+export const ARTIFACT_REFERENCE_PREFIX = "group-artifact-";
+export function artifactReferenceItemId(id: typeof OpenArtifactId.Type): TurnItemId {
+  return TurnItemId.make(`${ARTIFACT_REFERENCE_PREFIX}${id}`);
+}
 
 export const BOTTEGA_OPEN_ARTIFACT_TOOLS = {
   artifact: "bottega_open_artifact",

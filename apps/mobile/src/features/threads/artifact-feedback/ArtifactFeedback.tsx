@@ -1,11 +1,10 @@
 /**
  * [INPUT]: Verified feedback, its source artifact card and type, and the active environment.
- * [OUTPUT]: Native feedback notes, context controls, inline bubble links, and outlined timeline artifact cards that open on this device when the preview tunnel is available.
+ * [OUTPUT]: Native feedback notes, context controls, and links that share the chat artifact opener.
  * [POS]: Renders context inside user bubbles and matches desktop artifact cards in the mobile work log.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useNavigation } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   artifactFeedbackEntryText,
@@ -14,38 +13,18 @@ import {
   artifactFeedbackSelectionLabel,
   type ArtifactFeedbackPresentation,
 } from "@t3tools/client-runtime/user-message";
-import { AuthPreviewOperateScope, AuthTerminalOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { OpenArtifactTypeId } from "@t3tools/contracts/bottega";
-import * as Option from "effect/Option";
 import { useGT, useMessages } from "gt-react-native";
-import { use, useRef, useState, type ReactNode } from "react";
-import { Keyboard, Pressable, StyleSheet, View, type TextStyle } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, View, type TextStyle } from "react-native";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import * as Dialog from "../../../components/ui/Dialog";
 import { Menu } from "../../../components/ui/Menu";
 import { ResourceOpenButton } from "../../apps/ResourceOpenButton";
 import { tryCopyTextWithHaptic } from "../../../lib/copyTextWithHaptic";
-import { useEnvironmentServerConfig, useQuietThreadShell } from "../../../state/entities";
-import { previewEnvironment } from "../../../state/preview";
-import {
-  useEnvironmentScope,
-  useEnvironmentScopeDenied,
-  usePreparedConnection,
-} from "../../../state/session";
-import { useAtomCommand } from "../../../state/use-atom-command";
-import { useOpenLocalPreview } from "../../browser/useOpenLocalPreview";
-import { InspectorSheetContext } from "../../layout/workspace-inspector-sheet";
-import { ThreadInspectorNavigationContext } from "../thread-inspector-navigation";
-import {
-  artifactPreviewSessionKey,
-  openArtifactOnMobile,
-  resolveArtifactOpenStrategy,
-} from "../../apps/artifacts/artifactOpenMode.logic";
-// bottega: Open previously verified cards immediately.
-import { presentResolvedCard, recentCards } from "../../apps/artifacts/recentArtifactSessions";
-import { prewarmPreviewTunnel } from "../../apps/artifacts/previewTunnelBridge";
+import { useOpenArtifactCard } from "../../apps/artifacts/useOpenArtifactCard";
 
 type Selection = NonNullable<
   Extract<ArtifactFeedbackPresentation["entries"][number], { kind: "note" }>["selection"]
@@ -74,79 +53,14 @@ export function ArtifactPreviewLink(props: {
   readonly inMessage?: boolean;
 }) {
   const gt = useGT();
-  const navigation = useNavigation();
-  const openLocalPreview = useOpenLocalPreview();
-  const inInspector = use(ThreadInspectorNavigationContext) !== null;
-  const closeInspectorSheet = use(InspectorSheetContext);
-  const open = useAtomCommand(previewEnvironment.open, { reportFailure: false });
-  const resolveArtifact = useAtomCommand(previewEnvironment.resolveArtifact, {
-    reportFailure: false,
-  });
   const scope = props.source ? scopeThreadRef(props.environmentId, props.source.threadId) : null;
-  const sourceThread = useQuietThreadShell(scope);
-  const environmentId = scope?.environmentId ?? null;
-  const serverConfig = useEnvironmentServerConfig(environmentId);
-  const prepared = usePreparedConnection(environmentId);
-  const canOpen = useEnvironmentScope(environmentId, AuthPreviewOperateScope);
-  const hasTerminalOperateScope = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
-  const accessDenied = useEnvironmentScopeDenied(
-    props.inMessage ? environmentId : null,
-    AuthPreviewOperateScope,
-  );
-  const opening = useRef(false);
+  const { canOpen, accessDenied, openSource } = useOpenArtifactCard(scope);
   const icon: AppSymbolName = props.artifactType
     ? ARTIFACT_TYPE_SYMBOLS[props.artifactType]
     : props.inMessage
       ? "rectangle.3.group"
       : "cube";
   const label = gt`Open artifact ${{ title: props.title }}`;
-
-  const openSource = async (source: NonNullable<ArtifactFeedbackPresentation["sourceCard"]>) => {
-    if (opening.current) return;
-    opening.current = true;
-    const threadId =
-      (sourceThread?.lineage.sideChat ? sourceThread.lineage.parentThreadId : null) ??
-      source.threadId;
-    const strategy = resolveArtifactOpenStrategy({
-      serverConfig,
-      hasTerminalOperateScope,
-      hasTicketedAuth: Option.isNone(prepared) || prepared.value.httpAuthorization !== null,
-    });
-    if (strategy !== "streamed-browser") {
-      prewarmPreviewTunnel(props.environmentId);
-    }
-    const presentRoute = (present: () => void) =>
-      closeInspectorSheet ? closeInspectorSheet(present) : present();
-    const opened = await openArtifactOnMobile({
-      environmentId: props.environmentId,
-      panelThreadId: threadId,
-      source,
-      inInspector,
-      strategy,
-      // bottega: Resolve the host in parallel with a live local page.
-      recentCards,
-      resolveArtifact,
-      openPreview: open,
-      openLocalPreview,
-      // bottega: Reuse the retained editor after dismissing the inspector sheet.
-      openLocalPreviewFullScreen: (params) =>
-        presentRoute(() => {
-          const sessionKey = artifactPreviewSessionKey(params.environmentId, params.artifact);
-          if (presentResolvedCard(params.environmentId, params.artifact, params.url)) return;
-          navigation.navigate("ThreadLocalPreview", { ...params, sessionKey });
-        }),
-      openBrowserPreview: (params) =>
-        presentRoute(() => navigation.navigate("ThreadBrowserPreview", params)),
-      onBeforeNavigate: () => Keyboard.dismiss(),
-    }).catch(() => false);
-    opening.current = false;
-    if (!opened) {
-      Dialog.alert(
-        gt`Could not open the artifact`,
-        gt`The artifact may have been deleted or you may no longer have access.`,
-      );
-    }
-  };
 
   if (!props.inMessage) {
     const source = props.source;
@@ -155,7 +69,7 @@ export function ArtifactPreviewLink(props: {
         title={props.title}
         icon={icon}
         label={label}
-        onPress={source && canOpen ? () => void openSource(source) : undefined}
+        onPress={source && canOpen ? () => void openSource(source.itemId) : undefined}
       />
     );
   }
@@ -193,7 +107,7 @@ export function ArtifactPreviewLink(props: {
       accessibilityLabel={label}
       className="max-w-full flex-row items-center gap-1.5 active:opacity-70"
       style={styles.feedbackControl}
-      onPress={() => void openSource(source)}
+      onPress={() => void openSource(source.itemId)}
     >
       {content}
     </Pressable>

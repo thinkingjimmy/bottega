@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Visible turn items for a thread, message resolver, project App summaries (with Base catalog), side chat shells, and device service state.
- * [OUTPUT]: Deduplicated thread-associated Artifacts, verified Base tables, Side chats, active Devices, and capped Subagent rows for panel launchers.
+ * [OUTPUT]: Artifact link targets, deduplicated thread artifacts, verified Base tables, side chats, active devices, and capped subagent rows.
  * [POS]: Shared projection logic consumed by both PC RightPanelTabs and Mobile inspector launchers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,6 +9,7 @@ import type { ProjectId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSch
 import {
   BOTTEGA_BASE_APP_ID,
   BOTTEGA_BASE_TOOLS,
+  artifactReferenceItemId,
   type AppSummary,
   type OpenArtifactTypeId,
 } from "@t3tools/contracts/bottega";
@@ -198,6 +199,19 @@ export function indexKnownBaseTables(
     }
   }
   return byProject;
+}
+
+/** Reuse the card's session, including when the same link appears in several replies. */
+export function artifactLinkTarget(rows: ReadonlyArray<TurnItemRow>, artifactId: string) {
+  const card = rows.findLast(
+    ({ item }) => item.type === "system_notice" && item.openArtifactId === artifactId,
+  )?.item;
+  return {
+    threadId: card?.threadId,
+    itemId: card?.id ?? artifactReferenceItemId(artifactId),
+    title: card?.title,
+    type: card?.type === "system_notice" ? card.openArtifactType : undefined,
+  };
 }
 
 /**

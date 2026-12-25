@@ -1357,5 +1357,20 @@ describe("rightPanelStore", () => {
     } finally {
       unhost();
     }
+
+    // bottega: A fork can display the original conversation's editor without hosting it.
+    store.openBrowser(refA, "inherited", refB);
+    store.reconcileBrowserSurfaces(refB, ["inherited"]);
+    expect(selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA)?.id).toBe(
+      "browser:inherited",
+    );
+    store.reconcileBrowserSurfaces(refB, []);
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA),
+    ).toMatchObject({
+      isOpen: false,
+      activeSurfaceId: null,
+      surfaces: [],
+    });
   });
 });

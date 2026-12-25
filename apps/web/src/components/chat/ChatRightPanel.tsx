@@ -1,4 +1,6 @@
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+// bottega: An inherited artifact can be owned by a different conversation.
+import { useMergedGroupPreviewSessions } from "~/bottega/panel/multiColumnTargetSurface";
 import { previewRuntimeTabId } from "../../browser/previewRuntimeTabId";
 import { usePreviewPanelInlineSize } from "../../hooks/usePreviewPanelInlineSize";
 import { useThreadPreviewState } from "../../previewStateStore";
@@ -46,6 +48,12 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
     widthStorageKey,
   });
   const previewState = useThreadPreviewState(threadRef);
+  // bottega: Resolve each tab's title and icon from the session that renders its editor.
+  const previewSessions = useMergedGroupPreviewSessions(
+    threadRef,
+    tabs.surfaces,
+    previewState.sessions,
+  );
   const resolvePreviewRuntimeTabId = (tabId: string) =>
     previewRuntimeTabId(threadRef, previewState.serverEpoch, tabId);
   if (!sheet) {
@@ -55,7 +63,8 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
         mode="inline"
         maximized={maximized}
         inlineSize={inlineSize}
-        previewSessions={previewState.sessions}
+        // bottega: Include the original conversation's previews.
+        previewSessions={previewSessions}
         desktopByTabId={previewState.desktopByTabId}
         previewRuntimeTabId={resolvePreviewRuntimeTabId}
       />
@@ -72,7 +81,8 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
         mode="sheet"
         inlineSize={inlineSize}
         layoutControls={layoutControls}
-        previewSessions={previewState.sessions}
+        // bottega: Use the same sessions in the narrow layout.
+        previewSessions={previewSessions}
         desktopByTabId={previewState.desktopByTabId}
         previewRuntimeTabId={resolvePreviewRuntimeTabId}
       />
