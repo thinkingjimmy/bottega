@@ -4,6 +4,27 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-25 — v0.2.8
+
+- Use an action card in a reply to send a suggested follow-up in the current conversation or another one without copying the text.
+- When a card suggests starting a new conversation, you can edit the message and choose the model and permissions before you start.
+- In Space, open a project to see what you’ve made across computers or filter the view by device.
+- When a snoozed conversation returns and you reply, your postcard stays above your message with a Received stamp.
+  ![A blue Received stamp replaces the Got it button as the reply appears below the postcard.](/changelog/v0.2.8/postcard.gif)
+- When you view grouped conversations side by side, each column has its own details button and keyboard shortcuts act on the selected conversation.
+- In Thread details, check when a scheduled task runs next and use its ⋯ menu to run, pause or resume it.
+- In wide Markdown tables, a narrow first column stays in view as you scroll sideways.
+- Search matches in a conversation stay highlighted as you scroll.
+- Bottega recognizes HEIC photos as images even when another app labels them as generic files.
+- You can choose Claude Opus 5.6 and Sonnet 5.6 if your account has access.
+- On mobile, pull down on Chats to preview pinned items before opening the full list.
+- On iPhone and iPad, paste files copied from other apps directly into the message box.
+- On iPad, opening the side panel in different conversations no longer causes the app to close unexpectedly.
+- When you switch computers in Connect, your choice appears immediately and you can still control the first computer until the second takes over.
+- Agents keep working if the desktop app’s graphics process crashes repeatedly.
+- A failed background check for desktop updates no longer adds a red badge to the update button.
+- Before installing a downloaded update, the desktop app checks for a newer version and asks you to confirm again if it finds one.
+
 ## 2026-12-23 — v0.2.7
 
 - If the desktop app wouldn’t start after you updated from 0.2.5 to 0.2.6, install 0.2.7 to open your projects again.

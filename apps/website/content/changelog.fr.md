@@ -2,6 +2,27 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-25 — v0.2.8
+
+- Depuis une carte d’action dans une réponse, envoyez le message proposé à la conversation en cours ou à une autre sans avoir à le copier.
+- Si la carte propose de démarrer une conversation, vous pouvez modifier le message et choisir le modèle et les autorisations avant de commencer.
+- Dans Espace, ouvrez un projet pour voir les créations de tous vos ordinateurs ou les filtrer par appareil.
+- Quand une conversation reportée réapparaît et que vous y répondez, votre carte postale reste au-dessus de votre réponse avec le cachet « Reçu ».
+  ![Quand la réponse apparaît sous la carte postale, un cachet bleu « Reçu » remplace le bouton de confirmation.](/changelog/v0.2.8/postcard.gif)
+- Quand vous affichez les conversations d’un groupe côte à côte, chaque colonne a son bouton de détails et les raccourcis clavier s’appliquent à la conversation sélectionnée.
+- Dans Détails du fil, consultez la prochaine exécution d’une tâche planifiée et ouvrez son menu ⋯ pour la lancer, la suspendre ou la reprendre.
+- Si la première colonne d’un tableau Markdown est étroite, elle reste visible quand vous faites défiler le tableau horizontalement.
+- Les résultats de recherche restent surlignés quand vous faites défiler la conversation.
+- Bottega reconnaît les photos HEIC comme des images même si une autre application les classe comme des fichiers génériques.
+- Vous pouvez choisir Claude Opus 5.6 et Sonnet 5.6 si votre compte y donne accès.
+- Sur mobile, tirez la liste des discussions vers le bas pour voir les premiers éléments épinglés avant d’ouvrir la liste complète.
+- Sur iPhone et iPad, collez directement dans la zone de saisie les fichiers copiés depuis d’autres applications.
+- Sur iPad, l’application ne se ferme plus de façon inattendue quand vous ouvrez le panneau latéral dans différentes conversations.
+- Quand vous changez d’ordinateur, Connect affiche aussitôt votre choix et maintient le contrôle à distance du premier ordinateur jusqu’à son activation sur le second.
+- Les agents continuent de travailler même si le processus graphique de l’application de bureau s’arrête plusieurs fois.
+- Si la recherche de mises à jour en arrière-plan échoue, l’application de bureau n’affiche plus de pastille rouge sur le bouton de mise à jour.
+- Avant d’installer une mise à jour téléchargée, l’application de bureau recherche une version plus récente et vous redemande confirmation si elle en trouve une.
+
 ## 2026-12-23 — v0.2.7
 
 - Si l’application de bureau ne démarrait plus après le passage de la version 0.2.5 à la version 0.2.6, installez la version 0.2.7 pour rouvrir vos projets.

@@ -2,6 +2,27 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-25 — v0.2.8
+
+- Desde una tarjeta de acción en una respuesta, envía el mensaje sugerido a la conversación actual o a otra sin copiar el texto.
+- Si la tarjeta propone iniciar una conversación, puedes editar el mensaje y elegir el modelo y los permisos antes de empezar.
+- En Espacio, abre un proyecto para ver las creaciones de todos tus ordenadores o filtrarlas por dispositivo.
+- Cuando vuelves a una conversación que habías pospuesto y respondes, la postal queda encima de tu respuesta con el sello «Recibido».
+  ![Al aparecer la respuesta bajo la postal, un sello azul de «Recibido» sustituye al botón de confirmación.](/changelog/v0.2.8/postcard.gif)
+- Al ver varias conversaciones de un grupo en paralelo, cada columna tiene su propio botón de detalles y los atajos de teclado se aplican a la conversación seleccionada.
+- En Detalles del hilo, consulta la próxima ejecución de una tarea programada y usa el menú ⋯ para ejecutarla, pausarla o reanudarla.
+- Si la primera columna de una tabla ancha de Markdown es estrecha, seguirá visible al desplazarte en horizontal.
+- Los resultados de búsqueda siguen resaltados al desplazarte por la conversación.
+- Bottega reconoce las fotos HEIC como imágenes aunque otra aplicación las identifique como archivos genéricos.
+- Puedes elegir Claude Opus 5.6 y Sonnet 5.6 si tu cuenta tiene acceso.
+- En el móvil, desliza hacia abajo en Chats para previsualizar los elementos fijados antes de abrir la lista completa.
+- En el iPhone y el iPad, pega en el cuadro de mensaje los archivos que copies de otras aplicaciones.
+- Se ha corregido un fallo que podía cerrar la aplicación al abrir el panel lateral en distintas conversaciones del iPad.
+- Connect muestra al instante el cambio de ordenador y mantiene el control remoto en el anterior hasta que se activa en el nuevo.
+- Los agentes siguen trabajando aunque el proceso gráfico de la aplicación de escritorio falle varias veces.
+- Si falla la búsqueda de actualizaciones en segundo plano, la aplicación de escritorio ya no muestra un aviso rojo en el botón de actualización.
+- Antes de instalar una actualización descargada, la aplicación de escritorio busca una versión más reciente y vuelve a pedirte confirmación si la encuentra.
+
 ## 2026-12-23 — v0.2.7
 
 - Si la aplicación de escritorio dejó de abrirse al pasar de la versión 0.2.5 a la 0.2.6, instala la versión 0.2.7 para volver a abrir tus proyectos.
