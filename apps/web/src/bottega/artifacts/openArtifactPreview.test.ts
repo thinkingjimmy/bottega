@@ -10,9 +10,11 @@ import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSche
 import * as Effect from "effect/Effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import * as previewRuntime from "~/browser/previewRuntime";
 import { readThreadPreviewState } from "~/previewStateStore";
 import { hostRightPanel, selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
 import { previewEnvironment } from "~/state/preview";
+import { warmRemotePreviewTunnel } from "../space/warmRemotePreviewTunnel";
 
 import { openArtifactPreview } from "./openArtifactPreview";
 
@@ -75,6 +77,33 @@ describe("openArtifactPreview", () => {
     } finally {
       unhost();
       spy.mockRestore();
+    }
+  });
+
+  it("only warms the remote preview tunnel when canOpenDesignOverTunnel permits tunnelling", () => {
+    const envId = EnvironmentId.make("env-remote");
+    const warmTunnel = vi.fn(async () => {});
+    const originalWindow = globalThis.window;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: { desktopBridge: { preview: { warmTunnel } } },
+    });
+    const canTunnelSpy = vi.spyOn(previewRuntime, "canOpenDesignOverTunnel");
+    try {
+      canTunnelSpy.mockReturnValue(false);
+      warmRemotePreviewTunnel(envId);
+      expect(warmTunnel).not.toHaveBeenCalled();
+
+      canTunnelSpy.mockReturnValue(true);
+      warmRemotePreviewTunnel(envId);
+      expect(warmTunnel).toHaveBeenCalledTimes(1);
+      expect(warmTunnel).toHaveBeenCalledWith(envId);
+    } finally {
+      canTunnelSpy.mockRestore();
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: originalWindow,
+      });
     }
   });
 });

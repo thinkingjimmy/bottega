@@ -1419,7 +1419,7 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 - 手机最多保留两个最近使用的制品和一个电脑预加载的制品，按环境、会话、服务地址和内容版本隔离。紧凑布局的 `RecentArtifactHost` 保留全屏预览和工具栏，隐藏时暂停自动切换串流。Android 隐藏编辑器时释放共享代理，iOS 保留原位的 WKWebView 并暂停媒体。重新打开时，如果 React 未赶上下一个刷新周期，`ArtifactSurface` 可提前显示当前路由下仍挂载的同一版本。此时拦截触摸，等 React 提交后恢复交互。首帧后再更新最近记录。内存紧张时释放闲置页面。普通网页只保留分栏切换所需的短暂宽限期。
 - 桌面和 Web 在聊天中通过 `fromDesktop` 标记打开请求。Space 通过 `openArtifacts.activate` 登记当前可见的标签，切回已打开的制品时复用现有预览。主机仅在成功后发布资料库变更，并在当前进程记住最后一次桌面打开。具有预览和终端操作权限的客户端从 `openArtifacts.list` 的 `mobilePreview` 取得回环地址和仍在列表中的桌面打开记录。`contentAt` 独立于封面、打开时间和缩略图签名。
 - 手机回到前台后，在 Wi-Fi 或以太网上预加载桌面最近使用的一个制品，并为另外最多五个制品准备首屏预览和静态资源。托管 Shell 的 `bottegaPreload` 请求不更新 `openedAt`，不创建预览标签。真正打开时照常向主机登记。后台同步不得中断正在编辑的页面。
-- 服务端声明 `previewTunnelMux` 能力并提供 `/api/preview/tunnel/mux` 复用二进制帧通道（单条持久 WebSocket 承载多端口多路 TCP 流、原始 deflate 下行压缩、每流接收窗口流控），旧版服务端自动回退到逐连接 `/api/preview/tunnel`。手机端原生层同时提供环境级票据缓存与预热、主机回环预热以及按 `(environmentId, path)` 索引的跨端口磁盘缓存（缓存不可变的 `/_open-artifact/.../assets/*` 静态包与内容哈希入口包）。
+- 服务端声明 `previewTunnelMux` 能力并提供 `/api/preview/tunnel/mux` 复用二进制帧通道（单条持久 WebSocket 承载多端口多路 TCP 流、原始 deflate 双向压缩、每流接收窗口流控），旧版服务端自动回退到逐连接 `/api/preview/tunnel`。手机端原生层与桌面端 `LoopbackTunnel` 均接入该复用通道，提供环境级票据缓存、连接预热、路由切换/环境移除时立即失效并断开旧复用连接，以及按 `(environmentId, path)` 索引的跨端口磁盘缓存（缓存不可变的 `/_open-artifacts/.../assets/*` 静态包与内容哈希衍生包）；桌面端在远端端口通过 `MUX_OPEN_FLAG_ARTIFACT_SERVICE` 校验后还优先直供本机打包的同哈希静态包，并在 macOS 上先用进程内 `libproc` 校验本应用回环套接字再回退 `lsof`。Open Artifact 守护进程在受管模式下对已打开或热服务页面直接内联完整 `ShellBoot`、`artifacts.open` 一并返回摘要、`listArtifacts` 异步预热最近使用的服务型类型，受管类型服务空闲回收放宽至 120 分钟（且 `/__open-artifacts/health` 探针不重置空闲计时）。
 - Web 端使用画面流。
 - 本人反馈优先使用上游请求的 `userText` 和 `selectionSnapshot`。聊天显示和复制保留原话的换行和首行缩进。服务端把完整输入交给 agent，并在 `context.artifactFeedback` 保存发送时的标题、选区和原卡片引用。排队期间可取消反馈并从画布重新发送。后台任务结果显示「Sent by Bottega」。
 

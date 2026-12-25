@@ -1044,6 +1044,17 @@ export const DesktopPreviewTunnelAccessResolutionInputSchema = Schema.Struct({
   requestId: Schema.String,
   /** The environment's tunnel WebSocket URL with its ticket, or null when it cannot be reached. */
   url: Schema.NullOr(Schema.String),
+  // bottega: Carry ticket expiry and mux capability so Desktop caches tickets and uses `/api/preview/tunnel/mux`.
+  expiresAtMillis: Schema.optionalKey(Schema.Number),
+  muxSupported: Schema.optionalKey(Schema.Boolean),
+});
+
+// bottega: Pre-warm or invalidate main-process ticket cache and `/api/preview/tunnel/mux` socket for a remote environment.
+export const DesktopPreviewTunnelWarmInputSchema = Schema.Struct({
+  environmentId: EnvironmentId,
+});
+export const DesktopPreviewTunnelInvalidateInputSchema = Schema.Struct({
+  environmentId: EnvironmentId,
 });
 
 /** A loopback port of another environment, reachable on this machine's 127.0.0.1. */
@@ -1506,7 +1517,15 @@ export interface DesktopPreviewBridge {
   onTunnelAccessRequest: (
     listener: (request: DesktopPreviewTunnelAccessRequest) => void,
   ) => () => void;
-  resolveTunnelAccess: (requestId: string, url: string | null) => Promise<void>;
+  // bottega: Optional ticket expiry and mux capability metadata for main-process caching and multiplexing.
+  resolveTunnelAccess: (
+    requestId: string,
+    url: string | null,
+    options?: { readonly expiresAtMillis?: number; readonly muxSupported?: boolean },
+  ) => Promise<void>;
+  // bottega: Pre-warm or invalidate ticket cache and persistent `/api/preview/tunnel/mux` connection on route changes.
+  warmTunnel?: (environmentId: EnvironmentId) => Promise<void>;
+  invalidateTunnel?: (environmentId: EnvironmentId) => Promise<void>;
   /** Forwards an environment's loopback port to this machine until stopped or the app quits. */
   forwardPort: (environmentId: EnvironmentId, remotePort: number) => Promise<DesktopPortForward>;
   stopPortForward: (environmentId: EnvironmentId, remotePort: number) => Promise<void>;

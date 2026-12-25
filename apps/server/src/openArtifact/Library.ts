@@ -73,6 +73,7 @@ export const DaemonArtifactDeleteResponse = Schema.Struct({
 
 export const DaemonArtifactOpenResponse = Schema.Struct({
   view_url: Schema.String,
+  artifact: Schema.optionalKey(DaemonArtifactView),
 });
 
 export interface OpenArtifactThreadInfo {

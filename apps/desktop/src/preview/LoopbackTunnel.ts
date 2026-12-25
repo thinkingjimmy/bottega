@@ -28,8 +28,12 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Socket from "effect/socket/Socket";
 
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
-// bottega: Delegate single-retry 401 refresh logic to a Bottega helper.
+// bottega: Multiplexed preview tunnel transport, ticket cache, local asset cache, and fast macOS socket owner check.
 import { dialPreviewTunnelWithUnauthorizedRetry } from "../bottega/previewTunnelRetry.ts";
+import {
+  createBottegaPreviewTunnelSupport,
+  type ResolvedPreviewTunnelAccess,
+} from "../bottega/previewTunnelTransport.ts";
 import { PREVIEW_TUNNEL_ACCESS_REQUEST_CHANNEL } from "../ipc/channels.ts";
 
 const ACCESS_TIMEOUT = "15 seconds";
@@ -39,8 +43,7 @@ const CONNECT_TIMEOUT = "10 seconds";
 const OWNER_LOOKUP_TIMEOUT = "5 seconds";
 const EPHEMERAL_BIND_ATTEMPTS = 8;
 
-const REPLY_SUCCEEDED = 0;
-const REPLY_FAILURE = 1;
+// bottega: SOCKS5 success/failure replies moved to previewTunnelTransport.ts.
 const REPLY_NOT_ALLOWED = 2;
 const REPLY_COMMAND_NOT_SUPPORTED = 7;
 const REPLY_ADDRESS_NOT_SUPPORTED = 8;
@@ -314,7 +317,13 @@ export class LoopbackTunnel extends Context.Service<
     readonly resolveAccess: (input: {
       readonly requestId: string;
       readonly url: string | null;
+      // bottega: Optional ticket expiry and mux capability for main-process caching and multiplexing.
+      readonly expiresAtMillis?: number;
+      readonly muxSupported?: boolean;
     }) => Effect.Effect<void>;
+    // bottega: Pre-warm or invalidate ticket cache and persistent `/api/preview/tunnel/mux` connection on route changes.
+    readonly warm: (environmentId: string) => Effect.Effect<void>;
+    readonly invalidate: (environmentId: string) => Effect.Effect<void>;
     /** Listens on this machine's loopback, on the same port when it is free. */
     readonly forward: (input: {
       readonly environmentId: EnvironmentId;
@@ -356,22 +365,25 @@ const make = Effect.gen(function* () {
   const forwardListeners = new Set<
     (forwards: ReadonlyArray<DesktopPortForward>) => Effect.Effect<void>
   >();
-  const pending = new Map<string, Deferred.Deferred<string | null>>();
+  // bottega: Store full resolved access metadata (URL, expiry, mux capability) for main-process caching.
+  const pending = new Map<string, Deferred.Deferred<ResolvedPreviewTunnelAccess>>();
   const listenerPorts = new Map<string, number>();
   const routed = new WeakSet<Electron.Session>();
   let requestCount = 0;
 
   // The renderer owns environment credentials and the selected route, so it is asked per
   // connection; it decides how long a ticket is reused.
-  const requestAccess = Effect.fn("LoopbackTunnel.requestAccess")(function* (
+  // bottega: Raw IPC fetcher wrapped by Bottega's ticket cache and multiplexed tunnel support.
+  const requestAccessRaw = Effect.fn("LoopbackTunnel.requestAccess")(function* (
     environmentId: string,
     // bottega: Pass a rejected URL so the renderer refreshes its cached ticket instead of returning the same one.
     rejectedUrl?: string,
-  ) {
+  ): Effect.fn.Return<ResolvedPreviewTunnelAccess | null> {
     const window = yield* electronWindow.currentMainOrFirst;
     if (Option.isNone(window) || window.value.isDestroyed()) return null;
     const requestId = `preview-tunnel-${requestCount++}`;
-    const answer = yield* Deferred.make<string | null>();
+    // bottega: Await full tunnel access metadata from the renderer bridge.
+    const answer = yield* Deferred.make<ResolvedPreviewTunnelAccess>();
     pending.set(requestId, answer);
     window.value.webContents.send(PREVIEW_TUNNEL_ACCESS_REQUEST_CHANNEL, {
       requestId,
@@ -385,6 +397,12 @@ const make = Effect.gen(function* () {
       Effect.ensuring(Effect.sync(() => pending.delete(requestId))),
     );
   });
+  // bottega: Delegate ticket caching, persistent mux pooling, local asset caching, and macOS socket owner lookup to Bottega's transport module.
+  const bottegaTunnel = yield* createBottegaPreviewTunnelSupport({
+    listenerScope,
+    fetchAccess: requestAccessRaw,
+  });
+  const requestAccess = bottegaTunnel.requestAccess;
 
   /** What the command printed, or nothing when it could not run or took too long. */
   const commandOutput = (command: string, args: ReadonlyArray<string>) =>
@@ -409,6 +427,8 @@ const make = Effect.gen(function* () {
     client: ConnectionEnd,
     listener: ConnectionEnd,
   ) {
+    // bottega: Verify Electron's own sockets in-process via macOS libproc before falling back to lsof.
+    if (yield* bottegaTunnel.isOwnMacAppSocket(client, listener, userId)) return true;
     const sockets = yield* commandOutput("/usr/sbin/lsof", [
       "-nP",
       `-iTCP@${client.address}:${client.port}`,
@@ -448,21 +468,17 @@ const make = Effect.gen(function* () {
         const request = yield* readSocksRequest(pull, writer);
         if (request === undefined) return;
         if ("refusal" in request) return yield* writer.write(socksReply(request.refusal));
-        const tunnelUrl = yield* requestAccess(environmentId);
-        if (tunnelUrl === null) return yield* writer.write(socksReply(REPLY_FAILURE));
-        // bottega: Recover from an expired or rotated session ticket on HTTP 401.
-        const destination = yield* dialPreviewTunnelWithUnauthorizedRetry({
-          initialUrl: tunnelUrl,
-          dial: (url, onUnauthorized) =>
+        // bottega: Serve SOCKS5 preview traffic via persistent mux, local asset cache, or legacy fallback with recovery.
+        return yield* bottegaTunnel.serveSocks({
+          environmentId,
+          port: request.port,
+          isTunnelEndpoint,
+          pull,
+          writer,
+          dialLegacy: (url, onUnauthorized) =>
             dialDestination(url, request.port, undefined, onUnauthorized),
-          refreshUrl: (rejectedUrl) => requestAccess(environmentId, rejectedUrl),
+          pump,
         });
-        if (Option.isNone(destination)) return yield* writer.write(socksReply(REPLY_FAILURE));
-        yield* writer.write(socksReply(REPLY_SUCCEEDED));
-        return yield* Effect.raceFirst(
-          pump(pull, destination.value.writer.writeAll),
-          pump(destination.value.pull, writer.writeAll),
-        );
       },
       Effect.scoped,
       (effect) => Effect.ignoreCause(effect),
@@ -481,19 +497,17 @@ const make = Effect.gen(function* () {
         active++;
         yield* Effect.addFinalizer(() => Effect.sync(() => active--));
         if (!(yield* isOwnConnection())) return;
-        const tunnelUrl = yield* requestAccess(environmentId);
-        if (tunnelUrl === null) return;
-        // bottega: Recover from an expired or rotated session ticket on HTTP 401.
-        const destination = yield* dialPreviewTunnelWithUnauthorizedRetry({
-          initialUrl: tunnelUrl,
-          dial: (url, onUnauthorized) => dialDestination(url, port, undefined, onUnauthorized),
-          refreshUrl: (rejectedUrl) => requestAccess(environmentId, rejectedUrl),
+        // bottega: Carry forwarded TCP streams via persistent mux or legacy fallback with recovery.
+        return yield* bottegaTunnel.serveForward({
+          environmentId,
+          port,
+          isTunnelEndpoint,
+          pull,
+          writer,
+          dialLegacy: (url, onUnauthorized) =>
+            dialDestination(url, port, undefined, onUnauthorized),
+          pump,
         });
-        if (Option.isNone(destination)) return;
-        return yield* Effect.raceFirst(
-          pump(pull, destination.value.writer.writeAll),
-          pump(destination.value.pull, writer.writeAll),
-        );
       },
       Effect.scoped,
       (effect) => Effect.ignoreCause(effect),
@@ -718,14 +732,29 @@ const make = Effect.gen(function* () {
     else routed.delete(session);
   }, routing.withPermits(1));
 
-  const resolveAccess: LoopbackTunnel["Service"]["resolveAccess"] = ({ requestId, url }) => {
+  // bottega: Pre-warm or invalidate main-process ticket cache and persistent `/api/preview/tunnel/mux` socket.
+  const warm: LoopbackTunnel["Service"]["warm"] = bottegaTunnel.warm;
+  const invalidate: LoopbackTunnel["Service"]["invalidate"] = bottegaTunnel.invalidate;
+
+  // bottega: Forward optional ticket expiry and mux capability metadata to main-process access cache.
+  const resolveAccess: LoopbackTunnel["Service"]["resolveAccess"] = ({
+    requestId,
+    url,
+    expiresAtMillis,
+    muxSupported,
+  }) => {
     const answer = pending.get(requestId);
-    return answer ? Deferred.succeed(answer, url).pipe(Effect.asVoid) : Effect.void;
+    return answer
+      ? Deferred.succeed(answer, { url, expiresAtMillis, muxSupported }).pipe(Effect.asVoid)
+      : Effect.void;
   };
 
   return LoopbackTunnel.of({
     route,
     resolveAccess,
+    // bottega: Expose background pre-warm and route-change invalidation methods.
+    warm,
+    invalidate,
     forward,
     stopForward,
     forwards: Effect.sync(currentForwards),

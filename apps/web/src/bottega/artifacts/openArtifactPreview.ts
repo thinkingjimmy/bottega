@@ -21,6 +21,7 @@ import {
   useSpaceWorkbenchCardTarget,
   type SpaceWorkbenchCardTarget,
 } from "../space/spaceWorkbenchContext";
+import { warmRemotePreviewTunnel } from "../space/warmRemotePreviewTunnel";
 
 export function artifactPreviewRuntime(environmentId: EnvironmentId) {
   return canOpenDesignOverTunnel(environmentId) ? "desktop" : "server";
@@ -32,6 +33,7 @@ export async function openArtifactPreview(
   host = rightPanelHostRef(source),
   previewOwner = host.environmentId === source.environmentId ? host : source,
 ) {
+  warmRemotePreviewTunnel(source.environmentId);
   const result = await runAtomCommand(
     appAtomRegistry,
     previewEnvironment.open,
@@ -73,6 +75,7 @@ export function useOpenArtifact(thread: ScopedThreadRef | null, ownerId?: Thread
         : undefined;
     const source = inherited ?? thread;
     if (workbench && artifact) {
+      warmRemotePreviewTunnel(source.environmentId);
       // Space opens by ID, so check the source's current access before selecting a tab.
       const result = await runAtomCommand(
         appAtomRegistry,

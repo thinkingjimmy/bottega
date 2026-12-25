@@ -146,6 +146,9 @@ export const PREVIEW_OPEN_LINK_CHANNEL = "desktop:preview-open-link";
 export const PREVIEW_FIND_RESULT_CHANNEL = "desktop:preview-find-result";
 export const PREVIEW_TUNNEL_ACCESS_REQUEST_CHANNEL = "desktop:preview-tunnel-access-request";
 export const PREVIEW_TUNNEL_ACCESS_RESOLVE_CHANNEL = "desktop:preview-tunnel-access-resolve";
+// bottega: Pre-warm or invalidate ticket cache and persistent `/api/preview/tunnel/mux` connection for remote previews.
+export const PREVIEW_TUNNEL_WARM_CHANNEL = "desktop:preview-tunnel-warm";
+export const PREVIEW_TUNNEL_INVALIDATE_CHANNEL = "desktop:preview-tunnel-invalidate";
 export const PORT_FORWARD_START_CHANNEL = "desktop:port-forward-start";
 export const PORT_FORWARD_STOP_CHANNEL = "desktop:port-forward-stop";
 export const PORT_FORWARD_LIST_CHANNEL = "desktop:port-forward-list";

@@ -198,10 +198,12 @@
     "packages/client-runtime": {
       "includeEntryExports": true,
       // bottega: Keep the inherited iOS title-menu helper while Bottega sizes headers to its native iOS typography,
+      // keep inherited createPreviewTunnelUrlReader while web and mobile use createPreviewTunnelAccessReader,
       // and ignore knip 6.34 false positives on dual named+namespace re-export barrels.
       "ignoreIssues": {
         "src/mobileThreadTitle.ts": ["exports"],
         "src/state/environmentShells.ts": ["exports"],
+        "src/state/previewTunnel.ts": ["exports"],
         "src/state/pullRequestRefreshes.ts": ["exports"],
       },
     },
