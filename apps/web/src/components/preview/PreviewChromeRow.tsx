@@ -6,7 +6,8 @@
  */
 // bottega: Align the browser address bar with the shared Multi-column card subheader seam.
 import { MULTI_COLUMN_BROWSER_CHROME_CLASS } from "~/bottega/panel/insetPanelFrame";
-import { RefreshIcon } from "~/components/ui/refresh-icon";
+// bottega: Keep load feedback inside the address field.
+import { useBrowserLoadProgress } from "~/bottega/panel/useBrowserLoadProgress";
 import {
   ArrowLeft,
   ArrowRight,
@@ -36,6 +37,8 @@ import { preloadThreadPreviewMiniPlayer } from "./ThreadPreviewMiniPlayerHost";
 interface Props {
   url: string;
   loading: boolean;
+  // bottega: A failed request ends the loading state without completing the progress bar.
+  loadSucceeded: boolean;
   canGoBack: boolean;
   canGoForward: boolean;
   refreshDisabled: boolean;
@@ -67,6 +70,8 @@ const NOOP = () => {};
 export function PreviewChromeRow({
   url,
   loading,
+  // bottega: Pass the outcome through to the indicator.
+  loadSucceeded,
   canGoBack,
   canGoForward,
   refreshDisabled,
@@ -96,6 +101,8 @@ export function PreviewChromeRow({
   const ProfileIcon = profile?.incognito ? Glasses : UserRound;
   const [draft, setDraft] = useState(url);
   const [inputFocused, setInputFocused] = useState(false);
+  // bottega: Delay visual feedback without delaying the Stop action.
+  const load = useBrowserLoadProgress(loading, loadSucceeded, onStopLoading);
 
   const submit = (event?: FormEvent | KeyboardEvent) => {
     event?.preventDefault();
@@ -160,7 +167,8 @@ export function PreviewChromeRow({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  onClick={refreshDisabled ? NOOP : loading ? onStopLoading : onRefresh}
+                  // bottega: Cancel without filling the remaining part of the bar.
+                  onClick={refreshDisabled ? NOOP : loading ? load.stop : onRefresh}
                   disabled={refreshDisabled}
                   aria-label={
                     loading ? gt({ context: "stop loading the page" })`Stop` : gt`Refresh`
@@ -169,7 +177,8 @@ export function PreviewChromeRow({
                 />
               }
             >
-              <RefreshIcon refreshing={loading} />
+              {/* bottega: Show one moving indicator and a stationary Stop icon. */}
+              {load.icon}
             </TooltipTrigger>
             <TooltipPopup>
               {loading ? gt({ context: "stop loading the page" })`Stop` : gt`Refresh`}
@@ -264,6 +273,8 @@ export function PreviewChromeRow({
               </span>
             </InputGroupAddon>
           ) : null}
+          {/* bottega: Follow the address field's bottom edge, including when it resizes. */}
+          {load.progress}
         </InputGroup>
 
         {onPickElement ? (
@@ -347,12 +358,6 @@ export function PreviewChromeRow({
         ) : null}
         {trailingActions}
       </form>
-      <div
-        aria-hidden
-        data-loading={loading}
-        className="preview-loading-progress pointer-events-none absolute inset-x-2 bottom-0 z-10 h-0.5 origin-left rounded-r-full bg-primary"
-        style={{ boxShadow: "0 0 6px 1px var(--color-ring)" }}
-      />
     </div>
   );
 }

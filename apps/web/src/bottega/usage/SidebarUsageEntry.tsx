@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Connected environment usage limits, pending usage-access prompts, session permissions, client sidebarUsageStyle preference, and router navigation callback.
+ * [INPUT]: Environment usage limits, pending access prompts, session permissions, sidebarUsageStyle, shared sidebar progress ring, and navigation callback.
  * [OUTPUT]: SidebarUsageEntry (classic button, S2 agent usage rings with adaptive single-card or two-level cascade popover opening Level 2 on demand, and P2 pending-access flow opening UsageAccessDialog) and SidebarAgentRingGlyph.
  * [POS]: Sidebar footer usage shortcut mounted inside SidebarChromeFooter and previewed in SidebarPreviewStage.
  * [PROTOCOL]: Update this header when making changes.
@@ -13,6 +13,7 @@ import { part, plural, useGT, useMessages } from "gt-react";
 import { ArrowUpRightIcon, GaugeIcon, ChevronRightIcon } from "~/bottega/icons";
 import { memo, type ReactNode, useId, useRef, useState } from "react";
 
+import { SidebarProgressRing } from "~/bottega/sidebar/SidebarProgressRing";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
 import { providerClients } from "~/components/settings/providerDriverMeta";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
@@ -37,9 +38,6 @@ import {
   type SidebarUsageAgentEntry,
 } from "./sidebarUsageRings.logic";
 import { PoolWindowItem, usageBarToneClass, usageValueToneClass } from "./UsageSections";
-
-const RING_RADIUS = 8.45;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 function ringArcToneClass(tone: UsageRingTone): string {
   if (tone === "error") return "stroke-error";
@@ -84,8 +82,7 @@ export function SidebarAgentRingGlyph({
   readonly tone: UsageRingTone;
   readonly size?: "default" | "preview";
 }) {
-  const ratio = remainingPercent > 0 ? Math.max(0.04, Math.min(1, remainingPercent / 100)) : 0;
-  const dashOffset = RING_CIRCUMFERENCE * (1 - ratio);
+  const ratio = remainingPercent > 0 ? Math.max(0.04, remainingPercent / 100) : 0;
   const svgSizeClass = size === "preview" ? "size-4.5" : "size-5";
   const logoSizeClass = size === "preview" ? "size-2.25" : "size-2.5";
 
@@ -97,32 +94,7 @@ export function SidebarAgentRingGlyph({
         svgSizeClass,
       )}
     >
-      <svg aria-hidden="true" viewBox="0 0 20 20" className="size-full -rotate-90">
-        <circle
-          cx="10"
-          cy="10"
-          r={RING_RADIUS}
-          fill="none"
-          strokeWidth="1.5"
-          className="stroke-muted-foreground/20"
-        />
-        {ratio > 0 ? (
-          <circle
-            cx="10"
-            cy="10"
-            r={RING_RADIUS}
-            fill="none"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeDasharray={RING_CIRCUMFERENCE}
-            strokeDashoffset={dashOffset}
-            className={cn(
-              "transition-[stroke-dashoffset,stroke] duration-200",
-              ringArcToneClass(tone),
-            )}
-          />
-        ) : null}
-      </svg>
+      <SidebarProgressRing ratio={ratio} arcClassName={ringArcToneClass(tone)} />
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-center justify-center text-foreground/82 transition-colors group-hover/ring:text-foreground group-data-[active=true]/ring:text-foreground"
