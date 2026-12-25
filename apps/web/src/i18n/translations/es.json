@@ -179,6 +179,7 @@
   "014ce9d78c4cf59d": "Se conservó tu nombre. Guárdalo como una vista nueva o cancela.",
   "014f348c5f38b427": "Importar",
   "014fa4b777e09303": "Esperando",
+  "0156b82051c6bccf": "Sincronizado con el hilo vinculado",
   "015a485547489ae6": "Aún no hay mensajes",
   "01618595632ffaad": "Se agotó el tiempo de espera al abrir la página.",
   "016a8894ec3445da": "Desagrupar hilos",
@@ -354,6 +355,7 @@
   "031b07fed8a4c4a8": ["Saturación ", ["value"], "%"],
   "031b54ef6dc3ff28": "Tras la renovación",
   "031f46152ebac07b": ["Configurar capturas para ", ["desktop"]],
+  "03203c0086123245": "Este hilo se está moviendo a otro entorno.",
   "0325345a208bc875": "Activo",
   "03266c0790a8be16": ["Sesión iniciada en ", ["server"]],
   "032890dd9de2a6a3": [
@@ -1758,6 +1760,7 @@
     ]
   ],
   "10adc9b6e0f77f91": "volver a la ejecución",
+  "10b982064c92a130": "Espera a que termine el turno actual antes de cambiar de proveedor.",
   "10ca916def8211d4": "Introducir código",
   "10d51e27c7200d31": "Separar en otra ventana",
   "10da7d087cc8511f": "Cerrar",
@@ -3646,6 +3649,7 @@
   "23b1fad21c8fe444": ["Instalar para continuar en ", ["host"]],
   "23b31ad724242aba": "Falló el procesamiento del micrófono.",
   "23b8c1f7de1c0d65": "Abrir terminal",
+  "23b8c7adbc51ffc4": "Este hilo está archivado. Desarchívalo para cambiar su modelo.",
   "23b9335e655cc1be": "Desarchivar",
   "23bbde5000dbfcac": ["Capítulo ", ["number"]],
   "23bfb0517f7561f2": "Selecciona un entorno para ver y cambiar sus precios de modelos.",
@@ -7425,6 +7429,7 @@
   ],
   "460d93e9de86d29f": "Bottega no tiene permiso para acceder a este directorio.",
   "46119b67f9a0235a": ["Se reanuda ", ["time"]],
+  "4612c978d27335ef": "Vuelve a conectar este entorno o descarta el cambio de modelo pendiente antes de guardar.",
   "4614a422f1430cd7": "Nombre",
   "4616108b82f69568": "Rojo / verde (protanopía)",
   "46184b754fe5b194": "Mantiene actualizada la rama predeterminada cuando el checkout no tiene cambios ni commits locales. Los proyectos pueden anularlo.",
@@ -8544,6 +8549,7 @@
   "50202720d8a9c7b6": "Clonar desde una URL remota",
   "5021defe00a6ff4a": "Redirigir con el mensaje",
   "5022f68899d7f68b": "Buscar modelos de voz",
+  "5026aea5407fa77b": "Esta tarea está vinculada a un hilo existente. Cambiar el modelo o las opciones aquí actualiza ese hilo al guardar, y los cambios de modelo hechos en el hilo aparecen aquí.",
   "50297ccf1fb32511": [
     "Abre los ajustes de conexión en ",
     ["device"],
@@ -10581,6 +10587,7 @@
   "642ecfa8af2c8496": "Importar hilos y empezar",
   "64317b1e5d13a0e1": "Esperando inicio de sesión con ChatGPT…",
   "6437de1d2ec3e1ec": "Responder",
+  "643a8c5c2f19589c": "Este hilo se movió a otro entorno.",
   "643c9b87c32198a6": "El agente tiene el control",
   "643ce90b70e3e880": "Worktrees",
   "643f82a656804ba7": [
@@ -11088,6 +11095,7 @@
   "68f5659ea150ca22": "Borrar color",
   "68fe54fc4a6d82fb": "Tokens procesados por hora",
   "6900646e2c16c389": "No se encontró ningún equipo en el que desactivar el control remoto. Inténtalo de nuevo en un momento.",
+  "6909eae3bc22aad7": "El hilo vinculado ya no existe.",
   "690ededdfdb226e2": "Ordenar",
   "6914a3bab90407f8": "Eliminar el modelo de sincronización de palabras",
   "69154433587763c0": "No hay acciones que coincidan.",
@@ -11172,6 +11180,11 @@
         "other": [["count"], " agentes más requieren permiso"]
       }
     ]
+  ],
+  "69917cb478120319": [
+    "Esta tarea está vinculada a «",
+    ["threadTitle"],
+    "». Cambiar el modelo o las opciones aquí actualiza ese hilo al guardar, y los cambios de modelo hechos en el hilo aparecen aquí."
   ],
   "69977e7278a417ed": [
     "Esta acción hará push de los commits locales y creará una ",
@@ -12201,6 +12214,7 @@
   ],
   "71bd2e95345758b0": "Revisores",
   "71c234bec79ffadf": "Sincronización de palabras",
+  "71c60549de0e9b67": "No tienes permiso para cambiar el modelo de este hilo.",
   "71cf062a5e649411": [
     "Los scripts del proyecto y la sincronización automática quedan desactivados hasta aprobarlos en ",
     ["target"],
@@ -14647,6 +14661,7 @@
       }
     ]
   ],
+  "881c473e60af8996": "No se pudo guardar el cambio de modelo",
   "882a7614e3caa566": "Vincular a este hilo",
   "882fd25f90c63141": [
     [
@@ -16053,6 +16068,7 @@
   "962483046611ce1f": [["terminalLabel"], " líneas ", ["lineStart"], "–", ["lineEnd"]],
   "9627c2f743ec7576": "Pedir al agente que lo instale",
   "962a7e8880b61bed": "Proyecto",
+  "962bf2f402f20973": "Cargando el modelo actual del hilo vinculado…",
   "962f37a526531b9b": "No se pudo guardar el tema.",
   "96388ceceabd5de6": "Iniciar Espacio",
   "96395d3d2ab935a5": "Asistente local de retransmisión listo",
@@ -16579,6 +16595,7 @@
   "9c29ef19c4e54e24": "No se pudieron leer los datos de la imagen.",
   "9c3335ce1b33fac4": "No se pudo regenerar el título del hilo",
   "9c44d877725e13a7": "Conéctate a tu servidor desde el teléfono o la tableta.",
+  "9c4dffeb7fecbf6d": "Actualiza este entorno para cambiar aquí el modelo de un hilo vinculado.",
   "9c5012ffad51f359": "No hay pull requests",
   "9c53bd6985434b6b": "Compilar",
   "9c594de9729244af": "Se encontraron elementos no compatibles",
@@ -18938,6 +18955,7 @@
   "b1343b62b1b140cc": "No se puede acceder a este sitio",
   "b14f3ea04823081f": "ahora mismo",
   "b14f48b2a3dd0f3c": "El host rechazó esta acción. Abre los detalles e inténtalo de nuevo.",
+  "b1525f79c18d56b4": "Descartar cambio de modelo",
   "b153ba11b13829e6": [
     "Aprueba este dispositivo en ",
     ["host"],
@@ -19960,6 +19978,7 @@
   "baafd874834e2074": "Ir a la decisión",
   "bab76e798ed2c746": "Ninguna máquina puede leer todos los hilos adjuntos. Elige una máquina en el cuadro de mensaje o quita los hilos.",
   "bab82f0afb2e27af": "Permite el acceso al uso para mostrar los límites de este agente.",
+  "bacf1b51fbff65ed": "Acerca de la sincronización del modelo con el hilo vinculado",
   "bad68bbf931b6998": [
     "Este entorno ejecuta un servidor antiguo que no puede instalar ni iniciar sesión en ",
     ["agent"],
@@ -22009,6 +22028,7 @@
   "ce0cbeabf2f6e711": "Aún no hay nada en el stash.",
   "ce10c93218c1a0df": "Tiñe un grupo de hilos y sus hilos con el color del icono del grupo.",
   "ce132eee1777710a": "Controller only",
+  "ce1514960b31ffb4": "Este hilo es de solo lectura y no se puede cambiar su modelo.",
   "ce1b005dfc83db03": "A una hora",
   "ce1beeedeb1b46a6": "La ruta del tema sale del paquete de la extensión.",
   "ce1c7cc8780d4a14": "No se pudieron detectar hosts SSH.",
@@ -22092,6 +22112,7 @@
   "cebc83d08a9ca1ac": "La salida ya no está disponible.",
   "cec2f9982f6e7872": "Por proveedor",
   "cec688ac57007db4": ["Abrir ", ["site"]],
+  "cecb3bdc1b4c4721": "No se pudo cambiar de proveedor",
   "ced6b5dc74e91b82": "El relay devolvió el estado de otro entorno.",
   "cedbce06121a1d2f": [
     "Consulta las cuotas desde un punto de conexión en ",

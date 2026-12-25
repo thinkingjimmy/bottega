@@ -179,6 +179,7 @@
   "014ce9d78c4cf59d": "Ditt namn har behållits. Spara det som en ny vy eller avbryt.",
   "014f348c5f38b427": "Importera",
   "014fa4b777e09303": "Väntar",
+  "0156b82051c6bccf": "Synkroniserad med länkad tråd",
   "015a485547489ae6": "Inga meddelanden än",
   "01618595632ffaad": "Det tog för lång tid att öppna sidan.",
   "016a8894ec3445da": "Dela upp gruppen",
@@ -354,6 +355,7 @@
   "031b07fed8a4c4a8": ["Mättnad ", ["value"], " %"],
   "031b54ef6dc3ff28": "Efter förnyelse",
   "031f46152ebac07b": ["Konfigurera ögonblicksbilder för ", ["desktop"]],
+  "03203c0086123245": "Den här tråden flyttas till en annan miljö.",
   "0325345a208bc875": "Aktiv",
   "03266c0790a8be16": ["Inloggad på ", ["server"]],
   "032890dd9de2a6a3": [
@@ -1744,6 +1746,7 @@
     ]
   ],
   "10adc9b6e0f77f91": "tillbaka till körningen",
+  "10b982064c92a130": "Vänta tills den pågående omgången är klar innan du byter leverantör.",
   "10ca916def8211d4": "Ange kod",
   "10d51e27c7200d31": "Bryt ut till separat fönster",
   "10da7d087cc8511f": "Stäng",
@@ -3627,6 +3630,7 @@
   "23b1fad21c8fe444": ["Installera för att fortsätta på ", ["host"]],
   "23b31ad724242aba": "Mikrofonbearbetningen misslyckades.",
   "23b8c1f7de1c0d65": "Öppna terminal",
+  "23b8c7adbc51ffc4": "Den här tråden är arkiverad. Avarkivera den för att ändra dess modell.",
   "23b9335e655cc1be": "Avarkivera",
   "23bbde5000dbfcac": ["Kapitel ", ["number"]],
   "23bfb0517f7561f2": "Välj en miljö för att se och ändra dess modellpriser.",
@@ -7371,6 +7375,7 @@
   ],
   "460d93e9de86d29f": "Bottega har inte behörighet att komma åt den här katalogen.",
   "46119b67f9a0235a": ["Återupptas ", ["time"]],
+  "4612c978d27335ef": "Återanslut den här miljön eller ignorera den väntande modelländringen innan du sparar.",
   "4614a422f1430cd7": "Namn",
   "4616108b82f69568": "Röd/grön (protanopi)",
   "46184b754fe5b194": "Håller standardgrenen aktuell när utcheckningen inte har några lokala ändringar eller commits. Projekt kan åsidosätta det.",
@@ -8490,6 +8495,7 @@
   "50202720d8a9c7b6": "Klona från en fjärr-URL",
   "5021defe00a6ff4a": "Styr om med meddelande",
   "5022f68899d7f68b": "Sök talmodeller",
+  "5026aea5407fa77b": "Den här uppgiften är länkad till en befintlig tråd. Om du ändrar modell eller alternativ här uppdateras den tråden när du sparar, och modelländringar i tråden visas här.",
   "50297ccf1fb32511": [
     "Öppna anslutningsinställningarna på ",
     ["device"],
@@ -10508,6 +10514,7 @@
   "642ecfa8af2c8496": "Importera trådar och starta",
   "64317b1e5d13a0e1": "Väntar på ChatGPT-inloggning…",
   "6437de1d2ec3e1ec": "Svar",
+  "643a8c5c2f19589c": "Den här tråden har flyttats till en annan miljö.",
   "643c9b87c32198a6": "Agenten har kontrollen",
   "643ce90b70e3e880": "Worktrees",
   "643f82a656804ba7": [
@@ -11015,6 +11022,7 @@
   "68f5659ea150ca22": "Rensa färg",
   "68fe54fc4a6d82fb": "Bearbetade token per timme",
   "6900646e2c16c389": "Ingen dator där fjärrstyrningen kan stängas av hittades. Försök igen om en stund.",
+  "6909eae3bc22aad7": "Den länkade tråden finns inte längre.",
   "690ededdfdb226e2": "Sortera",
   "6914a3bab90407f8": "Ta bort modellen för ordsynkronisering",
   "69154433587763c0": "Inga matchande åtgärder.",
@@ -11093,6 +11101,11 @@
         "other": [["count"], " till agenter kräver tillstånd"]
       }
     ]
+  ],
+  "69917cb478120319": [
+    "Den här uppgiften är länkad till ”",
+    ["threadTitle"],
+    "”. Om du ändrar modell eller alternativ här uppdateras den tråden när du sparar, och modelländringar i tråden visas här."
   ],
   "69977e7278a417ed": [
     "Den här åtgärden pushar lokala commits och skapar en ",
@@ -12116,6 +12129,7 @@
   ],
   "71bd2e95345758b0": "Granskare",
   "71c234bec79ffadf": "Ordsynkronisering",
+  "71c60549de0e9b67": "Du har inte behörighet att ändra den här trådens modell.",
   "71cf062a5e649411": [
     "Projektskript och auto-pull förblir avstängda tills de godkänns på ",
     ["target"],
@@ -14537,6 +14551,7 @@
       }
     ]
   ],
+  "881c473e60af8996": "Kunde inte spara modelländringen",
   "882a7614e3caa566": "Länka till den här tråden",
   "882fd25f90c63141": [
     [
@@ -15935,6 +15950,7 @@
   "962483046611ce1f": [["terminalLabel"], " rader ", ["lineStart"], "–", ["lineEnd"]],
   "9627c2f743ec7576": "Be agenten installera",
   "962a7e8880b61bed": "Projekt",
+  "962bf2f402f20973": "Läser in den länkade trådens aktuella modell…",
   "962f37a526531b9b": "Kunde inte spara temat.",
   "96388ceceabd5de6": "Starta Space",
   "96395d3d2ab935a5": "Lokal relähjälpare klar",
@@ -16453,6 +16469,7 @@
   "9c29ef19c4e54e24": "Kunde inte läsa bilddata.",
   "9c3335ce1b33fac4": "Det gick inte att generera om trådens titel",
   "9c44d877725e13a7": "Anslut till din server från din telefon eller surfplatta.",
+  "9c4dffeb7fecbf6d": "Uppdatera den här miljön för att kunna ändra en länkad tråds modell här.",
   "9c5012ffad51f359": "Inga pull requests",
   "9c53bd6985434b6b": "Bygg",
   "9c594de9729244af": "Objekt som inte stöds hittades",
@@ -18790,6 +18807,7 @@
   "b1343b62b1b140cc": "Den här webbplatsen kan inte nås",
   "b14f3ea04823081f": "nyss",
   "b14f48b2a3dd0f3c": "Värden avvisade åtgärden. Öppna detaljer och försök igen.",
+  "b1525f79c18d56b4": "Ignorera modelländring",
   "b153ba11b13829e6": [
     "Godkänn den här enheten på ",
     ["host"],
@@ -19812,6 +19830,7 @@
   "baafd874834e2074": "Gå till beslutet",
   "bab76e798ed2c746": "Ingen dator kan läsa alla bifogade trådar. Välj en dator i inmatningsfältet eller ta bort trådarna.",
   "bab82f0afb2e27af": "Tillåt användningsåtkomst för att visa den här agentens gränser.",
+  "bacf1b51fbff65ed": "Om modellsynkronisering med länkad tråd",
   "bad68bbf931b6998": [
     "Denna miljö kör en äldre server som inte kan installera eller logga in i ",
     ["agent"],
@@ -21856,6 +21875,7 @@
   "ce0cbeabf2f6e711": "Inget undanlagt än.",
   "ce10c93218c1a0df": "Tonar en trådgrupp och dess trådar med gruppikonens färg.",
   "ce132eee1777710a": "Controller only",
+  "ce1514960b31ffb4": "Den här tråden är skrivskyddad och dess modell kan inte ändras.",
   "ce1b005dfc83db03": "Vid en tid",
   "ce1beeedeb1b46a6": "Temasökvägen går utanför tilläggspaketet.",
   "ce1c7cc8780d4a14": "Det gick inte att hitta SSH-värdar.",
@@ -21935,6 +21955,7 @@
   "cebc83d08a9ca1ac": "Utdata är inte längre tillgängliga.",
   "cec2f9982f6e7872": "Per leverantör",
   "cec688ac57007db4": ["Öppna ", ["site"]],
+  "cecb3bdc1b4c4721": "Kunde inte byta leverantör",
   "ced6b5dc74e91b82": "Reläet returnerade status för en annan miljö.",
   "cedbce06121a1d2f": [
     "Hämta kvoter från en slutpunkt på ",

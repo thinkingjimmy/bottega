@@ -40,7 +40,6 @@ import type {
   OrchestrationV2ThreadLaunchWorkspaceStrategy,
   OrchestrationV2ThreadReference,
 } from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   type ScheduledTask,
   type ScheduledTaskThreadMode,
@@ -97,7 +96,6 @@ import {
 } from "gt-react";
 
 import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
-import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
 import { providerInstanceEntriesFor } from "../../providerInstances";
 import { usePrimaryCloudLinkState } from "../../cloud/cloudLinkState";
 import { requestConfirmDialog } from "../../confirmDialog";
@@ -113,8 +111,8 @@ import {
 import {
   useDestinationThreadShells,
   useProjects,
+  useQuietThreadShell,
   useQuietThreadShellSelector,
-  useThreadModelSelection,
 } from "../../state/entities";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { linkedThreadRouteParams } from "../../linkedThreadSurface";
@@ -126,6 +124,13 @@ import { environmentAtomList, environmentIdsKey } from "../../state/environmentA
 import { usePaginatedBranches, useThreadSearch } from "../../state/queries";
 import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
 import { providersIgnoringCheckedAtAtom, serverEnvironment } from "../../state/server";
+// bottega: Allow editing and bidirectionally syncing a bound thread's model from the scheduled task editor.
+import type { BoundThreadModelOverride } from "@t3tools/client-runtime/bottega/scheduled-task-bound-model";
+import {
+  prepareWebBoundThreadModelSave,
+  ScheduledTaskModelControl,
+  useScheduledTaskBoundModelState,
+} from "../../bottega/settings/ScheduledTaskBoundModelControl";
 import { threadFamilies } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { WorktreeBaseBranchPicker } from "../WorktreeBaseBranchPicker";
@@ -163,9 +168,6 @@ import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuSeparator } from "../ui/men
 import { ToggleGroup, Toggle } from "../ui/toggle-group";
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from "../ui/empty";
 import { Skeleton } from "../ui/skeleton";
-import { ProviderModelPicker } from "../chat/ProviderModelPicker";
-import { TraitsPicker } from "../chat/TraitsPicker";
-import { createModelSelection } from "@t3tools/shared/model";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
@@ -193,12 +195,7 @@ import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { useSearchableSetting } from "./settingsSearch";
-import {
-  SettingsPageContainer,
-  SettingsRow,
-  SettingsSection,
-  SETTINGS_PICKER_TRIGGER_CLASSNAME,
-} from "./settingsLayout";
+import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -1530,6 +1527,16 @@ const THREAD_MODE_LABELS: Record<ScheduledTaskThreadMode, string> = {
   fresh_session: msg("One thread, fresh session each run"),
 };
 
+function useScheduledTaskThread(environmentId: EnvironmentId, threadId: ThreadId | null) {
+  const ref = threadId === null ? null : scopeThreadRef(environmentId, threadId);
+  const shell = useQuietThreadShell(ref);
+  // The shell can omit older settled threads; their family read still carries the row.
+  const family = useEnvironmentQuery(
+    ref !== null && shell === null ? threadFamilies.familyAtom(environmentId, ref.threadId) : null,
+  );
+  return shell ?? family.data?.threads.find((row) => row.id === threadId) ?? null;
+}
+
 function useScheduledTaskThreadTitle(
   environmentId: EnvironmentId,
   threadId: ThreadId | null,
@@ -1742,6 +1749,10 @@ function ScheduledTaskEditorForm({
   const upsertTask = useAtomCommand(serverEnvironment.upsertScheduledTask, {
     label: "scheduled task upsert",
   });
+  // bottega: Tracks pending explicit model edits for a bound thread until Save.
+  const [boundModelOverride, setBoundModelOverride] = useState<BoundThreadModelOverride | null>(
+    null,
+  );
   const managedPolicy = useManagedPolicy(environmentId);
   const webhookDenial = managedCapabilityDenial(managedPolicy, "webhookTasks", messages);
   const [draft, setDraft] = useState<DraftState>(() =>
@@ -1793,32 +1804,28 @@ function ScheduledTaskEditorForm({
     selectedProject?.id ?? null,
   );
 
-  const firstInstance = instanceEntries[0];
   const draftSelection = draft.modelSelection;
   const activeSelection =
     draftSelection &&
     instanceEntries.some((entry) => entry.instanceId === draftSelection.instanceId && entry.enabled)
       ? draftSelection
       : scheduledTaskDefaultModel({ settings, providers, managedPolicy }, selectedProject ?? null);
-  const activeInstanceId =
-    activeSelection?.instanceId ?? firstInstance?.instanceId ?? ("" as ProviderInstanceId);
-  const activeModel = activeSelection?.model ?? "";
-  const boundModelSelection = useThreadModelSelection(
-    draft.threadId ? scopeThreadRef(environmentId, draft.threadId as ThreadId) : null,
-  );
-  // Bound runs use the thread's current model, so the locked picker shows that one.
-  const shownSelection = draft.threadId
-    ? boundModelSelection
-    : { instanceId: activeInstanceId, model: activeModel };
-  const shownInstanceId = shownSelection?.instanceId ?? activeInstanceId;
-  const shownModel = shownSelection?.model ?? "";
-  const activeEntry = instanceEntries.find((entry) => entry.instanceId === activeInstanceId);
-  const modelOptionsByInstance = getCustomModelOptionsByInstance(
-    settings,
+  const boundThreadId = draft.threadId ? (draft.threadId as ThreadId) : null;
+  const boundThread = useScheduledTaskThread(environmentId, boundThreadId);
+  // bottega: Resolve editable bound-thread model state and cross-provider constraints.
+  const boundModelState = useScheduledTaskBoundModelState({
+    environmentId,
+    boundThreadId,
+    boundThread,
+    threadMode: draft.threadMode,
+    override: boundModelOverride,
+    unboundSelection: activeSelection,
+    connected,
+    canOperate,
+    supportsBoundModelSync:
+      environment?.serverConfig?.environment.capabilities.scheduledTaskBoundModelSync === true,
     providers,
-    shownInstanceId,
-    shownModel,
-  );
+  });
 
   const reportFailure = (title: string, error: unknown) => {
     toastManager.add(
@@ -1844,7 +1851,20 @@ function ScheduledTaskEditorForm({
       automaticBaseRefLoading
     )
       return;
-    const selection = activeSelection;
+    // bottega: Prepare bound-thread model sync, blocking save if a pending edit can no longer apply.
+    const preparedModelSave = prepareWebBoundThreadModelSave({
+      environmentId,
+      boundThreadId,
+      boundThread,
+      boundModelState,
+      boundModelOverride,
+      activeSelection,
+    });
+    if (preparedModelSave.blockedReason !== null) {
+      reportFailure(gt`Could not save model change`, preparedModelSave.blockedReason);
+      return;
+    }
+    const { selection, syncBoundThreadModel, onSaved: onBoundModelSaved } = preparedModelSave;
     if (
       !draft.title.trim() ||
       !draft.prompt.trim() ||
@@ -1926,6 +1946,8 @@ function ScheduledTaskEditorForm({
       ...(draft.sendMode === (task?.sendMode ?? "queue") ? {} : { sendMode: draft.sendMode }),
       workspaceStrategy,
       modelSelection: selection,
+      // bottega: Sync bound thread's model only when explicitly modified in this editor session.
+      ...(syncBoundThreadModel ? { syncBoundThreadModel: true } : {}),
       // Tasks have no mode picker; a mode above the administrator's ceiling would fail every run.
       runtimeMode:
         clampManagedRuntimeMode(environment?.serverConfig?.managedPolicy, draft.runtimeMode) ??
@@ -1938,14 +1960,17 @@ function ScheduledTaskEditorForm({
     submissionPending.current = true;
     setSaving(true);
     const result = await upsertTask({ environmentId, input });
-    setSaving(false);
     if (result._tag === "Failure") {
+      setSaving(false);
       submissionPending.current = false;
       if (!isAtomCommandInterrupted(result)) {
         reportFailure(gt`Could not save scheduled task`, squashAtomCommandFailure(result));
       }
       return;
     }
+    // bottega: Release any matching composer draft pick without touching unrelated drafts or newer picks.
+    onBoundModelSaved();
+    setSaving(false);
     onClose();
   };
 
@@ -1977,6 +2002,8 @@ function ScheduledTaskEditorForm({
                 const next = connectedEnvironments.find((entry) => entry.environmentId === id);
                 if (!next) return;
                 setEnvironmentId(next.environmentId);
+                // bottega: Drop pending bound-thread model overrides when switching environments.
+                setBoundModelOverride(null);
                 setDraft((current) => ({
                   ...unbindDraftFromThread(current),
                   projectId: defaultScheduledTaskProjectId(projectsOn(next.environmentId), scope),
@@ -2063,14 +2090,21 @@ function ScheduledTaskEditorForm({
             threadMode={draft.threadMode}
             // Without thread modes there is no way back to a new thread each run, so stay read-only.
             disabled={saving || !connected || !offersThreadModes}
-            onSelect={(threadId) => setDraft((current) => ({ ...current, threadId }))}
+            onSelect={(threadId) => {
+              // bottega: Reset any pending bound model edit when switching the destination thread.
+              setBoundModelOverride(null);
+              setDraft((current) => ({ ...current, threadId }));
+            }}
             onThreadModeChange={
               offersThreadModes
-                ? (threadMode) =>
+                ? (threadMode) => {
+                    // bottega: Clear pending bound model overrides when unbinding back to new threads.
+                    if (threadMode === "new_thread") setBoundModelOverride(null);
                     setDraft((current) => ({
                       ...(threadMode === "new_thread" ? unbindDraftFromThread(current) : current),
                       threadMode,
-                    }))
+                    }));
+                  }
                 : undefined
             }
           />
@@ -2114,9 +2148,12 @@ function ScheduledTaskEditorForm({
             <Field label={gt`Project`} htmlFor="scheduled-task-project">
               <Select
                 value={selectedProjectId}
-                onValueChange={(projectId) =>
-                  setDraft((current) => changeDraftProject(current, projectId ?? "", task))
-                }
+                onValueChange={(projectId) => {
+                  const nextProjectId = projectId ?? "";
+                  // bottega: Clear pending bound model overrides when project changes may rebind/unbind the thread.
+                  if (nextProjectId !== selectedProjectId) setBoundModelOverride(null);
+                  setDraft((current) => changeDraftProject(current, nextProjectId, task));
+                }}
               >
                 <SelectTrigger size="sm" id="scheduled-task-project">
                   <SelectValue
@@ -2227,46 +2264,24 @@ function ScheduledTaskEditorForm({
           </Field>
 
           <Field label={gt`Model`}>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ProviderModelPicker
-                environmentId={environmentId}
-                // The saved selection only seeds new threads; bound runs ignore it.
-                disabled={saving || !connected || draft.threadId !== ""}
-                activeInstanceId={shownInstanceId}
-                model={shownModel}
-                lockedProvider={null}
-                instanceEntries={instanceEntries}
-                modelOptionsByInstance={modelOptionsByInstance}
-                isComposerOwned={false}
-                triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
-                onInstanceModelChange={(instanceId, model) => {
-                  if (instanceId === activeSelection?.instanceId && model === activeSelection.model)
-                    return;
-                  setDraft((current) => ({
-                    ...current,
-                    modelSelection: createModelSelection(instanceId, model),
-                  }));
-                }}
-              />
-              {!draft.threadId && activeSelection && activeEntry ? (
-                <TraitsPicker
-                  provider={activeEntry.driverKind}
-                  models={activeEntry.models}
-                  model={activeModel}
-                  modelOptions={activeSelection.options ?? []}
-                  allowPromptInjectedEffort={false}
-                  includePlanAgent={selectsPlanAgent(activeSelection.options)}
-                  disabled={saving || !connected}
-                  triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
-                  onModelOptionsChange={(options) =>
-                    setDraft((current) => ({
-                      ...current,
-                      modelSelection: createModelSelection(activeInstanceId, activeModel, options),
-                    }))
-                  }
-                />
-              ) : null}
-            </div>
+            {/* bottega: Unlock bound-thread model & traits pickers with bidirectional sync and Info popover. */}
+            <ScheduledTaskModelControl
+              environmentId={environmentId}
+              projectId={selectedProject?.id ?? null}
+              workspaceCwd={boundThread?.worktreePath ?? selectedProject?.workspaceRoot ?? null}
+              settings={settings}
+              providers={providers}
+              saving={saving}
+              connected={connected}
+              boundThreadId={boundThreadId}
+              boundThread={boundThread}
+              boundModelState={boundModelState}
+              activeSelection={activeSelection}
+              onUnboundModelChange={(modelSelection) =>
+                setDraft((current) => ({ ...current, modelSelection }))
+              }
+              onBoundModelOverrideChange={setBoundModelOverride}
+            />
           </Field>
 
           <div className="space-y-3">
@@ -2673,6 +2688,8 @@ function ScheduledTaskEditorForm({
             !connected ||
             !tasksQuery.data ||
             automaticBaseRefLoading ||
+            // bottega: Block saving while a pending bound-thread model edit cannot apply.
+            boundModelState.pendingBoundModelBlockReason !== null ||
             (draft.enabled && draft.scheduleMode === "webhook" && webhookDenial !== undefined)
           }
           onClick={() => void submit()}

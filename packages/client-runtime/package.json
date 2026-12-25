@@ -72,6 +72,10 @@
       "types": "./src/bottega/messagePullRequestCard.ts",
       "default": "./src/bottega/messagePullRequestCard.ts"
     },
+    "./bottega/scheduled-task-bound-model": {
+      "types": "./src/bottega/scheduledTaskBoundModel.ts",
+      "default": "./src/bottega/scheduledTaskBoundModel.ts"
+    },
     "./bottega/snooze-timeline": {
       "types": "./src/bottega/snoozeTimeline.ts",
       "default": "./src/bottega/snoozeTimeline.ts"

@@ -80,6 +80,8 @@ import * as DueHint from "../scheduling/DueHint.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 // bottega: Fence scheduled task execution, webhooks, and gate scripts while a project is moving or moved out.
 import { ProjectMoveFence } from "../bottega/projectMove/ProjectMoveFence.ts";
+// bottega: Sync explicit bound-thread model edits on task save while keeping runtime sends bound to the thread.
+import { runUpsertWithBoundModelSync } from "../bottega/scheduledTaskBoundModelSync.ts";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import {
   latestExecutedRun,
@@ -2322,17 +2324,46 @@ export const layer = Layer.effect(
         input.workspaceStrategy,
       );
       const origin = yield* readWebhookOrigin;
-      const saved = yield* sql
-        .withTransaction(
-          saveTaskInTx(id, { ...input, threadId, workspaceStrategy }, initial, origin),
-        )
-        .pipe(
-          Effect.mapError((cause) =>
-            isScheduledTaskError(cause)
-              ? cause
-              : taskError("Could not save schedule task.", { taskId: id, cause }),
+      // bottega: Coordinate bound-thread model sync with task persistence and rollback on failure or interruption; sendBound still follows the thread at runtime.
+      const saved = yield* runUpsertWithBoundModelSync({
+        taskId: id,
+        upsertInput: input,
+        effectiveThreadId: threadId,
+        initial,
+        threadMode: resolveThreadMode(input, initial),
+        taskChecks: {
+          loadExistingTask: findTask(id, origin),
+          loadExistingWebhookSecret: findWebhookCredentials(id).pipe(
+            Effect.map((credentials) => credentials?.secret ?? null),
           ),
-        );
+          resolveThreadMode: (existing) => resolveThreadMode(input, existing),
+          requireFutureOnce: (enabled, schedule) =>
+            localNow.pipe(
+              Effect.flatMap((now) => requireFutureOnce({ enabled, schedule }, now, id)),
+            ),
+          webhookPolicyBlock,
+        },
+        random,
+        threadManagement,
+        commitTask: (expectedBoundThreadId) =>
+          sql
+            .withTransaction(
+              saveTaskInTx(
+                id,
+                { ...input, threadId, workspaceStrategy },
+                initial,
+                origin,
+                expectedBoundThreadId,
+              ),
+            )
+            .pipe(
+              Effect.mapError((cause) =>
+                isScheduledTaskError(cause)
+                  ? cause
+                  : taskError("Could not save schedule task.", { taskId: id, cause }),
+              ),
+            ),
+      });
       yield* notifyChanged;
       return { task: saved };
     });
@@ -2342,6 +2373,8 @@ export const layer = Layer.effect(
       input: ScheduledTaskUpsertInput,
       initial: ScheduledTask | null,
       origin: WebhookOrigin,
+      // bottega: Expected destination thread when bound-thread model sync ran before commit.
+      expectedBoundThreadId: ThreadId | null = null,
     ) {
       const now = yield* localNow;
       const existingTask = yield* findTask(id, origin);
@@ -2365,6 +2398,12 @@ export const layer = Layer.effect(
         existingTask.projectId !== input.projectId &&
         keptThreadId === existingTask.threadId;
       const threadId = threadMode === "new_thread" || movedOffThread ? null : keptThreadId;
+      // bottega: Reject concurrent rebind/unbind after bound model dispatch so compensation restores the previous thread model.
+      if (expectedBoundThreadId !== null && threadId !== expectedBoundThreadId) {
+        return yield* taskError("The task's destination thread changed while saving. Try again.", {
+          taskId: id,
+        });
+      }
       // Refused on save rather than at run time; a disabled task can still be saved, so one
       // stored above the ceiling can be turned off before its mode is lowered. A task bound to a
       // thread runs in that thread's mode, which the orchestrator checks instead. Checked before

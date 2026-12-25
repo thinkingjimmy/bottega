@@ -1,4 +1,4 @@
-import { RegistryContext } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import * as Effect from "effect/Effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -17,7 +17,9 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
+import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { createModelCapabilities } from "@t3tools/shared/model";
+import { useComposerDraftStore } from "~/composerDraftStore";
 import { act, render } from "../../../test/render";
 import { ScheduledTasksSettings } from "./ScheduledTasksSettings";
 import { ConfirmDialogHost } from "../ConfirmDialogHost";
@@ -49,15 +51,18 @@ const task: ScheduledTask = {
 };
 
 // Stands in for the thread family read the editor makes when the shell lacks the bound thread.
+const defaultBoundThread = {
+  id: task.threadId!,
+  title: "Fix login bug",
+  modelSelection: {
+    instanceId: ProviderInstanceId.make("codex"),
+    model: "gpt-5.5",
+  } as ScheduledTask["modelSelection"],
+  archivedAt: null as string | null,
+};
 const threadFamilyRead = {
   snapshotSequence: 1,
-  threads: [
-    {
-      id: task.threadId,
-      title: "Fix login bug",
-      modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.5" },
-    },
-  ],
+  threads: [defaultBoundThread],
 };
 
 const state = vi.hoisted(() => ({
@@ -70,6 +75,9 @@ const state = vi.hoisted(() => ({
   providers: null as unknown as Atom.Writable<ReadonlyArray<ServerProvider>>,
   settings: null as unknown as UnifiedSettings,
   upsert: vi.fn(),
+  // bottega: Test bound-thread model sync capability and thread state.
+  boundModelSyncCapability: true,
+  boundThreadAtom: null as unknown as Atom.Writable<typeof defaultBoundThread | null>,
 }));
 const secondaryId = EnvironmentId.make("secondary");
 const permissions = new Map<string, Atom.Writable<boolean>>();
@@ -94,6 +102,9 @@ function setup() {
   state.providers = Atom.make<ReadonlyArray<ServerProvider>>([]);
   state.settings = DEFAULT_UNIFIED_SETTINGS;
   state.upsert.mockReset().mockReturnValue(Effect.succeed({ id: task.id }));
+  state.boundModelSyncCapability = true;
+  state.boundThreadAtom = Atom.make<typeof defaultBoundThread | null>({ ...defaultBoundThread });
+  useComposerDraftStore.setState({ draftsByThreadKey: {}, draftThreadsByThreadKey: {} });
   permissions.clear();
   taskLists.clear();
   permissions.set(environmentId, Atom.make(true));
@@ -117,7 +128,15 @@ function environment() {
     entry: { target: { _tag: "PrimaryConnectionTarget" } },
     connection: { phase: state.pendingPhase ?? (state.connected ? "connected" : "disconnected") },
     serverConfig: state.connected
-      ? { environment: { platform: "linux", capabilities: { oneTimeSchedules: true } } }
+      ? {
+          environment: {
+            platform: "linux",
+            capabilities: {
+              oneTimeSchedules: true,
+              scheduledTaskBoundModelSync: state.boundModelSyncCapability,
+            },
+          },
+        }
       : null,
   };
 }
@@ -175,15 +194,23 @@ vi.mock(import("../../state/threads"), async (original) => {
 // Mirrors the real query: a null request (disconnected environment) has no data.
 vi.mock(import("../../state/query"), async (original) => ({
   ...(await original()),
-  useEnvironmentQuery: ((request: unknown) => ({
-    data:
-      request === null || request === threadFamilyRead
-        ? request
-        : { tasks: state.tasksLoaded ? state.tasks : [] },
-    error: null,
-    isPending: false,
-    refresh: vi.fn(),
-  })) as never,
+  useEnvironmentQuery: ((request: unknown) => {
+    const boundThread = useAtomValue(state.boundThreadAtom);
+    return {
+      data:
+        request === null
+          ? null
+          : request === threadFamilyRead
+            ? {
+                snapshotSequence: 1,
+                threads: boundThread ? [boundThread] : [],
+              }
+            : { tasks: state.tasksLoaded ? state.tasks : [] },
+      error: null,
+      isPending: false,
+      refresh: vi.fn(),
+    };
+  }) as never,
 }));
 vi.mock(import("../../state/environments"), async (original) => ({
   ...(await original()),
@@ -193,6 +220,7 @@ vi.mock(import("../../state/environments"), async (original) => ({
 vi.mock(import("../../state/entities"), async (original) => ({
   ...(await original()),
   useProjects: (() => [{ id: projectId, environmentId, title: "Project" }]) as never,
+  useQuietThreadProjection: (() => null) as never,
 }));
 vi.mock(import("../../hooks/useSettings"), async (original) => ({
   ...(await original()),
@@ -294,9 +322,16 @@ describe("ScheduledTasksSettings", () => {
         await page.getByRole("option", { name: "Use the project checkout" }).click();
       }
       await fillTitleAndPrompt();
-      await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
+      // bottega: Scheduled tasks share the unified composer model+effort picker trigger.
+      await page.getByRole("button", { name: "GPT-5.4, High", exact: true }).click();
       await page.getByRole("option", { name: /GPT-5.4/ }).click();
-      await expect.element(page.getByRole("button", { name: "High", exact: true })).toBeVisible();
+      await expect
+        .element(page.getByRole("slider", { name: "Reasoning effort" }))
+        .toHaveAttribute("aria-valuetext", "High");
+      await userEvent.keyboard("{Escape}");
+      await expect
+        .element(page.getByRole("button", { name: "GPT-5.4, High", exact: true }))
+        .toBeVisible();
       await page.getByRole("button", { name: editing ? "Save task" : "Create task" }).click();
       await vi.waitFor(() =>
         expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
@@ -311,9 +346,17 @@ describe("ScheduledTasksSettings", () => {
     const selection = setupEffortTask();
     await using screen = await render(<ScheduledTasksSettings taskId={task.id} />);
     await fillTitleAndPrompt();
-    await page.getByRole("button", { name: "High", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: /^Low/ }).click();
-    await expect.element(page.getByRole("button", { name: "Low", exact: true })).toBeVisible();
+    // bottega: Effort is edited inside the docked composer picker rather than a second trigger button.
+    await page.getByRole("button", { name: "GPT-5.4, High", exact: true }).click();
+    const effortSlider = page.getByRole("slider", { name: "Reasoning effort" });
+    await expect.element(effortSlider).toHaveAttribute("aria-valuetext", "High");
+    await userEvent.click(effortSlider);
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.element(effortSlider).toHaveAttribute("aria-valuetext", "Low");
+    await userEvent.keyboard("{Escape}");
+    await expect
+      .element(page.getByRole("button", { name: "GPT-5.4, Low", exact: true }))
+      .toBeVisible();
     await page.getByRole("button", { name: "Save task" }).click();
     await vi.waitFor(() =>
       expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
@@ -329,9 +372,13 @@ describe("ScheduledTasksSettings", () => {
 
     await screen.rerender(<ScheduledTasksSettings />);
     await screen.rerender(<ScheduledTasksSettings taskId={task.id} />);
-    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
+    await page.getByRole("button", { name: "GPT-5.4, High", exact: true }).click();
     await page.getByRole("option", { name: /Plain model/ }).click();
-    expect(page.getByRole("button", { name: "High", exact: true }).query()).toBeNull();
+    await expect.element(page.getByText("No effort levels")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect
+      .element(page.getByRole("button", { name: "Plain model", exact: true }))
+      .toBeVisible();
     await page.getByRole("button", { name: "Save task" }).click();
     await vi.waitFor(() =>
       expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
@@ -382,5 +429,263 @@ describe("ScheduledTasksSettings", () => {
     await expect.element(create).toBeEnabled();
     await create.click();
     await expect.element(page.getByLabelText("Runs on")).toHaveTextContent("Secondary");
+  });
+
+  // bottega: Verify bound-thread bidirectional model sync UI, Info popover, and explicit-edit-only saves.
+  it("edits a bound thread's model and effort with a clickable sync info popover", async () => {
+    const selection = setupEffortTask();
+    state.tasks = [{ ...task, threadId: defaultBoundThread.id, modelSelection: selection }];
+    state.boundThreadAtom = Atom.make<typeof defaultBoundThread | null>({
+      ...defaultBoundThread,
+      modelSelection: {
+        instanceId: selection.instanceId,
+        model: "gpt-5.4",
+        options: [{ id: "reasoningEffort", value: "high" }],
+      },
+    });
+    await using _screen = await render(<ScheduledTasksSettings taskId={task.id} />);
+
+    // A single unified composer-style trigger reflects the bound thread's model and effort.
+    const modelButton = page.getByRole("button", { name: "GPT-5.4, High", exact: true });
+    await expect.element(modelButton).toBeEnabled();
+    expect(page.getByRole("button", { name: "High", exact: true }).query()).toBeNull();
+
+    // Clicking the Info icon opens the bidirectional sync popover mentioning the bound thread name.
+    const infoButton = page.getByRole("button", { name: "About bound thread model sync" });
+    await expect.element(infoButton).toBeVisible();
+    await userEvent.click(infoButton);
+    await expect.element(page.getByText("Synced with bound thread")).toBeVisible();
+    await expect.element(page.getByText(/This task is bound to “Fix login bug”/)).toBeVisible();
+    // Dismiss popover before interacting with the model picker.
+    await userEvent.keyboard("{Escape}");
+
+    // Change effort in the docked picker and save: upsert opts in to syncing the bound thread model.
+    await userEvent.click(modelButton);
+    const effortSlider = page.getByRole("slider", { name: "Reasoning effort" });
+    await expect.element(effortSlider).toHaveAttribute("aria-valuetext", "High");
+    await userEvent.click(effortSlider);
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.element(effortSlider).toHaveAttribute("aria-valuetext", "Low");
+    await userEvent.keyboard("{Escape}");
+    await expect
+      .element(page.getByRole("button", { name: "GPT-5.4, Low", exact: true }))
+      .toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Save task" }));
+    await vi.waitFor(() =>
+      expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
+        environmentId,
+        input: expect.objectContaining({
+          threadId: defaultBoundThread.id,
+          syncBoundThreadModel: true,
+          modelSelection: {
+            instanceId: selection.instanceId,
+            model: "gpt-5.4",
+            options: expect.arrayContaining([{ id: "reasoningEffort", value: "low" }]),
+          },
+        }),
+      }),
+    );
+  });
+
+  it("does not sync the bound thread model when saving unrelated task edits", async () => {
+    const selection = setupEffortTask();
+    state.tasks = [{ ...task, threadId: defaultBoundThread.id, modelSelection: selection }];
+    state.boundThreadAtom = Atom.make<typeof defaultBoundThread | null>({
+      ...defaultBoundThread,
+      modelSelection: { instanceId: selection.instanceId, model: "gpt-5.5" },
+    });
+    await using _screen = await render(<ScheduledTasksSettings taskId={task.id} />);
+
+    await expect
+      .element(page.getByRole("button", { name: "Bound model", exact: true }))
+      .toBeVisible();
+    await userEvent.fill(page.getByRole("textbox", { name: "Name" }), "Updated title only");
+    await userEvent.click(page.getByRole("button", { name: "Save task" }));
+    await vi.waitFor(() => expect(state.upsert).toHaveBeenCalledTimes(1));
+    const savedInput = state.upsert.mock.calls[0]?.[1]?.input as Record<string, unknown>;
+    expect(savedInput.syncBoundThreadModel).toBeUndefined();
+  });
+
+  it("blocks saving when a bound thread becomes archived after a model edit until the edit is discarded", async () => {
+    const selection = setupEffortTask();
+    state.tasks = [{ ...task, threadId: defaultBoundThread.id, modelSelection: selection }];
+    const initialBoundThread = {
+      ...defaultBoundThread,
+      modelSelection: {
+        instanceId: selection.instanceId,
+        model: "gpt-5.4",
+        options: [{ id: "reasoningEffort", value: "high" }],
+      },
+    };
+    state.boundThreadAtom = Atom.make<typeof defaultBoundThread | null>(initialBoundThread);
+    const registry = AtomRegistry.make();
+    using _registry = { [Symbol.dispose]: () => registry.dispose() };
+    await using _screen = await render(
+      <RegistryContext.Provider value={registry}>
+        <ScheduledTasksSettings taskId={task.id} />
+      </RegistryContext.Provider>,
+    );
+
+    await userEvent.click(page.getByRole("button", { name: "GPT-5.4, High", exact: true }));
+    await userEvent.click(page.getByRole("option", { name: /Bound model/ }));
+    await userEvent.keyboard("{Escape}");
+
+    // Thread archives before Save: pending edit blocks Save instead of being silently dropped.
+    await act(() =>
+      registry.set(state.boundThreadAtom, {
+        ...initialBoundThread,
+        archivedAt: "2026-09-18T00:00:00.000Z",
+      }),
+    );
+
+    await expect.element(page.getByRole("button", { name: "Save task" })).toBeDisabled();
+    await expect
+      .element(page.getByText("This thread is archived. Unarchive it to change its model."))
+      .toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Discard model change" }));
+    await expect.element(page.getByRole("button", { name: "Save task" })).toBeEnabled();
+    await userEvent.click(page.getByRole("button", { name: "Save task" }));
+    await vi.waitFor(() => expect(state.upsert).toHaveBeenCalledTimes(1));
+    const savedInput = state.upsert.mock.calls[0]?.[1]?.input as Record<string, unknown>;
+    expect(savedInput.syncBoundThreadModel).toBeUndefined();
+  });
+
+  it("keeps bound model editing read-only on older servers without scheduledTaskBoundModelSync", async () => {
+    const selection = setupEffortTask();
+    state.boundModelSyncCapability = false;
+    state.tasks = [{ ...task, threadId: defaultBoundThread.id, modelSelection: selection }];
+    state.boundThreadAtom = Atom.make<typeof defaultBoundThread | null>({
+      ...defaultBoundThread,
+      modelSelection: { instanceId: selection.instanceId, model: "gpt-5.4" },
+    });
+    await using _screen = await render(<ScheduledTasksSettings taskId={task.id} />);
+
+    await expect
+      .element(page.getByRole("button", { name: "GPT-5.4, Low", exact: true }))
+      .toBeDisabled();
+    await expect
+      .element(page.getByText("Update this environment to change a bound thread's model here."))
+      .toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Save task" }));
+    await vi.waitFor(() => expect(state.upsert).toHaveBeenCalledTimes(1));
+    const savedInput = state.upsert.mock.calls[0]?.[1]?.input as Record<string, unknown>;
+    expect(savedInput.syncBoundThreadModel).toBeUndefined();
+  });
+
+  it("applies the composer implicit Fast-off default and preserves unrelated explicit composer drafts", async () => {
+    const selection = setupEffortTask();
+    const fastProvider = state.providers;
+    state.providers = Atom.make<ReadonlyArray<ServerProvider>>([
+      {
+        ...AtomRegistry.make().get(fastProvider)[0]!,
+        models: [
+          {
+            slug: selection.model,
+            name: "GPT-5.4",
+            isCustom: false,
+            capabilities: createModelCapabilities({
+              optionDescriptors: [
+                {
+                  id: "reasoningEffort",
+                  label: "Reasoning effort",
+                  type: "select",
+                  options: [
+                    { id: "low", label: "Low", isDefault: true },
+                    { id: "high", label: "High" },
+                  ],
+                  currentValue: "low",
+                },
+                {
+                  id: "fastMode",
+                  label: "Fast",
+                  type: "boolean",
+                  currentValue: true,
+                },
+              ],
+            }),
+          },
+        ],
+      },
+    ]);
+    state.tasks = [{ ...task, threadId: defaultBoundThread.id, modelSelection: selection }];
+    state.boundThreadAtom = Atom.make<typeof defaultBoundThread | null>({
+      ...defaultBoundThread,
+      modelSelection: {
+        instanceId: selection.instanceId,
+        model: "gpt-5.4",
+        options: [{ id: "reasoningEffort", value: "high" }],
+      },
+    });
+    const threadRef = scopeThreadRef(environmentId, defaultBoundThread.id);
+    const unrelatedPick = {
+      instanceId: ProviderInstanceId.make("claudeAgent"),
+      model: "claude-sonnet-4-6",
+    };
+    useComposerDraftStore.getState().setModelSelection(threadRef, unrelatedPick, {
+      explicit: true,
+      replaceOptions: true,
+    });
+
+    await using _screen = await render(<ScheduledTasksSettings taskId={task.id} />);
+    await userEvent.click(page.getByRole("button", { name: "GPT-5.4, High", exact: true }));
+    const effortSlider = page.getByRole("slider", { name: "Reasoning effort" });
+    await userEvent.click(effortSlider);
+    await userEvent.keyboard("{ArrowLeft}");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(page.getByRole("button", { name: "Save task" }));
+
+    await vi.waitFor(() =>
+      expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
+        environmentId,
+        input: expect.objectContaining({
+          syncBoundThreadModel: true,
+          modelSelection: {
+            instanceId: selection.instanceId,
+            model: "gpt-5.4",
+            options: [
+              { id: "reasoningEffort", value: "low" },
+              { id: "fastMode", value: false },
+            ],
+          },
+        }),
+      }),
+    );
+    const remainingDraft =
+      useComposerDraftStore.getState().draftsByThreadKey[scopedThreadKey(threadRef)];
+    expect(remainingDraft?.activeProvider).toBe("claudeAgent");
+    expect(remainingDraft?.modelSelectionByProvider[unrelatedPick.instanceId]).toEqual(
+      unrelatedPick,
+    );
+  });
+
+  it("disables bound model editing when the client lacks operate permission", async () => {
+    const selection = setupEffortTask();
+    state.tasks = [{ ...task, threadId: defaultBoundThread.id, modelSelection: selection }];
+    state.boundThreadAtom = Atom.make<typeof defaultBoundThread | null>({
+      ...defaultBoundThread,
+      modelSelection: {
+        instanceId: selection.instanceId,
+        model: "gpt-5.4",
+        options: [{ id: "reasoningEffort", value: "high" }],
+      },
+    });
+    const registry = AtomRegistry.make();
+    using _registry = { [Symbol.dispose]: () => registry.dispose() };
+    registry.set(permissions.get(environmentId)!, false);
+    await using _screen = await render(
+      <RegistryContext.Provider value={registry}>
+        <ScheduledTasksSettings taskId={task.id} />
+      </RegistryContext.Provider>,
+    );
+
+    await expect
+      .element(page.getByRole("button", { name: "GPT-5.4, High", exact: true }))
+      .toBeDisabled();
+    await expect
+      .element(page.getByText("You don't have permission to change this thread's model."))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "About bound thread model sync" }))
+      .toBeEnabled();
   });
 });

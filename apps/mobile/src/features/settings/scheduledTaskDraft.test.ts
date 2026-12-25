@@ -5,6 +5,8 @@ import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import {
   changeDraftProject,
   editDraft,
+  hasScheduledTaskDraftChanges,
+  unbindDraftFromThread,
   DEFAULT_SCHEDULE,
   scheduleDraftForTask,
   scheduleFromDraft,
@@ -158,5 +160,17 @@ describe("scheduled task worktree base", () => {
     const moved = changeDraftProject(bound, other);
     expect(moved.threadId).toBeNull();
     expect(changeDraftProject(moved, rootTask.projectId).threadId).toBe("thread-bound");
+
+    // bottega: Bound model overrides count as unsaved edits and clear on unbind or project switch.
+    const editedBound = {
+      ...bound,
+      boundModelOverride: {
+        threadId: ThreadId.make("thread-bound"),
+        selection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.5" },
+      },
+    };
+    expect(hasScheduledTaskDraftChanges(bound, editedBound)).toBe(true);
+    expect(unbindDraftFromThread(editedBound).boundModelOverride).toBeNull();
+    expect(changeDraftProject(editedBound, other).boundModelOverride).toBeNull();
   });
 });
