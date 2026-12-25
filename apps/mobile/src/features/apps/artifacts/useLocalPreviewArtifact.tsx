@@ -21,7 +21,7 @@ import { previewEnvironment, useThreadServerBrowserTabs } from "../../../state/p
 import { useEnvironmentScope } from "../../../state/session";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { browserTabTitle, browserTabUrl, loopbackUrlForDevice } from "../../browser/browserTabs";
-import type { TunnelFailureCause, TunnelNavigation } from "../../browser/TunnelWebView";
+import type { TunnelNavigation } from "../../browser/TunnelWebView";
 import { SpaceMoveToFolderSheet } from "../space/SpaceMoveToFolderSheet";
 import {
   closeSpaceArtifactPreviewTab,
@@ -47,6 +47,7 @@ import {
   resolveArtifactBridgeAllowedTarget,
   resolveArtifactWebViewBridgeConfig,
 } from "./artifactWebViewBridge.logic";
+import type { TunnelFailureCause } from "./previewTunnelBridge";
 import { useArtifactCollaboration } from "./useArtifactCollaboration";
 
 const UNUSED_THREAD_ID = ThreadId.make("_");

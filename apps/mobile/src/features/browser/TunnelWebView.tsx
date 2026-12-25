@@ -11,10 +11,12 @@ import {
   type ViewProps,
 } from "react-native";
 
-// bottega: Cache ticketed tunnel access in native, pre-warm mux sockets, and reparent live WebViews by sessionKey.
+// bottega: Share tunnel access, pre-warming, and native failure causes with preview recovery.
 import {
   prewarmPreviewTunnel,
   resolvePreviewTunnelAccessRequest,
+  TUNNEL_FAILURE_CAUSES,
+  type TunnelFailureCause,
 } from "../apps/artifacts/previewTunnelBridge";
 // bottega: Coordinate user navigation with the foreground artifact preloader.
 import { useRecentArtifactView } from "../apps/artifacts/recentArtifactSessions";
@@ -28,10 +30,6 @@ export interface TunnelNavigation {
   /** iOS only: the page's theme-color, else its background, as #rrggbb; empty when unknown. */
   readonly pageColor?: string;
 }
-
-const TUNNEL_FAILURE_CAUSES = ["environment", "port", "outdated"] as const;
-// bottega: The preview distinguishes an explicit refusal from an unclassified load error.
-export type TunnelFailureCause = (typeof TUNNEL_FAILURE_CAUSES)[number];
 
 export interface TunnelWebViewRef {
   readonly loadUrl: (url: string) => Promise<void>;

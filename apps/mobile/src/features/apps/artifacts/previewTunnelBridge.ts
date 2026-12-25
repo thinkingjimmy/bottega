@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Environment IDs, cached preview tunnel credentials, server capabilities, and live WebView session keys.
- * [OUTPUT]: Native tunnel access, pre-warming, in-place presentation, and session disposal.
+ * [OUTPUT]: Native tunnel access, failure causes, pre-warming, in-place presentation, and session disposal.
  * [POS]: Bridges Bottega mobile preview actions to the native T3PreviewTunnel mux, cache, and reparenting primitives.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,6 +11,9 @@ import * as Expo from "expo";
 import { appAtomRegistry } from "../../../state/atom-registry";
 import { serverEnvironment } from "../../../state/server";
 import { clearArtifactBridgeToken } from "./artifactWebViewBridge.logic";
+
+export const TUNNEL_FAILURE_CAUSES = ["environment", "port", "outdated"] as const;
+export type TunnelFailureCause = (typeof TUNNEL_FAILURE_CAUSES)[number];
 
 interface NativePreviewTunnelModule {
   revealArtifact?(sessionKey: string, routeKey: string): void;
