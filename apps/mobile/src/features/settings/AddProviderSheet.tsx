@@ -17,7 +17,6 @@ import {
   type NewProviderVariable,
   updateNewProviderVariable,
   hasSignedInAccount,
-  MULTIPLE_ACCOUNTS_FAQ_URL,
   type NewProviderOption,
   type NewProviderForm,
   newProviderEnvironmentNote,
@@ -624,7 +623,7 @@ function ProviderDetails(props: {
     draft.driver === "claudeAgent" && !fixed
       ? gt`To use an account that is already signed in, enter its config folder below.`
       : undefined,
-    chatGpt ? gt`T3 Code downloads and manages Codex for you.` : undefined,
+    chatGpt ? gt`Bottega downloads and manages Codex for you.` : undefined,
     !view.downloads || fixed
       ? undefined
       : view.picked.length === 1
@@ -695,13 +694,13 @@ function ProviderDetails(props: {
         </ListSection>
       )}
       {hasSignedInAccount(view.picked, draft.driver) ? (
+        // bottega: Omit upstream's T3 Code FAQ link and render the warning text directly, matching web's MultipleAccountsNote.
         <ListSection>
-          <ListActionRow
-            icon="globe"
-            label={gt`More info`}
-            description={gt`We do not recommend managing multiple ${{ provider }} accounts in T3 Code.`}
-            onPress={() => void tryOpenExternalUrl(MULTIPLE_ACCOUNTS_FAQ_URL, "external-link")}
-          />
+          <View className="px-4 py-3">
+            <Text textRole="footnote" className="text-foreground-muted">
+              {gt`We do not recommend managing multiple ${{ provider }} accounts in Bottega.`}
+            </Text>
+          </View>
         </ListSection>
       ) : null}
       {chatGpt ? null : (

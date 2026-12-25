@@ -464,7 +464,7 @@ const hasEnvironMcpServer = (raw: string): boolean =>
 /**
  * A listener with an agent thread in its environment. The CLI itself, a child of this server or
  * its launcher, has that too, and so has what it leaves in its group: agents give each command a
- * group of its own. An MCP server T3 starts is marked, and what it leaves in its group is its work.
+ * group of its own. An MCP server Bottega starts is marked, and what it leaves in its group is its work.
  */
 interface AgentListener {
   readonly threadId: ThreadId;

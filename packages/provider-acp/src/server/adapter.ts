@@ -1069,7 +1069,7 @@ export interface AcpAdapterOptions {
   readonly instanceId: ProviderInstanceId;
   readonly flavor: AcpAdapterFlavor;
   readonly selfInvocation: SelfInvocation;
-  /** What the agent process inherits, for command servers T3 starts in its place. Default: this server's own. */
+  /** What the agent process inherits, for command servers Bottega starts in its place. Default: this server's own. */
   readonly environment?: NodeJS.ProcessEnv;
   readonly clientTerminals?: {
     readonly environment?: NodeJS.ProcessEnv;

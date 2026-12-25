@@ -1,4 +1,4 @@
-// Starts T3 Code's command servers for agents that connect to them over HTTP, each on its first
+// Starts Bottega's command servers for agents that connect to them over HTTP, each on its first
 // call. Claude's adapter prepares its own, since Claude's settings decide what they inherit.
 import { mcpServerVariableRecord, type ResolvedMcpServer } from "@t3tools/contracts/agentTools";
 import type {
@@ -26,7 +26,7 @@ import { type Connect, connectStdio, makeSharedStdioRoute, type StdioServer } fr
 export class CommandRelay extends Context.Service<
   CommandRelay,
   {
-    /** The session with its command servers pointed at T3, except those that start with every session. */
+    /** The session with its command servers pointed at Bottega, except those that start with every session. */
     readonly relay: (
       session: McpProviderSessionConfig,
       host: McpCommandHost,

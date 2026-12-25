@@ -25,7 +25,7 @@ export function copiedFileName(name: string, platform: NodeJS.Platform): string 
 
 /**
  * The real path of a regular file on this computer, or null to leave the request to the
- * environment's server. T3's own state (secrets, databases) goes there because it refuses some.
+ * environment's server. Bottega's own state (secrets, databases) goes there because it refuses some.
  */
 export async function hostFileOutsideState(
   requested: string,

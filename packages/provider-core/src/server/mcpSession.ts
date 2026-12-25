@@ -58,7 +58,7 @@ export const EMPTY_MCP_PROVIDER_SESSION_TOOLS: McpProviderSessionTools = {
   fingerprint: "",
 };
 
-/** Where an agent runs and what it would pass to a command server it starts itself. T3 adds the thread. */
+/** Where an agent runs and what it would pass to a command server it starts itself. Bottega adds the thread. */
 export interface McpCommandHost {
   readonly agent: string;
   readonly cwd: string;
@@ -83,7 +83,7 @@ export interface McpProviderSessionConfig {
   readonly refreshGatewayTools?: (
     thread: OrchestrationV2AppThread,
   ) => Effect.Effect<McpProviderSessionConfig | undefined>;
-  /** Set while T3 can start command servers itself; see `withCommandsOnFirstUse`. */
+  /** Set while Bottega can start command servers itself; see `withCommandsOnFirstUse`. */
   readonly relayCommands?: (
     session: McpProviderSessionConfig,
     host: McpCommandHost,
@@ -117,7 +117,7 @@ export function withAgentDeviceEnvironment(
 }
 
 /**
- * The session to give an agent: its command servers become T3 addresses that start the command on
+ * The session to give an agent: its command servers become Bottega addresses that start the command on
  * the first call. Read other things, such as which servers the user added, from the original.
  */
 export const withCommandsOnFirstUse = (

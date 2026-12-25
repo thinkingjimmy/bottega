@@ -687,7 +687,7 @@ export const en = {
     title: "Your work stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
-    updated: "Last updated: 2026-12-22",
+    updated: "Last updated: 2026-12-25",
     sections: [
       {
         title: "What we do not collect",
@@ -721,6 +721,7 @@ export const en = {
           "Agent feedback: when you ask an agent to report a problem with Bottega, it shows you the report in a card. From the card you open it as a new GitHub issue and submit it yourself, under your GitHub account. The report holds no message text, and others can read the issue. You can turn this off in Settings.",
           "Maps: a map view in Base asks OpenFreeMap for the area on the screen.",
           "Trace export: only to an address that you enter yourself in Settings.",
+          "Managed policy: when an administrator deploys a signed remote policy file, the app fetches that policy document over HTTPS at startup. Nothing about the user is sent.",
         ],
       },
       {
