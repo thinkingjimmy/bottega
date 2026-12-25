@@ -182,6 +182,20 @@ vi.mock("../features/apps/workspace/MobileSnoozeLetter", () => ({
   MobileSnoozeLetterNotice: () => null,
 }));
 
+// bottega: Mobile Action Cards are Bottega's own addition to the inherited ThreadFeed; their store
+// imports session/connection modules that reach expo-crypto, which cannot load in jsdom.
+vi.mock("../features/apps/actions/MobileActionComposerSheet", () => ({
+  MobileActionComposerSheetHost: () => null,
+}));
+vi.mock("../features/apps/actions/MobileInlineActionCard", () => ({
+  MobileInlineActionCard: () => null,
+}));
+vi.mock("../features/apps/actions/mobileActionsStore", () => ({
+  useHandleMobileInlineActionHref: () => () => false,
+  useMobileBottegaActionRunRevealer: () => {},
+  useSubscribeMobileThreadActionsForMarkdown: () => {},
+}));
+
 vi.mock("../state/assets", () => ({
   useNewSession() {},
   useRefreshAssetUrl: () => audio.refresh,

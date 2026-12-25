@@ -15,6 +15,8 @@ import { T, useGT, useMessages, Var } from "gt-react";
 import { useTimelineHtmlRenderPrefetch } from "~/bottega/htmlRender/htmlRenderPrefetch";
 // bottega: Keep the owner's postcards in their own virtualized rows.
 import { useSnoozeRows, type TimelineLetters } from "~/bottega/snooze/useSnoozeRows";
+// bottega: Reveal the target run row when a follow-up action card opens "View reply".
+import { useBottegaActionRunRevealer } from "~/bottega/actions/actionsStore";
 import { SnoozeLetterNotice } from "~/bottega/snooze/SnoozeLetterNotice";
 import type { MessageEditControls } from "~/bottega/messageEdit/MessageEditPopover";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
@@ -838,6 +840,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
       return true;
     });
   }, [rows, routeThreadKey, listRef]);
+  // bottega: Register this timeline so follow-up action receipts jump to their reply run.
+  useBottegaActionRunRevealer(routeThreadKey, rows, listRef);
   // Read aloud reads only finished replies, as the reply's own button does.
   const readableText = (messageId: string) => {
     const row = rows.find(

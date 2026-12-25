@@ -21,8 +21,10 @@ import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as PubSub from "effect/PubSub";
 import * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
+import * as Stream from "effect/Stream";
 
 export interface MovingFenceEntry {
   readonly kind: "moving";
@@ -194,11 +196,13 @@ export class ProjectMoveFence extends Context.Service<
     readonly setMovedOut: (notice: MovedOutProjectNotice) => Effect.Effect<void>;
     readonly clearMovedOutByWorkspaceRoot: (workspaceRoot: string) => Effect.Effect<void>;
     readonly reload: Effect.Effect<void, SqlError.SqlError>;
+    readonly changes: Stream.Stream<ProjectId>;
   }
 >()("bottega/bottega/projectMove/ProjectMoveFence") {}
 
 const makeProjectMoveFence = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
+  const changePubSub = yield* PubSub.sliding<ProjectId>(64);
   const byProjectId = new Map<ProjectId, ProjectMoveFenceEntry>();
   const movingByRoot = new Map<string, MovingFenceEntry>();
   const movedOutByRoot = new Map<string, MovedOutProjectNotice>();
@@ -327,6 +331,7 @@ const makeProjectMoveFence = Effect.gen(function* () {
       `.pipe(NodeSqliteClient.readOnly),
     ]);
 
+    const previouslyFenced = new Set(byProjectId.keys());
     byProjectId.clear();
     movingByRoot.clear();
     movedOutByRoot.clear();
@@ -363,6 +368,10 @@ const makeProjectMoveFence = Effect.gen(function* () {
         allowedProjectId:
           row.target_project_id === null ? null : ProjectId.make(row.target_project_id),
       });
+    }
+    const affected = new Set([...previouslyFenced, ...byProjectId.keys()]);
+    for (const projectId of affected) {
+      yield* PubSub.publish(changePubSub, projectId).pipe(Effect.ignore);
     }
   });
 
@@ -551,50 +560,52 @@ const makeProjectMoveFence = Effect.gen(function* () {
     ),
     trackWrite,
     drainProjectWrites,
-    setMoving: Effect.fn("ProjectMoveFence.setMoving")((input) =>
-      Effect.sync(() => {
-        putMoving({
-          kind: "moving",
-          projectId: input.projectId,
-          moveId: input.moveId,
-          targetEnvironmentId: input.targetEnvironmentId,
-          targetLabel: input.targetLabel,
-          workspaceRoot: input.workspaceRoot,
-        });
-      }),
-    ),
-    clearMoving: Effect.fn("ProjectMoveFence.clearMoving")((projectId, expectedMoveId) =>
-      Effect.sync(() => {
-        const current = byProjectId.get(projectId);
-        if (
-          current?.kind === "moving" &&
-          (expectedMoveId === undefined || current.moveId === expectedMoveId)
-        ) {
-          removeMovingIndex(projectId);
-          byProjectId.delete(projectId);
-        }
-      }),
-    ),
-    setMovedOut: Effect.fn("ProjectMoveFence.setMovedOut")((notice) =>
-      Effect.sync(() => {
-        putMovedOut(notice);
-      }),
-    ),
+    setMoving: Effect.fn("ProjectMoveFence.setMoving")(function* (input) {
+      putMoving({
+        kind: "moving",
+        projectId: input.projectId,
+        moveId: input.moveId,
+        targetEnvironmentId: input.targetEnvironmentId,
+        targetLabel: input.targetLabel,
+        workspaceRoot: input.workspaceRoot,
+      });
+      yield* PubSub.publish(changePubSub, input.projectId).pipe(Effect.ignore);
+    }),
+    clearMoving: Effect.fn("ProjectMoveFence.clearMoving")(function* (projectId, expectedMoveId) {
+      const current = byProjectId.get(projectId);
+      if (
+        current?.kind === "moving" &&
+        (expectedMoveId === undefined || current.moveId === expectedMoveId)
+      ) {
+        removeMovingIndex(projectId);
+        byProjectId.delete(projectId);
+        yield* PubSub.publish(changePubSub, projectId).pipe(Effect.ignore);
+      }
+    }),
+    setMovedOut: Effect.fn("ProjectMoveFence.setMovedOut")(function* (notice) {
+      putMovedOut(notice);
+      yield* PubSub.publish(changePubSub, notice.projectId).pipe(Effect.ignore);
+    }),
     clearMovedOutByWorkspaceRoot: Effect.fn("ProjectMoveFence.clearMovedOutByWorkspaceRoot")(
-      (workspaceRoot) =>
-        Effect.sync(() => {
-          for (const key of rootKeysFor(workspaceRoot)) {
-            const existing = movedOutByRoot.get(key);
-            if (existing !== undefined) {
-              removeMovedOutIndex(existing.projectId);
-              if (byProjectId.get(existing.projectId)?.kind === "moved_out") {
-                byProjectId.delete(existing.projectId);
-              }
+      function* (workspaceRoot) {
+        const cleared = new Set<ProjectId>();
+        for (const key of rootKeysFor(workspaceRoot)) {
+          const existing = movedOutByRoot.get(key);
+          if (existing !== undefined) {
+            removeMovedOutIndex(existing.projectId);
+            if (byProjectId.get(existing.projectId)?.kind === "moved_out") {
+              byProjectId.delete(existing.projectId);
+              cleared.add(existing.projectId);
             }
           }
-        }),
+        }
+        for (const projectId of cleared) {
+          yield* PubSub.publish(changePubSub, projectId).pipe(Effect.ignore);
+        }
+      },
     ),
     reload,
+    changes: Stream.fromPubSub(changePubSub),
   });
 });
 

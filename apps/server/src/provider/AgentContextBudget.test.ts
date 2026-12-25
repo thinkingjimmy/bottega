@@ -19,6 +19,8 @@ import { HandoffImport } from "../peer/handoff/HandoffImport.ts";
 import { ThreadHandoff } from "../peer/handoff/ThreadHandoff.ts";
 // bottega: Mock ProjectMoveCoordinator for the deferred project-move proposal tool budget check.
 import { ProjectMoveCoordinator } from "../bottega/projectMove/ProjectMoveCoordinator.ts";
+// bottega: Mock ActionService for the deferred in-place action registration tool budget check.
+import { ActionService } from "../bottega/actions/ActionService.ts";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as McpServer from "effect/ai/McpServer";
 
@@ -158,6 +160,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(ThreadHandoff)({}),
   // bottega: Provide ProjectMoveCoordinator for ProjectMoveToolkit registration.
   Layer.mock(ProjectMoveCoordinator)({}),
+  // bottega: Provide ActionService for ActionsToolkit registration.
+  Layer.mock(ActionService)({}),
   Layer.mock(ThreadManagementService)({}),
   Layer.mock(ThreadSearch)({}),
   Layer.mock(VcsStatusBroadcaster)({}),

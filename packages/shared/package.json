@@ -69,6 +69,10 @@
       "types": "./src/bottega/spaceArtifactToolbarScript.ts",
       "import": "./src/bottega/spaceArtifactToolbarScript.ts"
     },
+    "./bottega/actionLinks": {
+      "types": "./src/bottega/actionLinks.ts",
+      "import": "./src/bottega/actionLinks.ts"
+    },
     "./bottega/tokens.css": "./src/bottega/tokens.css",
     "./bottegaFeatures": {
       "types": "./src/bottegaFeatures.ts",
