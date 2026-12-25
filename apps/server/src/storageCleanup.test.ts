@@ -1264,6 +1264,7 @@ it.live("removes a task folder's clean worktrees and keeps the one with uncommit
       const web = yield* trackedRepository("web");
       const context = yield* Layer.build(
         layerTaskFoldersWithGit({
+          refreshIndexBeforeReturning: true,
           workspaceRoot: repo,
           trackedFolders: [api, web],
           thread: null,
@@ -1428,6 +1429,7 @@ it.live.each([
       yield* command(folder, ["commit", "-m", "initial"]);
       const context = yield* Layer.build(
         layerTaskFoldersWithGit({
+          refreshIndexBeforeReturning: true,
           workspaceRoot: repo,
           trackedFolders: [{ name: "api", path: folder }],
           thread: null,
@@ -1554,6 +1556,7 @@ it.live.each([
       yield* command(folder, ["push", "origin", "main"]);
       const context = yield* Layer.build(
         layerTaskFoldersWithGit({
+          refreshIndexBeforeReturning: true,
           workspaceRoot: repo,
           trackedFolders: [{ name: "api", path: folder }],
           thread: null,
@@ -1717,6 +1720,7 @@ if (operation === "create") {
       yield* command(repo, ["push", "origin", "main"]);
       const context = yield* Layer.build(
         layerTaskFoldersWithGit({
+          refreshIndexBeforeReturning: true,
           workspaceRoot: repo,
           trackedFolders: [{ name: "nested", path: folder }],
           thread: null,
