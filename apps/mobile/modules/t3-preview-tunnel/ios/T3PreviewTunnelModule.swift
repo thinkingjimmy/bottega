@@ -32,9 +32,28 @@ public final class T3PreviewTunnelModule: Module {
       }
     }
 
+    // bottega: Retain only the artifact sessions selected by the mobile catalog.
+    Function("retainArtifactSessions") { (keys: [String]) in
+      Task { @MainActor in
+        BottegaTunnelWebViewPool.shared.retainArtifacts(keys)
+      }
+    }
+
+    // bottega: Show a verified editor if React misses the next display refresh.
+    Function("revealArtifact") { (sessionKey: String, routeKey: String) in
+      Task { @MainActor in
+        BottegaTunnelWebViewPool.shared.revealArtifact(sessionKey: sessionKey, routeKey: routeKey)
+      }
+    }
+
     View(T3TunnelWebView.self) {
       // bottega: Expose onPageMessage so injected scripts can forward Open Artifact actions to React Native.
       Events("onAccessRequest", "onNavigationChange", "onLoadError", "onPageScroll", "onPageMessage")
+
+      // bottega: An offscreen preview can reuse an editor, never create or steal one.
+      Prop("parked") { (view: T3TunnelWebView, parked: Bool) in
+        view.setPreviewParked(parked)
+      }
 
       Prop("environmentId") { (view: T3TunnelWebView, environmentId: String) in
         view.setEnvironment(environmentId)
@@ -87,6 +106,14 @@ public final class T3PreviewTunnelModule: Module {
       AsyncFunction("evaluateJavaScript") { (view: T3TunnelWebView, script: String) in
         view.evaluateBridgeJavaScript(script)
       }.runOnQueue(.main)
+    }
+
+    // bottega: The ordinary tunnel remains the default native view.
+    View(BottegaArtifactSurface.self) {
+      ViewName("ArtifactSurface")
+      Prop("routeKey") { (view: BottegaArtifactSurface, key: String) in view.routeKey = key }
+      Prop("active") { (view: BottegaArtifactSurface, active: Bool) in view.active = active }
+      OnViewDidUpdateProps { (view: BottegaArtifactSurface) in view.commitVisibility() }
     }
   }
 }

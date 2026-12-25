@@ -32,11 +32,31 @@ class T3PreviewTunnelModule : Module() {
       BottegaTunnelWebViewPool.dispose(sessionKey)
     }
 
+    // bottega: Retain only the artifact sessions selected by the mobile catalog.
+    Function("retainArtifactSessions") { keys: List<String> ->
+      BottegaTunnelWebViewPool.retainArtifacts(keys)
+    }
+
+    // bottega: Reveal the already mounted editor before the workspace commits the selection.
+    Function("revealArtifact") { sessionKey: String, routeKey: String ->
+      BottegaTunnelWebViewPool.revealArtifact(sessionKey, routeKey)
+    }
+
+    // bottega: Trim parked renderers when Android asks the app to release memory.
+    OnCreate { appContext.reactContext?.applicationContext?.registerComponentCallbacks(BottegaTunnelWebViewPool) }
+    OnDestroy {
+      appContext.reactContext?.applicationContext?.unregisterComponentCallbacks(BottegaTunnelWebViewPool)
+      BottegaTunnelWebViewPool.retainArtifacts(emptyList())
+    }
+
     View(T3TunnelWebView::class) {
       // bottega: Expose onPageMessage so injected scripts can forward Open Artifact actions to React Native.
       Events("onAccessRequest", "onNavigationChange", "onLoadError", "onPageScroll", "onPageMessage")
 
       OnViewDestroys { view: T3TunnelWebView -> view.destroyWebView() }
+
+      // bottega: Let a hidden editor release proxy ownership without reparenting it.
+      Prop("parked") { view: T3TunnelWebView, parked: Boolean -> view.setPreviewParked(parked) }
 
       Prop("environmentId") { view: T3TunnelWebView, environmentId: String ->
         view.setEnvironment(environmentId)
@@ -69,6 +89,14 @@ class T3PreviewTunnelModule : Module() {
       AsyncFunction("evaluateJavaScript") { view: T3TunnelWebView, script: String ->
         view.evaluateBridgeJavaScript(script)
       }
+    }
+
+    // bottega: Keep the tunnel as the default view for all non-retained previews.
+    View(BottegaArtifactSurface::class) {
+      Name("ArtifactSurface")
+      Prop("routeKey") { view: BottegaArtifactSurface, key: String -> view.routeKey = key }
+      Prop("active") { view: BottegaArtifactSurface, active: Boolean -> view.active = active }
+      OnViewDidUpdateProps { view: BottegaArtifactSurface -> view.commitVisibility() }
     }
   }
 }

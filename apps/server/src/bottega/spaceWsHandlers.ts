@@ -15,6 +15,7 @@ import {
   type OpenArtifactProjectDesignInput,
   type OpenArtifactResolveChatInput,
   type OpenArtifactRestoreInput,
+  type OpenArtifactActivateInput,
   type OpenArtifactSetToolbarInput,
   type OpenArtifactUpdateInput,
   type ProjectDbCreateBlankTableInput,
@@ -56,6 +57,7 @@ export function makeSpaceWsHandlers(deps: {
   readonly knownWorkspaces?: KnownWorkspaces.KnownWorkspaces["Service"] | undefined;
   readonly git?: GitVcsDriver.GitVcsDriver["Service"] | undefined;
   readonly currentSessionId: string;
+  readonly allowPreviewHints?: boolean;
 }) {
   const {
     projectDb,
@@ -85,7 +87,7 @@ export function makeSpaceWsHandlers(deps: {
         .restoreTable(input)
         .pipe(Effect.tap(() => apps.notifyRegistryChanged(input.projectId, BOTTEGA_BASE_APP_ID))),
     [WS_METHODS.openArtifactsList]: (input: OpenArtifactListInput) =>
-      artifacts?.listArtifacts(input) ?? artifactsUnavailable(),
+      artifacts?.listArtifacts(input, deps.allowPreviewHints) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsProjectDesign]: (input: OpenArtifactProjectDesignInput) =>
       probeWorkspaceDesignFile(input, {
         projectStore,
@@ -105,6 +107,8 @@ export function makeSpaceWsHandlers(deps: {
       artifacts?.restoreArtifact(input) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsOpen]: (input: OpenArtifactOpenInput) =>
       artifacts?.openArtifact(input, currentSessionId) ?? artifactsUnavailable(),
+    [WS_METHODS.openArtifactsActivate]: (input: OpenArtifactActivateInput) =>
+      artifacts?.activateArtifact(input) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsSetToolbar]: (input: OpenArtifactSetToolbarInput) =>
       artifacts?.setToolbar(input, currentSessionId) ?? artifactsUnavailable(),
     [WS_METHODS.openArtifactsResolveChat]: (input: OpenArtifactResolveChatInput) =>

@@ -193,6 +193,8 @@ const HIDE_CANVAS_ASK_CSS =
     '[data-bottega-mobile-hidden="1"]',
   ].join(", ") + " { display: none !important; }";
 
+export const ARTIFACT_EDITOR_READY = JSON.stringify({ type: "bottega:editor-ready" });
+
 /**
  * Builds the idempotent document-start script for the verified Shell and sibling-port editor iframes.
  * Keeps the session token strictly closure-private so only the Shell main frame talks to native.
@@ -691,6 +693,41 @@ export function buildArtifactWebViewBridgeScript(
     });
   }
 
+  // "oa:frame-ready" precedes the editor's own reads. Parking there interrupts Android fetches.
+  const editor = !isTopWindow(win) && isLoopbackEditorUrl(win.location.href);
+  let observeRead = null;
+  if (editor && win.MutationObserver && editor.editorType === "docs") {
+    const check = () => {
+      if (!doc.querySelector('.doc-editor [contenteditable="true"]')) return;
+      observer.disconnect();
+      postBridgeEvent({ type: "bottega:editor-ready" });
+    };
+    const observer = new win.MutationObserver(check);
+    observer.observe(doc, { childList: true, subtree: true, attributes: true, attributeFilter: ["contenteditable"] });
+    check();
+  } else if (editor && win.setTimeout) {
+    // Other editor types have no common DOM. Wait for the initial burst of reads to settle.
+    let loaded = doc.readyState === "complete";
+    let pending = 0;
+    let timer;
+    const check = () => {
+      win.clearTimeout(timer);
+      if (!loaded || pending || !observeRead) return;
+      timer = win.setTimeout(() => {
+        observeRead = null;
+        postBridgeEvent({ type: "bottega:editor-ready" });
+      }, 500);
+    };
+    observeRead = (request) => {
+      pending++;
+      check();
+      const done = () => { pending--; check(); };
+      request.then(done, done);
+    };
+    if (loaded) check();
+    else win.addEventListener("load", () => { loaded = true; check(); }, { once: true });
+  }
+
   if (typeof win.fetch === "function") {
     const origFetch = win.fetch.bind(win);
     win.fetch = function bottegaWrappedFetch(input, init) {
@@ -735,7 +772,9 @@ export function buildArtifactWebViewBridgeScript(
           return Promise.resolve(makeBlockedResponse(win));
         }
       }
-      return origFetch(input, init);
+      const request = origFetch(input, init);
+      if (observeRead) observeRead(request);
+      return request;
     };
   }
 

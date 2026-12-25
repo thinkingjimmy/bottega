@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Environment tunnel settings, session permissions, prepared auth, inspector context, open server browser tabs, and preview/navigation callbacks.
- * [OUTPUT]: Preview and tab selection, failed artifact URL matching, and device or streamed opening.
+ * [OUTPUT]: Preview and tab selection, cached card verification, failed URL matching, and device or streamed opening.
  * [POS]: Shared open-on-device flow for mobile timeline artifact cards, feedback links, composer tab pills, floating browser previews, and inspector launchers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,7 +15,7 @@ import { allowsPreviewTunnel } from "@t3tools/contracts/managedPolicy";
 import type { PreviewOpenInput, PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import type { ServerConfig } from "@t3tools/contracts/server";
 import { browserTabUrl, latestBrowserTab, loopbackUrlForDevice } from "../../browser/browserTabs";
-import type { TunnelFailureCause } from "../../browser/TunnelWebView";
+import type { TunnelFailureCause } from "./previewTunnelBridge";
 
 export type ArtifactOpenStrategy = "device-resolve" | "device-via-open" | "streamed-browser";
 
@@ -136,12 +136,44 @@ export function shouldAutoFallbackArtifactToStreamedBrowser(input: {
   return failure !== null && failure.cause !== "port" && isLocalArtifactEntry(entry, failure.url);
 }
 
+// A card may point at another document later. Only a successful host resolution can
+// establish the association, and only a mounted editor can be shown speculatively.
+export function createRecentCards(
+  sessionFor: (env: EnvironmentId, url: string) => string | undefined,
+  present: (sessionKey: string, from: LocalPreviewArtifactRef) => false | (() => boolean),
+) {
+  const verified = new Map<string, { url: string; sessionKey: string }>();
+  return {
+    verify(key: string, env: EnvironmentId, url: string) {
+      verified.delete(key);
+      const sessionKey = sessionFor(env, url);
+      if (!sessionKey) return;
+      if (verified.size >= 2) verified.delete(verified.keys().next().value!);
+      verified.set(key, { url, sessionKey });
+    },
+    present(key: string, env: EnvironmentId, from: LocalPreviewArtifactRef) {
+      const entry = verified.get(key);
+      if (!entry || sessionFor(env, entry.url) !== entry.sessionKey) return;
+      const dismiss = present(entry.sessionKey, from);
+      if (!dismiss) return;
+      return {
+        url: entry.url,
+        invalidate() {
+          if (verified.get(key) === entry) verified.delete(key);
+          return dismiss();
+        },
+      };
+    },
+  };
+}
+
 export async function openArtifactOnMobile(input: {
   readonly environmentId: EnvironmentId;
   readonly panelThreadId: ThreadId;
   readonly source: { readonly threadId: ThreadId; readonly itemId: TurnItemId };
   readonly inInspector: boolean;
   readonly strategy: ArtifactOpenStrategy;
+  readonly recentCards?: ReturnType<typeof createRecentCards>;
   readonly resolveArtifact: (args: {
     readonly environmentId: EnvironmentId;
     readonly input: PreviewResolveArtifactInput;
@@ -173,10 +205,10 @@ export async function openArtifactOnMobile(input: {
     artifactItemId: input.source.itemId,
   };
 
-  const openOnDevice = (rawUrl: string) => {
+  const openOnDevice = (rawUrl: string, alreadyPresented = false) => {
     const deviceUrl = loopbackUrlForDevice(rawUrl);
     if (deviceUrl === null) return false;
-    input.onBeforeNavigate?.();
+    if (!alreadyPresented) input.onBeforeNavigate?.();
     if (input.inInspector) {
       input.openLocalPreviewFullScreen({
         environmentId: input.environmentId,
@@ -194,7 +226,7 @@ export async function openArtifactOnMobile(input: {
   };
 
   if (input.strategy === "device-resolve") {
-    const result = await input.resolveArtifact({
+    const resolving = input.resolveArtifact({
       environmentId: input.environmentId,
       input: {
         threadId: input.panelThreadId,
@@ -202,7 +234,23 @@ export async function openArtifactOnMobile(input: {
         artifactItemId: input.source.itemId,
       },
     });
-    return result._tag === "Success" && openOnDevice(result.value.url);
+    const key = artifactPreviewSessionKey(input.environmentId, artifact);
+    const recent =
+      !input.inInspector && input.recentCards?.present(key, input.environmentId, artifact);
+    const openResolved = (result: Awaited<typeof resolving>) => {
+      if (recent) {
+        if (result._tag === "Success" && result.value.url === recent.url) return true;
+        // A newer selection or an explicit close takes priority over a late response.
+        if (!recent.invalidate()) return false;
+      }
+      if (result._tag !== "Success" || !openOnDevice(result.value.url, !!recent)) return false;
+      input.recentCards?.verify(key, input.environmentId, result.value.url);
+      return true;
+    };
+    if (!recent) return openResolved(await resolving);
+    input.onBeforeNavigate?.();
+    void resolving.then(openResolved, recent.invalidate);
+    return true;
   }
 
   const result = await input.openPreview({

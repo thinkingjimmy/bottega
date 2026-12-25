@@ -75,10 +75,13 @@ internal class BottegaTunnelPageBridge {
       slot.onMessage = null
       slot.owner = null
       slot.allowedTarget = null
-      removeWebMessageListener(webView, slot)
+      // The listener belongs to the loaded document. It cannot deliver while the slot has no owner.
       removeDocumentStartScript(slot)
     }
   }
+
+  fun matchesArtifact(view: WebView): Boolean =
+    attachedWebView === view && allowedTarget?.let { matchesShellTarget(view.url, it) } == true
 
   fun onPageFinished(webView: WebView) {
     evaluateCurrentScript(webView)
@@ -117,7 +120,7 @@ internal class BottegaTunnelPageBridge {
         val text = message.data ?: return@addWebMessageListener
         val currentOwner = slot.owner ?: return@addWebMessageListener
         val currentTarget = slot.allowedTarget ?: return@addWebMessageListener
-        if (currentOwner !== this || view !== attachedWebView) return@addWebMessageListener
+        if (view !== currentOwner.attachedWebView) return@addWebMessageListener
         if (!matchesOrigin(sourceOrigin, currentTarget)) return@addWebMessageListener
         if (!matchesShellTarget(view.url, currentTarget)) return@addWebMessageListener
         slot.onMessage?.invoke(text)

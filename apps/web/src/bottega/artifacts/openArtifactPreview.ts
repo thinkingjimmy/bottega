@@ -37,6 +37,7 @@ export async function openArtifactPreview(
         threadId: previewOwner.threadId,
         artifactThreadId: source.threadId,
         artifactItemId: itemId,
+        fromDesktop: true,
         runtime: artifactPreviewRuntime(source.environmentId),
       },
     },
@@ -82,6 +83,7 @@ export function useOpenGroupArtifact(host: ScopedThreadRef | null) {
         threadId: host.threadId,
         artifactThreadId: source.threadId,
         artifactItemId: itemId,
+        fromDesktop: true,
         runtime: artifactPreviewRuntime(source.environmentId),
       },
     });

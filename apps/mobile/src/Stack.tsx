@@ -77,6 +77,8 @@ import { ThreadTerminalRouteScreen } from "./features/terminal/ThreadTerminalRou
 import { DevicePreviewRouteScreen } from "./features/devices/DevicePreviewRouteScreen";
 import { BrowserPreviewRouteScreen } from "./features/browser/BrowserPreviewRouteScreen";
 import { LocalPreviewRouteScreen } from "./features/browser/LocalPreviewRouteScreen";
+// bottega: Present cached editors without rebuilding the workspace navigator.
+import { RecentArtifactHost } from "./features/apps/artifacts/RecentArtifactHost";
 import { GitBranchesSheet } from "./features/threads/git/GitBranchesSheet";
 import { GitCommitSheet } from "./features/threads/git/GitCommitSheet";
 import { GitConfirmSheet } from "./features/threads/git/GitConfirmSheet";
@@ -600,8 +602,11 @@ function RootStackLayout(props: {
                     workspaceRouteKey={workspaceLocation.routeKey}
                     workspaceRouteName={workspaceLocation.routeName}
                   >
-                    {props.children}
-                    <HardwareKeyboardCommandOverlay />
+                    {/* bottega: Keep full-screen previews beside the navigator across opens. */}
+                    <RecentArtifactHost state={props.state}>
+                      {props.children}
+                      <HardwareKeyboardCommandOverlay />
+                    </RecentArtifactHost>
                   </AdaptiveWorkspaceLayout>
                 </IosPinnedDockProgressProvider>
               </AndroidWorkspaceTabsProvider>

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Active thread overview source, layout mode (wide vs compact sheet), and optional sheet-dismiss scheduler.
  * [OUTPUT]: Expanded thread-associated (and group-aggregated for grouped threads) Artifacts, Pull Requests, Base tables, Subagents, and active Devices plus native open actions.
- * [POS]: Shared data and navigation hook for both Mobile ThreadInspectorLauncherSheet and wide ThreadInspectorOverview.
+ * [POS]: Shared data, retained phone previews, and navigation for ThreadInspectorLauncherSheet and wide ThreadInspectorOverview.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -62,9 +62,14 @@ import {
   resolveArtifactOpenStrategy,
   type LocalPreviewArtifactRef,
 } from "../../artifacts/artifactOpenMode.logic";
+import { presentResolvedCard, recentCards } from "../../artifacts/recentArtifactSessions";
 import { prewarmPreviewTunnel } from "../../artifacts/previewTunnelBridge";
 import { mobileApps } from "../../mobileApps";
-import { openSpaceArtifact, openSpaceArtifactStreamed } from "../../space/spaceAdapter";
+import {
+  openSpaceArtifact,
+  openSpaceArtifactStreamed,
+  showRecentSpaceArtifact,
+} from "../../space/spaceAdapter";
 import { spaceArtifactItemKey } from "../../space/spaceScreen.logic";
 import { useQuietGroupMemberShells } from "../ThreadGroupCapsule";
 import {
@@ -292,6 +297,10 @@ export function useThreadInspectorResources(
     const sessionKey = spaceArtifactItemKey(artifact.environmentId, artifact.artifactId);
 
     if (strategy !== "streamed-browser") {
+      if (!options.supportsInspectorColumn && showRecentSpaceArtifact(artifact, "space")) {
+        Keyboard.dismiss();
+        return true;
+      }
       const opened = await openSpaceArtifact({
         environmentId: artifact.environmentId,
         artifactId: artifact.artifactId,
@@ -362,6 +371,7 @@ export function useThreadInspectorResources(
           openLocalPreview(threadRef, params.url, params.artifact, sessionKey);
           return;
         }
+        if (presentResolvedCard(params.environmentId, params.artifact, params.url)) return;
         navigation.navigate("ThreadLocalPreview", {
           ...params,
           sessionKey,
@@ -373,6 +383,7 @@ export function useThreadInspectorResources(
         source: { threadId: source.threadId, itemId: artifact.itemId },
         inInspector: false,
         strategy,
+        recentCards,
         resolveArtifact,
         openPreview,
         openLocalPreview: (target, url, ref) =>

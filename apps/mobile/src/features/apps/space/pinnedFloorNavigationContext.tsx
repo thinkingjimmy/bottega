@@ -20,6 +20,8 @@ interface PinnedFloorWorkspaceNavigationValue {
   readonly hasWorkspaceOverlay: boolean;
 }
 
+export const RetainedPreviewVisible = createContext(false);
+
 const PinnedFloorWorkspaceNavigationContext =
   createContext<PinnedFloorWorkspaceNavigationValue | null>(null);
 
@@ -58,10 +60,10 @@ export function usePinnedFloorWorkspaceNavigation(): PinnedFloorWorkspaceNavigat
   const inherited = use(PinnedFloorWorkspaceNavigationContext);
   const localNavigation = useNavigation();
   const localHasWorkspaceOverlay = useNavigationState(readHasWorkspaceOverlay);
-  return (
-    inherited ?? {
-      navigation: localNavigation,
-      hasWorkspaceOverlay: localHasWorkspaceOverlay,
-    }
-  );
+  const retainedPreview = use(RetainedPreviewVisible);
+  return {
+    navigation: inherited?.navigation ?? localNavigation,
+    hasWorkspaceOverlay:
+      retainedPreview || (inherited?.hasWorkspaceOverlay ?? localHasWorkspaceOverlay),
+  };
 }

@@ -54,6 +54,7 @@ describe("openArtifactPreview", () => {
             threadId: peerRemote.threadId,
             artifactThreadId: peerRemote.threadId,
             artifactItemId: itemId,
+            fromDesktop: true,
             runtime: "server",
           },
         },

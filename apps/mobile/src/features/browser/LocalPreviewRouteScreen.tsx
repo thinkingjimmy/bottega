@@ -70,6 +70,9 @@ export function LocalPreviewScreen(props: {
   readonly artifact?: LocalPreviewArtifactRef;
   readonly spaceArtifact?: LocalPreviewSpaceArtifact;
   readonly sessionKey?: string;
+  // bottega: A parked full-screen preview keeps its chrome while the pool holds its editor.
+  readonly parked?: boolean;
+  readonly onPresented?: () => void;
   readonly onSelectLocalPreview?: (target: {
     readonly url: string;
     readonly artifact: LocalPreviewArtifactRef;
@@ -78,14 +81,18 @@ export function LocalPreviewScreen(props: {
   readonly onOpenBrowserTab?: (target: {
     readonly threadId: ThreadId;
     readonly tabId: string;
+    // bottega: The retained screen can hand a Space tab back to the root stack.
+    readonly spaceArtifact?: LocalPreviewSpaceArtifact;
+    readonly closeTabOnExit?: boolean;
   }) => void;
 }) {
   const m = useMessages();
   const { environmentId, onMaximize } = props;
-  // bottega: Close the inline third column directly and dispose its pooled native WebView session.
+  // bottega: Keep recent artifacts when closing the pane, but release ordinary previews.
   const closePane = useInlineInspectorClose(props.onClose);
   const handleClose = () => {
-    if (onMaximize) disposePreviewTunnelSession(props.sessionKey);
+    if (onMaximize && !props.sessionKey?.startsWith("artifact:"))
+      disposePreviewTunnelSession(props.sessionKey);
     closePane();
   };
   const gt = useGT();
@@ -149,6 +156,8 @@ export function LocalPreviewScreen(props: {
     sessionKey: props.sessionKey,
     artifact: props.artifact,
     spaceArtifact: props.spaceArtifact,
+    // bottega: Suppress recovery actions while parked.
+    parked: props.parked,
     inPane: onMaximize !== undefined,
     canGoBack,
     onBack: back,
@@ -193,8 +202,11 @@ export function LocalPreviewScreen(props: {
       >
         {({ topInset, onScrollDirection }) => (
           <>
+            {/* bottega: Park the live editor without destroying the full-screen preview. */}
             <TunnelWebView
-              key={environmentId}
+              // bottega: A tab switch gets a new host, even for another artifact on the same computer.
+              key={props.parked === undefined ? (props.sessionKey ?? environmentId) : environmentId}
+              {...(props.parked !== undefined ? { parked: props.parked } : {})}
               ref={webView}
               className="flex-1"
               environmentId={environmentId}
@@ -208,6 +220,8 @@ export function LocalPreviewScreen(props: {
               onNavigationChange={(next) => {
                 // bottega: Never reuse a failure across navigations.
                 recovery.onNavigationChange(next);
+                // bottega: Let the retained preview record a visit only when the editor is visible.
+                if (!next.loading) props.onPresented?.();
                 setPage(next);
               }}
               onScrollDirection={onScrollDirection}
@@ -305,7 +319,7 @@ export function LocalPreviewScreen(props: {
         )}
       </BrowserChrome>
       {/* bottega: Render Space/Dock Ask agent collaboration sheet overlay when active. */}
-      {artifactControls.overlay}
+      {!props.parked && artifactControls.overlay}
     </SafeAreaView>
   );
 }

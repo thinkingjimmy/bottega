@@ -7,6 +7,8 @@ import {
   type LocalPreviewArtifactRef,
 } from "../apps/artifacts/artifactOpenMode.logic";
 import { prewarmPreviewTunnel } from "../apps/artifacts/previewTunnelBridge";
+// bottega: Reuse full-screen editors only after the inspector declines the open.
+import { presentResolvedCard } from "../apps/artifacts/recentArtifactSessions";
 import { uuidv4 } from "../../lib/uuid";
 import { useOpenThreadInspector } from "../threads/thread-inspector-navigation";
 
@@ -22,7 +24,8 @@ export function useOpenLocalPreview() {
     sessionKey?: string,
   ) => {
     // bottega: Start fetching the tunnel ticket and warming the mux socket while navigating.
-    prewarmPreviewTunnel(source.environmentId as EnvironmentId);
+    const environmentId = source.environmentId as EnvironmentId;
+    prewarmPreviewTunnel(environmentId);
     const resolvedSessionKey =
       sessionKey ??
       (artifact ? artifactPreviewSessionKey(source.environmentId, artifact) : uuidv4());
@@ -36,6 +39,8 @@ export function useOpenLocalPreview() {
       })
     )
       return;
+    // bottega: Check the verified card and URL before mounting a new modal.
+    if (artifact && presentResolvedCard(environmentId, artifact, url)) return;
     navigation.navigate("ThreadLocalPreview", {
       environmentId: source.environmentId,
       url,

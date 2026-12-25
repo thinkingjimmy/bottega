@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mobile connection runtime, mobileApps Space/Open Artifact RPCs, Space Folders RPCs, and connected environment catalogs.
- * [OUTPUT]: Reactive Base/Open Artifact/Folder Space catalog atoms and typed RPC actions for CRUD, folder organization, preview boot, and thread adoption/reopen.
+ * [OUTPUT]: Space catalogs, immediate preview presentation, deferred visit updates, and typed RPC actions.
  * [POS]: Single mobile data adapter for SpaceScreen, Home Dock pinned artifacts, Space folder sheets, and Open Artifact collaboration flows.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -33,6 +33,12 @@ import { previewEnvironment } from "../../../state/preview";
 import { environmentProjects } from "../../../state/projects";
 import { environmentSession, sessionHasScope } from "../../../state/session";
 import { prewarmPreviewTunnel } from "../artifacts/previewTunnelBridge";
+import {
+  forgetArtifactSession,
+  presentRecentArtifact,
+  readRecentArtifact,
+} from "../artifacts/recentArtifactSessions";
+import type { ArtifactPage } from "../artifacts/recentArtifacts.logic";
 import { mobileApps } from "../mobileApps";
 import {
   removeRelocatedPersistedPinnedAppEntry,
@@ -525,16 +531,45 @@ export async function createSpaceArtifact(
   }
 }
 
-/**
- * Boots the Open Artifact on the host daemon via `openArtifacts.open` with `runtime: "desktop"`
- * (which resolves its loopback shell URL without spawning a server headless browser), then closes
- * the lightweight preview placeholder so mobile renders the URL directly inside native TunnelWebView.
- */
-export async function openSpaceArtifact(input: {
+type ArtifactTarget = {
   readonly environmentId: EnvironmentId;
   readonly artifactId: string;
-}): Promise<SpaceAdapterActionResult<SpaceOpenedArtifact>> {
+};
+
+export function deferArtifactVisit(recent: ArtifactPage) {
+  const input = { environmentId: recent.environmentId, artifactId: recent.summary.id };
+  // A single frame callback runs before paint. Let the editor draw before sorting the catalog.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (readRecentArtifact(recent.key)?.sessionKey !== recent.sessionKey) return;
+      recordSpaceItemOpened(recent.key);
+      void openSpaceArtifactOnHost(input, false).then((result) => {
+        if (!result.ok || result.value.url !== recent.url) forgetArtifactSession(recent);
+      });
+    }),
+  );
+}
+
+export function showRecentSpaceArtifact(input: ArtifactTarget, from: "space" | "pinned"): boolean {
+  return presentRecentArtifact(spaceArtifactItemKey(input.environmentId, input.artifactId), from);
+}
+
+export async function openSpaceArtifact(
+  input: ArtifactTarget,
+): Promise<SpaceAdapterActionResult<SpaceOpenedArtifact>> {
   prewarmPreviewTunnel(input.environmentId);
+  const recent = readRecentArtifact(spaceArtifactItemKey(input.environmentId, input.artifactId));
+  if (!recent) return openSpaceArtifactOnHost(input, true);
+  deferArtifactVisit(recent);
+  const artifact = mapOpenArtifactSummary(input.environmentId, recent.summary);
+  return { ok: true, value: { artifact: { ...artifact, url: recent.url }, url: recent.url } };
+}
+
+/** Boots the daemon and releases the temporary desktop tab after resolving its loopback URL. */
+async function openSpaceArtifactOnHost(
+  input: ArtifactTarget,
+  recordVisit: boolean,
+): Promise<SpaceAdapterActionResult<SpaceOpenedArtifact>> {
   try {
     const opened = await runAppCommand(appAtomRegistry, mobileApps.openOpenArtifact, {
       environmentId: input.environmentId,
@@ -567,7 +602,7 @@ export async function openSpaceArtifact(input: {
       ),
       url,
     };
-    recordSpaceItemOpened(mapped.key);
+    if (recordVisit) recordSpaceItemOpened(mapped.key);
     refreshArtifactCatalog(input.environmentId);
     return { ok: true, value: { artifact: mapped, url } };
   } catch (error) {

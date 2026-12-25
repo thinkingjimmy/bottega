@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Selected PinnedFloorCard target, Pinned floor active state, host preview policy, and workspace-root navigation.
  * [OUTPUT]: Guarded openCard action plus in-flight key and error state for the Threads pull-down Pinned second floor.
- * [POS]: Reuses spaceAdapter RPCs and createSpaceOpenGuard to launch pinned Base tables, Apps, and Open Artifacts safely across compact and split layouts.
+ * [POS]: Reuses retained phone previews and guarded Space actions to launch pinned tables, apps, and artifacts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -21,6 +21,7 @@ import {
   openSpaceArtifact,
   openSpaceArtifactStreamed,
   recordSpaceItemOpened,
+  showRecentSpaceArtifact,
 } from "./spaceAdapter";
 import { createSpaceOpenGuard, type SpaceOpenGuard } from "./spaceScreen.logic";
 
@@ -72,6 +73,7 @@ async function openPinnedArtifact(params: {
     return { status: "error", message: opened?.message ?? params.fallbackError };
   }
 
+  recordSpaceItemOpened(artifact.key);
   const streamed = await openSpaceArtifactStreamed({
     environmentId,
     artifactId: artifact.artifactId,
@@ -130,9 +132,8 @@ export function useOpenPinnedFloorItem(active: boolean) {
       const guard = openGuardRef.current;
       Keyboard.dismiss();
       setOpenError(null);
-      recordSpaceItemOpened(card.key);
-
       if (card.target.kind === "app") {
+        recordSpaceItemOpened(card.key);
         guard.invalidate();
         setOpeningKey(null);
         navigation.navigate("BottegaApp", {
@@ -151,6 +152,11 @@ export function useOpenPinnedFloorItem(active: boolean) {
 
       const token = guard.begin(card.key);
       if (token === null) return;
+      if (showRecentSpaceArtifact(card.target.artifact, "pinned")) {
+        guard.finish(token);
+        setOpeningKey(null);
+        return;
+      }
       setOpeningKey(card.key);
       const fallbackError = gt`Could not open artifact.`;
       const outcome = await openPinnedArtifact({

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Connected host Base/Open Artifact/Space Folder catalogs, project list, split sidebar flag, native drill-down header flag, and mobile workspace tab controls.
  * [OUTPUT]: Mobile Space (创作空间) screen with Home quick-create + grouped Projects + Recent creations, multi-level folder drill-down, optional folder Design System defaults, and Option-C split sidebar mode.
- * [POS]: Top-level Space workspace tab reached from the home dock, Apps directory, and Space detail.
+ * [POS]: Top-level Space tab that opens retained phone previews or selects the split workbench.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -78,6 +78,7 @@ import {
   deleteSpaceFolder,
   moveSpaceItemsToFolder,
   openSpaceArtifact,
+  showRecentSpaceArtifact,
   recordSpaceItemOpened,
   renameSpaceItem,
   restoreSpaceArtifact,
@@ -954,6 +955,10 @@ export function SpaceScreen(
     const guard = openGuardRef.current;
     const requestToken = guard.begin(item.key);
     if (requestToken === null) return;
+    if (showRecentSpaceArtifact(item, "space")) {
+      guard.finish(requestToken);
+      return;
+    }
     const result = await openSpaceArtifact({
       environmentId: item.environmentId,
       artifactId: item.artifactId,
@@ -1027,8 +1032,8 @@ export function SpaceScreen(
 
   const openItem = (item: SpaceItem) => {
     openGuardRef.current.invalidate();
-    recordSpaceItemOpened(item.key);
     if (isSidebar) {
+      recordSpaceItemOpened(item.key);
       focusSplitWorkbench(item.key);
       return;
     }

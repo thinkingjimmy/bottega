@@ -162,6 +162,30 @@ it.effect(
         }),
         Layer.mock(PreviewManager)({
           registerBeforeClose: () => Effect.void,
+          list: ({ threadId }) =>
+            Effect.succeed({
+              sessions: [
+                {
+                  threadId,
+                  tabId: "space-tab",
+                  navStatus: { _tag: "Loading", url, title: "" },
+                  canGoBack: false,
+                  canGoForward: false,
+                  updatedAt: "2026-11-26T09:35:00.000Z",
+                },
+              ],
+              serverEpoch: "test",
+              revision: 0,
+            }),
+          open: (input) =>
+            Effect.succeed({
+              threadId: input.threadId,
+              tabId: "desktop-card",
+              navStatus: { _tag: "Loading", url: input.url!, title: "" },
+              canGoBack: false,
+              canGoForward: false,
+              updatedAt: "2026-11-26T09:35:00.000Z",
+            }),
         }),
         Layer.mock(FeedbackAuthorization)({
           daemonEnv: {},
@@ -228,6 +252,26 @@ it.effect(
         Layer.succeed(
           HttpClient.HttpClient,
           HttpClient.make((request) => {
+            if (request.url.includes("/api/open-artifacts.artifacts")) {
+              return Effect.succeed(
+                HttpClientResponse.fromWeb(
+                  request,
+                  Response.json({
+                    artifacts: [
+                      {
+                        id: artifact,
+                        title: "Design",
+                        type: "design",
+                        root: artifactRoot,
+                        createdAt: "2026-11-26T09:35:00.000Z",
+                        updatedAt: "2026-11-26T09:35:00.000Z",
+                        contentAt: "revision-1",
+                      },
+                    ],
+                  }),
+                ),
+              );
+            }
             if (request.url.includes("/api/open-artifact.types.servers")) {
               if (serversMode === "null") {
                 return Effect.succeed(
@@ -315,6 +359,24 @@ it.effect(
         expect(yield* adapter.resolveCard({ threadId: owner, artifactItemId: cardId })).toEqual({
           url: `http://127.0.0.1:9172/a/${artifact}`,
         });
+        expect((yield* adapter.listArtifacts({}, true)).mobilePreview?.desktop).toBeUndefined();
+        yield* adapter.openCard({ threadId: owner, artifactItemId: cardId, fromDesktop: true });
+        expect((yield* adapter.listArtifacts({})).mobilePreview).toBeUndefined();
+        const phone = yield* adapter.listArtifacts({}, true);
+        expect(phone.mobilePreview).toMatchObject({
+          origin: "http://127.0.0.1:9172",
+          desktop: { id: artifact },
+        });
+        expect(phone.artifacts[0]?.contentAt).toBe("revision-1");
+        yield* TestClock.adjust("1 second");
+        yield* adapter.activateArtifact({ id: artifact, tabId: "closed-tab" });
+        expect((yield* adapter.listArtifacts({}, true)).mobilePreview?.desktop).toEqual(
+          phone.mobilePreview?.desktop,
+        );
+        yield* adapter.activateArtifact({ id: artifact, tabId: "space-tab" });
+        expect(
+          (yield* adapter.listArtifacts({}, true)).mobilePreview?.desktop?.openedAt,
+        ).not.toEqual(phone.mobilePreview?.desktop?.openedAt);
         expect(yield* adapter.isLiveServicePort(9172)).toBe(true);
         expect(yield* adapter.isLiveServicePort(9201)).toBe(true);
         expect(yield* adapter.isLiveServicePort(9202)).toBe(false);

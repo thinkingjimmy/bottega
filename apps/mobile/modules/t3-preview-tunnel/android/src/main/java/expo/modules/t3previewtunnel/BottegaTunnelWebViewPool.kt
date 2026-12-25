@@ -1,13 +1,19 @@
 // [INPUT]: Live Android WebView instances, session keys, and environment proxy registrations across third-column and fullscreen hosts.
-// [OUTPUT]: Main-thread WebView reparenting pool, per-view pooling host controller, and environment-aware ref-counted SocksListener + ProxyController manager with cross-environment suspension and readiness restoration.
+// [OUTPUT]: WebView handoff, in-place parking, early presentation, frame notification, and environment-aware proxy suspension.
 // [POS]: Encapsulates pooling, batched prop deferral, live handoff, and Android ProxyController ownership so inherited T3TunnelWebView.kt stays minimal.
 // [PROTOCOL]: Update this header when making changes.
 
 package expo.modules.t3previewtunnel
 
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.Choreographer
+import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -16,8 +22,13 @@ import android.webkit.WebViewClient
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
+import com.facebook.react.uimanager.PointerEvents
+import com.facebook.react.uimanager.ReactPointerEventsView
+import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.views.ExpoView
 import java.io.ByteArrayInputStream
 import java.lang.ref.WeakReference
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Environment-aware Android proxy manager holding one shared `SocksListener` +
@@ -144,6 +155,11 @@ internal object BottegaAndroidEnvironmentProxy {
   }
 
   private val parkedClient = object : WebViewClient() {
+    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+      BottegaTunnelWebViewPool.dropRenderer(view)
+      return true
+    }
+
     override fun shouldInterceptRequest(
       view: WebView,
       request: WebResourceRequest
@@ -265,11 +281,73 @@ internal object BottegaAndroidEnvironmentProxy {
   }
 }
 
+// The JS thread can request a frame before the main thread processes an open and close.
+// Order requests and commits even when the original surface is replaced before the frame.
+internal class BottegaArtifactPresentation {
+  companion object {
+    private val sequence = AtomicLong()
+    fun request(): Long = sequence.incrementAndGet()
+  }
+
+  private var committed = 0L
+  private var route = ""
+  private var active = false
+
+  fun commit(routeKey: String, visible: Boolean) {
+    committed = sequence.incrementAndGet()
+    route = routeKey
+    active = visible
+  }
+
+  fun canReveal(request: Long, routeKey: String) = !active && route == routeKey && request > committed
+}
+
+/** React owns interaction. Only the already mounted editor can be shown before it commits. */
+internal class BottegaArtifactSurface(context: Context, appContext: AppContext) :
+  ExpoView(context, appContext), ReactPointerEventsView {
+  val presentation = BottegaArtifactPresentation()
+  private var preview: WebView? = null
+  var routeKey = ""
+  var active = false
+
+  init {
+    alpha = 0f
+  }
+
+  // Block both React hit testing and native WebView touches during the handoff. A tap
+  // must not reach the workspace behind the editor or the still-paused page.
+  override val pointerEvents: PointerEvents
+    get() = when {
+      active -> PointerEvents.AUTO
+      alpha > 0f -> PointerEvents.BOX_ONLY
+      else -> PointerEvents.NONE
+    }
+
+  override fun dispatchTouchEvent(event: MotionEvent): Boolean =
+    if (active) super.dispatchTouchEvent(event) else alpha > 0f
+
+  fun reveal(view: WebView) {
+    // Chromium drops the compositor frame when reparented while paused. Resume drawing
+    // on tap, leaving network loads blocked until the owner has the correct proxy.
+    preview = view
+    alpha = 1f
+    view.onResume()
+    view.invalidate()
+  }
+
+  fun commitVisibility() {
+    if (!active) preview?.takeIf { it.isAttachedToWindow }?.onPause()
+    preview = null
+    presentation.commit(routeKey, active)
+    alpha = if (active) 1f else 0f
+  }
+}
+
 /**
  * Main-thread pool enabling zero-reload Android `WebView` reparenting across split-column and
  * fullscreen routes with a 1.5s grace window after React destroys a view.
  */
-internal object BottegaTunnelWebViewPool {
+internal object BottegaTunnelWebViewPool : ComponentCallbacks2 {
   private const val RELEASE_GRACE_MS = 1_500L
 
   data class AcquiredWebView(
@@ -284,11 +362,63 @@ internal object BottegaTunnelWebViewPool {
     var propUrl: String?,
     var loading: Boolean,
     var owner: WeakReference<T3TunnelWebView>,
+    var waitingHost: WeakReference<T3TunnelWebView>? = null,
     var releaseRunnable: Runnable? = null
   )
 
   private val main = Handler(Looper.getMainLooper())
   private val entries = mutableMapOf<String, Entry>()
+  private var retained = emptySet<String>()
+
+  fun revealArtifact(key: String, routeKey: String) {
+    val request = BottegaArtifactPresentation.request()
+    main.post {
+      val entry = entries[key] ?: return@post
+      val owner = entry.owner.get() ?: return@post
+      val surface = generateSequence(owner.parent) { it.parent }
+        .filterIsInstance<BottegaArtifactSurface>().firstOrNull() ?: return@post
+      // Give React the next frame before drawing a non-interactive preview.
+      Choreographer.getInstance().postFrameCallback {
+        main.post draw@{
+          if (!surface.presentation.canReveal(request, routeKey)) return@draw
+          if (entries[key] !== entry || key !in retained || entry.loading) return@draw
+          if (entry.owner.get() !== owner || !owner.parked || !owner.matchesArtifact(entry.webView)) return@draw
+          if (entry.webView.parent !== owner || !entry.webView.isAttachedToWindow) return@draw
+          if (generateSequence(owner.parent) { it.parent }.any { it === surface }) surface.reveal(entry.webView)
+        }
+      }
+    }
+  }
+
+  fun retainArtifacts(keys: List<String>) {
+    main.post {
+      val next = keys.take(3).toSet()
+      for (key in retained - next) {
+        val owner = entries[key]?.owner?.get()
+        if (owner == null || owner.parked) release(key)
+      }
+      retained = next
+    }
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) = Unit
+  override fun onLowMemory() = retainArtifacts(emptyList())
+  override fun onTrimMemory(level: Int) {
+    if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+      retainArtifacts(emptyList())
+    }
+  }
+
+  fun dropRenderer(view: WebView) {
+    val found = entries.entries.firstOrNull { it.value.webView === view }
+    if (found != null) {
+      found.value.releaseRunnable?.let { main.removeCallbacks(it) }
+      entries.remove(found.key)
+    }
+    // A dead renderer cannot accept stopLoading, pause, or any other normal handoff calls.
+    (view.parent as? ViewGroup)?.removeView(view)
+    view.destroy()
+  }
 
   fun acquire(
     sessionKey: String,
@@ -297,13 +427,29 @@ internal object BottegaTunnelWebViewPool {
   ): AcquiredWebView? {
     val entry = entries[sessionKey] ?: return null
     if (entry.environmentId != environmentId) return null
+    // Preparing a hidden screen must never steal the editor from a visible route.
+    if (owner.parked && entry.owner.get() != null && entry.owner.get() !== owner) {
+      entry.waitingHost = WeakReference(owner)
+      return null
+    }
+    if (entry.waitingHost?.get() === owner) entry.waitingHost = null
     entry.releaseRunnable?.let { main.removeCallbacks(it) }
     entry.releaseRunnable = null
     val previousOwner = entry.owner.get()
     if (previousOwner != null && previousOwner !== owner) {
+      if (previousOwner.parked) entry.waitingHost = WeakReference(previousOwner)
       previousOwner.detachPooledWebViewForHandoff(stopInFlight = false)
     }
-    (entry.webView.parent as? ViewGroup)?.removeView(entry.webView)
+    // A native-stack exit transition can keep a disappearing child parented after removeView.
+    // End the transition before reattaching. A view still owned by Android cannot be reused.
+    (entry.webView.parent as? ViewGroup)?.let { parent ->
+      parent.endViewTransition(entry.webView)
+      parent.removeView(entry.webView)
+    }
+    if (entry.webView.parent != null) {
+      release(sessionKey)
+      return null
+    }
     entry.owner = WeakReference(owner)
     return AcquiredWebView(
       webView = entry.webView,
@@ -350,20 +496,24 @@ internal object BottegaTunnelWebViewPool {
 
   fun scheduleRelease(sessionKey: String, owner: T3TunnelWebView) {
     val entry = entries[sessionKey] ?: return
+    if (entry.waitingHost?.get() === owner) entry.waitingHost = null
     val currentOwner = entry.owner.get()
     if (currentOwner != null && currentOwner !== owner) {
       return
     }
     entry.releaseRunnable?.let { main.removeCallbacks(it) }
-    val release = Runnable {
-      if (entries[sessionKey] !== entry) return@Runnable
-      val latestOwner = entry.owner.get()
-      if (latestOwner == null || latestOwner === owner) {
-        entries.remove(sessionKey)
-        latestOwner?.detachPooledWebViewForHandoff()
-        (entry.webView.parent as? ViewGroup)?.removeView(entry.webView)
-        entry.webView.destroy()
+    // A parked renderer must not retain the screen and its React context.
+    entry.owner.clear()
+    entry.releaseRunnable = null
+    if (sessionKey in retained && !entry.loading) {
+      val waiting = entry.waitingHost?.get()
+      if (waiting != null && waiting.parked && waiting.isAttachedToWindow) {
+        waiting.ensureWebViewAttached(entry.environmentId)
       }
+      return
+    }
+    val release = Runnable {
+      if (entries[sessionKey] === entry && entry.owner.get() == null) release(sessionKey)
     }
     entry.releaseRunnable = release
     main.postDelayed(release, RELEASE_GRACE_MS)
@@ -378,13 +528,18 @@ internal object BottegaTunnelWebViewPool {
   }
 
   fun dispose(sessionKey: String) {
-    main.post {
-      val entry = entries.remove(sessionKey) ?: return@post
-      entry.releaseRunnable?.let { main.removeCallbacks(it) }
-      entry.owner.get()?.detachPooledWebViewForHandoff()
-      (entry.webView.parent as? ViewGroup)?.removeView(entry.webView)
-      entry.webView.destroy()
+    main.post { release(sessionKey) }
+  }
+
+  private fun release(sessionKey: String) {
+    val entry = entries.remove(sessionKey) ?: return
+    entry.releaseRunnable?.let { main.removeCallbacks(it) }
+    entry.owner.get()?.detachPooledWebViewForHandoff()
+    (entry.webView.parent as? ViewGroup)?.let { parent ->
+      parent.endViewTransition(entry.webView)
+      parent.removeView(entry.webView)
     }
+    if (entry.webView.parent == null) entry.webView.destroy()
   }
 }
 
@@ -401,6 +556,44 @@ internal class BottegaTunnelWebViewHost {
   private var propsCommitted = false
   var attachedToWindow = false
     private set
+
+  var parked = false
+    private set
+
+  fun rendererGone(view: WebView, current: WebView?, bridge: BottegaTunnelPageBridge, onLost: (String) -> Unit): Boolean {
+    if (view === current) {
+      bridge.detach()
+      onLost(lastPropUrl.orEmpty())
+    }
+    BottegaTunnelWebViewPool.dropRenderer(view)
+    return true
+  }
+
+  fun setParked(value: Boolean, owner: T3TunnelWebView, environmentId: String?, view: WebView?) {
+    if (value == parked) return
+    parked = value
+    val env = environmentId ?: return
+    if (value) {
+      owner.proxied = false
+      view?.clearFocus()
+      BottegaAndroidEnvironmentProxy.suspendWebView(view)
+      BottegaAndroidEnvironmentProxy.detach(owner, env)
+    } else if (attachedToWindow) {
+      owner.ensureWebViewAttached(env)
+      owner.attachProxy(env)
+      afterPresentation(owner) { if (!parked) owner.report(null) }
+    }
+  }
+
+  // Keep catalog work off the first visible frame, including on a slow GPU.
+  private fun afterPresentation(view: View, presented: () -> Unit) {
+    if (Build.VERSION.SDK_INT >= 29 && view.isHardwareAccelerated) {
+      view.viewTreeObserver.registerFrameCommitCallback { presented() }
+      view.invalidate()
+    } else {
+      view.postOnAnimation { view.postOnAnimation { presented() } }
+    }
+  }
 
   fun setSessionKey(key: String?) {
     sessionKey = key?.takeIf { it.isNotEmpty() }
@@ -447,11 +640,15 @@ internal class BottegaTunnelWebViewHost {
     BottegaTunnelWebViewPool.register(key, environmentId, webView, propUrl, owner)
   }
 
+  fun reload(view: WebView?, environmentId: String?, reattach: (String) -> Unit) {
+    if (view != null) return view.reload()
+    // Reattaching loads the saved URL once, after selecting the environment's profile.
+    if (environmentId != null && lastPropUrl != null) reattach(environmentId)
+  }
+
   fun shouldSkipPropLoad(url: String): Boolean {
-    if (sessionKey == null) return false
-    if (hasLoadedCurrentWebView && url == lastPropUrl) return true
-    lastPropUrl = url
-    hasLoadedCurrentWebView = true
+    if (sessionKey != null && hasLoadedCurrentWebView && url == lastPropUrl) return true
+    recordExplicitLoad(url)
     return false
   }
 

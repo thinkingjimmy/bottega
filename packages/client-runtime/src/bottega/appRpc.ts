@@ -279,6 +279,10 @@ export function createAppRpc<R, E>(
     label: "bottega:open-artifacts:open",
     tag: WS_METHODS.openArtifactsOpen,
   });
+  const activateOpenArtifact = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:activate",
+    tag: WS_METHODS.openArtifactsActivate,
+  });
   const setOpenArtifactToolbar = createEnvironmentRpcCommand(runtime, {
     label: "bottega:open-artifacts:set-toolbar",
     tag: WS_METHODS.openArtifactsSetToolbar,
@@ -329,6 +333,7 @@ export function createAppRpc<R, E>(
     deleteOpenArtifact,
     restoreOpenArtifact,
     openOpenArtifact,
+    activateOpenArtifact,
     setOpenArtifactToolbar,
     resolveOpenArtifactChat,
     bridgeRpc: {

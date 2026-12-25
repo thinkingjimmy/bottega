@@ -1,5 +1,5 @@
 // [INPUT]: WebKit navigations, proxy restarts, session keys, and view lifecycle events.
-// [OUTPUT]: Live pages that keep pending retries during handoff, a session pool, and per-host lifecycle management.
+// [OUTPUT]: Pooled editors that preserve pending retries across handoffs, bounded parking, and verified early presentation.
 // [POS]: Encapsulates pooling, batched prop deferral, and reparenting lifecycle so inherited T3TunnelWebView.swift stays minimal.
 // [PROTOCOL]: Update this header when making changes.
 
@@ -49,8 +49,10 @@ final class BottegaTunnelPage: WKWebView {
 }
 
 #if canImport(UIKit)
+import UIKit
+
 @MainActor
-final class BottegaTunnelWebViewPool {
+final class BottegaTunnelWebViewPool: NSObject, WKNavigationDelegate {
   struct AcquiredWebView {
     let webView: BottegaTunnelPage
     let propUrl: String?
@@ -65,6 +67,7 @@ final class BottegaTunnelWebViewPool {
     var requestedUrl: URL?
     var failedUrl: URL?
     weak var owner: T3TunnelWebView?
+    weak var waitingHost: T3TunnelWebView?
     var releaseWorkItem: DispatchWorkItem?
 
     init(
@@ -88,6 +91,37 @@ final class BottegaTunnelWebViewPool {
   private static let releaseGraceSeconds: TimeInterval = 1.5
 
   private var entries: [String: Entry] = [:]
+  private var retained: Set<String> = []
+
+  func retainArtifacts(_ keys: [String]) {
+    let next = Set(keys.prefix(3))
+    let removed = retained.subtracting(next)
+    retained = next
+    for key in removed where entries[key]?.owner?.parked != false {
+      dispose(sessionKey: key)
+    }
+  }
+
+  func revealArtifact(sessionKey: String, routeKey: String) {
+    guard let entry = entries[sessionKey], let owner = entry.owner, owner.parked,
+      let surface = sequence(first: owner as UIView, next: { $0.superview })
+        .first(where: { $0 is BottegaArtifactSurface }) as? BottegaArtifactSurface
+    else { return }
+    surface.requestReveal(routeKey: routeKey) { [weak self, weak entry, weak owner, weak surface] in
+      guard let self, let entry, let owner, let surface,
+        self.retained.contains(sessionKey), self.entries[sessionKey] === entry,
+        entry.owner === owner, owner.parked, owner.isDescendant(of: surface),
+        entry.webView.superview === owner, !entry.webView.isLoading, entry.failedUrl == nil
+      else { return false }
+      return BottegaTunnelPageBridge.matchesArtifact(entry.webView.url, expected: entry.propUrl)
+    }
+  }
+
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    if let (key, _) = entries.first(where: { $0.value.webView === webView && $0.value.owner?.parked != false }) {
+      dispose(sessionKey: key)
+    }
+  }
 
   func acquire(
     sessionKey: String,
@@ -97,9 +131,19 @@ final class BottegaTunnelWebViewPool {
     guard let entry = entries[sessionKey], entry.environmentId == environmentId else {
       return nil
     }
+    // A desktop preload or full-screen route can still own the page on the first mount.
+    if owner.parked, let current = entry.owner, current !== owner {
+      entry.waitingHost = owner
+      return nil
+    }
     entry.releaseWorkItem?.cancel()
     entry.releaseWorkItem = nil
+    if entry.waitingHost === owner { entry.waitingHost = nil }
+    if owner.parked || entry.owner?.parked == true || (entry.owner == nil && retained.contains(sessionKey)) {
+      entry.webView.setAllMediaPlaybackSuspended(owner.parked, completionHandler: nil)
+    }
     if let previousOwner = entry.owner, previousOwner !== owner {
+      if previousOwner.parked { entry.waitingHost = previousOwner }
       previousOwner.detachPooledWebViewForHandoff()
     }
     entry.owner = owner
@@ -161,6 +205,17 @@ final class BottegaTunnelWebViewPool {
       return
     }
     entry.releaseWorkItem?.cancel()
+    if retained.contains(sessionKey), entry.owner == nil, entry.failedUrl == nil {
+      entry.webView.navigationDelegate = self
+      entry.releaseWorkItem = nil
+      if let host = entry.waitingHost, host.parked, host.superview != nil {
+        host.attachWebView()
+      }
+      if entry.owner == nil {
+        entry.webView.setAllMediaPlaybackSuspended(true, completionHandler: nil)
+      }
+      return
+    }
     let workItem = DispatchWorkItem { [weak self, weak entry] in
       guard let self, let entry, self.entries[sessionKey] === entry else { return }
       if entry.owner == nil || entry.owner === owner {
@@ -193,6 +248,19 @@ final class BottegaTunnelWebViewHost {
   private(set) var lastPropUrl: String?
   private var hasLoadedCurrentWebView = false
   private var propsCommitted = false
+  private(set) var parked = false
+
+  func setParked(_ value: Bool, owner: T3TunnelWebView, webView: WKWebView?, onResume: () -> Void) {
+    guard value != parked else { return }
+    parked = value
+    if value { owner.endEditing(true) }
+    guard let webView else {
+      if !value { owner.attachWebView() }
+      return
+    }
+    webView.setAllMediaPlaybackSuspended(value, completionHandler: nil)
+    if !value { onResume() }
+  }
 
   nonisolated var currentSessionKey: String? {
     keyLock.withLock { storedSessionKey }

@@ -242,7 +242,8 @@ vi.mock("./TunnelWebView", () => ({
   },
 }));
 
-import { LocalPreviewRouteScreen } from "./LocalPreviewRouteScreen";
+// bottega: Exercise the same screen while it is parked outside the navigation stack.
+import { LocalPreviewRouteScreen, LocalPreviewScreen } from "./LocalPreviewRouteScreen";
 
 it("gives the webview only web addresses from the route, on open and on a later link", () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -642,6 +643,32 @@ it("injects the Open Artifact bridge script, replays held Space feedback, and su
       },
       source: "local-preview-route-1",
     });
+    // bottega: A parked editor stays mounted without switching the underlying workspace to a stream.
+    dispatch.mockClear();
+    openSpaceArtifactStreamedMock.mockClear();
+    loaded.length = 0;
+    const showStream = vi.fn();
+    const screen = (parked: boolean) => (
+      <LocalPreviewScreen
+        environmentId={spaceArtifactParam.artifact.environmentId}
+        url="http://127.0.0.1:41234/a/art_2234567890"
+        spaceArtifact={spaceArtifactParam}
+        parked={parked}
+        onClose={vi.fn()}
+        onOpenBrowserTab={showStream}
+      />
+    );
+    await act(async () => root.render(screen(true)));
+    expect(loaded.at(-1)).toBe("http://127.0.0.1:41234/a/art_2234567890");
+    expect(openSpaceArtifactStreamedMock).not.toHaveBeenCalled();
+    await act(async () => root.render(screen(false)));
+    expect(showStream).toHaveBeenCalledWith({
+      threadId: "space-artifact-art_2",
+      tabId: "tab-space-streamed",
+      spaceArtifact: spaceArtifactParam,
+      closeTabOnExit: true,
+    });
+    expect(dispatch).not.toHaveBeenCalled();
   } finally {
     state.liveThreadShell = null;
     state.tunnelOff = false;
