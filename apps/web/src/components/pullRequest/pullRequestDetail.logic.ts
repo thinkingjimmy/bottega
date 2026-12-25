@@ -1556,7 +1556,7 @@ export function buildAddSelectionToAgentHandoff(input: {
   readonly request: string;
 }): FixFindingsHandoff {
   return {
-    prompt: bounded(input.request),
+    prompt: input.request,
     reviewComments: [
       pullRequestContextComment(input, []),
       {
