@@ -234,7 +234,7 @@ vi.mock(import("../../state/olderSettledShelf"), () => ({
     unloadedCount: () => 0,
     retry: () => {},
   }),
-  useOlderSettledShelfGrowth: () => {},
+  useOlderSettledShelfGrowth: () => false,
 }));
 
 vi.mock(import("./TopTabAppsMenu"), () => ({
