@@ -8,6 +8,7 @@
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 // bottega: Show the provider's name in the slash command browser.
 import { composerSlashProviderName } from "@t3tools/client-runtime/bottega/composer-slash-menu";
+import { leadingBoundary } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { Button } from "../../components/ui/Button";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ComposerTextPaste } from "../../native/T3ComposerEditor.types";
@@ -571,8 +572,7 @@ function EditableThreadComposer(props: ThreadComposerProps) {
   const insertSecretReference = (reference: string) => {
     const target = addingSecret?.target;
     if (!target) return;
-    const before = target.text[target.start - 1];
-    const prefix = before !== undefined && !/\s/u.test(before) ? " " : "";
+    const prefix = leadingBoundary(target.text, target.start);
     insertComposerDraftText(composerDraftKey, `${prefix}${reference} `, target);
   };
   const composerMenu = useComposerCommandMenu({
