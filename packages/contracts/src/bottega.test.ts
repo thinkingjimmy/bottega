@@ -15,6 +15,9 @@ it("identifies artifact links independently of the local preview port", () => {
     `open-artifacts://artifact/${id}`,
     `http://127.0.0.1:41234/a/${id}`,
     `http://127.0.0.1:41234/a/${id}#f4544e4f-06a4`,
+    `http://127.0.0.1:41234/a/${id}#page=Sheet1`,
+    `http://127.0.0.1:41234/a/${id}#slide-~front`,
+    `http://127.0.0.1:41234/a/${id}#element=canvas`,
     `http://localhost:1234/a/${id}/`,
     `http://[::1]:9010/a/${id}?panel=export`,
   ]) {

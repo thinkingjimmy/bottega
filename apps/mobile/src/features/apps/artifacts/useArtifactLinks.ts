@@ -44,7 +44,8 @@ export function useArtifactLinks(scope: ScopedThreadRef | null) {
     open(href: string) {
       const id = parseOpenArtifactLink(href);
       if (!id) return false;
-      void openSource(target(id).itemId);
+      const card = target(id);
+      void openSource(card.itemId, card.threadId);
       return true;
     },
     customization(href: string, color: string) {
@@ -68,9 +69,13 @@ export function useArtifactLinks(scope: ScopedThreadRef | null) {
         ],
       };
     },
-    copy(href: string) {
+    handleMenuAction(href: string, action: string, cancelPendingCopy: () => void) {
+      if (action !== "copy-artifact-link") return false;
       const id = parseOpenArtifactLink(href);
-      if (id) copyTextWithHaptic(openArtifactHref(id));
+      if (!id) return false;
+      cancelPendingCopy();
+      copyTextWithHaptic(openArtifactHref(id));
+      return true;
     },
   };
 }

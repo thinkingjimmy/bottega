@@ -16,6 +16,11 @@ const rewrite = (markdown: string) =>
 
 describe("absolute paths in prose", () => {
   it("become links without corrupting the source around them", () => {
+    // bottega: The native renderer needs an explicit target when pasting a copied link.
+    const href = "open-artifact://artifact/art_0123456789";
+    expect(rewrite(`See ${href}. \`${href}\` [notes](${href})`)).toBe(
+      `See [${href}](<${href}>). \`${href}\` [notes](${href})`,
+    );
     const path =
       "/tmp/claude-1000/-home-user--t3-worktrees-app-t3-abc123/session/scratchpad/notes.md";
     expect(rewrite(`Saved to ${path}.`)).toBe(`Saved to [${path}](<${path}>).`);

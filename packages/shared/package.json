@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./bottega/artifactLinks": "./src/bottega/artifactLinks.ts",
     "./bottega/threadRequests": "./src/bottega/threadRequests.ts",
     "./bottega/contextBreakdown": "./src/bottega/contextBreakdown.ts",
     "./bottega/designOptions": {

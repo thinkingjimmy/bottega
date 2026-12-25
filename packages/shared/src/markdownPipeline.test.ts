@@ -653,6 +653,12 @@ it.each([["default", CHAT_MARKDOWN_REMARK_PLUGINS]] as const)(
       return urls;
     };
     expect(links(`Saved to ${path} and /tmp/other.txt.`)).toEqual([path, "/tmp/other.txt"]);
+    // bottega: A copied artifact URL is a link only in prose.
+    const artifact = "open-artifact://artifact/art_0123456789";
+    expect(
+      links(`See ${artifact}。 \`${artifact}\` [${artifact}](https://example.com) ${path}`),
+    ).toEqual([artifact, "https://example.com", path]);
+    expect(links(`${artifact}/other ${artifact}?extra x${artifact} ${artifact}-bad`)).toEqual([]);
     expect(links("-       /Users/me/app.ts:42")).toEqual(["/Users/me/app.ts:42"]);
     expect(links("-       `/Users/me/app.ts:42`")).toEqual([]);
     expect(links("    /Users/me/code.ts:42")).toEqual([]);

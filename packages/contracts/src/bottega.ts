@@ -667,7 +667,7 @@ export const OpenArtifactTypeIdSchema = Schema.Literals(OPEN_ARTIFACT_TYPE_IDS);
 export const isOpenArtifactId = Schema.is(OpenArtifactId);
 const artifactHref = /^open-artifacts?:\/\/artifact\/([^/]+)$/;
 const legacyArtifactHref =
-  /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):([1-9]\d{0,4})\/a\/([^/?#]+)\/?(?:\?panel=export)?(?:#[\w-]+)?$/;
+  /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):([1-9]\d{0,4})\/a\/([^/?#]+)\/?(?:\?panel=export)?(?:#\S*)?$/;
 
 export function openArtifactHref(id: typeof OpenArtifactId.Type): string {
   return `open-artifact://artifact/${id}`;

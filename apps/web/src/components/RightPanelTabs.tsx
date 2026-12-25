@@ -8,7 +8,7 @@
 // bottega: List the thread's Designs in the add-surface menu.
 import { ArtifactPanelMenu, ArtifactTabIcon } from "~/bottega/artifacts/ArtifactPanelEntry";
 // bottega: Share artifact names and icons with the multi-column layout.
-import { usePreviewArtifactInfo } from "~/bottega/panel/multiColumnSurfaceMeta";
+import { artifactTabTitle, usePreviewArtifactInfo } from "~/bottega/panel/multiColumnSurfaceMeta";
 // bottega: Apply the product feature policy at this entry point.
 import { isVisiblePanelLauncherAction } from "~/bottega/featureVisibility";
 // bottega: Add the App picker, which lists Base first, to both panel launchers.
@@ -778,11 +778,7 @@ function surfaceTitle(
     case "preview": {
       const snapshot = surface.resourceId ? sessions[surface.resourceId] : null;
       // bottega: Never display the private daemon address as an artifact title.
-      if (
-        snapshot?.artifactItemId &&
-        (snapshot.navStatus._tag === "Idle" || !snapshot.navStatus.title.trim())
-      )
-        return resolve(msg("Artifact"));
+      if (snapshot?.artifactItemId) return artifactTabTitle(snapshot, resolve);
       if (!snapshot || snapshot.navStatus._tag === "Idle") return resolve(msg("Browser"));
       if (snapshot.navStatus.title.trim().length > 0) return snapshot.navStatus.title;
       try {
@@ -1201,9 +1197,8 @@ function RightPanelTab(
   );
   // bottega: Recognize artifacts in the regular panel as well as in multi-column mode.
   const artifact = usePreviewArtifactInfo(
-    surface.kind === "preview" && surface.resourceId !== null && surface.targetThreadRef
-      ? surface.targetThreadRef.environmentId
-      : props.environmentId,
+    props.environmentId,
+    surface,
     props.previewSession,
     messages,
   );

@@ -207,6 +207,7 @@ export function artifactLinkTarget(rows: ReadonlyArray<TurnItemRow>, artifactId:
     ({ item }) => item.type === "system_notice" && item.openArtifactId === artifactId,
   )?.item;
   return {
+    threadId: card?.threadId,
     itemId: card?.id ?? artifactReferenceItemId(artifactId),
     title: card?.title,
     type: card?.type === "system_notice" ? card.openArtifactType : undefined,

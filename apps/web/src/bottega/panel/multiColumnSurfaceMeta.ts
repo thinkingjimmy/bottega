@@ -61,11 +61,25 @@ export interface MultiColumnCardDisplay {
   readonly activeRunning: boolean;
 }
 
+export function artifactTabTitle(
+  snapshot: PreviewSessionSnapshot,
+  resolve: MessageResolver,
+  fallback?: string,
+) {
+  const nav = snapshot.navStatus;
+  return ("title" in nav && nav.title.trim()) || fallback || resolve(msg("Artifact"));
+}
+
 export function usePreviewArtifactInfo(
-  environmentId: EnvironmentId | null,
+  hostEnvironmentId: EnvironmentId | null,
+  surface: RightPanelSurface,
   snapshot: PreviewSessionSnapshot | undefined,
   resolve: MessageResolver,
 ) {
+  const environmentId =
+    (surface.kind === "preview" && surface.resourceId !== null
+      ? surface.targetThreadRef?.environmentId
+      : undefined) ?? hostEnvironmentId;
   const itemId = snapshot?.artifactItemId;
   const source =
     itemId && environmentId
@@ -83,7 +97,7 @@ export function usePreviewArtifactInfo(
     return {
       openArtifactId: notice.openArtifactId,
       openArtifactType: notice.openArtifactType,
-      title: artifactCardTitle(notice, resolve),
+      title: artifactTabTitle(snapshot, resolve, artifactCardTitle(notice, resolve)),
     };
   }
   if (!linkedId) return null;
@@ -91,7 +105,7 @@ export function usePreviewArtifactInfo(
   return {
     openArtifactId: linkedId,
     openArtifactType: seed?.type,
-    title: ("title" in nav && nav.title.trim()) || seed?.title || resolve(msg("Artifact")),
+    title: artifactTabTitle(snapshot, resolve, seed?.title),
   };
 }
 
@@ -353,13 +367,7 @@ export function useCardArtifactInfo(
     card.surface.kind === "preview" && card.surface.resourceId
       ? previewSessions[card.surface.resourceId]
       : undefined;
-  const previewOwner =
-    card.surface.kind === "preview" &&
-    card.surface.resourceId !== null &&
-    card.surface.targetThreadRef !== undefined
-      ? card.surface.targetThreadRef
-      : threadRef;
-  return usePreviewArtifactInfo(previewOwner.environmentId, snapshot, resolve);
+  return usePreviewArtifactInfo(threadRef.environmentId, card.surface, snapshot, resolve);
 }
 
 export function useCardThreadShell(

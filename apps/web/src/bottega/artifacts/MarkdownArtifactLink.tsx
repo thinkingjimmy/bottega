@@ -9,6 +9,7 @@ import { artifactLinkTarget } from "@t3tools/client-runtime/bottega/thread-panel
 import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
 import { openArtifactHref, parseOpenArtifactLink } from "@t3tools/contracts/bottega";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { escapeMarkdownLinkLabel } from "@t3tools/shared/threadLinks";
 import { useGT } from "gt-react";
 import { BoxesIcon } from "lucide-react";
 import { toastManager } from "~/components/ui/toast";
@@ -33,9 +34,9 @@ export function MarkdownArtifactLink({
   const environmentId = source?.environmentId ?? null;
   const connected = useEnvironmentConnected(environmentId);
   const canOpen = useEnvironmentScope(environmentId, AuthPreviewOperateScope);
-  const open = useOpenArtifact(source);
   const rows = useTimelineVisibleTurnItems(source);
   const card = artifactLinkTarget(rows, artifactId);
+  const open = useOpenArtifact(source, card.threadId);
   const summary = getCachedOpenArtifactSeed(environmentId, artifactId);
   const type = card.type ?? summary?.type;
   const Icon = type ? artifactTypeIcons[type] : BoxesIcon;
@@ -43,9 +44,11 @@ export function MarkdownArtifactLink({
     label && !parseOpenArtifactLink(label) ? label : card.title || summary?.title || gt`Artifact`;
 
   if (!source) return <span>{title}</span>;
+  const href = openArtifactHref(artifactId);
   return (
     <a
-      href={openArtifactHref(artifactId)}
+      href={href}
+      data-markdown-copy={`[${escapeMarkdownLinkLabel(title)}](${href})`}
       onAuxClick={(event) => event.preventDefault()}
       onClick={(event) => {
         event.preventDefault();

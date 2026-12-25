@@ -61,7 +61,7 @@ const adoptedThreadId = ThreadId.make("thread-adopted");
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   runAppCommand: vi.fn(),
-  runAtomCommand: vi.fn(async () => ({ _tag: "Success" as const, value: undefined })),
+  runAtomCommand: vi.fn(async () => ({ _tag: "Success" as "Success" | "Failure" })),
   canOperatePreview: true,
   canMutateArtifact: true,
   autoReadyPreview: true,
@@ -166,7 +166,18 @@ vi.mock("../../state/entities", async () => {
     await vi.importActual<typeof import("../../state/entities")>("../../state/entities");
   return {
     ...actual,
-    useTimelineVisibleTurnItems: () => [],
+    useTimelineVisibleTurnItems: () => [
+      {
+        item: {
+          type: "system_notice",
+          id: "item-second",
+          threadId: activeThreadId,
+          title: "Secondary Deck",
+          openArtifactId: secondaryArtifactId,
+          openArtifactType: "slides",
+        },
+      },
+    ],
     useQuietThreadShell: (ref: { threadId: string } | null) =>
       ref ? (mocks.shells[ref.threadId] ?? null) : null,
     useThreadShell: (ref: { threadId: string } | null) =>
@@ -531,17 +542,11 @@ it("expands 3rd-column Chat via canvas Ask agent without header duplication, sup
   await userEvent.click(page.getByRole("button", { name: "Open artifact Primary Mockup" }));
   expect(document.querySelector("[data-space-workbench-tabs]")).toBeNull();
 
-  // A pasted link is verified against this chat before opening a middle tab.
+  // Seeing a card in history is not proof of current access.
+  mocks.runAtomCommand.mockResolvedValueOnce({ _tag: "Failure" });
   await userEvent.click(page.getByRole("link", { name: "Secondary Deck" }));
-  expect(mocks.runAtomCommand).toHaveBeenCalledWith(
-    expect.anything(),
-    expect.anything(),
-    {
-      environmentId: envId,
-      input: { threadId: activeThreadId, artifactItemId: `group-artifact-${secondaryArtifactId}` },
-    },
-    { reportFailure: false },
-  );
+  expect(document.querySelector("[data-space-workbench-tabs]")).toBeNull();
+  await userEvent.click(page.getByRole("link", { name: "Secondary Deck" }));
   await expect
     .element(page.getByRole("tab", { name: "Secondary Deck" }))
     .toHaveAttribute("aria-selected", "true");

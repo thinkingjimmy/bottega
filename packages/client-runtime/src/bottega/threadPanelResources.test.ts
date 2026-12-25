@@ -81,6 +81,7 @@ describe("threadPanelResources", () => {
         item: {
           ...baseItem,
           id: TurnItemId.make("art-new"),
+          threadId: ThreadId.make("original-thread"),
           type: "system_notice",
           title: "Third-column redesign v2",
           message: "Updated artifact",
@@ -91,6 +92,7 @@ describe("threadPanelResources", () => {
     ];
 
     expect(artifactLinkTarget(rows, "art_design000001")).toEqual({
+      threadId: "original-thread",
       itemId: "art-new",
       type: "design",
       title: "Third-column redesign v2",

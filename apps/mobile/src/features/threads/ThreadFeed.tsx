@@ -4456,11 +4456,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     },
     onFileContextMenuAction: (href, actionId, reply) => {
       // bottega: Copy a reference that survives a daemon restart.
-      if (actionId === "copy-artifact-link") {
-        cancelPendingWorkRowCopy();
-        artifactLinks.copy(href);
-        return;
-      }
+      if (artifactLinks.handleMenuAction(href, actionId, cancelPendingWorkRowCopy)) return;
       const skill = enrichedSkillReference(href, props.skills);
       if (skill) {
         const instructionsPath = enrichedSkillInstructionsPath(skill);

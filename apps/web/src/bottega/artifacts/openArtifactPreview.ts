@@ -5,9 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { TurnItemId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { ARTIFACT_REFERENCE_PREFIX, artifactReferenceItemId } from "@t3tools/contracts/bottega";
+import type { TurnItemId, EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { artifactReferenceItemId } from "@t3tools/contracts/bottega";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import { canOpenDesignOverTunnel } from "~/browser/previewRuntime";
@@ -16,7 +17,6 @@ import { applyPreviewServerSnapshot } from "~/previewStateStore";
 import { rightPanelHostRef, useRightPanelStore } from "~/rightPanelStore";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { previewEnvironment } from "~/state/preview";
-import { useAtomCommand } from "~/state/use-atom-command";
 import {
   useSpaceWorkbenchCardTarget,
   type SpaceWorkbenchCardTarget,
@@ -30,9 +30,8 @@ export async function openArtifactPreview(
   source: ScopedThreadRef,
   itemId: TurnItemId,
   host = rightPanelHostRef(source),
+  previewOwner = host.environmentId === source.environmentId ? host : source,
 ) {
-  const crossEnvironment = host.environmentId !== source.environmentId;
-  const previewOwner = crossEnvironment ? source : host;
   const result = await runAtomCommand(
     appAtomRegistry,
     previewEnvironment.open,
@@ -52,39 +51,43 @@ export async function openArtifactPreview(
     applyPreviewServerSnapshot(previewOwner, result.value);
     useRightPanelStore
       .getState()
-      .openBrowser(host, result.value.tabId, crossEnvironment ? previewOwner : undefined);
+      .openBrowser(host, result.value.tabId, previewOwner === host ? undefined : previewOwner);
   }
   return result;
 }
 
 export { artifactReferenceItemId as groupArtifactCardItemId };
 
-export function useOpenArtifact(source: ScopedThreadRef | null) {
+export function useOpenArtifact(thread: ScopedThreadRef | null, ownerId?: ThreadId) {
   const gt = useGT();
   const workbench = useSpaceWorkbenchCardTarget();
   return async (
     itemId: TurnItemId,
     artifact?: Parameters<SpaceWorkbenchCardTarget["openArtifact"]>[0],
   ) => {
-    if (source === null) return;
+    if (!thread) return;
+    // A fork displays the original notice, which the host can only resolve in its owning thread.
+    const inherited =
+      ownerId && ownerId !== thread.threadId
+        ? scopeThreadRef(thread.environmentId, ownerId)
+        : undefined;
+    const source = inherited ?? thread;
     if (workbench && artifact) {
-      // A pasted link without a card must pass the source workspace's access check first.
-      if (itemId.startsWith(ARTIFACT_REFERENCE_PREFIX)) {
-        const result = await runAtomCommand(
-          appAtomRegistry,
-          previewEnvironment.resolveArtifact,
-          {
-            environmentId: source.environmentId,
-            input: { threadId: source.threadId, artifactItemId: itemId },
-          },
-          { reportFailure: false },
-        );
-        if (result._tag === "Failure") return reportFailure();
-      }
+      // Space opens by ID, so check the source's current access before selecting a tab.
+      const result = await runAtomCommand(
+        appAtomRegistry,
+        previewEnvironment.resolveArtifact,
+        {
+          environmentId: source.environmentId,
+          input: { threadId: source.threadId, artifactItemId: itemId },
+        },
+        { reportFailure: false },
+      );
+      if (result._tag === "Failure") return reportFailure();
       workbench.openArtifact({ ...artifact, sourceThreadRef: source, itemId });
       return;
     }
-    const result = await openArtifactPreview(source, itemId);
+    const result = await openArtifactPreview(source, itemId, rightPanelHostRef(thread), inherited);
     if (result._tag === "Failure") reportFailure();
 
     function reportFailure() {
@@ -99,25 +102,10 @@ export function useOpenArtifact(source: ScopedThreadRef | null) {
 
 export function useOpenGroupArtifact(host: ScopedThreadRef | null) {
   const gt = useGT();
-  const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   return async (source: ScopedThreadRef, artifactId: string) => {
     if (host === null || source.environmentId !== host.environmentId) return;
-    const itemId = artifactReferenceItemId(artifactId);
-    const result = await openPreview({
-      environmentId: source.environmentId,
-      input: {
-        threadId: host.threadId,
-        artifactThreadId: source.threadId,
-        artifactItemId: itemId,
-        fromDesktop: true,
-        runtime: artifactPreviewRuntime(source.environmentId),
-      },
-    });
-    if (result._tag === "Success") {
-      applyPreviewServerSnapshot(host, result.value);
-      useRightPanelStore.getState().openBrowser(host, result.value.tabId);
-      return;
-    }
+    const result = await openArtifactPreview(source, artifactReferenceItemId(artifactId), host);
+    if (result._tag === "Success") return;
     toastManager.add({
       type: "error",
       title: gt`Could not open the artifact`,

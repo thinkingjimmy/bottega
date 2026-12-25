@@ -6,15 +6,16 @@
  */
 
 import { useNavigation } from "@react-navigation/native";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { AuthPreviewOperateScope, AuthTerminalOperateScope } from "@t3tools/contracts/auth";
-import type { TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Option from "effect/Option";
 import { useGT } from "gt-react-native";
 import { use, useRef } from "react";
 import { Keyboard } from "react-native";
 import * as Dialog from "../../../components/ui/Dialog";
-import { useEnvironmentServerConfig, useQuietThreadShell } from "../../../state/entities";
+import { readThreadShell, useEnvironmentServerConfig } from "../../../state/entities";
 import { previewEnvironment } from "../../../state/preview";
 import {
   useEnvironmentScope,
@@ -44,7 +45,6 @@ export function useOpenArtifactCard(scope: ScopedThreadRef | null) {
   const resolveArtifact = useAtomCommand(previewEnvironment.resolveArtifact, {
     reportFailure: false,
   });
-  const sourceThread = useQuietThreadShell(scope);
   const environmentId = scope?.environmentId ?? null;
   const serverConfig = useEnvironmentServerConfig(environmentId);
   const prepared = usePreparedConnection(environmentId);
@@ -53,7 +53,7 @@ export function useOpenArtifactCard(scope: ScopedThreadRef | null) {
   const accessDenied = useEnvironmentScopeDenied(environmentId, AuthPreviewOperateScope);
   const opening = useRef(false);
 
-  const openSource = async (itemId: TurnItemId) => {
+  const openSource = async (itemId: TurnItemId, ownerId?: ThreadId) => {
     if (opening.current) return;
     if (!scope || !canOpen || Option.isNone(prepared)) {
       Dialog.alert(
@@ -65,9 +65,11 @@ export function useOpenArtifactCard(scope: ScopedThreadRef | null) {
       return;
     }
     opening.current = true;
+    const source = ownerId ? scopeThreadRef(scope.environmentId, ownerId) : scope;
+    const sourceThread = readThreadShell(source);
     const threadId =
       (sourceThread?.lineage.sideChat ? sourceThread.lineage.parentThreadId : null) ??
-      scope.threadId;
+      source.threadId;
     const strategy = resolveArtifactOpenStrategy({
       serverConfig,
       hasTerminalOperateScope,
@@ -81,7 +83,7 @@ export function useOpenArtifactCard(scope: ScopedThreadRef | null) {
     const opened = await openArtifactOnMobile({
       environmentId: scope.environmentId,
       panelThreadId: threadId,
-      source: { threadId: scope.threadId, itemId },
+      source: { threadId: source.threadId, itemId },
       inInspector,
       strategy,
       // bottega: Resolve the host in parallel with a live local page.

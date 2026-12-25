@@ -18,6 +18,8 @@ import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2
 import type { PreviewOpenInput, PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+// bottega: Check the actual Markdown copied from a chat selection.
+import { serializeRenderedMarkdownFragment } from "@t3tools/shared/markdownClipboard";
 import { formatThreadLink } from "@t3tools/shared/threadLinks";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -125,7 +127,8 @@ it("opens an artifact from a side chat card in the parent panel", async () => {
     parent,
     { ...side, sideChatOf: parent.id, items: [...side.items, artifact] },
   ]);
-  // bottega: The tab must have a name even before the editor has a page title.
+  // bottega: A rename in the editor supersedes the title stored in chat.
+  preview.navStatus.title = "Updated checkout";
   const openPreview = vi.fn((_input: PreviewOpenInput) => Effect.succeed(preview));
   using _openPreview = answerRpc(WS_METHODS.previewOpen, openPreview);
   resetPanelAndSettings();
@@ -148,7 +151,7 @@ it("opens an artifact from a side chat card in the parent panel", async () => {
   await expect.element(card).toBeVisible();
   await userEvent.click(card);
 
-  const previewTab = screen.getByRole("button", { name: artifact.title, exact: true });
+  const previewTab = screen.getByRole("button", { name: preview.navStatus.title, exact: true });
   await expect.element(previewTab).toHaveAttribute("aria-pressed", "true");
   expect(openPreview).toHaveBeenCalledExactlyOnceWith({
     threadId: parent.id,
@@ -198,6 +201,9 @@ it("keeps side chat and opened artifact side by side in Multi-column layout and 
   const pane = screen.getByTestId("side-thread-pane");
   const link = pane.getByText("earlier design", { exact: true });
   await expect.element(link).toBeVisible();
+  expect(serializeRenderedMarkdownFragment(link.element().parentElement!)).toContain(
+    `[earlier design](open-artifact://artifact/${artifact.openArtifactId})`,
+  );
   await userEvent.click(link);
 
   const artifactCardSelector = `[data-multi-column-card="browser:${preview.tabId}"]`;
