@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread entries and actions, shared bubble geometry, and native message and artifact views.
- * [OUTPUT]: The native feed, including expandable image stacks, user message bubbles and steer markers.
+ * [OUTPUT]: The native feed, including group transitions, expandable image stacks, user message bubbles and steer markers.
  * [POS]: Displays the conversation in the native thread screen.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -309,6 +309,8 @@ import {
   resolveUserMessageCopyMetrics,
   type MessageActionMetrics,
 } from "../apps/workspace/MessageActionRow";
+// bottega: Move just the conversation between group members.
+import { useGroupFeedMotion } from "../apps/workspace/ThreadGroupMotion";
 import { Menu } from "../../components/ui/Menu";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { useBarInset, useContentTopInset } from "../../components/ui/useBarInset";
@@ -4763,6 +4765,14 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   // LegendList reports ready, and shows its rows, while rows measured during its initial scroll can
   // still leave it hundreds of points short of the end; isAtEnd stays true through that.
   const settling = props.feed.length > 0 && landedListKey !== feedThreadKey;
+  // bottega: Start the slide when the destination can actually show its messages.
+  const groupMotion = useGroupFeedMotion(
+    feedThreadKey,
+    viewportWidth,
+    settling ? "loading" : props.contentPresentation.kind,
+    listRef,
+    bottomContentInset,
+  );
   const landingFallback = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reportMetrics = (ready: boolean) => {
     const state = listRef.current?.getState();
@@ -5670,15 +5680,18 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
 
   if (props.contentPresentation.kind === "unavailable" && props.queuedMessages.length === 0) {
     return (
-      <View style={{ flex: 1, marginLeft: contentLeftInset, marginRight: contentRightInset }}>
-        <ThreadFeedPlaceholder
-          title={props.contentPresentation.title}
-          detail={props.contentPresentation.detail}
-          topInset={topContentInset}
-          bottomInset={bottomContentInset}
-          horizontalPadding={horizontalPadding}
-        />
-      </View>
+      // bottega: An unavailable member slides to its explanation with the same canvas.
+      <Animated.View className="flex-1 bg-thread-canvas" {...groupMotion.viewport}>
+        <View style={{ flex: 1, marginLeft: contentLeftInset, marginRight: contentRightInset }}>
+          <ThreadFeedPlaceholder
+            title={props.contentPresentation.title}
+            detail={props.contentPresentation.detail}
+            topInset={topContentInset}
+            bottomInset={bottomContentInset}
+            horizontalPadding={horizontalPadding}
+          />
+        </View>
+      </Animated.View>
     );
   }
 
@@ -5689,7 +5702,13 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     presentedFeed.length === 0 && Boolean(letters.statusLines?.length || letters.cards.has(null));
   return (
     <PresentationSource identifier={fileShareSourceIdentifier} style={{ flex: 1 }}>
-      <View ref={viewportRef} className="flex-1" onLayout={handleViewportLayout}>
+      {/* bottega: The header and composer stay in place during a group switch. */}
+      <Animated.View
+        ref={viewportRef}
+        className="flex-1 bg-thread-canvas"
+        onLayout={handleViewportLayout}
+        {...groupMotion.viewport}
+      >
         {/* In a split, rows only re-wrap in the render that hands the list its new width. A native
             column resize would re-wrap them first, and the list would place the taller or shorter
             rows at their old offsets until their measurements came back. */}
@@ -5767,6 +5786,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
                   },
                 }
               : { initialScrollAtEnd: true })}
+            // bottega: Confirm the final inset on short threads before the group slide.
+            onContentSizeChange={groupMotion.onContentSizeChange}
             onReady={() => {
               setLoadedListKey(feedThreadKey);
               // A feed that opens at a row has no way to travel to its end, so it has landed.
@@ -5914,7 +5935,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             <Toast message={gt`Saved to Photos`} singleLine />
           </View>
         ) : null}
-      </View>
+      </Animated.View>
     </PresentationSource>
   );
 });

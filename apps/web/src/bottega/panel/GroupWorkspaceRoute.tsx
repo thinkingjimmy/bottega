@@ -1,6 +1,6 @@
 /**
- * [INPUT]: A group URL, saved member references, live membership and each thread's right panel.
- * [OUTPUT]: A resizable canvas with sibling conversation and tool columns.
+ * [INPUT]: A group URL, saved member references, live group membership and each member's own right panel.
+ * [OUTPUT]: A resizable canvas with a shared order for tool and conversation drops.
  * [POS]: Owns group navigation, placement and focus independently of any conversation.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -69,6 +69,7 @@ import {
 } from "./MultiColumnWorkspaceShell";
 import { useGroupWorkspaceEnabled } from "./OpenGroupMember";
 import { useGroupWorkspaceActions } from "./useGroupWorkspaceActions";
+import { useRemovingColumn } from "./ThreadGroupDragPreview";
 
 function refOf(thread: EnvironmentThreadShell) {
   return scopeThreadRef(thread.environmentId, thread.id);
@@ -267,8 +268,13 @@ export function GroupWorkspace({
   });
   const editableLayout = ready ? layout : groupLayoutForEdit(previous, layout);
   const orderedColumnIds = layout.visibleColumnKeys;
+  const removing = useRemovingColumn(groupId);
+  const previewColumns =
+    removing && orderedColumnIds.length > 1
+      ? orderedColumnIds.filter((id) => id !== removing)
+      : orderedColumnIds;
   const { maximizedColumnId, renderedColumnIds, toggleMaximizeColumn, clearMaximize } =
-    useColumnMaximize(groupId, orderedColumnIds);
+    useColumnMaximize(groupId, previewColumns);
   const [focused, setFocused] = useState(() =>
     initialFocus ? groupThreadColumnKey(initialFocus) : null,
   );
@@ -315,6 +321,10 @@ export function GroupWorkspace({
     openGroupThreadByRef,
     clearMaximize,
   });
+  const reorder = (from: string, to: string) => {
+    const next = planReorderGroupLayoutColumns(editableLayout, from, to);
+    if (next) setMultiColumnGroupLayout(groupId, next);
+  };
   const hideColumn = (id: string) => {
     if (orderedColumnIds.length <= 1) return;
     const next = planHideColumnFromGroupLayout(editableLayout, id);
@@ -338,20 +348,13 @@ export function GroupWorkspace({
       scope={`group:${groupId}`}
       cardsActive
       shelfActive
+      groupActions={actions}
+      removingColumn={removing !== null}
       columnIds={renderedColumnIds}
       weightsById={layout.weightsByColumnKey}
       maximizedColumnId={maximizedColumnId}
       minimizedCardIds={minimizedCardIds}
-      sortableItems={[...renderedColumnIds]}
-      onDragEnd={({ active, over }) => {
-        if (!over) return;
-        const next = planReorderGroupLayoutColumns(
-          editableLayout,
-          String(active.id),
-          String(over.id),
-        );
-        if (next) setMultiColumnGroupLayout(groupId, next);
-      }}
+      onReorder={reorder}
       onCommitWeights={(weights) => updateMultiColumnGroupWeights(groupId, weights)}
       onResetWeights={() => resetMultiColumnGroupWeights(groupId, renderedColumnIds)}
       onTransitionSettled={() => setLayoutRevision((value) => value + 1)}
@@ -373,7 +376,7 @@ export function GroupWorkspace({
           thread,
           memberKeys,
           columnId,
-          orderedColumnIds,
+          orderedColumnIds: previewColumns,
           renderedColumnIds,
           focusedColumnId,
           maximizedColumnId,

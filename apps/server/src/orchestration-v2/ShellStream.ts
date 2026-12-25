@@ -361,6 +361,8 @@ function omitOlderSettledShellsWith(
   const threads = input.threads.filter(
     (thread) =>
       !isOlderSettledThreadShell(thread, beforeMs) ||
+      // bottega: Group edits count members across machines, including settled ones.
+      thread.group != null ||
       thread.pinnedAt != null ||
       // Clients hide the copy a move left in the linked environment only while they hold this row.
       isMovedThreadId(thread.id) ||
@@ -394,7 +396,7 @@ export function omitIdleSubagentShells(
 /**
  * Opted-in snapshots keep the 25 newest settled top-level threads (and ties) and count the rest per
  * project in `olderSettled`; clients page them with `getOlderSettledThreads`. Older rows stay while
- * pinned, snoozed, live, above a kept subagent, side chat or subagent parent, or the parent of a
+ * grouped, pinned, snoozed, live, above a kept subagent, side chat or subagent parent, or the parent of a
  * task in a linked environment, so walks over shell rows and other environments' tasks find them.
  */
 export function omitOlderSettledShells(input: {
@@ -464,6 +466,8 @@ function selectSubscriberThreads(
         : []
       : !options.omitOlderSettled ||
           !isOlderSettled(entry) ||
+          // bottega: Also keep grouped rows in the indexed read.
+          entry.grouped ||
           entry.pinnedAt != null ||
           isMovedThreadId(entry.id) ||
           entry.snoozedUntil != null ||

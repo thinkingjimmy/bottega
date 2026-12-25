@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Previous and next Multi-column layout snapshots (thread/group key, card mode, shelf state, ordered column IDs, pixel widths/gutters, and container dimensions), plus motion settings.
- * [OUTPUT]: Pure CSS Grid pixel-track transition plans (preserving full container width for the top shelf, supporting column reordering, hiding and single-card maximize), entering card IDs, and positioned exit ghost descriptors.
+ * [OUTPUT]: Grid tracks with anchored outer edges, entering cards and exit geometry.
  * [POS]: Pure motion planner for apps/web/src/bottega/panel/useMultiColumnTransition.ts so all geometry math is testable without a DOM.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,7 +15,6 @@ export const MULTI_COLUMN_TOP_SHELF_HEIGHT =
 const MULTI_COLUMN_GUTTER_REM = 0.375;
 const MULTI_COLUMN_IDLE_PADDING_TOP_REM = 0.25;
 const DEFAULT_GUTTER_PX = 6;
-const TRAILING_TRACK_EPSILON_PX = 0.5;
 
 export interface MultiColumnLayoutSnapshot {
   readonly threadKey: string | null;
@@ -28,6 +27,7 @@ export interface MultiColumnLayoutSnapshot {
   readonly containerWidthPx: number;
   readonly containerHeightPx: number;
   readonly columnIds: readonly string[];
+  readonly columnOffsetPx?: number;
   readonly columnWidthsPx: Readonly<Record<string, number>>;
   readonly gutterWidthsPx: readonly number[];
 }
@@ -131,16 +131,15 @@ function formatPx(value: number): string {
 function formatTrackList(
   columnWidthsPx: readonly number[],
   gutterWidthsPx: readonly number[],
-  trailingTrackPx: number | null,
+  leadingTrackPx = 0,
+  trailingTrackPx = 0,
 ): string {
-  const tracks: string[] = [];
+  const tracks = [formatPx(leadingTrackPx)];
   for (let index = 0; index < columnWidthsPx.length; index += 1) {
     if (index > 0) tracks.push(formatPx(gutterWidthsPx[index - 1] ?? 0));
     tracks.push(formatPx(columnWidthsPx[index] ?? 0));
   }
-  if (trailingTrackPx !== null) {
-    tracks.push(formatPx(trailingTrackPx));
-  }
+  tracks.push(formatPx(trailingTrackPx));
   return tracks.join(" ");
 }
 
@@ -168,7 +167,7 @@ export function planMultiColumnLayoutTransition(
 
   const prevLeftById = new Map<string, number>();
   const prevRightById = new Map<string, number>();
-  let cursor = 0;
+  let cursor = prev.columnOffsetPx ?? 0;
   for (let index = 0; index < prev.columnIds.length; index += 1) {
     const id = prev.columnIds[index]!;
     const width = Math.max(0, prev.columnWidthsPx[id] ?? 0);
@@ -216,13 +215,16 @@ export function planMultiColumnLayoutTransition(
     }
   }
 
-  // Keep the explicit grid width pinned to the full container width at every frame so
-  // col-span-full children (such as MultiColumnTopShelf) never shrink when rightmost cards close.
+  // Keep both outside gaps in the grid. A separate transform can run ahead of layout,
+  // pulling the right edge in before the surviving card has grown to meet it.
+  const firstSurvivor = survivingIndices[0];
+  const leadingStartPx =
+    firstSurvivor === undefined ? 0 : (prevLeftById.get(next.columnIds[firstSurvivor]!) ?? 0);
   const startTotalPx =
+    leadingStartPx +
     startColumnWidthsPx.reduce((sum, width) => sum + width, 0) +
     startGutterWidthsPx.reduce((sum, gutter) => sum + gutter, 0);
   const trailingStartPx = Math.max(0, next.containerWidthPx - startTotalPx);
-  const needsTrailingTrack = trailingStartPx > TRAILING_TRACK_EPSILON_PX;
 
   const nextIdSet = new Set(next.columnIds);
   const ghostTopPx = Math.max(0, prev.paddingTopPx + prev.shelfHeightPx);
@@ -256,13 +258,10 @@ export function planMultiColumnLayoutTransition(
     fromGridTemplateColumns: formatTrackList(
       startColumnWidthsPx,
       startGutterWidthsPx,
-      needsTrailingTrack ? trailingStartPx : null,
+      leadingStartPx,
+      trailingStartPx,
     ),
-    toGridTemplateColumns: formatTrackList(
-      endColumnWidthsPx,
-      endGutterWidthsPx,
-      needsTrailingTrack ? 0 : null,
-    ),
+    toGridTemplateColumns: formatTrackList(endColumnWidthsPx, endGutterWidthsPx),
     fromGridTemplateRows: `${formatPx(prev.shelfHeightPx)} minmax(0, 1fr)`,
     toGridTemplateRows: `${formatPx(next.shelfHeightPx)} minmax(0, 1fr)`,
     fromPaddingTop: formatPx(prev.paddingTopPx),

@@ -30,6 +30,8 @@ import {
   threadFollowsConnection,
   threadRuntimeIsActive,
 } from "./models.ts";
+// bottega: A group can contain members hidden by display preferences.
+import { createGroupMembershipShellsAtom } from "../bottega/threadGroupMembership.ts";
 import { createListedThreadGroupsCache } from "./threadGroups.ts";
 import { hiddenThreadKeys, NO_HIDDEN_THREADS } from "./threadTagFilter.ts";
 import { type EnvironmentCatalogState, enabledEnvironmentIds } from "./connections.ts";
@@ -1300,6 +1302,13 @@ export function createEnvironmentThreadShellAtoms(input: {
     environmentThreadRefsByProjectAtom,
     threadRefsAtom,
     threadShellsAtom,
+    // bottega: Keep tag-hidden members, but skip confirmed handoff copies just as the list does.
+    groupMembershipShellsAtom: createGroupMembershipShellsAtom(
+      input,
+      threadShellsAtom,
+      movedThreadCopyKeys,
+      movedCopyKeysAtom,
+    ),
     visibleThreadShellsAtom,
     hiddenThreadKeysAtom,
     anyEnvironmentHidingAtom,

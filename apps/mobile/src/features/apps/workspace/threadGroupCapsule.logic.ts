@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Active thread shell, loaded cross-environment thread shells, live side-chat items, capsule layout widths, and current timestamp.
- * [OUTPUT]: Sorted mobile group member projections, unified group/side-chat capsule presentations, settle-next transitions, group header state, and new-thread destinations.
+ * [INPUT]: Active and cross-environment thread shells, side chats, capsule and feed measurements, and current timestamp.
+ * [OUTPUT]: Sorted group members, switch direction, group/side-chat capsule presentations, settle-next transitions, header state, and new-thread destinations.
  * [POS]: Pure presentation and state-transition logic for Bottega's mobile thread-group workspace capsule, sheet, and header menu.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,6 +17,7 @@ import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 
 import { scopedThreadKey } from "../../../lib/scopedEntities";
+import type { ThreadContentPresentation } from "../../threads/threadContentPresentation";
 import type { MobileSideChatItem, MobileSideChatStatus } from "./threadSideChatsCapsule.logic";
 
 export type MobileWorkspaceCapsuleStatus =
@@ -234,6 +235,51 @@ function compareTimestampDesc(left: string | null | undefined, right: string | n
   const normalizedRight = Number.isFinite(rightMs) ? rightMs : -Infinity;
   if (normalizedLeft !== normalizedRight) return normalizedRight - normalizedLeft;
   return 0;
+}
+
+export function resolveGroupSwitchDirection(
+  members: ReadonlyArray<MobileGroupMemberItem>,
+  from: string,
+  to: string,
+): -1 | 0 | 1 {
+  const source = members.findIndex((member) => member.key === from);
+  const target = members.findIndex((member) => member.key === to);
+  if (source < 0 || target < 0 || source === target) return 0;
+  return target > source ? 1 : -1;
+}
+
+export type GroupSlide = {
+  readonly from: string;
+  readonly to: string;
+  readonly direction: number;
+  readonly returning?: boolean;
+};
+
+export function resolveGroupSlide(
+  previous: GroupSlide | null,
+  progress: number,
+  request: GroupSlide,
+): GroupSlide {
+  "worklet";
+  // A second tap can arrive while navigation already names B but A still fills the screen.
+  if (previous?.to === request.from && previous.from === request.to && progress < 0.5) {
+    return { ...previous, returning: true };
+  }
+  return request;
+}
+
+// LegendList includes the bottom inset in contentLength. Native rows exclude it.
+// Short threads initially report ready with the last message behind the composer.
+export function canRevealGroupFeed(
+  list: { readonly contentLength: number; readonly scrollLength: number } | null,
+  nativeHeight: number,
+  bottomInset: number,
+  presentation: ThreadContentPresentation["kind"],
+): boolean {
+  // An offline conversation can briefly report unavailable before its local cache arrives.
+  if (presentation !== "ready") return false;
+  if (!list || list.contentLength > list.scrollLength + 2) return true;
+  return Math.abs(nativeHeight + bottomInset - list.contentLength) <= 2;
 }
 
 /**

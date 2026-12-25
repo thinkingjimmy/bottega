@@ -19,7 +19,7 @@ import {
   canRevealMultiColumnCard,
   deriveMultiColumnDeck,
   reorderMultiColumnColumnIds,
-  reorderMultiColumnSurfaces,
+  surfaceIdsInColumnOrder,
   resolveAddMenuState,
 } from "./multiColumnDeck.logic";
 
@@ -254,16 +254,14 @@ describe("multiColumnDeck.logic", () => {
       "diff",
     ]);
 
-    const orderedIds = reorderMultiColumnSurfaces(
-      surfaces,
-      deck.visibleCards,
-      "browser:web-1",
-      "container:files",
-    );
+    const columns = ["chat", ...deck.visibleCards.map((card) => card.id)];
+    const next = reorderMultiColumnColumnIds(columns, "container:files", "chat")!;
+    expect(next).toEqual(["container:files", "chat", "browser:web-1", "diff"]);
+    const orderedIds = surfaceIdsInColumnOrder(surfaces, deck.visibleCards, next);
     expect(orderedIds).toEqual(["file:a.ts", "file:b.ts", "browser:web-1", "diff"]);
 
     const byId = new Map<string, RightPanelSurface>(surfaces.map((entry) => [entry.id, entry]));
-    const nextSurfaces = orderedIds!.map((id) => byId.get(id)!);
+    const nextSurfaces = orderedIds.map((id) => byId.get(id)!);
     const rederived = deriveMultiColumnDeck({
       surfaces: nextSurfaces,
       minimizedSurfaceIds: [],
@@ -275,7 +273,6 @@ describe("multiColumnDeck.logic", () => {
       "browser:web-1",
       "diff",
     ]);
-    expect(reorderMultiColumnSurfaces(surfaces, deck.visibleCards, "diff", "diff")).toBeNull();
   });
 
   it("exposes all cards, keeps inactive Apps mounted, and disables quotas in compact sheet mode", () => {

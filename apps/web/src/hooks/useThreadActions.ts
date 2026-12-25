@@ -29,6 +29,8 @@ import { type M, getMessages, useMessages, msg } from "gt-react";
 import { useRouter } from "@tanstack/react-router";
 
 import { getFallbackThreadIdAfterDelete, pinOrderKeyBetween } from "../components/Sidebar.logic";
+// bottega: A confirmed removal can leave a single conversation in a group.
+import { useAfterThreadRemoval } from "../bottega/panel/useSetThreadGroups";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { environmentSession, readEnvironmentScope } from "../state/session";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -374,6 +376,8 @@ function threadOperationFailure(target: ScopedThreadRef, m: M) {
 
 export function useThreadActions() {
   const m = useMessages();
+  // bottega: Reconcile groups across machines after thread removals.
+  const afterThreadRemoval = useAfterThreadRemoval();
   const archiveThreadMutation = useOrchestrationCommand(threadEnvironment.archive, {
     reportFailure: false,
   });
@@ -528,7 +532,10 @@ export function useThreadActions() {
     const archiveResult = await archiveThreadMutation({
       environmentId: threadRef.environmentId,
       input: { threadId: threadRef.threadId },
-    }).finally(stopWatchingHistory);
+    })
+      // bottega: Keep watching for navigation during remote group updates.
+      .then(afterThreadRemoval({ thread, removedBy: "archive" }))
+      .finally(stopWatchingHistory);
     if (archiveResult._tag === "Failure") {
       action.finish();
       return archiveResult;
@@ -805,7 +812,10 @@ export function useThreadActions() {
     const deleteResult = await deleteThreadMutation({
       environmentId: threadRef.environmentId,
       input: { threadId: threadRef.threadId },
-    }).finally(stopWatchingHistory);
+    })
+      // bottega: Keep watching for navigation during remote group updates.
+      .then(afterThreadRemoval({ thread, removedBy: "delete" }))
+      .finally(stopWatchingHistory);
     if (deleteResult._tag === "Failure") {
       return deleteResult;
     }

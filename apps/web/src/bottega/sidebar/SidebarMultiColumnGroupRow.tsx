@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Projected MultiColumnSidebarGroup, live member shells, snooze presets, and whole-group action callbacks.
  * [OUTPUT]: SidebarMultiColumnGroupRow, SidebarMultiColumnGroupItem, and SidebarMultiColumnProjectFolders components.
- * [POS]: Renders one sidebar row and one navigation target per group.
+ * [POS]: Renders multi-column group rows and a temporary space for a conversation dragged back to the sidebar.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -40,6 +40,7 @@ import { useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "re
 // bottega: One picker for notes and plain snoozes.
 import { SnoozeMenuItems } from "~/bottega/snooze/SnoozeMenuItems";
 import type { SnoozeChoice } from "~/components/customSnoozeDialogStore";
+import { useSidebarGroupDropSlot } from "../panel/ThreadGroupDragPreview";
 import { ThreadGroupIcon } from "~/components/ProjectFavicon";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import {
@@ -235,6 +236,7 @@ export function SidebarMultiColumnGroupRow(props: SidebarMultiColumnGroupRowProp
   const m = useMessages();
   const { group: model } = props;
   const { group, members, section, id, isActive, pullRequestCount, wakeAt, headingStatus } = model;
+  const dropSlot = useSidebarGroupDropSlot(group.id, members);
   const pinned = section === "pinned";
   const snoozed = section === "snoozed";
   const settled = section === "settled";
@@ -313,6 +315,7 @@ export function SidebarMultiColumnGroupRow(props: SidebarMultiColumnGroupRowProp
       data-testid="sidebar-mc-group-row"
       className={cn(
         "group/mc-group-row relative flex h-9 shrink-0 list-none items-center",
+        dropSlot && "mb-10",
         props.tint &&
           cn(
             "isolate before:absolute before:inset-0 before:-z-10 before:rounded-md",
@@ -321,7 +324,8 @@ export function SidebarMultiColumnGroupRow(props: SidebarMultiColumnGroupRowProp
       )}
       onContextMenu={handleContextMenu}
     >
-      <Tooltip disabled={anyMenuOpen}>
+      {dropSlot}
+      <Tooltip disabled={anyMenuOpen || !!dropSlot}>
         <TooltipTrigger
           render={
             <button

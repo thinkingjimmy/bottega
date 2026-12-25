@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread routes, saved thread state, and workspace pane actions.
- * [OUTPUT]: The thread screen, its transient connection status, and its registered inspector content.
+ * [OUTPUT]: The thread screen, its group switch motion, transient connection status, and registered inspector content.
  * [POS]: Binds the native thread route to its header, chat, and previews.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -167,6 +167,8 @@ import {
   type ThreadUnavailableReason,
 } from "./thread-route-hydration";
 import { ThreadHeader } from "./ThreadHeader";
+// bottega: Keep one switch animation per route while its keyed conversation remounts.
+import { ThreadGroupMotion } from "../apps/workspace/ThreadGroupMotion";
 // bottega: Delegate the wide launcher, surface dispatch, and column-collapse handoff to Bottega's workspace module.
 import { ThreadInspectorOverview } from "../apps/workspace/inspector/ThreadInspectorOverview";
 import {
@@ -482,17 +484,20 @@ function ReopenedThreadClose(props: {
 }
 
 export function ThreadRouteScreen(props: ThreadRouteScreenProps) {
+  // bottega: A group switch may pass through the route's loading screen.
   return (
-    <ThreadScreenHost>
-      {props.route.params?.draft ? (
-        <NewTaskDraftRouteScreen
-          key={draftRouteIdentity(props.route.params.draft)}
-          route={{ ...props.route, params: props.route.params.draft }}
-        />
-      ) : (
-        <LiveThreadRouteController {...props} />
-      )}
-    </ThreadScreenHost>
+    <ThreadGroupMotion>
+      <ThreadScreenHost>
+        {props.route.params?.draft ? (
+          <NewTaskDraftRouteScreen
+            key={draftRouteIdentity(props.route.params.draft)}
+            route={{ ...props.route, params: props.route.params.draft }}
+          />
+        ) : (
+          <LiveThreadRouteController {...props} />
+        )}
+      </ThreadScreenHost>
+    </ThreadGroupMotion>
   );
 }
 
