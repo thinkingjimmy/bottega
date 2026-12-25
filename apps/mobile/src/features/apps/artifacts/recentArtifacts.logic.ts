@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Authorized host catalogs, verified loopback origins, and completed device previews.
- * [OUTPUT]: Session identities, visible and parked screens, and bounded desktop and phone preload plans.
+ * [OUTPUT]: Session identities, selection and dismissal, visible and parked screens, and bounded desktop and phone preload plans.
  * [POS]: Shared cache policy for the mobile preloader and interactive artifact viewers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -33,15 +33,20 @@ export interface RecentArtifactPreview {
 export function createArtifactPresenter(
   mounted: readonly RecentArtifact[],
   reveal: (preview: RecentArtifactPreview) => void,
-  select: (preview: RecentArtifactPreview) => () => void,
+  select: (preview: RecentArtifactPreview) => () => boolean,
 ) {
   let opening = false;
   return (preview: RecentArtifactPreview) => {
-    if (opening) return () => {};
+    if (opening) return () => false;
     if (!mounted.some((entry) => entry.sessionKey === preview.page.sessionKey)) return false;
     opening = true;
     reveal(preview);
-    return select(preview);
+    const dismiss = select(preview);
+    return () => {
+      if (!dismiss()) return false;
+      opening = false;
+      return true;
+    };
   };
 }
 

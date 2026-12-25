@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Recent artifact pages from multiple computers, desktop opens, revisions, and mobile visits.
- * [OUTPUT]: Coverage of preload ranking, cache promotion, session isolation, active edits, and eviction.
+ * [OUTPUT]: Coverage of preload ranking, cache promotion, session isolation, early selection changes, active edits, and eviction.
  * [POS]: Guards the shared mobile artifact policy independently of native view lifetime.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -53,21 +53,33 @@ function page(
 describe("recent artifacts", () => {
   it("reveals only a retained revision before React commits and accepts one tap at a time", () => {
     const retained = page(1);
+    const replacement = page(2);
     const events: string[] = [];
     const present = createArtifactPresenter(
-      [retained],
+      [retained, replacement],
       ({ page }) => events.push("native " + page.sessionKey),
       ({ page }) => {
         events.push("react " + page.key);
-        return () => events.push("closed");
+        return () => {
+          events.push("closed");
+          return true;
+        };
       },
     );
     expect(present({ page: page(1, "a", "v2"), from: "space" })).toBe(false);
-    expect(present({ page: page(2), from: "pinned" })).toBe(false);
+    expect(present({ page: page(3), from: "pinned" })).toBe(false);
     expect(events).toEqual([]);
-    expect(present({ page: retained, from: "space" })).toBeTruthy();
+    const dismiss = present({ page: retained, from: "space" });
     expect(present({ page: retained, from: "space" })).toBeTruthy();
     expect(events).toEqual(["native " + retained.sessionKey, "react " + retained.key]);
+    // A corrected response can replace the first selection before React has committed it.
+    expect(dismiss && dismiss()).toBe(true);
+    present({ page: replacement, from: "pinned" });
+    expect(events.slice(2)).toEqual([
+      "closed",
+      "native " + replacement.sessionKey,
+      "react " + replacement.key,
+    ]);
   });
 
   it("reserves one desktop page across computers and limits lighter previews to five real opens", () => {

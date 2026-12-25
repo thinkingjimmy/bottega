@@ -161,6 +161,8 @@ it("opens an artifact from a side chat card in the parent panel", async () => {
     threadId: parent.id,
     artifactThreadId: side.id,
     artifactItemId: artifact.id,
+    // bottega: A side chat open also updates the phone's most recent desktop visit.
+    fromDesktop: true,
     runtime: "server",
   });
 });

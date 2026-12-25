@@ -163,6 +163,11 @@ vi.mock("../features/threads/notices/UserMessageIntentMarker", () => ({
   UserMessageIntentMarker: () => null,
 }));
 
+// bottega: File previews do not open local sites or use the native artifact tunnel.
+vi.mock("../features/browser/useOpenLocalPreview", () => ({
+  useOpenLocalPreview: () => vi.fn(),
+}));
+
 // bottega: ArtifactFeedback is Bottega's own addition to the inherited ThreadFeed; its chain
 // reaches the native crypto runtime through state/preview, which cannot load in jsdom.
 vi.mock("../features/threads/artifact-feedback/ArtifactFeedback", () => ({

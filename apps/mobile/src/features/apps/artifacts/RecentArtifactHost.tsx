@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Root workspace routes, authenticated recent editors, and full-screen open requests.
- * [OUTPUT]: Native first-frame presentation and one interactive editor over its source route.
+ * [OUTPUT]: Native first-frame presentation and selection-scoped dismissal over the source route.
  * [POS]: Keeps warm phone opens out of the native modal stack and leaves split views to the inspector.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -62,7 +62,10 @@ export function RecentArtifactHost({
   const route = state.routes[state.index]!;
   const [selected, select] = useState<Selection | null>(null);
   const active = selected?.routeKey === route.key ? selected : null;
+  // Resolution can arrive before React commits the open, or after the user leaves.
+  const presented = useRef<Selection | null>(null);
   const close = useCallback(() => {
+    presented.current = null;
     Keyboard.dismiss();
     select(null);
   }, []);
@@ -80,24 +83,38 @@ export function RecentArtifactHost({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pair the imperative open command with the mounted workspace and its hardware back handler
   useLayoutEffect(() => {
     if (active) {
+      presented.current = active;
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
         close();
         return true;
       });
-      return () => subscription.remove();
+      return () => {
+        presented.current = null;
+        subscription.remove();
+      };
     }
     if (!compact || isWorkspaceOverlayRoute(route.name)) return;
-    return registerArtifactPresenter(
+    const unregister = registerArtifactPresenter(
       createArtifactPresenter(
         recent,
         ({ page, from }) => revealArtifact?.(page.sessionKey, surfaceKey(route.key, from)),
         ({ page, from }) => {
           const selection = { page, from, routeKey: route.key };
+          presented.current = selection;
           select(selection);
-          return () => select((current) => (current === selection ? null : current));
+          return () => {
+            if (presented.current !== selection) return false;
+            presented.current = null;
+            select(null);
+            return true;
+          };
         },
       ),
     );
+    return () => {
+      presented.current = null;
+      unregister();
+    };
   }, [active, close, compact, recent, route.key, route.name]);
 
   const pages = artifactScreenPages(compact ? recent : [], active?.page ?? null);

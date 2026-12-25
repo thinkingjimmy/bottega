@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Environment tunnel settings, session permissions, prepared auth, inspector context, open server browser tabs, and preview/navigation callbacks.
- * [OUTPUT]: Preview and tab selection, failed artifact URL matching, and device or streamed opening.
+ * [OUTPUT]: Preview and tab selection, cached card verification, failed URL matching, and device or streamed opening.
  * [POS]: Shared open-on-device flow for mobile timeline artifact cards, feedback links, composer tab pills, floating browser previews, and inspector launchers.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -140,7 +140,7 @@ export function shouldAutoFallbackArtifactToStreamedBrowser(input: {
 // establish the association, and only a mounted editor can be shown speculatively.
 export function createRecentCards(
   sessionFor: (env: EnvironmentId, url: string) => string | undefined,
-  present: (sessionKey: string, from: LocalPreviewArtifactRef) => false | (() => void),
+  present: (sessionKey: string, from: LocalPreviewArtifactRef) => false | (() => boolean),
 ) {
   const verified = new Map<string, { url: string; sessionKey: string }>();
   return {
@@ -160,7 +160,7 @@ export function createRecentCards(
         url: entry.url,
         invalidate() {
           if (verified.get(key) === entry) verified.delete(key);
-          dismiss();
+          return dismiss();
         },
       };
     },
@@ -205,10 +205,10 @@ export async function openArtifactOnMobile(input: {
     artifactItemId: input.source.itemId,
   };
 
-  const openOnDevice = (rawUrl: string) => {
+  const openOnDevice = (rawUrl: string, alreadyPresented = false) => {
     const deviceUrl = loopbackUrlForDevice(rawUrl);
     if (deviceUrl === null) return false;
-    input.onBeforeNavigate?.();
+    if (!alreadyPresented) input.onBeforeNavigate?.();
     if (input.inInspector) {
       input.openLocalPreviewFullScreen({
         environmentId: input.environmentId,
@@ -237,16 +237,19 @@ export async function openArtifactOnMobile(input: {
     const key = artifactPreviewSessionKey(input.environmentId, artifact);
     const recent =
       !input.inInspector && input.recentCards?.present(key, input.environmentId, artifact);
-    if (recent) {
-      input.onBeforeNavigate?.();
-      void resolving.then((result) => {
-        if (result._tag !== "Success" || result.value.url !== recent.url) recent.invalidate();
-      }, recent.invalidate);
+    const openResolved = (result: Awaited<typeof resolving>) => {
+      if (recent) {
+        if (result._tag === "Success" && result.value.url === recent.url) return true;
+        // A newer selection or an explicit close takes priority over a late response.
+        if (!recent.invalidate()) return false;
+      }
+      if (result._tag !== "Success" || !openOnDevice(result.value.url, !!recent)) return false;
+      input.recentCards?.verify(key, input.environmentId, result.value.url);
       return true;
-    }
-    const result = await resolving;
-    if (result._tag !== "Success" || !openOnDevice(result.value.url)) return false;
-    input.recentCards?.verify(key, input.environmentId, result.value.url);
+    };
+    if (!recent) return openResolved(await resolving);
+    input.onBeforeNavigate?.();
+    void resolving.then(openResolved, recent.invalidate);
     return true;
   }
 

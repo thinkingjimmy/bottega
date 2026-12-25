@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Connected host sessions, their authorized catalogs, and native tunnel navigation.
- * [OUTPUT]: Current preview identities, synchronous presentation, and bounded native retention.
+ * [OUTPUT]: Current preview identities, synchronous presentation, selection-aware dismissal, and bounded native retention.
  * [POS]: Shares loaded pages between Space, pinned items, chat cards, and the foreground preloader.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -81,7 +81,7 @@ export const recentArtifactsAtom = Atom.make<readonly RecentArtifact[]>([]).pipe
 export const visibleTunnelsAtom = Atom.make(0).pipe(Atom.keepAlive);
 
 // Only the foreground compact workspace can accept synchronous presentations.
-type Presenter = (preview: RecentArtifactPreview) => false | (() => void);
+type Presenter = (preview: RecentArtifactPreview) => false | (() => boolean);
 let presenter: Presenter | undefined;
 
 export function registerArtifactPresenter(present: Presenter) {
@@ -180,8 +180,9 @@ export const recentCards = createRecentCards(
     const dismiss = presenter({ page, from });
     if (!dismiss) return false;
     return () => {
-      dismiss();
+      const wasSelected = dismiss();
       forgetArtifactSession(page);
+      return wasSelected;
     };
   },
 );

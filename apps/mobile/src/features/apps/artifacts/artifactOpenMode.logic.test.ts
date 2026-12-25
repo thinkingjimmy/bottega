@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Simulated environment configs, permissions, inspector state, and preview RPC responses.
- * [OUTPUT]: Unit coverage for mobile Open Artifact on-device strategy, inspector routing, and tunnel fallback decisions.
+ * [OUTPUT]: Unit coverage for mobile Open Artifact on-device strategy, card retargeting, inspector routing, and tunnel fallback decisions.
  * [POS]: Guards direct on-device artifact opening, inspector preservation, and streamed-browser fallback rules.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -187,15 +187,19 @@ describe("shouldAutoFallbackArtifactToStreamedBrowser", () => {
 });
 
 describe("openArtifactOnMobile", () => {
-  it("dismisses a mismatched card without closing a later selection", async () => {
+  it("follows a changed card target only while its cached preview is still selected", async () => {
     const url = "http://127.0.0.1:41234/a/art_0123456789";
+    const replacement = "http://127.0.0.1:41234/a/art_9876543210";
+    const beforeNavigate = vi.fn();
     let visible: string | null = null;
     const cards = createRecentCards(
-      () => "session",
-      () => {
-        visible = "cached";
+      (_, target) => target,
+      (target) => {
+        visible = "cached " + target;
         return () => {
-          if (visible === "cached") visible = null;
+          if (visible !== "cached " + target) return false;
+          visible = null;
+          return true;
         };
       },
     );
@@ -211,30 +215,40 @@ describe("openArtifactOnMobile", () => {
         recentCards: cards,
         resolveArtifact,
         openPreview: vi.fn(),
-        openLocalPreview: () => {
-          visible = "confirmed";
+        onBeforeNavigate: beforeNavigate,
+        openLocalPreview: (_, target) => {
+          visible = target;
         },
         openLocalPreviewFullScreen: vi.fn(),
         openBrowserPreview: vi.fn(),
       });
-    const verify = () => open(async () => AsyncResult.success({ url }));
-    await verify();
-    expect(visible).toBe("confirmed");
+    await open(async () => AsyncResult.success({ url }));
+    expect(visible).toBe(url);
     const first = Promise.withResolvers<AsyncResult.Success<PreviewResolveArtifactResult, never>>();
     const opening = open(() => first.promise);
-    expect(visible).toBe("cached");
-    first.resolve(AsyncResult.success({ url: "http://127.0.0.1:41234/a/art_9876543210" }));
+    expect(visible).toBe("cached " + url);
+    first.resolve(AsyncResult.success({ url: replacement }));
     await opening;
-    expect(visible).toBeNull();
-    await verify();
-    expect(visible).toBe("confirmed");
+    expect(visible).toBe(replacement);
+    expect(beforeNavigate).toHaveBeenCalledTimes(2);
+
     const second =
       Promise.withResolvers<AsyncResult.Success<PreviewResolveArtifactResult, never>>();
     const reopening = open(() => second.promise);
-    expect(visible).toBe("cached");
+    expect(visible).toBe("cached " + replacement);
     visible = "next";
-    second.reject(new Error("Access revoked"));
+    second.resolve(AsyncResult.success({ url }));
     await reopening;
+    expect(visible).toBe("next");
+
+    await open(async () => AsyncResult.success({ url }));
+    const denied =
+      Promise.withResolvers<AsyncResult.Success<PreviewResolveArtifactResult, never>>();
+    const pending = open(() => denied.promise);
+    expect(visible).toBe("cached " + url);
+    visible = "next";
+    denied.reject(new Error("Access revoked"));
+    await pending;
     expect(visible).toBe("next");
   });
 
