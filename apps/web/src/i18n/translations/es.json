@@ -441,6 +441,7 @@
       }
     ]
   ],
+  "04251538afa1eaf4": "Propietario",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -2271,6 +2272,7 @@
   "1607e460dcf336d2": "Esta variante ya está guardada.",
   "16145d56041713d5": "Borrador",
   "162c2231ff3c1679": "Buscando archivos del espacio de trabajo...",
+  "163de303cac06994": "En la barra lateral, elige «Añadir a un grupo…» o «Mover a un grupo…» (en «Organizar» si aparece). Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte.",
   "1643933e3ad3ea2c": "Cargar nuevos commits",
   "1645081e09be5377": ["\"", ["project"], "\" ya se movió"],
   "1645b77c83242e88": [
@@ -7346,7 +7348,6 @@
   ],
   "45035e4e0f63b07a": ["El iPhone Duo 3D requiere Device Hub ", ["version"], " o posterior"],
   "45084f66eb18094b": "No hay proyectos en este espacio de trabajo",
-  "450a2adc716f74ab": "Mantén juntos en la barra lateral los hilos relacionados de esta máquina, con hilos de otros proyectos y máquinas. Sus agentes pueden leer y cambiar los grupos. Actívalo en cada máquina. Mientras está desactivado, sus hilos conservan sus grupos, pero nada los muestra.",
   "451052f59781a678": "Se agotó el tiempo de espera del relay antes de terminar la solicitud (HTTP 504). Vuelve a intentarlo en unos minutos. Si sigue fallando, copia el ID de traza cuando lo informes.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "451565a3fbe62ebe": "Corregir las comprobaciones fallidas en un hilo nuevo",
@@ -9995,6 +9996,7 @@
   "5e3be85aabbe71d4": "Editor de temas: alternar",
   "5e3c7c602e902d63": "Leer un mensaje en cola",
   "5e3fd73d7d8c5866": "Marcar como listo",
+  "5e44213d3518a6cd": "beta grupo hilos relacionados barra lateral máquinas añadir a un grupo mover a un grupo organizar por tema proyectos bifurcaciones subagentes",
   "5e4f65d543e41b85": "Quitar grupo y sus condiciones",
   "5e566004b35a229c": ["Recuperando ", ["amount"], " en ", ["environment"]],
   "5e5f67876cc65fd5": "No se puede acceder ahora mismo al entorno del que procede.",
@@ -13369,6 +13371,16 @@
   "7ba8be47d3481008": ["Buscar en todo ", ["project"]],
   "7baaa4a8a5de0c41": "Inicia sesión con el mismo correo electrónico",
   "7bab2b82defa0500": "No puedes comentar aquí.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["¿Desfijar ", ["count"], " hilo?"],
+        "other": ["¿Desfijar ", ["count"], " hilos?"]
+      }
+    ]
+  ],
   "7bad506049b1cd9a": [["name"], " ya está añadido"],
   "7baeba88b961ec4c": "Ajuste de todo el entorno. Selecciona Todos los proyectos para cambiarlo.",
   "7baec0e91cb4ca72": "El próximo lunes",
@@ -21749,7 +21761,6 @@
   "cb675b95853cbb90": [["label"], ": no disponible."],
   "cb68cc443bde7c35": "Usar un modelo de limpieza distinto",
   "cb6e80b32c4159b4": "En cola",
-  "cb6e8342b756a092": "beta grupo hilos relacionados barra lateral máquinas",
   "cb7082b43eca91e3": "Cargando tareas programadas…",
   "cb786d50180baabf": "Abrir uso",
   "cb78e2584edf76d0": [["downloaded"], " MB"],
@@ -22924,6 +22935,7 @@
   "d6b9cc301cbf178b": "Reducir el intervalo de energía del host activo",
   "d6bc87fc6d14aa0f": "Host y recopilación",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
+  "d6c1accd646153b4": "Esto sacará estos hilos de tu sección de fijados.",
   "d6c43dfe20214413": "Inicia sesión para aprobar",
   "d6ca66171d122263": "Tu cuenta alcanzó el límite de computadoras. Cierra sesión en una computadora que no uses para añadir esta.",
   "d6cc08524015978e": "Esperando aprobación",

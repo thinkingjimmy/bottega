@@ -470,7 +470,6 @@
     " är vaken med Bottega öppet och försök igen. Du kan fortsätta läsa här."
   ],
   "086ef2384b10a2f5": "Värdbaserade leverantörer tar emot svarstexten via den valda miljön, debiteras via API och delar nycklar med dikteringen. En lokal modell körs på den miljön. Uppspelningen stoppas när du lämnar tråden.",
-  "0894d32c42fe7e31": "Oformaterad text",
   "08a29ac62ed7b44d": "Lossa",
   "08a665e9d68c0120": "Kunde inte ansluta till livetranskribering.",
   "08ace06c89b1257e": "Slutför inloggningen",
@@ -2029,7 +2028,6 @@
   "22476fd7e2407d46": "Författare",
   "22519b96546a6019": "Konfigurera eller ersätt Bottega Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
   "225944b1950da6d2": "notifications",
-  "2269639b96d04225": "Kunde inte starta uppgiften",
   "227676d545ce20f6": "Tidsgränsen nåddes för begäran om Bottega account-länk hos reläet.",
   "228a4d50a9bcd113": ["Ta bort från favoriter: ", ["provider"], ", ", ["model"]],
   "228db7a2da45aef5": [
@@ -2723,6 +2721,7 @@
   "2d72c0064c464437": "Gå till meddelandet",
   "2d73953823ca7484": [["position"], " av ", ["total"]],
   "2d761e289538592f": "Kunde inte neka enheten",
+  "2d7d1b0c9cbc05bf": "Ofullständig diff",
   "2d953f6a28ba58e5": "Välj fil",
   "2da10feda785e931": "Inte inloggad",
   "2dad4d16518ad413": "Att skapa en tom skapelse direkt kräver en uppdaterad Bottega-värd. Vill du skapa artefakten från en ny chatt i stället?",
@@ -3117,7 +3116,6 @@
   "3551bb2834c95a71": "miljön",
   "355420556bea2dd8": "Klient-ID",
   "355422b3b11276a5": [["size"], " kB"],
-  "3554fbab5a8480ce": "Godkännande behövs",
   "35567b25014e8d8d": "Vänta på en Bottega-tråd",
   "355c1fda8a1cc178": "Kunde inte köa uppgiften",
   "355f11d151598dc4": "Hämta orkestreringsfunktioner",
@@ -3262,6 +3260,7 @@
   "38333eaa6421616f": "Rensa mål",
   "38366d977451e872": ["Agentdelegering är avstängd på ", ["label"]],
   "383ec0d25615ca90": ["Använd en 1Password-referens som ", ["example"], "."],
+  "3842b7c563d94e76": "Tryck länge på en tråd. Öppna ”Mer” och sedan ”Organisera” om det visas. Välj ”Lägg till i grupp” eller ”Flytta till grupp”. Förgreningar och trådar som agenten startar läggs till automatiskt. Subagenter hålls åtskilda.",
   "385b362d0b1d06ed": ["Den här webbläsaren kan inte avkoda Duo-panelens ", ["codec"], "-ström."],
   "385c8e2059f2f19d": "Nästa torsdag",
   "385e9bf0c08c7967": "Datorn kan vara i viloläge eller så körs inte Bottega just nu.",
@@ -4028,13 +4027,6 @@
       }
     ]
   ],
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · Körs på egen hand"
-  ],
   "439396cf73bd66d6": "Detta tar bort offlinetrådar, servermetadata och cachade grenar för den här miljön. Den sparade anslutningen och autentiseringsuppgifterna påverkas inte.",
   "43958d41c4759e96": "Okänd version",
   "43a4f3d9d06615c9": "Kunde inte hämta relämiljöns status:",
@@ -4378,7 +4370,6 @@
   "4a1a94d3cc14ed0e": "Visa när brevet skickades och kom fram",
   "4a2528bddfc4b083": "Begäran misslyckades.",
   "4a432449bad5c54a": "svep",
-  "4a498d0b15b91d52": "Användarindata krävs",
   "4a5012f148aa9326": [
     [
       "status",
@@ -4421,7 +4412,6 @@
   "4ac409f8bf70ce6e": "Övrigt",
   "4ade356cf0d939f4": "Webbläsarvisaren kunde inte starta. Återanslut för att försöka igen.",
   "4ae4eca99dafb0dc": "Den här enheten väntar på godkännande på värden.",
-  "4ae50f4e814f3569": "Håll en dators relaterade trådar samlade i trådlistan, med trådar från andra projekt och datorer. Dess agenter kan läsa och ändra grupper. Slå på det för varje dator. Tryck länge på en tråd för att lägga till den i en grupp, eller på en grupps rubrik för att byta namn på den eller dela upp den.",
   "4ae5ac137a95b084": "Det gick inte att uppdatera målet",
   "4af9ddcb8e34d86e": "Tematillägget är för stort för att importeras säkert.",
   "4afa63da40a79c24": "System",
@@ -5109,6 +5099,7 @@
   ],
   "57a3351e8b33d2a4": "Bifoga filen igen och försök på nytt.",
   "57b997ea239b01eb": "Miljön tog inte emot några autentiseringsuppgifter för den här begäran.",
+  "57b9b005b24f55c5": "Oformaterad text",
   "57c3a483ab6a1fa5": ["Uppdatera Bottega på ", ["computer"]],
   "57d8ca854c22553f": ["Etiketter (", ["count"], ")…"],
   "57e709214d46e57b": "Tråden kunde inte markeras som ej klar.",
@@ -5720,6 +5711,7 @@
   "640735abeed14519": "Kopiera plan",
   "640ef61ba6165793": ["Ändra ordning på ", ["item"]],
   "6412eceb5b20f04d": "Behåll commits och lägg till en merge-commit.",
+  "641b628eee739c41": "Godkännande behövs",
   "6420d1b544e25bc0": "Tillåt kommandon och ändringar utan att fråga.",
   "6422aaf10e826a7a": "Hindra datorn från att gå i viloläge medan agenter arbetar. Att stänga locket på en bärbar dator försätter den ändå i viloläge.",
   "6423b27becef73d8": "Kunde inte läsa in data från Bottega Connect.",
@@ -9767,7 +9759,6 @@
       }
     ]
   ],
-  "9eb2dbf6073def42": "Spara",
   "9ebb6f7648b9bd30": "Köade",
   "9ec134e05179b9f0": "Kunde inte läsa in konversationen",
   "9ec40be10697b223": "Konfigurerar worktree…",
@@ -9823,6 +9814,7 @@
   "9f88f92f3dc304d1": "bevakar",
   "9f8dd2a1ed8088ef": ["Ändra ordning på ", ["title"]],
   "9f91196ac3d30cab": "Läser dina agenters konfigurationer …",
+  "9f93cd2411723c4a": "Tryck länge på en tråd. Välj ”Mer” → ”Lägg till i grupp” eller ”Mer” → ”Grupp” om tråden redan ingår i en grupp. Förgreningar och trådar som agenten startar läggs till automatiskt. Subagenter hålls åtskilda.",
   "9fa1f2b28f48c18f": "Inaktivera automatisk merge?",
   "9fb06cea56002723": "Skicka",
   "9fb5b0ab2b41bf4d": "Fyll gränsstaplarna från 0 % till 100 % använt i stället för att tömma den återstående kvoten.",
@@ -9832,6 +9824,7 @@
   "9fc74d4e879282e0": ["Flyttas till ", ["machine"], "…"],
   "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "Leverantörer som stöder det godkänner rutinåtgärder; andra frågar fortfarande.",
+  "9fe5d463353fda2c": "Kopiera tanke",
   "9fe662d0d3580421": ["Läser in regler och färdigheter för ", ["provider"]],
   "9fe82cc5ff72fe82": "Dölj",
   "9fe86c1eda93d28b": ["Bilden är inte tillgänglig. ", ["detail"]],
@@ -10104,6 +10097,16 @@
   "a413c99814db28ad": "Godkännande av push-hooks",
   "a41805151a6b0023": "Det gick inte att ansluta",
   "a41f942a5d5544d7": "Kräver inloggning",
+  "a42873ec14e92426": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fråga"],
+        "other": [["count"], " frågor"]
+      }
+    ]
+  ],
   "a43197fc01c3931b": "Tråden kunde inte flyttas.",
   "a4551afb9f8ca5db": "Citera",
   "a45ee8d7ba49d17f": "Varje millisekund",
@@ -10208,7 +10211,6 @@
   "a599c85188be9c7f": "Exempeldata",
   "a59cc9a0c6cf4c01": "Hantera stack i detaljer",
   "a59eafca0640e3af": "Åtgärd krävs",
-  "a5ab121035166e53": "Fyll i de väntande svaren",
   "a5aed25e08158177": "Mappstandard",
   "a5bbe09b0c89d86c": "Sammanslagning kör den senaste nyttolasten när fönstret från den första leveransen stängs. Tomma nycklar körs som vanligt.",
   "a5c40a364c408a84": "Vissa påverkar dina trådar och datorer, så räkna med en del skavanker.",
@@ -10706,6 +10708,7 @@
   "af66f8779ab54d0d": "Ansluter till din dator…",
   "af8cf253663d2106": "Systeminstruktion",
   "af8f2a96e9672196": [["error"], " Spara ZIP-filen för att öppna den i en annan app."],
+  "af96352737147d90": "Kunde inte starta uppgiften",
   "afb937fdab286709": [["label"], " på ", ["elapsed"]],
   "afba0a6ad3f9e711": "Kunde inte öppna artefakten",
   "afbadb4e8f9cf280": "Slutför inloggningen hos OpenRouter och kom sedan tillbaka hit.",
@@ -11755,33 +11758,6 @@
     ]
   ],
   "c13537d20c3ff6a9": ["Visa anslutningsdetaljer för ", ["title"]],
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "one": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "v": "v"
-            },
-            " fråga"
-          ]
-        },
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " frågor"
-        ]
-      },
-      "t": "p"
-    }
-  },
   "c147bd28217fd690": "Server",
   "c14ef1651db95d7f": "Öppna tråd",
   "c153f5c952ec25fd": [["count"], " datorer behöver uppmärksamhet"],
@@ -13028,6 +13004,7 @@
       }
     ]
   ],
+  "d6b5637818cf8693": "Välj alla som stämmer",
   "d6b87a22ba495d54": "Redigera",
   "d6cc08524015978e": "Väntar på godkännande",
   "d6d44db75e57322b": "Används",
@@ -14396,7 +14373,6 @@
     ]
   ],
   "ea21c65daf87e2cb": "Ange ett namn för den här vyn.",
-  "ea27dee4af84c962": "Ofullständig diff",
   "ea32f6cc2405afb2": "Bläddra till en mapp på disken",
   "ea335a9d9bd63e36": ["Automatisering: ", ["summary"]],
   "ea338f713c58e123": "Vänta en minut. Bottega försöker igen av sig själv.",
@@ -14701,6 +14677,7 @@
   "f080d6e3b4b5fd44": ["Ta bort bilagor tills det finns högst ", ["max"], "."],
   "f08d0c340f114844": "Den gamla och den nya filen saknar radbrytning i slutet av filen.",
   "f0942d1691a681c6": "Kunde inte spara inställningen för PR-åtkomst",
+  "f0974c4ebb196184": "Skriv ditt svar",
   "f0bfc2f4382b2a6c": "Ta bort det här utkastet?",
   "f0d1a3ad1f6a872f": [
     "Den adressen leder till ",

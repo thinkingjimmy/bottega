@@ -446,6 +446,7 @@
       }
     ]
   ],
+  "04251538afa1eaf4": "Besitzer",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -2272,6 +2273,7 @@
   "1607e460dcf336d2": "Diese Schreibweise ist bereits gespeichert.",
   "16145d56041713d5": "Radierer",
   "162c2231ff3c1679": "Dateien im Arbeitsbereich werden durchsucht...",
+  "163de303cac06994": "Wähle in der Seitenleiste „Zur Gruppe hinzufügen…“ oder „In Gruppe verschieben…“ (ggf. unter „Organisieren“). Forks und vom Agenten gestartete Threads kommen automatisch dazu. Subagenten bleiben getrennt.",
   "1643933e3ad3ea2c": "Neue Commits laden",
   "1645081e09be5377": ["„", ["project"], "“ wurde bereits verschoben"],
   "1645b77c83242e88": [
@@ -7375,7 +7377,6 @@
   ],
   "45035e4e0f63b07a": ["iPhone Duo 3D erfordert Device Hub ", ["version"], " oder neuer"],
   "45084f66eb18094b": "Keine Projekte in diesem Arbeitsbereich",
-  "450a2adc716f74ab": "Hält zusammengehörige Threads dieses Rechners in der Seitenleiste zusammen, auch mit Threads aus anderen Projekten und von anderen Rechnern. Seine Agenten können Gruppen lesen und ändern. Schalte es für jeden Rechner ein. Solange es aus ist, behalten seine Threads ihre Gruppen, aber nichts zeigt sie an.",
   "451052f59781a678": "Zeitüberschreitung des Relays vor Abschluss der Anfrage (HTTP 504). Versuche es in ein paar Minuten erneut. Wenn es weiter fehlschlägt, kopiere beim Melden die Trace-ID.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "451565a3fbe62ebe": "Die fehlgeschlagenen Checks in einem neuen Thread beheben",
@@ -10035,6 +10036,7 @@
   "5e3be85aabbe71d4": "Design-Editor: Umschalten",
   "5e3c7c602e902d63": "Eingereihte Nachricht lesen",
   "5e3fd73d7d8c5866": "Bereit melden",
+  "5e44213d3518a6cd": "beta gruppe zusammengehörige threads seitenleiste rechner zur Gruppe hinzufügen in Gruppe verschieben organisieren nach Thema Projekte Forks Subagenten",
   "5e4f65d543e41b85": "Gruppe und ihre Bedingungen entfernen",
   "5e566004b35a229c": [["amount"], " auf ", ["environment"], " wird zurückgewonnen"],
   "5e5f67876cc65fd5": "Die Umgebung, aus der es stammt, ist gerade nicht erreichbar.",
@@ -13410,6 +13412,16 @@
   "7ba8be47d3481008": ["Gesamtes Projekt ", ["project"], " durchsuchen"],
   "7baaa4a8a5de0c41": "Mit derselben E-Mail-Adresse anmelden",
   "7bab2b82defa0500": "Du kannst hier nicht kommentieren.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Thread loslösen?"],
+        "other": [["count"], " Threads loslösen?"]
+      }
+    ]
+  ],
   "7bad506049b1cd9a": [["name"], " bereits hinzugefügt"],
   "7baeba88b961ec4c": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "7baec0e91cb4ca72": "Nächsten Montag",
@@ -21821,7 +21833,6 @@
   "cb675b95853cbb90": [["label"], ": Nicht verfügbar."],
   "cb68cc443bde7c35": "Separates Bereinigungsmodell verwenden",
   "cb6e80b32c4159b4": "Einreihen",
-  "cb6e8342b756a092": "beta gruppe zusammengehörige threads seitenleiste rechner",
   "cb7082b43eca91e3": "Geplante Aufgaben werden geladen…",
   "cb786d50180baabf": "Nutzung öffnen",
   "cb78e2584edf76d0": [["downloaded"], " MB"],
@@ -22994,6 +23005,7 @@
   "d6b9cc301cbf178b": "Energie-Intervall des aktiven Hosts verringern",
   "d6bc87fc6d14aa0f": "Host & Erfassung",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
+  "d6c1accd646153b4": "Dadurch werden diese Threads aus deinem Bereich „Angeheftet“ entfernt.",
   "d6c43dfe20214413": "Zum Genehmigen anmelden",
   "d6ca66171d122263": "Dein Konto hat das Computer-Limit erreicht. Melde einen ungenutzten Computer ab, um diesen hinzuzufügen.",
   "d6cc08524015978e": "Wartet auf Genehmigung",

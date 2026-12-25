@@ -446,6 +446,7 @@
       }
     ]
   ],
+  "04251538afa1eaf4": "Owner",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -2252,6 +2253,7 @@
   "1607e460dcf336d2": "This spelling is already saved.",
   "16145d56041713d5": "Eraser",
   "162c2231ff3c1679": "Searching workspace files...",
+  "163de303cac06994": "In the sidebar, choose Add to group… or Move to group… (under Organize if shown). Forks and agent-started threads join automatically. Subagents stay separate.",
   "1643933e3ad3ea2c": "Load new commits",
   "1645081e09be5377": ["\"", ["project"], "\" already moved"],
   "1645b77c83242e88": [
@@ -7246,7 +7248,6 @@
   ],
   "45035e4e0f63b07a": ["iPhone Duo 3D requires Device Hub ", ["version"], " or newer"],
   "45084f66eb18094b": "No projects in this workspace",
-  "450a2adc716f74ab": "Keep this machine's related threads together in the sidebar, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. While off, its threads keep their groups but nothing shows them.",
   "451052f59781a678": "Relay timed out before it finished the request (HTTP 504). Try again in a few minutes. If it keeps failing, copy the trace ID when you report it.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "451565a3fbe62ebe": "Fix the failing checks in a new thread",
@@ -9854,6 +9855,7 @@
   "5e3be85aabbe71d4": "Theme Editor: Toggle",
   "5e3c7c602e902d63": "Read a queued message",
   "5e3fd73d7d8c5866": "Mark ready",
+  "5e44213d3518a6cd": "beta group related threads sidebar machines add to group move to group organize by topic projects forks subagents",
   "5e4f65d543e41b85": "Remove group and its conditions",
   "5e566004b35a229c": ["Reclaiming ", ["amount"], " on ", ["environment"]],
   "5e5f67876cc65fd5": "The environment it came from is not reachable right now.",
@@ -13185,6 +13187,16 @@
   "7ba8be47d3481008": ["Search all of ", ["project"]],
   "7baaa4a8a5de0c41": "Sign in with the same email",
   "7bab2b82defa0500": "You cannot comment here.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Unpin ", ["count"], " thread?"],
+        "other": ["Unpin ", ["count"], " threads?"]
+      }
+    ]
+  ],
   "7bad506049b1cd9a": ["Already added ", ["name"]],
   "7baeba88b961ec4c": "Environment-wide setting. Select All projects to change it.",
   "7baec0e91cb4ca72": "Next Monday",
@@ -21450,7 +21462,6 @@
   "cb675b95853cbb90": [["label"], ": Unavailable."],
   "cb68cc443bde7c35": "Use a separate cleanup model",
   "cb6e80b32c4159b4": "Queue",
-  "cb6e8342b756a092": "beta group related threads sidebar machines",
   "cb7082b43eca91e3": "Loading scheduled tasks…",
   "cb786d50180baabf": "Open usage",
   "cb78e2584edf76d0": [["downloaded"], " MB"],
@@ -22618,6 +22629,7 @@
   "d6b9cc301cbf178b": "Decrease active host power interval",
   "d6bc87fc6d14aa0f": "Host & collection",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
+  "d6c1accd646153b4": "This will move these threads out of your pinned section.",
   "d6c43dfe20214413": "Sign in to approve",
   "d6ca66171d122263": "Your account has reached its computer limit. Sign out an unused computer to add this one.",
   "d6cc08524015978e": "Waiting for approval",

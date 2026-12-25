@@ -481,6 +481,7 @@
       }
     ]
   ],
+  "04251538afa1eaf4": "Właściciel",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -2403,6 +2404,7 @@
   "1607e460dcf336d2": "This spelling is already saved.",
   "16145d56041713d5": "Eraser",
   "162c2231ff3c1679": "Przeszukiwanie plików obszaru roboczego...",
+  "163de303cac06994": "Na pasku bocznym wybierz „Dodaj do grupy…” lub „Przenieś do grupy…” (w „Uporządkuj”, jeśli jest widoczne). Forki i wątki uruchomione przez agenta dołączają automatycznie. Subagenci pozostają osobno.",
   "1643933e3ad3ea2c": "Wczytaj nowe commity",
   "1645081e09be5377": ["„", ["project"], "” został już przeniesiony"],
   "1645b77c83242e88": [
@@ -3377,7 +3379,7 @@
     ]
   ],
   "1f1e6490165e046e": "Tabela",
-  "1f2255cd761b5a11": ["za ", ["days"], " dni"],
+  "1f2255cd761b5a11": ["za ", ["days"], " d."],
   "1f234f546c8cb9d5": "Wszystkie workflowy",
   "1f2cb8dd96ddd135": "Wiadomość",
   "1f359038826418ff": ["Usuń zaznaczone (", ["count"], ")"],
@@ -7767,7 +7769,6 @@
   ],
   "45035e4e0f63b07a": ["iPhone Duo 3D wymaga centrum urządzeń ", ["version"], " lub nowszego"],
   "45084f66eb18094b": "Brak projektów w tym obszarze roboczym",
-  "450a2adc716f74ab": "Trzymaj powiązane wątki tego komputera razem na pasku bocznym, z wątkami z innych projektów i komputerów. Jego agenci mogą odczytywać i zmieniać grupy. Włącz to dla każdego komputera. Gdy jest wyłączone, jego wątki zachowują grupy, ale nic ich nie pokazuje.",
   "451052f59781a678": "Relay przekroczyło limit czasu, zanim zakończyło żądanie (HTTP 504). Spróbuj ponownie za kilka minut. Jeśli nadal się nie udaje, skopiuj Trace ID podczas zgłaszania.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "451565a3fbe62ebe": "Napraw nieudane sprawdzenia w nowym wątku",
@@ -10557,6 +10558,7 @@
   "5e3be85aabbe71d4": "Edytor motywów: Przełącz",
   "5e3c7c602e902d63": "Przeczytaj wiadomość w kolejce",
   "5e3fd73d7d8c5866": "Oznacz jako gotowe",
+  "5e44213d3518a6cd": "beta grupa powiązane wątki panel boczny komputery dodaj do grupy przenieś do grupy organizuj uporządkuj według tematu projekty forki subagenci",
   "5e4f65d543e41b85": "Usuń grupę i jej warunki",
   "5e566004b35a229c": ["Odzyskiwanie ", ["amount"], " w ", ["environment"]],
   "5e5f67876cc65fd5": "Środowisko, z którego pochodzi, jest teraz nieosiągalne.",
@@ -14175,6 +14177,18 @@
   "7ba8be47d3481008": ["Szukaj w całym ", ["project"]],
   "7baaa4a8a5de0c41": "Zaloguj się tym samym adresem e-mail",
   "7bab2b82defa0500": "Nie możesz tutaj komentować.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Odepnąć ", ["count"], " wątki?"],
+        "many": ["Odepnąć ", ["count"], " wątków?"],
+        "one": ["Odepnąć ", ["count"], " wątek?"],
+        "other": ["Odepnąć ", ["count"], " wątków?"]
+      }
+    ]
+  ],
   "7bad506049b1cd9a": ["Już dodano ", ["name"]],
   "7baeba88b961ec4c": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
   "7baec0e91cb4ca72": "Przyszły poniedziałek",
@@ -17078,7 +17092,7 @@
   "97585565390197f6": "Odrzuć",
   "975bae8637348e11": "Te pliki nie pasują do siebie. To, co działało wcześniej, nadal działa.",
   "9762cbaa0b29aea6": "Wyszukiwanie w Open VSX nie powiodło się.",
-  "9775810a912ece0a": [["days"], " dni temu"],
+  "9775810a912ece0a": [["days"], "d temu"],
   "977677ac3c17a288": "They come along as threads you can continue.",
   "9779e0598b05a0ea": ["Usunąć projekt \"", ["label"], "\"?"],
   "9785a8d8bda168a6": "Wyświetl listę wątków T3",
@@ -23180,7 +23194,6 @@
   "cb675b95853cbb90": [["label"], ": Niedostępne."],
   "cb68cc443bde7c35": "Użyj osobnego modelu czyszczenia",
   "cb6e80b32c4159b4": "Kolejkuj",
-  "cb6e8342b756a092": "beta grupa powiązane wątki panel boczny komputery",
   "cb7082b43eca91e3": "Ładowanie zaplanowanych zadań…",
   "cb786d50180baabf": "Otwórz użycie",
   "cb78e2584edf76d0": [["downloaded"], " MB"],
@@ -24456,6 +24469,7 @@
   "d6b9cc301cbf178b": "Zmniejsz interwał zasilania aktywnego hosta",
   "d6bc87fc6d14aa0f": "Host i zbieranie",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
+  "d6c1accd646153b4": "To przeniesie te wątki poza sekcję przypiętych.",
   "d6c43dfe20214413": "Zaloguj się, aby zatwierdzić",
   "d6ca66171d122263": "Twoje konto osiągnęło limit komputerów. Wyloguj nieużywany komputer, aby dodać ten.",
   "d6cc08524015978e": "Oczekiwanie na zatwierdzenie",

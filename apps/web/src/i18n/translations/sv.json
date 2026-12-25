@@ -437,6 +437,7 @@
       }
     ]
   ],
+  "04251538afa1eaf4": "Ägare",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -2258,6 +2259,7 @@
   "1607e460dcf336d2": "Den här stavningen är redan sparad.",
   "16145d56041713d5": "Suddgummi",
   "162c2231ff3c1679": "Söker filer i arbetsytan...",
+  "163de303cac06994": "Välj ”Lägg till i grupp…” eller ”Flytta till grupp…” i sidofältet (under ”Organisera” om det visas). Förgreningar och trådar som agenten startar läggs till automatiskt. Subagenter hålls åtskilda.",
   "1643933e3ad3ea2c": "Läs in nya commits",
   "1645081e09be5377": ["\"", ["project"], "\" har redan flyttats"],
   "1645b77c83242e88": [
@@ -7290,7 +7292,6 @@
   ],
   "45035e4e0f63b07a": ["iPhone Duo i 3D kräver Device Hub ", ["version"], " eller senare"],
   "45084f66eb18094b": "Inga projekt i den här arbetsytan",
-  "450a2adc716f74ab": "Håll den här datorns relaterade trådar samlade i sidofältet, med trådar från andra projekt och datorer. Dess agenter kan läsa och ändra grupper. Slå på det för varje dator. När det är av behåller trådarna sina grupper, men inget visar dem.",
   "451052f59781a678": "Reläet fick timeout innan begäran var klar (HTTP 504). Försök igen om några minuter. Om det fortsätter att misslyckas, kopiera spårnings-ID:t när du rapporterar det.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "451565a3fbe62ebe": "Åtgärda de misslyckade kontrollerna i en ny tråd",
@@ -9926,6 +9927,7 @@
   "5e3be85aabbe71d4": "Temaredigerare: växla",
   "5e3c7c602e902d63": "Läs ett köat meddelande",
   "5e3fd73d7d8c5866": "Markera som klar",
+  "5e44213d3518a6cd": "beta grupp relaterade trådar sidofält datorer lägg till i grupp flytta till grupp organisera efter ämne projekt förgreningar subagenter",
   "5e4f65d543e41b85": "Ta bort gruppen och dess villkor",
   "5e566004b35a229c": ["Återtar ", ["amount"], " på ", ["environment"]],
   "5e5f67876cc65fd5": "Miljön den kom från kan inte nås just nu.",
@@ -13274,6 +13276,16 @@
   "7ba8be47d3481008": ["Sök i hela ", ["project"]],
   "7baaa4a8a5de0c41": "Logga in med samma e-postadress",
   "7bab2b82defa0500": "Du kan inte kommentera här.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Lossa ", ["count"], " tråd?"],
+        "other": ["Lossa ", ["count"], " trådar?"]
+      }
+    ]
+  ],
   "7bad506049b1cd9a": [["name"], " är redan tillagd"],
   "7baeba88b961ec4c": "Inställning för hela miljön. Välj Alla projekt för att ändra den.",
   "7baec0e91cb4ca72": "Nästa måndag",
@@ -21596,7 +21608,6 @@
   "cb675b95853cbb90": [["label"], ": Inte tillgänglig."],
   "cb68cc443bde7c35": "Använd en separat rensningsmodell",
   "cb6e80b32c4159b4": "Köa",
-  "cb6e8342b756a092": "beta grupp relaterade trådar sidofält datorer",
   "cb7082b43eca91e3": "Läser in schemalagda uppgifter…",
   "cb786d50180baabf": "Öppna användning",
   "cb78e2584edf76d0": [["downloaded"], " MB"],
@@ -22768,6 +22779,7 @@
   "d6b9cc301cbf178b": "Minska strömintervall för aktiv värd",
   "d6bc87fc6d14aa0f": "Värd och insamling",
   "d6bfde8400d08134": ["Collapse ", ["project"]],
+  "d6c1accd646153b4": "Det här flyttar dessa trådar från dina fästa trådar.",
   "d6c43dfe20214413": "Logga in för att godkänna",
   "d6ca66171d122263": "Ditt konto har nått gränsen för antal datorer. Logga ut en dator som inte används för att lägga till den här.",
   "d6cc08524015978e": "Väntar på godkännande",

@@ -473,7 +473,6 @@
     " está ligado com o Bottega aberto e tente novamente. Você pode continuar lendo aqui."
   ],
   "086ef2384b10a2f5": "Provedores hospedados recebem o texto pelo ambiente selecionado, usam cobrança por API e compartilham chaves com o ditado. Um modelo local é executado nesse ambiente. A reprodução para quando você sai da conversa.",
-  "0894d32c42fe7e31": "Texto simples",
   "08a29ac62ed7b44d": "Desafixar",
   "08a665e9d68c0120": "Não foi possível conectar à transcrição ao vivo.",
   "08ace06c89b1257e": "Concluir login",
@@ -2047,7 +2046,6 @@
   "22476fd7e2407d46": "Autor",
   "22519b96546a6019": "Configure ou substitua o Bottega Connect, incluindo o emissor confiável de credenciais de pareamento.",
   "225944b1950da6d2": "notifications",
-  "2269639b96d04225": "Não foi possível iniciar a tarefa",
   "227676d545ce20f6": "A solicitação de vínculo com o Bottega account no relay atingiu o tempo limite.",
   "228a4d50a9bcd113": ["Remover dos favoritos: ", ["provider"], ", ", ["model"]],
   "228db7a2da45aef5": [
@@ -2745,6 +2743,7 @@
   "2d72c0064c464437": "Ir para a mensagem",
   "2d73953823ca7484": [["position"], " de ", ["total"]],
   "2d761e289538592f": "Não foi possível negar o dispositivo",
+  "2d7d1b0c9cbc05bf": "Diff parcial",
   "2d953f6a28ba58e5": "Escolher arquivo",
   "2da10feda785e931": "Não conectado",
   "2dad4d16518ad413": "Criar diretamente em branco exige um host do Bottega atualizado. Deseja criar este artefato em um novo chat?",
@@ -3149,7 +3148,6 @@
   "3551bb2834c95a71": "o ambiente",
   "355420556bea2dd8": "ID do cliente",
   "355422b3b11276a5": [["size"], " KB"],
-  "3554fbab5a8480ce": "Aprovação necessária",
   "35567b25014e8d8d": "Aguardar uma thread do Bottega",
   "355c1fda8a1cc178": "Não foi possível enfileirar a tarefa",
   "355f11d151598dc4": "Obter os recursos de orquestração",
@@ -3293,6 +3291,7 @@
   "38333eaa6421616f": "Limpar meta",
   "38366d977451e872": ["A delegação de agentes está desativada em ", ["label"]],
   "383ec0d25615ca90": ["Use uma referência do 1Password como ", ["example"], "."],
+  "3842b7c563d94e76": "Toque e segure uma thread. Em “Mais” e depois “Organizar”, se aparecer, escolha “Adicionar ao grupo” ou “Mover para o grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
   "385b362d0b1d06ed": [
     "Este navegador não consegue decodificar o stream ",
     ["codec"],
@@ -4070,13 +4069,6 @@
       }
     ]
   ],
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · Roda por conta própria"
-  ],
   "439396cf73bd66d6": "Isso remove as threads offline, os metadados do servidor e os branches em cache deste ambiente. A conexão salva e as credenciais permanecem intactas.",
   "43958d41c4759e96": "Versão desconhecida",
   "43a4f3d9d06615c9": "Não foi possível obter o status do ambiente do relay:",
@@ -4420,7 +4412,6 @@
   "4a1a94d3cc14ed0e": "Ver horários de envio e entrega",
   "4a2528bddfc4b083": "A solicitação falhou.",
   "4a432449bad5c54a": "deslizar",
-  "4a498d0b15b91d52": "Resposta do usuário necessária",
   "4a5012f148aa9326": [
     [
       "status",
@@ -4463,7 +4454,6 @@
   "4ac409f8bf70ce6e": "Outras",
   "4ade356cf0d939f4": "O visualizador do navegador não pôde iniciar. Reconecte para tentar novamente.",
   "4ae4eca99dafb0dc": "Este dispositivo está aguardando aprovação no host.",
-  "4ae50f4e814f3569": "Mantém threads relacionadas de uma máquina juntas na lista de threads, com threads de outros projetos e máquinas. Os agentes dela podem ler e alterar grupos. Ative em cada máquina. Toque e segure uma thread para adicioná-la a um grupo, ou o título de um grupo para renomeá-lo ou desagrupá-lo.",
   "4ae5ac137a95b084": "Não foi possível atualizar a meta",
   "4af9ddcb8e34d86e": "Essa extensão de tema é grande demais para importar com segurança.",
   "4afa63da40a79c24": "Sistema",
@@ -5155,6 +5145,7 @@
   ],
   "57a3351e8b33d2a4": "Anexe o arquivo novamente e tente de novo.",
   "57b997ea239b01eb": "O ambiente não recebeu credenciais para esta solicitação.",
+  "57b9b005b24f55c5": "Texto simples",
   "57c3a483ab6a1fa5": ["Atualize o Bottega em ", ["computer"]],
   "57d8ca854c22553f": ["Rótulos (", ["count"], ")…"],
   "57e709214d46e57b": "Não foi possível reabrir a thread.",
@@ -5774,6 +5765,7 @@
   "640735abeed14519": "Copiar plano",
   "640ef61ba6165793": ["Reordenar ", ["item"]],
   "6412eceb5b20f04d": "Mantém os commits e adiciona um commit de merge.",
+  "641b628eee739c41": "Aprovação necessária",
   "6420d1b544e25bc0": "Permite comandos e edições sem perguntar.",
   "6422aaf10e826a7a": "Impede que o computador entre em repouso enquanto os agentes trabalham. Fechar a tampa do notebook ainda o coloca em repouso.",
   "6423b27becef73d8": "Não foi possível carregar os dados do Bottega Connect.",
@@ -9836,7 +9828,6 @@
       }
     ]
   ],
-  "9eb2dbf6073def42": "Salvar",
   "9ebb6f7648b9bd30": "Na fila",
   "9ec134e05179b9f0": "Não foi possível carregar a conversa",
   "9ec40be10697b223": "Configurando o worktree…",
@@ -9892,6 +9883,7 @@
   "9f88f92f3dc304d1": "acompanhando",
   "9f8dd2a1ed8088ef": ["Reordenar ", ["title"]],
   "9f91196ac3d30cab": "Lendo as configurações dos seus agentes…",
+  "9f93cd2411723c4a": "Toque e segure uma thread. Escolha “Mais” → “Adicionar ao grupo” ou, se já estiver em um grupo, “Mais” → “Grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
   "9fa1f2b28f48c18f": "Desativar o merge automático?",
   "9fb06cea56002723": "Enviar",
   "9fb5b0ab2b41bf4d": "Preencher as barras de limite de 0% a 100% usado em vez de esvaziar a cota restante.",
@@ -9901,6 +9893,7 @@
   "9fc74d4e879282e0": ["Movendo para ", ["machine"], "…"],
   "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "Os provedores compatíveis aprovam ações rotineiras; os outros continuam perguntando.",
+  "9fe5d463353fda2c": "Copiar raciocínio",
   "9fe662d0d3580421": ["Carregando regras e skills do ", ["provider"]],
   "9fe82cc5ff72fe82": "Recolher",
   "9fe86c1eda93d28b": ["Imagem indisponível. ", ["detail"]],
@@ -10173,6 +10166,16 @@
   "a413c99814db28ad": "Aprovação de hooks de push",
   "a41805151a6b0023": "Não foi possível conectar",
   "a41f942a5d5544d7": "Precisa de login",
+  "a42873ec14e92426": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pergunta"],
+        "other": [["count"], " perguntas"]
+      }
+    ]
+  ],
   "a43197fc01c3931b": "Não foi possível mover a thread.",
   "a4551afb9f8ca5db": "Citar",
   "a45ee8d7ba49d17f": "Todo milissegundo",
@@ -10282,7 +10285,6 @@
   "a599c85188be9c7f": "Dados de exemplo",
   "a59cc9a0c6cf4c01": "Gerenciar pilha nos detalhes",
   "a59eafca0640e3af": "Ação necessária",
-  "a5ab121035166e53": "Preencha as respostas pendentes",
   "a5aed25e08158177": "Padrão da pasta",
   "a5bbe09b0c89d86c": "O agrupamento executa o payload mais recente quando a janela iniciada pela primeira entrega fecha. Chaves vazias executam normalmente.",
   "a5c40a364c408a84": "Alguns agem sobre suas threads e máquinas, então espere algumas arestas.",
@@ -10784,6 +10786,7 @@
   "af66f8779ab54d0d": "Conectando ao seu computador…",
   "af8cf253663d2106": "Instruções do sistema",
   "af8f2a96e9672196": [["error"], " Salve o ZIP para abri-lo em outro app."],
+  "af96352737147d90": "Não foi possível iniciar a tarefa",
   "afb937fdab286709": [["label"], " em ", ["elapsed"]],
   "afba0a6ad3f9e711": "Não foi possível abrir o artefato",
   "afbadb4e8f9cf280": "Conclua o login no OpenRouter e depois volte aqui.",
@@ -11846,33 +11849,6 @@
     ]
   ],
   "c13537d20c3ff6a9": ["Mostrar detalhes da conexão de ", ["title"]],
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "one": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "v": "v"
-            },
-            " pergunta"
-          ]
-        },
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " perguntas"
-        ]
-      },
-      "t": "p"
-    }
-  },
   "c147bd28217fd690": "Servidor",
   "c14ef1651db95d7f": "Abrir thread",
   "c153f5c952ec25fd": [["count"], " máquinas precisam de atenção"],
@@ -13135,6 +13111,7 @@
       }
     ]
   ],
+  "d6b5637818cf8693": "Selecione todas as opções aplicáveis",
   "d6b87a22ba495d54": "Editar",
   "d6cc08524015978e": "Aguardando aprovação",
   "d6d44db75e57322b": "Em uso",
@@ -14520,7 +14497,6 @@
     ]
   ],
   "ea21c65daf87e2cb": "Digite um nome para esta visualização.",
-  "ea27dee4af84c962": "Diff parcial",
   "ea32f6cc2405afb2": "Procurar uma pasta no disco",
   "ea335a9d9bd63e36": ["Automação: ", ["summary"]],
   "ea338f713c58e123": "Aguarde um minuto. O Bottega tenta novamente sozinho.",
@@ -14831,6 +14807,7 @@
   "f080d6e3b4b5fd44": ["Remova anexos até restarem no máximo ", ["max"], "."],
   "f08d0c340f114844": "Os arquivos antigo e novo não têm quebra de linha no final.",
   "f0942d1691a681c6": "Não foi possível salvar a configuração de acesso a PRs",
+  "f0974c4ebb196184": "Digite sua resposta",
   "f0bfc2f4382b2a6c": "Excluir este rascunho?",
   "f0d1a3ad1f6a872f": [
     "Esse endereço leva a ",

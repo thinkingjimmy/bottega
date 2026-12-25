@@ -6,6 +6,7 @@
  */
 
 // bottega: Apply the shared feature policy to mobile entry points.
+import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Dialog from "../../components/ui/Dialog";
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
@@ -1246,7 +1247,7 @@ function ThreadRouteContent(
     armAgentAwarenessLiveActivityForLocalWork({
       environmentId: selectedThread.environmentId,
       threadTitle: selectedThread.title,
-      projectTitle: selectedEnvironmentConnection?.environmentLabel ?? "T3 Code",
+      projectTitle: selectedEnvironmentConnection?.environmentLabel ?? BOTTEGA_NAME,
     });
   };
 
@@ -1527,7 +1528,7 @@ function ThreadRouteContent(
     armAgentAwarenessLiveActivityForLocalWork({
       environmentId: selectedThread.environmentId,
       threadTitle: selectedThread.title,
-      projectTitle: selectedEnvironmentConnection?.environmentLabel ?? "T3 Code",
+      projectTitle: selectedEnvironmentConnection?.environmentLabel ?? BOTTEGA_NAME,
     });
     navigation.dispatch(
       StackActions.replace("Thread", {

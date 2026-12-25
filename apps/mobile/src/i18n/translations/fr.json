@@ -474,7 +474,6 @@
     " est allumé avec Bottega ouvert, puis réessayez. Vous pouvez continuer à lire ici."
   ],
   "086ef2384b10a2f5": "Les fournisseurs hébergés reçoivent le texte via l’environnement sélectionné, utilisent la facturation d’API et partagent leurs clés avec la dictée. Un modèle local s’exécute sur cet environnement. La lecture s’arrête lorsque vous quittez le fil.",
-  "0894d32c42fe7e31": "Texte brut",
   "08a29ac62ed7b44d": "Désépingler",
   "08a665e9d68c0120": "Impossible de se connecter à la transcription en direct.",
   "08ace06c89b1257e": "Terminer la connexion",
@@ -2051,7 +2050,6 @@
   "22476fd7e2407d46": "Auteur",
   "22519b96546a6019": "Configurer ou remplacer Bottega Connect, y compris son émetteur de confiance d’identifiants d’appairage.",
   "225944b1950da6d2": "notifications",
-  "2269639b96d04225": "Impossible de démarrer la tâche",
   "227676d545ce20f6": "Délai dépassé pour la demande d’association Bottega account du relais.",
   "228a4d50a9bcd113": ["Retirer des favoris : ", ["provider"], ", ", ["model"]],
   "228db7a2da45aef5": [
@@ -2749,6 +2747,7 @@
   "2d72c0064c464437": "Aller au message",
   "2d73953823ca7484": [["position"], " sur ", ["total"]],
   "2d761e289538592f": "Impossible de refuser l’appareil",
+  "2d7d1b0c9cbc05bf": "Diff partiel",
   "2d953f6a28ba58e5": "Choisir un fichier",
   "2da10feda785e931": "Non connecté",
   "2dad4d16518ad413": "La création directe d’un élément vierge nécessite un hôte Bottega mis à jour. Souhaitez-vous créer cet artefact depuis un nouveau chat à la place ?",
@@ -3153,7 +3152,6 @@
   "3551bb2834c95a71": "l’environnement",
   "355420556bea2dd8": "ID client",
   "355422b3b11276a5": [["size"], " Ko"],
-  "3554fbab5a8480ce": "Approbation requise",
   "35567b25014e8d8d": "Attendre un fil Bottega",
   "355c1fda8a1cc178": "Impossible de mettre la tâche en file d’attente",
   "355f11d151598dc4": "Récupérer les capacités d’orchestration",
@@ -3301,6 +3299,7 @@
   "38333eaa6421616f": "Effacer l’objectif",
   "38366d977451e872": ["La délégation d'agents est désactivée sur ", ["label"]],
   "383ec0d25615ca90": ["Utilisez une référence 1Password comme ", ["example"], "."],
+  "3842b7c563d94e76": "Appuyez longuement sur un fil. Dans « Plus » puis « Organiser » si présent, choisissez « Ajouter au groupe » ou « Déplacer vers le groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
   "385b362d0b1d06ed": ["Ce navigateur ne peut pas décoder le flux ", ["codec"], " du panneau Duo."],
   "385c8e2059f2f19d": "Jeudi prochain",
   "385e9bf0c08c7967": "Votre ordinateur est peut-être en veille ou Bottega n’y est pas lancé actuellement.",
@@ -4070,13 +4069,6 @@
       }
     ]
   ],
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · Travaille seul"
-  ],
   "439396cf73bd66d6": "Cela supprime les fils hors ligne, les métadonnées du serveur et les branches en cache de cet environnement. La connexion enregistrée et les identifiants restent intacts.",
   "43958d41c4759e96": "Version inconnue",
   "43a4f3d9d06615c9": "Impossible d’obtenir le statut de l’environnement du relais :",
@@ -4424,7 +4416,6 @@
   "4a1a94d3cc14ed0e": "Voir les heures d’envoi et de réception",
   "4a2528bddfc4b083": "La requête a échoué.",
   "4a432449bad5c54a": "balayer",
-  "4a498d0b15b91d52": "Réponse requise",
   "4a5012f148aa9326": [
     [
       "status",
@@ -4471,7 +4462,6 @@
   "4ac409f8bf70ce6e": "Autres",
   "4ade356cf0d939f4": "La visionneuse du navigateur n’a pas pu démarrer. Reconnectez-vous pour réessayer.",
   "4ae4eca99dafb0dc": "Cet appareil attend une approbation sur l’hôte.",
-  "4ae50f4e814f3569": "Garde ensemble dans la liste des fils les fils liés d'une machine, avec des fils d'autres projets et machines. Ses agents peuvent lire et modifier les groupes. Activez-le pour chaque machine. Appuyez longuement sur un fil pour l'ajouter à un groupe, ou sur l'en-tête d'un groupe pour le renommer ou le dégrouper.",
   "4ae5ac137a95b084": "Impossible de mettre à jour l’objectif",
   "4af9ddcb8e34d86e": "Cette extension de thème est trop volumineuse pour être importée en toute sécurité.",
   "4afa63da40a79c24": "Système",
@@ -5171,6 +5161,7 @@
   ],
   "57a3351e8b33d2a4": "Joignez à nouveau le fichier et réessayez.",
   "57b997ea239b01eb": "L’environnement n’a reçu aucun identifiant pour cette requête.",
+  "57b9b005b24f55c5": "Texte brut",
   "57c3a483ab6a1fa5": ["Mettre à jour Bottega sur ", ["computer"]],
   "57d8ca854c22553f": ["Libellés (", ["count"], ")…"],
   "57e709214d46e57b": "Le fil n’a pas pu être rouvert.",
@@ -5790,6 +5781,7 @@
   "640735abeed14519": "Copier le plan",
   "640ef61ba6165793": ["Réordonner ", ["item"]],
   "6412eceb5b20f04d": "Garde les commits et ajoute un commit de fusion.",
+  "641b628eee739c41": "Approbation requise",
   "6420d1b544e25bc0": "Autoriser les commandes et les modifications sans demander.",
   "6422aaf10e826a7a": "Empêche l’ordinateur de se mettre en veille pendant que les agents travaillent. Fermer le capot d’un portable le met quand même en veille.",
   "6423b27becef73d8": "Impossible de charger les données Bottega Connect.",
@@ -9869,7 +9861,6 @@
       }
     ]
   ],
-  "9eb2dbf6073def42": "Enregistrer",
   "9ebb6f7648b9bd30": "En file d’attente",
   "9ec134e05179b9f0": "Impossible de charger la conversation",
   "9ec40be10697b223": "Configuration du worktree…",
@@ -9925,6 +9916,7 @@
   "9f88f92f3dc304d1": "suivi",
   "9f8dd2a1ed8088ef": ["Réordonner ", ["title"]],
   "9f91196ac3d30cab": "Lecture des configurations de vos agents…",
+  "9f93cd2411723c4a": "Appuyez longuement sur un fil. Choisissez « Plus » → « Ajouter au groupe » ou, s’il est déjà groupé, « Plus » → « Groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
   "9fa1f2b28f48c18f": "Désactiver la fusion automatique ?",
   "9fb06cea56002723": "Envoyer",
   "9fb5b0ab2b41bf4d": "Remplir les barres de limites de 0 % à 100 % utilisés au lieu de vider le quota restant.",
@@ -9934,6 +9926,7 @@
   "9fc74d4e879282e0": ["Déplacement vers ", ["machine"], "…"],
   "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "Les fournisseurs compatibles approuvent les actions courantes ; les autres demandent toujours.",
+  "9fe5d463353fda2c": "Copier la réflexion",
   "9fe662d0d3580421": ["Chargement des règles et des skills de ", ["provider"]],
   "9fe82cc5ff72fe82": "Réduire",
   "9fe86c1eda93d28b": ["Image indisponible. ", ["detail"]],
@@ -10206,6 +10199,16 @@
   "a413c99814db28ad": "Approbation des hooks de push",
   "a41805151a6b0023": "Impossible de se connecter",
   "a41f942a5d5544d7": "Connexion requise",
+  "a42873ec14e92426": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " question"],
+        "other": [["count"], " questions"]
+      }
+    ]
+  ],
   "a43197fc01c3931b": "Le fil n’a pas pu être déplacé.",
   "a4551afb9f8ca5db": "Citer",
   "a45ee8d7ba49d17f": "Toutes les millisecondes",
@@ -10314,7 +10317,6 @@
   "a599c85188be9c7f": "Données d’exemple",
   "a59cc9a0c6cf4c01": "Gérer la pile dans les détails",
   "a59eafca0640e3af": "Action requise",
-  "a5ab121035166e53": "Complétez les réponses en attente",
   "a5aed25e08158177": "Par défaut du dossier",
   "a5bbe09b0c89d86c": "Le regroupement exécute la dernière charge utile quand la fenêtre ouverte par la première livraison se ferme. Les clés vides s’exécutent normalement.",
   "a5c40a364c408a84": "Certaines agissent sur vos fils et vos machines : attendez-vous à quelques imperfections.",
@@ -10814,6 +10816,7 @@
   "af66f8779ab54d0d": "Connexion à votre ordinateur…",
   "af8cf253663d2106": "Instructions système",
   "af8f2a96e9672196": [["error"], " Enregistrez le ZIP pour l’ouvrir dans une autre app."],
+  "af96352737147d90": "Impossible de démarrer la tâche",
   "afb937fdab286709": [["label"], " en ", ["elapsed"]],
   "afba0a6ad3f9e711": "Impossible d’ouvrir l’artefact",
   "afbadb4e8f9cf280": "Terminez la connexion sur OpenRouter, puis revenez ici.",
@@ -11872,33 +11875,6 @@
     ]
   ],
   "c13537d20c3ff6a9": ["Afficher les détails de connexion de ", ["title"]],
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "one": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "v": "v"
-            },
-            " question"
-          ]
-        },
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " questions"
-        ]
-      },
-      "t": "p"
-    }
-  },
   "c147bd28217fd690": "Serveur",
   "c14ef1651db95d7f": "Ouvrir le fil",
   "c153f5c952ec25fd": [["count"], " machines demandent votre attention"],
@@ -13160,6 +13136,7 @@
       }
     ]
   ],
+  "d6b5637818cf8693": "Sélectionnez toutes les réponses qui s’appliquent",
   "d6b87a22ba495d54": "Modifier",
   "d6cc08524015978e": "En attente d’approbation",
   "d6d44db75e57322b": "Utilisée",
@@ -14563,7 +14540,6 @@
     ]
   ],
   "ea21c65daf87e2cb": "Saisissez un nom pour cette vue.",
-  "ea27dee4af84c962": "Diff partiel",
   "ea32f6cc2405afb2": "Parcourir un dossier sur le disque",
   "ea335a9d9bd63e36": ["Automatisation : ", ["summary"]],
   "ea338f713c58e123": "Patientez une minute. Bottega réessaie tout seul.",
@@ -14882,6 +14858,7 @@
   "f080d6e3b4b5fd44": ["Retirez des pièces jointes pour n’en garder que ", ["max"], " au maximum."],
   "f08d0c340f114844": "L’ancien et le nouveau fichier n’ont pas de saut de ligne final.",
   "f0942d1691a681c6": "Impossible d’enregistrer le réglage d’accès aux PR",
+  "f0974c4ebb196184": "Saisissez votre réponse",
   "f0bfc2f4382b2a6c": "Supprimer ce brouillon ?",
   "f0d1a3ad1f6a872f": [
     "Cette adresse mène à ",

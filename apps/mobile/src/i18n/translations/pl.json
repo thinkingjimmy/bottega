@@ -485,7 +485,6 @@
     " jest wybudzony i ma otwartą aplikację Bottega, a następnie spróbuj ponownie. Możesz dalej czytać tutaj."
   ],
   "086ef2384b10a2f5": "Dostawcy hostowani otrzymują tekst odpowiedzi przez wybrane środowisko, korzystają z rozliczeń API i współdzielą klucze z dyktowaniem. Model lokalny działa w tym środowisku. Odtwarzanie zatrzymuje się po opuszczeniu wątku.",
-  "0894d32c42fe7e31": "Zwykły tekst",
   "08a29ac62ed7b44d": "Odepnij",
   "08a665e9d68c0120": "Nie udało się połączyć z transkrypcją na żywo.",
   "08ace06c89b1257e": "Dokończ logowanie",
@@ -2108,7 +2107,6 @@
   "22476fd7e2407d46": "Autor",
   "22519b96546a6019": "Konfigurowanie lub zastępowanie Bottega Connect, włącznie z jego zaufanym wystawcą poświadczeń parowania.",
   "225944b1950da6d2": "notifications",
-  "2269639b96d04225": "Nie udało się rozpocząć zadania",
   "227676d545ce20f6": "Relay Bottega account link request timed out.",
   "228a4d50a9bcd113": ["Usuń z ulubionych: ", ["provider"], ", ", ["model"]],
   "228db7a2da45aef5": [
@@ -2837,6 +2835,7 @@
   "2d72c0064c464437": "Przejdź do wiadomości",
   "2d73953823ca7484": [["position"], " z ", ["total"]],
   "2d761e289538592f": "Nie udało się odrzucić urządzenia",
+  "2d7d1b0c9cbc05bf": "Częściowy diff",
   "2d953f6a28ba58e5": "Wybierz plik",
   "2da10feda785e931": "Nie zalogowano",
   "2dad4d16518ad413": "Bezpośrednie tworzenie pustych prac wymaga zaktualizowanego hosta Bottega. Czy chcesz zamiast tego utworzyć ten artefakt na nowym czacie?",
@@ -3259,7 +3258,6 @@
   "3551bb2834c95a71": "środowisko",
   "355420556bea2dd8": "ID klienta",
   "355422b3b11276a5": [["size"], " KB"],
-  "3554fbab5a8480ce": "Wymagane zatwierdzenie",
   "35567b25014e8d8d": "Czekaj na wątek T3",
   "355c1fda8a1cc178": "Nie udało się dodać zadania do kolejki",
   "355f11d151598dc4": "Pobierz możliwości orkiestracji",
@@ -3418,6 +3416,7 @@
   "38333eaa6421616f": "Wyczyść cel",
   "38366d977451e872": ["Delegowanie agentów jest wyłączone na ", ["label"]],
   "383ec0d25615ca90": ["Użyj odnośnika 1Password, np. ", ["example"], "."],
+  "3842b7c563d94e76": "Przytrzymaj wątek. W „Więcej” (potem „Organizuj”, jeśli jest widoczne) wybierz „Dodaj do grupy” lub „Przenieś do grupy”. Forki i wątki uruchomione przez agenta dołączają automatycznie. Subagenci pozostają osobno.",
   "385b362d0b1d06ed": [
     "Ta przeglądarka nie potrafi dekodować strumienia ",
     ["codec"],
@@ -4237,13 +4236,6 @@
       }
     ]
   ],
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · Działa samodzielnie"
-  ],
   "439396cf73bd66d6": "Usuwa to wątki offline, metadane serwera i zapisane w pamięci podręcznej gałęzie dla tego środowiska. Zachowane połączenie i dane uwierzytelniające pozostają nienaruszone.",
   "43958d41c4759e96": "Nieznana wersja",
   "43a4f3d9d06615c9": "Nie udało się uzyskać statusu środowiska relaya:",
@@ -4612,7 +4604,6 @@
   "4a1a94d3cc14ed0e": "Pokaż czas wysłania i doręczenia",
   "4a2528bddfc4b083": "Żądanie nie powiodło się.",
   "4a432449bad5c54a": "przesunięcie",
-  "4a498d0b15b91d52": "Wymagane dane od użytkownika",
   "4a5012f148aa9326": [
     [
       "status",
@@ -4657,7 +4648,6 @@
   "4ac409f8bf70ce6e": "Inne",
   "4ade356cf0d939f4": "Nie udało się uruchomić przeglądarki podglądu. Połącz się ponownie i spróbuj ponownie.",
   "4ae4eca99dafb0dc": "To urządzenie czeka na zatwierdzenie na hoście.",
-  "4ae50f4e814f3569": "Trzymaj powiązane wątki komputera razem na liście wątków, z wątkami z innych projektów i komputerów. Jego agenci mogą odczytywać i zmieniać grupy. Włącz to dla każdego komputera. Przytrzymaj wątek, aby dodać go do grupy, albo nagłówek grupy, aby zmienić jej nazwę lub ją rozgrupować.",
   "4ae5ac137a95b084": "Nie udało się zaktualizować celu",
   "4af9ddcb8e34d86e": "To rozszerzenie motywu jest za duże, aby zaimportować je bezpiecznie.",
   "4afa63da40a79c24": "Systemowy",
@@ -5379,6 +5369,7 @@
   "57a2b2f0a8bbe64e": ["Relay odrzucił dowód publikacji aktywności agenta (", ["reason"], ")."],
   "57a3351e8b33d2a4": "Załącz plik ponownie i ponów.",
   "57b997ea239b01eb": "Środowisko nie otrzymało poświadczeń dla tego żądania.",
+  "57b9b005b24f55c5": "Zwykły tekst",
   "57c3a483ab6a1fa5": ["Zaktualizuj Bottega na ", ["computer"]],
   "57d8ca854c22553f": ["Etykiety (", ["count"], ")…"],
   "57e709214d46e57b": "Nie udało się cofnąć dokończenia wątku.",
@@ -6030,6 +6021,7 @@
   "640735abeed14519": "Kopiuj plan",
   "640ef61ba6165793": ["Zmień kolejność ", ["item"]],
   "6412eceb5b20f04d": "Zachowaj commity i dodaj commit scalenia.",
+  "641b628eee739c41": "Wymagane zatwierdzenie",
   "6420d1b544e25bc0": "Zezwalaj na polecenia i edycje bez promptów.",
   "6422aaf10e826a7a": "Powstrzymuj komputer przed usypianiem, gdy pracują agenci. Zamknięcie pokrywy laptopa nadal go usypia.",
   "6423b27becef73d8": "Nie udało się wczytać danych Bottega Connect.",
@@ -8170,7 +8162,7 @@
       }
     ]
   ],
-  "82e06f1c9780e8ed": [["days"], " dni"],
+  "82e06f1c9780e8ed": [["days"], " d."],
   "8307e928c5f662f2": "Rozłączono · wyświetlanie zapisanego użycia",
   "830ed4961b01d18e": "Nie udało się zmienić odzyskiwania limitu.",
   "8310dcdc0c2001bb": "Nie udało się załadować podglądu na żywo",
@@ -10495,7 +10487,6 @@
       }
     ]
   ],
-  "9eb2dbf6073def42": "Zapisz",
   "9ebb6f7648b9bd30": "W kolejce",
   "9ec134e05179b9f0": "Nie udało się załadować rozmowy",
   "9ec40be10697b223": "Konfigurowanie worktree…",
@@ -10553,6 +10544,7 @@
   "9f88f92f3dc304d1": "obserwowanie",
   "9f8dd2a1ed8088ef": ["Zmień kolejność ", ["title"]],
   "9f91196ac3d30cab": "Odczytywanie konfiguracji agentów…",
+  "9f93cd2411723c4a": "Przytrzymaj wątek. Wybierz „Więcej” → „Dodaj do grupy” lub „Więcej” → „Grupa”, jeśli wątek jest już w grupie. Forki i wątki uruchomione przez agenta dołączają automatycznie. Subagenci pozostają osobno.",
   "9fa1f2b28f48c18f": "Wyłączyć automatyczne scalanie?",
   "9fb06cea56002723": "Wyślij",
   "9fb5b0ab2b41bf4d": "Wypełniaj paski limitów od 0% do 100% wykorzystania zamiast zmniejszać pozostały limit.",
@@ -10562,6 +10554,7 @@
   "9fc74d4e879282e0": ["Przenoszenie na ", ["machine"], "…"],
   "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "Obsługiwani dostawcy zatwierdzają rutynowe działania; pozostali nadal pytają.",
+  "9fe5d463353fda2c": "Kopiuj myśl",
   "9fe662d0d3580421": ["Wczytywanie reguł i umiejętności ", ["provider"]],
   "9fe82cc5ff72fe82": "Zwiń",
   "9fe86c1eda93d28b": ["Obraz niedostępny. ", ["detail"]],
@@ -10849,6 +10842,16 @@
   "a413c99814db28ad": "Zatwierdzanie hooków push",
   "a41805151a6b0023": "Could not connect",
   "a41f942a5d5544d7": "Wymagają logowania",
+  "a42873ec14e92426": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " question"],
+        "other": [["count"], " questions"]
+      }
+    ]
+  ],
   "a43197fc01c3931b": "Nie udało się przenieść wątku.",
   "a4551afb9f8ca5db": "Cytuj",
   "a45ee8d7ba49d17f": "Co milisekundę",
@@ -10961,7 +10964,6 @@
   "a599c85188be9c7f": "Przykładowe dane",
   "a59cc9a0c6cf4c01": "Zarządzaj stosem w szczegółach",
   "a59eafca0640e3af": "Wymaga działania",
-  "a5ab121035166e53": "Wypełnij oczekujące odpowiedzi",
   "a5aed25e08158177": "Domyślny folderu",
   "a5bbe09b0c89d86c": "Scalanie uruchamia najnowszy ładunek, gdy zamyka się okno od pierwszej dostawy. Puste klucze uruchamiają się normalnie.",
   "a5c40a364c408a84": "Niektóre działają na Twoich wątkach i maszynach, więc licz się z niedoróbkami.",
@@ -11534,6 +11536,7 @@
   "af66f8779ab54d0d": "Łączenie z Twoim komputerem…",
   "af8cf253663d2106": "System prompt",
   "af8f2a96e9672196": [["error"], " Zapisz ZIP, aby otworzyć go w innej aplikacji."],
+  "af96352737147d90": "Nie udało się rozpocząć zadania",
   "afb937fdab286709": [["label"], " w ", ["elapsed"]],
   "afba0a6ad3f9e711": "Nie udało się otworzyć artefaktu",
   "afbadb4e8f9cf280": "Dokończ logowanie w OpenRouter, a potem wróć tutaj.",
@@ -12137,7 +12140,7 @@
   "b8a8a3eef202d4c7": "Najstarsze",
   "b8a99b84adbbfadc": "Resetuj",
   "b8b32c36a22b96b2": [["title"], " · ", ["label"]],
-  "b8b564f4038a8c82": [["days"], " dni ", ["hours"], " godz."],
+  "b8b564f4038a8c82": [["days"], " d. ", ["hours"], " godz."],
   "b8bb7c3bbe8631d1": "Karty nawigacji",
   "b8e877bba55ea3a9": "Koszt",
   "b8e9427dcf37abec": "Usuń część kontekstu ze szkicu i spróbuj ponownie.",
@@ -12632,33 +12635,6 @@
     ]
   ],
   "c13537d20c3ff6a9": ["Pokaż szczegóły połączenia dla ", ["title"]],
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "one": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "v": "v"
-            },
-            " pytanie"
-          ]
-        },
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " pytania"
-        ]
-      },
-      "t": "p"
-    }
-  },
   "c147bd28217fd690": "Serwer",
   "c14ef1651db95d7f": "Otwórz wątek",
   "c153f5c952ec25fd": [
@@ -14051,6 +14027,7 @@
       }
     ]
   ],
+  "d6b5637818cf8693": "Zaznacz wszystkie pasujące odpowiedzi",
   "d6b87a22ba495d54": "Edytuj",
   "d6cc08524015978e": "Oczekiwanie na zatwierdzenie",
   "d6d44db75e57322b": "W użyciu",
@@ -15594,7 +15571,6 @@
     ]
   ],
   "ea21c65daf87e2cb": "Podaj nazwę tego widoku.",
-  "ea27dee4af84c962": "Częściowy diff",
   "ea32f6cc2405afb2": "Przeglądaj folder na dysku",
   "ea335a9d9bd63e36": ["Automatyzacja: ", ["summary"]],
   "ea338f713c58e123": "Odczekaj minutę. Bottega ponowi próbę sam.",
@@ -15913,6 +15889,7 @@
   "f080d6e3b4b5fd44": ["Usuń załączniki, aż będzie ich co najwyżej ", ["max"], "."],
   "f08d0c340f114844": "Stary i nowy plik nie mają znaku nowej linii na końcu pliku.",
   "f0942d1691a681c6": "Nie udało się zapisać ustawienia dostępu do PR",
+  "f0974c4ebb196184": "Wpisz swoją odpowiedź",
   "f0bfc2f4382b2a6c": "Usunąć ten szkic?",
   "f0d1a3ad1f6a872f": [
     "Ten adres prowadzi do ",
