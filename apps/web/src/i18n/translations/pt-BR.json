@@ -11411,6 +11411,7 @@
   "6b24800eb19dce6d": "Logs rotacionados",
   "6b2743e5e1d65c18": "Somente quem pode executar agentes nesta máquina pode mover a conversa ou recusar.",
   "6b2748dff14da0f2": "Instância do provedor adicionada",
+  "6b283ade3bc91978": "Verificações passando",
   "6b2e4620956635b0": "Ao enviar a edição, esta mensagem é substituída e as interações seguintes são removidas.",
   "6b3d4217064fa954": ["Diariamente às ", ["time"]],
   "6b3d4937bd201f1a": "Nenhum ambiente conectado",
@@ -13825,6 +13826,7 @@
     ["version"],
     " novamente pelo botão de atualização."
   ],
+  "8077d6efcae6cf94": "Carregando issues",
   "8079fe8e4342525f": [
     "Move todas as tabelas, anexos, Apps e arquivos; ",
     ["source"],
@@ -15014,6 +15016,7 @@
       "v": "v"
     }
   ],
+  "8bab2d861adc005b": "Pronto para mesclar",
   "8babdbdd84de9c84": "Pronto para salvar.",
   "8bae99285e3f8243": "Largura padrão do viewport",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
@@ -20981,6 +20984,7 @@
   ],
   "c4d74f9abcd6ac54": "Não foi possível trocar o controle remoto para este computador.",
   "c4d98b8e8539d89c": "Painel da thread: alternar",
+  "c4da46c1c7f9360f": "Revisão necessária",
   "c4e024a0269050de": ["Excluir o chat paralelo \"", ["title"], "\"?"],
   "c4e68ca143d1cb28": "Trocar de conta",
   "c4e936e6f0030294": "A janela mais restrita está quase vazia até ser redefinida.",
@@ -21911,6 +21915,7 @@
   ],
   "cd7ad8d91a063d09": "Configurar o Tailscale HTTPS?",
   "cd7b04b6cf312a8e": "Compactado automaticamente antes de o cache expirar",
+  "cd87cdd348f8dc82": "Não foi possível carregar as issues",
   "cd8f5ca94ad56497": "Revise os pull requests dos seus projetos.",
   "cd904b1454c70227": "Este cliente pode alterar quem pode emitir credenciais de pareamento.",
   "cd9b1c1e88f7f0e7": "Modelo de limpeza",
@@ -25726,6 +25731,7 @@
   "f106196e1bc1a00a": "Não foi possível destacar a pré-visualização",
   "f10b3c4292c41962": "Despertar agora",
   "f111451253420256": "Execute o comando oficial de instalação aqui. O Bottega verifica novamente ao terminar.",
+  "f123603fdca4349c": "Verificações falhando",
   "f127c8501fcc93c3": "ex.: Trabalho",
   "f12c220132c148da": "Motivo (r). Vai junto com a resposta que você escolher.",
   "f12e33ac6932d443": "Processos filhos",
@@ -26342,6 +26348,7 @@
   "f7282949d5f19ab0": "Ele é desconectado na hora. Precisa de um novo código de pareamento para se conectar de novo.",
   "f73a8436ffb6d9d8": "Squash e merge",
   "f73cafb0c66c7b0e": "Atribuídas a mim",
+  "f73f0112ae73e143": "Sua revisão",
   "f747f15315fb3022": "Criar um token de API",
   "f74bda2f439dc17e": [
     "O acesso deste dispositivo a ",

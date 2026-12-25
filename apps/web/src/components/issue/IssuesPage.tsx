@@ -98,6 +98,7 @@ import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { PanelLayoutControls } from "~/components/chat/PanelLayoutControls";
 import { Button } from "~/components/ui/button";
+import { Separator } from "~/components/ui/separator";
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "~/components/ui/menu";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { isCommandPaletteOpen } from "~/commandPaletteBus";
@@ -633,9 +634,10 @@ export function IssuesPage() {
     />
   ) : list.awaitingFirstAnswer &&
     (noneAnswered || (!list.error && awaitingTracker && allTrackersEmpty)) ? (
-    <PullRequestListGhost />
+    <PullRequestListGhost ariaLabel={gt`Loading issues`} />
   ) : noneAnswered && list.error ? (
     <PullRequestsUnavailableState
+      title={gt`Could not load issues`}
       error={list.error}
       onRetry={list.retry}
       refreshing={list.isPending}
@@ -728,20 +730,22 @@ export function IssuesPage() {
                 )}
               </p>
             ) : null}
-            {group.rows.map((row) => {
+            {group.rows.map((row, index) => {
               return (
-                <IssueRow
-                  key={`${row.environmentId}:${issueEntryKey(row)}`}
-                  entry={row}
-                  selected={row === panelListEntry}
-                  showScope={showScope}
-                  showTracker={showTracker}
-                  {...(capableEnvironments.length > 1 && environmentLabels.has(row.environmentId)
-                    ? { environmentLabel: environmentLabels.get(row.environmentId) }
-                    : {})}
-                  onSelect={selectEntry}
-                  onIntent={prefetchEntry}
-                />
+                <Fragment key={`${row.environmentId}:${issueEntryKey(row)}`}>
+                  {index > 0 ? <Separator /> : null}
+                  <IssueRow
+                    entry={row}
+                    selected={row === panelListEntry}
+                    showScope={showScope}
+                    showTracker={showTracker}
+                    {...(capableEnvironments.length > 1 && environmentLabels.has(row.environmentId)
+                      ? { environmentLabel: environmentLabels.get(row.environmentId) }
+                      : {})}
+                    onSelect={selectEntry}
+                    onIntent={prefetchEntry}
+                  />
+                </Fragment>
               );
             })}
             {group.more.map((environmentId) => {

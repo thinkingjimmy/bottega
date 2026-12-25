@@ -11459,6 +11459,7 @@
   "6b24800eb19dce6d": "Rotierte Logs",
   "6b2743e5e1d65c18": "Nur wer auf diesem Rechner Agenten ausführen kann, kann den Thread verschieben oder ablehnen.",
   "6b2748dff14da0f2": "Anbieterinstanz hinzugefügt",
+  "6b283ade3bc91978": "Checks erfolgreich",
   "6b2e4620956635b0": "Wenn du deine Änderung sendest, ersetzt sie diese Nachricht und entfernt die folgenden Gesprächsrunden.",
   "6b3d4217064fa954": ["Täglich um ", ["time"]],
   "6b3d4937bd201f1a": "Keine Umgebung verbunden",
@@ -13869,6 +13870,7 @@
     ["version"],
     " erneut über die Update-Schaltfläche."
   ],
+  "8077d6efcae6cf94": "Issues werden geladen",
   "8079fe8e4342525f": [
     "Verschiebt alle Tabellen, Anhänge, Apps und Dateien; ",
     ["source"],
@@ -15050,6 +15052,7 @@
       "v": "v"
     }
   ],
+  "8bab2d861adc005b": "Bereit zum Mergen",
   "8babdbdd84de9c84": "Bereit zum Speichern.",
   "8bae99285e3f8243": "Standardbreite des Viewports",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
@@ -21048,6 +21051,7 @@
   ],
   "c4d74f9abcd6ac54": "Die Fernsteuerung konnte nicht zu diesem Computer gewechselt werden.",
   "c4d98b8e8539d89c": "Thread-Bereich: Umschalten",
+  "c4da46c1c7f9360f": "Review erforderlich",
   "c4e024a0269050de": ["Nebenchat „", ["title"], "“ löschen?"],
   "c4e68ca143d1cb28": "Konto wechseln",
   "c4e936e6f0030294": "Das am stärksten begrenzte Zeitfenster ist bis zum Zurücksetzen fast leer.",
@@ -21975,6 +21979,7 @@
   ],
   "cd7ad8d91a063d09": "Tailscale HTTPS einrichten?",
   "cd7b04b6cf312a8e": "Vor Ablauf des Caches automatisch komprimiert",
+  "cd87cdd348f8dc82": "Issues konnten nicht geladen werden",
   "cd8f5ca94ad56497": "Prüfe Pull Requests in deinen Projekten.",
   "cd904b1454c70227": "Dieser Client kann ändern, wer Kopplungsdaten ausstellen darf.",
   "cd9b1c1e88f7f0e7": "Bereinigungsmodell",
@@ -25784,6 +25789,7 @@
   "f106196e1bc1a00a": "Vorschau kann nicht ausgelagert werden",
   "f10b3c4292c41962": "Jetzt wecken",
   "f111451253420256": "Führe hier den offiziellen Installationsbefehl aus. Bottega prüft danach automatisch erneut.",
+  "f123603fdca4349c": "Checks fehlgeschlagen",
   "f127c8501fcc93c3": "z. B. Arbeit",
   "f12c220132c148da": "Begründung (r). Gilt für die Antwort, die du wählst.",
   "f12e33ac6932d443": "Unterprozesse",
@@ -26400,6 +26406,7 @@
   "f7282949d5f19ab0": "Es wird sofort getrennt. Zum erneuten Verbinden ist ein neuer Kopplungscode nötig.",
   "f73a8436ffb6d9d8": "Squash-Merge",
   "f73cafb0c66c7b0e": "Mir zugewiesen",
+  "f73f0112ae73e143": "Dein Review",
   "f747f15315fb3022": "API-Token erstellen",
   "f74bda2f439dc17e": [
     "Der Zugriff dieses Geräts auf ",

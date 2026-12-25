@@ -11341,6 +11341,7 @@
   "6b24800eb19dce6d": "Roterade loggar",
   "6b2743e5e1d65c18": "Bara den som kan köra agenter på den här datorn kan flytta tråden eller avböja.",
   "6b2748dff14da0f2": "Leverantörsinstansen lades till",
+  "6b283ade3bc91978": "Kontroller godkända",
   "6b2e4620956635b0": "När du skickar din ändring ersätts meddelandet och de efterföljande turerna tas bort.",
   "6b3d4217064fa954": ["Dagligen kl. ", ["time"]],
   "6b3d4937bd201f1a": "Ingen miljö ansluten",
@@ -13738,6 +13739,7 @@
     ["version"],
     " igen med uppdateringsknappen."
   ],
+  "8077d6efcae6cf94": "Läser in ärenden",
   "8079fe8e4342525f": [
     "Flyttar alla tabeller, bilagor, appar och filer; ",
     ["source"],
@@ -14902,6 +14904,7 @@
       "v": "v"
     }
   ],
+  "8bab2d861adc005b": "Redo att mergas",
   "8babdbdd84de9c84": "Redo att spara.",
   "8bae99285e3f8243": "Standardbredd för visningsytan",
   "8bc182d026c044e4": "Account sign-in is still loading. Try again.",
@@ -20817,6 +20820,7 @@
   ],
   "c4d74f9abcd6ac54": "Det gick inte att byta fjärrstyrningen till den här datorn.",
   "c4d98b8e8539d89c": "Trådpanel: växla",
+  "c4da46c1c7f9360f": "Granskning krävs",
   "c4e024a0269050de": ["Ta bort sidochatten ”", ["title"], "”?"],
   "c4e68ca143d1cb28": "Byt konto",
   "c4e936e6f0030294": "Det mest begränsade fönstret är nästan tomt tills det återställs.",
@@ -21751,6 +21755,7 @@
   ],
   "cd7ad8d91a063d09": "Konfigurera Tailscale HTTPS?",
   "cd7b04b6cf312a8e": "Komprimerades automatiskt innan cachen gick ut",
+  "cd87cdd348f8dc82": "Kunde inte läsa in ärenden",
   "cd8f5ca94ad56497": "Granska pull requests i dina projekt.",
   "cd904b1454c70227": "Den här klienten kan ändra vem som får utfärda parkopplingsuppgifter.",
   "cd9b1c1e88f7f0e7": "Rensningsmodell",
@@ -25540,6 +25545,7 @@
   "f106196e1bc1a00a": "Det gick inte att bryta ut förhandsvisningen",
   "f10b3c4292c41962": "Väck nu",
   "f111451253420256": "Kör det officiella installationskommandot här. Bottega kontrollerar igen när det är klart.",
+  "f123603fdca4349c": "Kontroller misslyckas",
   "f127c8501fcc93c3": "t.ex. Jobb",
   "f12c220132c148da": "Motivering (r). Följer med svaret du väljer.",
   "f12e33ac6932d443": "Underordnade processer",
@@ -26147,6 +26153,7 @@
   "f7282949d5f19ab0": "Den kopplas från direkt. Den behöver en ny parkopplingskod för att ansluta igen.",
   "f73a8436ffb6d9d8": "Squash-merge",
   "f73cafb0c66c7b0e": "Tilldelade till mig",
+  "f73f0112ae73e143": "Din granskning",
   "f747f15315fb3022": "Skapa en API-token",
   "f74bda2f439dc17e": [
     "Den här enhetens åtkomst till ",
