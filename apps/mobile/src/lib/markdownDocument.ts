@@ -4,7 +4,7 @@ import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import { remarkKeepWindowsProsePaths } from "@t3tools/shared/markdownWindowsPaths";
 // bottega: Share the web client's prose handling for copied artifact links.
-import { proseLinkMatches } from "@t3tools/shared/bottega/artifactLinks";
+import { mayHaveProseLinks, proseLinkMatches } from "@t3tools/shared/bottega/artifactLinks";
 import {
   inlineCodeFileLinkRegexFor,
   isInlineCodeFileLink,
@@ -538,7 +538,7 @@ export function fileLinkChecks(markdown: string, fileLink: RegExp): FileLinkChec
   // The host's drive path capability is in which inline code pattern the caller chose.
   const drivePaths = fileLink !== inlineCodeFileLinkRegexFor(false);
   // bottega: Include bare artifact references when deciding whether to parse a block.
-  return { inlineCode, prose: proseLinkMatches(markdown, drivePaths).length > 0 };
+  return { inlineCode, prose: mayHaveProseLinks(markdown, drivePaths) };
 }
 
 /** Links file paths, and writes bare URLs as `<url>` for md4c (see markdownNativeAutolinks). */

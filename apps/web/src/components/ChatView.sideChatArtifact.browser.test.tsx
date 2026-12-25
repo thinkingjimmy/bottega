@@ -119,17 +119,36 @@ function resetPanelAndSettings(overrides: Partial<ClientSettings> = {}) {
   });
 }
 
-it("opens an artifact from a side chat card in the parent panel", async () => {
+it("shows current titles for a side chat card and an inherited link in the parent panel", async () => {
   await page.viewport(1400, 900);
   const { parent, side, artifact, preview } = createSideChatArtifactFixture("default");
 
+  // bottega: A fork can also display a notice owned by a different conversation.
+  const {
+    side: original,
+    artifact: inherited,
+    preview: originalPreview,
+  } = createSideChatArtifactFixture("original");
+  const reply = assistantItem(
+    parent.id,
+    parent.runs[0]!.id,
+    "inherited-reply",
+    inherited.ordinal + 1,
+    `[View original](open-artifact://artifact/${inherited.openArtifactId})`,
+  );
   using _environment = installFakeEnvironment([
-    parent,
+    { ...original, items: [...original.items, inherited] },
+    { ...parent, items: [...parent.items, inherited, reply] },
     { ...side, sideChatOf: parent.id, items: [...side.items, artifact] },
   ]);
   // bottega: A rename in the editor supersedes the title stored in chat.
   preview.navStatus.title = "Updated checkout";
-  const openPreview = vi.fn((_input: PreviewOpenInput) => Effect.succeed(preview));
+  originalPreview.threadId = original.id;
+  originalPreview.navStatus.url = `http://127.0.0.1:41234/a/${inherited.openArtifactId}`;
+  originalPreview.navStatus.title = "Renamed original";
+  const openPreview = vi.fn((input: PreviewOpenInput) =>
+    Effect.succeed(input.artifactItemId === inherited.id ? originalPreview : preview),
+  );
   using _openPreview = answerRpc(WS_METHODS.previewOpen, openPreview);
   resetPanelAndSettings();
 
@@ -161,6 +180,12 @@ it("opens an artifact from a side chat card in the parent panel", async () => {
     fromDesktop: true,
     runtime: "server",
   });
+
+  // bottega: The regular panel gets the live title from the original thread's session.
+  await userEvent.click(screen.getByRole("link", { name: "View original" }));
+  await expect
+    .element(screen.getByRole("button", { name: "Renamed original", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
 });
 
 // bottega: Verify Labs Multi-column layout keeps Side Chat and side-chat Artifact side by side and resolves side-chat artifact metadata on minimize.

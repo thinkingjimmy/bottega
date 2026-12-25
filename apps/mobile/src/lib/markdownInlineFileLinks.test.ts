@@ -18,6 +18,7 @@ describe("absolute paths in prose", () => {
   it("become links without corrupting the source around them", () => {
     // bottega: The native renderer needs an explicit target when pasting a copied link.
     const href = "open-artifact://artifact/art_0123456789";
+    expect(rewrite(`**${href}**`)).toBe(`**[${href}](<${href}>)**`);
     expect(rewrite(`See ${href}. \`${href}\` [notes](${href})`)).toBe(
       `See [${href}](<${href}>). \`${href}\` [notes](${href})`,
     );
