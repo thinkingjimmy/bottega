@@ -211,3 +211,147 @@ it("starts a single-key search from the effort slider", async () => {
   await userEvent.keyboard("{Enter}");
   await expect.element(match).toHaveAttribute("aria-selected", "true");
 });
+
+// bottega: Fixed-slot provider tabs glide one spring pill without shifting icons, retarget mid-flight, and honor reduced motion.
+it("glides one spring pill across fixed provider slots without shifting buttons and honors reduced motion", async () => {
+  await using screen = await render(<DockedPicker />);
+  await screen.getByRole("button", { name: "Choose model" }).click();
+
+  const toolbar = document.querySelector<HTMLElement>('[data-model-picker-sidebar="true"]')!;
+  const pill = toolbar.querySelector<HTMLElement>('[data-model-picker-active-pill="true"]')!;
+  const activeLabel = document.querySelector<HTMLElement>(
+    '[data-model-picker-active-label="true"]',
+  )!;
+  const tabOf = (id: string) =>
+    toolbar.querySelector<HTMLElement>(`[data-model-picker-provider="${id}"]`)!;
+
+  const initialTabPositions = ["favorites", "account-0", "account-1", "account-2", "account-3"].map(
+    (id) => [id, tabOf(id).offsetLeft] as const,
+  );
+
+  // Initial mount places the pill on Account 0 with no entrance animation and shows its beside-rail label.
+  await vi.waitFor(() => {
+    const initialTab = tabOf("account-0").getBoundingClientRect();
+    const initialPill = pill.getBoundingClientRect();
+    expect(initialPill.left).toBeCloseTo(initialTab.left, 0);
+    expect(initialPill.width).toBeCloseTo(initialTab.width, 0);
+  });
+  expect(pill.getAnimations()).toHaveLength(0);
+  expect(activeLabel.textContent).toBe("Account 0");
+
+  // Switching to Account 2 runs a transform-only spring on the pill while every icon slot stays stationary.
+  await page.getByRole("button", { name: "Account 2" }).click();
+  const [pillAnim] = pill.getAnimations();
+  expect(pillAnim).toBeDefined();
+  await pillAnim!.ready;
+  pillAnim!.pause();
+  pillAnim!.currentTime = 45;
+
+  const account0Left = tabOf("account-0").getBoundingClientRect().left;
+  const account2Left = tabOf("account-2").getBoundingClientRect().left;
+  const midFlightLeft = pill.getBoundingClientRect().left;
+  expect(midFlightLeft).toBeGreaterThan(account0Left + 5);
+  expect(midFlightLeft).toBeLessThan(account2Left - 5);
+  expect(activeLabel.textContent).toBe("Account 2");
+  for (const [id, left] of initialTabPositions) {
+    expect(tabOf(id).offsetLeft).toBe(left);
+  }
+
+  // Clicking Favorites mid-flight retargets from the live pill offset instead of snapping.
+  await page.getByRole("button", { name: "Favorites" }).click();
+  const [retargetedAnim] = pill.getAnimations();
+  expect(retargetedAnim).toBeDefined();
+  await retargetedAnim!.ready;
+  retargetedAnim!.pause();
+  retargetedAnim!.currentTime = 0;
+  expect(pill.getBoundingClientRect().left).toBeCloseTo(midFlightLeft, 0);
+
+  retargetedAnim!.finish();
+  await vi.waitFor(() => {
+    const favRect = tabOf("favorites").getBoundingClientRect();
+    const settledPill = pill.getBoundingClientRect();
+    expect(settledPill.left).toBeCloseTo(favRect.left, 0);
+    expect(settledPill.width).toBeCloseTo(favRect.width, 0);
+    expect(activeLabel.textContent).toBe("Favorites");
+  });
+
+  // Reduced motion repositions immediately and animates opacity only.
+  const originalMatchMedia = window.matchMedia.bind(window);
+  using _reduced = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => {
+    const result = originalMatchMedia(query);
+    if (query === "(prefers-reduced-motion: reduce)") {
+      return Object.defineProperty(Object.create(result), "matches", {
+        configurable: true,
+        value: true,
+      });
+    }
+    return result;
+  });
+
+  await page.getByRole("button", { name: "Account 1" }).click();
+  const reducedAnimations = [...pill.getAnimations(), ...activeLabel.getAnimations()];
+  expect(reducedAnimations.length).toBeGreaterThan(0);
+  for (const animation of reducedAnimations) {
+    const keyframes =
+      animation.effect instanceof KeyframeEffect ? animation.effect.getKeyframes() : [];
+    for (const frame of keyframes) {
+      expect(frame).not.toHaveProperty("transform");
+      expect(frame).not.toHaveProperty("filter");
+    }
+    animation.finish();
+  }
+  await vi.waitFor(() => {
+    const nextRect = tabOf("account-1").getBoundingClientRect();
+    const settledPill = pill.getBoundingClientRect();
+    expect(settledPill.left).toBeCloseTo(nextRect.left, 0);
+    expect(activeLabel.textContent).toBe("Account 1");
+  });
+  _reduced[Symbol.dispose]();
+
+  // Overflow provider switches still animate the label in opposite directions for forward vs backward order.
+  await page.getByRole("button", { name: "More providers" }).click();
+  await page.getByRole("menuitem", { name: "Account 6" }).click();
+  for (const animation of [...pill.getAnimations(), ...activeLabel.getAnimations()]) {
+    animation.finish();
+  }
+  await page.getByRole("button", { name: "More providers" }).click();
+  await page.getByRole("menuitem", { name: "Account 7" }).click();
+  const [forwardLabelAnim] = activeLabel.getAnimations();
+  expect(forwardLabelAnim).toBeDefined();
+  const forwardFrames =
+    forwardLabelAnim!.effect instanceof KeyframeEffect
+      ? forwardLabelAnim!.effect.getKeyframes()
+      : [];
+  expect(String(forwardFrames[0]?.transform ?? "")).toContain("translate3d(6px");
+  forwardLabelAnim!.finish();
+
+  await page.getByRole("button", { name: "More providers" }).click();
+  await page.getByRole("menuitem", { name: "Account 6" }).click();
+  const [backwardLabelAnim] = activeLabel.getAnimations();
+  expect(backwardLabelAnim).toBeDefined();
+  const backwardFrames =
+    backwardLabelAnim!.effect instanceof KeyframeEffect
+      ? backwardLabelAnim!.effect.getKeyframes()
+      : [];
+  expect(String(backwardFrames[0]?.transform ?? "")).toContain("translate3d(-6px");
+  backwardLabelAnim!.finish();
+
+  // At a 360px viewport with 20px interface font and 8 providers, the rail shrinks its slot count
+  // so the provider name stays visible and the rail never overlaps Search.
+  const prevFontSize = document.documentElement.style.fontSize;
+  const prevViewport = { width: window.innerWidth, height: window.innerHeight };
+  try {
+    document.documentElement.style.fontSize = "20px";
+    await page.viewport(360, 720);
+    const searchBtn = page.getByRole("button", { name: "Search models" }).element();
+    await vi.waitFor(() => {
+      expect(toolbar.getBoundingClientRect().right).toBeLessThanOrEqual(
+        searchBtn.getBoundingClientRect().left,
+      );
+      expect(activeLabel.getBoundingClientRect().width).toBeGreaterThanOrEqual(60);
+    });
+  } finally {
+    document.documentElement.style.fontSize = prevFontSize;
+    await page.viewport(prevViewport.width, prevViewport.height);
+  }
+});
