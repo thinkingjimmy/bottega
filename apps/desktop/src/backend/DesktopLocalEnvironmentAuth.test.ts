@@ -41,7 +41,7 @@ const config = {
 };
 
 describe("DesktopLocalEnvironmentAuth", () => {
-  it.effect("exchanges the desktop bootstrap credential only once", () =>
+  it.effect("exchanges the desktop bootstrap credential once until the session nears expiry", () =>
     Effect.gen(function* () {
       const requestCount = yield* Ref.make(0);
       const waiting = yield* Deferred.make<void>();
@@ -88,9 +88,9 @@ describe("DesktopLocalEnvironmentAuth", () => {
 
       yield* Effect.gen(function* () {
         const auth = yield* DesktopLocalEnvironmentAuth.DesktopLocalEnvironmentAuth;
-        const tokens = yield* Effect.all([auth.getBearerToken, auth.getBearerToken]).pipe(
-          Effect.forkChild,
-        );
+        const tokens = yield* Effect.all([auth.getBearerToken, auth.getBearerToken], {
+          concurrency: "unbounded",
+        }).pipe(Effect.forkChild);
         yield* Deferred.await(waiting);
         yield* TestClock.adjust(Duration.seconds(16));
         assert.strictEqual(yield* Ref.get(requestCount), 0);
@@ -100,13 +100,20 @@ describe("DesktopLocalEnvironmentAuth", () => {
           "desktop-bearer-token-1",
         ]);
         assert.strictEqual(yield* Ref.get(requestCount), 1);
-        yield* auth.forgetBearerToken("desktop-bearer-token-0");
+        yield* TestClock.adjust(Duration.minutes(58));
         assert.strictEqual(yield* auth.getBearerToken, "desktop-bearer-token-1");
         assert.strictEqual(yield* Ref.get(requestCount), 1);
-        yield* auth.forgetBearerToken("desktop-bearer-token-1");
+        yield* TestClock.adjust(Duration.minutes(1));
         assert.strictEqual(yield* auth.getBearerToken, "desktop-bearer-token-2");
         assert.strictEqual(yield* auth.getBearerToken, "desktop-bearer-token-2");
         assert.strictEqual(yield* Ref.get(requestCount), 2);
+        yield* auth.forgetBearerToken("desktop-bearer-token-1");
+        assert.strictEqual(yield* auth.getBearerToken, "desktop-bearer-token-2");
+        assert.strictEqual(yield* Ref.get(requestCount), 2);
+        yield* auth.forgetBearerToken("desktop-bearer-token-2");
+        assert.strictEqual(yield* auth.getBearerToken, "desktop-bearer-token-3");
+        assert.strictEqual(yield* auth.getBearerToken, "desktop-bearer-token-3");
+        assert.strictEqual(yield* Ref.get(requestCount), 3);
       }).pipe(Effect.provide(layerTest));
     }).pipe(Effect.provide(TestClock.layer())),
   );

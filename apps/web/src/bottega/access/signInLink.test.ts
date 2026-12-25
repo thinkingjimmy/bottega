@@ -32,7 +32,6 @@ import {
   subscribeRelayClientInstallDialog,
 } from "../../cloud/relayClientInstallDialog";
 import { toastManager } from "~/components/ui/toast";
-import { __resetDesktopPrimaryAuthForTests } from "../../environments/primary/desktopAuth";
 import { linkEnvironmentAtSignIn } from "./signInLink";
 
 // The real manager only buffers in memory; the spy counts what the sign-in link shows.
@@ -313,7 +312,6 @@ beforeEach(() => {
 
 afterEach(() => {
   resetRelayClientInstallDialogForTests();
-  __resetDesktopPrimaryAuthForTests();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });

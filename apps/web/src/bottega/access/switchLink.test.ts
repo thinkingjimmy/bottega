@@ -32,7 +32,6 @@ import {
   respondToRelayClientInstallConfirmation,
   subscribeRelayClientInstallDialog,
 } from "../../cloud/relayClientInstallDialog";
-import { __resetDesktopPrimaryAuthForTests } from "../../environments/primary/desktopAuth";
 import { switchRemoteControlHere, withdrawRemoteControlSwitch } from "./switchLink";
 
 const RELAY = "https://relay.example.test";
@@ -282,7 +281,6 @@ beforeEach(() => {
 
 afterEach(() => {
   resetRelayClientInstallDialogForTests();
-  __resetDesktopPrimaryAuthForTests();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
