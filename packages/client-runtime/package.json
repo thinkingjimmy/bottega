@@ -180,9 +180,29 @@
       "types": "./src/typedText.ts",
       "default": "./src/typedText.ts"
     },
+    "./argument-rows": {
+      "types": "./src/argumentRows.ts",
+      "default": "./src/argumentRows.ts"
+    },
     "./tools-settings": {
       "types": "./src/toolsSettings.ts",
       "default": "./src/toolsSettings.ts"
+    },
+    "./tools-matrix": {
+      "types": "./src/toolsMatrix.ts",
+      "default": "./src/toolsMatrix.ts"
+    },
+    "./acp-agents": {
+      "types": "./src/acpAgents.ts",
+      "default": "./src/acpAgents.ts"
+    },
+    "./environment-form": {
+      "types": "./src/environmentForm.ts",
+      "default": "./src/environmentForm.ts"
+    },
+    "./environment-matrix": {
+      "types": "./src/environmentMatrix.ts",
+      "default": "./src/environmentMatrix.ts"
     },
     "./workflows": {
       "types": "./src/workflows.ts",
@@ -252,9 +272,61 @@
       "types": "./src/userMessage.ts",
       "default": "./src/userMessage.ts"
     },
+    "./new-provider": {
+      "types": "./src/newProvider.ts",
+      "default": "./src/newProvider.ts"
+    },
     "./prompt-links": {
       "types": "./src/promptLinks.ts",
       "default": "./src/promptLinks.ts"
+    },
+    "./provider-environment-variables": {
+      "types": "./src/providerEnvironmentVariables.ts",
+      "default": "./src/providerEnvironmentVariables.ts"
+    },
+    "./provider-install": {
+      "types": "./src/providerInstall.ts",
+      "default": "./src/providerInstall.ts"
+    },
+    "./provider-page-text": {
+      "types": "./src/providerPageText.ts",
+      "default": "./src/providerPageText.ts"
+    },
+    "./provider-update": {
+      "types": "./src/providerUpdate.ts",
+      "default": "./src/providerUpdate.ts"
+    },
+    "./chatgpt-accounts": {
+      "types": "./src/chatGptAccounts.ts",
+      "default": "./src/chatGptAccounts.ts"
+    },
+    "./provider-instance-draft": {
+      "types": "./src/providerInstanceDraft.ts",
+      "default": "./src/providerInstanceDraft.ts"
+    },
+    "./provider-instance-saves": {
+      "types": "./src/providerInstanceSaves.ts",
+      "default": "./src/providerInstanceSaves.ts"
+    },
+    "./provider-instance-settings": {
+      "types": "./src/providerInstanceSettings.ts",
+      "default": "./src/providerInstanceSettings.ts"
+    },
+    "./provider-secret-forms": {
+      "types": "./src/providerSecretForms.ts",
+      "default": "./src/providerSecretForms.ts"
+    },
+    "./provider-settings-form": {
+      "types": "./src/providerSettingsForm.ts",
+      "default": "./src/providerSettingsForm.ts"
+    },
+    "./provider-status": {
+      "types": "./src/providerStatus.ts",
+      "default": "./src/providerStatus.ts"
+    },
+    "./providers-matrix": {
+      "types": "./src/providersMatrix.ts",
+      "default": "./src/providersMatrix.ts"
     },
     "./secret-request": {
       "types": "./src/secretRequest.ts",
@@ -1080,6 +1152,10 @@
     "./work-log/run-folds": {
       "types": "./src/work-log/runFolds.ts",
       "default": "./src/work-log/runFolds.ts"
+    },
+    "./thread-jump-hints": {
+      "types": "./src/threadJumpHints.ts",
+      "default": "./src/threadJumpHints.ts"
     }
   },
   "scripts": {

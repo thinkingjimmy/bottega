@@ -97,6 +97,7 @@ import React, {
   Suspense,
   type ComponentProps,
   type ClipboardEvent as ReactClipboardEvent,
+  type MouseEvent as ReactMouseEvent,
   use,
   memo,
   useEffect,
@@ -133,6 +134,7 @@ import {
 import { ExpandedImageDialog } from "./chat/ExpandedImageDialog";
 import { markdownImageGallery } from "./chat/markdownImageGallery";
 import { type MediaActionSource } from "./media/MediaActions";
+import { useFileCopy } from "./files/useFileCopy";
 import { useFileDownload } from "./files/useFileDownload";
 import { resolveProtocolRelativeMediaUrl } from "./media/mediaContent";
 import {
@@ -180,6 +182,7 @@ import { hostEnvironmentIdAtom, primaryEnvironmentIdAtom } from "../state/primar
 import { cn } from "../lib/utils";
 import { resolveRemoteOpenState, useRemoteOpenResolution } from "../remoteOpen";
 import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
+import { FileLinkOpenerContext } from "./files/fileLinkOpener";
 import { useDiffPanelStore } from "../diffPanelStore";
 import { findLatestTurnChangingFile } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { useOpenIssueLink } from "../lib/openIssueLink";
@@ -871,6 +874,7 @@ function useChatMarkdownState(
   const openPreview = useAtomCommand(previewEnvironment.open, {
     reportFailure: false,
   });
+  const openFileLink = use(FileLinkOpenerContext);
   const pullRequestLinking = usePullRequestLinking(threadRef?.environmentId);
   const environmentId = threadRef?.environmentId ?? explicitEnvironmentId ?? null;
   // bottega: Keep standalone workspace-bounded link resolution and cancellation outside inherited ChatMarkdown.
@@ -886,6 +890,7 @@ function useChatMarkdownState(
   const isClientHost = useAtomValue(clientHostEnvironmentAtom(environmentId));
   const remoteOpen = useRemoteOpenResolution(environmentId);
   const downloadFile = useFileDownload(environmentId);
+  const copyFile = useFileCopy(environmentId);
   const canUseShellActions =
     canOperateHost &&
     canUseMarkdownFileShellActions(environmentId, remoteOpen.state.mode, remoteOpen.isResolved);
@@ -1237,16 +1242,24 @@ function useChatMarkdownState(
       caseInsensitiveMatch()
     );
   };
-  const openFileInPanel = (fileLinkMeta: MarkdownFileLinkMeta, panelPath: string) => {
+  const openFileInPanel = (
+    fileLinkMeta: MarkdownFileLinkMeta,
+    panelPath: string,
+    isDirectory: boolean,
+  ) => {
     // bottega: Route standalone Markdown link clicks through the Bottega workspace-bounded navigation hook.
     if (!threadRef) {
       standaloneNav.openInPanel(fileLinkMeta, panelPath);
       return;
     }
-    const openAt = (path: string) =>
+    if (isDirectory) {
       useRightPanelStore
         .getState()
-        .openFile(threadRef, resolvePanelFilePath(threadRef, path, cwd), fileLinkMeta.line);
+        .openFile(threadRef, resolvePanelFilePath(threadRef, panelPath, cwd));
+      return;
+    }
+    const openAt = (path: string) =>
+      openFileLink(threadRef, resolvePanelFilePath(threadRef, path, cwd), fileLinkMeta.line);
     if (
       fileLinkMeta.workspaceLookupPath === null ||
       !cwd ||
@@ -1333,7 +1346,6 @@ function useChatMarkdownState(
         isAppBundle={isAppBundle}
         workspaceRelativePath={fileLinkMeta.workspaceRelativePath}
         panelPath={isAppBundle ? null : panelPath}
-        line={fileLinkMeta.line}
         label={fileLinkLabel(
           {
             path: fileLinkMeta.filePath,
@@ -1375,7 +1387,9 @@ function useChatMarkdownState(
         }
         // bottega: Enable panel link navigation only when a thread panel or standalone onOpenFile callback exists.
         onOpenInPanel={
-          threadRef || onOpenFile ? (path) => openFileInPanel(fileLinkMeta, path) : undefined
+          threadRef || onOpenFile
+            ? (path, isDirectory) => openFileInPanel(fileLinkMeta, path, isDirectory)
+            : undefined
         }
         resolveOpenInDiff={() => resolveOpenInDiff(fileLinkMeta)}
         onOpenMedia={
@@ -1394,6 +1408,15 @@ function useChatMarkdownState(
           standaloneLinkAllowed && downloadFile && cwd && !isAppBundle
             ? () =>
                 downloadFile(
+                  cwd,
+                  resolveHostPath().then(({ absolutePath }) => absolutePath),
+                )
+            : undefined
+        }
+        onCopyFile={
+          standaloneLinkAllowed && copyFile && cwd && !isAppBundle
+            ? () =>
+                copyFile(
                   cwd,
                   resolveHostPath().then(({ absolutePath }) => absolutePath),
                 )
@@ -1484,6 +1507,12 @@ const CITATION_LEADS_BLOCK = new RegExp(
 const CITATION_ENDS_BLOCK = new RegExp(
   String.raw`^[ \t]*(?:$|\n[ \t]*(?:\n|$)|\n[ \t>]*${LIST_MARKER})`,
 );
+
+// Native word selection stops at spaces, dots and hyphens, so a double-click takes the whole snippet.
+function selectInlineCode(event: ReactMouseEvent<HTMLElement>) {
+  const code = (event.target as Element).closest("code[data-inline-code]");
+  if (code) event.currentTarget.ownerDocument.getSelection()?.selectAllChildren(code);
+}
 
 function markdownHeadingRenderer(level: 1 | 2 | 3 | 4 | 5 | 6) {
   const Tag = `h${level}` as const;
@@ -2818,6 +2847,7 @@ function ChatMarkdown({
         componentState.isStreaming && (!remounted || text !== textAtMount) ? "" : undefined
       }
       onCopy={handleCopy}
+      onDoubleClick={selectInlineCode}
     >
       <ChatMarkdownRendererContext value={componentState}>
         <SharedTooltipProvider>{sources}</SharedTooltipProvider>

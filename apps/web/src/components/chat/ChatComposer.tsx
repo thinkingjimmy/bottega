@@ -84,7 +84,6 @@ import {
 import { EnvironmentRequestInvalidError } from "@t3tools/contracts/environmentHttp";
 import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@t3tools/contracts/ipc";
 import { clampManagedRuntimeMode } from "@t3tools/contracts/managedPolicy";
-import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
   EnvironmentConnectionPresentation,
@@ -318,6 +317,8 @@ import {
   type ComposerStopHandle,
 } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
+import { FileLinkOpenerContext } from "../files/fileLinkOpener";
+import { openFileLinkFromChat } from "../files/FilePreviewDialog";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
@@ -596,7 +597,6 @@ export interface ChatComposerProps {
   pendingApprovals: PendingApproval[];
   onHeldRequestIdsChange: (requestIds: ReadonlySet<string>) => void;
   pendingUserInputs: PendingUserInput[];
-  questionProvider?: ProviderDriverKind | undefined;
   activePendingIsResponding: boolean;
   respondingRequestIds: RuntimeRequestId[];
 
@@ -813,7 +813,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     pendingApprovals,
     onHeldRequestIdsChange,
     pendingUserInputs: incomingPendingUserInputs,
-    questionProvider,
     activePendingIsResponding: incomingPendingIsResponding,
     respondingRequestIds,
     runtimeMode,
@@ -5374,27 +5373,24 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           <ComposerNoticeStrips items={shelfItems}>
             {showComposerTopDrawer ? (
               <ComposerQuestionFrame>
-                <ComposerPendingUserInputPanel
-                  pendingUserInputs={pendingUserInputs}
-                  cwd={gitCwd ?? undefined}
-                  threadRef={routeThreadRef}
-                  disabled={!canOperateThread}
-                  respondingRequestIds={
-                    activePendingIsResponding && activePendingUserInput
-                      ? [...respondingRequestIds, activePendingUserInput.requestId]
-                      : respondingRequestIds
-                  }
-                  answers={activePendingDraftAnswers}
-                  questionIndex={activePendingQuestionIndex}
-                  onToggleOption={onSelectActivePendingUserInputOption}
-                  onAdvance={onAdvanceActivePendingUserInput}
-                  onDismiss={onDismissActivePendingUserInput}
-                  providerLabel={
-                    questionProvider && questionProvider !== "acpRegistry"
-                      ? (PROVIDER_DISPLAY_NAMES[questionProvider] ?? null)
-                      : null
-                  }
-                />
+                <FileLinkOpenerContext value={openFileLinkFromChat}>
+                  <ComposerPendingUserInputPanel
+                    pendingUserInputs={pendingUserInputs}
+                    cwd={gitCwd ?? undefined}
+                    threadRef={routeThreadRef}
+                    disabled={!canOperateThread}
+                    respondingRequestIds={
+                      activePendingIsResponding && activePendingUserInput
+                        ? [...respondingRequestIds, activePendingUserInput.requestId]
+                        : respondingRequestIds
+                    }
+                    answers={activePendingDraftAnswers}
+                    questionIndex={activePendingQuestionIndex}
+                    onToggleOption={onSelectActivePendingUserInputOption}
+                    onAdvance={onAdvanceActivePendingUserInput}
+                    onDismiss={onDismissActivePendingUserInput}
+                  />
+                </FileLinkOpenerContext>
               </ComposerQuestionFrame>
             ) : null}
           </ComposerNoticeStrips>

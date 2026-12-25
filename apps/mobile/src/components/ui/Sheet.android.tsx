@@ -26,21 +26,30 @@ export function Sheet(props: SheetProps) {
     ? { backgroundColor: groupedSurface.sheetBg }
     : defaultContainerStyle;
   const gt = useGT();
-  const [isOpen, setIsOpen] = useState(true);
-  const { confirm, page } = props;
+  const [kept, setKept] = useState(true);
+  const isOpen = kept && props.open !== false;
+  const { confirm, pages = [] } = props;
+  const page = pages.at(-1);
   // bottega: System Back should follow the same steps as the centered header.
   const onBack = centeredClose ? props.onBack : page?.onBack;
-  const close = props.dismissDisabled ? undefined : () => setIsOpen(false);
+  const close = props.dismissDisabled
+    ? undefined
+    : (props.onCloseRequest ?? (() => setKept(false)));
   return (
     <FormSheet
       // bottega: Support cross-platform controlled dismissal and tuned initial detent height.
-      isOpen={isOpen && props.open !== false && props.androidOpen !== false}
+      isOpen={isOpen && props.androidOpen !== false}
       detents={props.fullHeight ? [0.9] : [props.initialDetent ?? 0.5, 0.9]}
       prefersGrabberVisible={false}
-      // bottega: Leave the current step before dismissing the sheet.
-      preventNativeDismiss={props.dismissDisabled || onBack !== undefined}
-      onNativeDismissPrevented={onBack}
+      // bottega: Leave the current step or handle onCloseRequest before dismissing the sheet.
+      preventNativeDismiss={
+        props.dismissDisabled || onBack !== undefined || props.onCloseRequest !== undefined
+      }
+      onNativeDismissPrevented={
+        onBack ?? (props.dismissDisabled ? undefined : props.onCloseRequest)
+      }
       nativeContainerStyle={containerStyle}
+      onDidAppear={props.onShown}
       onDismiss={props.onClose}
       onNativeDismiss={props.onClose}
     >
@@ -59,7 +68,7 @@ export function Sheet(props: SheetProps) {
                 // bottega: Keep earlier steps available in a multi-step sheet.
                 onBack={props.onBack}
                 dismissDisabled={props.dismissDisabled}
-                onClose={() => setIsOpen(false)}
+                onClose={() => close?.()}
               />
               <View className="flex-1">
                 <SheetOpenContext value={isOpen}>{props.children}</SheetOpenContext>
@@ -68,7 +77,13 @@ export function Sheet(props: SheetProps) {
           ) : (
             <View collapsable={false} className="absolute inset-0 bg-header">
               {page ? (
-                <AppBar sheet title={page.title} onBack={page.onBack} hideBottomBorder />
+                <AppBar
+                  sheet
+                  title={page.title}
+                  onBack={page.onBack}
+                  hideBottomBorder
+                  {...(page.confirm ? { confirm: page.confirm } : {})}
+                />
               ) : (
                 <AppBar
                   sheet
@@ -79,13 +94,21 @@ export function Sheet(props: SheetProps) {
                     : { onBack: close })}
                 />
               )}
-              <ScreenContent>
+              <ScreenContent avoidsKeyboard={confirm !== undefined || page?.confirm !== undefined}>
                 <SheetOpenContext value={isOpen}>
                   {/* Stays mounted under a page, so the form keeps its scroll position. */}
                   <View collapsable={false} className={page ? "hidden" : "flex-1"}>
                     {props.children}
                   </View>
-                  {page?.children}
+                  {pages.map((entry) => (
+                    <View
+                      key={entry.key}
+                      collapsable={false}
+                      className={entry === page ? "flex-1" : "hidden"}
+                    >
+                      {entry.children}
+                    </View>
+                  ))}
                 </SheetOpenContext>
               </ScreenContent>
               <View

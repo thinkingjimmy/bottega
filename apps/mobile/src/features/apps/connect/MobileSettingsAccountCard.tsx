@@ -26,6 +26,7 @@ import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { SettingsSidebarContext } from "../../settings/components/SettingsSection";
 import { openSettings } from "../../settings/settings-navigation";
+import { openAccount } from "../../layout/account-presentation";
 import { MobileAccountAvatar } from "./MobileAccountAvatar";
 import { cachedCloudAccountAtom } from "./cachedCloudAccount";
 import { buildMobileComputerList, onlineComputerNames } from "./mobileConnect.logic";
@@ -66,12 +67,7 @@ function ConfiguredMobileSettingsAccountCard() {
 
   const optimisticSignedIn = !isLoaded && cachedAccount !== null;
   if (!optimisticSignedIn && (!isLoaded || !isSignedIn)) {
-    return (
-      <SignedOutAccountCard
-        disabled={!isLoaded}
-        onPress={() => navigation.navigate("SettingsAuth")}
-      />
-    );
+    return <SignedOutAccountCard disabled={!isLoaded} onPress={openAccount} />;
   }
 
   const identity =

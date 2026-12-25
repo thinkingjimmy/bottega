@@ -199,9 +199,12 @@
       "includeEntryExports": true,
       // bottega: Keep the inherited iOS title-menu helper while Bottega sizes headers to its native iOS typography,
       // keep inherited createPreviewTunnelUrlReader while web and mobile use createPreviewTunnelAccessReader,
+      // keep inherited isChatGptMethod (mobile-nitro) and MULTIPLE_ACCOUNTS_FAQ_URL (omitted T3 Code FAQ link),
       // and ignore knip 6.34 false positives on dual named+namespace re-export barrels.
       "ignoreIssues": {
+        "src/chatGptAccounts.ts": ["exports"],
         "src/mobileThreadTitle.ts": ["exports"],
+        "src/newProvider.ts": ["exports"],
         "src/state/environmentShells.ts": ["exports"],
         "src/state/previewTunnel.ts": ["exports"],
         "src/state/pullRequestRefreshes.ts": ["exports"],

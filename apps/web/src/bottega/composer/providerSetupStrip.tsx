@@ -12,6 +12,10 @@ import {
 import { AuthProvidersManageScope, AuthTerminalOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import {
+  managedInstanceLocks,
+  readCodexSetupMode,
+} from "@t3tools/client-runtime/provider-instance-settings";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { mSource, msg, useGT, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
@@ -24,10 +28,7 @@ import {
   useProviderStatusBannerDismissed,
 } from "../../components/chat/ProviderStatusBanner";
 import { CodexSetupSection } from "../../components/settings/CodexSetupSection";
-import {
-  isManagedCodexProvider,
-  readCodexSetupMode,
-} from "../../components/settings/CodexSetupSection.logic";
+import { isManagedCodexProvider } from "../../components/settings/CodexSetupSection.logic";
 import { Button } from "../../components/ui/button";
 import { usePersistEnvironmentProviderInstanceMutation } from "../../hooks/useSettings";
 import type { MessageResolver } from "../../i18n/messages";
@@ -36,7 +37,7 @@ import { resolveOnboardingProviderLoginCommand } from "../../onboarding/provider
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { formatProviderDriverKindLabel } from "../../providerModels";
 import { useEnvironments } from "../../state/environments";
-import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
+import { useManagedPolicy } from "../../state/managedPolicy";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";

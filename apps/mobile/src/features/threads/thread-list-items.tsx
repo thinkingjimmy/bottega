@@ -21,6 +21,7 @@ import {
 import { RowPressable } from "../../components/ui/RowPressable";
 // bottega: Share one time and letter picker across swipe and long press.
 import { useMobileSnooze } from "../apps/workspace/MobileSnoozeSheet";
+import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
 import { threadEnvironment } from "../../state/threads";
@@ -99,8 +100,12 @@ import {
   addThreadToNewGroup,
   joinThreadGroup,
   removeThreadFromGroup,
+  runThreadGroupHeadingAction,
   ungroupThreadGroup,
+  type ThreadGroupHeadingActions,
+  type ThreadGroupHeadingChoice,
 } from "./threadGroupActions";
+import { threadGroupPinnable } from "@t3tools/client-runtime/state/thread-groups";
 import { threadCanArchive } from "../home/threadArchive";
 import {
   threadCanChangeProject,
@@ -577,14 +582,34 @@ function ThreadGroupRail(props: {
   );
 }
 
-const GROUP_MENU_ACTION_IDS = { edit: "group:edit", ungroup: "group:ungroup" } as const;
+const GROUP_MENU_ACTION_IDS = {
+  edit: "group:edit",
+  ungroup: "group:ungroup",
+  pin: "group:pin",
+  settle: "group:settle",
+  wake: "group:wake",
+  snooze: "group:snooze",
+} as const;
 
-/** A thread group's heading: toggles its rows, and long press or ⋯ renames or ungroups it. */
+/**
+ * A thread group's heading: toggles its rows, and long press or ⋯ pins, settles, snoozes,
+ * renames or ungroups it.
+ */
 export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: {
   readonly heading: ThreadListGroupHeading;
   readonly sharedWakeLabelText: string | undefined;
   /** Every machine under the heading lets this connection change its threads. */
   readonly canEdit: boolean;
+  /** Every machine under the heading supports pinning and lets this connection change threads. */
+  readonly canPin: boolean;
+  /** Every machine under the heading supports settling and lets this connection triage. */
+  readonly canSettle: boolean;
+  /** Every machine under the heading supports snoozing and lets this connection triage. */
+  readonly canSnooze: boolean;
+  /** The snooze choices of the heading's first machine. */
+  readonly snoozePresets: ReadonlyArray<SnoozePreset> | undefined;
+  readonly snoozePresetSettings: ReadonlyArray<SnoozePresetSetting> | undefined;
+  readonly actions: ThreadGroupHeadingActions;
   readonly pane?: "screen" | "sidebar";
   readonly onToggle: (heading: ThreadListGroupHeading) => void;
 }) {
@@ -594,6 +619,10 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
   const navigation = useNavigation();
   const { fontScale } = useWindowDimensions();
   const titleTypography = useScaledTextRole("body");
+  // bottega: Share MobileSnoozeSheet for group heading snooze instead of nested submenus.
+  const { open: openSnooze, sheet: snoozeSheet } = useMobileSnooze(
+    props.canSnooze ? heading.key : null,
+  );
   const sidebarPane = props.pane === "sidebar";
   const projectIconSize = sidebarPane ? 16 : titleTypography.fontSize * 1.25 * fontScale;
   const mutedText = sidebarPane ? "text-drawer-foreground-muted" : "text-foreground-muted";
@@ -608,7 +637,39 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
   );
   const countLabel = `${heading.count}${heading.partial ? "+" : ""}`;
   const pullRequestLabel = `${heading.pullRequestCount}${heading.partial ? "+" : ""}`;
+  const settled = heading.section === "settled";
+  const snoozed = heading.section === "snoozed";
+  const pinned = heading.section === "pinned";
   const menuActions: MenuAction[] = [
+    ...(threadGroupPinnable(heading.section)
+      ? [
+          {
+            id: GROUP_MENU_ACTION_IDS.pin,
+            title: pinned ? gt`Unpin group` : gt`Pin group`,
+            image: pinned ? "pin.slash" : "pin",
+            attributes: { disabled: !props.canPin },
+          } satisfies MenuAction,
+        ]
+      : []),
+    {
+      id: GROUP_MENU_ACTION_IDS.settle,
+      title: settled ? gt`Reopen group` : gt`Settle group`,
+      image: settled ? "arrow.uturn.backward" : "checkmark",
+      attributes: { disabled: !props.canSettle },
+    },
+    snoozed
+      ? {
+          id: GROUP_MENU_ACTION_IDS.wake,
+          title: gt`Wake group`,
+          image: "clock",
+          attributes: { disabled: !props.canSnooze },
+        }
+      : {
+          id: GROUP_MENU_ACTION_IDS.snooze,
+          title: gt`Snooze group`,
+          image: "clock",
+          attributes: { disabled: !props.canSnooze },
+        },
     {
       id: GROUP_MENU_ACTION_IDS.edit,
       title: gt`Edit group`,
@@ -622,10 +683,16 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
       attributes: { disabled: !props.canEdit, destructive: true },
     },
   ];
+  const run = (choice: ThreadGroupHeadingChoice) =>
+    runThreadGroupHeadingAction(heading, choice, props.actions, m);
   const onMenuAction = ({ nativeEvent }: { readonly nativeEvent: { readonly event: string } }) => {
-    if (nativeEvent.event === GROUP_MENU_ACTION_IDS.edit)
-      navigation.navigate("ThreadGroupEdit", heading.group);
-    if (nativeEvent.event === GROUP_MENU_ACTION_IDS.ungroup) ungroupThreadGroup(heading.group, m);
+    const { event } = nativeEvent;
+    if (event === GROUP_MENU_ACTION_IDS.edit) navigation.navigate("ThreadGroupEdit", heading.group);
+    if (event === GROUP_MENU_ACTION_IDS.ungroup) ungroupThreadGroup(heading.group, m);
+    if (event === GROUP_MENU_ACTION_IDS.pin && props.canPin) run("pin");
+    if (event === GROUP_MENU_ACTION_IDS.settle && props.canSettle) run("settle");
+    if (event === GROUP_MENU_ACTION_IDS.wake && props.canSnooze) run("wake");
+    if (event === GROUP_MENU_ACTION_IDS.snooze && props.canSnooze) openSnooze();
   };
   const accessibilityLabel = [
     heading.group.name,
@@ -744,6 +811,12 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
           <SymbolView name="ellipsis" size={14} tintColorClassName={mutedTint} type="monochrome" />
         </View>
       </Menu>
+      {snoozeSheet({
+        group: true,
+        presets: props.snoozePresetSettings,
+        shown: props.snoozePresets,
+        onSnooze: (snoozedUntil, snoozeNote) => run({ snoozedUntil, snoozeNote }),
+      })}
     </View>
   );
 });
@@ -837,6 +910,8 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
   readonly environmentAvailability?: EnvironmentListIssue | undefined;
   readonly pane?: "screen" | "sidebar";
   readonly showPendingDivider: boolean;
+  /** The thread jump shortcut, while its modifier is held. */
+  readonly jumpHint?: string | undefined;
   readonly showTrailingDivider?: boolean;
   readonly onSelectPendingTask: (pendingTask: PendingNewTask) => void;
   readonly onDeletePendingTask: (pendingTask: PendingNewTask) => void;
@@ -1028,83 +1103,87 @@ export const ThreadListPendingRow = memo(function ThreadListPendingRow(props: {
           pane={props.pane}
         />
       ) : null}
-      <ThreadSwipeable
-        dormant={dormant}
-        threadKey={pendingTask.key}
-        backgroundColor={rowAppearance.swipeBackgroundColor}
-        containerStyle={rowAppearance.swipeContainerStyle}
-        enableTrackpadSwipe
-        fullSwipeAction="primary"
-        fullSwipeWidth={props.fullSwipeWidth ?? windowWidth - 32}
-        listAnimatesLayout
-        onDelete={handleDelete}
-        onSwipeableClose={props.onSwipeableClose}
-        onSwipeableWillOpen={props.onSwipeableWillOpen}
-        primaryAction={deleteAction}
-        secondaryAction={null}
-        resetKey={pendingTask.key}
-        simultaneousWith={props.simultaneousSwipeGesture}
-        threadTitle={pendingTask.title}
-      >
-        {() => (
-          <Menu
-            actions={(isDraft ? DRAFT_TASK_MENU_ACTIONS : PENDING_TASK_MENU_ACTIONS).map(
-              (action) => ({
-                ...action,
-                title: m(action.title),
-              }),
-            )}
-            onPressAction={handleMenuAction}
-            shouldOpenOnLongPress
-          >
-            <RowPressable
-              accessibilityHint={
-                isDraft
-                  ? gt`Opens the draft in the new task composer. Swipe left to discard.`
-                  : gt`Sends when the environment reconnects. Opens the task for editing. Swipe left to delete.`
-              }
-              // bottega: Include host connection availability in pending/draft accessible names.
-              accessibilityLabel={
-                pendingEnvironmentIndicator
-                  ? `${pendingTask.title}, ${threadRowConnectionLabel(pendingEnvironmentIndicator, gt)}`
-                  : pendingTask.title
-              }
-              accessibilityRole="button"
-              accessibilityState={{ selected: props.selected ?? false }}
-              key={pendingTask.key}
-              className={rowAppearance.className}
-              interactionClassName={rowAppearance.interactionClassName}
-              interactionOpacity={rowAppearance.interactionOpacity}
-              onPress={() => onSelectPendingTask(pendingTask)}
-              style={folderRow ? rowAppearance.style : rowAppearance.cardStyle}
+      {/* Wrapped so the hint lands on the task, below any section divider. */}
+      <View>
+        <ThreadSwipeable
+          dormant={dormant}
+          threadKey={pendingTask.key}
+          backgroundColor={rowAppearance.swipeBackgroundColor}
+          containerStyle={rowAppearance.swipeContainerStyle}
+          enableTrackpadSwipe
+          fullSwipeAction="primary"
+          fullSwipeWidth={props.fullSwipeWidth ?? windowWidth - 32}
+          listAnimatesLayout
+          onDelete={handleDelete}
+          onSwipeableClose={props.onSwipeableClose}
+          onSwipeableWillOpen={props.onSwipeableWillOpen}
+          primaryAction={deleteAction}
+          secondaryAction={null}
+          resetKey={pendingTask.key}
+          simultaneousWith={props.simultaneousSwipeGesture}
+          threadTitle={pendingTask.title}
+        >
+          {() => (
+            <Menu
+              actions={(isDraft ? DRAFT_TASK_MENU_ACTIONS : PENDING_TASK_MENU_ACTIONS).map(
+                (action) => ({
+                  ...action,
+                  title: m(action.title),
+                }),
+              )}
+              onPressAction={handleMenuAction}
+              shouldOpenOnLongPress
             >
-              {folderRow ? (
-                <View
-                  className={PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
-                  style={rowAppearance.projectFolderContentStyle}
-                >
-                  {rowContent}
-                </View>
-              ) : sidebarPane ? (
-                rowContent
-              ) : (
-                <View>
-                  {/* bottega: Apply shared phone horizontal insets so pending/draft icons align with project folders. */}
+              <RowPressable
+                accessibilityHint={
+                  isDraft
+                    ? gt`Opens the draft in the new task composer. Swipe left to discard.`
+                    : gt`Sends when the environment reconnects. Opens the task for editing. Swipe left to delete.`
+                }
+                // bottega: Include host connection availability in pending/draft accessible names.
+                accessibilityLabel={
+                  pendingEnvironmentIndicator
+                    ? `${pendingTask.title}, ${threadRowConnectionLabel(pendingEnvironmentIndicator, gt)}`
+                    : pendingTask.title
+                }
+                accessibilityRole="button"
+                accessibilityState={{ selected: props.selected ?? false }}
+                key={pendingTask.key}
+                className={rowAppearance.className}
+                interactionClassName={rowAppearance.interactionClassName}
+                interactionOpacity={rowAppearance.interactionOpacity}
+                onPress={() => onSelectPendingTask(pendingTask)}
+                style={folderRow ? rowAppearance.style : rowAppearance.cardStyle}
+              >
+                {folderRow ? (
                   <View
-                    className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}
-                    style={rowAppearance.contentStyle}
+                    className={PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
+                    style={rowAppearance.projectFolderContentStyle}
                   >
                     {rowContent}
                   </View>
-                  {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
-                    <View className="ml-5 h-px bg-border-subtle" />
-                  ) : null}
-                </View>
-              )}
-            </RowPressable>
-          </Menu>
-        )}
-      </ThreadSwipeable>
+                ) : sidebarPane ? (
+                  rowContent
+                ) : (
+                  <View>
+                    {/* bottega: Apply shared phone horizontal insets so pending/draft icons align with project folders. */}
+                    <View
+                      className={THREAD_LIST_ROW_CONTENT_CLASS_NAME}
+                      style={rowAppearance.contentStyle}
+                    >
+                      {rowContent}
+                    </View>
+                    {THREAD_LIST_ROW_DIVIDERS && props.showTrailingDivider !== false ? (
+                      <View className="ml-5 h-px bg-border-subtle" />
+                    ) : null}
+                  </View>
+                )}
+              </RowPressable>
+            </Menu>
+          )}
+        </ThreadSwipeable>
+        {props.jumpHint ? <ThreadJumpHintBadge label={props.jumpHint} /> : null}
+      </View>
     </>
   );
 }, rowPropsEqual);

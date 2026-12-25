@@ -926,6 +926,7 @@ export function ComposerAttachButton({
         onMention={skills.onMention}
         onAttach={skills.allowFiles ? openFilePicker : undefined}
         onPickFolder={skills.allowFiles ? onPickFolder : undefined}
+        onAddSecret={onAddSecret}
         onSelect={skills.select}
       />
     );

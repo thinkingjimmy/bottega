@@ -17,7 +17,7 @@ import {
 } from "../layout/workspace/WorkspaceTabsContext";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useAuth, useUser } from "@clerk/expo";
-import { useNavigation, useNavigationState } from "@react-navigation/native";
+import { useNavigationState } from "@react-navigation/native";
 import { use, useState } from "react";
 import { Platform, View } from "react-native";
 import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
@@ -45,6 +45,7 @@ import { SettingsScreen } from "./components/SettingsScreen";
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { usePaneRole } from "../../components/ui/Pane";
 import { useGT } from "gt-react-native";
+import { openAccount } from "../layout/account-presentation";
 
 export function SettingsRouteScreen() {
   const list = useSettingsListPlacement();
@@ -181,7 +182,6 @@ export function SettingsListScreen(props: {
 
 function ConfiguredSettingsRouteScreen() {
   const gt = useGT();
-  const navigation = useNavigation();
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { user } = useUser();
   const accountLabel = !isLoaded
@@ -196,7 +196,7 @@ function ConfiguredSettingsRouteScreen() {
       account={{
         value: accountLabel,
         disabled: !isLoaded,
-        onPress: () => navigation.navigate("SettingsAuth"),
+        onPress: openAccount,
       }}
     />
   );

@@ -52,6 +52,7 @@ import {
 import { buildFileTreePathUpdates, shouldRebuildFileTree } from "./fileTreePathReconciliation";
 import { loadFileAncestors } from "./loadFileAncestors";
 import { useDirectoryEntries } from "./useDirectoryEntries";
+import { useFileCopy } from "./useFileCopy";
 import { useFileDownload } from "./useFileDownload";
 import { useProjectPathSearch } from "~/state/queries";
 import type { FileTabMode } from "~/rightPanelStore";
@@ -202,6 +203,7 @@ export default function FileBrowserPanel({
   const view = useOwnerWindow();
   const fileContextMenu = useFileContextMenu(environmentId);
   const downloadFile = useFileDownload(environmentId);
+  const copyFile = useFileCopy(environmentId);
   const {
     entries: directoryEntries,
     load,
@@ -278,6 +280,9 @@ export default function FileBrowserPanel({
             ...(downloadFile && item.kind !== "directory"
               ? [{ id: "download", label: gt({ context: "verb, saves a file" })`Download` }]
               : []),
+            ...(copyFile && item.kind !== "directory"
+              ? [{ id: "copy-file", label: gt`Copy file` }]
+              : []),
             { id: "copy-path", label: gt`Copy path` },
             { id: "copy-mention", label: gt`Copy mention` },
             { id: "add-to-chat", label: gt`Add to chat` },
@@ -303,6 +308,10 @@ export default function FileBrowserPanel({
         }
         if (clicked === "download") {
           downloadFile?.(cwd, projectPanelPath(relativePath));
+          return;
+        }
+        if (clicked === "copy-file") {
+          copyFile?.(cwd, projectPanelPath(relativePath));
           return;
         }
         if (clicked === "copy-path" || clicked === "copy-mention") {

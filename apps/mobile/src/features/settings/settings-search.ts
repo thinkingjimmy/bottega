@@ -202,6 +202,9 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`response streaming`,
     msg({ context: "settings search keyword" })`preview browser`,
     msg({ context: "settings search keyword" })`browser access`,
+    msg({ context: "settings search keyword" })`suggest next prompt`,
+    msg({ context: "settings search keyword" })`tab complete`,
+    msg({ context: "settings search keyword" })`autocomplete`,
     msg({ context: "settings search keyword" })`auto-settle`,
     msg({ context: "settings search keyword" })`settle`,
     msg({ context: "settings search keyword" })`snooze`,
@@ -243,6 +246,9 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`sign in`,
     msg({ context: "settings search keyword" })`login`,
     msg({ context: "settings search keyword" })`auth`,
+    msg({ context: "settings search keyword" })`environment variables`,
+    msg({ context: "settings search keyword" })`API key`,
+    msg({ context: "settings search keyword" })`binary path`,
   ],
   // bottega: Search finds the Usage page by the reports it contains.
   SettingsUsage: [

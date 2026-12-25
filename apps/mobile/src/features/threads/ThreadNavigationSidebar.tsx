@@ -6,6 +6,8 @@
  */
 
 import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thread-groups";
+import { threadGroupHeadingPermissions } from "./threadList";
+import type { ThreadGroupHeadingActions } from "./threadGroupActions";
 import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { ThreadUndoNotice } from "../home/ThreadUndoNotice";
@@ -60,6 +62,7 @@ import { useSavedEnvironmentLabels } from "../../state/use-remote-environment-re
 import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
 import { useThreadList, useThreadListSnoozePresets } from "./useThreadList";
 import { useSidebarRowThreadKey } from "./useSidebarRowThreadKey";
+import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
 import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
 import { requestThreadMessageJump } from "./threadMessageJump";
 import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
@@ -524,8 +527,15 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     onScroll: onFabScroll,
     onScrollBeginDrag: handleScrollBeginDrag,
   });
+  const jumpHintByKey = useThreadJumpShortcuts(
+    listItems,
+    tabActive && props.visible,
+    handleSelectThread,
+    props.onOpenPendingTask,
+  );
   // Recycle equality needs project/search data for titles and favicons; keep reorder support on items and the snooze minute in rows to limit updates.
   const listExtraData = {
+    jumpHintByKey,
     snoozeMenuLocale,
     activeNewTask,
     selectedThreadKey: selectedThreadKey ?? "",
@@ -551,7 +561,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     // bottega: Re-render visible sidebar rows when customized thread swipe actions change.
     threadSwipes,
   };
-  useThreadJumpShortcuts(listItems, handleSelectThread);
   const sidebarItemsAreEqual = (previous: SidebarListItem, item: SidebarListItem): boolean => {
     if (isThreadListListItem(previous) && isThreadListListItem(item)) {
       return threadListListItemsAreEqual(previous, item);
@@ -562,6 +571,17 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     return false;
   };
   const renderListItem = ({ item }: { readonly item: SidebarListItem }) => {
+    // Pending rows place their own hint, below the section divider they may start with.
+    const jumpHint = item.type === "pending" ? undefined : jumpHintByKey?.get(item.key);
+    // Always a fragment, so the hint coming and going never remounts the row under it.
+    return (
+      <>
+        {renderListRow(item)}
+        {jumpHint ? <ThreadJumpHintBadge label={jumpHint} /> : null}
+      </>
+    );
+  };
+  const renderListRow = (item: SidebarListItem) => {
     switch (item.type) {
       // bottega: The sidebar uses the phone's folder disclosures and compact child rows.
       case "project-folder":
@@ -601,6 +621,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             )}
             pane="sidebar"
             showPendingDivider={item.showPendingDivider}
+            jumpHint={jumpHintByKey?.get(item.key)}
             onSelectPendingTask={props.onOpenPendingTask}
             onDeletePendingTask={confirmDeletePendingTask}
             fullSwipeWidth={props.width - 20}
@@ -742,9 +763,37 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           <ThreadListGroupHeader
             heading={item.heading}
             sharedWakeLabelText={item.sharedWakeLabelText}
-            canEdit={item.heading.environmentIds.every(
-              (id) => rowPermissionsByEnvironmentId.get(id)?.canOperateThread === true,
-            )}
+            {...threadGroupHeadingPermissions({
+              heading: item.heading,
+              canOperate: (id) => rowPermissionsByEnvironmentId.get(id)?.canOperateThread === true,
+              canTriage: (id) => {
+                const permissions = rowPermissionsByEnvironmentId.get(id);
+                return permissions?.canOperateThread === true || permissions?.triageOnly === true;
+              },
+              pinningEnvironmentIds,
+              settlementEnvironmentIds,
+              snoozeEnvironmentIds,
+            })}
+            snoozePresets={resolvedSnoozePresets.get(item.heading.environmentIds[0]!)}
+            snoozePresetSettings={snoozePresetsByEnvironmentId.get(item.heading.environmentIds[0]!)}
+            actions={
+              // bottega: Run whole-group actions directly from single-thread handlers without declined multi-select.
+              {
+                pinThreads: (targets) => Promise.all(targets.map((target) => pinThread(target))),
+                unpinThreads: (targets) =>
+                  Promise.all(targets.map((target) => unpinThread(target))),
+                settleThreads: (targets) =>
+                  Promise.all(targets.map((target) => settleThread(target))),
+                unsettleThreads: (targets) =>
+                  Promise.all(targets.map((target) => unsettleThread(target))),
+                snoozeThreads: (targets, snoozedUntil, snoozeNote) =>
+                  Promise.all(
+                    targets.map((target) => snoozeThread(target, snoozedUntil, snoozeNote)),
+                  ),
+                unsnoozeThreads: (targets) =>
+                  Promise.all(targets.map((target) => unsnoozeThread(target))),
+              } satisfies ThreadGroupHeadingActions
+            }
             onToggle={toggleThreadGroup}
             pane="sidebar"
           />

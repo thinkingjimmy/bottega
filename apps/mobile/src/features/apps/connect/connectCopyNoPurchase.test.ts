@@ -17,7 +17,7 @@ const CONNECT_SOURCES = [
   "features/apps/connect",
   "features/cloud",
   "features/connection",
-  "features/settings/SettingsAuthRouteScreen.tsx",
+  "features/cloud/AccountView.tsx",
 ];
 
 /**

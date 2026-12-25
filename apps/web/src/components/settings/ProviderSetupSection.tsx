@@ -1,4 +1,3 @@
-import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import {
@@ -7,6 +6,7 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
+import { providerRuntimeState } from "@t3tools/client-runtime/provider-install";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
@@ -171,20 +171,20 @@ function ProviderSetupActions({
   const [error, setError] = useState<string | null>(null);
   const authActive =
     auth?.phase === "starting" || auth?.phase === "waiting" || auth?.phase === "verifying";
-  const installActive =
-    installation?.phase === "downloading" ||
-    installation?.phase === "extracting" ||
-    installation?.phase === "verifying";
   const usesCustomBinary = Boolean(binaryPath?.trim());
-  const installed =
-    provider.installed || (!usesCustomBinary && installation?.installedVersion != null);
-  const checking = !installed && isProviderCheckPending(provider);
+  const runtime = providerRuntimeState(
+    provider,
+    installation,
+    { name, enabled, customBinary: usesCustomBinary, managedRuntime },
+    megabytes,
+    m,
+  );
   const queryError = authQuery.error ?? installQuery.error;
   // bottega: A CLI found on the device needs no install button; the managed copy is a choice for managed runtimes.
   const usesDeviceInstall =
     managedRuntime &&
     !onboarding &&
-    !installActive &&
+    !runtime.running &&
     provider.installed &&
     !usesCustomBinary &&
     installation != null &&
@@ -192,29 +192,6 @@ function ProviderSetupActions({
     installation.phase !== "failed" &&
     provider.setup?.canInstall === true;
   const actionsDisabled = pendingLabel !== null || queryError !== null;
-  const installationStatusMessage =
-    installation === null
-      ? gt`Checking ${{ name }}.`
-      : installation?.phase === "downloading"
-        ? installation.totalBytes === null
-          ? gt`Downloading ${{ downloaded: megabytes.format(installation.downloadedBytes / 1_000_000) }} MB.`
-          : gt`Downloading ${{ downloaded: megabytes.format(installation.downloadedBytes / 1_000_000) }} MB of ${{ total: megabytes.format(installation.totalBytes / 1_000_000) }} MB.`
-        : installation?.phase === "extracting"
-          ? gt`Extracting ${{ name }}.`
-          : installation?.phase === "verifying"
-            ? gt`Checking ${{ name }}.`
-            : checking
-              ? gt`Checking ${{ name }}.`
-              : installed
-                ? gt`Installed.`
-                : usesCustomBinary
-                  ? enabled
-                    ? gt`The configured ${{ name }} binary is unavailable.`
-                    : gt`The configured ${{ name }} binary has not been checked.`
-                  : installation?.totalBytes
-                    ? gt`${{ size: Math.ceil(installation.totalBytes / 1_000_000) }} MB download.`
-                    : gt`Not installed.`;
-
   async function runCommand<A, E>(
     label: string,
     request: () => Promise<AtomCommandResult<A, E>>,
@@ -262,7 +239,7 @@ function ProviderSetupActions({
         {pendingLabel ? `${pendingLabel}.` : null}
       </p>
       {/* bottega: Show the action for the current setup step. */}
-      {!onboarding || !provider.installed || installActive ? (
+      {!onboarding || !provider.installed || runtime.running ? (
         <SettingsRow
           title={gt`Runtime`}
           className="@max-lg/setup:[&>div:first-child]:flex @max-lg/setup:[&>div:first-child]:items-stretch @max-lg/setup:[&>div:first-child]:gap-3"
@@ -274,7 +251,7 @@ function ProviderSetupActions({
                   <T>Uses the custom binary path below. Installation keeps that path.</T>
                 </p>
               ) : null}
-              {!installed && !provider.setup?.canInstall && !usesCustomBinary ? (
+              {!runtime.installed && !provider.setup?.canInstall && !usesCustomBinary ? (
                 <p className="text-muted-foreground">
                   <T>
                     Automatic installation unavailable. Set a binary path or use another
@@ -288,7 +265,7 @@ function ProviderSetupActions({
             usesDeviceInstall ? (
               <div className="flex items-center gap-2">
                 <span role="status" className="text-muted-foreground">
-                  {installationStatusMessage}
+                  {runtime.status}
                 </span>
                 <InstalledRuntimeMenu
                   runtimeTargetId={`provider-instance-${instanceId}-runtime`}
@@ -301,7 +278,7 @@ function ProviderSetupActions({
             ) : (
               <div className="flex w-full min-w-0 flex-col gap-2 @min-[32rem]/settings-row:w-56 @min-[32rem]/settings-row:text-right">
                 <p role="status" className="min-h-4 text-muted-foreground tabular-nums">
-                  {installationStatusMessage}
+                  {runtime.status}
                 </p>
                 <div className={onboarding ? "empty:hidden" : "h-1"}>
                   {installation?.phase === "downloading" &&
@@ -319,11 +296,9 @@ function ProviderSetupActions({
                     />
                   ) : null}
                 </div>
-                {!installActive &&
-                installation?.message &&
-                installation.message !== installationStatusMessage ? (
+                {runtime.message && runtime.message !== runtime.status ? (
                   <p className="text-muted-foreground [overflow-wrap:anywhere]">
-                    {installation.message}
+                    {runtime.message}
                   </p>
                 ) : null}
                 <div
@@ -332,13 +307,13 @@ function ProviderSetupActions({
                   }
                 >
                   <div className="col-start-2 row-start-1 grid">
-                    {installActive && installation.operationId ? (
+                    {runtime.running?.operationId ? (
                       <Button
                         size="sm"
                         variant="outline"
                         disabled={actionsDisabled}
                         onClick={() => {
-                          const operationId = installation.operationId;
+                          const operationId = runtime.running?.operationId;
                           if (!operationId) return;
                           void runCommand(gt`Cancelling installation`, () =>
                             cancelInstall({ environmentId, input: { instanceId, operationId } }),
@@ -347,15 +322,7 @@ function ProviderSetupActions({
                       >
                         <T>Cancel installation</T>
                       </Button>
-                    ) : !installActive &&
-                      !checking &&
-                      provider.setup?.canInstall &&
-                      !usesCustomBinary &&
-                      (managedRuntime ||
-                        !installed ||
-                        (installation?.installedVersion &&
-                          provider.driver !== "claudeAgent" &&
-                          provider.driver !== "codex")) ? (
+                    ) : runtime.install ? (
                       <Button
                         size="sm"
                         variant="outline"
@@ -364,20 +331,11 @@ function ProviderSetupActions({
                           void runCommand(gt`Starting installation`, () => startInstall(target))
                         }
                       >
-                        {installation?.installedVersion
-                          ? installation.version &&
-                            installation.version !== installation.installedVersion
-                            ? gt`Update ${{ name }}`
-                            : gt`Reinstall ${{ name }}`
-                          : installation?.phase === "failed" || installation?.phase === "cancelled"
-                            ? gt`Retry installation`
-                            : installed
-                              ? gt`Install managed runtime`
-                              : gt`Install ${{ name }}`}
+                        {runtime.install.label}
                       </Button>
                     ) : null}
                   </div>
-                  {!onboarding && installation?.canRemove && !installActive ? (
+                  {!onboarding && runtime.canRemove ? (
                     <SharedTooltipTrigger
                       render={
                         <Button

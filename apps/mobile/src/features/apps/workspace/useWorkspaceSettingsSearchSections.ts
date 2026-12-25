@@ -6,7 +6,6 @@
  */
 
 import { deriveProjectGroupLabel } from "@t3tools/client-runtime/state/project-grouping";
-import { hasToolsSettings } from "@t3tools/client-runtime/tools-settings";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
@@ -27,6 +26,7 @@ import {
 import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspaceTab";
 import type { SettingsPageTarget } from "../../settings/components/settings-page-targets";
 import { useSettingsEnvironmentFilter } from "../../settings/settings-environment-filter";
+import { openAccount } from "../../layout/account-presentation";
 import { openSettings } from "../../settings/settings-navigation";
 import type { SettingsSearchSection } from "../../settings/settings-search";
 import type { SettingsSearchResultItem } from "./threadSearchModal.logic";
@@ -130,9 +130,8 @@ export function useSettingsIndexSections(options?: {
         serverPage("SettingsProviderAccounts", "person.crop.circle", gt`Providers`),
         page("SettingsUsage", "chart.bar.xaxis", gt`Usage`),
         serverPage("SettingsThreads", "text.bubble", gt`Threads`),
-        // bottega: Keep mobile Settings -> Tools hidden until product decision.
-        ...(!isHidden("mobile-tools-settings") &&
-        selectedTargets.some((target) => hasToolsSettings(target.serverConfig.settings))
+        // bottega: Keep mobile Settings -> Tools behind its feature visibility guard.
+        ...(!isHidden("mobile-tools-settings")
           ? [serverPage("SettingsTools", "wrench.and.screwdriver", gt`Tools`)]
           : []),
       ],
@@ -191,7 +190,7 @@ export function useWorkspaceSettingsSearchSections(): ReadonlyArray<
       ? {
           value: "",
           disabled: false,
-          onPress: () => navigation.navigate("SettingsAuth"),
+          onPress: openAccount,
         }
       : undefined,
   });

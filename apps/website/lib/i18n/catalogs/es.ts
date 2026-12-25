@@ -689,7 +689,7 @@ export const es = {
     title: "Tu trabajo sigue siendo tuyo.",
     introduction:
       "Bottega no recopila datos sobre cómo lo usas. El código que enviaría esos datos no está en el producto, así que no hay nada que desactivar.",
-    updated: "Última actualización: 2026-12-22",
+    updated: "Última actualización: 2026-12-25",
     sections: [
       {
         title: "Lo que no recopilamos",
@@ -725,6 +725,7 @@ export const es = {
           "Comentarios de los agentes: cuando pides a un agente que informe de un problema con Bottega, te muestra el informe en una tarjeta. Desde la tarjeta lo abres como una nueva issue de GitHub y lo envías tú, con tu cuenta de GitHub. El informe no contiene texto de los mensajes, y otras personas pueden leer la issue. Puedes desactivar esta función en Ajustes.",
           "Mapas: una vista de mapa en Base pide a OpenFreeMap la zona que está en pantalla.",
           "Exportación de trazas: solo a una dirección que tú mismo introduces en Ajustes.",
+          "Política administrada: cuando un administrador despliega un archivo de política remota firmada, la aplicación obtiene ese documento por HTTPS al iniciar. No se envía ningún dato sobre el usuario.",
         ],
       },
       {

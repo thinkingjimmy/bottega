@@ -1,7 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
-import { isHidden } from "@t3tools/shared/bottegaFeatures";
-// bottega: Apply the product feature policy at this entry point.
-import { hasVisibleToolsEnvironment } from "~/bottega/featureVisibility";
 // bottega: the plan's search entry exists only while Bottega Connect bills.
 import { useConnectPlanSearchItems } from "~/bottega/connect/connectPlanSearch";
 import { useMessages } from "gt-react";
@@ -15,11 +11,10 @@ import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import { desktopWslStateAtom } from "~/state/desktopWslState";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
 import { usePeerLinkHosts } from "~/state/peerLinks";
-import { hasMcpFailuresAtom } from "~/state/presentation";
 import { useEnvironmentQuery } from "~/state/query";
 import { useEnvironmentScope } from "~/state/session";
 import { isWslSettingsRowVisible } from "./ConnectionsSettings.logic";
-import { isProviderSettingsEnvironmentAvailable } from "./ProviderSettingsPanel.logic";
+import { isProviderSettingsEnvironmentAvailable } from "@t3tools/client-runtime/provider-instance-settings";
 import {
   filterAvailableSettingsSearchItems,
   getThreadAutoSettlementSearchAvailability,
@@ -31,14 +26,6 @@ export function useHasSecretProvidersEnvironment() {
   return environments.some((environment) =>
     hasFeatureFlag(environment.serverConfig, "secretProviders"),
   );
-}
-
-/** Keep Tools reachable after removal so the user can turn an agent's server back on. */
-export function useHasMcpGatewayEnvironment() {
-  const { environments } = useEnvironments();
-  const hasFailures = useAtomValue(hasMcpFailuresAtom);
-  // bottega: Expose Settings -> Tools when the MCP gateway is on, a server needs attention, or a turned-off agent MCP server needs recovery.
-  return (!isHidden("mcp-gateway") && hasFailures) || hasVisibleToolsEnvironment(environments);
 }
 
 export function useAvailableSettingsSearchItems() {
@@ -79,7 +66,6 @@ export function useAvailableSettingsSearchItems() {
         environment.serverConfig.managedPolicy?.limits?.providers?.allowedDrivers === undefined,
     ) === true;
   const hasSecretProvidersEnvironment = useHasSecretProvidersEnvironment();
-  const hasMcpGatewayEnvironment = useHasMcpGatewayEnvironment();
   const hasThreadAutoSettlement =
     getThreadAutoSettlementSearchAvailability(environments).eligibleEnvironmentIds.length > 0;
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -118,7 +104,6 @@ export function useAvailableSettingsSearchItems() {
       hasTextGeneratorsEnvironment,
       hasPrimaryEnvironment: primaryEnvironmentId !== null,
       hasSecretProvidersEnvironment,
-      hasMcpGatewayEnvironment,
     }),
   );
 }

@@ -25,7 +25,6 @@ function setup(items: ReadonlyArray<SettingsSearchItem> = [THEME_ITEM]) {
 vi.mock("./useAvailableSettingsSearchItems", () => ({
   useAvailableSettingsSearchItems: () => settingsSearch.items,
   useHasSecretProvidersEnvironment: () => false,
-  useHasMcpGatewayEnvironment: () => false,
 }));
 vi.mock("../chat/GlobalVoiceInputIndicator", () => ({ GlobalVoiceInputIndicator: () => null }));
 
@@ -144,7 +143,7 @@ it("moves Tab through every settings section", async () => {
   // bottega: The top sidebar Account Card precedes the lower settings nav groups when unified Connect is active.
   const expected = [
     ...(isHidden("environments-page") ? ["/settings/access"] : []),
-    ...settingsNavGroups(false, false).flatMap((group) => group.paths),
+    ...settingsNavGroups(false).flatMap((group) => group.paths),
   ];
   expect(await tabFromSearch(expected.length)).toEqual(expected);
 });

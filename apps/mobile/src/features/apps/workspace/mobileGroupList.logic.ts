@@ -76,6 +76,7 @@ interface MobileGroupHeading {
   readonly pullRequestCount: number;
   readonly sharedWakeAt: string | null;
   readonly environmentIds: ReadonlyArray<EnvironmentId>;
+  readonly threadKeys: ReadonlyArray<string>;
   readonly mobileGroup: MobileThreadGroupSummary;
 }
 
@@ -1427,6 +1428,7 @@ export function projectMobileGroupedThreadList(input: {
             pullRequestCount: summary.pullRequestCount,
             sharedWakeAt: summary.sharedWakeAt,
             environmentIds: summary.environmentIds,
+            threadKeys: summary.members.map((member) => `${member.environmentId}:${member.id}`),
             mobileGroup: summary,
           },
         });

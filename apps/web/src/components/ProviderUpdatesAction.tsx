@@ -25,10 +25,10 @@ import {
 import { serverEnvironment } from "~/state/server";
 import { useEnvironmentsWithScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { isProviderUpdateActive } from "@t3tools/client-runtime/provider-update";
 import {
   getProviderUpdateRunOutcome,
   getProviderUpdateRunToastView,
-  isProviderUpdateActive,
   type ProviderUpdateCandidate,
   type ProviderUpdateRun,
 } from "./ProviderUpdateLaunchNotification.logic";
