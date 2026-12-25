@@ -14,15 +14,6 @@
   ],
   "0d4569fb5cff90e0": "正在检查新版本…",
   "0d91c5bf1f88e860": "文件",
-  "0db1507e77648110": [
-    "Bottega 后台服务正在使用此 Bottega 主目录（PID ",
-    ["pid"],
-    "，端口 ",
-    ["port"],
-    "，版本 ",
-    ["version"],
-    "）。请使用 `bottega service uninstall` 停止它，并通过 `--base-dir` 传入此 Bottega 主目录，然后重新打开 Bottega。你也可以设置单独的 BOTTEGA_HOME 并与正在运行的服务器配对。"
-  ],
   "1314a9133a4e95ce": "开始朗读",
   "15966797423d9820": "信任此前端服务器？",
   "1c99bdb4ea717497": [["host"], " 的证书不受信任"],
@@ -73,6 +64,15 @@
     ["port"],
     "）。如果是另一台机器上的 Bottega 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 Bottega。你也可以设置单独的 BOTTEGA_HOME 并与正在运行的服务器配对。"
   ],
+  "48ab5256f25e7dd5": [
+    "Bottega 后台服务正在使用此 Bottega 主目录（PID ",
+    ["pid"],
+    "，端口 ",
+    ["port"],
+    "）。请使用 `",
+    ["command"],
+    "` 停止它，然后重新打开 Bottega。你也可以设置单独的 BOTTEGA_HOME 并与正在运行的服务器配对。"
+  ],
   "48b3cd9af32266c7": "语音",
   "4a406815f8830c75": "请将此指纹与服务器终端显示的指纹进行比较。仅当两者一致且你信任该网络时才继续。",
   "4a68edd86ac8138e": "服务",
@@ -110,18 +110,22 @@
   "8186594f19285dea": "开发服务器 URL 或构建目录",
   "823f1de841139edb": "请仅使用你信任的代码。",
   "84da4a267b180590": "将 Web 应用构建到此文件夹。出现 index.html 后窗口会重新加载。",
+  "866a78a3064ab55a": [
+    "Bottega 后台服务正在使用此 Bottega 主目录（PID ",
+    ["pid"],
+    "，端口 ",
+    ["port"],
+    "，版本 ",
+    ["version"],
+    "）。请使用 `",
+    ["command"],
+    "` 停止它，然后重新打开 Bottega。你也可以设置单独的 BOTTEGA_HOME 并与正在运行的服务器配对。"
+  ],
   "87111169e6f002e4": "设置…",
   "875c75f97723efa8": "粘贴为纯文本",
   "8930286b4c6e67d8": "此证书并非由受信任的机构签发。",
   "8a377dbaf8e3aa33": "最小化",
   "8ac85f6f6b935f15": "服务器没有输出任何内容。",
-  "8ad8aae515ba208a": [
-    "Bottega 后台服务正在使用此 Bottega 主目录（PID ",
-    ["pid"],
-    "，端口 ",
-    ["port"],
-    "）。请使用 `bottega service uninstall` 停止它，并通过 `--base-dir` 传入此 Bottega 主目录，然后重新打开 Bottega。你也可以设置单独的 BOTTEGA_HOME 并与正在运行的服务器配对。"
-  ],
   "8b7c108f4c450ea9": "重做",
   "8cfcc2b2943aae3e": "选择通行密钥",
   "8d0e24a49eef1cd1": "请检查开发服务器，然后重试。",
@@ -169,6 +173,11 @@
   "c3e4e91a4676891e": "使用风险由你自行承担。Bottega 的责任有限。",
   "c4e4ae0b8fe1b147": "信任并记住",
   "c53bda742e62e95f": "打开发布页面",
+  "c5bd41887344e9ab": [
+    "另一个 Bottega 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `bottega update`。如果旧版启动器无法更新，请运行 `bottega service uninstall`，并可使用当前 CLI 运行 `bottega service install` 重新安装。如果 `bottega` 缺失或过旧，请重新安装 CLI，并在每条命令中传入 `",
+    ["flag"],
+    "`。然后重新打开 Bottega。你也可以设置单独的 BOTTEGA_HOME，并与正在运行的服务器配对。"
+  ],
   "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "ca6445ddae9080f7": ["切换到 ", ["requestedApp"]],
   "cb27bf7770f47446": "信任并使用",

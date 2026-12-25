@@ -6,6 +6,8 @@ import type { SnapShotModifier } from "@t3tools/contracts/settings";
 
 import pollerScript from "./modifierPair.jxa.js?raw";
 
+import { JXA_STDIN_ARGS, sendJxaScript } from "../electron/MacJxa.ts";
+
 const MAC_MODIFIER_PAIR_DEVICE_MASKS: Record<SnapShotModifier, readonly [number, number]> = {
   shift: [0x2, 0x4],
   control: [0x1, 0x2000],
@@ -21,9 +23,10 @@ export function startMacModifierPairShortcutProcess(
   const [left, right] = MAC_MODIFIER_PAIR_DEVICE_MASKS[modifier];
   const poller = NodeChildProcess.spawn(
     "/usr/bin/osascript",
-    ["-l", "JavaScript", "-e", pollerScript, String(left), String(right)],
-    { stdio: ["ignore", "ignore", "pipe"] },
+    [...JXA_STDIN_ARGS, String(left), String(right)],
+    { stdio: ["pipe", "ignore", "pipe"] },
   );
+  sendJxaScript(poller.stdin, pollerScript);
 
   return new Promise((resolve, reject) => {
     let settled = false;

@@ -14,15 +14,6 @@
   ],
   "0d4569fb5cff90e0": "Nach einer neueren Version wird gesucht…",
   "0d91c5bf1f88e860": "Datei",
-  "0db1507e77648110": [
-    "Der Bottega-Hintergrunddienst verwendet dieses Bottega-Home (PID ",
-    ["pid"],
-    ", Port ",
-    ["port"],
-    ", Version ",
-    ["version"],
-    "). Stoppe ihn mit `bottega service uninstall` und übergib dabei `--base-dir` mit diesem Bottega-Home, und öffne Bottega dann erneut. Du kannst auch ein separates BOTTEGA_HOME setzen und mit dem laufenden Server koppeln."
-  ],
   "1314a9133a4e95ce": "Sprachausgabe starten",
   "15966797423d9820": "Diesem Frontend-Server vertrauen?",
   "1c99bdb4ea717497": [["host"], " hat ein nicht vertrauenswürdiges Zertifikat"],
@@ -73,6 +64,15 @@
     ["port"],
     "). Wenn eine Bottega-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne Bottega erneut. Du kannst auch ein separates BOTTEGA_HOME setzen und mit dem laufenden Server koppeln."
   ],
+  "48ab5256f25e7dd5": [
+    "Der Bottega-Hintergrunddienst verwendet dieses Bottega-Home (PID ",
+    ["pid"],
+    ", Port ",
+    ["port"],
+    "). Stoppe ihn mit `",
+    ["command"],
+    "` und öffne Bottega erneut. Du kannst auch ein separates BOTTEGA_HOME setzen und mit dem laufenden Server koppeln."
+  ],
   "48b3cd9af32266c7": "Sprachausgabe",
   "4a406815f8830c75": "Vergleiche diesen Fingerabdruck mit der Ausgabe im Serverterminal. Fahre nur fort, wenn beide übereinstimmen und du dem Netzwerk vertraust.",
   "4a68edd86ac8138e": "Dienste",
@@ -110,18 +110,22 @@
   "8186594f19285dea": "Entwicklungsserver-URL oder Build-Ordner",
   "823f1de841139edb": "Verwende nur Code, dem du vertraust.",
   "84da4a267b180590": "Baue die Web-App in diesen Ordner. Das Fenster lädt neu, sobald index.html erscheint.",
+  "866a78a3064ab55a": [
+    "Der Bottega-Hintergrunddienst verwendet dieses Bottega-Home (PID ",
+    ["pid"],
+    ", Port ",
+    ["port"],
+    ", Version ",
+    ["version"],
+    "). Stoppe ihn mit `",
+    ["command"],
+    "` und öffne Bottega erneut. Du kannst auch ein separates BOTTEGA_HOME setzen und mit dem laufenden Server koppeln."
+  ],
   "87111169e6f002e4": "Einstellungen...",
   "875c75f97723efa8": "Als Text einfügen",
   "8930286b4c6e67d8": "Keine vertrauenswürdige Stelle hat dieses Zertifikat ausgestellt.",
   "8a377dbaf8e3aa33": "Minimieren",
   "8ac85f6f6b935f15": "Der Server hat keine Ausgabe geschrieben.",
-  "8ad8aae515ba208a": [
-    "Der Bottega-Hintergrunddienst verwendet dieses Bottega-Home (PID ",
-    ["pid"],
-    ", Port ",
-    ["port"],
-    "). Stoppe ihn mit `bottega service uninstall` und übergib dabei `--base-dir` mit diesem Bottega-Home, und öffne Bottega dann erneut. Du kannst auch ein separates BOTTEGA_HOME setzen und mit dem laufenden Server koppeln."
-  ],
   "8b7c108f4c450ea9": "Wiederholen",
   "8cfcc2b2943aae3e": "Passkey auswählen",
   "8d0e24a49eef1cd1": "Prüfe den Entwicklungsserver und versuche es erneut.",
@@ -178,6 +182,11 @@
   "c3e4e91a4676891e": "Nutzung auf eigene Gefahr. Die Haftung von Bottega ist beschränkt.",
   "c4e4ae0b8fe1b147": "Vertrauen und merken",
   "c53bda742e62e95f": "Releases öffnen",
+  "c5bd41887344e9ab": [
+    "Ein anderer Bottega-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `bottega update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `bottega service uninstall` aus und installiere ihn optional mit `bottega service install` aus einer aktuellen CLI neu. Installiere die CLI neu, wenn `bottega` fehlt oder veraltet ist, und übergib jedem Befehl `",
+    ["flag"],
+    "`. Öffne Bottega dann erneut. Du kannst auch ein separates BOTTEGA_HOME setzen und mit dem laufenden Server koppeln."
+  ],
   "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "ca6445ddae9080f7": ["Zu ", ["requestedApp"], " wechseln"],
   "cb27bf7770f47446": "Vertrauen und verwenden",

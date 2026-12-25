@@ -14,15 +14,6 @@
   ],
   "0d4569fb5cff90e0": "Sprawdzanie, czy jest nowsza wersja…",
   "0d91c5bf1f88e860": "Plik",
-  "0db1507e77648110": [
-    "Usługa w tle Bottega korzysta z tego katalogu domowego T3 (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", wersja ",
-    ["version"],
-    "). Zatrzymaj ją poleceniem `bottega service uninstall`, przekazując `--base-dir` z tym katalogiem domowym T3, a następnie otwórz Bottega ponownie. Możesz też ustawić oddzielne BOTTEGA_HOME i sparować się z uruchomionym serwerem."
-  ],
   "1314a9133a4e95ce": "Rozpocznij czytanie",
   "15966797423d9820": "Ufać temu serwerowi interfejsu?",
   "1c99bdb4ea717497": [["host"], " używa niezaufanego certyfikatu"],
@@ -73,6 +64,15 @@
     ["port"],
     "). Jeśli aplikacja Bottega na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Bottega ponownie. Możesz też ustawić oddzielne BOTTEGA_HOME i sparować się z uruchomionym serwerem."
   ],
+  "48ab5256f25e7dd5": [
+    "Usługa w tle Bottega korzysta z tego katalogu domowego Bottega (PID ",
+    ["pid"],
+    ", port ",
+    ["port"],
+    "). Zatrzymaj ją poleceniem `",
+    ["command"],
+    "` i otwórz Bottega ponownie. Możesz też ustawić oddzielne BOTTEGA_HOME i sparować się z uruchomionym serwerem."
+  ],
   "48b3cd9af32266c7": "Mowa",
   "4a406815f8830c75": "Porównaj ten odcisk klucza z widocznym w terminalu serwera. Kontynuuj tylko wtedy, gdy są zgodne i ufasz sieci.",
   "4a68edd86ac8138e": "Usługi",
@@ -110,18 +110,22 @@
   "8186594f19285dea": "Adres URL serwera deweloperskiego lub folder kompilacji",
   "823f1de841139edb": "Używaj tylko zaufanego kodu.",
   "84da4a267b180590": "Zbuduj aplikację webową do tego folderu. Okno przeładuje się, gdy pojawi się index.html.",
+  "866a78a3064ab55a": [
+    "Usługa w tle Bottega korzysta z tego katalogu domowego Bottega (PID ",
+    ["pid"],
+    ", port ",
+    ["port"],
+    ", wersja ",
+    ["version"],
+    "). Zatrzymaj ją poleceniem `",
+    ["command"],
+    "` i otwórz Bottega ponownie. Możesz też ustawić oddzielne BOTTEGA_HOME i sparować się z uruchomionym serwerem."
+  ],
   "87111169e6f002e4": "Ustawienia...",
   "875c75f97723efa8": "Wklej jako tekst",
   "8930286b4c6e67d8": "Tego certyfikatu nie wydał żaden zaufany urząd.",
   "8a377dbaf8e3aa33": "Minimalizuj",
   "8ac85f6f6b935f15": "Serwer nie zwrócił żadnych komunikatów.",
-  "8ad8aae515ba208a": [
-    "Usługa w tle Bottega korzysta z tego katalogu domowego T3 (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Zatrzymaj ją poleceniem `bottega service uninstall`, przekazując `--base-dir` z tym katalogiem domowym T3, a następnie otwórz Bottega ponownie. Możesz też ustawić oddzielne BOTTEGA_HOME i sparować się z uruchomionym serwerem."
-  ],
   "8b7c108f4c450ea9": "Ponów",
   "8cfcc2b2943aae3e": "Wybierz klucz dostępu",
   "8d0e24a49eef1cd1": "Sprawdź serwer deweloperski i spróbuj ponownie.",
@@ -174,6 +178,11 @@
   "c3e4e91a4676891e": "Use at your own risk. Bottega’s liability is limited.",
   "c4e4ae0b8fe1b147": "Zaufaj i zapamiętaj",
   "c53bda742e62e95f": "Otwórz stronę wydań",
+  "c5bd41887344e9ab": [
+    "Inny serwer Bottega, na przykład usługa w tle, korzysta z tego katalogu danych lub skonfigurowano dla niego starszą usługę w tle. Zatrzymaj ten serwer lub spróbuj `bottega update`. Jeśli starszy program uruchamiający nie może się zaktualizować, uruchom `bottega service uninstall` i opcjonalnie zainstaluj ponownie za pomocą `bottega service install` z aktualnego CLI. Zainstaluj ponownie CLI, jeśli `bottega` brakuje lub jest nieaktualny, i przekaż `",
+    ["flag"],
+    "` do każdego polecenia. Następnie otwórz Bottega ponownie. Możesz też ustawić oddzielne BOTTEGA_HOME i sparować się z uruchomionym serwerem."
+  ],
   "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "ca6445ddae9080f7": ["Przełącz na ", ["requestedApp"]],
   "cb27bf7770f47446": "Zaufaj i użyj",
