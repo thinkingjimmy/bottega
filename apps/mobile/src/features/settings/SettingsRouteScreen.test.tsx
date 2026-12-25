@@ -39,6 +39,7 @@ vi.mock("../apps/workspace/WorkspaceSearchModal", () => ({
   WorkspaceSearchModal: () => null,
 }));
 vi.mock("../cloud/publicConfig", () => ({ hasCloudPublicConfig }));
+vi.mock("../layout/account-presentation", () => ({ openAccount: vi.fn() }));
 vi.mock("@clerk/expo", () => ({ useAuth, useUser }));
 vi.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ navigate }),
