@@ -1,27 +1,23 @@
 /**
- * [INPUT]: Mobile group row models, environment capabilities/permissions, swipe preferences, snooze presets, and whole-group callbacks.
+ * [INPUT]: Mobile group row models, environment capabilities/permissions, swipe preferences and whole-group callbacks.
  * [OUTPUT]: Pure capability checks, single-row presentation descriptors, live target resolution, menu event dispatch, and whole-group swipe action descriptors for MobileThreadGroupRow.
  * [POS]: Testable interaction and presentation logic beside MobileThreadGroupRow.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { MenuAction } from "@react-native-menu/menu";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
-import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { mSource, msg } from "gt-react-native";
 
 import type { AppSymbolName } from "../../../components/ui/AppSymbol";
 import type { MessageResolver } from "../../../i18n/messages";
 import { scopedProjectKey } from "../../../lib/scopedEntities";
 import type { ThreadRowPermissions } from "../../../state/thread-row-permissions";
-import { resolveThreadListSnoozeMenuSelection } from "../../threads/threadList";
 import type { ThreadSwipePreferences } from "../settings/threadSwipeActions.logic";
 import {
   canSnoozeMobileGroup,
@@ -68,11 +64,9 @@ export type MobileGroupMenuDispatchResult =
     }
   | {
       readonly kind: "group-action";
-      readonly action: MobileGroupActionKind;
-      readonly snoozedUntil?: string;
+      readonly action: Exclude<MobileGroupActionKind, "snooze">;
     }
-  | { readonly kind: "open-custom-snooze" }
-  | { readonly kind: "snooze-expired" }
+  | { readonly kind: "open-snooze" }
   | { readonly kind: "edit"; readonly group: ThreadGroup }
   | { readonly kind: "ungroup"; readonly group: ThreadGroup }
   | { readonly kind: "noop" };
@@ -82,7 +76,6 @@ export interface MobileGroupSwipeButtonDescriptor {
   readonly accessibilityLabel: string;
   readonly icon: AppSymbolName;
   readonly label: string;
-  readonly hasSnoozeMenu: boolean;
   readonly onPress: () => void;
 }
 
@@ -182,17 +175,11 @@ export function executeMobileGroupAction(input: {
   }
 }
 
-export function resolveMobileGroupMenuDispatch(
-  input: {
-    readonly event: string;
-    readonly group: ThreadGroup;
-    readonly destinations: ReadonlyArray<MobileGroupDestination>;
-    readonly displayedSnoozePresets: ReadonlyArray<SnoozePreset>;
-    readonly snoozePresets?: ReadonlyArray<SnoozePresetSetting> | undefined;
-    readonly now: Date;
-  },
-  resolve: MessageResolver = mSource,
-): MobileGroupMenuDispatchResult {
+export function resolveMobileGroupMenuDispatch(input: {
+  readonly event: string;
+  readonly group: ThreadGroup;
+  readonly destinations: ReadonlyArray<MobileGroupDestination>;
+}): MobileGroupMenuDispatchResult {
   const { event, group } = input;
   if (event.startsWith(MOBILE_GROUP_MENU_IDS.newThreadPrefix)) {
     const targetKey = event.slice(MOBILE_GROUP_MENU_IDS.newThreadPrefix.length);
@@ -208,27 +195,7 @@ export function resolveMobileGroupMenuDispatch(
   if (event === MOBILE_GROUP_MENU_IDS.wake) return { kind: "group-action", action: "wake" };
   if (event === MOBILE_GROUP_MENU_IDS.edit) return { kind: "edit", group };
   if (event === MOBILE_GROUP_MENU_IDS.ungroup) return { kind: "ungroup", group };
-  if (event === "snooze:custom") return { kind: "open-custom-snooze" };
-
-  const snoozeSelection = resolveThreadListSnoozeMenuSelection(
-    {
-      event,
-      displayedPresets: input.displayedSnoozePresets,
-      now: input.now,
-      presets: input.snoozePresets,
-    },
-    resolve,
-  );
-  if (snoozeSelection._tag === "selected") {
-    return {
-      kind: "group-action",
-      action: "snooze",
-      snoozedUntil: snoozeSelection.preset.snoozedUntil,
-    };
-  }
-  if (snoozeSelection._tag === "expired") {
-    return { kind: "snooze-expired" };
-  }
+  if (event === MOBILE_GROUP_MENU_IDS.snooze) return { kind: "open-snooze" };
   return { kind: "noop" };
 }
 
@@ -270,7 +237,6 @@ export function buildMobileGroupSwipeDescriptors(
           accessibilityLabel: resolve(msg`Settle ${{ name: input.group.name }}`),
           icon: "checkmark",
           label: resolve(msg({ context: "verb, thread action" })`Settle`),
-          hasSnoozeMenu: false,
           onPress: () => input.onRunGroupAction("settle"),
         };
       case "unsettle":
@@ -279,7 +245,6 @@ export function buildMobileGroupSwipeDescriptors(
           accessibilityLabel: resolve(msg`Reopen ${{ name: input.group.name }}`),
           icon: "arrow.uturn.backward",
           label: resolve(msg({ context: "verb, group action" })`Reopen`),
-          hasSnoozeMenu: false,
           onPress: () => input.onRunGroupAction("reopen"),
         };
       case "unsnooze":
@@ -288,7 +253,6 @@ export function buildMobileGroupSwipeDescriptors(
           accessibilityLabel: resolve(msg`Wake ${{ name: input.group.name }}`),
           icon: "clock",
           label: resolve(msg({ context: "verb, thread action" })`Wake`),
-          hasSnoozeMenu: false,
           onPress: () => input.onRunGroupAction("wake"),
         };
       case "pin":
@@ -297,7 +261,6 @@ export function buildMobileGroupSwipeDescriptors(
           accessibilityLabel: resolve(msg`Pin ${{ name: input.group.name }}`),
           icon: "pin",
           label: resolve(msg({ context: "verb, thread action" })`Pin`),
-          hasSnoozeMenu: false,
           onPress: () => input.onRunGroupAction("pin"),
         };
       case "unpin":
@@ -306,7 +269,6 @@ export function buildMobileGroupSwipeDescriptors(
           accessibilityLabel: resolve(msg`Unpin ${{ name: input.group.name }}`),
           icon: "pin.slash",
           label: resolve(msg({ context: "verb, thread action" })`Unpin`),
-          hasSnoozeMenu: false,
           onPress: () => input.onRunGroupAction("unpin"),
         };
       case "snooze":
@@ -315,7 +277,6 @@ export function buildMobileGroupSwipeDescriptors(
           accessibilityLabel: resolve(msg`Snooze ${{ name: input.group.name }}`),
           icon: "clock",
           label: resolve(msg({ context: "verb, thread action" })`Snooze`),
-          hasSnoozeMenu: true,
           onPress: input.onOpenSnoozeChoices,
         };
     }
@@ -400,18 +361,4 @@ export function resolveMobileGroupRowPresentation(
     accessibilityHint,
     resetKey,
   };
-}
-
-export function buildMobileGroupSnoozePresetActions(
-  snoozePresets: ReadonlyArray<SnoozePreset>,
-  resolve: MessageResolver = mSource,
-): Array<MenuAction & { readonly id: string; readonly subtitle?: string }> {
-  return [
-    ...snoozePresets.map((preset) => ({
-      id: `snooze:${preset.id}`,
-      title: preset.label,
-      subtitle: preset.whenLabel,
-    })),
-    { id: "snooze:custom", title: resolve(msg({ context: "custom snooze time" })`Custom…`) },
-  ];
 }

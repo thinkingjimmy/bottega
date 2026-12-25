@@ -2422,6 +2422,7 @@
   "2804d8a3ef971826": "Versuch einen anderen Namen.",
   "280c97ea2a4db41e": "Bild wird geladen…",
   "280f5129804c69ed": [["label"], " (optional)"],
+  "2819ed3b427c32df": ["Brief schreiben · ", ["time"]],
   "2820e65c890f459c": "nachricht senden",
   "2824b01c94cdc642": "Design-Varianten müssen ein Objekt sein.",
   "282ea8ade30077e7": "Du",
@@ -4577,7 +4578,6 @@
   ],
   "4c6b2d924da2c94d": "Noch keine Umgebungen verbunden.",
   "4c81b8e758c01f57": "Ready to connect",
-  "4c8a1ee83d5e3939": "Gruppe konnte nicht zurückgestellt werden",
   "4c8fdccc2aa47bd4": "Verwende Kleinbuchstaben, Ziffern, - und _, beginnend mit einem Buchstaben.",
   "4c90a3a03d1720a2": "Diese Aktion ist nicht verfügbar.",
   "4c968027a95196eb": "Leitfaden-Optionen",
@@ -5370,7 +5370,6 @@
   "5b54bfc50ee57e3a": "Stack",
   "5b58929ccaaf1135": "SSE-Transport",
   "5b5ace0d962333ba": "Zwischengespeicherte Daten werden untersucht…",
-  "5b5b588ee3da3387": "Benutzerdefiniertes Zurückstellen abbrechen",
   "5b5ed7a7a3fd3c62": "Ziel festgelegt",
   "5b5feb505186478b": "Modell und Denkaufwand",
   "5b60debdda719afc": "Antwortet gerade nicht.",
@@ -6839,7 +6838,6 @@
     ]
   ],
   "740f6aa3417c6886": "Keine ungelösten Reviews",
-  "741df6f25765168c": "Gruppe zurückstellen bis",
   "7421576012c25066": [
     "Diese Aktion committet und pusht Änderungen auf „",
     ["branch"],
@@ -6885,7 +6883,6 @@
       }
     ]
   ],
-  "74af5724665f324b": "Zurückstellen",
   "74e399545dcd6c39": "Nächsten Freitag",
   "74ef638b35b6ad6f": ["Diese Einstellungen übernimmt Bottega nicht: ", ["settings"], "."],
   "74f297a7ce3240b7": "Die Ausführung konnte nicht abgebrochen werden",

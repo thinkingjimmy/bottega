@@ -10,6 +10,8 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { expect, it, vi } from "vite-plus/test";
 
+// bottega: Exercise a date format that differs from the English catalog.
+import { FormattingLocaleContext } from "../../i18n/formattingLocale";
 import { createThreadListEnvironmentsAtom } from "../../state/thread-list-environments";
 import { olderSettledThreads } from "../../state/threads";
 import { makeRawThreadShell } from "../../test-fixtures";
@@ -410,13 +412,18 @@ it("keeps list layout, resolvers, and unaffected rows stable across 12 hosts bec
 
   const root = createRoot(document.createElement("div"));
   using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
-  await act(async () =>
-    root.render(
-      <RegistryContext value={registry}>
-        <Probe workingShelfEnabled={true} />
-      </RegistryContext>,
-    ),
-  );
+  // bottega: Keep regional formatting stable when the shelf setting changes.
+  const renderList = (workingShelfEnabled: boolean) =>
+    act(async () =>
+      root.render(
+        <RegistryContext value={registry}>
+          <FormattingLocaleContext value="en-GB">
+            <Probe workingShelfEnabled={workingShelfEnabled} />
+          </FormattingLocaleContext>
+        </RegistryContext>,
+      ),
+    );
+  await renderList(true);
   const initial = seen.at(-1)!;
   expect(initial.firstProvider?.displayName).toBe("Codex 1");
 
@@ -473,13 +480,7 @@ it("keeps list layout, resolvers, and unaffected rows stable across 12 hosts bec
   });
 
   // With the working shelf off, active rows can reorder: disconnecting a host keeps layout stable and updates items.
-  await act(async () =>
-    root.render(
-      <RegistryContext value={registry}>
-        <Probe workingShelfEnabled={false} />
-      </RegistryContext>,
-    ),
-  );
+  await renderList(false);
   const activeReorderBefore = seen.at(-1)!;
   expect(pinnedRow(activeReorderBefore.list.items, hostIds[0]!, "thread-1-0")).toMatchObject({
     reorderSupported: true,
@@ -501,13 +502,19 @@ it("keeps list layout, resolvers, and unaffected rows stable across 12 hosts bec
   const updatedConfigs = new Map(registry.get(configsAtom));
   updatedConfigs.set(
     hostIds[0]!,
-    makeServerConfig(1, { displayName: "Renamed", snoozeMinutes: 90 }),
+    // bottega: A preset more than a week away shows the calendar date.
+    makeServerConfig(1, { displayName: "Renamed", snoozeMinutes: 8 * 24 * 60 }),
   );
   await act(async () => registry.set(configsAtom, updatedConfigs));
   const afterConfigChange = seen.at(-1)!;
   expect(afterConfigChange.providerResolver).not.toBe(initial.providerResolver);
   expect(afterConfigChange.firstProvider?.displayName).toBe("Renamed");
   expect(afterConfigChange.snoozePresets).not.toBe(initial.snoozePresets);
+  // bottega: The cached date must keep the device's day/month order.
+  const preset = afterConfigChange.snoozePresets.get(hostIds[0]!)![0]!;
+  expect(preset.whenLabel).toContain(
+    new Date(preset.snoozedUntil).toLocaleDateString("en-GB", { month: "short", day: "numeric" }),
+  );
 });
 
 it("anchors a scrolled thread list only when new active chats are inserted", () => {

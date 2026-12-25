@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useGT, useMessages } from "gt-react-native";
+import { useGT } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
@@ -28,10 +28,9 @@ import {
 } from "../../state/session";
 import { useNowAfter } from "../../lib/clock";
 import { useThreadListActions } from "../home/useThreadListActions";
-// bottega: Offer the same postcard action in the header and the thread list.
-import { useHeaderLetter } from "../apps/workspace/MobileSnoozeLetter";
-import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
-import { threadTitleActions, threadTitleDeadline, threadTitleSnoozes } from "./threadList";
+// bottega: The header and the list share the snooze sheet.
+import { useMobileSnooze } from "../apps/workspace/MobileSnoozeSheet";
+import { threadTitleActions, threadTitleDeadline } from "./threadList";
 import { useThreadListNow } from "./use-thread-list-now";
 import { useAtomCommand } from "../../state/use-atom-command";
 
@@ -145,7 +144,6 @@ function AndroidThreadHeaderTitle({
 
 export function ThreadHeader(props: ThreadHeaderProps) {
   const gt = useGT();
-  const m = useMessages();
   const { themeVariables } = useAppearancePreferences();
   const android = Platform.OS === "android";
   const inDetailPanel = use(AndroidWorkspaceDetailPanelContext);
@@ -162,15 +160,21 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const thread = !denied && serverConfig ? props.thread : undefined;
   // bottega: The inbox can stay mounted behind this thread.
   const triage = useThreadListActions("header");
-  const [customFor, setCustomFor] = useState<string | null>(null);
   const listNow = useThreadListNow(thread ? [thread] : []);
   const gateNow = useNowAfter(threadTitleDeadline(thread ?? null));
   const now = new Date(Math.max(Date.parse(listNow), gateNow)).toISOString();
   const menu = thread && threadTitleActions(thread, now);
-  const snoozeKey = thread && menu?.snooze ? `${environmentId}:${thread.id}` : null;
-  if (customFor !== null && customFor !== snoozeKey) setCustomFor(null);
-  // bottega: Changing threads cancels an unsent letter.
-  const letter = useHeaderLetter(snoozeKey, serverConfig?.settings.snoozePresets, m);
+  // bottega: Switch header title and menu to group-level actions when viewing a grouped thread.
+  const groupHeader = useThreadGroupHeaderControl({
+    thread: props.thread,
+    draft: props.draft,
+    title: props.title,
+    statusLabel: props.statusLabel,
+  });
+  // bottega: An open letter belongs only to the visible recipient.
+  const snoozeKey =
+    !groupHeader.active && thread && menu?.snooze ? `${environmentId}:${thread.id}` : null;
+  const snooze = useMobileSnooze(snoozeKey);
   const titleMenu: AppBarMenuItem[] = [];
   if (thread && menu && serverConfig) {
     const pin = menu.pin;
@@ -182,33 +186,12 @@ export function ThreadHeader(props: ThreadHeaderProps) {
       onPress: () => void triage[pin](thread),
     });
     if (snoozeKey) {
-      const date = new Date(now);
-      const choices = threadTitleSnoozes(date, serverConfig.settings.snoozePresets, m);
+      // bottega: Give each time its own letter button.
       titleMenu.push({
-        id: `${snoozeKey}:${date.toDateString()}`,
-        title: gt`Snooze until`,
+        id: `snooze:${snoozeKey}`,
+        title: gt({ context: "verb, thread action" })`Snooze`,
         icon: "clock",
-        items: [
-          ...choices.map(({ pick, ...item }) => ({
-            ...item,
-            onPress: () => {
-              const until = pick();
-              if (until) void triage.snoozeThread(thread, until);
-              else
-                Dialog.alert(
-                  gt`Could not snooze thread`,
-                  gt`That snooze time has passed. Choose another time.`,
-                );
-            },
-          })),
-          {
-            id: "custom",
-            title: gt({ context: "custom snooze time" })`Custom…`,
-            onPress: () => setCustomFor(snoozeKey),
-          },
-          // bottega: Native menus have a single target per item.
-          letter.item,
-        ],
+        onPress: snooze.open,
       });
     }
     const id = menu.primary;
@@ -223,13 +206,6 @@ export function ThreadHeader(props: ThreadHeaderProps) {
           : { title: gt({ context: "verb, thread action" })`Settle`, icon: "checkmark" };
     titleMenu.push({ id, ...action, onPress: () => void triage[id](thread) });
   }
-  // bottega: Switch header title and menu to group-level actions when viewing a grouped thread.
-  const groupHeader = useThreadGroupHeaderControl({
-    thread: props.thread,
-    draft: props.draft,
-    title: props.title,
-    statusLabel: props.statusLabel,
-  });
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   // bottega: Keep floating header content anchored when UIKit draws the toolbar.
@@ -445,20 +421,14 @@ export function ThreadHeader(props: ThreadHeaderProps) {
         />
       ) : null}
       {inspectorControl.launcherSheet}
-      {/* bottega: Group custom snooze picker when snoozing an entire group from the header menu. */}
-      {groupHeader.customSnoozeSheet}
       {/* bottega: A group header handles its own recipients. */}
-      {!groupHeader.active && thread
-        ? letter.sheet((until, note) => void triage.snoozeThread(thread, until, note))
-        : null}
-      {!groupHeader.active && thread && customFor && customFor === snoozeKey ? (
-        <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1 }}>
-          <CustomSnoozeSheet
-            onClose={() => setCustomFor(null)}
-            onSnooze={(until) => void triage.snoozeThread(thread, until)}
-          />
-        </View>
-      ) : null}
+      {groupHeader.active
+        ? groupHeader.snoozeSheet
+        : thread &&
+          snooze.sheet({
+            presets: serverConfig?.settings.snoozePresets,
+            onSnooze: (time, note) => void triage.snoozeThread(thread, time, note),
+          })}
     </>
   );
 }
