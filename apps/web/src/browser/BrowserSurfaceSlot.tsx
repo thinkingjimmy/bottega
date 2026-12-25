@@ -17,6 +17,8 @@ import {
 import { observeResize } from "../lib/observeResize";
 // bottega: Compute per-corner workspace inset clipping for unframed full-page webviews.
 import { resolveInsetCornerRadius } from "../bottega/panel/browserSurfaceInsetRadius";
+// bottega: Keep desktop pages at full resolution while their card travels to or from the shelf.
+import { bindBrowserSurfaceLayout } from "../bottega/panel/browserSurfaceShelfMotion";
 
 interface BrowserSurfaceSlotProps {
   readonly tabId: string;
@@ -92,8 +94,8 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
     if (sheet?.parentElement && minZIndex > 0) {
       setLifted({ zIndex: minZIndex, container: sheet.parentElement });
     }
-    const update = () => {
-      const rect = element.getBoundingClientRect();
+    // bottega: A shelf flight scales the webview layer independently of the slot.
+    const update = bindBrowserSurfaceLayout(element, (rect) => {
       const presentation = presentationRef.current;
       // bottega: Clip unframed full-page webviews to the enclosing workspace inset's rounded corners.
       const resolvedCornerRadius = presentation.clipToInset
@@ -126,7 +128,7 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
           zIndex,
         );
       }
-    };
+    });
     updateRef.current = update;
     update();
     const observed: Element[] = [element];

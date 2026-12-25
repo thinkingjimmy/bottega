@@ -58,6 +58,10 @@ const {
       readonly artifactItemId?: string;
       readonly artifactThreadId?: string;
     }>,
+    // bottega: Drive navigation while automatic recovery is in flight.
+    submit: null as ((url: string) => void) | null,
+    navigate: null as ((page: { url: string; loading: boolean }) => void) | null,
+    reload: vi.fn(),
     onLoadError: null as
       | ((failure: {
           readonly url: string;
@@ -137,7 +141,12 @@ vi.mock("../apps/workspace/BrowserBarButton", () => ({
 vi.mock("../../components/ui/Dialog", () => ({
   alert: (...args: unknown[]) => alertMock(...args),
 }));
-vi.mock("../../components/ui/EmptyState", () => ({ EmptyState: () => null }));
+// bottega: Check whether automatic recovery covers the error until it settles.
+vi.mock("../../components/ui/EmptyState", () => ({
+  EmptyState: ({ onAction }: { readonly onAction: () => void }) => (
+    <button type="button" data-retry onClick={onAction} />
+  ),
+}));
 vi.mock("../../components/ui/Menu", () => ({
   Menu: (props: {
     readonly children?: ReactNode;
@@ -175,24 +184,34 @@ vi.mock("../settings/appearance/AppearancePreferencesProvider", () => ({
 }));
 vi.mock("./BrowserBar", () => ({
   BrowserChrome: (props: {
-    readonly bar?: { readonly trailing?: ReactNode };
+    // bottega: The address bar stays usable during recovery.
+    readonly bar: { readonly trailing?: ReactNode; readonly onSubmit: (url: string) => void };
     readonly children: (page: { topInset: number; onScrollDirection: () => void }) => ReactNode;
-  }) => (
-    <>
-      {props.bar?.trailing}
-      {props.children({ topInset: 0, onScrollDirection: () => {} })}
-    </>
-  ),
+  }) => {
+    state.submit = props.bar.onSubmit;
+    return (
+      <>
+        {props.bar.trailing}
+        {props.children({ topInset: 0, onScrollDirection: () => {} })}
+      </>
+    );
+  },
 }));
 vi.mock("./TunnelWebView", () => ({
   TunnelWebView: (props: {
     readonly ref?: {
-      current: { readonly evaluateJavaScript: (script: string) => Promise<void> } | null;
+      // bottega: Expose the local navigation actions for recovery tests.
+      current: {
+        readonly evaluateJavaScript: (script: string) => Promise<void>;
+        reload: () => void;
+        loadUrl: (url: string) => void;
+      } | null;
     };
     readonly url: string;
     readonly sessionKey?: string;
     readonly injectedJavaScript?: string;
     readonly bridgeAllowedOrigin?: string;
+    readonly onNavigationChange: typeof state.navigate;
     readonly onPageMessage?: (data: string) => void;
     readonly onLoadError?: (failure: {
       readonly url: string;
@@ -207,11 +226,16 @@ vi.mock("./TunnelWebView", () => ({
     allowedOrigins.push(props.bridgeAllowedOrigin);
     if (props.ref && typeof props.ref === "object") {
       props.ref.current = {
+        // bottega: Track the retry separately from the initial prop.
+        reload: state.reload,
+        loadUrl: () => {},
         evaluateJavaScript: async (script: string) => {
           evaluatedScripts.push(script);
         },
       };
     }
+    // bottega: Simulate navigation outside the original artifact.
+    state.navigate = props.onNavigationChange;
     state.onPageMessage = props.onPageMessage ?? null;
     state.onLoadError = props.onLoadError ?? null;
     return null;
@@ -390,6 +414,70 @@ it("falls back to streamed browser on tunnel errors and ignores late responses a
     expect(dispatch).toHaveBeenCalledTimes(1);
   } finally {
     act(() => root.unmount());
+  }
+});
+
+// bottega: Exercise recovery through the same address bar and retry action the user sees.
+function mountArtifactPreview() {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  state.focused = true;
+  state.tunnelOff = false;
+  state.tabs = [];
+  state.reload.mockClear();
+  dispatch.mockReset();
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const params = {
+    environmentId: "env-1",
+    url: "http://127.0.0.1:41234/a/art_0123456789",
+    artifact: { panelThreadId: "chat", artifactThreadId: "chat", artifactItemId: "doc" },
+  };
+  act(() => root.render(<LocalPreviewRouteScreen route={{ params }} />));
+  return {
+    close: () => act(() => root.unmount()),
+    retry: () => host.querySelector<HTMLButtonElement>("[data-retry]"),
+    fail: (url = params.url) =>
+      act(async () => {
+        state.onLoadError?.({ url, unsupported: false, description: "Connection failed" });
+      }),
+  };
+}
+
+it("ignores a missing URL on a later link and cancels recovery when the address changes", async () => {
+  const opening = Promise.withResolvers<unknown>();
+  openCommand.mockReset().mockReturnValue(opening.promise);
+  const preview = mountArtifactPreview();
+  try {
+    act(() => state.navigate?.({ url: "https://example.com/article", loading: false }));
+    await preview.fail("");
+    expect(openCommand).not.toHaveBeenCalled();
+
+    await preview.fail();
+    expect(openCommand).toHaveBeenCalledOnce();
+    expect(preview.retry()).toBeNull();
+    act(() => state.submit?.("https://example.com/next"));
+    await act(async () => opening.resolve(AsyncResult.success({ tabId: "late" })));
+    expect(dispatch).not.toHaveBeenCalled();
+  } finally {
+    preview.close();
+  }
+});
+
+it("retries locally without starting another stream after automatic recovery fails", async () => {
+  openCommand.mockReset().mockRejectedValue(new Error("Offline"));
+  const preview = mountArtifactPreview();
+  try {
+    await preview.fail("");
+    expect(openCommand).toHaveBeenCalledOnce();
+    expect(dispatch).not.toHaveBeenCalled();
+    act(() => preview.retry()?.click());
+    expect(state.reload).toHaveBeenCalledOnce();
+    expect(preview.retry()).toBeNull();
+    await preview.fail();
+    expect(preview.retry()).not.toBeNull();
+    expect(openCommand).toHaveBeenCalledOnce();
+  } finally {
+    preview.close();
   }
 });
 

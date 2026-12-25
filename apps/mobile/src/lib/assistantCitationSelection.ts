@@ -1,10 +1,9 @@
 import { type M, mSource } from "gt-react-native";
 import { markdownMathRanges } from "@t3tools/shared/markdownMath";
 import { createAssistantTextSelector } from "@t3tools/shared/assistantCitations";
-import {
-  splitCodexArtifactTemplateMarkdown,
-  renderCodexInlineDirectivesAsMarkdown,
-} from "@t3tools/shared/codexMarkdownDirectives";
+import { renderCodexInlineDirectivesAsMarkdown } from "@t3tools/shared/codexMarkdownDirectives";
+// bottega: Share ThreadFeed's block-level Bottega action card splitter so citation paths stay aligned.
+import { splitMobileAssistantActionSegments } from "../features/apps/actions/mobileActions.logic";
 import { splitMarkdownDetails } from "./markdownDetails";
 import {
   markdownReferenceDefinitions,
@@ -71,7 +70,8 @@ function citationSegments(
   return splitMarkdownDetails(markdown, m).flatMap((block, index) => {
     if (block.kind === "details")
       return citationSegments(block.body, `${path}${index}/`, definitions, m);
-    return splitCodexArtifactTemplateMarkdown(block.markdown).flatMap((segment, segmentIndex) =>
+    // bottega: Reuse the shared Bottega action segmenter so citation paths match rendered blocks.
+    return splitMobileAssistantActionSegments(block.markdown).flatMap((segment, segmentIndex) =>
       segment.kind === "markdown"
         ? [
             {

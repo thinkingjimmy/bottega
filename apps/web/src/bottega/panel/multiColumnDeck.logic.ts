@@ -421,23 +421,13 @@ export function resolveAddMenuState(
  * Derives the new flat rightPanelStore surface order directly from the projected visible card order,
  * preventing overshoot when container surfaces are interleaved across the underlying list.
  */
-export function reorderMultiColumnSurfaces(
-  surfaces: ReadonlyArray<RightPanelSurface>,
-  visibleCards: ReadonlyArray<MultiColumnCard>,
-  sourceCardId: string,
-  targetCardId: string,
-): readonly string[] | null {
-  if (sourceCardId === targetCardId) return null;
-  const fromIndex = visibleCards.findIndex((card) => card.id === sourceCardId);
-  const toIndex = visibleCards.findIndex((card) => card.id === targetCardId);
-  if (fromIndex < 0 || toIndex < 0) return null;
-
-  const nextVisibleCards = [...visibleCards];
-  const [moved] = nextVisibleCards.splice(fromIndex, 1);
-  if (!moved) return null;
-  nextVisibleCards.splice(toIndex, 0, moved);
-
-  const orderedVisibleIds = nextVisibleCards.flatMap((card) => card.surfaceIds);
+export function surfaceIdsInColumnOrder(
+  surfaces: readonly RightPanelSurface[],
+  visibleCards: readonly MultiColumnCard[],
+  columnIds: readonly string[],
+) {
+  const byId = new Map(visibleCards.map((card) => [card.id, card.surfaceIds]));
+  const orderedVisibleIds = columnIds.flatMap((id) => byId.get(id) ?? []);
   const seen = new Set(orderedVisibleIds);
   const remainingIds = surfaces
     .filter((surface) => !seen.has(surface.id))

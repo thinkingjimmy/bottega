@@ -4778,6 +4778,10 @@ export default function ChatView(props: ChatViewProps) {
         )}
         data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
         data-chat-column
+        // bottega: Only visible conversation cards accept a sidebar thread, never a tool or draft.
+        data-thread-group-target={
+          multiColumn.cardsActive && isServerThread ? activeThreadKey : undefined
+        }
         style={
           {
             "--chat-header-height": embedded

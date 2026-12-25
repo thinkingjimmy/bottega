@@ -262,6 +262,10 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.projectMoveExportReadOnlyArchive]: AuthOrchestrationReadScope,
   [WS_METHODS.projectMoveAcceptProposal]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectMoveDeclineProposal]: AuthOrchestrationOperateScope,
+  // bottega: In-Place Action Cards separate read/subscribe from human execution.
+  [WS_METHODS.actionsListForScope]: AuthOrchestrationReadScope,
+  [WS_METHODS.actionsExecute]: AuthOrchestrationOperateScope,
+  [WS_METHODS.actionsSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.appsList]: AuthOrchestrationReadScope,
   [WS_METHODS.appsGet]: AuthOrchestrationReadScope,
   [WS_METHODS.appsVersions]: AuthOrchestrationReadScope,

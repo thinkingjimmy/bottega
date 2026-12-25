@@ -11,6 +11,7 @@ import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { mergeInspectorLiveSelection } from "../workspace/inspector/threadInspectorOverview.logic";
 import {
   createRecentCards,
   artifactRefForBrowserTab,
@@ -125,47 +126,63 @@ describe("resolveArtifactOpenStrategy", () => {
 });
 
 describe("shouldAutoFallbackArtifactToStreamedBrowser", () => {
-  it("triggers automatic fallback when the device or server cannot tunnel or refuses the tunnel", () => {
+  const url = "http://127.0.0.1:41234/a/art_0123456789";
+  const local = { url, tunnelOff: false, unsupported: false, failure: null };
+  it("switches when the device or host cannot tunnel", () => {
+    expect(shouldAutoFallbackArtifactToStreamedBrowser(local)).toBe(false);
+    expect(shouldAutoFallbackArtifactToStreamedBrowser({ ...local, tunnelOff: true })).toBe(true);
+    expect(shouldAutoFallbackArtifactToStreamedBrowser({ ...local, unsupported: true })).toBe(true);
+  });
+
+  it("only recovers a failure of the same artifact and respects a refused port", () => {
+    const recover = (
+      failure: { url: string; cause?: "port" | "environment" | "outdated" },
+      entry = url,
+    ) => shouldAutoFallbackArtifactToStreamedBrowser({ ...local, url: entry, failure });
+    expect(recover({ url: "http://localhost:41234/a/art_0123456789" })).toBe(true);
+    expect(recover({ url, cause: "outdated" })).toBe(true);
+    expect(recover({ url, cause: "environment" })).toBe(true);
+    expect(recover({ url, cause: "port" })).toBe(false);
+    expect(recover({ url: "https://example.com/article" })).toBe(false);
+    expect(recover({ url: "http://localhost:41234/a/art_other" })).toBe(false);
+    expect(recover({ url: "http://localhost:8000/a/art_0123456789", cause: "environment" })).toBe(
+      false,
+    );
+    expect(recover({ url: "https://localhost:41234/a/art_0123456789", cause: "outdated" })).toBe(
+      false,
+    );
+
+    const report = `${url}?document=one`;
+    expect(recover({ url: `${url}?document=two` }, report)).toBe(false);
+    expect(recover({ url: report.replace("127.0.0.1", "localhost") }, report)).toBe(true);
+
+    const moved = mergeInspectorLiveSelection(
+      {
+        type: "localPreview",
+        environmentId: ENV_ID,
+        threadId: PARENT_THREAD_ID,
+        url,
+        artifact: {
+          panelThreadId: PARENT_THREAD_ID,
+          artifactThreadId: SIDE_THREAD_ID,
+          artifactItemId: ITEM_ID,
+        },
+      },
+      "http://localhost:41234/other",
+    );
+    const next = mergeInspectorLiveSelection(moved, "http://localhost:8100/report");
+    if (next?.type !== "localPreview" || !next.url) throw new Error("Missing handed-off page");
+    expect(next.artifact?.entryUrl).toBe(url);
+    const page = { ...local, url: next.url, artifact: next.artifact };
     expect(
-      shouldAutoFallbackArtifactToStreamedBrowser({
-        tunnelOff: false,
-        unsupported: false,
-        outdated: false,
-        disconnected: false,
-      }),
+      shouldAutoFallbackArtifactToStreamedBrowser({ ...page, failure: { url: page.url } }),
     ).toBe(false);
     expect(
       shouldAutoFallbackArtifactToStreamedBrowser({
-        tunnelOff: true,
-        unsupported: false,
-        outdated: false,
-        disconnected: false,
+        ...page,
+        failure: { url: page.url, cause: "environment" },
       }),
-    ).toBe(true);
-    expect(
-      shouldAutoFallbackArtifactToStreamedBrowser({
-        tunnelOff: false,
-        unsupported: true,
-        outdated: false,
-        disconnected: false,
-      }),
-    ).toBe(true);
-    expect(
-      shouldAutoFallbackArtifactToStreamedBrowser({
-        tunnelOff: false,
-        unsupported: false,
-        outdated: true,
-        disconnected: false,
-      }),
-    ).toBe(true);
-    expect(
-      shouldAutoFallbackArtifactToStreamedBrowser({
-        tunnelOff: false,
-        unsupported: false,
-        outdated: false,
-        disconnected: true,
-      }),
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 

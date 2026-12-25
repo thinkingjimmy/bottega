@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Active thread shell, cross-environment group member shells, live side chats, capsule layout metrics, and navigation/triage hooks.
- * [OUTPUT]: Quiet group-member atom family, unified group/side-chat floating capsule hook and button, cross-platform segmented native Group Sheet, and ThreadHeader group menu hook.
+ * [OUTPUT]: Group-member atom family, animated member selection, floating workspace capsule, native Group Sheet, and ThreadHeader group menu hook.
  * [POS]: Implements Bottega's mobile thread-group workspace switcher, segmented sheet, and header group management without duplicating Side Chats UI.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -70,6 +70,7 @@ import { AndroidCenteredSheetHeader } from "./AndroidCenteredSheetHeader";
 import { remoteControlStatusText } from "../connect/remoteControlStatus";
 import { environmentAvailabilityByIdAtom } from "./environmentAvailabilityAtom";
 import { createSheetDismissCoordinator } from "./thread-details/threadDetailsSheet.logic";
+import { useGroupSwitch } from "./ThreadGroupMotion";
 import {
   buildGroupDraftNavigationDetail,
   buildGroupMemberNavigationDetail,
@@ -77,6 +78,7 @@ import {
   executeSettleGroupMember,
   resolveGroupNewThreadDestinations,
   resolveGroupSheetInitialDetent,
+  resolveGroupSwitchDirection,
   resolveGroupWorkspaceCapsulePresentation,
   resolveMobileGroupHeaderState,
   resolveSettleCurrentGroupMemberOutcome,
@@ -1001,6 +1003,32 @@ export function ThreadGroupWorkspaceSheet(props: {
   );
 }
 
+function useSwitchToGroupMember() {
+  const selectDetail = useSelectWorkspaceDetail();
+  const beginSwitch = useGroupSwitch();
+  const openInInspector = use(ThreadInspectorNavigationContext);
+  // In-place thread replacement keeps Back always returning directly to Home in one step.
+  return (
+    currentThreadKey: string,
+    members: readonly MobileGroupMemberItem[],
+    shell: EnvironmentThreadShell,
+  ) => {
+    Keyboard.dismiss();
+    const targetKey = scopedThreadKey(shell.environmentId, shell.id);
+    const direction = resolveGroupSwitchDirection(members, currentThreadKey, targetKey);
+    if (direction !== 0) beginSwitch?.(currentThreadKey, targetKey, direction);
+    if (openInInspector) {
+      openInInspector({
+        type: "thread",
+        environmentId: String(shell.environmentId),
+        threadId: String(shell.id),
+      });
+      return;
+    }
+    selectDetail(buildGroupMemberNavigationDetail(shell));
+  };
+}
+
 /**
  * Coordinates the unified bottom floating capsule: renders one group switcher (merging any
  * coexisting Side Chats into a segmented sheet) when grouped with siblings, else falls back.
@@ -1032,7 +1060,7 @@ export function useThreadGroupWorkspaceCapsule(input: {
   const m = useMessages();
   const selectDetail = useSelectWorkspaceDetail();
   const goBack = useWorkspaceBackNavigation();
-  const openInInspector = use(ThreadInspectorNavigationContext);
+  const switchMember = useSwitchToGroupMember();
   const triage = useThreadListActions();
 
   const sideChatsCapsule = useThreadSideChatsCapsule({
@@ -1098,19 +1126,8 @@ export function useThreadGroupWorkspaceCapsule(input: {
     input.selectedThread.id,
   );
 
-  // In-place thread replacement keeps Back always returning directly to Home in one step.
-  const switchToGroupMember = (shell: EnvironmentThreadShell) => {
-    Keyboard.dismiss();
-    if (openInInspector) {
-      openInInspector({
-        type: "thread",
-        environmentId: String(shell.environmentId),
-        threadId: String(shell.id),
-      });
-      return;
-    }
-    selectDetail(buildGroupMemberNavigationDetail(shell));
-  };
+  const switchToGroupMember = (shell: EnvironmentThreadShell) =>
+    switchMember(currentThreadKey, projection.allMembers, shell);
 
   const handleSettleMember = (member: MobileGroupMemberItem) => {
     void executeSettleGroupMember({
@@ -1225,7 +1242,7 @@ export function useThreadGroupHeaderControl(input: {
   const navigation = useNavigation();
   const selectDetail = useSelectWorkspaceDetail();
   const goBack = useWorkspaceBackNavigation();
-  const openInInspector = use(ThreadInspectorNavigationContext);
+  const switchMember = useSwitchToGroupMember();
   const triage = useThreadListActions("header");
   const serverConfigs = useServerConfigs();
 
@@ -1306,19 +1323,6 @@ export function useThreadGroupHeaderControl(input: {
     environmentLabel: resolveEnvironmentLabel,
   });
   const canEdit = canEditGroupMembers(projection.allMembers.map((member) => member.shell));
-
-  const switchToGroupMember = (shell: EnvironmentThreadShell) => {
-    Keyboard.dismiss();
-    if (openInInspector) {
-      openInInspector({
-        type: "thread",
-        environmentId: String(shell.environmentId),
-        threadId: String(shell.id),
-      });
-      return;
-    }
-    selectDetail(buildGroupMemberNavigationDetail(shell));
-  };
 
   const startNewThread = (projectRef: ScopedProjectRef) => {
     Keyboard.dismiss();
@@ -1435,7 +1439,7 @@ export function useThreadGroupHeaderControl(input: {
           const settled = await triage.settleThread(currentThread);
           if (!settled) return;
           if (outcome.kind === "switch") {
-            switchToGroupMember(outcome.target.shell);
+            switchMember(currentThreadKey, projection.allMembers, outcome.target.shell);
           } else {
             goBack();
           }

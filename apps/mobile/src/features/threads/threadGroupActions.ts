@@ -3,6 +3,9 @@ import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
+  // bottega: Use the same membership rules as the desktop and web clients.
+  applyThreadGroupChanges,
+  type ThreadGroupUpdate,
   threadGroupEditTargets,
   threadGroupName,
 } from "@t3tools/client-runtime/state/thread-groups";
@@ -20,7 +23,6 @@ import { environmentThreadShells, threadEnvironment } from "../../state/threads"
 // Native menus and prompts call these outside React, as the web dialog's actions do.
 
 type Thread = EnvironmentThreadShell;
-type GroupChange = { readonly thread: Thread; readonly group: ThreadGroup | null };
 
 function liveThreads(): ReadonlyArray<Thread> {
   return appAtomRegistry.get(environmentThreadShells.threadShellsAtom);
@@ -49,9 +51,13 @@ function canChange(threads: ReadonlyArray<Thread>, m: M): boolean {
  * Moves threads into or out of groups, each on its own machine. A thread that changed group
  * since it was read keeps its newer group.
  */
-async function setThreadGroups(changes: ReadonlyArray<GroupChange>) {
-  const results = await Promise.all(
-    changes.map(({ thread, group }) =>
+// bottega: Also reconcile membership after a confirmed archive or delete.
+export async function setThreadGroups(changes: ThreadGroupUpdate) {
+  // bottega: A move can leave one member on a different machine.
+  const results = await applyThreadGroupChanges(
+    changes,
+    () => appAtomRegistry.get(environmentThreadShells.groupMembershipShellsAtom),
+    ({ thread, group }) =>
       runAtomCommand(
         appAtomRegistry,
         threadEnvironment.setGroup,
@@ -61,7 +67,6 @@ async function setThreadGroups(changes: ReadonlyArray<GroupChange>) {
         },
         { reportFailure: false },
       ),
-    ),
   );
   const failures = results.flatMap((result) => (result._tag === "Failure" ? [result] : []));
   if (failures.length === 0) return;

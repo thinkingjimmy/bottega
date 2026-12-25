@@ -1,10 +1,69 @@
-// [INPUT]: WebSocket tunnel URLs, environment access credentials, plain HTTP chunks, and WKWebView user content controllers.
-// [OUTPUT]: High-concurrency WebSocket session, native tunnel access cache, fast zero-copy memmem host swap, and randomUUID fallback on the stand-in host.
+// [INPUT]: Tunnel URLs, access credentials, HTTP traffic, main-frame requests, and connection outcomes by port.
+// [OUTPUT]: WebSocket sessions, access caching, host rewriting, page scripts, and per-load failure and retry decisions.
 // [POS]: Bottega helpers called from the inherited iOS preview tunnel SOCKS5 listener and webview.
 // [PROTOCOL]: Update this header when making changes.
 
 import Foundation
 import WebKit
+
+/// Identity distinguishes consecutive attempts even when both fail on the same port.
+final class BottegaTunnelOutcome {
+  let port: UInt16
+  let failure: T3TunnelFailure?
+
+  init(port: UInt16, failure: T3TunnelFailure?) {
+    self.port = port
+    self.failure = failure
+  }
+}
+
+/// Tabs share one listener. Traffic on another port must not erase a refusal.
+final class BottegaTunnelOutcomes {
+  private let lock = NSLock()
+  private var byPort: [UInt16: BottegaTunnelOutcome] = [:]
+
+  func record(_ outcome: BottegaTunnelOutcome) {
+    lock.withLock { byPort[outcome.port] = outcome }
+  }
+
+  func latest(for url: URL?) -> BottegaTunnelOutcome? {
+    guard let url, url.host == T3Loopback.standInHost,
+      let port = UInt16(exactly: url.port ?? (url.scheme == "https" ? 443 : 80))
+    else { return nil }
+    return lock.withLock { byPort[port] }
+  }
+}
+
+final class BottegaTunnelLoad {
+  private let outcomes: BottegaTunnelOutcomes?
+  private let previous: BottegaTunnelOutcome?
+  private let target: URL?
+  private var canRetry: Bool
+
+  init(request: URLRequest, outcomes: BottegaTunnelOutcomes?) {
+    self.outcomes = outcomes
+    target = request.url
+    previous = outcomes?.latest(for: request.url)
+    canRetry = request.httpMethod == "GET" && request.url?.host == T3Loopback.standInHost
+  }
+
+  private var outcome: BottegaTunnelOutcome? {
+    let latest = outcomes?.latest(for: target)
+    return latest === previous ? nil : latest
+  }
+
+  func failure(for url: URL?) -> T3TunnelFailure? {
+    url == target ? outcome?.failure : nil
+  }
+
+  func takeRetry(for url: URL, error: NSError) -> Bool {
+    guard canRetry, url == target, error.domain == NSURLErrorDomain,
+      error.code == NSURLErrorCannotConnectToHost, outcome == nil
+    else { return false }
+    canRetry = false
+    return true
+  }
+}
 
 /// Opens `/api/preview/tunnel` and `/api/preview/tunnel/mux` WebSockets with raised per-host
 /// concurrency (32 instead of iOS's default 4) and notifies as soon as the HTTP 101 upgrade

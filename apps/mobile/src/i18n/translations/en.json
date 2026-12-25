@@ -360,6 +360,7 @@
   "061db4286660c980": "This device is offline",
   "0625920ba828a476": "Load more replies",
   "06377b5d61f6e8ce": "Desktop",
+  "063f85ef14d8b7e6": "Preview draft",
   "0645eef229b535b3": "No speech was detected. Speak again and retry dictation.",
   "064952735a6b1186": "Spacer",
   "064af21492c230de": "Could not send your answer. Try again.",
@@ -414,13 +415,6 @@
   "0711643f9d3fb731": "Relay rejected an expired agent activity publish proof.",
   "071b8c1c6ac06f60": "Send a message to decline and redirect the agent",
   "07376fb60aafbb40": ["Declined · ", ["path"]],
-  "07627d52520f91af": [
-    "Nothing is listening on port ",
-    ["port"],
-    " on ",
-    ["environment"],
-    ". Start the server there, then try again."
-  ],
   "07701e39324b0099": "Match these digits on your computer before approving.",
   "0785d19a6f4077ec": "Orange",
   "078830e03f731f41": "No matching creations",
@@ -464,6 +458,7 @@
   "08155183d8929aa3": "Back",
   "08387e59694640ef": "Check your environment connections in Settings.",
   "083d5ea0ddfdc86c": "Could not read this file.",
+  "0841b01882a1b6e2": "Switch between local workspace and a new worktree",
   "08423c29da470aa7": "Send Message",
   "08450a53b35a1bec": ["Updating ", ["count"], " environments…"],
   "084c02a1fa1468b4": [
@@ -707,6 +702,7 @@
     "."
   ],
   "0c883e0c85fa0dc2": "Code",
+  "0c9405268c4a7341": "Bottega",
   "0c977be7a4dbb10b": "HTML",
   "0ca0aac1e87c7b75": "Clean",
   "0cb3ef0a31d378bd": [["count"], "h"],
@@ -842,6 +838,7 @@
   "0f1e41a02b11074e": "Remove shared API key",
   "0f2b6eaef80ed06f": [["count"], " limited"],
   "0f31682a17c49180": [["used"], "% used"],
+  "0f31d85551fc79d0": "Edit message before sending…",
   "0f383e3376d7de0b": ["Checking access on ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " on ", ["environment"]],
   "0f504cbe523e5f00": "Until it clears",
@@ -1820,6 +1817,7 @@
   "1f45af9042672b0d": "Could not read your plan.",
   "1f4cbbe2dbf718ea": "Connect an environment to see its workflow runs.",
   "1f4dc1494d57db1f": "Sign in to Bottega Connect before unlinking Bottega account.",
+  "1f6f71b5cd8be993": ["Local · ", ["branch"]],
   "1f8486f9b5a75976": "Could not save usage access",
   "1f8e6f95b0424eec": "Couldn't add to draft",
   "1f98096d0fadb260": ["by ", ["author"]],
@@ -2320,6 +2318,7 @@
   ],
   "270bc6ec122a3a2f": "Steer waiting for the agent to read it after the running command finishes",
   "271334d88b8554f9": "Server update failed.",
+  "27133e7b6b432531": "No connected environment.",
   "2722434ea4c58f16": "Failed to retry clone",
   "272eb179bb3070e5": "The photo library is unavailable right now.",
   "27322e827210ee7b": "Open unresolved discussion in the overview",
@@ -3375,6 +3374,7 @@
   "3993cda2f9c34815": "Repositories inside this project's folder are part of it as soon as they are there.",
   "39a66c878b4e7a04": "Couldn't check stack membership. Refresh before merging.",
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
+  "39aec173ddca3634": "View reply",
   "39b198b273068df8": "Linking…",
   "39b2599ab56ad7c3": "This file may be missing, unsupported, or unavailable on this environment.",
   "39c50a06a75ce971": "90d",
@@ -3571,6 +3571,7 @@
   "3be8820e21d6191e": "View terminals",
   "3c0b3799786c80b5": ["From \"", ["parent"], "\": ", ["name"]],
   "3c1a42111c032ddc": "It waits for you to resume it.",
+  "3c1b66a2c683daa3": "Send",
   "3c2bc9e956ca3e16": [
     "Last run failed: ",
     {
@@ -3685,6 +3686,7 @@
     ]
   ],
   "3e2d95a31c07d826": ["Opens the group workspace. Swipe left for ", ["actions"], "."],
+  "3e38a1728bc3bed7": "Reasoning",
   "3e3a40cbf9002768": "Could not clone",
   "3e4009e52983e6cb": ["Copy ", ["command"]],
   "3e40d8b828e2990d": ["Make sure Bottega is running on ", ["host"], "."],
@@ -3761,6 +3763,7 @@
   "3f4816ce10ab1b3d": "iOS Simulator screen",
   "3f4c4394275ba960": ["Waiting for ", ["step"]],
   "3f4ff0cbfbaa6f2b": "Resume goal",
+  "3f53742368378c5e": "Current model",
   "3f60320bf9dc8087": "Delete",
   "3f7a4f552eb9ee75": "Connected",
   "3f83762ec350f84b": ["Bottega on ", ["host"], " did not receive this device's sign-in"],
@@ -4314,6 +4317,7 @@
   "49413c094f376c9d": "This environment could not report usage.",
   "49456d0b531c962d": "Turn remote control on at that computer to use it from here.",
   "4959f93cc44b0b17": "Windows-style paths are only supported on Windows environments.",
+  "496074c30ad0194a": "Confirm and send",
   "4969a1bfcb993ff3": "Use it from this phone",
   "496bff2884345755": [
     [
@@ -5133,6 +5137,7 @@
   "58e26374ba52ebca": [["provider"], " config folder"],
   "58eb132e69179c66": "Reconnect the environment to load the review.",
   "58eb9bf9b32663c0": "Create subfolders, designs, decks, or Base tables directly inside this project.",
+  "58eda1ca2b8deb24": "Could not execute action.",
   "58f82f7100dc158f": ["You stopped after ", ["duration"]],
   "5906e2d9c2a37c35": ["'", ["name"], "' exceeds the ", ["size"], " attachment limit."],
   "5910fee0e62286fd": "This task previously ran more than once per minute. Saving requires an interval of at least 1 minute.",
@@ -5272,6 +5277,7 @@
   "5b5ace0d962333ba": "Inspecting cached data…",
   "5b5b588ee3da3387": "Cancel custom snooze",
   "5b5ed7a7a3fd3c62": "Goal set",
+  "5b5feb505186478b": "Model and reasoning effort",
   "5b60debdda719afc": "Not answering right now.",
   "5b6419104919e4c6": "Theme files need a name (48 characters or fewer).",
   "5b7a10450b9b39b8": "No results",
@@ -5453,6 +5459,7 @@
   "5f20ea4e1d582557": "Install CLI on your computer",
   "5f26a635669705d3": "Bottega tools",
   "5f26aef235acd5f7": "light mode",
+  "5f3517413a3bb854": "New thread title…",
   "5f452876d6f22e93": "Could not create relay token DPoP proof.",
   "5f4b5c713e83e97f": "Running terminals",
   "5f57f3ac58f21b31": "Mode",
@@ -6091,6 +6098,7 @@
   "6a83bbe00d8ace94": ["'", ["name"], "' was skipped because this server does not support files."],
   "6a89b55580e58502": "Search environments",
   "6a8a218eb3d45efb": "The local file is unavailable. Attach it again.",
+  "6a8eb002d70c2a5f": "Default model",
   "6aa38c9ff03e2b8f": [
     [
       "count",
@@ -6826,6 +6834,11 @@
   "75e52cedfdbdcedd": "Failed to parse patch. Showing raw patch.",
   "75e822908134c8ee": "Open details",
   "76039f6be23b0a56": "Quote",
+  "76047432b30ee367": [
+    "Target thread permissions changed to ",
+    ["mode"],
+    ". Review and confirm again before sending."
+  ],
   "7612080b5f5f187c": "Could not open attachment",
   "761dcc4ab9495a43": "Disk I/O waits",
   "7622fc5f36567f48": "Ask a side question in a new side chat",
@@ -7062,6 +7075,7 @@
   ],
   "7994d267536a0f7b": "Indigo",
   "7998b80e7bd5c098": [["host"], " sent a server configuration update this client could not read."],
+  "79b0864aa8274031": "Run",
   "79b7c6cb7b5ba6e9": "3 Options",
   "79b89bde5872dc29": "Sign in to Bottega Connect before adding or rejecting a machine.",
   "79be67c8885af022": "Reconnect",
@@ -7263,6 +7277,7 @@
   "7bb6892b74ef851f": "Could not turn off remote control for this computer:",
   "7bbe0419bcc804fa": "Could not rename thread",
   "7bd4bc60d5154717": "Loading changes",
+  "7bf35980c3e7d115": "This action was suggested in an earlier briefing.",
   "7bfe6d72241ff293": "Filters",
   "7c0f0a7a9d297cfa": "Refresh repository status",
   "7c15527455d1ff2d": [
@@ -7629,6 +7644,7 @@
   "831c6136a8c83755": "Time uses the environment's time zone, which may differ from your phone's.",
   "83297c79d5753217": "This environment is not connected.",
   "8331636ba4228be0": [["agent"], " (shared)"],
+  "83415d81aad5dbb9": "Creating…",
   "8354df41546ca2a0": [
     [
       "term",
@@ -7862,6 +7878,7 @@
   "867c4eca1aa35e9d": "Changes",
   "867fcf71df86d4e0": ["Connecting to ", ["environment"]],
   "86a8b19a5f0fe2f5": ["Attempt ", ["progress"]],
+  "86ae5caa593f405f": "Project moving",
   "86b7869000313bf8": [
     "No unresolved reviews · ",
     [
@@ -8748,6 +8765,7 @@
   "92482884b20a2264": "Cancel thread settings",
   "925784e5630d12ab": "This app is not connected to it",
   "926484cbb3c88023": "This issue is outside every project's own scope, so it is read-only here.",
+  "92847123afd84c75": "Preview & send",
   "928d3424675dfce4": [
     {
       "t": "Text",
@@ -8785,6 +8803,7 @@
   "932d6aea729f42bd": "Plans are not turned on yet.",
   "93518930036bf744": "Thread forked",
   "9356ebdd147d1485": "Rotate URL?",
+  "93578cfe5d20a3bc": "Send to",
   "93588122692ad0be": "Opening thread…",
   "935cb589bd5676b6": "Approved before the latest commit",
   "936d9a0e60f04dcf": [
@@ -9410,6 +9429,7 @@
     ]
   ],
   "9a70fa00bc48d579": "The original thread is archived. Start a new thread or reopen the original thread to continue editing.",
+  "9a726dafca1759f6": "Reply",
   "9a72bddd0bfab649": "Totals",
   "9a7af577fc282616": "Generate the complete name with no added prefix or suffix.",
   "9a835a956650e76e": "Worktree branch naming",
@@ -9868,6 +9888,7 @@
       }
     ]
   ],
+  "a132ea5e51a516dc": "Send to thread",
   "a135458db20815f8": "Local model",
   "a13e24621d73dee1": [
     "This device's sign-in to ",
@@ -10014,6 +10035,7 @@
   "a33449919483e344": "Loading more pull requests",
   "a338ec1b5745c745": [["count"], "s"],
   "a341e665c0919cf8": [["step"], " is working"],
+  "a353748659f1663d": "Create thread and send",
   "a35685d9ad9de747": "Loading linked cloud environments.",
   "a359bc4328ef13ba": ["Listed in the workspace file · ", ["path"]],
   "a36c546f930bd744": "Start from an example",
@@ -10216,6 +10238,7 @@
   "a76a071c564dd82b": "Merged",
   "a7723be8b02333ac": "No preview for this file",
   "a7795d3f8e482c38": ["Un-settle ", ["title"]],
+  "a780c1b51c861343": ["Permissions: ", ["mode"]],
   "a788b88c997a29aa": "Git unavailable",
   "a78c8455ab1af621": "Failed to submit approval decision.",
   "a793f341a24b2f28": "Cached data remains available. The terminal will load when your connection returns.",
@@ -11177,6 +11200,7 @@
     ]
   ],
   "b83356407a5257ca": ["Removed \"", ["name"], "\". Contents safely moved to ", ["target"], "."],
+  "b8373e73100736e0": "Earlier briefing",
   "b8434f1fce7a0d70": "Unresolve",
   "b85b2b5b53c9a874": "Another environment answered",
   "b85f92fbcebef3f9": "Scanning providers…",
@@ -11253,6 +11277,7 @@
     ]
   ],
   "b9ae8ebd3b9b0fa2": "Audio stays on this device and is transcribed here.",
+  "b9c19444783017e5": "Action message",
   "b9c4c7d3dfe7987e": "Client registration",
   "b9c75a1af7e185ed": "Extra",
   "b9cf50b7e7b1bc54": "Copying context…",
@@ -11273,6 +11298,7 @@
     ["product"],
     ". Notifications will start once registration succeeds."
   ],
+  "ba8d5d38bac36bdf": "Sent",
   "ba8e8fdf3b1af88d": [["label"], ": ", ["description"], " This cannot be undone."],
   "ba8ee110f0416097": [
     [
@@ -11298,6 +11324,7 @@
   "bb1921b7d8586a4d": [["project"], " · Offline"],
   "bb2de4c542ba09b3": "This thread was deleted or is no longer available.",
   "bb39394924cd6ba0": "Couldn't load work. Tap to retry.",
+  "bb3c6dfd5990a364": "Project moved",
   "bb45f1f3e73b1a88": "Mixed",
   "bb48cde32e9806cb": "Close inspector",
   "bb53479ab88146fa": "Could not change the viewport",
@@ -11579,6 +11606,7 @@
   "bfa67bf6b0dd1bdf": "Switching branch...",
   "bfaab8aec0d2ab23": "Could not update quote",
   "bfafbe8a8ebfd36d": ["Copy base branch ", ["branch"]],
+  "bfb1516b9bde3c04": ["Worktree · ", ["branch"]],
   "bfb41b8d99a6f69d": "Unlinked pull requests",
   "bfb70041503745f6": ["Filter ", ["number"], " needs a path under body, headers or query."],
   "bfb9a8421ee70d25": ["Choose environment, ", ["label"], ", Connected"],
@@ -11598,6 +11626,7 @@
   "c0099ed3c14dc372": "Another computer on this account turned remote control on first.",
   "c00fece8b9e39d92": "Loading earlier activity…",
   "c014d27805c34e8e": ["assigned ", ["person"]],
+  "c01ab1d4ea65a399": "Draft only",
   "c04f14e1b85eb47f": [
     [
       "count",
@@ -12286,6 +12315,7 @@
   "cc219dda86f357ab": "Resume interrupted threads after an update or restart.",
   "cc274ca68179cb42": "Agent browser access",
   "cc40fa7b1a0a2f5b": "Save this key privately?",
+  "cc420335d4578fab": "The original thread is archived or unavailable. Confirm to start a new thread in the same project.",
   "cc499174112e9433": "Failing",
   "cc49f30722bb861a": "Voice transcription does not support any of your languages.",
   "cc4f9fbfd2386384": [
@@ -13184,6 +13214,7 @@
   "d9c969ed5c516772": "Other wired",
   "d9d985895fec59a3": "Your Claude settings turn auto mode off.",
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
+  "d9e1765307098ba6": "Started",
   "d9f2653c30769c69": "Create a task to start a new coding session.",
   "d9f6965d342cec70": "App version",
   "d9fb5f81e4193e31": "Not sent",
@@ -13802,6 +13833,7 @@
   "e2428d6c91729176": ["Open full-screen preview of ", ["name"]],
   "e24e37b097fc521a": ["Open in ", ["editor"]],
   "e24e7413a7f190ff": "Voice input uses the first connected microphone in this list. A wired or Bluetooth microphone is added by name the first time you dictate with it connected; until then it falls under Other. Swipe left on a named microphone to forget it. Android may still use a different microphone if the preferred one can’t be routed.",
+  "e24fb63f0a9102eb": "New thread title",
   "e25a7a45eabb4287": "Custom color",
   "e2609c7786505d7f": "Failed to request notification permissions.",
   "e2688849f060f4c9": [
@@ -14029,6 +14061,7 @@
   "e697bbad1db9f49c": [["count"], " ready"],
   "e69cef7d18483f7d": "Custom font size",
   "e6a12b29a5c2e085": "Search packages",
+  "e6a303e4c6bade09": "View thread",
   "e6b6d7c2d3ae4edf": ["Checks, ", ["summary"]],
   "e6ba1e177afbaf94": "It expired or was answered elsewhere.",
   "e6bbd3172ca966b4": "System",
@@ -14221,6 +14254,7 @@
   "e97081b544864b59": "Commit",
   "e97a2d246812a23c": "Image unavailable",
   "e97d4e7821636f8b": "Saved. Type to replace it.",
+  "e99415bce01b1962": "Created",
   "e99e4f88c2647948": "Send or dismiss pending guest messages in the thread before creating a new link.",
   "e9a32d3bc6c4b17d": "Under pace",
   "e9ad5923798dfaa4": "Hide file navigator",
@@ -15425,6 +15459,7 @@
   ],
   "fe999572b8ed6fe7": "This sketch is too large to attach.",
   "feb51d2aa0bc4416": "New project",
+  "feb5e9101eaf532a": "Original thread archived",
   "feb74aaaa671c005": "That snooze time has passed. Choose another time.",
   "febd60fc49e52e52": [["host"], " tunnel"],
   "fec209115d4b4c5c": "Oldest first",

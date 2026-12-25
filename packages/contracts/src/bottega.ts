@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, and Bottega project move contracts.
- * [OUTPUT]: Snooze letters, shared message image stack settings and host contracts for Apps, project data, project move, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, the remote control state of a computer, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
+ * [INPUT]: Effect Schema, shared identifiers and schemas, the Open Artifact type catalog, Bottega project move contracts, and Bottega in-place action card contracts.
+ * [OUTPUT]: Snooze letters, shared message image stack settings and host contracts for Apps, project data, project move, in-place action cards, artifacts, Space folders, composer stashes, link previews, commands, context, the remote control turn-on result, the remote control state of a computer, and the relay wire shapes of the remote control reservation, of the remote control swap and of billing.
  * [POS]: Bottega contracts shared by the host, agents, and clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -43,6 +43,7 @@ import { ProviderInstanceId } from "./providerInstance.ts";
 export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactTypes.ts";
 export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
 export * from "./bottegaProjectMove.ts";
+export * from "./bottegaActionCards.ts";
 export * from "./projectFilePath.ts";
 
 export const MAX_SNOOZE_NOTE_LENGTH = 2000;

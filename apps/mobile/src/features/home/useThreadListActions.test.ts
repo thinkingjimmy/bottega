@@ -57,6 +57,8 @@ vi.mock("expo-haptics", () => ({
   impactAsync: async () => {},
   ImpactFeedbackStyle: { Light: "light" },
 }));
+// bottega: Group actions also import the native ID generator used to create groups.
+vi.mock("expo-crypto", () => ({ randomUUID: vi.fn() }));
 vi.mock("../../components/ui/Dialog", () => ({
   alert: (title: string, _message: string, buttons?: { text: string; onPress?: () => void }[]) =>
     state.alerts.push({ title, buttons }),

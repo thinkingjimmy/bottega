@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Pure multiColumnMotion.logic planners, track parsers, rem metric resolvers, and duration resolvers.
- * [OUTPUT]: Unit test coverage for 1->2 shrink, X->1 expand with full-width shelf track preservation, middle-column insert/remove, minimized vs closed ghosts, rem scaling, and no-op guards.
+ * [OUTPUT]: Checks anchored column changes, full-width shelves, exit geometry, rem scaling and motion guards.
  * [POS]: Unit tests beside apps/web/src/bottega/panel/multiColumnMotion.logic.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -44,6 +44,7 @@ function makeSnapshot(
     containerWidthPx,
     containerHeightPx: overrides.containerHeightPx ?? 900,
     columnIds: overrides.columnIds,
+    columnOffsetPx: overrides.columnOffsetPx ?? 0,
     columnWidthsPx: overrides.columnWidthsPx ?? computed.columnWidthsPx,
     gutterWidthsPx: overrides.gutterWidthsPx ?? computed.gutterWidthsPx,
   };
@@ -107,8 +108,8 @@ describe("multiColumnMotion.logic", () => {
     const plan = planMultiColumnLayoutTransition(prev, next, new Set());
 
     expect(plan).toEqual({
-      fromGridTemplateColumns: "1200px 0px 0px",
-      toGridTemplateColumns: "597px 6px 597px",
+      fromGridTemplateColumns: "0px 1200px 0px 0px 0px",
+      toGridTemplateColumns: "0px 597px 6px 597px 0px",
       fromGridTemplateRows: "0px minmax(0, 1fr)",
       toGridTemplateRows: "44px minmax(0, 1fr)",
       fromPaddingTop: "4px",
@@ -132,8 +133,8 @@ describe("multiColumnMotion.logic", () => {
     const plan = planMultiColumnLayoutTransition(prev, next, new Set());
 
     expect(plan).toEqual({
-      fromGridTemplateColumns: "396px 804px",
-      toGridTemplateColumns: "1200px 0px",
+      fromGridTemplateColumns: "0px 396px 804px",
+      toGridTemplateColumns: "0px 1200px 0px",
       fromGridTemplateRows: "44px minmax(0, 1fr)",
       toGridTemplateRows: "0px minmax(0, 1fr)",
       fromPaddingTop: "0px",
@@ -158,8 +159,8 @@ describe("multiColumnMotion.logic", () => {
     const minimizeLast = planMultiColumnLayoutTransition(prev, next, new Set(["card-a"]));
 
     expect(minimizeLast).toEqual({
-      fromGridTemplateColumns: "776.1px 423.9px",
-      toGridTemplateColumns: "1200px 0px",
+      fromGridTemplateColumns: "0px 776.1px 423.9px",
+      toGridTemplateColumns: "0px 1200px 0px",
       fromGridTemplateRows: "44px minmax(0, 1fr)",
       toGridTemplateRows: "44px minmax(0, 1fr)",
       fromPaddingTop: "0px",
@@ -177,8 +178,25 @@ describe("multiColumnMotion.logic", () => {
       makeSnapshot({ columnIds: ["chat", "card-a"] }),
       new Set(),
     );
-    expect(removeRightmost?.fromGridTemplateColumns).toBe("396px 6px 396px 402px");
-    expect(removeRightmost?.toGridTemplateColumns).toBe("597px 6px 597px 0px");
+    expect(removeRightmost?.fromGridTemplateColumns).toBe("0px 396px 6px 396px 402px");
+    expect(removeRightmost?.toGridTemplateColumns).toBe("0px 597px 6px 597px 0px");
+  });
+
+  it("keeps the right thread at its current position when the left thread leaves", () => {
+    const plan = planMultiColumnLayoutTransition(
+      makeSnapshot({ columnIds: ["left", "right"], fractions: [0.35, 0.65] }),
+      makeSnapshot({ columnIds: ["right"] }),
+      new Set(),
+    );
+    expect(plan?.fromGridTemplateColumns).toBe("423.9px 776.1px 0px");
+    expect(plan?.toGridTemplateColumns).toBe("0px 1200px 0px");
+
+    const resumed = planMultiColumnLayoutTransition(
+      makeSnapshot({ columnIds: ["right"], columnOffsetPx: 150, columnWidthsPx: { right: 1050 } }),
+      makeSnapshot({ columnIds: ["left", "right"] }),
+      new Set(),
+    );
+    expect(resumed?.fromGridTemplateColumns).toBe("150px 0px 0px 1050px 0px");
   });
 
   it("keeps surviving columns anchored when removing or inserting a middle card", () => {
@@ -188,8 +206,8 @@ describe("multiColumnMotion.logic", () => {
       makeSnapshot({ columnIds: ["chat", "card-b"] }),
       new Set(["card-a"]),
     );
-    expect(removeMiddle?.fromGridTemplateColumns).toBe("396px 408px 396px");
-    expect(removeMiddle?.toGridTemplateColumns).toBe("597px 6px 597px");
+    expect(removeMiddle?.fromGridTemplateColumns).toBe("0px 396px 408px 396px 0px");
+    expect(removeMiddle?.toGridTemplateColumns).toBe("0px 597px 6px 597px 0px");
     expect(removeMiddle?.exitingGhosts).toEqual([
       { id: "card-a", leftPx: 402, topPx: 44, widthPx: 396, heightPx: 852, kind: "minimize" },
     ]);
@@ -200,8 +218,8 @@ describe("multiColumnMotion.logic", () => {
       makeSnapshot({ columnIds: ["chat", "card-a", "card-b"] }),
       new Set(),
     );
-    expect(insertMiddle?.fromGridTemplateColumns).toBe("597px 3px 0px 3px 597px");
-    expect(insertMiddle?.toGridTemplateColumns).toBe("396px 6px 396px 6px 396px");
+    expect(insertMiddle?.fromGridTemplateColumns).toBe("0px 597px 3px 0px 3px 597px 0px");
+    expect(insertMiddle?.toGridTemplateColumns).toBe("0px 396px 6px 396px 6px 396px 0px");
     expect(insertMiddle?.enteringCardIds).toEqual(["card-a"]);
   });
 

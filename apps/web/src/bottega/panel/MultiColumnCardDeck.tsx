@@ -1,21 +1,11 @@
 /**
- * [INPUT]: Mounted MultiColumnCards (visible + hidden retained Apps + maximized-hidden cards), responsive sheet state, active and focused card IDs, preview metadata, and card lifecycle callbacks.
+ * [INPUT]: Mounted and minimizing cards, responsive sheet state, focused card IDs, column drag handles, preview metadata and card lifecycle callbacks.
  * [OUTPUT]: MultiColumnCardDeck rendering resizable draggable rounded cards (with merged single-row header chrome for Base/Open Artifact, silent multi-column focus title/action reveal) on desktop widths and a single-panel overlay sheet on narrow widths under one stable DOM host so App iframes never reload across breakpoints.
  * [POS]: Hosts tool cards and the responsive narrow-screen sheet beside a conversation when Labs Multi-column workspace layout is selected.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  closestCenter,
-  DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
-import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { useDraggable } from "@dnd-kit/core";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
 import {
@@ -39,6 +29,7 @@ import {
   useEffect,
   useEffectEvent,
   useState,
+  type ComponentProps,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
@@ -70,11 +61,8 @@ import { textDirection } from "~/textDirection";
 
 import { MultiColumnAddMenu, type MultiColumnAddMenuProps } from "./MultiColumnAddMenu";
 import { MULTI_COLUMN_CARD_SUBHEADER_CLASS } from "./insetPanelFrame";
-import {
-  reorderMultiColumnSurfaces,
-  type MultiColumnCard,
-  type MultiColumnMountedCard,
-} from "./multiColumnDeck.logic";
+import { SHELF_FLIGHT_CLASS, SHELF_FLIGHT_ID } from "./multiColumnShelfMotion";
+import { type MultiColumnCard, type MultiColumnMountedCard } from "./multiColumnDeck.logic";
 import { multiColumnCardGridColumn } from "./multiColumnResize.logic";
 import {
   resolveCardDisplay,
@@ -83,7 +71,6 @@ import {
   useCardThreadShell,
 } from "./multiColumnSurfaceMeta";
 
-const DRAG_MODIFIERS = [restrictToHorizontalAxis];
 const MERGED_BASE_HEADER_INSETS: BaseHeaderInsets = { left: 36, right: 68, height: 40 };
 const MERGED_ARTIFACT_HEADER_INSETS: MultiColumnArtifactHeaderInsets = {
   insetLeft: 30,
@@ -155,7 +142,24 @@ function MultiColumnCompactSheetTab(props: {
   );
 }
 
+// Keep the original surface through the flight. A hidden artifact stops streaming but
+// keeps its painted canvas for the return trip. Never load a preview just for the shelf.
+function MultiColumnCardSlot({
+  minimized,
+  ...props
+}: Omit<ComponentProps<typeof MultiColumnCardFrame>, "onLanded"> & { minimized: boolean }) {
+  const visibility = props.hidden || props.hiddenByMaximize ? "hidden" : "visible";
+  const [phase, setPhase] = useState<"hidden" | "visible" | "minimized">(visibility);
+  const leaving = minimized && phase === "visible" && !props.hiddenByMaximize;
+  const landed = minimized && phase === "minimized";
+  if (!leaving && !landed && phase !== visibility) setPhase(visibility);
+  const retain = props.card.category === "app" || (landed && props.card.category === "artifact");
+  if (minimized && !leaving && !retain) return null;
+  return <MultiColumnCardFrame {...props} onLanded={leaving ? setPhase : undefined} />;
+}
+
 function MultiColumnCardFrame(props: {
+  readonly onLanded?: ((phase: "minimized") => void) | undefined;
   readonly threadRef: ScopedThreadRef;
   readonly card: MultiColumnCard;
   readonly hidden: boolean;
@@ -230,17 +234,36 @@ function MultiColumnCardFrame(props: {
   const [titleActionTarget, setTitleActionTarget] = useState<HTMLDivElement | null>(null);
   const fullTitle = `${display.typeLabel} / ${display.title}`;
   const parentHiddenThread = use(HiddenThreadContext);
-  const effectivelyHidden = props.hidden || props.hiddenByMaximize;
+  const leaving = !!props.onLanded;
+  const effectivelyHidden = (props.hidden && !leaving) || props.hiddenByMaximize;
   const canDismissCard = !props.groupMode || props.totalVisibleColumns > 1;
   const canToggleMaximize =
     !props.compactSheet &&
     props.onToggleMaximize !== undefined &&
     (props.isMaximized || props.totalVisibleColumns >= 2);
 
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, node } = useDraggable({
     id: props.card.id,
-    disabled: effectivelyHidden || props.compactSheet || props.isMaximized,
+    disabled: leaving || effectivelyHidden || props.compactSheet || props.isMaximized,
   });
+
+  // The parent canvas starts the animation in its layout effect.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- deactivate the surface when its Web Animation ends or is cancelled
+  useEffect(() => {
+    const finish = props.onLanded;
+    if (!finish) return;
+    const flight = node.current
+      ?.getAnimations()
+      .find((animation) => animation.id === SHELF_FLIGHT_ID);
+    let active = true;
+    const release = () => {
+      if (active) finish("minimized");
+    };
+    void Promise.resolve(flight?.finished).then(release, release);
+    return () => {
+      active = false;
+    };
+  }, [node, props.onLanded]);
 
   const activePanelArea =
     props.active && !effectivelyHidden ? workspaceAreaProps("panel", 4, fullTitle) : null;
@@ -295,13 +318,11 @@ function MultiColumnCardFrame(props: {
       return;
     }
     const measure = () => {
-      const headerRect = mergedHeaderEl.getBoundingClientRect();
-      const leftRect = mergedLeftEl.getBoundingClientRect();
-      const rightRect = mergedRightEl.getBoundingClientRect();
-      if (headerRect.height <= 0 || headerRect.width <= 0) return;
-      const height = Math.round(headerRect.height);
-      const left = Math.max(0, Math.ceil(leftRect.right - headerRect.left));
-      const right = Math.max(0, Math.ceil(headerRect.right - rightRect.left));
+      // The absolute header positions both controls. Shelf transforms must not shrink the insets.
+      const { offsetWidth: width, offsetHeight: height } = mergedHeaderEl;
+      if (!height || !width) return;
+      const left = mergedLeftEl.offsetLeft + mergedLeftEl.offsetWidth;
+      const right = width - mergedRightEl.offsetLeft;
       setMeasuredHeader((previous) =>
         previous && previous.left === left && previous.right === right && previous.height === height
           ? previous
@@ -446,12 +467,16 @@ function MultiColumnCardFrame(props: {
   return (
     <section
       ref={setNodeRef}
-      hidden={effectivelyHidden}
-      data-multi-column-card={effectivelyHidden ? undefined : props.card.id}
+      hidden={effectivelyHidden || leaving}
+      inert={leaving}
+      data-shelf-column={props.card.id}
+      data-multi-column-card={effectivelyHidden || leaving ? undefined : props.card.id}
       data-multi-column-card-maximized={
         !effectivelyHidden && props.isMaximized ? "true" : undefined
       }
-      data-multi-column-retained-app={props.hidden && !props.parked ? props.card.id : undefined}
+      data-multi-column-retained-app={
+        props.hidden && !props.parked && props.card.category === "app" ? props.card.id : undefined
+      }
       data-multi-column-parked-app={props.parked ? props.card.id : undefined}
       data-multi-column-maximized-hidden={
         props.hiddenByMaximize && !props.hidden ? props.card.id : undefined
@@ -479,8 +504,6 @@ function MultiColumnCardFrame(props: {
                 props.visualOrder !== undefined
                   ? multiColumnCardGridColumn(props.visualOrder)
                   : undefined,
-              transform: CSS.Translate.toString(transform),
-              transition,
             }
       }
       onPointerDownCapture={() => {
@@ -497,8 +520,9 @@ function MultiColumnCardFrame(props: {
             : cn(
                 "group/mc-card flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background surface-grain transition-[border-color,box-shadow] duration-150",
                 MULTI_COLUMN_CARD_SUBHEADER_CLASS,
+                SHELF_FLIGHT_CLASS,
                 props.focused ? "border-border shadow-sm/10" : "border-border/80 shadow-sm/5",
-                isDragging && "z-40 opacity-90 shadow-md",
+                "data-column-drag:pointer-events-none data-column-drag:z-[100] data-column-drag:self-start data-column-drag:shadow-xl! data-column-drag:transition-none!",
               )
       }
     >
@@ -732,16 +756,15 @@ function MultiColumnCardFrame(props: {
 
 export function MultiColumnCardDeck(props: {
   readonly threadRef: ScopedThreadRef;
-  readonly surfaces: ReadonlyArray<RightPanelSurface>;
   readonly allCards: ReadonlyArray<MultiColumnCard>;
   readonly visibleCards: ReadonlyArray<MultiColumnCard>;
+  readonly minimizedCards: ReadonlyArray<MultiColumnCard>;
   readonly mountedCards: ReadonlyArray<MultiColumnMountedCard>;
   readonly activeCardId: string | null;
   readonly focusedColumnId?: string | null | undefined;
   readonly shelfActive: boolean;
   readonly compactSheet: boolean;
   readonly sheetOpen: boolean;
-  readonly externalDndContext?: boolean | undefined;
   readonly visualOrderById?: ReadonlyMap<string, number> | undefined;
   readonly totalVisibleColumns?: number | undefined;
   readonly groupMode?: boolean | undefined;
@@ -759,7 +782,6 @@ export function MultiColumnCardDeck(props: {
   readonly onMinimizeCard: (card: MultiColumnCard) => void;
   readonly onCloseCard: (card: MultiColumnCard) => void;
   readonly onToggleMaximizeCard?: ((cardId: string) => void) | undefined;
-  readonly onReorderSurfaces: (orderedSurfaceIds: readonly string[]) => void;
   readonly renderSurface: (input: {
     readonly card: MultiColumnCard;
     readonly active: boolean;
@@ -771,12 +793,6 @@ export function MultiColumnCardDeck(props: {
 }) {
   const gt = useGT();
   const view = useOwnerWindow();
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 6 },
-    }),
-  );
-
   // Route desktop Electron <webview> guest pointer/focus events (hosted outside the card DOM)
   // back to the owning preview card so forwarded find, zoom, and address-bar actions follow focus.
   const handleGuestInteraction = useEffectEvent((event: Event) => {
@@ -832,7 +848,12 @@ export function MultiColumnCardDeck(props: {
     };
   }, [sheetDismissActive, view]);
 
-  if (props.mountedCards.length === 0 && !(props.compactSheet && props.sheetOpen)) return null;
+  if (
+    props.mountedCards.length === 0 &&
+    props.minimizedCards.length === 0 &&
+    !(props.compactSheet && props.sheetOpen)
+  )
+    return null;
 
   const visibleCardIds = props.visibleCards.map((card) => card.id);
   const totalVisibleColumns = props.totalVisibleColumns ?? 1 + props.visibleCards.length;
@@ -844,22 +865,15 @@ export function MultiColumnCardDeck(props: {
   const groupMode = props.groupMode === true && !props.compactSheet;
   // Keep mounted card DOM order fixed by card ID and apply visual order with CSS so
   // reordering, minimizing, maximizing, or crossing the narrow-sheet breakpoint never moves an App iframe in the DOM.
-  const stableMountedCards = [...props.mountedCards].toSorted((left, right) =>
+  const minimizedIds = new Set(props.minimizedCards.map((card) => card.id));
+  const stableMountedCards: MultiColumnMountedCard[] = [...props.mountedCards];
+  for (const card of props.minimizedCards) {
+    if (card.category !== "app") stableMountedCards.push({ card, hidden: true });
+  }
+  stableMountedCards.sort((left, right) =>
     left.card.id < right.card.id ? -1 : left.card.id > right.card.id ? 1 : 0,
   );
   const layoutVersion = `${props.compactSheet ? "sheet" : props.shelfActive ? "shelf" : "plain"}:${maximizedColumnId ?? ""}:${visibleCardIds.join(",")}:${props.layoutRevision ?? 0}`;
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const overId = event.over?.id;
-    if (typeof overId !== "string" || typeof event.active.id !== "string") return;
-    const orderedIds = reorderMultiColumnSurfaces(
-      props.surfaces,
-      props.visibleCards,
-      event.active.id,
-      overId,
-    );
-    if (orderedIds) props.onReorderSurfaces(orderedIds);
-  };
 
   const deckCards = (
     <div
@@ -876,8 +890,9 @@ export function MultiColumnCardDeck(props: {
             ? undefined
             : visualOrderById.get(card.id);
         return (
-          <MultiColumnCardFrame
+          <MultiColumnCardSlot
             key={card.id}
+            minimized={minimizedIds.has(card.id)}
             threadRef={mountedThreadRef ?? props.threadRef}
             card={card}
             hidden={hidden}
@@ -971,20 +986,7 @@ export function MultiColumnCardDeck(props: {
         </div>
       ) : null}
 
-      {props.externalDndContext ? (
-        deckCards
-      ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          modifiers={DRAG_MODIFIERS}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext items={visibleCardIds} strategy={horizontalListSortingStrategy}>
-            {deckCards}
-          </SortableContext>
-        </DndContext>
-      )}
+      {deckCards}
 
       {props.compactSheet && props.sheetOpen && props.visibleCards.length === 0 ? (
         <div

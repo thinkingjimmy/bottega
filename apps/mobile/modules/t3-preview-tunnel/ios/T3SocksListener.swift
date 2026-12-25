@@ -8,18 +8,18 @@ final class T3SocksListener {
   typealias AccessRequest = (@escaping (String?) -> Void) -> Void
 
   private let queue = DispatchQueue(label: "com.t3tools.preview-tunnel")
-  // bottega: Synchronize connection map, failure outcome, and verified ports across per-connection queues.
+  // bottega: Synchronize the connection map across per-connection queues.
   private let stateLock = NSLock()
   private let environmentId: String
   private let muxClient: BottegaTunnelMuxClient?
   private let assetCache: BottegaTunnelAssetCache?
   private let requestAccess: AccessRequest
   private var listener: NWListener?
+  // bottega: NWListener.cancel() returns before the port is available again.
+  private var listenerClosed: DispatchGroup?
   private var connections: [ObjectIdentifier: T3SocksConnection] = [:]
-  private var failure: T3TunnelFailure?
-
-  /// Why the latest tunnel failed, or nil once one opened. The page's error alone can't tell.
-  var lastFailure: T3TunnelFailure? { stateLock.withLock { failure } }
+  // bottega: Track the latest result independently for each preview port.
+  let outcomes = BottegaTunnelOutcomes()
 
   // bottega: Accept optional environment context, persistent mux client, and disk asset cache.
   init(
@@ -49,11 +49,19 @@ final class T3SocksListener {
       host: "127.0.0.1", port: port.flatMap(NWEndpoint.Port.init(rawValue:)) ?? .any
     )
     guard let listener = try? NWListener(using: parameters) else { return onFailed() }
+    // bottega: Replace only the accepting socket. Other tabs keep their active streams.
+    let previous = self.listener
+    let previousClosed = listenerClosed
+    let closed = DispatchGroup()
+    closed.enter()
+    listenerClosed = closed
     self.listener = listener
     listener.stateUpdateHandler = { [weak listener] state in
       switch state {
       case .ready: if let port = listener?.port?.rawValue { onReady(port) }
       case .failed: onFailed()
+      // bottega: Start the replacement after Network releases the old binding.
+      case .cancelled: closed.leave()
       default: break
       }
     }
@@ -69,9 +77,8 @@ final class T3SocksListener {
         muxClient: muxClient,
         assetCache: assetCache,
         requestAccess: requestAccess,
-        onOutcome: { [weak self] failure in
-          self?.stateLock.withLock { self?.failure = failure }
-        },
+        // bottega: Record the destination even when a different preview is active.
+        onOutcome: outcomes.record,
         onClose: { [weak self] socks in
           self?.stateLock.withLock { _ = self?.connections.removeValue(forKey: ObjectIdentifier(socks)) }
         }
@@ -79,7 +86,13 @@ final class T3SocksListener {
       stateLock.withLock { self.connections[ObjectIdentifier(socks)] = socks }
       socks.start()
     }
-    listener.start(queue: queue)
+    // bottega: WebKit keeps the same proxy port throughout the environment's lifetime.
+    if let previous, let previousClosed {
+      previousClosed.notify(queue: queue) { [queue] in listener.start(queue: queue) }
+      previous.cancel()
+    } else {
+      listener.start(queue: queue)
+    }
   }
 
   func stop() {
@@ -167,7 +180,8 @@ private final class T3SocksConnection {
   private let muxClient: BottegaTunnelMuxClient?
   private let assetCache: BottegaTunnelAssetCache?
   private let requestAccess: T3SocksListener.AccessRequest
-  private let onOutcome: (T3TunnelFailure?) -> Void
+  // bottega: Keep the SOCKS destination with its outcome.
+  private let onOutcome: (BottegaTunnelOutcome) -> Void
   private let onClose: (T3SocksConnection) -> Void
   private var received: [UInt8] = []
   private var greeted = false
@@ -185,7 +199,8 @@ private final class T3SocksConnection {
     muxClient: BottegaTunnelMuxClient?,
     assetCache: BottegaTunnelAssetCache?,
     requestAccess: @escaping T3SocksListener.AccessRequest,
-    onOutcome: @escaping (T3TunnelFailure?) -> Void,
+    // bottega: Scope failures by destination port.
+    onOutcome: @escaping (BottegaTunnelOutcome) -> Void,
     onClose: @escaping (T3SocksConnection) -> Void
   ) {
     self.connection = connection
@@ -272,7 +287,10 @@ private final class T3SocksConnection {
             muxClient: muxClient,
             assetCache: assetCache,
             requestAccess: requestAccess,
-            onOutcome: onOutcome,
+            // bottega: Carry the port through both mux and legacy transports.
+            onOutcome: { [onOutcome] failure in
+              onOutcome(BottegaTunnelOutcome(port: port, failure: failure))
+            },
             onClose: { [weak self] in self?.close() }
           )
           bottegaStream = stream
@@ -290,8 +308,12 @@ private final class T3SocksConnection {
 
   private func openTunnel(base: String?, port: UInt16) {
     guard !closed else { return }
+    // bottega: Keep the non-mux listener's outcomes scoped to the same port.
+    let report = { [onOutcome] (failure: T3TunnelFailure?) in
+      onOutcome(BottegaTunnelOutcome(port: port, failure: failure))
+    }
     guard let base, var components = URLComponents(string: base) else {
-      onOutcome(.environment)
+      report(.environment)
       return finish(socksReply(replyFailure))
     }
     components.queryItems = (components.queryItems ?? []) + [
@@ -306,14 +328,16 @@ private final class T3SocksConnection {
         guard let self, !self.closed, let tunnel = self.tunnel else { return }
         if error != nil {
           let response = tunnel.response as? HTTPURLResponse
-          self.onOutcome(
+          // bottega: Report this connection's destination.
+          report(
             T3TunnelFailure.classify(
               status: response?.statusCode,
               portRefused: response?.value(forHTTPHeaderField: "x-t3-tunnel-port-refused") != nil
             ))
           return self.finish(socksReply(replyFailure))
         }
-        self.onOutcome(nil)
+        // bottega: Record a success for this port.
+        report(nil)
         self.connection.send(content: socksReply(replySucceeded), completion: .idempotent)
         if !self.received.isEmpty {
           let early = Data(self.received)

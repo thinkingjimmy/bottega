@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Synthetic grouped thread shells, side-chat items, capsule width/crowding states, and settle/header scenarios.
- * [OUTPUT]: Unit tests for member urgency sorting, 3-tier adaptive capsule presentation, side-chat coexistence, settle transitions, group header state, and destinations.
+ * [OUTPUT]: Unit tests for member order and switch direction, capsule presentation, side-chat coexistence, settle transitions, group header state, and destinations.
  * [POS]: Verifies threadGroupCapsule.logic.ts without mounting native iOS/Android views.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,10 +23,13 @@ import { draftRouteIdentity } from "../../threads/thread-route-state";
 import {
   buildGroupDraftNavigationDetail,
   buildGroupMemberNavigationDetail,
+  canRevealGroupFeed,
   deriveMobileGroupMembers,
   executeSettleGroupMember,
   resolveGroupNewThreadDestinations,
   resolveGroupSheetInitialDetent,
+  resolveGroupSlide,
+  resolveGroupSwitchDirection,
   resolveGroupWorkspaceCapsulePresentation,
   resolveMobileGroupHeaderState,
   resolveSettleCurrentGroupMemberOutcome,
@@ -609,6 +612,53 @@ describe("threadGroupCapsule.logic", () => {
         hasNewSideChatAction: true,
       }),
     ).toBe(0.72);
+  });
+
+  it("slides in sheet order, including jumps across computers with identical thread IDs", () => {
+    const first = makeGroupShell({ id: "same", title: "First", hasPendingApprovals: true });
+    const middle = makeGroupShell({ id: "other", title: "Middle" });
+    const last = makeGroupShell({
+      id: "same",
+      title: "Last",
+      environmentId: ENV_REMOTE,
+      settledOverride: "settled",
+    });
+    const { allMembers } = deriveMobileGroupMembers({
+      currentThread: middle,
+      allShells: [last, middle, first],
+      now: NOW,
+    })!;
+    const a = scopedThreadKey(first.environmentId, first.id);
+    const b = scopedThreadKey(middle.environmentId, middle.id);
+    const c = scopedThreadKey(last.environmentId, last.id);
+    expect(resolveGroupSwitchDirection(allMembers, a, c)).toBe(1);
+    expect(resolveGroupSwitchDirection(allMembers, c, a)).toBe(-1);
+    expect(resolveGroupSwitchDirection(allMembers, b, c)).toBe(1);
+    expect(resolveGroupSwitchDirection(allMembers, b, b)).toBe(0);
+    expect(resolveGroupSwitchDirection(allMembers, b, "removed")).toBe(0);
+    expect(resolveGroupSwitchDirection(allMembers, "removed", a)).toBe(0);
+  });
+
+  it("keeps the visible source when the user switches back before the next list appears", () => {
+    const forward = { from: "a", to: "b", direction: 1 };
+    const back = { from: "b", to: "a", direction: -1 };
+    expect(resolveGroupSlide(forward, 0.04, back)).toEqual({ ...forward, returning: true });
+    expect(resolveGroupSlide(forward, 0.9, back)).toEqual(back);
+    expect(resolveGroupSlide(null, 1, forward)).toEqual(forward);
+    const unrelated = { from: "x", to: "y", direction: 1 };
+    expect(resolveGroupSlide(forward, 0.04, unrelated)).toEqual(unrelated);
+  });
+
+  it("waits for short conversations to clear the composer without delaying long ones", () => {
+    const short = { contentLength: 827.4, scrollLength: 827.4 };
+    expect(canRevealGroupFeed(short, 675.8, 152, "unavailable")).toBe(false);
+    expect(canRevealGroupFeed(short, 675.8, 152, "loading")).toBe(false);
+    expect(canRevealGroupFeed(null, 0, 152, "unavailable")).toBe(false);
+    expect(canRevealGroupFeed(null, 0, 152, "ready")).toBe(true);
+    expect(canRevealGroupFeed(short, 737.5, 152, "ready")).toBe(false);
+    expect(canRevealGroupFeed(short, 675.8, 152, "ready")).toBe(true);
+    expect(canRevealGroupFeed({ ...short, contentLength: 2340 }, 2200, 152, "ready")).toBe(true);
+    expect(canRevealGroupFeed(short, 827.4, 0, "ready")).toBe(true);
   });
 
   it("replaces Thread in place without stacking so Back always returns directly to Home", () => {

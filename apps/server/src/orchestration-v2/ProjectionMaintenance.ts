@@ -1,5 +1,7 @@
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+// bottega: Purge registered in-place action cards and execution rows when a deleted thread is swept.
+import { purgeBottegaActionsForThread } from "../bottega/actions/ActionStore.ts";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -576,6 +578,8 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
                 ),
                 // bottega: Include WITHOUT ROWID Base pending writebacks in deleted-thread purge detection.
                 sql`EXISTS (SELECT 1 FROM bottega_base_pending_writebacks WHERE thread_id = thread.thread_id)`,
+                // bottega: Include registered in-place action cards in deleted-thread purge detection.
+                sql`EXISTS (SELECT 1 FROM bottega_actions WHERE source_thread_id = thread.thread_id)`,
               ])
         }
     `.pipe(NodeSqliteClient.readOnly);
@@ -658,6 +662,8 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
             AND ${stillDeleted}
           RETURNING 1 AS purged
         `);
+        // bottega: Purge registered action cards and execution history when their source thread is swept.
+        purged += yield* purgeBottegaActionsForThread(sql, threadId, stillDeleted);
         // Keep only what the pruner keeps for any stream: replay still delivers the deletion.
         yield* drain(sql`
           DELETE FROM orchestration_events
@@ -769,6 +775,8 @@ export const layer: Layer.Layer<ProjectionMaintenanceV2, never, SqlClient.SqlCli
             // bottega: Purge Base pending writebacks during offline deleted-thread sweeps.
             yield* sql`DELETE FROM bottega_base_pending_writebacks WHERE thread_id = ${threadId}`;
             purged += yield* readChanges();
+            // bottega: Purge action cards and execution history during offline deleted-thread sweeps.
+            purged += yield* purgeBottegaActionsForThread(sql, threadId);
             yield* sql`
               DELETE FROM orchestration_events
               WHERE application_event_version = 2

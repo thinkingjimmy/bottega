@@ -1,5 +1,5 @@
 // [INPUT]: T3SocksListener and BottegaTunnelWebSocketSession compiled against a local loopback WebSocket server.
-// [OUTPUT]: Verifies parked artifact presentation, WebSocket open handling, host rewriting, and refusal classification.
+// [OUTPUT]: Verifies parked artifact presentation, WebSocket open handling, host rewriting, listener recovery, and scoped refusal classification.
 // [POS]: Native Swift test suite for the iOS preview tunnel SOCKS5 proxy.
 // [PROTOCOL]: Update this header when making changes.
 
@@ -332,6 +332,16 @@ do {
     httpRequest: ""
   )
   check(externalResult.socksStatus == 2, "Expected non-loopback host to be refused with status 2, got \(externalResult.socksStatus)")
+
+  // WebKit keeps the proxy port across suspension even if the old listener still says ready.
+  let boundPort = socksPort
+  listener.start(port: boundPort, onReady: { port in
+    check(port == boundPort, "Recovery changed the port configured in WebKit")
+    socksReady.signal()
+  }, onFailed: { check(false, "The old listener blocked recovery on the same port") })
+  check(socksReady.wait(timeout: .now() + 5) == .success, "Recovery did not finish binding")
+  let recovered = runSocksHttp(socksPort: boundPort, host: "t3lo.test", destPort: 57077, httpRequest: request)
+  check(recovered.response.contains(expectedBody), "The recovered listener did not serve the page")
 }
 
 // Verify WebSocket upgrade failures classify port-refused and environment errors via URLSessionWebSocketDelegate.
@@ -353,9 +363,25 @@ do {
   defer { listener.stop() }
   check(socksReady.wait(timeout: .now() + 5) == .success, "Refusal test listener failed to bind")
 
+  let target = URL(string: "http://t3lo.test:59999/a/art_0123456789")!
+  let failed = BottegaTunnelLoad(request: URLRequest(url: target), outcomes: listener.outcomes)
   let result = runSocksHttp(socksPort: socksPort, host: "t3lo.test", destPort: 59999, httpRequest: "")
   check(result.socksStatus == 1, "Expected SOCKS5 general failure 1 on refused port, got \(result.socksStatus)")
-  check(listener.lastFailure == .port, "Expected .port failure classification, got \(String(describing: listener.lastFailure))")
+  // A concurrent tab can finish before WebKit delivers the first failure.
+  _ = runSocksHttp(socksPort: socksPort, host: "t3lo.test", destPort: 59998, httpRequest: "")
+  let error = URLError(.cannotConnectToHost) as NSError
+  check(failed.failure(for: target) == .port, "Lost the current refusal")
+  check(!failed.takeRetry(for: target, error: error), "Retried a refused port")
+  let load = BottegaTunnelLoad(request: URLRequest(url: target), outcomes: listener.outcomes)
+  check(load.failure(for: target) == nil, "Reused the previous refusal")
+  check(load.takeRetry(for: target, error: error), "Did not repair a missing local connection")
+  check(!load.takeRetry(for: target, error: error), "Retried the same navigation twice")
+  let other = URL(string: "http://t3lo.test:59998/")!
+  check(failed.failure(for: other) == nil, "Reused another port's refusal")
+  var form = URLRequest(url: target)
+  form.httpMethod = "POST"
+  let submit = BottegaTunnelLoad(request: form, outcomes: listener.outcomes)
+  check(!submit.takeRetry(for: target, error: error), "Replayed a form submission")
 }
 
 // MARK: - Bottega HostSwap, AccessCache, Mux, Compression, and Persistent Asset Cache tests
@@ -969,7 +995,7 @@ do {
   // 5. Refused port over mux returns SOCKS5 failure 1 and classifies .port.
   let refusedRes = runSocksHttp(socksPort: coldSocksPort, host: "t3lo.test", destPort: 59998, httpRequest: "")
   check(refusedRes.socksStatus == 1, "Expected SOCKS5 status 1 for mux OPEN_ERR portRefused, got \(refusedRes.socksStatus)")
-  check(coldListener.lastFailure == .port, "Expected .port failure for mux OPEN_ERR, got \(String(describing: coldListener.lastFailure))")
+  check(coldListener.outcomes.latest(for: URL(string: "http://t3lo.test:59998/"))?.failure == .port, "Expected .port failure for mux OPEN_ERR")
 }
 
 // 6. Verify 404 on `/api/preview/tunnel/mux` transparently falls back to legacy `/api/preview/tunnel`.
@@ -1200,7 +1226,7 @@ do {
 
   let stalled = runSocksHttp(socksPort: socksPort, host: "t3lo.test", destPort: 57077, httpRequest: "")
   check(stalled.socksStatus == 1, "Stalled WebSocket upgrade should fail cleanly after connectTimeout")
-  check(listener.lastFailure == .environment, "Expected .environment failure on stalled WebSocket upgrade")
+  check(listener.outcomes.latest(for: URL(string: "http://t3lo.test:57077/"))?.failure == .environment, "Expected .environment failure on stalled WebSocket upgrade")
 
   let recovered = runSocksHttp(
     socksPort: socksPort,
@@ -1236,7 +1262,7 @@ do {
 
   let res = runSocksHttp(socksPort: socksPort, host: "t3lo.test", destPort: 57077, httpRequest: "")
   check(res.socksStatus == 1, "Expected SOCKS5 failure 1 when fresh mux open times out, got \(res.socksStatus)")
-  check(listener.lastFailure == .environment, "Expected .environment failure on fresh mux open timeout, got \(String(describing: listener.lastFailure))")
+  check(listener.outcomes.latest(for: URL(string: "http://t3lo.test:57077/"))?.failure == .environment, "Expected .environment failure on fresh mux open timeout")
   check(server.muxUpgrades == 1, "Fresh mux open timeout must NOT retry in a loop (upgrades=\(server.muxUpgrades))")
 }
 

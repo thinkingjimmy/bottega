@@ -1,17 +1,60 @@
-// [INPUT]: Live WKWebView instances, session keys, and host lifecycle hooks shared between third-column and full-screen LocalPreview hosts.
-// [OUTPUT]: Live WKWebView handoff, bounded in-place parking, verified first-frame presentation, and teardown.
+// [INPUT]: WebKit navigations, proxy restarts, session keys, and view lifecycle events.
+// [OUTPUT]: Pooled editors that preserve pending retries across handoffs, bounded parking, and verified early presentation.
 // [POS]: Encapsulates pooling, batched prop deferral, and reparenting lifecycle so inherited T3TunnelWebView.swift stays minimal.
 // [PROTOCOL]: Update this header when making changes.
 
-#if canImport(UIKit)
 import Foundation
-import UIKit
 import WebKit
+
+/// The host view changes on maximize. Keep the navigation and pending retry on the page itself.
+@MainActor
+final class BottegaTunnelPage: WKWebView {
+  private var initialNavigation: WKNavigation?
+  private(set) var currentLoad: BottegaTunnelLoad?
+  var onRecoveryError: ((Error) -> Void)?
+
+  func loadInitial(_ target: URL) {
+    currentLoad = nil
+    initialNavigation = load(URLRequest(url: target))
+  }
+
+  func track(_ action: WKNavigationAction, outcomes: BottegaTunnelOutcomes?) {
+    guard action.targetFrame?.isMainFrame == true else { return }
+    currentLoad = BottegaTunnelLoad(request: action.request, outcomes: outcomes)
+  }
+
+  func committed() {
+    initialNavigation = nil
+    currentLoad = nil
+  }
+
+  func recover(
+    _ navigation: WKNavigation?, target: URL?, error: NSError,
+    rebind: (@escaping (UInt16?) -> Void) -> Void
+  ) -> Bool {
+    guard let navigation, navigation === initialNavigation, let target, let currentLoad,
+      currentLoad.takeRetry(for: target, error: error)
+    else { return false }
+    initialNavigation = nil
+    rebind { [weak self] port in
+      guard let self, self.currentLoad === currentLoad else { return }
+      guard port != nil else {
+        self.onRecoveryError?(error)
+        return
+      }
+      self.load(URLRequest(url: target))
+    }
+    return true
+  }
+}
+
+#if canImport(UIKit)
+import UIKit
 
 @MainActor
 final class BottegaTunnelWebViewPool: NSObject, WKNavigationDelegate {
   struct AcquiredWebView {
-    let webView: WKWebView
+    let webView: BottegaTunnelPage
     let propUrl: String?
     let requestedUrl: URL?
     let failedUrl: URL?
@@ -19,7 +62,7 @@ final class BottegaTunnelWebViewPool: NSObject, WKNavigationDelegate {
 
   private final class Entry {
     let environmentId: String
-    let webView: WKWebView
+    let webView: BottegaTunnelPage
     var propUrl: String?
     var requestedUrl: URL?
     var failedUrl: URL?
@@ -29,7 +72,7 @@ final class BottegaTunnelWebViewPool: NSObject, WKNavigationDelegate {
 
     init(
       environmentId: String,
-      webView: WKWebView,
+      webView: BottegaTunnelPage,
       propUrl: String?,
       requestedUrl: URL?,
       failedUrl: URL?,
@@ -115,7 +158,7 @@ final class BottegaTunnelWebViewPool: NSObject, WKNavigationDelegate {
   func register(
     sessionKey: String,
     environmentId: String,
-    webView: WKWebView,
+    webView: BottegaTunnelPage,
     propUrl: String?,
     requestedUrl: URL?,
     owner: T3TunnelWebView
@@ -274,7 +317,7 @@ final class BottegaTunnelWebViewHost {
 
   func registerNew(
     environmentId: String,
-    webView: WKWebView,
+    webView: BottegaTunnelPage,
     propUrl: String?,
     requestedUrl: URL?,
     owner: T3TunnelWebView

@@ -37,6 +37,8 @@ import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachine
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
 // bottega: Mount project move dialog, subscriptions, folder-reopen notice, and recovery toasts.
 import { ProjectMoveHost, ProjectMoveSubscriptions } from "../bottega/projectMove/ProjectMoveHost";
+// bottega: Mount the global H1 Action Composer dialog host for In-Place Action Cards.
+import { ActionComposerDialogHost } from "../bottega/actions/ActionComposerDialog";
 import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
 import { ThreadPopoutHost } from "../components/ThreadPopoutHost";
 import { GuestShareDialogHost } from "../components/chat/GuestShareControls";
@@ -262,6 +264,8 @@ function RootRouteBranch() {
       <ThreadHandoffDialogHost />
       {/* bottega: Mount project move dialog, live subscriptions, and non-blocking toasts. */}
       <ProjectMoveHost />
+      {/* bottega: Mount the unified H1 confirmation dialog host for In-Place Action Cards. */}
+      <ActionComposerDialogHost />
       <ThreadWorkspaceDialogHost />
       <ProjectCloneToastCoordinator />
       <ConnectDeviceApprovalCoordinator />

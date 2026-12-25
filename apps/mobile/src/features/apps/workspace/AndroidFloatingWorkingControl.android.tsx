@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Floating thread capsule content, color scheme, scroll-to-end visibility, and Android glass backdrop handle.
- * [OUTPUT]: Matching 44dp Liquid Glass status/preview capsule, circular icon-only scroll-to-end button, and Android offset metrics.
+ * [OUTPUT]: A 44dp glass capsule with vertically centered controls, a matching scroll-to-end button, and Android offset metrics.
  * [POS]: Renders FloatingWorkingControl's Android surface with API 33+ AGSL Liquid Glass and API 31–32 BlurView fallback matching AndroidHomeDock.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -43,9 +43,16 @@ export function AndroidFloatingWorkingRow(props: AndroidFloatingWorkingRowProps)
           radius={ANDROID_FLOATING_CONTROL_RADIUS}
           pointerEvents={props.capsuleInteractive ? "box-none" : "none"}
           style={{ height: ANDROID_FLOATING_CONTROL_HEIGHT }}
-          contentStyle={{ alignItems: "center", justifyContent: "center" }}
         >
-          {props.capsuleContent}
+          {/* Keep centering inside a full-height React Native view. The native glass host can
+              lay out its direct child at the top when a thread remounts. */}
+          <View
+            collapsable={false}
+            pointerEvents="box-none"
+            className="flex-1 items-center justify-center"
+          >
+            {props.capsuleContent}
+          </View>
         </AndroidLiquidGlassCapsule>
       ) : null}
 

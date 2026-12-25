@@ -24,6 +24,11 @@ import {
   ProjectId,
 } from "@t3tools/contracts/baseSchemas";
 import { pendingGuestMessageCount } from "@t3tools/contracts/guestShare";
+// bottega: Atomically invalidate registered action cards when a thread is deleted or a run rolls back.
+import {
+  invalidateBottegaActionsForRunWrite,
+  invalidateBottegaActionsForThreadWrite,
+} from "../bottega/actions/ActionStore.ts";
 import {
   isIntermediateCheckpointBaseline,
   isOrchestrationV2WorkActive,
@@ -861,6 +866,8 @@ export interface ActiveShellIndexEntry extends Pick<
   readonly mayBeLive: boolean;
   /** Whether it delegated a task to a linked environment, whose clients nest that task under it. */
   readonly hasRemoteTasks: boolean;
+  // bottega: Subscribers need all members, including older settled ones.
+  readonly grouped: boolean;
 }
 
 /** What thread listings filter and order an active thread by, without building its shell. */
@@ -3648,6 +3655,16 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   WHERE thread_id = ${event.threadId} AND fork_run_ids_json IS NULL
                 `);
               }
+              // bottega: Atomically invalidate registered action cards when their source thread is deleted.
+              if (event.type === "thread.deleted") {
+                writes.push(
+                  invalidateBottegaActionsForThreadWrite(
+                    sql,
+                    event.threadId,
+                    DateTime.formatIso(event.occurredAt),
+                  ),
+                );
+              }
               break;
             }
             case "run.created":
@@ -3699,6 +3716,17 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   ),
                 )}
             `);
+              // bottega: Atomically invalidate registered action cards emitted by rolled-back runs.
+              if (event.payload.status === "rolled_back") {
+                writes.push(
+                  invalidateBottegaActionsForRunWrite(
+                    sql,
+                    event.payload.threadId,
+                    event.payload.id,
+                    DateTime.formatIso(event.occurredAt),
+                  ),
+                );
+              }
               break;
             }
             case "run.background-work-cancelled": {
@@ -14625,6 +14653,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         readonly snoozed_until: string | null;
         readonly may_be_live: number;
         readonly has_remote_tasks: number;
+        // bottega: SQLite returns the group index match as an integer.
+        readonly grouped: number;
       }>`
         SELECT
           t.thread_id,
@@ -14652,7 +14682,14 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             SELECT thread_id FROM orchestration_v2_projection_subagents
               INDEXED BY orchestration_v2_projection_subagents_remote_idx
             WHERE ${sql.literal(REMOTE_DELEGATED_TASK_CONDITION)}
-          ) AS has_remote_tasks
+          ) AS has_remote_tasks,
+          -- bottega: Read membership from the partial index without decoding every thread.
+          t.thread_id IN (
+            SELECT t.thread_id FROM orchestration_v2_projection_threads t
+              INDEXED BY orchestration_v2_projection_threads_active_group_idx
+            WHERE deleted_at IS NULL AND archived_at IS NULL
+              AND ${indexedField("$.group.id")} IS NOT NULL
+          ) AS grouped
         -- Pinned: with ANALYZE stats SQLite may pick project_settled_idx and seek every row.
         FROM orchestration_v2_projection_threads t
           INDEXED BY orchestration_v2_projection_threads_active_shell_idx
@@ -14683,6 +14720,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         snoozedUntil: row.snoozed_until === null ? null : DateTime.makeUnsafe(row.snoozed_until),
         mayBeLive: row.may_be_live === 1,
         hasRemoteTasks: row.has_remote_tasks === 1,
+        // bottega: Preserve membership through the settled-thread trim.
+        grouped: row.grouped === 1,
       }));
     }, Effect.mapError(shellSnapshotReadError));
 

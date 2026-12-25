@@ -12,9 +12,12 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
   // bottega: Emit messages posted from injected scripts via window.webkit.messageHandlers.bottegaBridge.
   let onPageMessage = EventDispatcher()
 
-  private var webView: WKWebView?
+  // bottega: A live page keeps its pending recovery across host changes.
+  private var webView: BottegaTunnelPage?
   private var proxyPort: UInt16?
   private var environmentId: String?
+  // bottega: Resolve the proxy shared by this environment.
+  private var proxy: T3EnvironmentProxy? { environmentId.map(T3EnvironmentProxy.forEnvironment) }
   // bottega: Delegate session pooling, batched prop deferral, and live handoff state to BottegaTunnelWebViewHost.
   private let bottegaHost = BottegaTunnelWebViewHost()
   // bottega: A parked editor retains its WebKit layer, without focus or media playback.
@@ -38,6 +41,11 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     if bottegaHost.deferInitialEnvironment(environmentId) { return }
     self.environmentId = environmentId
     T3EnvironmentProxy.forEnvironment(environmentId).attach(self) { [weak self] port in
+      // bottega: Surface a failed initial bind through the standard preview recovery path.
+      guard let port else {
+        self?.reportError(URLError(.cannotConnectToHost))
+        return
+      }
       self?.proxyPort = port
       self?.attachWebView()
     }
@@ -120,7 +128,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
       .store(proxyPort: proxyPort)
     // bottega: Restore crypto.randomUUID on the non-secure stand-in host for loopback apps.
     BottegaTunnelUserScripts.install(on: configuration.userContentController)
-    let webView = WKWebView(frame: bounds, configuration: configuration)
+    // bottega: Create one recovery owner per page, including pooled pages.
+    let webView = BottegaTunnelPage(frame: bounds, configuration: configuration)
     webView.navigationDelegate = self
     webView.allowsBackForwardNavigationGestures = true
     // The page scrolls under the browser bar, like Safari; `topInset` keeps its top clear.
@@ -145,7 +154,9 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     if let targetUrl { load(targetUrl) }
   }
 
-  private func installObservations(on webView: WKWebView) {
+  // bottega: Report a failed restart to whichever host now owns the page.
+  private func installObservations(on webView: BottegaTunnelPage) {
+    webView.onRecoveryError = { [weak self] error in self?.reportError(error) }
     observations = [
       webView.observe(\.url) { [weak self] _, _ in self?.reportNavigation() },
       webView.observe(\.title) { [weak self] _, _ in self?.reportNavigation() },
@@ -193,7 +204,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     }
     requestedUrl = target
     bottegaHost.syncState(owner: self, requestedUrl: requestedUrl, failedUrl: failedUrl)
-    webView.load(URLRequest(url: target))
+    // bottega: Only this navigation is eligible for transparent proxy repair.
+    webView.loadInitial(target)
   }
 
   /// Opens `url`, even when it is the address already showing.
@@ -229,8 +241,16 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
   // After a failed load the webview may show no page or the previous one, so retry what failed.
   func reload() {
     guard let environmentId else { return reloadPage() }
-    T3EnvironmentProxy.forEnvironment(environmentId).ensureListening { [weak self] _ in
-      self?.reloadPage()
+    // bottega: Manual retry also recovers a view whose proxy never finished binding.
+    T3EnvironmentProxy.forEnvironment(environmentId).ensureListening { [weak self] port in
+      guard let self else { return }
+      guard let port else { return self.reportError(URLError(.cannotConnectToHost)) }
+      if self.proxyPort == nil {
+        self.proxyPort = port
+        self.attachWebView()
+      } else {
+        self.reloadPage()
+      }
     }
   }
 
@@ -294,9 +314,15 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     let nsError = error as NSError
     if !(nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled) {
       let failing = nsError.userInfo[NSURLErrorFailingURLStringErrorKey] as? String
-      failedUrl = failing.flatMap(URL.init(string:)) ?? requestedUrl
+      // bottega: Retry loopback aliases through the proxy, never the phone's own localhost.
+      failedUrl = failing.flatMap(URL.init(string:)).map(T3Loopback.standIn) ?? requestedUrl
       // bottega: Keep pooled failure URL synced across handoffs.
       bottegaHost.syncState(owner: self, requestedUrl: requestedUrl, failedUrl: failedUrl)
+      // bottega: The page can outlive this host during proxy recovery.
+      if let proxy, failedUrl == requestedUrl,
+        self.webView?.recover(navigation, target: failedUrl, error: nsError, rebind: {
+          proxy.ensureListening(rebind: true, $0)
+        }) == true { return }
     }
     reportError(error)
   }
@@ -308,6 +334,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
   ) {
     let url = navigationAction.request.url
+    // bottega: Ignore failures from earlier navigations and other destination ports.
+    self.webView?.track(navigationAction, outcomes: proxy?.outcomes)
     guard let url, navigationAction.targetFrame?.isMainFrame ?? true,
       T3Loopback.standIn(url) != url
     else { return decisionHandler(.allow) }
@@ -323,6 +351,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
   }
 
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    // bottega: A committed page is never automatically reloaded.
+    self.webView?.committed()
     failedUrl = nil
     // bottega: Clear pooled failedUrl once navigation commits.
     bottegaHost.syncState(owner: self, requestedUrl: requestedUrl, failedUrl: failedUrl)
@@ -347,8 +377,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
       "description": error.localizedDescription,
       "url": failingUrl ?? "",
       "debug": "\(error.domain) \(error.code), port \(proxyPort.map(String.init) ?? "none"), " + T3TunnelDiagnostics.shared.summary,
-      "cause": environmentId
-        .flatMap { T3EnvironmentProxy.forEnvironment($0).lastFailure?.rawValue } ?? "",
+      // bottega: A missing proxy outcome is not evidence of a refused port.
+      "cause": webView?.currentLoad?.failure(for: failedUrl ?? requestedUrl)?.rawValue ?? "",
     ])
   }
 }
@@ -392,7 +422,8 @@ internal final class T3EnvironmentProxy {
   private var views: [WeakView] = []
   private var listener: T3SocksListener?
   private var port: UInt16?
-  private var waiting: [(UInt16) -> Void] = []
+  // bottega: A failed rebind must release waiting pages so they can switch to streaming.
+  private var waiting: [(UInt16?) -> Void] = []
   private var dataStore: WKWebsiteDataStore?
 
   private init(environmentId: String) {
@@ -427,23 +458,25 @@ internal final class T3EnvironmentProxy {
     return store
   }
 
-  func attach(_ view: T3TunnelWebView, onReady: @escaping (UInt16) -> Void) {
+  // bottega: Let the view report a terminal listener failure instead of staying blank.
+  func attach(_ view: T3TunnelWebView, onReady: @escaping (UInt16?) -> Void) {
     views = views.filter { $0.view != nil } + [WeakView(view: view)]
     ensureListening(onReady)
   }
 
+  // bottega: Join an in-flight restart and bypass a stale ready state once.
   /// Starts the listener, or restarts it on its port if iOS tore it down.
-  func ensureListening(_ onReady: @escaping (UInt16) -> Void) {
-    if let port, listener?.isListening == true { return onReady(port) }
+  func ensureListening(rebind: Bool = false, _ onReady: @escaping (UInt16?) -> Void) {
+    if !rebind, waiting.isEmpty, let port, listener?.isListening == true { return onReady(port) }
     waiting.append(onReady)
     guard waiting.count == 1 else { return }
+    if rebind { handleForeground() }
     startListener(attempt: 0)
   }
 
   private func startListener(attempt: Int) {
-    listener?.stop()
-    // bottega: Wire environmentId, persistent mux client, and persistent asset cache into SOCKS5 listener.
-    let listener = T3SocksListener(
+    // bottega: Reuse the stream owner when replacing a stale listening socket.
+    let listener = self.listener ?? T3SocksListener(
       environmentId: environmentId,
       muxClient: muxClient,
       assetCache: BottegaTunnelAssetCache.shared
@@ -472,7 +505,8 @@ internal final class T3EnvironmentProxy {
           // a later reload starts over instead of queueing behind a listener that never came.
           guard attempt < 4 else {
             self.listener = nil
-            self.waiting = []
+            // bottega: Fail the outstanding loads after the bounded restart attempts.
+            self.ready(nil)
             return
           }
           DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -484,10 +518,12 @@ internal final class T3EnvironmentProxy {
     )
   }
 
-  var lastFailure: T3TunnelFailure? { listener?.lastFailure }
+  // bottega: Attribute only new failures to the current navigation.
+  var outcomes: BottegaTunnelOutcomes? { listener?.outcomes }
 
-  private func ready(_ port: UInt16) {
-    self.port = port
+  // bottega: Even after failure, a later reload must rebind the port WebKit already uses.
+  private func ready(_ port: UInt16?) {
+    if let port { self.port = port }
     let waiting = self.waiting
     self.waiting = []
     for onReady in waiting { onReady(port) }

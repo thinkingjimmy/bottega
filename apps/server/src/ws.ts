@@ -19,6 +19,9 @@ import { makeSpaceWsHandlers } from "./bottega/spaceWsHandlers.ts";
 import { makeAppProjectFileHandlers } from "./apps/AppProjectFileHandlers.ts";
 // bottega: Keep project move WS dispatchers and fence filtering out of inherited ws.ts.
 import { makeProjectMoveWsHandlers } from "./bottega/projectMove/wsHandlers.ts";
+// bottega: Keep In-Place Action Cards WS dispatchers out of inherited ws.ts.
+import { ActionService } from "./bottega/actions/ActionService.ts";
+import { makeActionWsHandlers } from "./bottega/actions/wsHandlers.ts";
 import { ProjectMoveCoordinator } from "./bottega/projectMove/ProjectMoveCoordinator.ts";
 import {
   filterDurableActiveProjectShells,
@@ -3333,6 +3336,8 @@ const layerWsRpc = (
   // bottega: Optional project move services shared across all WebSocket sessions.
   projectMoveCoordinator?: ProjectMoveCoordinator["Service"],
   projectMoveReceiver?: ProjectMoveReceiver["Service"],
+  // bottega: Optional In-Place Action Cards service shared across all WebSocket sessions.
+  actionService?: ActionService["Service"],
 ) =>
   Layer.mergeAll(
     layerServerConfigWsRpc({
@@ -4613,6 +4618,15 @@ const layerWsRpc = (
               subject: currentSession.subject,
             },
           }),
+          // bottega: Dispatch In-Place Action Cards RPCs with human-operator session checks.
+          ...makeActionWsHandlers({
+            actionService,
+            session: {
+              sessionId: currentSessionId,
+              subject: currentSession.subject,
+              scopes: currentSession.scopes,
+            },
+          }),
           [WS_METHODS.appsList]: apps.list,
           [WS_METHODS.appsGet]: apps.get,
           [WS_METHODS.appsPin]: apps.pin,
@@ -5280,6 +5294,8 @@ export const layer = Layer.unwrap(
     const projectMoveReceiver = Option.getOrUndefined(
       yield* Effect.serviceOption(ProjectMoveReceiver),
     );
+    // bottega: Share ActionService across sockets without requiring it in minimal ws tests.
+    const actionService = Option.getOrUndefined(yield* Effect.serviceOption(ActionService));
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
@@ -5303,6 +5319,7 @@ export const layer = Layer.unwrap(
                   artifacts,
                   projectMoveCoordinator,
                   projectMoveReceiver,
+                  actionService,
                 ),
               ),
             ).pipe(

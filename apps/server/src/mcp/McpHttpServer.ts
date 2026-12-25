@@ -118,6 +118,9 @@ import * as SpaceFoldersHandlers from "./toolkits/spaceFolders/handlers.ts";
 // bottega: Deferred project move proposal tool (propose only; never starts a move).
 import { ProjectMoveToolkit } from "./toolkits/projectMove/tools.ts";
 import * as ProjectMoveHandlers from "./toolkits/projectMove/handlers.ts";
+// bottega: Deferred in-place action card registration tool for top-level thread agents.
+import { ActionsToolkit } from "./toolkits/actions/tools.ts";
+import * as ActionsHandlers from "./toolkits/actions/handlers.ts";
 import * as McpSessionRegistry from "./McpSessionRegistry.ts";
 import * as PreviewAutomationBroker from "./PreviewAutomationBroker.ts";
 import * as OrchestratorHandlers from "./toolkits/orchestrator/handlers.ts";
@@ -1580,6 +1583,8 @@ export const layerTools = Layer.mergeAll(
   toolkitRegistration(SpaceFoldersToolkit, SpaceFoldersHandlers.layer),
   // bottega: Register deferred project move proposal card tool (never exposes start/import).
   toolkitRegistration(ProjectMoveToolkit, ProjectMoveHandlers.layer),
+  // bottega: Register deferred in-place action card registration tool.
+  toolkitRegistration(ActionsToolkit, ActionsHandlers.layer),
 );
 
 const enabledWhenFallbackClient = {

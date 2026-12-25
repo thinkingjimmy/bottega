@@ -1,6 +1,6 @@
 /**
  * [INPUT]: MultiColumnWorkspaceShell, MultiColumnHeaderAddTrigger, real useRightPanelStore, and vitest browser userEvent.
- * [OUTPUT]: Zero-mock browser tests covering + Add quotas, restore quota enforcement, container child selection persistence, focus boundaries, collapse restore, and close transitions.
+ * [OUTPUT]: Browser tests for card menus, quotas, focus, live reordering, shelf flights and detached pages.
  * [POS]: Browser coverage for apps/web/src/bottega/panel/MultiColumnWorkspaceShell.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,6 +14,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
+import { BrowserSurfaceSlot } from "~/browser/BrowserSurfaceSlot";
+import { browserSurfaceElementId, useBrowserSurfaceStore } from "~/browser/browserSurfaceStore";
 import { WorkspaceTitlebarControls } from "~/components/chat/PanelLayoutControls";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import {
@@ -156,9 +158,19 @@ function TestMultiColumnHarness({
         onReorderSurfaces={(orderedIds) =>
           useRightPanelStore.getState().reorderSurfaces(threadRef, orderedIds)
         }
-        renderCardSurface={({ surface }) => (
+        renderCardSurface={({ surface, hidden, layoutVersion }) => (
           <div data-rendered-surface={surface.id} className="p-3 text-sm">
             Surface: {surface.id}
+            {surface.kind === "preview" &&
+              surface.resourceId &&
+              previewSessions[surface.resourceId]?.artifactItemId && (
+                <BrowserSurfaceSlot
+                  tabId={surface.resourceId}
+                  visible={!hidden}
+                  layoutVersion={layoutVersion}
+                  className="h-60 w-full"
+                />
+              )}
           </div>
         )}
       >
@@ -205,7 +217,7 @@ describe("MultiColumnWorkspaceShell", () => {
     // Idle single-column state: no top shelf, + Add is in header.
     expect(document.querySelector("[data-multi-column-top-shelf]")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Side chat" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Side chat" }));
 
     // Top shelf appears, card header has drag handle + workspace/preview boundaries.
     await expect.element(screen.getByText("Surface: thread:side-chat-1")).toBeVisible();
@@ -233,10 +245,10 @@ describe("MultiColumnWorkspaceShell", () => {
 
     // Add 2 browsers -> all cards keep the same unified `[⋯] [×]` window controls.
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Browser/ }));
+    await userEvent.click(page.getByRole("menuitem", { name: /Browser/ }));
     await expect.element(screen.getByText("Surface: browser:web-1")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Browser/ }));
+    await userEvent.click(page.getByRole("menuitem", { name: /Browser/ }));
     await expect.element(screen.getByText("Surface: browser:web-2")).toBeVisible();
     expect(
       document.querySelector(
@@ -252,14 +264,14 @@ describe("MultiColumnWorkspaceShell", () => {
       '[data-multi-column-card-more="browser:web-1"]',
     );
     await userEvent.click(moreWeb1!);
-    await userEvent.click(screen.getByRole("menuitem", { name: "Minimize" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Minimize" }));
     await vi.waitFor(() => {
       const chip = document.querySelector('[data-multi-column-minimized-chip="browser:web-1"]');
       expect(chip?.textContent).toContain("getbottega.app");
     });
 
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Browser/ }));
+    await userEvent.click(page.getByRole("menuitem", { name: /Browser/ }));
     await expect.element(screen.getByText("Surface: browser:web-3")).toBeVisible();
 
     const blockedRestoreWeb1 = document.querySelector<HTMLButtonElement>(
@@ -324,7 +336,7 @@ describe("MultiColumnWorkspaceShell", () => {
     });
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
     await expect
-      .element(screen.getByRole("menuitem", { name: /Browser/ }))
+      .element(page.getByRole("menuitem", { name: /Browser/ }))
       .toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
 
@@ -476,6 +488,174 @@ describe("MultiColumnWorkspaceShell", () => {
     });
   });
 
+  it("lifts a live artifact across the conversation and keeps its page attached on cancel and drop", async () => {
+    await page.viewport(1440, 900);
+    resetState();
+    const store = useRightPanelStore.getState();
+    store.openBrowser(THREAD_REF, "document");
+    const previewSessions = { document: makePreview("document", { artifactItemId: "page" }) };
+    await using screen = await render(
+      <>
+        <TestMultiColumnHarness previewSessions={previewSessions} />
+        <div className="fixed overflow-hidden" id={browserSurfaceElementId("document")}>
+          <div className="h-full overflow-auto">
+            <article className="h-[200%]">Reading list</article>
+          </div>
+        </div>
+      </>,
+    );
+    const chat = screen.container.querySelector<HTMLElement>("[data-chat-column]")!;
+    const card = screen.container.querySelector<HTMLElement>(
+      '[data-multi-column-card-category="artifact"]',
+    )!;
+    const handle = card.querySelector<HTMLElement>("[data-multi-column-drag-handle]")!;
+    const slot = card.querySelector<HTMLElement>("[data-browser-surface-slot]")!;
+    const guest = document.getElementById(browserSurfaceElementId("document"))!;
+    const initial = useBrowserSurfaceStore.getState().byTabId.document!.rect!;
+    Object.assign(guest.style, {
+      left: `${initial.x}px`,
+      top: `${initial.y}px`,
+      width: `${initial.width}px`,
+      height: `${initial.height}px`,
+    });
+    const reader = guest.firstElementChild!;
+    reader.scrollTop = 80;
+    const left = chat.getBoundingClientRect();
+    const right = card.getBoundingClientRect();
+    const move = (type: string, x: number, y: number) => {
+      handle.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          isPrimary: true,
+          pointerId: 1,
+          button: 0,
+          buttons: type === "pointerup" ? 0 : 1,
+          clientX: x,
+          clientY: y,
+        }),
+      );
+    };
+    for (const cancel of [true, false]) {
+      const grip = handle.getBoundingClientRect();
+      move("pointerdown", grip.x + grip.width / 2, grip.y + grip.height / 2);
+      move("pointermove", grip.x - 40, grip.y + 40);
+      await vi.waitFor(() =>
+        expect(card.getBoundingClientRect().height).toBeLessThan(right.height / 2),
+      );
+      move("pointermove", left.x + 120, left.y + 200);
+      await vi.waitFor(() => {
+        const held = handle.getBoundingClientRect();
+        expect(held.x + held.width / 2).toBeCloseTo(left.x + 120, 0);
+        expect(held.y + held.height / 2).toBeCloseTo(left.y + 200, 0);
+        expect(chat.getBoundingClientRect().x).toBeCloseTo(right.x, 0);
+        expect(card.getBoundingClientRect().top).toBeGreaterThan(left.top + 100);
+        expect(guest.getBoundingClientRect().x).toBeCloseTo(slot.getBoundingClientRect().x, 0);
+        expect(guest.getBoundingClientRect().y).toBeCloseTo(slot.getBoundingClientRect().y, 0);
+      });
+      expect(slot.offsetHeight).toBe(initial.height);
+      expect(reader.scrollTop).toBe(80);
+      expect(guest.style.clipPath).toContain("inset(");
+      expect(useBrowserSurfaceStore.getState().byTabId.document?.rect).toEqual(initial);
+      if (cancel) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      move("pointerup", left.x + 120, left.y + 200);
+      await vi.waitFor(() => {
+        expect(card.getBoundingClientRect().x).toBeCloseTo(cancel ? right.x : left.x, 0);
+        expect(card.getBoundingClientRect().y).toBeCloseTo(right.y, 0);
+        expect(chat.getBoundingClientRect().x).toBeCloseTo(cancel ? left.x : right.x, 0);
+        expect(card.hasAttribute("data-column-drag")).toBe(false);
+        expect(guest.style.translate).toBe("");
+        expect(guest.style.clipPath).toBe("");
+        expect(useBrowserSurfaceStore.getState().byTabId.document?.rect?.x).toBe(
+          Math.round(slot.getBoundingClientRect().x),
+        );
+      });
+      expect(card.querySelector("[data-browser-surface-slot]")).toBe(slot);
+      expect(slot.isConnected).toBe(true);
+      expect(reader.scrollTop).toBe(80);
+    }
+  });
+
+  it("keeps the original artifact visible until it reaches its thumbnail and restores from it", async () => {
+    await page.viewport(1440, 900);
+    resetState();
+    const store = useRightPanelStore.getState();
+    store.openBrowser(THREAD_REF, "document");
+    const previewSessions = { document: makePreview("document", { artifactItemId: "page" }) };
+    await using screen = await render(
+      <>
+        <TestMultiColumnHarness previewSessions={previewSessions} />
+        <div className="fixed" id={browserSurfaceElementId("document")} />
+      </>,
+    );
+    const canvas = screen.container.querySelector<HTMLElement>("[data-multi-column-workspace]")!;
+    const card = () =>
+      canvas.querySelector<HTMLElement>('[data-multi-column-card-category="artifact"]')!;
+    const original = card();
+    const content = original.querySelector("[data-rendered-surface]")!;
+    const full = original.getBoundingClientRect();
+    const guest = document.getElementById(browserSurfaceElementId("document"))!;
+    const initial = useBrowserSurfaceStore.getState().byTabId.document!.rect!;
+    Object.assign(guest.style, {
+      left: `${initial.x}px`,
+      top: `${initial.y}px`,
+      width: `${initial.width}px`,
+      height: `${initial.height}px`,
+    });
+    const seek = (node: HTMLElement, fraction: number) => {
+      for (const animation of [
+        ...canvas.getAnimations(),
+        ...node.getAnimations(),
+        ...guest.getAnimations(),
+      ]) {
+        animation.pause();
+        animation.currentTime = Number(animation.effect!.getComputedTiming().endTime) * fraction;
+      }
+      return node.getBoundingClientRect();
+    };
+    store.minimizeSurfaces(THREAD_REF, ["browser:document"]);
+    const chip = () => canvas.querySelector<HTMLElement>("[data-multi-column-minimized-chip]");
+    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    expect(content.isConnected).toBe(true);
+    expect(original.inert).toBe(true);
+    const lifted = seek(original, 0.12);
+    expect(lifted.width).toBeLessThan(full.width);
+    expect(guest.getBoundingClientRect().width / initial.width).toBeCloseTo(
+      lifted.width / full.width,
+      2,
+    );
+    expect(useBrowserSurfaceStore.getState().byTabId.document?.visible).toBe(true);
+    expect(lifted.top + lifted.height / 2).toBeCloseTo(full.top + full.height / 2, 0);
+    seek(original, 0.55);
+    window.dispatchEvent(new Event("scroll"));
+    expect(useBrowserSurfaceStore.getState().byTabId.document?.rect).toEqual(initial);
+    const slot = original.querySelector("[data-browser-surface-slot]")!.getBoundingClientRect();
+    expect(Math.abs(guest.getBoundingClientRect().top - slot.top)).toBeLessThan(1);
+    expect(Math.abs(guest.getBoundingClientRect().left - slot.left)).toBeLessThan(1);
+    for (const animation of canvas.getAnimations()) animation.finish();
+    await vi.waitFor(() => expect(original.dataset.shelfFlight).toBeUndefined());
+    // The inactive preview keeps its last painted frame while its stream is disconnected.
+    expect(content.isConnected).toBe(true);
+    expect(content.getBoundingClientRect().width).toBe(0);
+    expect(useBrowserSurfaceStore.getState().byTabId.document?.visible).toBe(false);
+    expect(guest.getAnimations()).toHaveLength(0);
+    const destination = chip()!.getBoundingClientRect();
+    store.restoreSurfaces(THREAD_REF, ["browser:document"], "browser:document");
+    await vi.waitFor(() => expect(chip()).toBeNull());
+    expect(card().querySelector("[data-rendered-surface]")).toBe(content);
+    const from = seek(card(), 0);
+    expect(guest.getBoundingClientRect().width / initial.width).toBeCloseTo(
+      from.width / full.width,
+      2,
+    );
+    expect(from.left + from.width / 2).toBeCloseTo(destination.left + destination.width / 2, 0);
+    expect(from.height).toBeCloseTo(destination.height, 0);
+    expect(seek(card(), 0.5).width).toBeGreaterThan(from.width);
+    for (const animation of canvas.getAnimations()) animation.finish();
+    await vi.waitFor(() => expect(card().getBoundingClientRect().width).toBeCloseTo(full.width, 0));
+    store.closeSurface(THREAD_REF, "browser:document");
+    await vi.waitFor(() => expect(content.isConnected).toBe(false));
+  });
+
   it("animates the main column shrinking when adding a card and expanding when collapsing from multiple columns back to single column", async () => {
     await page.viewport(1440, 900);
     resetState();
@@ -498,7 +678,7 @@ describe("MultiColumnWorkspaceShell", () => {
     // 1 column -> 2 columns: main column shrinks horizontally and moves down for the top shelf,
     // while + Add does not run a transition animation.
     await userEvent.click(screen.getByRole("button", { name: "Add card" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Side chat" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Side chat" }));
 
     await vi.waitFor(() => {
       expect(shellOf().getAttribute("data-multi-column-workspace")).toBe("active");
@@ -584,7 +764,7 @@ describe("MultiColumnWorkspaceShell", () => {
     });
     const minExpandAnim = shellOf().getAnimations()[0];
     expect(minExpandAnim).toBeDefined();
-    expect(document.querySelector('[data-multi-column-exit-ghost="diff"]')).not.toBeNull();
+    expect(document.querySelector('[data-rendered-surface="diff"]')).not.toBeNull();
     minExpandAnim!.pause();
     minExpandAnim!.currentTime = 0;
     const shelfWidthAtStart = document
@@ -592,7 +772,7 @@ describe("MultiColumnWorkspaceShell", () => {
       .getBoundingClientRect().width;
     expect(Math.abs(shelfWidthAtStart - fullShelfWidth)).toBeLessThanOrEqual(2);
 
-    minExpandAnim!.currentTime = 100;
+    minExpandAnim!.currentTime = Number(minExpandAnim!.effect!.getComputedTiming().endTime) / 2;
     const minExpandMidRect = mainColOf().getBoundingClientRect();
     const shelfWidthAtMid = document
       .querySelector<HTMLElement>("[data-multi-column-top-shelf]")!
@@ -669,7 +849,7 @@ describe("MultiColumnWorkspaceShell", () => {
       document.querySelector<HTMLElement>('[data-multi-column-workspace="active"]')!;
     await vi.waitFor(() => {
       expect(shellOf().style.gridTemplateColumns).toBe(
-        "minmax(0px, 0.7fr) 0.375rem minmax(0px, 0.3fr)",
+        "0px minmax(0px, 0.7fr) 0.375rem minmax(0px, 0.3fr) 0px",
       );
     });
 
@@ -678,14 +858,14 @@ describe("MultiColumnWorkspaceShell", () => {
     );
     await vi.waitFor(() => {
       expect(shellOf().style.gridTemplateColumns).toBe(
-        "minmax(0px, 0.5fr) 0.375rem minmax(0px, 0.5fr)",
+        "0px minmax(0px, 0.5fr) 0.375rem minmax(0px, 0.5fr) 0px",
       );
     });
 
     await screen.rerender(<TestMultiColumnHarness previewSessions={{}} threadRef={THREAD_REF} />);
     await vi.waitFor(() => {
       expect(shellOf().style.gridTemplateColumns).toBe(
-        "minmax(0px, 0.7fr) 0.375rem minmax(0px, 0.3fr)",
+        "0px minmax(0px, 0.7fr) 0.375rem minmax(0px, 0.3fr) 0px",
       );
     });
   });
