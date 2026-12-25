@@ -19,6 +19,7 @@ import {
 } from "~/components/chat/threadDetailsPanelStyles";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useDiffPanelStore } from "~/diffPanelStore";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { cn } from "~/lib/utils";
 
 export function ThreadDetailsChangesRow({
@@ -37,6 +38,7 @@ export function ThreadDetailsChangesRow({
   readonly onOpenChanges?: (() => void) | undefined;
 }) {
   const gt = useGT();
+  const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
   const formatDiffTotal = useDiffTotalFormat();
   const labelId = useId();
   const baseId = useId();
@@ -124,6 +126,7 @@ export function ThreadDetailsChangesRow({
               <ChangeBreakdownGrid
                 breakdown={changesBreakdown}
                 total={{ additions: changesTotals.insertions, deletions: changesTotals.deletions }}
+                formatCount={formatCount}
               />
             ) : null}
           </div>
