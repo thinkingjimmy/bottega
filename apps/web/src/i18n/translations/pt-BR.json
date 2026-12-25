@@ -866,6 +866,23 @@
   "08a29ac62ed7b44d": "Desafixar",
   "08a52827eb121ee5": "Extensão instalada",
   "08a665e9d68c0120": "Não foi possível conectar à transcrição ao vivo.",
+  "08af79b31299d04c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
+  ],
   "08b028810a47dcf4": "Tipografia",
   "08b6c2cfe79acd94": "Movendo…",
   "08b70d83badc5654": [
@@ -4657,7 +4674,6 @@
   "2e281fa90f45f417": "Não foi possível alterar o estado",
   "2e2d1910c9859536": "Nenhum repositório correspondente",
   "2e2db5059c528f47": "Navegar",
-  "2e31de228d8d4aa6": "Configuração do ambiente inteiro. Selecione um ambiente para alterá-la.",
   "2e3383ea80b314bd": "Comentários de bots",
   "2e34de0062311a6e": "Enviar resposta",
   "2e3539a242bc0579": "subagente",
@@ -6563,6 +6579,7 @@
   ],
   "3e9ddb26c2c59bcc": "Alterações",
   "3ea184a9c11fcf12": ["Adicionar um alias para ", ["term"]],
+  "3ea437f214bc0c1d": "Voltar",
   "3ea879ebf405b05e": [
     [
       "term",
@@ -7326,6 +7343,7 @@
   "45481ffada5ed794": "Conta diferente neste computador",
   "454bb336dd9f898e": "Voltar",
   "455002c606a67b6d": "Selecione um servidor local ativo para abri-lo nesta aba do navegador.",
+  "4556e41a5090406b": "Esta configuração não existe mais na versão do Bottega que este ambiente executa.",
   "455a49ba1fb24aef": "Novo terminal",
   "455cb08bf8dff9c6": "Valor",
   "455db81d47e486e4": "Atualize o Bottega neste computador",
@@ -7619,6 +7637,7 @@
   ],
   "479399190a553894": "Organização",
   "4794fd5ae2302a97": ["Sempre permitidas: ", ["count"]],
+  "479fd7841e2bcf7c": [["field"], " é obrigatória."],
   "47a41c3c97c525ea": "Somente leitura · verificando",
   "47aa325158f38dbc": [
     [
@@ -7819,6 +7838,7 @@
   "4998003903fcb08c": "Qi",
   "4998b32b94fbd13b": "Sincronizando mensagens...",
   "499d4cb718be8538": "Limite de uso atingido",
+  "49a7a4ee4cebf518": "Os mapeamentos de modelos não podem formar um ciclo.",
   "49ab62abc64e7594": "Branch padrão",
   "49acdb7e15af8e7b": "Zona de perigo",
   "49b0057a6d4c8e2c": "Ambiente do Bottega",
@@ -10222,6 +10242,7 @@
   "613390b4d97d353a": "Não foi possível verificar se este computador ativa o controle remoto.",
   "61387b1a11ef4210": "Aplicar a",
   "6138c85625cbc814": "Falta uma planilha nesta pasta de trabalho.",
+  "613ad09677b05c45": "Configuração do ambiente inteiro. Selecione Todos os projetos para alterá-la.",
   "613eaeb9848690c9": "caffeinate repouso impedir manter acordado energia notebook tampa inibir",
   "61483e3bf1a85123": "Rótulo de texto",
   "614cb7779d6932a5": "Nenhum projeto disponível",
@@ -13338,6 +13359,7 @@
   "7baaa4a8a5de0c41": "Entre com o mesmo e-mail",
   "7bab2b82defa0500": "Você não pode comentar aqui.",
   "7bad506049b1cd9a": [["name"], " já foi adicionado"],
+  "7baeba88b961ec4c": "Configuração do ambiente inteiro. Selecione Todos os projetos para alterá-la.",
   "7baec0e91cb4ca72": "Na próxima segunda",
   "7bb03b6223c421ed": "Fundo de aviso",
   "7bb1f03cc97c271a": "Falha ao adicionar o projeto",
@@ -14626,7 +14648,6 @@
   "883cb1fd1467ce6f": "Uso",
   "883d489d2c10e9c0": ["Aceito para ", ["machine"]],
   "884319e9066e7ad0": "Otimizar rolagem virtual de diffs",
-  "88466f5a03be2419": "Configuração do ambiente inteiro. Selecione um ambiente para alterá-la.",
   "8848060105e09176": [
     "Isso exclui a chave de API armazenada em ",
     {
@@ -20842,6 +20863,22 @@
   "c3d8eeb0eb52e4da": "Disponível",
   "c3dd60b7e9467290": "Isto abre uma nova issue do GitHub com o relatório abaixo. Você pode alterá-lo lá antes de enviar. Outras pessoas podem ler a issue.",
   "c3dd9706be366db1": "Nenhum resultado.",
+  "c3de9d2c72180c5a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [
+          ["target"],
+          " mapeia este modelo. Remova-o de \"Aplicar a\" ou limpe o mapeamento dele primeiro."
+        ],
+        "other": [
+          ["target"],
+          " mapeiam este modelo. Remova-os de \"Aplicar a\" ou limpe os mapeamentos deles primeiro."
+        ]
+      }
+    ]
+  ],
   "c3e67c8230a47a12": "Reativar o backend do Windows?",
   "c3e8cd9bf44e2f43": "Mostrando o que foi lido antes.",
   "c3ebf54d06929c29": [["label"], " desativado"],
@@ -26459,10 +26496,6 @@
   "f8abce94738017ae": "Falha ao compactar o contexto.",
   "f8aff030f772cdeb": "Máquina na qual continuar",
   "f8b3f2e302dc515d": "Escopo de ambiente",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " mapeia este modelo. Remova-o de \"Aplicar a\" ou limpe o mapeamento dele primeiro."
-  ],
   "f8c163a469780599": "O atalho de teclado não foi removido.",
   "f8c4463601e2eb2e": "Detalhes",
   "f8d774cd63910456": "Carregando falhas...",

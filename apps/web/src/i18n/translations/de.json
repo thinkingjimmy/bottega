@@ -872,6 +872,23 @@
   "08a29ac62ed7b44d": "Loslösen",
   "08a52827eb121ee5": "Erweiterung installiert",
   "08a665e9d68c0120": "Verbindung zur Live-Transkription fehlgeschlagen.",
+  "08af79b31299d04c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " über ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
+  ],
   "08b028810a47dcf4": "Typografie",
   "08b6c2cfe79acd94": "Wird verschoben…",
   "08b70d83badc5654": [
@@ -4671,7 +4688,6 @@
   "2e281fa90f45f417": "Der Status konnte nicht geändert werden",
   "2e2d1910c9859536": "Keine passenden Repositorys",
   "2e2db5059c528f47": "Durchsuchen",
-  "2e31de228d8d4aa6": "Umgebungsweite Einstellung. Wähle eine Umgebung, um sie zu ändern.",
   "2e3383ea80b314bd": "Bot-Kommentare",
   "2e34de0062311a6e": "Antwort senden",
   "2e3539a242bc0579": "Subagent",
@@ -6608,6 +6624,7 @@
   ],
   "3e9ddb26c2c59bcc": "Änderungen",
   "3ea184a9c11fcf12": ["Alias für ", ["term"], " hinzufügen"],
+  "3ea437f214bc0c1d": "Zurück",
   "3ea879ebf405b05e": [
     [
       "term",
@@ -7382,6 +7399,7 @@
   "45481ffada5ed794": "Anderes Konto auf diesem Computer",
   "454bb336dd9f898e": "Zurück",
   "455002c606a67b6d": "Wähle einen laufenden lokalen Server, um ihn in diesem Browser-Tab zu öffnen.",
+  "4556e41a5090406b": "Diese Einstellung gibt es in der Bottega-Version dieser Umgebung nicht mehr.",
   "455a49ba1fb24aef": "Neues Terminal",
   "455cb08bf8dff9c6": "Wert",
   "455db81d47e486e4": "Bottega auf diesem Computer aktualisieren",
@@ -7675,6 +7693,7 @@
   ],
   "479399190a553894": "Organisation",
   "4794fd5ae2302a97": [["count"], " immer erlaubt"],
+  "479fd7841e2bcf7c": [["field"], " ist erforderlich."],
   "47a41c3c97c525ea": "Schreibgeschützt · Prüfung läuft",
   "47aa325158f38dbc": [
     [
@@ -7878,6 +7897,7 @@
   "4998003903fcb08c": "Do",
   "4998b32b94fbd13b": "Nachrichten werden synchronisiert...",
   "499d4cb718be8538": "Nutzungslimit erreicht",
+  "49a7a4ee4cebf518": "Modellzuordnungen dürfen keinen Zyklus bilden.",
   "49ab62abc64e7594": "Standard-Branch",
   "49acdb7e15af8e7b": "Gefahrenzone",
   "49b0057a6d4c8e2c": "Bottega-Umgebung",
@@ -10274,6 +10294,7 @@
   "613390b4d97d353a": "Es konnte nicht geprüft werden, ob dieser Computer die Fernsteuerung aktiviert.",
   "61387b1a11ef4210": "Anwenden auf",
   "6138c85625cbc814": "In dieser Arbeitsmappe fehlt eine Tabelle.",
+  "613ad09677b05c45": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "613eaeb9848690c9": "caffeinate ruhezustand verhindern wach bleiben energie laptop deckel inhibit",
   "61483e3bf1a85123": "Textbeschriftung",
   "614cb7779d6932a5": "Keine Projekte verfügbar",
@@ -13388,6 +13409,7 @@
   "7baaa4a8a5de0c41": "Mit derselben E-Mail-Adresse anmelden",
   "7bab2b82defa0500": "Du kannst hier nicht kommentieren.",
   "7bad506049b1cd9a": [["name"], " bereits hinzugefügt"],
+  "7baeba88b961ec4c": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "7baec0e91cb4ca72": "Nächsten Montag",
   "7bb03b6223c421ed": "Warnungshintergrund",
   "7bb1f03cc97c271a": "Projekt konnte nicht hinzugefügt werden",
@@ -14655,7 +14677,6 @@
   "883cb1fd1467ce6f": "Nutzung",
   "883d489d2c10e9c0": ["Für ", ["machine"], " angenommen"],
   "884319e9066e7ad0": "Virtuelles Scrollen großer Diffs optimieren",
-  "88466f5a03be2419": "Umgebungsweite Einstellung. Wähle eine Umgebung, um sie zu ändern.",
   "8848060105e09176": [
     "Dadurch wird der auf ",
     {
@@ -20911,6 +20932,22 @@
   "c3d8eeb0eb52e4da": "Verfügbar",
   "c3dd60b7e9467290": "Dies öffnet ein neues GitHub-Issue mit dem Bericht unten. Du kannst ihn dort ändern, bevor du ihn absendest. Andere können das Issue lesen.",
   "c3dd9706be366db1": "Keine Treffer.",
+  "c3de9d2c72180c5a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [
+          ["target"],
+          " ordnet dieses Modell zu. Entferne es aus „Anwenden auf“ oder lösche zuerst seine Zuordnung."
+        ],
+        "other": [
+          ["target"],
+          " ordnen dieses Modell zu. Entferne sie aus „Anwenden auf“ oder lösche zuerst ihre Zuordnungen."
+        ]
+      }
+    ]
+  ],
   "c3e67c8230a47a12": "Windows-Backend wieder aktivieren?",
   "c3e8cd9bf44e2f43": "Angezeigt wird, was zuvor gelesen wurde.",
   "c3ebf54d06929c29": [["label"], " aus"],
@@ -26518,10 +26555,6 @@
   "f8abce94738017ae": "Kontext konnte nicht komprimiert werden.",
   "f8aff030f772cdeb": "Rechner, auf dem fortgesetzt wird",
   "f8b3f2e302dc515d": "Umgebungsbereich",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " ordnet dieses Modell zu. Entferne es aus „Anwenden auf“ oder lösche zuerst seine Zuordnung."
-  ],
   "f8c163a469780599": "Das Tastenkürzel wurde nicht entfernt.",
   "f8c4463601e2eb2e": "Details",
   "f8d774cd63910456": "Fehler werden geladen...",

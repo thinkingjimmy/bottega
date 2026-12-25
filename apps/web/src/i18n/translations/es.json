@@ -866,6 +866,23 @@
   "08a29ac62ed7b44d": "Desfijar",
   "08a52827eb121ee5": "Extensión instalada",
   "08a665e9d68c0120": "No se pudo conectar con la transcripción en directo.",
+  "08af79b31299d04c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
+  ],
   "08b028810a47dcf4": "Tipografía",
   "08b6c2cfe79acd94": "Moviendo…",
   "08b70d83badc5654": [
@@ -4654,7 +4671,6 @@
   "2e281fa90f45f417": "No se pudo cambiar el estado",
   "2e2d1910c9859536": "Ningún repositorio coincide",
   "2e2db5059c528f47": "Explorar",
-  "2e31de228d8d4aa6": "Ajuste de todo el entorno. Selecciona un entorno para cambiarlo.",
   "2e3383ea80b314bd": "Comentarios de bots",
   "2e34de0062311a6e": "Enviar respuesta",
   "2e3539a242bc0579": "subagente",
@@ -6577,6 +6593,7 @@
   ],
   "3e9ddb26c2c59bcc": "Cambios",
   "3ea184a9c11fcf12": ["Añadir un alias para ", ["term"]],
+  "3ea437f214bc0c1d": "Volver",
   "3ea879ebf405b05e": [
     [
       "term",
@@ -7352,6 +7369,7 @@
   "45481ffada5ed794": "Cuenta diferente en esta computadora",
   "454bb336dd9f898e": "Volver",
   "455002c606a67b6d": "Selecciona un servidor local activo para abrirlo en esta pestaña del navegador.",
+  "4556e41a5090406b": "Este ajuste ya no existe en la versión de Bottega que ejecuta este entorno.",
   "455a49ba1fb24aef": "Nueva terminal",
   "455cb08bf8dff9c6": "Valor",
   "455db81d47e486e4": "Actualiza Bottega en esta computadora",
@@ -7645,6 +7663,7 @@
   ],
   "479399190a553894": "Organización",
   "4794fd5ae2302a97": ["Siempre permitidas: ", ["count"]],
+  "479fd7841e2bcf7c": [["field"], " es obligatoria."],
   "47a41c3c97c525ea": "Solo lectura · verificando",
   "47aa325158f38dbc": [
     [
@@ -7845,6 +7864,7 @@
   "4998003903fcb08c": "Ju",
   "4998b32b94fbd13b": "Sincronizando mensajes...",
   "499d4cb718be8538": "Límite de uso alcanzado",
+  "49a7a4ee4cebf518": "Las asignaciones de modelos no pueden formar un ciclo.",
   "49ab62abc64e7594": "Rama predeterminada",
   "49acdb7e15af8e7b": "Peligro",
   "49b0057a6d4c8e2c": "Entorno de Bottega",
@@ -10236,6 +10256,7 @@
   "613390b4d97d353a": "No se pudo comprobar si este equipo activa el control remoto.",
   "61387b1a11ef4210": "Aplicar a",
   "6138c85625cbc814": "A este libro le falta una hoja.",
+  "613ad09677b05c45": "Ajuste de todo el entorno. Selecciona Todos los proyectos para cambiarlo.",
   "613eaeb9848690c9": "caffeinate reposo evitar mantener activo energía portátil tapa inhibir",
   "61483e3bf1a85123": "Etiqueta de texto",
   "614cb7779d6932a5": "No hay proyectos disponibles",
@@ -13347,6 +13368,7 @@
   "7baaa4a8a5de0c41": "Inicia sesión con el mismo correo electrónico",
   "7bab2b82defa0500": "No puedes comentar aquí.",
   "7bad506049b1cd9a": [["name"], " ya está añadido"],
+  "7baeba88b961ec4c": "Ajuste de todo el entorno. Selecciona Todos los proyectos para cambiarlo.",
   "7baec0e91cb4ca72": "El próximo lunes",
   "7bb03b6223c421ed": "Fondo de advertencia",
   "7bb1f03cc97c271a": "No se pudo añadir el proyecto",
@@ -14628,7 +14650,6 @@
   "883cb1fd1467ce6f": "Uso",
   "883d489d2c10e9c0": ["Aceptado para ", ["machine"]],
   "884319e9066e7ad0": "Optimizar desplazamiento virtual de diffs",
-  "88466f5a03be2419": "Ajuste de todo el entorno. Selecciona un entorno para cambiarlo.",
   "8848060105e09176": [
     "Esto elimina la clave de API guardada en ",
     {
@@ -20841,6 +20862,22 @@
   "c3d8eeb0eb52e4da": "Disponible",
   "c3dd60b7e9467290": "Esto abre una nueva issue de GitHub con el informe de abajo. Puedes cambiarlo allí antes de enviarlo. Otras personas pueden leer la issue.",
   "c3dd9706be366db1": "No hay coincidencias.",
+  "c3de9d2c72180c5a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [
+          ["target"],
+          " asigna este modelo. Quítalo de \"Aplicar a\" o borra antes su asignación."
+        ],
+        "other": [
+          ["target"],
+          " asignan este modelo. Quítalos de \"Aplicar a\" o borra antes sus asignaciones."
+        ]
+      }
+    ]
+  ],
   "c3e67c8230a47a12": "¿Volver a activar el backend de Windows?",
   "c3e8cd9bf44e2f43": "Se muestra lo que se leyó antes.",
   "c3ebf54d06929c29": [["label"], " desactivado"],
@@ -26442,10 +26479,6 @@
   "f8abce94738017ae": "No se pudo compactar el contexto.",
   "f8aff030f772cdeb": "Máquina en la que continuar",
   "f8b3f2e302dc515d": "Ámbito de entornos",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " asigna este modelo. Quítalo de \"Aplicar a\" o borra antes su asignación."
-  ],
   "f8c163a469780599": "No se quitó el atajo de teclado.",
   "f8c4463601e2eb2e": "Detalles",
   "f8d774cd63910456": "Cargando fallos...",

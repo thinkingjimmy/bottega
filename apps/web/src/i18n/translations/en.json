@@ -872,6 +872,25 @@
   "08a29ac62ed7b44d": "Unpin",
   "08a52827eb121ee5": "Extension installed",
   "08a665e9d68c0120": "Could not connect to live transcription.",
+  "08af79b31299d04c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
+  ],
   "08b028810a47dcf4": "Typography",
   "08b6c2cfe79acd94": "Moving…",
   "08b70d83badc5654": [
@@ -4609,7 +4628,6 @@
   "2e281fa90f45f417": "The state could not be changed",
   "2e2d1910c9859536": "No repositories match",
   "2e2db5059c528f47": "Browse",
-  "2e31de228d8d4aa6": "Environment-wide setting. Select an environment to change it.",
   "2e3383ea80b314bd": "Bot comments",
   "2e34de0062311a6e": "Submit answer",
   "2e3539a242bc0579": "subagent",
@@ -6499,6 +6517,7 @@
   ],
   "3e9ddb26c2c59bcc": "Changes",
   "3ea184a9c11fcf12": ["Add an alias for ", ["term"]],
+  "3ea437f214bc0c1d": "Back",
   "3ea879ebf405b05e": [
     [
       "term",
@@ -7251,6 +7270,7 @@
   "45481ffada5ed794": "Different account on this computer",
   "454bb336dd9f898e": "Go back",
   "455002c606a67b6d": "Select a live local server to open it in this browser tab.",
+  "4556e41a5090406b": "This setting no longer exists in the Bottega version this environment runs.",
   "455a49ba1fb24aef": "New Terminal",
   "455cb08bf8dff9c6": "Value",
   "455db81d47e486e4": "Update Bottega on this computer",
@@ -7542,6 +7562,7 @@
   ],
   "479399190a553894": "Organization",
   "4794fd5ae2302a97": [["count"], " always allowed"],
+  "479fd7841e2bcf7c": [["field"], " is required."],
   "47a41c3c97c525ea": "Read-only · verifying",
   "47aa325158f38dbc": [
     [
@@ -7742,6 +7763,7 @@
   "4998003903fcb08c": "Th",
   "4998b32b94fbd13b": "Syncing messages...",
   "499d4cb718be8538": "Usage limit reached",
+  "49a7a4ee4cebf518": "Model mappings cannot form a cycle.",
   "49ab62abc64e7594": "Default branch",
   "49acdb7e15af8e7b": "Danger",
   "49b0057a6d4c8e2c": "Bottega environment",
@@ -10093,6 +10115,7 @@
   "613390b4d97d353a": "Could not check whether this computer turns remote control on.",
   "61387b1a11ef4210": "Apply to",
   "6138c85625cbc814": "This workbook has a missing worksheet.",
+  "613ad09677b05c45": "Environment-wide setting. Select All projects to change it.",
   "613eaeb9848690c9": "caffeinate sleep prevent stay awake power laptop lid inhibit",
   "61483e3bf1a85123": "Text label",
   "614cb7779d6932a5": "No projects available",
@@ -13161,6 +13184,7 @@
   "7baaa4a8a5de0c41": "Sign in with the same email",
   "7bab2b82defa0500": "You cannot comment here.",
   "7bad506049b1cd9a": ["Already added ", ["name"]],
+  "7baeba88b961ec4c": "Environment-wide setting. Select All projects to change it.",
   "7baec0e91cb4ca72": "Next Monday",
   "7bb03b6223c421ed": "Warning background",
   "7bb1f03cc97c271a": "Failed to add project",
@@ -14421,7 +14445,6 @@
   "883cb1fd1467ce6f": "Usage",
   "883d489d2c10e9c0": ["Accepted for ", ["machine"]],
   "884319e9066e7ad0": "Optimize large diff virtual scroll",
-  "88466f5a03be2419": "Environment-wide setting. Select an environment to change it.",
   "8848060105e09176": [
     "This deletes the API key stored on ",
     {
@@ -20540,6 +20563,22 @@
   "c3d8eeb0eb52e4da": "Available",
   "c3dd60b7e9467290": "This opens a new GitHub issue with the report below. You can change it there before you submit it. Others can read the issue.",
   "c3dd9706be366db1": "No matches.",
+  "c3de9d2c72180c5a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [
+          ["target"],
+          " maps this model. Remove it from \"Apply to\" or clear its mapping first."
+        ],
+        "other": [
+          ["target"],
+          " map this model. Remove them from \"Apply to\" or clear their mappings first."
+        ]
+      }
+    ]
+  ],
   "c3e67c8230a47a12": "Re-enable the Windows backend?",
   "c3e8cd9bf44e2f43": "Showing what was read before.",
   "c3ebf54d06929c29": [["label"], " Off"],
@@ -26089,10 +26128,6 @@
   "f8abce94738017ae": "Failed to compact context.",
   "f8aff030f772cdeb": "Machine to continue on",
   "f8b3f2e302dc515d": "Environment scope",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " maps this model. Remove it from \"Apply to\" or clear its mapping first."
-  ],
   "f8c163a469780599": "The keybinding was not removed.",
   "f8c4463601e2eb2e": "Details",
   "f8d774cd63910456": "Loading failures...",
