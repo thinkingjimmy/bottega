@@ -271,11 +271,11 @@ describe("DesktopLinuxUrlHandler", () => {
       const refreshed = emptyRecording();
       yield* runRegister(refreshed, {
         existingHandler: CURRENT_HANDLER,
-        environment: { configuredT3Home: Option.some("/home/alice/T3's $HOME") },
+        environment: { configuredT3Home: Option.some("/home/alice/Bottega's $HOME") },
       });
       assert.include(
         refreshed.files[0]?.content,
-        `[ -n "$BOTTEGA_HOME" ] || export BOTTEGA_HOME='/home/alice/T3'"'"'s $HOME'`,
+        `[ -n "$BOTTEGA_HOME" ] || export BOTTEGA_HOME='/home/alice/Bottega'"'"'s $HOME'`,
       );
       assert.deepEqual(refreshed.renames, [{ from: refreshed.files[0]?.path, to: HANDLER_PATH }]);
     });

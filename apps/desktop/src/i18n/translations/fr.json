@@ -14,15 +14,6 @@
   ],
   "0d4569fb5cff90e0": "Recherche d’une version plus récente…",
   "0d91c5bf1f88e860": "Fichier",
-  "0db1507e77648110": [
-    "Le service en arrière-plan de Bottega utilise ce home Bottega (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", version ",
-    ["version"],
-    "). Arrêtez-le avec `bottega service uninstall` en passant `--base-dir` avec ce home Bottega, puis rouvrez Bottega. Vous pouvez aussi définir un BOTTEGA_HOME distinct et vous appairer avec le serveur en cours d’exécution."
-  ],
   "1314a9133a4e95ce": "Démarrer la lecture",
   "15966797423d9820": "Faire confiance à ce serveur d’interface ?",
   "1c99bdb4ea717497": [["host"], " a un certificat non fiable"],
@@ -73,6 +64,15 @@
     ["port"],
     "). Si une app Bottega sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez Bottega. Vous pouvez aussi définir un BOTTEGA_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
+  "48ab5256f25e7dd5": [
+    "Le service en arrière-plan de Bottega utilise ce home Bottega (PID ",
+    ["pid"],
+    ", port ",
+    ["port"],
+    "). Arrêtez-le avec `",
+    ["command"],
+    "` et rouvrez Bottega. Vous pouvez aussi définir un BOTTEGA_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+  ],
   "48b3cd9af32266c7": "Parole",
   "4a406815f8830c75": "Comparez cette empreinte à celle du terminal du serveur. Continuez uniquement si elles correspondent et si vous faites confiance au réseau.",
   "4a68edd86ac8138e": "Services",
@@ -110,18 +110,22 @@
   "8186594f19285dea": "URL du serveur de développement ou dossier de compilation",
   "823f1de841139edb": "N’utilisez que du code de confiance.",
   "84da4a267b180590": "Compilez l’application web dans ce dossier. La fenêtre se recharge dès que index.html apparaît.",
+  "866a78a3064ab55a": [
+    "Le service en arrière-plan de Bottega utilise ce home Bottega (PID ",
+    ["pid"],
+    ", port ",
+    ["port"],
+    ", version ",
+    ["version"],
+    "). Arrêtez-le avec `",
+    ["command"],
+    "` et rouvrez Bottega. Vous pouvez aussi définir un BOTTEGA_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+  ],
   "87111169e6f002e4": "Paramètres...",
   "875c75f97723efa8": "Coller en texte brut",
   "8930286b4c6e67d8": "Aucune autorité de confiance n’a émis ce certificat.",
   "8a377dbaf8e3aa33": "Réduire",
   "8ac85f6f6b935f15": "Le serveur n’a écrit aucune sortie.",
-  "8ad8aae515ba208a": [
-    "Le service en arrière-plan de Bottega utilise ce home Bottega (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Arrêtez-le avec `bottega service uninstall` en passant `--base-dir` avec ce home Bottega, puis rouvrez Bottega. Vous pouvez aussi définir un BOTTEGA_HOME distinct et vous appairer avec le serveur en cours d’exécution."
-  ],
   "8b7c108f4c450ea9": "Rétablir",
   "8cfcc2b2943aae3e": "Choisir une clé d’accès",
   "8d0e24a49eef1cd1": "Vérifiez le serveur de développement et réessayez.",
@@ -178,6 +182,11 @@
   "c3e4e91a4676891e": "Utilisation à vos risques et périls. La responsabilité de Bottega est limitée.",
   "c4e4ae0b8fe1b147": "Faire confiance et mémoriser",
   "c53bda742e62e95f": "Ouvrir les versions",
+  "c5bd41887344e9ab": [
+    "Un autre serveur Bottega, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `bottega update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `bottega service uninstall` puis, si besoin, réinstallez avec `bottega service install` depuis une CLI à jour. Réinstallez la CLI si `bottega` est absent ou obsolète, et passez `",
+    ["flag"],
+    "` à chaque commande. Rouvrez ensuite Bottega. Vous pouvez aussi définir un BOTTEGA_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+  ],
   "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "ca6445ddae9080f7": ["Passer à ", ["requestedApp"]],
   "cb27bf7770f47446": "Faire confiance et utiliser",

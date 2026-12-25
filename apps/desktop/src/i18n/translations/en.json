@@ -14,15 +14,6 @@
   ],
   "0d4569fb5cff90e0": "Checking for a newer version…",
   "0d91c5bf1f88e860": "File",
-  "0db1507e77648110": [
-    "The Bottega background service is using this Bottega home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", version ",
-    ["version"],
-    "). Stop it with `bottega service uninstall`, passing `--base-dir` with this Bottega home, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server."
-  ],
   "1314a9133a4e95ce": "Start Speaking",
   "15966797423d9820": "Trust this frontend server?",
   "1c99bdb4ea717497": [["host"], " has an untrusted certificate"],
@@ -73,6 +64,15 @@
     ["port"],
     "). If a Bottega app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server."
   ],
+  "48ab5256f25e7dd5": [
+    "The Bottega background service is using this Bottega home (PID ",
+    ["pid"],
+    ", port ",
+    ["port"],
+    "). Stop it with `",
+    ["command"],
+    "` and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server."
+  ],
   "48b3cd9af32266c7": "Speech",
   "4a406815f8830c75": "Compare this fingerprint with the one printed in the server terminal. Only continue if they match and you trust the network.",
   "4a68edd86ac8138e": "Services",
@@ -110,18 +110,22 @@
   "8186594f19285dea": "Development server URL or build folder",
   "823f1de841139edb": "Only use code you trust.",
   "84da4a267b180590": "Build the web app into this folder. The window reloads when index.html appears.",
+  "866a78a3064ab55a": [
+    "The Bottega background service is using this Bottega home (PID ",
+    ["pid"],
+    ", port ",
+    ["port"],
+    ", version ",
+    ["version"],
+    "). Stop it with `",
+    ["command"],
+    "` and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server."
+  ],
   "87111169e6f002e4": "Settings...",
   "875c75f97723efa8": "Paste as Text",
   "8930286b4c6e67d8": "No trusted authority issued this certificate.",
   "8a377dbaf8e3aa33": "Minimize",
   "8ac85f6f6b935f15": "The server wrote no output.",
-  "8ad8aae515ba208a": [
-    "The Bottega background service is using this Bottega home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Stop it with `bottega service uninstall`, passing `--base-dir` with this Bottega home, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server."
-  ],
   "8b7c108f4c450ea9": "Redo",
   "8cfcc2b2943aae3e": "Choose a passkey",
   "8d0e24a49eef1cd1": "Check the dev server, then try again.",
@@ -173,6 +177,11 @@
   "c3e4e91a4676891e": "Use at your own risk. Bottega’s liability is limited.",
   "c4e4ae0b8fe1b147": "Trust and Remember",
   "c53bda742e62e95f": "Open releases",
+  "c5bd41887344e9ab": [
+    "Another Bottega server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `bottega update`. If the older launcher cannot update, run `bottega service uninstall` and optionally reinstall with `bottega service install` from a current CLI. Reinstall the CLI if `bottega` is missing or outdated, and pass `",
+    ["flag"],
+    "` to each command. Then reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server."
+  ],
   "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "ca6445ddae9080f7": ["Switch to ", ["requestedApp"]],
   "cb27bf7770f47446": "Trust and Use",
