@@ -191,6 +191,7 @@
   "014ce9d78c4cf59d": "Twoja nazwa została zachowana. Zapisz ją jako nowy widok albo anuluj.",
   "014f348c5f38b427": "Importuj",
   "014fa4b777e09303": "Oczekiwanie",
+  "0156b82051c6bccf": "Synchronizowane z powiązanym wątkiem",
   "015a485547489ae6": "Nie ma jeszcze wiadomości",
   "01618595632ffaad": "Otwieranie strony przekroczyło limit czasu.",
   "016a8894ec3445da": "Rozgrupuj wątki",
@@ -396,6 +397,7 @@
   "031b07fed8a4c4a8": ["Nasycenie ", ["value"], "%"],
   "031b54ef6dc3ff28": "Po przedłużeniu",
   "031f46152ebac07b": ["Skonfiguruj snapshoty dla ", ["desktop"]],
+  "03203c0086123245": "Ten wątek jest przenoszony do innego środowiska.",
   "0325345a208bc875": "Aktywne",
   "03266c0790a8be16": ["Zalogowano do ", ["server"]],
   "032890dd9de2a6a3": [
@@ -1847,6 +1849,7 @@
     ]
   ],
   "10adc9b6e0f77f91": "wróć do uruchomienia",
+  "10b982064c92a130": "Poczekaj na zakończenie bieżącej tury przed zmianą dostawcy.",
   "10ca916def8211d4": "Wpisz kod",
   "10d51e27c7200d31": "Przenieś do osobnego okna",
   "10da7d087cc8511f": "Zamknij",
@@ -3858,6 +3861,7 @@
   "23b1fad21c8fe444": ["Zainstaluj, aby kontynuować na ", ["host"]],
   "23b31ad724242aba": "Przetwarzanie mikrofonu nie powiodło się.",
   "23b8c1f7de1c0d65": "Otwórz terminal",
+  "23b8c7adbc51ffc4": "Ten wątek jest zarchiwizowany. Przywróć go z archiwum, aby zmienić jego model.",
   "23b9335e655cc1be": "Przywróć z archiwum",
   "23bbde5000dbfcac": ["Rozdział ", ["number"]],
   "23bfb0517f7561f2": "Wybierz środowisko, aby zobaczyć i zmienić jego ceny modeli.",
@@ -7831,6 +7835,7 @@
   ],
   "460d93e9de86d29f": "Bottega nie ma uprawnień dostępu do tego katalogu.",
   "46119b67f9a0235a": ["Wznawia się ", ["time"]],
+  "4612c978d27335ef": "Połącz ponownie to środowisko lub odrzuć oczekującą zmianę modelu przed zapisaniem.",
   "4614a422f1430cd7": "Nazwa",
   "4616108b82f69568": "Czerwony / zielony (protanopia)",
   "46184b754fe5b194": "Utrzymuje domyślną gałąź w aktualnym stanie, gdy checkout nie ma lokalnych zmian ani commitów. Projekty mogą to nadpisać.",
@@ -9035,6 +9040,7 @@
   "50202720d8a9c7b6": "Klonuj z adresu URL remote",
   "5021defe00a6ff4a": "Steruj",
   "5022f68899d7f68b": "Szukaj modeli mowy",
+  "5026aea5407fa77b": "To zadanie jest powiązane z istniejącym wątkiem. Zmiana modelu lub opcji tutaj zaktualizuje ten wątek po zapisaniu, a zmiany modelu wprowadzone w wątku pojawią się tutaj.",
   "50297ccf1fb32511": [
     "Otwórz ustawienia połączenia na ",
     ["device"],
@@ -11190,6 +11196,7 @@
   "642ecfa8af2c8496": "Zaimportuj wątki i rozpocznij",
   "64317b1e5d13a0e1": "Oczekiwanie na logowanie ChatGPT…",
   "6437de1d2ec3e1ec": "Odpowiedz",
+  "643a8c5c2f19589c": "Ten wątek został przeniesiony do innego środowiska.",
   "643c9b87c32198a6": "Agent ma kontrolę",
   "643ce90b70e3e880": "Worktree",
   "643f82a656804ba7": [
@@ -11717,6 +11724,7 @@
   "68f5659ea150ca22": "Wyczyść kolor",
   "68fe54fc4a6d82fb": "Godzinowo przetworzone tokeny",
   "6900646e2c16c389": "Nie znaleziono komputera, na którym można wyłączyć zdalne sterowanie. Spróbuj ponownie za chwilę.",
+  "6909eae3bc22aad7": "Powiązany wątek już nie istnieje.",
   "690ededdfdb226e2": "Sortuj",
   "6914a3bab90407f8": "Usuń model synchronizacji słów",
   "69154433587763c0": "Brak pasujących akcji.",
@@ -11798,6 +11806,11 @@
         "other": [["count"], " dodatkowych agentów wymaga zgody"]
       }
     ]
+  ],
+  "69917cb478120319": [
+    "To zadanie jest powiązane z wątkiem „",
+    ["threadTitle"],
+    "”. Zmiana modelu lub opcji tutaj zaktualizuje ten wątek po zapisaniu, a zmiany modelu wprowadzone w wątku pojawią się tutaj."
   ],
   "69977e7278a417ed": [
     "To działanie wypchnie lokalne commity i utworzy ",
@@ -12907,6 +12920,7 @@
   ],
   "71bd2e95345758b0": "Recenzenci",
   "71c234bec79ffadf": "Synchronizacja słów",
+  "71c60549de0e9b67": "Nie masz uprawnień do zmiany modelu tego wątku.",
   "71cf062a5e649411": [
     "Skrypty projektu i automatyczne pobieranie pozostaną wyłączone do czasu zatwierdzenia na ",
     ["target"],
@@ -15485,6 +15499,7 @@
       }
     ]
   ],
+  "881c473e60af8996": "Nie udało się zapisać zmiany modelu",
   "882a7614e3caa566": "Podlinkuj do tego wątku",
   "882fd25f90c63141": [
     [
@@ -16965,6 +16980,7 @@
   "962483046611ce1f": [["terminalLabel"], " wiersze ", ["lineStart"], "-", ["lineEnd"]],
   "9627c2f743ec7576": "Poproś agenta o instalację",
   "962a7e8880b61bed": "Projekt",
+  "962bf2f402f20973": "Ładowanie bieżącego modelu powiązanego wątku…",
   "962f37a526531b9b": "Nie udało się zapisać motywu.",
   "96388ceceabd5de6": "Uruchom Przestrzeń",
   "96395d3d2ab935a5": "Lokalny klient przekaźnika gotowy",
@@ -17505,6 +17521,7 @@
   "9c29ef19c4e54e24": "Nie udało się odczytać danych obrazu.",
   "9c3335ce1b33fac4": "Nie udało się wygenerować ponownie tytułu wątku",
   "9c44d877725e13a7": "Połącz się ze swoim serwerem z telefonu lub tabletu.",
+  "9c4dffeb7fecbf6d": "Zaktualizuj to środowisko, aby zmieniać tutaj model powiązanego wątku.",
   "9c5012ffad51f359": "Brak pull requestów",
   "9c53bd6985434b6b": "Budowanie",
   "9c594de9729244af": "Znaleziono nieobsługiwane elementy",
@@ -20042,6 +20059,7 @@
   "b1343b62b1b140cc": "Nie można połączyć się z tą witryną",
   "b14f3ea04823081f": "właśnie teraz",
   "b14f48b2a3dd0f3c": "Host odrzucił tę akcję. Otwórz szczegóły i spróbuj ponownie.",
+  "b1525f79c18d56b4": "Odrzuć zmianę modelu",
   "b153ba11b13829e6": [
     "Zatwierdź to urządzenie na ",
     ["host"],
@@ -21152,6 +21170,7 @@
   "baafd874834e2074": "Przejdź do decyzji",
   "bab76e798ed2c746": "Żaden komputer nie może odczytać wszystkich załączonych wątków. Wybierz komputer w kompozytorze albo usuń wątki.",
   "bab82f0afb2e27af": "Zezwól na dostęp do użycia, aby zobaczyć limity tego agenta.",
+  "bacf1b51fbff65ed": "Informacje o synchronizacji modelu z powiązanym wątkiem",
   "bad68bbf931b6998": [
     "To środowisko używa starszego serwera, który nie może automatycznie zainstalować ",
     ["agent"],
@@ -23382,6 +23401,7 @@
   "ce0cbeabf2f6e711": "Nic jeszcze nie odłożono.",
   "ce10c93218c1a0df": "Zabarwia grupę wątków i jej wątki kolorem ikony grupy.",
   "ce132eee1777710a": "Controller only",
+  "ce1514960b31ffb4": "Ten wątek jest tylko do odczytu i nie można zmienić jego modelu.",
   "ce1b005dfc83db03": "O stałej godzinie",
   "ce1beeedeb1b46a6": "Ścieżka motywu wykracza poza pakiet rozszerzenia.",
   "ce1c7cc8780d4a14": "Nie udało się wykryć hostów SSH.",
@@ -23471,6 +23491,7 @@
   "cebc83d08a9ca1ac": "Wyjście nie jest już dostępne.",
   "cec2f9982f6e7872": "Wg dostawcy",
   "cec688ac57007db4": ["Otwórz ", ["site"]],
+  "cecb3bdc1b4c4721": "Nie udało się zmienić dostawcy",
   "ced6b5dc74e91b82": "Relay zwróciło status innego środowiska.",
   "cedbce06121a1d2f": [
     "Odczytuje limity z punktu końcowego na ",

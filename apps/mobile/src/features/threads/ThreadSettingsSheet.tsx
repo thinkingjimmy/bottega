@@ -303,6 +303,9 @@ type ThreadSettingsSessionProps = {
   readonly cwd: string | null;
   readonly providerInstanceId?: ProviderInstanceId;
   readonly lockedProviderInstanceId?: ProviderInstanceId;
+  // bottega: Keep strict single-instance locking and hide ineffective runtime mode on bound scheduled tasks.
+  readonly strictLockedProviderInstance?: boolean;
+  readonly hideRuntimeMode?: boolean;
   readonly providerGroups: ReadonlyArray<ProviderGroup>;
   readonly selectedModel: ModelSelection | null;
   readonly prompt: string;
@@ -338,6 +341,8 @@ type ThreadSettingsSessionValue = {
   readonly manageHidden: boolean;
   readonly setManageHidden: (value: boolean) => void;
   readonly runtimeMode: RuntimeMode;
+  // bottega: Bound scheduled tasks omit the Permissions row and keep their stored runtime mode.
+  readonly hideRuntimeMode: boolean;
   readonly runtimeModeChoices: ReadonlyArray<RuntimeModeChoice>;
   readonly onUpdateRuntimeMode: (mode: RuntimeMode) => void;
   readonly displayedDescriptors: ReadonlyArray<ProviderOptionDescriptor>;
@@ -396,6 +401,12 @@ function ThreadSettingsSessionProvider(
             props.lockedProviderInstanceId,
             props.projectId,
             true,
+          ).filter(
+            // bottega: Preserve strict single-instance lock when toggling hidden model management.
+            (option) =>
+              !props.strictLockedProviderInstance ||
+              props.lockedProviderInstanceId === undefined ||
+              option.selection.instanceId === props.lockedProviderInstanceId,
           ),
         )
       : props.providerGroups;
@@ -614,7 +625,8 @@ function ThreadSettingsSessionProvider(
         props.onPromptChange(pendingPrompt);
       }
       // The sheet previews the staged model's runtime; Save keeps what it showed.
-      if (compatibleRuntimeMode !== props.runtimeMode) {
+      // bottega: Bound scheduled tasks run with the thread's runtime mode, so leave the task snapshot untouched.
+      if (!props.hideRuntimeMode && compatibleRuntimeMode !== props.runtimeMode) {
         props.onUpdateRuntimeMode(compatibleRuntimeMode);
       }
     }
@@ -709,6 +721,8 @@ function ThreadSettingsSessionProvider(
     toggleHidden,
     pendingHiddenKeys,
     runtimeMode: compatibleRuntimeMode,
+    // bottega: Forward bound-task runtime-mode hiding into options rendering.
+    hideRuntimeMode: props.hideRuntimeMode === true,
     runtimeModeChoices,
     onUpdateRuntimeMode: props.onUpdateRuntimeMode,
     displayedDescriptors,
@@ -1113,70 +1127,87 @@ function ThreadSettingsOptionsItem(props: {
   return (
     <View style={{ paddingBottom: insets.bottom + props.bottomInset + 12 }}>
       <ChatGptSharingStatus provider={selectedProvider} />
-      <Text className="px-5 pb-2 pt-2 text-sm font-t3-medium text-foreground-muted">
-        {agent ? gt`Model settings` : <T>Options</T>}
-      </Text>
-      <Animated.View
-        className="mx-4 overflow-hidden rounded-2xl bg-grouped-card"
-        layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}
-      >
-        {session.displayedDescriptors.map((descriptor) => {
-          if (descriptor.type === "select") {
-            return (
-              <Animated.View
-                key={descriptor.id}
-                entering={
-                  props.animationsReady ? THREAD_SETTINGS_OPTION_ENTER_TRANSITION : undefined
-                }
-                exiting={props.animationsReady ? THREAD_SETTINGS_OPTION_EXIT_TRANSITION : undefined}
-                layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}
-              >
-                <DisclosureRow
-                  label={descriptor.label}
-                  value={
-                    session.promptTraits.ultrathinkPromptControlled &&
-                    descriptor.id === session.promptTraits.primarySelectDescriptor?.id
-                      ? "Ultrathink"
-                      : getProviderOptionCurrentLabel(
-                          descriptor,
-                          session.displayedModelSelection,
-                          session.reportedModelSelection,
-                        )
+      {session.displayedDescriptors.length > 0 || !session.hideRuntimeMode ? (
+        <>
+          <Text className="px-5 pb-2 pt-2 text-sm font-t3-medium text-foreground-muted">
+            {agent ? gt`Model settings` : <T>Options</T>}
+          </Text>
+          <Animated.View
+            className="mx-4 overflow-hidden rounded-2xl bg-grouped-card"
+            layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}
+          >
+            {session.displayedDescriptors.map((descriptor, index) => {
+              const isLast =
+                session.hideRuntimeMode && index === session.displayedDescriptors.length - 1;
+              if (descriptor.type === "select") {
+                return (
+                  <Animated.View
+                    key={descriptor.id}
+                    entering={
+                      props.animationsReady ? THREAD_SETTINGS_OPTION_ENTER_TRANSITION : undefined
+                    }
+                    exiting={
+                      props.animationsReady ? THREAD_SETTINGS_OPTION_EXIT_TRANSITION : undefined
+                    }
+                    layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}
+                  >
+                    <DisclosureRow
+                      isLast={isLast}
+                      label={descriptor.label}
+                      value={
+                        session.promptTraits.ultrathinkPromptControlled &&
+                        descriptor.id === session.promptTraits.primarySelectDescriptor?.id
+                          ? "Ultrathink"
+                          : getProviderOptionCurrentLabel(
+                              descriptor,
+                              session.displayedModelSelection,
+                              session.reportedModelSelection,
+                            )
+                      }
+                      onPress={() => props.onOpenSubmenu({ kind: "descriptor", id: descriptor.id })}
+                    />
+                  </Animated.View>
+                );
+              }
+              return (
+                <Animated.View
+                  key={descriptor.id}
+                  entering={
+                    props.animationsReady ? THREAD_SETTINGS_OPTION_ENTER_TRANSITION : undefined
                   }
-                  onPress={() => props.onOpenSubmenu({ kind: "descriptor", id: descriptor.id })}
+                  exiting={
+                    props.animationsReady ? THREAD_SETTINGS_OPTION_EXIT_TRANSITION : undefined
+                  }
+                  layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}
+                >
+                  <SwitchRow
+                    isLast={isLast}
+                    label={descriptor.label}
+                    value={descriptor.currentValue ?? false}
+                    onValueChange={(value) => session.applyOptionChange(descriptor.id, value)}
+                  />
+                </Animated.View>
+              );
+            })}
+            {/* bottega: Hide ineffective Permissions control when editing a bound scheduled task. */}
+            {!session.hideRuntimeMode ? (
+              <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
+                <DisclosureRow
+                  isLast
+                  label={runtimeLabel}
+                  value={(() => {
+                    const label = session.runtimeModeChoices.find(
+                      (choice) => choice.mode === session.runtimeMode,
+                    )?.label;
+                    return label === undefined ? undefined : m(label);
+                  })()}
+                  onPress={() => props.onOpenSubmenu({ kind: "runtime" })}
                 />
               </Animated.View>
-            );
-          }
-          return (
-            <Animated.View
-              key={descriptor.id}
-              entering={props.animationsReady ? THREAD_SETTINGS_OPTION_ENTER_TRANSITION : undefined}
-              exiting={props.animationsReady ? THREAD_SETTINGS_OPTION_EXIT_TRANSITION : undefined}
-              layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}
-            >
-              <SwitchRow
-                label={descriptor.label}
-                value={descriptor.currentValue ?? false}
-                onValueChange={(value) => session.applyOptionChange(descriptor.id, value)}
-              />
-            </Animated.View>
-          );
-        })}
-        <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
-          <DisclosureRow
-            isLast
-            label={runtimeLabel}
-            value={(() => {
-              const label = session.runtimeModeChoices.find(
-                (choice) => choice.mode === session.runtimeMode,
-              )?.label;
-              return label === undefined ? undefined : m(label);
-            })()}
-            onPress={() => props.onOpenSubmenu({ kind: "runtime" })}
-          />
-        </Animated.View>
-      </Animated.View>
+            ) : null}
+          </Animated.View>
+        </>
+      ) : null}
 
       <Text className="px-5 pb-2 pt-7 text-sm font-t3-medium text-foreground-muted">
         {gt({ context: "section heading for the model catalog" })`Catalog`}

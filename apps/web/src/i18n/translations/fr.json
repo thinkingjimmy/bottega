@@ -179,6 +179,7 @@
   "014ce9d78c4cf59d": "Votre nom a été conservé. Enregistrez-le comme nouvelle vue ou annulez.",
   "014f348c5f38b427": "Importer",
   "014fa4b777e09303": "En attente",
+  "0156b82051c6bccf": "Synchronisé avec le fil lié",
   "015a485547489ae6": "Pas encore de messages",
   "01618595632ffaad": "L’ouverture de la page a expiré.",
   "016a8894ec3445da": "Dissocier les fils",
@@ -358,6 +359,7 @@
   "031b07fed8a4c4a8": ["Saturation ", ["value"], " %"],
   "031b54ef6dc3ff28": "Après le renouvellement",
   "031f46152ebac07b": ["Configurer les captures pour ", ["desktop"]],
+  "03203c0086123245": "Ce fil est en cours de déplacement vers un autre environnement.",
   "0325345a208bc875": "Actif",
   "03266c0790a8be16": ["Connecté à ", ["server"]],
   "032890dd9de2a6a3": [
@@ -1754,6 +1756,7 @@
     ]
   ],
   "10adc9b6e0f77f91": "retour à l'exécution",
+  "10b982064c92a130": "Attendez la fin du tour en cours avant de changer de fournisseur.",
   "10ca916def8211d4": "Saisir le code",
   "10d51e27c7200d31": "Détacher dans une fenêtre séparée",
   "10da7d087cc8511f": "Fermer",
@@ -3650,6 +3653,7 @@
   "23b1fad21c8fe444": ["Installer pour continuer sur ", ["host"]],
   "23b31ad724242aba": "Échec du traitement du micro.",
   "23b8c1f7de1c0d65": "Ouvrir le terminal",
+  "23b8c7adbc51ffc4": "Ce fil est archivé. Désarchivez-le pour modifier son modèle.",
   "23b9335e655cc1be": "Désarchiver",
   "23bbde5000dbfcac": ["Chapitre ", ["number"]],
   "23bfb0517f7561f2": "Sélectionnez un environnement pour voir et modifier les prix de ses modèles.",
@@ -7442,6 +7446,7 @@
   ],
   "460d93e9de86d29f": "Bottega n'a pas l'autorisation d'accéder à ce répertoire.",
   "46119b67f9a0235a": ["Reprise ", ["time"]],
+  "4612c978d27335ef": "Reconnectez cet environnement ou annulez la modification du modèle en attente avant d'enregistrer.",
   "4614a422f1430cd7": "Nom",
   "4616108b82f69568": "Rouge / vert (protanopie)",
   "46184b754fe5b194": "Maintient la branche par défaut à jour quand le checkout n’a ni modifications ni commits locaux. Les projets peuvent le remplacer.",
@@ -8581,6 +8586,7 @@
   "50202720d8a9c7b6": "Cloner depuis une URL distante",
   "5021defe00a6ff4a": "Réorienter avec ce message",
   "5022f68899d7f68b": "Rechercher des modèles vocaux",
+  "5026aea5407fa77b": "Cette tâche est liée à un fil existant. Modifier le modèle ou les options ici met à jour ce fil lors de l'enregistrement, et les changements de modèle effectués dans le fil apparaissent ici.",
   "50297ccf1fb32511": [
     "Ouvrez les réglages de connexion sur ",
     ["device"],
@@ -10620,6 +10626,7 @@
   "642ecfa8af2c8496": "Importer les fils et commencer",
   "64317b1e5d13a0e1": "En attente de la connexion ChatGPT…",
   "6437de1d2ec3e1ec": "Répondre",
+  "643a8c5c2f19589c": "Ce fil a été déplacé vers un autre environnement.",
   "643c9b87c32198a6": "L’agent a le contrôle",
   "643ce90b70e3e880": "Worktrees",
   "643f82a656804ba7": [
@@ -11131,6 +11138,7 @@
   "68f5659ea150ca22": "Effacer la couleur",
   "68fe54fc4a6d82fb": "Tokens traités par heure",
   "6900646e2c16c389": "Aucun ordinateur dont le contrôle à distance peut être désactivé n'a été trouvé. Réessayez dans un instant.",
+  "6909eae3bc22aad7": "Le fil lié n'existe plus.",
   "690ededdfdb226e2": "Trier",
   "6914a3bab90407f8": "Supprimer le modèle de synchronisation des mots",
   "69154433587763c0": "Aucune action correspondante.",
@@ -11209,6 +11217,11 @@
         "other": [["count"], " autres agents nécessitent une autorisation"]
       }
     ]
+  ],
+  "69917cb478120319": [
+    "Cette tâche est liée à « ",
+    ["threadTitle"],
+    " ». Modifier le modèle ou les options ici met à jour ce fil lors de l'enregistrement, et les changements de modèle effectués dans le fil apparaissent ici."
   ],
   "69977e7278a417ed": [
     "Cette action va pousser les commits locaux et créer une ",
@@ -12240,6 +12253,7 @@
   ],
   "71bd2e95345758b0": "Relecteurs",
   "71c234bec79ffadf": "Synchronisation des mots",
+  "71c60549de0e9b67": "Vous n'avez pas l'autorisation de modifier le modèle de ce fil.",
   "71cf062a5e649411": [
     "Les scripts du projet et la récupération automatique restent désactivés jusqu'à validation sur ",
     ["target"],
@@ -14679,6 +14693,7 @@
       }
     ]
   ],
+  "881c473e60af8996": "Impossible d'enregistrer la modification du modèle",
   "882a7614e3caa566": "Associer à ce fil",
   "882fd25f90c63141": [
     [
@@ -16104,6 +16119,7 @@
   "962483046611ce1f": [["terminalLabel"], " lignes ", ["lineStart"], "–", ["lineEnd"]],
   "9627c2f743ec7576": "Demander à l'agent d'installer",
   "962a7e8880b61bed": "Projet",
+  "962bf2f402f20973": "Chargement du modèle actuel du fil lié…",
   "962f37a526531b9b": "Impossible d’enregistrer le thème.",
   "96388ceceabd5de6": "Lancer Espace",
   "96395d3d2ab935a5": "Assistant de relais local prêt",
@@ -16630,6 +16646,7 @@
   "9c29ef19c4e54e24": "Impossible de lire les données de l’image.",
   "9c3335ce1b33fac4": "Échec de la régénération du titre du fil",
   "9c44d877725e13a7": "Connectez-vous à votre serveur depuis votre téléphone ou votre tablette.",
+  "9c4dffeb7fecbf6d": "Mettez à jour cet environnement pour modifier ici le modèle d'un fil lié.",
   "9c5012ffad51f359": "Aucune pull request",
   "9c53bd6985434b6b": "Compiler",
   "9c594de9729244af": "Éléments non pris en charge détectés",
@@ -19003,6 +19020,7 @@
   "b1343b62b1b140cc": "Ce site est inaccessible",
   "b14f3ea04823081f": "à l’instant",
   "b14f48b2a3dd0f3c": "L'hôte a refusé cette action. Ouvrez les détails et réessayez.",
+  "b1525f79c18d56b4": "Annuler la modification du modèle",
   "b153ba11b13829e6": [
     "Approuvez cet appareil sur ",
     ["host"],
@@ -20034,6 +20052,7 @@
   "baafd874834e2074": "Aller à la décision",
   "bab76e798ed2c746": "Aucune machine ne peut lire tous les fils joints. Choisissez une machine dans la zone de saisie ou retirez les fils.",
   "bab82f0afb2e27af": "Autorisez l'accès à l'utilisation pour afficher les limites de cet agent.",
+  "bacf1b51fbff65ed": "À propos de la synchronisation du modèle avec le fil lié",
   "bad68bbf931b6998": [
     "Cet environnement exécute un serveur trop ancien pour installer ou connecter ",
     ["agent"],
@@ -22079,6 +22098,7 @@
   "ce0cbeabf2f6e711": "Rien de mis de côté pour l’instant.",
   "ce10c93218c1a0df": "Teinte un groupe de fils et ses fils avec la couleur de l'icône du groupe.",
   "ce132eee1777710a": "Controller only",
+  "ce1514960b31ffb4": "Ce fil est en lecture seule et son modèle ne peut pas être modifié.",
   "ce1b005dfc83db03": "À une heure",
   "ce1beeedeb1b46a6": "Le chemin du thème sort du paquet de l’extension.",
   "ce1c7cc8780d4a14": "Échec de la découverte des hôtes SSH.",
@@ -22162,6 +22182,7 @@
   "cebc83d08a9ca1ac": "La sortie n’est plus disponible.",
   "cec2f9982f6e7872": "Par fournisseur",
   "cec688ac57007db4": ["Ouvrir ", ["site"]],
+  "cecb3bdc1b4c4721": "Impossible de changer de fournisseur",
   "ced6b5dc74e91b82": "Le relais a renvoyé le statut d’un autre environnement.",
   "cedbce06121a1d2f": [
     "Consultez les quotas depuis un point de terminaison sur ",

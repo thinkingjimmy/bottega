@@ -180,6 +180,7 @@
   "014ce9d78c4cf59d": "Dein Name wurde beibehalten. Speichere ihn als neue Ansicht oder brich ab.",
   "014f348c5f38b427": "Importieren",
   "014fa4b777e09303": "Wartet",
+  "0156b82051c6bccf": "Mit verknüpftem Thread synchronisiert",
   "015a485547489ae6": "Noch keine Nachrichten",
   "01618595632ffaad": "Das Öffnen der Seite hat zu lange gedauert.",
   "016a8894ec3445da": "Gruppierung aufheben",
@@ -359,6 +360,7 @@
   "031b07fed8a4c4a8": ["Sättigung ", ["value"], " %"],
   "031b54ef6dc3ff28": "Nach der Verlängerung",
   "031f46152ebac07b": ["Snapshots für ", ["desktop"], " einrichten"],
+  "03203c0086123245": "Dieser Thread wird in eine andere Umgebung verschoben.",
   "0325345a208bc875": "Aktiv",
   "03266c0790a8be16": ["Bei ", ["server"], " angemeldet"],
   "032890dd9de2a6a3": [
@@ -1740,6 +1742,7 @@
     ]
   ],
   "10adc9b6e0f77f91": "zurück zum Lauf",
+  "10b982064c92a130": "Warte, bis der aktuelle Durchlauf abgeschlossen ist, bevor du den Anbieter wechselst.",
   "10ca916def8211d4": "Code eingeben",
   "10d51e27c7200d31": "In separates Fenster auslagern",
   "10da7d087cc8511f": "Schließen",
@@ -3637,6 +3640,7 @@
   "23b1fad21c8fe444": ["Zum Fortfahren auf ", ["host"], " installieren"],
   "23b31ad724242aba": "Verarbeitung des Mikrofons fehlgeschlagen.",
   "23b8c1f7de1c0d65": "Terminal öffnen",
+  "23b8c7adbc51ffc4": "Dieser Thread ist archiviert. Hebe die Archivierung auf, um das Modell zu ändern.",
   "23b9335e655cc1be": "Aus dem Archiv holen",
   "23bbde5000dbfcac": ["Kapitel ", ["number"]],
   "23bfb0517f7561f2": "Wähle eine Umgebung, um ihre Modellpreise zu sehen und zu ändern.",
@@ -7437,6 +7441,7 @@
   ],
   "460d93e9de86d29f": "Bottega hat keine Berechtigung für den Zugriff auf dieses Verzeichnis.",
   "46119b67f9a0235a": ["Wird ", ["time"], " fortgesetzt"],
+  "4612c978d27335ef": "Verbinde diese Umgebung erneut oder verwirf die ausstehende Modelländerung vor dem Speichern.",
   "4614a422f1430cd7": "Name",
   "4616108b82f69568": "Rot / Grün (Protanopie)",
   "46184b754fe5b194": "Hält den Standard-Branch aktuell, wenn der Checkout keine lokalen Änderungen oder Commits hat. Projekte können das überschreiben.",
@@ -8568,6 +8573,7 @@
   "50202720d8a9c7b6": "Von einer Remote-URL klonen",
   "5021defe00a6ff4a": "Nachricht zum Umlenken senden",
   "5022f68899d7f68b": "Sprachmodelle suchen",
+  "5026aea5407fa77b": "Diese Aufgabe ist mit einem bestehenden Thread verknüpft. Änderungen an Modell oder Optionen hier aktualisieren diesen Thread beim Speichern, und Modelländerungen im Thread erscheinen hier.",
   "50297ccf1fb32511": [
     "Öffne die Verbindungseinstellungen auf ",
     ["device"],
@@ -10592,6 +10598,7 @@
   "642ecfa8af2c8496": "Threads importieren und starten",
   "64317b1e5d13a0e1": "Warten auf ChatGPT-Anmeldung…",
   "6437de1d2ec3e1ec": "Antwort",
+  "643a8c5c2f19589c": "Dieser Thread wurde in eine andere Umgebung verschoben.",
   "643c9b87c32198a6": "Der Agent hat die Steuerung",
   "643ce90b70e3e880": "Worktrees",
   "643f82a656804ba7": [
@@ -11094,6 +11101,7 @@
   "68f5659ea150ca22": "Farbe entfernen",
   "68fe54fc4a6d82fb": "Verarbeitete Tokens pro Stunde",
   "6900646e2c16c389": "Es wurde kein Computer gefunden, dessen Fernsteuerung deaktiviert werden kann. Versuchen Sie es gleich noch einmal.",
+  "6909eae3bc22aad7": "Der verknüpfte Thread existiert nicht mehr.",
   "690ededdfdb226e2": "Sortieren",
   "6914a3bab90407f8": "Wort-Timing-Modell löschen",
   "69154433587763c0": "Keine passenden Aktionen.",
@@ -11171,6 +11179,11 @@
         "other": [["count"], " weitere Agenten benötigen Erlaubnis"]
       }
     ]
+  ],
+  "69917cb478120319": [
+    "Diese Aufgabe ist mit „",
+    ["threadTitle"],
+    "“ verknüpft. Änderungen an Modell oder Optionen hier aktualisieren diesen Thread beim Speichern, und Modelländerungen im Thread erscheinen hier."
   ],
   "69977e7278a417ed": [
     [
@@ -12220,6 +12233,7 @@
   ],
   "71bd2e95345758b0": "Reviewer",
   "71c234bec79ffadf": "Wort-Timing",
+  "71c60549de0e9b67": "Du hast keine Berechtigung, das Modell dieses Threads zu ändern.",
   "71cf062a5e649411": [
     "Projektskripte und Auto-Pull bleiben deaktiviert, bis sie auf ",
     ["target"],
@@ -14640,6 +14654,7 @@
       }
     ]
   ],
+  "881c473e60af8996": "Modelländerung konnte nicht gespeichert werden",
   "882a7614e3caa566": "Mit diesem Thread verknüpfen",
   "882fd25f90c63141": [
     [
@@ -16061,6 +16076,7 @@
   "962483046611ce1f": [["terminalLabel"], " Zeilen ", ["lineStart"], "–", ["lineEnd"]],
   "9627c2f743ec7576": "Agent installieren lassen",
   "962a7e8880b61bed": "Projekt",
+  "962bf2f402f20973": "Aktuelles Modell des verknüpften Threads wird geladen…",
   "962f37a526531b9b": "Das Design konnte nicht gespeichert werden.",
   "96388ceceabd5de6": "Space starten",
   "96395d3d2ab935a5": "Lokales Relay-Hilfsprogramm bereit",
@@ -16584,6 +16600,7 @@
   "9c29ef19c4e54e24": "Bilddaten konnten nicht gelesen werden.",
   "9c3335ce1b33fac4": "Thread-Titel konnte nicht neu erzeugt werden",
   "9c44d877725e13a7": "Verbinde dich von deinem Smartphone oder Tablet mit deinem Server.",
+  "9c4dffeb7fecbf6d": "Aktualisiere diese Umgebung, um das Modell eines verknüpften Threads hier zu ändern.",
   "9c5012ffad51f359": "Keine Pull Requests",
   "9c53bd6985434b6b": "Build",
   "9c594de9729244af": "Nicht unterstützte Elemente gefunden",
@@ -18962,6 +18979,7 @@
   "b1343b62b1b140cc": "Diese Website ist nicht erreichbar",
   "b14f3ea04823081f": "gerade eben",
   "b14f48b2a3dd0f3c": "Der Host hat diese Aktion abgelehnt. Öffne die Details und versuche es erneut.",
+  "b1525f79c18d56b4": "Modelländerung verwerfen",
   "b153ba11b13829e6": [
     "Genehmige dieses Gerät auf ",
     ["host"],
@@ -19990,6 +20008,7 @@
   "baafd874834e2074": "Zur Entscheidung",
   "bab76e798ed2c746": "Kein Rechner kann alle angehängten Threads lesen. Wähle im Eingabefeld einen Rechner oder entferne die Threads.",
   "bab82f0afb2e27af": "Erlaube den Nutzungszugriff, um die Limits dieses Agenten anzuzeigen.",
+  "bacf1b51fbff65ed": "Über die Modellsynchronisierung mit verknüpften Threads",
   "bad68bbf931b6998": [
     "Diese Umgebung verwendet einen älteren Server, der ",
     ["agent"],
@@ -22026,6 +22045,7 @@
   "ce0cbeabf2f6e711": "Noch nichts abgelegt.",
   "ce10c93218c1a0df": "Eine Thread-Gruppe und ihre Threads in der Farbe des Gruppensymbols einfärben.",
   "ce132eee1777710a": "Controller only",
+  "ce1514960b31ffb4": "Dieser Thread ist schreibgeschützt und sein Modell kann nicht geändert werden.",
   "ce1b005dfc83db03": "Zu einer Uhrzeit",
   "ce1beeedeb1b46a6": "Der Design-Pfad verlässt das Erweiterungspaket.",
   "ce1c7cc8780d4a14": "SSH-Hosts konnten nicht erkannt werden.",
@@ -22108,6 +22128,7 @@
   "cebc83d08a9ca1ac": "Die Ausgabe ist nicht mehr verfügbar.",
   "cec2f9982f6e7872": "Nach Anbieter",
   "cec688ac57007db4": [["site"], " öffnen"],
+  "cecb3bdc1b4c4721": "Anbieter konnte nicht gewechselt werden",
   "ced6b5dc74e91b82": "Das Relay hat den Status einer anderen Umgebung zurückgegeben.",
   "cedbce06121a1d2f": [
     "Kontingente von einem Endpunkt auf ",

@@ -180,6 +180,7 @@
   "014ce9d78c4cf59d": "Your name has been kept. Save it as a new view or cancel.",
   "014f348c5f38b427": "Import",
   "014fa4b777e09303": "Waiting",
+  "0156b82051c6bccf": "Synced with bound thread",
   "015a485547489ae6": "No messages yet",
   "01618595632ffaad": "Opening the page timed out.",
   "016a8894ec3445da": "Ungroup threads",
@@ -363,6 +364,7 @@
   "031b07fed8a4c4a8": ["Saturation ", ["value"], "%"],
   "031b54ef6dc3ff28": "After renewal",
   "031f46152ebac07b": ["Set up snapshots for ", ["desktop"]],
+  "03203c0086123245": "This thread is moving to another environment.",
   "0325345a208bc875": "Active",
   "03266c0790a8be16": ["Signed in to ", ["server"]],
   "032890dd9de2a6a3": [
@@ -1718,6 +1720,7 @@
     ]
   ],
   "10adc9b6e0f77f91": "back to the run",
+  "10b982064c92a130": "Wait for the current turn to finish before changing providers.",
   "10ca916def8211d4": "Enter code",
   "10d51e27c7200d31": "Pop into separate window",
   "10da7d087cc8511f": "Close",
@@ -3592,6 +3595,7 @@
   "23b1fad21c8fe444": ["Install to continue on ", ["host"]],
   "23b31ad724242aba": "Microphone processing failed.",
   "23b8c1f7de1c0d65": "Open terminal",
+  "23b8c7adbc51ffc4": "This thread is archived. Unarchive it to change its model.",
   "23b9335e655cc1be": "Unarchive",
   "23bbde5000dbfcac": ["Chapter ", ["number"]],
   "23bfb0517f7561f2": "Select an environment to see and change its model prices.",
@@ -7306,6 +7310,7 @@
   ],
   "460d93e9de86d29f": "Bottega does not have permission to access this directory.",
   "46119b67f9a0235a": ["Resumes ", ["time"]],
+  "4612c978d27335ef": "Reconnect this environment or discard the pending model change before saving.",
   "4614a422f1430cd7": "Name",
   "4616108b82f69568": "Red / green (protanopia)",
   "46184b754fe5b194": "Keeps the default branch current when the checkout has no local changes or commits. Projects can override it.",
@@ -8416,6 +8421,7 @@
   "50202720d8a9c7b6": "Clone from a remote URL",
   "5021defe00a6ff4a": "Steer message",
   "5022f68899d7f68b": "Search speech models",
+  "5026aea5407fa77b": "This task is bound to an existing thread. Changing the model or options here updates that thread when you save, and model changes made in the thread appear here.",
   "50297ccf1fb32511": ["Open Connect settings on ", ["device"], " to allow this computer again."],
   "502e1de56ce98af5": "Instance label",
   "50313f4fcf8196cb": "Manage providers",
@@ -10414,6 +10420,7 @@
   "642ecfa8af2c8496": "Import threads and start",
   "64317b1e5d13a0e1": "Waiting for ChatGPT sign-in…",
   "6437de1d2ec3e1ec": "Reply",
+  "643a8c5c2f19589c": "This thread moved to another environment.",
   "643c9b87c32198a6": "Agent has control",
   "643ce90b70e3e880": "Worktrees",
   "643f82a656804ba7": [
@@ -10921,6 +10928,7 @@
   "68f5659ea150ca22": "Clear color",
   "68fe54fc4a6d82fb": "Hourly processed tokens",
   "6900646e2c16c389": "No computer to turn off was found. Try again in a moment.",
+  "6909eae3bc22aad7": "The bound thread no longer exists.",
   "690ededdfdb226e2": "Sort",
   "6914a3bab90407f8": "Delete the word timing model",
   "69154433587763c0": "No matching actions.",
@@ -10999,6 +11007,11 @@
         "other": [["count"], " more agents need permission"]
       }
     ]
+  ],
+  "69917cb478120319": [
+    "This task is bound to “",
+    ["threadTitle"],
+    "”. Changing the model or options here updates that thread when you save, and model changes made in the thread appear here."
   ],
   "69977e7278a417ed": [
     "This action will push local commits and create a ",
@@ -12003,6 +12016,7 @@
   ],
   "71bd2e95345758b0": "Reviewers",
   "71c234bec79ffadf": "Word timing",
+  "71c60549de0e9b67": "You don't have permission to change this thread's model.",
   "71cf062a5e649411": [
     "Project scripts and auto-pull stay off until approved on ",
     ["target"],
@@ -14403,6 +14417,7 @@
       }
     ]
   ],
+  "881c473e60af8996": "Could not save model change",
   "882a7614e3caa566": "Link to this thread",
   "882fd25f90c63141": [
     [
@@ -15792,6 +15807,7 @@
   "962483046611ce1f": [["terminalLabel"], " lines ", ["lineStart"], "-", ["lineEnd"]],
   "9627c2f743ec7576": "Ask agent to install",
   "962a7e8880b61bed": "Project",
+  "962bf2f402f20973": "Loading the bound thread's current model…",
   "962f37a526531b9b": "Could not save the theme.",
   "96388ceceabd5de6": "Launch Space",
   "96395d3d2ab935a5": "Local relay helper ready",
@@ -16316,6 +16332,7 @@
   "9c29ef19c4e54e24": "Could not read image data.",
   "9c3335ce1b33fac4": "Failed to regenerate thread title",
   "9c44d877725e13a7": "Connect to your server from your phone or tablet.",
+  "9c4dffeb7fecbf6d": "Update this environment to change a bound thread's model here.",
   "9c5012ffad51f359": "No pull requests",
   "9c53bd6985434b6b": "Build",
   "9c594de9729244af": "Unsupported items found",
@@ -18636,6 +18653,7 @@
   "b1343b62b1b140cc": "This site can’t be reached",
   "b14f3ea04823081f": "just now",
   "b14f48b2a3dd0f3c": "The host refused this action. Open details and try again.",
+  "b1525f79c18d56b4": "Discard model change",
   "b153ba11b13829e6": [
     "Approve this device on ",
     ["host"],
@@ -19641,6 +19659,7 @@
   "baafd874834e2074": "Go to decision",
   "bab76e798ed2c746": "No machine can read every attached thread. Choose a machine in the composer or remove the threads.",
   "bab82f0afb2e27af": "Allow usage access to show this agent's limits.",
+  "bacf1b51fbff65ed": "About bound thread model sync",
   "bad68bbf931b6998": [
     "This environment runs an older server that cannot install or sign in to ",
     ["agent"],
@@ -21654,6 +21673,7 @@
   "ce0cbeabf2f6e711": "Nothing stashed yet.",
   "ce10c93218c1a0df": "Tint a thread group and its threads with the group's icon color.",
   "ce132eee1777710a": "Controller only",
+  "ce1514960b31ffb4": "This thread is read-only and its model cannot be changed.",
   "ce1b005dfc83db03": "At a time",
   "ce1beeedeb1b46a6": "Theme path escapes the extension package.",
   "ce1c7cc8780d4a14": "Failed to discover SSH hosts.",
@@ -21733,6 +21753,7 @@
   "cebc83d08a9ca1ac": "Output is no longer available.",
   "cec2f9982f6e7872": "By provider",
   "cec688ac57007db4": ["Open ", ["site"]],
+  "cecb3bdc1b4c4721": "Could not switch provider",
   "ced6b5dc74e91b82": "Relay returned status for a different environment.",
   "cedbce06121a1d2f": [
     "Read quotas from an endpoint on ",

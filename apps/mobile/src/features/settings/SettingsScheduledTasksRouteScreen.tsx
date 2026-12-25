@@ -77,6 +77,12 @@ import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
 // bottega: Use the shared iOS inset hairline separator inside scheduled task sections.
 import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
+// bottega: Allow editing and bidirectionally syncing a bound thread's model from the scheduled task editor.
+import {
+  prepareMobileBoundThreadModelSave,
+  ScheduledTaskModelRow,
+  useScheduledTaskBoundModelState,
+} from "../apps/settings/ScheduledTaskBoundModelSync";
 import { webhookAddress } from "@t3tools/client-runtime/webhook-address";
 import {
   SCHEDULED_TASK_SEND_MODE_COPY,
@@ -85,7 +91,6 @@ import {
 import { tryCopyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { usePreparedConnection } from "../../state/session";
 import { buildModelOptions } from "../../lib/modelOptions";
-import { withImplicitFastModeSelection } from "../../lib/providerOptions";
 import { useProjects, useEnvironmentServerConfig } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { usePaginatedBranches } from "../../state/queries";
@@ -797,9 +802,6 @@ function TaskForm({
   const config = useEnvironmentServerConfig(environmentId);
   const destinationLabel = useScheduledTaskDestinationLabel(environmentId, draft.threadId);
   const boundThread = useScheduledTaskThread(environmentId, draft.threadId);
-  // Bound runs use the thread's current model, so the locked row shows that one.
-  const shownSelection =
-    draft.threadId === null ? draft.modelSelection : (boundThread?.modelSelection ?? null);
   const modelOptions = buildModelOptions(config, null, undefined, draft.projectId);
   // Existing webhook tasks keep the option so they can still switch to a timer.
   const webhookDenial = managedCapabilityDenial(config?.managedPolicy, "webhookTasks", m);
@@ -821,6 +823,19 @@ function TaskForm({
   const environmentUnavailable = !availableTargets.some(
     (target) => target.environmentId === environmentId,
   );
+  // bottega: Resolve editable bound-thread model state and cross-provider constraints.
+  const boundModelState = useScheduledTaskBoundModelState({
+    environmentId,
+    boundThreadId: draft.threadId,
+    boundThread,
+    threadMode: draft.threadMode,
+    override: draft.boundModelOverride,
+    unboundSelection: draft.modelSelection,
+    connected: !environmentUnavailable,
+    canOperate,
+    supportsBoundModelSync: config?.environment.capabilities.scheduledTaskBoundModelSync === true,
+    providers: config?.providers ?? [],
+  });
 
   const failure = (title: string, result: AtomCommandResult<unknown, unknown>) => {
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
@@ -899,11 +914,28 @@ function TaskForm({
       );
       return;
     }
+    // bottega: Prepare bound-thread model sync, blocking save if a pending edit can no longer apply.
+    const preparedModelSave = prepareMobileBoundThreadModelSave({
+      environmentId,
+      draft,
+      boundThread,
+      boundModelState,
+      providers: config?.providers ?? [],
+    });
+    if (preparedModelSave.blockedReason !== null) {
+      Dialog.alert(gt`Could not save model change`, preparedModelSave.blockedReason);
+      return;
+    }
+    const {
+      selection: normalizedModelSelection,
+      syncBoundThreadModel,
+      onSaved: onBoundModelSaved,
+    } = preparedModelSave;
     if (
       !draft.title.trim() ||
       !draft.prompt.trim() ||
       !draft.projectId ||
-      !draft.modelSelection ||
+      !normalizedModelSelection ||
       !schedule ||
       (draft.workspace === "existing_worktree" && !draft.checkoutPath.trim())
     ) {
@@ -922,7 +954,9 @@ function TaskForm({
       title: draft.title.trim(),
       prompt: draft.prompt.trim(),
       projectId: draft.projectId,
-      modelSelection: withImplicitFastModeSelection(draft.modelSelection, config?.providers ?? []),
+      modelSelection: normalizedModelSelection,
+      // bottega: Opt in to bound-thread model sync only when explicitly modified.
+      ...(syncBoundThreadModel ? { syncBoundThreadModel: true } : {}),
       schedule,
       enabled: draft.enabled,
       threadId: draft.threadId,
@@ -949,12 +983,15 @@ function TaskForm({
     submissionPending.current = true;
     setSaving(true);
     const result = await upsert({ environmentId, input });
-    setSaving(false);
     if (result._tag === "Failure") {
+      setSaving(false);
       submissionPending.current = false;
       failure(gt`Could not save task`, result);
       return;
     }
+    // bottega: Release any matching composer draft pick without touching unrelated drafts or newer picks.
+    onBoundModelSaved();
+    setSaving(false);
     onSaved();
   };
 
@@ -1062,22 +1099,16 @@ function TaskForm({
               });
             }}
           />
-          <PickerRow
-            label={gt`Model`}
+          {/* bottega: Unlock bound-thread model editing with bidirectional sync and Info dialog button. */}
+          <ScheduledTaskModelRow
             borderTop
-            value={
-              modelOptions.find(
-                (option) =>
-                  option.selection.instanceId === shownSelection?.instanceId &&
-                  option.selection.model === shownSelection?.model,
-              )?.label ??
-              shownSelection?.model ??
-              (modelOptions.length ? gt`Choose model` : gt`No models available`)
-            }
+            modelOptions={modelOptions}
+            boundModelState={boundModelState}
+            boundThreadTitle={boundThread?.title}
+            disabled={saving || dictationPending || environmentUnavailable}
             onPress={() => navigation.navigate("SettingsScheduledTaskModel")}
-            // The saved selection only seeds new threads; bound runs ignore it.
-            disabled={
-              saving || dictationPending || environmentUnavailable || draft.threadId !== null
+            onDiscardPendingModelEdit={() =>
+              setDraft((current) => ({ ...current, boundModelOverride: null }))
             }
           />
         </SettingsSection>
@@ -1574,6 +1605,8 @@ function TaskForm({
           taskMissing ||
           environmentUnavailable ||
           automaticBaseRefLoading ||
+          // bottega: Block saving while a pending bound-thread model edit cannot apply.
+          boundModelState.pendingBoundModelBlockReason !== null ||
           // The server refuses an enabled webhook task under this policy.
           (draft.enabled && draft.schedule.mode === "webhook" && webhookDenial !== undefined)
         }
