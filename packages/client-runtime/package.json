@@ -1176,6 +1176,10 @@
     "./provider-sign-in": {
       "types": "./src/providerSignIn.ts",
       "default": "./src/providerSignIn.ts"
+    },
+    "./model-option-memory": {
+      "types": "./src/modelOptionMemory.ts",
+      "default": "./src/modelOptionMemory.ts"
     }
   },
   "scripts": {
