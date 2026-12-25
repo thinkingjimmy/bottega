@@ -691,6 +691,39 @@ describe("composerDraftStore context persistence", () => {
       },
     );
 
+    it.each([
+      ["during", false],
+      ["after", true],
+    ])(
+      "does not give an image saved while a message uploads to a follow-up typed %s the upload",
+      async (_name, finishUpload) => {
+        const { uploader, editor } = await openTabs(seedText);
+        const upload = Promise.withResolvers<void>();
+        editor.clearComposerContent(threadRef, { keepSavedUntil: upload.promise });
+        await vi.advanceTimersByTimeAsync(300);
+        await saveFirstImage(uploader);
+        if (finishUpload) {
+          upload.resolve();
+          await upload.promise;
+        }
+        editor.setPrompt(threadRef, "follow-up");
+        await vi.advanceTimersByTimeAsync(300);
+        expect(savedDraft()).toMatchObject({ prompt: "follow-up", attachments: [] });
+      },
+    );
+
+    it("does not give the other tab's image to a follow-up typed after an upload finishes", async () => {
+      const editor = await openEditorBeforeUpload(seedText);
+      const upload = Promise.withResolvers<void>();
+      editor.clearComposerContent(threadRef, { keepSavedUntil: upload.promise });
+      await vi.advanceTimersByTimeAsync(300);
+      upload.resolve();
+      await upload.promise;
+      editor.setPrompt(threadRef, "follow-up");
+      await vi.advanceTimersByTimeAsync(300);
+      expect(savedDraft()).toMatchObject({ prompt: "follow-up", attachments: [] });
+    });
+
     it("keeps the other tab's image when a discarded draft is restored before it is saved", async () => {
       const { uploader, editor, editorStore } = await openTabs(seedText);
       await saveFirstImage(uploader);
@@ -962,6 +995,27 @@ describe("composerDraftStore project draft thread mapping", () => {
     } finally {
       URL.revokeObjectURL = originalRevokeObjectUrl;
     }
+  });
+
+  it("does not save an environment's message that is still uploading after it is removed", () => {
+    const store = useComposerDraftStore.getState();
+    const localThreadRef = scopeThreadRef(TEST_ENVIRONMENT_ID, threadId);
+    const localThreadKey = threadKeyFor(threadId, TEST_ENVIRONMENT_ID);
+    const upload = Promise.withResolvers<void>();
+    store.setPrompt(localThreadRef, "message being sent");
+    store.clearComposerContent(localThreadRef, { keepSavedUntil: upload.promise });
+    expect(useComposerDraftStore.getState().sendingDraftsByThreadKey).toHaveProperty(
+      localThreadKey,
+    );
+
+    clearComposerDraftsEnvironment(TEST_ENVIRONMENT_ID);
+
+    const next = useComposerDraftStore.getState();
+    expect(next.sendingDraftsByThreadKey).not.toHaveProperty(localThreadKey);
+    expect(partializeComposerDraftStoreState(next).draftsByThreadKey).not.toHaveProperty(
+      localThreadKey,
+    );
+    upload.resolve();
   });
 
   it("keeps a group draft apart from the project's ordinary draft, through a reload", () => {

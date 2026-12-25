@@ -7,13 +7,11 @@ import {
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
   WorkflowQuestion,
   WorkflowRun,
   WorkflowRunReference,
 } from "@t3tools/contracts/workflow";
-import * as Atom from "effect/reactivity/Atom";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import {
@@ -54,7 +52,7 @@ import { useNowMinute } from "../../hooks/useNowMinute";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { cn } from "../../lib/utils";
 import { visibleClock } from "../../lib/visibleClock";
-import { environmentThreadShells } from "../../state/threads";
+import { useQuietThreadShellSelector } from "../../state/entities";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { type MessageResolver } from "../../i18n/messages";
 import { useEnvironmentQuery } from "../../state/query";
@@ -1256,18 +1254,6 @@ function WorkflowTimeline({
         </div>
       ) : null}
     </nav>
-  );
-}
-
-// bottega: Local quiet-shell selector until 6782b7d5a6d exports useQuietThreadShellSelector from state/entities.
-const EMPTY_THREAD_SHELL_ATOM = Atom.make<EnvironmentThreadShell | null>(null);
-function useQuietThreadShellSelector<A>(
-  ref: ScopedThreadRef | null,
-  select: (shell: EnvironmentThreadShell | null) => A,
-): A {
-  return useAtomValue(
-    ref === null ? EMPTY_THREAD_SHELL_ATOM : environmentThreadShells.quietThreadShellAtom(ref),
-    select,
   );
 }
 
