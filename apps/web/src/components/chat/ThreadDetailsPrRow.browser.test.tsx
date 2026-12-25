@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
   reviewDecision: null as "changes-requested" | "review-required" | null,
   issuesSupported: false,
   isDraft: false,
+  unresolvedThreadsBlockMerge: false,
   // bottega: A host may omit the head on the first read.
   headSha: "shown-head" as string | undefined,
   status: "success" as PullRequestCheck["status"],
@@ -75,6 +76,7 @@ const queryData = () => ({
   title: state.title,
   state: "open",
   isDraft: state.isDraft,
+  unresolvedThreadsBlockMerge: state.unresolvedThreadsBlockMerge,
   // bottega: Refresh the review decision independently of checks.
   reviewDecision: state.reviewDecision,
   headSha: state.headSha,
@@ -342,6 +344,30 @@ it("requires fresh detail after a refused merge and never retries the write", as
   await expect.element(merge).toBeEnabled();
 });
 
+it("names the unresolved threads that block a merge instead of asking to confirm it", async () => {
+  await using screen = await setup();
+  state.unresolvedThreadsBlockMerge = true;
+  await act(async () => {
+    await screen.rerender(
+      <ThreadDetailsPrRow
+        environmentId={EnvironmentId.make("environment")}
+        pr={null}
+        number={1}
+        status={null}
+        project={repositoryProject}
+        label="Test PR"
+        onOpen={vi.fn()}
+      />,
+    );
+  });
+  await expect
+    .element(screen.getByRole("button", { name: "Merge" }))
+    .toHaveAccessibleDescription("Resolve all threads before merging");
+  await clickButton(screen.container, "Merge");
+  expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+  expect(page.getByRole("dialog", { name: "Merge #1" }).query()).toBeNull();
+});
+
 async function setup() {
   // bottega: Start with a settled detail unless the case defers it.
   state.loadingDetail = false;
@@ -365,6 +391,7 @@ async function setup() {
   state.title = "Test PR";
   state.headSha = "shown-head";
   state.isDraft = false;
+  state.unresolvedThreadsBlockMerge = false;
   state.status = "success";
   state.extraStatus = null;
   state.mergeMethods = ["merge"];

@@ -219,23 +219,32 @@ function PrAction({
         </PopoverPopup>
       </Popover>
     );
-  return (
+  const mergeBlockedReason = action === "merge" ? lifecycle.mergeBlockedReason : null;
+  const actionButton = (
     <ThreadDetailsControl
       part="prAction"
       tone={tone}
       className="ms-auto max-w-[52%]"
       disabled={busy || checkingMerge}
       aria-busy={busy || checkingMerge || undefined}
-      aria-haspopup={action === "merge" ? "dialog" : undefined}
+      aria-disabled={mergeBlockedReason !== null || undefined}
+      aria-description={mergeBlockedReason ?? undefined}
+      aria-haspopup={action === "merge" && mergeBlockedReason === null ? "dialog" : undefined}
       onClick={
-        action === "merge"
-          ? (event) => lifecycle.openMergeConfirm(event.currentTarget)
-          : lifecycle.refresh
+        mergeBlockedReason !== null
+          ? undefined
+          : action === "merge"
+            ? (event) => lifecycle.openMergeConfirm(event.currentTarget)
+            : lifecycle.refresh
       }
     >
       {contents}
     </ThreadDetailsControl>
   );
+  if (mergeBlockedReason !== null) {
+    return <SharedTooltipTrigger render={actionButton} label={mergeBlockedReason} />;
+  }
+  return actionButton;
 }
 
 export function ThreadPullRequestStatus({
@@ -319,21 +328,39 @@ export function ThreadPullRequestStatus({
                 <PopoverClose render={<Button size="xs" variant="ghost" onClick={onOpen} />}>
                   <T>View details</T>
                 </PopoverClose>
-                <PopoverClose
-                  render={
-                    <ThreadDetailsControl
-                      part="prAction"
-                      tone="success"
-                      disabled={lifecycle.actionPending}
-                      onClick={() => {
-                        if (anchor.current) lifecycle.openMergeConfirm(anchor.current);
-                      }}
-                    />
-                  }
-                >
-                  <PullRequestGlyph.merge aria-hidden className="size-3.5" />
-                  <T>Merge remote only</T>
-                </PopoverClose>
+                {lifecycle.mergeBlockedReason !== null ? (
+                  <SharedTooltipTrigger
+                    render={
+                      <ThreadDetailsControl
+                        part="prAction"
+                        tone="success"
+                        disabled={lifecycle.actionPending}
+                        aria-disabled
+                        aria-description={lifecycle.mergeBlockedReason}
+                      />
+                    }
+                    label={lifecycle.mergeBlockedReason}
+                  >
+                    <PullRequestGlyph.merge aria-hidden className="size-3.5" />
+                    <T>Merge remote only</T>
+                  </SharedTooltipTrigger>
+                ) : (
+                  <PopoverClose
+                    render={
+                      <ThreadDetailsControl
+                        part="prAction"
+                        tone="success"
+                        disabled={lifecycle.actionPending}
+                        onClick={() => {
+                          if (anchor.current) lifecycle.openMergeConfirm(anchor.current);
+                        }}
+                      />
+                    }
+                  >
+                    <PullRequestGlyph.merge aria-hidden className="size-3.5" />
+                    <T>Merge remote only</T>
+                  </PopoverClose>
+                )}
               </div>
             </PopoverPopup>
           </Popover>

@@ -92,6 +92,7 @@ export interface PullRequestLifecycle {
   readonly canUpdate: boolean;
   readonly canWrite: boolean;
   readonly checkingMerge: boolean;
+  readonly mergeBlockedReason: string | null;
   readonly actionPending: boolean;
   readonly handoff: string | null;
   readonly mergeMethodKey: string;
@@ -287,6 +288,10 @@ export function usePullRequestLifecycle(input: {
     return "merge";
   };
   const rowAction = resolveAction();
+  const mergeBlockedReason =
+    rowAction === "merge" && detail?.unresolvedThreadsBlockMerge
+      ? gt`Resolve all threads before merging`
+      : null;
   const conflicting = isPullRequestConflicting(detail);
   const checksState = detail === null ? "none" : classifyPullRequestChecks(detail.checks);
   const checksRollup = detail === null ? null : pullRequestChecksState(detail.checks);
@@ -304,7 +309,10 @@ export function usePullRequestLifecycle(input: {
     selectedMergeMethod,
     localUnsyncedWarning,
   ]);
-  if (confirmation && (rowAction !== "merge" || confirmation.scope !== mergeScope)) {
+  if (
+    confirmation &&
+    (rowAction !== "merge" || mergeBlockedReason !== null || confirmation.scope !== mergeScope)
+  ) {
     setConfirmation(null);
   }
 
@@ -356,7 +364,8 @@ export function usePullRequestLifecycle(input: {
   };
 
   const openMergeConfirm = (anchor: HTMLElement) => {
-    if (rowAction !== "merge" || !detail?.headSha || actionPending) return;
+    if (rowAction !== "merge" || mergeBlockedReason !== null || !detail?.headSha || actionPending)
+      return;
     if (confirmation && anchor === mergeAnchor.current) {
       setConfirmation(null);
       return;
@@ -488,6 +497,7 @@ export function usePullRequestLifecycle(input: {
     },
     canWrite,
     checkingMerge,
+    mergeBlockedReason,
     actionPending,
     handoff,
     mergeMethodKey,
