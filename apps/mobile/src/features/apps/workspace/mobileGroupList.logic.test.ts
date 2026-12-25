@@ -688,7 +688,6 @@ describe("whole-group targets, destinations, swipe buttons, and menu actions", (
         { project: projA, projectLabel: "Web", environmentLabel: "MacBook" },
         { project: projB, projectLabel: "API", environmentLabel: "Studio" },
       ],
-      snoozePresetActions: [{ id: "snooze:later", title: "Later today" }],
       canOperate: true,
       triageOnly: false,
       canPin: true,
@@ -706,11 +705,13 @@ describe("whole-group targets, destinations, swipe buttons, and menu actions", (
       MOBILE_GROUP_MENU_IDS.ungroup,
     ]);
     expect(activeMenu[0]?.subactions).toHaveLength(2);
+    const snooze = activeMenu.find((item) => item.id === MOBILE_GROUP_MENU_IDS.snooze);
+    expect(snooze?.attributes?.disabled).toBeFalsy();
+    expect(snooze?.subactions).toBeUndefined();
 
     const snoozedMenu = buildMobileGroupMenuActions({
       section: "snoozed",
       destinations: [{ project: projA, projectLabel: "Web", environmentLabel: null }],
-      snoozePresetActions: [],
       canOperate: true,
       triageOnly: false,
       canPin: false,
@@ -730,7 +731,6 @@ describe("whole-group targets, destinations, swipe buttons, and menu actions", (
     const triageMenu = buildMobileGroupMenuActions({
       section: "settled",
       destinations: [],
-      snoozePresetActions: [],
       canOperate: false,
       triageOnly: true,
       canPin: false,

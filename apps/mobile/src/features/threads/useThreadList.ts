@@ -2,9 +2,11 @@ import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
 import type { ThreadListMessageMatches } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
-import { useLocale, useMessages } from "gt-react-native";
+import { useMessages } from "gt-react-native";
 import { useMemo, useSyncExternalStore } from "react";
 
+// bottega: Use the same regional date conventions as the open snooze sheet.
+import { useFormattingLocale } from "../../i18n/formattingLocale";
 import { scopedProjectKey } from "../../lib/scopedEntities";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../../state/olderSettledShelf";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
@@ -39,7 +41,8 @@ export function useThreadListSnoozePresets(
   now: string,
 ) {
   const resolve = useMessages();
-  const locale = useLocale();
+  // bottega: A catalog language can cover several regional date formats.
+  const locale = useFormattingLocale();
   const minute = threadListMinute(now);
   const presetsByEnvironment = useMemo(
     () => resolveThreadListSnoozePresetsByEnvironment(settings, minute, resolve, locale),

@@ -13,6 +13,8 @@ export interface SheetProps {
   readonly title: string;
   readonly children: ReactNode;
   readonly onClose: () => void;
+  // bottega: Step back within a centered sheet without dismissing it.
+  readonly onBack?: (() => void) | undefined;
   /** Starts the Android dismissal animation when set to false. */
   readonly androidOpen?: boolean;
   // bottega: Allow iOS and Android callers to dismiss natively before opening another sheet or route.

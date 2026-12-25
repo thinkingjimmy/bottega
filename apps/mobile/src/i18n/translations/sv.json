@@ -2399,6 +2399,7 @@
   "2804d8a3ef971826": "Prova ett annat namn.",
   "280c97ea2a4db41e": "Läser in bild…",
   "280f5129804c69ed": [["label"], " (valfritt)"],
+  "2819ed3b427c32df": ["Skriv ett brev · ", ["time"]],
   "2820e65c890f459c": "skicka meddelande",
   "2824b01c94cdc642": "Temavarianter måste vara ett objekt.",
   "282ea8ade30077e7": "Du",
@@ -4505,7 +4506,6 @@
   ],
   "4c6b2d924da2c94d": "Inga miljöer anslutna än.",
   "4c81b8e758c01f57": "Ready to connect",
-  "4c8a1ee83d5e3939": "Kunde inte snooza gruppen",
   "4c8fdccc2aa47bd4": "Använd gemener, siffror, - och _, och börja med en bokstav.",
   "4c90a3a03d1720a2": "Åtgärden är inte tillgänglig.",
   "4c968027a95196eb": "Guidealternativ",
@@ -5297,7 +5297,6 @@
   "5b54bfc50ee57e3a": "Stack",
   "5b58929ccaaf1135": "SSE-transport",
   "5b5ace0d962333ba": "Granskar cachade data…",
-  "5b5b588ee3da3387": "Avbryt anpassad snooze",
   "5b5ed7a7a3fd3c62": "Mål satt",
   "5b5feb505186478b": "Modell och resonemangsnivå",
   "5b60debdda719afc": "Svarar inte just nu.",
@@ -6751,7 +6750,6 @@
     ]
   ],
   "740f6aa3417c6886": "Inga olösta granskningar",
-  "741df6f25765168c": "Snooza grupp till",
   "7421576012c25066": [
     "Den här åtgärden committar och pushar ändringar på ”",
     ["branch"],
@@ -6797,7 +6795,6 @@
       }
     ]
   ],
-  "74af5724665f324b": "Snooza",
   "74e399545dcd6c39": "Nästa fredag",
   "74ef638b35b6ad6f": ["Bottega behåller inte de här inställningarna: ", ["settings"], "."],
   "74f297a7ce3240b7": "Kunde inte avbryta körningen",

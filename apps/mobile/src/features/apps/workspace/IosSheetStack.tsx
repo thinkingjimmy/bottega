@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SheetProps for Bottega centered-close sheets on iOS.
- * [OUTPUT]: Native iOS FormSheet backed by V5 Stack.Host + Stack.HeaderConfig with trailing xmark close button and scroll-to-expand.
+ * [OUTPUT]: Native iOS FormSheet backed by V5 Stack.Host + Stack.HeaderConfig with optional Back, a trailing close button and scroll-to-expand.
  * [POS]: Delegated from Sheet.tsx when headerStyle="centered-close" so Bottega sheets get iOS 26+ scroll-to-expand while inherited Sheet callers keep NativeScreen.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -76,6 +76,19 @@ export function IosCenteredSheet(props: SheetProps) {
                     backButtonHidden
                     ios={{
                       tintColor: colors["--color-foreground"],
+                      leadingItems: props.onBack
+                        ? [
+                            {
+                              type: "item",
+                              id: `app-sheet-back-${screenId}`,
+                              identifier: `app-sheet-back-${screenId}`,
+                              title: gt`Back`,
+                              icon: { type: "sfSymbol", name: "chevron.backward" },
+                              disabled: props.dismissDisabled,
+                              onPress: props.dismissDisabled ? undefined : props.onBack,
+                            },
+                          ]
+                        : [],
                       trailingItems: [
                         {
                           type: "item",

@@ -16,22 +16,13 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
-import { useGT, useMessages } from "gt-react-native";
-import {
-  memo,
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-} from "react";
-import { type GestureResponderEvent, useWindowDimensions, View } from "react-native";
+import { useMessages } from "gt-react-native";
+import { memo, useCallback, useMemo, type ComponentProps } from "react";
+import { useWindowDimensions, View } from "react-native";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
-import * as Dialog from "../../../components/ui/Dialog";
 import { Menu } from "../../../components/ui/Menu";
 import { RowPressable } from "../../../components/ui/RowPressable";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
@@ -44,8 +35,7 @@ import { useSwipeRowDormant } from "../../home/swipe-row-activation";
 import { ThreadSwipeable } from "../../home/thread-swipe-actions";
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 import { useScaledTextRole } from "../../settings/appearance/useScaledTextRole";
-import { chooseLetterTime, LETTER_ACTION, MobileSnoozeLetterSheet } from "./MobileSnoozeLetter";
-import { CustomSnoozeSheet } from "../../threads/CustomSnoozeSheet";
+import { useMobileSnooze } from "./MobileSnoozeSheet";
 import { ThreadGroupIcon } from "../../threads/ThreadGroupEditSheet";
 import {
   getThreadListRowAppearance,
@@ -55,8 +45,11 @@ import {
   THREAD_LIST_ROW_DIVIDERS,
 } from "../../threads/thread-list-row-appearance";
 import { ungroupThreadGroup } from "../../threads/threadGroupActions";
-import { resolveThreadListSnoozePresets, type ProjectFolderDot } from "../../threads/threadList";
-import type { ThreadSwipePreferences } from "../settings/threadSwipeActions.logic";
+import type { ProjectFolderDot } from "../../threads/threadList";
+import {
+  useThreadRowPress,
+  type ThreadSwipePreferences,
+} from "../settings/useThreadRowSwipeActions";
 import {
   buildMobileGroupMenuActions,
   resolveMobileGroupNewThreadDestinations,
@@ -65,14 +58,12 @@ import {
   type MobileThreadGroupRowModel,
 } from "./mobileGroupList.logic";
 import {
-  buildMobileGroupSnoozePresetActions,
   buildMobileGroupSwipeDescriptors,
   executeMobileGroupAction,
   resolveLiveMobileGroupTargets,
   resolveMobileGroupMenuDispatch,
   resolveMobileGroupRowCapabilities,
   resolveMobileGroupRowPresentation,
-  type MobileGroupSwipeButtonDescriptor,
 } from "./mobileThreadGroupRow.logic";
 
 const GROUP_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
@@ -168,7 +159,6 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
     onUnpinThread,
   } = props;
   const { group, section, anchorThread, members, urgentSummary, subtitle } = groupItem;
-  const gt = useGT();
   const m = useMessages();
   const navigation = useNavigation();
   const { colors: theme } = useControlTheme();
@@ -186,26 +176,6 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
   const titleTextInset = iconSize + 8;
 
   const rowIdentity = `group:${section}:${group.id}`;
-  const [boundIdentity, setBoundIdentity] = useState(rowIdentity);
-  const [letter, setLetter] = useState<{ row: string; time: string } | null>(null);
-  const [customSnoozeOpen, setCustomSnoozeOpen] = useState(false);
-  if (boundIdentity !== rowIdentity) {
-    setBoundIdentity(rowIdentity);
-    setCustomSnoozeOpen(false);
-    setLetter(null);
-  }
-  const rowIdentityRef = useRef<string | null>(rowIdentity);
-  const pressStartX = useRef<number | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks recycled row identity for imperative Dialog.choose callbacks
-  useLayoutEffect(() => {
-    rowIdentityRef.current = rowIdentity;
-    pressStartX.current = null;
-    return () => {
-      rowIdentityRef.current = null;
-      pressStartX.current = null;
-    };
-  }, [rowIdentity]);
-
   const snoozeSupportedAll = groupItem.environmentIds.every((id) =>
     props.snoozeEnvironmentIds.has(id),
   );
@@ -225,34 +195,8 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
     snoozeGateNow,
   });
 
-  const snoozePresets = useMemo(
-    () =>
-      capabilities.canSnoozeNow && props.snoozePresetMinute && props.resolvedSnoozePresets
-        ? props.resolvedSnoozePresets
-        : resolveThreadListSnoozePresets(
-            {
-              secondary: capabilities.canSnoozeNow ? "snooze" : null,
-              now: props.snoozePresetMinute ?? snoozeGateNow,
-              presets: props.snoozePresets,
-            },
-            m,
-          ),
-    [
-      capabilities.canSnoozeNow,
-      m,
-      props.resolvedSnoozePresets,
-      props.snoozePresetMinute,
-      props.snoozePresets,
-      snoozeGateNow,
-    ],
-  );
-
-  const snoozePresetActions = useMemo(
-    () => [
-      ...buildMobileGroupSnoozePresetActions(snoozePresets, m),
-      { id: LETTER_ACTION, title: gt`Write to your future self`, image: "envelope", subtitle: "" },
-    ],
-    [gt, m, snoozePresets],
+  const { open: openSnooze, sheet: snoozeSheet } = useMobileSnooze(
+    capabilities.canSnoozeNow ? rowIdentity : null,
   );
 
   const destinations = useMemo(
@@ -312,36 +256,20 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
 
   const handleMenuAction = useCallback(
     ({ nativeEvent }: { readonly nativeEvent: { readonly event: string } }) => {
-      if (nativeEvent.event === LETTER_ACTION) {
-        chooseLetterTime(props.snoozePresets, m, (time) => setLetter({ row: rowIdentity, time }));
-        return;
-      }
-      const result = resolveMobileGroupMenuDispatch(
-        {
-          event: nativeEvent.event,
-          group,
-          destinations,
-          displayedSnoozePresets: snoozePresets,
-          snoozePresets: props.snoozePresets,
-          now: new Date(),
-        },
-        m,
-      );
+      const result = resolveMobileGroupMenuDispatch({
+        event: nativeEvent.event,
+        group,
+        destinations,
+      });
       switch (result.kind) {
         case "new-thread":
           onNewThreadInGroup(result.project, result.group);
           return;
         case "group-action":
-          runGroupAction(result.action, result.snoozedUntil);
+          runGroupAction(result.action);
           return;
-        case "open-custom-snooze":
-          setCustomSnoozeOpen(true);
-          return;
-        case "snooze-expired":
-          Dialog.alert(
-            gt`Could not snooze group`,
-            gt`That snooze time has passed. Choose another time.`,
-          );
+        case "open-snooze":
+          openSnooze();
           return;
         case "edit":
           navigation.navigate("ThreadGroupEdit", result.group);
@@ -353,18 +281,7 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
           return;
       }
     },
-    [
-      destinations,
-      group,
-      gt,
-      m,
-      navigation,
-      onNewThreadInGroup,
-      props.snoozePresets,
-      runGroupAction,
-      rowIdentity,
-      snoozePresets,
-    ],
+    [destinations, group, m, navigation, onNewThreadInGroup, openSnooze, runGroupAction],
   );
 
   const menuActions = useMemo(
@@ -373,7 +290,6 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
         {
           section,
           destinations,
-          snoozePresetActions,
           canOperate: capabilities.canOperateAll,
           triageOnly: capabilities.triageOnly,
           canPin: capabilities.pinningSupported && capabilities.canOperateAll,
@@ -395,24 +311,8 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
       destinations,
       m,
       section,
-      snoozePresetActions,
     ],
   );
-
-  const snoozeDialogTitle = gt`Snooze until`;
-  const openSnoozeChoices = () => {
-    const originIdentity = rowIdentity;
-    Dialog.choose(
-      snoozeDialogTitle,
-      snoozePresetActions.map((item) => ({
-        text: [item.title, item.subtitle].filter(Boolean).join(" · "),
-        onPress: () => {
-          if (rowIdentityRef.current !== originIdentity) return;
-          handleMenuAction({ nativeEvent: { event: item.id } });
-        },
-      })),
-    );
-  };
 
   const swipeDescriptors = buildMobileGroupSwipeDescriptors(
     {
@@ -421,36 +321,12 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
       capabilities,
       threadSwipes: props.threadSwipes,
       onRunGroupAction: (action) => runGroupAction(action),
-      onOpenSnoozeChoices: openSnoozeChoices,
+      onOpenSnoozeChoices: openSnooze,
     },
     m,
   );
 
-  const attachSwipeMenu = (descriptor: MobileGroupSwipeButtonDescriptor | null) =>
-    descriptor === null
-      ? null
-      : descriptor.hasSnoozeMenu
-        ? {
-            accessibilityLabel: descriptor.accessibilityLabel,
-            icon: descriptor.icon,
-            label: descriptor.label,
-            menu: {
-              actions: snoozePresetActions,
-              onPressAction: handleMenuAction,
-              title: snoozeDialogTitle,
-            },
-            onPress: descriptor.onPress,
-          }
-        : {
-            accessibilityLabel: descriptor.accessibilityLabel,
-            icon: descriptor.icon,
-            label: descriptor.label,
-            onPress: descriptor.onPress,
-          };
-
-  const primarySwipeAction = attachSwipeMenu(swipeDescriptors.primary);
-  const secondarySwipeAction = attachSwipeMenu(swipeDescriptors.secondary);
-
+  const { primary: primarySwipeAction, secondary: secondarySwipeAction } = swipeDescriptors;
   const presentation = resolveMobileGroupRowPresentation(
     {
       groupItem,
@@ -462,25 +338,9 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
     m,
   );
 
-  const rowPressHandlers = (close: () => void) => ({
-    onPressIn:
-      primarySwipeAction === null
-        ? (event: GestureResponderEvent) => {
-            pressStartX.current = event.nativeEvent.pageX;
-          }
-        : undefined,
-    onPress: (event: GestureResponderEvent) => {
-      if (
-        primarySwipeAction === null &&
-        pressStartX.current !== null &&
-        Math.abs(event.nativeEvent.pageX - pressStartX.current) > 8
-      ) {
-        return;
-      }
-      close();
-      onSelectThread(anchorThread);
-    },
-  });
+  const rowPressHandlers = useThreadRowPress(rowIdentity, primarySwipeAction === null, () =>
+    onSelectThread(anchorThread),
+  );
 
   const groupIcon = group.icon ? (
     <ThreadGroupIcon icon={group.icon} size={iconSize} />
@@ -786,19 +646,13 @@ export const MobileThreadGroupRow = memo(function MobileThreadGroupRow(
 
   return (
     <View collapsable={false}>
-      {letter?.row === rowIdentity ? (
-        <MobileSnoozeLetterSheet
-          time={letter.time}
-          onClose={() => setLetter(null)}
-          onSend={(time, text) => runGroupAction("snooze", time, text)}
-        />
-      ) : null}
-      {customSnoozeOpen ? (
-        <CustomSnoozeSheet
-          onClose={() => setCustomSnoozeOpen(false)}
-          onSnooze={(snoozedUntil) => runGroupAction("snooze", snoozedUntil)}
-        />
-      ) : null}
+      {snoozeSheet({
+        group: true,
+        presets: props.snoozePresets,
+        shown: props.resolvedSnoozePresets,
+        shownMinute: props.snoozePresetMinute,
+        onSnooze: (time, note) => runGroupAction("snooze", time, note),
+      })}
       {primarySwipeAction === null ? (
         <View style={rowAppearance.swipeContainerStyle}>{withMenu(() => {})}</View>
       ) : (

@@ -28,6 +28,8 @@ export function Sheet(props: SheetProps) {
   const gt = useGT();
   const [isOpen, setIsOpen] = useState(true);
   const { confirm, page } = props;
+  // bottega: System Back should follow the same steps as the centered header.
+  const onBack = centeredClose ? props.onBack : page?.onBack;
   const close = props.dismissDisabled ? undefined : () => setIsOpen(false);
   return (
     <FormSheet
@@ -35,9 +37,9 @@ export function Sheet(props: SheetProps) {
       isOpen={isOpen && props.open !== false && props.androidOpen !== false}
       detents={props.fullHeight ? [0.9] : [props.initialDetent ?? 0.5, 0.9]}
       prefersGrabberVisible={false}
-      // Back and a swipe leave the pushed page first.
-      preventNativeDismiss={props.dismissDisabled || page !== undefined}
-      onNativeDismissPrevented={page?.onBack}
+      // bottega: Leave the current step before dismissing the sheet.
+      preventNativeDismiss={props.dismissDisabled || onBack !== undefined}
+      onNativeDismissPrevented={onBack}
       nativeContainerStyle={containerStyle}
       onDismiss={props.onClose}
       onNativeDismiss={props.onClose}
@@ -54,6 +56,8 @@ export function Sheet(props: SheetProps) {
             >
               <AndroidCenteredSheetHeader
                 title={props.title}
+                // bottega: Keep earlier steps available in a multi-step sheet.
+                onBack={props.onBack}
                 dismissDisabled={props.dismissDisabled}
                 onClose={() => setIsOpen(false)}
               />

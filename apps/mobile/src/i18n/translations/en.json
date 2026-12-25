@@ -2382,6 +2382,7 @@
   "2804d8a3ef971826": "Try another name.",
   "280c97ea2a4db41e": "Loading image…",
   "280f5129804c69ed": [["label"], " (optional)"],
+  "2819ed3b427c32df": ["Write a letter · ", ["time"]],
   "2820e65c890f459c": "send message",
   "2824b01c94cdc642": "Theme variants must be an object.",
   "282ea8ade30077e7": "You",
@@ -4488,7 +4489,6 @@
   ],
   "4c6b2d924da2c94d": "No environments connected yet.",
   "4c81b8e758c01f57": "Ready to connect",
-  "4c8a1ee83d5e3939": "Could not snooze group",
   "4c8fdccc2aa47bd4": "Use lowercase letters, digits, - and _, starting with a letter.",
   "4c90a3a03d1720a2": "This action is unavailable.",
   "4c968027a95196eb": "Guide options",
@@ -5275,7 +5275,6 @@
   "5b54bfc50ee57e3a": "Stack",
   "5b58929ccaaf1135": "SSE transport",
   "5b5ace0d962333ba": "Inspecting cached data…",
-  "5b5b588ee3da3387": "Cancel custom snooze",
   "5b5ed7a7a3fd3c62": "Goal set",
   "5b5feb505186478b": "Model and reasoning effort",
   "5b60debdda719afc": "Not answering right now.",
@@ -6725,7 +6724,6 @@
     ]
   ],
   "740f6aa3417c6886": "No unresolved reviews",
-  "741df6f25765168c": "Snooze group until",
   "7421576012c25066": [
     "This action will commit and push changes on \"",
     ["branch"],
@@ -6771,7 +6769,6 @@
       }
     ]
   ],
-  "74af5724665f324b": "Snooze",
   "74e399545dcd6c39": "Next Friday",
   "74ef638b35b6ad6f": ["Bottega doesn't keep these settings: ", ["settings"], "."],
   "74f297a7ce3240b7": "Could not cancel the run",

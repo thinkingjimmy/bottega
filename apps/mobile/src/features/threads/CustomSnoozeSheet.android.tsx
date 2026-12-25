@@ -1,6 +1,5 @@
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import {
-  BasicAlertDialog,
   Column,
   DateTimePicker,
   Host,
@@ -10,28 +9,16 @@ import {
   Shape,
   Surface,
   Text,
-  TextButton,
 } from "@expo/ui/jetpack-compose";
-import {
-  padding,
-  size,
-  width,
-  fillMaxWidth,
-  testID,
-  verticalScroll,
-} from "@expo/ui/jetpack-compose/modifiers";
-import {
-  localSnoozeDate,
-  localSnoozeTime,
-  resolveCustomSnooze,
-  type CustomSnoozeInput,
-} from "@t3tools/client-runtime/state/thread-settled";
+import { padding, size, fillMaxWidth, testID } from "@expo/ui/jetpack-compose/modifiers";
+// bottega: Share input validation and restore the last choice when going back.
+import { Button } from "../../components/ui/Button";
+import { useCustomSnooze, type CustomSnoozeProps } from "../apps/workspace/useCustomSnooze";
 import { requireNativeModule } from "expo";
-import { msg, useGT, useMessages } from "gt-react-native";
+import { msg, useMessages } from "gt-react-native";
 import { useEffect, useState } from "react";
-import { AppState, useWindowDimensions } from "react-native";
+import { AppState, View } from "react-native";
 
-import { OverlayPortal } from "../../components/ui/OverlayPortal";
 import { useFormattingLocale } from "../../i18n/formattingLocale";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { useScaledTextRole } from "../settings/appearance/useScaledTextRole";
@@ -41,13 +28,6 @@ import {
   snoozeDateToPickerDate,
   snoozePickerLabels,
 } from "./customSnoozeDate";
-
-type Props = {
-  readonly onClose: () => void;
-  // bottega: Writing a letter has one more step before snoozing.
-  readonly submitLabel?: string;
-  readonly onSnooze: (snoozedUntil: string) => void;
-};
 
 const roundedCorner = Shape.RoundedCorner;
 
@@ -65,8 +45,7 @@ function systemUses24HourClock() {
   return requireNativeModule<{ is24HourFormat(): boolean }>("T3NativeControls").is24HourFormat();
 }
 
-export function CustomSnoozeSheet(props: Props) {
-  const gt = useGT();
+export function CustomSnoozeSheet(props: CustomSnoozeProps) {
   const m = useMessages();
   const locale = useFormattingLocale();
   const { themeAppearance, themeVariables: colors } = useAppearancePreferences();
@@ -80,31 +59,22 @@ export function CustomSnoozeSheet(props: Props) {
   }, []);
   const titleTypography = useScaledTextRole("title");
   const bodyTypography = useScaledTextRole("footnote");
-  const { width: windowWidth } = useWindowDimensions();
-  const [mode, setMode] = useState<CustomSnoozeInput["mode"]>("date");
-  const [date, setDate] = useState(() => new Date(Date.now() + 3_600_000));
+  // bottega: The enclosing snooze sheet owns navigation and the confirmation button.
+  const {
+    mode,
+    setMode,
+    date,
+    setDate,
+    amount,
+    setAmount,
+    unit,
+    setUnit,
+    error,
+    setError,
+    submit,
+  } = useCustomSnooze(props);
   const [picker, setPicker] = useState<"date" | "time">("date");
-  const [amount, setAmount] = useState(2);
-  const [unit, setUnit] = useState<"minutes" | "hours" | "days">("hours");
-  const [error, setError] = useState<string | null>(null);
   const pickerLabels = snoozePickerLabels(date, locale, is24Hour);
-  const submit = () => {
-    const input: CustomSnoozeInput =
-      mode === "date"
-        ? { mode, date: localSnoozeDate(date), time: localSnoozeTime(date) }
-        : { mode, amount: String(amount), unit };
-    const snoozedUntil = resolveCustomSnooze(input, new Date());
-    if (!snoozedUntil) {
-      setError(
-        mode === "date"
-          ? gt`Choose a date and time in the future.`
-          : gt`Enter a positive duration.`,
-      );
-      return;
-    }
-    props.onSnooze(snoozedUntil);
-    props.onClose();
-  };
   const pickerColors = {
     containerColor: colors["--color-card-alt"],
     titleContentColor: colors["--color-foreground-secondary"],
@@ -135,148 +105,124 @@ export function CustomSnoozeSheet(props: Props) {
     timeSelectorUnselectedContentColor: colors["--color-foreground"],
   };
   return (
-    // Recycled thread rows can detach a zero-sized native dialog host.
-    <OverlayPortal>
-      <Host colorScheme={themeAppearance} style={{ height: 0, width: 0 }}>
-        <BasicAlertDialog
-          onDismissRequest={props.onClose}
-          properties={{ usePlatformDefaultWidth: false }}
-          modifiers={[width(Math.min(360, windowWidth - 32))]}
+    // bottega: Let the sheet scroll the native controls and confirmation together.
+    <View className="w-full max-w-[480px] gap-4 self-center">
+      <Host
+        colorScheme={themeAppearance}
+        matchContents={{ vertical: true }}
+        style={{ width: "100%" }}
+      >
+        <Surface
+          color={colors["--color-card-alt"]}
+          contentColor={colors["--color-foreground"]}
+          shape={roundedCorner({
+            cornerRadii: { topStart: 28, topEnd: 28, bottomStart: 28, bottomEnd: 28 },
+          })}
         >
-          <Surface
-            color={colors["--color-card-alt"]}
-            contentColor={colors["--color-foreground"]}
-            shape={roundedCorner({
-              cornerRadii: { topStart: 28, topEnd: 28, bottomStart: 28, bottomEnd: 28 },
-            })}
-          >
-            <Column modifiers={[fillMaxWidth(), verticalScroll()]}>
-              <Column
-                verticalArrangement={{ spacedBy: 16 }}
-                modifiers={[fillMaxWidth(), padding(24, 24, 24, 16)]}
-              >
-                <Text style={titleTypography}>{gt`Custom snooze`}</Text>
+          <Column modifiers={[fillMaxWidth()]}>
+            <Column
+              verticalArrangement={{ spacedBy: 16 }}
+              modifiers={[fillMaxWidth(), padding(24, 24, 24, 16)]}
+            >
+              <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
+                <SegmentedControl
+                  variant="card"
+                  options={modes.map((option) => ({ ...option, label: m(option.label) }))}
+                  selected={mode}
+                  onSelect={(value) => {
+                    setMode(value);
+                    setError(null);
+                  }}
+                />
+              </RNHostView>
+              {mode === "date" ? (
                 <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
                   <SegmentedControl
                     variant="card"
-                    options={modes.map((option) => ({ ...option, label: m(option.label) }))}
-                    selected={mode}
-                    onSelect={(value) => {
-                      setMode(value);
-                      setError(null);
-                    }}
+                    options={[
+                      { value: "date", label: pickerLabels.date },
+                      { value: "time", label: pickerLabels.time },
+                    ]}
+                    selected={picker}
+                    onSelect={setPicker}
                   />
                 </RNHostView>
-                {mode === "date" ? (
-                  <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
-                    <SegmentedControl
-                      variant="card"
-                      options={[
-                        { value: "date", label: pickerLabels.date },
-                        { value: "time", label: pickerLabels.time },
-                      ]}
-                      selected={picker}
-                      onSelect={setPicker}
-                    />
-                  </RNHostView>
-                ) : null}
+              ) : null}
+            </Column>
+            {mode === "date" ? (
+              <Column horizontalAlignment="center" modifiers={[fillMaxWidth()]}>
+                <SnoozeDateTimePicker
+                  key={picker}
+                  date={date}
+                  picker={picker}
+                  is24Hour={is24Hour}
+                  colors={pickerColors}
+                  onChange={(selected) => {
+                    setDate((current) =>
+                      picker === "date"
+                        ? applySnoozePickerDate(current, selected)
+                        : applySnoozePickerTime(current, selected),
+                    );
+                    setError(null);
+                  }}
+                />
               </Column>
-              {mode === "date" ? (
-                <Column horizontalAlignment="center" modifiers={[fillMaxWidth()]}>
-                  <SnoozeDateTimePicker
-                    key={picker}
-                    date={date}
-                    picker={picker}
-                    is24Hour={is24Hour}
-                    colors={pickerColors}
-                    onChange={(selected) => {
-                      setDate((current) =>
-                        picker === "date"
-                          ? applySnoozePickerDate(current, selected)
-                          : applySnoozePickerTime(current, selected),
-                      );
-                      setError(null);
-                    }}
-                  />
-                </Column>
-              ) : (
-                <Column
-                  verticalArrangement={{ spacedBy: 16 }}
-                  modifiers={[fillMaxWidth(), padding(24, 8, 24, 16)]}
-                >
-                  <Row
-                    horizontalArrangement="spaceEvenly"
-                    verticalAlignment="center"
-                    modifiers={[fillMaxWidth()]}
-                  >
-                    <FilledTonalIconButton
-                      enabled={amount > 1}
-                      onClick={() => setAmount((current) => Math.max(1, current - 1))}
-                      colors={{
-                        containerColor: colors["--color-secondary"],
-                        contentColor: colors["--color-secondary-foreground"],
-                      }}
-                      modifiers={[size(48, 48), testID("snooze-decrease-duration")]}
-                    >
-                      <Text style={titleTypography}>−</Text>
-                    </FilledTonalIconButton>
-                    <Text style={titleTypography} modifiers={[testID("snooze-duration")]}>
-                      {String(amount)}
-                    </Text>
-                    <FilledTonalIconButton
-                      enabled={amount < 99}
-                      onClick={() => setAmount((current) => Math.min(99, current + 1))}
-                      colors={{
-                        containerColor: colors["--color-secondary"],
-                        contentColor: colors["--color-secondary-foreground"],
-                      }}
-                      modifiers={[size(48, 48), testID("snooze-increase-duration")]}
-                    >
-                      <Text style={titleTypography}>+</Text>
-                    </FilledTonalIconButton>
-                  </Row>
-                  <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
-                    <SegmentedControl
-                      variant="card"
-                      options={units.map((option) => ({ ...option, label: m(option.label) }))}
-                      selected={unit}
-                      onSelect={setUnit}
-                    />
-                  </RNHostView>
-                </Column>
-              )}
+            ) : (
               <Column
                 verticalArrangement={{ spacedBy: 16 }}
-                modifiers={[fillMaxWidth(), padding(24, 8, 24, 24)]}
+                modifiers={[fillMaxWidth(), padding(24, 8, 24, 16)]}
               >
-                {error ? (
-                  <Text style={bodyTypography} color={colors["--color-danger-foreground"]}>
-                    {error}
+                <Row
+                  horizontalArrangement="spaceEvenly"
+                  verticalAlignment="center"
+                  modifiers={[fillMaxWidth()]}
+                >
+                  <FilledTonalIconButton
+                    enabled={amount > 1}
+                    onClick={() => setAmount((current) => Math.max(1, current - 1))}
+                    colors={{
+                      containerColor: colors["--color-secondary"],
+                      contentColor: colors["--color-secondary-foreground"],
+                    }}
+                    modifiers={[size(48, 48), testID("snooze-decrease-duration")]}
+                  >
+                    <Text style={titleTypography}>−</Text>
+                  </FilledTonalIconButton>
+                  <Text style={titleTypography} modifiers={[testID("snooze-duration")]}>
+                    {String(amount)}
                   </Text>
-                ) : null}
-                <Row horizontalArrangement="end" modifiers={[fillMaxWidth()]}>
-                  <TextButton
-                    onClick={props.onClose}
-                    colors={{ contentColor: colors["--color-foreground"] }}
+                  <FilledTonalIconButton
+                    enabled={amount < 99}
+                    onClick={() => setAmount((current) => Math.min(99, current + 1))}
+                    colors={{
+                      containerColor: colors["--color-secondary"],
+                      contentColor: colors["--color-secondary-foreground"],
+                    }}
+                    modifiers={[size(48, 48), testID("snooze-increase-duration")]}
                   >
-                    <Text style={bodyTypography}>{gt`Cancel`}</Text>
-                  </TextButton>
-                  <TextButton
-                    onClick={submit}
-                    colors={{ contentColor: colors["--color-foreground"] }}
-                  >
-                    <Text style={bodyTypography}>
-                      {/* bottega: A letter still needs confirmation in the composer. */}
-                      {props.submitLabel ?? gt({ context: "verb, confirm button" })`Snooze`}
-                    </Text>
-                  </TextButton>
+                    <Text style={titleTypography}>+</Text>
+                  </FilledTonalIconButton>
                 </Row>
+                <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
+                  <SegmentedControl
+                    variant="card"
+                    options={units.map((option) => ({ ...option, label: m(option.label) }))}
+                    selected={unit}
+                    onSelect={setUnit}
+                  />
+                </RNHostView>
               </Column>
-            </Column>
-          </Surface>
-        </BasicAlertDialog>
+            )}
+            {error ? (
+              <Text style={bodyTypography} color={colors["--color-danger-foreground"]}>
+                {error}
+              </Text>
+            ) : null}
+          </Column>
+        </Surface>
       </Host>
-    </OverlayPortal>
+      <Button fullWidth tone="contrast" label={props.submitLabel} onPress={submit} />
+    </View>
   );
 }
 
