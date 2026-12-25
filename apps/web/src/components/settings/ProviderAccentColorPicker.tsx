@@ -125,31 +125,20 @@ function ProviderCustomColorPicker(props: {
         if (!open) props.onClose();
       }}
     >
-      {/* bottega: Show a color-picker palette trigger with tooltip when no accent color is set. */}
+      {/* bottega: Keep descriptive tooltip copy on the color-picker palette trigger. */}
       <SharedTooltipTrigger
         render={
           <PopoverTrigger
             render={
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="outline"
-                style={normalized ? { backgroundColor: normalized } : undefined}
-                aria-label={triggerLabel}
-              >
+              <Button type="button" size="icon-sm" variant="outline" aria-label={triggerLabel}>
                 {normalized ? (
-                  <>
-                    <span className="sr-only">
-                      <T>Change accent color</T>
-                    </span>
-                    <span
-                      aria-hidden
-                      className="absolute inset-1 hidden rounded-sm forced-color-adjust-none forced-colors:block"
-                      style={{ backgroundColor: normalized }}
-                    />
-                  </>
+                  <span
+                    aria-hidden
+                    className="size-4 rounded-full ring-1 ring-foreground/15 ring-inset forced-color-adjust-none"
+                    style={{ backgroundColor: normalized }}
+                  />
                 ) : (
-                  <PaletteIcon className="size-3.5" aria-hidden />
+                  <PaletteIcon aria-hidden />
                 )}
               </Button>
             }

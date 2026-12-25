@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Environment/instance identifiers, ProviderInstanceConfig, live ServerProvider, managed policy, and provider instance persistence callbacks.
+ * [INPUT]: Environment/instance identifiers, ProviderInstanceConfig, live ServerProvider, managed policy, and the queued provider instance update callback.
  * [OUTPUT]: useProviderSetupOrchestration — encapsulates Bottega's Settings provider setup layout flags, managed-policy lock checks, built-in Codex switching, and Antigravity Gemini API key switching.
  * [POS]: apps/web/src/bottega/settings hook consumed by inherited ProviderSettingsPanel via a single call so upstream Settings code stays thin.
  * [PROTOCOL]: Update this header when making changes.
@@ -12,38 +12,28 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   ProviderDriverKind,
   ProviderInstanceConfig,
-  ProviderInstanceId,
 } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { useGT } from "gt-react";
 import { useState } from "react";
 
 import { isManagedCodexProvider } from "../../components/settings/CodexSetupSection.logic";
-import { isBrokenCli } from "../../onboarding/welcomePage.logic";
 import { useManagedPolicy } from "../../state/managedPolicy";
 
 export function useProviderSetupOrchestration({
   environmentId,
-  instanceId,
   instance,
   driver,
   liveProvider,
-  mode,
   readOnly,
-  updateInstance,
+  onUpdate,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly instanceId: ProviderInstanceId;
   readonly instance: ProviderInstanceConfig;
   readonly driver: ProviderDriverKind;
   readonly liveProvider: ServerProvider | undefined;
-  readonly mode: "list" | "editor";
   readonly readOnly: boolean;
-  readonly updateInstance: (
-    instanceId: ProviderInstanceId,
-    previous: ProviderInstanceConfig,
-    next: ProviderInstanceConfig,
-  ) => Promise<boolean>;
+  readonly onUpdate: (next: ProviderInstanceConfig) => Promise<boolean>;
 }) {
   const gt = useGT();
   const codexSetupMode = driver === "codex" ? readCodexSetupMode(instance.config) : null;
@@ -57,18 +47,14 @@ export function useProviderSetupOrchestration({
     driver === "antigravity" && (lockedFields?.includes("config.authMethod") ?? false);
 
   const switchToBuiltInCodex = async (): Promise<string | null> => {
-    const saved = await updateInstance(
-      instanceId,
-      instance,
-      withCodexSetupMode(instance, "managed"),
-    );
+    const saved = await onUpdate(withCodexSetupMode(instance, "managed"));
     if (!saved) return gt`Could not save Codex setup.`;
     setStartChatGptSignIn(true);
     return null;
   };
 
   const switchAntigravityToGeminiApiKey = () => {
-    void updateInstance(instanceId, instance, {
+    void onUpdate({
       ...instance,
       config: {
         ...(instance.config !== null && typeof instance.config === "object" ? instance.config : {}),
@@ -76,26 +62,6 @@ export function useProviderSetupOrchestration({
       },
     });
   };
-
-  const accountFirst =
-    mode === "editor" && !readOnly && liveProvider?.auth.status === "authenticated";
-  const usesSetupSection =
-    mode === "editor" &&
-    (driver === "antigravity" ||
-      (!readOnly &&
-        codexSetupMode !== "managed" &&
-        liveProvider !== undefined &&
-        !isBrokenCli(liveProvider) &&
-        liveProvider.setup?.canInstall === true));
-  const setupIsAccount =
-    accountFirst &&
-    !usesSetupSection &&
-    (codexSetupMode === "managed" ||
-      (!isBrokenCli(liveProvider) &&
-        Boolean(
-          liveProvider.setup?.canAuthenticate ||
-          (liveProvider.driver === "acpRegistry" && liveProvider.installed),
-        )));
 
   return {
     codexSetupMode,
@@ -105,9 +71,7 @@ export function useProviderSetupOrchestration({
     // Wait for the rebuilt managed Codex snapshot before auto-starting setup after switching from existing CLI.
     managedCodexProvider:
       startChatGptSignIn && !isManagedCodexProvider(liveProvider) ? undefined : liveProvider,
-    accountFirst,
-    usesSetupSection,
-    setupIsAccount,
+    accountFirst: !readOnly && liveProvider?.auth.status === "authenticated",
     onUseBuiltInCodex:
       codexSetupMode === "existing" && !codexSetupModeLocked ? switchToBuiltInCodex : undefined,
     onRepairUseBuiltIn:

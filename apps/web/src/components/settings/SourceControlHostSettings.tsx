@@ -45,11 +45,11 @@ export function SourceControlHostSettings({
   return (
     // Locked while saving, so an edit made mid-request is not overwritten by the saved value.
     <fieldset disabled={saving} className="contents">
+      {/* bottega: ProviderSettingsForm always renders settings rows after 232b6e9b7a6. */}
       <ProviderSettingsForm
         definition={formDefinition}
         value={saved ?? {}}
         idPrefix={`source-control-${definition.kind}-${environmentId}`}
-        variant="settings"
         environmentId={environmentId}
         onChange={(next) => {
           const fields = next ?? {};

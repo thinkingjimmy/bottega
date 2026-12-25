@@ -206,8 +206,7 @@ export function isProviderCheckPending(
 }
 
 /** A warning still offers the models of sub-providers that report no problem of their own. */
-// bottega: Module-local helper; Bottega uses @t3tools/shared/model isProviderInstanceHealthy.
-function isProviderSnapshotHealthy(snapshot: ProviderReadinessSnapshot): boolean {
+export function isProviderSnapshotHealthy(snapshot: ProviderReadinessSnapshot): boolean {
   if (snapshot.status === "ready") return true;
   if (snapshot.status !== "warning") return false;
   const usable = new Set(
