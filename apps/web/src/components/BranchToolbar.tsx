@@ -34,7 +34,11 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { useComposerDraftStore, type DraftId } from "../composerDraftStore";
+import {
+  useComposerDraftStore,
+  type ComposerThreadTarget,
+  type DraftId,
+} from "../composerDraftStore";
 // bottega: Use line icons for detected machines and preserve explicit choices.
 import { RunOnMachineIcon } from "~/bottega/composer/ThreadControlIcons";
 import { useProject, useThreadShellsForProjectRefs } from "../state/entities";
@@ -130,6 +134,7 @@ interface BranchToolbarProps {
   machineLocked?: boolean;
   onCheckoutPullRequestRequest?: (reference: string) => void;
   onComposerFocusRequest?: () => void;
+  composerTarget?: ComposerThreadTarget | undefined;
   /** Shown at the end of the composer strip, such as the new thread's permissions. */
   trailing?: ReactNode;
   availableEnvironments?: readonly EnvironmentOption[];
@@ -410,7 +415,9 @@ const RunContextSelector = memo(function RunContextSelector({
                     <span className="flex min-w-0 items-center gap-1.5">
                       {/* bottega: Keep the machine glyph consistent with thread details. */}
                       <RunOnMachineIcon environment={env} className="size-3" />
-                      <span className="min-w-0 truncate">{env.label}</span>
+                      <span className="min-w-0 truncate" dir={textDirection(env.label)}>
+                        {env.label}
+                      </span>
                     </span>
                   </MenuRadioItem>
                 ))}
@@ -434,7 +441,9 @@ const RunContextSelector = memo(function RunContextSelector({
                         <span className="flex min-w-0 items-center gap-1.5">
                           {/* bottega: Keep the machine glyph consistent with thread details. */}
                           <RunOnMachineIcon environment={target} className="size-3" />
-                          <span className="min-w-0 truncate">{target.label}</span>
+                          <span className="min-w-0 truncate" dir={textDirection(target.label)}>
+                            {target.label}
+                          </span>
                         </span>
                       </MenuItem>
                     ))}
@@ -682,6 +691,7 @@ export const BranchToolbar = memo(function BranchToolbar({
   machineLocked = envLocked,
   onCheckoutPullRequestRequest,
   onComposerFocusRequest,
+  composerTarget,
   availableEnvironments,
   onEnvironmentChange,
   trailing,
@@ -828,6 +838,7 @@ export const BranchToolbar = memo(function BranchToolbar({
             onStartFromOriginChange={onStartFromOriginChange}
             {...(onCheckoutPullRequestRequest ? { onCheckoutPullRequestRequest } : {})}
             {...(onComposerFocusRequest ? { onComposerFocusRequest } : {})}
+            composerTarget={composerTarget}
           />
         ) : null}
       </div>

@@ -33,6 +33,10 @@ import { ThreadDetailsCollapsibleSection } from "~/bottega/composer/ThreadDetail
 import { useThreadDetailsSectionExpanded } from "~/bottega/composer/threadDetailsCollapseStore";
 import { nextPoolReset, poolSources } from "~/components/chat/ThreadDetailsUsage.logic";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import {
+  readUsagePagePreferences,
+  saveUsagePagePreferences,
+} from "~/components/usage/usagePagePreferences";
 import { useClientSettings } from "~/hooks/useSettings";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { formatContextWindowTokens as tokens } from "~/lib/contextWindow";
@@ -458,7 +462,16 @@ export function UsageLimitsSection({
           <SectionAction
             label={gt`Open usage`}
             icon={<ArrowUpRightIcon />}
-            render={(props) => <Link to={USAGE_SETTINGS_PATH} onClick={onClose} {...props} />}
+            render={(props) => (
+              <Link
+                to={USAGE_SETTINGS_PATH}
+                onClick={() => {
+                  saveUsagePagePreferences({ ...readUsagePagePreferences(), metric: "limits" });
+                  onClose?.();
+                }}
+                {...props}
+              />
+            )}
           />
         </div>
       ) : null}

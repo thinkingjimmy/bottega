@@ -19,6 +19,7 @@ import { ThreadNowDisclosure, useThreadNowDisclosure } from "~/components/chat/T
 import { Button } from "~/components/ui/button";
 import { tickTextContent } from "~/lib/tickTextContent";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import { backgroundWorkRow, type BackgroundWorkRow } from "./rows";
 
 interface BackgroundWorkBarProps {
@@ -72,8 +73,9 @@ function BackgroundWorkBarContent(
             )}
           />
           <span
+            dir={props.only?.isCommandLabel ? undefined : textDirection(props.title)}
             className={cn(
-              "truncate font-medium text-foreground",
+              "truncate text-left font-medium text-foreground",
               props.only?.isCommandLabel && "font-mono",
             )}
           >

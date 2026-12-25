@@ -12,6 +12,7 @@ import { CheckIcon, CircleDotIcon, CircleIcon, ListChecksIcon } from "~/bottega/
 import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
 import { cn } from "~/lib/utils";
 import type { TaskListPlan } from "~/session-logic";
+import { textDirection } from "~/textDirection";
 import { ThreadDetailsCollapsibleHeader } from "./ThreadDetailsCollapsibleSection";
 import { useThreadDetailsSectionExpanded } from "./threadDetailsCollapseStore";
 
@@ -68,7 +69,10 @@ export function ThreadDetailsTasksSection({
         summary={
           <>
             {compactSummaryLabel ? (
-              <span className="max-w-28 truncate text-2xs font-normal text-muted-foreground">
+              <span
+                className="max-w-28 truncate text-left text-2xs font-normal text-muted-foreground"
+                dir={textDirection(compactSummaryLabel)}
+              >
                 {compactSummaryLabel}
               </span>
             ) : collapsedAllDone ? (
@@ -89,7 +93,7 @@ export function ThreadDetailsTasksSection({
         <ul
           id="thread-details-tasks-list"
           data-thread-details-task-list
-          className="flex max-h-48 flex-col overflow-y-auto pt-0.5 text-xs"
+          className="relative flex max-h-48 flex-col overflow-y-auto pt-0.5 text-xs"
         >
           {(expanded ? plan.steps : current ? [current] : []).map((step) => (
             <li key={step.id} className="flex min-w-0 items-start gap-2.5 px-2.5 py-1">

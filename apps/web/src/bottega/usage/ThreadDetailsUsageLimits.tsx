@@ -203,7 +203,6 @@ function UsageLimitRailRow({
   const gt = useGT();
   const m = useMessages();
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
-  const descriptionId = useId();
 
   const { window, pool, accounts, left, displayed, pace, timeLeft, tick, ahead, tone, wide } =
     reading;
@@ -212,14 +211,14 @@ function UsageLimitRailRow({
     ? [...from.hubs, ...(from.signedIn ? [gt`Signed-in accounts`] : [])]
     : [];
   const reset = formatResetDetail(reading, now, timestampFormat, m, gt);
-  const details = [
-    accountLabel || null,
+  const timing = [
     pace && timeLeft !== null
       ? `${m(PACE_LABEL[pace])} · ${gt`${{ timeLeft }}% of the window left`}`
       : null,
     reset.full,
     sourceLabels.length > 0 ? gt`From ${{ sources: sourceLabels.join(", ") }}` : null,
   ].filter((detail): detail is string => detail !== null);
+  const details = accountLabel ? [accountLabel, ...timing] : timing;
 
   const title = showUsed
     ? accounts > 1
@@ -251,10 +250,12 @@ function UsageLimitRailRow({
           to={USAGE_SETTINGS_PATH}
           onClick={openUsageLimits}
           data-composer-usage-window="true"
-          aria-label={
-            accounts > 1 ? title : gt`${{ label: window.label }}: ${{ value: ariaValue }}`
-          }
-          aria-describedby={details.length > 0 ? descriptionId : undefined}
+          // A description is only read on focus, so NVDA browse mode would skip these details.
+          aria-label={[
+            accounts > 1 ? title : gt`${{ label: window.label }}: ${{ value: ariaValue }}`,
+            ...timing,
+            ...(accountLabel ? [accountLabel] : []),
+          ].join(". ")}
           className={cn(
             "group/limit flex min-w-[min(6.75rem,100%)] grow flex-col gap-1 rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12]",
             wide ? "basis-full" : "basis-[45%]",
@@ -299,11 +300,6 @@ function UsageLimitRailRow({
           {reset.short ? <span className="min-w-0 truncate">{reset.short}</span> : <span />}
           {inlinePace ? <span className="shrink-0">{inlinePace}</span> : null}
         </div>
-      ) : null}
-      {details.length > 0 ? (
-        <span id={descriptionId} hidden>
-          {details.join(". ")}
-        </span>
       ) : null}
     </SharedTooltipTrigger>
   );

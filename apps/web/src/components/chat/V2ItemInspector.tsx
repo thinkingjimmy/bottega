@@ -26,7 +26,6 @@ import {
   turnItemOutputImages,
   turnItemOutputText,
 } from "@t3tools/client-runtime/work-log/item-detail";
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import { ExternalLinkIcon } from "lucide-react";
 import { memo, type ReactNode, Suspense, use } from "react";
 
@@ -378,6 +377,7 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
   const gt = useGT();
   const m = useMessages();
   const locale = useFormattingLocale();
+  const formatDiffCount = new Intl.NumberFormat(locale).format;
   // Command rows stream their output, including the final output, from the server.
   const environmentStreamsOutput = useCommandOutputStreaming(props.environmentId);
   const streamsOutput =

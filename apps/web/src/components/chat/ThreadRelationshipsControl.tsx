@@ -57,7 +57,7 @@ import {
   UnplugIcon,
 } from "~/bottega/icons";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
-import { useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { memo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { MessageResolver } from "~/i18n/messages";
 
 import { useArchivedThreadSnapshots } from "../../lib/archivedThreadsState";
@@ -74,7 +74,11 @@ import {
   useAnyEnvironmentHiding,
   useThreadHasSubagents,
 } from "../../state/entities";
-import { useEnvironment, useEnvironmentProviders } from "../../state/environments";
+import {
+  useEnvironment,
+  useEnvironmentLabel,
+  useEnvironmentProviders,
+} from "../../state/environments";
 import { serverEnvironment } from "../../state/server";
 import {
   applyProviderInstanceSettings,
@@ -112,6 +116,7 @@ import {
   THREAD_DETAILS_LINEAGE_NESTED_MORE_CLASS,
   ThreadDetailsLineageGroupHeader,
 } from "~/bottega/composer/ThreadDetailsLineageGroupHeader";
+import { textDirection } from "~/textDirection";
 import {
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
@@ -265,7 +270,9 @@ function relationshipThreadTitle(input: {
 function LineageTooltipContent(props: { readonly title: string; readonly hint: string }) {
   return (
     <>
-      <span className="block font-medium">{props.title}</span>
+      <span className="block font-medium" dir={textDirection(props.title)}>
+        {props.title}
+      </span>
       <span className="block text-muted-foreground">{props.hint}</span>
     </>
   );
@@ -370,6 +377,7 @@ function RemoteSubagentRow(props: {
             <span
               data-lineage-row-title=""
               className="block truncate text-left font-medium leading-4 text-foreground/85"
+              dir={textDirection(title)}
             >
               {title}
             </span>
@@ -421,13 +429,13 @@ function DelegatedFromRow(props: {
   const navigate = useNavigate();
   const router = useRouter();
   const { delegatedFrom } = props;
-  const environment = useEnvironment(delegatedFrom.environmentId);
+  const environmentLabel = useEnvironmentLabel(delegatedFrom.environmentId);
   const parentRef = scopeThreadRef(delegatedFrom.environmentId, delegatedFrom.threadId);
   // The title it had at delegation, until this client sees the parent itself.
   const parent = useQuietThreadShell(parentRef);
   const readParent = useAtomCommand(threadTitlesRead);
   const [opening, setOpening] = useState(false);
-  const label = environment?.label ?? props.fallbackLabel;
+  const label = environmentLabel ?? props.fallbackLabel;
   const title = parent?.title ?? delegatedFrom.title;
   const opener = useLinkedThreadOpener(props.childRef, { ...parentRef, label: label ?? "" }, title);
   // The parent may have been deleted there since delegation, and the shell can't
@@ -481,7 +489,10 @@ function DelegatedFromRow(props: {
           />
           <span className="min-w-0 flex-1">
             {/* bottega: Inherit the panel row's 13px font size to match the inspector scale. */}
-            <span className="block truncate text-left font-medium leading-4 text-foreground/85">
+            <span
+              className="block truncate text-left font-medium leading-4 text-foreground/85"
+              dir={textDirection(title)}
+            >
               {title}
             </span>
           </span>
@@ -508,7 +519,8 @@ function DelegatedFromRow(props: {
   );
 }
 
-export function ThreadRelationshipsPanel(props: {
+// Memoized: ancestors re-render on every environment config push, and its props are all primitives.
+export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly showLineage: boolean;
@@ -993,6 +1005,7 @@ export function ThreadRelationshipsPanel(props: {
           <span
             data-lineage-row-title=""
             className="block truncate text-left font-medium leading-4 text-foreground/85"
+            dir={textDirection(threadTitle)}
           >
             {threadTitle}
           </span>
@@ -1287,4 +1300,4 @@ export function ThreadRelationshipsPanel(props: {
       ) : null}
     </TooltipProvider>
   );
-}
+});

@@ -4,7 +4,6 @@
  * [POS]: Bottega's redesigned working-tree Changes row inside GitActionsControl.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PullRequestChangeBreakdown } from "@t3tools/contracts/pullRequest";
 import { T, useGT } from "gt-react";
@@ -12,6 +11,7 @@ import { ChevronRightIcon, FileDiffIcon } from "~/bottega/icons";
 import { useId } from "react";
 
 import { ChangeBreakdownGrid } from "~/components/pullRequest/ChangeBreakdownGrid";
+import { useDiffTotalFormat } from "~/components/chat/DiffStatLabel";
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
@@ -37,6 +37,7 @@ export function ThreadDetailsChangesRow({
   readonly onOpenChanges?: (() => void) | undefined;
 }) {
   const gt = useGT();
+  const formatDiffTotal = useDiffTotalFormat();
   const labelId = useId();
   const baseId = useId();
   const countsId = useId();
@@ -91,7 +92,7 @@ export function ThreadDetailsChangesRow({
               changesTotals.insertions ? "text-diff-addition-foreground" : "text-muted-foreground"
             }
           >
-            +{formatDiffCount(changesTotals.insertions)}
+            +{formatDiffTotal(changesTotals.insertions)}
           </span>
           <span
             aria-hidden="true"
@@ -99,7 +100,7 @@ export function ThreadDetailsChangesRow({
               changesTotals.deletions ? "text-diff-deletion-foreground" : "text-muted-foreground"
             }
           >
-            -{formatDiffCount(changesTotals.deletions)}
+            -{formatDiffTotal(changesTotals.deletions)}
           </span>
         </span>
         {onOpenChanges ? (

@@ -13,7 +13,6 @@ import {
   THREAD_DETAILS_BLOCKS,
   type ThreadDetailsBlockId,
 } from "~/components/chat/threadDetailsItems";
-import { cn } from "~/lib/utils";
 import { ThreadDetailsCollapsibleSection } from "./ThreadDetailsCollapsibleSection";
 import { useThreadDetailsSectionExpanded } from "./threadDetailsCollapseStore";
 
@@ -22,7 +21,6 @@ type Block = (typeof THREAD_DETAILS_BLOCKS)[number];
 export interface ThreadDetailsBlockListProps {
   readonly order: ReadonlyArray<ThreadDetailsBlockId>;
   readonly blocks: Readonly<Record<ThreadDetailsBlockId, ReactNode>>;
-  readonly density: "full" | "compact" | "essential";
   /** Active branch name shown on the right when the Code section is collapsed. */
   readonly codeBranchSummary?: string | null;
   /** True when the versionControl run already renders Bottega's self-contained collapsible Code section. */
@@ -34,7 +32,6 @@ export interface ThreadDetailsBlockListProps {
 export function ThreadDetailsBlockList({
   order,
   blocks,
-  density,
   codeBranchSummary,
   unifiedCodeSection = false,
   linkedSections,
@@ -99,11 +96,7 @@ export function ThreadDetailsBlockList({
               // Keep the section mounted when its rows change order.
               data-thread-details-unit
               // Empty blocks can return later. Only visible units get dividers.
-              className={cn(
-                "not-has-[[data-thread-details-block]:not(:empty)]:hidden",
-                (group !== "versionControl" || density === "full") &&
-                  "border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]:not(:empty))~&]:border-t",
-              )}
+              className="not-has-[[data-thread-details-block]:not(:empty)]:hidden border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]:not(:empty))~&]:border-t"
             >
               {group === null || (group === "versionControl" && unifiedCodeSection) ? (
                 rows
