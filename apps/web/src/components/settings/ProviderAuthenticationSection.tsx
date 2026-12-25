@@ -7,6 +7,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import {
   plaintextStorageQuestion,
+  providerSignOutBlocked,
   providerSignOutNote,
 } from "@t3tools/client-runtime/provider-sign-in";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -367,6 +368,22 @@ export function ProviderAuthenticationSection({
               >
                 <T>Sign out</T>
               </Button>
+            ) : !active && providerSignOutBlocked(provider) ? (
+              <SharedTooltipTrigger
+                label={m(providerSignOutBlocked(provider)!)}
+                side="bottom"
+                disabled={false}
+                render={
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="disabled:pointer-events-auto"
+                    disabled
+                  >
+                    <T>Sign out</T>
+                  </Button>
+                }
+              />
             ) : null}
           </>
         </div>

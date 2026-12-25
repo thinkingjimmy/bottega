@@ -9,6 +9,7 @@ import {
 } from "@t3tools/client-runtime/chatgpt-accounts";
 import {
   plaintextStorageQuestion,
+  providerSignOutBlocked,
   providerSignOutNote,
 } from "@t3tools/client-runtime/provider-sign-in";
 import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
@@ -183,6 +184,7 @@ export function ProviderAccount({
   const signInDisabled = disabled || state === null;
   const canSignOut =
     !active && signedIn && (provider.auth.canLogout ?? provider.setup?.canAuthenticate);
+  const signOutBlocked = active ? null : providerSignOutBlocked(provider);
   const showCallback =
     Boolean(url) && (interaction?.type === "browser" ? interaction.acceptsCallback : !interaction);
   const usesCredentials =
@@ -266,6 +268,10 @@ export function ProviderAccount({
     );
   }
   function signOut() {
+    if (signOutBlocked !== null) {
+      Dialog.alert(gt`Can't sign out`, m(signOutBlocked));
+      return;
+    }
     const warning = gt`Running threads sharing this sign-in on ${{ environment: environment.label }} will stop. Thread history is kept.`;
     const note = providerSignOutNote(provider, environment.label);
     Dialog.alert(gt`Sign out?`, note === null ? warning : `${warning}\n\n${m(note)}`, [
@@ -320,7 +326,7 @@ export function ProviderAccount({
           },
         ]
       : []),
-    ...(canSignOut
+    ...(canSignOut || signOutBlocked !== null
       ? [
           {
             id: "signOut",
