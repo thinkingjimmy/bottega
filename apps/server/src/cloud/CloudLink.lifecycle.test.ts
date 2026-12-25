@@ -19,6 +19,7 @@ import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import {
   RELAY_HEALTH_REQUEST_TYP,
   RELAY_LINK_PROOF_TYP,
+  RELAY_MANAGED_TUNNEL_RECOVERY_TYP,
   signRelayJwt,
   verifyRelayJwt,
 } from "@t3tools/shared/relayJwt";
@@ -52,7 +53,9 @@ import { CLOUD_CLI_DESIRED_LINK_SECRET, dropRevokedCloudLink } from "./CliState.
 import * as CliTokenManager from "./CliTokenManager.ts";
 import {
   RelayEnvironmentLinkProofPayload,
+  RelayManagedEndpointRecoveryProofPayload,
   RelayManagedEndpointRecoveryRegistrationRequest,
+  RelayManagedEndpointRecoveryRequest,
 } from "@t3tools/contracts/relay";
 import {
   CLOUD_ENDPOINT_CONFIRMED_ORIGIN,
@@ -79,6 +82,9 @@ const idleHttpServer = HttpServer.HttpServer.of({
 
 const decodeManagedTunnelRecoveryRegistration = Schema.decodeUnknownEffect(
   Schema.fromJsonString(RelayManagedEndpointRecoveryRegistrationRequest),
+);
+const decodeManagedTunnelRecovery = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(RelayManagedEndpointRecoveryRequest),
 );
 
 describe("consumeCloudReplayGuards", () => {
@@ -904,8 +910,26 @@ describe("releaseManagedTunnelOnShutdown", () => {
 
     return Effect.gen(function* () {
       const link = yield* CloudLink.CloudLink;
-      expect(yield* link.recoverManagedTunnel("http://127.0.0.1:3773")).toBe(true);
+      expect(
+        yield* link.recoverManagedTunnel("http://127.0.0.1:3773", undefined, { dnsMissing: true }),
+      ).toBe(true);
       expect(requests).toHaveLength(1);
+      const body = requests[0]!.body;
+      if (body._tag !== "Uint8Array") return expect.fail("expected a JSON body");
+      const { proof } = yield* decodeManagedTunnelRecovery(new TextDecoder().decode(body.body));
+      const { publicKey } = yield* EnvironmentKeys.getOrCreateEnvironmentKeyPairFromSecretStore(
+        yield* ServerSecretStore.ServerSecretStore,
+      );
+      // Only this signed claim makes the relay replace its stored DNS record.
+      expect(
+        yield* verifyRelayJwt(RelayManagedEndpointRecoveryProofPayload, {
+          publicKey,
+          token: proof,
+          typ: RELAY_MANAGED_TUNNEL_RECOVERY_TYP,
+          issuer: "t3-env:env_123",
+          audience: "https://relay.example.test",
+        }),
+      ).toMatchObject({ action: "recover", dnsMissing: true });
       expect(requests[0]?.method).toBe("POST");
       expect(requests[0]?.url).toBe("https://relay.example.test/v1/environments/env_123/tunnel");
       expect(requests[0]?.headers.authorization).toBe("Bearer environment-credential");

@@ -136,6 +136,7 @@ export const makeConnectPlan = <
     readonly cloudUserId: string;
     readonly relayUrl: string;
     readonly origin: RelayManagedEndpointOrigin;
+    readonly dnsMissing: boolean;
   }) => Effect.Effect<string, ProofError>;
   readonly request: <A>(input: {
     readonly url: string;
@@ -358,6 +359,7 @@ export const makeConnectPlan = <
       cloudUserId: link.cloudUserId,
       relayUrl: link.relayUrl,
       origin,
+      dnsMissing: false,
     });
     const answer = yield* deps
       .request({

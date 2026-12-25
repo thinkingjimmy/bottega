@@ -848,6 +848,7 @@ export const Host = {
     options?: {
       readonly cloudUser?: Runner.UserRef;
       readonly origin?: RelayManagedEndpointOrigin;
+      readonly dnsMissing?: boolean;
     },
   ): Runner.StoryStep =>
     step("host", `${host.id} recovers managed tunnel`, (state) =>
@@ -863,6 +864,7 @@ export const Host = {
           nowSeconds: now,
           action: "recover",
           origin,
+          ...(options?.dnsMissing === undefined ? {} : { dnsMissing: options.dnsMissing }),
         });
         const res = yield* state.http("POST", `/v1/environments/${host.id}/tunnel`, {
           headers: {
