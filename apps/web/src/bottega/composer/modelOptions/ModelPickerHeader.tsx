@@ -148,7 +148,7 @@ export function ModelPickerHeader({
       <div
         inert={open}
         className={cn(
-          "flex min-w-0 max-w-[calc(100%-2.375rem)] transition-[opacity,translate] duration-200 ease-glide motion-reduce:transition-none",
+          "flex min-w-0 flex-1 max-w-[calc(100%-2.375rem)] transition-[opacity,translate] duration-200 ease-glide motion-reduce:transition-none",
           open && "-translate-x-1.5 opacity-0 duration-100",
         )}
       >
