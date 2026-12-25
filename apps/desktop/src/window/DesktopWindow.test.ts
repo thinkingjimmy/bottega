@@ -1,6 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import { DesktopSnapShotId } from "@t3tools/contracts/ipc";
+// bottega: Exercise the compositor policy without depending on the test host.
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
@@ -28,7 +30,10 @@ vi.mock("electron", async (importOriginal) => ({
       },
     ]),
     // bottega: The setup window fits inside the current display's work area.
-    getDisplayMatching: vi.fn(() => ({ workAreaSize: { width: 1024, height: 1040 } })),
+    getDisplayMatching: vi.fn(() => ({
+      workArea: { x: 0, y: 0, width: 1024, height: 1040 },
+      workAreaSize: { width: 1024, height: 1040 },
+    })),
   },
 }));
 
@@ -701,19 +706,21 @@ describe("DesktopWindow", () => {
   it.effect.each([
     {
       screen: "a large display",
+      platform: "darwin" as const,
       stepSeparator: "#",
       workArea: { x: 100, y: 40, width: 1600, height: 900 },
       setupBounds: { x: 300, y: 110, width: 1200, height: 760 },
     },
     {
-      screen: "a small display",
+      screen: "a small X11 display",
+      platform: "linux" as const,
       stepSeparator: "%23",
       workArea: { x: 100, y: 40, width: 1024, height: 700 },
       setupBounds: { x: 100, y: 40, width: 1024, height: 700 },
     },
   ])(
     "fixes the setup size on $screen and restores the workspace bounds on exit",
-    ({ stepSeparator, workArea, setupBounds }) =>
+    ({ platform, stepSeparator, workArea, setupBounds }) =>
       Effect.gen(function* () {
         const fake = makeFakeBrowserWindow();
         const workspaceBounds = { x: 200, y: 80, width: 1380, height: 860 };
@@ -721,6 +728,7 @@ describe("DesktopWindow", () => {
         fake.getNormalBounds.mockReturnValue(workspaceBounds);
         const mainWindowBoundsUpdates: DesktopAppSettings.DesktopWindowBounds[] = [];
         const layer = layerTest({
+          platform,
           window: fake.window,
           createCount: yield* Ref.make(0),
           mainWindow: yield* Ref.make(Option.none<Electron.BrowserWindow>()),
@@ -749,8 +757,49 @@ describe("DesktopWindow", () => {
           assert.deepEqual(fake.setResizable.mock.calls, [[false], [true]]);
           yield* windows.flushMainWindowBounds;
           assert.deepEqual(mainWindowBoundsUpdates, [workspaceBounds]);
-        }).pipe(Effect.provide(layer));
+        }).pipe(
+          Effect.provide(layer),
+          Effect.provideService(HostProcess.Environment, { XDG_SESSION_TYPE: "x11" }),
+        );
       }),
+  );
+
+  // bottega: A fixed setup surface can be larger or smaller than its Wayland tile.
+  it.effect("keeps the compositor's current tile when entering and leaving setup on Wayland", () =>
+    Effect.gen(function* () {
+      const fake = makeFakeBrowserWindow();
+      const split = { x: 0, y: 0, width: 745, height: 990 };
+      const expanded = { ...split, width: 1536 };
+      const mainWindowBoundsUpdates: DesktopAppSettings.DesktopWindowBounds[] = [];
+      fake.getBounds.mockReturnValue(split);
+      fake.getNormalBounds.mockReturnValue(split);
+      const layer = layerTest({
+        platform: "linux",
+        window: fake.window,
+        mainWindowBoundsUpdates,
+        createCount: yield* Ref.make(0),
+        mainWindow: yield* Ref.make(Option.none<Electron.BrowserWindow>()),
+      });
+
+      yield* Effect.gen(function* () {
+        const windows = yield* DesktopWindow.DesktopWindow;
+        yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
+        const navigate = fake.webContentsListeners.get("did-navigate-in-page");
+        navigate?.({}, "bottega-dev://app/#/welcome", true);
+        assert.deepEqual(fake.getBounds(), split);
+        assert.isEmpty(fake.setResizable.mock.calls);
+
+        fake.getBounds.mockReturnValue(expanded);
+        fake.getNormalBounds.mockReturnValue(expanded);
+        yield* windows.flushMainWindowBounds;
+        assert.deepEqual(mainWindowBoundsUpdates, [expanded]);
+        navigate?.({}, "bottega-dev://app/#/", true);
+        assert.deepEqual(fake.getBounds(), expanded);
+      }).pipe(
+        Effect.provide(layer),
+        Effect.provideService(HostProcess.Environment, { WAYLAND_DISPLAY: "wayland-1" }),
+      );
+    }),
   );
 
   it.effect("persists normal bounds and state for a maximized window", () =>

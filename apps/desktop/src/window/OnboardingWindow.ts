@@ -1,20 +1,30 @@
 /**
- * [INPUT]: The main Electron window and its Bottega navigation events.
- * [OUTPUT]: A fixed setup frame that restores the workspace frame on exit.
+ * [INPUT]: The main Electron window, desktop session and Bottega navigation events.
+ * [OUTPUT]: Temporary setup bounds outside Wayland and a check for frame ownership.
  * [POS]: DesktopWindow binds the controller before loading the renderer.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { screen, type BrowserWindow, type Rectangle } from "electron";
+import { isWaylandSession } from "../snapShot/snapShot.ts";
 
 // Matches the cap in the web onboarding scene.
 const ONBOARDING_SIZE = { width: 1200, height: 760 };
 
 export function bindOnboardingWindow(
   window: BrowserWindow,
-  isApplicationUrl: (url: string) => boolean,
-  willRestoreMaximized: () => boolean,
+  options: {
+    readonly platform: NodeJS.Platform;
+    readonly env: NodeJS.ProcessEnv;
+    readonly isApplicationUrl: (url: string) => boolean;
+    readonly willRestoreMaximized: () => boolean;
+  },
 ): () => boolean {
+  // A fixed Wayland surface can overflow its tile or leave wallpaper inside it.
+  // Let the compositor size the window and the welcome scene bound its content.
+  if (isWaylandSession(options.platform, options.env)) return () => false;
+
+  const { isApplicationUrl, willRestoreMaximized } = options;
   let workspace: { bounds: Rectangle; maximized: boolean; fullscreen: boolean } | undefined;
   let onWelcome = false;
   let leavingFullscreen = false;
