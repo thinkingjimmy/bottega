@@ -403,6 +403,7 @@ function mountNavigator(
     readonly tabActive?: boolean;
     readonly headerOnly?: boolean;
     readonly inspector?: {
+      readonly routeKey: string | undefined;
       readonly content: InspectorContent | undefined;
       readonly visible: boolean;
     };
@@ -428,7 +429,11 @@ function mountNavigator(
           isActive: () => options.tabActive!,
           headerOnly: options.headerOnly === true,
         };
-  let inspector = options?.inspector ?? { content: undefined, visible: false };
+  let inspector = options?.inspector ?? {
+    routeKey: undefined,
+    content: undefined,
+    visible: false,
+  };
   const render = () =>
     act(() =>
       root.render(
@@ -530,14 +535,17 @@ it("defers an unvisited tab's split until its controller can attach to the windo
 });
 
 it("scopes shared iOS split inspector content and visibility to the active workspace tab", () => {
-  const homeRoutes = [{ key: "home", name: "Home" }];
+  const routes = [
+    { key: "home", name: "Home" },
+    { key: "thread-1", name: "Thread" },
+  ];
   const content = { active: "preview", panes: [] as const };
 
   {
-    using _hiddenTab = mountNavigator(homeRoutes, {
+    using _hiddenTab = mountNavigator(routes, {
       usesSplitView: true,
       tabActive: false,
-      inspector: { content, visible: true },
+      inspector: { routeKey: "thread-1", content, visible: true },
     });
     expect(harness.splitHostProps?.showInspector).toBe(false);
     expect(harness.inspectorProps?.content).toBeUndefined();
@@ -547,10 +555,10 @@ it("scopes shared iOS split inspector content and visibility to the active works
   }
 
   {
-    using _activeTab = mountNavigator(homeRoutes, {
+    using _activeTab = mountNavigator(routes, {
       usesSplitView: true,
       tabActive: true,
-      inspector: { content, visible: true },
+      inspector: { routeKey: "thread-1", content, visible: true },
     });
     expect(harness.splitHostProps?.showInspector).toBe(true);
     expect(harness.inspectorProps?.content).toBe(content);
@@ -568,7 +576,7 @@ it("releases the overview while the inspector is closed across threads and keeps
   using tab = mountNavigator([home, { key: "thread-1", name: "Thread" }], {
     usesSplitView: true,
     tabActive: true,
-    inspector: { content, visible: true },
+    inspector: { routeKey: "thread-1", content, visible: true },
   });
   expect(harness.inspectorProps?.content).toBe(content);
   tab.setInspectorVisible(false);

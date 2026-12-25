@@ -866,9 +866,7 @@ function ThreadWorkGroupList(props: {
         keyExtractor={workLogRowKey}
         estimatedItemSize={props.rowSizing.estimatedRowHeight + WORK_ROW_GAP}
         estimatedListSize={{ height, width: 0 }}
-        showImmediately={
-          initialScrollIndex === undefined && props.rowSizing.fixedRowHeight !== undefined
-        }
+        // bottega: Omit LegendList 3.9 showImmediately while Bottega remains on @legendapp/list 3.7.3.
         getFixedItemSize={getFixedItemSize}
         initialScrollIndex={initialScrollIndex}
         recycleItems={false}
