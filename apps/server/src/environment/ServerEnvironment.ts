@@ -272,7 +272,9 @@ export const make = Effect.gen(function* () {
       inlineHtmlRenderRead: true,
       // bottega: Supports cross-computer single-directory project moves (Peer HTTP, coordinator, origin mapping).
       projectMove: true,
-      ...(hostPlatform === "darwin" ? { fastWorktreeCheckout: true } : {}),
+      fastWorktreeCheckout: true,
+      // A Mac clones its cached checkout instead, which is about as fast.
+      ...(hostPlatform === "darwin" ? {} : { createWorktreeAhead: true }),
       threadAutoSettlementScope: true,
       threadRestartContinuation: true,
       projectSettingsOverrides: true,
