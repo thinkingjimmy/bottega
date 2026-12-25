@@ -62,6 +62,8 @@ export class DesktopLocalEnvironmentAuth extends Context.Service<
   DesktopLocalEnvironmentAuth,
   {
     readonly getBearerToken: Effect.Effect<string, DesktopLocalEnvironmentAuthError>;
+    /** Drops a token the server refused, so the next `getBearerToken` signs in again. */
+    readonly forgetBearerToken: (token: string) => Effect.Effect<void>;
   }
 >()("@t3tools/desktop/backend/DesktopLocalEnvironmentAuth") {}
 
@@ -136,7 +138,14 @@ export const make = Effect.gen(function* () {
     )
     .pipe(Effect.withSpan("desktop.localEnvironmentAuth.getBearerToken"));
 
-  return DesktopLocalEnvironmentAuth.of({ getBearerToken });
+  const forgetBearerToken = (token: string) =>
+    Ref.update(
+      tokenRef,
+      // bottega: Cached token is a plain string until token-expiry caching is picked.
+      Option.filter((cached) => cached !== token),
+    );
+
+  return DesktopLocalEnvironmentAuth.of({ getBearerToken, forgetBearerToken });
 });
 
 export const layer = Layer.effect(DesktopLocalEnvironmentAuth, make);
