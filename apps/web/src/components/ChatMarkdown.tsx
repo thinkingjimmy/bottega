@@ -240,8 +240,8 @@ import { resolveLinkTarget } from "../browser/browserLinkTarget";
 import { PullRequestLinkPreview } from "./pullRequest/PullRequestLinkPreview";
 import { IssueLinkPreview, IssueLinkPreviewFallback } from "./issue/IssueLinkPreview";
 import { MarkdownCodeBlock, SuspenseShikiCodeBlock } from "./chat/MarkdownCodeBlock";
-import { createMarkdownRenderer } from "./chat/markdownRenderer";
-import type { MarkdownExtensions, WordsHastOptions } from "../markdown/wordsHast";
+import { createMarkdownRenderer, type MarkdownParseOptions } from "./chat/markdownRenderer";
+import type { MarkdownExtensions } from "../markdown/wordsHast";
 import {
   type MarkdownIslandOptions,
   renderHastWithIslands,
@@ -291,6 +291,7 @@ const isAssetNotFoundError = Schema.is(AssetWorkspaceAssetNotFoundError);
 
 interface ChatMarkdownProps {
   renderInsights?: boolean;
+  speechOffsets?: boolean;
   previewMarkdownFences?: boolean;
   /** Compact markdown transforms remove blocks before rendering inside a label. */
   inline?: boolean;
@@ -309,7 +310,7 @@ interface ChatMarkdownProps {
   onOpenFile?: ((relativePath: string) => void) | undefined;
   onTaskListChange?: ((input: { markerOffset: number; checked: boolean }) => void) | undefined;
   isStreaming?: boolean;
-  /** Identifies a streaming reply across remounts, so text already shown does not fade in again. */
+  /** Identifies a reply to keep its blocks on completion and avoid replaying the fade on remount. */
   streamingId?: string | undefined;
   skills?: ReadonlyArray<ProviderMentionSkill>;
   className?: string;
@@ -1100,9 +1101,9 @@ function useChatMarkdownState(
       standaloneNav.openInPanel(fileLinkMeta, panelPath);
       return;
     }
-    // The panel reads relative paths from the thread's folder. A pull request body's `cwd` is the
-    // checkout of its repository, which can be another folder.
-    const panelRoot = threadPanelRoot(threadRef);
+    // The panel reads relative paths from its host thread's folder. A pull request body's `cwd` is
+    // the checkout of its repository, and a side chat's can be its own folder.
+    const panelRoot = threadPanelRoot(rightPanelHostRef(threadRef));
     const openAt = (path: string) =>
       useRightPanelStore
         .getState()
@@ -2362,27 +2363,27 @@ function PreviewableMarkdownFence({
   );
 }
 
-const markdownOptions = new WeakMap<MarkdownExtensions, Map<string, WordsHastOptions>>();
+const markdownOptions = new WeakMap<MarkdownExtensions, Map<string, MarkdownParseOptions>>();
 
 /** One options object per configuration, so equal messages share a renderer and its cache. */
-function wordsOptions(
+function parseOptions(
   extensions: MarkdownExtensions,
-  flags: Omit<WordsHastOptions, "extensions">,
-): WordsHastOptions {
+  flags: Omit<Required<MarkdownParseOptions>, "extensions">,
+): MarkdownParseOptions {
   let byFlags = markdownOptions.get(extensions);
   if (!byFlags) markdownOptions.set(extensions, (byFlags = new Map()));
-  const key = `${+flags.math}${+flags.breaks}${+flags.escapeHtml}${+flags.insights}${+(flags.questions ?? false)}`;
+  const key = `${+flags.math}${+flags.breaks}${+flags.escapeHtml}${+flags.insights}${+(flags.questions ?? false)}${+flags.speechOffsets}`;
   let options = byFlags.get(key);
   if (!options) byFlags.set(key, (options = { ...flags, extensions }));
   return options;
 }
 
 const markdownRenderers = new WeakMap<
-  WordsHastOptions,
+  MarkdownParseOptions,
   ReturnType<typeof createMarkdownRenderer>
 >();
 
-function markdownRenderer(markdown: WordsHastOptions) {
+function markdownRenderer(markdown: MarkdownParseOptions) {
   let renderer = markdownRenderers.get(markdown);
   if (!renderer) {
     renderer = createMarkdownRenderer({
@@ -2501,20 +2502,22 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
 
 const MarkdownSource = memo(function MarkdownSource({
   text,
+  offset,
   markdown,
   cache,
 }: {
   text: string;
-  markdown: WordsHastOptions;
+  offset: number;
+  markdown: MarkdownParseOptions;
   /** The text will not change again; streamed text would only fill the cache with prefixes. */
   cache: boolean;
 }) {
   const render = markdownRenderer(markdown);
-  const entry = render.parse(text);
+  const entry = render.parse(text, offset);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Caching during render would make React Compiler rebuild the element when `cache` flips.
   useEffect(() => {
-    if (cache) render.remember(text, entry);
-  }, [render, text, entry, cache]);
+    if (cache) render.remember(entry);
+  }, [render, entry, cache]);
   const islandState = use(ChatMarkdownRendererContext);
   return (
     <ChatMarkdownTextContext value={text}>
@@ -2533,9 +2536,15 @@ function ChatMarkdown({
   parseRawHtml = true,
   extensions = NO_EXTENSIONS,
   renderInsights = false,
+  speechOffsets = false,
   ...props
 }: ChatMarkdownProps) {
   const { isStreaming, streamingId } = props;
+  // Merging the blocks at completion would clear the reader's selection and reset code wrapping.
+  const [streamedId, setStreamedId] = useState(isStreaming ? streamingId : undefined);
+  const keepBlocks = isStreaming || (streamingId !== undefined && streamedId === streamingId);
+  const nextId = keepBlocks ? streamingId : undefined;
+  if (streamedId !== nextId) setStreamedId(nextId);
   const [textAtMount] = useState(text);
   const [remounted] = useState(
     () => streamingId !== undefined && shownStreamingIds.has(streamingId),
@@ -2550,7 +2559,7 @@ function ChatMarkdown({
   // Streaming re-renders only the last block; offsets for task edits, and extensions that read
   // the whole message, need the whole text.
   const streamingBlocks =
-    props.isStreaming === true && !inline && extensions === NO_EXTENSIONS && !props.onTaskListChange
+    keepBlocks && !inline && extensions === NO_EXTENSIONS && !props.onTaskListChange
       ? (splitMarkdownBlocks(effectiveText) ?? [effectiveText])
       : null;
   const { componentState, handleCopy, markdownRef, localMediaPreview, closeLocalMediaPreview } =
@@ -2559,14 +2568,31 @@ function ChatMarkdown({
   const bindMarkdownRef = (node: HTMLElement | null) => {
     markdownRef.current = node;
   };
-  const markdown = wordsOptions(extensions, {
+  const markdown = parseOptions(extensions, {
     math: componentState.mathEnabled,
     breaks: lineBreaks,
     escapeHtml: !parseRawHtml,
     questions: renderInsights,
+    speechOffsets,
     insights: renderInsights && effectiveText.includes("★ Insight"),
   });
   const blocks = streamingBlocks ?? [effectiveText];
+  const sources = [];
+  let offset = 0;
+  for (const [index, source] of blocks.entries()) {
+    sources.push(
+      <MarkdownSource
+        // Blocks only change at the end, so the index keeps every finished block mounted.
+        key={index}
+        text={source}
+        offset={offset}
+        markdown={markdown}
+        // Every block before the last is finished, so its parse can be reused.
+        cache={!props.isStreaming || index < blocks.length - 1}
+      />,
+    );
+    offset += source.length;
+  }
 
   return (
     <Root
@@ -2583,18 +2609,7 @@ function ChatMarkdown({
       onCopy={handleCopy}
     >
       <ChatMarkdownRendererContext value={componentState}>
-        <SharedTooltipProvider>
-          {blocks.map((source, index) => (
-            <MarkdownSource
-              // oxlint-disable-next-line react/no-array-index-key -- streamed blocks only change at the end
-              key={index}
-              text={source}
-              markdown={markdown}
-              // Every block before the last is finished, so its parse can be reused.
-              cache={!props.isStreaming || index < blocks.length - 1}
-            />
-          ))}
-        </SharedTooltipProvider>
+        <SharedTooltipProvider>{sources}</SharedTooltipProvider>
       </ChatMarkdownRendererContext>
       {localMediaPreview ? (
         <ExpandedImageDialog preview={localMediaPreview} onClose={closeLocalMediaPreview} />

@@ -78,6 +78,7 @@ import { useLinkedEnvironments } from "../../state/peerLinks";
 import { useTurnItemDetail } from "../../state/queries";
 import { workEntryDisplayLabel, workEntryReadOutput } from "./MessagesTimeline.logic";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import type { MessageResolver } from "~/i18n/messages";
 import { FetchedToolOutput, TurnItemDetailStatus, V2ItemInspector } from "./V2ItemInspector";
 import { ThreadNameLink } from "./ThreadNameLink";
@@ -100,6 +101,7 @@ import {
   workEntryRawCommand,
   buildToolCallExpandedBody,
   sliceThoughtPreviewSource,
+  thoughtPreviewDirection,
   thoughtPreviewMarkdown,
 } from "./TimelineWorkEntryRow.logic";
 import { inspectorHasDetail, inspectorRepeatsLabel } from "./V2ItemInspector.logic";
@@ -189,13 +191,19 @@ export function ThreadReadLabel({
     linked && label.checkLinkedRoute ? label.sourceEnvironmentId : null,
     linked && label.checkLinkedRoute ? label.environmentId : undefined,
   );
+  const dir = textDirection(label.title);
   const linkProps = {
     className:
       "min-w-0 truncate rounded-sm underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring",
+    dir,
     children: label.title,
   };
   const title = !linked ? (
-    <span className="min-w-0 truncate">{label.title}</span>
+    // Not `truncate`: the live row's `background-clip: text` shine paints a right-to-left
+    // scroll container's text at the wrong offset, so this clips without scrolling.
+    <span className="min-w-0 overflow-clip text-ellipsis whitespace-nowrap" dir={dir}>
+      {label.title}
+    </span>
   ) : label.useLinkedRoute || links.has(label.environmentId) ? (
     <Link
       {...linkProps}
@@ -468,6 +476,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const previewText =
     (expanded ? reasoningLabel : null) ??
     (questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m)));
+  const thoughtPreview =
+    reasoningLabel && !expanded && workEntry.detail?.trim()
+      ? sliceThoughtPreviewSource(workEntry.detail)
+      : null;
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
   const opensFileName = expanded && item?.type === "file_change";
@@ -629,9 +641,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             : toneIconClassName,
   );
   const headingClass = showWarningIndicator
-    ? "font-medium text-warning"
+    ? "font-medium text-warning-foreground"
     : showDestructiveRowStyle
-      ? "font-medium text-destructive"
+      ? "font-medium text-destructive-foreground"
       : workEntry.itemType === "command_execution"
         ? "font-mono text-xs"
         : undefined;
@@ -689,11 +701,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           {reasoningLabel ? (
             <>
               <span className="shrink-0">{reasoningLabel}</span>
-              {!expanded && workEntry.detail?.trim() ? (
-                <span className="min-w-0 truncate text-secondary-label">
+              {thoughtPreview !== null ? (
+                <span
+                  className="min-w-0 truncate text-secondary-label"
+                  dir={thoughtPreviewDirection(thoughtPreview)}
+                >
                   <ChatMarkdown
                     inline
-                    text={sliceThoughtPreviewSource(workEntry.detail)}
+                    text={thoughtPreview}
                     cwd={ctx.markdownCwd}
                     parseRawHtml={false}
                     extensions={thoughtPreviewMarkdown(reasoningLabel)}
