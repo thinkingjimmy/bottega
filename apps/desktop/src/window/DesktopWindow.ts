@@ -62,7 +62,7 @@ import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
 import { resolveSpellCheckerLanguages } from "./SpellCheckerLanguages.ts";
-// bottega: Fix the frame while the main window shows onboarding.
+// bottega: Apply the setup frame policy for the desktop session.
 import { bindOnboardingWindow } from "./OnboardingWindow.ts";
 import { holdBackgroundThrottlingOff } from "./backgroundThrottling.ts";
 import { renderHtml } from "../DesktopHtml.ts";
@@ -650,11 +650,13 @@ export const make = Effect.gen(function* () {
     let boundsPersistenceEnabled = persistedBounds === null || restoredPersistedBounds;
     let firstRevealComplete = false;
     // bottega: Keep temporary setup bounds out of the saved workspace frame.
-    const onboardingOwnsFrame = bindOnboardingWindow(
-      window,
-      (navigationUrl) => isSameOriginRendererNavigation({ applicationUrl, navigationUrl }),
-      () => !firstRevealComplete && persistedSettings.mainWindowMaximized,
-    );
+    const onboardingOwnsFrame = bindOnboardingWindow(window, {
+      platform: environment.platform,
+      env,
+      isApplicationUrl: (navigationUrl) =>
+        isSameOriginRendererNavigation({ applicationUrl, navigationUrl }),
+      willRestoreMaximized: () => !firstRevealComplete && persistedSettings.mainWindowMaximized,
+    });
     const readWindowState = makeWindowStateReader(
       window,
       restoredPersistedBounds
